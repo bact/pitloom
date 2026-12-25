@@ -27,7 +27,8 @@ import logging
 import os
 import re
 import subprocess  # nosec B404
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
+from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
 from typing import Any, Final, NamedTuple
 
@@ -38,9 +39,13 @@ from pitloom.core.claim.outcome_names import (
     REASON_OVER_READER_FIELD_LIMIT,
     REASON_SOURCE_MALFORMED,
 )
-from pitloom.core.core_metadata_text import REPLACEMENT
+from pitloom.core.core_metadata_text import REPLACEMENT, distribution_metadata_text
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
+from pitloom.messages.dependencies import (
+    warn_package_name_unusable,
+    warn_package_version_unusable,
+)
 from pitloom.messages.metadata import (
     METADATA_ABSENT,
     METADATA_NO_NAME,
@@ -143,15 +148,17 @@ def _folder_name(path: Path) -> str:
     return path.name if path.suffix in _METADATA_FILE else path.parent.name
 
 
-def _left_out(path: Path, listed: set[str]) -> _Problem | None:
-    """Why the package of the metadata file *path* is not in *listed*;
-    ``None`` when it is, or when nothing is wrong with the file. Its ``Name``
-    says which package it is, else its folder does."""
+def _left_out(path: Path, listed: set[str]) -> tuple[_Problem, str] | None:
+    """Why the package of the metadata file *path* is not in *listed*, and the
+    ``key`` ``pipdeptree`` gives its name; ``None`` when it is, or when nothing
+    is wrong with the file. Its ``Name`` says which package it is, else its
+    folder does."""
     block, problem = _headers(path)
     text = block.decode("utf-8", errors="replace")
     # pipdeptree reads past a byte-order mark too (4.2.23).
     headers = email.parser.HeaderParser().parsestr(text.removeprefix("\ufeff"))
-    name = (headers.get("Name") or "").strip()
+    # It gives a NUL as U+FFFD.
+    name = (headers.get("Name") or "").strip().replace("\0", REPLACEMENT)
     if problem is None and (not name or REPLACEMENT in name):
         problem = _Problem(METADATA_NO_NAME, METADATA_NO_NAME)
     if problem is None:
@@ -159,31 +166,62 @@ def _left_out(path: Path, listed: set[str]) -> _Problem | None:
     stem = _folder_name(path).rpartition(".")[0]
     of_folder = _FOLDER_NAME.fullmatch(stem)
     named = {name, of_folder[1] if of_folder else stem}
-    return None if listed & {canonicalize_name(one) for one in named} else problem
+    if listed & {canonicalize_name(one) for one in named}:
+        return None
+    return problem, canonicalize_name(name)
 
 
 def packages_left_out(
-    env_tree: list[dict[str, Any]], python: str
+    env_tree: list[dict[str, Any]], python: str, unnamed: Sequence[str] = ()
 ) -> tuple[cm.SourceOutcome, ...]:
     """The outcome of each metadata file that kept its package out of
     *env_tree* (``pipdeptree``'s list of the environment of *python*), each
     with one ``WARNING:``. A package *env_tree* has from another folder is
-    not left out."""
+    not left out. The same for each of *unnamed* (the ``key`` of a package
+    ``pipdeptree`` lists that is not in *env_tree*, for its name) no such file
+    accounts for."""
     listed: set[str] = {canonicalize_name(node["package"]["key"]) for node in env_tree}
     outcomes = []
+    unsaid = list(unnamed)
     for path in _metadata_files(search_path(python)):
-        problem = _left_out(path, listed)
-        if problem is None:
+        found = _left_out(path, listed)
+        if found is None:
             continue
+        problem, key = found
+        if key in unsaid:
+            unsaid.remove(key)
         warn_package_left_out(log, file=path, problem=problem.why)
         folder = _folder_name(path)
         label = folder if path.name == folder else f"{folder}/{path.name}"
+        reason = _REASONS.get(problem.why, REASON_SOURCE_MALFORMED)
+        outcomes.append(_failed(label, reason, problem.note))
+    for key in unsaid:
+        warn_package_name_unusable(log, package=key)
         outcomes.append(
-            cm.SourceOutcome(
-                source=cm.SourceRef(label=label, kind=cm.KIND_ENVIRONMENT),
-                outcome=cm.OUTCOME_FAILED,
-                reason=_REASONS.get(problem.why, REASON_SOURCE_MALFORMED),
-                note=problem.note,
-            )
+            _failed("pipdeptree", REASON_SOURCE_MALFORMED, METADATA_NO_NAME)
         )
     return tuple(outcomes)
+
+
+def _failed(label: str, reason: str, note: str) -> cm.SourceOutcome:
+    return cm.SourceOutcome(
+        source=cm.SourceRef(label=label, kind=cm.KIND_ENVIRONMENT),
+        outcome=cm.OUTCOME_FAILED,
+        reason=reason,
+        note=note,
+    )
+
+
+def say_versions_left_out(packages: Iterable[str]) -> None:
+    """One ``WARNING:`` for each of *packages* (the ``key`` of one whose
+    version ``pipdeptree`` gives with U+FFFD, so that none is stated) whose
+    metadata Pitloom reads another way. Where it reads U+FFFD too, or cannot
+    decode it, the line of that file says it, as the package is described
+    (:func:`~pitloom.core.core_metadata_text.say_core_metadata`)."""
+    for key in packages:
+        try:
+            unstated = distribution_metadata_text(distribution(key)).unstated
+        except PackageNotFoundError:
+            unstated = ()
+        if "version" not in unstated:
+            warn_package_version_unusable(log, package=key)

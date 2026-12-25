@@ -50,7 +50,7 @@ from pitloom.extract._license_root_read import read_alone
 from pitloom.extract._license_statement import NOT_READ, READ
 from pitloom.extract._license_words import tells_another_licence
 from pitloom.logging_config import details_wanted
-from pitloom.messages.text import warn_record_not_utf8
+from pitloom.messages.text import warn_record_partial
 
 if TYPE_CHECKING:
     from pitloom.extract._extract_utils import CoreMetadata
@@ -116,19 +116,19 @@ def _listed_path(dist_info: str, value: str, entries: dict[str, Any]) -> str | N
 
 
 def dist_license_files(
-    dist: Any, license_files: list[str], *, say_lost: str | None = None
+    dist: Any, license_files: list[str], *, say_partial: str | None = None
 ) -> list[Any]:
     """The licence files of the installed distribution *dist*, in order and
     once each: for each of *license_files* (its ``License-File`` values),
     ``<dist-info>/licenses/<value>``, else ``<dist-info>/<value>``; with
     none, the licence files at the ``<dist-info>`` root by name
     (:func:`~pitloom.extract._license_file_name.pick_license_names`). Only
-    entries of its ``RECORD`` count; ``[]`` without a ``.dist-info``. One of
-    these whose path is not UTF-8 names no file: a ``WARNING:`` says so of
-    the package *say_lost*, when one is given."""
-    listed, lost = installed_files(dist)
-    if say_lost is not None and any(map(is_dist_info_path, lost)):
-        warn_record_not_utf8(log, package=say_lost)
+    entries of its ``RECORD`` count; ``[]`` without a ``.dist-info``. When
+    the ``RECORD`` could not be read in full, a ``WARNING:`` says so of the
+    package *say_partial*, when one is given."""
+    listed, partial = installed_files(dist)
+    if partial and say_partial is not None:
+        warn_record_partial(log, package=say_partial)
     by_entry = {str(f): f for f in listed if is_dist_info_path(str(f))}
     tops = sorted({entry.split("/", 1)[0] for entry in by_entry})
     if not tops:
@@ -316,7 +316,7 @@ def dist_licences(
     files = {
         _listed_as(str(p)): p
         for p in dist_license_files(
-            dist, headers, say_lost=None if headers else dist_name
+            dist, headers, say_partial=None if headers else dist_name
         )
     }
     unread: dict[str, Unread] = {}

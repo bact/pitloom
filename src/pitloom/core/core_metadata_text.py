@@ -21,10 +21,11 @@ import email.parser
 import logging
 import os.path
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable
 from importlib.metadata import Distribution, PackagePath
 from typing import Final, NamedTuple
 
+from pitloom.core._models_wheel_types import is_dist_info_path
 from pitloom.messages.text import (
     warn_identity_replaced,
     warn_metadata_no_headers,
@@ -177,41 +178,66 @@ def distribution_metadata_text(dist: Distribution) -> CoreMetadataText:
     return CoreMetadataText("")
 
 
-def _rows(lines: list[str]) -> Iterator[list[str]]:
-    """The rows of a ``RECORD``; the path of one :mod:`csv` cannot read, as
-    it is written."""
+def _rows(text: str) -> tuple[list[list[str]], bool]:
+    """The rows of the ``RECORD`` *text*, the path of one :mod:`csv` cannot
+    read as it is written, and whether rows are lost: a quote that is never
+    closed takes those after it in, up to the field limit of :mod:`csv`."""
+    lines = text.splitlines()
     reader = csv.reader(lines)
+    rows: list[list[str]] = []
+    lost = False
     while True:
         start = reader.line_num
         try:
-            yield next(reader)
+            rows.append(next(reader))
         except StopIteration:
-            return
+            return rows, lost
         except csv.Error:
-            yield [lines[start].partition(",")[0]]
+            rows.append([lines[start].partition(",")[0]])
+            lost = lost or reader.line_num - start > 1
 
 
-def installed_files(dist: Distribution) -> tuple[list[PackagePath], list[str]]:
-    """The files *dist* lists that are there
-    (:attr:`importlib.metadata.Distribution.files`, ``[]`` for none), and the
-    paths of its ``RECORD`` that are not UTF-8, as :data:`REPLACEMENT` shows
-    them: they name no file. One such byte, a path longer than a file may
-    have or one over the field limit of :mod:`csv` ends that property in an
-    error; here the other files are still listed."""
+def _names_dist_info(paths: Iterable[object]) -> bool:
+    return any(is_dist_info_path(str(path)) for path in paths)
+
+
+def _record(dist: Distribution) -> str:
     try:
-        return list(dist.files or ()), []
-    except (UnicodeDecodeError, OSError, csv.Error):
-        try:
-            record = dist.read_text("RECORD") or ""
-        except UnicodeDecodeError as exc:
-            record = bytes(exc.object).decode("utf-8", errors="replace")
+        return dist.read_text("RECORD") or ""
+    except UnicodeDecodeError as exc:
+        return bytes(exc.object).decode("utf-8", errors="replace")
+
+
+def _files_by_row(dist: Distribution) -> tuple[list[PackagePath], bool]:
+    """:func:`installed_files`, each row of the ``RECORD`` on its own."""
+    rows, partial = _rows(_record(dist))
     found = []
-    lost = []
-    for row in _rows(record.splitlines()):
-        path = PackagePath(row[0] if row else "")
+    unread = []
+    for row in filter(None, rows):
+        path = PackagePath(row[0])
         path.dist = dist
-        if row and os.path.exists(path.locate()):
+        if os.path.exists(path.locate()):
             found.append(path)
-        elif REPLACEMENT in str(path):
-            lost.append(str(path))
-    return found, lost
+        elif REPLACEMENT in row[0]:
+            unread.append(path)
+    if _names_dist_info(unread) or (unread and not _names_dist_info(found)):
+        partial = True
+    return found, partial
+
+
+def installed_files(dist: Distribution) -> tuple[list[PackagePath], bool]:
+    """The files *dist* lists that are there
+    (:attr:`importlib.metadata.Distribution.files`, ``[]`` for none), and
+    whether its ``RECORD`` could not be read in full, so that one under its
+    ``.dist-info`` may be missing. A byte that is not UTF-8, a blank line, a
+    size that is no number, a path longer than a file may have or one over the
+    field limit of :mod:`csv` ends that property in an error; here the other
+    files are still listed."""
+    try:
+        found = list(dist.files or ())
+    except (OSError, TypeError, ValueError, csv.Error):
+        found, partial = _files_by_row(dist)
+        if partial:
+            return found, True
+    # A RECORD lists its own .dist-info: one in UTF-16 decodes, with NULs.
+    return found, not _names_dist_info(found) and "\0" in _record(dist)

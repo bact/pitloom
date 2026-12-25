@@ -36,16 +36,43 @@ def test_reading_takes_time_in_step_with_the_size(raw: bytes) -> None:
     assert time.monotonic() - start < 30
 
 
-@pytest.mark.parametrize("path", ["a" * 300, "a" * 140_000], ids=["name", "field"])
-def test_a_path_no_file_can_have_does_not_end_the_run(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, path: str
+OWN = "loomdep-1.0.dist-info/METADATA,,"
+
+
+@pytest.mark.parametrize(
+    ("record", "partial"),
+    [
+        (f"{'a' * 300},,\n{OWN}\n".encode(), False),
+        (f"{'a' * 140_000},,\n{OWN}\n".encode(), False),
+        (f"a.py,,\n\n{OWN}\n".encode(), False),
+        (f"a,b.py,,\n{OWN}\n".encode(), False),
+        (f"a.py,,abc\n{OWN}\n".encode(), False),
+        (f"a.py,,{'9' * 5000}\n{OWN}\n".encode(), False),
+        (f'{OWN}\n"open,,\n'.encode() + b"f.py,,\n" * 25_000, True),
+        (f"{OWN}\n".encode("utf-16-le"), True),
+        (f"\ufeff{OWN}\n".encode("utf-16-le"), True),
+        (f"caf\xe9.py,,\n{OWN}\n".encode("latin-1"), False),
+        (f"{OWN}\ncaf\xe9.py,,abc\n".encode("latin-1"), False),
+        (b"caf\xe9.py,,\n", True),
+        (f"{OWN}\nloomdep-1.0.dist-info/caf\xe9,,\n".encode("latin-1"), True),
+        (b"a.py,,\n", False),
+    ],
+    ids=(
+        "name field blank comma size digits quote utf-16 utf-16-bom latin "
+        "latin-size only-latin latin-own no-own"
+    ).split(),
+)
+def test_a_record_that_is_damaged_does_not_end_the_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, record: bytes, partial: bool
 ) -> None:
+    """The files of its good rows are read; *partial* when one under the
+    ``.dist-info`` may not be. Each used to end the run, or was silent."""
     info = tmp_path / "loomdep-1.0.dist-info"
     info.mkdir()
     (info / "METADATA").write_bytes(HEAD)
-    listed = f"{info.name}/METADATA"
-    (info / "RECORD").write_text(f"{path},,\n{listed},,\n", encoding="utf-8")
+    (info / "RECORD").write_bytes(record)
     monkeypatch.setattr(sys, "path", [str(tmp_path)])
-    found, lost = installed_files(distribution("loomdep"))
-    assert listed in [str(one) for one in found]
-    assert not lost
+    found, said = installed_files(distribution("loomdep"))
+    assert said is partial
+    listed = [str(one) for one in found if str(one) != "a.py"]
+    assert listed == ([OWN[:-2]] if OWN.encode() in record else [])

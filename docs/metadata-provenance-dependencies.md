@@ -211,11 +211,16 @@ Source outcome/1: Source: acme-1.0.dist-info/METADATA | Kind: environment | Outc
 ```
 
 The reason is `file-unreadable` for a file that cannot be opened or is not
-there. The version of a project's dependency whose installed metadata is not
+there. A package that pipdeptree lists under no usable name, when no such file
+says why, has the source `pipdeptree` and its own line, and so has a version it
+gives with U+FFFD, which is not stated
+([`environment-unreadable/package`](message-codes-dependencies.md#environment-unreadablepackage)).
+The version of a project's dependency whose installed metadata is not
 UTF-8 is read all the same, what does not decode as U+FFFD, with a `WARNING:`
 ([`text-malformed/not-utf8`](message-codes-text.md#text-malformednot-utf8)),
-which also says when a name or version did not decode, so is not stated, and
-when a licence file's path in the package's `RECORD` did not, so is not read. A
+which also says when a name or version did not decode, so is not stated. When
+its `RECORD` cannot be read in full, a `WARNING:` says that a licence file may be
+left out ([`text-malformed/record`](message-codes-text.md#text-malformedrecord)). A
 wheel's `METADATA` and an sdist's `PKG-INFO` are read so too. One without any
 header gives no value, with a `WARNING:`
 ([`text-malformed/no-headers`](message-codes-text.md#text-malformedno-headers)).

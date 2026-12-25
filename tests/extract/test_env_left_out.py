@@ -27,6 +27,7 @@ from pitloom.extract.env_left_out import packages_left_out, search_path
 pytestmark = pytest.mark.platform
 
 CODE = "installed-metadata-unusable/package"
+OWN_CODE = "environment-unreadable/package"
 GOOD = b"Metadata-Version: 2.1\nName: acme\nVersion: 1.0\n"
 
 
@@ -64,12 +65,12 @@ def _left_out(*listed: str) -> list[tuple[str, str]]:
     ]
 
 
+def _code(record: logging.LogRecord) -> str | None:
+    return getattr(record, "pitloom_code", None)
+
+
 def _said(caplog: pytest.LogCaptureFixture) -> list[str]:
-    return [
-        r.getMessage()
-        for r in caplog.records
-        if getattr(r, "pitloom_code", None) == CODE
-    ]
+    return [r.getMessage() for r in caplog.records if _code(r) == CODE]
 
 
 @pytest.mark.parametrize(
@@ -236,17 +237,67 @@ def test_the_root_package_records_what_is_left_out(
     assert site.name not in root["comment"]
 
 
-@pytest.mark.parametrize("name", ["", "a\ufffd"], ids=["blank", "replaced"])
+@pytest.mark.parametrize(
+    ("key", "stated"),
+    [
+        ("", ""),
+        ("a\ufffd", "a\ufffd"),
+        ("a\ufffd", "A\0"),
+        ("", None),
+        ("a\ufffd", None),
+    ],
+    ids=["blank", "replaced", "nul", "blank-no-file", "no-file"],
+)
 def test_a_name_that_is_none_is_left_out_and_said(
-    site: Path, caplog: pytest.LogCaptureFixture, name: str
+    site: Path, caplog: pytest.LogCaptureFixture, key: str, stated: str | None
 ) -> None:
     """pipdeptree lists it, a blank one with an empty key, which used to end
-    the run."""
-    _install(site, INFO, f"Name: {name}\nVersion: 1\n".encode())
-    blank = {"key": name, "package_name": name, "installed_version": "1"}
-    graph = _env_graph([{"package": blank}])
-    assert len([e for e in graph if e["type"] == "software_Package"]) == 1
-    assert len(_said(caplog)) == 1
+    the run, a NUL as U+FFFD. Said once, by its file or, with none that says
+    why, by itself."""
+    _install(site, "other-1.0.dist-info", b"Name: other\nVersion: 1.0\n")
+    if stated is not None:
+        _install(site, INFO, f"Name: {stated}\nVersion: 1\n".encode())
+    package = {"key": key, "package_name": key, "installed_version": "1"}
+    good = {"key": "other", "package_name": "other", "installed_version": "1.0"}
+    graph = _env_graph([{"package": package}, {"package": good}])
+    packages = [e for e in graph if e["type"] == "software_Package"]
+    assert len(packages) == 2
+    own = [r.getMessage() for r in caplog.records if _code(r) == OWN_CODE]
+    of_name = [line for line in _said(caplog) if INFO in line]
+    assert (len(of_name), len(own)) == ((1, 0) if stated is not None else (0, 1))
+    if stated is None:
+        assert own[0].startswith(f"PACKAGE={key or chr(39) * 2}: ")
+        assert "Source: pipdeptree | " in json.dumps(graph)
+    (root,) = [e for e in packages if e["name"] != "other"]
+    assert "Outcome: failed" in root["comment"]
+
+
+@pytest.mark.parametrize(
+    ("version", "code"),
+    [
+        (b"1.0\0", OWN_CODE),
+        (b"1.\xef\xbf\xbd", "text-malformed/not-utf8"),
+        (None, OWN_CODE),
+    ],
+    ids=["nul", "replaced", "not-installed-here"],
+)
+def test_a_version_that_is_none_is_said_once(
+    site: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    version: bytes | None,
+    code: str,
+) -> None:
+    """By the line of its metadata when Pitloom reads U+FFFD there too."""
+    if version is not None:
+        _install(site, "zzver-1.dist-info", b"Name: zzver\nVersion: " + version + b"\n")
+    monkeypatch.setattr(sys, "path", [str(site), *sys.path])
+    package = {"key": "zzver", "package_name": "zzver", "installed_version": "1.\ufffd"}
+    graph = _env_graph([{"package": package}])
+    (found,) = [e for e in graph if e.get("name") == "zzver"]
+    assert "software_packageVersion" not in found
+    said = [_code(r) for r in caplog.records if "version" in r.getMessage()]
+    assert said == [code]
 
 
 @pytest.mark.parametrize(

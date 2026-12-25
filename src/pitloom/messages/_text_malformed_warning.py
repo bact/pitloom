@@ -42,6 +42,7 @@ from pitloom.messages._text_malformed import (
     TEXT_MALFORMED,
     TEXT_MALFORMED_NO_HEADERS,
     TEXT_MALFORMED_NOT_UTF8,
+    TEXT_MALFORMED_RECORD,
     TEXT_MALFORMED_REGISTRY,
 )
 
@@ -180,13 +181,12 @@ def warn_metadata_no_headers(
     emit(log, TEXT_MALFORMED_NO_HEADERS, logging.WARNING, line=line, **values)
 
 
-def warn_record_not_utf8(log: logging.Logger, *, package: str) -> None:
+def warn_record_partial(log: logging.Logger, *, package: str) -> None:
     """The one ``WARNING:`` on *log* that the ``RECORD`` of the installed
-    *package* has a path in its ``.dist-info`` that is not UTF-8,
-    ``[text-malformed/not-utf8]``."""
+    *package* could not be read in full, ``[text-malformed/record]``."""
     emit(
         log,
-        TEXT_MALFORMED_NOT_UTF8,
+        TEXT_MALFORMED_RECORD,
         logging.WARNING,
         line=RECORD_LINE,
         package=package,

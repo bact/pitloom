@@ -194,6 +194,11 @@ class _FakeDistribution:
     def locate_file(self, path: str) -> Path:
         return self._root / path
 
+    def read_text(self, filename: str) -> str | None:
+        if filename != "RECORD" or self.files is None:
+            return None
+        return "".join(f"{path},,\n" for path in self.files)
+
 
 def _spdx3_json_with_subject(
     name: str | None,

@@ -42,7 +42,7 @@ def test_read_environment_provenance_distinguishes_synthetic_from_tool() -> None
     pipdeptree reported -- only dependencies is genuinely sourced from it."""
     tree = [{"package": {"key": "requests", "package_name": "requests"}}]
     with patch("subprocess.run", return_value=_fake_pipdeptree_result(tree)):
-        metadata, returned_tree, _ = read_environment()
+        metadata, returned_tree, *_ = read_environment()
 
     assert metadata.name == "deployed-environment"
     assert returned_tree == tree
@@ -89,7 +89,7 @@ def test_read_environment_runs_flat_json_not_json_tree() -> None:
 def test_read_environment_real_json_output() -> None:
     """Captured real ``pipdeptree --json`` output is accepted as is."""
     with patch("subprocess.run", return_value=_result_of(_JSON_FIXTURE.read_bytes())):
-        _, tree, _ = read_environment()
+        tree = read_environment().tree
 
     assert [n["package"]["key"] for n in tree] == [
         "certifi",
@@ -145,14 +145,14 @@ def test_read_environment_malformed_output_raises(stdout: bytes) -> None:
 def test_read_environment_empty_list_is_an_empty_environment() -> None:
     """Zero packages is a valid answer, not a read failure."""
     with patch("subprocess.run", return_value=_result_of(b"[]")):
-        _, tree, _ = read_environment()
+        tree = read_environment().tree
 
     assert tree == []
 
 
 def test_read_environment_accepts_utf8_bom() -> None:
     with patch("subprocess.run", return_value=_result_of(b"\xef\xbb\xbf[]")):
-        _, tree, _ = read_environment()
+        tree = read_environment().tree
 
     assert tree == []
 
@@ -208,7 +208,7 @@ def test_read_environment_orders_packages_and_dependencies_by_key() -> None:
     with patch(
         "subprocess.run", return_value=_result_of(json.dumps(shuffled).encode())
     ):
-        _, tree, _ = read_environment()
+        tree = read_environment().tree
 
     keys = [n["package"]["key"] for n in tree]
     assert keys == ["alpha", "mid", "zeta"]
@@ -218,7 +218,7 @@ def test_read_environment_orders_packages_and_dependencies_by_key() -> None:
 
 def test_read_environment_live_names_installed_packages() -> None:
     """Real pipdeptree on this interpreter: no ``unknown`` package."""
-    _, tree, _ = read_environment()
+    tree = read_environment().tree
 
     names = [n["package"].get("package_name") for n in tree]
     assert names
@@ -234,7 +234,7 @@ def test_read_environment_breaks_key_ties_by_version_then_name() -> None:
         {"package": {"key": "a", "installed_version": "1", "package_name": "A"}},
     ]
     with patch("subprocess.run", return_value=_result_of(json.dumps(nodes).encode())):
-        _, tree, _ = read_environment()
+        tree = read_environment().tree
 
     assert [
         (n["package"]["installed_version"], n["package"]["package_name"]) for n in tree
@@ -260,7 +260,7 @@ def test_the_tree_and_each_package_are_claims() -> None:
         {"package": {"key": "c", "installed_version": "1"}},
     ]
     with patch("subprocess.run", return_value=_fake_pipdeptree_result(tree)):
-        metadata, _tree, _ = read_environment()
+        metadata = read_environment().metadata
     exporter = build_deployed(make_doc(name="env"), tree, offline=True)
 
     root = env_module.tree_claim()

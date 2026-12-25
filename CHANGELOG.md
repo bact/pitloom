@@ -482,6 +482,8 @@ and this project adheres to
 - One byte that is not UTF-8 in an installed dependency's `METADATA` or `RECORD`
   no longer ends the run; `METADATA`, also a wheel's or an sdist's, is read with
   U+FFFD and a `WARNING:` ([#933])
+- A damaged row in an installed dependency's `RECORD` no longer ends the run; one
+  that hides a licence file gives a `WARNING:`, `[text-malformed/record]` ([#933])
 - Core Metadata behind a UTF-8 byte-order mark is read; text without any header
   gives a `WARNING:`, `[text-malformed/no-headers]` ([#933])
 - `loom env` says which installed package pipdeptree passed over, and records it;

@@ -456,15 +456,13 @@ def test_a_list_of_files_that_does_not_decode_ends_nothing(
         b"caf\xe9.py,,",
         b"\xe9" * 100 + b",,",
         b"\xe9" * 140_000 + b",,",
-        b"",
         f"{info.name}/LICENSE,,".encode(),
     ]
     (info / listing).write_bytes(b"\n".join(lines) + b"\n")
     monkeypatch.setattr(sys, "path", [str(tmp_path / "site"), *sys.path])
-    found, lost = installed_files(distribution("loomdep"))
+    found, partial = installed_files(distribution("loomdep"))
     assert [str(one) for one in found] == ([f"{info.name}/LICENSE"] if record else [])
-    long = ["\ufffd" * 100, "\ufffd" * 140_000]
-    assert lost == (["caf\ufffd.py", *long] if record else [])
+    assert not partial
     (tmp_path / "pyproject.toml").write_text(
         '[project]\nname = "demo"\nversion = "1"\ndependencies = ["loomdep"]\n'
     )
@@ -493,5 +491,5 @@ def test_a_licence_file_the_record_does_not_name_is_said_once(
     for _ in range(2):  # said of each SBOM
         caplog.clear()
         generate_project_sbom(tmp_path, offline=True)
-        (line,) = _codes(caplog)
+        (line,) = _codes(caplog, "text-malformed/record")
         assert "PACKAGE=loomdep: installed RECORD" in line

@@ -19,6 +19,7 @@ import os
 import re
 import subprocess  # nosec B404
 import sys
+from collections.abc import Iterable
 from importlib.metadata import PackageNotFoundError
 from typing import Any, NamedTuple
 
@@ -59,11 +60,15 @@ _RESOLVED = re.compile(rb"^\(resolved python: (.+?)\)\r?$", re.MULTILINE)
 
 class Environment(NamedTuple):
     """The environment ``pipdeptree`` described: the synthetic root's
-    metadata, its package nodes by ``key``, and its interpreter."""
+    metadata, its package nodes by ``key``, its interpreter, and what of
+    ``pipdeptree``'s answer is not in them: the ``key`` of each package left
+    out (*unnamed*), and of each whose version is not stated (*unversioned*)."""
 
     metadata: ProjectMetadata
     tree: list[dict[str, Any]]
     python: str
+    unnamed: tuple[str, ...] = ()
+    unversioned: tuple[str, ...] = ()
 
 
 def tree_claim() -> cm.Claim:
@@ -207,11 +212,20 @@ def _names_one(node: dict[str, Any]) -> bool:
     return bool(key.strip()) and REPLACEMENT not in key
 
 
+def _states_version(node: dict[str, Any]) -> bool:
+    """Whether the version of *node*, if any, is one: none holds U+FFFD."""
+    return REPLACEMENT not in str(node["package"].get("installed_version"))
+
+
 def _stated(node: dict[str, Any]) -> dict[str, Any]:
-    """*node*, with no version for one that holds U+FFFD."""
-    if REPLACEMENT not in str(node["package"].get("installed_version")):
+    """*node*, with no version for one that is none."""
+    if _states_version(node):
         return node
     return {**node, "package": {**node["package"], "installed_version": ""}}
+
+
+def _keys(nodes: Iterable[dict[str, Any]]) -> tuple[str, ...]:
+    return tuple(sorted(node["package"]["key"] for node in nodes))
 
 
 def _canonical_order(data: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -246,7 +260,8 @@ def read_environment() -> Environment:
 
     A package with a blank name (pipdeptree lists one whose ``Name:`` is
     empty), or one that holds U+FFFD, is taken out: nothing can be stated of
-    it. A version that holds one is not stated.
+    it. A version that holds one is not stated. The answer lists both, for
+    :mod:`pitloom.extract.env_left_out` to say.
 
     Raises:
         pitloom.messages.CodedRuntimeError: pipdeptree failed to run, or its
@@ -271,7 +286,8 @@ def read_environment() -> Environment:
         reraise_internal(e)
         raise pipdeptree_not_json(e) from e
     nodes = _validated_node_list(raw)
-    tree = _canonical_order([_stated(one) for one in nodes if _names_one(one)])
+    named = [one for one in nodes if _names_one(one)]
+    tree = _canonical_order([_stated(one) for one in named])
     other = _RESOLVED.search(result.stderr or b"")
     python = os.fsdecode(other[1]) if other else sys.executable
 
@@ -289,4 +305,10 @@ def read_environment() -> Environment:
     metadata.provenance = provenance
 
     # The assembler consumes pipdeptree's flat package list directly.
-    return Environment(metadata, tree, python)
+    return Environment(
+        metadata,
+        tree,
+        python,
+        unnamed=_keys(one for one in nodes if not _names_one(one)),
+        unversioned=_keys(one for one in named if not _states_version(one)),
+    )

@@ -174,7 +174,7 @@ def _find_license_copyright(
 
     read = {
         str(path): read_dist_info_file(path, dist)
-        for path in dist_license_files(dist, license_files, say_lost=dist_name)
+        for path in dist_license_files(dist, license_files, say_partial=dist_name)
     }
     unread = {name: text for name, text in read.items() if isinstance(text, Unread)}
     tried = tried_files(read, unread)

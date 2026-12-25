@@ -7,6 +7,7 @@
 UTF-8 output can hold (in a licence value, each is replaced with U+FFFD).
 ``text-malformed/not-utf8``: Core Metadata Pitloom read is not UTF-8.
 ``text-malformed/no-headers``: no header can be read in it.
+``text-malformed/record``: an installed ``RECORD`` is damaged.
 ``text-malformed/registry``: a name the ID registry is to hold does, so it
 is left out (``WARNING``) or refused (``ERROR``).
 
@@ -118,13 +119,6 @@ IDENTITY_PACKAGE_LINE: Final = Line(
     level="WARNING",
     template=f"PACKAGE=%(package)s: installed metadata: {_REPLACED_BEFORE}",
 )
-#: The ``RECORD`` of a dependency, a path under its ``.dist-info`` in it.
-RECORD_LINE: Final = Line(
-    level="WARNING",
-    template="PACKAGE=%(package)s: installed RECORD: not UTF-8; a licence file "
-    "whose path does not decode is not read",
-)
-
 TEXT_MALFORMED_NOT_UTF8: Final = Message(
     code="text-malformed/not-utf8",
     condition="malformed",
@@ -135,16 +129,14 @@ TEXT_MALFORMED_NOT_UTF8: Final = Message(
         METADATA_PACKAGE_UNSTATED_LINE,
         IDENTITY_FILE_LINE,
         IDENTITY_PACKAGE_LINE,
-        RECORD_LINE,
     ),
     summary="The Core Metadata Pitloom read is not UTF-8, the encoding it must "
     "be in: a wheel's METADATA, an sdist's PKG-INFO or that of a .dist-info or "
     ".egg-info beside the project (FILE=), or the installed metadata of a "
     "dependency (PACKAGE=). Most often an old build wrote it as Latin-1. The "
-    "long description is not counted: no SBOM holds it. Or the RECORD of a "
-    "dependency has such a path in its .dist-info, where its licence files are. "
-    "A line that says U+FFFD is held is of a file that is UTF-8: an earlier tool "
-    "replaced a byte of the name or version that was not.",
+    "long description is not counted: no SBOM holds it. A line that says "
+    "U+FFFD is held is of a file that is UTF-8: an earlier tool replaced a byte "
+    "of the name or version that was not.",
     did="Read what is not UTF-8 as U+FFFD, the replacement character, and "
     "went on: a value that held it (a summary, an author's name) is in the "
     "SBOM with U+FFFD in its place, and its claim does not say so. A name or a "
@@ -152,8 +144,7 @@ TEXT_MALFORMED_NOT_UTF8: Final = Message(
     "wheel without a name is 'unknown' in the SBOM and has no package URL, and so "
     "is an sdist whose pyproject.toml states none; a dependency keeps the name the "
     "project declares. The "
-    "other values are as the file states them. For a RECORD, read the licence "
-    "files whose paths decode, and no other.",
+    "other values are as the file states them.",
     effect="weaker",
     actor="user",
     advice="Tell the user which file or package it is, and that a U+FFFD in "
@@ -166,7 +157,7 @@ TEXT_MALFORMED_NOT_UTF8: Final = Message(
 )
 
 #: What each line of a Core Metadata file without headers says.
-_NO_HEADERS: Final = "no header can be read; taken as stating nothing"
+_NO_HEADERS: Final = "no header can be read; Pitloom takes no value from it"
 NO_HEADERS_FILE_LINE: Final = Line(
     level="WARNING", template=f"FILE=%(file)s: {_NO_HEADERS}"
 )
@@ -187,13 +178,40 @@ TEXT_MALFORMED_NO_HEADERS: Final = Message(
     did="Took no value from it and went on: a wheel is 'unknown' in the SBOM, "
     "without a version or package URL, and so is an sdist whose pyproject.toml "
     "states neither; a dependency has what the project declares of it, and the "
-    "licence files it installed.",
+    "licence files it installed. In 'loom env' a package has the name and "
+    "version pipdeptree gives it, which may read past what stopped Pitloom.",
     effect="weaker",
     actor="user",
     advice="Tell the user which file or package it is, and that the SBOM states "
     "nothing from its metadata. The project that built it builds it again, or "
     f"they install the package again. Do not edit it for them; {ASK_FIRST}",
     subject_key="FILE",
+    since="0.26.0",
+)
+
+#: The ``RECORD`` of a dependency, some of its rows not read.
+RECORD_LINE: Final = Line(
+    level="WARNING",
+    template="PACKAGE=%(package)s: installed RECORD: could not be read in full; "
+    "a licence file it lists may be left out",
+)
+
+TEXT_MALFORMED_RECORD: Final = Message(
+    code="text-malformed/record",
+    condition="malformed",
+    lines=(RECORD_LINE,),
+    summary="The RECORD of an installed dependency, the list of its files, is "
+    "damaged where its licence files may be: a path in its .dist-info is not "
+    "UTF-8, the file is in another encoding (UTF-16), or a quote that is never "
+    "closed takes in the rows after it.",
+    did="Read the licence files whose rows can be read, and no other, and went "
+    "on: the licence and copyright of the package may be stated from fewer "
+    "files than it has, or not at all.",
+    effect="weaker",
+    actor="user",
+    advice="Tell the user which package it is, and that a licence file of it may "
+    "not be in the SBOM. They install the package again. Do not edit its RECORD "
+    f"for them; {ASK_FIRST}",
     since="0.26.0",
 )
 
@@ -239,5 +257,6 @@ ENTRIES: Final = (
     TEXT_MALFORMED,
     TEXT_MALFORMED_NOT_UTF8,
     TEXT_MALFORMED_NO_HEADERS,
+    TEXT_MALFORMED_RECORD,
     TEXT_MALFORMED_REGISTRY,
 )
