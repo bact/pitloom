@@ -111,8 +111,8 @@ values pages.
   states both, but the later one's id is not the one its fragment stated.
 - **Tell the user**: a fragment reuses the id of another element, as the line
   says. They give the fragment's element an id of its own (write the fragment
-  again against the current base SBOM), so the id is stable across runs. For two
-  licences of two Pitloom SBOMs, which number theirs apart, nothing needs
+  again against the current base SBOM), so the id is stable across runs. Two
+  Pitloom SBOMs can each number their own licences alike: then nothing needs
   fixing. Do not edit the fragment for them; ask first, and with nobody to ask,
   report it only.
 - **Lines**:

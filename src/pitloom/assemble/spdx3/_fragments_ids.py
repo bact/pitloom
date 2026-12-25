@@ -50,8 +50,8 @@ def rename_id_clash(
 ) -> str:
     """Give *obj* a fresh id in *namespace*, none of *taken*, because
     *holder* already holds its id (*holder* is of another type, or of the
-    same type with a conflicting digest); log the one ``WARNING:`` and
-    return the new id. Two relationships that are two statements
+    same type with a conflicting digest or another licence); log the one
+    ``WARNING:`` and return the new id. Two relationships that are two statements
     (:func:`~pitloom.assemble.spdx3._fragments_one_edge.differs_in`) are no
     *clash*: the caller says so. Two Annotations are
     two statements a build numbered alike, both kept: a ``DEBUG`` line. A record

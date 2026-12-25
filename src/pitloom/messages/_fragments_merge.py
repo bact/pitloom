@@ -167,8 +167,8 @@ FRAGMENT_ID_CONFLICT: Final = Message(
     advice="Tell the user a fragment reuses the id of another element, as "
     "the line says. They give the fragment's element an id of its own "
     "(write the fragment again against the current base SBOM), so the id "
-    "is stable across runs. For two licences of two Pitloom SBOMs, which "
-    "number theirs apart, nothing needs fixing. Do not edit the fragment for "
+    "is stable across runs. Two Pitloom SBOMs can each number their "
+    "own licences alike: then nothing needs fixing. Do not edit the fragment for "
     f"them; {ASK_FIRST}",
     subject_key="ELEMENT",
     since=_SINCE,

@@ -36,7 +36,8 @@ Equal elements unify, here and in a project build with
 `[tool.pitloom.fragment]`: the same `spdxId` and type, the same SHA-256 and
 type (files, packages, datasets), the same agent or tool, and the
 same licence -- an expression or a text with the same canonical value, so
-`mit` and `MIT` are one element, while an expression and a text stay two.
+`mit` and `MIT` are one element, while an expression and a text stay two; an
+expression also with the same `customIdToUri` for the references it uses.
 Elements are never unified by name alone. The earlier one is kept (the
 project's own, then the earlier fragment, by file name for `loom merge`),
 except that for equal SHA-256 the registry-pinned `spdxId` wins: the one whose

@@ -145,16 +145,15 @@ def test_one_licence_of_one_id_stays_one(tmp_path: Path, other: str) -> None:
 
 
 def test_a_merge_repeated_with_a_part_adds_no_licence(tmp_path: Path) -> None:
-    files = [
-        _stating(tmp_path, n, {"1": v}) for n, v in (("one", "MIT"), ("two", "ISC"))
-    ]
+    stated = {"one": ["MIT"], "two": ["ISC"]}
+    files = [_stating(tmp_path, n, {"1": v}) for n, (v,) in stated.items()]
     once = tmp_path / "once.spdx3.json"
-    graph = merge_files(tmp_path, files)
+    merge_files(tmp_path, files)
     once.write_bytes((tmp_path / "merged.spdx3.json").read_bytes())
-    for part in files:
-        again = merge_files(tmp_path, [once, part])
-        assert licence_values(again) == licence_values(graph)
-        assert _licences_of(again) == _licences_of(graph)
+    for order in ([a, b] for f in files for a, b in ((once, f), (f, once))):
+        again = merge_files(tmp_path, order)
+        assert licence_values(again) == ["ISC", "MIT"]
+        assert _licences_of(again) == stated
 
 
 def _without_provenance(sbom: Path) -> Path:
@@ -314,8 +313,8 @@ def test_a_reference_to_another_text_is_another_licence(
         assert _texts_of(graph) == stated
         once = tmp_path / "once.spdx3.json"
         once.write_bytes((tmp_path / "merged.spdx3.json").read_bytes())
-        for part in files:  # adds nothing
-            again = merge_files(tmp_path, [once, part])
+        for pair in ([a, b] for f in files for a, b in ((once, f), (f, once))):
+            again = merge_files(tmp_path, pair)  # adds nothing
             assert _texts_of(again) == stated
             assert [e["type"] for e in again].count(_EXPRESSION) == 2
 
@@ -341,6 +340,44 @@ def test_a_reference_the_expression_does_not_use_tells_nothing(tmp_path: Path) -
     for order in itertools.permutations(files):
         graph = merge_files(tmp_path, order)
         assert [e["type"] for e in graph].count(_EXPRESSION) == 1
+
+
+def test_a_reference_to_another_address_is_another_licence(tmp_path: Path) -> None:
+    files = [_mapping(tmp_path, n, "T", "LicenseRef-x", True) for n in ("one", "two")]
+    stated = {n: f"https://{n}.example/licence" for n in ("one", "two")}
+    for file, address in zip(files, stated.values(), strict=True):
+        text = file.read_text(encoding="utf-8")
+        old, new = (f'"value": "{one}"' for one in (f"{NS}#T", address))
+        assert old in text
+        file.write_text(text.replace(old, new), encoding="utf-8")
+    for order in itertools.permutations(files):
+        graph = merge_files(tmp_path, order)
+        by_id = {e["spdxId"]: e for e in graph if "spdxId" in e}
+        found = {
+            by_id[e["from"]]["name"]: by_id[e["to"][0]]["simplelicensing_customIdToUri"]
+            for e in graph
+            if e.get("relationshipType") == "hasDeclaredLicense"
+        }
+        assert {name: one[0]["value"] for name, one in found.items()} == stated
+
+
+def test_a_reference_to_a_text_folded_since_is_to_the_one_kept(tmp_path: Path) -> None:
+    """The first file names the text of the second, which is its own text."""
+    first, second, third = (
+        _mapping(tmp_path, n, "Ask first.", "LicenseRef-x", True)
+        for n in ("one", "two", "three")
+    )
+    for file, old, new in (
+        (first, f'"value": "{NS}#T"', f'"value": "{NS}#T2"'),
+        (second, f'"spdxId": "{NS}#T"', f'"spdxId": "{NS}#T2"'),
+        (second, f'"value": "{NS}#T"', f'"value": "{NS}#T2"'),
+    ):
+        text = file.read_text(encoding="utf-8")
+        assert old in text
+        file.write_text(text.replace(old, new), encoding="utf-8")
+    graph = merge_files(tmp_path, [first, second, third])
+    assert _texts_of(graph) == dict.fromkeys(("one", "two", "three"), "Ask first.")
+    assert [e["type"] for e in graph].count(_EXPRESSION) == 1
 
 
 def _as(whose: str, tmp: Path) -> Path:
