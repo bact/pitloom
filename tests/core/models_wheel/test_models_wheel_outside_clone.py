@@ -19,6 +19,7 @@ cannot be read).
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 from pathlib import Path
@@ -26,11 +27,13 @@ from typing import Any
 
 import pytest
 
+from pitloom.assemble import generate_project_sbom
 from pitloom.core import _models_wheel
 from pitloom.core._models_wheel_clone import drop_outside_clone
 from pitloom.core._models_wheel_types import IncludedFile
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.models import get_wheel_files
+from pitloom.core.unseen_payload import OUTSIDE_LABEL, UnseenPayload
 from pitloom.logging_config import CODE_ATTR
 from tests._symlink import CAN_SYMLINK
 
@@ -111,6 +114,109 @@ def test_a_file_out_of_the_clone_is_left_out_unread(
     records = _outside_records(caplog)
     assert [r.getMessage() for r in records] == expected
     assert {r.levelno for r in records} == {logging.WARNING}
+
+
+def test_a_package_with_files_left_out_gets_no_hash(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Its outcome names no path of the host, and each line says it."""
+    host = _host(tmp_path)
+    root = _project(tmp_path / "clone", host, link=CAN_SYMLINK)
+    with caplog.at_level(logging.WARNING, logger="pitloom"), reading_remote_clone():
+        sbom = generate_project_sbom(root, offline=True)
+    messages = [r.getMessage() for r in _outside_records(caplog)]
+    assert len(messages) == 2 + CAN_SYMLINK
+    assert all(m.endswith("; not read; the package gets no hash") for m in messages)
+    graph = json.loads(sbom)["@graph"]
+    (package,) = [
+        e for e in graph if e["type"] == "software_Package" and e["name"] == "demo"
+    ]
+    assert "verifiedUsing" not in package
+    statements = [e["statement"] for e in graph if e["type"] == "Annotation"]
+    said = [s for s in statements if f"Source: {OUTSIDE_LABEL} | " in s]
+    assert len(said) == 1
+    assert "Outcome: refused | Reason: outside-project" in said[0]
+    assert host.as_posix() not in sbom and "host/shared.txt" not in sbom
+
+
+_POETRY_TEXT = (
+    '[build-system]\nrequires = ["poetry-core"]\n'
+    'build-backend = "poetry.core.masonry.api"\n'
+    '[tool.poetry]\nname = "demo"\nversion = "1.0"\ndescription = ""\n'
+    "authors = []\n"
+)
+_SETUPTOOLS_TEXT = (
+    '[build-system]\nrequires = ["setuptools"]\n'
+    'build-backend = "setuptools.build_meta"\n'
+    '[project]\nname = "demo"\nversion = "1.0"\n%s[tool.setuptools]\n'
+    'packages = ["demo"]\n'
+)
+_CFG_TEXT = "[metadata]\nname = demo\nversion = 1.0\n%s[options]\npackages = demo\n"
+
+
+@pytest.mark.parametrize(
+    ("name", "text", "outside"),
+    [
+        ("pyproject.toml", _POETRY_TEXT + 'exclude = ["../x.txt"]\n', False),
+        ("pyproject.toml", _POETRY_TEXT + 'include = ["../x.txt"]\n', True),
+        (
+            "pyproject.toml",
+            _SETUPTOOLS_TEXT % ""
+            + '[tool.setuptools.exclude-package-data]\ndemo = ["../../x.txt"]\n',
+            False,
+        ),
+        (
+            "pyproject.toml",
+            _SETUPTOOLS_TEXT % ""
+            + '[tool.setuptools.package-data]\ndemo = ["../../x.txt"]\n',
+            True,
+        ),
+        ("pyproject.toml", _SETUPTOOLS_TEXT % 'license-files = ["../x.txt"]\n', False),
+        (
+            "setup.cfg",
+            _CFG_TEXT % "" + "[options.exclude_package_data]\ndemo = ../../x.txt\n",
+            False,
+        ),
+        (
+            "setup.cfg",
+            _CFG_TEXT % "" + "[options.package_data]\ndemo = ../../x.txt\n",
+            True,
+        ),
+        ("setup.cfg", _CFG_TEXT % "long_description = file: ../x.txt\n", False),
+        ("setup.cfg", _CFG_TEXT % "license_files = ../x.txt\n", False),
+    ],
+    ids=[
+        "poetry-exclude",
+        "poetry-include",
+        "pyproject-exclude",
+        "pyproject-data",
+        "pyproject-licence",
+        "cfg-exclude",
+        "cfg-data",
+        "cfg-readme",
+        "cfg-licence",
+    ],
+)
+def test_only_a_setting_that_adds_files_costs_the_hash(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    name: str,
+    text: str,
+    outside: bool,
+) -> None:
+    root = tmp_path / "clone"
+    (root / "demo").mkdir(parents=True)
+    (root / "demo" / "__init__.py").write_bytes(b"")
+    (root / name).write_text(text, encoding="utf-8")
+    unseen = UnseenPayload()
+    with caplog.at_level(logging.WARNING, logger="pitloom"), reading_remote_clone():
+        _root, files, cleanup = get_wheel_files(root, unseen=unseen)
+    cleanup()
+    assert "demo/__init__.py" in {f.distribution_path for f in files}
+    # Not vacuous: the entry is left out in each case.
+    (record,) = _outside_records(caplog)
+    assert unseen.outside is outside
+    assert record.getMessage().endswith("; the package gets no hash") is outside
 
 
 def test_a_file_out_of_the_folder_but_in_the_clone_is_read(

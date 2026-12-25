@@ -36,6 +36,7 @@ from pitloom.messages._file_unreadable import (
     FILE_UNREADABLE_OUTSIDE,
     HEADER_ERROR_LINE,
     NOT_UTF8_ERROR_LINE,
+    PAYLOAD_DIR_LINE,
     PAYLOAD_LINE,
 )
 from pitloom.messages._file_unwritable import FILE_UNWRITABLE, WRITE_ERROR_LINE
@@ -207,6 +208,28 @@ def warn_dir_unlistable(
         once=once,
         dir=directory,
         use=use,
+        failure=exc,
+    )
+
+
+def warn_payload_dir_unlistable(
+    log: logging.Logger, exc: OSError, *, directory: str
+) -> None:
+    """The one ``WARNING:`` on *log* for *directory*, which *exc* stopped a
+    file scan listing, when the package's hash is not written for want of
+    it: the line says so, unlike :func:`warn_dir_unlistable`'s.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: *exc* says the directory
+            is absent.
+    """
+    _refuse_absent(exc)
+    emit(
+        log,
+        DIR_UNLISTABLE,
+        logging.WARNING,
+        line=PAYLOAD_DIR_LINE,
+        dir=directory,
         failure=exc,
     )
 

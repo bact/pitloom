@@ -40,5 +40,5 @@ See also: [../README.md](../README.md) (every generated file) and
 | `tool-failed` | `fault` | A tool Pitloom runs started and did not finish properly. |
 | `tool-not-applicable` | `unable` | A run of a tool that was asked for cannot be made of this model. |
 | `over-license-file-limit` | `limit` | A licence file is over the size limit for reading it, or past the number of licence files read of one package. |
-| `outside-project` | `policy` | A licence file is not part of the project or package: the metadata names a path outside it, or a link leads out of it. |
+| `outside-project` | `policy` | A licence file, or a file the build configuration lists, is not part of the project or package: the metadata or the configuration names a path outside it, or a link leads out of it. |
 | `entry-unsupported` | `unable` | An entry of a lock or pin file has a shape Pitloom does not support. |

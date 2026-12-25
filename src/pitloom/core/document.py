@@ -236,5 +236,5 @@ def document_uuid(doc: DocumentModel, merkle_root: str | None = None) -> str:
         locked_dependencies=metadata.locked_dependencies,
         locked_dependencies_seed=metadata.locked_dependencies_seed(),
         identity_seed=doc.identity_seed,
-        unread_files=metadata.unread_files,
+        unseen_seed=metadata.unseen_payload.seed(),
     )

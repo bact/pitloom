@@ -30,11 +30,16 @@ from pitloom.core._models_wheel_types import IncludedFile
 from pitloom.core.clone_mark import in_remote_clone, remote_clone_root
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_confine import inside_clone_but_not_git
+from pitloom.core.unseen_payload import UnseenPayload, collected_payload
 from pitloom.messages import emit
-from pitloom.messages.config import (
-    CONFIG_UNSAFE_BUILD_CODE,
+from pitloom.messages.config import CONFIG_UNSAFE_BUILD_CODE
+from pitloom.messages.files import (
+    FILE_UNREADABLE_OUTSIDE_REPOSITORY,
+    OUTSIDE_REPOSITORY_COUNT_LINE,
+    OUTSIDE_REPOSITORY_LINE,
+    PAYLOAD_OUTSIDE_COUNT_LINE,
+    PAYLOAD_OUTSIDE_LINE,
 )
-from pitloom.messages.files import FILE_UNREADABLE_OUTSIDE_REPOSITORY
 
 log = logging.getLogger(__name__)
 
@@ -59,15 +64,27 @@ def left_out(path: str, root: PurePath) -> bool:
     return not inside_clone_but_not_git(real, root)
 
 
-def warn_entries_left_out(project_dir: Path, entries: Iterable[str]) -> None:
+def warn_entries_left_out(
+    project_dir: Path, entries: Iterable[str], *, not_payload: Iterable[str] = ()
+) -> None:
     """One ``WARNING:`` (``file-unreadable/outside-repository``) per
     setting entry of *project_dir* left out before discovery, named as the
-    configuration writes it (never a host file's name), each once."""
+    configuration writes it (never a host file's name), each once. One
+    that would have added files to the package, as all but *not_payload*
+    do, leaves it without a hash (:func:`~pitloom.core.unseen_payload.collecting`).
+    """
+    unseen = collected_payload()
+    others = set(not_payload)
     for entry in sorted(set(entries)):
+        line = OUTSIDE_REPOSITORY_LINE
+        if unseen is not None and entry not in others:
+            unseen.outside = True
+            line = PAYLOAD_OUTSIDE_LINE
         emit(
             log,
             FILE_UNREADABLE_OUTSIDE_REPOSITORY,
             logging.WARNING,
+            line=line,
             file=entry,
             once=f"outside-entry:{project_dir}\x00{entry}",
         )
@@ -101,6 +118,8 @@ class LeftOut:
         self.root = clone_root(project_dir)
         self.code: list[str] = []
         self.entries: list[str] = []
+        #: Those of the entries that name no file of the package.
+        self.not_payload: list[str] = []
 
     def outside(self, path: str) -> bool:
         """Whether the directory or file *path* (relative to the project) is
@@ -128,35 +147,53 @@ class LeftOut:
             return True
         return False
 
-    def kept(self, listed: list[str], test: Callable[[str], bool]) -> list[str]:
+    def kept(
+        self, listed: list[str], test: Callable[[str], bool], *, payload: bool = True
+    ) -> list[str]:
         """The entries of *listed* that *test* (:meth:`outside`,
-        :meth:`pattern_outside`) keeps."""
-        return [entry for entry in listed if not test(entry)]
+        :meth:`pattern_outside`) keeps. *payload* is off for a setting that
+        adds no file to the package's own (an exclusion, a file whose text
+        gives a value, a licence file)."""
+        kept = [entry for entry in listed if not test(entry)]
+        if not payload:
+            self.not_payload += [entry for entry in listed if entry not in kept]
+        return kept
 
     def warn(self, file: str) -> None:
         """Say what *file* had left out."""
         warn_build_code_ignored(self.project_dir, file, self.code)
-        warn_entries_left_out(self.project_dir, self.entries)
+        warn_entries_left_out(
+            self.project_dir, self.entries, not_payload=self.not_payload
+        )
 
 
 def drop_outside_clone(
-    included_files: list[IncludedFile], project_dir: Path
+    included_files: list[IncludedFile],
+    project_dir: Path,
+    unseen: UnseenPayload | None = None,
 ) -> list[IncludedFile]:
     """*included_files* without those :func:`left_out` of the clone being
     read (its root, else *project_dir*), said in one ``WARNING:``
     (``file-unreadable/outside-repository``) giving how many, never a
     name; every file outside a clone, and a file a build extracted (a
     library caller's own ``--allow-build`` within the clone), is kept.
-    Nothing is opened."""
+    Nothing is opened. *unseen*, when given, is told of any left out."""
     if not in_remote_clone():
         return included_files
     root = clone_root(project_dir)
     kept = [f for f in included_files if f.built or not left_out(f.path, root)]
     if len(kept) < len(included_files):
+        if unseen is not None:
+            unseen.outside = True
         emit(
             log,
             FILE_UNREADABLE_OUTSIDE_REPOSITORY,
             logging.WARNING,
+            line=(
+                OUTSIDE_REPOSITORY_COUNT_LINE
+                if unseen is None
+                else PAYLOAD_OUTSIDE_COUNT_LINE
+            ),
             count=len(included_files) - len(kept),
         )
     return kept

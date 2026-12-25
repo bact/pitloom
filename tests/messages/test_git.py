@@ -37,9 +37,7 @@ from pitloom.messages import (
     say_summary,
     trusted_message,
 )
-from pitloom.messages.config import (
-    CONFIG_UNSAFE,
-)
+from pitloom.messages.config import CONFIG_UNSAFE
 from pitloom.messages.files import OVER_CAP
 from pitloom.messages.git import (
     GIT_COMMAND,

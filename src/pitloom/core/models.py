@@ -173,7 +173,7 @@ def compute_doc_uuid(
     locked_dependencies: list[str] | None = None,
     locked_dependencies_seed: str | None = None,
     identity_seed: str | None = None,
-    unread_files: Sequence[str] = (),
+    unseen_seed: str | None = None,
 ) -> str:
     """Compute a deterministic UUIDv5 for the SPDX document.
 
@@ -193,9 +193,9 @@ def compute_doc_uuid(
     dependencies still differs, by its source, from no lock. With both
     omitted the seed is that of a document without locked dependencies.
 
-    *unread_files*, the files *merkle_root* misses for want of a read, are
-    folded in, sorted: a project one of whose files cannot be read is not
-    the one without that file.
+    *unseen_seed*, the part of the package *merkle_root* misses (from
+    :meth:`pitloom.core.unseen_payload.UnseenPayload.seed`), is folded in:
+    a project one of whose files cannot be read is not the one without it.
     """
     normalized_deps = sorted(_normalize_dep(dep) for dep in dependencies)
     seed = "\x00".join([name, version, "\x00".join(normalized_deps)])
@@ -211,8 +211,8 @@ def compute_doc_uuid(
             seed += "\x00" + locked_dependencies_seed
     if merkle_root is not None:
         seed += "\x00" + merkle_root
-    if unread_files:
-        seed += "\x00".join(["\x00", "unread-files", *sorted(unread_files)])
+    if unseen_seed is not None:
+        seed += "\x00\x00" + unseen_seed
     if identity_seed is not None:
         seed += "\x00identity-seed\x00" + identity_seed
     return str(uuid5(PITLOOM_NS, seed))

@@ -206,11 +206,11 @@ def build_main_package(
     # hash so NTIA/CISA "integrity hash" coverage extends to the main
     # package itself, not just its individual files. Not written when a leaf
     # is the oid a Git LFS pointer states: Pitloom did not measure it (ruled
-    # 2026-12-09); each file keeps its own hash. Nor when a file of the
-    # package could not be read: a root over the rest is not the package's.
+    # 2026-12-09); each file keeps its own hash. Nor when a part of the
+    # package was not seen: a root over the rest is not the package's.
     if (
         merkle_root is not None
-        and not metadata.unread_files
+        and not metadata.unseen_payload
         and not any(file.stand_in_pointer for file in metadata.files)
     ):
         main_package.verifiedUsing = [

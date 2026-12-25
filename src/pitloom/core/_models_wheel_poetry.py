@@ -46,7 +46,9 @@ def _confine(package: Any, project_dir: Path) -> None:
         for item in package.include
         if not left.pattern_outside(str(item.get("path", "")))
     ]
-    package.exclude = left.kept([str(e) for e in package.exclude], left.pattern_outside)
+    package.exclude = left.kept(
+        [str(e) for e in package.exclude], left.pattern_outside, payload=False
+    )
     left.warn("pyproject.toml")
 
 

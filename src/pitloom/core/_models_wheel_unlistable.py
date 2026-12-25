@@ -52,7 +52,8 @@ from pathlib import Path, PurePath
 from pitloom.core.file_identity import FileId, file_id
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_probe import is_missing_errno
-from pitloom.messages.files import warn_dir_unlistable
+from pitloom.core.unseen_payload import UnseenPayload
+from pitloom.messages.files import warn_dir_unlistable, warn_payload_dir_unlistable
 
 __all__ = ["warn_unlistable_dirs"]
 
@@ -128,7 +129,7 @@ def _project_relative(
     return None
 
 
-def _warn(attempted: set[str], project_dir: Path) -> None:
+def _warn(attempted: set[str], project_dir: Path, unseen: UnseenPayload | None) -> None:
     cache: dict[PurePath, _DirId | None] = {}
     for path in sorted(attempted):
         relative = _project_relative(path, project_dir, cache)
@@ -138,16 +139,24 @@ def _warn(attempted: set[str], project_dir: Path) -> None:
             with os.scandir(path):
                 pass
         except OSError as exc:
-            if not is_missing_errno(exc):
+            if is_missing_errno(exc):
+                continue
+            if unseen is None:
                 warn_dir_unlistable(
                     log, exc, directory=relative, use="for file discovery"
                 )
+                continue
+            warn_payload_dir_unlistable(log, exc, directory=relative)
+            unseen.directories.add(relative)
 
 
 @contextmanager
-def warn_unlistable_dirs(project_dir: Path) -> Iterator[None]:
+def warn_unlistable_dirs(
+    project_dir: Path, unseen: UnseenPayload | None = None
+) -> Iterator[None]:
     """Log one ``WARNING:`` per directory under *project_dir* (absolute)
     that the block tried and failed to list; see the module docstring.
+    Each is added to *unseen*, when given: the package then gets no hash.
 
     Nothing is logged when the block raises.
     """
@@ -158,4 +167,4 @@ def warn_unlistable_dirs(project_dir: Path) -> Iterator[None]:
         yield
     finally:
         _ATTEMPTED.reset(token)
-    _warn(attempted, project_dir)
+    _warn(attempted, project_dir, unseen)

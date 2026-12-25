@@ -109,6 +109,7 @@ from pitloom.messages.files import (
     FILE_UNREADABLE_OUTSIDE_MODEL,
     FILE_UNREADABLE_OUTSIDE_REPOSITORY,
     OUTSIDE_MODEL_LINE,
+    OUTSIDE_REPOSITORY_LINE,
     Cap,
     warn_file_unreadable,
     warn_over_cap,
@@ -280,7 +281,13 @@ def _opened(
         )
         return ListedFile(name, unmeasured=LINK_OUT_OF_FOLDER)
     except OutsideRootError:
-        emit(log, FILE_UNREADABLE_OUTSIDE_REPOSITORY, logging.WARNING, file=shown)
+        emit(
+            log,
+            FILE_UNREADABLE_OUTSIDE_REPOSITORY,
+            logging.WARNING,
+            line=OUTSIDE_REPOSITORY_LINE,
+            file=shown,
+        )
         return None
     except OSError as exc:
         if is_missing_errno(exc):

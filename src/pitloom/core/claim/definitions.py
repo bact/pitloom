@@ -317,8 +317,9 @@ _REASON: Final = {
         "number of licence files read of one package."
     ),
     "outside-project": (
-        "A licence file is not part of the project or package: the metadata "
-        "names a path outside it, or a link leads out of it."
+        "A licence file, or a file the build configuration lists, is not part "
+        "of the project or package: the metadata or the configuration names a "
+        "path outside it, or a link leads out of it."
     ),
 }
 

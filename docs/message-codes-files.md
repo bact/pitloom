@@ -59,10 +59,11 @@ values pages.
 
   ```text
   WARNING: DIR=<dir>: could not list <use>; <failure> [dir-unlistable]
+  WARNING: DIR=<dir>: could not list for file discovery; <failure>; the package gets no hash [dir-unlistable]
   ERROR: DIR=<dir>: could not list <use>; <failure> [dir-unlistable]
   ```
 
-- **Since**: 0.22.0; line 2: 0.25.0
+- **Since**: 0.22.0; line 3: 0.25.0; line 2: 0.26.0
 
 ### `file-unreadable`
 
@@ -288,7 +289,11 @@ values pages.
   ```text
   WARNING: FILE=<file>: outside the downloaded repository; not read [file-unreadable/outside-repository]
   WARNING: listed files outside the downloaded repository<count>; not read [file-unreadable/outside-repository]
+  WARNING: FILE=<file>: outside the downloaded repository; not read; the package gets no hash [file-unreadable/outside-repository]
+  WARNING: listed files outside the downloaded repository<count>; not read; the package gets no hash [file-unreadable/outside-repository]
   ```
+
+- **Since**: 0.23.4; lines 3-4: 0.26.0
 
 ### `over-cap`
 
