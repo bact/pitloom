@@ -114,7 +114,8 @@ def _named_paths(builder: WheelBuilder) -> tuple[str, ...]:
     comes next raises the same."""
     try:
         return (*builder.config.only_include, *builder.config.force_include)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError) as exc:
+        reraise_internal(exc)
         return ()
 
 

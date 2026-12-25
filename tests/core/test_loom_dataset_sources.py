@@ -258,8 +258,8 @@ def test_a_later_declaration_adds_its_sources(project: Path) -> None:
         ),
         (
             "latin1.json",
-            "^FILE=latin1.json: not valid JSON for the Croissant document; ",
-            "json-malformed",
+            "^FILE=latin1.json: could not read for the Croissant document; not UTF-8: ",
+            "file-unreadable/not-utf8",
         ),
         (
             "adir",

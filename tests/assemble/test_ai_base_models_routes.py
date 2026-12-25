@@ -30,7 +30,7 @@ from typing import Any, NamedTuple
 
 import pytest
 
-from pitloom import __main__
+from pitloom import __main__, logging_config
 from pitloom.assemble import generate_model_sbom
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import statement_key
@@ -343,6 +343,8 @@ CASES: dict[str, Case] = {
 
 
 def _loom(monkeypatch: pytest.MonkeyPatch, *argv: str) -> None:
+    # Each command is a process of its own: a card's cap is said in each.
+    monkeypatch.setattr(logging_config, "_WARNED_ONCE", set())
     monkeypatch.setattr(sys, "argv", ["loom", *argv])
     assert __main__.main() == 0
 
