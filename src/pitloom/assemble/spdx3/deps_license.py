@@ -38,7 +38,7 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core.licence_settings import DEFAULT_LICENSE_VARIANT, LicenseVariant
 from pitloom.core.provenance import ProvenanceConfig
-from pitloom.core.stated_licence import StatedLicence
+from pitloom.core.stated_licence import StatedLicence, joined_licences
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._dependency_licences import (
     DependencyLicence,
@@ -224,20 +224,38 @@ def build_file_declared_license(
 
 @dataclass
 class WeakLicense:
-    """The first ``UNKNOWN``/``NOASSERTION`` a dependency's sources stated.
+    """What a dependency's sources stated that a later source may know better:
+    the first ``UNKNOWN``/``NOASSERTION``, and the licence files whose own
+    words are the licence when nothing names one.
 
-    ``NOASSERTION`` is weak in a cascade: a later source may know better, so
-    :func:`apply_dependency_license` holds it here instead of emitting it,
-    and the caller emits it (:func:`emit_weak_license`) only when no source
+    :func:`apply_dependency_license` holds them here instead of emitting them,
+    and the caller emits them (:func:`emit_weak_license`) only when no source
     gave a licence. ``NONE`` is a statement and is never held.
     """
 
     licence: RootLicence | None = None
+    #: The files of a licence in their own words, read again beside what each
+    #: later source states.
+    own_text: tuple[StatedLicence, ...] = ()
+    #: What the sources asked so far stated beside them, naming no licence
+    #: (``Dual``).
+    beside: DependencyLicence = DependencyLicence(None, "")
 
     def hold(self, licence: RootLicence | None) -> None:
         """Keep the first one stated; a later one adds nothing."""
         if self.licence is None:
             self.licence = licence
+
+    def with_earlier(self, metadata: DependencyLicence) -> DependencyLicence:
+        """*metadata*, a later source's, with what the ones before stated
+        beside the files held: a value of theirs that names no licence is
+        then passed over for the one a later source names, and said. One of
+        theirs stands before a later placeholder."""
+        first = metadata
+        if metadata.value is None or placeholder_of(metadata, ()) is not None:
+            first = self.beside if self.beside.value else metadata
+        stated = joined_licences(metadata.stated, self.beside.stated)
+        return first._replace(stated=stated)
 
 
 # pylint: disable-next=too-many-arguments
@@ -260,10 +278,23 @@ def apply_dependency_license(
     (:func:`~pitloom.extract._dependency_licences.read_dependency_licences`);
     a conflict of either is an Annotation. Whether a licence was written:
     ``False`` lets the caller ask the next source, an
-    ``UNKNOWN``/``NOASSERTION`` held in *weak*. *entries*, the package's own
-    provenance entries, takes that of the licence concluded. *doc* is the
-    creation info, document name and uuid."""
-    licences = read_dependency_licences(str(dep_package.name), metadata, files, variant)
+    ``UNKNOWN``/``NOASSERTION`` held in *weak*, and so are files whose own
+    words are the licence only when no source names one. *entries*, the
+    package's own provenance entries, takes that of the licence concluded.
+    *doc* is the creation info, document name and uuid."""
+    asked = metadata
+    if weak is not None and weak.own_text:
+        metadata = weak.with_earlier(metadata)
+        files = joined_licences(files, weak.own_text)
+    licences = read_dependency_licences(
+        str(dep_package.name),
+        metadata,
+        files,
+        variant,
+        hold_own_text=weak is not None,
+    )
+    if weak is not None and licences.held:
+        weak.own_text, weak.beside = licences.held, metadata
     added = attach_package_licenses(
         licences,
         dep_package,
@@ -278,7 +309,7 @@ def apply_dependency_license(
     if entries is not None and licences.concluded is not None:
         entries[CONCLUDED_KEY] = licences.concluded.entry
     if weak is not None and not added:
-        weak.hold(placeholder_of(metadata, files))
+        weak.hold(placeholder_of(asked, files))
     return added
 
 
@@ -291,9 +322,20 @@ def emit_weak_license(
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
 ) -> None:
-    """Declare the held ``NOASSERTION``, with the first stating source's
-    provenance; nothing when no source stated one. Nothing is concluded."""
-    if weak.licence is not None:
+    """Declare what is held: a file's own words, else the ``NOASSERTION``,
+    with the first stating source's provenance; nothing when no source stated
+    one. Nothing is concluded."""
+    if weak.own_text:
+        apply_dependency_license(
+            weak.beside,
+            weak.own_text,
+            dep_package,
+            doc,
+            exporter,
+            provenance_config=provenance_config,
+            encoder=encoder,
+        )
+    elif weak.licence is not None:
         attach_package_licenses(
             RootLicences((weak.licence,)),
             dep_package,

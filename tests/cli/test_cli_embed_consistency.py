@@ -25,6 +25,7 @@ from pitloom.core.option_names import named_reason
 from pitloom.messages import SURFACE_CLI, advice_surface
 from tests.assemble.conftest import _make_dummy_wheel
 from tests.assemble.embed_surfaces_shared import demo_project
+from tests.cli.shared import SAFETENSORS_FIXTURE
 from tests.warning_helpers import count_naming, stderr_warnings
 
 #: The reason as the command line says it, ``--sbom`` named as a flag.
@@ -105,8 +106,11 @@ def test_external_sbom_options_warn_with_the_external_reason(
 
 @pytest.mark.parametrize(
     "argv",
-    [["generate", "{wheel}", "-o", "{out}"], ["embed-wheel", "{wheel}"]],
-    ids=["generate-wheel", "embed-wheel"],
+    [
+        ["generate", "{model}", "-o", "{out}"],
+        ["embed-wheel", "{wheel}", "--sbom", "{sbom}", "--allow-mismatch"],
+    ],
+    ids=["generate-model", "embed-given-sbom"],
 )
 def test_verbose_without_verbose_output_warns_once(
     tmp_path: Path,
@@ -115,7 +119,16 @@ def test_verbose_without_verbose_output_warns_once(
     argv: list[str],
 ) -> None:
     wheel = _make_dummy_wheel(tmp_path / "w", "demo", "1.0.0")
-    fields = {"wheel": str(wheel), "out": str(tmp_path / "o.json")}
+    sbom = tmp_path / "given.spdx3.json"
+    project = demo_project(tmp_path)
+    given = ["project", str(project), "-o", str(sbom), "--offline"]
+    assert _loom(given, monkeypatch) == 0
+    fields = {
+        "wheel": str(wheel),
+        "out": str(tmp_path / "o.json"),
+        "model": str(SAFETENSORS_FIXTURE),
+        "sbom": str(sbom),
+    }
     command = [part.format(**fields) for part in argv]
 
     assert _loom([*command, "--offline", "-v"], monkeypatch) == 0

@@ -236,5 +236,5 @@ def test_a_file_of_several_licences_is_said_on_each_surface(
     ]
     assert said == [
         "FILE=LICENSE: holds several licences (Apache-2.0, BSD-3-Clause); "
-        "none concluded from it"
+        "none concluded from it, nor beside Apache-2.0"
     ]

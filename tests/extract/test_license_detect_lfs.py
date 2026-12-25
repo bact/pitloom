@@ -24,6 +24,7 @@ from pitloom.extract._license_detect import (
     read_license_members,
 )
 from pitloom.extract.project._pyproject_license import stated_pyproject_license
+from tests._code_records import coded
 from tests._lfs import lfs_pointer_bytes
 
 _MIT = b"MIT License\n\nPermission is hereby granted, free of charge.\n"
@@ -53,8 +54,8 @@ def test_a_pointer_licence_file_is_not_read(
         members = read_license_members(tmp_path)
     assert members == ({"LICENSE": data} if read else {})
     assert bool(collect_license_candidates(tmp_path)) is read
-    # Said at DEBUG only, and only for the pointer.
-    assert [r.levelno for r in caplog.records] == ([] if read else [logging.DEBUG])
+    # Said once, and only for the pointer.
+    assert [c for c, _ in coded(caplog)] == ([] if read else ["license-lfs-pointer"])
 
 
 @pytest.mark.parametrize("stated", _STATED)

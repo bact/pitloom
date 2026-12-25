@@ -24,15 +24,14 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_licenses import LICENSE_TYPES
 from pitloom.assemble.spdx3._license_elements import (
-    TEXT_REF_PREFIX,
     license_key,
-    text_ref,
 )
 from pitloom.assemble.spdx3.deps_license import add_license_relationships
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.config import FragmentConfig
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
+from pitloom.core.license_text_ref import TEXT_REF_PREFIX, text_ref
 from pitloom.core.project import ProjectMetadata
 from tests._assembling import build
 from tests._license_graph import (

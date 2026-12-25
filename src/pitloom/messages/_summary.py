@@ -18,7 +18,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-from pitloom.logging_config import KIND_ATTR, SUMMARY_KIND
+from pitloom.logging_config import KIND_ATTR, SUMMARY_KIND, log_once
 from pitloom.messages._surface import Twins
 from pitloom.messages._templates import shown, template_names, written
 from pitloom.messages._topics import TOPIC_TITLES
@@ -67,13 +67,18 @@ class Summary:
 
 
 def say_summary(
-    log: logging.Logger, summary: Summary | Twins[Summary], **values: object
+    log: logging.Logger,
+    summary: Summary | Twins[Summary],
+    *,
+    once: str | None = None,
+    **values: object,
 ) -> None:
     """Log *summary* at ``INFO`` on *log*, each value written by its field,
     with no code on the record, its kind
     (:data:`~pitloom.logging_config.KIND_ATTR`) a summary. A
     :class:`~pitloom.messages._surface.Twins` says the wording of the
-    surface that runs.
+    surface that runs. *once*: through
+    :func:`~pitloom.logging_config.log_once` with that key.
 
     Raises:
         ValueError: *values* names other fields than the template, or a
@@ -83,4 +88,8 @@ def say_summary(
         summary = summary.current()
     texts = written(summary.template, values)
     args: tuple[object, ...] = (texts,) if texts else ()
-    log.info(summary.template, *args, extra={KIND_ATTR: SUMMARY_KIND})
+    extra = {KIND_ATTR: SUMMARY_KIND}
+    if once is None:
+        log.info(summary.template, *args, extra=extra)
+    else:
+        log_once(log, logging.INFO, once, summary.template, *args, extra=extra)

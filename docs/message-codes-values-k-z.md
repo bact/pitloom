@@ -50,6 +50,7 @@ prefix uses.
 | `<name>` | the input as Pitloom names it (a path, a field, a dataset, the start of a requirement), a `setup()` keyword or a name a file declares; in quotes, escaped, when it holds a control character |
 | `<namespace>` | a document namespace IRI, as an ID registry file or an SBOM states it, a URL's credentials masked; in quotes, escaped, when it holds a control character |
 | `<why>` | why a text cannot be a document namespace: `must not contain '#'`, `is not an absolute IRI (a scheme is needed, as in https://example.org/ns)`, `has a character an IRI cannot hold`, `holds user information, a secret query value or an access token, or a query nested or encoded too deeply to read` |
+| `<nearest>` | the SPDX id of the licence a file's text is closest to (`MIT`); escaped when it holds a control character |
 | `<new-id>` | the spdxId the element is given instead, a URL's credentials masked; in quotes, escaped, when it holds a control character |
 | `<number>` | a whole number: a count, or a length in characters |
 | `<oid>` | the SHA-256 the pointer states, in hex |

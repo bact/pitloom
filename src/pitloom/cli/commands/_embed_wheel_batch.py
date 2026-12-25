@@ -141,7 +141,8 @@ def settle_batch_options(
         kind, subject = EMBED_PROJECT, project_dir
     else:
         kind, subject = EMBED_STANDALONE, "embed-wheel"
-    warn_verbose_no_effect(args, subject, "for embed-wheel (it prints no details)")
+    if kind == EMBED_SBOM:
+        warn_verbose_no_effect(args, subject, "with --sbom (no licence file is read)")
     given = dict(options)
     if not creation_flags_given(args):
         given["creation_metadata"] = None
