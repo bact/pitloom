@@ -148,20 +148,23 @@ directory, not a copy. For another it can say one of these, all
 `[input-not-found/project-model]` (paths as packaged: on disk the file can be
 under `src/`, or elsewhere by a build setting):
 
-- `INFO: ... taken as the one there with the same bytes, FILE=<path>`: a copy;
-  the fragment is of the project's model `<path>`, with what the card beside
-  the *copy* states.
+- `INFO: ... taken as the one there with the same bytes, FILE=<path>`: a copy,
+  or a hard or symbolic link; the fragment is of the project's model `<path>`,
+  with what the card beside the *copy or link* states.
 - `INFO: ... taken as the first of them, FILE=<path>`: the project packages the
   file at several places; the fragment is of the first only.
 - `ERROR: ... it may be one of the models there (<paths>)`: a changed file, a
-  copy or hard link of several, or a copied directory; nothing is written. Tell
-  the user the paths; do not pick one.
+  copy or hard link of several, one whose weights in other files (an OpenVINO
+  `.bin`, ONNX external data, the other shards) differ or are missing beside it,
+  or a copied directory or a file of one; nothing is written. Tell the user the
+  paths; do not pick one.
 
 After an `INFO`, tell the user, and merge only if `FILE=` is the model they
 mean; else run again with that model's own path on disk. After `the first of
 them` there may be no other path: do not merge if they mean another one. A file
 that shares no name and no bytes with the project's models gives no line: its
-fragment names no model of the base, and the merge fails.
+fragment names no model of the base, a base model of that name included, and
+the merge fails (`reference-not-found`).
 
 A `loom model` base is never merged into, and its ids are the model document's, not a project's, hence
 no `--project-dir` for it.

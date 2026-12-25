@@ -154,6 +154,20 @@ def model_registry_id(
     return spdx_id
 
 
+def model_registry_id_by_content(
+    registry: IdRegistry | None,
+    model: AiModelMetadata,
+    model_path: Path,
+    digest: Callable[[], str | None],
+) -> str | None:
+    """:func:`model_registry_id` where the registry holds this very file: by
+    its path, with its SHA-256. Else ``None``: a name, or a path with no
+    digest, can be held for another model, a base model above all."""
+    if registry is None or path_key(registry, model_path) is None or not digest():
+        return None
+    return model_registry_id(registry, model, model_path, digest)
+
+
 def say_alias_hit(
     registry: IdRegistry,
     model: AiModelMetadata,

@@ -26,7 +26,7 @@ values pages.
 | [`input-not-found`](#input-not-found) | ERROR, WARNING | A path named for Pitloom to read does not exist: a model file, wheel, sdist, project directory, configuration, ID registry or SBOM file, or a PATH given to 'loom id generate' to index, on disk (or something else is there: the line says it is not a file, or not a directory), the file or directory a Git URL names in the repository at its branch (a symbolic link there is not followed, so it counts as absent: its line says it is a link), or a pattern or directory that holds nothing of what was asked for (or a wheel pattern nested too deeply to expand: its line says so). | 0.23.4 |
 | [`input-not-found/fragment`](#input-not-foundfragment) | WARNING | An SBOM fragment the project configures ([tool.pitloom.fragment]) does not exist. | 0.25.0 |
 | [`input-not-found/hub`](#input-not-foundhub) | ERROR | A Hugging Face model id (owner/name, no local path) or Hub model URL names no model the Hub lets this run read: model_info() said not found, or no model can have the id. Without a token the Hub answers so for a private model too; a gated model is found. | 0.25.0 |
-| [`input-not-found/project-model`](#input-not-foundproject-model) | ERROR, INFO | The project's SBOM does not list the model given to 'loom enrich --project-dir' under one model. INFO: one model there has a file of the same bytes, or the SBOM lists the file as several models. ERROR: several have its bytes, or one has its name. | 0.26.0 |
+| [`input-not-found/project-model`](#input-not-foundproject-model) | ERROR, INFO | The project's SBOM does not list the model given to 'loom enrich --project-dir' under one model. INFO: one model there has a file of the same bytes, or the SBOM lists the file as several models. ERROR: several have its bytes, or one has them but not those of its other weight files, or one has its name. | 0.26.0 |
 | [`project-not-found`](#project-not-found) | ERROR | A directory read as a Python project holds no project config (pyproject.toml, setup.cfg or setup.py). | 0.23.4 |
 | [`project-not-found/model-files`](#project-not-foundmodel-files) | ERROR | A project SBOM was asked for a directory of a Git URL that holds no Python project (pyproject.toml, setup.cfg or setup.py) but files whose names could be AI models. | 0.23.4 |
 | [`project-or-model-not-found`](#project-or-model-not-found) | ERROR | A directory named for an SBOM holds neither a Python project (pyproject.toml, setup.cfg or setup.py) nor, directly in it, an AI model file of a supported format. | 0.23.4 |
@@ -227,7 +227,8 @@ values pages.
 - **Means**: The project's SBOM does not list the model given to 'loom enrich
   --project-dir' under one model. INFO: one model there has a file of the same
   bytes, or the SBOM lists the file as several models. ERROR: several have its
-  bytes, or one has its name.
+  bytes, or one has them but not those of its other weight files, or one has its
+  name.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: INFO: wrote the fragment of that model. ERROR: wrote none;
   the command exits 1, enrich_model raises FileNotFoundError carrying the code.

@@ -1,0 +1,60 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The files an ONNX model keeps tensors in, outside its own.
+
+See also: :mod:`pitloom.extract.ai_model.onnx` (the reader, which loads none
+of them).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+__all__ = ["external_data_files"]
+
+
+def _tensors(model: Any) -> Iterator[Any]:
+    """Every tensor of *model*: of its graphs, their subgraphs and nodes, and
+    its functions. Walked with a stack, never recursion."""
+    training = [t for info in model.training_info for t in _graphs_of(info)]
+    held = [model.graph, *model.functions, *training]
+    while held:
+        part = held.pop()
+        sparse = list(getattr(part, "sparse_initializer", ()))
+        yield from getattr(part, "initializer", ())
+        attributes = [attr for node in part.node for attr in node.attribute]
+        attributes += getattr(part, "attribute_proto", ())
+        for attr in attributes:
+            yield from (attr.t, *attr.tensors)
+            sparse += [attr.sparse_tensor, *attr.sparse_tensors]
+            held += attr.graphs
+            if attr.HasField("g"):
+                held.append(attr.g)
+        for tensor in sparse:
+            yield from (tensor.values, tensor.indices)
+
+
+def _graphs_of(info: Any) -> tuple[Any, Any]:
+    return info.initialization, info.algorithm
+
+
+def external_data_files(model_path: Path) -> list[str]:
+    """The ``location`` of each file that the ONNX model at *model_path*, one
+    that was read, states external data in, sorted: as stated, so perhaps no
+    path in the model's folder; ``""`` for data with no location."""
+    # pylint: disable-next=import-outside-toplevel
+    import onnx
+
+    model = onnx.load(str(model_path), load_external_data=False)
+    external = onnx.TensorProto.EXTERNAL
+    found = set()
+    for tensor in _tensors(model):
+        if tensor.data_location == external:
+            stated = {entry.key: entry.value for entry in tensor.external_data}
+            found.add(str(stated.get("location", "")))
+    return sorted(found)

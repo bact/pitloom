@@ -297,8 +297,18 @@ of the base model and the stub, and the noted object was gone. Rejected.)
   file packaged at several places, the one listed by its path in the
   project (without a leading `src/`), else the first, said in an `INFO:`; two hard
   links are two files, told apart only by their own path); else, for a
-  file, the only model with its bytes, said in an `INFO:`; else refused where
-  one has its bytes or its name (`input-not-found/project-model`). Tried and
+  file, the only model with its bytes, said in an `INFO:`, as is a hard or
+  symbolic link from elsewhere (the card beside it is another); else refused
+  where one has its bytes or its name (`input-not-found/project-model`). "Its
+  bytes" is of every file that holds the weights (`_model_weight_files.py`): the
+  OpenVINO `.bin`, the external data an ONNX model states
+  (`onnx_external.py`), the other shards by their names
+  (`-00001-of-00002`); one that differs or is missing on either side is no
+  evidence, and a file of a model directory never shows the directory. A model
+  that is none of them gets number 0 (`AIPackage-<name>-0`, `unlisted_model_id`):
+  a project numbers from 1, so the id is of no element of its SBOM, a base model
+  of that name above all, and the merge fails. A registry's id is used for such
+  a file only by its path and SHA-256, never by its name. Tried and
   taken back: a directory as a copy by its files, a name preferred among equal
   bytes, the end of a path, the listed path of the model's main file for another of its files, any file of one inode; each gave a wrong model in silence in some case. Built first: every
   fragment named the first model, and the merge left its base models out with a `WARNING:`; no
@@ -316,10 +326,6 @@ Known gaps:
   first. A base SBOM made with it and a fragment without, or the reverse: what
   the fragment states is drawn on the other model, with no line. The merge has
   no record of the registry each side used.
-- `--project-dir` with a model the project has not, whose name is that of a base
-  model the SBOM names without an owner (`basey`): the fragment's subject is
-  `AIPackage-basey-1`, the id of that base model, and its facts are drawn on it,
-  with no line. Any other name the SBOM has not fails at the merge.
 - A described base model with an author, and a file that names the same author
   and an organisation, are kept apart, as are the versions `v2` and `2`; the
   `INFO:` says so. `loom project --enrich` keeps one.
