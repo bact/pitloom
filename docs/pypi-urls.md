@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-10
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -232,7 +232,7 @@ version: Source: PyPI JSON API | Kind: registry | Location: #/info/version | Ass
 The SBOM does not record the release page, the file's SHA-256 (it is
 measured and checked against PyPI's, and a mismatch is refused), a
 pre-release or yanked status, the wheel's tags or how many compatible wheels
-were passed over (gap FG-15 in the format-gap ledger): the run's `INFO:`
+were passed over: the run's `INFO:`
 lines say which release was read when the URL named none, that a file read
 is yanked, and which wheel was picked among several (see
 [Messages](#messages)). When the URL spelled the version differently from

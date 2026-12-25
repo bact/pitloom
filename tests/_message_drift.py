@@ -168,6 +168,8 @@ SAMPLES: dict[str, object] = {
     "ref": "v1.0",
     "ref_kind": "tag",
     "reference": "https://example.org/ns#Package-9",
+    "reference_type": "Agent",
+    "actual_type": "software_Package",
     "refusal": "invalid choice: 'x'",
     "registry_part": "spdxId",
     "requirement": "pitloom[gguf]",

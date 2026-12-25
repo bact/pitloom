@@ -14,6 +14,7 @@ relationship types and dataset-profile conformance.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import logging
 from pathlib import Path
@@ -24,12 +25,17 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3.dataset import (
     _build_dataset_package,
     add_datasets_for_model,
+    written_provenance,
 )
+from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.dataset_metadata import DatasetReference
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.models import _clear_doc_counters, generate_spdx_id
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.dataset.croissant import read_croissant
+from pitloom.messages import CodedValueError
 from tests._assembling import build_model
 from tests._author_routes import CREATED
 from tests._spdx3_validate import assert_spdx3_valid
@@ -127,7 +133,8 @@ def test_byte_size_reaches_dataset_size_when_it_is_a_count(
 ) -> None:
     """A library caller's ``byte_size`` is ``dataset_datasetSize`` (bytes);
     a value that is no count gives none, with one ``WARNING:``, and the
-    provenance the caller gave it goes too."""
+    provenance the caller gave it goes too, but for a size too large to
+    write, which is ``not-measured`` (below)."""
     _clear_doc_counters(_DOC_UUID)
     exporter = _make_exporter()
     meta = _make_meta(byte_size=value, provenance={"byte_size": _BYTES})
@@ -146,8 +153,89 @@ def test_byte_size_reaches_dataset_size_when_it_is_a_count(
     assert package.get("dataset_datasetSize") == expected
     noted = [e for e in graph if e.get("type") == "Annotation"]
     stated = any("byte_size" in a["statement"] for a in noted)
-    assert stated is (expected is not None)
+    assert stated is (expected is not None or value == _MAX_SIZE + 1)
     assert len(caplog.records) == (value is not None and expected is None)
+
+
+def _card(label: str) -> cm.SourceRef:
+    return cm.SourceRef(label=label, kind=cm.KIND_CARD)
+
+
+def _size_entry_of(provenance: dict[str, str], value: object) -> str | None:
+    meta = _make_meta(byte_size=value, provenance=provenance)
+    return written_provenance(meta).get("byte_size")
+
+
+_CAP = "Asserter: sbom-tool | Basis: not-measured | Reason: over-size-number-limit"
+
+
+def test_a_size_too_large_to_write_is_not_measured() -> None:
+    """Its entry names where the size was stated: the source of a claim,
+    else the caller, whose own words are the ``Note``; with no entry at all,
+    the caller too. The statement itself is gone (its value is not
+    written)."""
+    claim = cm.Claim(
+        field="byte_size",
+        source=_card("d.json"),
+        asserter=cm.ORIGINATOR,
+        basis=cm.DECLARED,
+    )
+    over = _MAX_SIZE + 1
+    typed: dict[str, str] = {"byte_size": claims_entry(claim)}
+    assert _size_entry_of(typed, over) == (f"Source: d.json | Kind: card | {_CAP}")
+    own_words = _size_entry_of({"byte_size": _BYTES}, over)
+    assert own_words is not None
+    assert _CAP in own_words
+    assert "Kind: caller" in own_words
+    assert "Note: " in own_words
+    twice = dataclasses.replace(claim, value="9", technique=cm.TECHNIQUE_FILE_STAT)
+    other = dataclasses.replace(claim, source=_card("e.json"))
+    several = ClaimEntry.of((claim, twice, other))
+    several_size = _size_entry_of({"byte_size": several}, over)
+    assert isinstance(several_size, ClaimEntry)
+    labels = [found.source.label for found in several_size.claims if found.source]
+    assert labels == ["d.json", "e.json"]
+
+    unsaid = _size_entry_of({}, over)
+    assert unsaid is not None
+    assert _CAP in unsaid
+    assert "Kind: caller" in unsaid
+    assert "Note: " not in unsaid
+
+
+@pytest.mark.parametrize(
+    ("stated", "rule"),
+    [
+        ("Asserter: originator | Basis: declared", "source-missing"),
+        ("Source: d.json | Asserter: originator | Basis: declared", "kind"),
+    ],
+    ids=["no-source", "no-kind"],
+)
+@pytest.mark.parametrize(
+    "size", [_MAX_SIZE + 1, str(_MAX_SIZE + 1), 1e300], ids=["int", "text", "float"]
+)
+def test_a_broken_claim_of_a_size_too_large_is_refused(
+    stated: str, rule: str, size: object
+) -> None:
+    """As every entry written from a caller's claim: a coded error, never an
+    internal one, nor another source in silence."""
+    with pytest.raises(CodedValueError, match=rule) as caught:
+        _size_entry_of({"byte_size": cm.ClaimText(stated)}, size)
+    assert "byte_size" in str(caught.value)
+
+
+def test_an_entry_that_is_not_text_is_the_callers() -> None:
+    entry = _size_entry_of({"byte_size": 5}, _MAX_SIZE + 1)  # type: ignore[dict-item]
+    assert entry is not None
+    assert _CAP in entry
+    assert "Kind: caller" in entry
+    assert "Note: " not in entry
+
+
+@pytest.mark.parametrize("value", [-1, None, "many"], ids=["negative", "none", "text"])
+def test_a_size_that_is_no_count_has_no_entry(value: object) -> None:
+    assert _size_entry_of({"byte_size": _BYTES}, value) is None
+    assert _size_entry_of({"byte_size": _BYTES}, 5) == _BYTES
 
 
 @pytest.mark.parametrize("name", ["full.json", "prefixed.json"])

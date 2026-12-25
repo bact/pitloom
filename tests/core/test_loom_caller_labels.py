@@ -16,10 +16,12 @@ import collections
 import contextlib
 import inspect
 import json
+import os
 import re
 import runpy
 import sys
 from pathlib import Path
+from unittest import mock
 
 import pytest
 
@@ -81,6 +83,23 @@ def test_a_dotted_name_is_no_parent_reference(
     )
     monkeypatch.chdir(root / "proj")
     assert _loom_caller.cwd_relative_label(text) == text
+
+
+def test_a_path_with_no_name_of_its_own_names_no_machine_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``..`` leads to a directory whose name says only where the project
+    lies; a root has no name."""
+    (tmp_path / "clone" / "sub" / "x").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path / "clone" / "sub")
+    label = _loom_caller.cwd_relative_label
+    assert [label(".."), label("../.."), label("x/../..")] == ["..", "..", ".."]
+    assert label("../../clone") == "clone"
+    assert label(tmp_path.anchor) == "/"
+    monkeypatch.setattr(os.path, "abspath", mock.Mock(side_effect=OSError))
+    monkeypatch.setattr(os.path, "realpath", mock.Mock(side_effect=OSError))
+    assert [label(".."), label("."), label("x/a.csv")] == ["..", ".", "a.csv"]
+    assert label(tmp_path.anchor) == "/"
 
 
 @_needs_symlinks

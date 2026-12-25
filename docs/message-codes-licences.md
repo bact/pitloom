@@ -247,10 +247,11 @@ values pages.
 - **Tell the user**: which licence the metadata states and which the file: one
   is out of date, the package has parts under each, or the file holds the text
   the licence builds on (the GPL's beside the LGPL, the plain text beside an
-  exception), which needs no change. In the other cases they make the two agree,
-  with an SPDX license expression of all the licences if several apply, and
-  generate again. Do not choose one or edit the SBOM. For a dependency they can
-  only check its licence and tell its maintainers.
+  exception, the GPL-3.0 text beside GPL-2.0-or-later), which needs no change.
+  In the other cases they make the two agree, with an SPDX license expression of
+  all the licences if several apply, and generate again. Do not choose one or
+  edit the SBOM. For a dependency they can only check its licence and tell its
+  maintainers.
 - **Lines**:
 
   ```text

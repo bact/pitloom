@@ -20,15 +20,17 @@ The Annotation and the line hold this entry alone, and what the element had
 stays as it was: a merge of the merged SBOM with one of its fragments folds
 the two again. Such an entry on an element no run record of its fragment
 reaches says that an earlier merge took it out of its scopes
-(:func:`own_entries`).
+(:func:`own_entries`); that of a ``loom`` run, which names its ``Tool``, says
+no such thing, so it never keeps this one from being written beside it.
 
 See also: :mod:`pitloom.assemble.spdx3._run_record_merge` (the caller).
 """
 
 from __future__ import annotations
 
+import dataclasses
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -43,6 +45,7 @@ from pitloom.core import claim as cm
 from pitloom.core.annotation_id import content_annotation_id
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.evidence import VERIFIED_USING_FIELD
+from pitloom.core.file_hash import hashes_text
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.provenance import escape_provenance_comment_part
@@ -51,29 +54,34 @@ from pitloom.export.spdx3_json import Spdx3JsonExporter
 __all__ = ["fold_written_out", "own_entries", "write_out_hashes"]
 
 
-def _fields_annotations(
+def _entries(annotation: spdx3.Annotation) -> Mapping[str, object] | None:
+    """The entries of the ``fields`` statement of *annotation*, by field;
+    None when it holds no such statement."""
+    try:
+        found = fields_annotation(json.loads(annotation.statement or ""))
+    except (ValueError, RecursionError) as exc:
+        reraise_internal(exc)
+        return None
+    return None if found is None else found.entries()
+
+
+def _entries_by_subject(
     objects: Iterable[spdx3.SHACLObject],
-) -> dict[str, spdx3.Annotation]:
-    """The ``fields`` provenance Annotation of each element, by subject;
-    of two on one subject, the one with an entry of the hashes, else the
-    first by id (the choice never depends on the order of the object set)."""
-    found: dict[str, spdx3.Annotation] = {}
-    with_hashes: dict[str, spdx3.Annotation] = {}
-    annotations = [o for o in objects if isinstance(o, spdx3.Annotation)]
-    for obj in sorted(annotations, key=lambda a: str(a.spdxId)):
-        try:
-            statement = json.loads(obj.statement or "")
-        except (ValueError, RecursionError) as exc:
-            reraise_internal(exc)
-            continue
-        fields = fields_annotation(statement)
-        if fields is None:
-            continue
-        subject = str(getattr(obj.subject, "spdxId", None) or obj.subject)
-        found.setdefault(subject, obj)
-        if VERIFIED_USING_FIELD in fields.entries():
-            with_hashes.setdefault(subject, obj)
-    return {**found, **with_hashes}
+) -> dict[str, list[Mapping[str, object]]]:
+    """The entries of each ``fields`` Annotation of each element, by
+    subject: one may hold several (a loom run's beside the written-out one)."""
+    found: dict[str, list[Mapping[str, object]]] = {}
+    for obj in objects:
+        entries = _entries(obj) if isinstance(obj, spdx3.Annotation) else None
+        if entries is not None:
+            found.setdefault(_subject(obj), []).append(entries)
+    return found
+
+
+def _subject(annotation: spdx3.SHACLObject) -> str:
+    """The id of the element *annotation* is on."""
+    subject = getattr(annotation, "subject", None)
+    return str(getattr(subject, "spdxId", None) or subject)
 
 
 def _claim(element: object, hashes: Iterable[tuple[str, str]]) -> cm.ClaimText:
@@ -88,17 +96,15 @@ def _claim(element: object, hashes: Iterable[tuple[str, str]]) -> cm.ClaimText:
             method=cm.DERIVED,
             technique=cm.TECHNIQUE_CONTENT_HASH,
             basis=cm.MEASURED,
-            value=", ".join(f"{a}:{v}" for a, v in sorted(hashes)),
+            value=hashes_text(hashes),
         )
     )
 
 
-def _comment_entries(comment: str | None) -> tuple[bool, set[str]]:
-    """Whether *comment* holds a provenance line, and the fields its lines
-    name."""
-    lines = [read_provenance_comment_line(line) for line in (comment or "").split("\n")]
-    found = [line for line in lines if line is not None]
-    return bool(found), {p.partition(": ")[0] for line in found for p in line.parts}
+def _has_comment_line(comment: str | None) -> bool:
+    """Whether *comment* holds a provenance line."""
+    lines = (comment or "").split("\n")
+    return any(read_provenance_comment_line(line) is not None for line in lines)
 
 
 def _with_comment_claim(comment: str | None, text: str) -> str:
@@ -126,40 +132,61 @@ def own_entries(objects: Iterable[spdx3.SHACLObject]) -> tuple[set[int], set[int
     entry, in either form (no default is consulted for their hashes), and of
     those whose entry is one a merge writes out."""
     objects = list(objects)
-    annotations = _fields_annotations(objects)
+    by_subject = _entries_by_subject(objects)
     stated, written = set(), set()
     for obj in objects:
         if not isinstance(obj, spdx3.Element):
             continue
-        annotation = annotations.get(str(obj.spdxId))
-        if VERIFIED_USING_FIELD not in _own_fields(obj, annotation):
+        annotated = by_subject.get(str(obj.spdxId), [])
+        if not _held_claims(obj, annotated):
             continue
         stated.add(id(obj))
         lines = (obj.comment or "").split("\n")
-        if _annotated_hashes(annotation) or any(_commented_hashes(x) for x in lines):
+        if any(map(_hashes_alone, annotated)) or any(map(_commented_hashes, lines)):
             written.add(id(obj))
     return stated, written
 
 
+def _held_claims(
+    element: spdx3.Element, annotated: Iterable[Mapping[str, object]]
+) -> list[cm.Claim | None]:
+    """The claim of each ``verified_using`` entry of *element*, in its
+    Annotations (*annotated*) and in its comment; None for an entry of
+    another form."""
+    held = [
+        entries[VERIFIED_USING_FIELD]
+        for entries in annotated
+        if VERIFIED_USING_FIELD in entries
+    ]
+    claims = [e.claim if isinstance(e, cm.ParsedClaim) else None for e in held]
+    for line in (element.comment or "").split("\n"):
+        read = read_provenance_comment_line(line)
+        for part in read.parts if read is not None else ():
+            name, _, text = part.partition(": ")
+            if name == VERIFIED_USING_FIELD:
+                claims.append(cm.parse_claim_string(text, field=name).claim)
+    return claims
+
+
+def _is_of_a_tool(claim: cm.Claim | None) -> bool:
+    """Whether *claim* is like one :func:`_claim` makes but for its ``Tool``:
+    the entry of a loom run."""
+    if claim is None or claim.tool is None:
+        return False
+    return _hashes_written_out(dataclasses.replace(claim, tool=None)) is not None
+
+
 def _hashes_written_out(claim: cm.Claim) -> str | None:
-    """The ``Value`` of *claim* when it is one :func:`_claim` makes."""
-    words = (claim.asserter, claim.method, claim.technique, claim.basis)
-    made = (cm.SBOM_TOOL, cm.DERIVED, cm.TECHNIQUE_CONTENT_HASH, cm.MEASURED)
+    """The ``Value`` of *claim* when it is one :func:`_claim` makes; the
+    entry of a loom run, else alike, names its ``Tool``."""
+    words = (claim.asserter, claim.method, claim.technique, claim.basis, claim.tool)
+    made = (cm.SBOM_TOOL, cm.DERIVED, cm.TECHNIQUE_CONTENT_HASH, cm.MEASURED, None)
     return claim.value if words == made else None
 
 
-def _annotated_hashes(annotation: spdx3.Annotation | None) -> str | None:
-    """The hashes the written-out entry of *annotation* names, if it holds
-    one and nothing else."""
-    text = "" if annotation is None else str(annotation.statement or "")
-    if VERIFIED_USING_FIELD not in text:
-        return None
-    try:
-        found = fields_annotation(json.loads(text))
-    except (ValueError, RecursionError) as exc:
-        reraise_internal(exc)
-        return None
-    entries = found.entries() if found is not None else {}
+def _hashes_alone(entries: Mapping[str, object]) -> str | None:
+    """The hashes the written-out entry among *entries*, those of one
+    Annotation, names, if it holds one and nothing else."""
     entry = entries.get(VERIFIED_USING_FIELD)
     if len(entries) != 1 or not isinstance(entry, cm.ParsedClaim):
         return None
@@ -196,8 +223,9 @@ def fold_written_out(
         o for o in exporter.object_set.objects if isinstance(o, spdx3.Annotation)
     )
     for annotation in sorted(annotations, key=lambda a: str(a.spdxId)):
-        subject = str(getattr(annotation.subject, "spdxId", None) or annotation.subject)
-        hashes = _annotated_hashes(annotation) if subject in subjects else None
+        subject = _subject(annotation)
+        entries = _entries(annotation) if subject in subjects else None
+        hashes = None if entries is None else _hashes_alone(entries)
         if hashes is None:
             continue
         if (subject, hashes) in seen:
@@ -216,17 +244,6 @@ def _one_line_each(comment: str) -> str:
             kept.append(line)
         seen.add(hashes)
     return "\n".join(kept)
-
-
-def _own_fields(
-    element: spdx3.Element, annotation: spdx3.Annotation | None
-) -> set[str]:
-    """The fields *element* has an entry of, in *annotation* or its comment."""
-    commented = _comment_entries(element.comment)[1]
-    if annotation is None:
-        return commented
-    found = fields_annotation(json.loads(str(annotation.statement)))
-    return commented | (set(found.entries()) if found is not None else set())
 
 
 def _add_annotation(
@@ -262,12 +279,12 @@ def write_out_hashes(
 ) -> None:
     """Write out the ``verified_using`` entry of each element with the
     hashes a default stood for, in the forms its provenance takes (see the
-    module), unless it holds one of its own."""
-    annotations = _fields_annotations(exporter.object_set.objects)
+    module), unless it holds one of its own; a loom run's is none."""
+    by_subject = _entries_by_subject(exporter.object_set.objects)
     in_document = (
-        bool(annotations),
+        bool(by_subject),
         any(
-            _comment_entries(getattr(o, "comment", None))[0]
+            _has_comment_line(o.comment)
             for o in exporter.object_set.objects
             if isinstance(o, spdx3.Element)
         ),
@@ -275,9 +292,10 @@ def write_out_hashes(
     if not any(in_document):
         in_document = (True, True)
     for element, hashes in sorted(elements, key=lambda e: str(e[0].spdxId)):
-        annotation = annotations.get(str(element.spdxId))
-        if hashes:
-            _write_one(exporter, root_id, element, hashes, annotation, in_document)
+        annotated = by_subject.get(str(element.spdxId), [])
+        if hashes and all(map(_is_of_a_tool, _held_claims(element, annotated))):
+            in_annotation = bool(annotated)
+            _write_one(exporter, root_id, element, hashes, in_annotation, in_document)
 
 
 # One value per part of what is written and where.
@@ -287,17 +305,15 @@ def _write_one(
     root_id: str,
     element: spdx3.Element,
     hashes: set[tuple[str, str]],
-    annotation: spdx3.Annotation | None,
+    in_annotation: bool,
     in_document: tuple[bool, bool],
 ) -> None:
-    """Write the entry of *hashes* on *element* (see the module), unless it
-    holds a ``verified_using`` entry of its own."""
-    if VERIFIED_USING_FIELD in _own_fields(element, annotation):
-        return
-    in_comment, _ = _comment_entries(element.comment)
+    """Write the entry of *hashes* on *element* (see the module), whose
+    provenance is *in_annotation* or not."""
+    in_comment = _has_comment_line(element.comment)
     text = _claim(element, hashes)
     # Where its provenance is; with none, where the document's is.
-    own = (annotation is not None, in_comment)
+    own = (in_annotation, in_comment)
     to_annotation, to_comment = own if any(own) else in_document
     if to_annotation:
         record = dict(cm.claim_record(cm.parse_claim_string(text, field="").claim))

@@ -156,22 +156,26 @@ the one list.
   required properties at read, as a `fragment-invalid` line "misses a
   required property" (catalogue PR 15, Q11: not in that PR).
   *Found 2026-11-23, PR 15 plan (S3).*
-- [ ] **A hash-conflict line names `<other-digest>` by set order (low).**
-  `warn_if_same_name_different_hash` returns at the first conflicting element
-  it meets in `object_set.objects` (a set); with several earlier same-name
-  elements the digest shown is not chosen by a stable tie-break. The lines
-  and SBOM are otherwise deterministic. Sort the candidates by id.
-  *Found 2026-11-23, review of catalogue PR 15 (pre-existing).*
-- [ ] **A merge writes an agent that is no agent (S-M).** `suppliedBy`,
-  `originatedBy` or `createdBy` of one fragment naming a package of another
-  (or `createdUsing`, no tool) merges with no line, and the SPDX bindings
-  refuse the SBOM with a `TypeError`. In one file it is `[fragment-invalid]`.
-  *Found 2026-12-24, review of #876.*
 - [ ] **A reference to a dropped run record may name another element (low).**
   A malformed `run` record under a bare `Annotation-<n>` is dropped, but its
   id is not kept from a later rename (`keep_apart`), so a relationship to it
   can name an unrelated Annotation, not fail with `reference-not-found`.
   *Found 2026-12-24, a fuzz of merges.*
+- [ ] **A merge loses an element written inside another (low).**
+  `"suppliedBy": {"type": "Organization", ...}`: the organisation is
+  not written, `suppliedBy` names a missing id, and no line says it.
+  *Found 2026-12-25, a review.*
+- [ ] **A merge may keep an element and an object that is none under one id
+  (low).** A package, then a `Hash` with its id, or one held inline:
+  `keep_apart` looks at `spdxId` only. A reference to the package cannot be read back.
+  *Found 2026-12-25, a review.*
+- [ ] **An extension of a custom type held inline with an `@id` makes the
+  SBOM unreadable (low).** One valid fragment is enough: it is written at the
+  top level, where the bindings refuse it. *Found 2026-12-25, a review.*
+- [ ] **Of two elements with one id, the first file's is the one a third file
+  names (low).** An organisation first merges; a package first fails with
+  `reference-type-invalid`.
+  *Found 2026-12-25, a review.*
 - [ ] **`loom fragment validate` has an uncoded `ERROR:` for bad JSON (low).**
   `ERROR: loom fragment validate: Invalid JSON in <file>: ...` carries no
   `[code]`; `fragment-invalid` (stage `json`) fits. Also the merge's count
@@ -257,8 +261,8 @@ the one list.
   `s#P` (SHA-1), `b#P` (SHA-256), then `s#P` (both): `s#P` gains the digest
   `b#P` has, and both stay. *Found 2026-12-24, review of #876.*
 - [ ] **A merge is quadratic in the elements that take a later id (S-M, on
-  `main`).** Each `_MergeIndex.promote` rewrites the whole document: 1,000
-  files of 3 inputs take 128 s. Fix idea: one rewrite per fragment.
+  `main`).** 1,000 files of 3 inputs take 13 s (124 s before the index fix):
+  [performance-optimizations.md](../performance-optimizations.md).
   *Found 2026-12-24, review of #876.*
 - [ ] **The merged model SBOM may be rooted at a base-model stub (S, on
   `main`).** `_add_model_sbom` (`assemble/spdx3/fragments.py`) roots the
@@ -397,14 +401,7 @@ release ships.
   parse; a lock entry, pin or requirement holding one is unusable as any
   invalid one, the project's own `version`/`requires-python` an `ERROR:`.
   `packaging` 25 also failed building a specifier set, 26 printing one of
-  several clauses. Was:
-  `packaging.Version("1." + "9" * 5000)` raises a plain `ValueError`
-  (int digit limit), not `InvalidVersion`; `version_key`,
-  `is_usable_version` and `is_same_version` in `extract/lock/common.py`
-  catch only the latter. #266 fixed the same class in `verify-wheel`.
-  #287 adds a caller: the setuptools `version` conflict check
-  (`_field_agreement.values_agree`) crashes the directory read on
-  `setup(version='9' * 5000)` beside a `setup.cfg` version.
+  several clauses.
   Open: the cap is not applied to a `setup.cfg` `version`, a Poetry
   `version` and a wheel `METADATA` `Version`: none is checked for an
   over-long number (not probed).
@@ -482,3 +479,10 @@ release ships.
   runs between the stack-size set and the thread start, and other threads run
   with it. Documented in `_start_with_stack`; harmless.
   *Found 2026-11-03, review of the 0.22.1 release.*
+- [x] **A hash-conflict line named `<other-digest>` by set order (low).**
+  Fixed: the smallest digest of the elements of that name.
+  *Found 2026-11-23, review of catalogue PR 15.*
+- [x] **A merge wrote an agent that is no agent (S-M).** A property naming an
+  object of another fragment of the wrong type, which the bindings refuse to
+  read back, fails the merge: `reference-type-invalid`.
+  *Found 2026-12-24, review of #876.*
