@@ -13,6 +13,7 @@ tests/core/test_relationship_class.py (the types).
 
 from __future__ import annotations
 
+import itertools
 import json
 from pathlib import Path
 from typing import Any
@@ -148,13 +149,60 @@ def test_two_values_keep_two_edges_and_no_scope_moves(tmp_path: Path) -> None:
     ]
 
 
-def test_a_type_with_no_lifecycle_keeps_its_class(tmp_path: Path) -> None:
+@pytest.mark.parametrize("ids", list(itertools.permutations("123")), ids="".join)
+def test_no_scope_moves_to_an_edge_that_conflicts(
+    tmp_path: Path, ids: tuple[str, ...]
+) -> None:
+    """Nobody says "complete at runtime", whatever the ids."""
+    first, second, third = (f"{_BASE}#Relationship-{n}" for n in ids)
     edges = _merged(
         tmp_path,
-        _document(_BASE, _edge(_KEPT, relationshipType="contains")),
-        _document(_FRAG, _edge(_OTHER, None, relationshipType="contains")),
+        _document(_BASE, _edge(first, None, completeness="complete")),
+        _document(
+            _FRAG,
+            _edge(second, "runtime", completeness="incomplete"),
+            _edge(third, "runtime"),
+        ),
     )
-    assert [e["type"] for e in edges] == ["Relationship", _SCOPED]
+    assert {(e.get("scope"), e["completeness"]) for e in edges} == {
+        (None, "complete"),
+        ("runtime", "incomplete"),
+    }
+    assert len(edges) == 2
+
+
+def test_two_edges_without_a_scope_take_none(tmp_path: Path) -> None:
+    edges = _merged(
+        tmp_path,
+        _document(
+            _BASE,
+            _edge(_KEPT, completeness="complete"),
+            _edge(f"{_BASE}#Relationship-2", completeness="incomplete"),
+        ),
+        _document(_FRAG, _edge(_OTHER, "runtime")),
+    )
+    assert [e.get("scope") for e in edges] == [None, None, "runtime"]
+
+
+@pytest.mark.parametrize("rel_type", ["contains", "generates", "other"])
+def test_a_type_with_no_lifecycle_keeps_its_class_and_scope(
+    tmp_path: Path, rel_type: str
+) -> None:
+    same = {"relationshipType": rel_type, "comment": "why"}
+    edges = _merged(
+        tmp_path,
+        _document(_BASE, _edge(_KEPT, **same)),
+        _document(
+            _FRAG,
+            _edge(_OTHER, None, **same),
+            _edge(f"{_FRAG}#Relationship-10", "build", **same),
+        ),
+    )
+    assert [(e["type"], e.get("scope")) for e in edges] == [
+        ("Relationship", None),
+        (_SCOPED, "build"),
+        (_SCOPED, None),
+    ]
 
 
 def test_a_relationship_without_an_id_is_read_too() -> None:

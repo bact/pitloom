@@ -42,9 +42,14 @@ add elements, so the relation had no way onto that edge.
   against the model) is written as a `LifecycleScopedRelationship`, with no
   `scope` where no source states it. A merge reads a plain one as that class
   (`_fragments_lifecycle.py`), before any id is compared: an older SBOM of one
-  project holds the edge under the same id. An edge with no `scope` folds into
-  the only stated one; of two, nothing says which, so all stay (merging the
-  files one at a time can then differ from merging them at once).
+  project holds the edge under the same id. Once edges of
+  equal scope are folded, an edge of such a type with no `scope` and one with a
+  `scope` fold when they are the only two of their `from`, type and `to` and do
+  not conflict: the fold adds no scope that the inputs did not state for that
+  pair. With two scopes stated, or two edges without one, nothing says which, so
+  all stay (merging the files one at a time can then differ from merging them
+  at once). First built as one group in id order, which could give `complete`
+  and `runtime` to one edge that no input stated so. Taken 2026-12-25, owner to confirm.
 - Type `other` (owner ruling R-82, 2026-12-23: the fold stays in every
   builder, but two `other` relationships can be different ones, so other
   metadata is looked at): the type says nothing, so its texts (`comment`,

@@ -7,9 +7,11 @@
 
 Two relationships are one statement when they share the class, ``from``,
 ``relationshipType``, the set of ``to`` and (a lifecycle-scoped one) the
-``scope``: a build-time and a runtime ``dependsOn`` stay two. One that states
-no ``scope`` is the statement of the only one that is stated, and takes it;
-where two are, nothing says which, and it stays. Of one
+``scope``: a build-time and a runtime ``dependsOn`` stay two. Once those are
+folded, one of a lifecycle type (:mod:`pitloom.core.relationship_class`) that
+states no ``scope`` is the statement of the one that states one, and has its
+``scope``, when only these two are left and they do not conflict: else nothing
+says which it is, and all stay. Of one
 statement the document's own relationship survives (a project build's),
 else the lowest id (:func:`_natural_id`: ``Relationship-9`` before
 ``Relationship-10``), so the order the fragments merged in does not
@@ -76,6 +78,7 @@ from pitloom.assemble.spdx3._fragments_rewrite import rewrite_references
 from pitloom.assemble.spdx3._fragments_unify import (
     _canonical_merge_key,
 )
+from pitloom.core.relationship_class import LIFECYCLE_TYPES
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.messages.fragment_merges import (
     say_relationship_both_kept,
@@ -103,23 +106,28 @@ def _natural_id(spdx_id: str) -> tuple[str, int, str]:
 
 
 def _edge_key(rel: spdx3.Relationship) -> tuple[Any, ...]:
-    """What makes two relationships one statement, their scopes aside
-    (:func:`_by_scope`)."""
+    """What makes two relationships one statement; the ``scope`` last."""
     return (
         type(rel).__name__,
         _endpoint_id(rel.from_),
         str(rel.relationshipType),
         frozenset(_endpoint_id(t) for t in rel.to),
+        str(getattr(rel, "scope", None) or ""),
     )
 
 
-def _by_scope(rels: list[spdx3.Relationship]) -> list[list[spdx3.Relationship]]:
-    """*rels*, equal but for their scopes, by scope, each in its order; all
-    together when at most one scope is stated."""
-    groups: dict[str, list[spdx3.Relationship]] = {}
-    for rel in rels:
-        groups.setdefault(str(getattr(rel, "scope", None) or ""), []).append(rel)
-    return list(groups.values()) if len(groups.keys() - {""}) > 1 else [rels]
+def _relationships(
+    exporter: Spdx3JsonExporter, own_ids: frozenset[str]
+) -> list[spdx3.Relationship]:
+    """The relationships of *exporter*'s document, the one to keep of two
+    first: the document's own (*own_ids*), then the lowest id."""
+
+    def order(rel: spdx3.Relationship) -> tuple[Any, ...]:
+        spdx_id = require_spdx_id(rel)
+        return spdx_id not in own_ids, _natural_id(spdx_id), _canonical_merge_key(rel)
+
+    rels = [o for o in exporter.object_set.objects if isinstance(o, spdx3.Relationship)]
+    return sorted(rels, key=order)
 
 
 def _weak(prop: str, value: Any) -> bool:
@@ -167,9 +175,6 @@ def _fold(kept: spdx3.Relationship, other: spdx3.Relationship, merge: bool) -> N
     when *kept*'s comment gains a part of *other*'s."""
     mine = one_comment_form(str(kept.comment or ""))
     _merge_properties(kept, other, _IDENTITY_PROPS)
-    scope = getattr(other, "scope", None)
-    if scope and isinstance(kept, spdx3.LifecycleScopedRelationship):
-        kept.scope = scope  # the only one stated (:func:`_by_scope`)
     kept_id, other_id = require_spdx_id(kept), require_spdx_id(other)
     if mine and kept.comment != mine:
         say_relationship_comments_joined(
@@ -220,28 +225,56 @@ def _amend_once(
     """One pass of :func:`amend_relationships`: each folded id mapped to
     the id of the one kept, and the pairs kept apart; the folded ones
     removed and every reference re-pointed."""
-
-    def order(rel: spdx3.Relationship) -> tuple[Any, ...]:
-        spdx_id = require_spdx_id(rel)
-        return spdx_id not in own_ids, _natural_id(spdx_id), _canonical_merge_key(rel)
-
-    rels = [o for o in exporter.object_set.objects if isinstance(o, spdx3.Relationship)]
     groups: dict[tuple[Any, ...], list[spdx3.Relationship]] = {}
-    for rel in sorted(rels, key=order):
+    for rel in _relationships(exporter, own_ids):
         groups.setdefault(_edge_key(rel), []).append(rel)
     id_map: dict[str, str] = {}
     apart: _Apart = {}
     notes = Notes(exporter.object_set.objects)
-    for group in (part for rels in groups.values() for part in _by_scope(rels)):
+    for group in groups.values():
         if len(group) > 1:
             _amend_group(group, id_map, apart, notes, merge)
-    if id_map:
-        objects = exporter.object_set.objects
-        for obj in [o for o in objects if getattr(o, "spdxId", None) in id_map]:
-            objects.remove(obj)
-        rewrite_references(objects, id_map)
-        exporter.object_set.create_index()
+    _drop_folded(exporter, id_map)
     return id_map, apart
+
+
+def _drop_folded(exporter: Spdx3JsonExporter, id_map: dict[str, str]) -> None:
+    """Remove each relationship folded in *id_map*, and re-point every
+    reference to it."""
+    if not id_map:
+        return
+    objects = exporter.object_set.objects
+    for obj in [o for o in objects if getattr(o, "spdxId", None) in id_map]:
+        objects.remove(obj)
+    rewrite_references(objects, id_map)
+    exporter.object_set.create_index()
+
+
+def _join_unscoped(
+    exporter: Spdx3JsonExporter, own_ids: frozenset[str], merge: bool
+) -> dict[str, str]:
+    """Fold a relationship of a lifecycle type that states no ``scope`` and
+    the one that states one, each the only one left of its ends and type
+    (:func:`_amend_once`), unless they conflict: each folded id mapped to the
+    id of the one kept, as :func:`_amend_once` does."""
+    groups: dict[tuple[Any, ...], list[spdx3.Relationship]] = {}
+    for rel in _relationships(exporter, own_ids):
+        if str(rel.relationshipType) in LIFECYCLE_TYPES:
+            groups.setdefault(_edge_key(rel)[:-1], []).append(rel)
+    id_map: dict[str, str] = {}
+    notes = Notes(())
+    for group in groups.values():
+        scopes = [getattr(rel, "scope", None) for rel in group]
+        if len(group) != 2 or all(scopes) or not any(scopes):
+            continue
+        kept, other = group
+        if _first_conflict(kept, other, notes) is None:
+            _fold(kept, other, merge)
+            if scopes[1] and isinstance(kept, spdx3.LifecycleScopedRelationship):
+                kept.scope = scopes[1]
+            id_map[require_spdx_id(other)] = require_spdx_id(kept)
+    _drop_folded(exporter, id_map)
+    return id_map
 
 
 def amend_relationships(
@@ -267,6 +300,7 @@ def amend_relationships(
     id_map: dict[str, str] = {}
     while True:
         folded, apart = _amend_once(exporter, own_ids, merge)
+        folded = folded or _join_unscoped(exporter, own_ids, merge)
         if not folded:
             break
         id_map = {old: folded.get(new, new) for old, new in id_map.items()}

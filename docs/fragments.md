@@ -203,11 +203,12 @@ one file with two accesses; an environment naming one requirement twice), is
 one statement when the two share the class, `from`, `relationshipType`, the
 set of `to` and, for a
 `LifecycleScopedRelationship`, the `scope` (a build-time and a runtime
-`dependsOn` stay two). One that states no `scope` is one with the only scope
-that is stated, and takes it; where two are stated, all stay. A `dependsOn` or
-another type that SPDX 3.0.1 defines "during a LifecycleScopeType period" is
-read as a `LifecycleScopedRelationship` also when a fragment (an SBOM of an
-older version, say) holds it as a plain `Relationship`. The type `other` does not say what the
+`dependsOn` stay two). A `dependsOn`, or another type that SPDX 3.0.1 defines
+"during a LifecycleScopeType period", is read as a
+`LifecycleScopedRelationship` also when a fragment (an SBOM of an older version,
+say) holds it as a plain `Relationship`; one with no `scope` is the same
+statement as the one with a `scope`, and has it, when these two are the only
+ones and do not conflict. The type `other` does not say what the
 relationship is, so two `other` relationships are one statement only when their
 `comment`, `name`, `description`, `summary`, `extension`, `externalIdentifier`,
 `externalRef` and `verifiedUsing` are also equal (a list in any order); one that

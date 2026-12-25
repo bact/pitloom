@@ -315,7 +315,7 @@ and this project adheres to
   enrich`) take in its SHA-256: ids change once ([#915])
 - Every `dependsOn`, `hasOptionalDependency` and `hasInput` is a
   `LifecycleScopedRelationship`, with no `scope` where no source states it; a
-  merge joins it with the plain one of an older SBOM ([#000])
+  merge joins it with one that is plain or has no `scope` ([#000])
 
 ### Fixed
 
