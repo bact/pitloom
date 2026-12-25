@@ -243,10 +243,12 @@ def test_the_root_package_records_what_is_left_out(
         ("", ""),
         ("a\ufffd", "a\ufffd"),
         ("a\ufffd", "A\0"),
+        ("a\ufffd -b", "a\x01\x85\r\n\t_b"),
+        ("\ufffd", "\x1f"),
         ("", None),
         ("a\ufffd", None),
     ],
-    ids=["blank", "replaced", "nul", "blank-no-file", "no-file"],
+    ids=["blank", "replaced", "nul", "folded", "control", "blank-no-file", "no-file"],
 )
 def test_a_name_that_is_none_is_left_out_and_said(
     site: Path, caplog: pytest.LogCaptureFixture, key: str, stated: str | None
@@ -255,8 +257,8 @@ def test_a_name_that_is_none_is_left_out_and_said(
     the run, a NUL as U+FFFD. Said once, by its file or, with none that says
     why, by itself."""
     _install(site, "other-1.0.dist-info", b"Name: other\nVersion: 1.0\n")
-    if stated is not None:
-        _install(site, INFO, f"Name: {stated}\nVersion: 1\n".encode())
+    if stated is not None:  # pipdeptree reads past the first line
+        _install(site, INFO, f"junk\nName: {stated}\nVersion: 1\n".encode())
     package = {"key": key, "package_name": key, "installed_version": "1"}
     good = {"key": "other", "package_name": "other", "installed_version": "1.0"}
     graph = _env_graph([{"package": package}, {"package": good}])
@@ -270,6 +272,20 @@ def test_a_name_that_is_none_is_left_out_and_said(
         assert "Source: pipdeptree | " in json.dumps(graph)
     (root,) = [e for e in packages if e["name"] != "other"]
     assert "Outcome: failed" in root["comment"]
+
+
+def test_a_file_pipdeptree_does_not_read_accounts_for_no_other(
+    site: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Both names are ``zz`` and U+FFFD: one file is not UTF-8, so the entry
+    is of the other, which is not in this path."""
+    _install(site, INFO, b"Name: zz\xe9\n")
+    outcomes = packages_left_out([], sys.executable, ["zz\ufffd"])
+    assert [str(one.source.label) for one in outcomes] == [
+        f"{INFO}/METADATA",
+        "pipdeptree",
+    ]
+    assert [_code(r) for r in caplog.records] == [CODE, OWN_CODE]
 
 
 @pytest.mark.parametrize(

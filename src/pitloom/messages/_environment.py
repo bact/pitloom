@@ -93,8 +93,8 @@ ENVIRONMENT_UNREADABLE_PACKAGE: Final = Message(
     lines=(PACKAGE_NAME_LINE, PACKAGE_VERSION_LINE),
     summary="pipdeptree lists a package of the environment 'loom env' describes "
     "with a blank name, or with U+FFFD, the replacement character, in its name "
-    "or version, which none can hold. It writes a NUL so, and may write other "
-    "damage so. Said when no other line names the cause.",
+    "or version, which none can hold. It writes a NUL or another control "
+    "character so. Said when no other line names the cause.",
     did="Left out a package without a usable name, with its dependency "
     "relationships, and recorded a source outcome (failed) in the root "
     "package's provenance. Kept one without a usable version, with none stated. "

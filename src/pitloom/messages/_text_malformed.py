@@ -202,8 +202,8 @@ TEXT_MALFORMED_RECORD: Final = Message(
     lines=(RECORD_LINE,),
     summary="The RECORD of an installed dependency, the list of its files, is "
     "damaged where its licence files may be: a path in its .dist-info is not "
-    "UTF-8, the file is in another encoding (UTF-16), or a quote that is never "
-    "closed takes in the rows after it.",
+    "UTF-8 or holds a comma and is not in quotes, the file is in another "
+    "encoding (UTF-16), or a quote that is never closed takes in the rows after it.",
     did="Read the licence files whose rows can be read, and no other, and went "
     "on: the licence and copyright of the package may be stated from fewer "
     "files than it has, or not at all.",

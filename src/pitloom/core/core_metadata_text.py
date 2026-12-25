@@ -47,6 +47,9 @@ REPLACEMENT: Final = "\ufffd"
 _BOM: Final = "\ufeff"
 #: A line as the email parser splits them: not at a form feed or U+2028.
 _LINE: Final = re.compile(r"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+")
+#: The path, hash and size of a ``RECORD``; more, for a path with a comma that
+#: is not in quotes.
+_COLUMNS: Final = 3
 #: How the email parser tells a line of the headers from any other.
 _HEADER: Final = re.compile(r"From |[!-9;-~]*:|[ \t]")
 #: A line that may be one whose name did not decode.
@@ -180,8 +183,9 @@ def distribution_metadata_text(dist: Distribution) -> CoreMetadataText:
 
 def _rows(text: str) -> tuple[list[list[str]], bool]:
     """The rows of the ``RECORD`` *text*, the path of one :mod:`csv` cannot
-    read as it is written, and whether rows are lost: a quote that is never
-    closed takes those after it in, up to the field limit of :mod:`csv`."""
+    read as it is written, and whether one under a ``.dist-info`` is lost: a
+    quote that is never closed takes the rows after it in, up to the field
+    limit of :mod:`csv`."""
     lines = text.splitlines()
     reader = csv.reader(lines)
     rows: list[list[str]] = []
@@ -194,7 +198,8 @@ def _rows(text: str) -> tuple[list[list[str]], bool]:
             return rows, lost
         except csv.Error:
             rows.append([lines[start].partition(",")[0]])
-            lost = lost or reader.line_num - start > 1
+            taken = lines[start + 1 : reader.line_num]
+            lost = lost or any(".dist-info" in line for line in taken)
 
 
 def _names_dist_info(paths: Iterable[object]) -> bool:
@@ -218,7 +223,7 @@ def _files_by_row(dist: Distribution) -> tuple[list[PackagePath], bool]:
         path.dist = dist
         if os.path.exists(path.locate()):
             found.append(path)
-        elif REPLACEMENT in row[0]:
+        elif REPLACEMENT in row[0] or len(row) > _COLUMNS:
             unread.append(path)
     if _names_dist_info(unread) or (unread and not _names_dist_info(found)):
         partial = True

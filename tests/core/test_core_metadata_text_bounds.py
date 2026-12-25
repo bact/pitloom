@@ -48,7 +48,9 @@ OWN = "loomdep-1.0.dist-info/METADATA,,"
         (f"a,b.py,,\n{OWN}\n".encode(), False),
         (f"a.py,,abc\n{OWN}\n".encode(), False),
         (f"a.py,,{'9' * 5000}\n{OWN}\n".encode(), False),
-        (f'{OWN}\n"open,,\n'.encode() + b"f.py,,\n" * 25_000, True),
+        (f'{OWN}\n"open,,\n{OWN}\n'.encode() + b"f.py,,\n" * 25_000, True),
+        (f'{OWN}\n"open,,\n'.encode() + b"f.py,,\n" * 25_000, False),
+        (f"{OWN}\nloomdep-1.0.dist-info/A, B,,\n".encode(), True),
         (f"{OWN}\n".encode("utf-16-le"), True),
         (f"\ufeff{OWN}\n".encode("utf-16-le"), True),
         (f"caf\xe9.py,,\n{OWN}\n".encode("latin-1"), False),
@@ -58,8 +60,8 @@ OWN = "loomdep-1.0.dist-info/METADATA,,"
         (b"a.py,,\n", False),
     ],
     ids=(
-        "name field blank comma size digits quote utf-16 utf-16-bom latin "
-        "latin-size only-latin latin-own no-own"
+        "name field blank comma size digits quote quote-other comma-own utf-16 "
+        "utf-16-bom latin latin-size only-latin latin-own no-own"
     ).split(),
 )
 def test_a_record_that_is_damaged_does_not_end_the_run(

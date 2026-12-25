@@ -21,7 +21,6 @@ See also: :mod:`pitloom.extract.env` (the list itself).
 
 from __future__ import annotations
 
-import email.parser
 import json
 import logging
 import os
@@ -61,6 +60,15 @@ log = logging.getLogger(__name__)
 _METADATA_FILE: Final = {".dist-info": "METADATA", ".egg-info": "PKG-INFO"}
 #: The project in the name of such a folder: ``acme-1.0``, ``acme-1.0-py3.8``.
 _FOLDER_NAME: Final = re.compile(r"(.+)-\d[^-]*(?:-py[\d.]+.*)?")
+#: How ``pipdeptree`` reads a ``Name`` (:func:`_given_name`).
+_EMPTY_LINE: Final = re.compile(r"\n\r?\n")
+_NAME: Final = re.compile(r"^name:((?:[^\n]|\n[ \t])*)", re.IGNORECASE | re.MULTILINE)
+#: White space there; :meth:`str.strip` takes U+001C to U+001F too.
+_SPACE: Final = (
+    "\t\n\v\f\r \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008"
+    "\u2009\u200a\u2028\u2029\u202f\u205f\u3000"
+)
+_CONTROL: Final = re.compile(r"[\x00-\x08\x0a-\x1f\x7f-\x9f]")
 #: What the interpreter prints: where it looks, as ``pipdeptree`` asks it.
 _PRINT_PATH: Final = "import json, sys; print(json.dumps([p for p in sys.path if p]))"
 
@@ -148,18 +156,28 @@ def _folder_name(path: Path) -> str:
     return path.name if path.suffix in _METADATA_FILE else path.parent.name
 
 
-def _left_out(path: Path, listed: set[str]) -> tuple[_Problem, str] | None:
+def _given_name(headers: str) -> str:
+    """The ``Name`` as ``pipdeptree`` gives it (4.2.23): of the first line that
+    has one, whatever the lines before it are, up to an empty line; the lines
+    it is folded over trimmed and joined with a space, then any control
+    character but a tab as U+FFFD."""
+    found = _NAME.search(_EMPTY_LINE.split(headers, maxsplit=1)[0])
+    if found is None:
+        return ""
+    lines = (line.strip(_SPACE) for line in found[1].split("\n"))
+    return _CONTROL.sub(REPLACEMENT, " ".join(lines))
+
+
+def _left_out(path: Path, listed: set[str]) -> tuple[_Problem, str | None] | None:
     """Why the package of the metadata file *path* is not in *listed*, and the
-    ``key`` ``pipdeptree`` gives its name; ``None`` when it is, or when nothing
-    is wrong with the file. Its ``Name`` says which package it is, else its
-    folder does."""
+    ``key`` ``pipdeptree`` gives it, ``None`` for a file it does not read;
+    ``None`` when it is, or when nothing is wrong with the file. Its ``Name``
+    says which package it is, else its folder does."""
     block, problem = _headers(path)
     text = block.decode("utf-8", errors="replace")
     # pipdeptree reads past a byte-order mark too (4.2.23).
-    headers = email.parser.HeaderParser().parsestr(text.removeprefix("\ufeff"))
-    # It gives a NUL as U+FFFD.
-    name = (headers.get("Name") or "").strip().replace("\0", REPLACEMENT)
-    if problem is None and (not name or REPLACEMENT in name):
+    name = _given_name(text.removeprefix("\ufeff"))
+    if problem is None and (not name.strip() or REPLACEMENT in name):
         problem = _Problem(METADATA_NO_NAME, METADATA_NO_NAME)
     if problem is None:
         return None
@@ -168,7 +186,8 @@ def _left_out(path: Path, listed: set[str]) -> tuple[_Problem, str] | None:
     named = {name, of_folder[1] if of_folder else stem}
     if listed & {canonicalize_name(one) for one in named}:
         return None
-    return problem, canonicalize_name(name)
+    read = problem.why in (METADATA_NO_NAME, METADATA_OVER_CAP)
+    return problem, canonicalize_name(name) if read else None
 
 
 def packages_left_out(
