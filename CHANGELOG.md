@@ -123,6 +123,9 @@ and this project adheres to
 - Hugging Face Hub and PyPI URL provenance is written as claims; a PyPI
   package's download location is the file fetched; a Hub run's record states
   `hub_fetch_limit` and `hub_timeout` ([#715])
+- The SBOM of a PyPI file no longer states its release page, SHA-256, tags, the
+  count of other matching wheels or a yanked or pre-release status; a Hub request
+  that fails is a source outcome ([#715])
 - A PyPI, Git or Hugging Face URL over 2,048 characters or holding an invisible
   character is refused ([#715], [#826])
 - Provenance keys are singular: `dataset`, `hyperparameter.*`, `property.*`,
@@ -171,6 +174,8 @@ and this project adheres to
 - A base-model edge's comment is `derivation: <word>`; a card and model file
   naming different bases link both and record a conflict, with a warning; a Hub
   tag's relation is `Basis: inferred`, `hf.base_model` the card's list ([#776])
+- A Hub relation tag on no edge, or two that disagree, is said:
+  `[model-field-conflict/base-relation-tag]` (`-tags`), `INFO:` ([#776])
 - `--provenance-scan` compares only with a base in the local Hugging Face cache,
   offline, else `refused`, `not-cached`; `loom enrich --offline` added ([#780])
 - A kit run counts only if it loaded the file Pitloom read (a folder of several
@@ -409,6 +414,10 @@ and this project adheres to
   `[fragment-id-conflict/reference]` warns when two elements had it ([#876])
 - `loom merge` unifies a file with an earlier copy also by a digest that copy
   got in the same merge ([#876])
+- `loom merge` compares every digest of a package, by what each is of: a lock
+  file's wheel is one with that wheel's SBOM, and a Merkle root no longer
+  conflicts with a file's hash ([#876])
+- A merge keeps what the later of two packages of one id `contains` ([#876])
 - A model file or merged fragment named outside UTF-8 no longer stops `loom`,
   and a model stays linked to its file; such names are written as `\udcXX` with a warning ([#883])
 - A merge of two fragments' comments no longer drops the prefix of a provenance

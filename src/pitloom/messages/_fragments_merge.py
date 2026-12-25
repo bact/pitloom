@@ -309,7 +309,9 @@ RELATIONSHIP_CONFLICT: Final = Message(
     "a model to a base model that two of the model's own base models are, "
     "or that a model the document describes is while the fragment states "
     "another value of a property of it, or gives another relationship to "
-    "a base model the same id, so it gets a new one (the property to).",
+    "a base model the same id, so it gets a new one (the property to). Or two "
+    "sources give one id to two packages, and one id to a relationship of each: "
+    "the later one gets a new id, as its package does (the property from).",
     did="Kept one relationship, the project's own, else the lowest id (a "
     "trailing number compared as a number), with "
     "the other's comment joined to its own (a part already there not again) "
