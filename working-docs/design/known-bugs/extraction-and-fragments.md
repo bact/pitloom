@@ -115,22 +115,6 @@ the one list.
   project twice with two `--creation-datetime` values, then `loom fragment
   validate A B`: `Focus Node: _:CreationInfo0`, `[sbom-invalid]`); the pin
   is still `0e2e3562`.*
-- [ ] **A merge keeps one of two objects of one `spdxId` in a fragment, in
-  silence (S).** The binding's reader, `spdx3.JSONLDDeserializer`, keeps one
-  object per id, so the merge never sees the other. Repro: a fragment with two
-  `software_Package` of `spdxId` `https://e.org/p`, named `one` and `two`; `loom
-  merge DIR` exits 0 with one of them and no line. `loom fragment validate`
-  fails the file. Fix: compare the ids of the raw `@graph` in `parse_fragment`
-  (`_fragments_read.py`) and say one `WARNING:` (`fragment-conflict`) for a
-  repeat with other content. *Found 2026-12-25, fresh read of the skills.*
-- [ ] **`loom fragment validate` says nothing of a claim string whose asserter
-  may not have its basis (S).** `Source: README.md | Kind: card | Asserter:
-  ai-agent | Basis: declared` reads, but `ALLOWED_PAIRS`
-  (`core/claim/_check.py`) forbids the pair; the check in
-  `cli/commands/_fragment_claims.py` reports only what does not parse. Fix: run
-  the pair rules (R3, R4) of `claim_problems` there too, with a line of its own
-  in `fragment-invalid/claim-string` ("cannot be read" would be untrue).
-  *Found 2026-12-25, fresh read of the skills.*
 - [ ] **Non-directory targets ignore configured fragments.** `loom model`
   (and `generate` on a model file), Hugging Face, `wheel`, `env` and sdist
   runs never call `merge_fragments()`, so fragments in `--config` or

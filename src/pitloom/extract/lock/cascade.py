@@ -171,13 +171,10 @@ _LOCK_SOURCES: list[_LockSource] = [
 ]
 
 
-def present_lock_file(project_dir: Path) -> str | None:
-    """The name of the first lock file in *project_dir*, in the cascade's
-    order, or ``None``: whether a ``loom project`` run would have one to
-    read. Not read here; ``requirements.txt``, which may pin nothing, is not
-    one."""
-    names = [s.name for s in _LOCK_SOURCES if s.method == "resolved_lockfile"]
-    return next((n for n in names if os.path.isfile(project_dir / n)), None)
+def has_lock_file(project_dir: Path) -> bool:
+    """Whether *project_dir* holds a file of the cascade's (none is read
+    here): whether the ids of a ``loom project`` SBOM can take one in."""
+    return any(os.path.isfile(project_dir / source.name) for source in _LOCK_SOURCES)
 
 
 def _apply_source_extra_pins(

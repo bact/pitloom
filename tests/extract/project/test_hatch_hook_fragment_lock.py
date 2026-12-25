@@ -4,8 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """A fragment written against a ``loom project`` SBOM of a project with a lock
-file, merged by the build hook, which reads no lock: the error names the lock
-file and the two ways that work, and both work.
+file, merged into a wheel's SBOM, which reads no lock: the error names the
+setting that gives both the same ids, and it does.
 
 See also: tests/extract/project/test_hatch_hook_locked_deps.py.
 """
@@ -19,9 +19,9 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import FragmentMergeError, generate_project_sbom
-from pitloom.extract.lock.cascade import present_lock_file
-from pitloom.id_registry import IdRegistry
-from tests._wheel_fixtures import run_cli
+from pitloom.embed import embed_wheel_sbom
+from pitloom.extract.lock.cascade import has_lock_file
+from tests._wheel_fixtures import make_wheel
 
 from ..conftest import make_hook
 
@@ -50,18 +50,18 @@ def _configure(project: Path, settings: str) -> None:
     text = (
         '[build-system]\nrequires = ["hatchling"]\nbuild-backend = "hatchling.build"\n'
         '[project]\nname = "demo"\nversion = "1.0"\ndependencies = ["attrs"]\n'
-        f"[tool.pitloom]\n{settings}\n"
+        f"[tool.pitloom]\noffline = true\n{settings}\n"
         '[tool.pitloom.fragment]\nfiles = ["frag.json"]\n'
     )
     (project / "pyproject.toml").write_bytes(text.encode())
 
 
-def _fragment(project: Path, base: dict[str, Any]) -> None:
-    """An annotation of *base*'s main package, as ``frag.json``."""
+def _fragment(project: Path, base: dict[str, Any], about: str = "demo") -> None:
+    """An annotation of *base*'s package *about*, as ``frag.json``."""
     (package,) = [
         element
         for element in base["@graph"]
-        if element["type"] == "software_Package" and element.get("name") == "demo"
+        if element["type"] == "software_Package" and element.get("name") == about
     ]
     created = next(e for e in base["@graph"] if e["type"] == "CreationInfo")
     agents = [e for e in base["@graph"] if e.get("spdxId") in created["createdBy"]]
@@ -93,57 +93,58 @@ def _build(project: Path) -> None:
     hook.finalize("standard", data, "")
 
 
+_SETTING = "set use-lockfile = false in [tool.pitloom] (a wheel's SBOM reads no lock"
+_PLAIN = "take the fragment out, regenerate the base SBOM"
+
+
 @pytest.mark.parametrize(
-    ("lock", "settings", "named"),
-    [(True, "", True), (False, "", False), (True, "use-lockfile = false", False)],
+    ("lock", "settings", "said"),
+    [
+        (True, "", _SETTING),
+        (False, "", _PLAIN),
+        (True, "use-lockfile = false", _PLAIN),
+    ],
     ids=["lock", "no-lock", "lock-not-used"],
 )
-def test_a_dangling_reference_in_a_build_names_the_lock_file(
-    tmp_path: Path, lock: bool, settings: str, named: bool
+@pytest.mark.parametrize("embed", [False, True], ids=["hook", "embed-wheel"])
+def test_a_dangling_reference_in_a_wheel_names_the_setting(
+    tmp_path: Path, lock: bool, settings: str, said: str, embed: bool
 ) -> None:
     project = _project(tmp_path, lock=lock, settings=settings)
-    base = _base(project)
-    _fragment(project, base)
-    if not named:  # Its ids are those of the build, until a file changes.
+    _fragment(project, _base(project))
+    if said == _PLAIN:  # Its ids are those of the build, until a file changes.
         (project / "demo" / "__init__.py").write_bytes(b"x = 2\n")
+    wheel = make_wheel(tmp_path, extra={"demo/__init__.py": b"x = 2\n"})
     with pytest.raises(FragmentMergeError) as raised:
-        _build(project)
-    said = str(raised.value)
-    assert ("does not read uv.lock" in said) is named
-    assert ("--no-use-lockfile" in said) is named
-    assert ("take the fragment out" in said) is not named
+        if embed:
+            embed_wheel_sbom(wheel, project_dir=project)
+        else:
+            _build(project)
+    assert said in str(raised.value)
 
 
-def test_a_base_made_without_the_lock_merges_in_the_build(tmp_path: Path) -> None:
-    project = _project(tmp_path)
-    _fragment(project, _base(project, use_lockfile=False))
-    _build(project)
-
-
-def test_a_base_whose_ids_are_pinned_merges_in_the_build(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize("about", ["demo", "attrs"])
+def test_with_the_setting_the_build_and_the_project_merge(
+    tmp_path: Path, about: str
 ) -> None:
-    project = _project(tmp_path)
-    base = _base(project)
-    saved = tmp_path / "base.json"
-    saved.write_text(json.dumps(base), encoding="utf-8")
-    registry = project / "ids.json"
-    done = run_cli(
-        *(monkeypatch, capsys, "id", "import", saved),
-        *("--project-dir", project, "-o", registry),
-    )
-    assert done.status == 0, done.err
-    assert isinstance(IdRegistry.load(registry), IdRegistry)
-    _configure(project, 'id-registry = "ids.json"')
-    _fragment(project, base)
+    project = _project(tmp_path, settings="use-lockfile = false")
+    _fragment(project, _base(project), about)
     _build(project)
+    merged = json.loads(generate_project_sbom(project))["@graph"]
+    assert [e for e in merged if e.get("statement") == "reviewed"]
 
 
-def test_present_lock_file_is_the_first_of_the_cascade(tmp_path: Path) -> None:
-    assert present_lock_file(tmp_path) is None
-    (tmp_path / "requirements.txt").write_bytes(b"attrs\n")
-    (tmp_path / "pylock.toml").mkdir()
-    assert present_lock_file(tmp_path) is None
-    for name in ("Pipfile.lock", "pdm.lock", "poetry.lock", "uv.lock"):
-        (tmp_path / name).write_bytes(b"")
-        assert present_lock_file(tmp_path) == name
+@pytest.mark.parametrize(
+    "name",
+    [
+        *("pylock.toml", "uv.lock", "poetry.lock", "pdm.lock", "Pipfile.lock"),
+        "requirements.txt",
+    ],
+)
+def test_has_lock_file_of_each_source(tmp_path: Path, name: str) -> None:
+    assert not has_lock_file(tmp_path)
+    (tmp_path / name).mkdir()
+    assert not has_lock_file(tmp_path)
+    (tmp_path / name).rmdir()
+    (tmp_path / name).write_bytes(b"")
+    assert has_lock_file(tmp_path)

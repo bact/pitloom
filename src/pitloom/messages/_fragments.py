@@ -216,7 +216,7 @@ _REGENERATE: Final = (
 REFERENCE_LINE: Final = Line(
     level="WARNING",
     template=f"{MERGE_PREFIX}ELEMENT=%(spdx_id)s: %(property)s names "
-    f"%(reference)s, which is not in the merged document; {_REGENERATE}",
+    "%(reference)s, which is not in the merged document",
     since="0.26.0",
 )
 #: The merge that left one or more of them.
@@ -226,15 +226,14 @@ REFERENCES_LINE: Final = Line(
     f"document; {_REGENERATE}",
     since="0.26.0",
 )
-#: The same, where the build hook merged and the project has a lock file: its
-#: ids are not those of a base SBOM that ``loom project`` made with the lock.
+#: The same for a wheel's SBOM of a project with a lock or pin file, which
+#: ``loom project`` reads and a wheel's SBOM does not: their ids differ.
 LOCK_REFERENCES_LINE: Final = Line(
     level="ERROR",
-    template="%(number)s reference(s) to elements not in the merged "
-    "document: a wheel build does not read %(file)s, so its ids are not "
-    "those of a base SBOM that did; enrich a base made with "
-    "--no-use-lockfile, or pin the base's ids with loom id import and set "
-    "id-registry",
+    template="%(number)s reference(s) to elements not in the merged document; "
+    "take the fragment out, set use-lockfile = false in [tool.pitloom] (a "
+    "wheel's SBOM reads no lock file), regenerate the base SBOM, then run the "
+    "enrichment again",
     since="0.26.0",
 )
 
@@ -250,9 +249,9 @@ REFERENCE_NOT_FOUND: Final = Message(
     "fragment written against an older SBOM of the project, whose element "
     "ids have changed since (a Pitloom upgrade, a change to the project's "
     "files or name), or one naming an element a fragment left out was to "
-    "supply. In a wheel build of a project with a lock file, usually a "
-    "fragment written against a 'loom project' SBOM, whose ids take the lock "
-    "in; the build reads no lock.",
+    "supply. In the SBOM of a wheel, usually a fragment written "
+    "against a 'loom project' SBOM: its ids take in the project's lock or "
+    "pin file, which a wheel's SBOM does not read.",
     did="Said each reference as a WARNING, then wrote nothing: no SBOM is "
     "written, the command exits 1, the build hook fails the build and the "
     "library raises pitloom.assemble.FragmentMergeError carrying the code.",
@@ -262,10 +261,11 @@ REFERENCE_NOT_FOUND: Final = Message(
     "lines say. They take the fragment out of [tool.pitloom.fragment] "
     "(the base cannot be generated with it), regenerate the base SBOM, run "
     "the enrichment again against it, and merge again; the same merge run "
-    "again fails the same way. When the line names a lock file, a base made "
-    "with 'loom project --no-use-lockfile' has the ids of the wheel build; or "
-    "they pin the base's ids with 'loom id import' and [tool.pitloom] "
-    "id-registry. Do not write or change an ID registry to make the ids match, and "
+    "again fails the same way. When the line names use-lockfile, "
+    "that setting gives 'loom project' and the wheel the same ids; its cost: the "
+    "project's SBOM then lists only the direct dependencies, at the version "
+    "installed where loom runs, not the locked ones. Do not write or "
+    "change an ID registry to make the ids match, and "
     f"do not edit the fragments for them; {ASK_FIRST}",
     subject_key="ELEMENT",
     since=_SINCE,
