@@ -317,8 +317,6 @@ and this project adheres to
   the file has its line whatever its name, in an sdist too ([#910])
 - A licence file that is a Git LFS pointer is said, `[license-lfs-pointer]`: a
   `WARNING:` for the project's own, else an `INFO:` ([#910], [#000])
-- `[license-ambiguous/several-texts]` is a `WARNING:` when the project or model
-  has no concluded licence ([#000])
 - `LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files, not
   only `LICENSE`, `COPYING` with `.txt`, `.rst`, `.md`; at most 32 per package.
   One of another licence (`FONT-LICENSE.txt`) leaves none concluded ([#910])
@@ -335,6 +333,8 @@ and this project adheres to
   concluded, when its provenance names no source ([#923])
 - A credential in a licence address that a claim of a model, a dataset or a file
   states is warned of, and refused with `--refuse-url-credentials` ([#923])
+- `[license-ambiguous/several-texts]` is a `WARNING:` when the project or model
+  has no concluded licence ([#000])
 - `[license-conflict]` names the expression and the classifiers when these name
   another licence; the build hook also says it when the two agree ([#000])
 - Two licence files that differ from each other and not from the metadata: one
