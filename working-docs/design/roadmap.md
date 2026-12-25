@@ -244,7 +244,7 @@ and counts are in
   default graph names, GGUF tokeniser header budget). If SBOM-MinBench 0.2 is
   released by then, take the Hub sample from it (not poolable with 0.1: 711
   entries, up to 20 files per repository).
-- [ ] **Message review before 0.26.0**: 130 inputs with a known problem, their
+- [ ] **Message review before 0.26.0**: inputs with a known problem, their
   lines and records against the docs. See [message-review.md](message-review.md).
 - [ ] **Review follow-ups** (the #492 and #480-#494 reviews): the open
   catalogue, code-shape, docs and size items are listed in

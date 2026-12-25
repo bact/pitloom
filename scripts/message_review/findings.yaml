@@ -25,7 +25,7 @@
   seen: [{scenario: "*-portal*", key: "*"}]
   repro: scenarios validate-portal-context, -schema, -shapes and embed-validate-portal
   detail: >-
-    Needs the branch of validation-network-failed. A page of HTML with status 200 for the
+    A page of HTML with status 200 for the
     context leaves the graph empty, so no SHACL rule applies: STATUS=valid, exit 0, and no
     line. The same page for the schema or the shapes gives sbom-invalid, "could not be
     validated". None of the documents was checked. For the shapes, rdflib also prints a
@@ -155,14 +155,6 @@
     license-expression-invalid (variant resolved). Nothing was invalid.
 
 - id: F15
-  title: A document that nobody could check has the code sbom-invalid
-  kind: category
-  repro: scenario validate-no-network
-  detail: >-
-    Known, and settled by the branch validation-not-run (validation-network-failed).
-    The scenario waits for that code. Take this entry out when the branch lands.
-
-- id: F16
   title: Effects and deeds that a line does not bear out
   kind: catalogue
   repro: scenarios embed-validate-no-network, embed-validate-portal, build-fails, build-times-out
@@ -173,7 +165,7 @@
     "Wrote nothing: no wheel is changed", untrue of the same run. build-code-unsafe says "read
     the file list from the wheel it wrote" also when the build then fails or times out.
 
-- id: F17
+- id: F16
   title: The level of like events differs
   kind: level
   repro: scenarios lfs-licence, lfs-model-project, licence-several-texts, wheel-unsafe-reader
@@ -184,7 +176,7 @@
     A model not read for its unsafe reader is an INFO with the effect "thinner", one
     not read for a cap a WARNING. The coverage page lists every such entry.
 
-- id: F18
+- id: F17
   title: Every small file of a Hub model gives a line url-moved
   kind: noise
   repro: scenarios hub-over-limit and hub-unreadable
@@ -194,7 +186,7 @@
     page of the code speaks of a renamed project or a normalised name, and the
     Hugging Face page does not mention the lines.
 
-- id: F19
+- id: F18
   title: An answer of the Hub that could not be read has a line and no source outcome
   kind: unsettled
   repro: scenario hub-unreadable
@@ -202,7 +194,7 @@
     The same request refused or timed out has one. The outcome page does not list this
     case.
 
-- id: F20
+- id: F19
   title: A yanked release is read with an INFO and the SBOM does not say it is yanked
   kind: record
   repro: scenario pypi-yanked
@@ -210,22 +202,14 @@
     The code is release-unusable and its text says "reading it anyway". With only the
     SBOM, nobody can tell that the release was withdrawn.
 
-- id: F21
-  title: An unknown Kind in a fragment's claim is merged without a line
-  kind: unsettled
-  repro: scenario fragment-unknown-word
-  detail: >-
-    An unknown key and an unknown outcome are a WARNING. An unknown word is kept as
-    written and no page says that it is said or not.
-
-- id: F22
+- id: F20
   title: The line of an unknown build backend cuts its name
   kind: wording
   seen: [{scenario: backend-unknown, key: "line-text:WARNING:file-discovery-needs-build:acme_build.api"}]
   repro: 'build-backend = "acme_build.api"'
   detail: The page says that the line names the backend as declared; it names acme_build.
 
-- id: F23
+- id: F21
   title: The line of a credential does not name the field to change
   kind: wording
   repro: scenario credential-warned
@@ -233,7 +217,7 @@
     It says "remove it from the source" and names an element id and
     /software_downloadLocation. The value is project.urls Homepage in pyproject.toml.
 
-- id: F24
+- id: F22
   title: One dangling reference is said by two lines of one code, with advice for another case
   kind: wording
   repro: scenario fragment-dangling
@@ -241,7 +225,7 @@
     loom merge of two files is told to regenerate a base SBOM, run an enrichment again
     and set use-lockfile, none of which it has.
 
-- id: F25
+- id: F23
   title: Pages that disagree or say nothing
   kind: docs
   repro: the section "Not settled by the docs" of the report

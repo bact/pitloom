@@ -237,7 +237,7 @@
 
 - id: fragment-unknown-word
   problem: A claim of a fragment has a Kind this version does not know.
-  docs: [metadata-provenance-terms.md, fragments.md]
+  docs: [message-codes-fragment-merges.md#fragment-unsupportedword]
   input:
     fragments:
       in/a.json:
@@ -249,9 +249,9 @@
             field: {version: {asserter: originator, basis: declared, kind: hologram, source: pyproject.toml, location: project.version}}
   run: merge in
   on: [cli, library]
+  lines:
+    - {code: fragment-unsupported/word, level: INFO, has: [kept as written, kind=hologram]}
   holds: [hologram]
-  unsettled:
-    - No page says what a merge does with a claim word a later version wrote, nor whether a line says so. The expectation is the least surprising one, kept as written and no line; branch unknown-word-skipped may settle it.
 
 - id: fragment-bad-outcome
   problem: A source outcome of a fragment does not read as one.
