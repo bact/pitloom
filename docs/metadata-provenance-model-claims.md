@@ -88,8 +88,8 @@ one of two techniques:
 
 | `Technique` | Meaning |
 | --- | --- |
-| `weight-comparison` | The model, among a reference set, whose weights best match this one's, by the tool's similarity measure (a scan; not a comparison with one named model). |
-| `architecture-comparison` | The model, among a reference set, whose stated configuration best matches this one's, by the tool's similarity measure (a scan, as above). Written only beside a `weight-comparison` claim of the same model. |
+| `weight-comparison` | A model of a reference set whose weights the tool's similarity measure matches with this one's (a scan; not a comparison with one named model). |
+| `architecture-comparison` | A model a scan matched by its weights, whose stated configuration the tool also matches with this one's. Written only beside a `weight-comparison` claim of the same model. |
 
 A comparison with one declared base model (of several, the first that names
 a Hugging Face model) is no best match in a set: its claim has no
