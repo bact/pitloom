@@ -15,10 +15,11 @@ This page is the word list: one line for each key of a claim and for each
 word a key can hold, with a link to the page that says more. The words of a
 table are a closed list: Pitloom writes no other word there in a claim.
 
-A licence entry still has an older form, with other keys (`Field`, which is
-where in the source, `Normalized-From`, `Narrowed-From`,
-`Deprecated-License-Id`): see [how a licence value is
-recorded](metadata-provenance-licences.md#how-a-licence-value-is-recorded).
+The entry of a stated licence, and of a package's copyright text, still has an
+older form, with other keys: `Field` (where in the source), `File` (what holds
+it), and those of [how a licence value is
+recorded](metadata-provenance-licences.md#how-a-licence-value-is-recorded). In
+its JSON a key keeps the `-` (`normalized-from`).
 
 Some words are marked *not written by Pitloom*. Pitloom knows them, and
 another tool, such as an AI agent that writes an [SBOM
@@ -32,7 +33,7 @@ of the claim's JSON record is the same word in lower case, with `_` for `-`: `Re
 
 | Key | What it says | More |
 | --- | --- | --- |
-| `Source` | The file or service Pitloom read. | [paths](metadata-provenance.md#paths-in-source) |
+| `Source` | What Pitloom read: a file, a service, an installed environment, a command line. A value Pitloom composed may have none. | [paths](metadata-provenance.md#paths-in-source) |
 | `Kind` | What kind of thing the source is. | [words](#kind) |
 | `Location` | Where in the source the value is: a key, a field, a header. | [AI model files](metadata-provenance-model-claims.md#where-in-the-file-location) |
 | `Container` | What holds the source: an archive, a folder or a repository. | [project metadata](metadata-provenance-project.md#claims) |
@@ -51,11 +52,11 @@ of the claim's JSON record is the same word in lower case, with `_` for `-`: `Re
 | `Count` | How many things a read met. *Not written by Pitloom.* | - |
 | `Written` | The value as the source wrote it. *Not written by Pitloom*: a licence entry has `Normalized-From`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
 | `Change` | How the recorded value differs from the one in the source. | [words](#change) |
-| `Resolution` | What a licence value was read as, and the steps; written `Resolution-1`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
-| `Expansion` | What was added to a licence value, such as "or later"; written `Expansion-1`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
+| `Resolution` | What a licence value was read as, and the steps; written `Resolution-1`. *Not written by Pitloom* in a claim, only in a licence entry of the older form. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
+| `Expansion` | What was added to a licence value, such as "or later"; written `Expansion-1`. *Not written by Pitloom* in a claim, only in a licence entry of the older form. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
 | `Superseded` | An old identifier the source used, with its successors. *Not written by Pitloom*: a licence entry has `Deprecated-License-Id`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
-| `Rule` | The rule that chose the value over another one. | [content facts](metadata-provenance.md#content-facts-the-claim-form), [licence rules](licence-decision-rules.md#what-pitloom-concludes-for-a-project) |
-| `Value` | The value itself, where the SBOM holds it nowhere else. | [content facts](metadata-provenance.md#content-facts-the-claim-form) |
+| `Rule` | The rule that decided the value, or which version of the source was read. There may have been only one choice. | [content facts](metadata-provenance.md#content-facts-the-claim-form), [licence rules](licence-decision-rules.md#what-pitloom-concludes-for-a-project) |
+| `Value` | The value itself, where the claim has to say it: a concluded licence, what an enrichment run added, a hash with no entry of its own. | [content facts](metadata-provenance.md#content-facts-the-claim-form) |
 | `Note` | A short remark for a human reader. | [dependencies](metadata-provenance-dependencies.md#fields) |
 
 One more key, `Outcome`, is in a
@@ -110,11 +111,11 @@ What Pitloom did to get the value from the source.
 | --- | --- | --- |
 | `read` | The source states the value, and Pitloom took it as it is. Never written: a claim of an `originator` or an `other-party` with no `Method` was read. | [project metadata](metadata-provenance-project.md#claims) |
 | `parsed` | The source states the value inside a longer text, and Pitloom picked it out. | [project metadata](metadata-provenance-project.md#techniques) |
-| `matched` | Pitloom compared the content with known examples and took the best match. | [files](metadata-provenance-project.md#files) |
+| `matched` | Pitloom compared what the source holds with a set of known things (file types, licence texts, installed packages) and took the best match. | [files](metadata-provenance-project.md#files), [a package of an environment](metadata-provenance-dependencies.md#a-package-of-an-environment) |
 | `derived` | Pitloom counted, measured or computed the value; there is one right answer. | [measured or declared](metadata-provenance-model-claims.md#measured-or-declared) |
 | `synthesized` | Pitloom concluded or composed the value; another tool could give another one. | [techniques of the AI model readers](metadata-provenance-model-claims.md#techniques) |
 
-A licence entry in the older form has other words after `Method`: see [what
+An entry in the older form has other words after `Method`: see [what
 the `method` values mean](metadata-provenance.md#what-the-method-values-mean).
 
 ## `Basis`
@@ -124,9 +125,9 @@ What the value rests on. It helps you judge how far to trust the value.
 | Word | Meaning | More |
 | --- | --- | --- |
 | `declared` | Somebody states it, and nobody checked it; or Pitloom computed it from such a statement. | [measured or declared](metadata-provenance-model-claims.md#measured-or-declared) |
-| `measured` | Pitloom read or counted the thing itself: its bytes, its entries, its size on disk. | [measured or declared](metadata-provenance-model-claims.md#measured-or-declared) |
+| `measured` | Pitloom read or counted the thing itself, such as its bytes, its entries or its size on disk. | [measured or declared](metadata-provenance-model-claims.md#measured-or-declared) |
 | `detected` | A procedure found it, and the result can depend on the tool: a best match, or a value another party's service computed. | [files](metadata-provenance-project.md#files), [a package's hash](metadata-provenance-dependencies.md#a-packages-hash) |
-| `inferred` | It was concluded from something else, such as a file's type from its name. | [files](metadata-provenance-project.md#files) |
+| `inferred` | It was concluded from something else, such as a file's type from its name, or a model's relation to another from a Hub tag. | [files](metadata-provenance-project.md#files) |
 | `lower-bound` | A read stopped at its limit: "at least this many". *Not written by Pitloom.* | - |
 | `not-measured` | There is no value, and `Reason` says why. | [all reasons](metadata-provenance-reasons.md) |
 

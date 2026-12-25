@@ -27,6 +27,13 @@ _DOCS = REPO_ROOT / "docs"
 _NAME = "metadata-provenance-terms.md"
 _KEYS = "Keys of a claim"
 _UNWRITTEN = "*Not written by Pitloom"
+#: The rows with that mark. A writer of one takes it off here and on the
+#: page.
+_MARKED = {
+    *("Budget", "Count", "Written", "Resolution", "Expansion", "Superseded"),
+    *("linked-document", "session", "ai-agent", "lower-bound"),
+    *("respelled", "expanded", "escaped"),
+}
 #: The words of each table of the page, by its heading.
 _TABLES: dict[str, tuple[str, ...]] = {
     _KEYS: cm.KEY_ORDER,
@@ -69,6 +76,13 @@ def test_every_registered_word_has_one_row(heading: str) -> None:
         assert meaning, word
         linked = re.search(r"\]\([^)]+\)", more) is not None
         assert linked or (more == "-" and _UNWRITTEN in meaning), word
+
+
+def test_marked_words_are_the_known_ones() -> None:
+    """No row gains or loses the mark unseen."""
+    rows = [row for section in _sections().values() for row in _rows(section)]
+    marked = {word.strip("`") for word, meaning, _ in rows if _UNWRITTEN in meaning}
+    assert marked == _MARKED
 
 
 def test_reserved_basis_is_named() -> None:

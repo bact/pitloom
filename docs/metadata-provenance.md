@@ -22,7 +22,8 @@ It is not a proof that the value is right.
 
 - A *claim* is one record of provenance: it is about one value of the SBOM,
   such as a package's version.
-- The *source* is the file or service Pitloom read the value from.
+- The *source* is what Pitloom read the value from, such as a file or a
+  service.
 - The *asserter* is who says the value. The asserter is often not the source:
   when PyPI passes on the version a project states, the source is PyPI and the
   asserter is the project's makers.
@@ -43,7 +44,8 @@ the [list of terms](metadata-provenance-terms.md).
 
 ## What Pitloom records
 
-An *entry* is what the SBOM records for one field: its claim, or its claims.
+An *entry* is what the SBOM records for one field: its claim or claims (for a
+stated licence, an older form).
 Provenance is recorded as SPDX 3 Core `Annotation` elements -- structured,
 machine-readable JSON keyed by field name -- with the original human-readable
 `comment` form kept alongside for back-compat. The `format`, `detail`,
@@ -256,7 +258,7 @@ Both say the same things, in this order of segments:
 | `Reason` | Only with `Basis: not-measured`: why. |
 | `Reason-Class` | With `Reason`: its [class](metadata-provenance-reasons.md#reason-classes). |
 | `Rule` | The rule that chose the value: `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known), `source-order` ([project metadata](metadata-provenance-project.md#conflicts)), `explicit-pin` ([a dependency's version](metadata-provenance-dependencies.md#version-conflicts)). |
-| `Value` | A fact no SPDX property holds, such as the hashes a merge writes out, or those the `loom` library measured. |
+| `Value` | The value itself, where the claim has to say it: a fact no SPDX property holds, such as the hashes a merge writes out, or those the `loom` library measured. |
 
 `Technique` values of the content facts:
 
