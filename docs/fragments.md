@@ -300,6 +300,11 @@ fragment unregistered in the build and give the wheel the merged SBOM
 (`embed-wheel --sbom`): the only way for a fragment about a package that only
 the lock file names.
 
+The ids of a model file's SBOM (`loom model FILE`, and `loom enrich FILE` without
+`--project-dir`) derive from the model's name, version and SHA-256. A fragment of
+another file, or one from Pitloom 0.25.2 or older, does not match them: run
+`loom enrich` again.
+
 A property that must name an object of one type (`suppliedBy` an agent,
 `createdUsing` a tool) and names one of another type fails
 the merge likewise:
