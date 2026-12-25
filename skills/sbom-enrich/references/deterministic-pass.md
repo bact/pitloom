@@ -143,7 +143,11 @@ the same `--config`, `--id-registry` and `--use-lockfile`/
 `--no-use-lockfile` the base run used; omit them to auto-match the
 project's own config. With `--project-dir`, `loom enrich` picks up the
 project's own declared `id-registry` and never writes to it (see
-`sbom-generate`'s "Pinning element ids"). A `loom model` base is never
+`sbom-generate`'s "Pinning element ids"). Give the project's own model file or
+directory, not a copy: of a file that may be one of several models, or of a
+copied directory of one's name, it says `ERROR`
+`input-not-found/project-model` and writes
+nothing. A `loom model` base is never
 merged into, and its ids are the model document's, not a project's, hence
 no `--project-dir` for it.
 
