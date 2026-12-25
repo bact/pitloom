@@ -24,7 +24,7 @@ import re
 from collections.abc import Sequence
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import distribution as get_pkg_distribution
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, NamedTuple
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -35,7 +35,7 @@ from pitloom.assemble.spdx3._deps_authors_file import (
 )
 from pitloom.assemble.spdx3._deps_license_files import (
     dist_license_files,
-    read_dist_info_text,
+    read_dist_info_file,
 )
 from pitloom.assemble.spdx3.provenance import (
     DEPLOYED_PACKAGE_SOURCE,
@@ -49,6 +49,7 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import NO_FIELD, claim_entry, claims_entry
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
+from pitloom.core.stated_licence import LicenceFilesTried
 from pitloom.core.value_strength import is_real
 from pitloom.export.spdx3_json import (
     Spdx3JsonExporter,
@@ -58,6 +59,7 @@ from pitloom.export.spdx3_json import (
 from pitloom.extract._core_metadata import parse_project_urls
 from pitloom.extract._extract_utils import pkg_meta_get
 from pitloom.extract._license_entries import LicenceOrigin
+from pitloom.extract._license_outcomes import Unread, tried_files
 from pitloom.extract.authors import is_contributor_group
 from pitloom.extract.copyright_notices import copyright_claims, join_copyright_notices
 from pitloom.extract.dependency_authors import dependency_originator_pairs
@@ -140,35 +142,48 @@ def _resolve_author_or_maintainer(
     )
 
 
+class LicenseFileNotices(NamedTuple):
+    """The copyright notices of a dependency's licence files: the *text*,
+    ``None`` when none holds one, its provenance *entry*, and the files
+    *tried*, with the source outcome of each that was not read."""
+
+    text: str | None = None
+    entry: str = ""
+    tried: LicenceFilesTried | None = None
+
+
 def _find_license_copyright(
     dist_name: str, pkg_meta: CoreMetadata
-) -> tuple[str, str] | None:
+) -> LicenseFileNotices:
     """The copyright notices in the dependency's installed ``License-File``
     files, found by exact path as the licence reader finds them
     (:func:`~pitloom.assemble.spdx3._deps_license_files.dist_license_files`),
     joined in ``License-File`` order
     (:func:`~pitloom.extract.copyright_notices.join_copyright_notices`), and
-    their provenance entry, a claim for each file one is from; ``None``
+    their provenance entry, a claim for each file one is from; no text
     when none holds one, or the package lists no ``License-File`` (its
     root licence files are not searched)."""
     license_files = pkg_meta.get_all("License-File") or []
     if not license_files:
-        return None
+        return LicenseFileNotices()
     try:
         dist = get_pkg_distribution(dist_name)
     except PackageNotFoundError:
-        return None
+        return LicenseFileNotices()
 
-    texts = (
-        (str(path), text)
+    read = {
+        str(path): read_dist_info_file(path, dist)
         for path in dist_license_files(dist, license_files)
-        if (text := read_dist_info_text(path, dist)) is not None
-    )
+    }
+    unread = {name: text for name, text in read.items() if isinstance(text, Unread)}
+    tried = tried_files(read, unread)
+    texts = ((name, text) for name, text in read.items() if isinstance(text, str))
     found = join_copyright_notices(texts)
     if found is None:
-        return None
+        return LicenseFileNotices(tried=tried)
     text, names = found
-    return text, claims_entry(*copyright_claims(names, package=dist_name))
+    entry = claims_entry(*copyright_claims(names, package=dist_name))
+    return LicenseFileNotices(text, entry, tried)
 
 
 def _parse_project_urls(pkg_meta: CoreMetadata) -> dict[str, str]:

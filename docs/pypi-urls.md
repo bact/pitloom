@@ -293,7 +293,7 @@ generate_pypi_sbom(kind='sdist') its sdist`. The
 | `INFO:` | `PYPI=<name> VERSION=<version> FILE=<file>: the file is yanked (<reason>); reading it anyway` | the file read is yanked ([`release-unusable`](message-codes-pypi.md#release-unusable)) |
 | `INFO:` | `PYPI=<name> VERSION=<version>: <n> wheels match this environment; using <file>, the best-ranked` | several wheels fit ([`file-ambiguous`](message-codes-pypi.md#file-ambiguous)) |
 | `INFO:` | `PYPI=<name> VERSION=<version>: <n> sdists; using <file>` | several sdists ([`file-ambiguous`](message-codes-pypi.md#file-ambiguous)) |
-| `INFO:` | `FILE=<file>: the downloaded sdist's own [tool.pitloom] settings are ignored (untrusted); --config or pitloom_config= applies` | `loom project <url>` read the sdist ([`config-unsafe`](message-codes-targets.md#config-unsafe)) |
+| `INFO:` | `FILE=<file>: the downloaded sdist's own [tool.pitloom] settings are ignored (untrusted); --config or pitloom_config= applies` | `loom project <url>` read the sdist ([`config-unsafe`](message-codes-config.md#config-unsafe)) |
 | `INFO:` | `URL=<url>: redirects to <target>; followed` | a followed redirect, each hop ([`url-moved`](message-codes-network.md#url-moved)) |
 | `INFO:` | `URL=<url>: the query and fragment have no effect; cut` | the URL had a query or fragment ([`query-no-effect`](message-codes-network.md#query-no-effect)) |
 | `INFO:` | `PYPI=<name>: loom generate reads the wheel; 'loom project <url>' reads the sdist` | `loom generate` read the wheel ([`file-ambiguous`](message-codes-pypi.md#file-ambiguous)) |

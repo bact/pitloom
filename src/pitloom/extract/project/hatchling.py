@@ -45,7 +45,7 @@ from pitloom.extract._license import (
     stated_license_entry,
     warn_unless_expression,
 )
-from pitloom.extract._license_detect import read_license_members
+from pitloom.extract._license_detect import read_license_sources
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
 from pitloom.extract.authors import author_entry, states_authors
 from pitloom.extract.project._optional_dependencies import (
@@ -377,8 +377,9 @@ def metadata_from_hatchling(
     metadata, from_poetry = _poetry_fallback_metadata(metadata, project_dir)
     # Once every metadata source is settled: a licence file never fills a
     # placeholder that [tool.poetry] states a licence for.
+    found = read_license_sources(project_dir)
     apply_in_package_license_files(
-        metadata, read_license_members(project_dir), project=project_dir
+        metadata, found.members, project=project_dir, tried=found.tried
     )
     # Hatchling has already expanded a self-reference (`demo[dev]`).
     add_optional_dependencies(

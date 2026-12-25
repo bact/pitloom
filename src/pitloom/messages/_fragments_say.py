@@ -42,8 +42,11 @@ from pitloom.messages._fragments import (
 )
 from pitloom.messages._fragments_provenance import (
     CLAIM_UNREAD_LINE,
+    DEFAULTS_UNKNOWN_LINE,
+    DEFAULTS_UNKNOWN_MANY_LINE,
     FRAGMENT_INVALID_CLAIM,
     FRAGMENT_INVALID_PROVENANCE,
+    FRAGMENT_UNSUPPORTED_DEFAULT,
     FRAGMENT_UNSUPPORTED_SETTING,
     FRAGMENT_UNSUPPORTED_WORD,
     RUN_RECORD_EMPTY_LINE,
@@ -270,6 +273,27 @@ def say_settings_unknown(
         spdx_id=spdx_id,
         number=len(settings),
         entries=settings[:SHOWN_SETTINGS],
+    )
+
+
+def say_defaults_unknown(
+    log: logging.Logger, file: str, spdx_id: str, fields: tuple[str, ...]
+) -> None:
+    """The one ``INFO:`` for the fragment *file* whose run records hold
+    defaults for *fields* this version does not know, sorted, left out of the
+    merged record, the first on the record *spdx_id*
+    (``fragment-unsupported/default``): how many, and the first
+    :data:`SHOWN_SETTINGS` by name."""
+    many = len(fields) > SHOWN_SETTINGS
+    emit(
+        log,
+        FRAGMENT_UNSUPPORTED_DEFAULT,
+        logging.INFO,
+        line=DEFAULTS_UNKNOWN_MANY_LINE if many else DEFAULTS_UNKNOWN_LINE,
+        file=file,
+        spdx_id=spdx_id,
+        number=len(fields),
+        entries=fields[:SHOWN_SETTINGS],
     )
 
 

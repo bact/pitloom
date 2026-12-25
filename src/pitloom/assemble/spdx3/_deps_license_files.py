@@ -19,32 +19,46 @@ project's own licence files).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Iterable, Sequence
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import distribution as get_pkg_distribution
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from pitloom.core._models_wheel_types import is_dist_info_path
 from pitloom.core.claim import KIND_PACKAGE_FILE, SourceRef
-from pitloom.core.stated_licence import StatedLicence
+from pitloom.core.stated_licence import LicenceFilesTried, StatedLicence
 from pitloom.extract._core_metadata import (
     licence_classifier_names,
     stated_licence_classifiers,
 )
 from pitloom.extract._license import classify_license
 from pitloom.extract._license_compare import source_licences, unnamed_of
-from pitloom.extract._license_detect import within_files_cap
+from pitloom.extract._license_detect import (
+    decode_text,
+    files_past_cap,
+    read_license_bytes,
+    within_files_cap,
+)
 from pitloom.extract._license_file_name import is_of_the_package, pick_license_names
+from pitloom.extract._license_outcomes import PastCap, Unread, tried_files
 from pitloom.extract._license_relation import statement_family
+from pitloom.extract._license_root_outcomes import file_outcome
 from pitloom.extract._license_root_read import read_alone
 from pitloom.extract._license_statement import NOT_READ, READ
 from pitloom.extract._license_words import tells_another_licence
-from pitloom.extract.copyright_notices import read_license_text
 from pitloom.logging_config import details_wanted
 
 if TYPE_CHECKING:
     from pitloom.extract._extract_utils import CoreMetadata
+
+__all__ = [
+    "DistLicences",
+    "dist_licences",
+    "dist_license_files",
+    "read_dist_info_file",
+    "read_dist_info_text",
+]
 
 #: Kinds of a Core Metadata licence that name no SPDX licence: the licence
 #: files may.
@@ -55,23 +69,32 @@ _UNNAMED_KINDS = frozenset({"text", "noassertion"})
 _REUSE = "LICENSES/"
 
 
-def read_dist_info_text(
+def read_dist_info_file(
     candidate: Any, dist: Any, *, say_pointer: bool = False
-) -> str | None:
+) -> str | Unread | None:
     """The text of the installed file *candidate* (an
     :class:`importlib.metadata.PackagePath` of the distribution *dist*)
     when it is under a ``.dist-info`` and resolves inside it, whatever its
     ``RECORD`` entry spells (``..``, a symlink out)
-    (:func:`~pitloom.extract.copyright_notices.read_license_text`: capped, a
+    (:func:`~pitloom.extract._license_detect.read_license_bytes`: capped, a
     present file that is not read warned about, by its ``RECORD`` entry, a
-    Git LFS pointer said with *say_pointer*); else ``None``."""
+    Git LFS pointer said with *say_pointer*); why, for one that is there and
+    not read; else ``None``."""
     entry = str(candidate)
     if not is_dist_info_path(entry):
         return None
     dist_info = Path(dist.locate_file(entry.split("/", 1)[0]))
-    return read_license_text(
+    raw = read_license_bytes(
         Path(candidate.locate()), dist_info, shown=entry, say_pointer=say_pointer
     )
+    return decode_text(raw, "replace") if isinstance(raw, bytes) else raw
+
+
+def read_dist_info_text(candidate: Any, dist: Any) -> str | None:
+    """:func:`read_dist_info_file`, for a caller that does not ask why a file
+    was not read: ``None`` then too."""
+    text = read_dist_info_file(candidate, dist)
+    return text if isinstance(text, str) else None
 
 
 def _listed_path(dist_info: str, value: str, entries: dict[str, Any]) -> str | None:
@@ -139,37 +162,49 @@ def _leads_to(
     return not tells_another_licence(statement, [r.statement for r in found if r])
 
 
-def _own_names(
-    listed: Iterable[str], dist_info: str, dist_name: str
-) -> tuple[list[str], list[str]]:
+class OwnNames(NamedTuple):
+    """The licence files of a dependency's own licence, as it lists them: at
+    the *top*, in the ``LICENSES`` *folder*, and those *past* the cap."""
+
+    top: list[str]
+    folder: list[str]
+    past: PastCap | None
+
+
+def _own_names(listed: Iterable[str], dist_info: str, dist_name: str) -> OwnNames:
     """Of *listed*, the paths of *dist_name*'s licence files as it lists them,
     those of its own licence: at the top, and in a ``LICENSES`` folder
     (REUSE). Any other folder is of another component. Up to the cap in all,
     those at the top first
-    (:func:`~pitloom.extract._license_detect.within_files_cap`); *dist_info*
-    is the folder the warning names."""
+    (:func:`~pitloom.extract._license_detect.within_files_cap`), and those
+    past it; *dist_info* is the folder the warning names."""
     own = [name for name in dict.fromkeys(listed) if is_of_the_package(name)]
     top = [name for name in own if "/" not in name]
     reuse = [name for name in own if name.startswith(_REUSE)]
-    kept = within_files_cap([*top, *reuse], dist_info, subject="DIR", package=dist_name)
-    return [n for n in top if n in kept], [n for n in reuse if n in kept]
+    names = [*top, *reuse]
+    kept = within_files_cap(names, dist_info, subject="DIR", package=dist_name)
+    return OwnNames(
+        [n for n in top if n in kept],
+        [n for n in reuse if n in kept],
+        files_past_cap(names, kept),
+    )
 
 
 def _own_licences(
-    names: tuple[Sequence[str], Sequence[str]],
-    read: Callable[[str], StatedLicence | None],
+    top: Sequence[StatedLicence | None],
+    folder: Sequence[StatedLicence | None],
     beside_stated: bool,
-) -> tuple[StatedLicence, ...]:
-    """The files that state the package's own licence, of *names*
-    (:func:`_own_names`: at the top, in ``LICENSES``), each as *read* gives it
-    (``None``: not read): the ones at the top; with none there, or when each
-    of them leads there, the ones in the folder. A blank file states nothing,
-    as a project's does."""
-    top, folder = ([read(name) for name in group] for group in names)
+) -> tuple[tuple[StatedLicence, ...], tuple[StatedLicence, ...]]:
+    """The files that state the package's own licence, of those at the *top*
+    and in the ``LICENSES`` *folder* (``None``: not read): the ones at the
+    top; with none there, or when each of them leads there, the ones in the
+    folder. And the ones at the top that lead there. A blank file states
+    nothing, as a project's does, and is in neither."""
     there = tuple(file for file in folder if file is not None)
-    if there and all(_leads_to(file, there, beside_stated) for file in top):
-        return tuple(file for file in there if _holds_text(file))
-    return tuple(file for file in top if file is not None and _holds_text(file))
+    lead = bool(there) and all(_leads_to(file, there, beside_stated) for file in top)
+    read = tuple(f for f in top if f is not None and _holds_text(f))
+    there = tuple(file for file in there if _holds_text(file))
+    return (there, read) if lead else (read, ())
 
 
 def _holds_text(file: StatedLicence) -> bool:
@@ -208,6 +243,34 @@ def _names_all(stated: str | None, pkg_meta: CoreMetadata) -> bool:
     return _each_named(classifiers)
 
 
+class DistLicences(NamedTuple):
+    """The installed licence *files* that state a dependency's own licence,
+    and every file *tried*, with the source outcome of each that was not
+    read."""
+
+    files: tuple[StatedLicence, ...] = ()
+    tried: LicenceFilesTried = LicenceFilesTried()
+
+
+def _states_some(stated: str | None, beside_stated: bool) -> bool:
+    """Whether the licence *stated* is one a file is read beside: a text, or
+    any but ``NOASSERTION`` with *beside_stated*."""
+    classified = classify_license(stated, warn=False)
+    kind = None if classified is None else classified.kind
+    return kind == "text" or (beside_stated and kind not in (None, "noassertion"))
+
+
+def _with_leading(
+    tried: LicenceFilesTried, leading: Iterable[StatedLicence], is_stated: bool
+) -> LicenceFilesTried:
+    """*tried*, with the source outcome of each file that is no text, of those
+    *leading* to the package's licence: the others stopped no conclusion."""
+    reads = (read_alone(file, beside_stated=is_stated) for file in leading)
+    outcomes = (file_outcome(one) for one in reads if one is not None)
+    more = tuple(one for one in outcomes if one is not None)
+    return tried._replace(outcomes=(*tried.outcomes, *more))
+
+
 def dist_licences(
     dist_name: str,
     pkg_meta: CoreMetadata,
@@ -215,7 +278,7 @@ def dist_licences(
     source: str,
     *,
     beside_stated: bool = False,
-) -> tuple[StatedLicence, ...]:
+) -> DistLicences:
     """What each installed licence file of *dist_name*
     (:func:`dist_license_files`, those of its own licence) holds, when its
     Core Metadata licence *stated* names no SPDX licence (absent,
@@ -231,32 +294,42 @@ def dist_licences(
     (``read-dependency-license-files``) the files are read whatever the
     metadata names; which of them count is the same."""
     if not beside_stated and _names_all(stated, pkg_meta):
-        return ()
+        return DistLicences()
     try:
         dist = get_pkg_distribution(dist_name)
     except PackageNotFoundError:
-        return ()
+        return DistLicences()
     headers = pkg_meta.get_all("License-File") or []
     files = {_listed_as(str(p)): p for p in dist_license_files(dist, headers)}
+    unread: dict[str, Unread] = {}
 
     def read(listed: str) -> StatedLicence | None:
         path = files.get(listed)
         if path is None:
             return None
-        text = read_dist_info_text(path, dist, say_pointer=details_wanted())
-        if not text:
+        text = read_dist_info_file(path, dist, say_pointer=details_wanted())
+        if isinstance(text, Unread):
+            unread[str(path)] = text
+        if not text or not isinstance(text, str):
             return None
         origin = SourceRef(label=str(path), kind=KIND_PACKAGE_FILE)
         return StatedLicence(
             text, origin, is_file=True, package=dist_name, record=source
         )
 
-    classified = classify_license(stated, warn=False)
-    kind = None if classified is None else classified.kind
-    is_stated = kind == "text" or (beside_stated and kind not in (None, "noassertion"))
+    is_stated = _states_some(stated, beside_stated)
     dist_info = next(iter(map(str, files.values())), "").partition("/")[0]
     names = _own_names(headers or files, dist_info, dist_name)
-    return _own_licences(names, read, is_stated)
-
-
-__all__ = ["dist_licences", "dist_license_files", "read_dist_info_text"]
+    own, leading = _own_licences(
+        [read(name) for name in names.top],
+        [read(name) for name in names.folder],
+        is_stated,
+    )
+    past = names.past
+    if past is not None:
+        past = past.renamed(lambda name: str(files.get(name, name)))
+    listed = [str(files.get(name, name)) for name in (*names.top, *names.folder)]
+    return DistLicences(
+        own,
+        _with_leading(tried_files(listed, unread, past=past), leading, is_stated),
+    )

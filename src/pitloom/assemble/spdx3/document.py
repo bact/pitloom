@@ -292,6 +292,7 @@ def build(
         source_outcome=(
             *metadata.lock_source_outcomes(),
             *metadata.payload_outcomes(),
+            *licences.outcomes,
         ),
     )
 

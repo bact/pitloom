@@ -200,9 +200,11 @@ item 6.
    default needs the kinds of every default. As built, a `dataset`
    default would reach nothing in a document with datasets but no file
    or model (its scope is `{}`).
-4. The merge's check accepts a default for `verified_using` only
-   (`_run_record_check.py`, `_DEFAULT_FIELDS`): a fragment record with
-   any new default is refused until the check learns it.
+4. The merge's check knows a default for `verified_using` only
+   (`_run_record_check.py`, `DEFAULT_FIELDS`). A default of another field
+   is left out of the merged record, the rest of the record kept (ruled,
+   owner, 2026-12-25; [wiring-step-9/deferred.md](wiring-step-9/deferred.md),
+   P7).
 5. The check validates `applies_to` against the closed list, not the
    words ruled for each field (`_run_record_check.py`, `_default_valid`):
    a fragment's hash default naming `package` or `dataset` is adopted,

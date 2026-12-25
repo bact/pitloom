@@ -185,7 +185,7 @@
           "if": {
             "properties": {
               "reason": {
-                "enum": ["over-dataset-hash-size", "over-model-extract-size", "over-size-number-limit", "download-timeout", "over-hub-timeout", "over-hub-fetch-limit", "over-reader-field-limit", "over-reader-model-limit"]
+                "enum": ["over-dataset-hash-size", "over-model-extract-size", "over-size-number-limit", "download-timeout", "over-hub-timeout", "over-hub-fetch-limit", "over-reader-field-limit", "over-reader-model-limit", "over-license-file-limit"]
               }
             },
             "required": ["reason"]
@@ -193,7 +193,7 @@
           "then": {"properties": {"reason_class": {"not": {"enum": ["fault", "policy", "denied", "reference", "unable", "inconclusive"]}}}, "required": ["reason_class"]}
         },
         {
-          "if": {"properties": {"reason": {"enum": ["reader-not-run", "address-refused", "not-cached"]}}, "required": ["reason"]},
+          "if": {"properties": {"reason": {"enum": ["reader-not-run", "address-refused", "not-cached", "outside-project"]}}, "required": ["reason"]},
           "then": {"properties": {"reason_class": {"not": {"enum": ["fault", "limit", "denied", "reference", "unable", "inconclusive"]}}}, "required": ["reason_class"]}
         },
         {

@@ -62,9 +62,9 @@ the table of prefixes.
 - [Model Provenance Kit findings](message-codes-provenance-match.md):
   `base-model-ambiguous`, `base-model-conflict`, `model-config-conflict`,
   `provenance-report-malformed`
-- [Targets](message-codes-targets.md): `config-unsafe`,
-  `config-unsafe/build-code`, `hf-url-invalid`, `input-not-found`,
-  `input-not-found/fragment`, `input-not-found/hub`, `project-not-found`,
+- [Targets](message-codes-targets.md): `hf-url-invalid`, `input-not-found`,
+  `input-not-found/fragment`, `input-not-found/hub`,
+  `input-not-found/project-model`, `project-not-found`,
   `project-not-found/model-files`, `project-or-model-not-found`,
   `target-ambiguous`, `target-ambiguous/git-page`, `target-ambiguous/hf-url`,
   `target-ambiguous/hf-url-path`, `target-wrong-format`
@@ -72,8 +72,8 @@ the table of prefixes.
   `option-missing`, `option-missing/project-dir`, `option-no-effect`,
   `sbom-name-invalid`
 - [Configuration](message-codes-config.md): `config-invalid`,
-  `config-malformed`, `config-moved`, `config-unknown-key`, `datetime-unpinned`,
-  `source-date-epoch-invalid`
+  `config-malformed`, `config-moved`, `config-unknown-key`, `config-unsafe`,
+  `config-unsafe/build-code`, `datetime-unpinned`, `source-date-epoch-invalid`
 - [Project metadata](message-codes-metadata.md): `dynamic-field-needs-build`,
   `dynamic-field-unusable`, `installed-metadata-ambiguous`,
   `installed-metadata-unusable`, `metadata-conflict`, `metadata-invalid`,
@@ -159,8 +159,9 @@ the table of prefixes.
 - [SBOM fragment merges](message-codes-fragment-merges.md): `fragment-conflict`,
   `fragment-conflict/run-record`, `fragment-hash-conflict`,
   `fragment-id-conflict`, `fragment-id-conflict/reference`,
-  `fragment-unsupported/setting`, `fragment-unsupported/word`,
-  `generated-value-conflict`, `relationship-conflict`
+  `fragment-unsupported/default`, `fragment-unsupported/setting`,
+  `fragment-unsupported/word`, `generated-value-conflict`,
+  `relationship-conflict`
 - [Wheels](message-codes-wheels.md): `archive-member-conflict`,
   `archive-member-invalid`, `archive-member-unsafe`, `dist-info-ambiguous`,
   `dist-info-conflict`, `dist-info-missing`, `wheel-invalid`,

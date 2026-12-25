@@ -45,9 +45,11 @@ from pitloom.core.claim._vocab_outcome import (
     REASON_LFS_POINTER,
     REASON_NO_READER,
     REASON_NOT_CACHED,
+    REASON_OUTSIDE_PROJECT,
     REASON_OVER_DATASET_HASH_SIZE,
     REASON_OVER_HUB_FETCH_LIMIT,
     REASON_OVER_HUB_TIMEOUT,
+    REASON_OVER_LICENSE_FILE_LIMIT,
     REASON_OVER_MODEL_EXTRACT_SIZE,
     REASON_OVER_READER_FIELD_LIMIT,
     REASON_OVER_READER_MODEL_LIMIT,
@@ -121,6 +123,8 @@ REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
         REASON_TOOL_FAILED: "fault",
         REASON_TOOL_NOT_APPLICABLE: "unable",
         REASON_ENTRY_UNSUPPORTED: "unable",
+        REASON_OVER_LICENSE_FILE_LIMIT: "limit",
+        REASON_OUTSIDE_PROJECT: "policy",
         # A source read that gave no claim (ruled 2026-12-24).
         **dict.fromkeys(NO_CLAIM_REASONS, "inconclusive"),
     }
@@ -131,7 +135,8 @@ REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
 #: values to the reasons. ``library-missing`` and ``license-db-missing``
 #: are the "tool missing" cases of the design page. Of ``over-cap`` only
 #: a variant named for a setting of the run record has a reason (O-9,
-#: O-12).
+#: O-12); the bare code is that of many limits, so a licence file over one
+#: (``over-license-file-limit``) and a Hub limit are not listed.
 CATALOGUE_TO_REASON: Final[Mapping[str, str]] = MappingProxyType(
     {
         "over-cap/dataset-hash-size": REASON_OVER_DATASET_HASH_SIZE,
@@ -144,6 +149,7 @@ CATALOGUE_TO_REASON: Final[Mapping[str, str]] = MappingProxyType(
         "download-network-failed": REASON_DOWNLOAD_NETWORK_FAILED,
         "lfs-pointer": REASON_LFS_POINTER,
         "file-unreadable": REASON_FILE_UNREADABLE,
+        "file-unreadable/outside-project": REASON_OUTSIDE_PROJECT,
         "dir-unlistable": REASON_DIR_UNLISTABLE,
         "library-missing": REASON_TOOL_MISSING,
         "license-db-missing": REASON_TOOL_MISSING,
