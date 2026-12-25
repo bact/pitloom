@@ -12,8 +12,11 @@ from __future__ import annotations
 
 import pytest
 
+from pitloom.extract.remote._hub_claims import HubRepo
 from pitloom.extract.remote.huggingface_fetch import _resolve_license
 from tests.extract.remote.hf_patches._hf_patches_base import fake_hub
+
+_REPO = HubRepo("https://huggingface.co/o/m")
 
 
 @pytest.mark.parametrize(
@@ -27,7 +30,7 @@ def test_a_card_licence_that_is_no_text_is_refused(
     hub = fake_hub()
     provenance: dict[str, str] = {}
     value, *rest = _resolve_license(
-        hub, {"card_data": {"license": stated}}, "o/m", provenance
+        hub, {"card_data": {"license": stated}}, "o/m", provenance, _REPO
     )
     assert (value, rest, provenance) == (None, [None, None], {})
     assert [getattr(r, "pitloom_code", None) for r in caplog.records] == [
@@ -40,7 +43,7 @@ def test_a_card_licence_of_a_shape_that_holds_text_is_not_warned_about(
     stated: object, caplog: pytest.LogCaptureFixture
 ) -> None:
     value, *_ = _resolve_license(
-        fake_hub(), {"card_data": {"license": stated}}, "o/m", {}
+        fake_hub(), {"card_data": {"license": stated}}, "o/m", {}, _REPO
     )
     assert value == ("mit" if stated == ["mit"] else None)
     assert not caplog.records

@@ -29,6 +29,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import replace
 from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
@@ -36,11 +37,12 @@ from pitloom.core import run_settings
 from pitloom.core.dataset_metadata import FurtherLicences
 from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.provenance import provenance_source
+from pitloom.core.legacy_entry import record_claim
 from pitloom.core.quote_source import quote_source
 from pitloom.enrich.readme import MODEL_CARD_CAP, CardKind, read_card
 from pitloom.extract._license_detect import LICENSE_FILE_CAP, read_license_file
-from pitloom.extract.card_licence import card_licences
+from pitloom.extract._license_entries import file_origin, matched_claim
+from pitloom.extract.card_licence import CARD_LICENSE_POINTER, card_licences
 from pitloom.extract.remote._hub_api import (
     hub_named_id,
     is_repository_not_found,
@@ -48,6 +50,7 @@ from pitloom.extract.remote._hub_api import (
     repo_page_url,
     say_hub_failure,
 )
+from pitloom.extract.remote._hub_claims import HubRepo, card_claim
 from pitloom.extract.remote._hub_files import (
     HUB_JSON_CAP,
     FileKind,
@@ -306,7 +309,7 @@ def _detect_license_from_hf_files(
     stated here), is said
     (:func:`~pitloom.extract._license_text_match.say_reading`).
 
-    Returns ``(spdx_id, provenance_string)`` when a match is found above the
+    Returns ``(spdx_id, file name)`` when a match is found above the
     default threshold, or ``(None, None)`` otherwise (at once, asking
     nothing, with the Hub refused: :attr:`HubFiles.asks_hub`, or with no
     file to read). Each file is
@@ -341,9 +344,7 @@ def _detect_license_from_hf_files(
         if reading.several_texts:
             break
         if reading.expression:
-            return reading.expression, reading.provenance(
-                provenance_source("Hugging Face Hub", file=filename)
-            )
+            return reading.expression, filename
 
     return None, None
 
@@ -427,33 +428,35 @@ def _resolve_license(
     hf_data: dict[str, Any],
     model_id: str,
     provenance: dict[str, str],
+    repo: HubRepo,
 ) -> HubLicence:
     """The licence of the model *model_id*: those its card names
     (:func:`~pitloom.extract.card_licence.card_licences`). With none, or a
     vague value, the one its licence files hold; ``unknown`` that they cannot
-    improve is returned as stated (a ``NOASSERTION``).
+    improve is returned as stated (a ``NOASSERTION``). Its claim, in
+    *provenance*, is of the card or of the licence file of *repo*, the text
+    matched being the repository's own.
     """
     card_data: dict[str, Any] = hf_data.get("card_data") or {}
     hub_info: dict[str, Any] = hf_data.get("hub_info") or {}
     raw_revision = hub_info.get("sha")
     revision = str(raw_revision) if raw_revision else None
     stated = card_licences(card_data.get("license"), repo_page_url(model_id))
-    from_card = "Source: Hugging Face Hub | Field: model card YAML (license)"
+    from_card = card_claim(cm.LICENSE_FIELD, CARD_LICENSE_POINTER, repo)
     if stated.texts:
-        provenance["license"] = from_card
+        record_claim(provenance, from_card)
         return HubLicence(stated.texts[0], stated.further, stated.vague)
 
-    detected_id, detected_src = _detect_license_from_hf_files(
+    detected_id, file = _detect_license_from_hf_files(
         hub, model_id, revision=revision, license_files=hub_info.get("license_files")
     )
-    if detected_id:
-        provenance["license"] = detected_src or (
-            "Source: Hugging Face Hub | Method: licenseid_detection"
-        )
+    if detected_id and file:
+        matched = matched_claim(file_origin(file, repo.url))
+        record_claim(provenance, replace(matched, rule=repo.rule))
         return HubLicence(detected_id, vague=stated.vague)
     if stated.vague and stated.vague.lower() == "unknown":
         # Nothing detected: the card itself says it does not know, which is a
         # statement (``NOASSERTION``), unlike ``other``/``custom``.
-        provenance["license"] = from_card
+        record_claim(provenance, from_card)
         return HubLicence(stated.vague, vague=stated.vague)
     return HubLicence(None, vague=stated.vague)

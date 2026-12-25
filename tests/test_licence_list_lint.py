@@ -74,7 +74,6 @@ _RECORDERS = frozenset(
         "file_origin",
         "pyproject_licence_entry",
         "read_license_text",
-        "record_licence_claim",
         "stated_licence_entry",
         "stated_licences",
     }
@@ -88,7 +87,6 @@ _FIELDS_OF: dict[str, tuple[str, ...]] = {
     "extract/_license_resolve.py": ("slash-in-one-value",),
     "extract/dataset/licence.py": ("huggingface-dataset-license-name",),
     "assemble/spdx3/_deps_license_files.py": ("dependency-licence-files",),
-    "assemble/spdx3/_document_files.py": ("spdx-license-identifier",),
     "assemble/spdx3/deps_pypi.py": ("core-metadata-license", "trove-classifiers"),
     "enrich/readme.py": ("huggingface-model-card",),
     "extract/card_licence.py": ("huggingface-model-card",),
@@ -126,11 +124,11 @@ _FIELDS_OF: dict[str, tuple[str, ...]] = {
 #: The module -> why no row is asked of it.
 _NO_ROW = {
     "core/_config_parse_scan.py": "reads the setting of a variant, no licence",
+    "core/dataset_merge.py": "merges what a reader recorded",
     "core/placeholder_merge.py": "merges what a reader recorded",
     "core/stated_licence.py": "the record a reader makes",
     "_loom_dataset_meta.py": "a caller's own word",
-    "assemble/spdx3/ai.py": "writes what a reader recorded",
-    "assemble/spdx3/dataset.py": "writes what a reader recorded",
+    "assemble/spdx3/_license_package_claims.py": "writes what a reader recorded",
     "assemble/spdx3/deps_originator.py": "the origin of a dependency's record",
     "extract/_license.py": "reads what a reader recorded",
     "extract/_license_entries.py": "the helpers that record a source",
@@ -244,8 +242,9 @@ def test_the_scan_finds_a_join(code: str, breaks: bool) -> None:
 
 def _is_licence_key(node: ast.AST | None) -> bool:
     """A licence's key, or a constant named after one (``LICENSE_FIELD``)."""
-    if isinstance(node, ast.Name):
-        return node.id.isupper() and "LICENSE" in node.id
+    if isinstance(node, (ast.Name, ast.Attribute)):
+        name = _name_of(node)
+        return name.isupper() and "LICENSE" in name
     return isinstance(node, ast.Constant) and bool(_KEY.fullmatch(str(node.value)))
 
 
@@ -256,7 +255,7 @@ def _name_of(node: ast.expr) -> str:
 def _asks_for_a_licence(node: ast.AST) -> bool:
     if isinstance(node, ast.Call):
         name = _name_of(node.func)
-        asks = name in _ASKERS or name.startswith("get_")
+        asks = name in _ASKERS or name.lstrip("_").startswith(("get_", "record"))
         return name in _RECORDERS or (asks and any(map(_is_licence_key, node.args)))
     if isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Load):
         return _is_licence_key(node.slice) and "prov" not in _name_of(node.value)

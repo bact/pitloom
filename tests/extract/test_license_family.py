@@ -14,16 +14,11 @@ from __future__ import annotations
 
 import pytest
 
-from pitloom.core import claim as cm
-from pitloom.core.claim.entry import LegacyEntry
-from pitloom.core.provenance import parse_provenance_value
 from pitloom.extract import _license_family
 from pitloom.extract._license_family import (
     Narrowing,
     named_family,
     narrowing,
-    split_narrowed_from,
-    tag_narrowed_from,
 )
 
 _BSD_CLASSIFIER = "License :: OSI Approved :: BSD License"
@@ -101,27 +96,3 @@ def test_a_pair_licenseid_cannot_tell_is_no_member(
     )
     assert named_family("BSD License") == "BSD License"
     assert narrowing("BSD License", "BSD-3-Clause") is None
-
-
-def test_the_familys_name_is_a_key_of_the_entry() -> None:
-    """Read back under its own key, escaped, and written once."""
-    family = "BSD | License"
-    noted = tag_narrowed_from("Source: LICENSE", family)
-    assert noted == "Source: LICENSE | Narrowed-From: BSD \\u007c License"
-    assert parse_provenance_value(noted) == {
-        "source": "LICENSE",
-        "narrowed-from": "BSD | License",
-    }
-    assert tag_narrowed_from(noted, family) == noted
-    assert split_narrowed_from(noted) == ("Source: LICENSE", family)
-    # a caller's entry: a key in any case, other segments after it
-    mixed = "Source: x | narrowed-from : BSD License | Tool: t"
-    assert split_narrowed_from(mixed) == ("Source: x | Tool: t", "BSD License")
-    assert split_narrowed_from("Source: LICENSE") == ("Source: LICENSE", None)
-
-
-def test_the_key_keeps_the_claim_of_the_entry() -> None:
-    claim = cm.Claim(field="license", source=cm.SourceRef(label="a"))
-    noted = tag_narrowed_from(LegacyEntry.of("Source: a", claim), "BSD")
-    assert isinstance(noted, LegacyEntry)
-    assert (str(noted), noted.claim) == ("Source: a | Narrowed-From: BSD", claim)

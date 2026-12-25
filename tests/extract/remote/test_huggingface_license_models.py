@@ -14,6 +14,7 @@ import pytest
 from licenseid import LicenseDetector
 
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.extract.remote._hub_claims import HubRepo
 from pitloom.extract.remote.huggingface import (
     read_huggingface,
 )
@@ -94,6 +95,8 @@ from tests.extract.remote.hf_patches._hf_patches_vision import (
     _patch_windowseat,
 )
 
+_REPO = HubRepo("https://huggingface.co/o/m")
+
 
 def test_hunyuan_mt_no_license() -> None:
     with _patch_hunyuan_mt():
@@ -125,7 +128,7 @@ def test_card_licence_is_recorded_as_stated(card: str, expected: str) -> None:
     detector = create_autospec(LicenseDetector, instance=True)
     with patch("pitloom.extract._license_text_match._detector", return_value=detector):
         value, *_ = _resolve_license(
-            fake_hub(), {"card_data": {"license": card}}, "o/m", {}
+            fake_hub(), {"card_data": {"license": card}}, "o/m", {}, _REPO
         )
     assert value == expected
     detector.detect.assert_not_called()
@@ -139,7 +142,7 @@ def test_a_card_gpl_3_is_the_deprecated_id_in_the_sbom(matched: str | None) -> N
     detector.detect.return_value = [{"expression": matched}] if matched else []
     with patch("pitloom.extract._license_text_match._detector", return_value=detector):
         value, *_ = _resolve_license(
-            fake_hub(), {"card_data": {"license": "gpl-3.0"}}, "o/m", {}
+            fake_hub(), {"card_data": {"license": "gpl-3.0"}}, "o/m", {}, _REPO
         )
     sbom = build_model(AiModelMetadata(name="m", license=value), CREATED).to_json()
     graph = json.loads(sbom)["@graph"]

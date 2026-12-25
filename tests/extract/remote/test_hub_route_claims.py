@@ -92,8 +92,7 @@ _DATASETS = {
 _MODEL: dict[str, str] = {
     "name": _API + "#/id" + _HUB_SAYS,
     "description": _card(None, says=_PARAGRAPH + " | Basis: declared"),
-    # The licence entry is not this route's to convert: today's form.
-    "license": "Source: Hugging Face Hub | Field: model card YAML (license)",
+    "license": _card("#/license"),
     "type_of_model": _file("config.json", "#/model_type"),
     "architecture": _file("config.json", "#/architectures/0"),
     "hyperparameter.generation.temperature": _file(
@@ -157,7 +156,7 @@ def test_each_model_entry_is_its_claim() -> None:
     plural = {"datasets", "originators", "hyperparameters", "extra_lists"}
     assert not {field.split(".")[0] for field in provenance} & plural
     for field, entry in provenance.items():
-        if field in ("license", "extra_data"):
+        if field == "extra_data":
             assert not isinstance(entry, cm.ClaimText)
             continue
         assert isinstance(entry, cm.ClaimText), field
@@ -189,18 +188,14 @@ def test_a_composed_part_keeps_todays_table_entry() -> None:
     ],
     ids=["license_raw", "license_name"],
 )
-def test_a_licence_part_keeps_todays_table_entry(card: dict[str, Any]) -> None:
-    """A table that holds a part whose claim is the licence's keeps today's
-    one entry for the table (the licence entries are not converted yet),
-    before its parts'."""
+def test_a_licence_part_has_the_cards_claim(card: dict[str, Any]) -> None:
+    """The licence as the card wrote it, and the name the card gives it, are
+    parts of the table with a claim, after the table's one entry."""
     provenance = _read(card_data=card).provenance
-    assert provenance["extra_data"] == (
-        "Source: Hugging Face Hub | Field: hub API / model card / tokenizer_config.json"
-    )
-    assert not isinstance(provenance["extra_data"], cm.ClaimText)
-    assert list(provenance).index("extra_data") < list(provenance).index(
-        "extra_data.hf.model_id"
-    )
+    (part,) = (key for key in provenance if key.startswith("extra_data.hf.license"))
+    key = "license" if part.endswith("_raw") else "license_name"
+    assert provenance[part] == _card(f"#/{key}")
+    assert list(provenance).index("extra_data") < list(provenance).index(part)
 
 
 def test_each_dataset_entry_is_its_claim() -> None:

@@ -54,8 +54,6 @@ _RLO = "\u202e"
 _CONFIG = ProvenanceConfig(format="annotation")
 _PACKAGE = "ai_AIPackage"
 _DATASET = "dataset_DatasetPackage"
-_EXPRESSION = "simplelicensing_LicenseExpression"
-_TEXT = "simplelicensing_SimpleLicensingText"
 # The model's licence per case: an id, a text
 _LICENCES = {
     "licence": "Apache-2.0",
@@ -74,8 +72,8 @@ def _dataset(name: str, licence: str, sources: dict[str, str]) -> DatasetReferen
 
 def _model(case: str) -> AiModelMetadata:
     """A model whose only control is in the source *case* names. Dataset
-    ``d``'s ``MIT`` comes first, so ``e``'s ``mit`` reuses its element and
-    notes the normalisation on ``e``'s licence relationship."""
+    ``d``'s ``MIT`` comes first, so ``e``'s ``mit`` reuses its element; the
+    claim of ``e``'s licence is on ``e``."""
     mark = {case: _RLO}
     return AiModelMetadata(
         name="m",
@@ -86,7 +84,9 @@ def _model(case: str) -> AiModelMetadata:
         },
         datasets=[
             _dataset("d", "MIT", {"name": f"Source: d{mark.get('dataset', '')}"}),
-            _dataset("e", "mit", {"license": f"Source: e{mark.get('relation', '')}"}),
+            _dataset(
+                "e", "mit", {"license": f"Source: e{mark.get('data-licence', '')}"}
+            ),
         ],
     )
 
@@ -104,10 +104,10 @@ def _enrichment(case: str, datasets: bool = False) -> list[EnrichmentResult]:
 # The source holding the control: the kinds of subject escaped
 _CASES = {
     "metadata": {_PACKAGE},
-    "licence": {_PACKAGE, _EXPRESSION},
-    "licence-text": {_PACKAGE, _TEXT},
+    "licence": {_PACKAGE},
+    "licence-text": {_PACKAGE},
     "dataset": {_DATASET},
-    "relation": {_DATASET, "Relationship"},
+    "data-licence": {_DATASET},
     "enrichment": {_PACKAGE},
 }
 
@@ -192,8 +192,8 @@ _ROUTES = {
     "model": (_document_model, _model_route),
     "fragment": (_document_enrichment, _fragment_route),
 }
-# The fragment holds no model package, licence element or text
-_NOT_IN_FRAGMENT = {_PACKAGE, _EXPRESSION, _TEXT}
+# The fragment holds no model package
+_NOT_IN_FRAGMENT = {_PACKAGE}
 
 
 # The fragment writes no statement about the model's own metadata or licence
@@ -201,7 +201,7 @@ _PAIRS = [
     (route, case)
     for route in _ROUTES
     for case in _CASES
-    if route != "fragment" or case in ("dataset", "relation", "enrichment")
+    if route != "fragment" or case in ("dataset", "data-licence", "enrichment")
 ]
 
 
