@@ -182,7 +182,8 @@ given: report any `WARNING:`, and add `--fail-on-mismatch` in CI.
 `STATUS=skipped` and exits 0: report it as "not validated". A
 `.spdx3.json` entry that is damaged (cut short, `NaN`, no JSON object) is
 `STATUS=failed`, exit 1, on both commands (`[json-malformed]`): the user embeds
-the SBOM again. When a `.spdx3.json` entry is still skipped (JSON of another
+the SBOM again. So is one not saved as UTF-8 (`[file-unreadable/not-utf8]`: `SBOM
+is UTF-16, not UTF-8 as JSON requires; save it as UTF-8 and embed it again`). When a `.spdx3.json` entry is still skipped (JSON of another
 format), extract it to a temporary file (recipe: `references/examples.md`) and
 run `loom fragment validate` on it.
 A wheel with several `.dist-info/sboms/` entries needs `--sbom-filename NAME` on

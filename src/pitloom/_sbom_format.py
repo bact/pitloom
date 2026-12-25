@@ -32,6 +32,7 @@ from packaging.utils import canonicalize_name
 from pitloom._sbom_document import (
     names_spdx3_context,
     parsed_sbom,
+    refuse_not_utf8,
     reject_constant,
     sbom_graph,
 )
@@ -42,7 +43,7 @@ from pitloom.core.pep440 import parse_version
 from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.messages import CodedValueError
-from pitloom.messages.files import SBOM_USE, file_unreadable_error
+from pitloom.messages.files import SBOM_USE
 from pitloom.messages.fragments import (
     SBOM_DUPLICATE_KEY_LINE,
     SBOM_GRAPH_ELEMENT_LINE,
@@ -422,12 +423,13 @@ class GivenSbom(NamedTuple):
     dropped_bom: bool
 
 
-def read_given_sbom(sbom_path: Path | str) -> GivenSbom:
+def read_given_sbom(sbom_path: Path | str, *, again: str) -> GivenSbom:
     """The SBOM file the user named at *sbom_path*, for ``embed-wheel
     --sbom`` and ``loom id import`` alike: its bytes decoded as strict UTF-8
     and nothing else (no newline translation; UTF-16 and -32 are refused,
     as RFC 8259 section 8.1 wants UTF-8), a UTF-8 byte order mark dropped,
-    and its JSON object.
+    and its JSON object. *again*: what the line tells the user to do with it
+    once it is UTF-8 (:func:`~pitloom._sbom_document.refuse_not_utf8`).
 
     Raises:
         pitloom.messages.CodedFileNotFoundError: Nothing is there, or not a
@@ -439,8 +441,6 @@ def read_given_sbom(sbom_path: Path | str) -> GivenSbom:
     """
     raw = read_given_bytes(sbom_path, kind="SBOM file", use=SBOM_USE)
     dropped_bom = raw.startswith(codecs.BOM_UTF8)
-    try:
-        text = raw[len(codecs.BOM_UTF8) if dropped_bom else 0 :].decode("utf-8")
-    except UnicodeDecodeError as exc:
-        raise file_unreadable_error(exc, file=sbom_path, use=SBOM_USE) from exc
+    refuse_not_utf8(sbom_path, raw, again)
+    text = raw[len(codecs.BOM_UTF8) if dropped_bom else 0 :].decode("utf-8")
     return GivenSbom(text, refuse_unusable_given_sbom(sbom_path, text), dropped_bom)

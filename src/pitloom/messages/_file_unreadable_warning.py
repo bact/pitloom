@@ -36,6 +36,8 @@ from pitloom.messages._file_unreadable import (
     FILE_UNREADABLE_OUTSIDE,
     HEADER_ERROR_LINE,
     NOT_UTF8_ERROR_LINE,
+    SBOM_ENCODING_LINE,
+    SBOM_NOT_UTF8_LINE,
 )
 from pitloom.messages._file_unwritable import FILE_UNWRITABLE, WRITE_ERROR_LINE
 from pitloom.messages._types import Message
@@ -52,6 +54,27 @@ def system_failure(exc: BaseException) -> BaseException:
         return type(exc)()
     except TypeError:
         return OSError()
+
+
+def sbom_not_utf8_error(
+    file: str | os.PathLike[str], *, encoding: str | None, again: str
+) -> CodedValueError:
+    """The error to raise for the SBOM *file* (as the line names it), not in
+    UTF-8 (``file-unreadable/not-utf8``) but in *encoding*
+    (:func:`pitloom.core.json_encoding.proven_encoding`; ``None``: not
+    known). *again*: what the user does once it is saved as UTF-8, one of
+    :data:`~pitloom.messages._field_tables.SBOM_AGAIN`."""
+    if encoding is None:
+        return CodedValueError(
+            FILE_UNREADABLE_NOT_UTF8, line=SBOM_NOT_UTF8_LINE, file=file, again=again
+        )
+    return CodedValueError(
+        FILE_UNREADABLE_NOT_UTF8,
+        line=SBOM_ENCODING_LINE,
+        file=file,
+        text_encoding=encoding,
+        again=again,
+    )
 
 
 def file_unwritable_error(

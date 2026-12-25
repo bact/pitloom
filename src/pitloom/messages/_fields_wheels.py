@@ -6,8 +6,8 @@
 """The values only the wheel and embedded-SBOM lines name: an archive by
 its file name, a member by its raw name, a list of members, the type of the
 exception a read raised, a part of a wheel's identity and its two
-declarations, a file extension, a ``--sbom-filename`` value, a count of
-skipped wheels and a library's minimum version.
+declarations, an SBOM's encoding, a file extension, a ``--sbom-filename``
+value, a count of skipped wheels and a library's minimum version.
 
 A member name, a ``METADATA`` value and an SBOM's value are attacker text:
 each writer masks a URL's credentials, cuts and escapes a control character
@@ -32,9 +32,11 @@ from types import MappingProxyType
 from typing import Final
 
 from pitloom.core.internal_error import InternalError
+from pitloom.core.json_encoding import UTF_16, UTF_32
 from pitloom.logging_config import EXCERPT_CHARS, loggable
 from pitloom.messages._compared_value import compared_text
-from pitloom.messages._field_type import QUOTED, Field
+from pitloom.messages._field_tables import SBOM_AGAIN
+from pitloom.messages._field_type import QUOTED, Field, one_of
 from pitloom.messages._field_writers import (
     NAME_CHARACTERS,
     NAME_CUT_MARK,
@@ -194,6 +196,19 @@ WHEEL_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "the type of the exception a read raised, never its text: bare "
             "for a builtin (`EOFError`), qualified otherwise "
             "(`zipfile.BadZipFile`)",
+        ),
+        "text_encoding": Field(
+            one_of((UTF_16, UTF_32)),
+            plain_text,
+            "<text-encoding>",
+            f"the encoding an SBOM's first bytes prove: `{UTF_16}` or `{UTF_32}`",
+        ),
+        "again": Field(
+            one_of(SBOM_AGAIN),
+            plain_text,
+            "<again>",
+            "what to do with an SBOM once it is saved as UTF-8: "
+            + " or ".join(f"`{verb}`" for verb in SBOM_AGAIN),
         ),
         "identity_part": Field(
             "|".join(IDENTITY_PARTS),

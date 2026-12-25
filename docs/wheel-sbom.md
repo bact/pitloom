@@ -63,8 +63,10 @@ is built from the same metadata. An external SBOM is embedded verbatim, byte
 for byte (line endings included; `-o` writes the same bytes), and may list
 `.dist-info` files. It must be a regular file of at most 50 MiB: a
 directory, FIFO or device is `[input-not-found]` and a larger file
-`[over-cap]`. It must be UTF-8: other bytes (UTF-16 and UTF-32 included)
-are an `ERROR:`, and a UTF-8 byte order mark is dropped with a `WARNING:`
+`[over-cap]`. It must be UTF-8, as JSON is: other bytes are an `ERROR:`
+(`FILE=<file>: SBOM is UTF-16, not UTF-8 as JSON requires; save it as UTF-8 and
+embed it again [file-unreadable/not-utf8]`; the encoding is named, as UTF-16 or
+UTF-32, only when the first bytes prove it), and a UTF-8 byte order mark is dropped with a `WARNING:`
 (RFC 8259 section 8.1: `FILE=<file>: SBOM starts with a byte order mark,
 which JSON text must not have; dropped [json-malformed/bom]`).
 `loom id import` refuses these files with the same codes and drops a byte
@@ -295,7 +297,9 @@ loom verify-wheel dist/*.whl --fail-on-mismatch
 - A `.spdx3.json` entry that is broken (cut short, empty, not JSON, holding
   `NaN`, or JSON that is not an object) is an `ERROR:` and `STATUS=failed` (exit 1,
   [`json-malformed`](message-codes-text.md#json-malformed)), with or without
-  `--fail-on-mismatch`; the other wheels are still checked.
+  `--fail-on-mismatch`; the other wheels are still checked. So is one that is
+  not UTF-8 (UTF-16, UTF-32, Latin-1), in the words `embed-wheel --sbom` uses
+  ([`file-unreadable/not-utf8`](message-codes-files.md#file-unreadablenot-utf8)).
 - A non-conventional extension is a `WARNING:` only (exit 0,
   [`wheel-sbom-wrong-format`](message-codes-wheel-sboms.md#wheel-sbom-wrong-format)).
 - Several `sboms/` entries need `--sbom-filename` to pick one, else `ERROR:`
@@ -327,7 +331,9 @@ An embedded file in an unrecognised format prints a `WARNING:` and skips
 validation (exit 0, `STATUS=skipped`): unsupported is not invalid. A
 `.spdx3.json` entry that is not a JSON object is broken, not unsupported: an
 `ERROR:` (exit 1, `STATUS=failed`,
-[`json-malformed`](message-codes-text.md#json-malformed)). An invalid
+[`json-malformed`](message-codes-text.md#json-malformed), or
+[`file-unreadable/not-utf8`](message-codes-files.md#file-unreadablenot-utf8) for
+one that is not UTF-8, as in `verify-wheel`). An invalid
 SBOM prints each finding of `spdx3-validate` once, as
 `ERROR: loom validate-wheel: spdx3-validate: <line>`, then one coded
 `ERROR: FILE=<file>: not valid SPDX 3 (<number> finding(s) above) [sbom-invalid]`

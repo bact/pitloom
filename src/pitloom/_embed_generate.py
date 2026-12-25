@@ -77,6 +77,7 @@ from pitloom.id_registry import (
     resolve_registry,
 )
 from pitloom.messages import emit, overrides_route
+from pitloom.messages.files import AGAIN_EMBED
 from pitloom.messages.text import JSON_MALFORMED_BOM
 
 log = logging.getLogger(__name__)
@@ -99,7 +100,7 @@ def _read_external_sbom(sbom_path: Path | str, credentials: CredentialPolicy) ->
         pitloom.messages.CodedFileNotFoundError, ValueError: as
             :func:`~pitloom._sbom_format.read_given_sbom`.
     """
-    given = read_given_sbom(sbom_path)
+    given = read_given_sbom(sbom_path, again=AGAIN_EMBED)
     document = given.document
     graph = document.get("@graph", [document])
     # Beside the elements, what else the document holds (its @context, a

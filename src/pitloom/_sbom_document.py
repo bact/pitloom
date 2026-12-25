@@ -14,12 +14,14 @@ from __future__ import annotations
 
 import functools
 import json
+from pathlib import Path
 from typing import Any, NamedTuple
 
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.json_encoding import encoded_as_utf8, proven_encoding
 from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.messages import CodedValueError
-from pitloom.messages.files import SBOM_USE
+from pitloom.messages.files import AGAIN_EMBED, SBOM_USE, sbom_not_utf8_error
 from pitloom.messages.text import JSON_MALFORMED, NOT_OBJECT_LINE
 
 #: How the IRI of every SPDX 3 JSON-LD context starts.
@@ -115,22 +117,38 @@ def embedded_extension(data: bytes) -> str:
     return SPDX3_JSONLD_EXTENSION
 
 
+def refuse_not_utf8(file: Path | str, data: bytes, again: str) -> None:
+    """Refuse *data*, the bytes of the SBOM *file* (as the message names it),
+    when they are not UTF-8, which JSON must be; *again* as
+    :func:`~pitloom.messages.files.sbom_not_utf8_error`. A UTF-8 byte order
+    mark passes.
+
+    Raises:
+        ValueError: They are not (``file-unreadable/not-utf8``).
+    """
+    if not encoded_as_utf8(data):
+        encoding = proven_encoding(data)
+        raise sbom_not_utf8_error(file, encoding=encoding, again=again)
+
+
 def refuse_broken_spdx3_member(member: str, data: bytes, shown: str) -> None:
     """Refuse an SBOM embedded in a wheel whose name says SPDX 3
     (``.spdx3.json``, in any letter case) and whose content no JSON SBOM can
-    have: it does not parse (cut short, empty, not JSON, ``NaN``), or its top
-    level is not an object. *member* is its name in the wheel, *shown* the name the
-    message gives it.
+    have: it is not UTF-8, does not parse (cut short, empty, not JSON,
+    ``NaN``), or its top level is not an object. *member* is its name in the
+    wheel, *shown* the name the message gives it.
 
     A JSON object passes, SPDX 3 or not: another format under this name is
     unsupported, not broken, and the checks skip it. So does any content
     under another name.
 
     Raises:
-        ValueError: The content is broken (``json-malformed``).
+        ValueError: The content is broken (``file-unreadable/not-utf8``,
+            ``json-malformed``).
     """
     if not member.lower().endswith(SPDX3_JSONLD_EXTENSION):
         return
+    refuse_not_utf8(shown, data, AGAIN_EMBED)
     try:
         document, constant = parsed_sbom(data)
         if constant is not None:

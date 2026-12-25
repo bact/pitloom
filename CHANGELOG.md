@@ -466,6 +466,9 @@ and this project adheres to
   (`dir-unlistable`), no longer silence ([#000])
 - A dependency over a size or nesting cap is no longer also called an invalid
   requirement ([#000])
+- `loom verify-wheel` fails a `.spdx3.json` entry saved as UTF-16 or UTF-32, as
+  `validate-wheel` does; both and `embed-wheel --sbom` say it is not UTF-8
+  (`file-unreadable/not-utf8`) and to save it as UTF-8 ([#000])
 - A line about a model card or a Croissant file is said once, not once per model
   that reads it ([#000])
 

@@ -15,6 +15,8 @@ See also: :mod:`pitloom.messages` (the mechanism),
 from __future__ import annotations
 
 from pitloom.messages._field_tables import (
+    AGAIN_EMBED,
+    AGAIN_IMPORT,
     CONFIG_USE,
     DISCOVERY_USE,
     INPUT_USE,
@@ -45,6 +47,7 @@ from pitloom.messages._file_unreadable_warning import (
     file_unreadable_error,
     file_unreadable_os_error,
     file_unwritable_error,
+    sbom_not_utf8_error,
     system_failure,
     warn_dir_unlistable,
     warn_file_unreadable,
@@ -105,7 +108,10 @@ __all__ = [
     "INPUT_USE",
     "METADATA_USE",
     "REGISTRY_USE",
+    "AGAIN_EMBED",
+    "AGAIN_IMPORT",
     "SBOM_USE",
+    "sbom_not_utf8_error",
     "SOURCE_LINE",
     "current_dir_error",
     "dir_unlistable_error",

@@ -85,19 +85,15 @@ FILE_UNREADABLE: Final = Message(
     "operating system refused it (no read permission, a directory above it "
     "without search permission, a file another program holds open on "
     "Windows) or the read failed (an I/O error, a file that is no regular "
-    "file once opened). A path named for Pitloom to read (a wheel, a "
-    "project, a configuration, an ID registry, an SBOM) under a directory "
+    "file once opened). A path named for Pitloom to read under a directory "
     "without search permission says so 'for the input check', not that it "
-    "is not found. The ERROR line for an SBOM given to 'loom id import' or "
-    "to embed, for an ID registry file, for a 'loom id generate' PATH, for "
-    f"a configuration file and for the input check, prints since "
-    f"{_SINCE_SBOM}. A wheel or sdist given to a command that the system "
+    "is not found. A wheel or sdist given to a command that the system "
     "refuses is said 'for the SBOM', a project's own metadata file 'for the "
-    "project metadata', a model file by its header. The DIR= "
-    "line is a loom dataset directory whose dataset card could not be read "
-    "for a reason that names no file of it; as an ERROR (since "
-    f"{_SINCE_SBOM}), DIR=. is the current directory, gone or not readable, "
-    "where Pitloom resolves a path against it.",
+    "project metadata', a model file by its header. The DIR= line is a loom "
+    "dataset directory whose dataset card could not be read for a reason "
+    "that names no file of it; as an ERROR, DIR=. is the current directory, "
+    "gone or not readable, where Pitloom resolves a path against it. Most "
+    f"ERROR lines print since {_SINCE_SBOM}.",
     did="Read nothing more of it and went on without what it holds, as the "
     "line says what it was read for: a file scan leaves the file out of the "
     "SBOM (loom embed-wheel keeps it, with the wheel's own hash); a hash "
@@ -113,20 +109,14 @@ FILE_UNREADABLE: Final = Message(
     "tokenizer file beside a model sets none of the fields it states; "
     "installed project metadata is ignored, and a setup.cfg or setup.py read "
     "beside a source that names the project leaves it read without it. As an "
-    "ERROR, the call that named the file raises (a Croissant document: the "
-    "dataset declaration fails; an SBOM to import: the ID registry is not "
-    "written; an SBOM to embed: no wheel is changed; an ID registry file, "
-    "or a 'loom id generate' PATH: no registry or SBOM is written; a "
-    "configuration file, or a project metadata file (a project's "
-    "pyproject.toml read by the build hook says for the configuration): "
-    "nothing is written; a wheel, an sdist or a model file named for its SBOM, "
-    "or the only possible model file, or marker of a model directory, of a "
-    "directory named for a model SBOM: no SBOM is written; the "
-    "input check: the command writes nothing and exits 1, the library "
-    "raises ValueError carrying the code; the current directory: the "
-    "command writes nothing and exits 1, the library and the loom SDK raise "
-    "ValueError carrying the code; a wheel of verify-wheel, "
-    "validate-wheel or embed-wheel fails alone, the others go on).",
+    "ERROR, the command writes nothing and exits 1, and the library raises "
+    "the error with its code: a Croissant document (the dataset declaration "
+    "fails), an SBOM to import or embed, an ID registry file, a 'loom id "
+    "generate' PATH, a configuration or project metadata file, a wheel, an "
+    "sdist or a model file named for its SBOM, the only possible model file, "
+    "or the marker of a model directory, of a directory named for a model "
+    "SBOM, the input check, the current directory. A wheel of verify-wheel, "
+    "validate-wheel or embed-wheel fails alone; the others go on.",
     effect="thinner",
     actor="user",
     advice="Tell the user which file could not be read and what the system "
@@ -137,12 +127,29 @@ FILE_UNREADABLE: Final = Message(
     subject_key="FILE",
 )
 
-#: A file that must be UTF-8 where the read raises (an SBOM to embed or to
-#: import into an ID registry).
+#: A file that must be UTF-8 where the read raises (an ID registry file, a
+#: configuration file, a setup.py).
 NOT_UTF8_ERROR_LINE: Final = Line(
     level="ERROR",
     template="FILE=%(file)s: could not read %(use)s; not UTF-8: %(failure)s",
     since=_SINCE_SBOM,
+)
+
+#: The release that first prints the two lines of an SBOM.
+_SINCE_SBOM_ENCODING: Final = "0.26.0"
+_SAVE_AS_UTF8: Final = "save it as UTF-8 and %(again)s it again"
+#: An SBOM whose first bytes prove the encoding it is in.
+SBOM_ENCODING_LINE: Final = Line(
+    level="ERROR",
+    template="FILE=%(file)s: SBOM is %(text_encoding)s, not UTF-8 as JSON requires; "
+    + _SAVE_AS_UTF8,
+    since=_SINCE_SBOM_ENCODING,
+)
+#: An SBOM in an encoding its bytes do not prove.
+SBOM_NOT_UTF8_LINE: Final = Line(
+    level="ERROR",
+    template="FILE=%(file)s: SBOM is not UTF-8 as JSON requires; " + _SAVE_AS_UTF8,
+    since=_SINCE_SBOM_ENCODING,
 )
 
 FILE_UNREADABLE_NOT_UTF8: Final = Message(
@@ -159,34 +166,40 @@ FILE_UNREADABLE_NOT_UTF8: Final = Message(
             "%(failure)s",
         ),
         NOT_UTF8_ERROR_LINE,
+        SBOM_ENCODING_LINE,
+        SBOM_NOT_UTF8_LINE,
     ),
     summary="A text file Pitloom read is not UTF-8, the encoding it must be "
     "in: a requirements file or a file a setup.cfg directive lists, a "
     "Python file read for the model usage scan whose coding cookie names "
-    "no other encoding, or names no usable codec (a cookie that names no "
-    "codec Pitloom can use is ignored without a message, though Python "
-    "would refuse the file; the file is read as UTF-8), a file read for its "
+    "no other encoding, or names no usable codec (that cookie is "
+    "ignored without a message), a file read for its "
     "file header whose line opening (after a comment marker) with an SPDX- "
     "tag or the word copyright, in its first 30 non-blank lines, is not "
     "UTF-8 (a Python file read as for the usage scan) "
     "(a WARNING:), or an SBOM "
     "given to embed or to import into an ID registry, an ID registry file "
     f"(an ERROR:, which prints since {_SINCE_SBOM}), or a configuration file "
-    "(an ERROR:).",
+    f"(an ERROR:); since {_SINCE_SBOM_ENCODING}, also an SBOM embedded in a "
+    "wheel under a name that says SPDX 3 (.spdx3.json), which 'loom "
+    "verify-wheel' and 'loom validate-wheel' check. The line of an SBOM names "
+    "the encoding, UTF-16 or UTF-32, when its first bytes prove it, and "
+    "guesses none.",
     did="Went on without what the file holds: the field is not set from it, "
     "the usage scan records no model reference from it, or no copyright, "
     "contributor, file type or licence is read from its header; an sdist's "
     "pyproject.toml read only for its declared authors gives them from "
     "PKG-INFO, without their declared order. For an SBOM, "
     "wrote nothing: to embed, no wheel is changed; to import, the ID "
-    "registry is not written. For an ID registry file or a configuration "
-    "file, wrote nothing: no registry and no SBOM.",
+    "registry is not written; for one embedded in a wheel, the wheel is "
+    "reported failed (STATUS=failed) and the next one is checked. For an "
+    "ID registry file or a configuration file, wrote nothing: no registry and no SBOM.",
     effect="thinner",
     actor="user",
-    advice="Tell the user which file is not UTF-8 and what the decoder "
-    "reported, as the line says. They save it as UTF-8 (an SBOM: generate it "
-    "again) and run again. Do not convert, edit or replace the file for "
-    f"them; {ASK_FIRST}",
+    advice="Tell the user which file is not UTF-8 and what the line says of "
+    "its encoding. They save it as UTF-8 (an SBOM: then embed or import it "
+    "again, as the line says) and run again. Do not convert, "
+    f"edit or replace the file for them; {ASK_FIRST}",
     subject_key="FILE",
 )
 

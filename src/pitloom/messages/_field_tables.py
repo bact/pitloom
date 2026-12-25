@@ -117,6 +117,13 @@ CWD_USE: Final = "for resolving relative paths"
 #: :data:`READ_USES`.
 FRAGMENT_USE: Final = "for the SBOM fragment"
 
+#: What the user does with an SBOM once it is saved as UTF-8, as its
+#: ``file-unreadable/not-utf8`` line says it: one of :data:`SBOM_AGAIN`.
+AGAIN_EMBED: Final = "embed"
+AGAIN_IMPORT: Final = "import"
+#: A closed table.
+SBOM_AGAIN: Final = (AGAIN_EMBED, AGAIN_IMPORT)
+
 #: What a file was read for, or a directory listed for, as a
 #: ``file-unreadable`` or ``dir-unlistable`` line says it after ``could not
 #: read`` or ``could not list`` (and a ``json-malformed`` or JSON ``over-cap``
