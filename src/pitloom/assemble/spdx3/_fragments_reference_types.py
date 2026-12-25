@@ -93,6 +93,7 @@ REFERENCE_TYPES: Final[Mapping[str, type[spdx3.SHACLObject]]] = MappingProxyType
 _Wrong: TypeAlias = "tuple[str, str, str, str, str]"
 
 
+# pylint: disable-next=too-few-public-methods
 class _Search:
     """The wrong references of the document of *objects*, found by
     :meth:`run`."""
