@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-10
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -55,6 +55,9 @@ Rules to state to the user:
   without a version fails with `[release-file-not-found/sdist]` when the
   latest release has no sdist, even if an older one has: give the versioned
   URL.
+- A project or version PyPI does not have is an `ERROR:`
+  (`[release-not-found]`, exit 1): ask the user for the right name or version;
+  do not guess another (non-interactively, report only).
 - A yanked file is read with an `INFO:` giving PyPI's reason
   (`[release-unusable]`); relay it, and say the choice to rely on it is the
   user's.
@@ -84,8 +87,8 @@ Rules to state to the user:
   refused with `FILE=<file>: ... ; not downloaded [over-cap]` and no SBOM. Tell the
   user about the flag and what it costs (disk, time, a hostile file); do not
   raise it for them (non-interactively, report only). The same setting caps a
-  Git URL's checkout (`git-url.md`); on any other target the flag warns that
-  it has no effect.
+  Git URL's checkout (`git-url.md`) and a file read from the Hugging Face Hub;
+  on any other target the flag warns that it has no effect.
 - AI models in the downloaded wheel are gated as a Git URL's are: fastText,
   GGUF, HDF5, ONNX and PyTorch `.pt`/`.pth` models are listed with name,
   format and hash only, with one `INFO: FILE=<file>: AI models in these

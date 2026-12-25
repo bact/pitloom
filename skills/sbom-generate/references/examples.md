@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-05
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -17,8 +17,9 @@ adapted with minimal edits. Snippets are POSIX shell; on Windows use
 
 Without `-o`, `project` writes `<name>-<version>.spdx3.json`
 (`sbom.spdx3.json` for a project with no name), `wheel` and `model` write
-`<file name>.spdx3.json` (e.g. `model.onnx.spdx3.json`) and `env` writes
-`deployed-environment.spdx3.json`, all in the current directory; `generate`
+`<file name>.spdx3.json` (e.g. `model.onnx.spdx3.json`), `enrich`
+`<file name>.enrich.spdx3.json`, `env` `deployed-environment.spdx3.json` and
+`merge` `merged.spdx3.json`, all in the current directory; `generate`
 exits 1 without `-o`. Stdout is one line, `PITLOOM_SBOM_OUTPUT_PATH=<path>`;
 `-o -` writes the SBOM there instead. `embed-wheel` prints one
 `WHEEL=<name> SBOM=<path inside the wheel>` line per wheel (default
@@ -54,8 +55,8 @@ loom generate https://github.com/owner/repo/blob/main/models/m.keras -o m.spdx3.
 loom model https://gitlab.com/group/project/-/tree/main/models
 # Several models in the folder: [model-ambiguous]; rerun with one file's URL
 # Model or project SBOM: fastText/GGUF/HDF5/ONNX/PyTorch files are listed
-# without their own metadata ([reader-unsafe/remote]): clone, then `loom model <file>`
-# or `loom project <dir>` for what you trust
+# without their own metadata ([reader-unsafe/remote]): tell the user; never clone,
+# or add --trust-model-files, unasked (references/git-url.md)
 ```
 
 ## SBOM from a PyPI URL (pitloom 0.24.0 or later)
@@ -131,10 +132,11 @@ loom embed-wheel dist/mypackage-1.0.0-py3-none-any.whl --project-dir .
 loom wheel dist/mypackage-1.0.0-py3-none-any.whl --embed
 ```
 
-Confirm the embed:
+Confirm the embed (or `loom verify-wheel <wheel>`: `STATUS=failed`, exit 1, when
+no SBOM is there):
 
 ```bash
-python3 -c '
+python3 -I -c '
 import zipfile, sys
 with zipfile.ZipFile(sys.argv[1]) as zf:
     sboms = [n for n in zf.namelist() if "/sboms/" in n]
@@ -211,9 +213,9 @@ property or a wrong relationship type: use the `sbom-validate` skill on
 `sbom.spdx3.json` whenever it can be installed.
 
 ```bash
-python3 -c '
+python3 -I -c '
 import json, sys
-d = json.load(open(sys.argv[1]))
+d = json.load(open(sys.argv[1], "rb"))
 assert "@graph" in d, "missing @graph"
 print("@graph present:", len(d["@graph"]), "nodes (not validated)")
 ' sbom.spdx3.json

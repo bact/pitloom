@@ -1,6 +1,6 @@
 ---
 # Created: 2026-07-05
-# Last-Modified: 2026-12-24
+# Last-Modified: 2026-12-25
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
@@ -77,10 +77,10 @@ ID, `http(s)` Git URL or PyPI project URL (default: the current directory). For 
 - **Prepare the licence database before the first `loom` run** of a session
   that reads licences (project, wheel, sdist, model, URL): run
   `licenseid update --source packaged` (ephemeral: `uvx --from
-  "licenseid>=0.10.5,<0.11" licenseid update --source packaged`; one command
-  per line in PowerShell). No network, skips when current, safe to repeat. Do
-  not generate first and fix after: without the database no `LICENSE` text is
-  matched to an id (a declared value such as `Apache2` is read without it).
+  "licenseid>=0.10.5,<0.11" licenseid update --source packaged`). No network,
+  skips when current. Do not generate first and fix after: without the
+  database no `LICENSE` text is matched to an id (a declared value such as `Apache2` is
+  read without it).
   If it fails, say so once, generate anyway and report the resulting
   `WARNING:`/`INFO:` line (`license-db-missing` or `-unusable`); never run
   a network `licenseid update` or regenerate unasked (ask; non-interactive: report only). If the preflight
@@ -207,8 +207,9 @@ prints `ERROR:` and exits 1 after the rewrite), read
 
 **Signed wheels.** A `RECORD.jws`/`RECORD.p7s` signature would stop verifying
 once `RECORD` changes, so Pitloom refuses the wheel (`ERROR:`,
-untouched). Check first: `unzip -l <wheel> | grep 'RECORD\.'` (no output and
-exit 1 means no signature). If found, **before** embedding read
+untouched). Check first:
+`python3 -I -m zipfile -l <wheel> | grep 'RECORD\.'` (no output and exit 1
+means no signature). If found, **before** embedding read
 `references/known-limitations-wheels.md` ("Signed wheels: what to tell the
 user"), explain it for their wheel, and ask before adding
 `--allow-signed-wheel` (non-interactive: don't; report the refusal and the
@@ -316,8 +317,8 @@ but isn't. For the wording and bounds of any case, read
   read `references/messages.md` and relay its advice.
   Never install an extra, raise a ceiling or add `--trust-model-files` on your
   own. A failed read leaves a stub with a `WARNING:` (exit 0); a file whose
-  header contradicts its suffix is no model (`[model-wrong-format]`, no
-  `ai_AIPackage`), and `loom model FILE`/`loom enrich` refuse it (`ERROR:`,
+  header is neither its suffix's nor another format's is no model
+  (`[model-wrong-format]`, no `ai_AIPackage`), and `loom model FILE`/`loom enrich` refuse it (`ERROR:`,
   exit 1).
 - **Model producer, parameter count** exist for some formats only (no failure
   when absent); **a name ending `...~<hex>`, missing labels or `\u202e` in

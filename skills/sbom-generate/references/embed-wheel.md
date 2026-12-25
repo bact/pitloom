@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -35,7 +35,8 @@ is built from the wheel alone). `embed-wheel` also accepts `--allow-build` (see
 
 Or embed an already-generated SBOM file directly -- its declared subject
 name/version is cross-checked against the wheel's own METADATA first; a
-mismatch aborts the embed (`--allow-mismatch` downgrades to a warning). A
+mismatch aborts the embed (`[wheel-sbom-conflict]`, exit 1; tell the user,
+`--allow-mismatch` downgrades it to a warning, only when they agree). A
 file whose `@graph` is not a list of objects is refused, with or without
 `--validate` (`FILE=<file>: SBOM @graph is not a list [sbom-invalid]`; exit 1,
 no wheel written). The SBOM is embedded verbatim, so one from another tool may
@@ -57,12 +58,15 @@ loom wheel dist/mypackage-1.0.0-py3-none-any.whl --embed
 regardless of build backend, unlike the Hatchling-specific build hook. It
 rewrites `RECORD` (the SBOM's row added or updated, rows of an earlier
 Pitloom SBOM it replaces dropped) and writes the SBOM under
-`.dist-info/sboms/`. Pitloom's wheel SBOMs list the payload only (nothing
-under the wheel's own `.dist-info`), so every listed hash matches the final
-wheel. Full flags, including `--output` (rejected when more than one wheel
-matches) and `--sbom-basename` (a name without extension; a trailing
-`.spdx3.json` is dropped with a `WARNING:`; a path or an empty name is refused,
-`option-invalid`, before the SBOM is generated):
+`.dist-info/sboms/`. A Pitloom SBOM already there under another name that is
+not a build or analyzed SBOM of this wheel is kept beside the new one
+(`WARNING:`, `[wheel-sbom-conflict/held]`): report it. Pitloom's wheel SBOMs
+list the payload only (nothing under the wheel's own `.dist-info`), so every
+listed hash matches the final wheel. Full flags, including `--output FILE`
+(also writes the SBOM, not a wheel, to FILE; the wheel is still changed in
+place; rejected when more than one wheel matches) and `--sbom-basename` (a
+name without extension; a trailing `.spdx3.json` is dropped with a `WARNING:`; a path
+or an empty name is refused, `option-invalid`, before the SBOM is generated):
 <https://bact.github.io/pitloom/wheel-sbom/>.
 
 ## Check the embedded SBOM in the same command
@@ -77,6 +81,9 @@ loom embed-wheel dist/*.whl --project-dir . --verify --validate
 
 A pass adds no line; a failure prints `ERROR:` lines and exits 1, after the
 wheel was rewritten; with `--sbom FILE --validate`, an SPDX 3 file that
-fails validation is refused before any wheel is written (exit 1). To check an
+fails validation is refused before any wheel is written (exit 1). `--validate`
+needs `pitloom[validate]`: without it, `ERROR:` `[library-missing]`, exit 1 (with
+`--sbom` no wheel is written; else the wheel already holds the SBOM,
+unchecked): say so. To check an
 already-embedded wheel later, use the `sbom-validate` skill ("Validate a
 wheel's embedded SBOM").

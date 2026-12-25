@@ -1,6 +1,6 @@
 ---
 # Created: 2026-07-05
-# Last-Modified: 2026-12-24
+# Last-Modified: 2026-12-25
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
@@ -118,9 +118,9 @@ Steps:
 2. **Run the deterministic pass first**, when a local AI model file is in
    scope; skip it otherwise (plain Python project, Hugging Face model, or a
    file that is not a model: `loom enrich` fails with an `ERROR:`: skip it and
-   relay Pitloom's advice) and when the base run used `--enrich` (same pass:
-   merging both duplicates each dataset and `trainedOn`). Read the fragment's
-   `@graph` for what it filled:
+   relay Pitloom's advice) and when the base run used `--enrich` or its config
+   `enrich = true` (same pass: merging both duplicates each dataset). Read the
+   fragment's `@graph` for what it filled:
 
    ```bash
    loom enrich <model-file> --project-dir <dir> -o <dir>/model.enrich.spdx3.json
@@ -168,40 +168,39 @@ Steps:
    in the final report as "not used -- needs consent".
 6. Draft your own fragment (`*.spdx3.json`) containing only the elements or
    relationships you infer from prose (e.g. a `dataset_DatasetPackage` plus a
-   `trainedOn` relationship), each
-   marked with the provenance string above and file paths POSIX-style on every
-   OS. A `Relationship` must point at real ids: copy the model's `ai_AIPackage`
-   `spdxId` from the base SBOM (as they are, even across namespaces),
-   and restate a base element exactly (`spdxId` and `name`) to add to it: a
-   stale id silently adds a second, still valid `ai_AIPackage`. A `hasDeclaredLicense`/`hasConcludedLicense` `to`
-   must be an `AnyLicenseInfo` or one of its subclasses (a `LicenseExpression`,
-   never a bare `SimpleLicensingText`) and its `from` a package, file or
-   snippet. **A licence you infer is no relationship until the SBOM author
-   confirms it:** show the licence and its evidence, and ask. On a yes:
-   `hasConcludedLicense`, `Asserter: sbom-author`, keeping your `Tool` and
-   `Basis: inferred`. Without one, or with no one to ask: only the claim, no
-   licence element or relationship. Before writing either, or adding to a base
-   relationship, read `references/examples.md`. **The
-   deterministic result wins by default:** propose no other value for a field
-   step 2 set. First read the element's `conflict/2` Annotations in the
-   base SBOM (`references/provenance-roles.md`) and report any on that field.
-   **Override** only when prose clearly contradicts it (e.g. a stale
-   frontmatter `license:`): record *both* values and your reason in the
-   `Note:` of that entry's claim string (form in the same file)
-   and say so in the final report (step 11), never silently.
+   `trainedOn` relationship), each marked with the claim string above and file
+   paths POSIX-style on every OS. A `Relationship` must point at real ids: copy
+   the `spdxId` of the `ai_AIPackage` with the model's `name` (a base model has
+   its own) from the base SBOM, and restate a base element exactly (`spdxId`
+   and `name`), once per fragment, to add to it: a second copy is silently
+   lost, and a stale id silently adds a second, valid `ai_AIPackage`. A
+   `hasDeclaredLicense`/`hasConcludedLicense` `to` must be an `AnyLicenseInfo`
+   or one of its subclasses (a `LicenseExpression`, never a bare
+   `SimpleLicensingText`) and its `from` a package, file or snippet. **A
+   licence you infer is no relationship until the SBOM author confirms it:**
+   show the licence and its evidence, and ask. On a yes: `hasConcludedLicense`,
+   `Asserter: sbom-author`, keeping your `Tool` and `Basis: inferred`. Without
+   one, or with no one to ask: only the claim, no licence element or
+   relationship. Before writing either, or adding to a base relationship, read
+   `references/examples.md`. **The deterministic result wins by default:**
+   propose no other value for a field step 2 set. First read the element's
+   `conflict/2` Annotations in the base SBOM (`references/provenance-roles.md`)
+   and report any on that field. **Override** only when prose clearly
+   contradicts it (e.g. a stale frontmatter `license:`): record *both* values
+   and your reason in the `Note:` of that entry's claim string (form in the
+   same file) and say so in the final report (step 11).
 7. **Pre-merge check (mandatory):** read every drafted fragment (step 2's and
    step 6's) with the JSON-LD deserialiser `merge_fragments()` uses, run with
-   the interpreter Pitloom is installed in, not whichever `python3` is on
-   `PATH`; exit 0 is a pass (otherwise a bad fragment is skipped with
-   only a `WARNING:`). Before running it, read
-   `references/pre-merge-check.md`: the one-liner, the `uvx`/`pipx` spellings
-   and what it catches. Never `uv run --with` for it (in a project directory it
-   builds the project, against the `--allow-build` hard rule), and never
-   `loom fragment validate`/`spdx3-validate` on a fragment (it fails SHACL on
-   its own; the merged SBOM is validated at step 10).
-8. Register **both** fragments so Pitloom merges them on the next run.
-   `required = true` makes a missing or unparsable fragment fail the run
-   instead of being skipped with a `WARNING:`:
+   Pitloom's own interpreter, not any `python3` on `PATH`; exit 0 is a pass.
+   Before running it, read `references/pre-merge-check.md`: the one-liner, the
+   `uvx`/`pipx` spellings and what it catches. Never `uv run --with` for it (it
+   builds the project, against the `--allow-build` hard rule), and never `loom
+   fragment validate`/`spdx3-validate` on a fragment (it fails SHACL on its
+   own; step 10 validates the merged SBOM).
+8. Register **each fragment you have** in the config the base run read, added
+   to any existing `files` list (with `--config`, and where to keep them: read
+   `references/examples.md`, section 4). `required = true` makes a missing or
+   unparsable fragment fail the run instead of being skipped with a `WARNING:`:
 
    ```toml
    [tool.pitloom.fragment]
@@ -211,31 +210,30 @@ Steps:
    ]
    ```
 
-9. Re-run **the exact command that produced the base SBOM** (step 1) so the
-   merged SBOM is written. If either
+9. Re-run **the exact command that produced the base SBOM** (step 1). If either
    run reads licences, prepare the licence database before both, as
    `sbom-generate`'s Requirements say: a run without it has other licence ids.
 10. **Post-merge check (mandatory):** use the `sbom-validate` skill on
     `<merged-sbom-file>`: only SHACL validation catches a missing required
-    property or a wrong relationship type. Minimal fallback:
-    `pip install "pitloom[validate]>=0.25.2"` then
-    `loom fragment validate <merged-sbom-file>`.
+    property or a wrong relationship type. Minimal fallback: `loom fragment
+    validate <merged-sbom-file>` (Requirements).
 11. Tell the user what was found deterministically (step 2), inferred from
     prose (step 6) and supplied by the SBOM author (step 4), and call out any
     unconfirmed licence, override or `conflict/2` record: agent-relayed data,
-    not ground truth.
+    not ground truth. Say that a later change to the built files or the
+    version makes the next run fail until re-enriched (below).
 
 ### Troubleshooting: dangling references
 
-Merging a fragment whose ids the base SBOM does not have makes
-`merge_fragments()` log a `WARNING:` per dangling reference, then fail (the CLI
-prints the `ERROR:`, exit 1; both end `[reference-not-found]`). Regenerate
-the base SBOM, re-run enrichment and merge again; never retry the same merge.
-Never create or write an ID registry to fix it, and never pin ids from this skill: if the user asks to
-pin ids or create a registry, hand off to `sbom-generate` ("Pinning element
-ids"); non-interactive: change nothing and report the `loom id generate`
-command. Before regenerating, read `references/dangling-references.md`:
-the causes in order and the fix for each (a repeat run can fail the same way).
+A fragment whose ids the base SBOM lacks gives a `WARNING:` per dangling
+reference, then the run fails (`ERROR:`, exit 1; both end
+`[reference-not-found]`). Take your fragments out of `files` first (else
+regenerating fails too), regenerate the base, re-run enrichment and merge
+again; never retry the same merge. Never create or write an ID registry or pin
+ids from this skill: if the user asks to pin ids or create a registry, hand off
+to `sbom-generate` ("Pinning element ids"); non-interactive: change nothing and
+report the `loom id generate` command. Before regenerating, read
+`references/dangling-references.md`: the steps, each cause with its fix.
 
 ## Complete a standard's minimum elements
 
@@ -294,8 +292,7 @@ licence-`NOASSERTION` recipe and its no-automatable-path list.
 `sbom-generate`'s "Check stderr" section: scan it after every call and mention
 any hit, even on exit 0. When a line ends in a `[code]`, read
 `references/messages.md` for what it means and what to tell the user; relay
-its advice, never run the fix. Expect the dangling-reference `WARNING:` plus
-`ERROR:` above. After an ambiguous-name pin (`sbom-generate`'s
+its advice, never run the fix. After an ambiguous-name pin (`sbom-generate`'s
 `references/id-registry.md`), a `WARNING: ID registry: ... is registered for
 both` line on every run is expected. `ERROR: loom <command>: ID registry: FILE=...: version 3,
 expected 4 ... [registry-wrong-format]` means an old-format registry: never delete or rewrite it from this

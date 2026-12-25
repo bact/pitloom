@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -69,7 +69,8 @@ agree on it.
   says `stored as <key>`); a name with no owner, or under a first part the
   Hub reserves (`models/Foo.gguf`), is kept as given. An entry keyed by the
   last part only (`llama`) is not looked up, with no line. Nor is a mixed-case one (`Org-A/Llama`), unless it records the
-  SHA-256 of the model file a `loom.Run` reads: then that run reuses its id
+  SHA-256 of the model file a `loom.Run` reads outside the project root (one
+  below it is keyed by its path): then that run reuses its id
   (`INFO:`; no other command does). Otherwise a `loom.Run` says one
   `WARNING:` and a new id is minted: `registry-entry-missing/key-case` when
   a rename of the key to the whole id in lower case keeps the old id (the
@@ -143,10 +144,14 @@ registry", "run `loom id generate`/`import`"): do it, without asking again.
    `INFO:`/`WARNING:`/`ERROR:` it printed. An `INFO: ID registry: to use this
    registry, ...` line is the declaration the user still has to add: relay it
    verbatim, and do not edit their config yourself.
-4. A registry file the command rejects (a version 3 or 2 file, an invalid one):
-   relay the `ERROR:`. Delete it and re-run only if the user agrees (its pins
-   are lost); non-interactive: change nothing and report the `ERROR:` and the
-   commands.
+4. A registry file the command rejects: relay the `ERROR:`. A version 3 or 2
+   file: delete it and re-run only if the user agrees (its pins are lost);
+   non-interactive: change nothing and report the `ERROR:` and the commands.
+   An invalid file, or one of a newer version, is not to be deleted: the user
+   restores it from version control, or upgrades Pitloom. An `ERROR:` ending
+   `; delete it to change the namespace` (or `the project root`)
+   `[option-conflict]` means the option does not fit the file: keep the file,
+   drop `--namespace` or give the project directory it was made for.
 
 An unasked run (a plain generate request) never creates, edits or passes a
 registry the user did not name. `sbom-enrich` never pins ids: it hands the
@@ -157,7 +162,8 @@ the commands.
 ## Create one
 
 Only `loom id generate` and `loom id import` create or index a registry;
-never hand-edit one. Run from the project directory (`PATH` and `-o`
+never hand-edit one (where a `WARNING:` says to rename or remove an entry,
+that edit is the user's). Run from the project directory (`PATH` and `-o`
 resolve against the current directory; a `PATH` outside the project, an
 unreadable one, one that does not exist (`PATH not found: '<path>'
 [input-not-found]`), or a `--project-dir` that is not a directory (`project
@@ -338,7 +344,9 @@ with loom.run("fragments/train.spdx3.json", id_registry="loom-id-registry.json")
 ```
 
 - `id_registry=` takes a path (relative to the current directory) or an
-  `IdRegistry`; without it the registry comes from `pitloom_config=` (a path to
+  `IdRegistry`; the file must exist (`loom id generate` makes it), else the
+  script stops with `FileNotFoundError` before its block runs; without it the
+  registry comes from `pitloom_config=` (a path to
   a config file or a `PitloomConfig`; its `id-registry`, `update-id-registry`,
   `max-dataset-hash-bytes`, `url-credentials` and `accept-url-credentials` are
   the only keys loom reads; the keyword `max_dataset_hash_bytes=` beats its
@@ -358,7 +366,7 @@ with loom.run("fragments/train.spdx3.json", id_registry="loom-id-registry.json")
   passes `id_registry=` (or `pitloom_config=`) itself.
 - A dataset is hashed when declared, so declare an output dataset after the
   file is written, or it has no hash and is not found.
-- To pin, run once the files exist, from the project directory: `loom id
+- To pin the files too, run once they exist, from the project directory: `loom id
   generate data out/pred.csv script.py -e data/train.txt:dataset_DatasetPackage
   -o loom-id-registry.json` (files and the script are `software_File`; the
   dataset package needs its own `-e`, named by its path from the project root).

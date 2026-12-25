@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -17,8 +17,21 @@ The lines, one `WARNING:` per dangling reference in sorted order, then the
 
 ```text
 WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]
-ERROR: <number> reference(s) to elements not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]
+ERROR: loom <command>: <number> reference(s) to elements not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]
 ```
+
+The merge runs in the same command that generates the base, so with your
+fragments registered the regeneration fails too, and an SBOM at the `-o` path
+stays as it was, out of date. In this order:
+
+1. Take the entries you added out of `[tool.pitloom.fragment]` `files` (leave
+   any other).
+2. Regenerate the base with the exact command of step 1 of `../SKILL.md`, and
+   find the cause below.
+3. Run `loom enrich` again (if step 2 applied), and in your own fragment put the
+   new ids of the base's elements (`examples.md`, section 2). Its other facts
+   stand as long as the prose they came from does.
+4. Do the pre-merge check, register the fragments again and re-run.
 
 If Pitloom was upgraded since the base SBOM was generated, regenerate the base
 before merging when the upgrade could have changed file discovery for this
@@ -32,6 +45,12 @@ and report the `ERROR:`.
 
 Why each cause makes the ids miss, in the order to check:
 
+- **The project changed** since the fragment was drafted: any edit to a file
+  that goes into the build, or a new version number, gives new ids. Tell the
+  user when you register a fragment: each such change needs the steps above
+  (or ids pinned in a registry, which is `sbom-generate`'s).
+- **The fragment is in the build itself:** written into a folder the wheel
+  packages, it changes the file list. Move it out (`examples.md`, section 4).
 - **A Pitloom upgrade** changed file discovery. Ids are content-addressed
   from the resolved file set (`doc_uuid` includes the Merkle root of the
   file list), so a more accurate list from unchanged source gives new ids.
