@@ -89,15 +89,15 @@ The provenance reference is split by topic:
 
 ## Provenance examples
 
-On a dataset whose licence its card states:
+On a dataset of the Hugging Face Hub whose licence its card states:
 
 ```json
 {
   "type": "Annotation",
   "annotationType": "other",
   "contentType": "application/json",
-  "subject": "https://spdx.org/spdxdocs/mymodel-.../#Package-2",
-  "statement": "{\"kind\":\"fields\",\"legacy\":{\"license\":{\"location\":\"license\",\"source\":\"README.md\"}},\"schema\":\"https://bact.github.io/pitloom/provenance/fields/2\"}"
+  "subject": "https://spdx.org/spdxdocs/acme-model-...#DatasetPackage-1",
+  "statement": "{\"field\":{\"license\":{\"asserter\":\"originator\",\"basis\":\"declared\",\"change\":[\"form\"],\"container\":\"https://huggingface.co/datasets/acme/data\",\"kind\":\"card\",\"location\":\"#/license\",\"rule\":\"default-branch\",\"source\":\"README.md\",\"value\":\"Apache-2.0\"}},\"kind\":\"fields\",\"schema\":\"https://bact.github.io/pitloom/provenance/fields/2\"}"
 }
 ```
 
@@ -121,7 +121,7 @@ and copyright text, of the dependencies, of the Hub and PyPI URL
 routes' entries and of
 [a dataset](python-api-tracking.md#where-a-datasets-values-come-from); a field of several claims has a list of them. `legacy` holds the
 entries with no claim record yet (a text a library caller gave, a model's
-value read at several keys), in the form above.
+value read at several keys), each with its `source` and `location`.
 `stand_in` marks a value Pitloom made up where the format wants one
 ([stand-ins](metadata-provenance-project.md#stand-ins)). A source that
 gave nothing adds a list, `source_outcome`

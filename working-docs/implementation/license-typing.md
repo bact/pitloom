@@ -45,7 +45,7 @@ an id. Detail: [license-layers.md](../design/license-layers.md).
 surface -- dependencies, main package, wheel, sdist, AI models (local and
 Hugging Face), per-file `SPDX-License-Identifier` -- reaches it through
 `assemble/spdx3/_license_elements.py`, the one element builder
-(`get_or_create_license_element`). Surfaces never classify on their own.
+(`license_element`). Surfaces never classify on their own.
 
 | `kind` | Rule | Element |
 | :--- | :--- | :--- |

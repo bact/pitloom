@@ -58,7 +58,11 @@ step 8.
 5. **At `minimal`, and on a comment line at any detail,** a plain card claim of
    a model is left out, as every plain claim. The licence `--enrich` filled in
    had been kept for its `Method` (`yaml_frontmatter`), which its claim does
-   not have. The enrichment record still holds that claim, so the README is
+   not have. A Hub dataset's plain card claim is left out the same way. So with
+   `format = "comment"` alone the SBOM has no licence claim for such a card,
+   `full` too, where the licence element's comment had one before. That is the
+   rule of the comment form (`comment_provenance`: the short form, the
+   Annotation has the full record), so no bug of this slice. The enrichment record still holds that claim, so the README is
    named in each SBOM.
 6. **The `text-unsafe` warning names other properties** when a licence value
    holds a control character: it lists where the text was written, and that
@@ -71,6 +75,20 @@ step 8.
 8. **`hf.license_raw` of a README `--enrich` read** has no claim, as before.
 9. **Two names in the ledger**, `extra_data.hf.license_name` and
    `extra_data.hf.license_raw`, follow the property names and are not ruled.
+10. **A credential in a licence** of a model, a dataset or a file, where the
+    licence is the address itself, is now in the value of its claim, which is
+    checked as any statement: one `WARNING:` (`credentials-unsafe/written`),
+    and no SBOM with `--refuse-url-credentials`. The licence element alone was
+    never checked, so it was written in silence before. An address inside a
+    longer text is still not looked for.
+11. **Several licences and a caller's claims.** A claim with a value goes to the
+    licence of that value, one with none to every licence, and a licence with
+    no claim left is the caller's own word. A value that is none of them stops
+    with `claim-invalid/entry`. For one licence, a claim after the first may
+    hold another value, as before: a family beside its member has one.
+12. **A family and its member, one with no entry** (two references to a
+    dataset): the one with none, or an empty one, is the caller's claim, beside
+    the other's.
 
 ## Not done here
 

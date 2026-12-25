@@ -37,8 +37,6 @@ from pitloom.export.spdx3_json import (
 from pitloom.extract._license import (
     classify_license,
     empty_blank_lines,
-    tag_deprecated_license_ids,
-    tag_license_normalization,
 )
 from pitloom.extract._license_classify import ClassifiedLicense
 
@@ -88,8 +86,6 @@ class LicenseElement(NamedTuple):
     #: What the element holds: the canonical expression, the text, or
     #: ``NOASSERTION``/``NONE`` for an individual.
     value: str
-    #: The source provenance, noting a normalisation when one changed *value*.
-    provenance: str
 
 
 #: The licence element types of the simpleLicensing profile.
@@ -143,12 +139,12 @@ def element_name(value: str) -> str:
 
 
 def _get_or_create_expression(
-    value: str, provenance: str, doc: LicenceDoc, exporter: Spdx3JsonExporter
+    value: str, doc: LicenceDoc, exporter: Spdx3JsonExporter
 ) -> LicenseElement:
     """The ``LicenseExpression`` of *value*, made unless one exists."""
     existing = exporter.find_license("expression", value)
     if existing:
-        return LicenseElement(existing, value, provenance)
+        return LicenseElement(existing, value)
     creation_info, doc_name, doc_uuid = doc
     element = spdx3.simplelicensing_LicenseExpression(
         spdxId=generate_spdx_id("License", doc_name=doc_name, doc_uuid=doc_uuid),
@@ -157,7 +153,7 @@ def _get_or_create_expression(
     element.simplelicensing_licenseExpression = value
     element.name = element_name(value)
     exporter.add_license(element)
-    return LicenseElement(require_spdx_id(element), value, provenance)
+    return LicenseElement(require_spdx_id(element), value)
 
 
 def _create_text_body(
@@ -178,10 +174,7 @@ def _create_text_body(
 
 
 def _get_or_create_text(
-    licence: ClassifiedLicense,
-    provenance: str,
-    doc: LicenceDoc,
-    exporter: Spdx3JsonExporter,
+    licence: ClassifiedLicense, doc: LicenceDoc, exporter: Spdx3JsonExporter
 ) -> LicenseElement:
     """The ``LicenseExpression`` a relationship targets for a *licence* text
     (an ``AnyLicenseInfo``; a ``SimpleLicensingText`` is not one): one
@@ -193,7 +186,7 @@ def _get_or_create_text(
     ref = text_ref(value)
     found = exporter.find_license(TEXT_WRAPPER_KIND, ref)
     if found is not None:
-        return LicenseElement(found, value, provenance)
+        return LicenseElement(found, value)
     text_id = _create_text_body(value, licence.raw, doc, exporter)
     creation_info, doc_name, doc_uuid = doc
     wrapper = spdx3.simplelicensing_LicenseExpression(
@@ -205,11 +198,11 @@ def _get_or_create_text(
         spdx3.DictionaryEntry(key=ref, value=text_id)
     ]
     exporter.add_license(wrapper)
-    return LicenseElement(require_spdx_id(wrapper), value, provenance)
+    return LicenseElement(require_spdx_id(wrapper), value)
 
 
 def license_element(
-    value: str, entry: str, doc: LicenceDoc, exporter: Spdx3JsonExporter
+    value: str, doc: LicenceDoc, exporter: Spdx3JsonExporter
 ) -> LicenseElement | None:
     """The element of the licence *value*, made when there is none, one for
     each ``(kind, value)`` (an expression and a text of the same string stay
@@ -225,21 +218,14 @@ def license_element(
 
     The element holds no provenance, as others share it: what states the
     licence holds its claim
-    (:mod:`pitloom.assemble.spdx3._license_package_claims`).
-    :attr:`LicenseElement.provenance` is *entry* as today's string, for the
-    conflict record of a package; no other caller gives an *entry*.
-    """
+    (:mod:`pitloom.assemble.spdx3._license_package_claims`)."""
     value = _without_blank_ends(value)
     classified = recorded_licence(value, warn=True)
     if classified is None:
         return None
     if classified.kind == "text":
-        return _get_or_create_text(classified, entry, doc, exporter)
-    entry = tag_license_normalization(
-        entry, value, classified.value, classified.resolution
-    )
+        return _get_or_create_text(classified, doc, exporter)
     if classified.kind in INDIVIDUAL_BY_KIND:
         iri = INDIVIDUAL_BY_KIND[classified.kind].iri
-        return LicenseElement(iri, classified.value, entry)
-    entry = tag_deprecated_license_ids(entry, classified.value)
-    return _get_or_create_expression(classified.value, entry, doc, exporter)
+        return LicenseElement(iri, classified.value)
+    return _get_or_create_expression(classified.value, doc, exporter)

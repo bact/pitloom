@@ -94,6 +94,14 @@ def _shown(licence: ClassifiedLicense) -> str:
     return text_ref(value)
 
 
+def _is_of(claim: cm.Claim, licence: ClassifiedLicense) -> bool:
+    """Whether the value of *claim* is *licence*, however spelt."""
+    given = claim.value
+    return given is not None and (
+        given == _shown(licence) or same_licence(given, licence.value)
+    )
+
+
 def _spelling(
     claim: cm.Claim, written: str, licence: ClassifiedLicense, key: str
 ) -> tuple[str, ClassifiedLicense]:
@@ -109,7 +117,7 @@ def _spelling(
     if given is None or given == _shown(licence):
         return written, licence
     read = recorded_licence(given)
-    if read is None or not same_licence(given, licence.value):
+    if read is None or not _is_of(claim, licence):
         raise contradicting_entry(key, claim, licence.value)
     return given.strip(), read
 
@@ -270,25 +278,56 @@ def with_licence_claims(
     return held
 
 
+def _shared_out(
+    claims: tuple[cm.Claim, ...], values: Iterable[str]
+) -> tuple[RootLicence, ...]:
+    """*claims*, the entry of a source that lists the licences *values*, each
+    with the licence of its value; one with no value with every licence. A
+    licence none of them is of is a library caller's word.
+
+    Raises:
+        pitloom.messages.CodedValueError: The value of a claim is none of
+            *values* (``claim-invalid/entry``).
+    """
+    read = [(value, recorded_licence(value)) for value in values]
+    stated = [(value, licence) for value, licence in read if licence is not None]
+    for claim in claims:
+        if claim.value is None or any(_is_of(claim, one) for _, one in stated):
+            continue
+        listed = ", ".join(licence.value for _, licence in stated)
+        raise contradicting_entry(cm.LICENSE_FIELD, claim, listed)
+    found: list[RootLicence] = []
+    for value, licence in stated:
+        own = [c for c in claims if c.value is None or _is_of(c, licence)]
+        if not own and called_by_script():
+            own = [*licence_claims("", cm.LICENSE_FIELD)]
+        found += (RootLicence(value, claims_entry(held=(one,))) for one in own)
+    return tuple(found)
+
+
 def with_stated_licences(
     entries: dict[str, str], licence: str | None, further: FurtherLicences | None = None
 ) -> dict[str, str]:
     """*entries*, of a model, a dataset or a file, with a claim for each
     licence its element declares, *licence* then those *further* its source
     lists, in the one entry ``license``: the claims that entry has, with the
-    values the SBOM records. Every reader records where a licence is from, so
+    values the SBOM records, of several licences each with its own
+    (:func:`_shared_out`). Every reader records where a licence is from, so
     an entry of today's form, or none, is a library caller's, who gave the
-    licence as ``license``. Unchanged when it states no licence, or when it
-    has no entry and no caller's script can be told: no claim is made up.
+    licence as ``license``. No claim is made up when it has no entry and no
+    caller's script can be told, and none is left when it states no licence.
 
     Raises:
         pitloom.messages.CodedValueError: As :func:`package_licence_entry`.
     """
+    if not licence:
+        return with_licence_claims(entries, RootLicences())
     entry = entries.get(cm.LICENSE_FIELD, "")
-    if not licence or not (entry.strip() or called_by_script()):
+    if not (entry.strip() or called_by_script()):
         return entries
-    if not isinstance(entry, cm.ClaimText):
-        entry = claims_entry(*licence_claims(entry, cm.LICENSE_FIELD))
-    values = (licence, *(further.texts if further else ()))
-    stated = tuple(RootLicence(value, entry) for value in values)
+    claims = licence_claims(entry, cm.LICENSE_FIELD)
+    if further:
+        stated = _shared_out(claims, (licence, *further.texts))
+    else:
+        stated = (RootLicence(licence, claims_entry(held=claims)),)
     return with_licence_claims(entries, RootLicences(stated))

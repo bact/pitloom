@@ -47,7 +47,7 @@ def attach_package_licenses(
     refs: dict[str, str] = {}
 
     def add(licence: RootLicence, kind: str) -> None:
-        element = license_element(licence.value, licence.entry, doc, exporter)
+        element = license_element(licence.value, doc, exporter)
         if element is None:
             return
         refs[licence.value] = element.spdx_id

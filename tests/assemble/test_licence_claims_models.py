@@ -108,8 +108,15 @@ def test_a_hub_card_gives_one_claim_for_each_licence(tmp_path: Path) -> None:
     assert _relationships(graph) == ["hasDeclaredLicense"] * 2
 
 
-def test_a_hub_licence_file_is_a_match_of_its_text(tmp_path: Path) -> None:
-    graph = _hub_graph(tmp_path, {"license": "other"}, {"LICENSE": APACHE_TEXT})
+@pytest.mark.parametrize(
+    ("commit", "rule"), [("a" * 40, {}), (None, {"rule": "default-branch"})]
+)
+def test_a_hub_licence_file_is_a_match_of_its_text(
+    tmp_path: Path, commit: str | None, rule: dict[str, str]
+) -> None:
+    """With the rule of the branch it was read at, when at no commit."""
+    files = {"LICENSE": APACHE_TEXT}
+    graph = _hub_graph(tmp_path, {"license": "other"}, files, commit=commit)
     (claim,) = _claims(graph, "ai_AIPackage")
     assert claim.pop("tool").startswith("licenseid ")
     assert claim == {
@@ -120,6 +127,7 @@ def test_a_hub_licence_file_is_a_match_of_its_text(tmp_path: Path) -> None:
         "technique": "license-text",
         "value": "Apache-2.0",
         **_STATED,
+        **rule,
     }
 
 

@@ -37,6 +37,7 @@ from pitloom.core.dataset_metadata import (
 )
 from pitloom.core.dataset_names import dataset_key, log_one_dataset
 from pitloom.core.hub_dataset_id import hub_dataset_page
+from pitloom.core.invocation import called_by_script
 from pitloom.core.licence_claims import licence_claims
 from pitloom.core.value_strength import Strength, strength_of
 from pitloom.messages.datasets import DatasetModel, warn_dataset_conflict
@@ -124,18 +125,19 @@ def _drops_licences(target: DatasetMetadata, other: DatasetMetadata) -> bool:
     return not dropped <= kept
 
 
-def _with_family(member: str, stated: str, family: str) -> str:
+def _with_family(member: str, stated: str, family: str) -> str | None:
     """*member*, the entry of a licence, with the claim of *family*, the name
-    another reference to the dataset gives its family, beside its own:
-    *stated* is that reference's entry; *member* alone when it has none, or
-    has that claim."""
-    if not stated.strip():
-        return member
+    another reference to the dataset gives its family, beside its own, unless
+    it has that claim; *stated* is that reference's entry. An entry that is
+    absent or empty is a library caller's, as the SBOM reads it. ``None``
+    when one is and no caller's script can be told: no claim is made up."""
+    if not (member.strip() and stated.strip()) and not called_by_script():
+        return None
     own = licence_claims(member, LICENSE_FIELD)
     beside = dataclasses.replace(
         licence_claims(stated, LICENSE_FIELD)[0], field=LICENSE_FIELD, value=family
     )
-    return member if beside in own else ClaimEntry.of((*own, beside))
+    return ClaimEntry.of(own if beside in own else (*own, beside))
 
 
 def _settle_family(
@@ -165,9 +167,10 @@ def _settle_family(
     stated = family.provenance.get(LICENSE_FIELD, "")
     if found.family_first:
         _fill(target, other, "license")
-    member = target.provenance.get(LICENSE_FIELD)
-    if member is not None:
-        target.provenance[LICENSE_FIELD] = _with_family(member, stated, found.family)
+    member = target.provenance.get(LICENSE_FIELD, "")
+    entry = _with_family(member, stated, found.family)
+    if entry is not None:
+        target.provenance[LICENSE_FIELD] = entry
     say_dataset_family(say_on, model, target.name, found.family, found.member)
     return True
 

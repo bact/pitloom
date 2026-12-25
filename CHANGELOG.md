@@ -320,6 +320,8 @@ and this project adheres to
   copyright text one for each licence file, of a dependency too ([#000])
 - A model's or dataset's licence that a library caller gives is declared, not
   concluded, when its provenance names no source ([#000])
+- A credential in the licence address of a model, a dataset or a file is warned
+  of, and refused with `--refuse-url-credentials` ([#000])
 
 ### Fixed
 

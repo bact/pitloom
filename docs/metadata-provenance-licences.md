@@ -300,9 +300,11 @@ The claim of a licence records what changed:
 | `superseded` | A deprecated id kept as written, with the successors it could mean (`GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)`). |
 | `tool` | What read or matched it (`licenseid 0.10.5`; Pitloom for a placeholder). The name alone when its version could not be read, with a `WARNING:` ([`tool-version-unreadable`](message-codes-claims.md#tool-version-unreadable)). |
 
-The `source` text of a `conflict/1` record says the same with the keys an
-earlier version wrote: `Normalized-From` (the value as written),
-`Deprecated-License-Id`, `Resolution-1`, `Expansion-1`,
+These keys are kept at the default `detail = "minimal"`.
+
+An SBOM of an earlier version says the same with other keys, on the licence
+element and in its `conflict/1` record: `Normalized-From` (the value as
+written), `Deprecated-License-Id`, `Resolution-1`, `Expansion-1`,
 `Method: licenseid_resolution`.
 
 ### Licence rules
@@ -319,8 +321,6 @@ defines each one:
 | [`stated-twin`](licence-decision-rules.md#the-rules) | One whole text two ids share, the stated one. |
 | [`stated-agrees`](licence-decision-rules.md#the-rules) | A notice or fragment of the stated licence. |
 | [`stated-tie`](licence-decision-rules.md#the-rules) | Two texts ranked first, the stated one. |
-
-These keys are kept at the default `detail = "minimal"`.
 
 A dependency's licence is looked up in order: installed
 `License-Expression`/`License`, installed `License ::` classifiers, then the

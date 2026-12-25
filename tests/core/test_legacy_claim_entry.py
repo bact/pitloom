@@ -34,7 +34,6 @@ from pitloom.core.legacy_entry import (
     LegacyForm,
     LegacySource,
     legacy_claim_entry,
-    record_legacy_claim,
 )
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.extract.ai_model._content_claims import (
@@ -439,13 +438,6 @@ def test_a_claim_with_no_source_is_an_internal_error() -> None:
     assert not cm.claim_problems(synthesized)
     with pytest.raises(InternalError, match="source"):
         legacy_claim_entry(synthesized, LegacyForm())
-
-
-def test_record_legacy_claim_writes_under_the_claims_field() -> None:
-    found, form, expected = _w2("m")
-    provenance = {"parameter_count": "Source: old", "other": "Source: x"}
-    record_legacy_claim(provenance, found, form)
-    assert provenance == {"parameter_count": expected, "other": "Source: x"}
 
 
 def test_record_fact_takes_a_claim_entry_with_its_precedence() -> None:

@@ -4,10 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for the claims of the licence writers of the assembler: a
-dependency's licence file (pitloom.extract._dependency_licences)
-and the element builder's note of a rewritten value
-(pitloom.assemble.spdx3._license_elements), each read where the real
-writer hands it to the printer.
+dependency's licence file (pitloom.extract._dependency_licences), read
+where the real writer hands it to the printer.
 
 See also: ``test_deps_license_files.py`` (which files are read, and the
 licence they give), ``test_licence_entry_strings.py`` (the entries as
@@ -23,7 +21,6 @@ from unittest import mock
 
 import pytest
 
-from pitloom.assemble.spdx3._license_elements import license_element
 from pitloom.assemble.spdx3.deps_originator import (
     dependency_author_claim,
     dependency_licence_origin,
@@ -35,11 +32,8 @@ from pitloom.assemble.spdx3.provenance import (
 from pitloom.core import claim as cm
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import NO_FIELD
-from pitloom.core.legacy_licence_entry import legacy_change_notes, legacy_licence_entry
-from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
+from pitloom.core.legacy_licence_entry import legacy_licence_entry
 from pitloom.core.stated_licence import StatedLicence
-from pitloom.export.spdx3_json import Spdx3JsonExporter
-from pitloom.extract import _license_change as change_mod
 from pitloom.extract import _license_entries as entries_mod
 from pitloom.extract._dependency_licences import (
     DependencyLicence,
@@ -48,7 +42,7 @@ from pitloom.extract._dependency_licences import (
 from pitloom.extract._license_root import RootLicence
 from tests._licenseid_version import UNREADABLE, licenseid_version_as
 
-from .conftest import _FakeMetadata, _make_ci
+from .conftest import _FakeMetadata
 from .test_licence_entry_strings import enriched
 
 # A licence text is read from a file and a fake distribution from a directory.
@@ -107,42 +101,6 @@ def test_a_dependency_file_matched_with_no_version_read(found: object) -> None:
     tool = f" | Tool: {_PRINTED_TOOL}"
     assert _PRINTED.endswith(tool)
     assert read.declared == (RootLicence("MIT", _PRINTED.removesuffix(tool)),)
-
-
-@pytest.mark.parametrize(
-    ("written", "kinds", "holds", "superseded"),
-    [
-        ("mit", (cm.CHANGE_FORM,), False, None),
-        ("Apache2", (cm.CHANGE_RESPELLED,), True, None),
-        ("GPL-2.0+", (cm.CHANGE_EXPANDED,), True, None),
-        ("gpl-2.0", (cm.CHANGE_FORM,), False, "GPL-2.0"),
-    ],
-    ids=["form", "respelled", "expanded", "deprecated"],
-)
-def test_the_element_builder_prints_the_change_of_the_reading(
-    written: str, kinds: tuple[str, ...], holds: bool, superseded: str | None
-) -> None:
-    """The note of a rewritten value is printed from the change facets of
-    the reading that made the value: the kinds, the written value and the
-    tool where LicenseID decided, and the deprecated ids apart."""
-    doc_uuid = compute_doc_uuid("demo", "1.0", [])
-    _clear_doc_counters(doc_uuid)
-    with mock.patch.object(
-        change_mod,
-        "legacy_change_notes",
-        autospec=True,
-        side_effect=legacy_change_notes,
-    ) as printer:
-        doc = (_make_ci(), "demo", doc_uuid)
-        element = license_element(written, "Source: s", doc, Spdx3JsonExporter())
-    assert element is not None
-    changed = [call.args[0] for call in printer.call_args_list]
-    (change,) = [c.change for c in changed if c.change is not None]
-    assert change.kinds == kinds
-    assert change.written == (written if holds else None)
-    assert change.tool == (_TOOL if holds else None)
-    named = [c.superseded for c in changed if c.superseded is not None]
-    assert [n.split(" ", 1)[0] for n in named] == ([superseded] if superseded else [])
 
 
 @pytest.mark.usefixtures("licenseid_db_path")

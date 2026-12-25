@@ -56,7 +56,7 @@ def test_a_licence_element_has_a_short_name(value: str, name: str) -> None:
     exporter = Spdx3JsonExporter()
 
     doc = (_make_ci(), "longlicense", doc_uuid)
-    element = license_element(value, "Source: test", doc, exporter)
+    element = license_element(value, doc, exporter)
 
     assert element is not None
     wrapper = exporter.object_set.obj_by_id[element.spdx_id]
@@ -91,7 +91,7 @@ def test_build_license_relationship_raises_when_relationship_build_fails() -> No
     with pytest.raises(ValueError, match="Failed to build relationship"):
         build_license_relationship(
             None,  # type: ignore[arg-type]
-            LicenseElement("http://spdx.org/spdxdocs/license-1", "MIT", ""),
+            LicenseElement("http://spdx.org/spdxdocs/license-1", "MIT"),
             spdx3.RelationshipType.hasDeclaredLicense,
             (ci, "doc", "uuid"),
         )

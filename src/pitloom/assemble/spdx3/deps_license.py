@@ -70,7 +70,7 @@ with_stated_licences`).
     library caller. The licences of the main package and of a dependency, of
     which one may be concluded, are built by
     :mod:`pitloom.assemble.spdx3._license_conclusion`."""
-    found = license_element(license_id, "", doc, exporter)
+    found = license_element(license_id, doc, exporter)
     if found is None:
         return []
     kind = spdx3.RelationshipType.hasDeclaredLicense
@@ -100,7 +100,7 @@ def build_file_declared_license(
     file granularity, nothing to disambiguate against. The claim is on the
     file.
     """
-    element = license_element(license_id, "", doc, exporter)
+    element = license_element(license_id, doc, exporter)
     if element is None:
         return None
     kind = spdx3.RelationshipType.hasDeclaredLicense
