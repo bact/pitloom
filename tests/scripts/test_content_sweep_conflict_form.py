@@ -277,3 +277,39 @@ def test_the_sweep_classes_the_new_form(
     for finding in found:
         counts[finding.cls] = counts.get(finding.cls, 0) + 1
     assert counts == want
+
+
+def test_a_move_to_the_ids_of_each_kind_is_a_renumbering(
+    content_sweep: dict[str, ModuleType],
+) -> None:
+    """From one count (0.25.2) to one per kind, the content as it was."""
+    assert content_sweep
+    read = importlib.import_module("_cs_project_records").read_view
+    classify = importlib.import_module("_cs_project_classify").classify_run
+    said = [fields(), {"kind": "artifact-metadata"}, {"kind": "run", "setting": {}}]
+    old = ("Annotation-1", "Annotation-2", "RunRecord-1")
+    new = ("Annotation-fields-1", "Annotation-artifact-metadata-1", "Annotation-run-1")
+    base, head = (
+        read(document(*(annotation(i, one) for i, one in zip(ids, said, strict=True))))
+        for ids in (old, new)
+    )
+    found = classify("c/annotation-full", (base, head), None)
+    assert [f.cls for f in found] == ["annotation-renumbered"] * 3
+    assert classify("c/annotation-full", (head, head), None) == []
+
+
+@pytest.mark.parametrize("namespace", ["d", "moved"])
+def test_two_numbers_that_swap_in_one_form_are_unexplained(
+    content_sweep: dict[str, ModuleType], namespace: str
+) -> None:
+    """Also when the document id moved."""
+    assert content_sweep
+    read = importlib.import_module("_cs_project_records").read_view
+    classify = importlib.import_module("_cs_project_classify").classify_run
+    said = [fields(), {"kind": "artifact-metadata"}]
+    base = document(*(annotation(f"Annotation-{n}", s) for n, s in enumerate(said)))
+    head = document(*(annotation(f"Annotation-{1 - n}", s) for n, s in enumerate(said)))
+    for node in head["@graph"][2:]:
+        node["spdxId"] = node["spdxId"].replace("/d#", f"/{namespace}#")
+    found = classify("c/annotation-full", (read(base), read(head)), None)
+    assert [f.cls for f in found] == ["UNEXPLAINED"] * 2

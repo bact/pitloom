@@ -24,12 +24,15 @@ from typing import Any
 import pytest
 
 from pitloom import loom
+from pitloom._loom_caller import hash_claim
 from pitloom._loom_dataset_keys import DigestEvidence, digest_evidence
 from pitloom._loom_dataset_meta import DatasetSources
 from pitloom.core import dataset_hash
 from pitloom.core.claim import reason_class
 from pitloom.core.dataset_hash import DatasetDigest
 from pitloom.core.dataset_metadata import DatasetMetadata
+from pitloom.core.file_hash import HexDigests
+from pitloom.core.legacy_entry import claim_entry
 from pitloom.logging_config import CODE_ATTR
 from tests._lfs import lfs_pointer_bytes
 from tests._spdx3_validate import assert_spdx3_valid
@@ -151,8 +154,8 @@ def test_over_the_cap_the_size_is_from_stat_and_the_hash_says_why(
     assert fields["verified_using"] == _unread("content-hash", name)
     assert fields["byte_size"] == {"source": name, **_record("file-stat", "measured")}
     comment = package["comment"]
-    hash_claim = f"Source: {name} | {_unread_claim('content-hash')}"
-    assert f"verified_using: {hash_claim}" in comment
+    written = f"Source: {name} | {_unread_claim('content-hash')}"
+    assert f"verified_using: {written}" in comment
     assert f"byte_size: Source: {name} | {_FROM}{_STAT}" in comment
     assert_spdx3_valid(project / "o.json")
 
@@ -190,17 +193,21 @@ def test_a_size_past_canonical_json_is_not_measured_with_one_warning(
 def test_within_the_cap_only_a_file_read_states_its_size(
     project: Path, name: str, size: int | None
 ) -> None:
-    """A file read: its hash (no entry: the run record's default) and the
-    bytes read, with a ``byte-count`` ``byte_size`` entry. A pointer (its own
-    size is not the content's) and a directory: no size and no entry; the
-    pointer's hash entry is declared."""
+    """A file read: its hash and the bytes read, each with a measured entry
+    (a fragment has no run record to say it). A pointer (its own size is not
+    the content's) and a directory: no size and no entry of one; the
+    pointer's hash entry is declared, the directory's a ``merkle-root``."""
     graph = _run(project / "o.json", name)
     package = _package(graph, name)
     assert package.get("dataset_datasetSize") == size
     fields = _fields(graph, name)
     if name == "t.txt":
         assert package["verifiedUsing"] == file_hashes_json(_SMALL)
-        assert set(fields) == {"package", "byte_size"}
+        assert set(fields) == {"package", "verified_using", "byte_size"}
+        entry = fields["verified_using"]
+        assert entry.pop("value").startswith("sha256:")
+        assert entry.pop("tool") == "pitloom.loom"
+        assert entry == {"source": name, **_record("content-hash", "measured")}
         assert fields["byte_size"] == {
             "source": name,
             **_record("byte-count", "measured"),
@@ -216,6 +223,12 @@ def test_within_the_cap_only_a_file_read_states_its_size(
             "technique": "pointer-oid",
             "basis": "declared",
         }
+    else:
+        entry = fields["verified_using"]
+        root = package["verifiedUsing"][0]["hashValue"]
+        assert entry.pop("value") == f"sha256:{root}"
+        assert entry.pop("tool") == "pitloom.loom"
+        assert entry == {"source": name, **_record("merkle-root", "measured")}
 
 
 def test_a_directory_over_the_cap_says_why_and_states_no_size(
@@ -362,8 +375,8 @@ def test_a_refused_read_is_not_measured_with_its_own_reason(
     ``not_measured`` with the same reason when none is known."""
     assert found.omitted is not None
     evidence = digest_evidence(found, "x")
-    hash_claim = "Source: x | " + _unread_claim("content-hash", found.omitted)
-    assert evidence.hash_provenance == hash_claim
+    written = "Source: x | " + _unread_claim("content-hash", found.omitted)
+    assert evidence.hash_provenance == written
     expected = {
         "stat": f"Source: x | {_FROM}{_STAT}",
         "not_measured": "Source: x | " + _unread_claim("file-stat", found.omitted),
@@ -408,7 +421,8 @@ def test_a_size_read_past_canonical_json_is_not_measured() -> None:
     assert evidence.size_provenance == "Source: x | " + _unread_claim(
         "file-stat", "over-size-number-limit"
     )
-    assert evidence.hash_provenance is None
+    read = hash_claim("x", HexDigests("ab" * 32))
+    assert evidence.hash_provenance == claim_entry(read)
 
 
 @pytest.mark.parametrize("name", ["big.bin", "p.bin"], ids=["over-size", "pointer"])

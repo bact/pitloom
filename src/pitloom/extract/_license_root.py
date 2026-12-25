@@ -37,22 +37,26 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_claims_conflict import conclusion_claims
 from pitloom.extract._license_classify import classify_license, is_broken_expression
 from pitloom.extract._license_conclude import (
-    ONLY,
     RELATION_UNKNOWN,
     STATEMENTS_DIFFER,
     Conclusion,
     conclude,
-    with_variant,
 )
 from pitloom.extract._license_relation import (
-    RIGHT,
-    VARIANT,
     holds_licence,
     names_no_licence,
-    relate,
     statement_family,
+    states_proprietary,
 )
 from pitloom.extract._license_root_conflict import metadata_conflict
+from pitloom.extract._license_root_list import (
+    Standing,
+    noted,
+    other_list,
+    own_standing,
+    say_passed_lists,
+    without_replaced,
+)
 from pitloom.extract._license_root_read import (
     CONCLUDED_KEY,
     DECLARED_KEY,
@@ -62,9 +66,11 @@ from pitloom.extract._license_root_read import (
     metadata_read,
     other_metadata,
     read_alone,
+    read_beside,
     same_words,
     subject_of,
 )
+from pitloom.extract._license_root_variant import variant_beside
 from pitloom.extract._license_statement import (
     NEAR_MISS,
     NO_MATCH,
@@ -75,8 +81,11 @@ from pitloom.extract._license_statement import (
     StatementSource,
     read_statement,
 )
-from pitloom.extract._license_words import names_another_licence, respelled
-from pitloom.extract.license_refs import classifier_terms
+from pitloom.extract._license_words import (
+    names_another_licence,
+    respelled,
+    tells_a_licence,
+)
 from pitloom.extract.project._field_agreement import add_conflict
 from pitloom.messages import emit
 from pitloom.messages.licences import (
@@ -108,7 +117,7 @@ class RootLicences(NamedTuple):
 
     def conflicts_in(self, metadata: ProjectMetadata) -> ProjectMetadata:
         """*metadata* with :attr:`metadata_conflict`, if there is one; a
-        conflict whose kept value is none of :attr:`declared` (``Proprietary``,
+        conflict whose kept value is none of :attr:`declared` (``Dual``,
         passed over beside a licence file) keeps neither."""
         found = self.metadata_conflict
         if found is None and not metadata.field_conflicts.get(DECLARED_KEY):
@@ -148,29 +157,12 @@ def _declaring_beside(
     if not is_family and not names_no_licence(main.statement):
         return None
     found = [r for r in other_metadata(main, metadata) if r.declares]
-    named = (r for r in found if r.statement.expression is not None)
+    named = (
+        r
+        for r in found
+        if r.statement.expression is not None or states_proprietary(r.statement)
+    )
     return next(named, found[0] if found and not is_family else None)
-
-
-def _variant_beside(
-    main: RootRead, metadata: ProjectMetadata
-) -> LicenseStatement | None:
-    """The first other statement of the project's metadata that only adds the
-    variant *main*, its settled licence, leaves open (the ``GPLv3+``
-    classifier beside ``GPL-3.0``, the manifest of an sdist beside its
-    ``PKG-INFO``): they are one statement, so it is not declared apart, but
-    a variant that is stated is never guessed."""
-    expression = main.statement.expression
-    if main.source is None or expression is None:
-        return None
-    if with_variant(expression, ONLY) == expression:
-        return None
-    for other in other_metadata(main, metadata):
-        if other.statement.expression is not None:
-            found = relate(main.statement, other.statement)
-            if found.levels == (VARIANT,) and found.specific == RIGHT:
-                return other.statement
-    return None
 
 
 def _is_unsettled(read: RootRead, stated: Sequence[RootRead]) -> bool:
@@ -186,7 +178,7 @@ def _is_unsettled(read: RootRead, stated: Sequence[RootRead]) -> bool:
 def _passed_over(read: RootRead, *, concluded: bool) -> bool:
     """Whether *read*, which is not unsettled, declares no licence and is
     left out beside one that does: a value that names none
-    (``Proprietary``; ruled 2026-12-08), or a text that only names some once
+    (``Dual``; ruled 2026-12-08), or a text that only names some once
     one is *concluded*. A text of several licences and one not read are
     not: nothing told what they say."""
     if read.declares:
@@ -217,9 +209,8 @@ def _concluded_licence(
     statements: Sequence[LicenseStatement], conclusion: Conclusion
 ) -> RootLicence | None:
     """The licence of *conclusion*, with the entry of its claim; ``None``
-    when nothing is concluded, or when it joins classifiers of which one
-    names no SPDX licence."""
-    if conclusion.expression is None or classifier_terms(conclusion.expression):
+    when nothing is concluded."""
+    if conclusion.expression is None:
         return None
     claims = conclusion_claims(statements, conclusion).claims
     return RootLicence(conclusion.expression, claims_entry(claims[-1]))
@@ -243,15 +234,23 @@ def _licence_of(value: str) -> str:
 
 def _keeps_one_of(conflict: FieldConflict, licences: set[str]) -> bool:
     """Whether the licence *conflict* keeps, its first candidate as it is
-    written, is one of *licences*."""
+    written, or a name of the classifiers it joins, is one of *licences*."""
     first = next(iter(conflict_candidates([conflict])), None)
-    return first is not None and _licence_of(str(first["value"])) in licences
+    if first is None:
+        return False
+    kept = str(first["value"])
+    names = f", {kept}, "
+    return _licence_of(kept) in licences or any(
+        f", {one}, " in names for one in licences
+    )
 
 
 def _recorded(conflicts: Iterable[FieldConflict]) -> set[str]:
     """The licences *conflicts*, between two sources of the project's
-    metadata, list."""
-    return {_licence_of(str(c["value"])) for c in conflict_candidates(conflicts)}
+    metadata, list, also as written: the classifiers of a list, joined, are
+    no one licence, whatever LicenseID reads."""
+    written = {str(c["value"]) for c in conflict_candidates(conflicts)}
+    return written | set(map(_licence_of, written))
 
 
 def _names_no_one(statement: LicenseStatement) -> bool:
@@ -275,6 +274,17 @@ def _disagree(declared: Sequence[RootRead], caller: RootLicence | None) -> bool:
             return True
         sides += [given] if given is not None else []
     return conclude(sides).reason in (STATEMENTS_DIFFER, RELATION_UNKNOWN)
+
+
+def _disagree_beside(
+    listed: Sequence[RootRead], declared: Sequence[RootRead], caller: RootLicence | None
+) -> bool:
+    """:func:`_disagree`, whichever of *listed*, the classifiers among
+    *declared*, is taken: the list does not say which apply."""
+    if not listed:
+        return _disagree(declared, caller)
+    others = [r for r in declared if r not in listed]
+    return all(_disagree([r, *others], caller) for r in listed)
 
 
 def _say_passed_over(passed: Iterable[RootRead], instead: str, project: str) -> None:
@@ -319,7 +329,7 @@ def _conclude_from(
     if any(_is_unsettled(r, stated) for r in stated):
         return None
     statements = [r.statement for r in stated]
-    variant = None if settled is None else _variant_beside(settled, metadata)
+    variant = None if settled is None else variant_beside(settled, metadata)
     if variant is not None:
         statements.append(variant)
     # ``GNU GPLv3+`` beside the text of version 3
@@ -328,42 +338,118 @@ def _conclude_from(
     return _concluded_licence(statements, conclude(statements))
 
 
+class _Heard(NamedTuple):
+    """The statements that stand for a package's licence."""
+
+    #: The metadata's statement; ``None`` when it is silent, or several.
+    main: RootRead | None
+    #: The licences of several classifiers, each on its own.
+    listed: tuple[RootRead, ...]
+    #: What else the metadata states.
+    others: tuple[RootRead, ...]
+    #: Those that stand and the files', each read beside the others.
+    stated: list[RootRead]
+    #: The names of the classifiers that an expression replaces.
+    left_out: tuple[str, ...] = ()
+    #: The one the licence concluded is of: :attr:`main`, or the licence
+    #: beside it when it names none.
+    settled: RootRead | None = None
+
+
 def _declared_of(
-    stated: Sequence[RootRead],
-    main: RootRead | None,
-    metadata: ProjectMetadata,
-    *,
-    concluded: bool,
-    recorded: set[str],
+    heard: _Heard, project: str, *, concluded: bool, recorded: set[str]
 ) -> list[RootRead]:
-    """Those of *stated* that are declared, the values passed over left out
-    and said, with those of the *metadata*'s other statements that are in no
-    conflict (*recorded*)."""
+    """Those *heard* that are declared, the values passed over left out
+    and said, with those of the *project*'s other statements that are in no
+    conflict (*recorded*). Each of several classifiers is declared, whatever
+    it names."""
+    main, listed, stated = heard.main, heard.listed, heard.stated
     # a licence before a family (``BSD License``), which is none
     names = [r.statement.expression for r in stated if r.statement.expression]
     names += [r.licence.value for r in stated if r.declares]
     named = next(iter(names), None)
+    if listed:
+        named = ", ".join(r.licence.value for r in listed)
     main_text = None if main is None else main.text
     declared = [r for r in stated if r.declares]
-    kept = [r for r in stated if r.declares or r is main or r.is_value]
+    kept = [r for r in stated if r.declares or r is main or r.is_value or r in listed]
     if named is None:
         return kept
     passed = [
         r
         for r in stated
-        if not _is_unsettled(r, stated) and _passed_over(r, concluded=concluded)
+        if r not in listed
+        and not _is_unsettled(r, stated)
+        and _passed_over(r, concluded=concluded)
     ]
-    others = [] if main is None else other_metadata(main, metadata)
     unheard = [
         r
-        for r in others
+        for r in heard.others
         if r.is_value
         and r.text != main_text
         and _licence_of(r.licence.value) not in recorded
         and not _is_unsettled(r, declared)
     ]
-    _say_passed_over([*passed, *unheard], named, metadata.name)
+    # a value one of the classifiers states too is declared by it
+    values = {r.licence.value.casefold() for r in listed}
+    said = (r for r in [*passed, *unheard] if r.licence.value.casefold() not in values)
+    _say_passed_over(said, named, project)
     return [r for r in kept if r not in passed]
+
+
+def _list_beside(
+    main: RootRead, metadata: ProjectMetadata, recorded: set[str]
+) -> Standing:
+    """The list of another source when *main* names no licence, nor tells of
+    one (``GPL``), and is in no conflict (*recorded*)."""
+    read = main.statement
+    if recorded or not names_no_licence(read) or tells_a_licence(read):
+        return Standing()
+    return other_list(main, metadata) or Standing()
+
+
+def _heard(
+    settled: RootRead | None,
+    apart: Sequence[RootRead],
+    metadata: ProjectMetadata,
+    conflicts: Sequence[FieldConflict],
+) -> tuple[_Heard, FieldConflict | None]:
+    """The statements that stand for the licence of the project's *metadata*,
+    *settled* or what its source says with its list of classifiers, with the
+    files *apart* from it; and the conflict of two statements of the
+    metadata, when no reader found one (*conflicts*)."""
+    if (main := settled) is None:
+        return _Heard(None, (), (), list(apart), ()), None
+    said, metadata = metadata, without_replaced(main, metadata)
+    beside, found = _declaring_beside(main, metadata), None
+    if not conflicts:
+        found = metadata_conflict(main, beside, metadata)
+    recorded = _recorded(conflicts if found is None else (found,))
+    own = Standing()
+    # another source that names a licence goes before the list
+    if beside is None or main.classified:
+        own = own_standing(main, said) or own
+    if _licence_of(main.licence.value) in recorded:
+        beside = None
+    if beside is None and own == Standing():
+        own = _list_beside(main, metadata, recorded)
+    others = tuple(other_metadata(main, metadata))
+    held = {(r.source, r.text) for r in others}
+    others += tuple(r for r in own.vague if (r.source, r.text) not in held)
+    if own.one not in (None, main) and beside is None:
+        main, others = own.one or main, (main, *others)
+    if own.listed:
+        stated = read_beside([*own.listed, *apart], others)
+        others = others if main.classified else (main, *others)
+        listed = tuple(stated[: len(own.listed)])
+        return _Heard(None, listed, others, stated), found
+    if beside is not None and main.declares:
+        # a family beside one of its licences, or one it is not told of
+        main, beside = beside, None
+    stated = [main, *apart] if beside is None else [main, beside, *apart]
+    stated = read_beside(stated, others)
+    heard = _Heard(stated[0], (), others, stated, own.left_out)
+    return heard._replace(settled=beside or stated[0]), found
 
 
 def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
@@ -374,41 +460,24 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     licence and not which, nor when two statements of the metadata differ:
     that conflict is recorded, and only the settled one is declared.
 
-    Says one ``INFO:`` for each stated value passed over
-    (``metadata-no-effect/no-license-named``) and for each file of several
-    licences or of a notice nothing agrees with (``license-ambiguous``), and
-    one ``WARNING:`` (``metadata-conflict``) for a licence and a classifier
-    that differ."""
+    Says one ``INFO:`` for each stated value or list passed over and for each
+    file of several licences or of a notice nothing agrees with, and one
+    ``WARNING:`` for a licence and a classifier that differ."""
     main = metadata_read(metadata)
     files, apart = _files_of(metadata, main)
     conflicts = metadata.field_conflicts.get(DECLARED_KEY, ())
-    beside = _declaring_beside(main, metadata)
-    found = None
-    if main is not None and not conflicts:
-        found = metadata_conflict(main, beside, metadata)
+    heard, found = _heard(main, apart, metadata, conflicts)
     recorded = _recorded(conflicts if found is None else (found,))
-    if main is not None and _licence_of(main.licence.value) in recorded:
-        beside = None
-    if beside is not None and main is not None and main.declares:
-        # a family beside one of its licences, or one it is not told of
-        main = beside
-        beside = None
-    stated = [r for r in (main, beside, *apart) if r is not None]
-    if main is not None:
-        others = [*stated, *other_metadata(main, metadata)]
-        stated = [r.beside(others) for r in stated]
-        main = stated[0]
     concluded = None
-    if not recorded:
-        concluded = _conclude_from(stated, beside or main, metadata)
+    if not recorded and not heard.listed:
+        concluded = _conclude_from(heard.stated, heard.settled, metadata)
     declared = _declared_of(
-        stated,
-        main,
-        metadata,
-        concluded=concluded is not None,
-        recorded=recorded,
+        heard, metadata.name, concluded=concluded is not None, recorded=recorded
     )
     _say_files(files, None if concluded is None else concluded.value)
+    # beside a conflict that a reader found, a source's own list is not compared
+    compared = None if conflicts and not heard.left_out else main
+    say_passed_lists(compared, metadata, declared, recorded)
     caller = _caller_concluded(metadata)
     if not declared and metadata.license_name:
         # A file's own text or placeholder, with nothing beside it.
@@ -416,9 +485,15 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
         only = (RootLicence(name, entry),) if entry and name.strip() else ()
         return RootLicences(only, caller)
     values = {_licence_of(r.licence.value) for r in declared}
+    licences = [r.licence for r in declared]
+    if heard.left_out and concluded is not None and caller is None:
+        concluded = noted(concluded, heard.left_out)
+    elif heard.left_out:
+        licences[0] = noted(licences[0], heard.left_out)
     return RootLicences(
-        tuple(r.licence for r in declared),
+        tuple(licences),
         caller or concluded,
-        not (recorded and values <= recorded) and _disagree(declared, caller),
+        not (recorded and values <= recorded)
+        and _disagree_beside(heard.listed, declared, caller),
         found,
     )

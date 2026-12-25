@@ -75,11 +75,11 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
    classified like any model licence; only a non-blank string counts
    (`general.version` may also be a number, read as its text). With no
    `general.license`, or one that is a placeholder (`other`, `custom`,
-   `proprietary`, `unknown`, `unlicensed`, `N/A`, `NOASSERTION`; llama.cpp
+   `unknown`, `unlicensed`, `N/A`, `NOASSERTION`; llama.cpp
    writes a card's `license: other` that way), `general.license.name` (the
    licence's name) stands in, trimmed. `general.license.link` is not read.
    With no name, a placeholder that points elsewhere (`other`, `custom`,
-   `proprietary`, `unlicensed`, `N/A`) gives no licence, as on the Hub;
+   `unlicensed`, `N/A`) gives no licence, as on the Hub;
    `unknown` and `NOASSERTION` stay (`NOASSERTION`).
 6. Keys ending `.context_length`, `.embedding_length`,
    `.feed_forward_length`, `.block_count`, `.attention.head_count`,
@@ -202,7 +202,7 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
     such key; the provenance names the key read.
 23. Tensor names are weights, not a model's inputs: not recorded.
 24. Model card `license`, or a licence file detected when the card has none
-    or a vague one (`other`, `custom`, `proprietary`, `unlicensed`, `N/A`,
+    or a vague one (`other`, `custom`, `unlicensed`, `N/A`,
     `unknown`). Also from the Hub: DOI, arXiv IDs, page URL, base model,
     datasets, domains (pipeline tag). A licence file matched to an id is the
     model's own statement, as on `loom project` (asserter `originator`, basis

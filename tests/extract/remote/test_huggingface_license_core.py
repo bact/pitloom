@@ -162,11 +162,24 @@ def test_a_padded_unknown_is_still_the_card_saying_it_does_not_know(raw: str) ->
     assert meta.extra_data.get("hf.license_raw") == raw.strip()
 
 
-@pytest.mark.parametrize("raw", [" other ", "\nCustom\t", " proprietary"])
+@pytest.mark.parametrize("raw", [" other ", "\nCustom\t"])
 def test_a_padded_placeholder_is_vague_too(raw: str) -> None:
     with _patch_hf_calls(card_data=_make_card_data(license=raw)):
         meta = read_huggingface("org/model")
     assert meta.license is None
+
+
+def test_a_proprietary_card_is_a_claim() -> None:
+    """It is declared as text, and no licence file is asked."""
+    with _patch_hf_calls(card_data=_make_card_data(license="proprietary")):
+        with patch(
+            "pitloom.extract.remote.huggingface_fetch._detect_license_from_hf_files",
+            autospec=_detect_license_from_hf_files,
+        ) as detect:
+            meta = read_huggingface("org/model")
+    assert meta.license == "proprietary"
+    assert "hf.license_raw" not in meta.extra_data
+    detect.assert_not_called()
 
 
 def test_unknown_card_license_loses_to_a_detected_licence() -> None:
@@ -180,7 +193,7 @@ def test_unknown_card_license_loses_to_a_detected_licence() -> None:
     assert meta.license == "MIT"
 
 
-@pytest.mark.parametrize("raw", ["other", "custom", "proprietary", "unlicensed", "N/A"])
+@pytest.mark.parametrize("raw", ["other", "custom", "unlicensed", "N/A"])
 def test_other_vague_card_licenses_stay_absent(raw: str) -> None:
     with _patch_hf_calls(card_data=_make_card_data(license=raw)):
         meta = read_huggingface("org/model")

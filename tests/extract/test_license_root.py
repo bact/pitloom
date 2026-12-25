@@ -95,13 +95,13 @@ def _values(found: RootLicences) -> tuple[list[str], str | None]:
             ["GPL-3.0"],
             None,
         ),
-        # Several classifiers are not read for the variant.
+        # A variant one of several classifiers states is not guessed.
         (
             f'license = {{text = "GPL-3.0"}}\nclassifiers = ["{_GPL3} (GPLv3)", '
             f'"{_GPL3} or later (GPLv3+)"]',
             {},
             ["GPL-3.0"],
-            "GPL-3.0-only",
+            "GPL-3.0-or-later",
         ),
         # A classifier that names no licence says nothing of the variant.
         (
@@ -116,8 +116,15 @@ def _values(found: RootLicences) -> tuple[list[str], str | None]:
         ("", {"LICENSE": b"Proprietary\n"}, ["Proprietary"], None),
         (
             'license = {text = "Own"}',
+            {"LICENSE": b"Commercial\n"},
+            ["Own", "Commercial"],
+            None,
+        ),
+        # A bare Proprietary is a claim, which a text naming none gives way to.
+        (
+            'license = {text = "Own"}',
             {"LICENSE": b"Proprietary\n"},
-            ["Own", "Proprietary"],
+            ["Proprietary"],
             None,
         ),
         (
@@ -136,7 +143,7 @@ def _values(found: RootLicences) -> tuple[list[str], str | None]:
         # A family beside a value naming none: declared, nothing concluded.
         (
             'license = {text = "BSD License"}',
-            {"LICENSE": b"Proprietary\n"},
+            {"LICENSE": b"Commercial\n"},
             ["BSD License"],
             None,
         ),
@@ -152,6 +159,7 @@ def _values(found: RootLicences) -> tuple[list[str], str | None]:
         "file-placeholder",
         "file-names-none",
         "both-name-none",
+        "names-none-and-proprietary",
         "names-none-and-placeholder",
         "family-and-none",
         "family-and-names-none",
@@ -375,16 +383,19 @@ def test_what_a_classifier_can_say(
     table = f'license = {{text = "{licence}"}}\nclassifiers = ["{classifier}"]\n'
     found = read_root_licences(_metadata(tmp_path, table))
     assert (found.concluded and found.concluded.value) == concluded
-    assert (found.metadata_conflict is None) == (concluded is not None)
+    assert (not found.metadata_conflict) == (concluded is not None)
 
 
-def test_a_value_several_classifiers_cover_is_no_conflict(tmp_path: Path) -> None:
-    """``AND`` or ``OR`` is not told, so it stays declared as written."""
+def test_a_value_several_classifiers_cover_gives_way(tmp_path: Path) -> None:
+    """``AND`` or ``OR`` is not told: each classifier is declared, and the
+    value, which names no other licence, is no conflict."""
     text = "MPLv2.0, MIT Licences"
     table = f'license = {{text = "{text}"}}\nclassifiers = ["{_MPL_MIT}"]\n'
     found = read_root_licences(_metadata(tmp_path, table))
-    assert [licence.value for licence in found.declared] == [text]
-    assert found.concluded is None and found.metadata_conflict is None
+    declared = [licence.value for licence in found.declared]
+    assert declared == ["MIT License", "Mozilla Public License 2.0 (MPL 2.0)"]
+    assert found.concluded is None and not found.metadata_conflict
+    assert not found.conflict
 
 
 def test_a_value_of_another_source_that_names_none_is_said(

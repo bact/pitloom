@@ -133,9 +133,9 @@ does not fit `Key: value` must be preserved (see parser rules in §5.1).
 
 ### 2.4 Supporting infrastructure to reuse
 
-- ID minting: `generate_spdx_id(prefix, doc_name, doc_uuid)` —
-  [`src/pitloom/core/models.py:234`](../../../src/pitloom/core/models.py). Per
-  `(doc_uuid, prefix)` counter. Use prefix `"Annotation"`.
+- ID minting: `annotation_id(kind, doc_name, doc_uuid)` --
+  [`src/pitloom/core/annotation_id.py`](../../../src/pitloom/core/annotation_id.py):
+  `Annotation-<kind>-N`, one counter per `(doc_uuid, kind)`.
 - Shared `CreationInfo` (carries pitloom `Agent` via `createdBy` and `Tool`
   via `createdUsing`) — [`src/pitloom/assemble/spdx3/creation_info.py`](../../../src/pitloom/assemble/spdx3/creation_info.py).
 - Exporter collectors (`add_package`, `add_relationship`, …) —
@@ -149,7 +149,7 @@ From prior work (SBOM unification): output must be byte-stable for
 reproducible builds.
 
 - Emit annotations in a **deterministic order** (sort subjects before
-  emitting, so the `Annotation-N` counter is stable).
+  emitting, so the `Annotation-<kind>-N` counters are stable).
 - JSON statement must use `sort_keys=True`.
 - Content signatures / unification must continue to exclude `_id`. Annotations
   are new leaf elements keyed by subject; they should not participate in

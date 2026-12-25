@@ -39,6 +39,7 @@ from pitloom.extract._license_relation import (
     VARIANT,
     Level,
     Relation,
+    each_term,
     holds_licence,
     relate,
     statement_family,
@@ -209,6 +210,19 @@ def test_two_statements_relate_both_ways(
         (_read("LicenseRef-a"), _read("MIT"), NOT_ON_THE_LIST),
         (_read("MIT"), _read("LicenseRef-a"), NOT_ON_THE_LIST),
         (_read("MIT OR ISC"), _read("MIT AND ISC"), SEVERAL_TERMS),
+        (_read("MIT OR ISC"), _read("MIT OR ISC OR Zlib"), SEVERAL_TERMS),
+        (_read("MIT OR ISC"), _read("MIT OR Zlib"), SEVERAL_TERMS),
+        # each states a variant the other leaves open
+        (
+            _read("GPL-2.0 OR GPL-3.0-only"),
+            _read("GPL-2.0-only OR GPL-3.0"),
+            SEVERAL_TERMS,
+        ),
+        (
+            _read("GPL-3.0 AND MIT"),
+            _read("GPL-3.0-or-later OR MIT"),
+            SEVERAL_TERMS,
+        ),
         (_named("BSD License"), _named("Artistic License"), TWO_FAMILIES),
         (_named("BSD License"), _read(None), NO_LICENCE_NAMED),
         (_named("BSD License"), _read("LicenseRef-a"), NOT_ON_THE_LIST),
@@ -219,6 +233,10 @@ def test_two_statements_relate_both_ways(
         "ref-left",
         "ref-right",
         "expressions",
+        "one-more-term",
+        "another-term",
+        "variants-of-both",
+        "another-operator",
         "families",
         "family-and-name",
         "family-and-ref",
@@ -375,3 +393,9 @@ def test_the_licences_an_expression_holds(
     expression: str, licence: str, held: bool
 ) -> None:
     assert holds_licence(expression, licence) is held
+
+
+def test_a_term_has_none_of_the_candidates_of_its_expression() -> None:
+    whole = replace(_read("ISC OR MIT"), candidates=("ISC", "MIT"))
+    terms = each_term(whole)
+    assert [(t.expression, t.candidates) for t in terms] == [("ISC", ()), ("MIT", ())]

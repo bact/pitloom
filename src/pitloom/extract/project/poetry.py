@@ -93,7 +93,10 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.placeholder_words import stated_version
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import stated_licences
-from pitloom.extract._core_metadata import stated_licence_classifiers
+from pitloom.extract._core_metadata import (
+    license_or_classifier,
+    stated_licence_classifiers,
+)
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract.authors import author_entry, states_authors
 from pitloom.extract.project._poetry_deps import parse_poetry_deps
@@ -114,6 +117,7 @@ from pitloom.extract.project._pyproject_fields import (
     pyproject_source,
     pyproject_urls_entry,
 )
+from pitloom.extract.project._pyproject_license import project_classifiers
 from pitloom.messages import CodedValueError
 from pitloom.messages.metadata import (
     METADATA_INVALID,
@@ -362,7 +366,8 @@ def _parse_poetry_urls(poetry: dict[str, Any]) -> dict[str, str]:
 
 
 def _resolve_poetry_license(poetry: dict[str, Any]) -> ProjectMetadata:
-    """Resolve ``[tool.poetry]``'s declared licence; the project's own
+    """Resolve ``[tool.poetry]``'s declared licence, its ``license`` or, with
+    none, its ``License ::`` classifiers; the project's own
     licence files are read once every metadata source is settled
     (:func:`pitloom.extract.project.read_project`).
 
@@ -370,16 +375,17 @@ def _resolve_poetry_license(poetry: dict[str, Any]) -> ProjectMetadata:
     and its provenance, ready to merge into the caller's provenance dict
     directly.
     """
-    license_name = (poetry.get("license") or "").strip() or None
+    stated = (poetry.get("license") or "").strip() or None
+    listed = project_classifiers(poetry)
+    license_name, from_classifier = license_or_classifier(stated, listed)
     resolved = ProjectMetadata(name="", license_name=license_name)
     if license_name:
-        resolved.provenance["license"] = pyproject_licence_entry("tool.poetry.license")
-    classifiers = poetry.get("classifiers")
-    listed = classifiers if isinstance(classifiers, list) else []
+        key = "classifiers" if from_classifier else "license"
+        resolved.provenance["license"] = pyproject_licence_entry(f"tool.poetry.{key}")
     resolved.stated_licences = stated_licences(
-        (license_name, pyproject_source("tool.poetry.license")),
+        (stated, pyproject_source("tool.poetry.license")),
         (
-            stated_licence_classifiers(c for c in listed if isinstance(c, str)),
+            stated_licence_classifiers(listed),
             pyproject_source("tool.poetry.classifiers"),
         ),
     )

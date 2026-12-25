@@ -34,7 +34,6 @@ from pitloom.core.config import FragmentConfig
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract.license_refs import classifier_expression
 from tests._assembling import build
 from tests._license_graph import (
     _new_document,
@@ -210,11 +209,11 @@ def test_a_named_individual_target_is_left_alone(tmp_path: Path) -> None:
     assert sorted(license_targets(graph)) == ["MIT", "MIT", "MIT", "NOASSERTION"]
 
 
-def test_classifier_and_points_at_the_kept_texts(tmp_path: Path) -> None:
+def test_an_expression_points_at_the_kept_texts(tmp_path: Path) -> None:
     """The fragment's ``Foo License`` text unifies with the base's; its
     ``AND`` expression is kept, its map now naming the base's text."""
-    expression = classifier_expression(["Foo License", "Bar License"])
-    terms = expression.split(" AND ")
+    terms = ["LicenseRef-foo", "LicenseRef-bar"]
+    expression = " AND ".join(terms)
     node = license_node(f"{_NS}#AND", "expression", expression)
     node["simplelicensing_customIdToUri"] = [
         {"type": "DictionaryEntry", "key": terms[0], "value": f"{_NS}#Foo"},
@@ -245,7 +244,7 @@ _BUILT = [
     "LGPL-2.0+",
     "  Some licence text  \n",
     "first line\nsecond line",
-    classifier_expression(["Foo License", "Bar License"]),
+    "LicenseRef-foo AND LicenseRef-bar",
 ]
 
 

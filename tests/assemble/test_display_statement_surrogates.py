@@ -55,7 +55,7 @@ def _ci() -> spdx3.CreationInfo:
 def _conflict(tmp_path: Path) -> str:
     """Through a project build: ``setup.py`` and ``setup.cfg`` disagree."""
     (tmp_path / "setup.cfg").write_bytes(
-        b"[metadata]\nname = p\nversion = 1.0\nlicense = MIT\n"
+        b"[metadata]\nname = p\nversion = 1.0\nlicense = Internal\n"
     )
     (tmp_path / "setup.py").write_bytes(
         b"from setuptools import setup\nsetup(name='p', version='1.0', "
@@ -107,7 +107,7 @@ def _enrichment(_: Path) -> str:
             + _SHOWN_JSON
             + '"},{"asserter":"originator","basis":"declared",'
             '"kind":"manifest","location":"metadata.license",'
-            '"source":"setup.cfg","status":"passed-over","value":"MIT"}],'
+            '"source":"setup.cfg","status":"passed-over","value":"Internal"}],'
             '"field":"license","kind":"conflict",'
             '"rule":{"license_declared":"source-order"},"schema":"'
             + CONFLICT_SCHEMA

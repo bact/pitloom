@@ -17,8 +17,7 @@ and [PyPI URLs](pypi-urls.md).
 
 Every SBOM Pitloom builds (a project, a model, an installed environment, a
 `loom merge`) has one more `Annotation` whose subject is the
-`SpdxDocument`, with the id `<namespace>#RunRecord-1` and its own counter, so
-no other id moves. It records what was in force in the run, which a value
+`SpdxDocument`, with the id `<namespace>#Annotation-run-1`. It records what was in force in the run, which a value
 elsewhere in the SBOM cannot say. A [fragment](fragments.md) of the `loom`
 library has no `SpdxDocument` and no run record. The statement is kind `run`,
 schema `https://bact.github.io/pitloom/provenance/run/1`:
@@ -121,13 +120,14 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   no default applies to any element (a `loom merge` of fragments none of
   which has a record writes its own record with `"scope":{}`). A record read
   from a fragment without `scope` is malformed and not read. An element from
-  a fragment with no run record (another tool's, or a 0.25.x fragment) is in
-  no scope and gets no default.
+  a fragment with no run record (a `loom` run's, where each hash it measured
+  has an entry of its own, another tool's, or a 0.25.x fragment) is in no scope and gets no
+  default.
 - A [merge](fragments.md) puts each fragment's record on the merged
-  document, under the id `<document>#RunRecord-<16 hex>`, the start of the
+  document, under the id `<document>#Annotation-run-<16 hex>`, the start of the
   SHA-256 of its statement: two runs of one document id (a wheel read with
   and without `--trust-model-files`) keep two records, and a merged SBOM can
-  be merged again. The merge's own record (`#RunRecord-1`) lists the limits
+  be merged again. The merge's own record (`#Annotation-run-1`) lists the limits
   and `model_reader` only, none of the settings that shape an SBOM: the runs
   that wrote the fragments chose those. Records equal scope aside fold into one, whose scope
   reaches the elements of each run; a record that differs stays, with its
@@ -169,7 +169,8 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   the same id), the element leaves every scope. The hashes a default stood
   for get their entry written out, a claim whose `Value` names each
   (`sha256:<hex>, sha512:<hex>`); a hash from a fragment with no run record
-  gets none: what is not known stays unknown. The entry is written in the
+  gets none: what is not known stays unknown. An entry the `loom` SDK wrote
+  (`Tool: pitloom.loom`) stays beside the one written out. The entry is written in the
   forms the element's provenance already takes (a `fields` Annotation, a
   `Metadata provenance/2:` comment line, or both), in an Annotation and on a
   line of its own; an element with neither

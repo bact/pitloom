@@ -66,7 +66,7 @@ _CARD = f"https://user:{_SECRET}2@h.example/c/d"
 #: Each case: the inputs, and texts the SBOM must state.
 _CASES: dict[str, tuple[Callable[[Path], list[str]], list[str]]] = {
     "licence-first-line": (
-        lambda d: _setup(d, "license = MIT", f"license={_TERMS!r}"),
+        lambda d: _setup(d, "license = Internal", f"license={_TERMS!r}"),
         [f"See {_MASKED} for terms", "All rights reserved."],
     ),
     "prose-after-code": (
@@ -175,9 +175,9 @@ def test_a_header_token_elsewhere_is_masked_only_when_random(
 ) -> None:
     isolate(tmp_path, monkeypatch)
     terms = f"Authorization: Bearer {word}\nThe key {word} is above."
-    argv = _setup(tmp_path, "license = MIT", f"version='1.0', license={terms!r}")
+    argv = _setup(tmp_path, "license = Internal", f"version='1.0', license={terms!r}")
     (tmp_path / "setup.cfg").write_text(
-        "[metadata]\nname = demo\nversion = 1.0\nlicense = MIT\n"
+        "[metadata]\nname = demo\nversion = 1.0\nlicense = Internal\n"
         "[options]\ninstall_requires = requests\n",
         "utf-8",
     )

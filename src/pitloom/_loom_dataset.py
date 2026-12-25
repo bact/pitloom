@@ -41,11 +41,12 @@ from typing import cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom._loom_args import DATASET_TYPES
+from pitloom._loom_args import dataset_kind
 from pitloom._loom_caller import (
     HASH_PROVENANCE_FIELD,
     LOOM_PROVENANCE_CONFIG,
     cwd_relative_label,
+    hash_provenance,
     registry_miss_callback,
     stated_hashes,
 )
@@ -58,6 +59,8 @@ from pitloom._loom_dataset_keys import (
     merkle_root_comment,
     name_key_reason,
     record_size,
+    warn_outside_root,
+    warn_registry_left_out,
 )
 from pitloom._loom_dataset_meta import (
     DatasetDoc,
@@ -66,11 +69,12 @@ from pitloom._loom_dataset_meta import (
     write_metadata,
 )
 from pitloom.assemble.spdx3.provenance import emit_provenance
+from pitloom.core.annotation_id import annotation_id
+from pitloom.core.claim import FIELDS_KIND
 from pitloom.core.dataset_hash import DatasetDigest
 from pitloom.core.dataset_names import dataset_key, log_one_dataset
 from pitloom.core.evidence import record_fact, record_stated
 from pitloom.core.file_hash import FileDigests, HexDigests, file_digests
-from pitloom.core.internal_error import InternalError
 from pitloom.core.lfs_pointer import LfsPointer, UnreadPointers
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.path_below import nfc
@@ -84,16 +88,11 @@ from pitloom.id_registry import (
     LookupKey,
     artifact_key,
     path_key,
-    registry_file_path,
 )
 from pitloom.messages import emit
 from pitloom.messages.files import warn_file_unreadable
 from pitloom.messages.id_registry_ids import (
-    DATASET_DIR_LINE,
-    OUTSIDE_ROOT_LINE,
-    REGISTRY_CONFLICT_FILE_SET,
     REGISTRY_CONFLICT_SPELLING,
-    REGISTRY_PATH_KEY_UNUSABLE,
     SPELLING_LINE,
 )
 
@@ -105,18 +104,6 @@ __all__ = [
     "merkle_root_comment",
     "name_key_reason",
 ]
-
-
-def _dataset_kind(dataset_type: str) -> str:
-    """The ``dataset_DatasetType`` term named *dataset_type*, one of
-    :data:`~pitloom._loom_args.DATASET_TYPES` (checked at the call).
-
-    Raises:
-        pitloom.core.internal_error.InternalError: It names none.
-    """
-    if dataset_type not in DATASET_TYPES:
-        raise InternalError(f"not a dataset type: {dataset_type!r}")
-    return spdx3.dataset_DatasetType.NAMED_INDIVIDUALS[dataset_type]
 
 
 @dataclass
@@ -217,11 +204,11 @@ class LoomElements:
         self._details[id(package)] = _Detail(
             package,
             caller,
-            generate_spdx_id("Annotation", shown, self._doc_uuid),
+            annotation_id(FIELDS_KIND, shown, self._doc_uuid),
             sources or DatasetSources(),
             digest_evidence(found, cwd_relative_label(name)),
         )
-        package.dataset_datasetType = [_dataset_kind(dataset_type)]
+        package.dataset_datasetType = [dataset_kind(dataset_type)]
         self._packages[package_key] = package
         self._declared.append((name, package))
         if found.hex_digest is not None:
@@ -245,7 +232,9 @@ class LoomElements:
         digests = HexDigests(hex_digest, found.hex_sha512)
         pointer = found.lfs_pointers[0][1] if found.lfs_pointers else None
         package.verifiedUsing = stated_hashes(digests, pointer)
-        held = self.file(name, Path(name), digests, pointer=pointer)
+        held = self.file(
+            name, Path(name), digests, pointer=pointer, label=cwd_relative_label(name)
+        )
         # build_relationship() gives None only for a None from_id.
         relationship = build_relationship(
             from_id=require_spdx_id(package),
@@ -365,14 +354,15 @@ class LoomElements:
         package: spdx3.dataset_DatasetPackage, dataset_type: str
     ) -> spdx3.dataset_DatasetPackage:
         """*package* with *dataset_type* among its kinds, once."""
-        kind = _dataset_kind(dataset_type)
+        kind = dataset_kind(dataset_type)
         if kind not in package.dataset_datasetType:
             package.dataset_datasetType = [*package.dataset_datasetType, kind]
         return package
 
     def script_file(self, name: str, path: Path) -> spdx3.software_File:
-        """The ``software_File`` of the run's script: *name* as captured,
-        *path* absolute (the current directory may have changed since).
+        """The ``software_File`` of the run's script: *name* as captured (its
+        provenance label), *path* absolute (the current directory may have
+        changed since).
         Hashed in full: the dataset ceiling does not apply."""
         read: FileDigests | None = None
         try:
@@ -382,10 +372,11 @@ class LoomElements:
             if not is_missing_errno(exc):
                 warn_file_unreadable(log, exc, file=name, use="for the script hash")
         if read is None:
-            return self.file(name, path, None, pointer=None)
+            return self.file(name, path, None, pointer=None, label=name)
         if read.lfs_pointer is not None:
             self._pointers.note(name, read.lfs_pointer)
-        return self.file(name, path, read.stated(), pointer=read.lfs_pointer)
+        pointer = read.lfs_pointer
+        return self.file(name, path, read.stated(), pointer=pointer, label=name)
 
     def file(
         self,
@@ -394,10 +385,14 @@ class LoomElements:
         digests: HexDigests | None,
         *,
         pointer: LfsPointer | None,
+        label: str,
     ) -> spdx3.software_File:
         """The run's ``software_File`` for the file at *path* holding
         *digests* (``None``: not hashed), added to the document once; a Git
         LFS *pointer* (*digests* hold its ``oid``) says so in its ``Hash``.
+        A measured hash has its provenance entry, of the file *label* names;
+        a pointer's, its package's entry only: one here would stand for the
+        hashes of the pulled file too, once a merge adds those.
 
         Named by its path key (:func:`~pitloom.id_registry.path_key`,
         on-disk spelling) when it is inside the registry's project root,
@@ -428,6 +423,17 @@ class LoomElements:
         if digests is not None:
             file_element.verifiedUsing = stated_hashes(digests, pointer)
         self._exporter.add_file(file_element)
+        if digests is not None and pointer is None:
+            stated = hash_provenance(label, digests, None)
+            emit_provenance(
+                subject=file_element,
+                provenance={HASH_PROVENANCE_FIELD: stated},
+                creation_info=self._creation_info,
+                doc_name=element_name,
+                doc_uuid=self._doc_uuid,
+                exporter=self._exporter,
+                provenance_config=LOOM_PROVENANCE_CONFIG,
+            )
         self._files[(element_name, hex_digest)] = file_element
         return file_element
 
@@ -443,14 +449,7 @@ class LoomElements:
             return key, True
         real = os.path.realpath(path)
         if self._first_time("outside", real):
-            emit(
-                log,
-                REGISTRY_PATH_KEY_UNUSABLE,
-                logging.WARNING,
-                line=OUTSIDE_ROOT_LINE,
-                entity=name,
-                root=registry.root_dir(),
-            )
+            warn_outside_root(name, registry)
         return nfc(name), False
 
     def _package(
@@ -486,11 +485,4 @@ class LoomElements:
         left out of the directory dataset *name*."""
         real = os.path.realpath(name)
         if self._first_time("left-out", real):
-            emit(
-                log,
-                REGISTRY_CONFLICT_FILE_SET,
-                logging.WARNING,
-                line=DATASET_DIR_LINE,
-                file=registry_file_path(self._session.registry),
-                dir=name,
-            )
+            warn_registry_left_out(name, self._session.registry)

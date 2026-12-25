@@ -56,8 +56,10 @@ from pitloom.assemble.spdx3._provenance_minimal import (
     is_license_concluded,
 )
 from pitloom.core.agrees_left_out import kept_agrees
+from pitloom.core.annotation_id import annotation_id
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import (
+    FIELDS_KIND,
     SCHEMA_BASE,
     ClaimText,
     ConflictRecord,
@@ -69,7 +71,6 @@ from pitloom.core.claim.conflict import conflict_statement, record_escaped
 from pitloom.core.claim.entry import ClaimEntry, joined_records
 from pitloom.core.claim.text_edit import classed_claim_text
 from pitloom.core.internal_error import InternalError, reraise_internal
-from pitloom.core.models import generate_spdx_id
 from pitloom.core.project import ConflictCandidate
 from pitloom.core.provenance import (
     VALID_PROVENANCE_DETAIL,
@@ -100,16 +101,12 @@ UNIFICATION_SCHEMA_URL = SCHEMA_BASE + "unification/2"
 #: licence, or one whose sources have no typed claim; any other is
 #: :data:`pitloom.core.claim.CONFLICT_SCHEMA`.
 CONFLICT_SCHEMA_URL = SCHEMA_BASE + "conflict/1"
-#: What the id of a ``conflict/2`` record is made of
-#: (:func:`~pitloom.core.models.generate_spdx_id`): a count of its own.
-CONFLICT_ID_PREFIX = "Annotation-conflict"
 
 #: Statement-schema URL for what an enrichment run added (E1/E2).
 ENRICHMENT_SCHEMA_URL = SCHEMA_BASE + "enrichment/2"
 
 __all__ = [
     "ARTIFACT_METADATA_SCHEMA_URL",
-    "CONFLICT_ID_PREFIX",
     "CONFLICT_SCHEMA_URL",
     "DEFAULT_SCHEMA_ID",
     "DEPLOYED_PACKAGE_SOURCE",
@@ -313,8 +310,7 @@ def build_provenance_annotation(
 
     try:
         return spdx3.Annotation(
-            spdxId=annotation_spdx_id
-            or generate_spdx_id("Annotation", doc_name=doc_name, doc_uuid=doc_uuid),
+            spdxId=annotation_spdx_id or annotation_id(FIELDS_KIND, doc_name, doc_uuid),
             creationInfo=creation_info,
             annotationType=spdx3.AnnotationType.other,
             contentType=enc.content_type,

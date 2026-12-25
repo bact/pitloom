@@ -18,18 +18,30 @@ claims).
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import NamedTuple
+from typing import Final, NamedTuple
 
 from pitloom.core.claim import SourceRef
 from pitloom.core.stated_licence import StatedLicence
-from pitloom.extract._core_metadata import license_from_classifiers
+from pitloom.extract._core_metadata import (
+    licence_classifier_names,
+    license_from_classifiers,
+)
 from pitloom.extract._license_statement import (
+    NO_MATCH,
+    READ,
     LicenseStatement,
     StatementSource,
     read_statement,
 )
 
-__all__ = ["LicenceReading", "licence_text", "read_licences", "statement_of"]
+__all__ = [
+    "LicenceReading",
+    "is_classifier_list",
+    "is_expression_field",
+    "licence_text",
+    "read_licences",
+    "statement_of",
+]
 
 
 class LicenceReading(NamedTuple):
@@ -51,20 +63,51 @@ def _statement_source(licence: StatedLicence) -> StatementSource:
     return StatementSource(" ".join((source.label, *named)))
 
 
+def is_classifier_list(licence: StatedLicence) -> bool:
+    """Whether *licence* is the ``License ::`` classifiers of one source that
+    name several licences."""
+    several = not isinstance(licence.text, str)
+    return several and len(licence_classifier_names(licence.text)) > 1
+
+
+#: The fields that hold an SPDX license expression alone (PEP 639), where
+#: classifiers are not to state a licence too: a manifest's, a Core Metadata
+#: header, a PyPI record's.
+_EXPRESSION_FIELDS: Final = frozenset(
+    {
+        "project.license",
+        "License-Expression",
+        "license_expression",
+        "info.license_expression",
+    }
+)
+
+
+def is_expression_field(licence: StatedLicence) -> bool:
+    """Whether *licence* is of a field that holds an SPDX license expression
+    (:data:`_EXPRESSION_FIELDS`), not of a free-text one (``License``,
+    ``project.license.text``, ``license`` of ``setup.cfg``)."""
+    location = licence.source.location
+    return isinstance(location, str) and location in _EXPRESSION_FIELDS
+
+
 def statement_of(
     licence: StatedLicence, *, beside_stated: bool
 ) -> LicenseStatement | None:
     """*licence* read alone (*beside_stated* as for
     :func:`~pitloom.extract._license_statement.read_statement`)."""
-    return read_statement(
-        licence_text(licence), _statement_source(licence), beside_stated=beside_stated
-    )
+    text, source = licence_text(licence), _statement_source(licence)
+    if text is not None and is_classifier_list(licence):
+        # No one licence, and no text to read: "or later" of one name beside
+        # another licence is no operator between them.
+        return LicenseStatement(source.label, READ, NO_MATCH)
+    return read_statement(text, source, beside_stated=beside_stated)
 
 
 def licence_text(licence: StatedLicence) -> str | None:
-    """The one text of *licence*: classifiers are the licence they state
-    together (:func:`~pitloom.extract._core_metadata.\
-license_from_classifiers`), which asks LicenseID for several."""
+    """The one text of *licence*: of classifiers, the name they give, or
+    their names (:func:`~pitloom.extract._core_metadata.\
+license_from_classifiers`)."""
     if isinstance(licence.text, str):
         return licence.text
     return license_from_classifiers(licence.text)
