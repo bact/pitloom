@@ -35,7 +35,7 @@ def names_spdx3_context(document: dict[str, Any]) -> bool:
     )
 
 
-class NonJsonConstant(ValueError):
+class _NonJsonConstant(ValueError):
     """``NaN``, ``Infinity`` or ``-Infinity`` in a given SBOM: its text is the
     failure (the DETAIL) of the ``json-malformed`` line
     :func:`refuse_unusable_given_sbom` says."""
@@ -44,7 +44,7 @@ class NonJsonConstant(ValueError):
 def reject_constant(name: str) -> object:
     """``json.loads``' hook for ``NaN``/``Infinity``: Python reads them, RFC 8259
     does not have them."""
-    raise NonJsonConstant(f"{name} is not a JSON value")
+    raise _NonJsonConstant(f"{name} is not a JSON value")
 
 
 class ParsedSbom(NamedTuple):
