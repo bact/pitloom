@@ -171,11 +171,12 @@ findings, then the `[sbom-invalid]` line, name the SBOM inside the wheel as
 is only a `WARNING:` (exit 0, still `STATUS=ok`) unless `--fail-on-mismatch` is
 given: report any `WARNING:`, and add `--fail-on-mismatch` in CI.
 `validate-wheel` on an SBOM in a format it has no validator for prints
-`STATUS=skipped` and exits 0: report it as "not validated". **A damaged SBOM
-(truncated, not JSON) gets the same**: `skipped`, and `ok` from `verify-wheel`
-even with `--fail-on-mismatch`, each with a `[wheel-sbom-unusable]` `WARNING:`.
-When a `.spdx3.json` entry is skipped, extract it to a temporary file (recipe:
-`references/examples.md`) and run `loom fragment validate` on it.
+`STATUS=skipped` and exits 0: report it as "not validated". A
+`.spdx3.json` entry that is damaged (cut short, not a JSON object) is
+`STATUS=failed`, exit 1, on both commands (`[json-malformed]`): the user embeds
+the SBOM again. When a `.spdx3.json` entry is still skipped (JSON, but no SPDX 3
+`@graph`), extract it to a temporary file (recipe: `references/examples.md`) and
+run `loom fragment validate` on it.
 A wheel with several `.dist-info/sboms/` entries needs `--sbom-filename NAME` on
 either command, else `ERROR:`; none there is `[wheel-sbom-missing]`, exit 1.
 

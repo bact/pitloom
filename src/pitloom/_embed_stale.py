@@ -28,7 +28,7 @@ def looks_like_pitloom_sbom(content: bytes) -> bool:
     """Check whether an SPDX 3 JSON-LD payload was created by Pitloom."""
     try:
         doc = json.loads(content)
-    except (ValueError, UnicodeDecodeError) as exc:
+    except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         return False
     graph = doc.get("@graph") if isinstance(doc, dict) else None

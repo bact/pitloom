@@ -407,6 +407,8 @@ and this project adheres to
   nothing (`customIdToUri` without `value`) ([#892])
 - A merge in which many elements take the id of a later file is much faster
   ([#893])
+- `verify-wheel` and `validate-wheel` fail a wheel whose `.spdx3.json` is cut short
+  or not a JSON object (`json-malformed`, exit 1); before, exit 0 ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -516,6 +518,7 @@ and this project adheres to
 [#899]: https://github.com/bact/pitloom/pull/899
 [#900]: https://github.com/bact/pitloom/pull/900
 [#901]: https://github.com/bact/pitloom/pull/901
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

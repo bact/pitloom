@@ -44,7 +44,7 @@ from pitloom.messages.fragments import (
     SBOM_INVALID,
     SBOM_WRONG_FORMAT,
 )
-from pitloom.messages.text import JSON_MALFORMED
+from pitloom.messages.text import JSON_MALFORMED, NOT_OBJECT_LINE
 from pitloom.messages.wheel_sboms import (
     GAP_BOTH_PART_MISSING,
     GAP_NO_DOCUMENT,
@@ -74,7 +74,7 @@ def _looks_like_spdx3_jsonld(data: bytes) -> bool:
     """
     try:
         doc = json.loads(data)
-    except (ValueError, UnicodeDecodeError) as exc:
+    except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         return False
     return (
@@ -112,6 +112,35 @@ def detect_sbom_format(data: bytes) -> str | None:
     if _looks_like_spdx3_jsonld(data):
         return "spdx3-jsonld"
     return None
+
+
+def refuse_broken_spdx3_member(member: str, data: bytes, shown: str) -> None:
+    """Refuse an SBOM embedded in a wheel whose name says SPDX 3
+    (``.spdx3.json``, in any letter case) and whose content no JSON SBOM can
+    have: it does not parse (cut short, empty, not JSON), or its top level is
+    not an object. *member* is its name in the wheel, *shown* the name the
+    message gives it.
+
+    A JSON object passes, SPDX 3 or not: another format under this name is
+    unsupported, not broken, and the checks skip it. So does any content
+    under another name.
+
+    Raises:
+        ValueError: The content is broken (``json-malformed``).
+    """
+    if not member.lower().endswith(SPDX3_JSONLD_EXTENSION):
+        return
+    try:
+        document = json.loads(data)
+    except (ValueError, RecursionError) as exc:
+        reraise_internal(exc)
+        raise CodedValueError(
+            JSON_MALFORMED, file=shown, use=SBOM_USE, failure=exc
+        ) from exc
+    if not isinstance(document, dict):
+        raise CodedValueError(
+            JSON_MALFORMED, line=NOT_OBJECT_LINE, file=shown, use=SBOM_USE
+        )
 
 
 @dataclasses.dataclass(frozen=True)

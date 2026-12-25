@@ -17,7 +17,9 @@ must not have, is read without it, with a ``WARNING``
 See also: :func:`pitloom.extract._extract_utils.fetch_json` (a Croissant
 document), :mod:`pitloom.extract.remote._http_fetch` (PyPI's JSON API),
 :func:`pitloom._sbom_format.refuse_unusable_given_sbom` (an SBOM to embed
-or to import into an ID registry), :mod:`pitloom.id_registry._format` (an
+or to import into an ID registry),
+:func:`pitloom._sbom_format.refuse_broken_spdx3_member` (one embedded in a
+wheel), :mod:`pitloom.id_registry._format` (an
 ID registry file).
 """
 
@@ -36,6 +38,8 @@ _SINCE_PYPI: Final = "0.24.0"
 _SINCE_SBOM: Final = "0.25.0"
 #: The release that first prints it for a file beside a local model.
 _SINCE_SIDECAR: Final = "0.26.0"
+#: The release that first prints it for an SBOM embedded in a wheel.
+_SINCE_BROKEN: Final = "0.26.0"
 
 #: A document the JSON parser refused.
 NOT_JSON_LINE: Final = Line(
@@ -59,6 +63,9 @@ JSON_MALFORMED: Final = Message(
     "its top level is not an object; the line says which document by what it "
     "was read for: a Croissant document, PyPI's release metadata, or an SBOM "
     "given to embed or to import into an ID registry, or an ID registry file; "
+    f"since {_SINCE_BROKEN}, also an SBOM embedded in a wheel under a name that "
+    "says SPDX 3 (.spdx3.json), which 'loom verify-wheel' and 'loom "
+    "validate-wheel' check; "
     f"as a WARNING (since {_SINCE_SIDECAR}), also a Hugging Face config file "
     "(config.json, generation_config.json, tokenizer_config.json) beside a "
     "local model, said 'for the model config', or its tokenizer.json, said "
@@ -75,7 +82,8 @@ JSON_MALFORMED: Final = Message(
     "document, the dataset declaration (loom.add_dataset with croissant=, or "
     "read_croissant) fails; for PyPI's release metadata of a PyPI URL, no "
     "SBOM is written; for an SBOM to embed, no wheel is changed; for one to "
-    "import, the ID registry is not written; for an ID registry file, no "
+    "import, the ID registry is not written; for one embedded in a wheel, the "
+    "wheel is reported failed (STATUS=failed) and the next one is checked; for an ID registry file, no "
     "registry and no SBOM is written, and the file is left as it is. As a "
     "WARNING (an ID registry file read again to save the ids a run added, "
     "after its SBOM is built), nothing is saved and the SBOM stands; a model "
