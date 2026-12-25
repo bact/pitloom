@@ -108,6 +108,8 @@ def _partition(inputs: list[list[str]]) -> list[list[str]]:
         ([["p:", "b:4"], ["p:w4"]], [["b:4", "p:w4"], ["p:"]]),
         ([["p:r1", "z:8"], ["p:8"]], [["p:8", "z:8"], ["p:r1"]]),
         ([["q:w3"], ["q:s2 s4"]], [["q:s2 s4"], ["q:w3"]]),
+        ([["q:"], ["p:1 4", "q:1"]], [["p:1 4"], ["q:", "q:1"]]),
+        ([["q:2", "q:1 3"], ["q:"]], [["q:", "q:2"], ["q:1 3"]]),
         (
             [["p:r1"], ["p:s6"], ["q:r1 w2"], ["q:s7"]],
             [["p:r1", "p:s6"], ["q:r1 w2", "q:s7"]],
@@ -143,6 +145,8 @@ def _partition(inputs: list[list[str]]) -> list[list[str]]:
         "none-listed-apart",
         "root-listed-apart",
         "archives-of-no-kind",
+        "input-of-a-group",
+        "fewest-digests-first",
         "sdists-of-one-payload",
         "no-digest",
     ],
