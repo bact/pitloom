@@ -119,9 +119,13 @@ def with_conflict_rules(
     """*entries*, the main package's by the SBOM's field name, each of a
     field *metadata* has a conflict of with the rule its value was kept by
     (:func:`~pitloom.assemble.spdx3._conflict_written.with_rule`), as its
-    conflict record says it."""
+    conflict record says it. Not that of its licence, whose record is of all
+    that the package's sources say
+    (:func:`~pitloom.assemble.spdx3._license_package_claims.with_licence_claims`)."""
     ruled = dict(entries)
     for name, conflicts in metadata.field_conflicts.items():
+        if name == cm.LICENSE_FIELD:
+            continue
         field = SBOM_FIELD_NAMES.get(name, name)
         for conflict in conflicts:
             record = written_record(conflict, field)

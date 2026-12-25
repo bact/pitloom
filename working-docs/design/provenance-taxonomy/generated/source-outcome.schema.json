@@ -39,9 +39,7 @@
       {"pattern": " \\| Reason: (?:access-denied) \\| Reason-Class: (?:fault|limit|policy|reference|unable|inconclusive)(?: |$)"},
       {"pattern": " \\| Reason: (?:lfs-pointer)(?: \\| Note: |$)"},
       {"pattern": " \\| Reason: (?:lfs-pointer) \\| Reason-Class: (?:fault|limit|policy|denied|unable|inconclusive)(?: |$)"},
-      {
-        "pattern": " \\| Reason: (?:tool-missing|tool-incompatible|format-unsupported|weights-undecoded|no-reader|tool-not-applicable|entry-unsupported)(?: \\| Note: |$)"
-      },
+      {"pattern": " \\| Reason: (?:tool-missing|tool-incompatible|format-unsupported|weights-undecoded|no-reader|tool-not-applicable|entry-unsupported)(?: \\| Note: |$)"},
       {
         "pattern": " \\| Reason: (?:tool-missing|tool-incompatible|format-unsupported|weights-undecoded|no-reader|tool-not-applicable|entry-unsupported) \\| Reason-Class: (?:fault|limit|policy|denied|reference|inconclusive)(?: |$)"
       },

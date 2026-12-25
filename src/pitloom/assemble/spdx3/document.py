@@ -88,7 +88,7 @@ from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.core.run_settings import RunSettings
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
-from pitloom.extract._license_root import DECLARED_KEY, read_root_licences
+from pitloom.extract._license_root import read_root_licences
 from pitloom.extract.authors import dependency_author_splits
 from pitloom.id_registry import IdRegistry, IdRegistrySession, info_identity_unknown
 
@@ -275,16 +275,13 @@ def build(
         if registry is not None and (identity_info_due is None or identity_info_due()):
             info_identity_unknown()
     licences = read_root_licences(metadata, licence_settings.variant)
-    disputed = licences.conflicts_in(metadata)
     emit_provenance(
         subject=main_package,
         provenance=with_conflict_rules(
             with_licence_claims(
-                held_project_provenance(metadata, main_package),
-                licences,
-                disputed.field_conflicts.get(DECLARED_KEY, ()),
+                held_project_provenance(metadata, main_package), licences
             ),
-            disputed,
+            metadata,
         ),
         creation_info=spdx_ci,
         doc_name=metadata.name,
@@ -306,7 +303,7 @@ def build(
     # --- Metadata field conflicts (two of its files, or an in-tree
     # .egg-info/.dist-info, disagree) ---
     attach_metadata_field_conflicts(
-        metadata=disputed,
+        metadata=metadata,
         main_package=main_package,
         creation_info=spdx_ci,
         doc_uuid=doc_uuid,

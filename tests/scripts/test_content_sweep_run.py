@@ -31,7 +31,11 @@ def _tree(root: Path, hostile: bool = True) -> Path:
     """A small checkout: two model formats, and a hostile folder with a
     file that must never be listed."""
     models = root / "tests" / "fixtures" / "aimodels"
-    for fmt, name in (("gguf", "a.gguf"), ("onnx", "b.onnx"), ("onnx", "notes.md")):
+    models_of = {"gguf": ["a.gguf", "c.bin"], "onnx": ["b.onnx", "notes.md"]}
+    models_of["openvino"] = ["d.bin", "d.xml"]  # the weights go with the .xml
+    for fmt, name in (
+        (fmt, name) for fmt, names in models_of.items() for name in names
+    ):
         (models / fmt).mkdir(parents=True, exist_ok=True)
         (models / fmt / name).write_bytes(b"x")
     (models / "onnx" / ".gitkeep").write_bytes(b"")
@@ -60,8 +64,9 @@ def test_the_corpus_never_lists_the_hostile_folder(
     monkeypatch.setattr(Path, "iterdir", spy)
     files = corpus.model_files(root)
     cases = corpus.build_corpus(root, None)
-    assert [p.name for p in files] == ["a.gguf", "b.onnx"]
-    assert [c.id for c in cases] == ["model-gguf-a.gguf", "model-onnx-b.onnx"]
+    assert [p.name for p in files] == ["a.gguf", "c.bin", "b.onnx", "d.xml"]
+    ids = ["gguf-a.gguf", "gguf-c.bin", "onnx-b.onnx", "openvino-d.xml"]
+    assert [c.id for c in cases] == [f"model-{f}" for f in ids]
     assert "hostile" not in listed
     assert not any("hostile" in str(case.source) for case in cases)
 

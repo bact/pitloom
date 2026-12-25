@@ -1,0 +1,66 @@
+---
+Created: 2026-12-25
+Last-Modified: 2026-12-25
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# The licence claims of a package
+
+See also: [Metadata provenance](metadata-provenance.md) (what a claim is),
+[Licences and copyright](metadata-provenance-licences.md) (the sources of a
+licence, the conflict record and how a value is recorded) and
+[Licence decision rules](licence-decision-rules.md).
+
+The main package and each dependency have one provenance entry for their
+licences, the field `license`, on the package: a claim for each licence
+declared, then one for the licence concluded.
+
+```json
+"license": [
+  {
+    "agrees": [
+      {"asserter": "originator", "basis": "declared", "kind": "package-file",
+       "method": "matched", "source": "LICENSE",
+       "technique": "license-text", "tool": "licenseid 0.10.5"}
+    ],
+    "asserter": "originator", "basis": "declared", "kind": "manifest",
+    "location": "project.license", "source": "pyproject.toml", "value": "MIT"
+  },
+  {
+    "asserter": "sbom-tool", "basis": "inferred", "method": "synthesized",
+    "rule": "statements-agree", "value": "MIT"
+  }
+]
+```
+
+- **Which licence a claim is of** is its `value`: an SPDX expression, `NONE`,
+  `NOASSERTION`, a short text as written (the `name` of its
+  `SimpleLicensingText`), or the `LicenseRef-loom-text-<hash>`
+  of a longer one. A single claim is an object, not a list.
+- **The licence concluded** is the claim with `asserter: sbom-tool` and
+  `method: synthesized`; its `rule` says why
+  ([the rules](licence-decision-rules.md#what-pitloom-concludes-for-a-project)),
+  and its `note` names classifiers left out.
+- **Sources that agree** are one claim: the source that states the licence,
+  before a file whose text was matched, with the others in `agrees`. Two keys
+  of one file are one source. When the metadata states two licences, the
+  claim that stands for the one kept says the `rule` (`source-order`).
+- **A licence of a library caller** is the caller's claim (`kind: caller`,
+  `asserter: sbom-author`), declared or concluded; its `location` is the
+  argument that gave it (`license_name`, `license_concluded`), its `note` the
+  provenance text the caller gave. A claim the caller gave is kept as it is,
+  with the licence as recorded in `value`, and how a whole licence text was
+  matched when it says nothing of it; one that cannot be read, that breaks a
+  rule or is of another licence than the argument's stops the run
+  ([`claim-invalid/entry`](message-codes-claims.md#claim-invalidentry)).
+- **A package with no licence** (a blank value, a licence file that is a Git
+  LFS pointer) has no licence entry, and one a library caller gave is dropped.
+- **The licence element and the relationship** hold no licence provenance: one
+  element serves every package of that licence.
+
+In a `comment` each claim is a `license:` entry of its own. An SBOM of an
+earlier version has the first licence declared under `legacy.license`, also on
+the licence element, and the one concluded under `field.license_concluded`.
+`loom merge` reads both forms and rewrites neither.

@@ -8,7 +8,8 @@
 A fragment that gives a package a ``hasConcludedLicense`` states what the
 SBOM's author concludes: it stands, and Pitloom's own conclusion of another
 licence goes, with its provenance and one ``INFO:``, so that one package
-keeps one concluded licence. Pitloom's is the one a ``synthesized`` claim of
+keeps one concluded licence; the package's conflict record names it no more.
+Pitloom's is the one a ``synthesized`` claim of
 the ``sbom-tool`` in the package's ``license`` provenance, in the same
 document, holds; a document of an earlier release has it in an entry of its
 own, ``license_concluded``. Each document is read before it is merged, and
@@ -28,7 +29,9 @@ from functools import partial
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._fragments_licence_records import LicenceRecords
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
+from pitloom.assemble.spdx3._license_record import without_conclusion
 from pitloom.assemble.spdx3._provenance_comment import read_provenance_comment_line
 from pitloom.assemble.spdx3.provenance import annotation_fields_statement
 from pitloom.core.canonical_json import canonical_json
@@ -154,6 +157,28 @@ def _is_detected(
     )
 
 
+def _drop_from(annotation: spdx3.Annotation, values: set[str]) -> bool:
+    """Take out of *annotation*, provenance entries or the conflict record of
+    the licence, what says Pitloom concluded one of *values*; whether nothing
+    is left to say."""
+    parsed = annotation_fields_statement(annotation)
+    if parsed is None:
+        record = without_conclusion(annotation.statement, values)
+        if record:
+            annotation.statement = record
+        return record == ""
+    if not _concluded_by_pitloom(None, (annotation,)) & values:
+        return False
+    empty = [
+        parsed.drop_claims(field, partial(_is_of, field=field, values=values))
+        for field in _FIELDS
+    ]
+    if empty[-1]:
+        return True
+    annotation.statement = canonical_json(parsed.statement)
+    return False
+
+
 def _drop_entries(
     element: spdx3.SHACLObject | None,
     annotations: Iterable[spdx3.Annotation],
@@ -161,22 +186,10 @@ def _drop_entries(
 ) -> set[spdx3.SHACLObject]:
     """Drop the entries of *element* that say Pitloom concluded one of
     *values*, from its *annotations* and its comment; the Annotations left
-    with no entry, for the caller to remove."""
-    emptied: set[spdx3.SHACLObject] = set()
-    for annotation in annotations:
-        parsed = annotation_fields_statement(annotation)
-        if parsed is None:
-            continue
-        if not _concluded_by_pitloom(None, (annotation,)) & values:
-            continue
-        empty = [
-            parsed.drop_claims(field, partial(_is_of, field=field, values=values))
-            for field in _FIELDS
-        ]
-        if empty[-1]:
-            emptied.add(annotation)
-        else:
-            annotation.statement = canonical_json(parsed.statement)
+    with nothing to say, for the caller to remove."""
+    emptied: set[spdx3.SHACLObject] = {
+        one for one in annotations if _drop_from(one, values)
+    }
     comment = getattr(element, "comment", None)
     if not isinstance(element, spdx3.Element) or not comment:
         return emptied
@@ -258,11 +271,14 @@ class PitloomConclusions:
         # Pitloom's too, but of an entry that does not say so: these
         # neither go nor replace one.
         self._detected: list[spdx3.Relationship] = []
+        #: Pitloom's conflict records of a licence.
+        self.records = LicenceRecords()
         self.open_document(exporter.object_set.objects)
 
     def open_document(self, objects: Iterable[spdx3.SHACLObject]) -> None:
         """Note the relationships of *objects*, one document's as read,
         that are to a licence its provenance says Pitloom concluded."""
+        self.records.open_document(objects)
         found = _conclusions_of(objects)
         if not found:
             return
@@ -280,7 +296,7 @@ class PitloomConclusions:
     def drop_superseded(self) -> None:
         """Drop from the merged graph each licence Pitloom concluded for an
         element that a conclusion not Pitloom's, of another licence, is
-        stated for."""
+        stated for; and settle the conflict records of each that has one."""
         objects = self._exporter.object_set.objects
         by_id = self._exporter.object_set.obj_by_id
         ours = {id(rel) for rel in self._ours}
@@ -288,7 +304,8 @@ class PitloomConclusions:
         annotations = _annotations_of(objects) if ours else {}
         removed: set[spdx3.SHACLObject] = set()
         dropped: list[spdx3.Relationship] = []
-        for subject, rels in _conclusions_of(objects).items():
+        concluded = _conclusions_of(objects)
+        for subject, rels in concluded.items():
             values = {
                 id(r): tuple(sorted(_value_of(by_id, t) for t in r.to)) for r in rels
             }
@@ -308,5 +325,7 @@ class PitloomConclusions:
             dropped += mine
         if dropped:
             removed |= _without_orphans(objects, dropped)
+        removed |= self.records.settle(objects - removed, concluded)
+        if removed:
             objects.difference_update(removed)
             self._exporter.object_set.create_index()

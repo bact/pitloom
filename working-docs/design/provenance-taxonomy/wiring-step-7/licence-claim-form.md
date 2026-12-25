@@ -132,17 +132,15 @@ has no licence default.
 16. **The rule a licence was chosen by** (`source-order`) is on the claim that
     stands, also when that is another source's, which agrees: the licence is
     what was chosen. The location of the source in `agrees` is not held
-    (`agrees` has no key for it). A dependency's claims say no rule, as before.
-    A conflict with a licence text of the metadata that is matched while the
-    licences are read (`setup.py`, a `License` header) is `conflict/2` from
-    here on, its claim being typed; step 8 writes the rest so.
+    (`agrees` has no key for it). The rule is read from the package's conflict
+    record (slice 10), so a dependency's claims say it too.
 17. **`tool-version-unreadable`** is said only when the installed LicenseID has
     no version that can be read, not for a caller who names `licenseid` alone.
 
 ## Not done here
 
-- `conflict/1` still copies today's strings into `source` (8.2c changes them),
-  so the readers still build those strings beside each claim.
+- The readers still build today's strings beside each claim. No conflict record
+  of a licence copies them any more (slice 10), so 7.3b can delete them.
 - `license_from_candidates()` stays: tests compare the readers with it.
 - 7.3b (models, Hub cards, datasets, source-file tags, copyright notices), 7.3c
   (source outcomes, a value passed over) and 7.3d (steps for each operand).

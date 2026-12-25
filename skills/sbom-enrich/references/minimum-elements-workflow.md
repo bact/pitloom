@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -96,7 +96,7 @@ sbomcheck -s spdx3 -c bsi      -r json -o bsi.json      sbom.spdx3.json  # BSI T
 [Lumina](https://github.com/bact/lumina), a web UI, shows the same results from
 an SBOM file or a SARIF log (`-r sarif`).
 
-`-s spdx3` is required (the default is SPDX 2). `fsct3-min` still works for
+Keep `-s spdx3`: the default is SPDX 2, tried first on the file. `fsct3-min` still works for
 `fsct3`, with a `WARNING:` that it is deprecated. `-r` also takes `sarif`
 (each result has the `ruleId`, a message and the package's logical location; the
 run's `properties.ruleOutcomes` maps every rule id to its outcome),
@@ -114,10 +114,14 @@ python3 -c "import json,sys; [print(r['id'], r['provision'], *[f['name'] for f i
 
 Each line is a rule id, its provision and the names of the packages that miss
 it (`BOM-BSI2025-COMP-004 requirement gpt2-tiny-decoder`, from a `loom model`
-SBOM of Pitloom's test file `gpt2-tiny-decoder.onnx`, checked on Pitloom 0.21.0
-with checker `2355afc`, 2026-10-28); a document-level rule
+SBOM of Pitloom's test file `gpt2-tiny-decoder.onnx`, checked with checker
+`2355afc`, 2026-12-25); a document-level rule
 (`BOM-BSI2025-DOC-001 requirement`) names no package. No output means nothing
-is missing.
+is missing, but first read the report's `parsingError`: when it is not an empty
+list (`sbomcheck` then says it `Failed to parse the SPDX 3 file` and still
+exits 1), the file was not checked and its rule results mean nothing: validate
+it with `sbom-validate`. No report file at all: read the `ERROR:` (a wrong path
+is exit 1, a wrong option exit 2).
 
 Outcomes: `present` (the property exists; its value is not judged; a rule with
 sub-rules, like G7's `MDL-006`, is `present` when any sub-rule is), `missing`,
@@ -137,7 +141,8 @@ that fits:
 2. **A fragment can carry it** (project-directory base only): draft it from a
    local source or the user's answer (steps 6-10, step d's question bank),
    e.g. a `hasConcludedLicense` the user states or confirms (never one on your
-   reading alone), a `dependsOn` with `completeness`, a
+   reading alone; CISA's COMP-006 reads declared licences only and stays
+   `missing`), a `dependsOn` with `completeness`, a
    distribution `software_File` with its SHA-512. Then re-run the checker.
 3. **Otherwise report it as an open gap**, saying why: the user declined or
    could not answer; the base cannot merge a fragment (`loom model`, a wheel);

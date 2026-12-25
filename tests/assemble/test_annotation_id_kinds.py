@@ -21,14 +21,11 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_wheel_sbom
-from pitloom.assemble.spdx3._document_conflicts import attach_field_conflicts
 from pitloom.core.annotation_id import statement_kind
-from pitloom.core.field_conflict import UntypedConflict
-from pitloom.export.spdx3_json import Spdx3JsonExporter
+from tests._installed_dependency import package_id
+from tests.assemble._licence_conflict_cases import TROVE, installed
 from tests.assemble.test_run_record_remerge import _merge, _other, _wheel
 from tests.assemble.test_statement_escapes_drift import _ROUTES
-
-from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
 
 pytestmark = pytest.mark.platform  # wheels and fragments on disk
 
@@ -65,20 +62,12 @@ def test_the_records_of_an_enriched_model(route: str) -> None:
     assert {"fields", "enrichment"} <= _kinds(_held(objects))
 
 
-def test_a_dependencys_conflict() -> None:
-    exporter = Spdx3JsonExporter()
-    info = _make_ci()
-    package = spdx3.software_Package(spdxId="urn:t#P", name="p", creationInfo=info)
-    sides = UntypedConflict(
-        ({"value": "MIT", "role": "x"}, {"value": "BSD-3-Clause", "role": "x"})
-    )
-    attach_field_conflicts(
-        {"license": [sides]},
-        package,
-        (info, _DOC_NAME, _DOC_UUID),
-        exporter,
-    )
-    assert _kinds(_held(list(exporter.object_set.objects))) == {"conflict"}
+def test_a_dependencys_conflict(tmp_path: Path) -> None:
+    headers = f"License: MIT\nClassifier: {TROVE}Apache Software License\n"
+    graph = installed("library", headers)(tmp_path)
+    package = package_id(graph)
+    notes = [e for e in graph if e.get("subject") == package]
+    assert "conflict" in _kinds(_written(notes))
 
 
 def test_the_records_a_merge_moves_and_writes_out(tmp_path: Path) -> None:

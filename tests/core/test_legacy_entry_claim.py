@@ -26,7 +26,6 @@ from pitloom.core.field_conflict import (
     TypedConflict,
     UntypedConflict,
     conflict_candidates,
-    entry_role,
     source_order_conflict,
     with_conflict,
 )
@@ -78,14 +77,6 @@ def test_an_edited_entry_keeps_no_claim() -> None:
         "license", ConflictSide("MIT", edited[0]), _side("0BSD", "setup.cfg")
     )
     assert isinstance(held, UntypedConflict)
-
-
-def test_the_role_of_a_slot_is_not_read_from_it() -> None:
-    """A concluded licence's candidate keeps the role of its slot, as with
-    a plain string."""
-    assert entry_role(stated_licence_entry(_origin("LICENSE")), "detected") == (
-        "detected"
-    )
 
 
 def test_a_joined_record_writes_what_the_two_wrote() -> None:

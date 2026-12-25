@@ -104,6 +104,14 @@ class RootRead:
     #: Whether it is a file's text by the project's metadata: that of a
     #: ``license.file`` table, or a file's own in a ``License`` header.
     is_file_text: bool = False
+    #: The statement as it was first read, when it reads otherwise beside
+    #: another (:meth:`beside`); ``None`` when it does not.
+    first: LicenseStatement | None = None
+
+    @property
+    def alone(self) -> LicenseStatement:
+        """The statement as its source writes it."""
+        return self.first or self.statement
 
     def beside(self, others: Iterable[RootRead]) -> RootRead:
         """It as it reads beside *others* (:func:`as_classified`)."""
@@ -111,7 +119,9 @@ class RootRead:
         if self.classified:
             for other in others:
                 statement = as_classified(statement, other.statement)
-        return replace(self, statement=statement)
+        if statement is self.statement:
+            return self
+        return replace(self, statement=statement, first=self.alone)
 
     @property
     def is_of_file(self) -> bool:

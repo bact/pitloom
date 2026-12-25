@@ -243,6 +243,15 @@ _ACCEPTED: Final = (
             "`outputs` become `input` and `output`.",
         ),
     ),
+    (
+        "Accepted by the owner later on 2026-12-25:",
+        (
+            "the settings `dependency_license_file_read` and `license_variant`;",
+            "the values of a setting `none`, `only` and `or-later`;",
+            "the rule for the field of a conflict record a merge writes: it may be "
+            "the name of any SPDX property, in snake_case.",
+        ),
+    ),
 )
 _CHECK: Final = (
     "`python scripts/generate_name_ledger.py --check` fails when:",
@@ -285,7 +294,8 @@ _LIMITS: Final = (
     "Left out, as the reading finds it and no code writes it: "
     + ", ".join(f"`{one.name}`" for one in EXCLUDED)
     + ". The check fails when the code no longer leaves one out.",
-    "The field of a conflict record a merge writes is the name of the SPDX "
+    "By the rule accepted on 2026-12-25 (above), the field of a conflict "
+    "record a merge writes is the name of the SPDX "
     "property in snake_case, but for the few the code names (`version`, "
     "`download_url`). So it can be the name of any property, such as "
     "`package_url`, `file_kind` or `supplied_by`, and is not listed.",

@@ -28,7 +28,6 @@ from pitloom.assemble.spdx3.deps_license import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
-from pitloom.core.field_conflict import UntypedConflict
 from pitloom.extract._dependency_licences import DependencyLicence
 from pitloom.extract._license_root import RootLicence, RootLicences
 from pitloom.extract._license_root_list import noted
@@ -72,14 +71,13 @@ def test_claims_with_no_value_agree_with_none() -> None:
     ]
 
 
-def test_a_conflict_with_no_typed_record_names_no_rule() -> None:
-    """One with no typed record; the claim beside both values is listed once."""
+def test_a_claim_beside_two_values_is_listed_once_and_no_record_names_no_rule() -> None:
     beside = claim_of("c", value="BSD License")
     given = tuple(
         RootLicence(value, LegacyEntry.of("Source: x", claim_of(name), (beside,)))
         for value, name in (("MIT", "a"), ("ISC", "b"))
     )
-    entry = package_licence_entry(RootLicences(given), [UntypedConflict(())])
+    entry = package_licence_entry(RootLicences(given))
     assert entry is not None
     said = [(c.source and c.source.label, c.rule) for c in entry.claims]
     assert said == [("a", None), ("b", None), ("c", None)]

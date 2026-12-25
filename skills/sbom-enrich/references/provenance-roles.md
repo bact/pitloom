@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -33,7 +33,9 @@ Source: README.md | Kind: card | Asserter: ai-agent | Tool: <agent> <version> | 
   `Metadata provenance/2:` comment line it also holds no `;`, which separates
   the entries: validation does not catch one, so check the `Note:` yourself.
 - `loom fragment validate` on the merged SBOM warns of a claim string it
-  cannot read.
+  cannot read (`[fragment-invalid/claim-string]`, exit 0): correct the fragment
+  and merge again. It does not catch an `Asserter` with a `Basis` that is not
+  listed with it below.
 
 ## `Kind`
 
@@ -149,7 +151,8 @@ the field `field` differently. Find it by `kind` and `schema`, never by its id
 (a merge can change that). Read it before you propose a value for that field:
 
 - `status`: `selected` is the value the build that wrote the record kept,
-  `passed-over` one stated and not kept; `rule` says why (`source-order`: the
+  `passed-over` one stated and not kept; `rule` (an object, a rule for each
+  `slot`) says why (`source-order`: the
   source, or the key, first in Pitloom's order for the field, not that it is
   right; `explicit-pin`: one exact version, declared or locked, stands over the
   others). In a merged SBOM
@@ -166,9 +169,10 @@ the field `field` differently. Find it by `kind` and `schema`, never by its id
   (`UNKNOWN`, `NOASSERTION`), and each candidate is a value to report.
 - A `locked_dependency` record is of the package its candidates name in
   `package`: the lock has it at several versions, and none is kept.
-- A `license` record may have no `selected` one: neither value is, on its own,
-  what the element declares. Read its `hasDeclaredLicense`, and its `license`
-  entry if it has one; that licence can equal a `passed-over` value.
+- In a `license` record a candidate with `slot` `license_declared` is a licence
+  the element declares, several as `coexisting`; `license_concluded` is the one
+  concluded, and `no_conclusion` says why there is none. A candidate with
+  `eligibility_rule` `not-comparable` is a text that names no licence.
 - A `base_model` or `base_model_relation` record may have `coexisting` ones:
   the element has them all (`no-rule`: none was passed over). A value `[]`
   states that there is no base model; a relation's `note` names its base model.
@@ -194,5 +198,6 @@ A `Relationship` must point at real ids: copy the model's `ai_AIPackage`
 `spdxId` from the base SBOM as its `from`, and give every new element its own
 `spdxId`. To add to a base element's own properties (`originatedBy`, an
 `ai_hyperparameter` entry), restate it with the base's `spdxId` and `name`
-exactly: a stale id adds a second `ai_AIPackage`, silently, and it still
+exactly, once per fragment (of two objects with one `spdxId` the second is lost,
+silently): a stale id adds a second `ai_AIPackage`, silently, and it still
 validates; lists merge as a union, a base value wins.

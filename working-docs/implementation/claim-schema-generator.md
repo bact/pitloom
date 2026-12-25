@@ -72,7 +72,7 @@ four gaps and none of the rest, and would be a second copy of the keys.
   [open](#a-word-registered-later); required keys; conditional rules as
   `if`/`then`, `not`, `dependentRequired`, `contains`.
 - Simple tables are derived by calling the code (`ALLOWED_PAIRS`,
-  `default_basis`, `effective_method`, `TECHNIQUES`, `licence_slot`,
+  `default_basis`, `effective_method`, `TECHNIQUES`, `licence_slots`,
   `outcome_problems`). A rule that is prose in the code is transcribed,
   tagged with its problem codes, and held to the check by a grid test
   (`tests/scripts/test_claim_schemas_rules.py`): schema and check agree

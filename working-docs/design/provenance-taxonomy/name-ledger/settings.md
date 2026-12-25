@@ -19,13 +19,13 @@ Spelt: snake_case, singular.
 | `content_type_detection` | `assemble.spdx3._run_record_check` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all |
 | `content_type_detector` | `assemble.spdx3._run_record_check` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all |
 | `dataset_hash_size` | `assemble.spdx3._run_record_check` | ruled, 2026-12-08 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) |  |
-| `dependency_license_file_read` | `assemble.spdx3._run_record_check` | taken, not ruled | - |  |
+| `dependency_license_file_read` | `assemble.spdx3._run_record_check` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) |  |
 | `download_size` | `assemble.spdx3._run_record_check` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `steps-8-and-9-remaining/run-record-settings.md`; the quote is of all |
 | `file_header_read` | `assemble.spdx3._run_record_check` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all |
 | `hub_fetch_limit` | `assemble.spdx3._run_record_check` | ruled, 2026-12-09 | [wiring-step-6/questions.md](../wiring-step-6/questions.md) |  |
 | `hub_timeout` | `assemble.spdx3._run_record_check` | ruled, 2026-12-09 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) |  |
 | `id_registry` | `assemble.spdx3._run_record_check` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all |
-| `license_variant` | `assemble.spdx3._run_record_check` | taken, not ruled | - |  |
+| `license_variant` | `assemble.spdx3._run_record_check` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) |  |
 | `local_enrichment` | `assemble.spdx3._run_record_check` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all |
 | `lock_file_use` | `assemble.spdx3._run_record_check` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all |
 | `model_extract_size` | `assemble.spdx3._run_record_check` | ruled, 2026-12-08 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) |  |
@@ -64,11 +64,11 @@ Spelt: kebab-case.
 | `magika` | `content_type_detector` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all |
 | `minimal` | `provenance_detail` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all |
 | `never` | `source_metadata` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all |
-| `none` | `license_variant` | taken, not ruled | - |  |
+| `none` | `license_variant` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) |  |
 | `off` | `content_type_detection`, `dependency_license_file_read` and 9 more | ruled, 2026-12-08 | [wiring-steps-3-to-6-measured.md](../wiring-steps-3-to-6-measured.md) |  |
 | `on` | `content_type_detection`, `dependency_license_file_read` and 8 more | ruled, 2026-12-08 | [wiring-steps-3-to-6-measured.md](../wiring-steps-3-to-6-measured.md) |  |
-| `only` | `license_variant` | taken, not ruled | - |  |
-| `or-later` | `license_variant` | taken, not ruled | - |  |
+| `only` | `license_variant` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) |  |
+| `or-later` | `license_variant` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) |  |
 | `safe-only` | `model_reader` | ruled, 2026-12-08 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) |  |
 | `unbounded` | `source_metadata_size` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all |
 

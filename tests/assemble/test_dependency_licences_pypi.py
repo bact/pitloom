@@ -85,16 +85,16 @@ def test_two_statements_of_a_pypi_record_that_differ() -> None:
     graph = dependency_graph(None, info)
     package = package_id(graph, "dep")
     assert said(graph, package) == Said(
-        ["Apache-2.0"], [], None, [["Apache-2.0", "MIT License"]]
+        ["Apache-2.0"], [], None, [["Apache-2.0", "MIT"]]
     )
     (note,) = [
         json.loads(e["statement"])
         for e in graph
-        if e["type"] == "Annotation" and '"candidates"' in e["statement"]
+        if e["type"] == "Annotation" and '"candidate"' in e["statement"]
     ]
-    assert [c["source"] for c in note["candidates"]] == [
-        "Source: PyPI JSON API | Package: dep",
-        "Source: PyPI JSON API | Package: dep | Field: info.classifiers",
+    assert [(c["source"], c.get("location")) for c in note["candidate"]] == [
+        ("PyPI JSON API", "info.license"),
+        ("PyPI JSON API", "info.classifiers"),
     ]
 
 
@@ -104,9 +104,9 @@ def test_a_hostile_value_is_escaped_in_the_conflict() -> None:
     (statement,) = [
         e["statement"]
         for e in dependency_graph(None, info)
-        if e["type"] == "Annotation" and '"candidates"' in e["statement"]
+        if e["type"] == "Annotation" and '"candidate"' in e["statement"]
     ]
-    value = json.loads(statement)["candidates"][0]["value"]
+    value = json.loads(statement)["candidate"][0]["value"]
     assert "GPL" in value and "\u202e" not in value and "u202e" in value
 
 
