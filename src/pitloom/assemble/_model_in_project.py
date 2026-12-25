@@ -14,13 +14,13 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path, PurePath, PurePosixPath
 from typing import NamedTuple
 
 from pitloom.assemble.spdx3._project_model_ids import project_model_ids
 from pitloom.core.document import DocumentModel
-from pitloom.core.file_identity import FileId, file_id, on_disk_name
+from pitloom.core.file_identity import file_id, fold_name, on_disk_name
 from pitloom.core.path_below import below_root, on_disk_parts
 from pitloom.extract._model_directory_disk import model_directory_name
 from pitloom.extract._model_folder import names_text
@@ -59,6 +59,14 @@ class _Listed(NamedTuple):
     files: Mapping[str, _File]
 
 
+class _Place(NamedTuple):
+    """Where a file or directory of a model is: its *path* on disk, and the
+    one it is *listed* by."""
+
+    path: str
+    listed: PurePosixPath
+
+
 def _listed(doc: DocumentModel, project_dir: Path) -> list[_Listed]:
     held = {f.distribution_path: f for f in doc.project.files}
     found = []
@@ -85,19 +93,34 @@ def _as_written(path: str) -> str:
     return os.path.normcase(os.path.abspath(os.path.join(above, *parts[after:])))
 
 
-def _entry(path: str) -> tuple[FileId | str, str]:
-    """The directory entry *path* names, its own link not followed: one for
-    each spelling of it (a linked folder, a ``..``, another letter case), and
-    another for each hard link."""
-    folder, name = os.path.split(path)
-    folder = os.path.realpath(folder)
-    return file_id(folder) or os.path.normcase(folder), on_disk_name(folder, name)
+def _is_spelt(path: str, given: str) -> bool:
+    return _as_written(path) == _as_written(given)
 
 
-def _real_entry(path: str) -> tuple[FileId | str, str]:
-    """:func:`_entry` of what *path* is a link to, itself for no link: the
-    same for two paths of one physical file, not for its hard links."""
-    return _entry(os.path.realpath(path))
+def _is_entry(path: str, given: str) -> bool:
+    """Whether *path* and *given* name one directory entry, its own link not
+    followed: in any spelling (a linked folder, a ``..``, another letter
+    case), but not another hard link."""
+    (folder, name), (other, wanted) = os.path.split(path), os.path.split(given)
+    if fold_name(name) != fold_name(wanted):
+        return False
+    folder, other = os.path.realpath(folder), os.path.realpath(other)
+    if folder != other and (
+        file_id(folder) is None or file_id(folder) != file_id(other)
+    ):
+        return False
+    return name == wanted or on_disk_name(folder, name) == on_disk_name(other, wanted)
+
+
+def _is_one_file(path: str, given: str) -> bool:
+    """:func:`_is_entry` of what the two are links to, if they are: one
+    physical file, not two hard links."""
+    return _is_entry(os.path.realpath(path), os.path.realpath(given))
+
+
+def _is_hard_link(path: str, given: str) -> bool:
+    identity = file_id(given)
+    return identity is not None and file_id(path) == identity
 
 
 def _marker_of(directory: Path) -> str | None:
@@ -109,26 +132,26 @@ def _marker_of(directory: Path) -> str | None:
     return next((n for n in names if os.path.isfile(directory / n)), None)
 
 
-def _at_path(models: Sequence[_Listed], model_path: Path) -> dict[int, str]:
+def _at_path(models: Sequence[_Listed], model_path: Path) -> dict[int, _Place]:
     """Which of *models* list the file at *model_path*, by its path or as the
-    same file on disk (a link), and the path of each there; for a directory,
-    its marker file, not a model file beside that in it."""
+    same file on disk (a link), and where; for a directory, its marker file,
+    not a model file beside that in it."""
     marker = _marker_of(model_path)
 
-    def places(listed: _Listed) -> list[str]:
-        files = listed.files.items()
-        if marker is None:
-            return [file.path for _, file in files]
-        markers = [f.path for n, f in files if PurePosixPath(n).name == marker]
-        return [os.path.dirname(path) for path in markers]
+    def places(model: _Listed) -> Iterator[_Place]:
+        for name, file in model.files.items():
+            listed = PurePosixPath(model.listed).parent / name
+            if marker is None:
+                yield _Place(file.path, listed)
+            elif listed.name == marker:
+                yield _Place(os.path.dirname(file.path), listed.parent)
 
-    for key in (_as_written, _entry, _real_entry, file_id):
-        place = key(str(model_path))
+    for is_same in (_is_spelt, _is_entry, _is_one_file, _is_hard_link):
         found = {
-            index: path
-            for index, listed in enumerate(models)
-            for path in places(listed)
-            if place is not None and key(path) == place
+            index: place
+            for index, model in enumerate(models)
+            for place in places(model)
+            if is_same(place.path, str(model_path))
         }
         if found:
             return found
@@ -136,27 +159,24 @@ def _at_path(models: Sequence[_Listed], model_path: Path) -> dict[int, str]:
 
 
 def _packaged_twice(
-    models: Sequence[_Listed],
-    found: Mapping[int, str],
-    model_path: Path,
-    project_dir: Path,
+    found: Mapping[int, _Place], model_path: Path, project_dir: Path
 ) -> list[int]:
-    """Of *found*, several models at one place on disk: those of the longest
-    listed path that *model_path* ends in, taken from *project_dir* (a folder
-    above that says nothing), else all in order, as nothing tells them apart.
-    ``[]`` for several places: hard links, each a file of its own."""
-    if len(set(map(_real_entry, found.values()))) > 1:
+    """Of *found*, several models at one place on disk: the one listed by the
+    path that *model_path* is in the project (without a ``src/`` first), else
+    all in order, as nothing tells them apart: the end of a path, a file name
+    above all, is no evidence. ``[]`` for several places: hard links, each a
+    file of its own."""
+    first, *others = (place.path for place in found.values())
+    if not all(_is_one_file(path, first) for path in others):
         return []
     root = PurePath(_as_written(str(project_dir)))
     inside = below_root(root, _as_written(str(model_path)), resolve=False)
-    parts = on_disk_parts(*inside) if inside else []
-
-    def shared(index: int) -> int:
-        ending = list(PurePosixPath(models[index].listed).parts)
-        return len(ending) if parts[-len(ending) :] == ending else 0
-
-    most = max(map(shared, found))
-    return [index for index in found if shared(index) == most]
+    parts = tuple(on_disk_parts(*inside)) if inside else ()
+    for named in (parts, parts[1:] if parts[:1] == ("src",) else ()):
+        own = [index for index, place in found.items() if place.listed.parts == named]
+        if own:
+            return own
+    return list(found)
 
 
 def _of_bytes(models: Sequence[_Listed], sha256: str | None) -> list[int]:
@@ -179,7 +199,7 @@ def model_id_in_project(
     listed, under *doc_uuid*, made with *registry*) gives a model: *model* is
     its path, its name and what reads its SHA-256. It is the model that lists
     that file or directory (of a file packaged at several places, the one its
-    path in the project names, else the first, with one ``INFO:``), else, for a
+    path in the project is, else the first, with one ``INFO:``), else, for a
     file, the only one that lists a file of the same bytes, with one ``INFO:``.
     ``None`` where none has its bytes or its name.
 
@@ -201,7 +221,7 @@ def model_id_in_project(
     at_path = _at_path(models, model_path)
     found, said = list(at_path), None
     if len(found) > 1 and (
-        packaged := _packaged_twice(models, at_path, model_path, project_dir)
+        packaged := _packaged_twice(at_path, model_path, project_dir)
     ):
         said = PROJECT_MODEL_SEVERAL_LINE if len(packaged) > 1 else None
         found = packaged[:1]  # one file on disk: what is found is of each

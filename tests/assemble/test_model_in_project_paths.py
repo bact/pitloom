@@ -17,14 +17,18 @@ from pathlib import Path
 import pytest
 
 from pitloom.assemble import (
+    _model_in_project,
     _model_local,
     enrich_model,
 )
+from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.id_registry import IdRegistry
 from pitloom.messages import CodedFileNotFoundError
+from tests._model_fixtures import unread_files
 from tests._symlink import CAN_SYMLINK
 from tests.assemble._same_name_models import (
     CARD,
+    copy_package,
     model_ids,
     subject_of,
     twin_project,
@@ -174,3 +178,96 @@ def test_a_linked_file_packaged_beside_its_target(
     given = tmp_path / "n.safetensors"
     assert subject_of(given, project) == ids["demo/a/m.safetensors"]
     assert "the first of them, FILE=demo/a/m" in capfd.readouterr().err
+
+
+def _force_include(project: Path, *places: tuple[str, str]) -> None:
+    with (project / "pyproject.toml").open("a", encoding="utf-8") as config:
+        config.write("[tool.hatch.build.targets.wheel.force-include]\n")
+        config.writelines(f"'{at}' = '{to}'\n" for at, to in places)
+
+
+@pytest.mark.parametrize("to", ["d/{}", "{}", "aaa/{}"])
+def test_another_file_of_a_model_names_that_model(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str], to: str
+) -> None:
+    """Its own listed path tells which, not that of the model's main file."""
+    project = twin_project(tmp_path / "p", "a")
+    flax = unread_files(AiModelFormat.FLAX)["flax_model.msgpack"]
+    folder = project / "demo" / "a"
+    (folder / "m.safetensors").rename(folder / "model.safetensors")
+    (folder / "config.json").write_bytes(b'{"model_type": "bert"}')
+    (folder / flax.name).write_bytes(flax.read_bytes())
+    _force_include(project, (f"demo/a/{flax.name}", to.format(flax.name)))
+    ids = model_ids(project)
+    want = ids[f"demo/a/{flax.name}"]
+    assert ids[to.format(flax.name)] != want
+    capfd.readouterr()
+    assert subject_of(folder / flax.name, project) == want
+    assert "[input-not-found/project-model]" not in capfd.readouterr().err
+
+
+@pytest.mark.parametrize("checkout", ["checkout", "aaa"])
+def test_a_model_directory_packaged_twice(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str], checkout: str
+) -> None:
+    project = twin_project(tmp_path / checkout, "a")
+    package = copy_package(project / "demo" / "pk")
+    write_safetensors(package.with_suffix(".safetensors"), "beside")
+    _force_include(project, ("demo", "aaa/demo"))
+    subject = subject_of(package, project)
+    names = {name for name, held in model_ids(project).items() if held == subject}
+    assert names
+    assert all(name.startswith("demo/pk/") for name in names)
+    capfd.readouterr()
+    subject_of(package, project)
+    assert "[input-not-found/project-model]" not in capfd.readouterr().err
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="needs the right to make a symlink")
+def test_a_file_name_or_the_end_of_a_path_says_nothing(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """Of a file packaged at two places, neither the given one."""
+    project = twin_project(tmp_path / "p", "c")
+    model = project / "out" / "a" / "m.safetensors"
+    write_safetensors(model, "one")
+    (model.parent / "README.md").write_bytes(CARD.format("a").encode())
+    _force_include(
+        project,
+        ("out/a/m.safetensors", "x/m.safetensors"),
+        ("out/a", "a"),
+        ("out/a/README.md", "README.md"),
+    )
+    ids = model_ids(project)
+    first = min(ids["x/m.safetensors"], ids["a/m.safetensors"])
+    link = project / "scratch" / "a"
+    link.parent.mkdir()
+    link.symlink_to(model.parent, True)
+    for given in (model, link / "m.safetensors"):
+        capfd.readouterr()
+        assert subject_of(given, project) == first
+        assert "taken as the first of them" in capfd.readouterr().err
+
+
+def test_a_twice_packaged_file_in_another_letter_case(tmp_path: Path) -> None:
+    project = twin_project(tmp_path / "p", "a")
+    _force_include(project, ("demo/a", "aaa"))
+    given = project / "demo" / "A" / "M.safetensors"
+    if not given.exists():
+        pytest.skip("needs a file system that folds case")
+    assert subject_of(given, project) == model_ids(project)["demo/a/m.safetensors"]
+
+
+def test_a_copy_lists_no_folder_for_each_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The cost of a file that is none of them is not that of their folders."""
+    project = twin_project(tmp_path / "p", "a", "b", "c")
+    want = model_ids(project)["demo/b/m.safetensors"]
+    copied = tmp_path / "m.safetensors"
+    copied.write_bytes((project / "demo" / "b" / "m.safetensors").read_bytes())
+    (tmp_path / "README.md").write_bytes(CARD.format("x").encode())
+    listed: list[str] = []
+    monkeypatch.setattr(_model_in_project, "on_disk_name", listed.append)
+    assert subject_of(copied, project) == want
+    assert not listed

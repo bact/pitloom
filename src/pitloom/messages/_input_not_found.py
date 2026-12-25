@@ -243,7 +243,8 @@ INPUT_NOT_FOUND_MODEL: Final = Message(
     "exits 1, enrich_model raises FileNotFoundError carrying the code.",
     effect="not-written",
     actor="user",
-    advice="Tell the user, for the ERROR, which models it names. They give that "
+    advice="Tell the user, for the ERROR, which models it names, by their paths "
+    "as packaged (on disk one can be under src/). They give that "
     "model's own file in the project, add this one to the files the project "
     "packages, or leave --project-dir out for a fragment of the file's own SBOM. "
     f"Do not pick one for them; {ASK_FIRST}",

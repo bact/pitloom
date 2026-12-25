@@ -231,11 +231,11 @@ values pages.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: INFO: wrote the fragment of that model. ERROR: wrote none;
   the command exits 1, enrich_model raises FileNotFoundError carrying the code.
-- **Tell the user**: Tell the user, for the ERROR, which models it names. They
-  give that model's own file in the project, add this one to the files the
-  project packages, or leave --project-dir out for a fragment of the file's own
-  SBOM. Do not pick one for them; ask first, and with nobody to ask, report it
-  only.
+- **Tell the user**: Tell the user, for the ERROR, which models it names, by
+  their paths as packaged (on disk one can be under src/). They give that
+  model's own file in the project, add this one to the files the project
+  packages, or leave --project-dir out for a fragment of the file's own SBOM. Do
+  not pick one for them; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text

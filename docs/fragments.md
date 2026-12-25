@@ -181,11 +181,12 @@ exactly one is it ([Enrichment fragments](ai-model-formats-base-models.md#enrich
 With `--project-dir`, the fragment names the model the project's SBOM lists the
 file or directory under, also when several have its name. A file that is none of
 them but has the bytes of just one is taken as that one, with an `INFO:`; so is
-a file the project packages at several places, as the first of them, if its path
-in the project does not tell which (the folder the project is in never does).
+a file the project packages at several places, as the first of them, unless its
+path in the project (without a leading `src/`) is one of those packaged.
 Any other is an `ERROR:` where one of them has its bytes or its name, a hard link
-of two model files included. Give both the same [ID registry](id-registry.md), or none: with one on one side only, a
-fragment can name another of the models, and the merge cannot tell.
+of two model files included. Give both the same [ID registry](id-registry.md),
+or none: with one on one side only, a fragment can name another of the models,
+and the merge cannot tell.
 
 A fragment element whose `spdxId` an element of another type
 already holds is not unified with it: both are kept, and the fragment's

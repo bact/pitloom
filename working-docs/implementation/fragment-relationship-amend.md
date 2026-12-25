@@ -294,13 +294,13 @@ of the base model and the stub, and the noted object was gone. Rejected.)
   project's models as its SBOM does and takes the number that SBOM gives the
   file (`_model_in_project.py`), so each fragment names its own model. The
   rule is small on purpose: the file or directory listed at that path (of one
-  file packaged at several places, the one of the longest listed path that its
-  path *in the project* ends in, else the first, said in an `INFO:`; two hard
+  file packaged at several places, the one listed by its path in the
+  project (without a leading `src/`), else the first, said in an `INFO:`; two hard
   links are two files, told apart only by their own path); else, for a
   file, the only model with its bytes, said in an `INFO:`; else refused where
   one has its bytes or its name (`input-not-found/project-model`). Tried and
   taken back: a directory as a copy by its files, a name preferred among equal
-  bytes, the end of the absolute path, any file of one inode; each gave a wrong model in silence in some case. Built first: every
+  bytes, the end of a path, the listed path of the model's main file for another of its files, any file of one inode; each gave a wrong model in silence in some case. Built first: every
   fragment named the first model, and the merge left its base models out with a `WARNING:`; no
   release wrote a fragment with base models then, so that is gone.
 

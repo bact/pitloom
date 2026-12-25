@@ -144,8 +144,9 @@ the same `--config`, `--id-registry` and `--use-lockfile`/
 project's own config. With `--project-dir`, `loom enrich` picks up the
 project's own declared `id-registry` and never writes to it (see
 `sbom-generate`'s "Pinning element ids"). Give the project's own model file or
-directory, not a copy. Otherwise it says one of these, all
-`[input-not-found/project-model]`:
+directory, not a copy. For another it can say one of these, all
+`[input-not-found/project-model]` (paths as packaged: on disk the file can be
+under `src/`, or elsewhere by a build setting):
 
 - `INFO: ... taken as the one there with the same bytes, FILE=<path>`: a copy;
   the fragment is of the project's model `<path>`, with what the card beside
@@ -157,7 +158,10 @@ directory, not a copy. Otherwise it says one of these, all
   the user the paths; do not pick one.
 
 After an `INFO`, tell the user, and merge only if `FILE=` is the model they
-mean; else run again with that model's own path.
+mean; else run again with that model's own path on disk. After `the first of
+them` there may be no other path: do not merge if they mean another one. A file
+that shares no name and no bytes with the project's models gives no line: its
+fragment names no model of the base, and the merge fails.
 
 A `loom model` base is never merged into, and its ids are the model document's, not a project's, hence
 no `--project-dir` for it.
