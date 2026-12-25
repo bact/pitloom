@@ -61,6 +61,10 @@ _FAULTS: dict[str, Callable[[bytes], tuple[bytes, str | None]]] = {
     "empty": lambda _: (b"", None),
     "other-json": lambda _: (b'{"error": "sign in"}', None),
     "list": lambda _: (b"[]", None),
+    "import": lambda _: (b'{"@context": {"@import": "x"}}', None),
+    # rdflib and jsonschema fail with an AttributeError or a TypeError.
+    "query": lambda _: (b"<a>?</a>", None),
+    "odd-schema": lambda _: (b'{"$schema": 5}', None),
     "cut": lambda whole: (whole[: len(whole) // 2], None),
 }
 _CODE = "[validation-network-failed/replaced]"
@@ -331,6 +335,50 @@ def test_a_context_replaced_only_once_is_read_again(
     assert "validation-network-failed" not in err[-1]
 
 
+def _with_context(context: object) -> bytes:
+    """An SBOM with an element that has a *context* of its own, which
+    ``rdflib`` reads as a file."""
+    sbom = small_sbom()
+    sbom["@graph"][-1]["@context"] = context
+    return json.dumps(sbom).encode()
+
+
+def _deep(levels: int) -> bytes:
+    """An SBOM of elements inline in one another, too deep for the schema."""
+    sbom = small_sbom()
+    within: object = "https://example.org/a"
+    for level in range(levels):
+        info = {**sbom["@graph"][0], "@id": f"_:n{level}", "createdBy": [within]}
+        within = {"type": "Person", "spdxId": f"urn:p{level}", "creationInfo": info}
+    sbom["@graph"][0]["createdBy"] = [within]
+    return json.dumps(sbom).encode()
+
+
+_VALID = json.dumps(small_sbom()).encode()
+
+
+@pytest.mark.usefixtures("site")
+@pytest.mark.parametrize("bad", [_with_context("x"), _deep(20)], ids=["file", "deep"])
+def test_a_wheel_not_loadable_does_not_end_the_batch(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    bad: bytes,
+) -> None:
+    wheels = []
+    for name, content in (("a", _VALID), ("b", bad), ("c", _VALID)):
+        wheels.append(_make_dummy_wheel(tmp_path, name, "1.0.0"))
+        _embed_sbom_entry(wheels[-1], "s.spdx3.json", content.decode())
+    code, out, err = _loom(monkeypatch, capsys, "validate-wheel", *map(str, wheels))
+    assert code == 1
+    assert [line.split("STATUS=")[1] for line in out.splitlines()] == [
+        "valid",
+        "failed",
+        "valid",
+    ]
+    assert err[-1].endswith("[sbom-invalid]") or err[-2].endswith("[sbom-invalid]")
+
+
 @pytest.mark.usefixtures("_build", "site")
 @pytest.mark.parametrize(
     "content",
@@ -343,8 +391,21 @@ def test_a_context_replaced_only_once_is_read_again(
         + CONTEXT.encode()
         + b'", "@graph": [{"@id": 5, "@type": 5}]}',
         json.dumps({"@context": CONTEXT, "@graph": [{"@reverse": 5}]}).encode(),
+        _with_context("x"),
+        _with_context({"@import": "x"}),
+        _deep(20),
     ],
-    ids=["no-context", "unknown", "two", "bad-type", "bad-id", "no-parse"],
+    ids=[
+        "no-context",
+        "unknown",
+        "two",
+        "bad-type",
+        "bad-id",
+        "no-parse",
+        "file",
+        "import",
+        "deep",
+    ],
 )
 def test_a_fault_of_the_document_stays_its_own(
     tmp_path: Path,
@@ -374,7 +435,7 @@ def test_every_file_that_is_no_json_object_is_named(
         "latin": (b'{"a": "\xe9"}', "file-unreadable/not-utf8"),
         "refused": (b"{}", "file-unreadable"),
     }
-    files = []
+    files: list[str] = []
     for name, (content, _) in bad.items():
         (tmp_path / name).write_bytes(content)
         files.append(str(tmp_path / name))
@@ -389,7 +450,7 @@ def test_every_file_that_is_no_json_object_is_named(
     marked = tmp_path / "marked"
     marked.write_bytes(codecs.BOM_UTF8 + json.dumps(small_sbom()).encode())
     code, out, err = _loom(
-        monkeypatch, capsys, "fragment", "validate", str(marked), *files
+        monkeypatch, capsys, "fragment", "validate", str(marked), *files, *files
     )
     assert (code, out, site.asked) == (1, "", [])
     assert len(err) == len(files)
@@ -437,14 +498,17 @@ def test_nothing_to_check_gives_nothing() -> None:
         (["cut", "", "page"], ValidationFileReplacedError),
         (["page", "", "cut"], ValidationFileReplacedError),
         (["cut", "", "gone"], urllib.error.HTTPError),
+        (["", "", "cut"], ValidationFileReplacedError),
+        (["", "", "cut", ""], ValidationFileReplacedError),
     ],
 )
 @pytest.mark.parametrize("kind", ["valid", "shacl"])
 def test_a_context_that_comes_and_goes_is_no_verdict(
     site: _Site, tmp_path: Path, answers: list[str], raised: type[Exception], kind: str
 ) -> None:
-    site.faults["context"] = [*answers, *answers[-1:]]
-    file = write_json(tmp_path, "a.json", small_sbom(kind))
+    site.faults["context"] = [*answers, *answers[-1:]][:4]
+    sbom = small_sbom(kind) if answers[0] else {"@context": CONTEXT, "@graph": []}
+    file = write_json(tmp_path, "a.json", sbom)
     with pytest.raises(Exception) as caught:
         checking.validate_documents(_CORE, [file], check_merged=False)
     if raised is ValidationFileReplacedError:
@@ -464,33 +528,48 @@ def test_a_byte_order_mark_is_no_fault(tmp_path: Path) -> None:
 
 
 @pytest.mark.usefixtures("site")
-@pytest.mark.uncoded_output(r"^ERROR: loom embed-wheel: (m|bug x|.*open files)$")
+@pytest.mark.uncoded_output(r"^ERROR: loom embed-wheel: ")
 @pytest.mark.parametrize(
-    "fault",
-    [MemoryError("m"), OSError(24, "Too many open files"), AttributeError("bug x")],
-    ids=lambda fault: type(fault).__name__,
-)
-@pytest.mark.parametrize(
-    "step", ["load_validation_data", "schema_validator", "check_graph"]
+    ("step", "gives", "said"),
+    [
+        *(
+            (step, fault, str(fault))
+            for step in (
+                "Document.from_text",
+                "load_validation_data",
+                "schema_validator",
+                "check_graph",
+            )
+            for fault in (MemoryError("m"), OSError(errno.EMFILE, "Too many files"))
+        ),
+        ("load_validation_data", (1, 2, 3), "too many values to unpack (expected 2)"),
+        ("schema_validator", None, "'NoneType' object has no attribute 'is_valid'"),
+        ("check_graph", None, "'NoneType' object is not iterable"),
+    ],
+    ids=lambda value: value if isinstance(value, str) else type(value).__name__,
 )
 def test_a_fault_of_the_program_is_said_as_itself(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     step: str,
-    fault: Exception,
+    gives: object,
+    said: str,
 ) -> None:
-    """Neither the network's fault nor the SBOM's, with its traceback."""
+    """Neither the network's fault nor the SBOM's, with its traceback: want of
+    memory or files, and a validator whose functions give something else."""
 
-    def fail(*_args: object, **_keywords: object) -> None:
-        raise fault
+    def other(*_args: object, **_keywords: object) -> object:
+        if isinstance(gives, Exception):
+            raise gives
+        return gives
 
-    monkeypatch.setattr(_CORE, step, fail)
+    monkeypatch.setattr(f"spdx3_validate.core.{step}", other)
     wheel = _make_dummy_wheel(tmp_path, "p", "1.0.0")
     code, _, err = _loom(
         monkeypatch, capsys, "embed-wheel", str(wheel), "--validate", "-v"
     )
     assert code == 1
-    assert f"ERROR: loom embed-wheel: {fault}" in err
+    assert any(line.startswith(f"ERROR: loom embed-wheel: {said}") for line in err)
     assert any("Traceback" in line for line in err)
     assert not any("sbom-invalid" in line or _CAUSE in line for line in err)

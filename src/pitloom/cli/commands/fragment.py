@@ -93,7 +93,7 @@ def _run_fragment_validate(args: argparse.Namespace) -> int:
 
     paths: list[Path] = args.paths
     files_ok = True
-    for p in paths:
+    for p in dict.fromkeys(paths):
         # Every path is reported, an unreadable one included.
         files_ok = _is_json_or_say(p) and files_ok
 

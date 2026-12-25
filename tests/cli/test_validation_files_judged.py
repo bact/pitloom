@@ -13,8 +13,10 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import warnings
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -36,6 +38,17 @@ _CORE: Any = spdx3_validate.core
 _SHAPES = (SPDX_MODEL_DIR / "v3.0.1" / "spdx-model.ttl").read_text(encoding="utf-8")
 
 
+_PREDICATES = ("rdfs:subClassOf", "sh:class", "sh:path")
+
+
+def _naming_none(predicate: str, text: str) -> str:
+    """The shapes *text* where one *predicate* names what they do not have."""
+    none = f"{predicate} <https://spdx.org/rdf/3.0.1/terms/Core/none>"
+    changed, found = re.subn(rf"{predicate} (<[^>]+>|\S+)", none, text, count=1)
+    assert found
+    return changed
+
+
 @pytest.mark.parametrize(
     ("change", "usable"),
     [
@@ -44,8 +57,16 @@ _SHAPES = (SPDX_MODEL_DIR / "v3.0.1" / "spdx-model.ttl").read_text(encoding="utf
         (lambda text: text[: text.index("\n\n") + 2], False),
         (lambda text: text[: text.rindex(" .\n", 0, len(text) * 2 // 3) + 3], False),
         (lambda text: text.replace("/3.0.1/", "/3.0.0/"), False),
+        *((partial(_naming_none, predicate), False) for predicate in _PREDICATES),
     ],
-    ids=["whole", "reformatted", "prefixes-only", "cut-between-two", "other-version"],
+    ids=[
+        "whole",
+        "reformatted",
+        "prefixes-only",
+        "cut-between-two",
+        "other-version",
+        *_PREDICATES,
+    ],
 )
 def test_the_shapes_are_judged_by_what_they_describe(
     change: Callable[[str], str], usable: bool

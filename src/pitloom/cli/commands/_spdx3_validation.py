@@ -25,11 +25,14 @@ See also: :mod:`pitloom.messages._sbom_validation_say` (what is said),
 
 from __future__ import annotations
 
+import errno
 import json
 import logging
+import traceback
 import warnings
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 from typing import Any, Final
 
@@ -70,8 +73,14 @@ _KNOWN_CLASS: Final = "Core/SpdxDocument"
 _KNOWN_TYPE: Final = "SpdxDocument"
 
 
-#: What is a fault of the program or the machine, never of a file's content.
-_PROGRAM_FAULTS: Final = (AttributeError, MemoryError, NameError, OSError, TypeError)
+#: The system errors that are the machine's, whatever is read.
+_MACHINE_ERRNOS: Final = frozenset(
+    {errno.EIO, errno.EMFILE, errno.ENFILE, errno.ENOMEM, errno.ENOSPC}
+)
+#: What a mistake in a program raises; ``rdflib`` and ``jsonschema`` raise them
+#: too, on content they did not expect.
+_MISTAKES: Final = (AttributeError, NameError, TypeError)
+_OWN_PACKAGES: Final = ("pitloom", "spdx3_validate")
 
 
 class DocumentsNotLoadedError(Exception):
@@ -79,12 +88,30 @@ class DocumentsNotLoadedError(Exception):
     one SPDX version: their own fault."""
 
 
-def _is_program_fault(exc: BaseException) -> bool:
-    """Whether what *exc* was raised from first is one of
-    :data:`_PROGRAM_FAULTS`: the validator wraps some in classes of its own."""
+def _first_cause(exc: BaseException) -> BaseException:
+    """What *exc* was raised from first: the validator wraps some errors."""
     while exc.__cause__ is not None:
         exc = exc.__cause__
-    return isinstance(exc, _PROGRAM_FAULTS)
+    return exc
+
+
+def _is_machine_fault(exc: BaseException) -> bool:
+    """Whether *exc* comes from want of memory, files or a working disk."""
+    cause = _first_cause(exc)
+    return isinstance(cause, MemoryError) or (
+        isinstance(cause, OSError) and cause.errno in _MACHINE_ERRNOS
+    )
+
+
+def _is_own_fault(exc: BaseException) -> bool:
+    """Whether *exc* is the machine's fault, or a mistake in Pitloom or the
+    validator, by the place it was raised at: no file's content causes it."""
+    cause = _first_cause(exc)
+    if not isinstance(cause, _MISTAKES):
+        return _is_machine_fault(exc)
+    frames = [frame for frame, _ in traceback.walk_tb(cause.__traceback__)]
+    module = str(frames[-1].f_globals.get("__name__")) if frames else ""
+    return module.partition(".")[0] in _OWN_PACKAGES
 
 
 def _type_iris(graph: Any) -> set[str]:
@@ -134,12 +161,12 @@ def _parsed(core: Any, path: str, raw: bytes) -> Any:
         DocumentsNotLoadedError: It cannot be loaded, by the document's fault
             or the context's.
         Exception: What the validator raises for a download that failed, or
-            for want of memory or files."""
+            the machine's fault (:func:`_is_machine_fault`)."""
     try:
         return core.Document.from_text(path, raw.decode("utf-8-sig"))
     except Exception as exc:  # pylint: disable=broad-exception-caught
         reraise_internal(exc)
-        if was_not_downloaded(exc) or isinstance(exc, (MemoryError, OSError)):
+        if was_not_downloaded(exc) or _is_machine_fault(exc):
             raise
         raise DocumentsNotLoadedError(str(exc) or type(exc).__name__) from exc
 
@@ -177,8 +204,10 @@ def _load(core: Any, path: str) -> Any:
         Exception: As :func:`_parsed`."""
     raw = Path(path).read_bytes()
     context = _known_context(core, raw)
+    loads = False
     try:
         document = _parsed(core, path, raw)
+        loads = True
         if _has_its_types(document):
             return document
     except DocumentsNotLoadedError:
@@ -189,7 +218,8 @@ def _load(core: Any, path: str) -> Any:
     try:
         document = _parsed(core, path, raw)
     except DocumentsNotLoadedError:
-        if not _context_is_usable(core, str(context)):
+        # The same bytes loaded before: only the context can differ.
+        if loads or not _context_is_usable(core, str(context)):
             raise ValidationFileReplacedError from None
         raise
     if not _is_read_by(document) and not _context_is_usable(core, str(context)):
@@ -254,6 +284,37 @@ def _shapes_are_usable(shapes: Any, version: Any) -> bool:
     )
 
 
+def _of_file(step: Callable[[], Any]) -> Any:
+    """What *step* gives, which reads a file to check with.
+
+    Raises:
+        ValidationFileReplacedError: It cannot be read: not the SPDX file.
+        Exception: As :func:`_rules`."""
+    try:
+        return step()
+    except Exception as exc:  # pylint: disable=broad-exception-caught
+        reraise_internal(exc)
+        if was_not_downloaded(exc) or _is_own_fault(exc):
+            raise
+        log.debug("A file to validate with cannot be read", exc_info=True)
+        raise ValidationFileReplacedError from exc
+
+
+def _of_document(source: str, check: Callable[[], Iterable[str]]) -> list[str]:
+    """What *check* finds in the document *source*.
+
+    Raises:
+        DocumentsNotLoadedError: It cannot be checked (nested too deeply).
+        Exception: A fault that is not its own (:func:`_is_own_fault`)."""
+    try:
+        return list(check())
+    except Exception as exc:  # pylint: disable=broad-exception-caught
+        reraise_internal(exc)
+        if _is_own_fault(exc):
+            raise
+        raise DocumentsNotLoadedError(f"{source}: {exc or type(exc).__name__}") from exc
+
+
 def _rules(core: Any, version: Any) -> tuple[Any, Any]:
     """The schema validator and the shapes of *version*.
 
@@ -261,20 +322,14 @@ def _rules(core: Any, version: Any) -> tuple[Any, Any]:
         ValidationFileReplacedError: One is not the SPDX file: no document has
             a part in how it reads.
         Exception: What the validator raises for a download that failed, or a
-            fault of the program (:func:`_is_program_fault`)."""
-    usable = False
-    try:
-        with _libraries_quiet():
-            schema, shapes = core.load_validation_data(version)
-            if isinstance(schema, dict):
-                validator = core.schema_validator(schema)
-                usable = _schema_is_usable(validator, version)
-    except Exception as exc:  # pylint: disable=broad-exception-caught
-        reraise_internal(exc)
-        if was_not_downloaded(exc) or _is_program_fault(exc):
-            raise
-        log.debug("A file to validate with cannot be read", exc_info=True)
-        raise ValidationFileReplacedError from exc
+            fault that is no file's (:func:`_is_own_fault`)."""
+    with _libraries_quiet():
+        loaded = _of_file(lambda: core.load_validation_data(version))
+        schema, shapes = loaded
+        usable = isinstance(schema, dict)
+        if usable:
+            validator = _of_file(lambda: core.schema_validator(schema))
+            usable = _of_file(lambda: _schema_is_usable(validator, version))
     if not (usable and _shapes_are_usable(shapes, version)):
         raise ValidationFileReplacedError
     return validator, shapes
@@ -296,7 +351,7 @@ def validate_documents(
     Raises:
         ValidationFileReplacedError: A file the check needs is not the SPDX
             one, so nothing was checked.
-        DocumentsNotLoadedError: As :func:`_load_all`.
+        DocumentsNotLoadedError: As :func:`_load_all` and :func:`_of_document`.
         Exception: What the validator raises: a download that failed
             (:func:`~pitloom.messages.fragments.was_not_downloaded`); any other
             is a fault of the program, not of a document."""
@@ -306,21 +361,21 @@ def validate_documents(
     version = documents[0].version
     validator, shapes = _rules(core, version)
     findings: list[Finding] = []
+
+    def schema_texts(data: Any) -> Iterator[str]:
+        return map(_schema_text, validator.iter_errors(data))
+
+    def judge(source: str, kind: str, check: Callable[[], Iterable[str]]) -> None:
+        findings.extend((source, kind, text) for text in _of_document(source, check))
+
     for document in documents:
-        findings += (
-            (document.source, "schema", _schema_text(error))
-            for error in validator.iter_errors(document.data)
-        )
-        findings += (
-            (document.source, "shacl", text)
-            for text in core.check_graph(document.graph, shapes, version, True)
-        )
+        judge(document.source, "schema", partial(schema_texts, document.data))
+        check = partial(core.check_graph, document.graph, shapes, version, True)
+        judge(document.source, "shacl", check)
     if check_merged and len(documents) > 1 and not findings:
         merged = documents[0].graph
         for document in documents[1:]:
             merged += document.graph
-        findings += (
-            ("(merged)", "shacl", text)
-            for text in core.check_graph(merged, shapes, version, False)
-        )
+        check = partial(core.check_graph, merged, shapes, version, False)
+        judge("(merged)", "shacl", check)
     return findings
