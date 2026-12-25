@@ -198,6 +198,11 @@ _X = "https://h/x?code="
             logging.INFO,
         ),
         (f"{_X}***&code=***", {"description": f"{_X}***&code=***"}, logging.INFO),
+        (
+            f"{_X}***",
+            {"description": f"{_X}*** https://h/y?code=ABC"},
+            logging.INFO,
+        ),
     ],
     ids=[
         "prose",
@@ -208,6 +213,7 @@ _X = "https://h/x?code="
         "prose-masked",
         "other-address",
         "both-masked",
+        "masked-beside-other-address",
     ],
 )
 def test_a_masked_value_another_string_states_is_said_as_written(

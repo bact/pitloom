@@ -110,7 +110,8 @@ and `Method: `, and the two files of `NO_OLD_SEGMENT` are left out whole.
 ## Not mapped (open points)
 
 Inventory entries with no identifier or string to look for, so not in the
-table: L7 `Fact.provenance` (a generic attribute name), V2 and V4 (a file's
+table: L7 `Fact.provenance` (a generic attribute name; gone since slice
+14.1), V2 and V4 (a file's
 role, no unique name), C4 and C5 (files and pointers), S2 (the keys
 `"field"` and `"legacy"` at five hand-copied sites: `"legacy"` is counted
 everywhere as L5, `"field"` is too common to count), the labels of N1 to N8

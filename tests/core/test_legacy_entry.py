@@ -344,7 +344,8 @@ def test_record_fact_takes_a_claim_entry_with_its_precedence() -> None:
     assert held == {"byte_size": cm.claim_text(found)}
     unread = Fact[int].not_measured("d.csv", "over-dataset-hash-size")
     again = dict(held)
-    record_fact(again, "byte_size", unread, entry="never written")
+    never_written = claim_entry(_w2("m"))
+    record_fact(again, "byte_size", unread, entry=never_written)
     assert again == held
 
 
