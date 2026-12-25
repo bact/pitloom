@@ -8,7 +8,8 @@ ruling, 2026-12-24), wherever the SBOM states that value, an id apart:
 :func:`mask_conflict_records`, over every ``conflict`` Annotation of the graph
 as written, whoever built it (a metadata, licence, base-model or dependency
 conflict, a merged fragment's), then :meth:`Records.copied` for each other
-string.
+string. The copy a record alone has to mask (:class:`Limits`) is masked in
+that record, and what else states the value stays as it is.
 
 It runs on the graph, after every comparison: two values that differ only in
 the credential are still two values, and two candidates.
@@ -23,9 +24,9 @@ from __future__ import annotations
 import json
 import re
 from bisect import bisect_left
-from collections.abc import Iterable, Iterator
+from collections.abc import Collection, Iterable, Iterator
 from dataclasses import dataclass, field
-from typing import Any, Final
+from typing import Any, Final, NamedTuple
 
 from pitloom.core.canonical_json import canonical_json, json_int
 from pitloom.core.internal_error import reraise_internal
@@ -50,10 +51,30 @@ from pitloom.export._spdx3_credentials._find import (
 )
 from pitloom.export._spdx3_credentials._pieces import Pieces, is_one_url
 
-__all__ = ["Records", "mask_conflict_records", "masked_record_value"]
+__all__ = [
+    "NO_LIMITS",
+    "Limits",
+    "Records",
+    "mask_conflict_records",
+    "masked_record_value",
+]
 
 #: The keys of a conflict statement that hold no value: its ids and its form.
 _KEPT_KEYS = STATEMENT_ID_KEYS | {"kind", "schema"}
+
+
+class Limits(NamedTuple):
+    """Which conflict records mask no other copy of what they hold."""
+
+    #: The ids of the records masked in their own copy alone.
+    own: Collection[str] = ()
+    #: The texts masked wherever the SBOM states them, in those records too,
+    #: whether or not a record holds them.
+    texts: Collection[str] = ()
+
+
+#: Every record masks each copy.
+NO_LIMITS: Final = Limits()
 
 
 #: White space that ends a URL in text, as written or display-escaped.
@@ -116,13 +137,17 @@ class Records:
 
     #: Each string of a record masked, to its mask, read as text.
     masks: dict[str, str] = field(default_factory=dict)
-    #: The same, read as the value of a URL field: it differs where the
-    #: string holds white space.
+    #: The same of a string masked in the record alone.
+    own: dict[str, str] = field(default_factory=dict)
+    #: Those of :attr:`masks` that no record holds and nothing stated yet.
+    unmet: set[str] = field(default_factory=set)
+    #: The same as :attr:`masks`, read as the value of a URL field: it differs
+    #: where the string holds white space.
     whole: dict[str, str] = field(default_factory=dict)
     #: What a value that copies such a string is masked to, by whether it is
     #: the value of a URL field.
     copies: dict[tuple[str, bool], str] = field(default_factory=dict)
-    #: Each credential of them.
+    #: Each credential of :attr:`masks` and :attr:`whole`.
     pieces: Pieces = field(default_factory=Pieces)
     #: Each line of them masked, to its mask, both without surrounding space.
     lines: dict[str, str] = field(default_factory=dict)
@@ -163,11 +188,15 @@ class Records:
         if not self:
             return text
         masked = self.mask_of(text, url=url)
-        if masked is None:
+        if masked is not None:
+            self.unmet.discard(self.masks.get(text, masked))
+        else:
             masked = self.pieces.replaced(text, prose=_is_prose(text, url=url))
             masked = "\n".join(
                 self.lines.get(line, line) for line in masked.split("\n")
             )
+            if masked != text:
+                self.unmet.clear()
         return masked
 
     def note(self, texts: Iterable[str]) -> None:
@@ -194,6 +223,24 @@ class Records:
             if not self._held.isdisjoint(one.keys()):
                 found.add(masked)
         return found
+
+    def own_written(self, texts: Iterable[str]) -> set[str]:
+        """The masks of :attr:`own` whose credential one of *texts*, the
+        strings of the graph as written, still states."""
+        pieces = {raw: Pieces() for raw in self.own}
+        every = Pieces()
+        for raw, one in pieces.items():
+            prose = _is_prose(raw, url=False)
+            one.learn(raw, prose=prose)
+            every.learn(raw, prose=prose)
+        held: set[str] = set()
+        for text in texts if pieces else ():
+            held |= every.found(text)
+        return {
+            self.own[raw]
+            for raw, one in pieces.items()
+            if not held.isdisjoint(one.keys())
+        }
 
     def cut(self, name: str) -> str:
         """*name*, the first words of a text cut with ``...``, masked when it
@@ -291,6 +338,63 @@ def _record(element: dict[str, Any]) -> tuple[Any, list[str]] | None:
     return None
 
 
+class _Found(NamedTuple):
+    """One conflict record of a graph (:func:`_record`)."""
+
+    element: dict[str, Any]
+    data: Any
+    strings: list[str]
+    #: Whether it is of a URL field.
+    url: bool
+
+
+def _found_in(graph: list[dict[str, Any]]) -> list[_Found]:
+    """Each conflict record of *graph*."""
+    found: list[_Found] = []
+    for element in graph:
+        record = _record(element)
+        if record is not None:
+            data, strings = record
+            named = data.get("field")
+            url = isinstance(named, str) and is_url_record_field(named)
+            found.append(_Found(element, data, strings, url))
+    return found
+
+
+def _alone(found: _Found, texts: Collection[str], shared: Pieces) -> Records:
+    """What the record *found* alone masks: each of its strings with a
+    credential, but for one of *texts* or of a credential that is *shared*."""
+    alone = Records()
+    for value in dict.fromkeys(found.strings):
+        one, prose = Pieces(), _is_prose(value, url=found.url)
+        one.learn(value, prose=prose)
+        if value in texts or not shared.keys().isdisjoint(one.keys()):
+            continue
+        masked = _secret_masked(value, one, prose=prose)
+        if masked != value:
+            alone.add(value, masked, url=found.url)
+    return alone
+
+
+def _mask_own(found: list[_Found], limits: Limits, records: Records) -> None:
+    """Mask, in place, each string of a record of ``limits.own`` in that
+    record alone, unless another record or a text of *limits* holds its
+    credential: that one is masked everywhere."""
+    own = [one for one in found if one.element.get("spdxId") in limits.own]
+    shared = Pieces()
+    whole = dict.fromkeys((text, False) for text in limits.texts)
+    others = (one for one in found if one.element.get("spdxId") not in limits.own)
+    whole.update({(text, one.url): None for one in others for text in one.strings})
+    for text, url in whole if own else ():
+        shared.learn(text, prose=_is_prose(text, url=url))
+    for one in own:
+        alone = _alone(one, {text for text, _ in whole}, shared)
+        if alone:
+            masked_data = _masked_node(one.data, "", alone, True, one.url)
+            one.element["statement"] = canonical_json(masked_data)
+            records.own.update({**alone.masks, **alone.whole})
+
+
 def _records_of(values: dict[tuple[str, bool], None]) -> Records:
     """What *values*, each string of a record and whether it is of a URL
     field, hold: read by its own field, and by one of the other kind for the
@@ -312,21 +416,11 @@ def _records_of(values: dict[tuple[str, bool], None]) -> Records:
     return records
 
 
-def mask_conflict_records(graph: list[dict[str, Any]]) -> Records:
-    """Mask, in place, each credential in a conflict record of *graph*; what
-    was masked. A record not in the canonical form is written in it."""
-    found: list[tuple[dict[str, Any], Any, list[str], bool]] = []
-    values: dict[tuple[str, bool], None] = {}
-    for element in graph:
-        record = _record(element)
-        if record is None:
-            continue
-        data, strings = record
-        named = data.get("field")
-        url = isinstance(named, str) and is_url_record_field(named)
-        found.append((element, data, strings, url))
-        values.update(dict.fromkeys((value, url) for value in strings))
-    records = _records_of(values)
+def _masked_statements(
+    found: list[_Found], records: Records
+) -> list[tuple[dict[str, Any], str]]:
+    """The element of each record *found* that *records* masks a string of,
+    or that is not in the canonical form, with its statement so written."""
     changed: list[tuple[dict[str, Any], str]] = []
     for element, data, strings, url in found:
         field_name = data.get("field")
@@ -343,6 +437,24 @@ def mask_conflict_records(graph: list[dict[str, Any]]) -> Records:
             reraise_internal(exc)
             continue
         changed.append((element, statement_text))
+    return changed
+
+
+def mask_conflict_records(
+    graph: list[dict[str, Any]], limits: Limits = NO_LIMITS
+) -> Records:
+    """Mask, in place, each credential in a conflict record of *graph*, by its
+    *limits*; what was masked. A record not in the canonical form is written
+    in it."""
+    alone = Records()
+    if limits.own:
+        _mask_own(_found_in(graph), limits, alone)
+    found = _found_in(graph)
+    held = {(value, one.url): None for one in found for value in one.strings}
+    records = _records_of({**dict.fromkeys((t, False) for t in limits.texts), **held})
+    records.own = alone.own
+    records.unmet = {*records.masks.values()} - {*map(records.copies.get, held)}
+    changed = _masked_statements(found, records)
     if records:
         records.before = find_graph_credentials(graph)
     for element, statement_text in changed:

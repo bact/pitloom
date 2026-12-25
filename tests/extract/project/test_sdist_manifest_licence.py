@@ -20,7 +20,6 @@ from pathlib import Path
 import pytest
 from licenseid import LicenseDetector
 
-from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract import _license_text_match
 from pitloom.extract._license_root import read_root_licences
@@ -114,7 +113,7 @@ def test_a_difference_keeps_pkg_info_and_is_recorded(
     found = read_root_licences(metadata)
     assert [licence.value for licence in found.declared] == ["MIT"]
     assert found.concluded is None
-    assert not found.conflict
+    assert found.record is not None
 
 
 @pytest.mark.parametrize(
@@ -322,8 +321,7 @@ def test_every_two_statements_are_compared(
     found = read_root_licences(_read(tmp_path, headers, table))
     assert [licence.value for licence in found.declared] == [declared]
     assert (found.concluded and found.concluded.value) == concluded
-    assert (found.metadata_conflict is not None) == conflict
-    if found.metadata_conflict is not None:
-        kept = next(iter(conflict_candidates([found.metadata_conflict])))
-        # ``GPL-3.0`` is no side: the two others differ on its variant.
-        assert declared in (kept["value"], "GPL-3.0")
+    # what gave way to a licence that is concluded is in a record too
+    assert found.record is not None or not conflict
+    why = None if found.record is None else found.record.no_conclusion
+    assert (why is not None) == conflict

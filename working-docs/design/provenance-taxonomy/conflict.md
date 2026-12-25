@@ -37,8 +37,8 @@ and [license-rules.md](../license-rules.md) question 5.
   field name for a field with one slot (`version`), `license_declared`
   and `license_concluded` for a licence. The two SPDX relationships
   above are what these map to; the mapping belongs to the mapping
-  pages. Built (2026-12-09; word order: 2026-12-24): the slot constants hold these words
-  (`LICENSE_DECLARED_SLOT`, `LICENSE_CONCLUDED_SLOT`,
+  pages. Built: the slot constants hold these
+  words (`LICENSE_DECLARED_SLOT`, `LICENSE_CONCLUDED_SLOT`,
   `core/claim/_vocab.py`), and the check of a record holds a slot to
   its field (`core/claim/_check_conflict.py`).
 - A **candidate set** is every claim Pitloom holds for one field of one
@@ -73,7 +73,8 @@ whether it takes part in a comparison.
 - **Slot.** The asserter table fixes which slot a licence claim may fill
   ([asserter-licence.md](asserter-licence.md)). An `other-party` or `ai-agent` licence
   claim has no slot: it is a candidate in the record, as `passed-over`,
-  and no rule compares it.
+  and no rule compares it. A library caller's (kind `caller`) may fill the
+  declared slot (ruled 2026-12-24).
 - **The value can be compared**, rule name `not-comparable` (ruled
   2026-12-08). A `real` value that names no member of the field's
   reference set (the classifier `BSD License`) is written as stated and
@@ -146,10 +147,10 @@ true. SIO has a relation for each case, from a proposition to what bears on it.
 | Grade | Test | SIO | Example |
 | --- | --- | --- | --- |
 | `compatible` | not equal; both can be true of the one element | `is disputed by` ("does not directly support") | `MIT` in the manifest, `Apache-2.0` matched from `LICENSE`: the project may be under both |
-| `incompatible` | each statement, at the precision its vocabulary allows, excludes the other | `is refuted by` ("is incompatible with") | a stated byte size against a measured one; `License-Expression: GPL-3.0-only` against the classifier "GNU General Public License v3 or later (GPLv3+)" |
+| `incompatible` | each statement, at the precision its vocabulary allows, excludes the other | `is refuted by` ("is incompatible with") | a stated byte size against a measured one; `GPL-3.0-only` in the manifest, `GPL-3.0-or-later` in `LICENSE` |
 
-The grade is of a pair of candidates in one slot, for one field of one
-element (a candidate set, above). Two claims about two elements are no
+The grade is of a pair of candidates in one slot, both standing there
+(ruled 2026-12-24), for one field of one element. Two claims about two elements are no
 candidate set and have no grade: file A under `-only` and file B under
 `-or-later`.
 
@@ -173,8 +174,7 @@ Where it is written:
   There the grade is written, when Pitloom can tell; when it cannot, no
   grade is written.
 
-The key and its place (G1) and who decides the grade for a licence pair
-(G2) are ruled.
+The key and its place (G1) and who grades a licence pair (G2) are ruled.
 
 - **G1. The key is `grades`, a list on the record, one entry per pair
   that Pitloom graded** (ruled 2026-11-23). An entry names the two candidates by their
@@ -191,8 +191,8 @@ The key and its place (G1) and who decides the grade for a licence pair
   entry keeps `pair` and `grade`.
 
   Not taken: one `grade` for the whole record (`incompatible` when
-  any pair is). It is shorter and says, with three candidates, neither
-  which two exclude each other nor which pairs were not graded.
+  any pair is). With three candidates it says neither
+  which two exclude each other nor which were not graded.
 - **G2. Pitloom decides the grade of a licence pair, by the table
   below and no other** (ruled 2026-11-23). The test for `incompatible` is a closed list of
   two: each side spells out a variant and they differ; an explicit "no
