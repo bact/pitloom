@@ -13,7 +13,7 @@ See also: :mod:`pitloom.assemble.spdx3._fragments_unify` (one id) and
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Container, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from typing import Any, Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -176,7 +176,7 @@ class HeldEdges:
     ) -> None:
         self._held_id = held_id
         self._is_ours = is_ours
-        self._renamed: list[tuple[str, str, str]] = []
+        self._renamed: list[tuple[str, str]] = []
         self.open_fragment((), (), {})
 
     def open_fragment(
@@ -230,20 +230,23 @@ class HeldEdges:
                 return held
         return None
 
-    def renamed(self, old_id: str, new_id: str, prop: str) -> None:
-        """Note that a relationship of *old_id* is kept as *new_id*, as the
-        one that holds *old_id* has another *prop*."""
-        self._renamed.append((old_id, new_id, prop))
+    def renamed(self, old_id: str, new_id: str) -> None:
+        """Note that a relationship of *old_id*, another than the one that
+        holds it, is kept as *new_id*."""
+        self._renamed.append((old_id, new_id))
 
     def said(
-        self, folded: Mapping[str, str], in_document: Container[str]
-    ) -> list[tuple[str, str, str]]:
-        """What :meth:`renamed` noted, for the pairs that are still two in the
-        finished document: *folded* are the ids folded since, each with the
-        kept one's."""
-        return [
-            (kept_id, new_id, prop)
-            for old_id, new_id, prop in self._renamed
-            if (kept_id := folded.get(old_id, old_id)) in in_document
-            and new_id in in_document
-        ]
+        self, folded: Mapping[str, str], document: Mapping[str, spdx3.SHACLObject]
+    ) -> Iterator[tuple[str, str, str]]:
+        """The two ids and the property that differs, of each pair of
+        :meth:`renamed` that is still two in the finished *document* (its
+        elements by id). *folded*: the ids folded since, each with the kept
+        one's. Two that now differ in no more than a value are left to the
+        fold that kept them apart, which says so."""
+        for old_id, new_id in self._renamed:
+            kept_id = folded.get(old_id, old_id)
+            pair = document.get(kept_id), document.get(new_id)
+            if pair[0] is None or pair[1] is None:
+                continue
+            if prop := differs_in(pair[0], pair[1], {}, str):
+                yield kept_id, new_id, prop

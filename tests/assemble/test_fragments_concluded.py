@@ -453,7 +453,7 @@ def test_an_older_sboms_conclusion_is_not_the_authors(
         assert said(graph, _named(graph)).concluded == ["ISC", "MIT"]
 
 
-def test_a_conclusion_by_hand_is_not_pitlooms_under_any_id(tmp_path: Path) -> None:
+def test_a_conclusion_by_hand_is_not_pitlooms_of_another_id(tmp_path: Path) -> None:
     """Of the licence Pitloom concluded, under the id of another relationship
     of the SBOM: another fragment's conclusion does not replace it."""
     sbom = _build(tmp_path)

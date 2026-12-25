@@ -39,3 +39,21 @@ What `loom merge` and a build with fragments do with elements of one id.
   fails the file. Fix: compare the ids of the raw `@graph` in `parse_fragment`
   (`_fragments_read.py`) and say one `WARNING:` (`fragment-conflict`) for a
   repeat with other content. *Found 2026-12-25, fresh read of the skills.*
+- [ ] **A person's conclusion under the id of Pitloom's goes with it (S).** A
+  copy of a Pitloom SBOM with the provenance taken out keeps the id of its
+  `hasConcludedLicense`. Merged after the original, with a third file that
+  concludes another licence for the package, the copy's conclusion is dropped
+  too; merged before, it stays. Fix: once a conclusion not Pitloom's folds into
+  one of Pitloom's, it is no longer Pitloom's alone (`PitloomConclusions`).
+  *Found 2026-12-25, review of the relationship classes.*
+- [ ] **`loom merge` fails on a licence folded, then dropped (S).** Two Pitloom
+  SBOMs that conclude MIT, which nothing declares, and a file that concludes ISC
+  for each package: `reference-not-found`, as the `unification` Annotation still
+  names the MIT element that went with the conclusions. No SBOM is written. Fix:
+  leave out the events of an element that is gone.
+  *Found 2026-12-25, review of the relationship classes.*
+- [ ] **An edge of an edge of an edge can name two (S).** Two files number three
+  nested relationships alike and differ in the innermost: the outermost, looked
+  up before the middle one has its new id, is taken for one with both. No known
+  tool writes such edges. Fix: `lookup_rank` (`_fragments_annotations.py`) by
+  the depth of nesting. *Found 2026-12-25, review of the relationship classes.*

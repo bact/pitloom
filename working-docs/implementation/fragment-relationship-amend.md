@@ -57,8 +57,10 @@ add elements, so the relation had no way onto that edge.
   differently, and one class for all would else join a `dependsOn` to `b` and
   one to `c`. The later one is first looked for under another id (`HeldEdges`),
   so merging a result with one of its parts adds nothing; not under one that
-  another edge of the same fragment restates (the two can conflict), nor may one
-  of a person and Pitloom's conclusion be taken for the other. The line is said
+  another edge of the same fragment restates (the two can conflict), nor is a
+  person's conclusion found in Pitloom's of another id, or the other way round
+  (under one id they are one, see
+  [fragment-merges.md](../design/known-bugs/fragment-merges.md)). The line is said
   once all is folded, for the pairs still two. For the other types
   (`contains`) other ends stay a conflict of one relationship.
   Taken 2026-12-25, owner to confirm.

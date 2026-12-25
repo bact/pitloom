@@ -312,10 +312,10 @@ class _MergeIndex:
         if not isinstance(obj, spdx3.Annotation):  # one keeps its own
             namespace = self.namespace or namespace
         taken = (self.exporter.object_set.obj_by_id, self.fragment_ids, self.dropped)
-        prop = differs_in(holder, obj, self.id_map, self.held_id)
-        new_id = rename_id_clash(obj, holder, namespace, *taken, clash=not prop)
-        if prop:
-            self.edges.renamed(str(spdx_id), new_id, prop)
+        another = differs_in(holder, obj, self.id_map, self.held_id)
+        new_id = rename_id_clash(obj, holder, namespace, *taken, clash=not another)
+        if another:
+            self.edges.renamed(str(spdx_id), new_id)
         self.fragment_ids.add(new_id)
         self.conclusions.records.renamed(str(spdx_id), new_id)
 

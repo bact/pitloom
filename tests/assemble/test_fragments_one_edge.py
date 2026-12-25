@@ -321,3 +321,64 @@ def test_an_edge_of_an_edge_names_the_one_its_file_does(
         if e.get("relationshipType") == "hasRequirement"
     ]
     assert sorted(named) == [[[f"{_BASE}#b"]], [[f"{_BASE}#c"]]]
+
+
+@pytest.mark.parametrize("held", ["folded", "kept", "replaced"])
+def test_the_line_names_what_the_edges_are_in_the_end(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str], held: str
+) -> None:
+    """An edge that is *folded* into the renamed one is not said to be kept
+    beside it; one *replaced* by an equal edge of a lower id is said by that."""
+    base = "https://example.org/zzz"  # after the id a merge gives
+    ids = {name: f"{base}#Relationship-{n}" for name, n in (("one", 1), ("low", 0))}
+    if held == "replaced":
+        documents = [
+            [_edge("runtime", spdxId=ids["one"])],
+            [_edge("build", spdxId=ids["one"])],
+            [_edge("runtime", spdxId=ids["low"])],
+        ]
+    else:
+        whole = {"completeness": "complete"}
+        other = {} if held == "folded" else {"scope": "build"}
+        documents = [
+            [_edge(None, spdxId=ids["one"], **whole)],
+            [_edge("runtime", spdxId=ids["one"])],
+            [_edge("runtime", spdxId=f"{base}#Relationship-4", **whole) | other],
+        ]
+    merged = _merge(
+        tmp_path / "1",
+        *(_document(f"{base}{n}", *edges) for n, edges in enumerate(documents)),
+    )
+    edges = {key for key, e in merged.items() if "relationshipType" in e}
+    said = [
+        re.findall(r"https://\S+#[\w-]*Relationship-\d+", line)
+        for line in capfd.readouterr().err.splitlines()
+        if "both kept" in line
+    ]
+    if held == "folded":
+        assert (len(edges), said) == (1, [])
+        return
+    assert all(len(set(pair)) == 2 and set(pair) <= edges for pair in said)
+    assert len(said) == 1
+    assert (ids["low"] in said[0]) is (held == "replaced")
+
+
+def test_a_pair_that_the_fold_keeps_apart_is_said_once(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """Two edges of one id name two edges that are one in the end: what is
+    left to differ is their completeness."""
+    documents = []
+    for value, inner in (("complete", "Relationship-5"), ("incomplete", "R-6")):
+        outer = _edge(
+            None,
+            relationshipType="hasRequirement",
+            to=[f"{_BASE}#{inner}"],
+            completeness=value,
+        )
+        edges = outer, _edge(None, spdxId=f"{_BASE}#{inner}")
+        documents.append(_document(f"{_FRAG}{value}", *edges))
+    merged = _merge(tmp_path / "1", *documents)
+    assert sum("relationshipType" in e for e in merged.values()) == 3
+    said = re.findall(r"with another (\w+); both kept", capfd.readouterr().err)
+    assert said == ["completeness"]
