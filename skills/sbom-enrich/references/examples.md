@@ -115,28 +115,36 @@ Put the printed id where `<AIPackage-spdxId>` appears below.
 }
 ```
 
-### Override example
+### Licence claims: confirmed or not
 
-If instead the README's prose contradicted the frontmatter -- say `license:
+Suppose the README's prose contradicted the frontmatter -- `license:
 apache-2.0` in frontmatter (the SBOM states it because the base run used
 `--enrich`), but the body text says "note: as of v2 this model is actually
-MIT-licensed, the header above is stale" -- the agent's fragment would override,
-recording both values and why rather than silently replacing the deterministic
-result. A licence is a `simplelicensing_LicenseExpression` element linked to the
-model by a `Relationship`, so the override is a pair of `@graph` entries, with
-`<AIPackage-spdxId>` filled in as above:
+MIT-licensed, the header above is stale". The MIT reading is yours, from
+prose, so it is not a licence of the model until the SBOM author says so
+(`provenance-roles.md`, "A licence"). In an interactive session, show the
+licence and the evidence, and ask, for example:
+
+> `README.md`, section "Licence", says: "as of v2 this model is actually
+> MIT-licensed, the header above is stale". The header, and the SBOM, say
+> `apache-2.0`. Is `MIT` the licence of this model? (yes / no)
+
+**Confirmed.** A licence is a `simplelicensing_LicenseExpression` element
+linked to the model by a `hasConcludedLicense` relationship: a pair of
+`@graph` entries, with `<AIPackage-spdxId>` filled in as above and your own
+name and version in `Tool`:
 
 ```json
 {
   "creationInfo": "_:creationinfo-agent",
-  "comment": "Source: README.md | Kind: card | Asserter: ai-agent | Basis: inferred | Note: overrides apache-2.0 (from loom enrich's frontmatter parse): the README body says the licence is MIT as of v2 and the header is stale",
+  "comment": "Source: README.md | Kind: card | Asserter: sbom-author | Tool: <agent> <version> | Basis: inferred | Note: confirmed by the SBOM author, overrides apache-2.0 (frontmatter): the README body says MIT as of v2 and the header is stale",
   "simplelicensing_licenseExpression": "MIT",
   "spdxId": "https://spdx.org/spdxdocs/pitloom-agent/LicenseExpression/mit-01",
   "type": "simplelicensing_LicenseExpression"
 },
 {
   "creationInfo": "_:creationinfo-agent",
-  "comment": "Source: README.md | Kind: card | Asserter: ai-agent | Basis: inferred | Note: overrides apache-2.0 (from loom enrich's frontmatter parse): the README body says the licence is MIT as of v2 and the header is stale",
+  "comment": "Source: README.md | Kind: card | Asserter: sbom-author | Tool: <agent> <version> | Basis: inferred | Note: confirmed by the SBOM author, overrides apache-2.0 (frontmatter): the README body says MIT as of v2 and the header is stale",
   "from": "<AIPackage-spdxId>",
   "relationshipType": "hasConcludedLicense",
   "spdxId": "https://spdx.org/spdxdocs/pitloom-agent/Relationship/mit-concluded-01",
@@ -144,6 +152,38 @@ model by a `Relationship`, so the override is a pair of `@graph` entries, with
   "type": "Relationship"
 }
 ```
+
+The base's `hasDeclaredLicense` to `apache-2.0` stays: it is what the model's
+own card states.
+
+On the project's main package or a dependency, Pitloom may already have a
+`hasConcludedLicense` of its own. A confirmed fragment that concludes another
+licence replaces it, with `INFO: Merge: ELEMENT=<spdx-id>: licence concluded
+by Pitloom replaced by a fragment's; kept <kept>, dropped <dropped>
+[generated-value-conflict]`. Report that line: which licence was kept and which
+was dropped.
+
+**Not confirmed, or no one to ask.** Write no licence element and no
+relationship. Restate the model with its base `spdxId` and `name`, copied
+exactly (here `probe-net`), and put the claim on a
+`Metadata provenance/2: license:` line:
+
+```json
+{
+  "creationInfo": "_:creationinfo-agent",
+  "comment": "Metadata provenance/2: license: Source: README.md | Kind: card | Asserter: ai-agent | Tool: <agent> <version> | Basis: inferred | Value: MIT | Note: not confirmed, contradicts apache-2.0 (frontmatter): the README body says MIT as of v2 and the header is stale",
+  "name": "probe-net",
+  "spdxId": "<AIPackage-spdxId>",
+  "type": "ai_AIPackage"
+}
+```
+
+The merge appends that line to the model's `comment`. Put no `;` in it: `;`
+separates the entries of such a line. In the final report give the licence
+found, its evidence and that it is not recorded as the model's licence.
+
+The same holds when the SBOM states no licence at all, and for a package or a
+dataset (restate it with its own `type`).
 
 A licence relationship accepts only these ends: `from` a
 `software_SoftwareArtifact` (package, file or snippet), `to` a
@@ -166,8 +206,8 @@ running the merge: `loom project` here, `loom merge` for a direct merge). Fix th
 regenerating the base does not help.
 
 If the base already has an `MIT` expression, the merge keeps the base's
-element (an `Annotation` records the unification), so the override note
-survives on the relationship's `comment`, not the shared licence.
+element (an `Annotation` records the unification), so the note survives on the
+relationship's `comment`, not the shared licence.
 
 ### Interactive example: asking the SBOM author
 
@@ -280,7 +320,7 @@ python3 -c "import json,sys; ids=lambda p:{o['spdxId'] for o in json.load(open(p
 Notes:
 
 - `comment` on the inferred element carries the required claim string, with a
-  short `Note:` on how the value was derived. These examples leave `Tool` out;
+  short `Note:` on how the value was derived. Most examples leave `Tool` out;
   add your own `Tool: <agent> <version>` when you know it.
 - Only include elements/fields the agent actually inferred -- do not
   restate what Pitloom already extracted.
@@ -364,7 +404,8 @@ Summarise what came from which pass (e.g. "`loom enrich` added the `imagenet-1k`
 training dataset from the README's frontmatter; separately, I added an
 `imagenet-val` dataset reference based on the README's prose 'Evaluation'
 section -- please review before treating this as authoritative"). If any value
-was overridden (see the override example above), name it explicitly. Never
+was overridden, or a licence is left unconfirmed (see "Licence claims"
+above), name it explicitly. Never
 present agent-inferred fragment content as if it were Pitloom's own extraction.
 
 ## See also

@@ -20,8 +20,10 @@ from pitloom.messages._types import ASK_FIRST, Line, Message
 __all__ = [
     "AGREEING_SOURCE_LINE",
     "CLAIM_INVALID_AGREEING_SOURCE",
+    "CLAIM_INVALID_ENTRY",
     "CLAIM_INVALID_SOURCE_OUTCOME",
     "ENTRIES",
+    "ENTRY_BROKEN_LINE",
     "SOURCE_OUTCOME_BROKEN_LINE",
 ]
 
@@ -40,7 +42,8 @@ CLAIM_INVALID_AGREEING_SOURCE: Final = Message(
     "agent that declares the value (asserter-basis-pair), or a source with no "
     "name (source-missing), say.",
     did="Left that source out of the list of sources that agree; the claim, "
-    "and the record that holds it, are kept.",
+    "and the record that holds it, are kept. Said once for each file, field "
+    "and set of rules, however many sources are left out.",
     effect="thinner",
     actor="user",
     advice="Tell the user which file and field the line names. The source is "
@@ -74,4 +77,33 @@ CLAIM_INVALID_SOURCE_OUTCOME: Final = Message(
     since="0.26.0",
 )
 
-ENTRIES: Final = (CLAIM_INVALID_AGREEING_SOURCE, CLAIM_INVALID_SOURCE_OUTCOME)
+#: A claim a library caller set that another is to be written from.
+ENTRY_BROKEN_LINE: Final = Line(
+    level="ERROR",
+    template="FILE=%(file)s: %(claim_field)s: a provenance entry breaks a rule "
+    "(%(broken_rules)s); no SBOM is written",
+)
+CLAIM_INVALID_ENTRY: Final = Message(
+    code="claim-invalid/entry",
+    condition="invalid",
+    lines=(ENTRY_BROKEN_LINE,),
+    summary="A provenance entry set by a library caller, which Pitloom writes "
+    "other claims from (a list of dependencies, a locked version, a project "
+    "URL, a base model), breaks a rule of a claim: an AI agent that declares "
+    "the value (asserter-basis-pair), a claim with no source "
+    "(source-missing), or text where a claim is needed (no-claim).",
+    did="Stopped without writing the SBOM.",
+    effect="not-written",
+    actor="user",
+    advice="Tell the user which field and rule the line names. The code that "
+    "sets `provenance` gives a claim that keeps the rule, or no entry. "
+    f"Do not edit the SBOM for them; {ASK_FIRST}",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
+ENTRIES: Final = (
+    CLAIM_INVALID_AGREEING_SOURCE,
+    CLAIM_INVALID_ENTRY,
+    CLAIM_INVALID_SOURCE_OUTCOME,
+)

@@ -122,8 +122,9 @@ def _claim(field: str, claim: Claim) -> list[ClaimProblem]:
 def _is_unclaimed(record: ConflictRecord, candidate: Candidate) -> bool:
     """Whether *candidate* is a value nobody is known to state, which only a
     record a merge makes holds (one of its candidates names its fragment):
-    a value and, of a fragment, the fragment as its source. No asserter or
-    basis is assumed for one (asserter.md, rule 7), so none is missing."""
+    a value and, of a fragment, the fragment as its source, with or without
+    sources that agree (each states its own asserter). No asserter or basis
+    is assumed for one (asserter.md, rule 7), so none is missing."""
     if all(one.fragment is None for one in record.candidates):
         return False
     claim, source = candidate.claim, None
@@ -131,7 +132,7 @@ def _is_unclaimed(record: ConflictRecord, candidate: Candidate) -> bool:
         source = SourceRef(label=claim.source.label, kind=v.KIND_FRAGMENT)
     if (source is None) != (candidate.fragment is None):
         return False
-    return claim == Claim(
+    return replace(claim, agrees=()) == Claim(
         field=claim.field, element=claim.element, source=source, value=claim.value
     )
 

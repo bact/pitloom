@@ -228,7 +228,11 @@ _HANDED_IN = "handed_in_bad_data"
 #: The codes of the lines said of such data. Any other test that sees one
 #: fails: Pitloom's own writers break no rule.
 _BAD_DATA_CODES = frozenset(
-    {"claim-invalid/agreeing-source", "claim-invalid/source-outcome"}
+    {
+        "claim-invalid/agreeing-source",
+        "claim-invalid/entry",
+        "claim-invalid/source-outcome",
+    }
 )
 
 
