@@ -46,12 +46,12 @@ PACKAGE_LEFT_OUT_LINE: Final = Line(
 DEPENDENCY_NO_VERSION_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: metadata of an installed package: %(why)s; "
-    "the package is kept without a version",
+    "the package is kept without a version, licence or authors from it",
 )
 DEPENDENCY_VERSION_ONLY_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: metadata of an installed package: %(why)s; "
-    "the package is kept without a licence and authors from it",
+    "the package is kept without a licence or authors from it",
 )
 #: One dependency whose list of installed files the system refuses, so that
 #: its licence files are not found.

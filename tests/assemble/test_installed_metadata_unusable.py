@@ -42,8 +42,8 @@ Version: 1.0
 License-Expression: MIT
 """
 _REFUSED = "could not be opened"
-_NO_VERSION = "without a version"
-_VERSION_ONLY = "without a licence and authors from it"
+_NO_VERSION = "without a version, licence or authors from it"
+_VERSION_ONLY = "without a licence or authors from it"
 
 
 def _install(site: Path, content: bytes | None, info: str) -> Path:

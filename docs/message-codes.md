@@ -75,13 +75,14 @@ the table of prefixes.
 - [Configuration](message-codes-config.md): `config-invalid`,
   `config-malformed`, `config-moved`, `config-unknown-key`, `datetime-unpinned`,
   `source-date-epoch-invalid`
-- [Project metadata](message-codes-metadata.md): `dynamic-field-needs-build`,
-  `dynamic-field-unusable`, `installed-metadata-ambiguous`,
+- [Project metadata](message-codes-metadata.md): `installed-metadata-ambiguous`,
   `installed-metadata-unusable`, `installed-metadata-unusable/package`,
   `metadata-conflict`, `metadata-invalid`, `metadata-invalid/kept`,
   `metadata-malformed`, `metadata-no-effect`, `metadata-no-effect/empty`,
   `metadata-no-effect/no-license-named`, `metadata-no-effect/placeholder`,
   `project-name-missing`, `project-version-missing`
+- [Dynamic project fields](message-codes-dynamic-fields.md):
+  `dynamic-field-needs-build`, `dynamic-field-unusable`
 - [Authors](message-codes-authors.md): `author-ambiguous`, `author-invalid`,
   `project-unreadable`
 - [File discovery](message-codes-file-discovery.md): `file-discovery-conflict`,

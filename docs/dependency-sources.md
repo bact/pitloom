@@ -315,7 +315,8 @@ SBOM is still written, with what Pitloom could read; the clause after the
 last `;` says what it did (`ignored`, `skipped`, `kept` and `dropped`
 name the value it used). An `ERROR:` line means no SBOM. Each code, its
 causes and what to do about it are on
-[Project metadata](message-codes-metadata.md) and
+[Project metadata](message-codes-metadata.md),
+[Dynamic project fields](message-codes-dynamic-fields.md) and
 [Dependencies](message-codes-dependencies.md). One line of each, with a
 value in place of each `<name>`:
 

@@ -36,10 +36,12 @@ from pitloom.extract.project._pyproject_license import (
 )
 from pitloom.extract.project._sdist_scan import PYPROJECT
 from pitloom.messages import emit
-from pitloom.messages.metadata import (
+from pitloom.messages.dynamic_fields import (
     DYNAMIC_FIELD_NEEDS_BUILD,
-    METADATA_INVALID,
     SDIST_DYNAMIC_LINE,
+)
+from pitloom.messages.metadata import (
+    METADATA_INVALID,
     TYPE_LINE,
 )
 

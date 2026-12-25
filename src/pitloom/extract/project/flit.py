@@ -36,7 +36,7 @@ from pitloom.extract.project._setup_cfg_directives import (
     project_file_source,
 )
 from pitloom.messages import emit
-from pitloom.messages.metadata import DYNAMIC_FIELD_UNUSABLE, FLIT_FAILED_LINE
+from pitloom.messages.dynamic_fields import DYNAMIC_FIELD_UNUSABLE, FLIT_FAILED_LINE
 
 log = logging.getLogger(__name__)
 
