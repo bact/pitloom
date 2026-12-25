@@ -166,7 +166,10 @@ def _size_entry_of(provenance: dict[str, str], value: object) -> str | None:
     return written_provenance(meta).get("byte_size")
 
 
-_CAP = "Asserter: sbom-tool | Basis: not-measured | Reason: over-size-number-limit"
+_CAP = (
+    "Asserter: sbom-tool | Basis: not-measured | Reason: over-size-number-limit"
+    " | Reason-Class: limit"
+)
 
 
 def test_a_size_too_large_to_write_is_not_measured() -> None:
