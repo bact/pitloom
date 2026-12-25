@@ -125,8 +125,7 @@ class _Group:
         return self.values[WHEEL] | self.values[SDIST] | self.values[ARCHIVE]
 
     def join(self, other: _Group) -> None:
-        """Make *other* part of this one."""
-        self.key = min(self.key, other.key)
+        """Make *other*, of a greater key, part of this one."""
         self.inputs |= other.inputs
         for kind, values in other.values.items():
             self.values[kind] |= values
@@ -145,8 +144,6 @@ def _new_group(package: spdx3.software_Package, number: int) -> _Group:
         len(digests),
         tuple(sorted(digests)),
         str(package.spdxId),
-        str(package.name or ""),
-        str(package.software_packageVersion or ""),
     )
     return _Group(key, {number}, values)
 
@@ -172,8 +169,8 @@ class PackageGroups:
                     for value in group.all_values():
                         ids = self._listed.setdefault((number, value), set())
                         ids.add(str(obj.spdxId))
-        for spdx_id in sorted(by_id):
-            self._join_one_id(by_id[spdx_id])
+        for packages in by_id.values():
+            self._join_one_id(packages)
         self._join_by_digest()
 
     def of(self, obj: spdx3.SHACLObject) -> Hashable | None:

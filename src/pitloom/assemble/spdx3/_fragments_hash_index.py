@@ -85,8 +85,7 @@ class HashIndex:
 
     def __init__(self, groups: PackageGroups) -> None:
         self._groups = groups
-        #: The group of each package held, by object id; and the first of each.
-        self._group_of: dict[int, Hashable] = {}
+        #: The first held of each content.
         self._held: dict[Hashable, spdx3.Element] = {}
         self._names = NamedDigests()
 
@@ -98,32 +97,22 @@ class HashIndex:
         return (type(obj).__name__, digest) if digest else None
 
     def add(self, obj: spdx3.SHACLObject) -> None:
-        """Index *obj*, an element of the document, by what it states now."""
-        if isinstance(obj, HASHABLE_TYPES):
-            self._hold(cast(spdx3.Element, obj), obj)
-
-    def _hold(self, element: spdx3.Element, stated: spdx3.SHACLObject) -> None:
-        """Index *element* by the content of *stated*, itself or one folded
-        into it."""
-        key = self._key(stated)
+        """Index *obj*, an element of the document, by what it states now: again
+        after another was folded into it."""
+        if not isinstance(obj, HASHABLE_TYPES):
+            return
+        element = cast(spdx3.Element, obj)
+        key = self._key(obj)
         if key is not None:
-            self._group_of.setdefault(id(element), key)
             self._held.setdefault(key, element)
-        self._names.note(element, self._digests(stated))
-
-    def fold(self, survivor: spdx3.SHACLObject, obj: spdx3.SHACLObject) -> None:
-        """Index *survivor* again, which *obj* was folded into."""
-        if is_grouped(survivor):
-            self._hold(cast(spdx3.Element, survivor), obj)
-        else:
-            self.add(survivor)
+        self._names.note(element, self._digests(element))
 
     def is_one(self, held: spdx3.SHACLObject, obj: spdx3.SHACLObject) -> bool:
         """Whether *held*, an element of the document, and *obj*, both of one id
         and type, are of one content, as far as their digests tell."""
         if not is_grouped(obj):
             return hash_conflict(held, obj) is None
-        return self._group_of.get(id(held)) == self._key(obj)
+        return self._key(held) == self._key(obj)
 
     def find(self, obj: spdx3.Element) -> spdx3.Element | None:
         """The element of the document that is of *obj*'s content."""
@@ -135,7 +124,7 @@ class HashIndex:
         whether it is said does not depend on which of them come first."""
         self._names.warn_if_other(obj, self._digests(obj))
 
-    def _digests(self, obj: spdx3.SHACLObject) -> list[Digest]:
+    def _digests(self, obj: spdx3.Element) -> list[Digest]:
         if is_grouped(obj):
             return self._groups.digests(obj)
         return [d for d in digests_of(obj) if d.algorithm == "sha256"]

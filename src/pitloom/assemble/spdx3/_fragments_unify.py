@@ -169,7 +169,7 @@ class _MergeIndex:
             fold.filled(pyname)
         before, incoming = element_hashes(survivor), element_hashes(obj)
         _merge_properties(_as_element(survivor), _as_element(obj), skip, fold)
-        self.hashes.fold(survivor, obj)
+        self.hashes.add(survivor)
         self.run_reach.fold(_as_element(survivor), _as_element(obj), before, incoming)
 
     def _dropped_for_good(self) -> dict[str, str]:

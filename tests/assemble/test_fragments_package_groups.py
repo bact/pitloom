@@ -95,6 +95,23 @@ def _partition(inputs: list[list[str]]) -> list[list[str]]:
         ([["p:6", "z:8"], ["p:8"]], [["p:6"], ["p:8", "z:8"]]),
         ([["p:"], ["p:2"], ["k:2"]], [["k:2", "p:", "p:2"]]),
         ([["a:r1"], ["b:r1 w2"], ["c:2"]], [["a:r1", "b:r1 w2", "c:2"]]),
+        # The smallest inputs that tell each rule from its absence.
+        ([["a:w3"], ["c:s3"]], [["a:w3", "c:s3"]]),
+        ([["p:r3 s2"], ["q:r3 w1"]], [["p:r3 s2", "q:r3 w1"]]),
+        ([["p:1"], ["p:s4", "d:4"]], [["d:4"], ["p:1", "p:s4"]]),
+        ([["a:w3"], ["p:r3 w1", "d:r3"]], [["a:w3"], ["d:r3", "p:r3 w1"]]),
+        ([["a:2 s3", "q:s3"]], [["a:2 s3", "q:s3"]]),
+        ([["a:2 r1", "p:r1"]], [["a:2 r1", "p:r1"]]),
+        ([["c:1", "p:1 3"]], [["c:1"], ["p:1 3"]]),
+        ([["d:3", "p:3"]], [["d:3", "p:3"]]),
+        ([["p:2 4"], ["p:w4", "d:4"]], [["d:4"], ["p:2 4", "p:w4"]]),
+        ([["p:", "b:4"], ["p:w4"]], [["b:4", "p:w4"], ["p:"]]),
+        ([["p:r1", "z:8"], ["p:8"]], [["p:8", "z:8"], ["p:r1"]]),
+        ([["q:w3"], ["q:s2 s4"]], [["q:s2 s4"], ["q:w3"]]),
+        (
+            [["p:r1"], ["p:s6"], ["q:r1 w2"], ["q:s7"]],
+            [["p:r1", "p:s6"], ["q:r1 w2", "q:s7"]],
+        ),
         ([["a:"], ["a:"]], [["a:", "a:"]]),
     ],
     ids=[
@@ -114,6 +131,19 @@ def _partition(inputs: list[list[str]]) -> list[list[str]]:
         "id-listed-apart",
         "id-gains-a-digest",
         "root-then-archive",
+        "one-archive-of-two-kinds",
+        "root-beside-archives",
+        "labelled-first",
+        "archive-before-same",
+        "archive-in-one-input",
+        "root-in-one-input",
+        "list-in-one-input",
+        "same-in-one-input",
+        "digest-shared-under-one-id",
+        "none-listed-apart",
+        "root-listed-apart",
+        "archives-of-no-kind",
+        "sdists-of-one-payload",
         "no-digest",
     ],
 )
@@ -309,6 +339,45 @@ def test_each_of_two_packages_of_one_id_keeps_its_files(
     sboms = [_sbom("q", ("urn:q#Q", "2")), _sbom("a", (_P, "1")), _sbom("b", (_P, "2"))]
     graph = _merged(tmp_path / "f", *(sboms[number] for number in order))
     assert _contained(graph) == {"1": ["urn:a#File"], "2": ["urn:b#File"]}
+
+
+@pytest.mark.parametrize("kind", ["contains", "descendantOf"])
+def test_each_of_three_packages_of_one_id_keeps_its_relationship(
+    tmp_path: Path, kind: str
+) -> None:
+    """The third's is not the second's, renamed; nor is a derivation from
+    another file, of a second copy of the third."""
+    names = [("a", "1"), ("b", "2"), ("c", "3"), ("d", "3")]
+    sboms = [_sbom(name, (_P, digit)) for name, digit in names]
+    for sbom in sboms:
+        for one in sbom["@graph"]:
+            if one["type"] == "Relationship":
+                one["relationshipType"] = kind
+    graph = _merged(tmp_path / "f", *sboms)
+    found = _contained(graph)
+    assert found == {
+        "1": ["urn:a#File"],
+        "2": ["urn:b#File"],
+        "3": ["urn:c#File", "urn:d#File"],
+    }
+    edges = [one["to"] for one in graph if one.get("relationshipType") == kind]
+    assert (["urn:c#File", "urn:d#File"] in edges) is (kind == "contains")
+
+
+def test_one_relationship_id_from_two_ids_is_one_relationship(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Restated of another element, not renamed with it: said, as any property
+    that differs."""
+    first, second = _sbom("a", (_P, "1")), _sbom("b", (_P, "2"))
+    for one in second["@graph"]:
+        if one["type"] == "software_Package":
+            one["spdxId"] = "urn:b#P"
+        elif one["type"] == "Relationship":
+            one["from"] = "urn:b#P"
+    graph = _merged(tmp_path / "f", first, second)
+    assert len([one for one in graph if one["type"] == "Relationship"]) == 1
+    assert "from differs; kept" in caplog.text
 
 
 def test_a_relationship_met_again_is_one_of_its_class(tmp_path: Path) -> None:
