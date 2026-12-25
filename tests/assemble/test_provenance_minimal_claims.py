@@ -41,10 +41,9 @@ from pitloom.core.claim import (
     SourceKind,
     SourceRef,
     claim_string,
-    legacy_lookup,
 )
 from pitloom.core.claim._legacy_methods import LegacyMapping
-from pitloom.core.provenance import ProvenanceConfig, parse_provenance_value
+from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
@@ -326,41 +325,9 @@ def test_the_two_rules_agree_on_every_claim_row_but_the_listed() -> None:
     assert sorted(diverging, key=str) == _DIVERGING_ROWS
 
 
-#: The variant of a ``Method`` value read in two ways, by the ``Evidence``
-#: beside it (the GGUF header budget) and by the source (a model file).
-_VARIANTS: dict[tuple[str, str | None], str] = {
-    ("array_length", None): "each element met",
-    ("array_length", "declared"): "stated by the head",
-    ("tensor_element_sum", None): "file route",
-}
-
-
-def _claim_of_golden(text: str) -> Claim:
-    """The claim the legacy mapping gives of *text*, a model reader's
-    string: its ``Method`` row (the variant by :data:`_VARIANTS`), else an
-    ``originator`` statement (basis.md, rule 6)."""
-    parsed = parse_provenance_value(text)
-    assert set(parsed) <= {"source", "location", "method", "evidence"}, text
-    source = SourceRef(label=parsed["source"], location=parsed.get("location"))
-    method = parsed.get("method")
-    if method is None:
-        return Claim(field="f", source=source, asserter="originator", basis="declared")
-    variant = _VARIANTS.get((method, parsed.get("evidence")))
-    (row,) = [
-        row
-        for row in legacy_lookup("method", method)
-        if row.lands_on == "claim" and (variant is None or row.variant == variant)
-    ]
-    return _claim_of_row(row, parsed["source"])
-
-
-def test_the_two_rules_agree_on_every_golden_string() -> None:
+def test_every_golden_string_is_a_claim() -> None:
+    """A model reader keeps no entry in the older form, so the older rule
+    is asked of none."""
     golden: dict[str, dict[str, str]] = json.loads(_GOLDEN.read_bytes())
     every = [text for entries in golden.values() for text in entries.values()]
-    # A claim string (it has a ``Kind``) has no legacy string to map: the
-    # strings left are the entries a model reader keeps in today's form (a
-    # licence: PT2's, TensorFlow Lite's and two Core ML files').
-    strings = [text for text in every if " | Kind: " not in text]
-    assert len(strings) == 4 and len(strings) < len(every)
-    for text in strings:
-        assert _kept(text) == _kept(_marked(_claim_of_golden(text))), text
+    assert every and all(" | Kind: " in text for text in every)

@@ -36,9 +36,8 @@ class Written:
 
 def spy_claims(monkeypatch: pytest.MonkeyPatch) -> list[Written]:
     """Every claim printed as an entry from now on, of either form:
-    through :func:`~pitloom.core.legacy_entry.record_claim` and
-    :func:`~pitloom.core.legacy_entry.record_legacy_claim` (which call the
-    module's own printers) and the direct calls of the readers' helpers."""
+    through :func:`~pitloom.core.legacy_entry.record_claim` (which calls the
+    module's own printer) and the direct calls of the readers' helpers."""
     seen: list[Written] = []
     real_claim = legacy_entry.claim_entry
     real_legacy = legacy_entry.legacy_claim_entry

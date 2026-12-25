@@ -13,4 +13,5 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `selection-rule`: the rule by which one candidate was selected.
 
-Of several files, the one compatible with the running interpreter and platform.
+Of the files that fit the running interpreter and platform, the one that fits
+them best.

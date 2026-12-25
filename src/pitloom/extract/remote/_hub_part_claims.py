@@ -10,11 +10,10 @@ Each part has one source (the API answer, the card, the tokenizer's file),
 so each has its own claim and its own entry, under ``extra_data.<key>`` or
 ``extra_list.<key>`` (a key is singular).
 
-Parts with no claim here: ``hf.url``, which Pitloom composes from the id
-(its run-record default is ruled and not built yet), and
-``hf.license_name`` and ``hf.license_raw``, whose claims are the licence's
-(their entries keep today's form). As every table holds ``hf.url``,
-every table keeps today's one entry beside its parts' (:func:`table_entry`).
+The one part with no claim: ``hf.url``, which Pitloom composes from the id
+(its run-record default is ruled and not built yet). As every table holds
+``hf.url``, every table keeps today's one entry beside its parts'
+(:func:`table_entry`).
 
 See also: :mod:`pitloom.extract.remote._hub_claims` (the claims of one
 source each) and :mod:`pitloom.extract.remote.huggingface_field` (the
@@ -28,6 +27,7 @@ from collections.abc import Iterable, Mapping
 from typing import Final
 
 from pitloom.core import claim as cm
+from pitloom.extract.card_licence import CARD_LICENSE_POINTER
 from pitloom.extract.remote._hub_claims import (
     TOKENIZER_CONFIG_FILE,
     HubRepo,
@@ -62,6 +62,8 @@ _API_PARTS: Final[Mapping[str, tuple[str, cm.Asserter, str | None]]] = {
 #: The parts the card's front matter states, and where.
 _CARD_PARTS: Final[Mapping[str, str]] = {
     "hf.library_name": "#/library_name",
+    "hf.license_name": "#/license_name",
+    "hf.license_raw": CARD_LICENSE_POINTER,
     "hf.model_index": "#/model-index",
 }
 #: The parts ``tokenizer_config.json`` states, and where.
@@ -104,7 +106,7 @@ def extra_data_claims(
 
 def table_entry() -> str:
     """Today's one entry of the ``extra_data`` table: the entry of its
-    parts with no claim of their own (``hf.url``, the licence's)."""
+    part with no claim of its own (``hf.url``)."""
     return todays_entry("hub API / model card / tokenizer_config.json")
 
 

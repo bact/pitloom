@@ -13,5 +13,5 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `conclusion-rule`: the rule by which a licence was concluded.
 
-Only a notice or fragment of a licence was found, and the stated licence is that
+A notice or fragment of a licence was found, and the stated licence is that
 licence or shares its text.

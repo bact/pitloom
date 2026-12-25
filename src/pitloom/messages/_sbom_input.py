@@ -16,7 +16,8 @@ An SBOM that is not UTF-8, not valid JSON or not a JSON object says
 line of each document (``spdx3-validate: `` and its text, no code:
 :mod:`pitloom.messages._sbom_validation_say`).
 
-See also: :mod:`pitloom._sbom_format` and :mod:`pitloom._embed_generate`
+See also: :mod:`pitloom.messages._validation_network` (a check that could not
+run), :mod:`pitloom._sbom_format` and :mod:`pitloom._embed_generate`
 (the ``--sbom`` reader), :mod:`pitloom.id_registry._sbom_read`.
 """
 
@@ -92,7 +93,7 @@ SBOM_NAMESPACE_LINE: Final = Line(
 #: The prefix of each line of ``spdx3-validate``'s own text relayed.
 VALIDATOR_PREFIX: Final = "spdx3-validate: "
 #: Where a validation line sends a reader for the validator's words.
-_VALIDATOR_ABOVE: Final = "spdx3-validate says why above"
+VALIDATOR_ABOVE: Final = "spdx3-validate says why above"
 
 #: A document ``spdx3-validate`` found findings in, relayed before it.
 DOCUMENT_INVALID_LINE: Final = Line(
@@ -108,12 +109,12 @@ MERGED_INVALID_LINE: Final = Line(
 #: ``@context``).
 NOT_VALIDATED_LINE: Final = Line(
     level="ERROR",
-    template=f"FILE=%(file)s: could not be validated; {_VALIDATOR_ABOVE}",
+    template=f"FILE=%(file)s: could not be validated; {VALIDATOR_ABOVE}",
 )
 #: Documents ``spdx3-validate`` could not load together (versions that differ).
 NONE_VALIDATED_LINE: Final = Line(
     level="ERROR",
-    template=f"the SBOMs could not be validated; {_VALIDATOR_ABOVE}",
+    template=f"the SBOMs could not be validated; {VALIDATOR_ABOVE}",
 )
 
 SBOM_INVALID: Final = Message(

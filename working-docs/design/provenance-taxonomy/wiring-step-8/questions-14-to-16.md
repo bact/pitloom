@@ -126,7 +126,9 @@ once per process (`log_once`). `verify-wheel` keeps its code and status
 text changes: details and the `main` findings in
 [placeholder-version-as-built.md](placeholder-version-as-built.md).
 
-**Q15 c, open (no pick).** The embedded SBOM's default name when the
+**Q15 c, closed: A, as built** (question 10 of
+[steps-8-and-9-remaining/questions.md](../steps-8-and-9-remaining/questions.md)).
+The embedded SBOM's default name when the
 `.dist-info` folder and `METADATA` disagree: `p-1.0.0.dist-info` whose
 `METADATA` states `UNKNOWN` is named `p-1.0.0.spdx3.json` (the folder;
 `main`: `p-UNKNOWN.spdx3.json`). Re-embedding a wheel `main` embedded

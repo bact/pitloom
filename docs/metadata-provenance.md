@@ -89,15 +89,15 @@ The provenance reference is split by topic:
 
 ## Provenance examples
 
-On a dataset whose licence its card states:
+On a dataset of the Hugging Face Hub whose licence its card states:
 
 ```json
 {
   "type": "Annotation",
   "annotationType": "other",
   "contentType": "application/json",
-  "subject": "https://spdx.org/spdxdocs/mymodel-.../#Package-2",
-  "statement": "{\"kind\":\"fields\",\"legacy\":{\"license\":{\"location\":\"license\",\"source\":\"README.md\"}},\"schema\":\"https://bact.github.io/pitloom/provenance/fields/2\"}"
+  "subject": "https://spdx.org/spdxdocs/acme-model-...#DatasetPackage-1",
+  "statement": "{\"field\":{\"license\":{\"asserter\":\"originator\",\"basis\":\"declared\",\"change\":[\"form\"],\"container\":\"https://huggingface.co/datasets/acme/data\",\"kind\":\"card\",\"location\":\"#/license\",\"rule\":\"default-branch\",\"source\":\"README.md\",\"value\":\"Apache-2.0\"}},\"kind\":\"fields\",\"schema\":\"https://bact.github.io/pitloom/provenance/fields/2\"}"
 }
 ```
 
@@ -116,13 +116,12 @@ parameter count, an array length, an archive's member count, a hash or
 size of a dataset), of [a file's header and content
 type](metadata-provenance-project.md#files), of the main package's
 [project metadata](metadata-provenance-project.md) (name, version,
-description, authors, URLs) and [licences](metadata-provenance-licence-claims.md),
-of the dependencies, of the Hub and PyPI URL
+description, authors, URLs) and [licences](metadata-provenance-licence-claims.md)
+and copyright text, of the dependencies, of the Hub and PyPI URL
 routes' entries and of
-[a dataset](python-api-tracking.md#where-a-datasets-values-come-from) but its
-licence; a field of several claims has a list of them. `legacy` holds the
-entries with no claim record yet (a model's licence, a copyright text), in
-the form above.
+[a dataset](python-api-tracking.md#where-a-datasets-values-come-from); a field of several claims has a list of them. `legacy` holds the
+entries with no claim record yet (a text a library caller gave, a model's
+value read at several keys), each with its `source` and `location`.
 `stand_in` marks a value Pitloom made up where the format wants one
 ([stand-ins](metadata-provenance-project.md#stand-ins)). A source that
 gave nothing adds a list, `source_outcome`
@@ -151,7 +150,7 @@ for example:
 }
 ```
 
-The legacy `comment` form of the same information (present when `format`
+The `comment` form of the same information (present when `format`
 includes `"comment"`, the default `"both"` does):
 
 ```json
@@ -159,7 +158,7 @@ includes `"comment"`, the default `"both"` does):
   "type": "software_Package",
   "name": "mypackage",
   "software_packageVersion": "1.2.3",
-  "comment": "Metadata provenance: copyright_text: Source: LICENSE | Method: copyright_notice_lines"
+  "comment": "Metadata provenance/2: copyright_text: Source: LICENSE | Kind: package-file | Asserter: originator | Method: parsed | Technique: copyright-lines | Basis: declared"
 }
 ```
 
@@ -209,11 +208,11 @@ value, not just where it read it from:
 | `flit_dynamic_metadata` | Written by an earlier release for a Flit dynamic `version` or `description`; now `Technique: module-attribute` or `module-docstring` ([project metadata](metadata-provenance-project.md#techniques)). |
 | `licenseid_detection` | Licence text matched against a known SPDX licence using the [LicenseID](https://pypi.org/project/licenseid/) library -- detected, not author-declared. |
 | `licenseid_resolution` | A declared licence value read as one SPDX id by LicenseID (`Apache2` as `Apache-2.0`) -- the resolver's reading of what the author wrote, not the author's own words; the value as written stays in `Normalized-From`. |
-| `copyright_notice_lines` | The main package's copyright text: the copyright notice lines of the named licence files, as written (see [How the copyright text is found](metadata-provenance-licences.md#how-the-copyright-text-is-found)). |
-| `inspect_caller` | The licence a script gave a `loom` dataset (`license_declared=`), with the script and function that called the SDK, found by Python stack inspection. The SDK's other entries are [claims](python-api-tracking.md#provenance-of-a-run). |
+| `copyright_notice_lines` | Written by an earlier release for the main package's copyright text; now `Technique: copyright-lines` ([How the copyright text is found](metadata-provenance-licences.md#how-the-copyright-text-is-found)). |
+| `inspect_caller` | Written by an earlier release for what a script gave the `loom` SDK; now `Technique: caller-frame` or a claim of `Kind: caller` ([the SDK](python-api-tracking.md#provenance-of-a-run)). |
 | `resolved_lockfile` | Written by an earlier release for a dependency list or version from a lock file; now `Kind: lock-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
 | `pinned_requirements` | Written by an earlier release for a dependency list or version from a pinned `requirements.txt`; now `Kind: pin-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
-| `yaml_frontmatter` | A licence read from a local README/model card's YAML frontmatter block during enrichment. |
+| `yaml_frontmatter` | Written by an earlier release for a licence read from a local model card during enrichment; now `Kind: card`. |
 
 A field with **no** `method` -- just a `source` -- was read verbatim from
 the named file with no interpretation involved. In `detail = "minimal"`
@@ -269,7 +268,7 @@ Both say the same things, in this order of segments:
 | `element-count` | A count of things Pitloom met one by one (`Basis: measured`): the length (`<key>.length`) of a GGUF array of strings or of arrays, a ZIP model archive's member count (`archive_member_count`, central directory). |
 | `stated-count` | A count a header states, taken as it is (`Asserter: originator`, `Basis: declared`; Pitloom counted nothing): the length of a GGUF array of numbers or booleans, or of an array not read to its end; a CRFsuite model's parameter count (`FEAT` feature count, one weight each). |
 | `content-hash` | A hash of the content. A hash Pitloom measured has no entry of its own where [the run record](metadata-provenance-run-record.md#the-run-record) says so; an entry says it was not measured or came from elsewhere, or names in its `Value` the hashes that were (a `loom` run, whose `Tool` is `pitloom.loom`, or a merge). |
-| `merkle-root` | A project's or a wheel's own hash: the SHA-256 Merkle root over its files' hashes, each measured by Pitloom ([Package hash](wheel-sbom.md#package-hash)); it has no `Source`. Also a `loom` dataset directory's, whose `Source` is the directory. |
+| `merkle-root` | A project's or a wheel's own hash: the SHA-256 Merkle root over its files' hashes, each measured by Pitloom ([Package hash](wheel-sbom.md#package-hash)); it has no `Source`. Also a `loom` dataset directory's, whose `Source` is the directory; a Git LFS pointer in it gives the digest it states (`Basis: declared`). |
 | `byte-count` | A size counted from the bytes read. |
 | `file-stat` | A size taken from the file system without reading the content. |
 | `caller-frame` | The script and function that made a [`loom` call](python-api-tracking.md#provenance-of-a-run), found on the Python call stack. |
@@ -298,8 +297,8 @@ manifest such as `pyproject.toml`, a Hub card or file, a file beside a model):
 in a claim string, an `originator` claim, `declared`, with no method,
 technique, change or superseded value, no `Rule` that kept it over another
 source's, not read from the `classifiers`; in an old-form string, one with no
-`Method`, `Evidence`, `Normalized-From`, `Narrowed-From`,
-`Deprecated-License-Id`, such a `Rule` or `classifiers` location. Anything else is kept, so a
+`Method`, `Evidence`, `Normalized-From`, `Deprecated-License-Id`, such a
+`Rule` or `classifiers` location. Anything else is kept, so a
 claim from a manifest that says how its value was got or changed stays, and so
 does a string that cannot be read whole. An entry holding a claim that a kept
 claim names in `Agrees` is kept too, so `Agrees` names a claim in the statement

@@ -13,7 +13,7 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `technique`: the exact procedure that got a value.
 
-One digest over the digests of an element's files, each of them measured by
-Pitloom.
+One digest over the digests of an element's files, each measured by Pitloom or,
+for a Git LFS pointer, stated by it.
 
 Method: [`derived`](derived.md).

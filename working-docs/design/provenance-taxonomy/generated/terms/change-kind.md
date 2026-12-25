@@ -18,6 +18,6 @@ See also: [../README.md](../README.md) (every generated file) and
 | `form` | The same value by the format's own rules, only written another way, such as `PyYAML` as `pyyaml`. |
 | `respelled` | An unusual spelling read as the one value it can mean. |
 | `expanded` | Something the value left out was added. |
-| `cut` | Only the start of a long value is recorded. |
+| `cut` | Only the start of a long value or list is recorded; for a list, the item that carries this word can itself be whole. |
 | `escaped` | Characters the output cannot hold were replaced. |
 | `split` | One value of the source became several, such as a list of authors. |

@@ -19,8 +19,9 @@ The main package's name, version, description, authors and URLs are
 recorded in the claim form: a claim record under `field` in the
 [`fields/2` statement](metadata-provenance.md#provenance-examples), and a
 claim string on the `Metadata provenance/2:` comment line when the
-`minimal` detail keeps it. The licence fields keep today's form under `legacy`
-until their own change; the dependencies and the lock file are in
+`minimal` detail keeps it. Its licences and copyright text are in
+[Licences and copyright](metadata-provenance-licences.md), the dependencies and
+the lock file in
 [Dependencies](metadata-provenance-dependencies.md).
 
 ## Fields
@@ -116,7 +117,7 @@ into several authors has `Method: parsed`, `Technique: list-split`.
 
 | `Technique` | `Method` | Meaning |
 | --- | --- | --- |
-| `module-attribute` | `parsed` | The string assigned to a module attribute (`__version__`), found in the source without running it: `attr:` and `[tool.setuptools.dynamic]`, `tool.hatch.version.path`, the conventional version files, Flit and PDM `source = "file"` (the backend in `Tool`). |
+| `module-attribute` | `parsed` | The string assigned to a module attribute (`__version__`), found in the source without running it: `attr:` and `[tool.setuptools.dynamic]`, `tool.hatch.version.path`, the conventional version files, Flit and PDM `source = "file"` (with a `pattern` of the project's own, what it picks out); the backend in `Tool`. |
 | `module-docstring` | `parsed` | The first line of a module's docstring, found without running it: Flit's computed description. |
 | `file-directive` | (read) | The content of the file a `file:` directive names. |
 | `call-keyword` | `parsed` | A literal keyword argument of `setup()`. |
@@ -134,7 +135,7 @@ told, is a claim on that file's element:
 
 | Field | Claim |
 | --- | --- |
-| `copyright_text`, `file_type`, `file_contributor` | `Source: <the file> \| Kind: artifact-content \| Location: <the tag> \| Asserter: originator \| Basis: declared`, the tag `SPDX-FileCopyrightText`, `SPDX-FileType` or `SPDX-FileContributor` |
+| `license`, `copyright_text`, `file_type`, `file_contributor` | `Source: <the file> \| Kind: artifact-content \| Location: <the tag> \| Asserter: originator \| Basis: declared`, the tag `SPDX-License-Identifier`, `SPDX-FileCopyrightText`, `SPDX-FileType` or `SPDX-FileContributor` |
 | `copyright_text`, from a `Copyright (c) ...` line with no tag | no `Location`, and `Method: parsed \| Technique: copyright-lines` |
 | `content_type`, from the content | `Kind: artifact-content \| Asserter: sbom-tool \| Method: matched \| Technique: content-type \| Tool: magika <version> \| Basis: detected` |
 | `content_type`, from the file name's extension | `Kind: artifact-name \| Asserter: sbom-tool \| Method: synthesized \| Technique: file-extension \| Basis: inferred` |

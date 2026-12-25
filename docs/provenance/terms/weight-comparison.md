@@ -13,8 +13,7 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `technique`: the exact procedure that got a value.
 
-The model, among a reference set, whose weights best match this one's, by a
-tool's similarity measure: a scan's result, never a comparison with one named
-model.
+A model of a reference set whose weights a tool's similarity measure matches
+with this one's: a scan's result, never a comparison with one named model.
 
 Method: [`matched`](matched.md).

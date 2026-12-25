@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
+from pitloom.core.claim import LICENSE_FIELD
 from pitloom.core.claim.outcome_names import (
     REASON_FORMAT_UNSUPPORTED,
     REASON_SOURCE_MALFORMED,
@@ -43,7 +44,6 @@ from pitloom.extract.ai_model._content_claims import (
     content_source,
     not_measured_count_claim,
     record_format_implied,
-    record_licence_claim,
     record_model_claim,
 )
 from pitloom.extract.ai_model._coreml_properties import (
@@ -323,7 +323,7 @@ def coreml_metadata(model: CoremlModel, source: CoremlSource) -> AiModelMetadata
     license_text = stated_text(model.license)
     if license_text:
         location = source.at(metadata_location("license"))
-        record_licence_claim(provenance, source.label, location)
+        record_model_claim(provenance, LICENSE_FIELD, source.label, location)
     originators = originator_names(model.author)
     if originators:
         location = source.at(metadata_location("author"))

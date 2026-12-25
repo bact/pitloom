@@ -146,7 +146,7 @@ recorded.
 | `used` | The source gave its values. Not recorded: the claims show it. | [source outcomes](metadata-provenance-source-outcomes.md) |
 | `unavailable` | There is no such source. Not recorded: that is no problem. | [source outcomes](metadata-provenance-source-outcomes.md) |
 | `refused` | Pitloom chose not to read the source, by a limit or a rule. | [source outcomes](metadata-provenance-source-outcomes.md) |
-| `failed` | Pitloom tried to read the source, and the read failed. | [source outcomes](metadata-provenance-source-outcomes.md) |
+| `failed` | Pitloom went to the source and was unable to read it. | [source outcomes](metadata-provenance-source-outcomes.md) |
 | `inconclusive` | Pitloom read the source, and no value came of it. | [source outcomes](metadata-provenance-source-outcomes.md) |
 | `partial` | Pitloom used the source, but not all of it. | [source outcomes](metadata-provenance-source-outcomes.md) |
 
@@ -175,6 +175,6 @@ How the recorded value differs from the one in the source.
 | `form` | The same value by the format's own rules, only written another way, such as `PyYAML` as `pyyaml`. | [a package of an environment](metadata-provenance-dependencies.md#a-package-of-an-environment) |
 | `respelled` | An unusual spelling read as the one value it can mean. *Not written by Pitloom*: a licence entry has `Resolution-1`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
 | `expanded` | Something the value left out was added. *Not written by Pitloom*: a licence entry has `Expansion-1`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
-| `cut` | Only the start of a long value is recorded. | [techniques of the AI model readers](metadata-provenance-model-claims.md#techniques) |
+| `cut` | Only the start of a long value or list is recorded; for a list, the item that carries this word can itself be whole. | [techniques of the AI model readers](metadata-provenance-model-claims.md#techniques) |
 | `escaped` | Characters the output cannot hold were replaced. *Not written by Pitloom.* | [reading values back](metadata-reading-back.md#layers-in-write-order) |
 | `split` | One value of the source became several, such as a list of authors. | [techniques of the AI model readers](metadata-provenance-model-claims.md#techniques) |

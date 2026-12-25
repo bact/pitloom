@@ -13,7 +13,7 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `technique`: the exact procedure that got a value.
 
-Count of array elements, archive members, layers or labels, each met by
-Pitloom's read of the part that holds them.
+Count of things such as array elements, archive members, layers or labels, each
+met by Pitloom's read of the part that holds them.
 
 Method: [`derived`](derived.md).
