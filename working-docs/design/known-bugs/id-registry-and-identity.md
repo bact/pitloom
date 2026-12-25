@@ -47,7 +47,9 @@ entries stay in the last section for history.
   b's facts on a, exit 0, no line. The same for OpenVINO `.xml` and `.bin`.
   Fix: add the sorted digests of the companion files to the seed; `enrich`
   reads the model ungrouped, so it would have to find them too. It changes the
-  ids of those models once more. *Found 2026-12-25, identity review.*
+  ids of those models once more. The SBOM of an ONNX model does not list its
+  external data file at all, with no line: list and hash it first, its name kept
+  inside the model's folder. *Found 2026-12-25, identity review.*
 - [ ] **A registry entry found by a model's name is used for other bytes (S).**
   A model outside the registry's root has no path key and is looked up by its
   stem with no SHA-256 (`_package_hit`), though an imported entry records one.
