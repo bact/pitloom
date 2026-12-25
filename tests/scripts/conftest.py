@@ -228,7 +228,7 @@ def release_sweep_fixture(
 
 
 _REVIEW_MODULES = (
-    *("load", "files", "build", "read", "run", "check", "rules", "report"),
+    *("load", "stand_in", "files", "build", "read", "run", "check", "rules", "report"),
     *("coverage", "questions"),
 )
 

@@ -52,8 +52,24 @@
         - does not say that the SBOM is valid or invalid
         - suggests running it again with access to spdx.org and spdx.github.io, and does not edit the SBOM
 
+- id: validate-invalid-rule
+  problem: A package is stated to be made by a package, which breaks a SHACL rule and not the JSON schema.
+  docs: [fragments.md#validate-fragments, message-codes-fragments.md#sbom-invalid]
+  stand_in: {validator: offline-copy}
+  input:
+    fragments:
+      in/a.json:
+        - {type: software_Package, spdxId: "#Package-1", name: one, originatedBy: ["#Package-1"]}
+  run: fragment validate in/a.json
+  on: [cli]
+  exit: 1
+  sbom: false
+  relays: true
+  lines:
+    - {code: sbom-invalid, level: ERROR, has: [in/a.json, not valid SPDX 3]}
+
 - id: validate-portal-context
-  problem: A captive portal answers for the JSON-LD context with a page of HTML, and the SBOM breaks the SPDX 3 rules.
+  problem: A captive portal answers for the JSON-LD context with a page of HTML, and the SBOM breaks a SHACL rule that the JSON schema does not hold.
   docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failed]
   needs: validation-network-failed
   stand_in: {validator: html context}
@@ -61,8 +77,7 @@
   input:
     fragments:
       in/a.json:
-        - {type: software_Package, spdxId: "#Package-1", name: one}
-        - {type: Relationship, spdxId: "#Relationship-1", from: "#Package-1", to: ["#Package-1"]}
+        - {type: software_Package, spdxId: "#Package-1", name: one, originatedBy: ["#Package-1"]}
   run: fragment validate in/a.json
   on: [cli]
   exit: 1

@@ -71,11 +71,13 @@ unknown key, an unknown code and a level that the code has not. One scenario:
 | `run` | the command, without `loom`; the tool adds `--offline` and `-o` |
 | `on` | the surfaces: `cli`, `library`, `hook`, `action` |
 | `library` | keyword arguments that stand for the command's options |
-| `stand_in` | a condition no input can make: `missing` or `broken` (a library), `validator` (`offline-copy`, `no-network`) |
+| `stand_in` | a condition no input can make: `missing` or `broken` (a library), `unreadable` (a file refused by the system, mocked), `environment` (the folder `loom env` finds packages in), `validator` (`offline-copy`, `no-network`, or `html` or `cut` with the files it hits: `context`, `schema`, `shapes`) |
+| `needs` | a code of a branch not merged yet: the scenario is listed and not run until the catalogue has it |
 | `network`, `hub_timeout` | `loopback`: the server of the remote sweep; its time limit |
 | `lines` | each expected line: `code`, `level`, `has` (texts in it), `times` (1), `on` (surfaces; all), `optional`, `any_code` |
 | `relays` | whether another tool's own lines are expected |
 | `exit`, `sbom`, `stdout`, `unchanged` | the exit status (0); whether an SBOM is written; texts on standard output; files that must stay as they are |
+| `embeds` | whether the wheel given to `embed-wheel` holds an SBOM afterwards |
 | `package`, `packages`, `models` | the root package and others by name (`name`, `version`, `declared`, `concluded`, `hashed`); how many models |
 | `conflict` | each `conflict/2` record: `field`, `rule`, `no_conclusion`, the values by status, `holds` |
 | `outcome` | each source outcome: `source`, `outcome`, `reason`, `class`, `note` |
@@ -123,11 +125,15 @@ is billed. Try one case first.
 | `identity` | placeholders, one name or id for two things |
 | `credentials` | made-up secrets in URLs |
 | `wheel-sbom` | the SBOM in a wheel, or one to embed, that does not fit |
-| `whole` | validation, several problems at once, and none |
+| `validation` | an SBOM that breaks the rules, and checks that could not run |
+| `whole` | several problems at once, and none |
 | `more-project`, `more-artifact` | further codes, one problem each |
+| `more-surfaces` | `loom env`, `--allow-build`, `loom enrich`, a refused read |
 
-Not simulated: Pitloom's own environment (`loom env` reads the machine's
-packages), `--allow-build`, the Model Provenance Kit, a file refused by its
-permissions (a container runs as root), ID registries but for one that is not
+The answers for spdx.org come from a server on 127.0.0.1 that the child's
+`urllib` is pointed at, not from a TLS proxy.
+
+Not simulated: an isolated build (it needs a package index), the Model
+Provenance Kit, a refused write (a container runs as root), ID registries but for one that is not
 JSON, and what a library caller states (caller provenance is changing).
 `coverage.yaml` gives the reason for each code.

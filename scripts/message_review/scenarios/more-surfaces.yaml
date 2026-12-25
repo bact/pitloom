@@ -56,7 +56,7 @@
   packages:
     acme-one: {version: "1.0", declared: [MIT], concluded: [MIT]}
   conflict:
-    - {field: license, selected: [MIT, MIT], passed-over: [Apache Software License]}
+    - {field: license, rule: {license_declared: source-order, license_concluded: sole-statement}, selected: [MIT, MIT], passed-over: [Apache Software License]}
 
 - id: build-fails
   problem: The build asked for ends with an error.
@@ -141,6 +141,8 @@
       model/README.md: "---\ndatasets:\n- acme-data\n---\n# M\n"
   run: enrich model/m.gguf
   on: [cli, library]
+  lines:
+    - {code: field-not-recordable, level: INFO, has: [model-architecture]}
 
 - id: model-enrich-dataset-known
   problem: None. The same, in the model's own SBOM.
@@ -149,6 +151,8 @@
   run: model model/m.gguf --enrich
   on: [cli, library]
   library: {enrich: true}
+  lines:
+    - {code: field-not-recordable, level: INFO, has: [model-architecture]}
   packages: {acme-data: {version: null}}
 
 - id: licence-three-sources
@@ -167,7 +171,7 @@
     - {code: license-conflict/license-file, level: WARNING, has: [FILE=LICENSE, MIT, Apache-2.0]}
   package: {declared: [Apache-2.0, MIT], concluded: []}
   conflict:
-    - {field: license, no_conclusion: differs, coexisting: [Apache-2.0, MIT], passed-over: ["ISC License (ISCL)"]}
+    - {field: license, no_conclusion: differs, rule: {license_declared: source-order}, coexisting: [Apache-2.0, MIT], passed-over: [ISC]}
   unsettled:
     - The classifiers of another licence are named in the Note of the licence concluded. No page says where they are named when none is concluded. The expectation is the conflict record.
   questions:
@@ -190,6 +194,4 @@
   on: [library]
   models: 0
   lines:
-    - {code: file-unreadable, level: WARNING, times: 2, has: [m.safetensors, header]}
-  outcome:
-    - {reason: file-unreadable, class: fault}
+    - {code: file-unreadable, level: WARNING, has: [m.safetensors, for file scanning]}

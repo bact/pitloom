@@ -148,6 +148,7 @@ PINNED = {"field": "version", "selected": ["1.0"], "passed-over": ["2.0"]}
             {"outcome-missing:tool-missing"},
         ),
         ({"changed": ["a.whl"]}, {}, {"changed:a.whl"}),
+        ({"embedded": False}, {"embeds": True}, {"embedded"}),
         ({"refused": ["connect"]}, {}, {"rule-network"}),
         ({"stdout": "s3cr3t"}, {"secret": "s3cr3t"}, {"rule-secret-line"}),
         (

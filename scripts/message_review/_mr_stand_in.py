@@ -45,6 +45,11 @@ FILES = {
     "schema": "spdx-json-schema.json",
     "shapes": "spdx-model.ttl",
 }
+TYPES = {
+    "context": "application/ld+json",
+    "schema": "application/json",
+    "shapes": "text/turtle",
+}
 FAULTS = ("html", "cut")
 _PAGE = b"<!DOCTYPE html><html><body>Sign in to this network</body></html>"
 
@@ -84,7 +89,9 @@ class _Handler(BaseHTTPRequestHandler):
         if name in self.hit:
             body = _PAGE if self.fault == "html" else body[: size // 2]
             size = len(body) if self.fault == "html" else size
+        page = name in self.hit and self.fault == "html"
         self.send_response(200)
+        self.send_header("Content-Type", "text/html" if page else TYPES[name])
         self.send_header("Content-Length", str(size))
         self.end_headers()
         self.wfile.write(body)
@@ -107,7 +114,7 @@ class _ToServer(urllib.request.HTTPSHandler):
         def connect(_host: str, **_options: Any) -> http.client.HTTPConnection:
             return http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
 
-        return self.do_open(connect, req)  # type: ignore[arg-type]
+        return self.do_open(connect, req)
 
 
 def _no_network(*_args: Any, **_kwargs: Any) -> Any:
@@ -144,6 +151,7 @@ def _environment(folder: str) -> None:
     def run(command: Any, *args: Any, **kwargs: Any) -> Any:
         if "pipdeptree" in command:
             command = [*command, "--path", site]
+        # pylint: disable-next=subprocess-run-check
         return whole(command, *args, **kwargs)
 
     subprocess.run = run  # type: ignore[assignment]

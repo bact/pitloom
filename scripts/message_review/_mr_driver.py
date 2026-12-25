@@ -23,7 +23,6 @@ from __future__ import annotations
 import json
 import os
 import sys
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -61,18 +60,18 @@ def _library(words: list[str], options: dict[str, Any]) -> int:
     if command == "merge":
         assemble.generate_merged_sbom(target[0], output_path=SBOM)
         return 0
-    if command not in ("model", "env"):
+    if command not in ("model", "env", "enrich"):
         options = {"offline": True, **options}
     if "build" in options:
         options["build_options"] = BuildOptions(**options.pop("build"))
-    made: Callable[..., Any] = {
+    made: dict[str, Any] = {
         "project": assemble.generate_project_sbom,
         "wheel": assemble.generate_wheel_sbom,
         "model": assemble.generate_model_sbom,
         "enrich": assemble.enrich_model,
         "env": assemble.generate_env_sbom,
-    }[command]
-    made(*target, output_path=Path(SBOM), **options)
+    }
+    made[command](*target, output_path=Path(SBOM), **options)
     return 0
 
 

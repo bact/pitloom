@@ -20,6 +20,18 @@
     HF_HUB_OFFLINE no source outcome says that nothing was read.
 
 - id: F2
+  title: Behind a captive portal, an SBOM that breaks SHACL is called valid, and a valid one invalid
+  kind: wrong-record
+  seen: [{scenario: "*-portal*", key: "*"}]
+  repro: scenarios validate-portal-context, -schema, -shapes and embed-validate-portal
+  detail: >-
+    Needs the branch of validation-network-failed. A page of HTML with status 200 for the
+    context leaves the graph empty, so no SHACL rule applies: STATUS=valid, exit 0, and no
+    line. The same page for the schema or the shapes gives sbom-invalid, "could not be
+    validated". None of the documents was checked. For the shapes, rdflib also prints a
+    line of its own with no level.
+
+- id: F3
   title: A part of the Apache 2.0 notice is read as the licence
   kind: wrong-record
   seen: [{scenario: licence-notice, key: "*"}]
@@ -31,7 +43,16 @@
     notice get other answers: its first line alone names no text, its last sentences
     are declared as a custom licence.
 
-- id: F3
+- id: F4
+  title: loom env leaves out a package whose METADATA cannot be read, without a line
+  kind: missing-line
+  seen: [{scenario: env-metadata-broken, key: "line-missing:any"}]
+  repro: a dist-info whose METADATA is the bytes ff fe 00 01 ff
+  detail: >-
+    pipdeptree lists no such package and is run without --warn, so neither it nor Pitloom
+    says that an installed package is not in the SBOM. The docs do not cover it.
+
+- id: F5
   title: METADATA that is not UTF-8 is changed without a line
   kind: silent
   seen: [{scenario: wheel-metadata-broken, key: "line-missing:any"}]
@@ -41,7 +62,28 @@
     "declared" by METADATA. No line, no note. file-unreadable/not-utf8 and
     text-malformed cover the like in other files.
 
-- id: F4
+- id: F6
+  title: A card licence that contradicts the model file is neither said nor recorded
+  kind: missing-line
+  repro: scenarios enrich-licence-differs and model-enrich-licence-differs
+  detail: >-
+    The file states MIT, the card apache-2.0. loom model --enrich declares MIT and loom
+    enrich writes a fragment, and neither output holds apache-2.0 anywhere. The same
+    difference in a base model has a WARNING and a conflict record
+    (model-field-conflict/card-base-models). cli.md says that the card's licence appears
+    in the enrichment annotation.
+
+- id: F7
+  title: A package with no version gets an empty version, claimed as measured
+  kind: wrong-record
+  seen: [{scenario: env-no-version, key: "value:acme-two:version"}]
+  repro: scenario env-no-version
+  detail: >-
+    pipdeptree gives an empty installed_version. The SBOM of loom env states
+    software_packageVersion "" with a version claim of basis measured. The package URL
+    leaves the version out.
+
+- id: F8
   title: Two licence files that differ are recorded as a conflict without a line
   kind: silent
   seen:
@@ -53,7 +95,7 @@
     differs. The run says only that each file was read. The same conflict between a
     file and the metadata is a WARNING.
 
-- id: F5
+- id: F9
   title: A licence file that is a dangling link is passed over without a line
   kind: silent
   seen: [{scenario: licence-link-dangling, key: "line-missing:WARNING:file-unreadable"}]
@@ -62,7 +104,7 @@
     metadata-provenance-licences.md says that a licence file that exists but cannot
     be read is skipped with a WARNING that names it.
 
-- id: F6
+- id: F10
   title: An access refusal (401, 403) has the code download-network-failed
   kind: category
   repro: scenarios hub-login and hub-gated
@@ -71,7 +113,7 @@
     line's code says a network fault, and has no action. Only the line of an unknown
     model names HF_TOKEN.
 
-- id: F7
+- id: F11
   title: verify-wheel says OK of a wheel whose SBOM is of another version
   kind: contradiction
   repro: scenario wheel-sbom-version
@@ -80,7 +122,7 @@
     OK". The page describes both, but a reader of the last line is told the opposite
     of the first.
 
-- id: F8
+- id: F12
   title: The catalogue says that a dropped fragment value is recorded nowhere
   kind: did-untrue
   repro: scenarios fragment-base-field and merge-two-fragments
@@ -89,7 +131,7 @@
     SBOM of both runs holds a conflict record with the dropped value as passed-over,
     as fragments.md says.
 
-- id: F9
+- id: F13
   title: license-conflict is one same line for licences that agree and licences that differ
   kind: category
   seen:
@@ -104,7 +146,7 @@
     conflict, and only the second has a conflict record. The page of the code
     describes both cases; licence-decision-rules.md speaks of a WARNING for the second.
 
-- id: F10
+- id: F14
   title: A valid classifier or alias is said under license-expression-invalid
   kind: category
   repro: scenarios licence-classifiers-two and licence-alias
@@ -112,15 +154,26 @@
     "MIT License" is read as MIT from a valid trove classifier, with the family
     license-expression-invalid (variant resolved). Nothing was invalid.
 
-- id: F11
+- id: F15
   title: A document that nobody could check has the code sbom-invalid
   kind: category
   repro: scenario validate-no-network
   detail: >-
     Known, and settled by the branch validation-not-run (validation-network-failed).
-    Change the scenario when it lands.
+    The scenario waits for that code. Take this entry out when the branch lands.
 
-- id: F12
+- id: F16
+  title: Effects and deeds that a line does not bear out
+  kind: catalogue
+  repro: scenarios embed-validate-no-network, embed-validate-portal, build-fails, build-times-out
+  detail: >-
+    validation-network-failed has the effect not-written, "no SBOM is written for the
+    input", though embed-wheel --validate of an SBOM it made has written the wheel with it.
+    Its "did" says so, its effect not. sbom-invalid has the same effect and its "did" says
+    "Wrote nothing: no wheel is changed", untrue of the same run. build-code-unsafe says "read
+    the file list from the wheel it wrote" also when the build then fails or times out.
+
+- id: F17
   title: The level of like events differs
   kind: level
   repro: scenarios lfs-licence, lfs-model-project, licence-several-texts, wheel-unsafe-reader
@@ -131,7 +184,7 @@
     A model not read for its unsafe reader is an INFO with the effect "thinner", one
     not read for a cap a WARNING. The coverage page lists every such entry.
 
-- id: F13
+- id: F18
   title: Every small file of a Hub model gives a line url-moved
   kind: noise
   repro: scenarios hub-over-limit and hub-unreadable
@@ -141,7 +194,7 @@
     page of the code speaks of a renamed project or a normalised name, and the
     Hugging Face page does not mention the lines.
 
-- id: F14
+- id: F19
   title: An answer of the Hub that could not be read has a line and no source outcome
   kind: unsettled
   repro: scenario hub-unreadable
@@ -149,7 +202,7 @@
     The same request refused or timed out has one. The outcome page does not list this
     case.
 
-- id: F15
+- id: F20
   title: A yanked release is read with an INFO and the SBOM does not say it is yanked
   kind: record
   repro: scenario pypi-yanked
@@ -157,7 +210,7 @@
     The code is release-unusable and its text says "reading it anyway". With only the
     SBOM, nobody can tell that the release was withdrawn.
 
-- id: F16
+- id: F21
   title: An unknown Kind in a fragment's claim is merged without a line
   kind: unsettled
   repro: scenario fragment-unknown-word
@@ -165,14 +218,14 @@
     An unknown key and an unknown outcome are a WARNING. An unknown word is kept as
     written and no page says that it is said or not.
 
-- id: F17
+- id: F22
   title: The line of an unknown build backend cuts its name
   kind: wording
   seen: [{scenario: backend-unknown, key: "line-text:WARNING:file-discovery-needs-build:acme_build.api"}]
   repro: 'build-backend = "acme_build.api"'
   detail: The page says that the line names the backend as declared; it names acme_build.
 
-- id: F18
+- id: F23
   title: The line of a credential does not name the field to change
   kind: wording
   repro: scenario credential-warned
@@ -180,7 +233,7 @@
     It says "remove it from the source" and names an element id and
     /software_downloadLocation. The value is project.urls Homepage in pyproject.toml.
 
-- id: F19
+- id: F24
   title: One dangling reference is said by two lines of one code, with advice for another case
   kind: wording
   repro: scenario fragment-dangling
@@ -188,7 +241,7 @@
     loom merge of two files is told to regenerate a base SBOM, run an enrichment again
     and set use-lockfile, none of which it has.
 
-- id: F20
+- id: F25
   title: Pages that disagree or say nothing
   kind: docs
   repro: the section "Not settled by the docs" of the report

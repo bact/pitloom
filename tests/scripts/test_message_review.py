@@ -8,6 +8,7 @@ inputs it makes, a run and the eval cases.
 See also: ``test_message_review_check.py`` (what is a difference).
 """
 
+import fnmatch
 import re
 from pathlib import Path
 from types import SimpleNamespace
@@ -36,7 +37,7 @@ def test_every_scenario_names_a_page_that_is_there(mr: SimpleNamespace) -> None:
     scenarios = mr.load.load()
     assert len(scenarios) > 100
     missing = []
-    for one in scenarios:
+    for one in (held for held in scenarios if not held.waits):
         for ref in one.docs:
             page, _, anchor = ref.partition("#")
             if not (DOCS / page).is_file() or (anchor and anchor not in _anchors(page)):
@@ -51,7 +52,7 @@ def test_findings_and_reasons_are_in_use(mr: SimpleNamespace) -> None:
     names = {one.id for one in scenarios}
     entries = mr.report.findings()
     seen = [one["scenario"] for entry in entries for one in entry.get("seen", [])]
-    assert seen and set(seen) <= names
+    assert seen and all(fnmatch.filter(names, one) for one in seen)
     assert len({entry["id"] for entry in entries}) == len(entries)
     assert not mr.coverage.idle_reasons(scenarios)
     assert all(mr.coverage.uncovered(scenarios).values())
@@ -70,13 +71,14 @@ def test_findings_and_reasons_are_in_use(mr: SimpleNamespace) -> None:
         ({"input": {"file": {}}}, "unknown key"),
         ({"lines": [{"code": "no-such", "level": "INFO"}]}, "no such code"),
         ({"lines": [{"code": "url-moved", "level": "ERROR"}]}, "no ERROR line"),
+        ({"stand_in": {"validator": "html page"}}, "validator: html page"),
         ({"on": ["hook"], "run": "model m"}, "hook and action"),
         (
             {"exit": 1, "questions": [{"ask": "?", "given": ["sbom"], "grade": []}]},
             "none is made",
         ),
     ],
-    ids=["key", "docs", "input", "code", "level", "surface", "question"],
+    ids=["key", "docs", "input", "code", "level", "stand-in", "surface", "question"],
 )
 def test_loader_refuses(
     mr: SimpleNamespace, tmp_path: Path, change: dict[str, Any], said: str
@@ -95,6 +97,23 @@ def test_loader_refuses_an_id_used_twice(mr: SimpleNamespace, tmp_path: Path) ->
     path = tmp_path / "a.yaml"
     path.write_text(mr.questions.yaml.safe_dump([GOOD, GOOD]), encoding="utf-8")
     with pytest.raises(mr.load.ScenarioError, match="used twice"):
+        mr.load.load(tmp_path)
+
+
+def test_a_scenario_waits_for_its_code(mr: SimpleNamespace, tmp_path: Path) -> None:
+    """One about a code the catalogue does not have is kept and not run; its
+    lines are checked once the code is there."""
+    line = {"code": "no-such", "level": "ERROR"}
+    path = tmp_path / "a.yaml"
+    raw = {**GOOD, "needs": "no-such", "lines": [line]}
+    path.write_text(mr.questions.yaml.safe_dump([raw]), encoding="utf-8")
+    (one,) = mr.load.load(tmp_path)
+    assert one.waits
+    assert not mr.run.run_all([one], tmp_path / "work", 1, ("cli",))
+    path.write_text(
+        mr.questions.yaml.safe_dump([{**raw, "needs": "url-moved"}]), encoding="utf-8"
+    )
+    with pytest.raises(mr.load.ScenarioError, match="no such code"):
         mr.load.load(tmp_path)
 
 
