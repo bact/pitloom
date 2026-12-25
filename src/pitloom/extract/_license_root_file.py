@@ -134,9 +134,8 @@ def say_differing_file(
     other, nor of a licence that a conflict within the metadata names
     (*recorded*), in a more or a less precise form."""
     stated = [r for r in declared if not r.is_of_file]
-    for read in declared:
-        if not (stated and read.is_of_file) or _is_said(read, recorded):
-            continue
-        if differ([*stated, read]):
+    files = [r for r in declared if r.is_of_file] if stated else []
+    for read in files:
+        if differ([*stated, read]) and not _is_said(read, recorded):
             _say(stated, read, project)
             return
