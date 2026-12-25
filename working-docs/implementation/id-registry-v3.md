@@ -140,7 +140,9 @@ Each decision gives its reason; rejected alternatives follow "Rejected".
   name-only entry. Why (user): a retrained model is a new model.
   Rejected: the first draft's "record only, never a gate", which kept the
   id across retrains (the open question in
-  [ai-model-id-stability.md](../design/ai-model-id-stability.md)). A stem
+  [ai-model-id-stability.md](../design/ai-model-id-stability.md)). Since
+  0.26.0 it holds with no registry too: the file's SHA-256 is in the seed of
+  a `loom model` document's id (`_ai_model_identity`). A stem
   several model files share has no one file to stand for it: `id generate`
   registered it with no hash (user ruling, 2026-10-15, per D12). Superseded:
   two models with one stem now have two path keys and two ids.

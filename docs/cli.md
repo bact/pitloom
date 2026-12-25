@@ -315,6 +315,11 @@ Skills](agent-skills.md)).
 > DIR` matches *DIR*'s own `[tool.pitloom] use-lockfile` when no flag is
 > given, so pass one only if the base SBOM was generated with an explicit CLI
 > override that disagreed with that config.
+>
+> Without `--project-dir`, the ids are those `loom model` gives the same file:
+> they derive from the model's name, version and SHA-256. A fragment of
+> another file, or one from Pitloom 0.25.2 or older, does not match them, and
+> the merge fails: run `loom enrich` again.
 
 ### Merge, validate and list fragments
 

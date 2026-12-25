@@ -53,24 +53,6 @@ entries stay in the last section for history.
     SBOM does not use (against "no source-only artefact leaks into the build"),
     with B's miscount.
   *Found 2026-12-25, fresh read of the skills.*
-- [ ] **Two local models of one name and version share one document id (owner's
-  question; the fix changes the ids of every `loom model` SBOM of a file).**
-  `_document_model.py` calls `compute_doc_uuid(name, version, [],
-  merkle_root=None)` though the file's SHA-256 is known. Repro: copy a
-  `.safetensors` file to `a/m.safetensors` and `b/m.safetensors`, change one
-  byte of the second, run `loom model` on each: both SBOMs have
-  `m-5bbe9b6c-c9e8-5d87-8467-b4b007b5b11f#AIPackage-m-1`. v0.25.2 gives the same
-  id. The owner's ruling D3
-  ([id-registry-v3.md](../../implementation/id-registry-v3.md)), a retrained
-  model is a new model, holds only with a registry.
-  - **A (recommended):** the model file's SHA-256 joins the seed. Only
-    documents of a hashed model change id; project, wheel and hook SBOMs, and a
-    model with no file, keep theirs. 0.26.0 already moves the ids of documents
-    with a lock, so one release carries both. `loom enrich` on a model takes
-    its id from the same function and follows.
-  - B: keep the ids, and say in the docs that a model file's SBOM needs a
-    registry to tell two builds apart.
-  *Found 2026-12-25, fresh read of the skills.*
 - [ ] **A loom fragment's pointer does not unify with the hook's or an
   `--allow-build` run's (S-M).** The fragment's element states the `oid`,
   the archive's the text's digest: the merge keeps two `software_File`
@@ -413,6 +395,13 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **Two local models of one name and version share one document id (S).**
+  Fixed in 0.26.0: the file's SHA-256 joins the seed (`_ai_model_identity`), so
+  a fragment of one no longer merges onto the other in silence; the ids of
+  `loom model FILE` and `loom enrich FILE` change once. A model directory and a
+  Hub model keep name and version alone (D3,
+  [id-registry-v3.md](../../implementation/id-registry-v3.md)).
+  *Found 2026-12-25, fresh read of the skills.*
 - [x] **A registry file name within 22 bytes of the name limit cannot be saved
   (S).**
   Fixed by #591: the temporary name beside the target keeps only the first
