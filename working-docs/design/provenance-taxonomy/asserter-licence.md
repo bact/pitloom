@@ -90,10 +90,11 @@ questions 13 and 14; replaces `is_license_concluded` and
 
 A fragment's own `hasConcludedLicense` passes `loom merge` unchanged; the
 merge decides no relationship type (read in part:
-`_fragments_licenses.py`, `_fragments_license_ranges.py`). The skill's
-example has an AI agent write one
-(`skills/sbom-enrich/references/examples.md:128-147`), where the
-`ai-agent` row says no relationship.
+`_fragments_licenses.py`, `_fragments_license_ranges.py`). The
+`sbom-enrich` skill follows the `ai-agent` row: it writes a licence
+relationship only once the SBOM author confirms it, else the claim alone on
+the element's comment, with no conflict record
+(`skills/sbom-enrich/references/provenance-roles.md`, "A licence").
 
 ### Licence paths, today and new
 

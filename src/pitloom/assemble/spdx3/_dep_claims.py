@@ -52,7 +52,7 @@ from pitloom.assemble.spdx3._dep_version_record import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.dependency_claims import DEPENDENCY
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.invalid_claim import caller_entry
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 
 __all__ = [
@@ -92,8 +92,9 @@ def _edge(listing: str, package: str) -> str:
     claims = entry_claims_of(listing)
     if claims is None or not is_lock_listing(listing):
         return listing
-    return claims_entry(
-        *(dataclasses.replace(c, field=DEPENDENCY, package=package) for c in claims)
+    return caller_entry(
+        *(dataclasses.replace(c, field=DEPENDENCY, package=package) for c in claims),
+        of="locked_dependencies",
     )
 
 
