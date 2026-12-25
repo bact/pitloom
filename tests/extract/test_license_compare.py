@@ -74,6 +74,7 @@ def test_two_fields_of_one_source(first: str, second: str, apart: bool) -> None:
     [
         # an expression that cannot be read lacks a licence
         ("MIT OR", ["MIT License"], True),
+        ("MIT OR UNKNOWN", ["MIT License"], True),
         # another variant of the one a classifier states
         ("GPL-3.0-only", ["GNU General Public License v3 or later (GPLv3+)"], True),
         ("GPL-3.0", ["GNU General Public License v3 or later (GPLv3+)"], False),

@@ -59,6 +59,7 @@ _READ_ONLY = {
     "<agent> (<vendor>)",
     "Unknown source",
     "lock file",
+    "model file / Hugging Face Hub",
     "Pitloom generator",
     "pipdeptree (deployed environment)",
     "Phantom dependency bundled in distribution artifact",
