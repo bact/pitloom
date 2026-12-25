@@ -45,6 +45,7 @@ from pitloom.messages._fragments_provenance import (
     FRAGMENT_INVALID_CLAIM,
     FRAGMENT_INVALID_PROVENANCE,
     FRAGMENT_UNSUPPORTED_SETTING,
+    FRAGMENT_UNSUPPORTED_WORD,
     RUN_RECORD_EMPTY_LINE,
     RUN_RECORD_MALFORMED_LINE,
     RUN_RECORD_OUTSIDE_LINE,
@@ -53,6 +54,8 @@ from pitloom.messages._fragments_provenance import (
     SHOWN_SETTINGS,
     SOURCE_OUTCOME_INVALID_LINE,
     STATEMENT_KEY_UNKNOWN_LINE,
+    WORDS_UNKNOWN_LINE,
+    WORDS_UNKNOWN_MANY_LINE,
 )
 from pitloom.messages._reference_type_invalid import (
     REFERENCE_TYPE_INVALID,
@@ -265,6 +268,27 @@ def say_settings_unknown(
         spdx_id=spdx_id,
         number=len(settings),
         entries=settings[:SHOWN_SETTINGS],
+    )
+
+
+def say_words_unknown(
+    log: logging.Logger, file: str, spdx_id: str, words: tuple[str, ...]
+) -> None:
+    """The one ``INFO:`` for the fragment *file* whose provenance holds
+    *words* (``<key>=<word>``, sorted) this version does not know, the first
+    on the element *spdx_id* (``fragment-unsupported/word``): how many, and
+    the first :data:`SHOWN_SETTINGS` of them."""
+    many = len(words) > SHOWN_SETTINGS
+    emit(
+        log,
+        FRAGMENT_UNSUPPORTED_WORD,
+        logging.INFO,
+        line=WORDS_UNKNOWN_MANY_LINE if many else WORDS_UNKNOWN_LINE,
+        once=f"words-unknown|{file}|{words}",
+        file=file,
+        spdx_id=spdx_id,
+        number=len(words),
+        entries=words[:SHOWN_SETTINGS],
     )
 
 

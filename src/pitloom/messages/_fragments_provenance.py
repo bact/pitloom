@@ -10,7 +10,8 @@ get no default from it), a ``fields`` statement holding a key its
 schema has not (not read), and a list of source outcomes that breaks the
 grammar or the rules of an outcome (dropped from its statement); and what
 a later Pitloom wrote that this one does not know, a setting of a run
-record (``fragment-unsupported/setting``: kept as written). Also a claim
+record (``fragment-unsupported/setting``) and a word of a closed list
+(``fragment-unsupported/word``), both kept as written. Also a claim
 string in a comment that ``loom fragment validate`` cannot read
 (``fragment-invalid/claim-string``).
 
@@ -166,8 +167,42 @@ FRAGMENT_UNSUPPORTED_SETTING: Final = Message(
     since="0.26.0",
 )
 
+#: Words of a closed list a later Pitloom added: the provenance that holds
+#: them is kept. Said once per fragment, naming the first element (by id).
+WORDS_UNKNOWN_LINE: Final = Line(
+    level="INFO",
+    template=f"{_ELEMENT}provenance kept as written with %(number)s word(s) "
+    "this version does not know: %(entries)s",
+)
+#: The same, over :data:`SHOWN_SETTINGS` words: the first are named.
+WORDS_UNKNOWN_MANY_LINE: Final = Line(
+    level="INFO",
+    template=f"{_ELEMENT}provenance kept as written with %(number)s word(s) "
+    "this version does not know, among them: %(entries)s",
+)
+
+FRAGMENT_UNSUPPORTED_WORD: Final = Message(
+    code="fragment-unsupported/word",
+    condition="unsupported",
+    lines=(WORDS_UNKNOWN_LINE, WORDS_UNKNOWN_MANY_LINE),
+    summary="A claim, source outcome or conflict record of an SBOM fragment "
+    "holds a word of a closed list (a reason, a technique, a candidate "
+    "status or another) that this version of Pitloom does not know: usually "
+    "a later version wrote the fragment.",
+    did="Kept what holds the word, its text unchanged. A conflict record read "
+    "only because of such a word is left as it is, and no entry is written "
+    "out for the elements of a run record whose default holds one.",
+    effect="none",
+    actor="none",
+    advice="Nothing to do when a later Pitloom wrote the fragment. In a "
+    "fragment written by hand, a word the line names may be misspelt.",
+    subject_key="ELEMENT",
+    since="0.26.0",
+)
+
 ENTRIES: Final = (
     FRAGMENT_INVALID_PROVENANCE,
     FRAGMENT_INVALID_CLAIM,
     FRAGMENT_UNSUPPORTED_SETTING,
+    FRAGMENT_UNSUPPORTED_WORD,
 )

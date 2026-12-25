@@ -25,8 +25,9 @@ through :func:`pitloom.core.provenance.provenance_json_text`, as a
 claim's does (a ``|`` is kept), so a selected candidate reads as
 its standing claim. Every object has its keys in the order of RFC 8785.
 
-:func:`parse_conflict_statement` is the inverse. :func:`ordered_conflict`
-puts the candidates and grades of a record its builder made in one order.
+:func:`parse_conflict_statement` is the inverse.
+:func:`~pitloom.core.claim._conflict_order.ordered_conflict` puts the
+candidates and grades of a record its builder made in one order.
 
 The records of project metadata are written with this module
 (:mod:`pitloom.assemble.spdx3._document_conflicts`).
@@ -38,15 +39,15 @@ record), :mod:`pitloom.core.claim._fields` (the reader of a claim record).
 from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
-from dataclasses import asdict, dataclass, replace
-from typing import Final, TypeGuard, TypeVar
+from dataclasses import asdict, dataclass
+from typing import Final, TypeGuard, TypeVar, cast
 
 from pitloom.core.claim._candidate_json import (
     CANDIDATE_OWN_KEYS,
     candidate_record,
-    candidate_text,
 )
 from pitloom.core.claim._check_conflict import conflict_problems
+from pitloom.core.claim._conflict_order import ordered_conflict
 from pitloom.core.claim._fields import parse_claim_record
 from pitloom.core.claim._problems import ClaimProblem, problem
 from pitloom.core.claim._reasons import reason_class, record_class_problem
@@ -54,15 +55,20 @@ from pitloom.core.claim._records import Candidate, ConflictRecord, Grade
 from pitloom.core.claim._terms import vocabulary_member
 from pitloom.core.claim._vocab import (
     CANDIDATE_STATUSES,
-    COEXISTING,
     CONFLICT_KIND,
     CONFLICT_SCHEMA,
     GRADES,
-    PASSED_OVER,
-    SELECTED,
+    CandidateStatus,
+    ConflictGrade,
 )
 from pitloom.core.claim._vocab_outcome import NO_CONCLUSION_OWN
 from pitloom.core.claim.class_problems import blocking
+from pitloom.core.claim.later_words import (
+    LaterWord,
+    conflict_words,
+    is_later_word,
+    standing,
+)
 from pitloom.core.provenance import provenance_json_text
 
 __all__ = [
@@ -92,8 +98,6 @@ CONFLICT_STATEMENT_KEYS: Final[frozenset[str]] = frozenset(
     }
 )
 _GRADE_KEYS: Final[frozenset[str]] = frozenset({"pair", "grade"})
-#: The place of each status in the order of the candidates.
-_STATUS_RANK: Final[Mapping[str, int]] = {SELECTED: 0, COEXISTING: 1, PASSED_OVER: 2}
 
 
 def _key_order(key: str) -> bytes:
@@ -167,16 +171,25 @@ class ParsedConflict:
     A caller takes the record from :attr:`usable_record`, never from
     *record* alone: a record that breaks a rule is in *record* too.
     *record* stays public for a report of what was read and for the
-    round-trip tests of records that break a rule."""
+    round-trip tests of records that break a rule.
+
+    *unknown* are the words a later Pitloom added
+    (:mod:`pitloom.core.claim.later_words`): a status or grade among them is
+    kept as written, any other reads as ``None`` where the record holds a
+    closed type. *skipped* says the record was read only because of them,
+    so a writer of it would lose what it did not read."""
 
     record: ConflictRecord | None = None
     problems: tuple[ClaimProblem, ...] = ()
+    unknown: tuple[LaterWord, ...] = ()
+    skipped: bool = False
 
     @property
     def usable_record(self) -> ConflictRecord | None:
-        """The record, when it was read whole and breaks no rule (a bad
-        reason class aside); else ``None``."""
-        if blocking(self.problems):
+        """The record, when it was read and breaks no rule, a bad reason
+        class and what only an unknown word accounts for aside; else
+        ``None``."""
+        if blocking(standing(self.problems, self.unknown)):
             return None
         return self.record
 
@@ -269,7 +282,10 @@ def _candidate(
     if "value" not in entry:
         problems.append(problem("key-missing", reader.at("value")))
     if status is None:
-        return None
+        written = entry.get("status")
+        if not is_later_word("status", written):
+            return None
+        status = cast(CandidateStatus, written)  # kept: a grade counts places
     return Candidate(
         claim=claim,
         status=status,
@@ -342,7 +358,10 @@ def _grade(entry: object, place: str, problems: list[ClaimProblem]) -> Grade | N
         problems.append(problem("pair-not-places", reader.at("pair")))
         return None
     if grade is None:
-        return None
+        written = entry.get("grade")
+        if not is_later_word("grade", written):
+            return None
+        grade = cast(ConflictGrade, written)
     return Grade(pair, grade)
 
 
@@ -373,7 +392,9 @@ def parse_conflict_statement(
     left out would move them). A bad reason class alone costs nothing
     (:mod:`pitloom.core.claim.class_problems`). A statement read whole gives
     its record, its class problems and the problems of
-    :func:`~pitloom.core.claim._check_conflict.conflict_problems`.
+    :func:`~pitloom.core.claim._check_conflict.conflict_problems`. A word a
+    later Pitloom added does not stop the record being read
+    (:attr:`ParsedConflict.unknown`); its problems are listed all the same.
     *keep_unread*: an entry of ``agrees`` that cannot be read does not
     stop the record being read
     (:func:`~pitloom.core.claim._agrees.parse_agrees`)."""
@@ -393,7 +414,7 @@ def parse_conflict_statement(
         candidate = _candidate(
             entry,
             f"candidate[{index}]",
-            _text(field),
+            field or "",
             problems,
             keep_unread=keep_unread,
         )
@@ -413,8 +434,9 @@ def parse_conflict_statement(
     )
     if code is not None:
         problems.append(problem(code, "reason_class"))
-    if blocking(problems) or field is None:
-        return ParsedConflict(problems=tuple(problems))
+    unknown = tuple(conflict_words(statement))
+    if blocking(standing(problems, unknown)) or field is None:
+        return ParsedConflict(problems=tuple(problems), unknown=unknown)
     record = ConflictRecord(
         field=field,
         candidates=tuple(candidates),
@@ -426,52 +448,8 @@ def parse_conflict_statement(
         kind=CONFLICT_KIND,
     )
     return ParsedConflict(
-        record=record, problems=(*problems, *conflict_problems(record))
-    )
-
-
-def _text(value: str | None) -> str:
-    if value is None:
-        return ""
-    return value
-
-
-def _candidate_order(candidate: Candidate) -> tuple[int, str, str, str, str]:
-    claim, label = candidate.claim, None
-    if claim.source is not None:
-        label = claim.source.label
-    rank = _STATUS_RANK.get(candidate.status, len(_STATUS_RANK))
-    # The whole candidate as written breaks a tie of the four: two that
-    # are written differently have one order, whatever order is given
-    # (two written alike are a problem of the checks).
-    written = candidate_text(candidate)
-    return rank, _text(candidate.slot), _text(claim.value), _text(label), written
-
-
-def ordered_conflict(record: ConflictRecord) -> ConflictRecord:
-    """*record* in the one order of its candidates and grades, whatever
-    order its builder met them in.
-
-    The candidates: by status (``selected``, ``coexisting``,
-    ``passed-over``, any other word last), then slot, value and source
-    label, then by everything else a candidate writes (its JSON text);
-    only candidates written alike keep the order given, and the checks
-    report those (``candidate-repeated``). The grades: each pair names the new places
-    of its two candidates, the lower first (a place outside the list
-    stays as given), and the grades are sorted by pair, then word. The
-    printer writes the order it is given."""
-    order = sorted(
-        range(len(record.candidates)),
-        key=lambda index: _candidate_order(record.candidates[index]),
-    )
-    moved = {old: new for new, old in enumerate(order)}
-    grades: list[Grade] = []
-    for grade in record.grades:
-        first, second = (moved.get(place, place) for place in grade.pair)
-        grades.append(Grade((min(first, second), max(first, second)), grade.grade))
-    grades.sort(key=lambda grade: (grade.pair, grade.grade))
-    return replace(
-        record,
-        candidates=tuple(record.candidates[index] for index in order),
-        grades=tuple(grades),
+        record=record,
+        problems=(*problems, *conflict_problems(record)),
+        unknown=unknown,
+        skipped=bool(blocking(problems)),
     )

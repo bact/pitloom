@@ -28,6 +28,7 @@ values pages.
 | [`fragment-missing`](#fragment-missing) | ERROR | A merge went without a fragment it needed: configured fragments marked required = true were not merged (not found, not readable, not mergeable, or the project's own document), or 'loom merge' merged none of the *.json files of its directory. A WARNING line before it names each fragment and why. | 0.25.0 |
 | [`fragment-unreadable`](#fragment-unreadable) | WARNING | An SBOM fragment Pitloom was to merge (one configured under [tool.pitloom.fragment], or a *.json file of the directory 'loom merge' reads) is there but could not be read: the operating system refused it (no read permission, a directory where a file was expected, an I/O error). 'loom fragment list' says the same of a configured fragment. | 0.25.0 |
 | [`fragment-unsupported/setting`](#fragment-unsupportedsetting) | INFO | The run record of an SBOM fragment holds a setting this version of Pitloom does not know: usually a later version wrote the fragment. | 0.26.0 |
+| [`fragment-unsupported/word`](#fragment-unsupportedword) | INFO | A claim, source outcome or conflict record of an SBOM fragment holds a word of a closed list (a reason, a technique, a candidate status or another) that this version of Pitloom does not know: usually a later version wrote the fragment. | 0.26.0 |
 | [`fragment-unusable`](#fragment-unusable) | WARNING | A configured SBOM fragment is the document Pitloom is building: its SpdxDocument has the id the project's own SBOM gets, so it is an earlier SBOM of the same project, not a fragment written to enrich it. Merging it would fold the project into itself. | 0.25.0 |
 | [`reference-not-found`](#reference-not-found) | ERROR, WARNING | After the fragments merged, an element of the merged document names an element that is neither in it nor declared external (an import of its SpdxDocument): a relationship's from or to, an annotation's subject, a collection's rootElement, or a licence expression's customIdToUri in the document's own namespace. Usually a fragment written against an older SBOM of the project, whose element ids have changed since (a Pitloom upgrade, a change to the project's files or name), or one naming an element a fragment left out was to supply. | 0.25.0 |
 | [`reference-not-found/dataset`](#reference-not-founddataset) | WARNING | A loom run's add_output_dataset names, in input_datasets, a dataset no add_input_dataset of the same run declared (a typo, or an input declared in another run). | 0.25.0 |
@@ -220,6 +221,26 @@ values pages.
   ```text
   INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: run record adopted; kept as written <number> setting(s) this version does not know: <entries> [fragment-unsupported/setting]
   INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: run record adopted; kept as written <number> setting(s) this version does not know, among them: <entries> [fragment-unsupported/setting]
+  ```
+
+### `fragment-unsupported/word`
+
+- **Level**: INFO.
+- **Means**: A claim, source outcome or conflict record of an SBOM fragment
+  holds a word of a closed list (a reason, a technique, a candidate status or
+  another) that this version of Pitloom does not know: usually a later version
+  wrote the fragment.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Kept what holds the word, its text unchanged. A conflict
+  record read only because of such a word is left as it is, and no entry is
+  written out for the elements of a run record whose default holds one.
+- **Nothing to do**: Nothing to do when a later Pitloom wrote the fragment. In a
+  fragment written by hand, a word the line names may be misspelt.
+- **Lines**:
+
+  ```text
+  INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: provenance kept as written with <number> word(s) this version does not know: <entries> [fragment-unsupported/word]
+  INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: provenance kept as written with <number> word(s) this version does not know, among them: <entries> [fragment-unsupported/word]
   ```
 
 ### `fragment-unusable`

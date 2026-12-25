@@ -16,7 +16,10 @@ the merge (:class:`RunReach`):
   ``fragment-unsupported/setting`` line per record. A valid record
   is resolved to the elements of its own fragment its scope names, of the
   kinds its defaults apply to; a scope naming anything else says so and
-  reaches it not. The record is then put on the merged document under
+  reaches it not. A default holding a word this version does not know is
+  adopted and reaches its elements, but no entry is written out for them: it
+  would not say what the default says. The record is then put on the merged
+  document under
   ``<document>#Annotation-run-<16 hex of its statement's SHA-256>``, so
   two records of one document id that differ never meet as one element,
   equal ones do in any order, and a merged SBOM merges again.
@@ -56,6 +59,7 @@ from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._fragments_later_words import say_later_words
 from pitloom.assemble.spdx3._fragments_model_names import remove_annotations
 from pitloom.assemble.spdx3._fragments_outcomes import drop_malformed_outcomes
 from pitloom.assemble.spdx3._fragments_reason_class import warn_bad_reason_class
@@ -68,6 +72,7 @@ from pitloom.assemble.spdx3._run_record import (
     under,
 )
 from pitloom.assemble.spdx3._run_record_check import (
+    default_words,
     run_record_is_valid,
     unknown_settings,
 )
@@ -196,8 +201,12 @@ class RunReach:
         self.left_before: set[int] = set()
         #: The elements of the document that hold such a one, by object id.
         self.out: dict[int, spdx3.Element] = {}
+        #: The elements reached by a default this version cannot read whole.
+        self.unread: set[int] = set()
         for annotation, statement in _records(objects):
             reached, _ = _reach(statement, objects)
+            if default_words(statement):
+                self.unread |= {id(e) for e in reached}
             self.members[str(annotation.spdxId)] = {id(e): e for e in reached}
             self.covered |= {id(e) for e in reached}
         #: The records of the merged document itself, by id.
@@ -211,7 +220,8 @@ class RunReach:
         of its scopes (a merged SBOM's own record reaches nothing, by
         design: its fragments' records do); drop a malformed list of source
         outcomes (:mod:`pitloom.assemble.spdx3._fragments_outcomes`); warn
-        of a statement this schema cannot read, and of a bad reason class."""
+        of a statement this schema cannot read, and of a bad reason class;
+        say once which words of a closed list are not known."""
         objects = list(fragment_set.objects)
         self.scoped = {}
         stated, written = own_entries(objects)
@@ -241,6 +251,7 @@ class RunReach:
         drop_malformed_outcomes(objects, file)
         _warn_unreadable_statements(objects, file)
         warn_bad_reason_class(objects, file)
+        say_later_words(fragment_set.objects, file)
 
     def _adopt(
         self,
@@ -278,6 +289,8 @@ class RunReach:
         for element in reached:
             members[id(element)] = element
             self.scoped.setdefault(id(element), set()).add(str(annotation.spdxId))
+        if default_words(statement):
+            self.unread |= {id(e) for e in reached}
         return len(hashed - stated), len(hashed & {id(e) for e in reached})
 
     def kept(self, obj: spdx3.SHACLObject) -> None:
@@ -299,6 +312,8 @@ class RunReach:
         held, else mark it touched (see the module)."""
         if id(obj) in self.left_before:
             self.out[id(survivor)] = survivor
+        if id(obj) in self.unread:
+            self.unread.add(id(survivor))
         after = element_hashes(survivor)
         if after in (before, incoming) and before == incoming:
             for record in self.scoped.get(id(obj), ()):
@@ -336,9 +351,9 @@ class RunReach:
             [
                 (t.element, set(t.covered) | t.before)
                 for key, t in self.touched.items()
-                if key in present
+                if key in present and key not in self.unread
             ]
-            + [(e, set(element_hashes(e))) for e in apart],
+            + [(e, set(element_hashes(e))) for e in apart if id(e) not in self.unread],
         )
         groups: dict[str, list[tuple[spdx3.Annotation, dict[str, Any]]]] = {}
         for annotation, statement, unscoped in sorted(

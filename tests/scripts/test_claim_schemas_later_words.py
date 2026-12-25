@@ -141,10 +141,21 @@ def _conflict() -> _Json:
     }
 
 
+def _later_in_default(statement: _Json) -> bool:
+    """Whether a default of a run record holds a word the checks refuse."""
+    record = statement["default"]["verified_using"]
+    claim = {k: v for k, v in record.items() if k != "applies_to"}
+    parsed = cm.parse_claim_record(claim, field="verified_using")
+    problems = (*parsed.problems, *cm.default_problems(parsed.claim))
+    return bool(problems) or not set(record["applies_to"]) <= set(APPLIES_TO_WORDS)
+
+
 def _sound(name: str, statement: _Json) -> bool:
     """Whether Pitloom's own checks find no problem in *statement*."""
-    if name == cs.RUN:  # a merge reads one whose class is bad
-        return run_record_is_valid(statement) and not cs.bad_default_class(statement)
+    if name == cs.RUN:  # a merge reads one whose class is bad, and a later word
+        return run_record_is_valid(statement) and not (
+            cs.bad_default_class(statement) or _later_in_default(statement)
+        )
     if name == cs.CONFLICT:
         read = parse_conflict_statement(statement)  # a bad class is usable
         return read.record is not None and not read.problems

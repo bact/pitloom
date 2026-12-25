@@ -150,8 +150,9 @@ the table of prefixes.
   `fragment-digest-invalid`, `fragment-invalid`,
   `fragment-invalid/claim-string`, `fragment-invalid/provenance`,
   `fragment-missing`, `fragment-unreadable`, `fragment-unsupported/setting`,
-  `fragment-unusable`, `reference-not-found`, `reference-not-found/dataset`,
-  `reference-type-invalid`, `sbom-invalid`, `sbom-wrong-format`
+  `fragment-unsupported/word`, `fragment-unusable`, `reference-not-found`,
+  `reference-not-found/dataset`, `reference-type-invalid`, `sbom-invalid`,
+  `sbom-wrong-format`
 - [SBOM fragment merges](message-codes-fragment-merges.md): `fragment-conflict`,
   `fragment-conflict/run-record`, `fragment-hash-conflict`,
   `fragment-id-conflict`, `fragment-id-conflict/reference`,
