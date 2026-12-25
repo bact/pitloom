@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-23
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -90,10 +90,11 @@ questions 13 and 14; replaces `is_license_concluded` and
 
 A fragment's own `hasConcludedLicense` passes `loom merge` unchanged; the
 merge decides no relationship type (read in part:
-`_fragments_licenses.py`, `_fragments_license_ranges.py`). The skill's
-example has an AI agent write one
-(`skills/sbom-enrich/references/examples.md:128-147`), where the
-`ai-agent` row says no relationship.
+`_fragments_licenses.py`, `_fragments_license_ranges.py`). The
+`sbom-enrich` skill follows the `ai-agent` row: it writes a licence
+relationship only once the SBOM author confirms it, else the claim alone on
+the element's comment, with no conflict record
+(`skills/sbom-enrich/references/provenance-roles.md`, "A licence").
 
 ### Licence paths, today and new
 
@@ -111,7 +112,7 @@ example has an AI agent write one
 | Hub repository licence file matched | matched | `originator` | declared | no |
 | a file's `SPDX-License-Identifier` tag | read | `originator` | declared | no |
 | library `license_concluded=` | - | `sbom-author` | concluded | no |
-| library `license_name=`, SDK `declared_license=` | - | `originator` (ruled 2026-11-23: [asserter.md](asserter.md), the argument table) | declared | no |
+| library `license_name=`, SDK `license_declared=` | - | `originator` (ruled 2026-11-23: [asserter.md](asserter.md), the argument table) | declared | no |
 | a value with no source at all | - | none | a bug at the reader; not emitted as concluded | yes: today concluded |
 
 Four rows of this table still change today's result; the fifth, the

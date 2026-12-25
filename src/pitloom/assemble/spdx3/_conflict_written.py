@@ -24,9 +24,11 @@ from __future__ import annotations
 from dataclasses import replace
 
 from pitloom.core import claim as cm
+from pitloom.core.agrees_left_out import kept_record
 from pitloom.core.claim.conflict import ordered_conflict
 from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
 from pitloom.core.field_conflict import FieldConflict, record_of
+from pitloom.core.invalid_claim import caller_entry
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.provenance import provenance_segment
@@ -81,7 +83,7 @@ def written_record(conflict: FieldConflict, field: str) -> cm.ConflictRecord | N
         return None
     if held.field != field:
         held = _renamed(held, field)
-    record = as_written(held)
+    record = as_written(kept_record(held))
     return None if cm.conflict_problems(record) else record
 
 
@@ -155,7 +157,7 @@ def with_note(entry: str, claim: cm.Claim, note: str) -> str:
         if _same_source(held, claim):
             claims[at] = _noted(held, note)
             return claims_entry(held=claims)
-    return claims_entry(_noted(claim, note), held=claims)
+    return caller_entry(_noted(claim, note), held=claims)
 
 
 def _noted(claim: cm.Claim, note: str) -> cm.Claim:

@@ -101,7 +101,7 @@ def _enrichment(_: Path) -> str:
             _conflict,
             '{"candidate":[{"asserter":"originator","basis":"declared",'
             '"kind":"manifest","location":"license","method":"parsed",'
-            '"rule":"source-order","slot":"declared_license",'
+            '"rule":"source-order","slot":"license_declared",'
             '"source":"setup.py","status":"selected",'
             '"technique":"call-keyword","value":"Custom'
             + _SHOWN_JSON
@@ -109,7 +109,7 @@ def _enrichment(_: Path) -> str:
             '"kind":"manifest","location":"metadata.license",'
             '"source":"setup.cfg","status":"passed-over","value":"Internal"}],'
             '"field":"license","kind":"conflict",'
-            '"rule":{"declared_license":"source-order"},"schema":"'
+            '"rule":{"license_declared":"source-order"},"schema":"'
             + CONFLICT_SCHEMA
             + '"}',
         ),

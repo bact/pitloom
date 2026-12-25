@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-04
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -225,22 +225,19 @@ formats now cascading instead of two, two different formats resolving
 to an identical dependency set for a small project became a real,
 checkable collision risk: two runs -- one with only `poetry.lock`
 present, one with only `pylock.toml` present -- that happen to resolve
-to the same exact pins would produce the *same* document UUID despite
-the generated document's `provenance["locked_dependencies"]` field (and
-any override note) differing, a real content difference the UUID is
-meant to guard against. Fixed by adding a
+to the same exact pins would produce the *same* document UUID although
+the generated documents name different sources, a real content
+difference the UUID is meant to guard against. Fixed by adding a
 `locked_dependencies_seed: str | None` parameter, folded into the
-seed alongside `locked_dependencies` itself whenever both are non-empty/
+seed alongside `locked_dependencies` itself whenever either is
 given. Omitted (every pre-existing call site) leaves the seed
-unaffected -- purely additive. The argument is the seed text of the
-lock's typed origin (`pitloom.core.lock_origin.lock_seed_text`), not the
-provenance string: a reader records a `LockOrigin` with
-`ProjectMetadata.record_lock_origin`, and rewording the provenance
-changes no id. A provenance string a caller set, on a `ProjectMetadata`
-with no origin or after a reader recorded one, seeds as given, and a
-string the caller removed leaves no seed
-(`ProjectMetadata.locked_dependencies_seed`, which uses the origin only
-while `ProjectMetadata.stated_lock_origin` returns it).
+unaffected -- purely additive. The argument is the kind and the label
+of the lock's typed origin (`pitloom.core.lock_origin.lock_seed_facts`), not
+the provenance string: a reader records a `LockOrigin` with
+`ProjectMetadata.record_lock_origin`, and no provenance string, whoever
+wrote it, changes an id. The lock it replaced is no id input either:
+two documents that differ only in that note share an id. With no
+origin the locked dependencies seed alone.
 
 The cascade ranks an earlier result the same way
 (`cascade._previous_lock_source`): by the origin's `source` while the

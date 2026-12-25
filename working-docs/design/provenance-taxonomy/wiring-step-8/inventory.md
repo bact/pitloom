@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -184,7 +184,7 @@ identical (measured).
 | --- | --- | --- |
 | `export/_spdx3_credentials/_find.py:127-150` | every string of any statement under `SCHEMA_BASE`; splits notes only of `fields/1` and `fields/2` `legacy` (`_fields.py`, `NOTE_MAPS`) | nothing for `conflict/2` (flat strings); a test names the `/1` marker |
 | `assemble/spdx3/_fragments_flip.py`, `_fragments_evidence.py`, `_run_record_merge.py`, `_run_record_write_out.py` | `fields` and `run` statements only | none |
-| `scripts/licence_sweep/_sweep_sbom.py:96-135` | `conflict` on `license`: `role`, `value`, `source` of each candidate | 8.2: the list key becomes `candidate`; `status`, `slot` (ruled words: `declared_license`, `concluded_license`), the facets |
+| `scripts/licence_sweep/_sweep_sbom.py:96-135` | `conflict` on `license`: `role`, `value`, `source` of each candidate | 8.2: the list key becomes `candidate`; `status`, `slot` (ruled words, since 2026-12-24: `license_declared`, `license_concluded`), the facets |
 | `scripts/manual_cli_checks/_checks_setuptools.py:60-68` | `conflict` records whose candidate `source` names `setup.py` | 8.2: the list key becomes `candidate` (else it counts 0, silently); the `source` key now holds the label |
 | the `sbom-enrich` skill (`SKILL.md` step 6 and step e, about lines 180-186 and 276-278; `references/provenance-roles.md` step 6) | no conflict record. Step 6 overrides a deterministic value only with `Overrides: <value> \| Reason: <why>` in the entry's provenance comment; step e, non-interactive, keeps the base value and records the candidate in the provenance comment | 8.2 (ruled: Q11): the skill reads `conflict/2` before it proposes a value for a field that has one |
 | `scripts/content_sweep` | no statement other than `fields` and `run` (read: no marker of the four kinds in it) | 8.0 adds them |

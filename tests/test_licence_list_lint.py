@@ -135,7 +135,7 @@ _NO_ROW = {
     "extract/_license_entries.py": "the helpers that record a source",
     "extract/_license_root_read.py": "reads what a reader recorded",
     "extract/_license_text_match.py": "matches one text",
-    "extract/project/_licence_sides.py": "reads what a reader recorded",
+    "extract/project/_sdist_licence.py": "reads what a reader recorded",
 }
 
 

@@ -259,7 +259,7 @@ def _extract_datasets(
         return []
     cap = model_cap(CARD_DATASETS_CAP, "huggingface")
     provenance[DATASET_KEY] = source
-    card = CardDatasetSource(source, source, locate_ids=True, claims=entries)
+    card = CardDatasetSource(locate_ids=True, claims=entries)
     return [
         DatasetReference(relationship_type=CARD_DATASET_ROLE, metadata=meta)
         for meta in hub_card_datasets(names, card, cap, repo.url)

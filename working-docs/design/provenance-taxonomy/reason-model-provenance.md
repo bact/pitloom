@@ -26,8 +26,8 @@ final on 2026-12-17. The two words are registered in
 
 | Reason | Class | Meaning |
 | --- | --- | --- |
-| `weights-undecoded` | `not-able` (the code's spelling of `unable`) | the model file was read and gave claims; the stored bytes of its weights were readable too, but they are not the weights yet: an operation Pitloom does not perform stands between (decompression, de-quantisation, a lookup-table expansion), so nothing was counted from them |
-| `no-reader` | `not-able` | Pitloom recognises the format of a model file or directory and has no reader for it: the file is listed with its digests and no fact is taken from its content. No install and no option changes that |
+| `weights-undecoded` | `unable` | the model file was read and gave claims; the stored bytes of its weights were readable too, but they are not the weights yet: an operation Pitloom does not perform stands between (decompression, de-quantisation, a lookup-table expansion), so nothing was counted from them |
+| `no-reader` | `unable` | Pitloom recognises the format of a model file or directory and has no reader for it: the file is listed with its digests and no fact is taken from its content. No install and no option changes that |
 
 `Source: m.mlpackage | Kind: artifact-content | Outcome: partial | Reason: weights-undecoded`
 
@@ -101,19 +101,19 @@ fact that cannot be computed gets no claim).
 | Reason | Class | The case | Outcome | An input |
 | --- | --- | --- | --- | --- |
 | `reader-not-run` | `policy` | a reader exists; a gate held it back, and an option could run it | `refused` | a `model.pth` in a wheel, the run's `model_reader` being `safe-only` |
-| `tool-missing` | `not-able` | a reader exists; a library, database or program it needs, outside Pitloom, is absent and can be installed | `failed` | an ONNX file read with the `onnx` package not installed |
-| `no-reader` | `not-able` | no reader exists; no install and no option reads it | `failed` | an OpenVINO IR `model.xml`, a `flax_model.msgpack`, a `rust_model.ot`, a SavedModel or Orbax directory |
-| `format-unsupported` | `not-able` | a reader exists, ran, and has no rule for this version or feature: the file gave no fact | `failed` | a GGUF file of a version the reader does not know |
-| `format-unsupported` | `not-able` | a reader exists, ran and took facts; one part is in a form it has no rule for | `partial` | a Core ML `.mlmodel` that holds a tree ensemble: its weights are not counted |
-| `weights-undecoded` | `not-able` | a reader exists, ran and took facts; the weights' bytes are an encoded form it does not expand | `partial` | a Core ML ML Program with `constexpr_lut_to_dense` weights |
+| `tool-missing` | `unable` | a reader exists; a library, database or program it needs, outside Pitloom, is absent and can be installed | `failed` | an ONNX file read with the `onnx` package not installed |
+| `no-reader` | `unable` | no reader exists; no install and no option reads it | `failed` | an OpenVINO IR `model.xml`, a `flax_model.msgpack`, a `rust_model.ot`, a SavedModel or Orbax directory |
+| `format-unsupported` | `unable` | a reader exists, ran, and has no rule for this version or feature: the file gave no fact | `failed` | a GGUF file of a version the reader does not know |
+| `format-unsupported` | `unable` | a reader exists, ran and took facts; one part is in a form it has no rule for | `partial` | a Core ML `.mlmodel` that holds a tree ensemble: its weights are not counted |
+| `weights-undecoded` | `unable` | a reader exists, ran and took facts; the weights' bytes are an encoded form it does not expand | `partial` | a Core ML ML Program with `constexpr_lut_to_dense` weights |
 
 The other existing reasons were read first, and none says either:
 
 | Reason | Its definition | Why it does not say this |
 | --- | --- | --- |
-| `entry-unsupported` (`not-able`) | an entry of a source (a lock entry) that Pitloom does not support; `Note` names it | weights are no entry of a list, and the word may not stand on a claim |
+| `entry-unsupported` (`unable`) | an entry of a source (a lock entry) that Pitloom does not support; `Note` names it | weights are no entry of a list, and the word may not stand on a claim |
 | `over-reader-field-limit` (`limit`) | a fixed limit stopped the reading of a field or part | no limit was reached: the means is missing |
-| `tool-incompatible` (`not-able`) | a library Pitloom needs is present and does not behave | no library is at fault |
+| `tool-incompatible` (`unable`) | a library Pitloom needs is present and does not behave | no library is at fault |
 | `lfs-pointer` (`reference`) | what was read points to the content and is not it | a Git LFS pointer file only |
 
 **Names.** `weights-undecoded` was first asked for as

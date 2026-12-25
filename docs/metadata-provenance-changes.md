@@ -38,6 +38,7 @@ record and the `Source` of a dataset file read with no label.
 | Source part `Listed` (`listed` in a claim record) | none | a file's name as its directory lists it, only when it differs from the NFC `Source`: written for a model file read from disk, for the project file a version was read from and for a project file's header and content type, whose `Source` is now NFC (a name stored decomposed was written as listed); a name already NFC is unchanged |
 | Name of an element for a file on disk | as its directory lists it | NFC: the `name` of a project file's and directory's `software_File`, and the file name in a model file's `pkg:generic` PURL (`caf%C3%A9.gguf`, was `cafe%CC%81.gguf`); ids and registry keys do not change; a name already NFC and an archive member's name are unchanged |
 | Ids of an SBOM for a file whose name is stored decomposed | made from the name as listed | change once: a model named by its file's stem, a dataset named by its card's directory or by a path given to `loom`, and a `loom` file outside the registry root are named in NFC before the document namespace and ids are made, so one file gives the same ids on every OS; a name already NFC, and a name a file states (`[project] name`, a GGUF `general.name`), are unchanged |
+| Id of a provenance `Annotation` | `Annotation-<n>`, one count for all | `Annotation-<kind>-<n>`, a count for each `kind` of statement: `fields`, `artifact-metadata`, `enrichment`, `conflict`, `run` (`unification` as before); 16 hex digits for `<n>` in some records of a merge |
 | Run record | none | a statement of kind `run`, schema `run/1`: one in each generated SBOM; a merged SBOM can hold more than one |
 | Comment line | `Metadata provenance:` | `Metadata provenance/2:` for claims; `Metadata provenance:` for `legacy` entries only; a source not read in full (a model, a lock entry, a Hub file) adds a `Source outcome/1:` line, such as `Source outcome/1: Source: uv.lock \| Kind: lock-file \| Outcome: partial \| Reason: entry-unsupported \| Note: packaging` |
 | Comment line at `detail = "full"` | every entry | only the entries `minimal` keeps; the others (at `full`, a project's name, version, author, URLs and `dependency`, a dependency's `dependency`) are in the Annotation only |
@@ -63,6 +64,8 @@ record and the `Source` of a dataset file read with no label.
 | Main package | `urls` | `project_url.<label>`, one per URL label |
 | Main package | `dependencies`, `locked_dependencies` | `dependency`, `locked_dependency` |
 | Dataset read from a Croissant file through the library | `dataset_types` | `dataset_type` |
+| Dataset, from a Croissant file or a dataset card, but its licence | `Source: c.json \| Field: version` | a claim: `Source: c.json \| Kind: card \| Location: #/version \| ...`; none for `keywords` |
+| Dataset a local model card lists | `Method: yaml_frontmatter` or `hub_dataset_id` | a claim: `Kind: card`, `Location: #/datasets/<n>`; `Technique: url-path` for a name picked out of a page's address |
 | Main package fetched from PyPI | `download_location` | `download_url` |
 | Dependency | `originatedBy` | `author` |
 | Dependency | `software_attributionText` (a note) | `attribution_text`, a claim of the authors file read; none for a sentence Pitloom composed |
@@ -132,6 +135,7 @@ Metadata provenance/2: author: Source: installed metadata | Kind: environment | 
 
 | What | 0.25.2 | Now |
 | --- | --- | --- |
+| `loom` SDK argument of the four `add_*dataset` functions | `declared_license=` | `license_declared=`; the old one raises `TypeError`. The licence entry's `Field:` (`legacy.license.location` in the Annotation) names the new one |
 | Flag | `--content-type-method` | `--content-type-detector`; the old flag exits 2 (`unrecognized arguments`) |
 | Config key | `[tool.pitloom.content-type] method` | `detector`; the old key is not read, and its `[config-unknown-key]` warning names the new one |
 | Fragment entry key | `role` | `describes`; as for `method` |

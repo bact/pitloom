@@ -154,7 +154,7 @@ def test_the_tool_incompatible_reason() -> None:
     """Ruled 2026-12-09: class not able, a reason of a failed source."""
     reason = cm.REASON_TOOL_INCOMPATIBLE
     assert reason == "tool-incompatible"
-    assert cm.reason_class(reason) == "not-able"
+    assert cm.reason_class(reason) == "unable"
     assert reason in cm.reasons_of_outcome(cm.OUTCOME_FAILED)
     assert reason not in cm.PROVISIONAL
     assert not cm.vocabulary_problems()
@@ -200,8 +200,7 @@ def test_a_json_pointer(parts: tuple[str, ...], pointer: str) -> None:
 
 
 def test_the_key_claims_are_claims_in_sorted_order() -> None:
-    """The claim form of ``record_dict_field_provenance``: sorted by key,
-    each its own claim, at the location given."""
+    """Sorted by key, each its own claim, at the location given."""
     provenance: dict[str, str] = {}
     record_key_claims(
         provenance, "properties", ["b", "a"], "m.x", location="/{}".format

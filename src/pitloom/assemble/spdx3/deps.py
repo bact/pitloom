@@ -37,12 +37,12 @@ from pitloom.assemble.spdx3._dep_hashes import (
 from pitloom.assemble.spdx3._dep_version_record import version_conflict
 from pitloom.assemble.spdx3._package_ids import DependencyIdHits, dependency_package_id
 from pitloom.assemble.spdx3.deps_installed import (
-    _DEFAULT_LOCKED_PROVENANCE,
     _DOWNLOAD_LABELS,
     _HOMEPAGE_LABELS,
     _enrich_from_installed,
     _parse_dep_name,
     _resolve_version,
+    list_entry,
 )
 from pitloom.assemble.spdx3.deps_license import (
     WeakLicense,
@@ -66,6 +66,7 @@ from pitloom.assemble.spdx3.provenance import (
     ProvenanceEncoder,
     emit_provenance,
 )
+from pitloom.core.lock_origin import LOCKED_DEPENDENCIES
 from pitloom.core.locked_hash import LockedHash
 from pitloom.core.models import build_pypi_purl, build_relationship, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
@@ -349,17 +350,17 @@ def add_dependencies(
     (:func:`~pitloom.assemble.spdx3._dep_claims.dependency_entries`); a
     version no source gave is not written.
 
+    *dep_provenance* is the entry of the list, ``""`` for one with none: a
+    library caller's, claimed as the caller's own.
+
     *completeness*, when given (e.g. ``spdx3.RelationshipCompleteness.complete``
     for a lock-resolved transitive-dependency call), is set on every
     relationship this call creates. Omitted (the default) leaves it unset.
 
     *release_info_cache*, when given, is used as-is instead of prefetching
-    PyPI release info for this call's own *dependencies* -- callers that
-    invoke :func:`add_dependencies` more than once for the same document
-    (e.g. direct dependencies, then lock-resolved transitive-only ones)
-    can prefetch a single combined batch up front and share it across
-    every call, instead of paying for one PyPI network round-trip per
-    call.
+    PyPI release info for this call's own *dependencies*: a document that
+    takes several calls (direct dependencies, then lock-resolved
+    transitive-only ones) prefetches one batch and shares it.
 
     *locked_versions*, when given, maps PEP 503-canonicalized package names
     to exact version strings resolved from a project lock file. A direct
@@ -374,9 +375,8 @@ def add_dependencies(
     :mod:`pitloom.assemble.spdx3._dep_version_record`).
     Only meaningful when *locked_versions* is also given -- the
     transitive-only call passes neither. Defaults to
-    :data:`~pitloom.assemble.spdx3.deps_installed._DEFAULT_LOCKED_PROVENANCE`
-    when *locked_versions* resolves a version but no real provenance string
-    was supplied.
+    :func:`~pitloom.assemble.spdx3.deps_installed.caller_list_entry` when
+    *locked_versions* has a version but no provenance was supplied.
 
     *locked_hashes*, when given, maps PEP 503-canonicalized package names
     to the SHA-256 digest a project lock file gives, and its place there
@@ -408,7 +408,8 @@ def add_dependencies(
             locked_versions=locked_versions,
         )
     scopes = groups.scopes
-    lock_entry = locked_provenance or _DEFAULT_LOCKED_PROVENANCE
+    lock_entry = list_entry(locked_provenance, LOCKED_DEPENDENCIES, locked_versions)
+    dep_provenance = list_entry(dep_provenance, "dependencies", groups.groups)
     said = _memo_of(direct_references_said)
     if release_info_cache is None and not offline:
         release_info_cache = _prefetch_pypi_release_infos(groups.release_pairs())

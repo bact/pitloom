@@ -38,7 +38,8 @@ LEGACY_MAP = "legacy"
 COMMENT_LINES = (("v1", "Metadata provenance: "), ("v2", "Metadata provenance/2: "))
 #: Where one entry of a comment line starts: ``; key: Word: ``.
 _ENTRY = re.compile(r"(?:^|; )([^:;]+): (?=[A-Z][A-Za-z -]*: )")
-_ANNOTATION_ID = re.compile(r"#Annotation(?:-conflict)?-\d+$")
+#: The id of a numbered Annotation: of its kind, or (0.25.2) of none.
+_ANNOTATION_ID = re.compile(r"#(?:Annotation(?:-[a-z]+)*|RunRecord)-\d+$")
 _SKIPPED_KEYS = ("creationInfo",)
 
 

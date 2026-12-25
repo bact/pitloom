@@ -5,8 +5,8 @@
 
 """Contract tests for the provenance-string builders in
 :mod:`pitloom.core.provenance`: :func:`sanitize_provenance_text`,
-:func:`provenance_source`, :func:`provenance_segment` and
-:func:`provenance_note`, and what :func:`parse_provenance_value` reads as a key.
+:func:`provenance_source` and :func:`provenance_segment`, and what
+:func:`parse_provenance_value` reads as a key.
 
 See also: :mod:`tests.core.test_provenance` (the settings),
 :mod:`tests.core.test_untrusted_text` (the display-control set every
@@ -35,7 +35,6 @@ from pitloom.core.provenance import (
     PROVENANCE_SEGMENT_KEYS,
     parse_provenance_value,
     provenance_json_text,
-    provenance_note,
     provenance_notes,
     provenance_segment,
     provenance_source,
@@ -44,6 +43,7 @@ from pitloom.core.provenance import (
     unescape_provenance_value,
 )
 from pitloom.core.untrusted_text import escape_display_controls
+from tests.provenance_helpers import old_note
 
 
 @pytest.mark.parametrize(
@@ -201,7 +201,7 @@ def test_only_a_known_key_is_read_as_one(value: str, expected: dict[str, str]) -
 def test_a_note_is_read_back_as_one_note(texts: list[str], written: str) -> None:
     """Free text, a known key's spelling included, never reaches the key
     position; text without a ``:`` is written as it is."""
-    value = " | ".join(provenance_note(text) for text in texts)
+    value = " | ".join(old_note(text) for text in texts)
     assert value == written
     assert parse_provenance_value(value) == {"note": " | ".join(texts)}
 
@@ -316,7 +316,7 @@ def test_notes_read_back_apart_through_the_comment(notes: list[str]) -> None:
     """Split first, each read after: a note's own ``|`` (escaped) is no
     separator, at its edge too; read back equal from the string, from the
     comment line (its reader) and through the fragment merge's reader."""
-    value = " | ".join(provenance_note(note) for note in notes)
+    value = " | ".join(old_note(note) for note in notes)
     assert provenance_notes(value) == notes
     comment = build_provenance_comment({"f": value})
     assert comment is not None

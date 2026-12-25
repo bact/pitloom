@@ -34,11 +34,11 @@ and [license-rules.md](../license-rules.md) question 5.
   **A slot word** is Pitloom's own, format-neutral name, never a
   property or relationship name of SPDX (ruled, owner, 2026-12-09;
   step 8, Q2 g; the reason is O-15's: records outlive one format): the
-  field name for a field with one slot (`version`), `declared_license`
-  and `concluded_license` for a licence. The two SPDX relationships
+  field name for a field with one slot (`version`), `license_declared`
+  and `license_concluded` for a licence. The two SPDX relationships
   above are what these map to; the mapping belongs to the mapping
-  pages. Built (2026-12-09): the slot constants hold these words
-  (`DECLARED_LICENSE_SLOT`, `CONCLUDED_LICENSE_SLOT`,
+  pages. Built (2026-12-09; word order: 2026-12-24): the slot constants hold these words
+  (`LICENSE_DECLARED_SLOT`, `LICENSE_CONCLUDED_SLOT`,
   `core/claim/_vocab.py`), and the check of a record holds a slot to
   its field (`core/claim/_check_conflict.py`).
 - A **candidate set** is every claim Pitloom holds for one field of one
@@ -384,13 +384,13 @@ concluded licence. The second candidate writes its match as `method`,
   "field": "license",
   "candidate": [
     {"value": "MIT", "status": "coexisting",
-     "slot": "declared_license", "asserter": "originator",
+     "slot": "license_declared", "asserter": "originator",
      "basis": "declared",
      "source": "pyproject.toml", "kind": "manifest",
      "location": "project.license",
      "ref": "<spdxId of the MIT licence element>"},
     {"value": "Apache-2.0", "status": "coexisting",
-     "slot": "declared_license", "asserter": "originator",
+     "slot": "license_declared", "asserter": "originator",
      "basis": "declared",
      "method": "matched", "technique": "license-text",
      "tool": "licenseid 0.10.0",

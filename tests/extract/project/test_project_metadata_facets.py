@@ -22,8 +22,6 @@ from hatchling.plugin.manager import PluginManager
 from pitloom.core import claim as cm
 from pitloom.core import legacy_entry
 from pitloom.core.claim import entry as ce
-from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import stand_in_entry
 from pitloom.extract._core_metadata import (
     archive_metadata_source,
     core_metadata_claim,
@@ -158,21 +156,13 @@ def test_each_route_keeps_the_kind_of_its_dependencies_source(tmp_path: Path) ->
     assert cli.source.location == hook.source.location == "project.dependencies"
 
 
-def test_the_environment_root_is_a_stand_in_printed_as_today() -> None:
+def test_the_environment_root_is_a_stand_in() -> None:
     stand_ins = root_stand_ins()
     assert [(s.field, s.technique, s.value) for s in stand_ins] == [
         ("name", "stand-in-root", "deployed-environment"),
         ("version", "stand-in-root", "0.0.0"),
         ("description", "stand-in-root", "Deployed Python environment"),
     ]
-    old = "Source: Pitloom generator | Method: synthetic environment root"
-    assert [stand_in_entry(s, "Pitloom generator") for s in stand_ins] == [old] * 3
-
-
-def test_a_stand_in_with_no_old_word_is_refused() -> None:
-    stand_in = cm.StandIn(field="name", technique=cm.STAND_IN_NAME, value="unknown")
-    with pytest.raises(InternalError, match="old word"):
-        stand_in_entry(stand_in, "x")
 
 
 def test_an_attr_version_claim_is_located_at_the_attribute(tmp_path: Path) -> None:

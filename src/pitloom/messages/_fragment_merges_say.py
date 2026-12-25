@@ -24,12 +24,15 @@ from pitloom.core.internal_error import InternalError
 from pitloom.messages._emit import emit
 from pitloom.messages._field_writers import DescribedValue
 from pitloom.messages._fragments_merge import (
+    AMBIGUOUS_REFERENCE_LINE,
+    AMBIGUOUS_REFERENCES_LINE,
     CONCLUSION_REPLACED_LINE,
     ENTRY_CONFLICT_LINE,
     FRAGMENT_CONFLICT,
     FRAGMENT_CONFLICT_RUN_RECORD,
     FRAGMENT_HASH_CONFLICT,
     FRAGMENT_ID_CONFLICT,
+    FRAGMENT_ID_CONFLICT_REFERENCE,
     GENERATED_REPLACED_LINE,
     GENERATED_VALUE_CONFLICT,
     HASH_CONFLICT_LINE,
@@ -296,4 +299,30 @@ def say_run_records_differ(log: logging.Logger, spdx_id: str, number: int) -> No
         logging.INFO,
         spdx_id=spdx_id,
         number=number,
+    )
+
+
+# One keyword per field of the line.
+def warn_ambiguous_reference(
+    log: logging.Logger,
+    *,
+    spdx_id: str,
+    taken: str,
+    other: str,
+    number: int,
+    both: bool = False,
+) -> None:
+    """The one ``WARNING:`` on *log* for the id *spdx_id* of *number*
+    elements, to which an input that holds none refers: taken as *taken*,
+    not *other*, one of the rest, or with *both* as either
+    (``fragment-id-conflict/reference``)."""
+    emit(
+        log,
+        FRAGMENT_ID_CONFLICT_REFERENCE,
+        logging.WARNING,
+        line=AMBIGUOUS_REFERENCES_LINE if both else AMBIGUOUS_REFERENCE_LINE,
+        spdx_id=spdx_id,
+        number=number,
+        reference=taken,
+        other_id=other,
     )

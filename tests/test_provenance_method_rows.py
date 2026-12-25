@@ -14,8 +14,9 @@ The values the scan finds are pinned too, so a value that leaves the
 source (or that the scan stops seeing) fails as well. The content-fact
 writers write a claim string (``Method: derived``), no ``Method`` word:
 the rows of their old words (``tensor_element_sum``, ``array_length``,
-``member_count``, ``one_weight_per_feature``, ``lfs_pointer``) stay in the
-table for reading old text, and need no source value.
+``member_count``, ``one_weight_per_feature``, ``lfs_pointer``) and that of
+the environment root (``synthetic``) stay in the table for reading old
+text, and need no source value.
 
 See also: :mod:`tests.test_docs_links` for the other docs drift-guards.
 """
@@ -27,8 +28,6 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.core.legacy_entry import stand_in_entry
-from pitloom.extract.env import root_stand_ins
 from tests._docs_scan import REPO_ROOT
 from tests._provenance_methods import source_methods
 
@@ -46,18 +45,14 @@ _UNSEEN_FILES = {
 #: Every ``Method`` value the scan finds in ``src/pitloom``.
 _SCANNED = [
     "copyright_notice_lines",
-    "hub_dataset_id",
     "licenseid_detection",
     "licenseid_resolution",
-    "resolved_lockfile",
     "yaml_frontmatter",
 ]
 #: Tags the scan cannot see: ``extract/lock/cascade.py`` passes
-#: ``pinned_requirements`` in a record; ``_loom_claims.py`` passes
-#: ``inspect_caller`` in a :class:`LegacyForm`; ``extract/env.py`` writes the old
-#: word of ``stand-in-root`` (``synthetic environment root``, documented by
-#: its first word) through ``legacy_entry.stand_in_entry``.
-_DYNAMIC = {"inspect_caller", "pinned_requirements", "synthetic"}
+#: ``pinned_requirements`` and ``resolved_lockfile`` in a record;
+#: ``_loom_claims.py`` passes ``inspect_caller`` in a :class:`LegacyForm`.
+_DYNAMIC = {"inspect_caller", "pinned_requirements", "resolved_lockfile"}
 
 
 def _documented_methods() -> set[str]:
@@ -75,13 +70,6 @@ def test_every_method_tag_has_a_docs_row() -> None:
     assert sorted(methods) == _SCANNED
     assert not (methods | _DYNAMIC) - documented
     assert {where.rsplit(":", 1)[0] for where in unseen} == _UNSEEN_FILES
-
-
-def test_the_dynamic_root_word_is_still_written() -> None:
-    """``synthetic`` is in :data:`_DYNAMIC` because no literal carries it:
-    the environment root still writes it."""
-    words = {stand_in_entry(s, "x").split("Method: ", 1)[1] for s in root_stand_ins()}
-    assert {word.split()[0] for word in words} == {"synthetic"} <= _DYNAMIC
 
 
 @pytest.mark.platform  # writes and reads a source file

@@ -276,7 +276,7 @@ def test_a_side_that_is_not_one_claim_keeps_the_conflict_untyped(
 
 def test_a_licence_kept_by_an_order_is_selected_as_the_declared_one() -> None:
     """A licence's slot is not the field's name: the one kept is
-    ``selected`` in ``declared_license`` by the rule of that slot (step 8
+    ``selected`` in ``license_declared`` by the rule of that slot (step 8
     Q14, ruled 2026-12-21). One no source declares fills no such slot."""
     kept = _side("MIT", dataclasses.replace(_PY, field="license"))
     dropped = _side("Apache-2.0", dataclasses.replace(_CFG, field="license"))
@@ -284,10 +284,10 @@ def test_a_licence_kept_by_an_order_is_selected_as_the_declared_one() -> None:
     record = source_order_conflict("license", kept, dropped)
     assert isinstance(record, cm.ConflictRecord)
     assert [(c.status, c.slot) for c in record.candidates] == [
-        ("selected", "declared_license"),
+        ("selected", "license_declared"),
         ("passed-over", None),
     ]
-    assert record.rules == (("declared_license", "source-order"),)
+    assert record.rules == (("license_declared", "source-order"),)
     assert not cm.conflict_problems(record)
     for asserter in ("other-party", "sbom-author"):
         other = _side("MIT", dataclasses.replace(_PY, asserter=asserter))

@@ -163,7 +163,7 @@ entries come first; fixed entries stay in the last section for history.
   detected) and a different family stay conflicts, by design.
   *Found 2026-11-27, before/after sweep of the #569 G2 change.*
 - [ ] **A licence with no source is concluded (S-M, to rule).**
-  `is_license_concluded` (`assemble/spdx3/_provenance_encoders.py`)
+  `is_license_concluded` (`assemble/spdx3/_provenance_minimal.py`)
   classes a licence whose provenance names no `Source:` as
   `hasConcludedLicense`; since #569 that is its only concluded case. The
   "Licence paths" table of

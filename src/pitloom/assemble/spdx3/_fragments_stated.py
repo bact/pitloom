@@ -39,6 +39,7 @@ from pitloom.assemble.spdx3.provenance import annotation_fields_statement
 from pitloom.assemble.spdx3.provenance_acquisition import DOWNLOAD_URL_FIELD
 from pitloom.core import claim as cm
 from pitloom.core.canonical_json import canonical_json
+from pitloom.core.claim.agrees import sound_agrees
 from pitloom.core.claim.conflict import LIST_FIELDS, parse_conflict_statement
 from pitloom.core.evidence import BYTE_SIZE_FIELD
 from pitloom.core.internal_error import reraise_internal
@@ -123,7 +124,7 @@ class Stated:
             statement = annotation_fields_statement(annotation)
             if statement is None:
                 continue
-            for name, entry in statement.entries().items():
+            for name, entry in statement.entries(keep_unread=True).items():
                 if isinstance(entry, cm.ParsedClaim):
                     yield name, entry
             marks = statement.statement.get(cm.STAND_IN_MAP)
@@ -145,8 +146,12 @@ def merge_made(annotation: spdx3.Annotation) -> cm.ConflictRecord | None:
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         return None
-    record = parse_conflict_statement(statement).usable_record
-    if record is None or all(one.fragment is None for one in record.candidates):
+    record = parse_conflict_statement(statement, keep_unread=True).record
+    # A bad entry of `agrees` does not cost the record: it is left out where
+    # the merge writes one anew, and stays in one passed through.
+    if record is None or cm.conflict_problems(_sound(record)):
+        return None
+    if all(one.fragment is None for one in record.candidates):
         return None
     if record.field in (cm.LICENSE_FIELD, *LIST_FIELDS):
         return None
@@ -160,6 +165,17 @@ def merge_made(annotation: spdx3.Annotation) -> cm.ConflictRecord | None:
                 ),
             )
             for one in record.candidates
+        ),
+    )
+
+
+def _sound(record: cm.ConflictRecord) -> cm.ConflictRecord:
+    """*record*, the claim of each candidate through
+    :func:`~pitloom.core.claim.agrees.sound_agrees`."""
+    return replace(
+        record,
+        candidates=tuple(
+            replace(one, claim=sound_agrees(one.claim)[0]) for one in record.candidates
         ),
     )
 
@@ -296,7 +312,8 @@ def _candidate_claim(stated: Stated, field: str, text: str) -> cm.Claim | None:
         return None
     if len(claims) == 1 and claims[0].value in (None, text):
         claim = replace(claims[0], element=None, value=text)
-        if not cm.claim_problems(claim):
+        # A bad entry of `agrees` is left out where the record is written.
+        if not cm.claim_problems(sound_agrees(claim)[0]):
             return claim
     return _unclaimed(stated.fragment, field, text)
 
@@ -308,5 +325,7 @@ def named_fragment(candidate: cm.Candidate, fragment: str | None) -> cm.Candidat
         return candidate
     claim = candidate.claim
     if claim.source is None and claim.asserter is None and claim.value is not None:
-        claim = _unclaimed(fragment, claim.field, claim.value)
+        claim = replace(
+            _unclaimed(fragment, claim.field, claim.value), agrees=claim.agrees
+        )
     return replace(candidate, claim=claim, fragment=fragment)

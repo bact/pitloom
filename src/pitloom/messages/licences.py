@@ -23,6 +23,7 @@ from pitloom.messages._license_db import (
 from pitloom.messages._license_expression import (
     AMBIGUOUS_FIELD_LINE,
     AMBIGUOUS_LINE,
+    AMBIGUOUS_PASSED_LINE,
     CONFLICT_LINE,
     INVALID_FIELD_LINE,
     INVALID_LINE,
@@ -70,6 +71,7 @@ from pitloom.messages._license_say import (
 __all__ = [
     "AMBIGUOUS_FIELD_LINE",
     "AMBIGUOUS_LINE",
+    "AMBIGUOUS_PASSED_LINE",
     "CONFLICT_LINE",
     "DATASET_FAMILY_LINE",
     "DB_MISSING_INFO_LINE",

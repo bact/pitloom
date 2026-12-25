@@ -76,6 +76,7 @@ _READ_ONLY = frozenset(
         "extension_guess",
         "file_name_stem",
         "generated_from_labels",
+        "hub_dataset_id",
         "latest-release",
         "lfs_pointer",
         "magika_content_detection",
@@ -93,12 +94,12 @@ _READ_ONLY = frozenset(
 def test_every_method_of_the_code_is_mapped() -> None:
     """A ``Method`` value the scan finds, or the docs list, is mapped."""
     found, unseen = source_methods(_ROOT / "src" / "pitloom")
-    assert {"resolved_lockfile", "hub_dataset_id"} <= found
+    assert "yaml_frontmatter" in found
     assert not found & _READ_ONLY
     assert {where.rsplit(":", 1)[0] for where in unseen} == _UNSEEN
     assert not {normalise_legacy_method(m) for m in found} - _MAPPED
     assert not _documented() - _MAPPED
-    assert len(_documented()) == 14
+    assert len(_documented()) == 13
 
 
 def test_no_method_row_is_stale() -> None:
