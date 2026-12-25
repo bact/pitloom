@@ -76,9 +76,10 @@ FILE_DISCOVERY_UNUSABLE: Final = Message(
         PACKAGES_AMBIGUOUS_LINE,
     ),
     summary="A build backend's file discoverer failed on the project's static "
-    "configuration: its own error (a refusal's cause alone; in a downloaded repository its type "
-    "only), static config it could not introspect, or setuptools finding "
-    "several top-level packages or modules where it expects one. The lines "
+    "configuration: its own error (a refusal's cause alone; in a downloaded "
+    "repository its type only), static config it could not introspect, or "
+    "setuptools finding several top-level packages or modules where it expects "
+    "one. The lines "
     "after the failure say which fallback followed.",
     did=_UNSUPPORTED,
     effect="thinner",

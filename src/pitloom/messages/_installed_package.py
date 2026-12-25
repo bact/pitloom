@@ -74,7 +74,7 @@ INSTALLED_METADATA_UNUSABLE_PACKAGE: Final = Message(
     summary="A package installed in the environment 'loom env' describes has a "
     "metadata file (METADATA of its .dist-info, PKG-INFO of its .egg-info) "
     "whose headers are not UTF-8 or name no package, that could not be opened, "
-    "or that is not there; pipdeptree passes over it and does not say so. Or "
+    "or is not there; pipdeptree passes over it and does not say so. Or "
     "the file of a dependency installed where Pitloom runs could not be opened, "
     "is not there or is empty, or its RECORD could not be opened.",
     did="Left the package and its dependency relationships out of the SBOM, and "
