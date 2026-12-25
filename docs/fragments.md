@@ -288,11 +288,19 @@ commonly a fragment merged against a stale base SBOM (see the note in
 one per reference in sorted order, then
 `ERROR: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again [reference-not-found]`.
 Take the fragment out, regenerate the base SBOM and re-run the fragment-producing
-step before merging again. The SBOM of a wheel (the [build
-hook](hatchling-build-hook.md), `embed-wheel --project-dir`) reads no lock or pin
-file, so for a project with one its ids are not those of a `loom project` SBOM; the
-`ERROR:` then says to set `use-lockfile = false` in `[tool.pitloom]`, which gives
-both the same ids, at the cost of a project SBOM without the locked versions. A property that must name an object of one type (`suppliedBy` an agent,
+step before merging again.
+
+The SBOM of a wheel (the [build hook](hatchling-build-hook.md), `embed-wheel
+--project-dir`) reads no lock or pin file, so its ids are not those of a `loom
+project` SBOM that took pins from one. The `ERROR:` then says to set
+`use-lockfile = false` in `[tool.pitloom]`, which gives both the same ids. Its
+cost: the project's SBOM then lists only the direct dependencies, at the version
+installed where `loom` runs, not the locked ones. To keep the lock, leave the
+fragment unregistered in the build and give the wheel the merged SBOM
+(`embed-wheel --sbom`): the only way for a fragment about a package that only
+the lock file names.
+
+A property that must name an object of one type (`suppliedBy` an agent,
 `createdUsing` a tool) and names one of another type fails
 the merge likewise:
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is of the type <actual-type>, not <reference-type>; correct the fragment [reference-type-invalid]`,

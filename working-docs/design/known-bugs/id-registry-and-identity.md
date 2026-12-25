@@ -56,7 +56,8 @@ entries stay in the last section for history.
   help only a fragment about the project's own package: the build has no locked
   version, so a dependency's key differs.
   - **A (recommended):** keep the ids; the error names the cause and the setting
-    (built in 0.26.0). No id changes; the project SBOM loses its locked versions.
+    (built in 0.26.0). No id changes; the project's SBOM then lists only the
+    direct dependencies, at the version installed where `loom` runs.
   - B: leave the lock out of the document id. Two documents of other content
     share an id, and `Package-<n>` can count differently in them, so a
     reference can land on another package with no message.

@@ -70,9 +70,12 @@ Why each cause makes the ids miss, in the order to check:
   and the project has a lock or pin file: a wheel's SBOM reads none, so its ids
   are not those of a `loom project` base (the `ERROR:` says `set use-lockfile =
   false in [tool.pitloom]`), and with the hook the wheel build itself fails.
-  Embed: `loom embed-wheel WHEEL --sbom <merged-sbom>` needs no change. Hook:
-  tell the user the choice: that setting, which gives both SBOMs the same ids
-  but drops the locked versions from the project's, or no registered fragment.
+  Embed: `loom embed-wheel WHEEL --sbom <merged-sbom>` keeps the lock. Hook:
+  tell the user the choice. That setting gives both SBOMs the same ids, but the
+  project's then lists only the direct dependencies, at the version installed
+  where `loom` runs. Or they leave the fragment unregistered in the build and
+  embed the merged SBOM as above: the only way for a fragment about a package
+  only the lock file names.
   Pinned ids help only a fragment about the project's own package and files:
   the build does not know a locked dependency's version.
 - **A base built with `--allow-build`** (`../SKILL.md`, step 2; why:

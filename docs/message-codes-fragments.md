@@ -268,9 +268,10 @@ values pages.
   generated with it), regenerate the base SBOM, run the enrichment again against
   it, and merge again; the same merge run again fails the same way. When the
   line names use-lockfile, that setting gives 'loom project' and the wheel the
-  same ids; its cost is an SBOM of the project without the locked versions. Do
-  not write or change an ID registry to make the ids match, and do not edit the
-  fragments for them; ask first, and with nobody to ask, report it only.
+  same ids; its cost: the project's SBOM then lists only the direct
+  dependencies, at the version installed where loom runs, not the locked ones.
+  Do not write or change an ID registry to make the ids match, and do not edit
+  the fragments for them; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text

@@ -81,8 +81,8 @@ Every `hatch build`/`python -m build` invocation:
 > `hatch build` do not consult source-stage lock files; dependency
 > integrity hashes in embedded build SBOMs are resolved via PyPI (when
 > online) or omitted (when offline). A fragment written against a `loom
-> project` SBOM made with a lock file does not merge here: see [SBOM
-> fragments](fragments.md).
+> project` SBOM made with a lock file does not merge here, nor in a wheel built
+> from an sdist: see [SBOM fragments](fragments.md).
 
 The table's `enabled` key defaults to `true`, so an empty
 `[tool.hatch.build.hooks.pitloom]` is enough. Set `enabled = false`
