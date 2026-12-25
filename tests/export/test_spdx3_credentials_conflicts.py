@@ -111,9 +111,10 @@ def test_a_candidate_s_value_is_masked_once(value: str, written: str) -> None:
     [
         *(
             ("home_page", True),
+            ("home_page_url", True),
             ("download_url", True),
             ("project_url.Docs", True),
-            ("home_page.Docs", False),
+            ("home_page_url.Docs", False),
         ),
         *(("package_url", True), ("config_source_uri", True), ("locator", True)),
         *(("name", False), ("version", False), ("description", False)),
@@ -143,20 +144,20 @@ def test_white_space_is_part_of_a_url_field_s_value_alone(of: str, whole: bool) 
         assert _values(graph[0]) == [*masks, *values[2:]]
 
 
-@pytest.mark.parametrize("first", ["home_page", "description"])
+@pytest.mark.parametrize("first", ["home_page_url", "description"])
 def test_one_value_is_read_as_each_field_that_holds_it(first: str) -> None:
     value = f"https://h.example/?token={_S} x"
-    second = {"home_page": "description", "description": "home_page"}[first]
+    second = {"home_page_url": "description", "description": "home_page_url"}[first]
     package = {"software_homePage": value, "description": value, "summary": value}
     graph = [_conflict(value, of=first), _conflict(value, of=second), package]
     mask_graph_values(graph)
     masks = {
-        "home_page": "https://h.example/?token=***",
+        "home_page_url": "https://h.example/?token=***",
         "description": "https://h.example/?token=*** x",
     }
     assert [_values(one) for one in graph[:2]] == [[masks[first]], [masks[second]]]
     assert package == {
-        "software_homePage": masks["home_page"],
+        "software_homePage": masks["home_page_url"],
         "description": masks["description"],
         "summary": masks["description"],
     }
@@ -199,7 +200,7 @@ _SPACED = [
 ]
 
 
-@pytest.mark.parametrize("of", ["description", "home_page"])
+@pytest.mark.parametrize("of", ["description", "home_page_url"])
 @pytest.mark.parametrize(
     "tail, text, page", _SPACED, ids=["words", "gap", "gap-only", "stars"]
 )
@@ -211,19 +212,19 @@ def test_each_copy_is_masked_as_its_own_field(
     other = {"software_homePage": f"{at}z{tail}"}
     graph = [_conflict(at + tail, of=of), copy, other]
     mask_graph_values(graph)
-    assert _values(graph[0]) == [at + (page if of == "home_page" else text)]
+    assert _values(graph[0]) == [at + (page if of == "home_page_url" else text)]
     assert copy == {"software_homePage": at + page, "description": at + text}
     assert other == {"software_homePage": f"{at}z{page}"}
 
 
 @pytest.mark.parametrize("own", [True, False], ids=["pitloom", "foreign"])
-@pytest.mark.parametrize("of", ["description", "home_page"])
+@pytest.mark.parametrize("of", ["description", "home_page_url"])
 def test_a_statement_that_copies_a_value_is_masked_by_its_key(
     of: str, own: bool
 ) -> None:
     value = f"https://h.example/?token={_S} S5x word"
     schema = f"{SCHEMA_BASE}unification/2" if own else "https://o.example/1"
-    said = {"home_page": value, "description": [value], "schema": schema}
+    said = {"home_page_url": value, "description": [value], "schema": schema}
     note = {
         "type": "Annotation",
         "contentType": "application/json",
@@ -231,7 +232,7 @@ def test_a_statement_that_copies_a_value_is_masked_by_its_key(
     }
     mask_graph_values([_conflict(value, of=of), note])
     assert json.loads(note["statement"]) == {
-        "home_page": "https://h.example/?token=***",
+        "home_page_url": "https://h.example/?token=***",
         "description": ["https://h.example/?token=*** S5x word"],
         "schema": schema,
     }
@@ -248,7 +249,7 @@ def test_a_statement_that_copies_a_value_is_masked_by_its_key(
         f"u:{_S} pw",
     ],
 )
-@pytest.mark.parametrize("of", ["description", "home_page"])
+@pytest.mark.parametrize("of", ["description", "home_page_url"])
 def test_a_user_information_with_white_space_is_masked(user: str, of: str) -> None:
     graph = [_conflict(f"https://{user}@h.example/x", of=of)]
     mask_graph_values(graph)
