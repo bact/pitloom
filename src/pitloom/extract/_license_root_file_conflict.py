@@ -15,9 +15,10 @@ See also: :mod:`pitloom.extract._license_root` (what calls it),
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Callable, Collection, Iterator, Sequence
 from itertools import combinations
-from typing import Any
+from typing import Any, Final
 
 from pitloom.extract._license_classify import is_broken_expression
 from pitloom.extract._license_relation import (
@@ -133,6 +134,44 @@ def say_differing_file(
     return False
 
 
+#: GNU's names of the LGPL's file and of the GPL's: the first adds to the
+#: second (LGPL 3.0), so a package under the LGPL has both.
+_LGPL_FILE: Final = re.compile(r"(?i)copying\.lesser(?:\.(?:txt|md))?")
+_GPL_FILE: Final = re.compile(r"(?i)copying(?:\.(?:txt|md))?")
+
+
+def _is_file_of(read: RootRead, name: re.Pattern[str], prefix: str) -> str | None:
+    """The folder or archive of the file of *read*, when it is called *name*
+    and each licence it states is one of the id *prefix*; else ``None``."""
+    file = re.split(r"[/\\:]", read.shown)[-1]
+    terms = [one.expression or "" for one in each_term(read.statement)]
+    if name.fullmatch(file) and all(one.startswith(prefix) for one in terms):
+        return read.shown[: -len(file)]
+    return None
+
+
+def _is_gnu_pair(left: RootRead, right: RootRead) -> bool:
+    """Whether *left* and *right* are the ``COPYING`` (GPL) and
+    ``COPYING.LESSER`` (LGPL) of one folder."""
+    return any(
+        (held := _is_file_of(lesser, _LGPL_FILE, "LGPL-")) is not None
+        and held == _is_file_of(whole, _GPL_FILE, "GPL-")
+        for lesser, whole in ((left, right), (right, left))
+    )
+
+
+def _is_listed(read: RootRead, listed: Sequence[RootRead]) -> bool:
+    """Whether each licence that *read* states is one of *listed*, or of the
+    family that one states."""
+    held = [one.statement for one in listed]
+    return all(
+        any(found.kind in (SAME, SILENT) and found.term is None for found in told)
+        for told in (
+            [relate(part, one) for one in held] for part in each_term(read.statement)
+        )
+    )
+
+
 def _files_among(
     declared: Sequence[RootRead], held: Sequence[RootRead]
 ) -> Iterator[RootRead]:
@@ -146,18 +185,27 @@ def _files_among(
 
 
 def say_differing_files(
-    declared: Sequence[RootRead], held: Sequence[RootRead], project: str
+    declared: Sequence[RootRead],
+    held: Sequence[RootRead],
+    project: str,
+    listed: Sequence[RootRead] = (),
 ) -> None:
     """One ``WARNING:`` (``license-conflict/license-file``) that names the
     first two files of *project* whose licences are *declared* and differ, by
     the grade the conflict record gives them (:func:`conflict_grade`); of the
     files *held*, as :func:`say_differing_file`. For a package whose record
     says that nothing is concluded as its licences differ, and of which no
-    line named a statement of the metadata."""
-    for left, right in combinations(_files_among(declared, held), 2):
+    line named a statement of the metadata. Nothing of the ``COPYING`` and
+    ``COPYING.LESSER`` of the LGPL, nor when each file states a licence of
+    *listed*, the classifiers that ``license-ambiguous`` names."""
+    files = list(_files_among(declared, held))
+    if listed and all(_is_listed(one, listed) for one in files):
+        return
+    for left, right in combinations(files, 2):
         if (
             left.shown == right.shown
             or conflict_grade(left.statement, right.statement) is None
+            or _is_gnu_pair(left, right)
         ):
             continue
         line = FILES_DIFFER_LINE

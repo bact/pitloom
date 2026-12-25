@@ -52,7 +52,10 @@ of those files that state licences that differ are a `conflict` too, with a
 `WARNING:` that names the first such file
 ([`license-conflict/license-file`](message-codes-licence-conflicts.md#license-conflictlicense-file));
 a dependency's line names the package. When the metadata differs from none of
-them, the line names the first two files that differ from each other:
+them, the line names the first two files that differ from each other, but for two
+cases: the `COPYING.LESSER` (LGPL) and `COPYING` (GPL) of one folder, as the
+LGPL 3.0 adds to the GPL (still a `conflict`; `project.license` states the
+LGPL), and files that all state licences which a `license-ambiguous` line named:
 
 | What is stated | Declared | Concluded | `Rule` |
 | --- | --- | --- | --- |
@@ -158,11 +161,12 @@ concluded, though it names each of them.
 and PyPI's `license_expression`, when the value reads as an expression (a
 licence name read as its id, `MIT License`, too). The
 expression is declared and concluded. When classifiers name a licence that it
-does not, or that Pitloom cannot tell is the same (`LicenseRef-Acme` beside
-`Apache Software License`), a `WARNING:`
+does not, a `WARNING:`
 ([`license-conflict`](message-codes-licence-conflicts.md#license-conflict)) names the
-expression and those classifiers, and
-the claim of the licence concluded names them in `Note`. An expression
+expression and those classifiers. When they name it without its exception, or
+Pitloom cannot tell whether it is the same (`LicenseRef-Acme` beside
+`Apache Software License`), the `WARNING:` says only that both state a licence.
+In each case the claim of the licence concluded names them in `Note`. An expression
 that differs from a licence file, or from another source's licence field, is a
 conflict as any other. A `License` text that holds a licence of its own
 (`MIT OR LicenseRef-Acme`) is declared and concluded with the same `WARNING:`

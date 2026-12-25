@@ -19,6 +19,7 @@ from pitloom.messages._license_conflict import (
     CONFLICT_LINE,
     LICENSE_CONFLICT,
     PACKAGE_CONFLICT_DIFFERS_LINE,
+    PACKAGE_CONFLICT_LINE,
 )
 from pitloom.messages._license_file_conflict import (
     FILE_DIFFERS_LINE,
@@ -36,6 +37,7 @@ __all__ = [
     "LICENSE_CONFLICT",
     "LICENSE_FILE_CONFLICT",
     "PACKAGE_CONFLICT_DIFFERS_LINE",
+    "PACKAGE_CONFLICT_LINE",
     "PACKAGE_FILES_DIFFER_LINE",
     "PACKAGE_FILE_DIFFERS_LINE",
 ]

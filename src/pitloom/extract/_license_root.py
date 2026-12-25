@@ -357,7 +357,7 @@ def _say_differing(
     record = licences.record
     differ = record is not None and record.no_conclusion == NO_CONCLUSION_DIFFERS
     if differ and not recorded:
-        say_differing_files(said.declared, held, project)
+        say_differing_files(said.declared, held, project, heard.listed)
     return licences
 
 

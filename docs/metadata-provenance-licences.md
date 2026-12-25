@@ -373,7 +373,7 @@ SPDX `project.license` sits beside `License ::` classifiers (PEP 639
 deprecates the classifiers, and a build tool may raise an error on both)
 keeps the expression and drops the classifiers, with one `WARNING:`
 (`an SPDX license expression and License :: classifiers both state a
-licence`, `license-conflict`; when they name another licence, a line of the
+licence`, `license-conflict`; when they certainly name another licence, a line of the
 same code that names the expression and those classifiers). So a directory, its sdist, its wheel and
 the build hook record the same declared licence, except a licence file or text
 that Pitloom identifies as a listed licence: each records its id. A directory, an sdist and

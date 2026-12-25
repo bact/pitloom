@@ -193,23 +193,42 @@ def test_a_field_that_names_only_one_of_the_classifiers_is_said(
     )
 
 
-def test_a_dependencys_expression_beside_other_classifiers_is_said(
-    caplog: pytest.LogCaptureFixture,
+_UNSURE = (
+    "an SPDX license expression and License :: classifiers both state a licence; "
+    "kept the expression, dropped the classifiers (PEP 639 transitional state)"
+)
+
+
+@pytest.mark.parametrize(
+    ("expression", "name", "text"),
+    [
+        (
+            "MIT",
+            "BSD License",
+            "the SPDX license expression MIT does not name the licence of the "
+            "classifiers 'License :: OSI Approved :: BSD License'; kept the "
+            "expression, dropped the classifiers",
+        ),
+        ("LicenseRef-Acme", "BSD License", _UNSURE),
+        (
+            "GPL-2.0-or-later WITH Classpath-exception-2.0",
+            "GNU General Public License v2 or later (GPLv2+)",
+            _UNSURE,
+        ),
+        ("MIT", "MIT License", None),
+    ],
+    ids=["differs", "cannot-tell", "with-an-exception", "same"],
+)
+def test_a_dependencys_expression_beside_classifiers_is_said(
+    expression: str, name: str, text: str | None, caplog: pytest.LogCaptureFixture
 ) -> None:
-    listed = [f"License :: OSI Approved :: {n} License" for n in ("MIT", "BSD")]
+    listed = [f"License :: OSI Approved :: {name}"]
+    fields = {"License-Expression": expression}
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         for _ in range(2):
-            dependency_graph(
-                {"License-Expression": "MIT"}, classifiers=listed, offline=True
-            )
-    assert coded(caplog) == [
-        (
-            "license-conflict",
-            "PACKAGE=dep: the SPDX license expression MIT does not name the licence "
-            f"of the classifiers {listed[1]!r}; kept the expression, dropped the "
-            "classifiers",
-        )
-    ]
+            dependency_graph(fields, classifiers=listed, offline=True)
+    told = [] if text is None else [("license-conflict", f"PACKAGE=dep: {text}")]
+    assert coded(caplog) == told
 
 
 @pytest.mark.parametrize("warn", [True, False], ids=["warn", "quiet"])

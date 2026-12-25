@@ -81,7 +81,9 @@ differs from the sketch of the design where the sketch could not say what is:
    main package and a dependency. Built: `license-conflict/license-file`, once
    per package, not where `metadata-conflict` was said of the same licences.
    Files that differ only from each other have a line of the same code, once
-   per package, that names the first two; none when the metadata has its own.
+   per package, that names the first two; none when the metadata has its own,
+   for `COPYING.LESSER` (LGPL) beside `COPYING` (GPL), or when each file states a
+   licence that `license-ambiguous` named.
    Taken, owner to confirm: `CITATION.cff` and `codemeta.json` count as such
    files.
 

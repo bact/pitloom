@@ -47,6 +47,7 @@ pytestmark = pytest.mark.platform
 _CORPUS = Path(__file__).resolve().parents[1] / "fixtures" / "license-texts"
 
 _MIT = '"License :: OSI Approved :: MIT License"'
+_GPL2 = '"License :: OSI Approved :: GNU General Public License v2 or later (GPLv2+)"'
 _BSD = '"License :: OSI Approved :: BSD License"'
 _APACHE = '"License :: OSI Approved :: Apache Software License"'
 _TEXT = "Permission is hereby granted, free of charge, to any person " * 5
@@ -157,10 +158,28 @@ def _differs(expression: str, *classifiers: str) -> str:
         ("MIT", [_MIT], _AGREES),
         ("MIT", [_APACHE], _differs("MIT", _APACHE)),
         ("MIT", [_MIT, _BSD, _APACHE], _differs("MIT", _APACHE, _BSD)),
-        ("LicenseRef-Acme", [_BSD], _differs("LicenseRef-Acme", _BSD)),
+        ("LicenseRef-Acme", [_BSD], _AGREES),
+        ("LicenseRef-Acme OR MIT", [_BSD], _AGREES),
+        ("GPL-2.0-or-later WITH Classpath-exception-2.0", [_GPL2], _AGREES),
+        ("GPL-2.0-with-GCC-exception", [_GPL2], _AGREES),
+        (
+            "Apache-2.0 WITH LLVM-exception",
+            [_MIT],
+            _differs("Apache-2.0 WITH LLVM-exception", _MIT),
+        ),
         ("MIT", ['"License :: OSI Approved"'], None),
     ],
-    ids=["agrees", "differs", "one-of-three", "cannot-tell", "category"],
+    ids=[
+        "agrees",
+        "differs",
+        "one-of-three",
+        "cannot-tell",
+        "cannot-tell-one",
+        "with-an-exception",
+        "exception-in-the-id",
+        "exception-of-another",
+        "category",
+    ],
 )
 def test_an_expression_beside_classifiers_has_the_line_of_what_they_name(
     surface: Callable[[Path], None],

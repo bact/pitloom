@@ -28,6 +28,7 @@ from tests._installed_dependency import ROUTES as DEPENDENCY_ROUTES
 from tests._installed_dependency import install
 from tests._root_licence import (
     APACHE_TEXT,
+    LGPL3_TEXT,
     MIT_TEXT,
     ROUTES,
     Sources,
@@ -121,6 +122,102 @@ def test_two_licence_files_of_a_dependency(
         f"PACKAGE=loomdep: license: '{folder}/LICENSE-GPL' states 'GPL-3.0-only', "
         f"'{folder}/LICENSE-MIT' states 'MIT'; each is declared"
     )
+
+
+_GNU = {"COPYING": b"GPL-3.0-or-later\n", "COPYING.LESSER": LGPL3_TEXT}
+
+
+def _listed(*names: str) -> tuple[str, str]:
+    troves = [f"License :: OSI Approved :: {name}" for name in names]
+    headers = "".join(f"Classifier: {one}\n" for one in troves)
+    return f"classifiers = {troves}\n", headers
+
+
+_DUAL = _listed("MIT License", "Apache Software License")
+_BOTH = {"LICENSE-APACHE": APACHE_TEXT, "LICENSE-MIT": MIT_TEXT}
+
+
+@pytest.mark.parametrize("route", ROUTES)
+@pytest.mark.parametrize(
+    ("sources", "named"),
+    [
+        (Sources("", "", _GNU), None),
+        (Sources("", "", {**_GNU, "LICENSE-MIT": MIT_TEXT}), "LICENSE-MIT"),
+        (Sources(*_DUAL, _BOTH), None),
+        (Sources(*_DUAL, {**_BOTH, "COPYING": b"ISC\n"}), "COPYING"),
+    ],
+    ids=["gnu-pair", "gnu-pair-and-a-third", "listed", "listed-and-a-third"],
+)
+def test_files_that_belong_together_have_a_record_and_no_line(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    route: str,
+    sources: Sources,
+    named: str | None,
+) -> None:
+    """The LGPL's file beside the GPL's, and the files of the classifiers that
+    ``license-ambiguous`` names; a third licence still has its line."""
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = said(ROUTES[route](tmp_path, sources))
+    assert found.concluded == [] and len(found.declared) > 1
+    lines = _said(caplog)
+    assert len(lines) == (named is not None)
+    assert all(named in line for line in lines if named)
+    ambiguous = [c for c, _ in coded(caplog) if c == "license-ambiguous"]
+    assert len(ambiguous) == ("classifiers" in sources.table)
+
+
+_GPL, _LGPL = b"GPL-3.0-or-later\n", b"LGPL-3.0-or-later\n"
+
+
+@pytest.mark.parametrize(
+    ("files", "is_said"),
+    [
+        ({"copying.md": _GPL, "Copying.Lesser.TXT": _LGPL}, False),
+        ({"COPYING": _LGPL, "COPYING.LESSER": _GPL}, True),
+        ({"LICENSE": _GPL, "LICENSE.LESSER": _LGPL}, True),
+        ({"LICENSE": _GPL, "COPYING.LESSER": _LGPL}, True),
+        ({"COPYING": b"MIT\n", "COPYING.LESSER": _LGPL}, True),
+        ({"COPYING": _GPL, "COPYING.LESSER": b"MIT\n"}, True),
+        ({"COPYING": b"AGPL-3.0-only\n", "COPYING.LESSER": _LGPL}, True),
+        ({"COPYING": b"GPL-3.0-only OR MIT\n", "COPYING.LESSER": _LGPL}, True),
+    ],
+    ids=["suffix", "swapped", "license", "mixed", "mit", "lesser-mit", "agpl", "or"],
+)
+def test_only_gnus_names_with_their_own_licences_are_a_pair(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    files: dict[str, bytes],
+    is_said: bool,
+) -> None:
+    root = write_project(tmp_path / "a", Sources("", "", files))
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        read_root_licences(read_project(root)[0])
+    assert len(_said(caplog)) == is_said
+
+
+@pytest.mark.parametrize("route", DEPENDENCY_ROUTES)
+@pytest.mark.parametrize(
+    ("headers", "files"),
+    [("", _GNU), (_listed("BSD License", "Apache Software License")[1], None)],
+    ids=["gnu-pair", "listed"],
+)
+def test_files_of_a_dependency_that_belong_together_have_no_line(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    route: str,
+    headers: str,
+    files: dict[str, bytes] | None,
+) -> None:
+    files = files or {"LICENSE-APACHE": APACHE_TEXT, "LICENSE-BSD": b"BSD-3-Clause\n"}
+    held = {f"licenses/{name}": text for name, text in files.items()}
+    monkeypatch.syspath_prepend(str(install(tmp_path / "s", headers, held)))
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        DEPENDENCY_ROUTES[route](tmp_path / "a")
+    assert _said(caplog) == []
+    codes = [code for code, _ in coded(caplog)]
+    assert codes.count("license-ambiguous") == bool(headers)
 
 
 def test_a_licence_a_caller_concludes_settles_the_files(

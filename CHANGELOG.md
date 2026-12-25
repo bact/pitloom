@@ -334,7 +334,8 @@ and this project adheres to
 - `[license-conflict]` names the expression and the classifiers when these name
   another licence; the build hook also says it when the two agree ([#000])
 - Two licence files that differ from each other and not from the metadata: one
-  `WARNING:` per package, `[license-conflict/license-file]` ([#000])
+  `WARNING:` per package, `[license-conflict/license-file]`; none for the
+  LGPL's `COPYING.LESSER` beside `COPYING` ([#000])
 - No `[license-expression-invalid/resolved]` line for the licence that a `License ::`
   classifier names ([#000])
 
