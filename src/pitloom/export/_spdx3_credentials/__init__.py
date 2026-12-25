@@ -37,7 +37,7 @@ accepts) and :mod:`pitloom.messages.url_credentials` (the lines said).
 from __future__ import annotations
 
 from pitloom.export._spdx3_credentials._check import check_graph_credentials
-from pitloom.export._spdx3_credentials._conflicts import masked_record_value
+from pitloom.export._spdx3_credentials._conflicts import Limits, masked_record_value
 from pitloom.export._spdx3_credentials._fields import (
     CHECKED_SCHEMA_PREFIXES,
     NOT_READ,
@@ -64,6 +64,7 @@ __all__ = [
     "REFERENCE_FIELDS",
     "URL_FIELDS",
     "GraphFinding",
+    "Limits",
     "Stated",
     "check_graph_credentials",
     "find_graph_credentials",

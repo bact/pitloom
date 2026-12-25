@@ -429,12 +429,9 @@ not. A claim with no asserter is `declared`, and an `originator` claim is
 value read as stated).
 
 A candidate whose source is no single claim (an entry string not in the
-claim form, or one that keeps several claims) takes the role of the slot
-its value sits in: a licence's declared slot gives `declared`, its
-concluded slot `detected`; a candidate of
-any other field is `declared`. A licence whose provenance keeps one claim
-takes that claim's role, whatever its slot: a library caller's
-`license_concluded` (asserter `sbom-author`) is `sbomAuthorSupplied`.
+claim form, or one that keeps several claims) is `declared`. An SBOM of
+0.25.2 has records of licences in this form too; now they are `conflict/2`
+([the conflict record](metadata-provenance-licences.md#the-conflict-record)).
 
 ## See also
 

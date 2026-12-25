@@ -52,6 +52,8 @@ from pitloom.core.unkept_params import (
 from pitloom.core.untrusted_text import unescape_display_controls
 from pitloom.core.url_masking import URL_AS_PATH_RE
 from pitloom.export._spdx3_credentials._conflicts import (
+    NO_LIMITS,
+    Limits,
     Records,
     mask_conflict_records,
 )
@@ -399,14 +401,16 @@ def _string(text: str, key: str, parent: dict[str, Any], stated: Stated) -> str:
     return stated.passed(text)
 
 
-def mask_graph_values(graph: list[dict[str, Any]]) -> Stated:
+def mask_graph_values(
+    graph: list[dict[str, Any]], limits: Limits = NO_LIMITS
+) -> Stated:
     """Mask, in place, each credential of the conflict records of *graph*
-    (:func:`~pitloom.export._spdx3_credentials._conflicts.mask_conflict_records`),
-    then each ``code`` and ``model_key`` value of the values
+    (:func:`~pitloom.export._spdx3_credentials._conflicts.mask_conflict_records`,
+    by its *limits*), then each ``code`` and ``model_key`` value of the values
     of *graph* (:func:`~pitloom.core.unkept_params.mask_value`: a value that
     holds another credential stays as written), and return what is stated.
     Masking a masked graph changes nothing, and no id is ever changed."""
-    stated = Stated(records=mask_conflict_records(graph))
+    stated = Stated(records=mask_conflict_records(graph, limits))
     stack: list[tuple[Any, Any, str, dict[str, Any]]] = [
         (graph, at, "", {}) for at in reversed(range(len(graph)))
     ]

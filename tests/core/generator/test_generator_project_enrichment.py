@@ -180,15 +180,14 @@ license = "MIT"
         assert len(conflict_anns) == 1
         statement = json.loads(conflict_anns[0]["statement"])
         assert statement["field"] == "license"
-        roles = {c["role"] for c in statement["candidates"]}
-        assert roles == {"declared"}
+        slots = {c["slot"] for c in statement["candidate"]}
+        assert slots == {"license_declared"}
 
 
 def test_generate_project_sbom_license_conflict_flags_declared_normalization() -> None:
     """Declared "mit" (valid but non-canonically cased) + a genuinely
     conflicting detected Apache-2.0: the conflict Annotation's declared
-    candidate ``source`` is flagged with the raw value classify_license()
-    rewrote it from, plus the LicenseID version that did it; the
+    candidate says that its form changed; the
     case-only-agreement path never reaches the conflict branch."""
     pyproject_content = """
 [project]
@@ -218,12 +217,8 @@ license = "mit"
         ]
         assert len(conflict_anns) == 1
         statement = json.loads(conflict_anns[0]["statement"])
-        assert [c["role"] for c in statement["candidates"]] == ["declared"] * 2
-        (declared_candidate,) = [
-            c for c in statement["candidates"] if c["value"] == "MIT"
-        ]
-        assert "Normalized-From: mit" in declared_candidate["source"]
-        assert "Tool: licenseid==" in declared_candidate["source"]
+        (stated,) = [c for c in statement["candidate"] if c["value"] == "MIT"]
+        assert stated["change"] == ["form"]
 
 
 def test_generate_project_sbom_license_agrees_no_conflict_annotation() -> None:

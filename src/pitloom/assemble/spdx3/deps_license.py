@@ -25,7 +25,6 @@ from pitloom.assemble.spdx3._display_text import (
     LICENSE_RELATIONSHIP,
     StatementEscapes,
 )
-from pitloom.assemble.spdx3._document_conflicts import attach_field_conflicts
 from pitloom.assemble.spdx3._license_conclusion import attach_package_licenses
 from pitloom.assemble.spdx3._license_elements import (
     get_or_create_license_element,
@@ -47,7 +46,6 @@ from pitloom.extract._dependency_licences import (
 )
 from pitloom.extract._license_root import (
     CONCLUDED_KEY,
-    DECLARED_KEY,
     RootLicence,
     RootLicences,
 )
@@ -276,7 +274,8 @@ def apply_dependency_license(
     installed licence *files* state, and conclude one, by the rules of the
     main package (*variant*: the one concluded where none is stated)
     (:func:`~pitloom.extract._dependency_licences.read_dependency_licences`);
-    a conflict of either is an Annotation. Whether a licence was written:
+    where they disagree, one conflict record says it. Whether a licence was
+    written:
     ``False`` lets the caller ask the next source, an
     ``UNKNOWN``/``NOASSERTION`` held in *weak*, and so are files whose own
     words are the licence only when no source names one. *entries*, the
@@ -303,9 +302,6 @@ def apply_dependency_license(
         provenance_config=provenance_config,
         encoder=encoder,
     )
-    if licences.metadata_conflict is not None:
-        conflicts = {DECLARED_KEY: (licences.metadata_conflict,)}
-        attach_field_conflicts(conflicts, dep_package, doc, exporter)
     if entries is not None and licences.concluded is not None:
         entries[CONCLUDED_KEY] = licences.concluded.entry
     if weak is not None and not added:

@@ -61,7 +61,6 @@ _UnificationEvents = dict[str, dict[str, dict[str, set[str]]]]
 
 #: The envelope types of a fragment: kept apart from its elements.
 ENVELOPE_TYPES: tuple[type, ...] = (spdx3.SpdxDocument, spdx3.Bom)
-_ENVELOPE_TYPES = ENVELOPE_TYPES
 
 _HASHABLE_TYPES: tuple[type, ...] = (
     spdx3.software_File,
@@ -73,15 +72,12 @@ _STRUCTURAL_TYPES: tuple[type, ...] = (spdx3.Agent, spdx3.Tool)
 
 
 def _canonical_merge_key(obj: spdx3.SHACLObject) -> tuple[Any, ...]:
-    """Deterministic sort key for iterating a ``SHACLObjectSet`` during
-    fragment unification.
+    """Deterministic sort key of the objects of a set, for unification.
 
     Canonical: this order drives :class:`_MergeIndex` construction and
-    :func:`_merge_fragment_set`'s iteration, which decides which
-    duplicate element survives when
-    :meth:`_MergeIndex.find_structural_duplicate` returns the first
-    match -- i.e. it determines which object's properties become the
-    merged, canonical ones in SBOM output, not just iteration order.
+    :func:`_merge_fragment_set`'s iteration, which decides which duplicate
+    survives when :meth:`_MergeIndex.find_structural_duplicate` returns the
+    first match -- whose properties SBOM output has, not just their order.
     Changing this key changes SBOM output content; re-verify
     ``test_graph_element_ordering`` and
     ``test_combined_output_is_deterministic`` after any change here.
@@ -207,6 +203,7 @@ class _MergeIndex:
             for old, new in self._dropped_for_good().items()
             if old not in self.fragment_ids
         }
+        self.conclusions.records.open_fragment(self.id_map)
 
     def note_dropped(self, dropped_id: str, survivor_id: str) -> None:
         """Map *dropped_id*, of the current fragment, to the element it is
@@ -226,6 +223,7 @@ class _MergeIndex:
         """:meth:`settle` the document, and its fragments' roots."""
         self.conflicts.ids.gone = gone = self.settle(self.exporter.object_set.objects)
         self.owners.settle_roots(gone)
+        self.conclusions.records.follow(gone)
         self.roots = [gone.get(root, root) for root in self.roots]
 
     def finish(self) -> None:
@@ -321,6 +319,7 @@ class _MergeIndex:
         taken = (self.exporter.object_set.obj_by_id, self.fragment_ids, self.dropped)
         new_id = rename_id_clash(_as_element(obj), holder, namespace, *taken)
         self.fragment_ids.add(new_id)
+        self.conclusions.records.renamed(str(spdx_id), new_id)
 
     def find_by_hash(self, obj: spdx3.Element) -> spdx3.Element | None:
         digest = sha256_of(obj)
@@ -463,9 +462,10 @@ def _merge_fragment_set(
         index.held_id,
     )
     for obj in objects:
-        if isinstance(obj, _ENVELOPE_TYPES):
+        if isinstance(obj, ENVELOPE_TYPES):
             envelopes.append(obj)
             continue
+        index.conclusions.records.point(obj)  # before it is compared
         survivor, criterion = _find_survivor(obj, index, pending_licenses, id_map)
         if survivor is None:
             index.owners.hold(obj)
@@ -487,7 +487,7 @@ def _merge_fragment_set(
     index.model_names.open_fragment(kept, index.fragment_ids, folds)
     index.conflicts.open_fragment(fragment_file, fragment_set, kept, id_map)
     index.owners.point(
-        (obj for obj in objects if not isinstance(obj, _ENVELOPE_TYPES)),
+        (obj for obj in objects if not isinstance(obj, ENVELOPE_TYPES)),
         envelope_roots(envelopes, {}) if index.adopts_roots else (),
         index.fragment_ids,
         id_map,

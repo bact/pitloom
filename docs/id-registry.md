@@ -150,7 +150,8 @@ pinned as it was first minted:
   the one a build mints every other id in: the `SpdxDocument` and its
   `software_Sbom`, relationships, annotations, and an element the registry
   does not hold yet. Its `<uuid>` is derived from the project's content
-  (name, version, dependencies, lock pins, file set), so it changes with it.
+  (name, version, dependencies, lock pins, file set), or from a model file's name,
+  version and SHA-256 for its own SBOM, so it changes with it.
   A `<name>` taken from a file or directory name on disk (a model named by
   its file's stem) is in Unicode NFC, so it is the same on every OS.
   [Harvesting](#harvesting-new-ids) then pins those ids, as minted, so

@@ -449,7 +449,8 @@ the config value); see [Configuration](configuration.md).
 identity from that same setting: pass `--use-lockfile`/`--no-use-lockfile`
 explicitly to match whatever produced the base SBOM, or omit it to
 auto-match *DIR*'s own `[tool.pitloom] use-lockfile` config. A mismatch here
-silently produces a fragment referencing the wrong document identity.
+silently produces a fragment whose merge fails, `reference-not-found` (see
+[Merge fragments](fragments.md)).
 
 `--use-lockfile`/`--no-use-lockfile` has no effect for an sdist archive
 target (`loom project`/`loom generate` on a `.tar.gz`/`.zip`): no lock/pin

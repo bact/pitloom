@@ -145,7 +145,8 @@ the table of prefixes.
   `license-ambiguous/near-miss`, `license-ambiguous/notice`,
   `license-ambiguous/several-texts`, `license-ambiguous/tie`,
   `license-conflict`, `license-conflict/license-file`, `license-db-missing`,
-  `license-db-unusable`, `license-lfs-pointer`, `license-relationship-invalid`
+  `license-db-unusable`, `license-lfs-pointer`, `license-record-invalid`,
+  `license-relationship-invalid`
 - [Licence expressions](message-codes-licence-expressions.md):
   `license-expression-invalid`, `license-expression-invalid/resolved`,
   `license-expression-malformed`

@@ -52,10 +52,12 @@ values pages.
   ```text
   ERROR: <option> cannot be used <when> [option-conflict]
   ERROR: argument <option>: not allowed with argument <other> [option-conflict]
-  ERROR: ID registry: FILE=<file>: namespace <namespace> is not --namespace <given-namespace>; delete it to change the namespace [option-conflict]
-  ERROR: ID registry: FILE=<file>: namespace <namespace> is not --namespace <given-namespace> (they differ in masked credentials); delete it to change the namespace [option-conflict]
-  ERROR: ID registry: FILE=<file>: project root '<path>' is not '<root>'; delete it to change the project root [option-conflict]
+  ERROR: ID registry: FILE=<file>: namespace <namespace> is not --namespace <given-namespace>; delete it, and the ids it pins, to change the namespace [option-conflict]
+  ERROR: ID registry: FILE=<file>: namespace <namespace> is not --namespace <given-namespace> (they differ in masked credentials); delete it, and the ids it pins, to change the namespace [option-conflict]
+  ERROR: ID registry: FILE=<file>: project root '<path>' is not '<root>'; delete it, and the ids it pins, to change the project root [option-conflict]
   ```
+
+- **Since**: 0.25.0; lines 3-5: 0.26.0
 
 ### `option-invalid`
 

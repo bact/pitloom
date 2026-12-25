@@ -81,7 +81,6 @@ def test_build_conflict_annotation_shape_and_determinism() -> None:
             "value": "MIT",
             "role": "declared",
             "source": "Source: pyproject.toml | Field: project.license",
-            "ref": "urn:doc#License-1",
         },
         {
             "value": "Apache-2.0",
@@ -89,7 +88,6 @@ def test_build_conflict_annotation_shape_and_determinism() -> None:
             "source": (
                 "Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.3.0"
             ),
-            "ref": "urn:doc#License-2",
         },
     ]
     ann = build_conflict_annotation(

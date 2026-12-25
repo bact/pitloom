@@ -79,7 +79,7 @@ and this project adheres to
   record, `Reason-Class` in a comment line; a bad class in a fragment is
   ignored, with a `WARNING:` ([#901])
 - A merge keeps provenance holding a reason, technique, status or other word
-  of a later Pitloom, with one `INFO:` for each fragment ([#000])
+  of a later Pitloom, with one `INFO:` for each fragment ([#917])
 
 ### Changed
 
@@ -139,9 +139,10 @@ and this project adheres to
   ([#721])
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
-- A conflict within a project's metadata, or of a model's base models or its
-  relation to one, is a `conflict/2` record (find it by `schema`, not id) with a
-  `status` and `rule` ([#725], [#863], [#877])
+- A conflict within a project's metadata, of a package's licence or of a model's
+  base models or its relation to one, is a `conflict/2` record (find it by
+  `schema`, not id) with a `status` and `rule`; that of a licence lists every
+  source, its files' too ([#725], [#863], [#877], [#916])
 - A model's `ai_typeOfModel` is written only when observed: none for NumPy;
   for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
 - A dependency-version conflict is a `conflict/2` record of `version`; a package
@@ -312,6 +313,8 @@ and this project adheres to
   One of another licence (`FONT-LICENSE.txt`) leaves none concluded ([#910])
 - `loom merge` keeps two `other` relationships that state no text or list, or
   whose `Annotation`s differ ([#912])
+- The ids of a model file's own SBOM (`loom model`, `loom generate`, `loom
+  enrich`) take in its SHA-256: ids change once ([#915])
 
 ### Fixed
 
@@ -437,6 +440,10 @@ and this project adheres to
   in place of skipping it; `embed-wheel --sbom` takes the first ([#913])
 - `embed-wheel --sbom` warns when a file hash the SBOM lists is not the wheel's,
   and stores CycloneDX as `.cdx.json`, SPDX 2 as `.spdx.json` ([#913])
+- A merge's dangling-reference error says to take the fragment out; for a
+  wheel of a project with a lock file, to set `use-lockfile = false` ([#914])
+- The error for a registry of another namespace or root says deleting it loses
+  its ids ([#914])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -552,7 +559,10 @@ and this project adheres to
 [#910]: https://github.com/bact/pitloom/pull/910
 [#912]: https://github.com/bact/pitloom/pull/912
 [#913]: https://github.com/bact/pitloom/pull/913
-[#000]: https://github.com/bact/pitloom/pull/000
+[#914]: https://github.com/bact/pitloom/pull/914
+[#915]: https://github.com/bact/pitloom/pull/915
+[#916]: https://github.com/bact/pitloom/pull/916
+[#917]: https://github.com/bact/pitloom/pull/917
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

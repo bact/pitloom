@@ -30,8 +30,9 @@ values pages.
 | [`license-conflict`](#license-conflict) | WARNING | A pyproject.toml declares project.license as an SPDX license expression (PEP 639) and also License :: trove classifiers that state a licence, which PEP 639 forbids and pyproject-metadata refuses. A project moving to PEP 639 often declares both. Or classifiers beside such an expression (License-Expression in core metadata too), of the same source, name a licence that it does not, or that may be another (LicenseRef-Acme beside BSD); PACKAGE= for a dependency. | 0.25.0 |
 | [`license-conflict/license-file`](#license-conflictlicense-file) | WARNING | The metadata of a project, or of a dependency (the PACKAGE= line), states one licence and a file of the package (LICENSE, COPYING, CITATION.cff, codemeta.json) another, neither a more precise form of the other: Proprietary beside the MIT text; for a project also Apache-2.0 beside it. The line names the first such file. The files of a dependency are read only when its metadata names no SPDX licence, or a list of which one name is only a family's. | 0.26.0 |
 | [`license-db-missing`](#license-db-missing) | WARNING, INFO | LicenseID's licence database is not built at the path it looks in (~/.local/share/licenseid/licenses.db). Matching a licence text to an SPDX id needs it; reading a declared expression does not. INFO when the package states a licence (only the licence-file second opinion is lost), WARNING when it states none or states a licence text, which only the database can read. | 0.25.0 |
-| [`license-db-unusable`](#license-db-unusable) | WARNING | LicenseID's licence database cannot be used: it is empty, invalid or unreadable, an older LicenseID built it (build vN outdated), a newer one built it and this one cannot read it (build vN newer), or LicenseID finds no home directory to look in (HOME, or USERPROFILE on Windows, set to nothing, or no home for the account). The detail is LicenseID's; its 'pass --db' is an option of the licenseid command, not of loom. | 0.25.0 |
+| [`license-db-unusable`](#license-db-unusable) | WARNING | LicenseID's licence database cannot be used: it is empty, invalid or unreadable, an older LicenseID built it (build vN outdated), a newer one built it and this one cannot read it (build vN newer), or LicenseID finds no home directory to look in (HOME, or USERPROFILE on Windows, set to nothing, or no home for the account). The detail is LicenseID's; its 'pass db_path to LicenseDetector' is for a program that calls LicenseID, not for loom. | 0.25.0 |
 | [`license-lfs-pointer`](#license-lfs-pointer) | INFO | A licence file at the root of the project (LICENSE, CITATION.cff) is a Git LFS pointer, so its text is not in the checkout. Or an sdist, or an installed dependency (said with -v only), was shipped with one: the line then ends at "no licence read from it". | 0.26.0 |
+| [`license-record-invalid`](#license-record-invalid) | WARNING | The sources of a package state different licences, and the conflict record of them breaks a rule of a record: the claim a library caller gives as the provenance entry of a licence is of a party that may not state it (licence-slot-wrong), or has no Kind (kind-missing), say. No file Pitloom reads gives such a record. | 0.26.0 |
 | [`license-relationship-invalid`](#license-relationship-invalid) | ERROR, WARNING | After a fragment merge, a hasDeclaredLicense or hasConcludedLicense relationship has an end of the wrong type: it starts at something that is no package, file or snippet, or goes to something that is no AnyLicenseInfo or subclass (a LicenseExpression, an expandedlicensing licence or a named individual such as NoAssertionLicense). A SimpleLicensingText is not one: a licence text is reached through a LicenseExpression of one LicenseRef- that its customIdToUri maps to the text. One WARNING names each wrong end, then the ERROR ends the run. | 0.24.0 |
 
 ### `license-ambiguous`
@@ -139,9 +140,10 @@ values pages.
   that licence only when the package states it or a licence with the same text;
   here it states none, or another.
 - **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Concluded no licence from the file and reported no conflict
-  with the stated licence; read the next licence file. A line that says so
-  concluded none beside the stated licence either: the notice names another.
+- **Pitloom did**: Concluded no licence from the file; read the next licence
+  file. A line that says so concluded none beside the stated licence either: the
+  notice names another. Where a project or a dependency declares another
+  licence, its conflict record lists the one the notice names as passed over.
   Said once per file, text and outcome per process.
 - **Nothing to do**: Nothing to do: a notice points to a licence and is not its
   text, so the SBOM concludes none from it. If the package or model is under
@@ -291,8 +293,8 @@ values pages.
   or unreadable, an older LicenseID built it (build vN outdated), a newer one
   built it and this one cannot read it (build vN newer), or LicenseID finds no
   home directory to look in (HOME, or USERPROFILE on Windows, set to nothing, or
-  no home for the account). The detail is LicenseID's; its 'pass --db' is an
-  option of the licenseid command, not of loom.
+  no home for the account). The detail is LicenseID's; its 'pass db_path to
+  LicenseDetector' is for a program that calls LicenseID, not for loom.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Skipped licence text detection: a licence file or text is
   recorded as text, not matched to an SPDX id. Said once per process; every
@@ -333,6 +335,27 @@ values pages.
   INFO: FILE=<file>: Git LFS pointer, not the licence text; no licence read from it; run 'git lfs pull' and generate again [license-lfs-pointer]
   INFO: FILE=<file>: Git LFS pointer, not the licence text; no licence read from it; clone with git lfs, then run on the directory [license-lfs-pointer]
   INFO: FILE=<file>: Git LFS pointer, not the licence text; no licence read from it [license-lfs-pointer]
+  ```
+
+### `license-record-invalid`
+
+- **Level**: WARNING.
+- **Means**: The sources of a package state different licences, and the conflict
+  record of them breaks a rule of a record: the claim a library caller gives as
+  the provenance entry of a licence is of a party that may not state it
+  (licence-slot-wrong), or has no Kind (kind-missing), say. No file Pitloom
+  reads gives such a record.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Left the record out: the SBOM declares and concludes the
+  licences as it does with one, and does not say that the sources disagree.
+- **Tell the user**: which package has a licence conflict the SBOM does not
+  record, and the rules the line names. It gets its record when the claim the
+  library caller gives is whole, or is left out: the caller is then named as the
+  source. Do not change the licence for it.
+- **Lines**:
+
+  ```text
+  WARNING: PACKAGE=<package>: conflict record of the licence breaks its rules (<broken-rules>); not written [license-record-invalid]
   ```
 
 ### `license-relationship-invalid`

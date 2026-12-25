@@ -30,7 +30,7 @@ values pages.
 | [`fragment-unsupported/setting`](#fragment-unsupportedsetting) | INFO | The run record of an SBOM fragment holds a setting this version of Pitloom does not know: usually a later version wrote the fragment. | 0.26.0 |
 | [`fragment-unsupported/word`](#fragment-unsupportedword) | INFO | A claim, source outcome or conflict record of an SBOM fragment holds a word of a closed list (a reason, a technique, a candidate status or another) that this version of Pitloom does not know: usually a later version wrote the fragment. | 0.26.0 |
 | [`fragment-unusable`](#fragment-unusable) | WARNING | A configured SBOM fragment is the document Pitloom is building: its SpdxDocument has the id the project's own SBOM gets, so it is an earlier SBOM of the same project, not a fragment written to enrich it. Merging it would fold the project into itself. | 0.25.0 |
-| [`reference-not-found`](#reference-not-found) | ERROR, WARNING | After the fragments merged, an element of the merged document names an element that is neither in it nor declared external (an import of its SpdxDocument): a relationship's from or to, an annotation's subject, a collection's rootElement, or a licence expression's customIdToUri in the document's own namespace. Usually a fragment written against an older SBOM of the project, whose element ids have changed since (a Pitloom upgrade, a change to the project's files or name), or one naming an element a fragment left out was to supply. | 0.25.0 |
+| [`reference-not-found`](#reference-not-found) | ERROR, WARNING | After the fragments merged, an element of the merged document names an element that is neither in it nor declared external (an import of its SpdxDocument): a relationship's from or to, an annotation's subject, a collection's rootElement, or a licence expression's customIdToUri in the document's own namespace. Usually a fragment written against an older SBOM of the project, whose element ids have changed since (a Pitloom upgrade, a change to the project's files or name), or one naming an element a fragment left out was to supply. In the SBOM of a wheel, usually a fragment written against a 'loom project' SBOM: its ids take in the project's lock or pin file, which a wheel's SBOM does not read. | 0.25.0 |
 | [`reference-not-found/dataset`](#reference-not-founddataset) | WARNING | A loom run's add_output_dataset names, in input_datasets, a dataset no add_input_dataset of the same run declared (a typo, or an input declared in another run). | 0.25.0 |
 | [`reference-type-invalid`](#reference-type-invalid) | ERROR, WARNING | After the fragments merged, a property that must name an object of one type names one of another: suppliedBy, originatedBy or createdBy something that is no agent, createdUsing no tool, verifiedUsing no integrity method, or any other property likewise. The object is in another input than the reference; within one fragment it is fragment-invalid. | 0.26.0 |
 | [`sbom-invalid`](#sbom-invalid) | ERROR, WARNING | An SBOM given to read is JSON but not a valid SPDX 3 document: its @graph is not a list of objects ('embed-wheel --sbom', 'loom id import'; checked before the format, whatever the file is named), an object of it names one key twice (JSON readers disagree on which value counts, so what was checked may not be what is embedded), the SPDX 3 reader refuses it ('loom id import': an object with no type, a property of the wrong kind; the reader's text after the line's ';'), or spdx3-validate refuses it ('embed-wheel --sbom --validate', 'loom validate-wheel', 'loom fragment validate': its findings come before, each line after spdx3-validate: , then one line per document, or for the documents merged; a document it could not load says why the same way). As a WARNING: 'loom id import' into an empty registry finds a document id that cannot be a namespace: not an absolute IRI, holding '#', or holding a character an IRI cannot hold (a space). | 0.25.0 |
@@ -278,22 +278,35 @@ values pages.
   document's own namespace. Usually a fragment written against an older SBOM of
   the project, whose element ids have changed since (a Pitloom upgrade, a change
   to the project's files or name), or one naming an element a fragment left out
-  was to supply.
+  was to supply. In the SBOM of a wheel, usually a fragment written against a
+  'loom project' SBOM: its ids take in the project's lock or pin file, which a
+  wheel's SBOM does not read.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Said each reference as a WARNING, then wrote nothing: no SBOM
   is written, the command exits 1, the build hook fails the build and the
   library raises pitloom.assemble.FragmentMergeError carrying the code.
 - **Tell the user**: which references name nothing, as the WARNING lines say.
-  They regenerate the base SBOM, run the enrichment again against it, and merge
-  again; the same merge run again fails the same way. Do not write or change an
-  ID registry to make the ids match, and do not edit the fragments for them; ask
-  first, and with nobody to ask, report it only.
+  They take the fragment out of [tool.pitloom.fragment] (the base cannot be
+  generated with it), regenerate the base SBOM, run the enrichment again against
+  it, and merge again; the same merge run again fails the same way. For a wheel,
+  also one built from an sdist that leaves the lock file out, use-lockfile =
+  false gives 'loom project' and the wheel the same ids, where both list the
+  same files (none a build hook makes, for 'embed-wheel' no shared data) and,
+  for 'embed-wheel', the project states its version as the wheel does (1.0 not
+  v1.0); where not, they merge in 'loom project' and give the wheel that SBOM
+  ('embed-wheel --sbom'). The setting's cost: the project's SBOM then lists only
+  the direct dependencies, at the version installed where loom runs, not the
+  locked ones. Do not write or change an ID registry to make the ids match, and
+  do not edit the fragments for them; ask first, and with nobody to ask, report
+  it only.
 - **Lines**:
 
   ```text
-  WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]
-  ERROR: <number> reference(s) to elements not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]
+  WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document [reference-not-found]
+  ERROR: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again; for a wheel's own SBOM (build hook, embed-wheel --project-dir) of a project with a lock or pin file, set use-lockfile = false in [tool.pitloom] first [reference-not-found]
   ```
+
+- **Since**: 0.25.0; lines 1-2: 0.26.0
 
 ### `reference-not-found/dataset`
 

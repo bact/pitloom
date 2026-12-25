@@ -76,8 +76,8 @@ LICENSE_DB_UNUSABLE: Final = Message(
     "a newer one built it and this one cannot read it (build vN newer), or "
     "LicenseID finds no home directory to look in "
     "(HOME, or USERPROFILE on Windows, set to nothing, or no home for the "
-    "account). The detail is LicenseID's; its 'pass --db' is an option of "
-    "the licenseid command, not of loom.",
+    "account). The detail is LicenseID's; its 'pass db_path to "
+    "LicenseDetector' is for a program that calls LicenseID, not for loom.",
     did=f"{_NOT_MATCHED} Said once per process; every later lookup tries the "
     "database again.",
     effect="thinner",
