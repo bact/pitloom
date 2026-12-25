@@ -121,14 +121,19 @@ fragments state `1.1` and `2.0`:
 - Of two files that state one value, the candidate is the first that also says
   who states it, else the first.
 - A candidate with an `asserter` quotes the claim its file states of the value.
-  One with none is a value whose file does not say who states it: as the
-  project's own version at `detail = "minimal"`. Pitloom assumes nobody.
+  One with none is a value whose file does not say who states it under the
+  record's `field`: as the project's own version at `detail = "minimal"`.
+  Pitloom assumes nobody.
 - `rule` is `source-order` when the project's own value stands, or the
   fragment configured first; `tie-break` when two files of `loom merge` differ,
   which only the order of their names puts in turn. Neither says that the value
   is right.
 - `field` is the name a provenance entry of the property has: `version` for
   `software_packageVersion`, `copyright_text` for `software_copyrightText`.
+  A project's download location (`download_url`) and home page
+  (`home_page_url`) have an [entry of another
+  name](metadata-provenance-project.md), `project_url.<label>`. So such a
+  value of an SBOM Pitloom made of a project has no `asserter` here.
   An entry of `ai_hyperparameter` or `ai_metric` has a record of its own:
   `hyperparameter.<key>`, `metric.<key>`.
 - `UNKNOWN`, `NOASSERTION` and `noAssertion` state nothing and are no

@@ -67,6 +67,7 @@ __all__ = [
 _FIELDS: Final[dict[str, str]] = {
     "software_packageVersion": "version",
     "software_downloadLocation": DOWNLOAD_URL_FIELD,
+    "software_homePage": "home_page_url",
     "dataset_datasetSize": BYTE_SIZE_FIELD,
 }
 #: A property of ``key``/``value`` entries -> the stem of the field of one.
@@ -185,8 +186,10 @@ def _sound(record: cm.ConflictRecord) -> cm.ConflictRecord:
 
 
 def field_of(pyname: str, key: str | None) -> str:
-    """The field of a conflict record of the property *pyname*, or
-    of its entry *key*: the one a provenance entry of it has."""
+    """The field of a conflict record of the property *pyname*, or of its
+    entry *key*: the one a provenance entry of it has, but for the home page
+    and the download location of a project, whose entries are of a label of
+    its URL table (``project_url.<label>``)."""
     if key is not None:
         return f"{_KEYED_FIELDS[pyname]}.{key}"
     if pyname in _FIELDS:
