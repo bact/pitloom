@@ -28,6 +28,7 @@ from pitloom.extract._license_entries import (
     LicenceOrigin,
     file_origin,
 )
+from pitloom.extract._license_resolve import resolve_value
 from pitloom.messages.files import (
     Cap,
     warn_file_unreadable,
@@ -67,6 +68,29 @@ def _looks_like_spdx_license_id(value: str) -> bool:
         and len(stripped) < 100
         and _SPDX_LICENSE_ID_RE.match(stripped)
     )
+
+
+#: The start of an address or a path, whose last part may be an id
+#: (``https:``, ``spdx.org/``, ``./``, ``LICENSES/``); not ``Apache-2.0/``.
+_LOCATION_RE = re.compile(
+    r"[a-z][a-z0-9+.-]*:|(?:[\w-]+\.)+[a-z]{2,}/|\.{0,2}/|licen[cs]es?/",
+    re.IGNORECASE,
+)
+
+
+def _choices(value: str) -> list[str]:
+    """The ids of *value* when it is a choice written with ``/``
+    (``MIT/Apache-2.0``), as LicenseID reads it; else *value* alone (an
+    address, ``N/A``)."""
+    ids = [part.strip() for part in value.split("/")]
+    if (
+        len(ids) > 1
+        and not _LOCATION_RE.match(value)
+        and all(map(_looks_like_spdx_license_id, ids))
+        and resolve_value(value) is not None
+    ):
+        return ids
+    return [value]
 
 
 # Detects compound SPDX expressions: "MIT OR Apache-2.0", "GPL-2.0 WITH ..."
@@ -159,8 +183,9 @@ def _license_from_citation_cff(raw: bytes) -> str | None:
         items = [line[1:] for line in lines if re.match(r"-\s", line)]
     else:
         value = lines[0] if lines else ""
-        items = [value] if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.\-+]*", value) else []
-    named = [_cff_value(item) for item in items]
+        ids = _choices(value)
+        items = [value] if all(map(_looks_like_spdx_license_id, ids)) else []
+    named = [one for item in items for one in _choices(_cff_value(item))]
     stated = [name for name in named if name not in ("", "~", "null")]
     return read_list("citation-cff", stated).joined
 
@@ -179,12 +204,17 @@ def _license_from_codemeta_json(raw: bytes) -> str | None:
     if not isinstance(value, str) or not value:
         return None
 
-    if "/" in value:
+    if _LOCATION_RE.match(value):
         candidate = value.rstrip("/").rsplit("/", 1)[-1]
         candidate = re.sub(r"\.(html|txt|md)$", "", candidate, flags=re.IGNORECASE)
+        # An address may name its licence by more than its last part
+        # (``.../LICENSE-2.0``, ``.../by/4.0/``).
+        if resolve_value(candidate) is None and resolve_value(value) is not None:
+            return value
         return candidate if _looks_like_spdx_license_id(candidate) else None
 
-    return value if _looks_like_spdx_license_id(value) else None
+    named = all(map(_looks_like_spdx_license_id, value.split("/")))
+    return value if named else None
 
 
 class LicenseCandidate(NamedTuple):

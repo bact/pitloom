@@ -29,7 +29,7 @@ import copy
 import functools
 import logging
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from licenseid import DatabaseNotReadyError, Operand, Resolution, Step, resolve
@@ -69,9 +69,21 @@ def _resolved(value: str) -> Resolution:
         return resolve(value, source="packaged")
 
 
+#: What else to forget with the answers: caches made of them.
+_derived: list[Callable[[], None]] = []
+
+
+def forget_with_resolutions(clear: Callable[[], None]) -> None:
+    """Have :func:`clear_resolution_cache` call *clear* too."""
+    _derived.append(clear)
+
+
 def clear_resolution_cache() -> None:
-    """Forget the answers of :func:`resolve_declared_value`."""
+    """Forget the answers of :func:`resolve_declared_value`, and what is made
+    of them."""
     _resolved.cache_clear()
+    for clear in _derived:
+        clear()
 
 
 def resolve_declared_value(value: str) -> Resolution | None:
@@ -81,8 +93,14 @@ def resolve_declared_value(value: str) -> Resolution | None:
     without it: its error relayed once per process, as LicenseID
     words it) or the resolver fails; a failure is not cached. Each caller
     gets its own copy."""
+    return copy.deepcopy(shared_resolution(value))
+
+
+def shared_resolution(value: str) -> Resolution | None:
+    """:func:`resolve_declared_value` with no copy, for a caller that only
+    reads the answer: every caller has the same one."""
     try:
-        return copy.deepcopy(_resolved(value))
+        return _resolved(value)
     except DatabaseNotReadyError as exc:
         say(str(exc))
         return None

@@ -210,11 +210,11 @@ def test_the_fold_keeps_the_merged_documents_own_record_whatever_its_id() -> Non
     """Two equal records of one namespace fold into the merged document's
     own, also when an adopted one sorts before it by id."""
     namespace = "https://example.org/doc"
-    own = _run_record(f"{namespace}#RunRecord-ffffffffffffffff", namespace)
+    own = _run_record(f"{namespace}#Annotation-run-ffffffffffffffff", namespace)
     exporter = Spdx3JsonExporter()
     exporter.object_set.add(own)
     reach = RunReach(exporter.object_set.objects, namespace)
-    adopted = _run_record(f"{namespace}#RunRecord-0000000000000000", namespace)
+    adopted = _run_record(f"{namespace}#Annotation-run-0000000000000000", namespace)
     exporter.object_set.add(adopted)
     assert str(adopted.spdxId) < str(own.spdxId)  # not vacuous
     reach.finish(exporter)

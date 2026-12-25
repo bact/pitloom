@@ -53,11 +53,11 @@ from pitloom.assemble.spdx3._fragments_stated import (
     value_of,
 )
 from pitloom.assemble.spdx3.provenance import (
-    CONFLICT_ID_PREFIX,
     build_conflict_record_annotation,
 )
 from pitloom.core import claim as cm
 from pitloom.core.agrees_left_out import kept_record
+from pitloom.core.annotation_id import annotation_id_prefix
 from pitloom.core.claim.conflict import ordered_conflict
 from pitloom.export._spdx3_credentials import REFERENCE_FIELDS
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
@@ -421,7 +421,7 @@ def _written(
     merge's *document*, its id the next of *numbers*."""
     spdx_id = mint_extra_id(
         require_spdx_id(document),
-        CONFLICT_ID_PREFIX,
+        annotation_id_prefix(cm.CONFLICT_KIND),
         exporter.object_set.obj_by_id,
         numbers=numbers,
     )

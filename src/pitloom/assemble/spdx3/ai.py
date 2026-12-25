@@ -52,7 +52,8 @@ from pitloom.assemble.spdx3.provenance import (
     emit_provenance,
 )
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.models import build_relationship, generate_spdx_id
+from pitloom.core.annotation_id import annotation_id
+from pitloom.core.models import build_relationship
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.hashes import file_digests_of
@@ -90,8 +91,8 @@ def add_model_license(
     *,
     escapes: StatementEscapes | None = None,
 ) -> list[tuple[str, spdx3.Element]]:
-    """Build *ai_model*'s licence element and its declared or concluded
-    relationship, when it states a licence; return both, labelled for
+    """Build the element of each licence *ai_model* states and its declared
+    or concluded relationship; return them, labelled for
     :func:`finish_ai_package`
     (:func:`~pitloom.assemble.spdx3.deps_license.add_license_relationships`).
     *doc* is the creation info, document name and uuid; *default_source*
@@ -99,16 +100,21 @@ def add_model_license(
     model's collector."""
     if not ai_model.license:
         return []
-    return add_license_relationships(
-        ai_model.license,
-        package_spdx_id,
-        ai_model.provenance.get("license", default_source),
-        doc,
-        exporter,
-        config,
-        encoder,
-        escapes=escapes,
-    )
+    further = ai_model.further_licenses.texts if ai_model.further_licenses else ()
+    return [
+        labelled
+        for licence in (ai_model.license, *further)
+        for labelled in add_license_relationships(
+            licence,
+            package_spdx_id,
+            ai_model.provenance.get("license", default_source),
+            doc,
+            exporter,
+            config,
+            encoder,
+            escapes=escapes,
+        )
+    ]
 
 
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
@@ -257,8 +263,8 @@ def _add_single_ai_model(
                 subject_spdx_id=ai_pkg_id,
                 added=added,
                 creation_info=enrich_ci,
-                annotation_spdx_id=generate_spdx_id(
-                    "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
+                annotation_spdx_id=annotation_id(
+                    "enrichment", doc_name=doc_name, doc_uuid=doc_uuid
                 ),
                 escapes=escapes,
             )

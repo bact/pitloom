@@ -262,8 +262,15 @@ def warn_unless_expression(value: str | None, field: str) -> None:
 #: named here" (the name is in another field) or "not applicable": a
 #: placeholder, not a claim.
 VAGUE_LICENSE_VALUES: frozenset[str] = frozenset(
-    {"other", "custom", "proprietary", "unknown", "unlicensed", "n/a"}
+    {"other", "custom", "unknown", "unlicensed", "n/a"}
 )
+
+
+def is_proprietary(value: str | None) -> bool:
+    """Whether *value* is the one word ``Proprietary``, in any case: a claim
+    that the licence is no open one, whichever it is. A classifier
+    (``Other/Proprietary License``) does not say which of the two it means."""
+    return value is not None and value.strip().casefold() == "proprietary"
 
 
 def is_vague_license_value(value: str | None) -> bool:

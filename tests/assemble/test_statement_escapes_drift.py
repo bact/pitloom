@@ -45,7 +45,6 @@ from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter
-from pitloom.extract.license_refs import classifier_expression
 from tests._assembling import build_model
 from tests._enrichment import card_field
 
@@ -57,11 +56,10 @@ _PACKAGE = "ai_AIPackage"
 _DATASET = "dataset_DatasetPackage"
 _EXPRESSION = "simplelicensing_LicenseExpression"
 _TEXT = "simplelicensing_SimpleLicensingText"
-# The model's licence per case: an id, a text, classifier names
+# The model's licence per case: an id, a text
 _LICENCES = {
     "licence": "Apache-2.0",
     "licence-text": "Own terms v1",
-    "classifier": classifier_expression(["Foo Licence", "Bar Licence"]),
 }
 
 
@@ -108,7 +106,6 @@ _CASES = {
     "metadata": {_PACKAGE},
     "licence": {_PACKAGE, _EXPRESSION},
     "licence-text": {_PACKAGE, _TEXT},
-    "classifier": {_PACKAGE, _TEXT, _EXPRESSION},
     "dataset": {_DATASET},
     "relation": {_DATASET, "Relationship"},
     "enrichment": {_PACKAGE},

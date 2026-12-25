@@ -118,6 +118,7 @@ review before each release tag. See
   dataset cannot travel in a `loom enrich` fragment (#650). See
   [ai-model-formats-hugging-face.md](../../docs/ai-model-formats-hugging-face.md).
 - [ ] **One table for how a list of licences is read** (owner, 2026-12-24), the user's page generated from it. See [licence-lists.md](licence-lists.md).
+- [ ] **A model card's `license: other` in a list, declared under its `license_name`** (owner, 2026-12-24; after 0.26.0, with 7.3b): today it is left out with an `INFO:`. See [licence-lists-as-built.md](../implementation/licence-lists-as-built.md).
 - [x] **A concluded licence for dependencies** (BSI TR-03183-2 v2.1.0 asks
   one for every component; D5, ruled 2026-12-04: by default, by the main
   package's rules): built (#864, wiring step 7, 7.2c). See

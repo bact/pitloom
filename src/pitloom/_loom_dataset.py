@@ -69,6 +69,8 @@ from pitloom._loom_dataset_meta import (
     write_metadata,
 )
 from pitloom.assemble.spdx3.provenance import emit_provenance
+from pitloom.core.annotation_id import annotation_id
+from pitloom.core.claim import FIELDS_KIND
 from pitloom.core.dataset_hash import DatasetDigest
 from pitloom.core.dataset_names import dataset_key, log_one_dataset
 from pitloom.core.evidence import record_fact, record_stated
@@ -215,7 +217,7 @@ class LoomElements:
         self._details[id(package)] = _Detail(
             package,
             caller,
-            generate_spdx_id("Annotation", shown, self._doc_uuid),
+            annotation_id(FIELDS_KIND, shown, self._doc_uuid),
             sources or DatasetSources(),
             digest_evidence(found, cwd_relative_label(name)),
         )

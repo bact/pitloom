@@ -30,8 +30,9 @@ from pitloom.assemble.spdx3.provenance import (
     build_conflict_annotation,
 )
 from pitloom.core import claim as cm
+from pitloom.core.annotation_id import annotation_id
+from pitloom.core.claim import CONFLICT_KIND
 from pitloom.core.field_conflict import candidate_role, entry_role
-from pitloom.core.models import generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._license_root import RootLicence, RootLicences
@@ -80,9 +81,7 @@ def emit_licence_conflict(
                 for side in sides
             ],
             creation_info=creation_info,
-            annotation_spdx_id=generate_spdx_id(
-                "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
-            ),
+            annotation_spdx_id=annotation_id(CONFLICT_KIND, doc_name, doc_uuid),
         )
     )
 

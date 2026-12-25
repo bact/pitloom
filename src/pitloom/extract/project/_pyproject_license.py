@@ -196,6 +196,15 @@ def _license_from_field(
     return detected, None
 
 
+def project_classifiers(project: dict[str, Any]) -> list[str]:
+    """The classifiers of a raw ``[project]`` or ``[tool.poetry]`` table,
+    what is no text left out."""
+    classifiers = project.get("classifiers")
+    if not isinstance(classifiers, list):
+        return []
+    return [one for one in classifiers if isinstance(one, str)]
+
+
 def _table_licence(
     project: dict[str, Any], read_file: Callable[[str], bytes | None]
 ) -> tuple[Any, list[str]]:
@@ -214,13 +223,7 @@ def _table_licence(
         if isinstance(text, str) and text:  # an empty file states nothing
             named = Path(file) if isinstance(file, str) else None
             license_obj = License(text, named)
-    classifiers = project.get("classifiers")
-    names = (
-        [c for c in classifiers if isinstance(c, str)]
-        if isinstance(classifiers, list)
-        else []
-    )
-    return license_obj, names
+    return license_obj, project_classifiers(project)
 
 
 def license_from_project_table(

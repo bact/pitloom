@@ -29,18 +29,18 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Iterable, Mapping, Sequence
-from typing import Any
+from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core import run_settings
+from pitloom.core.dataset_metadata import FurtherLicences
 from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.provenance import provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.enrich.readme import MODEL_CARD_CAP, CardKind, read_card
-from pitloom.extract._license_classify import is_vague_license_value
 from pitloom.extract._license_detect import LICENSE_FILE_CAP, read_license_file
-from pitloom.extract.dataset.values import text_of
+from pitloom.extract.card_licence import card_licences
 from pitloom.extract.remote._hub_api import (
     hub_named_id,
     is_repository_not_found,
@@ -63,7 +63,6 @@ from pitloom.messages.network import (
     HUB_ID_MOVED,
     HUB_REVISION_UNPINNED,
 )
-from pitloom.messages.text import CARD_LICENSE_SHAPE_LINE, CARD_MALFORMED
 
 log = logging.getLogger(__name__)
 
@@ -412,48 +411,38 @@ def _fetch_all_hf_data(
     }
 
 
+class HubLicence(NamedTuple):
+    """The licence of a Hub model."""
+
+    text: str | None
+    #: The licences the card lists after *text*.
+    further: FurtherLicences | None = None
+    #: The card's value that names no licence (``other``), as written, for
+    #: ``extra_data["hf.license_raw"]``.
+    vague: str | None = None
+
+
 def _resolve_license(
     hub: HubFiles,
     hf_data: dict[str, Any],
     model_id: str,
     provenance: dict[str, str],
-) -> tuple[str | None, str | None]:
-    """Resolve the model's SPDX licence identifier.
-
-    Returns ``(license_val, vague_raw_license)`` where *vague_raw_license* is
-    the original card YAML value when it was a recognised vague sentinel (e.g.
-    ``"other"``), so it can be preserved in ``extra_data["hf.license_raw"]``.
-    A vague value falls back to licence-file detection; ``unknown`` that
-    detection cannot improve is returned as stated (a ``NOASSERTION``).
+) -> HubLicence:
+    """The licence of the model *model_id*: those its card names
+    (:func:`~pitloom.extract.card_licence.card_licences`). With none, or a
+    vague value, the one its licence files hold; ``unknown`` that they cannot
+    improve is returned as stated (a ``NOASSERTION``).
     """
     card_data: dict[str, Any] = hf_data.get("card_data") or {}
     hub_info: dict[str, Any] = hf_data.get("hub_info") or {}
     raw_revision = hub_info.get("sha")
     revision = str(raw_revision) if raw_revision else None
-    raw_license = card_data.get("license")
-    raw_license_str, holds_text = text_of(raw_license)
-    if not holds_text:
-        card = repo_page_url(model_id)
-        emit(
-            log,
-            CARD_MALFORMED,
-            logging.WARNING,
-            line=CARD_LICENSE_SHAPE_LINE,
-            once=f"card-license-shape:{card}",
-            file=card,
-        )
+    stated = card_licences(card_data.get("license"), repo_page_url(model_id))
+    from_card = "Source: Hugging Face Hub | Field: model card YAML (license)"
+    if stated.texts:
+        provenance["license"] = from_card
+        return HubLicence(stated.texts[0], stated.further, stated.vague)
 
-    if raw_license_str and not is_vague_license_value(raw_license_str):
-        provenance["license"] = (
-            "Source: Hugging Face Hub | Field: model card YAML (license)"
-        )
-        return raw_license_str, None
-
-    vague_raw = (
-        raw_license_str
-        if raw_license_str and is_vague_license_value(raw_license_str)
-        else None
-    )
     detected_id, detected_src = _detect_license_from_hf_files(
         hub, model_id, revision=revision, license_files=hub_info.get("license_files")
     )
@@ -461,12 +450,10 @@ def _resolve_license(
         provenance["license"] = detected_src or (
             "Source: Hugging Face Hub | Method: licenseid_detection"
         )
-        return detected_id, vague_raw
-    if vague_raw and vague_raw.lower() == "unknown":
+        return HubLicence(detected_id, vague=stated.vague)
+    if stated.vague and stated.vague.lower() == "unknown":
         # Nothing detected: the card itself says it does not know, which is a
         # statement (``NOASSERTION``), unlike ``other``/``custom``.
-        provenance["license"] = (
-            "Source: Hugging Face Hub | Field: model card YAML (license)"
-        )
-        return vague_raw, vague_raw
-    return None, vague_raw
+        provenance["license"] = from_card
+        return HubLicence(stated.vague, vague=stated.vague)
+    return HubLicence(None, vague=stated.vague)

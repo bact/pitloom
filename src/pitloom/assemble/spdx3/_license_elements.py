@@ -44,7 +44,6 @@ from pitloom.extract._license import (
     tag_license_normalization,
 )
 from pitloom.extract._license_family import split_narrowed_from
-from pitloom.extract.license_refs import classifier_terms
 
 
 def _without_blank_ends(text: str) -> str:
@@ -126,9 +125,9 @@ def license_key(
     """The ``(kind, value)`` a build indexes *element* under (see
     :meth:`~pitloom.export.spdx3_json.Spdx3JsonExporter.find_license`), for
     an element a build did not make: an expression in its canonical form
-    (``mit`` -> ``MIT``; a classifier ``AND`` and one that is not an
-    expression as written, stripped), a text stripped with its lines of
-    blank space emptied, as a build records it. A fragment merge
+    (``mit`` -> ``MIT``; one that is not an expression as written, stripped),
+    a text stripped with its lines of blank space emptied, as a build records
+    it. A fragment merge
     unifies licences by it. Either is keyed as read, its display escapes
     written back (:func:`~pitloom.core.untrusted_text.unescape_display_controls`):
     a text that ends in a form feed is the same licence escaped or raw,
@@ -143,8 +142,6 @@ def license_key(
         # a ref of another spelling may map to a different text per fragment,
         # so its blank value keeps the wrapper apart.
         return TEXT_WRAPPER_KIND, value if value.startswith(TEXT_REF_PREFIX) else ""
-    if classifier_terms(value):
-        return "expression", value
     classified = classify_license(value, warn=False)
     if classified is not None and classified.kind == "expression":
         return "expression", classified.value
@@ -171,12 +168,10 @@ def _get_or_create_expression(
     exporter: Spdx3JsonExporter,
     provenance_config: ProvenanceConfig | None,
     encoder: ProvenanceEncoder | None,
-    custom_ids: list[tuple[str, str]] | None = None,
     *,
     escapes: StatementEscapes | None = None,
 ) -> LicenseElement:
-    """The ``LicenseExpression`` of *value*, made unless one exists;
-    *custom_ids* maps each ``LicenseRef-`` it names to an element id."""
+    """The ``LicenseExpression`` of *value*, made unless one exists."""
     existing = exporter.find_license("expression", value)
     if existing:
         return LicenseElement(existing, value, provenance, False, noted)
@@ -185,9 +180,6 @@ def _get_or_create_expression(
         creationInfo=creation_info,
     )
     element.simplelicensing_licenseExpression = value
-    element.simplelicensing_customIdToUri = [
-        spdx3.DictionaryEntry(key=ref, value=iri) for ref, iri in custom_ids or []
-    ]
     element.name = _element_name(value)
     exporter.add_license(element)
     emit_provenance(
@@ -205,7 +197,7 @@ def _get_or_create_expression(
 
 
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
-def _get_or_create_text_body(
+def _create_text_body(
     value: str,
     verbatim: str | None,
     provenance: str,
@@ -219,11 +211,8 @@ def _get_or_create_text_body(
     escapes: StatementEscapes | None = None,
 ) -> str:
     """The id of the ``SimpleLicensingText`` of *value* (as *verbatim*, else
-    *value*), made, with its name and provenance, unless one exists. It is
-    indexed by its stripped text."""
-    existing = exporter.find_license(TEXT_BODY_KIND, value.strip())
-    if existing:
-        return existing
+    *value*), made with its name and provenance: a text already in the
+    document is found by its wrapper before (:func:`_get_or_create_text`)."""
     text = spdx3.simplelicensing_SimpleLicensingText(
         spdxId=generate_spdx_id("License", doc_name=doc_name, doc_uuid=doc_uuid),
         creationInfo=creation_info,
@@ -263,14 +252,14 @@ def _get_or_create_text(
     """The ``LicenseExpression`` a relationship targets for a licence text
     (an ``AnyLicenseInfo``; a ``SimpleLicensingText`` is not one): one
     ``LicenseRef-`` that ``customIdToUri`` maps to the text, made, with the
-    text (:func:`_get_or_create_text_body`), unless they exist. A user's own
+    text (:func:`_create_text_body`), unless it exists. A user's own
     expression spelled as that ``LicenseRef-`` is another element (kind
     ``"expression"``)."""
     ref = text_ref(value)
     found = exporter.find_license(TEXT_WRAPPER_KIND, ref)
     if found is not None:
         return LicenseElement(found, value, provenance, False, noted)
-    text_id = _get_or_create_text_body(
+    text_id = _create_text_body(
         value,
         verbatim,
         provenance,
@@ -292,57 +281,6 @@ def _get_or_create_text(
     ]
     exporter.add_license(wrapper)
     return LicenseElement(require_spdx_id(wrapper), value, provenance, True, noted)
-
-
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
-def _classifier_and(
-    expression: str,
-    terms: list[tuple[str, str | None]],
-    provenance: str,
-    creation_info: spdx3.CreationInfo,
-    doc_name: str,
-    doc_uuid: str,
-    exporter: Spdx3JsonExporter,
-    provenance_config: ProvenanceConfig | None,
-    encoder: ProvenanceEncoder | None,
-    *,
-    escapes: StatementEscapes | None = None,
-) -> LicenseElement:
-    """The ``AND`` of several ``License ::`` classifiers: one
-    ``LicenseExpression`` whose ``customIdToUri`` maps each
-    ``LicenseRef-loom-classifier-`` term to the text element of its
-    licence name (shared with any other use of that text); an id term needs
-    no mapping."""
-    custom_ids: list[tuple[str, str]] = []
-    for ref, name in terms:
-        if not name:
-            continue
-        text_id = _get_or_create_text_body(
-            _without_blank_ends(name),
-            None,
-            provenance,
-            creation_info,
-            doc_name,
-            doc_uuid,
-            exporter,
-            provenance_config,
-            encoder,
-            escapes=escapes,
-        )
-        custom_ids.append((ref, text_id))
-    return _get_or_create_expression(
-        expression,
-        provenance,
-        False,
-        creation_info,
-        doc_name,
-        doc_uuid,
-        exporter,
-        provenance_config,
-        encoder,
-        escapes=escapes,
-        custom_ids=custom_ids,
-    )
 
 
 def _is_noted(provenance: str, source_provenance: str) -> bool:
@@ -371,20 +309,6 @@ def _resolved_element(
 ) -> LicenseElement | None:
     """The element of :func:`get_or_create_license_element`."""
     license_id = _without_blank_ends(license_id)
-    terms = classifier_terms(license_id.strip())
-    if terms:
-        return _classifier_and(
-            license_id.strip(),
-            terms,
-            license_provenance,
-            creation_info,
-            doc_name,
-            doc_uuid,
-            exporter,
-            provenance_config,
-            encoder,
-            escapes=escapes,
-        )
     classified = classify_license(license_id)
     if classified is None:
         return None

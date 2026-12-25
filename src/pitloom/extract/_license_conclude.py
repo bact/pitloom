@@ -44,6 +44,7 @@ from pitloom.extract._license_relation import (
     Relation,
     relate,
     statement_family,
+    states_proprietary,
 )
 from pitloom.extract._license_rules import (
     STATED_AGREES,
@@ -152,6 +153,7 @@ def _names_nothing(statement: LicenseStatement) -> bool:
         and statement.path is None
         and statement.outcome == NO_MATCH
         and statement_family(statement) is None
+        and not states_proprietary(statement)
     )
 
 
@@ -409,7 +411,9 @@ def conclude(
     outside it differs. What LicenseID cannot tell of a family (an
     expression of several licences) counts for nothing, nor does the family
     against a file that corroborates a term of it, and a family of which
-    nothing is told is left out. It makes no notice a declaration.
+    nothing is told is left out. It makes no notice a declaration. A bare
+    ``Proprietary`` differs from every licence and family, and alone
+    concludes nothing.
 
     Nothing is concluded, with the reason, when: a statement holds the
     texts of several licences; two statements ``differ`` at any level or
@@ -445,6 +449,11 @@ def _concluded(
     if any(statement.outcome == SEVERAL_TEXTS for statement in statements):
         return Conclusion(None, reason=SEVERAL)
     claims = [s for s in statements if s.expression is not None]
+    closed = next(filter(states_proprietary, statements), None)
+    named = [*claims, *filter(statement_family, statements)]
+    if closed is not None and named:
+        apart = tuple(relate(closed, one) for one in named)
+        return Conclusion(None, None, apart, STATEMENTS_DIFFER)
     if not claims:
         return Conclusion(None, reason=_without_claims(statements))
     joined = _join_notices(claims, statements)

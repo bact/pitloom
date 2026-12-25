@@ -63,6 +63,9 @@ def test_a_record_of_a_merge_is_named_by_its_content() -> None:
     assert content_annotation_id(_DOC, "run", "{}") == first
     assert content_annotation_id(_DOC, "run", "[]") != first
     assert content_annotation_id(_DOC, "fields", "{}") == first.replace("run", "fields")
+    # An id read from a file may hold a lone surrogate.
+    odd = content_annotation_id(_DOC, "fields", "\ud800")
+    assert odd == f"{_DOC}#Annotation-fields-91a681b998555fb4"
 
 
 @pytest.mark.parametrize("kind", ["", "Fields", "note"])
@@ -98,9 +101,18 @@ def test_the_kind_of_a_statement_is_read_back(kind: str) -> None:
         json.dumps({"schema": SCHEMA_BASE + "fields/2", "kind": ["fields"]}),
         json.dumps({"schema": 1, "kind": "fields"}),
         json.dumps({"schema": "https://example.org/fields/2", "kind": "fields"}),
+        json.dumps({"schema": SCHEMA_BASE + "run/1", "kind": "fields"}),
+        json.dumps({"schema": SCHEMA_BASE + "fields", "kind": "fields"}),
     ],
     ids=["none", "empty", "prose", "deep", "list", "no-schema", "no-kind"]
-    + ["unknown-kind", "kind-list", "schema-number", "other-tool"],
+    + [
+        "unknown-kind",
+        "kind-list",
+        "schema-number",
+        "other-tool",
+        "other-kind",
+        "no-version",
+    ],
 )
 def test_no_other_statement_has_a_kind(statement: str | None) -> None:
     assert statement_kind(statement) is None

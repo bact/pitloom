@@ -28,9 +28,10 @@ from pitloom.assemble.spdx3.creation_info import (
 from pitloom.assemble.spdx3.dataset import add_datasets_for_model
 from pitloom.assemble.spdx3.provenance import build_enrichment_annotation
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.annotation_id import annotation_id
 from pitloom.core.base_model_caller import with_caller_bases
 from pitloom.core.creation import CreationMetadata
-from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_spdx_id
+from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.id_registry import IdRegistry
@@ -84,7 +85,7 @@ def build_enrichment_fragment(
     sequential-by-call-order within a single build, so reusing the base
     document's ``doc_uuid`` here would risk an accidental id collision
     with an unrelated base-document element once merged (e.g. this
-    fragment's lone "enrichment" Annotation landing on ``Annotation-1``
+    fragment's lone "enrichment" Annotation landing on ``Annotation-enrichment-1``
     while the base document's own first annotation is something else
     entirely) -- ``merge_fragments()`` would then treat them as "the same
     element, conflicting content" and silently drop one, exactly the
@@ -183,8 +184,8 @@ def build_enrichment_fragment(
                 subject_spdx_id=ai_package_spdx_id,
                 added=added,
                 creation_info=enrich_ci,
-                annotation_spdx_id=generate_spdx_id(
-                    "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
+                annotation_spdx_id=annotation_id(
+                    "enrichment", doc_name=doc_name, doc_uuid=doc_uuid
                 ),
                 escapes=escapes,
             )

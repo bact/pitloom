@@ -29,10 +29,9 @@ See also: :mod:`pitloom.assemble.spdx3._run_record_merge` (the caller).
 from __future__ import annotations
 
 import dataclasses
-import hashlib
 import json
 from collections.abc import Iterable, Mapping
-from typing import Any, Final
+from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -43,6 +42,7 @@ from pitloom.assemble.spdx3._provenance_comment import (
 )
 from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
 from pitloom.core import claim as cm
+from pitloom.core.annotation_id import content_annotation_id
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.file_hash import hashes_text
@@ -52,9 +52,6 @@ from pitloom.core.provenance import escape_provenance_comment_part
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 
 __all__ = ["fold_written_out", "own_entries", "write_out_hashes"]
-
-_DIGEST_CHARS: Final = 16
-_WRITTEN_OUT: Final = "VerifiedUsing"
 
 
 def _entries(annotation: spdx3.Annotation) -> Mapping[str, object] | None:
@@ -258,7 +255,6 @@ def _add_annotation(
     """Add a ``fields`` Annotation on *element* holding *record* alone, under
     an id of the merged document made from the element's id."""
     spdx_id = str(element.spdxId)
-    digest = hashlib.sha256(spdx_id.encode("utf-8")).hexdigest()[:_DIGEST_CHARS]
     statement = {
         "schema": cm.FIELDS_SCHEMA_V2,
         "kind": cm.FIELDS_KIND,
@@ -266,7 +262,7 @@ def _add_annotation(
     }
     exporter.add_annotation(
         spdx3.Annotation(
-            spdxId=f"{root_id}#{_WRITTEN_OUT}-{digest}",
+            spdxId=content_annotation_id(root_id, cm.FIELDS_KIND, spdx_id),
             creationInfo=element.creationInfo,
             annotationType=spdx3.AnnotationType.other,
             contentType="application/json",

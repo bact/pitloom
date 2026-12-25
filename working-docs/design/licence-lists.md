@@ -8,12 +8,15 @@ SPDX-License-Identifier: CC0-1.0
 
 # How a list of licences is read: one table, and the page generated from it
 
-See also: [license-rules.md](license-rules.md) (sources and cascade),
+See also: [licence-lists-as-built.md](../implementation/licence-lists-as-built.md)
+(what was built, and the rulings on a field beside a list),
+[license-rules.md](license-rules.md) (sources and cascade),
 [root-licence-conclusion.md](../implementation/root-licence-conclusion.md)
 (decision 11: a `CITATION.cff` list is `OR`),
 [output-plan.md](provenance-taxonomy/wiring-step-7/output-plan.md) (7.2c, 7.3b).
 
-**Status:** slice A is built ([as built](#as-built-slice-a)); the rest is a design. Asked for by the owner on 2026-12-24:
+**Status:** slice A and the rulings on questions 1 and 2 are built
+([as built](../implementation/licence-lists-as-built.md)); the rest is a design. Asked for by the owner on 2026-12-24:
 one place in the code that holds how each format's list of licences is read,
 the user's page generated from it, each row with a link to the format's own
 specification, and Hugging Face covered in full. Slices A and B change no SBOM
@@ -28,9 +31,10 @@ a scratch project, or the reader function called directly); **read**: the code
 only. Specifications were fetched on 2026-12-24 from the publisher's site or
 its source repository's default branch; a quotation is verbatim.
 
-## 1. Inventory: what Pitloom does today
+## 1. Inventory: what Pitloom did before the table
 
-"Stated" is whether a user can learn the reading from a message or a `docs/`
+Rows 1 and 13 and the model card rows have changed since ([as
+built](../implementation/licence-lists-as-built.md)). "Stated" is whether a user can learn the reading from a message or a `docs/`
 page. Paths are under `src/pitloom/`.
 
 | # | Source | Decided at | What happens | Stated to the user |
@@ -121,28 +125,30 @@ frozen dataclass per row:
 ```python
 Reading = Literal["AND", "OR", "separate", "unstated", "one"]
 
+
 @dataclass(frozen=True)
 class Spec:
-    title: str                 # "Citation File Format"
-    url: str | None            # None: the format has no official specification
-    version: str | None        # "1.2.0", or None with `read`
-    read: str                  # "2026-12-24", the day the words were read
-    words: str                 # the quotation; "" when the text says nothing
+    title: str  # "Citation File Format"
+    url: str | None  # None: the format has no official specification
+    version: str | None  # "1.2.0", or None with `read`
+    read: str  # "2026-12-24", the day the words were read
+    words: str  # the quotation; "" when the text says nothing
+
 
 @dataclass(frozen=True)
 class ListReading:
-    kind: str                  # stable key: "trove-classifiers", "citation-cff"
-    source: str                # as the user's page names it
-    field: str                 # "license", "Classifier"
-    reading: Reading           # what the format says
-    applied: Reading           # what Pitloom does; differs only with a ruling
-    basis: str                 # "specification" | "Pitloom's choice"
-    ruling: str | None         # "owner, 2026-12-24", when applied != reading
-    item_expression: bool      # may one item be an SPDX expression?
+    kind: str  # stable key: "trove-classifiers", "citation-cff"
+    source: str  # as the user's page names it
+    field: str  # "license", "Classifier"
+    reading: Reading  # what the format says
+    applied: Reading  # what Pitloom does; differs only with a ruling
+    basis: str  # "specification" | "Pitloom's choice"
+    ruling: str | None  # "owner, 2026-12-24", when applied != reading
+    item_expression: bool  # may one item be an SPDX expression?
     separators: Mapping[str, Reading]  # {"/": "OR"} for Cargo; {} otherwise
     spec: Spec
-    reads: bool                # False: planned; kept out of the user's page
-    since: str                 # release that first applied it
+    reads: bool  # False: planned; kept out of the user's page
+    since: str  # release that first applied it
 ```
 
 `LIST_READINGS: Final[Mapping[str, ListReading]]`, in the order of the page.
@@ -175,15 +181,14 @@ question 4.
 | Two statements that differ: both declared, nothing concluded, conflict recorded | owner, 2026-12-24 | every `separate` and `unstated` row |
 | Every declaring file is declared (decision 7) | root-licence-conclusion.md | `licence-files` |
 | A value that names no licence stays licence text, nothing concluded | owner, 2026-12-24 | an item `read_list` cannot read |
-| Several classifiers: AND, with `license-ambiguous` | AND in 0.25.2 (`license_refs.py`); never ruled | `trove-classifiers`: `reading` `unstated`, `applied` open (question 1) |
+| Several classifiers: AND, with `license-ambiguous` | AND in 0.25.2; ruled 2026-12-24: each declared | `trove-classifiers`: `reading` and `applied` `unstated` |
 
 **Checks.**
 
 - `tests/test_licence_list_lint.py`, an AST scan of `src/pitloom` in the
   manner of `tests/test_provenance_builders_lint.py`: a string constant that
   is ` AND ` or ` OR ` (any spacing) used in `.join`, `+`, `%` or an f-string
-  fails outside `core/licence_list.py`. Allowed by name:
-  `license_refs.classifier_terms` (it splits, to read back) and message text.
+  fails outside `core/licence_list.py`. Allowed by name: message text.
 - Completeness, both ways. Each row with `reads` names its reader (a dotted
   path); a parametrised test gives that reader a two-item fixture and
   compares with `read_list`. And every licence source label
@@ -202,36 +207,6 @@ and the page still contains `spec.words`. It finds a moved page and a changed
 specification alike. It runs where `network` tests run, not on every pull
 request; a failure there is a row to read again, and the offline tests cannot
 fail from it.
-
-### As built: slice A
-
-`core/licence_list.py` (the names and `read_list`), `core/_licence_list_types.py`,
-`_licence_list_rows.py` and `_licence_list_planned.py`. No SBOM changes. It
-differs from the sketch above where the sketch could not say what is:
-
-- `applied` may be `first` (only the first item is read: two tags in a file, the
-  licence files of a Hub model) and `one` for a list that is
-  not read as a list. A row that differs from its format has a `ruling`, which
-  for a reading older than the table says so, until its ruling is built.
-- `basis` is not a field but `ListReading.by_specification`, so it cannot
-  disagree with the row. `reads` is `status`: `read`, `not read` (Hub tags,
-  `config.json`, REUSE, `license-files`: on the page) or `planned` (not on it).
-- `since` is left out: nothing reads it, and the CHANGELOG has it.
-- `read_list` drops an exact repeat only. A dataset card's rule that ignores
-  letter case stays with its reader, or two classifiers could change an SBOM.
-- `applied` is empty for a field that is not read. A format without a
-  specification has the reading `unstated` or `one`.
-- The model and dataset rows are in `_licence_list_models.py`, with a row for
-  each model format that holds one licence text (Safetensors, ONNX, Core ML,
-  TensorFlow Lite, PT2). `license_name` has a row for a dataset card (read) and
-  one for a model card (not read as a licence).
-- `/` in one value has a row, `slash-in-one-value`, though LicenseID reads it.
-- Each reader that can meet a list is run on a list of two and compared with
-  its row (`tests/assemble/test_licence_list_readers.py`); a field that only
-  holds one text is not run.
-- The lints find the ways a join or a reader is usually written, not every one.
-- Found on the way, not changed: `codemeta.json` `"license": "MIT/Apache-2.0"`
-  is taken for a URL and gives `Apache-2.0`, and `MIT` is dropped without a line.
 
 ## 4. The generated page
 
