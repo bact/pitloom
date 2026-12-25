@@ -45,7 +45,7 @@ an id. Detail: [license-layers.md](../design/license-layers.md).
 surface -- dependencies, main package, wheel, sdist, AI models (local and
 Hugging Face), per-file `SPDX-License-Identifier` -- reaches it through
 `assemble/spdx3/_license_elements.py`, the one element builder
-(`get_or_create_license_element`). Surfaces never classify on their own.
+(`license_element`). Surfaces never classify on their own.
 
 | `kind` | Rule | Element |
 | :--- | :--- | :--- |
@@ -251,14 +251,14 @@ directory and its wheel disagreed.
 
 ## Declared or concluded: whose statement
 
-`is_license_concluded` (`assemble/spdx3/_provenance_encoders.py`) decides a
-single value by its source alone. The package's own statement is declared,
+A single value is a statement, so declared, whatever its source and
 however it was read: a manifest, an in-package file (`LICENSE` detection,
 `CITATION.cff`, `codemeta.json`), a model card (local front matter or the
 Hugging Face card and repository files), an AI model file's own metadata,
 the package's own installed metadata (the installed-project reader, and a
 `loom env` package, labelled `deployed package metadata`), the PyPI JSON API
-and a dependency's installed copy. No source at all is concluded.
+and a dependency's installed copy. So is a library caller's, with a source
+named or not (step 7.3b, question 9 B).
 
 What Pitloom concludes from the statements of the main package or a dependency
 is apart from this:

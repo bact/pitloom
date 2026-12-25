@@ -44,7 +44,12 @@ def _licences(graph: list[dict[str, Any]], kind: str) -> list[str]:
 
 
 @contextmanager
-def _hub(card: dict[str, Any], files: dict[str, bytes], tmp: Path) -> Iterator[None]:
+def _hub(
+    card: dict[str, Any],
+    files: dict[str, bytes],
+    tmp: Path,
+    commit: str | None = "a" * 40,
+) -> Iterator[None]:
     """A Hub whose model ``acme/model`` has *card* and the *files*, and
     whose datasets each have the card :data:`_CARD`."""
     tmp.mkdir(parents=True, exist_ok=True)
@@ -57,7 +62,7 @@ def _hub(card: dict[str, Any], files: dict[str, bytes], tmp: Path) -> Iterator[N
         path.write_bytes(data)
         return path
 
-    info = {"author": "acme", "sha": "a" * 40, "license_files": list(files)}
+    info = {"author": "acme", "sha": commit, "license_files": list(files)}
     with (
         patch(f"{_HUB}._load_model_info", autospec=True, return_value=info),
         patch(f"{_HUB}._load_model_card", autospec=True, return_value=("", card)),
@@ -69,9 +74,12 @@ def _hub(card: dict[str, Any], files: dict[str, bytes], tmp: Path) -> Iterator[N
 
 
 def _hub_graph(
-    tmp: Path, card: dict[str, Any], files: dict[str, bytes] | None = None
+    tmp: Path,
+    card: dict[str, Any],
+    files: dict[str, bytes] | None = None,
+    commit: str | None = "a" * 40,
 ) -> list[dict[str, Any]]:
-    with _hub(card, files or {}, tmp):
+    with _hub(card, files or {}, tmp, commit):
         sbom = generate_model_sbom("acme/model", creation_metadata=CREATED)
     return graph_of_sbom(sbom)
 

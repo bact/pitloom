@@ -15,6 +15,7 @@ from types import MappingProxyType
 from typing import Any, Final
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
+from pitloom.core.claim import LICENSE_FIELD
 from pitloom.core.field_origin import json_pointer
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import PROPERTY_PREFIX
@@ -24,7 +25,6 @@ from pitloom.core.source_metadata import MAX_MODEL_ENTRIES, source_metadata
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     record_key_claims,
-    record_licence_claim,
     record_model_claim,
 )
 from pitloom.extract.ai_model._stated_text import first_stated_text
@@ -189,7 +189,7 @@ def _license(
     if found is None:
         return None
     key = found[0]
-    record_licence_claim(provenance, label, _location(key), f"{_METADATA}.{key}")
+    record_model_claim(provenance, LICENSE_FIELD, label, _location(key))
     return found[1]
 
 

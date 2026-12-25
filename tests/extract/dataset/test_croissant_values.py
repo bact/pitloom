@@ -37,7 +37,10 @@ def test_read_croissant_escapes_lone_surrogates_and_names_its_label(
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         meta = read_croissant(path, label="data/ds.json")
     assert (meta.description, meta.license) == ("d\\udc00", "MIT")
-    assert meta.provenance["license"] == "Source: data/ds.json | Field: license"
+    assert meta.provenance["license"] == (
+        "Source: data/ds.json | Kind: card | Location: #/license"
+        " | Asserter: originator | Basis: declared"
+    )
     (record,) = caplog.records
     assert "lone surrogates" in record.getMessage()
     assert "data/ds.json" in record.getMessage()

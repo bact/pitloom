@@ -26,12 +26,7 @@ from typing import Final
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.technique_names import TECHNIQUE_CALLER_FRAME
-from pitloom.core.legacy_entry import (
-    NO_FIELD,
-    LegacyForm,
-    claim_entry,
-    legacy_claim_entry,
-)
+from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.model_keys import HYPERPARAMETER_PREFIX
 
 __all__ = [
@@ -39,9 +34,9 @@ __all__ = [
     "LoomCaller",
     "caller_claim",
     "caller_entries",
+    "given_claim",
     "hyperparameter_claim",
     "hyperparameter_entries",
-    "licence_caller_text",
 ]
 
 #: The provenance field of an element's caller entry.
@@ -84,9 +79,14 @@ def caller_claim(caller: LoomCaller) -> cm.Claim:
 
 def hyperparameter_claim(key: str, caller: LoomCaller) -> cm.Claim:
     """The claim that *caller* gave the hyperparameter *key*."""
+    return given_claim(f"{HYPERPARAMETER_PREFIX}.{key}", key, caller)
+
+
+def given_claim(field: str, argument: str, caller: LoomCaller) -> cm.Claim:
+    """The claim that *caller* gave the value of *field* as *argument*."""
     return cm.Claim(
-        field=f"{HYPERPARAMETER_PREFIX}.{key}",
-        source=caller.source(key),
+        field=field,
+        source=caller.source(argument),
         asserter=cm.ORIGINATOR,
         basis=cm.DECLARED,
         note=f"function {caller.function}",
@@ -110,15 +110,3 @@ def hyperparameter_entries(
         return {}
     claims = [hyperparameter_claim(key, caller) for key in sorted(keys)]
     return {claim.field: claim_entry(claim) for claim in claims}
-
-
-def licence_caller_text(caller: LoomCaller | None) -> str:
-    """The start of the entry of a dataset's ``license_declared=``, whose
-    writer (:func:`pitloom._loom_dataset_meta.read_sources`) still takes
-    the string form; empty with no caller found."""
-    if caller is None:
-        return ""
-    method = f"inspect_caller (tool: {LOOM_TOOL}, function: {caller.function})"
-    return legacy_claim_entry(
-        caller_claim(caller), LegacyForm(method=method, field=NO_FIELD)
-    )

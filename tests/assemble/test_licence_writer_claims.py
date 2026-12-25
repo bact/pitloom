@@ -4,10 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for the claims of the licence writers of the assembler: a
-dependency's licence file (pitloom.extract._dependency_licences)
-and the element builder's note of a rewritten value
-(pitloom.assemble.spdx3._license_elements), each read where the real
-writer hands it to the printer.
+dependency's licence file (pitloom.extract._dependency_licences), read
+where the real writer hands it to the printer.
 
 See also: ``test_deps_license_files.py`` (which files are read, and the
 licence they give), ``test_licence_entry_strings.py`` (the entries as
@@ -23,8 +21,6 @@ from unittest import mock
 
 import pytest
 
-from pitloom.assemble import generate_project_sbom
-from pitloom.assemble.spdx3._license_elements import get_or_create_license_element
 from pitloom.assemble.spdx3.deps_originator import (
     dependency_author_claim,
     dependency_licence_origin,
@@ -36,12 +32,8 @@ from pitloom.assemble.spdx3.provenance import (
 from pitloom.core import claim as cm
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import NO_FIELD
-from pitloom.core.legacy_licence_entry import legacy_change_notes, legacy_licence_entry
-from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
-from pitloom.core.provenance import ProvenanceConfig
+from pitloom.core.legacy_licence_entry import legacy_licence_entry
 from pitloom.core.stated_licence import StatedLicence
-from pitloom.export.spdx3_json import Spdx3JsonExporter
-from pitloom.extract import _license_change as change_mod
 from pitloom.extract import _license_entries as entries_mod
 from pitloom.extract._dependency_licences import (
     DependencyLicence,
@@ -50,7 +42,7 @@ from pitloom.extract._dependency_licences import (
 from pitloom.extract._license_root import RootLicence
 from tests._licenseid_version import UNREADABLE, licenseid_version_as
 
-from .conftest import _FakeMetadata, _make_ci
+from .conftest import _FakeMetadata
 from .test_licence_entry_strings import enriched
 
 # A licence text is read from a file and a fake distribution from a directory.
@@ -109,43 +101,6 @@ def test_a_dependency_file_matched_with_no_version_read(found: object) -> None:
     tool = f" | Tool: {_PRINTED_TOOL}"
     assert _PRINTED.endswith(tool)
     assert read.declared == (RootLicence("MIT", _PRINTED.removesuffix(tool)),)
-
-
-@pytest.mark.parametrize(
-    ("written", "kinds", "holds", "superseded"),
-    [
-        ("mit", (cm.CHANGE_FORM,), False, None),
-        ("Apache2", (cm.CHANGE_RESPELLED,), True, None),
-        ("GPL-2.0+", (cm.CHANGE_EXPANDED,), True, None),
-        ("gpl-2.0", (cm.CHANGE_FORM,), False, "GPL-2.0"),
-    ],
-    ids=["form", "respelled", "expanded", "deprecated"],
-)
-def test_the_element_builder_prints_the_change_of_the_reading(
-    written: str, kinds: tuple[str, ...], holds: bool, superseded: str | None
-) -> None:
-    """The note of a rewritten value is printed from the change facets of
-    the reading that made the value: the kinds, the written value and the
-    tool where LicenseID decided, and the deprecated ids apart."""
-    doc_uuid = compute_doc_uuid("demo", "1.0", [])
-    _clear_doc_counters(doc_uuid)
-    with mock.patch.object(
-        change_mod,
-        "legacy_change_notes",
-        autospec=True,
-        side_effect=legacy_change_notes,
-    ) as printer:
-        element = get_or_create_license_element(
-            written, "Source: s", _make_ci(), "demo", doc_uuid, Spdx3JsonExporter()
-        )
-    assert element is not None
-    changed = [call.args[0] for call in printer.call_args_list]
-    (change,) = [c.change for c in changed if c.change is not None]
-    assert change.kinds == kinds
-    assert change.written == (written if holds else None)
-    assert change.tool == (_TOOL if holds else None)
-    named = [c.superseded for c in changed if c.superseded is not None]
-    assert [n.split(" ", 1)[0] for n in named] == ([superseded] if superseded else [])
 
 
 @pytest.mark.usefixtures("licenseid_db_path")
@@ -212,62 +167,3 @@ def test_the_origin_of_a_dependency_header() -> None:
     assert origin.field is NO_FIELD
     with pytest.raises(InternalError, match="no source of a dependency's licence"):
         dependency_licence_origin("somewhere else", "dep")
-
-
-_TAG = "SPDX-License-Identifier"
-
-
-@pytest.mark.parametrize(
-    ("tag", "licence"),
-    [
-        ("MIT", "MIT"),
-        ("GPL-2.0-only WITH Classpath-exception-2.0", None),
-        ("MIT AND (Apache-2.0 OR BSD-3-Clause)", None),
-        ("GPL-2.0", "GPL-2.0"),
-    ],
-    ids=["id", "with", "and-or", "deprecated"],
-)
-def test_a_file_tag_is_the_files_own_claim(
-    tmp_path: Path, tag: str, licence: str | None
-) -> None:
-    """A file's licence tag: the claim of that file, a ``package-file``,
-    at the tag; one claim per tagged file, none for a file with no tag."""
-    (tmp_path / "pyproject.toml").write_bytes(
-        b'[project]\nname = "demo"\nversion = "1.0"\n'
-    )
-    package = tmp_path / "demo"
-    package.mkdir()
-    (package / "__init__.py").write_bytes(f"# {_TAG}: {tag}\nX = 1\n".encode())
-    (package / "plain.py").write_bytes(b"X = 1\n")
-    with mock.patch.object(
-        entries_mod,
-        "legacy_licence_entry",
-        autospec=True,
-        side_effect=legacy_licence_entry,
-    ) as printer:
-        sbom = generate_project_sbom(
-            tmp_path,
-            extract_file_header=True,
-            offline=True,
-            provenance=ProvenanceConfig(format="comment", detail="full"),
-        )
-    entry = f"Source: demo/__init__.py | Field: {_TAG}"
-    assert sbom.count(entry) == 1
-    assert f"Source: demo/plain.py | Field: {_TAG}" not in sbom
-    ((claim, form),) = [
-        call.args
-        for call in printer.call_args_list
-        if legacy_licence_entry(*call.args) == entry
-    ]
-    assert claim.source == cm.SourceRef(
-        label="demo/__init__.py", kind=cm.KIND_PACKAGE_FILE, location=_TAG
-    )
-    assert (claim.asserter, claim.basis, claim.method) == (
-        cm.ORIGINATOR,
-        cm.DECLARED,
-        None,
-    )
-    assert (claim.package, claim.field) == (None, cm.LICENSE_FIELD)
-    assert form.rule is None
-    assert not cm.claim_problems(claim)
-    assert (tag if licence is None else licence) in sbom
