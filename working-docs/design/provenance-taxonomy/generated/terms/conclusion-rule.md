@@ -15,11 +15,11 @@ See also: [../README.md](../README.md) (every generated file) and
 
 | Term | Definition |
 | --- | --- |
-| `variant-default` | One text that two licence ids share states no variant and nothing names one, so the default variant is taken. |
+| `variant-default` | What is stated or matched gives no variant, so the default variant is taken. |
 | `narrowed` | One statement says nothing at the family, member or exception level, and another gives it. |
 | `text-variant` | The licence text states its variant itself, such as "or any later version". |
-| `stated-twin` | One text that two licence ids share states no variant, and the stated licence names one of the two. |
-| `stated-tie` | Two licence texts ranked alike, and the stated licence picks one of them. |
-| `stated-agrees` | Only a notice or fragment of a licence was found, and the stated licence is that licence or shares its text. |
-| `statements-agree` | Two or more statements say the same licence. |
+| `stated-twin` | A licence text or a value gives no variant, and a stated licence names one. |
+| `stated-tie` | Two or more licence texts ranked alike, and another statement, such as the stated licence, picks one of them. |
+| `stated-agrees` | A notice or fragment of a licence was found, and the stated licence is that licence or shares its text. |
+| `statements-agree` | Two or more statements say the same licence, or one names a term of the other's expression. |
 | `sole-statement` | One statement, by one source, gives the licence. |

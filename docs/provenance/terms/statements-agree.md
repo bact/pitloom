@@ -13,4 +13,5 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `conclusion-rule`: the rule by which a licence was concluded.
 
-Two or more statements say the same licence.
+Two or more statements say the same licence, or one names a term of the other's
+expression.

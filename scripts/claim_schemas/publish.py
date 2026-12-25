@@ -147,7 +147,10 @@ def _index(markers: Mapping[str, Schema]) -> str:
     )
     said = (
         "A provenance statement in an SBOM names its form by a marker, the "
-        f"address `{cm.SCHEMA_BASE}` and the kind and version below."
+        f"address `{cm.SCHEMA_BASE}` and the kind and version below. "
+        "A record marked `conflict/1` has no schema here: older releases wrote "
+        "it, and this version still writes it for a library caller's list "
+        "with provenance text it does not recognise."
     )
     return page(
         "Provenance schemas and terms",

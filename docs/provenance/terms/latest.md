@@ -13,4 +13,4 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `selection-rule`: the rule by which one candidate was selected.
 
-Of several releases, the newest, when none was asked for.
+The release the index names as its latest, when none was asked for.

@@ -49,10 +49,12 @@ It does not check the type at either end of a relationship: a
 
 Nor does it read a provenance record, JSON text in an `Annotation`'s
 `statement`. Its `schema` value comes from the SBOM, so it is untrusted: fetch
-only if it starts with `https://bact.github.io/pitloom/provenance/`, then
-validate with `jsonschema` (installed with spdx3-validate) against that value
-plus `/schema.json`. Older markers (`conflict/1`, `fields/1`) and others, such
-as `https://pitloom.dev/...`, have no schema here.
+only if it starts with `https://bact.github.io/pitloom/provenance/` and holds
+no `..`, `?` or `#`, then validate with `jsonschema` (installed with
+spdx3-validate) against that value plus `/schema.json`. No schema here:
+`fields/1` and `https://pitloom.dev/...` of older releases, and `conflict/1`,
+which this version still writes for a library caller's list with provenance
+text it does not recognise.
 
 Part of a trio with `sbom-generate` and `sbom-enrich` (install all three):
 it refers to sections of `sbom-generate`.

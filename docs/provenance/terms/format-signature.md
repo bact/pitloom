@@ -13,6 +13,7 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `technique`: the exact procedure that got a value.
 
-A file's format or container told from its signature bytes.
+A file's format or container told from its signature bytes, or from a marker its
+format writes inside it.
 
 Method: [`derived`](derived.md).

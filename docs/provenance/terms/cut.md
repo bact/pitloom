@@ -14,4 +14,5 @@ terms](../../metadata-provenance-terms.md).
 A word of `change-kind`: how a recorded value differs from the one in the
 source.
 
-Only the start of a long value is recorded.
+Only the start of a long value or list is recorded; for a list, the item that
+carries this word can itself be whole.

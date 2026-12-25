@@ -121,7 +121,10 @@ _CHANGE_KIND: Final = {
     ),
     "respelled": "An unusual spelling read as the one value it can mean.",
     "expanded": "Something the value left out was added.",
-    "cut": "Only the start of a long value is recorded.",
+    "cut": (
+        "Only the start of a long value or list is recorded; for a list, the "
+        "item that carries this word can itself be whole."
+    ),
     "escaped": "Characters the output cannot hold were replaced.",
     "split": "One value of the source became several, such as a list of authors.",
 }
@@ -181,10 +184,10 @@ _SELECTION_RULE: Final = {
         "stands; also named where a value gave way and no other rule fits, "
         "such as a model named as its own base model."
     ),
-    "latest": "Of several releases, the newest, when none was asked for.",
+    "latest": "The release the index names as its latest, when none was asked for.",
     "running-environment": (
-        "Of several files, the one compatible with the running interpreter "
-        "and platform."
+        "Of the files that fit the running interpreter and platform, the one "
+        "that fits them best."
     ),
     "default-branch": (
         "Of several branches, the one the repository names as its default, "
@@ -209,8 +212,7 @@ _ELIGIBILITY_RULE: Final = {
 
 _CONCLUSION_RULE: Final = {
     "variant-default": (
-        "One text that two licence ids share states no variant and nothing "
-        "names one, so the default variant is taken."
+        "What is stated or matched gives no variant, so the default variant is taken."
     ),
     "narrowed": (
         "One statement says nothing at the family, member or exception level, "
@@ -220,17 +222,20 @@ _CONCLUSION_RULE: Final = {
         'The licence text states its variant itself, such as "or any later version".'
     ),
     "stated-twin": (
-        "One text that two licence ids share states no variant, and the stated "
-        "licence names one of the two."
+        "A licence text or a value gives no variant, and a stated licence names one."
     ),
     "stated-tie": (
-        "Two licence texts ranked alike, and the stated licence picks one of them."
+        "Two or more licence texts ranked alike, and another statement, such as "
+        "the stated licence, picks one of them."
     ),
     "stated-agrees": (
-        "Only a notice or fragment of a licence was found, and the stated "
-        "licence is that licence or shares its text."
+        "A notice or fragment of a licence was found, and the stated licence is "
+        "that licence or shares its text."
     ),
-    "statements-agree": "Two or more statements say the same licence.",
+    "statements-agree": (
+        "Two or more statements say the same licence, or one names a term of "
+        "the other's expression."
+    ),
     "sole-statement": "One statement, by one source, gives the licence.",
 }
 
@@ -238,7 +243,7 @@ _OUTCOME: Final = {
     "used": "The source gave its values.",
     "unavailable": "There is no such source.",
     "refused": "Pitloom chose not to read the source, by a limit or a rule.",
-    "failed": "Pitloom tried to read the source, and the read failed.",
+    "failed": "Pitloom went to the source and was unable to read it.",
     "inconclusive": "Pitloom read the source, and no value came of it.",
     "partial": "Pitloom used the source, but not all of it.",
 }

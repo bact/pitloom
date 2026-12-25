@@ -13,4 +13,5 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `conclusion-rule`: the rule by which a licence was concluded.
 
-Two licence texts ranked alike, and the stated licence picks one of them.
+Two or more licence texts ranked alike, and another statement, such as the
+stated licence, picks one of them.
