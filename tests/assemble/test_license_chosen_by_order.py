@@ -20,6 +20,12 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.provenance import ProvenanceConfig
+from tests._installed_dependency import (
+    header_text,
+    install,
+    library_graph,
+    package_id,
+)
 from tests._raw_archive import write_raw_tar
 from tests._root_licence import MIT_TEXT, graph_of_sbom, main_package
 from tests.provenance_helpers import licence_claims
@@ -90,3 +96,20 @@ def test_the_licence_kept_says_its_rule_on_the_claim_that_stands(
     match = claim["agrees"][0] if cited else claim
     assert claim["source"] == ("CITATION.cff" if cited else name)
     assert match["source"] == name and MATCHED.items() <= match.items()
+
+
+def test_a_dependencys_licence_kept_says_its_rule(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    headers = header_text(MIT_TEXT) + f"Classifier: {_BSD}\n"
+    monkeypatch.syspath_prepend(str(install(tmp_path / "site", headers, {})))
+    graph = library_graph(tmp_path)
+    (conflict,) = _conflicts(graph)
+    assert [(one["value"], one["status"]) for one in conflict["candidate"]] == [
+        ("MIT", "selected"),
+        ("BSD License", "passed-over"),
+    ]
+    claims = licence_claims(graph, package_id(graph))
+    assert [(one["value"], one.get("rule")) for one in claims] == [
+        ("MIT", "source-order")
+    ]

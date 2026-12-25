@@ -29,6 +29,12 @@ from typing import Any, NamedTuple
 
 from packaging.utils import canonicalize_name
 
+from pitloom._sbom_document import (
+    names_spdx3_context,
+    parsed_sbom,
+    reject_constant,
+    sbom_graph,
+)
 from pitloom.core.document import placeholder_name, stated_name
 from pitloom.core.given_file import read_given_bytes
 from pitloom.core.internal_error import reraise_internal
@@ -70,17 +76,19 @@ def _looks_like_spdx3_jsonld(data: bytes) -> bool:
     doesn't check for a Pitloom-authored ``Tool``/``SoftwareAgent`` -- it
     only checks the generic JSON-LD shape (``@context`` + ``@graph``) so a
     third-party (non-Pitloom) SPDX3 SBOM embedded via ``--sbom`` is also
-    recognised.
+    recognised. SPDX 3's own ``@context`` alone is enough: a document of one
+    element needs no ``@graph``, and one with a broken ``@graph`` is a bad
+    SPDX 3 document, not another format.
     """
     try:
-        doc = json.loads(data)
-    except (ValueError, UnicodeDecodeError) as exc:
+        doc = parsed_sbom(data).value
+    except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         return False
     return (
         isinstance(doc, dict)
         and "@context" in doc
-        and isinstance(doc.get("@graph"), list)
+        and (isinstance(doc.get("@graph"), list) or names_spdx3_context(doc))
     )
 
 
@@ -124,24 +132,22 @@ class _SbomSubjectIdentity:
     gap: CrossCheckGap | None = None
 
 
-def _parse_jsonld_graph(data: bytes) -> list[Any] | None:
-    """Parse *data* as JSON and return its ``@graph`` list, or ``None`` if
-    *data* isn't recognisable JSON-LD (bad JSON, or no list ``@graph``)."""
-    try:
-        doc = json.loads(data)
-    except (ValueError, UnicodeDecodeError) as exc:
-        reraise_internal(exc)
-        return None
-    graph = doc.get("@graph") if isinstance(doc, dict) else None
-    return graph if isinstance(graph, list) else None
-
-
 #: Node types this extractor accepts as an SBOM's actual subject, once the
 #: SpdxDocument/software_Sbom hop(s) above are resolved. Deliberately an
 #: allowlist, not "anything with a name field" -- a SoftwareAgent/Person/
 #: CreationInfo node can carry a `name` too, and treating one of those as
 #: the subject would silently cross-check against the wrong identity.
 _SUBJECT_TYPES: frozenset[str] = frozenset({"software_Package", "ai_AIPackage"})
+
+
+def _root_element(node: Any, by_id: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
+    """The first ``rootElement`` of *node*: an id of *by_id*, or the element
+    itself, as a document with no ``@graph`` holds it. ``None`` if neither."""
+    roots = node.get("rootElement")
+    first = roots[0] if isinstance(roots, list) and roots else None
+    if isinstance(first, dict):
+        return first
+    return by_id.get(first) if isinstance(first, str) else None
 
 
 def extract_spdx3_subject_identity(data: bytes) -> _SbomSubjectIdentity | None:
@@ -184,7 +190,7 @@ def extract_spdx3_subject_identity(data: bytes) -> _SbomSubjectIdentity | None:
     ``version=None`` without being an error -- the caller's version
     comparison half is simply skipped.
     """
-    graph = _parse_jsonld_graph(data)
+    graph = sbom_graph(data)
     if graph is None:
         return None
 
@@ -200,22 +206,17 @@ def extract_spdx3_subject_identity(data: bytes) -> _SbomSubjectIdentity | None:
     )
     if spdx_doc is None:
         return _SbomSubjectIdentity(None, None, CrossCheckGap(GAP_NO_DOCUMENT))
-    root = spdx_doc.get("rootElement")
-    if not isinstance(root, list) or not root or root[0] not in by_id:
+    subject = _root_element(spdx_doc, by_id)
+    if subject is None:
         return _SbomSubjectIdentity(None, None, CrossCheckGap(GAP_NO_DOCUMENT_ROOT))
-
-    subject = by_id[root[0]]
     if subject.get("type") == "software_Sbom":
-        sbom_root = subject.get("rootElement")
-        if (
-            not isinstance(sbom_root, list)
-            or not sbom_root
-            or sbom_root[0] not in by_id
-        ):
+        subject = _root_element(subject, by_id)
+        if subject is None:
             return _SbomSubjectIdentity(None, None, CrossCheckGap(GAP_NO_SBOM_ROOT))
-        subject = by_id[sbom_root[0]]
 
     subject_type = subject.get("type")
+    if not isinstance(subject_type, str):
+        subject_type = None
     if subject_type not in _SUBJECT_TYPES:
         return _SbomSubjectIdentity(
             None, None, CrossCheckGap(GAP_SUBJECT_NOT_PACKAGE, value=subject_type)
@@ -334,18 +335,6 @@ def check_spdx3_name_version(
     )
 
 
-class _NonJsonConstant(ValueError):
-    """``NaN``, ``Infinity`` or ``-Infinity`` in a given SBOM: its text is the
-    failure (the DETAIL) of the ``json-malformed`` line
-    :func:`refuse_unusable_given_sbom` says."""
-
-
-def _reject_constant(name: str) -> object:
-    """``json.loads``' hook for ``NaN``/``Infinity``: Python reads them, RFC 8259
-    does not have them."""
-    raise _NonJsonConstant(f"{name} is not a JSON value")
-
-
 class _DuplicateKey(Exception):
     """A JSON object of a given SBOM names one key twice."""
 
@@ -381,7 +370,7 @@ def refuse_unusable_given_sbom(sbom_path: Path | str, text: str) -> dict[str, An
     """
     try:
         document = json.loads(
-            text, parse_constant=_reject_constant, object_pairs_hook=_unique_keys
+            text, parse_constant=reject_constant, object_pairs_hook=_unique_keys
         )
     except _DuplicateKey:
         raise CodedValueError(

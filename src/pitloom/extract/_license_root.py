@@ -68,7 +68,11 @@ from pitloom.extract._license_root_read import (
     same_words,
 )
 from pitloom.extract._license_root_record import Statements, licence_record
-from pitloom.extract._license_root_statements import disputed_texts, with_metadata
+from pitloom.extract._license_root_statements import (
+    disputed_texts,
+    settled_entry,
+    with_metadata,
+)
 from pitloom.extract._license_root_values import (
     licence_of,
     licences_recorded,
@@ -268,7 +272,7 @@ def _beside_custom(
 def _alone(metadata: ProjectMetadata) -> tuple[RootLicence, ...]:
     """The licence of *metadata* that no statement gives: a file's own text
     or placeholder, with nothing beside it."""
-    name, entry = metadata.license_name, metadata.provenance.get(DECLARED_KEY)
+    name, entry = metadata.license_name, settled_entry(metadata)
     return (RootLicence(name, entry),) if entry and name and name.strip() else ()
 
 
@@ -388,17 +392,16 @@ def _passed_lists(
 
 
 def _with_record(
-    declared: Sequence[RootRead],
     said: Statements,
     left_out: tuple[str, ...],
     metadata: ProjectMetadata,
     differ: Sequence[FieldConflict],
 ) -> RootLicences:
-    """The licences *declared* for *metadata*, with the conflict record of
+    """The licences declared for *metadata*, with the conflict record of
     all *said* of them; the classifiers *left_out* named, and what is of its
     conflicts (*differ*) or in dispute masked wherever it is stated."""
     caller = _caller_concluded(metadata)
-    licences, concluded = _noted(declared, said.concluded, left_out, caller)
+    licences, concluded = _noted(said.declared, said.concluded, left_out, caller)
     texts = [one.value for one in (*licences, concluded) if one is not None]
     disputed = disputed_texts(differ, texts if said.disagree else ())
     return RootLicences(licences, concluded, licence_record(said), disputed)
@@ -490,6 +493,6 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
     )
     if said.disagree:
         _say_differing(declared, heard, files, metadata.name, recorded)
-    return _with_record(declared, said, heard.left_out, metadata, differ)._replace(
+    return _with_record(said, heard.left_out, metadata, differ)._replace(
         outcomes=outcomes
     )

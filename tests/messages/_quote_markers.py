@@ -284,7 +284,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "not an AI model file of a supported format",
     ),
     "offline-unusable": ("network access is forbidden",),
-    "option-conflict": ("cannot be used when", "delete it to change the "),
+    "option-conflict": ("cannot be used when", "delete it, and the ids it pins, to "),
     "option-invalid": (
         "unrecognized arguments",
         "build timeout must be",

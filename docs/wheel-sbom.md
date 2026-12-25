@@ -82,7 +82,18 @@ that `spdx3-validate` refuses: each of its findings is one
 object in another format under another name is embedded, with a `WARNING:`
 that its name and version cannot be cross-checked
 ([`wheel-sbom-unusable`](message-codes-wheel-sboms.md#wheel-sbom-unusable)).
-The file is stored as `<basename>.spdx3.json` whatever it is called or holds.
+The file is stored as `<basename>.spdx3.json`, whatever it is called: CycloneDX
+JSON as `<basename>.cdx.json` and SPDX 2 JSON as `<basename>.spdx.json`. An
+SBOM already there under the same base name with another of these extensions is
+kept, with a `WARNING:`
+([`wheel-sbom-conflict/held`](message-codes-wheel-sboms.md#wheel-sbom-conflictheld)).
+
+A file the SBOM lists under the name of a wheel's file, with another SHA-256 or
+SHA-512, means an SBOM of other source or of another build: one `WARNING:` with
+the count and the first name
+([`wheel-sbom-conflict`](message-codes-wheel-sboms.md#wheel-sbom-conflict)), and
+the SBOM is embedded. Files only one side has are not compared, nor is anything
+under the wheel's own `.dist-info`; `verify-wheel` compares no hash.
 
 An external SBOM is also checked for a credential in a URL field: it is
 embedded unchanged, with a `WARNING:` per value, or, with
@@ -279,6 +290,10 @@ loom verify-wheel dist/*.whl --fail-on-mismatch
 
 - A missing SBOM is an `ERROR:` (exit 1,
   [`wheel-sbom-missing`](message-codes-wheel-sboms.md#wheel-sbom-missing)).
+- A `.spdx3.json` entry that is broken (cut short, empty, not JSON, holding
+  `NaN`, or JSON that is not an object) is an `ERROR:` and `STATUS=failed` (exit 1,
+  [`json-malformed`](message-codes-text.md#json-malformed)), with or without
+  `--fail-on-mismatch`; the other wheels are still checked.
 - A non-conventional extension is a `WARNING:` only (exit 0,
   [`wheel-sbom-wrong-format`](message-codes-wheel-sboms.md#wheel-sbom-wrong-format)).
 - Several `sboms/` entries need `--sbom-filename` to pick one, else `ERROR:`
@@ -307,7 +322,10 @@ loom validate-wheel dist/*.whl
 ```
 
 An embedded file in an unrecognised format prints a `WARNING:` and skips
-validation (exit 0, `STATUS=skipped`): unsupported is not invalid. An invalid
+validation (exit 0, `STATUS=skipped`): unsupported is not invalid. A
+`.spdx3.json` entry that is not a JSON object is broken, not unsupported: an
+`ERROR:` (exit 1, `STATUS=failed`,
+[`json-malformed`](message-codes-text.md#json-malformed)). An invalid
 SBOM prints each finding of `spdx3-validate` once, as
 `ERROR: loom validate-wheel: spdx3-validate: <line>`, then one coded
 `ERROR: FILE=<file>: not valid SPDX 3 (<number> finding(s) above) [sbom-invalid]`

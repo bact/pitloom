@@ -1,0 +1,146 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Reading an SBOM's bytes as JSON, once: whether it is broken, its graph, and
+the extension a wheel stores it under.
+
+See also: :mod:`pitloom._sbom_format` (its format, its subject, and an SBOM
+given to embed).
+"""
+
+from __future__ import annotations
+
+import functools
+import json
+from typing import Any, NamedTuple
+
+from pitloom.core.internal_error import reraise_internal
+from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
+from pitloom.messages import CodedValueError
+from pitloom.messages.files import SBOM_USE
+from pitloom.messages.text import JSON_MALFORMED, NOT_OBJECT_LINE
+
+#: How the IRI of every SPDX 3 JSON-LD context starts.
+_SPDX3_CONTEXT = "https://spdx.org/rdf/3."
+
+
+def names_spdx3_context(document: dict[str, Any]) -> bool:
+    """Whether *document*'s ``@context`` is, or lists, SPDX 3's own."""
+    context = document.get("@context")
+    return any(
+        isinstance(item, str) and item.startswith(_SPDX3_CONTEXT)
+        for item in (context if isinstance(context, list) else [context])
+    )
+
+
+class _NonJsonConstant(ValueError):
+    """``NaN``, ``Infinity`` or ``-Infinity`` in a given SBOM: its text is the
+    failure (the DETAIL) of the ``json-malformed`` line
+    :func:`refuse_unusable_given_sbom` says."""
+
+
+def reject_constant(name: str) -> object:
+    """``json.loads``' hook for ``NaN``/``Infinity``: Python reads them, RFC 8259
+    does not have them."""
+    raise _NonJsonConstant(f"{name} is not a JSON value")
+
+
+class ParsedSbom(NamedTuple):
+    """An SBOM's bytes as Python's JSON reader reads them."""
+
+    #: Read only: every check of one SBOM shares it.
+    value: Any
+    #: The first ``NaN``, ``Infinity`` or ``-Infinity`` in it, which is not
+    #: JSON though Python reads it.
+    constant: str | None
+
+
+@functools.lru_cache(maxsize=1)
+def parsed_sbom(data: bytes) -> ParsedSbom:
+    """*data* read as JSON. The last document is kept, so every check of one
+    SBOM reads one parse: read again from a deeper call, a nesting near the
+    recursion limit (Python 3.11 and earlier) could pass one check and fail
+    the next.
+
+    Raises:
+        ValueError: *data* is not JSON (``UnicodeDecodeError`` too).
+        RecursionError: It is nested too deeply.
+    """
+    constants: list[str] = []
+
+    def note(name: str) -> float:
+        constants.append(name)
+        return float(name.replace("Infinity", "inf"))
+
+    value = json.loads(data, parse_constant=note)
+    return ParsedSbom(value, constants[0] if constants else None)
+
+
+def sbom_graph(data: bytes) -> list[Any] | None:
+    """Parse *data* as JSON and return its ``@graph`` list, the document
+    itself as the one element of an SPDX 3 document that has no ``@graph``, no
+    element for one whose ``@graph`` is no list, or ``None`` if *data* isn't
+    recognisable JSON-LD (bad JSON, or none of these)."""
+    try:
+        doc = parsed_sbom(data).value
+    except (ValueError, RecursionError) as exc:
+        reraise_internal(exc)
+        return None
+    if not isinstance(doc, dict):
+        return None
+    graph = doc.get("@graph")
+    if isinstance(graph, list):
+        return graph
+    if not names_spdx3_context(doc):
+        return None
+    return [] if "@graph" in doc else [doc]
+
+
+def embedded_extension(data: bytes) -> str:
+    """The extension *data*, an SBOM, is stored under in a wheel: its
+    format's own for CycloneDX JSON (``.cdx.json``) and SPDX 2 JSON
+    (``.spdx.json``), else ``.spdx3.json``."""
+    try:
+        document = parsed_sbom(data).value
+    except (ValueError, RecursionError) as exc:
+        reraise_internal(exc)
+        return SPDX3_JSONLD_EXTENSION
+    if isinstance(document, dict) and "@context" not in document:
+        if document.get("bomFormat") == "CycloneDX":
+            return ".cdx.json"
+        if str(document.get("spdxVersion")).startswith("SPDX-2"):
+            return ".spdx.json"
+    return SPDX3_JSONLD_EXTENSION
+
+
+def refuse_broken_spdx3_member(member: str, data: bytes, shown: str) -> None:
+    """Refuse an SBOM embedded in a wheel whose name says SPDX 3
+    (``.spdx3.json``, in any letter case) and whose content no JSON SBOM can
+    have: it does not parse (cut short, empty, not JSON, ``NaN``), or its top
+    level is not an object. *member* is its name in the wheel, *shown* the name the
+    message gives it.
+
+    A JSON object passes, SPDX 3 or not: another format under this name is
+    unsupported, not broken, and the checks skip it. So does any content
+    under another name.
+
+    Raises:
+        ValueError: The content is broken (``json-malformed``).
+    """
+    if not member.lower().endswith(SPDX3_JSONLD_EXTENSION):
+        return
+    try:
+        document, constant = parsed_sbom(data)
+        if constant is not None:
+            reject_constant(constant)
+    except (ValueError, RecursionError) as exc:
+        reraise_internal(exc)
+        raise CodedValueError(
+            JSON_MALFORMED, file=shown, use=SBOM_USE, failure=exc
+        ) from exc
+    if not isinstance(document, dict):
+        raise CodedValueError(
+            JSON_MALFORMED, line=NOT_OBJECT_LINE, file=shown, use=SBOM_USE
+        )
