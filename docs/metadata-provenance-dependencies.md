@@ -196,9 +196,11 @@ entry reads `Source: deployed package metadata`.
 
 ## A bundled library
 
-A shared library of a wheel (a file whose name ends `.so`, `.dylib` or `.dll`)
-that is no extension module is a package of its own. Its `name` is made from
-the file name (`Kind: artifact-name`, `Method: synthesized`, `Technique:
+A shared library of a wheel (a file whose name ends `.so`, also with an ABI
+version as in `libz.so.1`, `.dylib` or `.dll`) is a package of its own. An
+extension module, told by its tag (`_c.cpython-313-darwin.so`, `_rust.abi3.so`,
+a PyPy or GraalPy one) or by `.pyd`, is none. The `name` is the file name less
+the suffix and ABI version, and no version is stated (`Kind: artifact-name`, `Method: synthesized`, `Technique:
 file-name-stem`, `Basis: inferred`). When it is in a directory a vendoring tool
 writes (`<package>.libs/` by auditwheel or delvewheel, `.dylibs/` by delocate),
 the main package `dependsOn` it (scope `runtime`) and its `dependency` is

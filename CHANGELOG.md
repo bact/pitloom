@@ -389,6 +389,8 @@ and this project adheres to
   nothing (`customIdToUri` without `value`) ([#892])
 - A merge in which many elements take the id of a later file is much faster
   ([#893])
+- A bundled library with an ABI version in its name (`libz.so.1`) or `.DLL` is a
+  package; an `.abi3.so`, PyPy or GraalPy extension module is not ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -492,6 +494,7 @@ and this project adheres to
 [#891]: https://github.com/bact/pitloom/pull/891
 [#892]: https://github.com/bact/pitloom/pull/892
 [#893]: https://github.com/bact/pitloom/pull/893
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
