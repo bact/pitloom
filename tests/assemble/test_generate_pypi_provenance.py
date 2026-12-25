@@ -4,9 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The acquisition record of a PyPI URL target's SBOM
-(:mod:`pitloom.assemble.spdx3.provenance_acquisition`): the index's two
+(:mod:`pitloom.assemble.spdx3.provenance_acquisition`): the
 claims on the main package (its download location, the exact file URL
-fetched, and its version), in the claim form, and what the run record
+fetched, its version and the file's hash), in the claim form, and what the run record
 keeps of the address asked for.
 
 The JSON API and the file host are a local server (``loopback``).
@@ -18,6 +18,7 @@ a download), tests/assemble/_pypi_dists.py (the builders).
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Iterator
 from pathlib import Path
@@ -27,6 +28,7 @@ import pytest
 
 from pitloom.assemble import generate_pypi_sbom
 from pitloom.assemble.spdx3._run_record_check import _asked_valid
+from pitloom.core.hash_comments import ARCHIVE_HASH_COMMENT
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.extract.remote.pypi import SDIST
 from tests._fake_pypi_server import Dist, FakePypi
@@ -45,6 +47,7 @@ from tests.assemble._pypi_dists import (
     is_record_line,
     publish_demo,
     record_fields,
+    sdist_bytes,
     the_record,
     wheel_bytes,
 )
@@ -76,6 +79,34 @@ def _fake(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[FakePypi]
         yield fake
 
 
+def _hash_claims(filename: str, index: int, data: bytes) -> dict[str, Any]:
+    """The entry of the hash of *data*, the file *filename* the index lists
+    at *index*: measured, then the index's own."""
+    says = {"asserter": "other-party", "basis": "detected"}
+    value = f"sha256:{hashlib.sha256(data).hexdigest()}"
+    return {
+        "verified_using": [
+            {
+                "source": filename,
+                "kind": "artifact-content",
+                "asserter": "sbom-tool",
+                "method": "derived",
+                "technique": "content-hash",
+                "basis": "measured",
+                "agrees": [{**_REGISTRY, **says}],
+                "note": ARCHIVE_HASH_COMMENT,
+                "value": value,
+            },
+            {
+                **_REGISTRY,
+                **says,
+                "location": f"#/urls/{index}/digests/sha256",
+                "value": value,
+            },
+        ]
+    }
+
+
 def _main_package(sbom: str) -> dict[str, Any]:
     (package,) = (
         element
@@ -100,16 +131,20 @@ def _asked(sbom: str) -> object:
 
 
 @pytest.mark.parametrize(
-    ("kind", "filename", "index"),
-    [(None, WHEEL_NAME, 0), (SDIST, SDIST_NAME, 1)],
+    ("kind", "filename", "index", "data"),
+    [
+        (None, WHEEL_NAME, 0, wheel_bytes()),
+        (SDIST, SDIST_NAME, 1, sdist_bytes()),
+    ],
     ids=["wheel", "sdist"],
 )
 def test_a_pinned_files_record(
-    fake: FakePypi, kind: str | None, filename: str, index: int
+    fake: FakePypi, kind: str | None, filename: str, index: int, data: bytes
 ) -> None:
     """The file read, at its place in the index's answer; the package's
-    download location is that file's URL, and nothing was asked for that
-    the SBOM does not hold."""
+    download location is that file's URL, its last hash the file's (a wheel's
+    Merkle root before it), and nothing was asked for that the SBOM does not
+    hold."""
     publish_demo(fake)
     if kind is None:
         sbom = generate_pypi_sbom(URL, creation_metadata=CREATION)
@@ -118,8 +153,19 @@ def test_a_pinned_files_record(
     assert the_record(sbom) == {
         "download_url": _location(index),
         "version": _VERSION,
+        **_hash_claims(filename, index, data),
     }
     package = _main_package(sbom)
+    *root, archive = package["verifiedUsing"]
+    assert archive == {
+        "type": "Hash",
+        "algorithm": "sha256",
+        "comment": "SHA-256 of the archive file",
+        "hashValue": hashlib.sha256(data).hexdigest(),
+    }
+    assert [one["comment"][:19] for one in root] == (
+        ["SHA-256 Merkle root"] if kind is None else []
+    )
     assert package["software_downloadLocation"] == fake.url(f"/files/{filename}")
     assert package["software_packageVersion"] == VERSION
     assert _asked(sbom) is None
@@ -163,6 +209,16 @@ def test_a_name_typed_otherwise_keeps_the_address_asked_for(
     assert _asked_valid(_asked(sbom))  # a merge adopts the record
 
 
+def test_a_file_not_yanked_says_nothing_of_it(fake: FakePypi) -> None:
+    """Nor does a pre-release: its version says that."""
+    version = "2.0rc1"
+    wheel = f"{NAME}-{version}-py3-none-any.whl"
+    publish_demo(fake, {version: [Dist(wheel, wheel_bytes(version=version))]})
+    sbom = generate_pypi_sbom(f"{PAGE}{NAME}/{version}/", creation_metadata=CREATION)
+    assert "software_sourceInfo" not in _main_package(sbom)
+    assert "source_info" not in the_record(sbom)
+
+
 def test_the_wheel_picked_among_several_says_the_rule(fake: FakePypi) -> None:
     """Two wheels match the environment: the best-ranked is read, and the
     claim of its URL says it was picked for the running environment."""
@@ -179,21 +235,42 @@ def test_the_wheel_picked_among_several_says_the_rule(fake: FakePypi) -> None:
 _HOSTILE = "broken | Evidence: not_measured | Reason: over-dataset-hash-size\nSource: x"
 
 
-def test_an_unpinned_yanked_pre_release(fake: FakePypi) -> None:
+@pytest.mark.parametrize(
+    ("reason", "said"),
+    [
+        (_HOSTILE, f": {' '.join(_HOSTILE.split())}"),
+        (None, ", with no reason given"),
+        (" \n", ", with no reason given"),
+    ],
+    ids=["reason", "none", "blank"],
+)
+def test_an_unpinned_yanked_pre_release(
+    fake: FakePypi, reason: str | None, said: str
+) -> None:
     """No version in the URL and every release yanked: the claim of the
-    version says the latest release was read; the status and the reason
-    (text of the index) are in no entry and nowhere in the SBOM."""
+    version says the latest release was read; the main package says that the
+    file is yanked and why, on one line, with a claim of the index's record;
+    the reason (text of the index) is in no entry."""
     version = "2.0rc1"
     wheel = f"{NAME}-{version}-py3-none-any.whl"
-    dist = Dist(wheel, wheel_bytes(version=version), yanked=True, reason=_HOSTILE)
+    dist = Dist(wheel, wheel_bytes(version=version), yanked=True, reason=reason)
     publish_demo(fake, {version: [dist]})
     sbom = generate_pypi_sbom(f"{PAGE}{NAME}/", creation_metadata=CREATION)
     assert the_record(sbom) == {
         "download_url": _location(0),
         "version": {**_VERSION, "rule": "latest"},
+        **_hash_claims(wheel, 0, dist.data),
+        "source_info": {
+            **_REGISTRY,
+            "location": "#/urls/0/yanked",
+            "asserter": "originator",
+            "basis": "declared",
+        },
     }
-    assert _main_package(sbom)["software_packageVersion"] == version
-    assert "over-dataset-hash-size" not in sbom and "yanked" not in sbom
+    package = _main_package(sbom)
+    assert package["software_packageVersion"] == version
+    assert package["software_sourceInfo"] == f"PyPI lists {wheel} as yanked{said}"
+    assert sbom.count("over-dataset-hash-size") == (reason == _HOSTILE)
     assert _asked(sbom) is None
 
 
@@ -217,11 +294,19 @@ def test_the_record_follows_the_provenance_format(
     ]
     assert len(lines) == comments
     if comments:
+        digest = hashlib.sha256(wheel_bytes()).hexdigest()
         assert lines == [
             "Metadata provenance/2: download_url: Source: PyPI JSON API"
             " | Kind: registry | Location: #/urls/0/url | Asserter: other-party"
             " | Basis: declared; version: Source: PyPI JSON API | Kind: registry"
             " | Location: #/info/version | Asserter: originator | Basis: declared"
+            f"; verified_using: Source: {WHEEL_NAME} | Kind: artifact-content"
+            " | Asserter: sbom-tool | Method: derived | Technique: content-hash"
+            f" | Basis: measured | Agrees: PyPI JSON API | Value: sha256:{digest}"
+            f" | Note: {ARCHIVE_HASH_COMMENT}"
+            "; verified_using: Source: PyPI JSON API | Kind: registry"
+            " | Location: #/urls/0/digests/sha256 | Asserter: other-party"
+            f" | Basis: detected | Value: sha256:{digest}"
         ]
 
 
@@ -238,7 +323,7 @@ def test_minimal_and_full_detail_keep_the_whole_record(fake: FakePypi) -> None:
         )
         for detail in ("minimal", "full")
     ]
-    assert records[0] == records[1] and len(records[0][0]) == 2
+    assert records[0] == records[1] and len(records[0][0]) == 3
 
 
 def test_two_runs_give_the_same_valid_bytes(fake: FakePypi, tmp_path: Path) -> None:

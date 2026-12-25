@@ -144,15 +144,16 @@ FREE_TEXT_FIELDS: Final = frozenset(
     {
         *("comment", "description", "summary", "statement"),
         *("simplelicensing_licenseText", "software_attributionText"),
-        *("software_copyrightText", "ai_informationAboutApplication"),
-        *("ai_informationAboutTraining", "ai_limitation", "ai_modelExplainability"),
+        *("software_copyrightText", "software_sourceInfo"),
+        *("ai_informationAboutApplication", "ai_informationAboutTraining"),
+        *("ai_limitation", "ai_modelExplainability"),
         *("ai_modelDataPreprocessing", "dataset_dataCollectionProcess"),
         *("dataset_dataPreprocessing", "dataset_intendedUse"),
     }
 )
 #: The ``field`` of a conflict record whose values are free text.
 FREE_TEXT_RECORD_FIELDS: Final = frozenset(
-    {"comment", "copyright_text", "description", "license", "summary"}
+    {"comment", "copyright_text", "description", "license", "source_info", "summary"}
 )
 
 #: The keys of Pitloom's statements that hold an id of the SBOM.

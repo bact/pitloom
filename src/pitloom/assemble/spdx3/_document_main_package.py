@@ -21,6 +21,7 @@ from pitloom.assemble.spdx3.creation_info import (
     parse_iso_datetime,
     to_spdx3_datetime,
 )
+from pitloom.assemble.spdx3.provenance_acquisition import yanked_text
 from pitloom.assemble.spdx3.provenance_git import add_git_state
 from pitloom.core.document import DocumentModel
 from pitloom.core.field_origin import DOWNLOAD_URL_LABELS, HOME_PAGE_LABEL
@@ -172,6 +173,9 @@ def build_main_package(
         # A downloaded archive: the exact file fetched is what the package
         # describes, not the project's own statement of where its source is.
         main_package.software_downloadLocation = doc.acquisition.file_url
+        yanked = yanked_text(doc.acquisition)
+        if yanked is not None:
+            main_package.software_sourceInfo = yanked
     elif doc.git_state is not None:
         add_git_state(main_package, doc.git_state)
     elif download_label is not None:

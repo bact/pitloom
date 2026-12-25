@@ -24,6 +24,7 @@ from pitloom.core import wheel_dist_info
 from pitloom.extract._core_metadata import archive_metadata_source
 from pitloom.extract.project import read_project
 from pitloom.extract.project.sdist import _parse_pkg_info, read_sdist
+from tests._archive_hash import without_archive_hash
 from tests._raw_archive import write_raw_tar, write_raw_zip
 from tests.assemble.conftest import _make_sdist
 
@@ -407,7 +408,8 @@ def test_member_order_does_not_change_the_sbom(
         else:
             write_raw_tar(sdist, ordered)
         orders.add(tuple(_archive_names(sdist)))
-        outputs.add(generate_project_sbom(sdist, offline=True))
+        sbom = generate_project_sbom(sdist, offline=True)
+        outputs.add(without_archive_hash(sbom, sdist))
 
     assert len(orders) == 3
     assert len(outputs) == 1
