@@ -84,6 +84,12 @@ and this project adheres to
   and a page for each term, at `provenance/` ([#926])
 - A licence file that gave no licence and a stated value passed over leave a source
   outcome; a dependency's file read, only if it stops a conclusion ([#932])
+- The SBOM of a wheel or sdist file, local or from PyPI, holds the file's SHA-256,
+  a second `verifiedUsing` hash with `verified_using` claims ([#937])
+- `embed-wheel --sbom` warns when the SBOM states a SHA-256 of the wheel file,
+  which the embed changes ([#937])
+- The SBOM of a yanked PyPI file says so and why in `software_sourceInfo`, with a
+  `source_info` claim ([#937])
 
 ### Changed
 
@@ -127,8 +133,8 @@ and this project adheres to
 - Hugging Face Hub and PyPI URL provenance is written as claims; a PyPI
   package's download location is the file fetched; a Hub run's record states
   `hub_fetch_limit` and `hub_timeout` ([#715])
-- The SBOM of a PyPI file no longer states its release page, SHA-256, tags, the
-  count of other matching wheels or a yanked or pre-release status; a Hub request
+- The SBOM of a PyPI file no longer states its release page, tags, the
+  count of other matching wheels or a pre-release status; a Hub request
   that fails is a source outcome ([#715])
 - A PyPI, Git or Hugging Face URL over 2,048 characters or holding an invisible
   character is refused ([#715], [#826])
@@ -316,7 +322,7 @@ and this project adheres to
 - The text of the file `license.file` names is declared beside any licence file, and
   the file has its line whatever its name, in an sdist too ([#910])
 - A licence file that is a Git LFS pointer is said, `[license-lfs-pointer]`: a
-  `WARNING:` for the project's own, else an `INFO:` ([#910], [#000])
+  `WARNING:` for the project's own, else an `INFO:` ([#910], [#939])
 - `LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files, not
   only `LICENSE`, `COPYING` with `.txt`, `.rst`, `.md`; at most 32 per package.
   One of another licence (`FONT-LICENSE.txt`) leaves none concluded ([#910])
@@ -338,14 +344,14 @@ and this project adheres to
 - `dependsOn`, `hasOptionalDependency` and `hasInput` are always
   `LifecycleScopedRelationship`; a merge joins one of an older SBOM ([#936])
 - `[license-ambiguous/several-texts]` is a `WARNING:` when the project or model
-  has no concluded licence ([#000])
+  has no concluded licence ([#939])
 - `[license-conflict]` names the expression and the classifiers when these name
-  another licence; the build hook also says it when the two agree ([#000])
+  another licence; the build hook also says it when the two agree ([#939])
 - Two licence files that differ from each other and not from the metadata: one
   `WARNING:` per package, `[license-conflict/license-file]`; none for the
-  LGPL's `COPYING.LESSER` beside `COPYING` ([#000])
+  LGPL's `COPYING.LESSER` beside `COPYING` ([#939])
 - No `[license-expression-invalid/resolved]` line for the licence that a `License ::`
-  classifier names ([#000])
+  classifier names ([#939])
 - A dependency that states no licence, and whose licence file is unclear, has a
   source outcome that says why none is concluded ([#000])
 
@@ -484,6 +490,12 @@ and this project adheres to
   its base models too; before, of the first. One that may be another is
   refused, `[input-not-found/project-model]`; one the project has not is never
   taken for a base model of its name ([#928])
+- `loom merge` compares every digest of a package, by what each is of: a lock
+  file's wheel is one with an SBOM that states its hash, and a Merkle root no
+  longer conflicts with a file's hash ([#931])
+- A merge keeps what the later of two packages of one id `contains` ([#931])
+- A merge keeps two versions of a package under one id apart when their digests
+  differ, whatever a third SBOM lists ([#931])
 - A validation that got a sign-in or proxy page for an SPDX file says "not
   checked" (`validation-network-failed/replaced`), never valid or invalid ([#934])
 - `loom fragment validate` codes a file it cannot read (`file-unreadable`) or that
@@ -496,13 +508,15 @@ and this project adheres to
   id but not their ends, or two relationship types; they became one ([#936])
 - A licence file that is a link to nothing has a `[file-unreadable]`
   `WARNING:` and a source outcome, in a project, an sdist, a wheel or a
-  dependency ([#000])
+  dependency ([#939])
 - A `LICENSE` of a `.zip` sdist that is a symbolic link is read as the member it
-  leads to; the name of its target is no longer declared ([#000])
+  leads to; the name of its target is no longer declared ([#939])
 - A dependency imported from a ZIP archive that holds a licence file no longer
-  stops the SBOM; the file has a `[file-unreadable]` `WARNING:` ([#000])
+  stops the SBOM; the file has a `[file-unreadable]` `WARNING:` ([#939])
 - A `license_name` that a script sets on metadata it read, and that is not used, has
   a `WARNING:`; lines about such a value name the script ([#000])
+- A `LICENSE` of a tar sdist that is a link is read as the member it leads to; it
+  was left out, and no line said so ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -629,10 +643,13 @@ and this project adheres to
 [#926]: https://github.com/bact/pitloom/pull/926
 [#928]: https://github.com/bact/pitloom/pull/928
 [#930]: https://github.com/bact/pitloom/pull/930
+[#931]: https://github.com/bact/pitloom/pull/931
 [#932]: https://github.com/bact/pitloom/pull/932
 [#934]: https://github.com/bact/pitloom/pull/934
 [#935]: https://github.com/bact/pitloom/pull/935
 [#936]: https://github.com/bact/pitloom/pull/936
+[#937]: https://github.com/bact/pitloom/pull/937
+[#939]: https://github.com/bact/pitloom/pull/939
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

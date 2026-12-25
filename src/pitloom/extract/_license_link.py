@@ -112,13 +112,10 @@ class _Link(NamedTuple):
 
 
 class ArchiveLinks(NamedTuple):
-    """The links of an archive by member name, and its directory members;
-    *is_read*, whether a licence file that is a link is read as the member it
-    leads to, not only said when it leads to none."""
+    """The links of an archive by member name, and its directory members."""
 
     links: Mapping[str, _Link]
     directories: Collection[str]
-    is_read: bool = False
 
     def follow(self, name: str, files: Collection[str]) -> str | None:
         """The one of *files*, the archive's, that the link *name* leads to, by
@@ -139,6 +136,8 @@ class ArchiveLinks(NamedTuple):
             if part == "..":
                 if not done:
                     raise OutsideRootError
+                if "/".join(done) in files:
+                    raise DanglingLinkError
                 done.pop()
                 continue
             here = "/".join([*done, part])

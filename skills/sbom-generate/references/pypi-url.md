@@ -59,7 +59,7 @@ Rules to state to the user:
   (`[release-not-found]`, exit 1): ask the user for the right name or version;
   do not guess another (non-interactively, report only).
 - A yanked file is read with an `INFO:` giving PyPI's reason
-  (`[release-unusable]`); relay it, and say the choice to rely on it is the
+  (`[release-unusable]`), also in the SBOM's `software_sourceInfo`; relay it, and say the choice to rely on it is the
   user's.
 - Only `https`, only `pypi.org` for the URL and API and
   `files.pythonhosted.org` for files. Every redirect hop is checked.
@@ -103,11 +103,12 @@ Rules to state to the user:
 ## What the SBOM records
 
 The SBOM is the local file's, except that the main package's
-`software_downloadLocation` is the exact URL of the file fetched, plus one
+`software_downloadLocation` is the exact URL of the file fetched and its
+`verifiedUsing` also holds the archive's SHA-256, plus one
 provenance annotation on the main package (JSON, schema
 `https://bact.github.io/pitloom/provenance/fields/2`, claim records under
 `field`; with the default format also the package's `comment`, on a line
-`Metadata provenance/2:`). It holds two claims, both from the PyPI JSON API:
+`Metadata provenance/2:`). It holds claims of three fields:
 
 - `download_url` (`Location: #/urls/<n>/url`): PyPI lists the file's
   URL. `Rule: running-environment` means at least one other compatible wheel
@@ -118,6 +119,8 @@ provenance annotation on the main package (JSON, schema
   An sdist SBOM does not depend on the platform.
 - `version` (`Location: #/info/version`): PyPI lists the release's version.
   `Rule: latest` means the URL named no version.
+- `verified_using`: the archive's SHA-256, measured by Pitloom, and PyPI's own
+  (`Agrees`), each named in `Value`.
 
 Read them to explain where the file came from; never edit them. When the URL
 spelled the version differently from PyPI (`1.0` for `1.0.0`), the run record
@@ -125,15 +128,17 @@ spelled the version differently from PyPI (`1.0` for `1.0.0`), the run record
 fragment, and that spelling. The declared requirements (`Requires-Dist`) are
 listed, not a resolved environment.
 
-The SBOM does not record the release page, the archive's SHA-256 (measured
-and checked against PyPI's; a mismatch is refused, so an SBOM exists only for
-a matching file), a pre-release or yanked status, the wheel's tags or how
-many wheels were passed over. The main package's `verifiedUsing` is a Merkle
-root over a wheel's payload files (absent on an sdist; its `verified_using`
-entry says `Technique: merkle-root`), not the archive's digest. For the rest, relay the run's `INFO:` lines (which release when the
-URL named none, a yanked file, which wheel among several); a pre-release
-shows in its PEP 440 version. If the user needs the archive's digest, it is
-on the PyPI release page: say so; do not download the file again unasked.
+The SBOM does not record the release page, a pre-release status, the
+wheel's tags or how many wheels were passed over. For a yanked file the main
+package's `software_sourceInfo` says so and why (claim `source_info`). Its
+`verifiedUsing` holds up to two SHA-256 hashes, told apart by `comment`:
+`SHA-256 of the archive file` is the digest to compare with the file or PyPI (a
+mismatch is refused, so an SBOM exists only for a matching file); a wheel also
+has, first, a Merkle root over its payload files (`Technique: merkle-root`),
+which matches no file. If the user needs the archive's digest, read it there;
+do not download the file again unasked. For the rest, relay the run's `INFO:`
+lines (which release when the URL named none, which wheel among
+several); a pre-release shows in its PEP 440 version.
 
 ## Messages to relay
 

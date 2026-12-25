@@ -310,7 +310,9 @@ def test_hashes_only_unread_defaults_stood_for_are_not_restated(
     folder = _write(tmp_path / "in", graph, other)
     with caplog.at_level(logging.INFO):
         merged = generate_merged_sbom(folder)
-    assert not _written_out(merged)
+    # The wheel's own entry, and no other.
+    stated = _written_out(json.dumps({"@graph": graph}))
+    assert _written_out(merged) == stated and len(stated) == 1
     # One line for the element that has an entry of its own, one for the rest.
     entered, unwritten = _said(caplog, "fragment-conflict/run-record")
     assert _HAS_ENTRY in entered and "#File-" in entered

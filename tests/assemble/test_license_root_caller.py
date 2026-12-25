@@ -133,3 +133,17 @@ def test_a_line_about_a_callers_licence_names_the_script(
     message = record.getMessage()
     assert message.startswith(f"FILE={_SCRIPT}: ")
     assert name in message
+
+
+def test_the_line_of_a_file_that_differs_has_the_callers_licence(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Not that of the file whose text the caller's licence replaced."""
+    files = {"LICENSE": MIT_TEXT, "COPYING": APACHE_TEXT}
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        _run(tmp_path, 'license = {file = "LICENSE"}\n', files, "ISC")
+    (record,) = _of(caplog, "license-conflict/license-file")
+    assert record.getMessage() == (
+        "FILE=COPYING: license: the file states 'Apache-2.0', "
+        f"{_SCRIPT} states 'ISC'; each is declared"
+    )

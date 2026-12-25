@@ -103,3 +103,16 @@ def test_a_dependency_s_is_a_detail(
     with detail_lines(True):
         installed.library_graph(tmp_path, read_files=True)
     assert _lines(caplog) == [("INFO", _LINE + ", nor beside MIT" * stated)]
+
+
+def test_the_same_file_of_two_projects_has_the_level_of_each(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Said once per outcome, whatever was said of the text before."""
+    root = write_project(tmp_path, Sources("", "", {"LICENSE": _SEVERAL}))
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        for concluded in ("MIT", None):
+            metadata = read_project(root)[0]
+            metadata.license_concluded = concluded
+            project_graph(metadata)
+    assert [level for level, _ in _lines(caplog)] == ["INFO", "WARNING"]

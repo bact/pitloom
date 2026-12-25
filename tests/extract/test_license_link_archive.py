@@ -21,7 +21,8 @@ from typing import Any, NamedTuple
 import pytest
 
 from pitloom.core.path_confine import UnreadLinkError
-from pitloom.extract._license_link import tar_links
+from pitloom.extract._license_detect import LICENSE_FILE_MAX_BYTES
+from pitloom.extract._license_link import tar_links, zip_links
 from pitloom.extract.project import _sdist_scan
 from pitloom.extract.project._sdist_scan import read_named_member, scan_archive
 from pitloom.extract.project.sdist import read_sdist
@@ -66,7 +67,7 @@ _TOP = "demo-1.0/"
 
 def _sdist(directory: Path, *members: _Member) -> Path:
     sdist = directory / "demo-1.0.tar.gz"
-    held = (_Member("PKG-INFO", _PKG_INFO), _Member("docs/terms", b"MIT\n"), *members)
+    held = (_Member("PKG-INFO", _PKG_INFO), _Member("docs/terms", MIT_TEXT), *members)
     with tarfile.open(sdist, "w:gz") as tf:
         for one in held:
             # a name that starts with a dot is spelled whole
@@ -93,6 +94,18 @@ def _sdist(directory: Path, *members: _Member) -> Path:
         ([_hard("LICENSE", "./docs//terms")], {}),
         ([_symlink("LICENSE", "docs/terms")], {}),
         ([_symlink("LICENSE", "docs")], {}),
+        # a name is not a directory by the start of it, nor is a file one
+        ([_symlink("LICENSE", "doc")], {"LICENSE": GONE}),
+        ([_symlink("LICENSE", "docs/terms/../terms")], {"LICENSE": GONE}),
+        (
+            [
+                _symlink("LICENSE", "a"),
+                _symlink("a", "b"),
+                _symlink("b", "c"),
+                _symlink("c", "docs/terms"),
+            ],
+            {},
+        ),
         ([_symlink("LICENSE", "./docs/../docs//terms")], {}),
         ([_symlink("LICENSE", "void"), _Member("void", kind=tarfile.DIRTYPE)], {}),
         ([_symlink("LICENSE", "more/terms"), _symlink("more", "docs")], {}),
@@ -138,6 +151,9 @@ def _sdist(directory: Path, *members: _Member) -> Path:
         "hard",
         "file",
         "directory",
+        "start-of-a-name",
+        "above-a-file",
+        "four-links",
         "spelling",
         "empty-directory",
         "through-a-link",
@@ -267,6 +283,28 @@ def test_a_link_of_a_wheel_that_leads_to_no_member_is_said(
     assert said(caplog) == ([line(shown, why)] if why else [])
 
 
+def test_a_link_of_a_wheel_with_much_data_is_said_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    much = b"x" * (LICENSE_FILE_MAX_BYTES + 1)
+    wheel = _wheel(tmp_path, {"licenses/LICENSE": much})
+    tried = read_wheel(wheel)[0].licence_files_tried
+    assert tried is not None
+    assert (len(tried.outcomes), len(over_cap(caplog)), said(caplog)) == (1, 1, [])
+    with zipfile.ZipFile(wheel) as zf:
+        (link,) = zip_links(zf).links.values()
+        assert len(link.read()) == 1025
+
+
+def test_the_link_of_each_of_two_wheels_of_one_name_is_said(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    for folder in ("a", "b"):
+        (tmp_path / folder).mkdir()
+        read_wheel(_wheel(tmp_path / folder, {"licenses/LICENSE": b"gone"}))
+    assert len(said(caplog)) == 2
+
+
 def test_the_links_of_a_wheel_count_in_the_cap(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -302,7 +340,9 @@ def _zip_sdist(directory: Path, links: dict[str, str], *files: str) -> Path:
     ],
     ids=["file", "through", "two", "licence", "directory", "missing", "out", "loop"],
 )
-def test_a_licence_link_of_a_zip_sdist_is_read_as_the_file_it_leads_to(
+@pytest.mark.parametrize("kind", ["zip", "tar"])
+def test_a_licence_link_of_an_sdist_is_read_as_the_file_it_leads_to(
+    kind: str,
     links: dict[str, str],
     read: list[str],
     reasons: dict[str, str],
@@ -310,9 +350,14 @@ def test_a_licence_link_of_a_zip_sdist_is_read_as_the_file_it_leads_to(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """The data of the link, its target's name, is no licence text, nor is the
-    link a file of the archive, as in a tar."""
+    link a file of the archive."""
     files = ["COPYING.txt"] if "COPYING.txt" in links.values() else []
-    sdist = _zip_sdist(tmp_path, links, *files)
+    if kind == "zip":
+        sdist = _zip_sdist(tmp_path, links, *files)
+    else:
+        members = [_Member(name, MIT_TEXT) for name in files]
+        members += [_symlink(name, target) for name, target in links.items()]
+        sdist = _sdist(tmp_path, *members)
     held = scan_archive(sdist)
     assert held.licence == dict.fromkeys(read, MIT_TEXT)
     paths = ["PKG-INFO", "docs/terms", *files]
@@ -332,10 +377,9 @@ def test_a_file_over_the_cap_beside_a_link_of_its_name_is_said_once(
     assert len(over_cap(caplog)) == 1
 
 
-def test_a_licence_link_of_a_tar_sdist_is_not_read(tmp_path: Path) -> None:
-    """It is no file of the archive, and nothing is said (as before)."""
-    sdist = _sdist(tmp_path, _symlink("LICENSE", "docs/terms"))
-    assert scan_archive(sdist).licence == {}
+def test_a_hard_link_of_a_tar_sdist_is_read(tmp_path: Path) -> None:
+    sdist = _sdist(tmp_path, _hard("LICENSE", "docs/terms"))
+    assert scan_archive(sdist).licence == {"LICENSE": MIT_TEXT}
 
 
 def test_a_named_licence_link_of_a_zip_sdist_is_read(tmp_path: Path) -> None:

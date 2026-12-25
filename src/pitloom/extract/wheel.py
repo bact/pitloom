@@ -138,6 +138,7 @@ def _license_members(
             )
             unread[f"{folder}{base}"] = over_cap(LICENSE_FILE_CAP)
     named = [f"{picked[base][0][0]}{base}" for base in kept]
+    named = [name for name in named if name not in unread]
     unread.update(_unread_links(zf, members, named, wheel))
     past = files_past_cap(list(picked), kept)
     if past is not None:

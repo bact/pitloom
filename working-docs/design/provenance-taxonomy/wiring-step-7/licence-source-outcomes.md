@@ -126,7 +126,7 @@ a family (`BSD`) are statements. Nothing but the outcome is added.
     `sys.path` is `failed`, `file-unreadable`. The reader is `_license_link.say_unread`,
     which says the line and gives the reason. One of code the package bundles has
     a record only when the package lists it (it is opened for its notices).
-    A tar link to a member of the archive is not read, nor said, nor recorded.
+    A link to a member of the archive, tar or `.zip`, is read as that member.
 
 ## Found, not changed
 
@@ -139,3 +139,12 @@ a family (`BSD`) are statements. Nothing but the outcome is added.
 - Models, Hub cards and datasets, and a `CITATION.cff` or `codemeta.json` that
   cannot be parsed (no line names a licence for it).
 - `scripts/content_sweep` rule tables describe earlier runs and are unchanged.
+
+## Links of an archive: found, not changed
+
+- `ArchiveLinks.follow` collapses `nodir/..`, a directory the archive has not,
+  and the last `/` of `real.txt/`, as Windows does. Both dangle once unpacked on
+  Linux, and an sdist's `LICENSE` that is such a link is read. To tell needs
+  the set of the archive's directories.
+- A `LICENSE` of an sdist that links to `PKG-INFO` has no line, outcome or
+  licence: the member is read as metadata alone.

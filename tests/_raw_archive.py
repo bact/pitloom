@@ -16,6 +16,7 @@ See also: tests/core/test_archive_member_names.py.
 
 from __future__ import annotations
 
+import gzip
 import io
 import tarfile
 import zipfile
@@ -67,8 +68,13 @@ def write_raw_zip(path: Path, members: dict[str, bytes]) -> Path:
 
 def write_raw_tar(path: Path, members: dict[str, bytes]) -> Path:
     """Write a ``.tar.gz`` at *path*; ``tarfile`` keeps names raw on every
-    OS."""
-    with tarfile.open(path, "w:gz") as tf:
+    OS. The same members give the same bytes: no time or file name in the
+    gzip header."""
+    with (
+        path.open("wb") as raw_file,
+        gzip.GzipFile("", "wb", fileobj=raw_file, mtime=0) as packed,
+        tarfile.open(fileobj=packed, mode="w", errors="surrogateescape") as tf,
+    ):
         for raw, data in members.items():
             info = tarfile.TarInfo(raw)
             info.size = len(data)

@@ -245,6 +245,14 @@ entries stay in the last section for history.
   callers only; the two readers that merge give both or neither. Plan: the
   list, its hashes, origin and entry move as one.
 
+- [ ] **A merge can keep one release under one id as two packages (S).** `P`
+  version 1 with a purl and a SHA-256, `P` version 2 with the same SHA-256 and
+  no purl, `P` version 1 with a SHA-512 alone and no purl: the last stays its
+  own, in every order, as the digests of a release are gathered by its version
+  and purl together (`_Group.one_release`). It needs two versions that share a
+  digest. Nothing is lost, and `fragment-id-conflict` is said.
+  *Found 2026-12-25, review of #931.*
+
 ### Leads to verify
 
 Seen in a review, not reproduced on current `main`:
