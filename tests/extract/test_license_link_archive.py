@@ -22,9 +22,11 @@ import pytest
 
 from pitloom.core.path_confine import UnreadLinkError
 from pitloom.extract._license_link import tar_links
+from pitloom.extract.project import _sdist_scan
 from pitloom.extract.project._sdist_scan import read_named_member, scan_archive
 from pitloom.extract.project.sdist import read_sdist
 from pitloom.extract.wheel import read_wheel
+from pitloom.messages.files import Cap
 from tests._license_links import CAP, GONE, LONG, LOOP, OUT, line, over_cap, said
 from tests._root_licence import MIT_TEXT
 
@@ -308,6 +310,16 @@ def test_a_licence_link_of_a_zip_sdist_is_read_as_the_file_it_leads_to(
     want = [line(f"{sdist.name}:{name}", why) for name, why in reasons.items()]
     assert said(caplog) == want
     assert read_sdist(sdist)[0].license_name == ("MIT" if read else None)
+
+
+def test_a_file_over_the_cap_beside_a_link_of_its_name_is_said_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cap = Cap(4, "byte", "license-detection")
+    monkeypatch.setattr(_sdist_scan, "LICENSE_FILE_CAP", cap)
+    sdist = _zip_sdist(tmp_path, {"./LICENSE": "docs/terms"}, "LICENSE")
+    assert scan_archive(sdist).licence == {}
+    assert len(over_cap(caplog)) == 1
 
 
 def test_a_licence_link_of_a_tar_sdist_is_not_read(tmp_path: Path) -> None:

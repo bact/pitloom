@@ -352,7 +352,7 @@ def test_the_licence_a_classifier_means_is_not_said(
     with caplog.at_level(logging.INFO, logger="pitloom"):
         if surface == "dependency":
             fields = {"License": "MIT License"} if "text" in table else {}
-            trove = [_MIT.strip('"')] if "classifiers" in table else []
+            trove: list[str] = [_MIT.strip('"')] if "classifiers" in table else []
             dependency_graph(fields, classifiers=trove, offline=True)
         elif surface == "hook":
             hook = make_hook(str(_project(tmp_path / "p", table)), {})

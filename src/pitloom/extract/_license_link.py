@@ -31,7 +31,12 @@ from pitloom.core.archive_member_names import (
     is_directory_name,
     normalize_member_name,
 )
-from pitloom.core.path_confine import OutsideRootError, UnreadLinkError
+from pitloom.core.path_confine import (
+    DanglingLinkError,
+    LinkLoopError,
+    LinkTooLongError,
+    OutsideRootError,
+)
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.messages.files import warn_file_unreadable
 
@@ -78,9 +83,9 @@ def link_failure(path: str | os.PathLike[str]) -> OSError | None:
     except OSError as exc:
         windows = getattr(exc, "winerror", None)
         if exc.errno == errno.ELOOP or windows == _WINDOWS_LOOP:
-            return UnreadLinkError(UnreadLinkError.LOOP)
+            return LinkLoopError()
         if is_missing_errno(exc):
-            return UnreadLinkError(UnreadLinkError.DANGLING)
+            return DanglingLinkError()
         return exc
     return None
 
@@ -136,14 +141,14 @@ class ArchiveLinks(NamedTuple):
                 continue
             here = "/".join([*done, part])
             if len(here) > _PATH_MAX:
-                raise UnreadLinkError(UnreadLinkError.TOO_LONG)
+                raise LinkTooLongError
             link = None if here in files else self.links.get(here)
             if link is None:
                 done.append(part)
                 continue
             followed += 1
             if followed > _LINKS_MAX:
-                raise UnreadLinkError(UnreadLinkError.LOOP)
+                raise LinkLoopError
             target = _checked(link.read())
             done = [] if link.is_hard else done
             todo += [one for one in reversed(target.split("/")) if one not in ("", ".")]
@@ -158,7 +163,7 @@ class ArchiveLinks(NamedTuple):
         held = chain(files, self.links)
         if end in self.directories or any(one.startswith(within) for one in held):
             return None
-        raise UnreadLinkError(UnreadLinkError.DANGLING)
+        raise DanglingLinkError
 
 
 def _checked(target: str) -> str:
@@ -168,9 +173,9 @@ def _checked(target: str) -> str:
         OSError: As :meth:`ArchiveLinks.follow`: it is empty, too long or
             absolute."""
     if not target:
-        raise UnreadLinkError(UnreadLinkError.DANGLING)
+        raise DanglingLinkError
     if len(target) > _PATH_MAX:
-        raise UnreadLinkError(UnreadLinkError.TOO_LONG)
+        raise LinkTooLongError
     if target.startswith("/"):
         raise OutsideRootError
     return target

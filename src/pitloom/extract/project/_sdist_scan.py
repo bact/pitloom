@@ -216,19 +216,22 @@ def _wanted_root(name: str, basename: str, members: ArchiveMembers) -> bool:
 
 
 def _keep_licence(
-    content: bytes | Cap, digest: FileDigests, name: str, archive: str
+    content: bytes | Cap, digest: FileDigests, kept_as: Iterable[str], archive: str
 ) -> dict[str, bytes]:
-    """The bytes of the licence source *name* of *archive*, by its basename;
-    none of one over the cap, warned about, nor of a Git LFS pointer, said."""
-    basename = name.rsplit("/", 1)[-1]
-    if isinstance(content, Cap):
-        warn_archive_member_over_cap(log, content, archive, name)
-        return {}
-    if digest.lfs_pointer is not None:
-        shown = f"{Path(archive).name}:{basename}"
-        say_license_pointer(shown, once=f"{archive}:{name}", shipped=True)
-        return {}
-    return {basename: content}
+    """The bytes of one member of *archive* that is each licence source of
+    *kept_as*, by its basename; none of one over the cap, warned about, nor of a
+    Git LFS pointer, said."""
+    found: dict[str, bytes] = {}
+    for name in kept_as:
+        basename = name.rsplit("/", 1)[-1]
+        if isinstance(content, Cap):
+            warn_archive_member_over_cap(log, content, archive, name)
+        elif digest.lfs_pointer is not None:
+            shown = f"{Path(archive).name}:{basename}"
+            say_license_pointer(shown, once=f"{archive}:{name}", shipped=True)
+        else:
+            found[basename] = content
+    return found
 
 
 def _scan(
@@ -269,13 +272,13 @@ def _scan(
         stream = open_member() if wanted or not root_only else None
         if stream is None:
             continue
-        keep = _keep_for(basename) if wanted or kept_as else None
-        content, digest = _read_member(stream, keep)
+        content, digest = _read_member(
+            stream, _keep_for(basename) if wanted or kept_as else None
+        )
         if wanted and content is not None:
             members.root[basename] = content
         elif content is not None:
-            for one in kept_as:
-                members.licence.update(_keep_licence(content, digest, one, archive))
+            members.licence.update(_keep_licence(content, digest, kept_as, archive))
         if not root_only:
             members.files.append(
                 ProjectFile(
@@ -305,8 +308,8 @@ def _linked_licences(
             shown = member_file(name.split("/", 1)[1], Path(archive).name)
             say_unread(failure, shown, f"{archive}:{name}")
             continue
-        if links.is_read and member not in (None, name):
-            found.setdefault(str(member), []).append(name)
+        if links.is_read and member is not None:
+            found.setdefault(member, []).append(name)
     return found
 
 

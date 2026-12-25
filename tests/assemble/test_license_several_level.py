@@ -15,11 +15,13 @@ from __future__ import annotations
 
 import logging
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
 from pitloom.__main__ import main
+from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
 from pitloom.logging_config import CODE_ATTR, detail_lines
 from tests import _installed_dependency as installed
@@ -70,14 +72,16 @@ def test_a_project_with_no_concluded_licence_is_warned_of_once(
     assert _lines(caplog) == [("WARNING", _LINE + end)]
 
 
-@pytest.mark.parametrize("read", [read_project, hook_metadata])
+@pytest.mark.parametrize(
+    "read", [lambda root: read_project(root)[0], hook_metadata], ids=["library", "hook"]
+)
 def test_a_licence_the_caller_concludes_makes_it_an_info(
-    read: object, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    read: Callable[[Path], ProjectMetadata],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     root = write_project(tmp_path / "d", Sources(files={"LICENSE": _SEVERAL}))
-    assert callable(read)
-    result = read(root)
-    metadata = result[0] if read is read_project else result
+    metadata = read(root)
     metadata.license_concluded = "Apache-2.0 AND MIT"
     with caplog.at_level(logging.INFO, logger="pitloom"):
         graph = project_graph(metadata)

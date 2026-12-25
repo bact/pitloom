@@ -51,15 +51,31 @@ class SymlinkLoopError(OSError):
 
 class UnreadLinkError(OSError):
     """The path to read is a link (symbolic, or hard in an archive) that leads
-    to no file, by the *reason*: what every system reports in words of its own,
-    some as of a path that is absent."""
+    to no file, which every system reports in words of its own, some as of a
+    path that is absent. Raise one of its subclasses."""
 
-    DANGLING = "dangling link"
-    LOOP = "loop of links"
-    TOO_LONG = "link target too long"
+    reason = "unread link"
 
-    def __init__(self, reason: str) -> None:
-        super().__init__(None, reason)
+    def __init__(self) -> None:
+        super().__init__(None, self.reason)
+
+
+class DanglingLinkError(UnreadLinkError):
+    """The link leads to nothing."""
+
+    reason = "dangling link"
+
+
+class LinkLoopError(UnreadLinkError):
+    """The link leads through a loop, or through too many links."""
+
+    reason = "loop of links"
+
+
+class LinkTooLongError(UnreadLinkError):
+    """The target of the link is longer than a path is."""
+
+    reason = "link target too long"
 
 
 class NotOnDiskError(OSError):
