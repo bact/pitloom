@@ -91,7 +91,7 @@ def test_escapes_are_undone_only_to_mask(text: str, shown: str) -> None:
     assert shown_masked(text) == shown
 
 
-@pytest.mark.parametrize("of", ["home_page", "description"])
+@pytest.mark.parametrize("of", ["home_page_url", "description"])
 def test_the_words_beside_a_secret_are_looked_for_as_the_field_reads_them(
     of: str, caplog: pytest.LogCaptureFixture
 ) -> None:

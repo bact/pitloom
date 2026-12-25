@@ -100,7 +100,7 @@ def test_a_mask_beside_a_record_that_held_a_credential_is_none(
     value = "https://u:S9xk@h.example/new"
     accept = (fingerprint(value),) if accepted else ()
     pages = [f"{_AT}?token=***", value]
-    graph = [_conflict(value, of="home_page")]
+    graph = [_conflict(value, of="home_page_url")]
     graph += [{"type": "P", "software_homePage": page} for page in pages]
     policy = CredentialPolicy(refuse=True, accepted=frozenset(accept))
     stated = mask_graph_values(graph)
@@ -155,7 +155,7 @@ def test_a_merged_sbom_that_states_masks_can_be_merged_again(
     "of, value, prop, stated, written",
     [
         (
-            "home_page",
+            "home_page_url",
             f"https://john.smith: {_S}@h.example/x",
             "description",
             f"https://john.smith: {_S}@h.example/x",
