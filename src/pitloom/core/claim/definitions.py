@@ -72,8 +72,7 @@ _METHOD_CLASS: Final = {
         "Pitloom counted, measured or computed the value; there is one right answer."
     ),
     "synthesized": (
-        "Pitloom concluded or composed the value; another tool could give "
-        "another one."
+        "Pitloom concluded or composed the value; another tool could give another one."
     ),
 }
 
@@ -203,8 +202,7 @@ _CONCLUSION_RULE: Final = {
         "and another gives it."
     ),
     "text-variant": (
-        "The licence text states its variant itself, such as \"or any later "
-        'version".'
+        'The licence text states its variant itself, such as "or any later version".'
     ),
     "stated-twin": (
         "One text that two licence ids share states no variant, and the stated "
@@ -278,8 +276,7 @@ _REASON: Final = {
     ),
     "no-reader": "Pitloom recognises the format of the model and has no reader for it.",
     "not-cached": (
-        "A run that works from the local cache only needs something that is "
-        "not in it."
+        "A run that works from the local cache only needs something that is not in it."
     ),
     "tool-failed": "A tool Pitloom runs started and did not finish properly.",
     "tool-not-applicable": (

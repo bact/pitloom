@@ -51,6 +51,7 @@ def _markers_of_the_code() -> set[str]:
                 and isinstance(node.left, ast.Name)
                 and node.left.id == "SCHEMA_BASE"
                 and isinstance(node.right, ast.Constant)
+                and isinstance(node.right.value, str)
                 and re.fullmatch(r"[a-z-]+/[0-9]+", node.right.value)
             ):
                 found.add(node.right.value)
