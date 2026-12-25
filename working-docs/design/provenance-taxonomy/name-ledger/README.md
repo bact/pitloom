@@ -62,9 +62,20 @@ Later the same day, some in place of an earlier ruling:
 - a seventh class of reason, `inconclusive`, is for the seven reasons of no
   claim, and the class `not-able` becomes `unable`.
 
-Not ruled: the owner was told of it that day and had no objection.
+## Rulings of 2026-12-25
 
-- `property.type_members` to `property.type_member`.
+Accepted by the owner on 2026-12-25, as the ledger then stood:
+
+- each of the 291 names taken, those that break the naming rule too;
+- each of the 7 names proposed (`property.type_members` as
+  `property.type_member` is one).
+
+Two names the ledger does not list, to another word, the same day:
+
+- the field `home_page` of a conflict record becomes `home_page_url`: its value
+  is a URL;
+- in the value of `property.signature_def`, the keys `inputs` and `outputs`
+  become `input` and `output`.
 
 ## The check
 
@@ -90,60 +101,42 @@ then run it by hand.
 
 | Names | Page | In all | ruled | ruled, to change | proposed | taken, not ruled |
 | --- | --- | --- | --- | --- | --- | --- |
-| Key of a claim string | [keys.md](keys.md) | 25 | 5 | 0 | 0 | 20 |
-| Key of a JSON record | [keys.md](keys.md) | 58 | 22 | 1 | 2 | 33 |
+| Key of a claim string | [keys.md](keys.md) | 25 | 25 | 0 | 0 | 0 |
+| Key of a JSON record | [keys.md](keys.md) | 58 | 57 | 1 | 0 | 0 |
 | Slot of a conflict record | [keys.md](keys.md) | 2 | 2 | 0 | 0 | 0 |
-| Schema marker | [keys.md](keys.md) | 7 | 1 | 5 | 0 | 1 |
-| Prefix of a comment line | [keys.md](keys.md) | 3 | 0 | 1 | 0 | 2 |
-| Kind of a record | [keys.md](keys.md) | 6 | 1 | 0 | 0 | 5 |
-| Criterion of a unification | [keys.md](keys.md) | 4 | 0 | 0 | 0 | 4 |
-| Word of `value_type` | [keys.md](keys.md) | 6 | 1 | 0 | 0 | 5 |
-| Word of `role` in `conflict/1` | [keys.md](keys.md) | 5 | 0 | 0 | 0 | 5 |
-| Setting | [settings.md](settings.md) | 25 | 9 | 0 | 2 | 14 |
-| Word of a setting's value | [settings.md](settings.md) | 18 | 5 | 0 | 0 | 13 |
+| Schema marker | [keys.md](keys.md) | 7 | 2 | 5 | 0 | 0 |
+| Prefix of a comment line | [keys.md](keys.md) | 3 | 2 | 1 | 0 | 0 |
+| Kind of a record | [keys.md](keys.md) | 6 | 6 | 0 | 0 | 0 |
+| Criterion of a unification | [keys.md](keys.md) | 4 | 4 | 0 | 0 | 0 |
+| Word of `value_type` | [keys.md](keys.md) | 6 | 6 | 0 | 0 | 0 |
+| Word of `role` in `conflict/1` | [keys.md](keys.md) | 5 | 5 | 0 | 0 | 0 |
+| Setting | [settings.md](settings.md) | 25 | 25 | 0 | 0 | 0 |
+| Word of a setting's value | [settings.md](settings.md) | 18 | 18 | 0 | 0 | 0 |
 | Field of a default | [settings.md](settings.md) | 1 | 1 | 0 | 0 | 0 |
 | Word of `applies_to` | [settings.md](settings.md) | 4 | 4 | 0 | 0 | 0 |
-| Field name | [fields.md](fields.md) | 153 | 25 | 1 | 3 | 124 |
+| Field name | [fields.md](fields.md) | 153 | 151 | 1 | 0 | 1 |
 | Word of `asserter` | [words.md](words.md) | 5 | 5 | 0 | 0 | 0 |
 | Word of `basis` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
-| Word of `candidate-status` | [words.md](words.md) | 3 | 0 | 0 | 0 | 3 |
-| Word of `change-kind` | [words.md](words.md) | 6 | 2 | 0 | 0 | 4 |
-| Word of `conclusion-rule` | [words.md](words.md) | 8 | 0 | 0 | 0 | 8 |
+| Word of `candidate-status` | [words.md](words.md) | 3 | 3 | 0 | 0 | 0 |
+| Word of `change-kind` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
+| Word of `conclusion-rule` | [words.md](words.md) | 8 | 8 | 0 | 0 | 0 |
 | Word of `eligibility-rule` | [words.md](words.md) | 1 | 1 | 0 | 0 | 0 |
 | Word of `grade` | [words.md](words.md) | 2 | 2 | 0 | 0 | 0 |
-| Word of `method-class` | [words.md](words.md) | 5 | 0 | 0 | 0 | 5 |
+| Word of `method-class` | [words.md](words.md) | 5 | 5 | 0 | 0 | 0 |
 | Word of `no-claim-reason` | [words.md](words.md) | 7 | 7 | 0 | 0 | 0 |
 | Word of `no-conclusion-reason` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
-| Word of `outcome` | [words.md](words.md) | 6 | 2 | 0 | 0 | 4 |
-| Word of `reason` | [words.md](words.md) | 25 | 23 | 1 | 0 | 1 |
+| Word of `outcome` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
+| Word of `reason` | [words.md](words.md) | 25 | 24 | 1 | 0 | 0 |
 | Word of `reason-class` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
-| Word of `selection-rule` | [words.md](words.md) | 10 | 3 | 0 | 0 | 7 |
-| Word of `source-kind` | [words.md](words.md) | 19 | 1 | 0 | 0 | 18 |
+| Word of `selection-rule` | [words.md](words.md) | 10 | 10 | 0 | 0 | 0 |
+| Word of `source-kind` | [words.md](words.md) | 19 | 19 | 0 | 0 | 0 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
-| Word of `technique` | [words.md](words.md) | 40 | 24 | 0 | 0 | 16 |
-| Every name |  | 476 | 167 | 10 | 7 | 292 |
+| Word of `technique` | [words.md](words.md) | 40 | 40 | 0 | 0 | 0 |
+| Every name |  | 476 | 465 | 10 | 0 | 1 |
 
 ## Names that break the naming rule
 
-Open: the owner has yet to rule on each.
-
-| Name | What it is | Breaks the rule | Recommended |
-| --- | --- | --- | --- |
-| `extra_list.hf.tags` | Field name | tags is a plural | keep: the Hub's own key |
-| `hyperparameter.generation.max_new_tokens` | Field name | tokens is a plural | keep: the file's own key (`generation_config.json`) |
-| `hyperparameter.max_position_embeddings` | Field name | embeddings is a plural | keep: the file's own key (`config.json`) |
-| `hyperparameter.minCount` | Field name | minCount is not snake_case | keep: fastText's own name |
-| `hyperparameter.num_attention_heads` | Field name | heads is a plural | keep: the file's own key (`config.json`) |
-| `hyperparameter.num_hidden_layers` | Field name | layers is a plural | keep: the file's own key (`config.json`) |
-| `hyperparameter.num_key_value_heads` | Field name | heads is a plural | keep: the file's own key (`config.json`) |
-| `hyperparameter.wordNgrams` | Field name | wordNgrams is not snake_case | keep: fastText's own name |
-| `hyperparameter.ws` | Field name | ws is a plural | keep: fastText's own name |
-| `property.TFLITE_METADATA.<name>` | Field name | TFLITE_METADATA is not snake_case | keep: the file's own name |
-| `property.metadata_props.<name>` | Field name | props is a plural | keep: ONNX's own name |
-| `property.metrics` | Field name | metrics is a plural | keep: the key of Keras's own training configuration |
-| `externalReported` | Word of `role` in `conflict/1` | externalReported is not kebab-case | goes with `conflict/1`: nothing to rule |
-| `sbomAuthorSupplied` | Word of `role` in `conflict/1` | sbomAuthorSupplied is not kebab-case | goes with `conflict/1`: nothing to rule |
-| `content-type` | Word of `technique` | it names the key content_type, so it is spelt as the key | keep: it names the match, though a field is `content_type` |
+None is open: each that breaks it is kept, by a ruling.
 
 ## What the ledger does not say
 

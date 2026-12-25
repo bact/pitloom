@@ -141,7 +141,13 @@ def _counts(by_kind: Mapping[str, list[Name]], rows: _Rows) -> list[str]:
     return _table(head, [*body, [*last, *(str(total[s]) for s in STANDINGS)]])
 
 
-def _breaks(names: tuple[Name, ...], rows: _Rows) -> list[str]:
+def _groups(rulings: Iterable[tuple[str, Iterable[str]]]) -> list[list[str]]:
+    """The *rulings* of a day: what each group is, then its bullets."""
+    return [part for head, said in rulings for part in (_wrap(head), _bullets(said))]
+
+
+def _breaks(names: tuple[Name, ...], rows: _Rows) -> list[list[str]]:
+    """The open names that break the ruled spelling, or that there is none."""
     keys = keys_named(names)
     body = []
     for name in names:
@@ -150,7 +156,10 @@ def _breaks(names: tuple[Name, ...], rows: _Rows) -> list[str]:
             problem = spelling_problem(name, keys) or ""
             title = kind_of(name.kind).title
             body.append([f"`{name.name}`", title, problem, row.note])
-    return _table(["Name", "What it is", "Breaks the rule", "Recommended"], body)
+    if not body:
+        return [_wrap("None is open: each that breaks it is kept, by a ruling.")]
+    head = ["Name", "What it is", "Breaks the rule", "Recommended"]
+    return [_wrap("Open: the owner has yet to rule on each."), _table(head, body)]
 
 
 _INTRO: Final = (
@@ -165,8 +174,8 @@ _INTRO: Final = (
     'to change": a ruling renames or retires it, and the code has not followed '
     "yet.",
 )
-#: The rulings on names of the ledger that no other page holds, as
-#: (what each group is, the rulings); a row cites them here.
+#: The rulings on names of the ledger that no other page holds, those of
+#: each day as (what each group is, the rulings); a row cites them here.
 _RULED: Final = (
     (
         "Ruled by the owner on 2026-12-24. To the singular:",
@@ -212,9 +221,24 @@ _RULED: Final = (
             "of no claim, and the class `not-able` becomes `unable`.",
         ),
     ),
+)
+_ACCEPTED: Final = (
     (
-        "Not ruled: the owner was told of it that day and had no objection.",
-        ("`property.type_members` to `property.type_member`.",),
+        "Accepted by the owner on 2026-12-25, as the ledger then stood:",
+        (
+            "each of the 291 names taken, those that break the naming rule too;",
+            "each of the 7 names proposed (`property.type_members` as "
+            "`property.type_member` is one).",
+        ),
+    ),
+    (
+        "Two names the ledger does not list, to another word, the same day:",
+        (
+            "the field `home_page` of a conflict record becomes `home_page_url`: "
+            "its value is a URL;",
+            "in the value of `property.signature_def`, the keys `inputs` and "
+            "`outputs` become `input` and `output`.",
+        ),
     ),
 )
 _CHECK: Final = (
@@ -286,7 +310,9 @@ def _index(ledger: Ledger, by_kind: Mapping[str, list[Name]], rows: _Rows) -> st
         "[the generated schemas and terms](../generated/README.md).",
         *(_wrap(text) for text in _INTRO),
         ["## Rulings of 2026-12-24"],
-        *(part for head, said in _RULED for part in (_wrap(head), _bullets(said))),
+        *_groups(_RULED),
+        ["## Rulings of 2026-12-25"],
+        *_groups(_ACCEPTED),
         ["## The check"],
         _wrap(before),
         _bullets(when),
@@ -295,8 +321,7 @@ def _index(ledger: Ledger, by_kind: Mapping[str, list[Name]], rows: _Rows) -> st
         ["## Counts"],
         _counts(by_kind, rows),
         ["## Names that break the naming rule"],
-        _wrap("Open: the owner has yet to rule on each."),
-        _breaks(ledger.names, rows),
+        *_breaks(ledger.names, rows),
         ["## What the ledger does not say"],
         _bullets(_LIMITS),
         ["## Places not read"],

@@ -28,7 +28,7 @@ from typing import Any, Final
 from pitloom.core import claim as cm
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.legacy_entry import record_claim
-from pitloom.core.model_keys import property_key
+from pitloom.core.model_keys import INPUT_KEY, OUTPUT_KEY, property_key
 from pitloom.core.source_metadata import (
     MAX_MODEL_ENTRIES,
     MODEL_ENTRIES_CAP,
@@ -166,16 +166,16 @@ def _signatures(model: TfliteModel, lists: _Lists) -> list[dict[str, Any]]:
     found = []
     left = MAX_MODEL_ENTRIES
     for signature in lists.first(model.signatures, "signature_def"):
-        inputs = lists.first(signature.inputs, "signature_def", "inputs", left)
+        inputs = lists.first(signature.inputs, "signature_def", INPUT_KEY, left)
         left -= len(inputs)
-        outputs = lists.first(signature.outputs, "signature_def", "outputs", left)
+        outputs = lists.first(signature.outputs, "signature_def", OUTPUT_KEY, left)
         left -= len(outputs)
         found.append(
             {
                 "key": signature.key,
                 "subgraph_index": signature.subgraph_index,
-                "inputs": inputs,
-                "outputs": outputs,
+                INPUT_KEY: inputs,
+                OUTPUT_KEY: outputs,
             }
         )
     return found

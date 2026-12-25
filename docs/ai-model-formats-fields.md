@@ -266,7 +266,9 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
 31. The first subgraph's: name, `dtype` (as ONNX names it), `shape`,
     `shape_signature`.
 32. Counts, `min_runtime_version`, operator and tensor type names,
-    signatures, metadata names, each `TFLITE_METADATA.<key>`.
+    signatures (`signature_def`: `key`, `subgraph_index`, and the tensor
+    names as `input` and `output`), metadata names, each
+    `TFLITE_METADATA.<key>`.
 33. From `description.metadata`: `shortDescription`, `versionString`,
     `license` (free text), `author` (one name). The format has no name:
     the file's stem is used.

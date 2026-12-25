@@ -66,6 +66,7 @@ __all__ = [
 _FIELDS: Final[dict[str, str]] = {
     "software_packageVersion": "version",
     "software_downloadLocation": DOWNLOAD_URL_FIELD,
+    "software_homePage": "home_page_url",
     "dataset_datasetSize": BYTE_SIZE_FIELD,
 }
 #: A property of ``key``/``value`` entries -> the stem of the field of one.
