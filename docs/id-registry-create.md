@@ -94,7 +94,8 @@ retrained file (other bytes) gets a new id on every surface. A registry from an
 earlier release (format version 3 or 2) is rejected, on every command, with one
 `ERROR:` and nothing written; to keep its ids, delete it and run `loom id
 import` on the last SBOM made with it (`loom id generate` alone mints new ids;
-a model file's own SBOM gets new ids once in 0.26.0 all the same;
+the ids of a model file's own SBOM change once in 0.26.0, except those the
+registry holds by path;
 [what changed](id-registry-keys.md#what-changed-for-an-existing-registry)).
 
 **Target file.** `-o`/`--id-registry` if given, else the config's

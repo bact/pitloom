@@ -44,7 +44,8 @@ entries stay in the last section for history.
   The id of a model file's own SBOM takes the SHA-256 of the file named only.
   Repro: two folders with one `m.onnx` (external data) and other `m.onnx.data`:
   `loom model a/m.onnx`, `loom enrich b/m.onnx` and a merge of both end with
-  b's facts on a, exit 0, no line. The same for OpenVINO `.xml` and `.bin`.
+  b's facts on a, exit 0, no line. The same for OpenVINO `.xml` and `.bin`,
+  and for a sharded model whose first shard is the same.
   Fix: add the sorted digests of the companion files to the seed; `enrich`
   reads the model ungrouped, so it would have to find them too. It changes the
   ids of those models once more. The SBOM of an ONNX model does not list its

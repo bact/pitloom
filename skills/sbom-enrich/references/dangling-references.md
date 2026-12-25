@@ -38,8 +38,8 @@ stays as it was, out of date. In this order:
 If Pitloom was upgraded since the base SBOM was generated, regenerate the base
 before merging when the upgrade could have changed file discovery for this
 project's build backend (check the CHANGELOG). A fragment for a model file's own
-SBOM (`loom enrich` without `--project-dir`) made before 0.26.0 never matches: run
-`loom enrich` again.
+SBOM (`loom enrich` without `--project-dir`) made before 0.26.0 does not match,
+unless an ID registry gives the model its id: run `loom enrich` again.
 
 An `ERROR: loom <command>: ID registry: FILE=...: version 3, expected 4 ...
 [registry-wrong-format]` means the declared
@@ -57,6 +57,9 @@ Why each cause makes the ids miss, in the order to check:
   of a dependency still gets a new id).
 - **The fragment is in the build itself:** written into a folder the wheel
   packages, it changes the file list. Move it out (`examples.md`, section 4).
+- **The model file changed**, for a model file's own SBOM: its ids take in the
+  file's SHA-256 (a `could not read for the model hash` `WARNING:` on one of the
+  two runs has the same effect).
 - **A Pitloom upgrade** changed file discovery. Ids are content-addressed
   from the resolved file set (`doc_uuid` includes the Merkle root of the
   file list), so a more accurate list from unchanged source gives new ids.

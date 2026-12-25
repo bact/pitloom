@@ -28,6 +28,7 @@ from pitloom.assemble import (
 )
 from tests._wheel_fixtures import run_cli
 from tests._wheel_models import safetensors_bytes
+from tests.registry_helpers import make_registry
 
 pytestmark = pytest.mark.platform
 
@@ -77,8 +78,9 @@ def test_a_fragment_merges_onto_its_own_model_only(tmp_path: Path) -> None:
         assert _subjects(fragment)
         (parts / "enrich.json").write_text(fragment, encoding="utf-8")
     assert _subjects(enrich_model(one)) <= _ids(base)
-    merged = _ids(generate_merged_sbom(tmp_path / "own"))
-    assert _subjects(base) <= merged
+    merged = generate_merged_sbom(tmp_path / "own")
+    assert _subjects(enrich_model(one)) <= _subjects(merged)
+    assert "org/d" in merged and "org/d" not in base
     with pytest.raises(FragmentMergeError, match="not in the merged document"):
         generate_merged_sbom(tmp_path / "other")
 
@@ -102,6 +104,33 @@ def test_a_registry_entry_of_the_model_keeps_its_id(
     assert _subjects(enrich_model(model, id_registry=registry)) == {pinned}
     model.write_bytes(safetensors_bytes(3))
     assert pinned not in _ids(generate_model_sbom(model, id_registry=registry))
+
+
+@pytest.mark.parametrize("for_project", [False, True])
+def test_fragments_of_two_models_share_only_the_model_they_name(
+    tmp_path: Path, for_project: bool
+) -> None:
+    """Two files a registry gives one id (by name, outside its root), and two
+    models of one project: no other id of the fragments is shared."""
+    project = tmp_path / "p"
+    project.mkdir()
+    (project / "pyproject.toml").write_bytes(
+        b'[project]\nname = "demo"\nversion = "1"\n'
+    )
+    registry = make_registry(
+        {("ai_AIPackage", "m"): ("https://e.org/n#AIPackage-m", None)},
+        path=project / "ids.json",
+    )
+    one, other = _model(tmp_path / "a", 1), _model(tmp_path / "b", 2)
+    if for_project:
+        other = other.rename(other.with_name("n.safetensors"))
+        fragments = [enrich_model(m, project_target=project) for m in (one, other)]
+    else:
+        fragments = [enrich_model(m, id_registry=registry) for m in (one, other)]
+        assert _subjects(fragments[0]) == {"https://e.org/n#AIPackage-m"}
+    first, second = map(_ids, fragments)
+    named = _subjects(fragments[0]) & _subjects(fragments[1])
+    assert first and first & second == (first & named)
 
 
 def test_an_unreadable_file_leaves_the_name_and_says_so_once(

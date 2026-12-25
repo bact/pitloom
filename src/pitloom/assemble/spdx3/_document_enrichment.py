@@ -111,18 +111,17 @@ def build_enrichment_fragment(
         registry=registry,
         sha256=model_sha256,
     )
+    # Two models of one project, or two files of one name, also where a
+    # registry gives both one model id: each fragment has ids of its own.
+    seed = None if base_doc_identity is None else ai_package_spdx_id
+    if model_sha256 is not None:
+        seed = f"{ai_package_spdx_id} model-sha256:{model_sha256}"
     doc_uuid = compute_doc_uuid(
         name=f"{doc_name}-enrichment",
         version=model.version or "unknown",
         dependencies=[],
         merkle_root=None,
-        # Two models of one project, or two files of one name: each fragment
-        # has ids of its own.
-        identity_seed=(
-            None
-            if base_doc_identity is None and model_sha256 is None
-            else ai_package_spdx_id
-        ),
+        identity_seed=seed,
     )
     _clear_doc_counters(doc_uuid)
 

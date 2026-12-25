@@ -303,10 +303,11 @@ the lock file names.
 The ids of a model file's own SBOM (`loom model`, `loom generate`, and `loom
 enrich` without `--project-dir`; also for a folder with one model file, or a model
 at a Git URL) derive from the model's name, version and SHA-256. A fragment of
-another file, or one from Pitloom 0.25.2 or older, does not match them: run
-`loom enrich` again. Only the file named is hashed: two ONNX or OpenVINO models of
-one name and one graph file, whose weights are in another file, have the same ids,
-and a fragment of one merges onto the other. A model directory (`.mlpackage`), a
+another file, or one from Pitloom 0.25.2 or older, does not match them, unless an ID registry
+gives the model its id: run `loom enrich` again, which reads the whole file for
+its hash. Only the file named is hashed: two models of one name and one graph file
+or first shard, whose other weights are in another file (ONNX, OpenVINO, a sharded
+model), have the same ids, and a fragment of one merges onto the other. A model directory (`.mlpackage`), a
 Hub model and a file that cannot be read for its hash get their ids from name and
 version alone.
 
