@@ -85,7 +85,9 @@ source names), `_license_root_conflict.py` (what differs) and
 `_license_root_list.py` (what stands). Rulings 1 to 3 hold within one source.
 Between sources the choice is the one made before lists were read. A source's
 list beside a field that names no licence (`Dual`, `Foo License`) or a family
-stands only when no other source names a licence. A lower source adds a variant
+stands only when no other source's licence was used before lists were read
+(`PKG-INFO`'s `see LICENSE` with a list still stands over a `setup.py` in the
+same sdist that states `Apache-2.0`). A lower source adds a variant
 or a family's member, else a record; a list passed over with no record is named
 in an `INFO:` (`say_passed_lists`). A rule that compared
 every source with every other let a lower one replace or join the first, so it
@@ -121,7 +123,7 @@ What is declared or concluded differs from before lists were read only where
 the source that wins has:
 
 - several classifiers, with no field, or one that names no licence or a family
-  (`Dual`, `Foo License`) and no other source that names one: each declared;
+  (`Dual`, `Foo License`) and no other source's licence was used: each declared;
 - several classifiers and free text that names part of them: each declared;
 - free text and a list that each name something the other lacks (`MIT OR
   Apache-2.0` beside MIT and GPL): the text declared, none concluded, a

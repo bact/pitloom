@@ -279,7 +279,8 @@ def say_passed_lists(
     """One ``INFO:`` (``license-ambiguous``) for each list of classifiers of
     the project's *metadata* that is neither *declared* nor in a conflict
     (*recorded*), and names a licence that no statement in either does. The one
-    beside a licence field of *main*, the settled licence, was compared."""
+    beside a licence field of *main*, the settled licence, was compared with
+    it; ``None`` when it was not."""
     sources = {one.source for one in declared}
     own = _statements_at(None if main is None else main.source, metadata)
     if any(isinstance(one.text, str) and one.source in sources for one in own):

@@ -247,8 +247,10 @@ def _keeps_one_of(conflict: FieldConflict, licences: set[str]) -> bool:
 
 def _recorded(conflicts: Iterable[FieldConflict]) -> set[str]:
     """The licences *conflicts*, between two sources of the project's
-    metadata, list."""
-    return {_licence_of(str(c["value"])) for c in conflict_candidates(conflicts)}
+    metadata, list, also as written: the classifiers of a list, joined, are
+    no one licence, whatever LicenseID reads."""
+    written = {str(c["value"]) for c in conflict_candidates(conflicts)}
+    return written | set(map(_licence_of, written))
 
 
 def _names_no_one(statement: LicenseStatement) -> bool:
@@ -473,7 +475,9 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
         heard, metadata.name, concluded=concluded is not None, recorded=recorded
     )
     _say_files(files, None if concluded is None else concluded.value)
-    say_passed_lists(main, metadata, declared, recorded)
+    # beside a conflict that a reader found, a source's own list is not compared
+    compared = None if conflicts and not heard.left_out else main
+    say_passed_lists(compared, metadata, declared, recorded)
     caller = _caller_concluded(metadata)
     if not declared and metadata.license_name:
         # A file's own text or placeholder, with nothing beside it.
