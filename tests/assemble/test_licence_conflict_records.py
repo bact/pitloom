@@ -408,6 +408,7 @@ def test_one_record_says_it(name: str, tmp_path: Path) -> None:
         on_route("directory", licence_text("Dual"), LICENSE=b"MIT\n"),
         with_setup_py("license='Dual'", "license = Apache-2.0", LICENSE="Apache-2.0\n"),
         with_setup_py("license='BSD'", "license = BSD", LICENSE="BSD\n"),
+        with_setup_py("license='Dual'", "", LICENSE="Acme\n\n" + "Ask first. " * 20),
     ],
     ids=[
         "one-licence",
@@ -416,6 +417,7 @@ def test_one_record_says_it(name: str, tmp_path: Path) -> None:
         "a-value-that-names-none",
         "a-value-that-names-none-over-a-licence",
         "a-name-of-no-one-licence-repeated",
+        "a-value-that-names-none-over-a-file-in-its-own-words",
     ],
 )
 def test_no_record_where_nothing_differs(build: Build, tmp_path: Path) -> None:

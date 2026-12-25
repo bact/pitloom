@@ -199,9 +199,6 @@ CASES: dict[str, Case] = {
         ),
     ),
     # a licence file in words of its own (_OWN), as the text declared
-    "own-text-over-a-value-that-names-none": Case(
-        with_setup_py("license='Dual'", "", LICENSE=_OWN), [_OWN.strip()], [], None
-    ),
     "a-named-own-text-and-a-file": Case(
         _with_table(""),
         [_OWN.strip(), "MIT"],
