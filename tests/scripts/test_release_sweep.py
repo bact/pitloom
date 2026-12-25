@@ -28,7 +28,7 @@ def _package(name: str = "demo", at: str = "P-1", **props: Any) -> dict[str, Any
 
 
 def _said(kind: str, at: str = "P-1", **statement: Any) -> dict[str, Any]:
-    schema = f"https://pitloom.dev/provenance/{kind}/1"
+    schema = statement.pop("schema", f"https://pitloom.dev/provenance/{kind}/1")
     return {
         "type": "Annotation",
         "spdxId": f"{ID}#Annotation-{kind}-1",
@@ -37,7 +37,13 @@ def _said(kind: str, at: str = "P-1", **statement: Any) -> dict[str, Any]:
     }
 
 
-def _edge(kind: str, to: list[str], **props: Any) -> dict[str, Any]:
+def _now(kind: str, at: str = "P-1", **statement: Any) -> dict[str, Any]:
+    """A statement of the present release."""
+    schema = f"https://example.org/provenance/{kind}/2"
+    return _said(kind, at, **{"schema": schema, **statement})
+
+
+def _edge(kind: str, to: list[str] | str, **props: Any) -> dict[str, Any]:
     ends = {"from": f"{ID}#P-1", "to": to, "relationshipType": kind}
     return {"type": "Relationship", "spdxId": f"{ID}#R-1", **ends, **props}
 
@@ -67,7 +73,8 @@ def test_what_is_no_graph_has_no_facts(rs: SimpleNamespace, raw: bytes | None) -
 
 
 def test_both_forms_of_an_entry_are_one_fact(rs: SimpleNamespace) -> None:
-    """The keys of 0.25.2 are read as today's, in statement and comment."""
+    """The keys of 0.25.2 are read as today's, in statement and comment;
+    the keys of an entry are of its form, so are apart."""
     old = _facts(
         rs,
         _package(comment="Metadata provenance: authors: Source: a.toml | Field: b"),
@@ -76,9 +83,12 @@ def test_both_forms_of_an_entry_are_one_fact(rs: SimpleNamespace) -> None:
     new = _facts(
         rs,
         _package(comment="Metadata provenance/2: author: Source: a.toml | Kind: m"),
-        _said("fields", field={"author": {"source": "a.toml", "kind": "m"}}),
+        _now("fields", field={"author": {"source": "a.toml", "kind": "m"}}),
     )
-    assert old == new
+    forms = ("claim ", "entry ", "statement ")
+    assert {k: v for k, v in old.items() if not k.startswith(forms)} == {
+        k: v for k, v in new.items() if not k.startswith(forms)
+    }
     assert old["provenance Package demo author"] == ["a.toml"]
     assert old["comment-line Package demo author"] == ["a.toml"]
 
@@ -133,12 +143,12 @@ def test_each_part_is_read(rs: SimpleNamespace) -> None:
     assert facts[f"enrichment {demo} base_model"] == ["m"]
     assert facts[f"metadata {demo} properties.value_type"] == ["1"]
     assert facts[f"metadata {demo} label"] == ['["a"]']
-    assert facts[f"statement-key {demo} run.asked"] == [""]
+    assert facts[f"statement-key {demo} run.asked"] == ['{"a": 1}']
     assert facts[f"property {demo} annotation"] == ["free words"]
-    assert facts[f"relationship {edge} "] == [""]
+    assert facts[f"relationship {edge} "] == ["Relationship"]
     assert facts[f"property {edge} comment"] == ["why"]
     assert facts[f"property {edge} scope"] == ["runtime"]
-    assert facts[f"relationship <{demo}> contains <Thing> "] == [""]
+    assert facts[f"relationship <{demo}> contains <Thing> "] == ["Relationship"]
     assert any(key.startswith(f"provenance <{demo}> contains") for key in facts)
     assert any(key.startswith("provenance None None ?") for key in facts)
 
@@ -181,6 +191,118 @@ def test_the_kinds_name_nothing_of_the_input(rs: SimpleNamespace) -> None:
     assert not _kinds(rs, base, base)
 
 
+_HASH = {"type": "Hash", "algorithm": "sha256", "hashValue": "x"}
+_TWO = [_package(), _package("two", "P-2")]
+
+
+@pytest.mark.parametrize(
+    ("base", "head", "kinds"),
+    [
+        (
+            [_package(), _now("fields", field={"v": {"source": "f", key: "a"}})],
+            [_package(), _now("fields", field={"v": {"source": "f", key: "b"}})],
+            {f"claim Package v:{key} changed"},
+        )
+        for key in ("value", "basis", "rule")
+    ]
+    + [
+        (
+            [_package(), _said("fields", fields={"authors": {"rule": "a"}})],
+            [_package(), _now("fields", legacy={"author": {"source": "f"}})],
+            {"entry Package author:rule gone", "entry Package author:source added"}
+            | {"provenance Package author changed", "statement Package fields changed"},
+        ),
+        (
+            [_package(), _now("conflict", field="v", candidate=[{"value": "1"}])],
+            [
+                _package(),
+                _now("conflict", field="v", candidate=[{"value": "1", "status": "s"}]),
+            ],
+            {"claim Package conflict v:status added"},
+        ),
+        (
+            [_package(), _now("run", asked={"a": 1})],
+            [_package(), _now("run", asked={"a": 2})],
+            {"statement-key Package run.asked changed"},
+        ),
+        # A name of 0.25.2 come back in a statement of today is told.
+        (
+            [_package(), _said("fields", fields={"authors": {"source": "f"}})],
+            [_package(), _said("fields", field={"authors": {"source": "f"}})],
+            set(),
+        ),
+        (
+            [_package(), _now("fields", field={"author": {"source": "f"}})],
+            [_package(), _now("fields", field={"authors": {"source": "f"}})],
+            {"provenance Package author gone", "provenance Package authors added"},
+        ),
+        (
+            [*_TWO, _edge("other", [f"{ID}#P-2"])],
+            [*_TWO, _edge("other", [f"{ID}#P-2"]), _edge("other", [f"{ID}#P-2"])],
+            {"relationship Package other Package changed"},
+        ),
+        (
+            [*_TWO, _edge("other", [f"{ID}#P-2"])],
+            [*_TWO, _edge("other", f"{ID}#P-2", type="LifecycleScopedRelationship")],
+            {"relationship Package other Package changed"},
+        ),
+        (
+            [{"type": "CreationInfo", "@id": "_:c", "specVersion": "3.0.1"}],
+            [{"type": "CreationInfo", "@id": "_:c", "specVersion": "3.1"}],
+            {"property CreationInfo specVersion changed"},
+        ),
+        (
+            [{"type": "SpdxDocument", "spdxId": ID, "element": [f"{ID}#P-1"]}, *_TWO],
+            [{"type": "SpdxDocument", "spdxId": ID, "element": []}, *_TWO],
+            {"unlisted SpdxDocument changed"},
+        ),
+        (
+            [_package(verifiedUsing=[_HASH])],
+            [_package(verifiedUsing=[{**_HASH, "type": "PackageVerificationCode"}])],
+            {"property Package verifiedUsing[sha256]:type changed"},
+        ),
+        (
+            [_package(verifiedUsing=[_HASH])],
+            [_package(verifiedUsing=[_HASH, _HASH])],
+            {"property Package verifiedUsing[sha256] changed"}
+            | {"property Package verifiedUsing[sha256]:type changed"},
+        ),
+        (
+            [_package()],
+            [_package(comment="Metadata provenance: name: no source here")],
+            {"property Package comment added"},
+        ),
+        (
+            [_package(), {**_said("run"), "statement": "a"}],
+            [_package(), {**_said("run"), "statement": None}],
+            {"property Package annotation changed"},
+        ),
+    ],
+    ids=lambda value: "",
+)
+def test_a_change_beside_the_values_is_told(
+    rs: SimpleNamespace, base: Any, head: Any, kinds: set[str]
+) -> None:
+    assert set(_kinds(rs, _outcome(rs, *base), _outcome(rs, *head))) == kinds
+
+
+def test_output_and_crashes_are_kinds(rs: SimpleNamespace) -> None:
+    crash = "Traceback (most recent call last):\n  x"
+    base = _outcome(rs, stdout="PATH=a ROLE=- MODIFIED=1\nSAME=1\n", stderr=crash)
+    head = _outcome(rs, stdout="PATH=a DESCRIBES=- MODIFIED=2\nSAME=1\nwords\n")
+    assert set(_kinds(rs, base, head)) == {
+        "message untagged Traceback (most recent call last): gone",
+        "message usage text gone",
+        "stdout PATH DESCRIBES MODIFIED added",
+        "stdout PATH ROLE MODIFIED gone",
+        "stdout text added",
+        "traceback gone",
+    }
+    back = rs.diff.differences("r", head, base)
+    assert "traceback added" in {one.kind for one in back}
+    assert set(_kinds(rs, base, base)) == {"traceback both"}
+
+
 def test_exit_status_sbom_and_messages_are_kinds(rs: SimpleNamespace) -> None:
     base = _outcome(
         rs,
@@ -204,11 +326,14 @@ def test_exit_status_sbom_and_messages_are_kinds(rs: SimpleNamespace) -> None:
         "message usage text added": False,
         "sbom gone": True,
     }
-    assert _kinds(rs, head, base)["sbom added"] is False
+    back = rs.diff.differences("r", head, base)
+    assert [one.lost for one in back if one.kind == "sbom added"] == [False]
 
 
 def test_a_comment_entry_follows_the_rule_of_its_statement(rs: SimpleNamespace) -> None:
-    rule_of = rs.rules.rule_of
+    def rule_of(kind: str) -> Any:
+        return rs.rules.rule_of(kind, "r-pypi-x/full")
+
     entry = rule_of("provenance Package wheel_tags gone")
     assert entry is not None
     assert rule_of("comment-line Package wheel_tags gone") is entry
@@ -216,6 +341,23 @@ def test_a_comment_entry_follows_the_rule_of_its_statement(rs: SimpleNamespace) 
     alone = rule_of("comment-line Package author gone")
     assert alone is not rule_of("provenance Package author gone")
     assert rule_of("property Package software_nothing added") is None
+
+
+def test_a_rule_names_a_kind_only_in_the_runs_it_was_read_in(
+    rs: SimpleNamespace, table: Any
+) -> None:
+    table({"what": "first", "runs": ("a/*", "b/*")}, {"what": "rest", "runs": ("c/*",)})
+    said = {run: rs.rules.rule_of("x", f"{run}/full") for run in "abcd"}
+    assert {k: v and v.what for k, v in said.items()} == {
+        "a": "first",
+        "b": "first",
+        "c": "rest",
+        "d": None,
+    }
+    sweep = _swept(rs, ("x", False))
+    sweep.kinds["x"] = [sweep.kinds["x"][0], rs.diff.Difference("x", "c/f", *"s12")]
+    left = rs.report.unruled(sweep.kinds)
+    assert [one.run for one in left["x"]] == ["a|b/full"]
 
 
 _CHANGELOG = """# Changelog
@@ -269,7 +411,12 @@ def test_the_report_lists_the_untold_and_the_lost(
             "told": "first thing is told",
             "patterns": ("property a*",),
         },
-        {"what": "untold", "lost": "a fact", "patterns": ("property b*",)},
+        {
+            "what": "untold",
+            "lost": "a fact",
+            "lost_in": ("* gone",),
+            "patterns": ("property b*",),
+        },
         {"what": "moved", "instead": "elsewhere", "patterns": ("property c*",)},
     )
     kinds = [(f"property {name} gone", True) for name in "abc"]
@@ -277,7 +424,7 @@ def test_the_report_lists_the_untold_and_the_lost(
     parts = dict(part.split("\n", 1) for part in text.split("\n## ")[1:])
     untold = parts["Changes no change log line tells"]
     assert "- untold (#1; 1 runs)." in untold
-    assert "- Not read yet: `exit 0 -> 9`." in untold
+    assert "- Not read yet: `exit 0 -> 9` (1 runs)." in untold
     assert "told|one" not in untold
     lost, kept = parts["Facts lost"].split("Gone, and not a loss:")
     assert lost.strip() == "- a fact (#1; **not told**; 1 runs)."
@@ -346,4 +493,4 @@ def test_the_report_is_put_between_the_marks(
     assert b"\nnew\n" in once and b"old" not in once
     path.write_bytes(b"no marks\n")
     with pytest.raises(ValueError, match="has no line"):
-        rs.report.write_report(path, "new\n")
+        rs.report.check_page(path)

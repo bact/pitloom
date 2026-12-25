@@ -93,7 +93,10 @@ class Tracer:
             self._kinds[at, run] = {d.kind for d in found}
 
     def trace(self, chosen: dict[str, Difference]) -> dict[str, int]:
-        """Kind -> pull request, *chosen* giving one difference a kind."""
+        """Kind -> pull request, *chosen* giving one difference a kind;
+        none where no pull request was merged."""
+        if not self._line:
+            return {}
         span = {kind: (-1, len(self._line) - 1) for kind in chosen}
         while open_ := {
             k: (lo + hi) // 2 for k, (lo, hi) in span.items() if hi - lo > 1

@@ -11,7 +11,7 @@ See also: ``_rs_rules.py`` (the changes and the change log lines they cite),
 from __future__ import annotations
 
 import re
-from collections import defaultdict
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import NamedTuple
 
@@ -19,7 +19,14 @@ from _rs_diff import Difference
 from _rs_rule import Rule
 from _rs_rules import RULES, rule_of
 
-__all__ = ["Sweep", "report", "stale_rules", "write_report"]
+__all__ = [
+    "Sweep",
+    "check_page",
+    "report",
+    "stale_rules",
+    "unruled",
+    "write_report",
+]
 
 _BEGIN = "<!-- release-sweep: begin (written by scripts/release_sweep) -->"
 _END = "<!-- release-sweep: end -->"
@@ -57,21 +64,43 @@ def _entries(changelog: str) -> list[str]:
     return []
 
 
-def _found(sweep: Sweep) -> dict[Rule, list[str]]:
-    held: defaultdict[Rule, list[str]] = defaultdict(list)
-    for kind in sweep.kinds:
-        rule = rule_of(kind)
-        if rule is not None:
-            held[rule].append(kind)
-    return {rule: held[rule] for rule in RULES if rule in held}
+Found = dict[Rule, list[Difference]]
 
 
-def _loses(sweep: Sweep, kind: str) -> bool:
+def unruled(kinds: dict[str, list[Difference]]) -> dict[str, list[Difference]]:
+    """The differences of *kinds* that no rule names."""
+    left = {
+        kind: [one for one in found if rule_of(kind, one.run) is None]
+        for kind, found in kinds.items()
+    }
+    return {kind: found for kind, found in left.items() if found}
+
+
+def _found(sweep: Sweep) -> Found:
+    held: Found = {rule: [] for rule in RULES}
+    for kind, found in sweep.kinds.items():
+        for one in found:
+            rule = rule_of(kind, one.run)
+            if rule is not None:
+                held[rule].append(one)
+    return {rule: ones for rule, ones in held.items() if ones}
+
+
+def _loses(one: Difference) -> bool:
     """Whether the SBOM of the head does not say a value the base's says, or
     has no entry for one that had some."""
-    entry = kind.startswith(("comment-line", "provenance")) and kind.endswith("gone")
-    said = entry or kind.startswith(_CONTENT)
-    return said and any(one.lost for one in sweep.kinds[kind])
+    entry = one.kind.startswith(("comment-line", "provenance"))
+    entry = entry and one.kind.endswith("gone")
+    return one.lost and (entry or one.kind.startswith(_CONTENT))
+
+
+def _losing(rule: Rule, ones: list[Difference]) -> list[Difference]:
+    """Those of *ones*, of *rule*, that lose what it says is lost."""
+    return [
+        one
+        for one in ones
+        if one.lost and any(fnmatchcase(one.kind, glob) for glob in rule.lost_in)
+    ]
 
 
 def stale_rules(sweep: Sweep, changelog: str) -> list[str]:
@@ -83,7 +112,7 @@ def stale_rules(sweep: Sweep, changelog: str) -> list[str]:
     for rule in RULES:
         if rule not in found:
             wrong.append(f"no difference reaches the rule: {rule.what}")
-        gone = [k for k in found.get(rule, ()) if _loses(sweep, k)]
+        gone = sorted({one.kind for one in found.get(rule, ()) if _loses(one)})
         if gone and not rule.lost and not rule.instead:
             wrong.append(f"values gone, not said where to: {', '.join(gone)}")
         if not rule.told:
@@ -100,35 +129,35 @@ def _pulls(rule: Rule) -> str:
     return ", ".join(f"#{n}" for n in rule.pulls)
 
 
-def _spread(sweep: Sweep, kinds: list[str]) -> str:
-    """How many runs show one of *kinds*, of how many."""
-    runs = {one.run for kind in kinds for one in sweep.kinds[kind]}
-    return str(len(runs))
+def _spread(found: list[Difference]) -> str:
+    """How many runs show one of *found*."""
+    return str(len({one.run for one in found}))
 
 
-def _table(sweep: Sweep, found: dict[Rule, list[str]]) -> list[str]:
+def _table(found: Found) -> list[str]:
     lines: list[str] = []
     area = ""
-    for rule, kinds in found.items():
+    for rule, ones in found.items():
         if rule.area != area:
             area = rule.area
             lines += ["", f"### {area}", ""]
             lines += ["| Change | PR | Runs | Kinds | Change log line |"]
             lines += ["| --- | --- | --- | --- | --- |"]
         told = f'"{rule.told}"' if rule.told else "**none**"
-        cells = (rule.what, _pulls(rule), _spread(sweep, kinds), str(len(kinds)), told)
+        count = str(len({one.kind for one in ones}))
+        cells = (rule.what, _pulls(rule), _spread(ones), count, told)
         lines.append("| " + " | ".join(c.replace("|", "\\|") for c in cells) + " |")
     return lines
 
 
-def _unreached(found: dict[Rule, list[str]], entries: list[str]) -> list[str]:
+def _unreached(found: Found, entries: list[str]) -> list[str]:
     """The change log lines no difference of the sweep bears out."""
     told = [_squeezed(rule.told) for rule in found if rule.told]
     left = []
     for entry in entries:
         if not any(words in entry for words in told):
             text = re.sub(r"\s*\(\[#.*$", "", entry)
-            short = text if len(text) <= 72 else text[:69].rsplit(" ", 1)[0] + " ..."
+            short = text if len(text) <= 64 else text[:61].rsplit(" ", 1)[0] + " ..."
             # A cut inside a code span would leave it open.
             short = short + "`" if short.count("`") % 2 else short
             cited = ", ".join(f"#{n}" for n in dict.fromkeys(_PULLS.findall(entry)))
@@ -139,29 +168,32 @@ def _unreached(found: dict[Rule, list[str]], entries: list[str]) -> list[str]:
 def report(sweep: Sweep, changelog: str) -> str:
     """The body of the report."""
     found, entries = _found(sweep), _entries(changelog)
-    unruled = [kind for kind in sweep.kinds if rule_of(kind) is None]
+    left_over = unruled(sweep.kinds)
     cases = {run.rsplit("/", 1)[0] for run in sweep.runs}
     lines = [
         f"Base: `{sweep.base[0]}` (`{sweep.base[1][:9]}`). "
         f"Head: `{sweep.head[1][:9]}`. Inputs: {len(cases)}, runs: "
         f"{len(sweep.runs)} on each side, kinds of difference: {len(sweep.kinds)} "
-        f"in {len(found)} changes; kinds of no rule: {len(unruled)}.",
+        f"in {len(found)} changes; kinds of no rule: {len(left_over)}.",
         "",
         "## Changes no change log line tells",
         "",
     ]
     lines += [
-        f"- {rule.what} ({_pulls(rule)}; {_spread(sweep, kinds)} runs)."
-        for rule, kinds in found.items()
+        f"- {rule.what} ({_pulls(rule)}; {_spread(ones)} runs)."
+        for rule, ones in found.items()
         if not rule.told
     ] or ["None."]
-    lines += [f"- Not read yet: `{kind}`." for kind in unruled]
+    lines += [
+        f"- Not read yet: `{kind}` ({_spread(ones)} runs)."
+        for kind, ones in left_over.items()
+    ]
     lines += ["", "## Facts lost", ""]
     lines += [
         f"- {rule.lost} ({_pulls(rule)}; "
         + ("told" if rule.told else "**not told**")
-        + f"; {_spread(sweep, kinds)} runs)."
-        for rule, kinds in found.items()
+        + f"; {_spread(_losing(rule, ones))} runs)."
+        for rule, ones in found.items()
         if rule.lost
     ] or ["None."]
     lines += ["", "Gone, and not a loss:", ""]
@@ -171,7 +203,7 @@ def report(sweep: Sweep, changelog: str) -> str:
         if rule.instead
     ] or ["None."]
     lines += ["", "## Every change, by area"]
-    lines += _table(sweep, found)
+    lines += _table(found)
     left = _unreached(found, entries)
     lines += ["", "## Change log lines the sweep does not show", ""]
     lines += [
@@ -184,17 +216,23 @@ def report(sweep: Sweep, changelog: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def write_report(path: Path, body: str) -> None:
-    """Put *body* between the marks of the file *path*, which must have
-    them; the text around them is written by hand.
+def check_page(path: Path) -> None:
+    """Read the file *path*, to be rewritten.
 
     Raises:
-        ValueError: the file has no marks.
+        OSError: it cannot be read.
+        ValueError: it has no marks.
     """
-    text = path.read_text(encoding="utf-8")
-    before, begin, rest = text.partition(_BEGIN)
-    _, end, after = rest.partition(_END)
-    if not begin or not end:
+    _, begin, rest = path.read_text(encoding="utf-8").partition(_BEGIN)
+    if not begin or _END not in rest:
         raise ValueError(f"{path} has no line {_BEGIN!r} and {_END!r}")
+
+
+def write_report(path: Path, body: str) -> None:
+    """Put *body* between the marks of the file *path*, as
+    :func:`check_page` wants it; the text around them is written by hand."""
+    check_page(path)
+    before, _, rest = path.read_text(encoding="utf-8").partition(_BEGIN)
+    after = rest.partition(_END)[2]
     written = f"{before}{_BEGIN}\n\n{body}\n{_END}{after}"
     path.write_bytes(written.encode("utf-8"))

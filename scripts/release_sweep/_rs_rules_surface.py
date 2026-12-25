@@ -19,38 +19,52 @@ MESSAGE = "Messages"
 FORM = "Provenance form"
 REMOTE = "Remote sources"
 
-#: Entries that left the comment and stay in the annotation.
-_FULL_PROJECT = ("author", "dependency", "description", "name", "version")
-_FULL_MODEL = ("architecture", "base_model", "dataset", "domain", "hyperparameter.[*]")
-
 SURFACE: tuple[Rule, ...] = (
-    # --- exit status ---------------------------------------------------------
     Rule(
         EXIT,
         '`schema = "pitloom/1"` is refused (exit 1)',
         (694,),
         '`schema = "pitloom/1"` is refused',
-        ("exit 0 -> 1", "message ERROR [[]config-invalid] added"),
+        (
+            "exit 0 -> 1",
+            "message ERROR [[]config-invalid] added",
+            "sbom gone",
+            "stdout PITLOOM_SBOM_OUTPUT_PATH gone",
+        ),
+        instead="the old value gives no SBOM; without it there is one",
+        runs=("cli-config-schema-old/*",),
     ),
     Rule(
         EXIT,
         "`--content-type-method` exits 2; `--content-type-detector` is new",
         (712,),
         "`--content-type-method` exits 2",
-        ("exit 0 -> 2", "exit 2 -> 0", "message ERROR [[]option-invalid] *")
-        + ("message usage text *", "sbom gone"),
+        (
+            "exit 0 -> 2",
+            "exit 2 -> 0",
+            "message ERROR [[]option-invalid] *",
+            "message usage text *",
+            "sbom *",
+            "stdout PITLOOM_SBOM_OUTPUT_PATH *",
+        ),
         instead="the option of the old name gives no SBOM; the new one does",
+        runs=("cli-flag-detector*/*",),
     ),
     Rule(
         EXIT,
-        "A Core ML, TensorFlow Lite, Flax, OpenVINO or `rust_model.ot` file gives "
-        "an SBOM (was exit 1, `[model-wrong-format]`)",
+        "A Core ML, TensorFlow Lite, Flax, OpenVINO or `rust_model.ot` "
+        "file gives an SBOM (was exit 1, `[model-wrong-format]`)",
         (755, 764, 765),
         "Flax, OpenVINO IR and `rust_model.ot` files are listed as models",
-        ("exit 1 -> 0", "sbom added", "message ERROR [[]model-wrong-format] gone")
-        + ("message INFO [[]no-reader] added",),
+        (
+            "exit 1 -> 0",
+            "sbom added",
+            "stdout PITLOOM_SBOM_OUTPUT_PATH added",
+            "message ERROR [[]model-wrong-format] gone",
+            "message INFO [[]no-reader] added",
+        ),
+        runs=("model-*",),
     ),
-    # --- messages ------------------------------------------------------------
     Rule(
         MESSAGE,
         "`[over-cap]` takes its run-record setting as a variant",
@@ -74,8 +88,16 @@ SURFACE: tuple[Rule, ...] = (
     ),
     Rule(
         MESSAGE,
-        "A PyPI URL that is too long or holds an invisible character has its own "
-        "`[pypi-url-invalid]` line",
+        "`loom fragment list` prints `DESCRIBES=` for `ROLE=`",
+        (712,),
+        "`describes` (`DESCRIBES=`)",
+        ("stdout PATH *",),
+        runs=("cli-fragment-list/*",),
+    ),
+    Rule(
+        MESSAGE,
+        "A PyPI URL that is too long or holds an invisible character has "
+        "its own `[pypi-url-invalid]` line",
         (715,),
         "over 2,048 characters or holding an invisible character is refused",
         (
@@ -85,13 +107,18 @@ SURFACE: tuple[Rule, ...] = (
     ),
     Rule(
         MESSAGE,
-        "A Python requirement that differs from the installed one is no conflict "
-        "and no warning",
+        "A Python requirement that differs from the installed one is no "
+        "conflict and no warning",
         (707,),
         "a differing Python requirement is no longer a conflict or warning",
-        ("message WARNING [[]metadata-conflict] gone",)
-        + ("conflict Package requires_python gone",),
-        instead="no property holds a Python requirement, so none was in conflict",
+        (
+            "message WARNING [[]metadata-conflict] gone",
+            "conflict Package requires_python gone",
+        ),
+        lost="that the declared and the installed Python requirement differ, "
+        "and both values",
+        lost_in=("conflict *",),
+        runs=("p-projects-installed-metadata-conflict/*",),
     ),
     Rule(
         MESSAGE,
@@ -138,80 +165,83 @@ SURFACE: tuple[Rule, ...] = (
     ),
     Rule(
         MESSAGE,
-        "A licence file that holds several licences is said, "
-        "`[license-ambiguous/several-texts]`, for a second file too",
-        (910,),
-        "`LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files",
-        ("message INFO [[]license-ambiguous/several-texts] added",),
-    ),
-    Rule(
-        MESSAGE,
-        "New `INFO:` line `[field-not-recordable]`: a model's architecture has no "
-        "SPDX 3.0.1 property (written in `ai_typeOfModel`)",
-        (759,),
-        "",
-        ("message INFO [[]field-not-recordable] added",),
-    ),
-    Rule(
-        MESSAGE,
-        "New `INFO:` lines `[model-field-conflict/base-relation-tag]` and `/-tags`: "
-        "a Hub relation tag that is on no edge, or of two relations",
+        "New `INFO:` lines `[model-field-conflict/base-relation-tag]` and "
+        "`/-tags`: a Hub relation tag that is on no edge, or of two "
+        "relations (in the message pages)",
         (776,),
         "",
         ("message INFO [[]model-field-conflict/base-relation-tag*",),
     ),
     Rule(
         MESSAGE,
-        "`[license-expression-invalid/resolved]` lines: no `FIELD=classifiers` "
-        "any more; also for a classifier not read before",
+        "`[license-expression-invalid/resolved]` lines: no "
+        "`FIELD=classifiers` any more; said for a classifier not read "
+        "before, and no more for one of several",
         (864, 867),
         "",
         ("message INFO [[]license-expression-invalid/resolved] *",),
     ),
     Rule(
         MESSAGE,
-        "Reworded: `[option-no-effect]` of `--offline` on a local model file, "
-        "`[generated-value-conflict]` (`not-measured`), the place "
+        "Reworded: `[option-no-effect]` of `--offline` on a local model "
+        "file, `[generated-value-conflict]` (`not-measured`), the place "
         "`[credentials-unsafe/written]` names",
-        (694, 758, 869),
+        (694, 758, 837, 869),
         "",
-        ("message WARNING [[]option-no-effect] reworded",)
-        + ("message INFO [[]generated-value-conflict] reworded",)
-        + ("message WARNING [[]credentials-unsafe/written] reworded",),
+        (
+            "message WARNING [[]option-no-effect] reworded",
+            "message INFO [[]generated-value-conflict] reworded",
+            "message WARNING [[]credentials-unsafe/written] reworded",
+        ),
     ),
-    # --- remote sources ------------------------------------------------------
     Rule(
         REMOTE,
-        "The SBOM of a PyPI file states no SHA-256 of the file, no wheel tags, no "
-        "count of other wheels that match, no yanked or pre-release status",
+        "The SBOM of a PyPI file states no release page, no SHA-256 of the "
+        "file, no wheel tags, no count of other wheels that match, no "
+        "yanked or pre-release status",
         (715,),
         "",
-        ("provenance Package sha256*", "provenance Package wheel_tags gone")
-        + ("provenance Package compatible_wheels_skipped gone",)
-        + ("provenance Package release_status gone",),
-        "the SHA-256 of the wheel or sdist fetched, measured and as PyPI declares "
-        "it; its tags; how many other wheels matched; that the release is yanked "
+        (
+            "provenance Package sha256*",
+            "provenance Package wheel_tags gone",
+            "provenance Package compatible_wheels_skipped gone",
+            "provenance Package release_status gone",
+            "provenance Package project_url gone",
+        ),
+        lost="the address of the release page on PyPI; the SHA-256 of the wheel "
+        "or sdist fetched, measured and as PyPI declares it; a wheel's "
+        "tags; how many other wheels matched; that the release is yanked "
         "(with the reason) or a pre-release",
+        runs=("r-pypi*",),
     ),
     Rule(
         REMOTE,
         "A PyPI package's download location is the file fetched",
         (715,),
         "a PyPI package's download location is the file fetched",
-        ("property Package software_downloadLocation added",)
-        + ("provenance Package download_url *", "provenance Package release_version *"),
+        (
+            "property Package software_downloadLocation added",
+            "provenance Package download_url *",
+            "provenance Package release_version *",
+        ),
         instead="the release picked is the `version` claim, with `Rule: latest`",
+        runs=("r-pypi*",),
     ),
     Rule(
         REMOTE,
         "An SBOM from a Git URL holds the commit read",
         (826,),
         "An SBOM from a Git URL holds the commit read",
-        ("property * externalIdentifier[[]swhid] added", "provenance * swhid added")
-        + ("property * software_downloadLocation *",)
-        + ("provenance AIPackage download_url added",),
-        "the project's own URL (its repository or home page), which was the "
-        "download location: nothing else in the SBOM holds it",
+        (
+            "property * externalIdentifier[[]swhid] added",
+            "provenance * swhid added",
+            "property * software_downloadLocation *",
+            "provenance * download_url *",
+        ),
+        lost="the project's own URL where it was the download location and is "
+        "not labelled a home page (`Source`, `Repository`)",
+        lost_in=("property Package software_downloadLocation changed",),
+        runs=("r-git*",),
     ),
     Rule(
         REMOTE,
@@ -220,15 +250,36 @@ SURFACE: tuple[Rule, ...] = (
         "The run record's `asked` keeps a Git address the server moved",
         ("statement-key SpdxDocument run.asked added",),
     ),
-    # --- provenance form -----------------------------------------------------
+    Rule(
+        REMOTE,
+        "A Hub request that is refused, fails or is cut is a source "
+        "outcome of the model or dataset",
+        (715,),
+        "",
+        (
+            "outcome AIPackage added",
+            "outcome DatasetPackage added",
+        ),
+        runs=("r-hub*",),
+    ),
     Rule(
         FORM,
         "At the `full` detail the comment holds only what it holds at `minimal`",
         (694, 707, 715, 721),
         'at `detail = "full"` the comment line holds',
-        tuple(f"comment-line Package {name} gone" for name in _FULL_PROJECT)
-        + tuple(f"comment-line AIPackage {name} gone" for name in _FULL_MODEL)
-        + ("comment-line DatasetPackage * gone",),
+        (
+            "comment-line Package author gone",
+            "comment-line Package dependency gone",
+            "comment-line Package description gone",
+            "comment-line Package name gone",
+            "comment-line Package version gone",
+            "comment-line AIPackage architecture gone",
+            "comment-line AIPackage base_model gone",
+            "comment-line AIPackage dataset gone",
+            "comment-line AIPackage domain gone",
+            "comment-line AIPackage hyperparameter.[*] gone",
+            "comment-line DatasetPackage * gone",
+        ),
         instead="the annotation of the same element holds each entry",
     ),
     Rule(
@@ -236,19 +287,27 @@ SURFACE: tuple[Rule, ...] = (
         "A run record in every SBOM",
         (694, 837),
         "with a run record in every SBOM",
-        ("statement SpdxDocument run added", "statement-key SpdxDocument run.*"),
+        (
+            "statement SpdxDocument run added",
+            "statement-key SpdxDocument run.*",
+        ),
     ),
     Rule(
         FORM,
-        "Statements are `fields/2`: claims, renamed keys",
-        (683, 694),
+        "Statements are `fields/2`: claims, renamed keys; more elements have one",
+        (683, 694, 707, 715, 823, 846, 891),
         "Content-fact provenance is written as claims (`fields/2`",
-        ("statement * fields changed", "statement * fields added"),
+        (
+            "statement * fields changed",
+            "statement * fields added",
+        ),
     ),
     Rule(
         FORM,
-        "A conflict record is `conflict/2`",
-        (725, 731),
+        "A conflict record of the project's metadata or of a dependency's "
+        "version is `conflict/2`; one with a licence file stays "
+        "`conflict/1`",
+        (725, 731, 863),
         "is a `conflict/2` record",
         ("statement Package conflict changed",),
     ),
@@ -264,16 +323,40 @@ SURFACE: tuple[Rule, ...] = (
         "The ids of a project with a lock or pin file change once",
         (884,),
         "The document id of a project with a lock or pin file",
-        ("ids Package changed", "ids Sbom changed", "ids SpdxDocument changed")
-        + ("ids File changed", "ids Person changed", "ids Organization changed")
-        + ("ids Tool changed", "ids SoftwareAgent changed"),
+        ("ids * changed",),
+        runs=(
+            "p-locks-*",
+            "p-projects-dependency-pin-conflict/*",
+            "p-projects-sampleproject-poetry/*",
+        ),
     ),
     Rule(
         FORM,
-        "The number in the id of a licence (`#License-20`) shifts where a document "
-        "holds other licences than before",
+        "A wheel is named by its own metadata, not by its file name; one "
+        "whose `WHEEL` has no `Tag`, as those of this corpus, is `wheel`",
+        (705, 707),
+        "",
+        ("entry * license:file changed",),
+        instead="the name PyPI gives is in the download location",
+        runs=("r-pypi*",),
+    ),
+    Rule(
+        FORM,
+        "The id of a merged document, made from its inputs, changes as they do",
+        (694, 890),
+        "",
+        ("ids * changed",),
+        runs=("cli-enrich-merge/*",),
+    ),
+    Rule(
+        FORM,
+        "The number in the id of a licence (`#License-20`) shifts where a "
+        "document holds other licences than before",
         (846, 864),
         "",
-        ("ids LicenseExpression changed", "ids SimpleLicensingText changed"),
+        (
+            "ids LicenseExpression changed",
+            "ids SimpleLicensingText changed",
+        ),
     ),
 )

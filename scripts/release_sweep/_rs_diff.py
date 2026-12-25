@@ -24,11 +24,13 @@ __all__ = ["Difference", "Outcome", "differences"]
 
 @dataclass(frozen=True)
 class Outcome:
-    """What one run gave: exit status, standard error and SBOM."""
+    """What one run gave: exit status, standard error, SBOM and standard
+    output."""
 
     exit_code: int
     stderr: str
     sbom: bytes | None
+    stdout: str = ""
 
 
 @dataclass(frozen=True)
@@ -47,8 +49,14 @@ class Difference:
 
 _MASKED_STEMS = ("hyperparameter", "property", "project_url")
 _KEYED = re.compile(r"^(ai_hyperparameter|software_additionalPurpose)\[.*\]$")
+#: The parts that hold the keys of an entry: read only where both sides have
+#: the entry in that form, for a claim says other keys than the older form.
+_FORMS = ("claim", "entry")
 _TAG = re.compile(r"^(ERROR|WARNING|INFO): ")
 _CODE = re.compile(r"\[([a-z][a-z0-9]*(?:-[a-z0-9]+)+(?:/[a-z0-9-]+)?)\]")
+_TRACEBACK = "\nTraceback (most recent call last):"
+_KEY = re.compile(r"(?:^| )([A-Z][A-Z0-9_]*)=")
+_MODIFIED = re.compile(r"\bMODIFIED=\S+")
 _QUOTED = re.compile(r"'[^']*'|\"[^\"]*\"|`[^`]*`")
 _WORD = re.compile(r"\S*(?:[/\\=@]|\d)\S*")
 
@@ -62,8 +70,11 @@ def _type_of(subject: str) -> str:
 
 
 def _name_of(fact: Fact) -> str:
+    if fact.part in _FORMS:
+        field, _, key = fact.name.rpartition(":")
+        return f"{_name_of(Fact('provenance', '', field))}:{key}"
     stem, dot, _ = fact.name.partition(".")
-    if dot and (stem in _MASKED_STEMS or fact.part == "metadata"):
+    if dot and stem in _MASKED_STEMS:
         return f"{stem}.*"
     found = _KEYED.match(fact.name)
     return f"{found[1]}[*]" if found else fact.name
@@ -74,19 +85,42 @@ def _kind(fact: Fact, move: str) -> str:
     return " ".join(word for word in words if word)
 
 
+def _entries(facts: Facts) -> set[tuple[str, str, str]]:
+    """The ``(form, subject, field)`` of each entry whose keys were read."""
+    return {
+        (f.part, f.subject, f.name.rpartition(":")[0])
+        for f in facts
+        if f.part in _FORMS
+    }
+
+
+def _told_elsewhere(
+    fact: Fact, one_sided: bool, both: set[tuple[str, str, str]]
+) -> bool:
+    """Whether another fact tells *fact*: the type of a value that is on one
+    side only, a key of an entry *both* sides do not have in one form."""
+    if fact.part in _FORMS:
+        return (*fact[:2], fact.name.rpartition(":")[0]) not in both
+    return fact.part == "property" and fact.name.endswith(":type") and one_sided
+
+
 def _pairs(base: Facts, head: Facts) -> Iterator[tuple[Fact, str, bool]]:
     """``(fact, move, lost)`` of each fact the sides do not state alike; of
     an element or relationship on one side only, itself alone."""
     whole = ("element", "relationship")
+    both = _entries(base) & _entries(head)
     held = [{f.subject for f in side if f.part in whole} for side in (base, head)]
     for fact in sorted(base.keys() | head.keys()):
         old, new = base.get(fact), head.get(fact)
         if old == new:
             continue
+        if _told_elsewhere(fact, old is None or new is None, both):
+            continue
         if fact.part not in whole and (held[0] ^ held[1]) & {fact.subject}:
             continue
         move = "added" if old is None else "gone" if new is None else "changed"
-        lost = fact.part != "ids" and bool(set(old or ()) - set(new or ()))
+        lost = fact.part not in ("ids", "unlisted")
+        lost = lost and bool(set(old or ()) - set(new or ()))
         yield fact, move, lost
 
 
@@ -144,12 +178,31 @@ def _messages(run: str, base: str, head: str) -> Iterator[Difference]:
         )
 
 
+def _outputs(run: str, base: str, head: str) -> Iterator[Difference]:
+    """The lines of standard output, told by the keys they hold."""
+    old, new = (
+        Counter(_MODIFIED.sub("MODIFIED=~", text).splitlines()) for text in (base, head)
+    )
+    for lines, move in ((old - new, "gone"), (new - old, "added")):
+        for shape in sorted({" ".join(_KEY.findall(line)) for line in lines}):
+            said = [n for n in lines if " ".join(_KEY.findall(n)) == shape]
+            before, after = (said, []) if move == "gone" else ([], said)
+            kind = f"stdout {shape or 'text'} {move}"
+            yield Difference(kind, run, "", _short(before), _short(after))
+
+
 def differences(run: str, base: Outcome, head: Outcome) -> list[Difference]:
     """Every difference of *run* between its two outcomes."""
     found = []
     if base.exit_code != head.exit_code:
         kind = f"exit {base.exit_code} -> {head.exit_code}"
         found.append(Difference(kind, run, "", "", ""))
+    crashed = [_TRACEBACK in f"\n{side.stderr}" for side in (base, head)]
+    if any(crashed):
+        # A difference even where both crash: the run compares nothing.
+        where = "both" if all(crashed) else "gone" if crashed[0] else "added"
+        found.append(Difference(f"traceback {where}", run, "", "", ""))
     found += _messages(run, base.stderr, head.stderr)
+    found += _outputs(run, base.stdout, head.stdout)
     found += _sbom(run, base, head)
     return found

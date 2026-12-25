@@ -15,6 +15,9 @@ and a reference by the element it points at. A fact is
 - ``conflict``: a conflict record, its value the candidates' values;
 - ``statement``: a statement kind with its version;
 - ``metadata``: an entry of the preserved metadata of a model;
+- ``claim``, ``entry``: each key of an entry of a statement, in the form of
+  today and of 0.25.2 (compared only where both sides use the same form);
+- ``unlisted``: the types of the elements a document or SBOM does not list;
 - ``ids``: the id of an element; of the Annotations, their shapes;
 - ``enrichment``: a field of the record of an enrichment run.
 
@@ -81,6 +84,7 @@ _SKIPPED = frozenset({"creationInfo", "spdxId", "type", "@id"})
 #: A version 4 UUID (of ``loom.bom()``, or an id registry made anew).
 _RANDOM = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f-]{16}")
 _LINE = re.compile(r"^Metadata provenance(?:/\d+)?: ")
+_OLD_SCHEMA = "https://pitloom.dev/"
 _OUTCOME_LINE = "Source outcome/"
 _ENTRY = re.compile(r"(?:^|; )([^:;]+?): (?=[A-Z][A-Za-z -]*: )")
 _SOURCE = re.compile(r"(?:^| \| )Source: (.*?)(?= \| [A-Z][A-Za-z-]*: |$)")
@@ -119,12 +123,11 @@ class _Reader:
     """One graph: its elements by id, each with the text that names it."""
 
     def __init__(self, graph: list[dict[str, Any]]) -> None:
+        self._old = False  # what is read now is in the form of 0.25.2
         self.facts: defaultdict[Fact, list[str]] = defaultdict(list)
         self.names: dict[str, str] = {}
         held: Counter[str] = Counter()
-        self.nodes = [
-            n for n in graph if isinstance(n, dict) and n.get("type") != "CreationInfo"
-        ]
+        self.nodes = [n for n in graph if isinstance(n, dict)]
         for node in self.nodes:
             ident = node.get("spdxId") or node.get("@id")
             if not isinstance(ident, str) or node.get("type") in (
@@ -162,12 +165,15 @@ class _Reader:
                 if k not in _ENTRY_KEYS and k not in _SKIPPED
             }
             said = _text([*rest.values()][0] if len(rest) == 1 else rest)
-            yield f"{prop}[{named}]" if named is not None else prop, said
+            full = f"{prop}[{named}]" if named is not None else prop
+            yield full, said
+            yield f"{full}:type", str(value.get("type"))
         else:
             yield prop, self.refer(value) if isinstance(value, str) else _text(value)
 
     def read(self) -> Facts:
         """Every fact of the graph."""
+        self._unlisted()
         for node in self.nodes:
             kind = node.get("type")
             if kind == "Annotation":
@@ -176,10 +182,29 @@ class _Reader:
                 self._relationship(node)
             else:
                 self._element(node)
-        return {key: sorted(set(values)) for key, values in self.facts.items()}
+        # A relationship or a value stated twice is another fact than once.
+        counted = ("property", "relationship", "unlisted")
+        return {
+            key: sorted(values if key.part in counted else set(values))
+            for key, values in self.facts.items()
+        }
+
+    def _unlisted(self) -> None:
+        """The types of the elements a document or SBOM does not list."""
+        for whole in self.nodes:
+            if isinstance(whole.get("element"), list):
+                kind = self._named(whole)
+                listed = {one for one in whole["element"] if isinstance(one, str)}
+                for node in self.nodes:
+                    ident = node.get("spdxId")
+                    if ident not in listed and ident != whole.get("spdxId") and ident:
+                        fact = Fact("unlisted", kind, "")
+                        self.facts[fact].append(str(node.get("type")))
 
     def _element(self, node: dict[str, Any]) -> None:
         subject = self.names.get(str(node.get("spdxId") or node.get("@id")), "?")
+        if node.get("type") == "CreationInfo":
+            subject = "CreationInfo"
         self.facts[Fact("element", subject, "")].append("")
         ident = _RANDOM.sub("<random>", str(node.get("spdxId")))
         self.facts[Fact("ids", subject, "")].append(ident)
@@ -198,15 +223,18 @@ class _Reader:
             elif not found:
                 self.facts[Fact("property", subject, "comment")].append(line)
             else:
+                self._old = "/" not in found[0]
                 self._line(subject, line[found.end() :])
 
     def _line(self, subject: str, body: str) -> None:
         starts = list(_ENTRY.finditer(body))
+        if before := body[: starts[0].start() if starts else None]:
+            self.facts[Fact("property", subject, "comment")].append(before)
         for at, match in enumerate(starts):
             end = starts[at + 1].start() if at + 1 < len(starts) else None
             entry = body[match.end() : end]
             said = _SOURCE.findall(entry) or [entry]
-            fact = Fact("comment-line", subject, renamed(match.group(1)))
+            fact = Fact("comment-line", subject, self._name(match.group(1)))
             self.facts[fact].extend(said)
 
     def _relationship(self, node: dict[str, Any]) -> None:
@@ -217,10 +245,11 @@ class _Reader:
             for k, v in node.items()
             if k not in _SKIPPED and k not in ("from", "to", "relationshipType")
         }
-        for end in node.get("to") or ["(none)"]:
+        ends = node.get("to") or ["(none)"]
+        for end in [ends] if isinstance(ends, str) else ends:
             end = self.refer(_text(end))
             subject = f"{start} {kind} {end}"
-            self.facts[Fact("relationship", subject, "")].append("")
+            self.facts[Fact("relationship", subject, "")].append(str(node["type"]))
             for prop, value in rest.items():
                 if prop == "comment":
                     self._comment(subject, str(value))
@@ -248,12 +277,13 @@ class _Reader:
             )
         try:
             said = json.loads(node.get("statement", ""))
-        except ValueError:
+        except (TypeError, ValueError):
             said = None
         if not isinstance(said, dict) or "kind" not in said:
             text = str(node.get("statement"))
             self.facts[Fact("property", subject, "annotation")].append(text)
             return
+        self._old = str(said.get("schema")).startswith(_OLD_SCHEMA)
         schema = str(said.get("schema", "")).rsplit("/", 1)[-1]
         fact = Fact("statement", subject, str(said["kind"]))
         self.facts[fact].append(f"{said['kind']}/{schema}")
@@ -265,26 +295,44 @@ class _Reader:
         for key in said:
             if key not in ("kind", "schema"):
                 fact = Fact("statement-key", subject, f"{said['kind']}.{key}")
-                self.facts[fact].append("")
+                self.facts[fact].append(_RANDOM.sub("<random>", _text(said[key])))
+
+    def _name(self, name: str, table: dict[str, str] | None = None) -> str:
+        """*name* as the present release spells it, where a statement or a line
+        of the form of 0.25.2 says it."""
+        return renamed(name, table) if self._old else name
+
+    def _detail(self, form: str, subject: str, field: str, entry: Any) -> None:
+        """Every key of *entry*, of the form *form* (``claim``, ``entry``)."""
+        for one in entry if isinstance(entry, list) else [entry]:
+            for key, value in one.items() if isinstance(one, dict) else ():
+                fact = Fact(form, subject, f"{field}:{key}")
+                self.facts[fact].append(_RANDOM.sub("<random>", _text(value)))
 
     def _say_fields(self, subject: str, said: dict[str, Any]) -> None:
         for name in _MAPS:
             entries = said.get(name)
             for field, entry in entries.items() if isinstance(entries, dict) else ():
                 part = "stand-in" if name == "stand_in" else "provenance"
-                self.facts[Fact(part, subject, renamed(field))].extend(_sources(entry))
+                field = self._name(field)
+                self.facts[Fact(part, subject, field)].extend(_sources(entry))
+                form = "claim" if name in ("field", "stand_in") else "entry"
+                self._detail(form, subject, field, entry)
         for one in said.get("source_outcome") or ():
             self.facts[Fact("outcome", subject, "")].append(_text(one))
 
     def _say_conflict(self, subject: str, said: dict[str, Any]) -> None:
         held = said.get("candidates") or said.get("candidate") or []
-        fact = Fact("conflict", subject, renamed(str(said.get("field"))))
+        field = self._name(str(said.get("field")))
+        fact = Fact("conflict", subject, field)
+        if "candidate" in said:
+            self._detail("claim", subject, f"conflict {field}", held)
         for one in held:
             self.facts[fact].append(_text(one.get("value")))
 
     def _say_enrichment(self, subject: str, said: dict[str, Any]) -> None:
         for one in said.get("changes") or ():
-            name = renamed(str(one.get("field")).split(":", 1)[0])
+            name = self._name(str(one.get("field")).split(":", 1)[0])
             fact = Fact("enrichment", subject, name)
             self.facts[fact].append(_text(one.get("after")))
         for field, entry in (said.get("field") or {}).items():
@@ -296,9 +344,9 @@ class _Reader:
         for name, value in said.items():
             if name in ("kind", "schema"):
                 continue
-            name = RENAMED_METADATA.get(name, name)
+            name = self._name(name, RENAMED_METADATA)
             for key, one in value.items() if isinstance(value, dict) else [("", value)]:
-                key = renamed(key, RENAMED_METADATA)
+                key = self._name(key, RENAMED_METADATA)
                 fact = Fact("metadata", subject, f"{name}.{key}".rstrip("."))
                 self.facts[fact].append(_text(one))
 

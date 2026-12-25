@@ -15,10 +15,11 @@ from the working tree. The corpus, the rules (``_rs_rules.py``: the pull
 request and the change log line of each kind) and the change log are those of
 the checkout of this script. ``--trace`` also finds, by bisection, the pull
 request of each kind no rule names. ``--report`` rewrites the part of the
-file between its two marks. ``--again`` runs nothing: it reports on what a
-run before it left in ``--out``, after a change of the rules.
+file between its two marks. ``--again`` runs nothing: it compares what a run
+before it left in ``--out``, after a change of the rules or the reading.
 
-Stdout: a line ``PR=<n or -> KIND=<kind>`` for each kind no rule names.
+Stdout: a line ``PR=<n or -> RUNS=<n> RUN=<one> KIND=<kind>`` for each kind
+that no rule names in these runs.
 ``OUT`` (empty or absent): ``kinds.jsonl``, ``differences.jsonl``,
 ``sweep.json``, ``report.md`` and the files of every run. Exit status: 0 every
 kind has a rule and no rule is stale (``WARNING:`` lines say which are); 1 not
@@ -51,9 +52,15 @@ sys.path[:0] = [
 
 # pylint: disable=wrong-import-position
 from _rs_corpus import Corpus, serving  # noqa: E402
-from _rs_diff import Difference, differences  # noqa: E402
-from _rs_report import Sweep, report, stale_rules, write_report  # noqa: E402
-from _rs_rules import rule_of  # noqa: E402
+from _rs_diff import Difference, Outcome, differences  # noqa: E402
+from _rs_report import (  # noqa: E402
+    Sweep,
+    check_page,
+    report,
+    stale_rules,
+    unruled,
+    write_report,
+)  # noqa: E402
 from _rs_trace import Tracer  # noqa: E402
 from _sweep_run import SweepError  # noqa: E402
 
@@ -74,7 +81,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--again",
         action="store_true",
-        help="run nothing: report on the differences saved in --out",
+        help="run nothing: compare the runs saved in --out",
     )
     return parser
 
@@ -83,15 +90,15 @@ def _source(commit: str, folder: Path) -> str:
     """Put the ``src`` of *commit* in *folder*; return its full id."""
     name = f"{commit}^{{commit}}"
     git = ["git", "-C", str(REPO_ROOT)]
-    said = subprocess.run(  # nosec B603
-        [*git, "rev-parse", name], check=True, capture_output=True
-    )
-    raw = subprocess.run(  # nosec B603
-        [*git, "archive", "--format=tar", name, "src"], check=True, capture_output=True
-    )
-    with tarfile.open(fileobj=io.BytesIO(raw.stdout)) as archive:
+    given = []
+    for args in (["rev-parse", name], ["archive", "--format=tar", name, "src"]):
+        done = subprocess.run([*git, *args], check=False, capture_output=True)  # nosec
+        if done.returncode:
+            raise SweepError(done.stderr.decode("utf-8", "replace").strip())
+        given.append(done.stdout)
+    with tarfile.open(fileobj=io.BytesIO(given[1])) as archive:
         archive.extractall(folder, filter="data")  # nosec B202
-    return said.stdout.decode().strip()
+    return given[0].decode().strip()
 
 
 def _chosen(kinds: dict[str, list[Difference]]) -> dict[str, Difference]:
@@ -107,28 +114,27 @@ def _chosen(kinds: dict[str, list[Difference]]) -> dict[str, Difference]:
     }
 
 
+def _compared(
+    runs: list[str], base: dict[str, Outcome], head: dict[str, Outcome]
+) -> dict[str, list[Difference]]:
+    """The differences of *runs*, by kind."""
+    kinds: defaultdict[str, list[Difference]] = defaultdict(list)
+    for run in runs:
+        for one in differences(run, base[run], head[run]):
+            kinds[one.kind].append(one)
+    return dict(sorted(kinds.items()))
+
+
 def _sweep(corpus: Corpus, args: argparse.Namespace, out: Path) -> Sweep:
     commits = tuple(
         _source(c, out / n) for n, c in (("b", args.base), ("h", args.head))
     )
     base = corpus.run("base", out / "b")
     head = corpus.run("head", out / "h")
-    kinds: defaultdict[str, list[Difference]] = defaultdict(list)
-    for run in corpus.ids:
-        for one in differences(run, base[run], head[run]):
-            kinds[one.kind].append(one)
-    crashed = sorted(
-        f"{side} {run}"
-        for side, runs in (("base", base), ("head", head))
-        for run, gave in runs.items()
-        if "\nTraceback (most recent call last):" in f"\n{gave.stderr}"
-    )
-    if crashed:
-        raise SweepError(f"runs that ended in a traceback: {', '.join(crashed)}")
-    found = dict(sorted(kinds.items()))
+    found = _compared(corpus.ids, base, head)
     pulls: dict[str, int] = {}
     if args.trace:
-        open_ = {k: v for k, v in found.items() if rule_of(k) is None}
+        open_ = unruled(found)
         if open_:
             tracer = Tracer(REPO_ROOT, (args.base, args.head), corpus, base)
             pulls = tracer.trace(_chosen(open_))
@@ -137,20 +143,27 @@ def _sweep(corpus: Corpus, args: argparse.Namespace, out: Path) -> Sweep:
     )
 
 
-def _saved(out: Path) -> Sweep:
-    """The sweep a run before this one saved in *out*."""
-    said = json.loads((out / "sweep.json").read_text(encoding="utf-8"))
-    kinds: defaultdict[str, list[Difference]] = defaultdict(list)
-    for line in (out / "differences.jsonl").read_text(encoding="utf-8").splitlines():
-        one = Difference(**json.loads(line))
-        kinds[one.kind].append(one)
-    return Sweep(
-        tuple(said["base"]),
-        tuple(said["head"]),
-        said["runs"],
-        dict(sorted(kinds.items())),
-        said["pulls"],
+def _gave(folder: Path) -> Outcome:
+    """The outcome of the run saved in *folder*."""
+    out, err = (
+        (folder / name).read_bytes().decode("utf-8", "replace")
+        for name in ("stdout.txt", "stderr.txt")
     )
+    sbom = folder / "sbom.json"
+    code = int((folder / "exit.txt").read_bytes())
+    return Outcome(code, err, sbom.read_bytes() if sbom.is_file() else None, out)
+
+
+def _saved(out: Path) -> Sweep:
+    """The sweep a run before this one saved in *out*, compared anew."""
+    said = json.loads((out / "sweep.json").read_bytes())
+    base, head = (
+        {run: _gave(out / side / run) for run in said["runs"]}
+        for side in ("base", "head")
+    )
+    found = _compared(said["runs"], base, head)
+    ends = tuple(said["base"]), tuple(said["head"])
+    return Sweep(*ends, said["runs"], found, said["pulls"])
 
 
 def _write(out: Path, sweep: Sweep) -> None:
@@ -177,15 +190,17 @@ def main() -> int:
     if not args.again and out.exists() and any(out.iterdir()):
         sys.stderr.write(f"ERROR: --out: {out} is not an empty folder\n")
         return 2
-    out.mkdir(parents=True, exist_ok=True)
     try:
+        if args.report:
+            check_page(args.report)
+        out.mkdir(parents=True, exist_ok=True)
         if args.again:
             sweep = _saved(out)
         else:
             with serving(REPO_ROOT, out, args.only or ["*"], args.jobs) as corpus:
                 sweep = _sweep(corpus, args, out)
-            _write(out, sweep)
-    except (OSError, SweepError, subprocess.CalledProcessError) as error:
+        _write(out, sweep)
+    except (OSError, SweepError, ValueError) as error:
         sys.stderr.write(f"ERROR: {error}\n")
         return 2
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
@@ -193,18 +208,20 @@ def main() -> int:
     (out / "report.md").write_bytes(text.encode("utf-8"))
     if args.report:
         write_report(args.report, text)
-    unruled = [kind for kind in sweep.kinds if rule_of(kind) is None]
-    for kind in unruled:
+    left = unruled(sweep.kinds)
+    for kind, found in left.items():
         pull = sweep.pulls.get(kind)
-        sys.stdout.write(f"PR={pull or '-'} KIND={kind}\n")
+        runs = len({one.run for one in found})
+        said = f"PR={pull or '-'} RUNS={runs} RUN={found[0].run} KIND={kind}\n"
+        sys.stdout.write(said)
     stale = stale_rules(sweep, changelog)
     for line in stale:
         sys.stderr.write(f"WARNING: {line}\n")
     sys.stderr.write(
         f"INFO: runs={len(sweep.runs)} kinds={len(sweep.kinds)} "
-        f"unruled={len(unruled)} stale_rules={len(stale)}\n"
+        f"unruled={len(left)} stale_rules={len(stale)}\n"
     )
-    return 1 if unruled or stale else 0
+    return 1 if left or stale else 0
 
 
 if __name__ == "__main__":

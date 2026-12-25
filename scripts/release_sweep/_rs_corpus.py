@@ -31,7 +31,7 @@ from _cs_remote_env import Servers
 from _cs_run import RunFiles, Setting, plan, preflight, run_tree
 from _rs_cli_driver import SCENARIOS
 from _rs_diff import Outcome
-from _sweep_run import Tree
+from _sweep_run import SweepError, Tree
 
 __all__ = ["CONFIGS", "Corpus", "Run", "serving", "spdx_of"]
 
@@ -43,8 +43,15 @@ Run = tuple[Case, str, str]
 
 
 def spdx_of(files: RunFiles) -> Outcome:
-    """What a run gave, as the compare reads it."""
-    return Outcome(files.exit_code, files.stderr.decode("utf-8", "replace"), files.sbom)
+    """What a run gave, as the compare reads it.
+
+    Raises:
+        SweepError: the run was stopped at the time limit.
+    """
+    if files.timed_out:
+        raise SweepError("a run was stopped at the time limit")
+    err, out = (raw.decode("utf-8", "replace") for raw in (files.stderr, files.stdout))
+    return Outcome(files.exit_code, err, files.sbom, out)
 
 
 @dataclass(frozen=True)

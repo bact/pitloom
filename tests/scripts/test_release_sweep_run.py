@@ -70,6 +70,8 @@ def test_the_merges_follow_the_main_line(rs: SimpleNamespace, history: Path) -> 
     assert [pull for _, pull in found] == [11, 12, 13, 14]
     assert [_git(history, "show", f"{c}:src/n") for c, _ in found] == list("1234")
     assert rs.trace.merges(history, "main", "main") == []
+    nothing = rs.trace.Tracer(history, ("main", "main"), None, {})
+    assert nothing.trace({"x": None}) == {}
 
 
 def test_each_kind_is_traced_to_the_merge_that_brought_it(
@@ -110,9 +112,12 @@ def test_the_corpus_holds_every_part_under_both_settings(
 
     def run_tree(_tree: Any, runs: list[Any], setting: Any) -> dict[str, Any]:
         ran.append(([r[2] for r in runs], setting.loopback is not None))
-        files = SimpleNamespace(exit_code=3, stderr=b"\xff", sbom=b"s")
+        files = SimpleNamespace(
+            exit_code=3, stderr=b"\xff", sbom=b"s", stdout=b"A=1", timed_out=late[0]
+        )
         return {r[2]: files for r in runs}
 
+    late = [False]
     monkeypatch.setattr(rs.corpus, "run_tree", run_tree)
     monkeypatch.setattr(rs.corpus, "preflight", lambda *_: None)
     servers = SimpleNamespace(git="", base="")
@@ -133,8 +138,11 @@ def test_the_corpus_holds_every_part_under_both_settings(
             *(f"{p}one/{c}" for p in ("", "p-", "r-") for c in ("full", "minimal")),
         ]
         got = corpus.run("x", tmp_path, frozenset({"r-one/full", "one/full"}))
-    assert got["one/full"] == rs.diff.Outcome(3, "\ufffd", b"s")
-    assert ran == [(["one/full"], False), (["r-one/full"], True)]
+        late[0] = True
+        with pytest.raises(rs.main.SweepError, match="time limit"):
+            corpus.run("x", tmp_path, frozenset({"one/full"}))
+    assert got["one/full"] == rs.diff.Outcome(3, "\ufffd", b"s", "A=1")
+    assert ran[:2] == [(["one/full"], False), (["r-one/full"], True)]
     with rs.corpus.serving(REPO, tmp_path / "all", ["*"], 2) as corpus:
         scenarios = {run for run in corpus.ids if run.startswith("cli-")}
     assert scenarios == {f"cli-{name}/default" for name in rs.cli_driver.SCENARIOS}
@@ -188,7 +196,8 @@ class _Fake:
 
     ids = ["one/full"]
 
-    def __init__(self, base: Any, head: Any) -> None:
+    def __init__(self, out: Path, base: Any, head: Any) -> None:
+        self._out = out
         self._gives = {"base": base, "head": head}
 
     def __enter__(self) -> "_Fake":
@@ -199,7 +208,13 @@ class _Fake:
 
     def run(self, label: str, _root: Path) -> dict[str, Any]:
         """The outcome of the side *label*."""
-        return {"one/full": self._gives[label]}
+        gave = self._gives[label]
+        folder = self._out / label / "one" / "full"
+        folder.mkdir(parents=True)
+        for name, text in (("exit", gave.exit_code), ("stderr", gave.stderr)):
+            (folder / f"{name}.txt").write_bytes(str(text).encode())
+        (folder / "stdout.txt").write_bytes(b"")
+        return {"one/full": gave}
 
 
 @pytest.fixture(name="tool")
@@ -207,8 +222,8 @@ def tool_fixture(rs: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> Any:
     """Runs the tool on given standard errors: ``tool(base, head, *argv)``."""
 
     def run(base: str, head: str, *argv: str) -> int:
-        fake = _Fake(*(rs.diff.Outcome(0, text, None) for text in (base, head)))
-        monkeypatch.setattr(rs.main, "serving", lambda *_: fake)
+        gives = [rs.diff.Outcome(0, text, None) for text in (base, head)]
+        monkeypatch.setattr(rs.main, "serving", lambda _, out, *__: _Fake(out, *gives))
         monkeypatch.setattr(rs.main, "_source", lambda commit, _: commit * 9)
         monkeypatch.setattr(rs.main, "stale_rules", lambda *_: [])
         monkeypatch.setattr(rs.main.sys, "argv", ["release_sweep", *argv])
@@ -239,7 +254,7 @@ def test_the_tool_tells_kinds_of_no_rule(
     out = str(tmp_path / "out")
     kind = "message INFO never seen added"
     assert tool("", "INFO: never seen", "--base", "v", "--out", out, "--trace") == 1
-    assert capsys.readouterr().out == f"PR=7 KIND={kind}\n"
+    assert capsys.readouterr().out == f"PR=7 RUNS=1 RUN=one/full KIND={kind}\n"
     first = (tmp_path / "out" / "report.md").read_bytes()
     said = json.loads((tmp_path / "out" / "kinds.jsonl").read_bytes())
     assert said == {"kind": kind, "pull": 7, "count": 1, "lost": 0}
@@ -269,13 +284,25 @@ def test_a_stale_rule_and_a_clean_sweep_give_their_status(
 def test_a_sweep_that_cannot_be_made_exits_2(
     tool: Any, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    crash = "INFO: a\nTraceback (most recent call last):\n  b"
     out = ["--out", str(tmp_path / "out")]
-    assert tool(crash, "", "--base", "v", *out) == 2
-    assert "ended in a traceback: base one/full" in capsys.readouterr().err
+    page = tmp_path / "page.md"
+    assert tool("", "", "--base", "v", *out, "--report", str(page)) == 2
+    page.write_bytes(b"no marks")
+    assert tool("", "", "--base", "v", *out, "--report", str(page)) == 2
+    said = capsys.readouterr().err
+    assert said.count("ERROR: ") == 2 and "has no line" in said
+    # Refused before a run.
+    assert not (tmp_path / "out").exists()
     assert tool("", "", "--again", "--out", str(tmp_path / "none")) == 2
     with pytest.raises(SystemExit, match="2"):
         tool("", "", *out)
+
+
+def test_a_commit_git_does_not_know_is_told(
+    rs: SimpleNamespace, tmp_path: Path
+) -> None:
+    with pytest.raises(rs.main.SweepError, match="no-such-tag"):
+        rs.main._source("no-such-tag", tmp_path)  # pylint: disable=protected-access
 
 
 @pytest.mark.loopback
