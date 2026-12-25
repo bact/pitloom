@@ -310,6 +310,8 @@ and this project adheres to
   One of another licence (`FONT-LICENSE.txt`) leaves none concluded ([#910])
 - `loom merge` keeps two `other` relationships that state no text or list, or
   whose `Annotation`s differ ([#912])
+- The ids of a model file's own SBOM (`loom model`, `loom generate`, `loom
+  enrich`) take in its SHA-256: ids change once ([#915])
 
 ### Fixed
 
@@ -555,6 +557,7 @@ and this project adheres to
 [#912]: https://github.com/bact/pitloom/pull/912
 [#913]: https://github.com/bact/pitloom/pull/913
 [#914]: https://github.com/bact/pitloom/pull/914
+[#915]: https://github.com/bact/pitloom/pull/915
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

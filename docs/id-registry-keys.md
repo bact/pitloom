@@ -116,7 +116,8 @@ states the real version: the two runs give the project's own package two ids.
 
 A **model** lookup is gated by content. The `ai_AIPackage` carries the model
 file's SHA-256 (and its SHA-512) as `verifiedUsing` (every route that reads the file;
-`enrich`, which makes no `ai_AIPackage`, uses only the gate), and the registry
+`enrich`, which makes no `ai_AIPackage`, uses it for the gate and, without
+`--project-dir`, for the ids), and the registry
 entry records the SHA-256. Retrained bytes at the same path get a new id. `project`, `wheel`, `model` and
 the other generating routes say `INFO: ID registry: model <name>: no registry
 entry records its SHA-256; minting a new spdxId` when an entry exists under the key
