@@ -32,10 +32,10 @@ from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
 from pitloom.core.field_conflict import agreeing_of
 from pitloom.core.installed_tool import versioned_tool
-from pitloom.core.invalid_claim import caller_entry, contradicting_entry, given_claims
-from pitloom.core.invocation import caller_claim
+from pitloom.core.invalid_claim import caller_entry, contradicting_entry
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.legacy_licence_entry import ChangeFacets
+from pitloom.core.licence_claims import licence_claims
 from pitloom.core.license_text_ref import text_ref
 from pitloom.extract._license_change import value_change
 from pitloom.extract._license_classify import ClassifiedLicense, same_licence
@@ -55,23 +55,6 @@ from pitloom.messages.claims import TOOL_VERSION_UNREADABLE
 __all__ = ["package_licence_entry", "with_licence_claims"]
 
 log: Final = logging.getLogger(__name__)
-
-
-def _own_claims(entry: str, key: str) -> tuple[cm.Claim, ...]:
-    """The claims *entry*, given under *key*, keeps, that of its licence
-    first. A plain string is a library caller's words, whatever they say: the
-    caller's claim, with them as the ``Note``.
-
-    Raises:
-        pitloom.messages.CodedValueError: *entry* is a caller's claim string
-            that does not read whole (``claim-invalid/entry``).
-    """
-    if isinstance(entry, LegacyEntry):
-        return (entry.claim, *entry.beside)
-    if isinstance(entry, cm.ClaimText):
-        return given_claims(entry, key)
-    words = entry.strip() or None
-    return (caller_claim(cm.LICENSE_FIELD, words, argument=LICENCE_ARGUMENTS[key]),)
 
 
 def _change(written: str, licence: ClassifiedLicense) -> ChangeFacets:
@@ -178,7 +161,7 @@ def _claims_of(licence: RootLicence, key: str) -> tuple[cm.Claim, ...]:
     read = recorded_licence(licence.value)
     if read is None:
         return ()
-    own, *beside = _own_claims(licence.entry, key)
+    own, *beside = licence_claims(licence.entry, LICENCE_ARGUMENTS[key], key)
     written, spelt = _spelling(own, licence.value.strip(), read, key)
     ours = isinstance(licence.entry, LegacyEntry)
     own = _with_value(own, read, _change(written, spelt), ours=ours)
@@ -212,11 +195,14 @@ def _agreed(claims: Sequence[cm.Claim]) -> cm.Claim:
 def _ruled(
     claims: tuple[cm.Claim, ...], record: cm.ConflictRecord | None
 ) -> tuple[cm.Claim, ...]:
-    """*claims*, one that stands in *record*, the package's conflict record,
-    with the rule it was chosen by."""
+    """*claims*, of a licence declared, one that stands in the declared slot
+    of *record*, the package's conflict record, with the rule it was chosen
+    by: that of the licence concluded is no rule of theirs."""
     if record is None or not claims:
         return claims
-    entry = with_rule(claims_entry(held=claims), record)
+    slot = cm.LICENSE_DECLARED_SLOT
+    stands = tuple(one for one in record.candidates if one.slot == slot)
+    entry = with_rule(claims_entry(held=claims), replace(record, candidates=stands))
     return entry.claims if isinstance(entry, ClaimEntry) else claims
 
 

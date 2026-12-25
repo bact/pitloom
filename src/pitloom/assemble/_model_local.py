@@ -96,7 +96,8 @@ def model_folder(model_path: Path) -> Path | None:
 
 def warn_hash_unread(model_path: Path, exc: OSError) -> None:
     """The ``file-unreadable`` ``WARNING:`` for the model file *model_path*
-    *exc* stopped hashing (no hash, the lookup ungated); none if absent."""
+    *exc* stopped hashing (no hash, the lookup ungated, the ids from the name
+    and version alone); none if absent."""
     if not is_missing_errno(exc):
         warn_file_unreadable(log, exc, file=model_path, use="for the model hash")
 
@@ -119,7 +120,8 @@ def model_file_digests(model_path: Path) -> HexDigests | None:
 
 def model_file_sha256(model_path: Path) -> str | None:
     """The SHA-256 alone of the model file at *model_path*, to gate a
-    registry lookup; ``None`` as :func:`model_file_digests`."""
+    registry lookup and for the ids of its own SBOM; ``None`` as
+    :func:`model_file_digests`."""
     if os.path.isdir(model_path):
         return None
     try:

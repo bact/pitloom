@@ -39,7 +39,7 @@ apart:
 | Elements | Four of the seven G7 clusters: Metadata (`MD`), System-level properties (`SLP`), Models (`MDL`) and Dataset properties (`DP`) |
 | SBOM format | SPDX 3.0 (3.0.1) |
 | Model sources, tier 1 | Safetensors, ONNX, GGUF, NumPy, fastText, and Hugging Face Hub models |
-| Model formats, tier 2 | Keras, HDF5, PyTorch classic, PT2, CRFsuite: kept working; a bug fix may wait, and is written down |
+| Model formats, tier 2 | Keras, HDF5, PyTorch classic, PT2, CRFsuite, Core ML, TensorFlow Lite: kept working; a bug fix may wait, and is written down |
 | Python build backends | Hatchling, setuptools, Poetry |
 
 Not covered: the Infrastructure, Security and Key Performance Indicators
@@ -115,12 +115,14 @@ The three build backends give the same result for the same project.
   such as BSI's. A project's own hash is a SHA-256 Merkle root over its files,
   not the hash of a built archive; an sdist's package gets none.
 - **No hash for a Hugging Face model.** A repository has many files; hashing them
-  needs a request each. A local file always gets its SHA-256 and SHA-512.
+  needs a request each. A local model file always gets its SHA-256
+  and SHA-512; a model that is a directory has no hash of its own.
 - **A model's inputs and outputs are only what its format states or implies.**
-  ONNX, Keras, HDF5 and PT2 state a signature. A fastText or CRFsuite model has a
-  fixed kind of output (label probabilities, a label sequence), which Pitloom
-  names itself; its provenance says `format-implied`. Safetensors and NumPy
-  hold weights and arrays, which are not inputs, so none is written.
+  ONNX, Keras, HDF5, PT2, Core ML and TensorFlow Lite state a signature. A
+  fastText or CRFsuite model has a fixed kind of output (label probabilities, a
+  label sequence), which Pitloom names itself; its provenance says
+  `format-implied`. Safetensors and NumPy hold weights and arrays, which are not
+  inputs, so none is written.
 - **A producer is a generic agent**, not a person or an organisation, because a
   name does not say which. A Hugging Face owner is the repository owner, recorded
   as such.
@@ -254,4 +256,4 @@ dates below are missed and the gaps are open.
 | :-- | :---- | :---- | :----- |
 | No hash for a Hugging Face model | Hub source | A request per file, or a Merkle root | 2026-10-19 |
 | Dataset provenance and statistics reach a model SBOM only through `loom` | Hub source, local model cards | A reader for a Hub dataset's Croissant metadata | 2026-10-19 |
-| Tier 2 formats | Keras, HDF5, PyTorch, PT2, CRFsuite | Anything beyond keeping them working | 2026-10-19 |
+| Tier 2 formats | Keras, HDF5, PyTorch, PT2, CRFsuite, Core ML, TensorFlow Lite | Anything beyond keeping them working | 2026-10-19 |
