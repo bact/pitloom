@@ -302,11 +302,11 @@ The SBOM of a wheel (the [build hook](hatchling-build-hook.md), `embed-wheel
 project` SBOM that took pins from one. `use-lockfile = false` in `[tool.pitloom]` gives
 both the same ids (for `embed-wheel`, where the project states its version in
 normal form, as the wheel does: `1.0`, not `v1.0`). It is needed too for a wheel
-built from an sdist that leaves the lock file out. Its cost: the project's SBOM then lists only the direct dependencies, at the version
-installed where `loom` runs, not the locked ones. To keep the lock, leave the
-fragment unregistered in the build and give the wheel the merged SBOM
-(`embed-wheel --sbom`): the only way for a fragment about a package that only
-the lock file names.
+built from an sdist that leaves the lock file out. Its cost: the project's SBOM
+then lists only the direct dependencies, at the version installed where `loom`
+runs, not the locked ones. To keep the lock, leave the fragment unregistered in
+the build and give the wheel the merged SBOM (`embed-wheel --sbom`): the only
+way for a fragment about a package that only the lock file names.
 
 The ids of a model file's own SBOM (`loom model` and `loom generate`, also of a
 folder with one model file or a model at a Git URL; `loom enrich` of a file,
