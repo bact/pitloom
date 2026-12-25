@@ -68,7 +68,7 @@ keeps the kept element's value (an empty one takes the fragment's), with a
 naming the dropped one. A value is cut to its first 120 characters in the line.
 A [conflict record](#a-field-two-files-state-differently) on the element lists
 each value whole. A placeholder such as `UNKNOWN` is not listed, and one other value
-alone has no record: only the `WARNING:` line names it if it was dropped.
+alone has no record, only a line.
 
 ### From a later Pitloom
 
@@ -357,8 +357,7 @@ commonly a fragment merged against a stale base SBOM (see the note in
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document [reference-not-found]`,
 one per reference in sorted order, then
 `ERROR: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again; for a wheel's own SBOM (build hook, embed-wheel --project-dir) of a project with a lock or pin file, set use-lockfile = false in [tool.pitloom] first [reference-not-found]`.
-Take the fragment out, regenerate the base SBOM and re-run the fragment-producing
-step before merging again. `loom merge`, which has no base SBOM, ends the line
+`loom merge` has no base SBOM: its line ends
 with `add or repair the file that holds them, or take out the one that names them`.
 
 The SBOM of a wheel (the [build hook](hatchling-build-hook.md), `embed-wheel
