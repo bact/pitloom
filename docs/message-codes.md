@@ -141,10 +141,11 @@ the table of prefixes.
   `registry-key-ambiguous`, `registry-key-moved`, `registry-path-key-unusable`
 - [Licences](message-codes-licences.md): `license-ambiguous`,
   `license-ambiguous/family`, `license-ambiguous/notice`,
-  `license-ambiguous/several-texts`, `license-conflict`, `license-db-missing`,
-  `license-db-unusable`, `license-expression-invalid`,
-  `license-expression-invalid/resolved`, `license-expression-malformed`,
-  `license-record-invalid`, `license-relationship-invalid`
+  `license-ambiguous/several-texts`, `license-conflict`,
+  `license-conflict/license-file`, `license-db-missing`, `license-db-unusable`,
+  `license-expression-invalid`, `license-expression-invalid/resolved`,
+  `license-expression-malformed`, `license-record-invalid`,
+  `license-relationship-invalid`
 - [SBOM fragments](message-codes-fragments.md): `datetime-missing`,
   `fragment-digest-invalid`, `fragment-invalid`,
   `fragment-invalid/claim-string`, `fragment-invalid/provenance`,

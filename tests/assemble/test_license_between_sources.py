@@ -264,13 +264,19 @@ _GPL, _MPL = (
         # the field names them all, or the list is declared
         ([["ISC AND MIT", _ISC, _MIT], ["Zlib"], [""]], []),
         ([["MIT", _ISC, _MIT], ["Zlib"], [""]], ["license-ambiguous"]),
+        # a custom licence may be the GPL, which is still named
+        (
+            [["LicenseRef-Acme"], [_MIT, "GNU General Public License (GPL)", _MIT]]
+            + [[""]],
+            ["license-ambiguous"],
+        ),
         # the conflict holds a list that joined reads as one licence
         (
             [["MIT"], ["", _GPL, _MPL, "Other/Proprietary License"], [""]],
             [],
         ),
     ],
-    ids=["classifier", "field", "names-none", "covered", "part", "joined"],
+    ids=["classifier", "field", "names-none", "covered", "part", "custom", "joined"],
 )
 def test_beside_a_conflict_a_reader_found(
     sources: list[Source],

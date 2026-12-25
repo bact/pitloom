@@ -296,7 +296,7 @@ def say_passed_lists(
             if one.source in sources or (licence_text(one) or "") in recorded
         )
         items = source_licences([carried]).classifiers
-        if unnamed_of(items, [*rest.fields, *rest.classifiers]):
+        if unnamed_of(items, [*rest.fields, *rest.classifiers], certain=True):
             passed.append(carried)
             emit(
                 log,

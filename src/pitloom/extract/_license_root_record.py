@@ -304,9 +304,10 @@ def _standing(found: Statements) -> Licences:
     standing = Licences()
     for read in found.declared:
         standing.add(read)
-    for group in found.metadata:
-        for read in group.reads:
-            standing.agree(read)
+    stated = [read for group in found.metadata for read in group.reads]
+    # a file's ``BSD`` beside a declared ``BSD`` is the same statement
+    for read in (*stated, *found.nameless):
+        standing.agree(read)
     return standing
 
 

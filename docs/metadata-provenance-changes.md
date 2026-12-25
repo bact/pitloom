@@ -73,7 +73,7 @@ record and the `Source` of a dataset file read with no label.
 | Dependency | `dependencies` | `dependency` |
 | Dependency | `declared_constraint` | none: no element holds the requirement text |
 | Dependency | no concluded licence | `license_concluded`, on the package, with the `Rule` that decided it ([conclusions](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)) |
-| Dependency | `version` (a `note`) | `version`, a claim (`Kind: environment`, `lock-file` or `pin-file`) |
+| Dependency | `version` (a `note`) | `version`, a claim (`Kind: environment`, `lock-file` or `pin-file`; `caller` for a list a library caller gives) |
 | AI model | `hyperparameters.<key>`, `properties.<key>` | `hyperparameter.<key>`, `property.<key>` |
 | AI model | `inputs`, `outputs`, `datasets`, `originators` | `input`, `output`, `dataset`, `author` |
 | AI model | `format_version` | `format_version`: stated in the file (`declared`), looked up from a version it states (a Keras HDF5 generation, `code-lookup`) or implied by its format (`.keras` `v3`, `format-implied`) |

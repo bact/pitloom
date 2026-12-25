@@ -100,6 +100,11 @@ So is a `WARNING:` that names every side.
   the claim of its field, a licence matched from its text included. The
   `source` of a caller's is the calling script, as for every other field
   ([source.md](../source.md)); on a route with no library caller there is none.
+- **The concluded candidate is the licence concluded**, after `license-variant`;
+  the declared one stays the bare id. A dependency's files that
+  `read-dependency-license-files` reads are sources like any other.
+- **One value stated twice is one candidate**, whatever it names (`BSD` in
+  `setup.py` and `LICENSE`); the other source is in `agrees`.
 - **The LGPLv2 classifier beside a licence of LGPL-2.1** has the `value`
   LGPL-2.1, the id it was read as beside it, and a `resolution` that names
   LGPL-2.0, the id of the classifier.

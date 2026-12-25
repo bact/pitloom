@@ -199,7 +199,7 @@ CASES: dict[str, Case] = {
         differ(
             stands("MIT", "pyproject.toml"),
             _named_in("Apache-2.0"),
-            _named_in("LGPL-3.0-only"),
+            _named_in("LGPL-3.0"),
             reason=_SEVERAL,
         ),
     ),
@@ -407,6 +407,7 @@ def test_one_record_says_it(name: str, tmp_path: Path) -> None:
         on_route("directory", expression("GPL-3.0-or-later"), LICENSE=b"GPL-3.0\n"),
         on_route("directory", licence_text("Dual"), LICENSE=b"MIT\n"),
         with_setup_py("license='Dual'", "license = Apache-2.0", LICENSE="Apache-2.0\n"),
+        with_setup_py("license='BSD'", "license = BSD", LICENSE="BSD\n"),
     ],
     ids=[
         "one-licence",
@@ -414,6 +415,7 @@ def test_one_record_says_it(name: str, tmp_path: Path) -> None:
         "a-variant-not-stated",
         "a-value-that-names-none",
         "a-value-that-names-none-over-a-licence",
+        "a-name-of-no-one-licence-repeated",
     ],
 )
 def test_no_record_where_nothing_differs(build: Build, tmp_path: Path) -> None:

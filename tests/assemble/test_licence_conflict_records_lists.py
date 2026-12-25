@@ -150,6 +150,17 @@ CASES: dict[str, Case] = {
             grades=graded("Proprietary", "BSD-3-Clause"),
         ),
     ),
+    # one value stated twice is one candidate, whatever it names
+    "a-name-stated-twice-and-another-file": Case(
+        with_setup_py("license='BSD'", "", LICENSE="BSD\n", COPYING="MIT\n"),
+        ["BSD", "MIT"],
+        [],
+        differ(
+            stands("BSD", "setup.py", agrees=("LICENSE",)),
+            stands("MIT", "COPYING"),
+            reason=cm.NO_CONCLUSION_RELATION_UNKNOWN,
+        ),
+    ),
     # each names one licence, whichever that is
     "two-names-of-a-family": Case(
         with_setup_py("license='GPL'", "license = GPL+"),

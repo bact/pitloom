@@ -151,7 +151,7 @@ already as `model_reader`.
 Planned by other steps, in the same map: `hub_access`, `lock_file_size`,
 `pypi_answer_size`, `authors_file_size`, `pypi_timeout`,
 `authors_file_timeout` (ruled or listed there);
-`read_dependency_license_files` (proposed, step 7).
+`dependency_license_file_read` (proposed, step 7).
 
 Left out (proposed), with the reason: the `creation` keys, `creator`,
 `--creation-tool` and `--no-creation-tool` (already in the creation

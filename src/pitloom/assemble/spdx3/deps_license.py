@@ -35,6 +35,7 @@ from pitloom.assemble.spdx3.provenance import (
     is_license_concluded,
     parse_provenance_value,
 )
+from pitloom.core.licence_settings import DEFAULT_LICENSE_VARIANT, LicenseVariant
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
@@ -129,7 +130,8 @@ def build_license_elements(
     relationship, declared XOR concluded by its source
     (:func:`~pitloom.assemble.spdx3.provenance.is_license_concluded` on
     *license_provenance*): a source is the package's own statement, so
-    declared; a value with no source concluded.
+    declared; an entry with no source concluded. With no entry at all
+    (``""``), the metadata states it and does not say where: declared.
 
     The licences of the main package and of a dependency are built by
     :mod:`pitloom.assemble.spdx3._license_conclusion`.
@@ -161,7 +163,8 @@ def build_license_elements(
     element = element_of(license_id, license_provenance)
     if element is None:
         return None, None
-    if is_license_concluded(parse_provenance_value(license_provenance)):
+    entry = parse_provenance_value(license_provenance)
+    if license_provenance and is_license_concluded(entry):
         return None, relate(element, spdx3.RelationshipType.hasConcludedLicense)
     return relate(element, spdx3.RelationshipType.hasDeclaredLicense), None
 
@@ -243,6 +246,7 @@ def apply_dependency_license(
     doc: tuple[spdx3.CreationInfo, str, str],
     exporter: Spdx3JsonExporter,
     *,
+    variant: LicenseVariant = DEFAULT_LICENSE_VARIANT,
     weak: WeakLicense | None = None,
     entries: dict[str, str] | None = None,
     provenance_config: ProvenanceConfig | None = None,
@@ -250,14 +254,15 @@ def apply_dependency_license(
 ) -> bool:
     """Declare for *dep_package* each licence its *metadata* record and its
     installed licence *files* state, and conclude one, by the rules of the
-    main package
+    main package (*variant*: the one concluded where none is stated)
     (:func:`~pitloom.extract._dependency_licences.read_dependency_licences`);
-    where they disagree, one conflict record says it. Whether a licence was written:
+    where they disagree, one conflict record says it. Whether a licence was
+    written:
     ``False`` lets the caller ask the next source, an
     ``UNKNOWN``/``NOASSERTION`` held in *weak*. *entries*, the package's own
     provenance entries, takes that of the licence concluded. *doc* is the
     creation info, document name and uuid."""
-    licences = read_dependency_licences(str(dep_package.name), metadata, files)
+    licences = read_dependency_licences(str(dep_package.name), metadata, files, variant)
     added = attach_package_licenses(
         licences,
         dep_package,

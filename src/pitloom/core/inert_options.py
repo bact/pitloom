@@ -114,6 +114,10 @@ _MODEL_NO_DEPENDENCIES = (
     "for a model file (no files or dependencies here for a content-type "
     "method to steer)"
 )
+_MODEL_NO_CONCLUSION = (
+    "for a model (its licence is recorded as declared, and none is concluded)"
+)
+_MODEL_NO_DEPENDENCY_FILES = "for a model (it has no dependencies)"
 #: Said only when no provenance scan is on: the kit may ask the Hub.
 _MODEL_NO_NETWORK = (
     "for a local model file without a provenance scan (nothing else here "
@@ -180,6 +184,12 @@ _WHEEL_MODEL_SCAN = ("trust_model_files", "max_model_extract_bytes")
 _NO_EXTRACT_ROW = {"max_model_extract_bytes": _NOT_A_WHEEL}
 _NO_GATE_ROW = {"trust_model_files": _NO_READER_GATE}
 _NOT_A_WHEEL_ROW = {**_NO_GATE_ROW, **_NO_EXTRACT_ROW}
+#: The licence settings act on a concluded licence and on a dependency; a
+#: model has neither.
+_MODEL_LICENCE_ROW = {
+    "license_variant": _MODEL_NO_CONCLUSION,
+    "read_dependency_license_files": _MODEL_NO_DEPENDENCY_FILES,
+}
 #: Options no wheel-embedded SBOM can use, however it is embedded
 #: (``embed-wheel`` or ``wheel --embed``).
 _EMBED_COMMON: dict[str, str] = {
@@ -193,6 +203,7 @@ _MODEL_FILE_ROW: dict[str, str] = {
     **_NO_EXTRACT_ROW,
     **dict.fromkeys(_FILE_SCAN, _NO_FILE_SCAN),
     "content_type_detector": _MODEL_NO_DEPENDENCIES,
+    **_MODEL_LICENCE_ROW,
     "scan_model_usage": _MODEL_NO_USAGE,
     "update_id_registry": _NO_HARVEST,
 }
@@ -202,6 +213,7 @@ _ENRICH_ROW: dict[str, str] = {
     **dict.fromkeys(_FILE_SCAN, _NO_FILE_SCAN),
     "describe_relationship": _FRAGMENT_NO_DESCRIBE,
     "content_type_detector": _MODEL_NO_DEPENDENCIES,
+    **_MODEL_LICENCE_ROW,
     "max_source_metadata_bytes": _FRAGMENT_NO_SOURCE_METADATA,
     "scan_model_usage": _FRAGMENT_NO_USAGE,
     "update_id_registry": _NO_HARVEST,
@@ -294,6 +306,7 @@ _ROWS: dict[str, dict[str, str]] = {
                 "scan_model_usage",
                 *_WHEEL_MODEL_SCAN,
                 "content_type_detector",
+                *_MODEL_LICENCE_ROW,
                 "max_source_metadata_bytes",
                 "offline",
                 "id_registry",
