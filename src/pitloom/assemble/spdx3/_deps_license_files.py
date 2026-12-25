@@ -247,13 +247,6 @@ def _leads_to(
     return not tells_another_licence(statement, [r.statement for r in found if r])
 
 
-def _is_own(listed: str) -> bool:
-    """Whether the licence file *listed* is of the package's own licence: at the
-    top or in a ``LICENSES`` folder (REUSE), and of no code it bundles."""
-    is_there = "/" not in listed or listed.startswith(_REUSE)
-    return is_there and is_of_the_package(listed)
-
-
 class OwnNames(NamedTuple):
     """The licence files of a dependency's own licence, as it lists them: at
     the *top*, in the ``LICENSES`` *folder*, and those *past* the cap."""
@@ -270,9 +263,9 @@ def _own_names(listed: Iterable[str], dist_info: str, dist_name: str) -> OwnName
     those at the top first
     (:func:`~pitloom.extract._license_detect.within_files_cap`), and those
     past it; *dist_info* is the folder the warning names."""
-    own = [name for name in dict.fromkeys(listed) if _is_own(name)]
+    own = [name for name in dict.fromkeys(listed) if is_of_the_package(name)]
     top = [name for name in own if "/" not in name]
-    reuse = [name for name in own if "/" in name]
+    reuse = [name for name in own if name.startswith(_REUSE)]
     names = [*top, *reuse]
     kept = within_files_cap(names, dist_info, subject="DIR", package=dist_name)
     return OwnNames(
@@ -407,7 +400,6 @@ def dist_licences(
     headers = pkg_meta.get_all("License-File") or []
     installed, unread = installed_license_files(dist, headers)
     files = {_listed_as(str(p)): p for p in installed}
-    unread = {p: why for p, why in unread.items() if _is_own(_listed_as(p))}
     if not (files or unread):
         return DistLicences()
 
