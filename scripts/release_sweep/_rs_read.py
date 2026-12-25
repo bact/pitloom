@@ -17,6 +17,8 @@ and a reference by the element it points at. A fact is
 - ``metadata``: an entry of the preserved metadata of a model;
 - ``claim``, ``entry``: each key of an entry of a statement, in the form of
   today and of 0.25.2 (compared only where both sides use the same form);
+- ``annotation``: a property of the Annotations but their statement, its
+  values over all of them; ``context``: the ``@context`` of the document;
 - ``unlisted``: the types of the elements a document or SBOM does not list;
 - ``ids``: the id of an element; of the Annotations, their shapes;
 - ``enrichment``: a field of the record of an enrichment run.
@@ -262,6 +264,8 @@ class _Reader:
         ident = str(node.get("spdxId")).rsplit("#", 1)[-1]
         shape = re.sub(r"(?<=-)[0-9a-f]+$", "<n>", ident)
         self.facts[Fact("ids", "Annotation", "")].append(shape)
+        for prop in node.keys() - _SKIPPED - {"subject", "statement"}:
+            self.facts[Fact("annotation", "", prop)].append(_text(node[prop]))
         subject = self.names.get(str(node.get("subject")))
         if subject is None:
             found = next(
@@ -361,4 +365,6 @@ def read_facts(sbom: bytes | None) -> Facts:
     graph = loaded.get("@graph") if isinstance(loaded, dict) else None
     if not isinstance(graph, list):
         return {}
-    return _Reader(graph).read()
+    facts = _Reader(graph).read()
+    facts[Fact("context", "", "")] = [_text(loaded.get("@context"))]
+    return facts

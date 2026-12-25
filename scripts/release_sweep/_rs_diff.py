@@ -50,8 +50,9 @@ class Difference:
 _MASKED_STEMS = ("hyperparameter", "property", "project_url")
 _KEYED = re.compile(r"^(ai_hyperparameter|software_additionalPurpose)\[.*\]$")
 #: The parts that hold the keys of an entry: read only where both sides have
-#: the entry in that form, for a claim says other keys than the older form.
-_FORMS = ("claim", "entry")
+#: the entry in that form, for a claim says other keys than the older form;
+#: and those of the Annotations, read where both sides have one.
+_FORMS = ("claim", "entry", "annotation")
 _TAG = re.compile(r"^(ERROR|WARNING|INFO): ")
 _CODE = re.compile(r"\[([a-z][a-z0-9]*(?:-[a-z0-9]+)+(?:/[a-z0-9-]+)?)\]")
 _TRACEBACK = "\nTraceback (most recent call last):"
@@ -70,7 +71,7 @@ def _type_of(subject: str) -> str:
 
 
 def _name_of(fact: Fact) -> str:
-    if fact.part in _FORMS:
+    if fact.part in _FORMS and ":" in fact.name:
         field, _, key = fact.name.rpartition(":")
         return f"{_name_of(Fact('provenance', '', field))}:{key}"
     stem, dot, _ = fact.name.partition(".")

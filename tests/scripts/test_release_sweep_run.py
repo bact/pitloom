@@ -281,6 +281,40 @@ def test_a_stale_rule_and_a_clean_sweep_give_their_status(
     assert rs.main.main() == 1
 
 
+def test_unread_tells_what_the_rules_name_too(
+    rs: SimpleNamespace,
+    tool: Any,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rule = rs.rules.Rule("Area", "all", (1,), "", ("*",))
+    monkeypatch.setattr(rs.rules, "RULES", (rule,))
+    monkeypatch.setattr(rs.report, "RULES", (rule,))
+    traced: list[str] = []
+
+    def trace(chosen: dict[str, Any]) -> dict[str, int]:
+        traced.extend(chosen)
+        return {}
+
+    tracer = SimpleNamespace(trace=trace)
+    monkeypatch.setattr(rs.main, "Tracer", lambda *_: tracer)
+    out = str(tmp_path / "out")
+    said = ("", "INFO: some words", "--base", "v", "--trace")
+    assert tool(*said, "--out", out) == 0
+    assert capsys.readouterr().out == "" and not traced
+    assert tool(*said, "--out", f"{out}2", "--unread") == 1
+    assert "KIND=message INFO some words added" in capsys.readouterr().out
+    assert traced == ["message INFO some words added"]
+    # A stale rule is of no matter then.
+    monkeypatch.setattr(rs.main, "stale_rules", lambda *_: ["a rule"])
+    argv = ["x", "--again", "--unread", "--out", out]
+    monkeypatch.setattr(rs.main.sys, "argv", argv)
+    assert rs.main.main() == 1 and "a rule" not in capsys.readouterr().err
+    with pytest.raises(SystemExit, match="2"):
+        tool("", "", "--again", "--unread", "--out", out, "--report", "x.md")
+
+
 def test_a_sweep_that_cannot_be_made_exits_2(
     tool: Any, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -2,9 +2,9 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The rules of what an SBOM says: projects, licences, models and merges.
+"""The rules of what an SBOM says: projects and licences.
 
-See also: ``_rs_rules.py``, ``_rs_rules_surface.py``.
+See also: ``_rs_rules.py``, ``_rs_rules_model.py``, ``_rs_rules_surface.py``.
 """
 
 from __future__ import annotations
@@ -15,8 +15,6 @@ __all__ = ["CONTENT"]
 
 PROJECT = "Projects and dependencies"
 LICENCE = "Licences"
-MODEL = "AI models and datasets"
-MERGE = "Merge and loom"
 
 CONTENT: tuple[Rule, ...] = (
     Rule(
@@ -55,6 +53,16 @@ CONTENT: tuple[Rule, ...] = (
         "no version where none was found",
         ("property Package software_packageVersion gone",),
         instead="`unknown` was a placeholder",
+        was=("unknown",),
+    ),
+    Rule(
+        PROJECT,
+        "The root of `loom env` has no entry for a version (it has none)",
+        (707, 721),
+        "no version where none was found",
+        ("provenance Package version gone",),
+        instead="`Pitloom generator` told of the placeholder `unknown`",
+        runs=("p-env/*",),
     ),
     Rule(
         PROJECT,
@@ -64,7 +72,8 @@ CONTENT: tuple[Rule, ...] = (
         (721,),
         "Dependency provenance is written as claims",
         (
-            "provenance Package version *",
+            "provenance Package version added",
+            "provenance Package version changed",
             "provenance Package dependency *",
             "provenance Package package gone",
             "provenance Package primary_purpose *",
@@ -76,7 +85,13 @@ CONTENT: tuple[Rule, ...] = (
         lost="the requirement of each dependency (`>=2.0`, its marker): only "
         "the `declared_constraint` entry held it (the names of extras "
         "stay, in the relationship's comment)",
-        lost_in=("provenance Package declared_constraint gone",),
+        lost_in=(
+            "provenance Package declared_constraint gone",
+            "comment-line Package declared_constraint gone",
+        ),
+        instead="the other notes gone are that a package was `pipdeptree (deployed "
+        "environment)`'s (`version` says it) or was bundled (the entries of a "
+        "bundled library's `name` and `primary_purpose` do)",
     ),
     Rule(
         PROJECT,
@@ -177,7 +192,10 @@ CONTENT: tuple[Rule, ...] = (
         lost="which licence file a project's concluded licence was read from, "
         "by which rule (`single-text`) and LicenseID version, where the "
         "metadata states a licence too",
-        lost_in=("provenance*",),
+        lost_in=("provenance*", "comment-line*", "entry *:rule gone"),
+        instead="the entry of a licence read from a wheel's own metadata says "
+        "`wheel`, not the file name, and that of numpydoc the metadata it is now "
+        "read from",
     ),
     Rule(
         LICENCE,
@@ -187,11 +205,10 @@ CONTENT: tuple[Rule, ...] = (
         (
             "relationship Package hasConcludedLicense LicenseExpression gone",
             "provenance Package license_concluded gone",
-            "provenance Package license added",
         ),
         lost="the licence concluded from the licence file of a project whose "
         "metadata states another (it is declared now)",
-        lost_in=("relationship *",),
+        lost_in=("relationship *", "* license_concluded gone"),
         runs=(
             "cli-licence-conflict/*",
             "cli-licence-family/*",
@@ -234,13 +251,46 @@ CONTENT: tuple[Rule, ...] = (
             "entry SimpleLicensingText license:package changed",
         ),
         lost="the words `Expat license`, `PSFL`, `Public domain` of a "
-        "dependency (an `INFO:` line says each); the text in the `License` "
+        "dependency (an `INFO:` line says each), and `BSD` of nodeenv and "
+        "semantic-version, whose `BSD License` is declared; the text in the `License` "
         "field of numpydoc, which is read as BSD-2-Clause; the `-or-later` "
         "of fickling's declared licence (its concluded one has it)",
         lost_in=(
             "element *",
             "relationship Package hasDeclaredLicense LicenseExpression gone",
         ),
+        instead="the entry of the text `BSD` names one of the packages that state it",
+        runs=(
+            "cli-licence-*",
+            "p-env/*",
+            "p-extras-setuptools-dinglehopper-*",
+            "p-locks-poetry-cleo-*",
+            "p-locks-pylock-abi3audit-*",
+            "p-locks-pylock-flask-*",
+            "p-locks-pylock-pdfly-*",
+            "p-locks-pylock-snowflake-*",
+            "p-locks-requirements-home-assistant-*",
+            "p-locks-uv-fastapi-cli-*",
+            "p-locks-uv-flask-*",
+            "p-sdist-hatchling-black-*",
+            "p-sdist-pdm-typer-*",
+            "p-sdist-setuptools-flake8-*",
+            "p-sdist-setuptools-numpydoc-*",
+            "p-sdist-setuptools-sniffio-*",
+            "p-sdist-uv_build-rendercv-*",
+        ),
+    ),
+    Rule(
+        LICENCE,
+        "Licence files of several licences are a `conflict/2` record that lists "
+        "each file",
+        (916,),
+        "that of a licence lists every source, its files' too",
+        (
+            "conflict Package license added",
+            "statement Package conflict added",
+        ),
+        runs=("cli-licence-two-files/*",),
     ),
     Rule(
         LICENCE,
@@ -256,216 +306,5 @@ CONTENT: tuple[Rule, ...] = (
             "message INFO [[]license-ambiguous/several-texts] added",
         ),
         instead="`NOASSERTION` gives way to the text",
-    ),
-    Rule(
-        MODEL,
-        "`config.json` and tokenizer files give the type and "
-        "hyperparameters a model file lacks, and are files of the model",
-        (759, 809),
-        "Those files are files the model `contains`",
-        (
-            "message INFO [[]field-not-recordable] added",
-            "element File added",
-            "relationship AIPackage contains File added",
-            "relationship AIPackage hasMetadata File added",
-            "property AIPackage ai_hyperparameter[[][*]] added",
-            "property AIPackage ai_typeOfModel added",
-            "metadata AIPackage * added",
-            "metadata AIPackage value_type.* added",
-            "provenance AIPackage property.* added",
-        ),
-    ),
-    Rule(
-        MODEL,
-        "`ai_typeOfModel` only when observed",
-        (726,),
-        "is written only when observed",
-        (
-            "property AIPackage ai_typeOfModel gone",
-            "provenance AIPackage type_of_model gone",
-            "provenance AIPackage type_of_model added",
-        ),
-        lost="the type `numpy array` of a NumPy file and `neural network` of an "
-        "ONNX graph (neither was read from the file)",
-        lost_in=("property AIPackage ai_typeOfModel gone",),
-    ),
-    Rule(
-        MODEL,
-        "A model's comment states its format and format version",
-        (766,),
-        "A model's `comment` states its format",
-        (
-            "property AIPackage comment *",
-            "provenance AIPackage model_format added",
-            "provenance AIPackage format_version added",
-        ),
-    ),
-    Rule(
-        MODEL,
-        "JSON keys `input`, `output` in `ai_informationAboutApplication`",
-        (717,),
-        "`ai_informationAboutApplication` JSON keys are `input`",
-        ("property AIPackage ai_informationAboutApplication changed",),
-        instead="the same values under the new keys",
-    ),
-    Rule(
-        MODEL,
-        "No `framework` entry, nor one for a framework version",
-        (717,),
-        "no model `framework`",
-        (
-            "provenance AIPackage framework gone",
-            "provenance AIPackage framework_version gone",
-        ),
-        lost="where a model's framework (22 runs) and its framework version (6) "
-        "were read; the version itself was in no SBOM of 0.25.2 here either",
-    ),
-    Rule(
-        MODEL,
-        "CRFsuite and fastText names: `attribute_count`, `feature_count`, `loss_name`",
-        (879,),
-        "CRFsuite `attribute_count`",
-        ("provenance AIPackage property.* gone",),
-        instead="the entries under the new names",
-    ),
-    Rule(
-        MODEL,
-        "Hugging Face Hub provenance is written as claims, a source for "
-        "each file; an entry for each `hf.*` value",
-        (715,),
-        "Hugging Face Hub and PyPI URL provenance is written as claims",
-        (
-            "provenance AIPackage extra_*",
-            "provenance AIPackage *_model_relation *",
-            "provenance DatasetPackage [cdnv]*",
-            "provenance AIPackage architecture *",
-            "provenance AIPackage author *",
-            "provenance AIPackage base_model *",
-            "provenance AIPackage dataset *",
-            "provenance AIPackage description *",
-            "provenance AIPackage doi *",
-            "provenance AIPackage domain *",
-            "provenance AIPackage hyperparameter.[*] *",
-            "provenance AIPackage release_time *",
-            "provenance AIPackage supplier *",
-            "provenance AIPackage version *",
-        ),
-        instead="one entry for each list (`extra_list.<name>`), not one for all",
-    ),
-    Rule(
-        MODEL,
-        "Model readers write claims with a location in the file",
-        (717,),
-        "AI model readers write provenance as claims",
-        (
-            "provenance AIPackage name *",
-            "provenance AIPackage parameter_count *",
-            "provenance AIPackage property.* changed",
-            "provenance AIPackage type_of_model changed",
-        ),
-    ),
-    Rule(
-        MODEL,
-        "A model file not read in full records why",
-        (705, 728),
-        "its reader not run or its read failed records why as a source outcome",
-        ("outcome AIPackage added",),
-    ),
-    Rule(
-        MODEL,
-        "A local card's base model gets a `descendantOf`; its relation is read",
-        (758, 762),
-        "gets its own `descendantOf`",
-        (
-            "element AIPackage added",
-            "enrichment AIPackage * added",
-            "relationship AIPackage descendantOf AIPackage added",
-        ),
-    ),
-    Rule(
-        MODEL,
-        "A base-model edge's comment is `derivation: <word>`; "
-        "`hf.base_model` is the card's list",
-        (776,),
-        "A base-model edge's comment is `derivation: <word>`",
-        (
-            "property AIPackage descendantOf AIPackage comment changed",
-            "metadata AIPackage metadata.hf.base_model changed",
-            "conflict AIPackage base_model_relation added",
-            "statement AIPackage conflict added",
-        ),
-        instead="the same values in the new form",
-        runs=("r-hub*",),
-    ),
-    Rule(
-        MODEL,
-        "A dataset's role is a comment of its relationship",
-        (762, 767),
-        "with a comment `dataset role: <role>[, ...]`",
-        (
-            "property AIPackage trainedOn DatasetPackage comment added",
-            "provenance DatasetPackage relationship_type added",
-        ),
-    ),
-    Rule(
-        MODEL,
-        "Preserved model metadata is `artifact-metadata/3`",
-        (862,),
-        "Preserved model metadata is `artifact-metadata/3`",
-        ("statement AIPackage artifact-metadata changed",),
-    ),
-    Rule(
-        MERGE,
-        "The record of an enrichment run is `enrichment/2`",
-        (840,),
-        "is `enrichment/2`",
-        ("statement AIPackage enrichment changed",),
-    ),
-    Rule(
-        MERGE,
-        "A merge's unification record is `unification/2`",
-        (703,),
-        "A merge's unification record is `unification/2`",
-        (
-            "statement * unification changed",
-            "statement-key * unification.fragment*",
-        ),
-    ),
-    Rule(
-        MERGE,
-        "A merge records each field two files state differently",
-        (873,),
-        "A merge records each field two files state differently",
-        (
-            "conflict * added",
-            "statement * conflict added",
-        ),
-        runs=("cli-merge-*",),
-    ),
-    Rule(
-        MERGE,
-        "A merge unifies a file also by a digest it got in the same merge",
-        (876,),
-        "`loom merge` unifies a file with an earlier copy also by a digest",
-        (
-            "element DatasetPackage gone",
-            "relationship AIPackage trainedOn DatasetPackage changed",
-            "relationship AIPackage trainedOn DatasetPackage gone",
-            "statement DatasetPackage unification added",
-            "statement-key DatasetPackage unification.*",
-        ),
-        instead="the two datasets are one",
-        runs=("cli-merge-*",),
-    ),
-    Rule(
-        MERGE,
-        "Each hash the `loom` SDK measures has a `verified_using` entry, a "
-        "stated size a `byte_size` one",
-        (683, 891),
-        "Each hash the `loom` SDK measures has a `verified_using` entry",
-        (
-            "provenance * verified_using added",
-            "provenance DatasetPackage byte_size *",
-        ),
     ),
 )

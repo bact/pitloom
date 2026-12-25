@@ -70,7 +70,7 @@ Found = dict[Rule, list[Difference]]
 def unruled(kinds: dict[str, list[Difference]]) -> dict[str, list[Difference]]:
     """The differences of *kinds* that no rule names."""
     left = {
-        kind: [one for one in found if rule_of(kind, one.run) is None]
+        kind: [one for one in found if rule_of(kind, one.run, one.base) is None]
         for kind, found in kinds.items()
     }
     return {kind: found for kind, found in left.items() if found}
@@ -80,7 +80,7 @@ def _found(sweep: Sweep) -> Found:
     held: Found = {rule: [] for rule in RULES}
     for kind, found in sweep.kinds.items():
         for one in found:
-            rule = rule_of(kind, one.run)
+            rule = rule_of(kind, one.run, one.base)
             if rule is not None:
                 held[rule].append(one)
     return {rule: ones for rule, ones in held.items() if ones}
@@ -89,18 +89,19 @@ def _found(sweep: Sweep) -> Found:
 def _loses(one: Difference) -> bool:
     """Whether the SBOM of the head does not say a value the base's says, or
     has no entry for one that had some."""
-    entry = one.kind.startswith(("comment-line", "provenance"))
+    entry = one.kind.startswith(("claim", "comment-line", "entry", "provenance"))
     entry = entry and one.kind.endswith("gone")
     return one.lost and (entry or one.kind.startswith(_CONTENT))
 
 
+def _told_lost(rule: Rule, one: Difference) -> bool:
+    """Whether *one* loses what *rule* says is lost."""
+    return bool(rule.lost) and any(fnmatchcase(one.kind, g) for g in rule.lost_in)
+
+
 def _losing(rule: Rule, ones: list[Difference]) -> list[Difference]:
     """Those of *ones*, of *rule*, that lose what it says is lost."""
-    return [
-        one
-        for one in ones
-        if one.lost and any(fnmatchcase(one.kind, glob) for glob in rule.lost_in)
-    ]
+    return [one for one in ones if one.lost and _told_lost(rule, one)]
 
 
 def stale_rules(sweep: Sweep, changelog: str) -> list[str]:
@@ -112,8 +113,19 @@ def stale_rules(sweep: Sweep, changelog: str) -> list[str]:
     for rule in RULES:
         if rule not in found:
             wrong.append(f"no difference reaches the rule: {rule.what}")
-        gone = sorted({one.kind for one in found.get(rule, ()) if _loses(one)})
-        if gone and not rule.lost and not rule.instead:
+        kinds = {one.kind for one in found.get(rule, ())}
+        names = kinds | {k.replace("comment-line ", "provenance ", 1) for k in kinds}
+        idle = [p for p in rule.patterns if not any(fnmatchcase(n, p) for n in names)]
+        if kinds and idle:
+            wrong.append(f"patterns that match no difference: {', '.join(idle)}")
+        gone = sorted(
+            {
+                one.kind
+                for one in found.get(rule, ())
+                if _loses(one) and not _told_lost(rule, one)
+            }
+        )
+        if gone and not rule.instead:
             wrong.append(f"values gone, not said where to: {', '.join(gone)}")
         if not rule.told:
             continue
@@ -157,7 +169,7 @@ def _unreached(found: Found, entries: list[str]) -> list[str]:
     for entry in entries:
         if not any(words in entry for words in told):
             text = re.sub(r"\s*\(\[#.*$", "", entry)
-            short = text if len(text) <= 64 else text[:61].rsplit(" ", 1)[0] + " ..."
+            short = text if len(text) <= 40 else text[:37].rsplit(" ", 1)[0] + " ..."
             # A cut inside a code span would leave it open.
             short = short + "`" if short.count("`") % 2 else short
             cited = ", ".join(f"#{n}" for n in dict.fromkeys(_PULLS.findall(entry)))

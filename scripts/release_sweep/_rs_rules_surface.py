@@ -167,9 +167,9 @@ SURFACE: tuple[Rule, ...] = (
         MESSAGE,
         "New `INFO:` lines `[model-field-conflict/base-relation-tag]` and "
         "`/-tags`: a Hub relation tag that is on no edge, or of two "
-        "relations (in the message pages)",
+        "relations",
         (776,),
-        "",
+        "A Hub relation tag on no edge, or two that disagree",
         ("message INFO [[]model-field-conflict/base-relation-tag*",),
     ),
     Rule(
@@ -200,7 +200,7 @@ SURFACE: tuple[Rule, ...] = (
         "file, no wheel tags, no count of other wheels that match, no "
         "yanked or pre-release status",
         (715,),
-        "",
+        "The SBOM of a PyPI file no longer states its release page",
         (
             "provenance Package sha256*",
             "provenance Package wheel_tags gone",
@@ -255,7 +255,7 @@ SURFACE: tuple[Rule, ...] = (
         "A Hub request that is refused, fails or is cut is a source "
         "outcome of the model or dataset",
         (715,),
-        "",
+        "a Hub request that fails is a source outcome",
         (
             "outcome AIPackage added",
             "outcome DatasetPackage added",

@@ -83,6 +83,12 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="run nothing: compare the runs saved in --out",
     )
+    parser.add_argument(
+        "--unread",
+        action="store_true",
+        help="use no rule: tell every difference, for a base the rules were "
+        "not written against",
+    )
     return parser
 
 
@@ -135,6 +141,8 @@ def _sweep(corpus: Corpus, args: argparse.Namespace, out: Path) -> Sweep:
     pulls: dict[str, int] = {}
     if args.trace:
         open_ = unruled(found)
+        if args.unread:
+            open_ = found
         if open_:
             tracer = Tracer(REPO_ROOT, (args.base, args.head), corpus, base)
             pulls = tracer.trace(_chosen(open_))
@@ -186,6 +194,8 @@ def main() -> int:
     args = parser.parse_args()
     if not args.base and not args.again:
         parser.error("--base is required")
+    if args.unread and args.report:
+        parser.error("--unread writes no --report: the page is by rule")
     out = args.out.resolve()
     if not args.again and out.exists() and any(out.iterdir()):
         sys.stderr.write(f"ERROR: --out: {out} is not an empty folder\n")
@@ -208,13 +218,13 @@ def main() -> int:
     (out / "report.md").write_bytes(text.encode("utf-8"))
     if args.report:
         write_report(args.report, text)
-    left = unruled(sweep.kinds)
+    left = sweep.kinds if args.unread else unruled(sweep.kinds)
     for kind, found in left.items():
         pull = sweep.pulls.get(kind)
         runs = len({one.run for one in found})
         said = f"PR={pull or '-'} RUNS={runs} RUN={found[0].run} KIND={kind}\n"
         sys.stdout.write(said)
-    stale = stale_rules(sweep, changelog)
+    stale = [] if args.unread else stale_rules(sweep, changelog)
     for line in stale:
         sys.stderr.write(f"WARNING: {line}\n")
     sys.stderr.write(

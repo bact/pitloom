@@ -3,13 +3,13 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The release sweep (``scripts/release_sweep``): what it reads of an SBOM,
-the kinds of difference, the rules and the report.
+the kinds of difference.
 
-See also: ``test_release_sweep_run.py`` (the runs, the bisection, the tool).
+See also: ``test_release_sweep_report.py`` (the rules, the report),
+``test_release_sweep_run.py`` (the runs, the bisection, the tool).
 """
 
 import json
-from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -272,6 +272,46 @@ _TWO = [_package(), _package("two", "P-2")]
             [_package(comment="Metadata provenance: name: no source here")],
             {"property Package comment added"},
         ),
+        # The older name in a comment line of today's form is told too.
+        (
+            [_package(comment="Metadata provenance/2: author: Source: f")],
+            [_package(comment="Metadata provenance/2: authors: Source: f")],
+            {"comment-line Package author gone", "comment-line Package authors added"},
+        ),
+        (
+            [_package(), _now("fields", stand_in={"name": {"technique": "a"}})],
+            [_package(), _now("fields", stand_in={"name": {"technique": "b"}})],
+            {"claim Package name:technique changed"},
+        ),
+        # Said twice with one source: one entry.
+        (
+            [_package(), _now("fields", field={"v": {"source": "f"}})],
+            [_package(), _now("fields", field={"v": [{"source": "f"}] * 2})],
+            set(),
+        ),
+        (
+            [_package(), {**_said("run"), "annotationType": "other"}],
+            [_package(), {**_said("run"), "annotationType": "review"}],
+            {"annotation annotationType changed"},
+        ),
+        (
+            [_package(), {**_said("run"), "contentType": "a/b", "annotationType": "x"}],
+            [_package(), {**_said("run"), "annotationType": "x"}],
+            {"annotation contentType gone"},
+        ),
+        # No Annotation on one side: the statement tells it.
+        (
+            [_package()],
+            [_package(), {**_said("run"), "contentType": "a/b"}],
+            {"ids Annotation added", "statement Package run added"},
+        ),
+        (
+            [_package(), _now("fields", field={"project_url.a": {"source": "f"}})],
+            [_package(software_additionalPurpose=["x"])],
+            {"provenance Package project_url.* gone", "statement Package fields gone"}
+            | {"ids Annotation gone"}
+            | {"property Package software_additionalPurpose added"},
+        ),
         (
             [_package(), {**_said("run"), "statement": "a"}],
             [_package(), {**_said("run"), "statement": None}],
@@ -284,6 +324,19 @@ def test_a_change_beside_the_values_is_told(
     rs: SimpleNamespace, base: Any, head: Any, kinds: set[str]
 ) -> None:
     assert set(_kinds(rs, _outcome(rs, *base), _outcome(rs, *head))) == kinds
+
+
+def test_the_context_is_read(rs: SimpleNamespace) -> None:
+    one, two = (
+        _outcome(rs, sbom=json.dumps({"@context": c, "@graph": []}).encode())
+        for c in ("a", "b")
+    )
+    assert _kinds(rs, one, two) == {"context changed": True}
+
+
+def test_a_time_of_change_is_no_difference(rs: SimpleNamespace) -> None:
+    one, two = (_outcome(rs, stdout=f"PATH=a MODIFIED={n}\n") for n in "12")
+    assert not _kinds(rs, one, two)
 
 
 def test_output_and_crashes_are_kinds(rs: SimpleNamespace) -> None:
@@ -328,169 +381,3 @@ def test_exit_status_sbom_and_messages_are_kinds(rs: SimpleNamespace) -> None:
     }
     back = rs.diff.differences("r", head, base)
     assert [one.lost for one in back if one.kind == "sbom added"] == [False]
-
-
-def test_a_comment_entry_follows_the_rule_of_its_statement(rs: SimpleNamespace) -> None:
-    def rule_of(kind: str) -> Any:
-        return rs.rules.rule_of(kind, "r-pypi-x/full")
-
-    entry = rule_of("provenance Package wheel_tags gone")
-    assert entry is not None
-    assert rule_of("comment-line Package wheel_tags gone") is entry
-    # Gone from the comment alone is another change than gone.
-    alone = rule_of("comment-line Package author gone")
-    assert alone is not rule_of("provenance Package author gone")
-    assert rule_of("property Package software_nothing added") is None
-
-
-def test_a_rule_names_a_kind_only_in_the_runs_it_was_read_in(
-    rs: SimpleNamespace, table: Any
-) -> None:
-    table({"what": "first", "runs": ("a/*", "b/*")}, {"what": "rest", "runs": ("c/*",)})
-    said = {run: rs.rules.rule_of("x", f"{run}/full") for run in "abcd"}
-    assert {k: v and v.what for k, v in said.items()} == {
-        "a": "first",
-        "b": "first",
-        "c": "rest",
-        "d": None,
-    }
-    sweep = _swept(rs, ("x", False))
-    sweep.kinds["x"] = [sweep.kinds["x"][0], rs.diff.Difference("x", "c/f", *"s12")]
-    left = rs.report.unruled(sweep.kinds)
-    assert [one.run for one in left["x"]] == ["a|b/full"]
-
-
-_CHANGELOG = """# Changelog
-
-## [Unreleased]
-
-### Added
-
-- The first
-  thing is told ([#1], [#2])
-- A second line of some words, `with code that is long enough to be cut at the
-  hundredth character of the line` ([#3])
-
-## [0.1] - 2026-01-01
-
-- An old thing ([#4])
-
-[#1]: https://example.org/1
-"""
-
-
-def _swept(rs: SimpleNamespace, *kinds: tuple[str, bool]) -> Any:
-    held = {
-        kind: [rs.diff.Difference(kind, "a|b/full", "s", "1", "2", lost)]
-        for kind, lost in kinds
-    }
-    ends = (("v0", "0" * 40), ("HEAD", "1" * 40))
-    return rs.report.Sweep(*ends, ["a/full", "a/minimal"], held, {})
-
-
-@pytest.fixture(name="table")
-def table_fixture(rs: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> Any:
-    """Puts rules in place of the table."""
-    make = rs.rules.Rule
-
-    def put(*rules: dict[str, Any]) -> None:
-        held = {"area": "Area", "what": "w", "pulls": (1,), "told": ""}
-        made = tuple(make(**{**held, "patterns": ("x*",), **one}) for one in rules)
-        monkeypatch.setattr(rs.rules, "RULES", made)
-        monkeypatch.setattr(rs.report, "RULES", made)
-
-    return put
-
-
-def test_the_report_lists_the_untold_and_the_lost(
-    rs: SimpleNamespace, table: Any
-) -> None:
-    table(
-        {
-            "what": "told|one",
-            "told": "first thing is told",
-            "patterns": ("property a*",),
-        },
-        {
-            "what": "untold",
-            "lost": "a fact",
-            "lost_in": ("* gone",),
-            "patterns": ("property b*",),
-        },
-        {"what": "moved", "instead": "elsewhere", "patterns": ("property c*",)},
-    )
-    kinds = [(f"property {name} gone", True) for name in "abc"]
-    text = rs.report.report(_swept(rs, *kinds, ("exit 0 -> 9", False)), _CHANGELOG)
-    parts = dict(part.split("\n", 1) for part in text.split("\n## ")[1:])
-    untold = parts["Changes no change log line tells"]
-    assert "- untold (#1; 1 runs)." in untold
-    assert "- Not read yet: `exit 0 -> 9` (1 runs)." in untold
-    assert "told|one" not in untold
-    lost, kept = parts["Facts lost"].split("Gone, and not a loss:")
-    assert lost.strip() == "- a fact (#1; **not told**; 1 runs)."
-    assert kept.strip() == "- moved (#1): elsewhere."
-    assert (
-        '| told\\|one | #1 | 1 | 1 | "first thing is told" |'
-        in parts["Every change, by area"]
-    )
-    left = parts["Change log lines the sweep does not show"]
-    assert "1 of 2: " in left and "old thing" not in left
-    line = left.strip().splitlines()[-1]
-    assert line.endswith(" ...` (#3)") and line.count("`") == 2
-    assert "Inputs: 1, runs: 2 on each side, kinds of difference: 4 in 3" in text
-
-
-def test_a_report_of_nothing_says_none(rs: SimpleNamespace, table: Any) -> None:
-    table()
-    text = rs.report.report(_swept(rs), "")
-    assert text.count("\nNone.\n") == 3
-    assert "0 of 0: " in text
-
-
-@pytest.mark.parametrize(
-    ("rule", "kind", "wrong"),
-    [
-        ({"told": "first thing is told"}, ("x", False), None),
-        ({"told": "never said"}, ("x", False), "no change log line says"),
-        (
-            {"told": "first thing is told", "pulls": (9,)},
-            ("x", False),
-            "none of the PRs",
-        ),
-        ({"told": "An old thing", "pulls": (4,)}, ("x", False), "no change log line"),
-        ({"patterns": ("y",)}, None, "no difference reaches"),
-        ({"patterns": ("property*",)}, ("property a gone", True), "not said where"),
-        ({"patterns": ("prov*",)}, ("provenance a gone", True), "not said where"),
-        ({"patterns": ("prov*",)}, ("provenance a changed", True), None),
-        ({"patterns": ("p*",), "lost": "a"}, ("property a gone", True), None),
-        ({"patterns": ("p*",), "instead": "a"}, ("property a gone", True), None),
-        ({"patterns": ("p*",)}, ("property a gone", False), None),
-    ],
-    ids=lambda value: value if isinstance(value, str) else "",
-)
-def test_a_stale_rule_is_told(
-    rs: SimpleNamespace, table: Any, rule: Any, kind: Any, wrong: str | None
-) -> None:
-    table(rule)
-    said = rs.report.stale_rules(_swept(rs, *([kind] if kind else [])), _CHANGELOG)
-    assert len(said) == (wrong is not None)
-    assert wrong is None or wrong in said[0]
-
-
-def test_the_report_is_put_between_the_marks(
-    rs: SimpleNamespace, tmp_path: Path
-) -> None:
-    path = tmp_path / "page.md"
-    begin = "<!-- release-sweep: begin (written by scripts/release_sweep) -->"
-    path.write_bytes(
-        f"before\n{begin}\nold\n<!-- release-sweep: end -->\nafter\n".encode()
-    )
-    rs.report.write_report(path, "new\n")
-    once = path.read_bytes()
-    rs.report.write_report(path, "new\n")
-    assert path.read_bytes() == once
-    assert once.startswith(b"before\n") and once.endswith(b"-->\nafter\n")
-    assert b"\nnew\n" in once and b"old" not in once
-    path.write_bytes(b"no marks\n")
-    with pytest.raises(ValueError, match="has no line"):
-        rs.report.check_page(path)
