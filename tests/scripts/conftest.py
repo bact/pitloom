@@ -195,3 +195,33 @@ def remote_sweep_fixture(
     for name in _REMOTE_MODULES:
         loaded[name] = importlib.import_module(name)
     return loaded
+
+
+_RELEASE_MODULES = (
+    *("read", "diff", "rules", "report", "seen", "trace", "corpus", "cli_driver"),
+)
+
+
+@pytest.fixture(name="rs")
+def release_sweep_fixture(
+    remote_sweep: dict[str, ModuleType], scripts_dir: Path
+) -> Iterator[SimpleNamespace]:
+    """The release sweep's modules (``scripts/release_sweep``), loaded as its
+    runner loads them, and its ``__main__`` as ``main``."""
+    assert "_cs_run" in remote_sweep
+    folder = scripts_dir / "release_sweep"
+    sys.path.insert(0, str(folder))  # content_sweep_fixture puts the path back
+    try:
+        held = {n: importlib.import_module(f"_rs_{n}") for n in _RELEASE_MODULES}
+        spec = importlib.util.spec_from_file_location(
+            "release_sweep_main", folder / "__main__.py"
+        )
+        if spec is None or spec.loader is None:
+            raise ImportError(f"Cannot load {folder}")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules["release_sweep_main"] = module
+        spec.loader.exec_module(module)
+        yield SimpleNamespace(**held, main=module)
+    finally:
+        for name in [n for n in sys.modules if n.startswith(("_rs_", "release_"))]:
+            del sys.modules[name]

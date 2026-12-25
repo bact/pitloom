@@ -121,6 +121,9 @@ and this project adheres to
 - Hugging Face Hub and PyPI URL provenance is written as claims; a PyPI
   package's download location is the file fetched; a Hub run's record states
   `hub_fetch_limit` and `hub_timeout` ([#715])
+- The SBOM of a PyPI file no longer states its release page, SHA-256, tags, the
+  count of other matching wheels or a yanked or pre-release status; a Hub request
+  that fails is a source outcome ([#715])
 - A PyPI, Git or Hugging Face URL over 2,048 characters or holding an invisible
   character is refused ([#715], [#826])
 - Provenance keys are singular: `dataset`, `hyperparameter.*`, `property.*`,
@@ -169,6 +172,8 @@ and this project adheres to
 - A base-model edge's comment is `derivation: <word>`; a card and model file
   naming different bases link both and record a conflict, with a warning; a Hub
   tag's relation is `Basis: inferred`, `hf.base_model` the card's list ([#776])
+- A Hub relation tag on no edge, or two that disagree, is said:
+  `[model-field-conflict/base-relation-tag]` (`-tags`), `INFO:` ([#776])
 - `--provenance-scan` compares only with a base in the local Hugging Face cache,
   offline, else `refused`, `not-cached`; `loom enrich --offline` added ([#780])
 - A kit run counts only if it loaded the file Pitloom read (a folder of several
@@ -313,6 +318,9 @@ and this project adheres to
   whose `Annotation`s differ ([#912])
 - The ids of a model file's own SBOM (`loom model`, `loom generate`, `loom
   enrich`) take in its SHA-256: ids change once ([#915])
+- The licences of a project or dependency are claims in one provenance field,
+  `license`, on the package; none on the licence element, no `license_concluded`
+  ([#918])
 
 ### Fixed
 
@@ -561,6 +569,7 @@ and this project adheres to
 [#914]: https://github.com/bact/pitloom/pull/914
 [#915]: https://github.com/bact/pitloom/pull/915
 [#916]: https://github.com/bact/pitloom/pull/916
+[#918]: https://github.com/bact/pitloom/pull/918
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

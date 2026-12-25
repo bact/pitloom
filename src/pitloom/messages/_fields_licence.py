@@ -39,6 +39,13 @@ def masked_free_text(value: object) -> str:
 #: The licence lines' fields.
 LICENCE_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
     {
+        "claimed_license": Field(
+            r".+",
+            excerpt_text,
+            "<claimed-license>",
+            f"the licence a library caller's claim states, {EXCERPT_MEANING}",
+            free=True,
+        ),
         "classifiers": Field(
             r".+",
             excerpts_text,

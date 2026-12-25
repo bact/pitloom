@@ -88,7 +88,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "parameter-count-invalid",
         ),
         "model-fields-unrecordable": ("field-not-recordable",),
-        "claims": ("claim-invalid",),
+        "claims": ("claim-invalid", "tool-version-unreadable"),
         "model-formats": (
             "no-reader",
             "serialization-ambiguous",

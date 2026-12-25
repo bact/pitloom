@@ -34,6 +34,7 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core.license_text_ref import text_ref
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
+from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._license_graph import two_packages
 
@@ -72,6 +73,26 @@ def test_get_or_create_license_element_names_it_short(value: str, name: str) -> 
     assert isinstance(license_text, spdx3.simplelicensing_SimpleLicensingText)
     assert license_text.name == name
     assert license_text.simplelicensing_licenseText == value
+
+
+def test_a_licence_with_no_entry_has_an_element_with_no_provenance() -> None:
+    doc_uuid = compute_doc_uuid("noentry", "1.0", [])
+    _clear_doc_counters(doc_uuid)
+    exporter = Spdx3JsonExporter()
+    element = get_or_create_license_element(
+        "MIT",
+        "",
+        _make_ci(),
+        "noentry",
+        doc_uuid,
+        exporter,
+        provenance_config=ProvenanceConfig(format="both", detail="full"),
+    )
+    assert element is not None
+    made = exporter.object_set.obj_by_id[element.spdx_id]
+    assert isinstance(made, spdx3.simplelicensing_LicenseExpression)
+    assert made.comment is None
+    assert not list(exporter.object_set.foreach_type(spdx3.Annotation))
 
 
 @pytest.mark.parametrize(

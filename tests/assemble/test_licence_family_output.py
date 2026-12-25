@@ -37,6 +37,7 @@ from tests._license_graph import (
     root_licences,
 )
 from tests.assemble.test_license_sdist_parity import _SURFACES
+from tests.provenance_helpers import licence_claims
 
 from .conftest import (
     _make_ci,
@@ -46,7 +47,6 @@ from .conftest import (
 pytestmark = pytest.mark.platform
 
 _DECLARED = "hasDeclaredLicense"
-_CONCLUDED = "hasConcludedLicense"
 _FAMILY = 'license = {text = "BSD License"}\n'
 _HEADER = "License: BSD License\n"
 _CLASSIFIER = "License :: OSI Approved :: BSD License"
@@ -194,23 +194,28 @@ def test_a_note_given_with_a_licence_is_the_packages(
 def test_a_note_a_caller_gives_its_conclusion_is_the_packages(
     name: str | None,
 ) -> None:
+    """In the claim of the caller, beside no relationship's."""
     entry = "Source: LICENSE | Narrowed-From: BSD License"
     graph = _root(name, "BSD-3-Clause", license_concluded=entry)
-    # the package's own comment lists the caller's entry too
-    assert sorted(_noted(graph)) == [
-        (_CONCLUDED, "BSD License"),
-        ("software_Package", "BSD License"),
-    ]
+    assert [where for where, _ in _noted(graph)] == ["software_Package"]
+    package = next(e["spdxId"] for e in graph if e["type"] == "software_Package")
+    claim = licence_claims(graph, package)[-1]
+    assert (claim["value"], claim["asserter"], claim["note"]) == (
+        "BSD-3-Clause",
+        "sbom-author",
+        entry,
+    )
 
 
 def test_the_note_is_not_on_an_unrelated_conclusion() -> None:
     """A conclusion with no entry of its own takes no note from the declared
-    licence's."""
+    licence's, and a relationship holds none."""
     entry = "Source: setup.py | Field: license | Narrowed-From: BSD License"
     graph = _root("BSD-3-Clause", "MIT", license=entry)
-    noted = [kind for kind, _ in _noted(graph)]
-    assert noted.count(_DECLARED) == 1
-    assert _CONCLUDED not in noted
+    assert [kind for kind, _ in _noted(graph)] == ["software_Package"]
+    package = next(e["spdxId"] for e in graph if e["type"] == "software_Package")
+    noted = {c["value"]: "note" in c for c in licence_claims(graph, package)}
+    assert noted == {"BSD-3-Clause": True, "MIT": False}
 
 
 def test_a_member_of_other_metadata_meets_the_file_as_any_licence(
