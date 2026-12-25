@@ -42,9 +42,11 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
     "content_type_detection": "off",
     "content_type_detector": "auto",
     "dataset_hash_size": "4294967296 B",
+    "dependency_license_file_read": "off",
     "download_size": "536870912 B",
     "file_header_read": "on",
     "id_registry": "off",
+    "license_variant": "only",
     "local_enrichment": "off",
     "lock_file_use": "on",
     "model_extract_size": "536870912 B",
@@ -191,9 +193,11 @@ GitHub Action) and on every machine:
 | --- | --- | --- |
 | `content_type_detection` | `content-type.enabled` | `on`, `off` |
 | `content_type_detector` | `content-type.detector` | `auto`, `magika`, `extension`; also with detection off, as it steers whether and how a dependency's authors file is fetched and typed |
+| `dependency_license_file_read` | `read-dependency-license-files` | `on`, `off` |
 | `download_size` | `max-download-bytes` | a size, `536870912 B` |
 | `file_header_read` | `extract-file-header` | `on`, `off` |
 | `id_registry` | `id-registry` | `on`, `off` (no registry was used) |
+| `license_variant` | `license-variant` | `only`, `or-later`, `none`; also for a model, for which no licence is concluded |
 | `local_enrichment` | `enrich` | `on`, `off` |
 | `lock_file_use` | `use-lockfile` | `on`, `off` |
 | `model_usage_scan` | `scan-model-usage` | `on`, `off` |

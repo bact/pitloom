@@ -44,7 +44,7 @@ from pitloom.core.config_cascade import (
 )
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.logging_config import CODE_ATTR
-from pitloom.messages import code_of
+from pitloom.messages import CodedValueError, code_of
 
 
 def test_apply_overrides_full(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -71,6 +71,7 @@ def test_apply_overrides_full(monkeypatch: pytest.MonkeyPatch) -> None:
             extract_file_header=False,
             content_type=True,
             content_type_detector="extension",
+            license_variant="or-later",
             offline=True,
         ),
     )
@@ -82,6 +83,7 @@ def test_apply_overrides_full(monkeypatch: pytest.MonkeyPatch) -> None:
     assert overridden.extract_file_header is False
     assert overridden.content_type.enabled is True
     assert overridden.content_type.detector == "extension"
+    assert overridden.license_variant == "or-later"
     assert overridden.offline is True
 
     with pytest.raises(ValueError, match="^content_type_detector: must be one of"):
@@ -89,6 +91,10 @@ def test_apply_overrides_full(monkeypatch: pytest.MonkeyPatch) -> None:
             cfg,
             ConfigOverrides(content_type_detector="invalid_method"),
         )
+    with pytest.raises(CodedValueError, match="^license_variant: must be one of"):
+        apply_overrides(cfg, ConfigOverrides(license_variant="later"))
+    with pytest.raises(CodedValueError, match="^license_variant: must be one of"):
+        apply_overrides(PitloomConfig(license_variant="later"), ConfigOverrides())
 
 
 # Each boolean override and the PitloomConfig field it lands on. Two fields
@@ -96,6 +102,7 @@ def test_apply_overrides_full(monkeypatch: pytest.MonkeyPatch) -> None:
 _BOOL_OVERRIDE_TO_CONFIG = {
     "enrich": "enrich_local",
     "extract_file_header": "extract_file_header",
+    "read_dependency_license_files": "read_dependency_license_files",
     "scan_model_usage": "scan_model_usage",
     "content_type": "content_type_enabled",
     "offline": "offline",
@@ -111,6 +118,7 @@ def test_every_config_overrides_field_is_accounted_for() -> None:
     non_bool = {
         "provenance",
         "content_type_detector",
+        "license_variant",
         "max_source_metadata_bytes",
         "max_model_extract_bytes",
         "max_download_bytes",

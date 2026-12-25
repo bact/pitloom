@@ -69,6 +69,12 @@ and this project adheres to
   `application/vnd.hdfgroup.hdf5`, `--content-type` given or not ([#856])
 - A Core ML `.mlpackage` on disk is read by its model specification: the fields
   of a `.mlmodel`, in the package that lists its files ([#857])
+- `--license-variant only|or-later|none` (`license-variant`): the variant
+  concluded for a GNU-style licence when nothing states one; default `only`
+  ([#899])
+- `--read-dependency-license-files` (`read-dependency-license-files`): read a
+  dependency's licence files also beside its stated licence; default off
+  ([#899])
 
 ### Changed
 
@@ -285,6 +291,8 @@ and this project adheres to
   its own words names the calling script, not `Version resolved: ...` ([#897])
 - A model's or dataset's licence that a library caller gives with no provenance
   has no made-up `Source:` entry; it stays declared ([#898])
+- `variant not stated` names the variant concluded, or none; a file of several
+  licences is said with `GPL-2.0` where LicenseID tells no variant ([#899])
 
 ### Fixed
 
@@ -501,6 +509,7 @@ and this project adheres to
 [#896]: https://github.com/bact/pitloom/pull/896
 [#897]: https://github.com/bact/pitloom/pull/897
 [#898]: https://github.com/bact/pitloom/pull/898
+[#899]: https://github.com/bact/pitloom/pull/899
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

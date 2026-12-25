@@ -312,3 +312,36 @@ def test_a_missing_database_is_said_as_for_a_project(
     assert [(r.levelno, getattr(r, CODE_ATTR, None)) for r in caplog.records] == [
         (level, "license-db-missing")
     ]
+
+
+@pytest.mark.parametrize(
+    ("stated", "level"),
+    [
+        ("MIT", logging.INFO),
+        ("NONE", logging.INFO),
+        ("UNKNOWN", logging.WARNING),
+        (None, logging.WARNING),
+    ],
+    ids=repr,
+)
+def test_a_missing_database_beside_a_stated_licence_whose_files_are_read(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    stated: str | None,
+    level: int,
+) -> None:
+    """The files are read beside what the metadata states: ``LICENSE`` leads to
+    a folder, so its files are read to see what they name."""
+    names = {"LICENSE": "See the LICENSES folder.", "LICENSES/MIT.txt": _MIT}
+    files = {f"{_DI}/licenses/{name}": text for name, text in names.items()}
+    _patch_dist(monkeypatch, _dist(tmp_path, files))
+    real = functools.partial(LicenseDetector, db_path=str(tmp_path / "none.db"))
+    monkeypatch.setattr(_license_text_match, "LicenseDetector", real)
+    meta = _FakeMetadata({}, license_files=list(names))
+    with caplog.at_level(logging.INFO):
+        assert dist_licences("dep", meta, stated, "s", beside_stated=True)
+    assert {getattr(r, CODE_ATTR, None) for r in caplog.records} == {
+        "license-db-missing"
+    }
+    assert max(r.levelno for r in caplog.records) == level

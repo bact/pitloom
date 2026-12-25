@@ -191,7 +191,8 @@ whenever a lookup is needed (a `LICENSE` file, a long text, or no declared
 licence). A warning of LicenseID itself is
 said once, after `licenseid: ` (`WARNING: licenseid: database: build v11
 newer: current v10`; `INFO:` for `variant not
-stated`, a guess it records on a detection). `too few words for text`
+stated`, with the variant [concluded](licence-decision-rules.md#the-variant-nothing-states)
+or, for a Hub model, declared). `too few words for text`
 (a text too short to match has no licence) is `DEBUG` only.
 
 Some fields hold an SPDX expression only. A value there that is not one
@@ -275,7 +276,8 @@ licence files are read: those its `License-File` headers list, each under
 header, the licence files at the `.dist-info` root by name. They are
 read beside several `License ::` classifiers too, when one of them names only
 a family of licences (`BSD License`): a file's licence is then declared beside
-each of them. The rule that reads them is the one for a project's
+each of them, and whatever the metadata names with
+[`read-dependency-license-files`](configuration.md#toolpitloom) on. The rule that reads them is the one for a project's
 own licence files: each file LicenseID identifies declares its licence
 (provenance `File: <RECORD entry>`, `Method: licenseid_detection`), and one
 licence is concluded unless they, or the metadata, disagree

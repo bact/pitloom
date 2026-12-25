@@ -47,6 +47,7 @@ from pitloom.assemble.spdx3.provenance import (
 from pitloom.core import claim as cm
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.models import build_pypi_purl
 from pitloom.core.pep508 import parse_requirement
 from pitloom.core.provenance import (
@@ -285,6 +286,7 @@ def _enrich_from_installed(
     encoder: ProvenanceEncoder | None = None,
     offline: bool = False,
     content_type_detector: str = "auto",
+    licence_settings: LicenceSettings = DEFAULT_LICENCE_SETTINGS,
     weak: WeakLicense | None = None,
     installed_source: str = INSTALLED_DEPENDENCY_SOURCE,
     entries: dict[str, str] | None = None,
@@ -368,10 +370,17 @@ def _enrich_from_installed(
     )
     if apply_dependency_license(
         metadata,
-        dist_licences(dep_name, pkg_meta, metadata.value, installed_source),
+        dist_licences(
+            dep_name,
+            pkg_meta,
+            metadata.value,
+            installed_source,
+            beside_stated=licence_settings.read_dependency_files,
+        ),
         dep_package,
         (creation_info, doc_name, doc_uuid),
         exporter,
+        variant=licence_settings.variant,
         weak=weak,
         entries=entries,
         provenance_config=provenance_config,
