@@ -214,7 +214,10 @@ def test_no_database_leaves_a_text_out(
     assert _values(stated) == (["Apache-2.0"], "Apache-2.0")
     assert stated.concluded is not None and stated.record is None
     assert "| Rule: sole-statement |" in stated.concluded.entry
-    assert silent == RootLicences()
+    (outcome,) = silent.outcomes
+    assert (outcome.outcome, outcome.reason) == ("failed", "tool-missing")
+    assert silent == RootLicences(outcomes=(outcome,))
+    assert stated.outcomes == (outcome,)
 
 
 def test_a_file_of_several_texts_ends_the_conclusion(

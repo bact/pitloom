@@ -119,7 +119,7 @@ then run it by hand.
 | Criterion of a unification | [keys.md](keys.md) | 4 | 4 | 0 | 0 | 0 |
 | Word of `value_type` | [keys.md](keys.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `role` in `conflict/1` | [keys.md](keys.md) | 5 | 5 | 0 | 0 | 0 |
-| Setting | [settings.md](settings.md) | 27 | 27 | 0 | 0 | 0 |
+| Setting | [settings.md](settings.md) | 28 | 27 | 0 | 1 | 0 |
 | Word of a setting's value | [settings.md](settings.md) | 21 | 21 | 0 | 0 | 0 |
 | Field of a default | [settings.md](settings.md) | 1 | 1 | 0 | 0 | 0 |
 | Word of `applies_to` | [settings.md](settings.md) | 4 | 4 | 0 | 0 | 0 |
@@ -135,13 +135,13 @@ then run it by hand.
 | Word of `no-claim-reason` | [words.md](words.md) | 7 | 7 | 0 | 0 | 0 |
 | Word of `no-conclusion-reason` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `outcome` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
-| Word of `reason` | [words.md](words.md) | 25 | 24 | 1 | 0 | 0 |
+| Word of `reason` | [words.md](words.md) | 27 | 25 | 1 | 1 | 0 |
 | Word of `reason-class` | [words.md](words.md) | 7 | 7 | 0 | 0 | 0 |
 | Word of `selection-rule` | [words.md](words.md) | 10 | 10 | 0 | 0 | 0 |
 | Word of `source-kind` | [words.md](words.md) | 19 | 19 | 0 | 0 | 0 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 40 | 0 | 0 | 0 |
-| Every name |  | 486 | 473 | 10 | 0 | 3 |
+| Every name |  | 489 | 474 | 10 | 2 | 3 |
 
 ## Names that break the naming rule
 
@@ -208,7 +208,7 @@ could give would be missing above.
 | `assemble.spdx3._provenance_comment` | `build_provenance_comment` | `field` |
 | `assemble.spdx3._provenance_encoders` | `fields_statement` | `field` |
 | `assemble.spdx3._provenance_fields_read` | `entries` | `name` |
-| `assemble.spdx3._run_record_check` | `_default_valid` | `str(name)` |
+| `assemble.spdx3._run_record_check` | `run_record_is_valid` | `name` |
 | `assemble.spdx3._run_record_write_out` | `_add_annotation` | `{VERIFIED_USING_FIELD: record}` |
 | `assemble.spdx3._run_record_write_out` | `_commented_hashes` | `name` |
 | `assemble.spdx3._run_record_write_out` | `_held_claims` | `name` |

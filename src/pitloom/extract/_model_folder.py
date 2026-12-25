@@ -182,11 +182,11 @@ def say_unlisted(folder: FolderModels, read: tuple[ModelCandidate, ModelFile]) -
             line=OTHER_MODELS_UNLISTED_LINE,
             file=model.shown,
             number=len(unlisted),
-            files=_names(unlisted),
+            files=names_text(unlisted),
         )
 
 
-def _names(names: list[str]) -> str:
+def names_text(names: list[str]) -> str:
     """*names*, sorted, comma-separated, at most five, then ``and N more``."""
     shown = ", ".join(escaped_name(name) for name in sorted(names)[:_NAMES_SHOWN])
     more = len(names) - _NAMES_SHOWN

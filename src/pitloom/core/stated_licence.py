@@ -19,10 +19,16 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import NamedTuple
 
-from pitloom.core.claim import SourceRef
+from pitloom.core.claim import SourceOutcome, SourceRef
 from pitloom.core.lfs_pointer import is_pointer_text
 
-__all__ = ["StatedLicence", "joined_licences", "stated_licences"]
+__all__ = [
+    "LicenceFilesTried",
+    "StatedLicence",
+    "joined_licences",
+    "joined_tried",
+    "stated_licences",
+]
 
 
 class StatedLicence(NamedTuple):
@@ -38,6 +44,31 @@ class StatedLicence(NamedTuple):
     is_file: bool = False
     package: str | None = None
     record: str | None = None
+
+
+class LicenceFilesTried(NamedTuple):
+    """The licence files a reader went to: the *labels* of all, in the order
+    read; the *outcomes* of those that gave nothing to read; and the refusal
+    of each *past* the cap on their count, of the *listed* ones it counts
+    (:func:`~pitloom.extract._license_outcomes.tried_files`)."""
+
+    labels: tuple[str, ...] = ()
+    outcomes: tuple[SourceOutcome, ...] = ()
+    past: tuple[SourceOutcome, ...] = ()
+    listed: int = 0
+
+
+def joined_tried(*groups: LicenceFilesTried | None) -> LicenceFilesTried | None:
+    """The files of *groups*, the first group first, each once; ``None``
+    when every group is."""
+    found = [group for group in groups if group is not None]
+    if not found:
+        return None
+    labels = dict.fromkeys(label for group in found for label in group.labels)
+    outcomes = dict.fromkeys(one for group in found for one in group.outcomes)
+    past = dict.fromkeys(one for group in found for one in group.past)
+    listed = max(group.listed for group in found)
+    return LicenceFilesTried(tuple(labels), tuple(outcomes), tuple(past), listed)
 
 
 def _states(text: str | tuple[str, ...] | None) -> bool:

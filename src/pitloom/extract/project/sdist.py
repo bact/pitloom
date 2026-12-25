@@ -52,6 +52,7 @@ from pitloom.extract._core_metadata_license import (
     core_metadata_license_with_source,
 )
 from pitloom.extract._license import apply_in_package_license_files
+from pitloom.extract._license_outcomes import tried_files
 from pitloom.extract._sdist_container import sdist_container
 from pitloom.extract.project._pyproject_fields import (
     project_urls_keys,
@@ -403,10 +404,8 @@ def read_sdist(
 
     container = sdist_container(raw_pkg_info, pyproject, sdist_path.name)
     authors = declared_authors(pyproject, container)
-    named, table_file = named_licence_file(
-        pyproject, sdist_path, container, members.licence_names
-    )
-    licence = {**members.licence, **named}
+    named = named_licence_file(pyproject, sdist_path, container, members.licence_names)
+    licence = {**members.licence, **named.members}
     if isinstance(raw_pkg_info, bytes):
         metadata = _parse_pkg_info(
             raw_pkg_info.decode("utf-8", errors="replace"),
@@ -418,7 +417,7 @@ def read_sdist(
         metadata = metadata_from_pyproject(pyproject, licence, name, container)
     else:
         metadata = ProjectMetadata(name=UNKNOWN_NAME)
-    metadata.license_table_file = table_file
+    metadata.license_table_file = named.holds
     apply_declared_authors(metadata, authors)
     metadata.version_placeholder_files = tuple(
         f"{name}:{member}" for member in metadata.version_placeholder_files
@@ -427,7 +426,16 @@ def read_sdist(
         _warn_pkg_info_over_cap(name, raw_pkg_info, fallback=pyproject is not None)
     if include_license_files:
         apply_in_package_license_files(
-            metadata, members.licence, container, project=sdist_path
+            metadata,
+            members.licence,
+            container,
+            project=sdist_path,
+            tried=tried_files(
+                members.licence_names,
+                {**members.unread, **named.unread},
+                container,
+                past=members.past,
+            ),
         )
 
     config, member = (

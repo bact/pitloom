@@ -36,7 +36,11 @@ from pitloom.core.locked_hash import LockedHash
 from pitloom.core.path_below import nfc
 from pitloom.core.placeholder_merge import prefer_claims
 from pitloom.core.provenance_keys import provenance_key_for
-from pitloom.core.stated_licence import StatedLicence, joined_licences
+from pitloom.core.stated_licence import (
+    LicenceFilesTried,
+    StatedLicence,
+    joined_licences,
+)
 
 # The archive extensions an sdist is distributed as.
 SDIST_EXTENSIONS = (".tar.gz", ".tgz", ".tar.bz2", ".tar.xz", ".zip")
@@ -252,6 +256,9 @@ class ProjectMetadata:
     #: The file ``project.license.file`` names, as it was read, a pointer or
     #: no text included, for its line; ``None`` with no such table.
     license_table_file: StatedLicence | None = None
+    #: The licence files the reader went to, with why each one not read was
+    #: not; ``None`` when no reader looked for any.
+    licence_files_tried: LicenceFilesTried | None = None
     #: The copyright notices found in the project's own licence files
     #: (:mod:`pitloom.extract.copyright_notices`), ``None`` when none was.
     copyright_text: str | None = None
