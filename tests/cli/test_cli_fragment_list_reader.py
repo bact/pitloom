@@ -194,3 +194,32 @@ def test_a_fragment_with_no_document_does_not_resolve_the_projects_id(
     code, out, _ = _list_one(tmp_path, monkeypatch, capsys, _GRAPH)
     assert code == 0
     assert "SAME_DOCUMENT=false" in out
+
+
+@pytest.mark.parametrize(
+    "text, elements",
+    [
+        ("{}", "0"),
+        ('{"@context": "https://spdx.org/rdf/3.0.1/spdx-context.jsonld"}', "0"),
+        ('{"@graph": []}', "0"),
+        ('{"@graph": 1}', "-"),
+        ("[]", "-"),
+        (
+            '{"@context": "https://spdx.org/rdf/3.0.1/spdx-context.jsonld", '
+            '"@id": "_:c", "type": "CreationInfo", "specVersion": "3.0.1", '
+            '"created": "2026-01-01T00:00:00Z", "createdBy": ["urn:a"]}',
+            "1",
+        ),
+    ],
+    ids=["nothing", "context", "empty", "no-array", "no-object", "one-alone"],
+)
+def test_one_element_alone_is_counted(
+    text: str,
+    elements: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    (tmp_path / "f.json").write_text(text, encoding="utf-8")
+    _list(tmp_path, monkeypatch, '["f.json"]')
+    assert f" ELEMENTS={elements} " in capsys.readouterr().out

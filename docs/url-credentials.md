@@ -148,22 +148,33 @@ holds what was masked. A file's path is not told of.
 
 ### Values of a conflict record
 
-When two sources state a field differently (`setup.py` and `setup.cfg`, a
-model file and its card, a merged fragment's record), the SBOM's `conflict`
+When two sources state a field differently (`setup.py` and `setup.cfg`, a model
+file and its card, a merged fragment's record), the SBOM's `conflict`
 annotation lists both values. A credential in either is written masked
 (`https://***:***@host/x`, `?token=***`), in a description or other prose too,
-and the same credential is masked wherever it stands elsewhere in the SBOM,
-in an escaped or percent-encoded form too: the field that keeps the value,
+and the same credential is masked wherever it stands elsewhere in the SBOM, in
+an escaped or percent-encoded form too: the field that keeps the value,
 statements and provenance lines. The credential of an HTTP header or cookie is
-masked where it stands in a header. Such a header credential that looks
-random (eight characters or more that read as no word, name or version) is also
-masked where it stands alone in free text (a description, a comment, a licence
-text); a name, a version or a type is never touched, and a token that reads as a
-word stays. The text around a credential stays, and an id is never changed. A
-credential that no conflict record holds is not masked by this step. The values
-are compared as the sources state them, so two that differ only in the
-credential are still two candidates. A user name alone on an `ssh` or `git` URL
-and a parameter that may be a credential only (`session`) are kept.
+masked where it stands in a header. Such a header credential that looks random
+(eight characters or more that read as no word, name or version) is also masked
+where it stands alone in free text (a description, a comment, a licence text);
+a name, a version or a type is never touched, and a token that reads as a word
+stays. The text around a credential stays, and an id is never changed. A
+parameter's value ends at white space, so the later words of a pass phrase stay
+(the line speaks of its first word); in a field that is a URL (`home_page_url`,
+`download_url`) the white space is part of the value. A credential that no
+conflict record holds is not masked by this step. The values are compared as
+the sources state them, so two that differ only in the credential are still two
+candidates. A user name alone on an `ssh` or `git` URL and a parameter that may
+be a credential only (`session`) are kept, the parameter only where the value
+holds no credential.
+
+A licence is the exception. Where the sources of a licence do not state it
+differently, and the declared licences do not disagree (a text beside a part of
+the MIT text, say), the conflict record is only a report: a credential in the
+licence text is masked in that record alone, and the licence states it as
+its source does. The line then says `the record states it masked, another field
+of the SBOM as written`.
 
 Each is one `WARNING: ... the SBOM states it masked
 [credentials-unsafe/conflict-masked]`, and the fingerprint of an accepted

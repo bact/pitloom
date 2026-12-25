@@ -16,7 +16,7 @@ from collections.abc import Sequence
 
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract._license_claims_conflict import conclusion_claims
+from pitloom.extract._license_claims import conclusion_claims
 from pitloom.extract._license_conclude import Conclusion, Convention, conclude
 from pitloom.extract._license_root_files import is_own_text
 from pitloom.extract._license_root_read import RootLicence, RootRead

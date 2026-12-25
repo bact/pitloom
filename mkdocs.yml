@@ -58,12 +58,14 @@ nav:
       - Creation metadata: creation-metadata.md
       - How Pitloom reads a stated value: stated-values.md
       - Metadata provenance: metadata-provenance.md
+      - Metadata provenance, terms: metadata-provenance-terms.md
       - Metadata provenance, reasons: metadata-provenance-reasons.md
       - Metadata provenance, source outcomes: metadata-provenance-source-outcomes.md
       - Metadata provenance, run record: metadata-provenance-run-record.md
       - Metadata provenance, AI model readers: metadata-provenance-model-claims.md
       - Metadata provenance, artefact metadata: metadata-provenance-artifact-metadata.md
       - Metadata provenance, licences and copyright: metadata-provenance-licences.md
+      - Metadata provenance, the licence claims of a package: metadata-provenance-licence-claims.md
       - Licence decision rules: licence-decision-rules.md
       - Licence files: licence-files.md
       - How a list of licences is read: licence-lists.md

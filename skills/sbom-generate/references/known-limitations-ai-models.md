@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -39,8 +39,10 @@ Pitloom did, what to tell the user):
   in these formats are listed without metadata ...: onnx; pass
   --trust-model-files ...` per scan; `[reader-unsafe/remote]` for a model or
   project from a Git URL or a wheel from a PyPI URL, one per SBOM),
-  `[library-missing]`,
-  `[model-unreadable]` or an `[over-cap]` variant (`... max-model-extract-bytes cap;
+  `[library-missing]`, `[library-unusable]`,
+  `[model-unreadable]`, `[file-unreadable]`, `[no-reader]` (a format Pitloom
+  recognises and does not read, such as Flax or OpenVINO: no install and no
+  flag changes it) or an `[over-cap]` variant (`... max-model-extract-bytes cap;
   metadata not read [over-cap/model-extract-size]` is the 512 MiB ceiling of a wheel scan,
   `... metadata not read [over-cap/reader-model-limit]` a built-in limit of the
   format's reader, `WARNING: ... model-scan budget cap; ...` the per-wheel
@@ -49,8 +51,8 @@ Pitloom did, what to tell the user):
   Container: <wheel file name> | Outcome: refused | Reason: reader-not-run | Reason-Class: policy`,
   or `over-model-extract-size`, or `over-reader-model-limit | Note: <limit>`;
   a failed read: `Outcome: failed | Reason: source-malformed | Reason-Class: fault`,
-  `format-unsupported`, `file-unreadable`, `lfs-pointer`, `tool-missing` or
-  `tool-incompatible`; a Model Provenance Kit run that did not finish:
+  `format-unsupported`, `file-unreadable`, `lfs-pointer`, `no-reader`,
+  `tool-missing` or `tool-incompatible`; a Model Provenance Kit run that did not finish:
   `tool-failed`; a kit report of no weight signals: `Outcome:
   inconclusive | Reason: no-weight-signals | Reason-Class: inconclusive`; a compare whose base model is
   not cached: `Outcome:
@@ -94,7 +96,8 @@ Pitloom did, what to tell the user):
   failed | Reason: source-malformed | Reason-Class: fault`; over a limit: `refused |
   Reason: over-reader-model-limit | Reason-Class: limit`). The model is kept as its own file
   states it: tell the user which file gave nothing; do not edit it.
-- No `ai_AIPackage`, the file is no model: `[model-wrong-format]`, or a Git
+- No `ai_AIPackage`, the file is no model: `[model-wrong-format]` (not for a
+  format with no signature, such as ONNX: `[model-unreadable]` and a stub), or a Git
   LFS pointer (`[lfs-pointer]`, `[lfs-pointer/shipped]`,
   `[lfs-pointer-malformed]`). A Git LFS pointer is a small placeholder file
   that stands in for the real content in a repository: Pitloom lists it by
@@ -172,7 +175,8 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   generic `Agent` (name only) per name a structured field states (ONNX
   `model_author`, split on commas, so `Doe, Jane` becomes two; PT2
   `extra/author`; GGUF `general.author`, `general.organization`; Safetensors
-  `modelspec.author`; the Hub repository owner, provenance
+  `modelspec.author`; the TensorFlow Lite and Core ML `author`; the Hub
+  repository owner, provenance
   `Location: #/author | Asserter: other-party`: the Hub's record, not a
   claim of authorship).
   `suppliedBy` is set only on the Hub route, to the same repository owner
@@ -186,7 +190,8 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   line saying it is not a hyperparameter (SPDX 3.0.1 has no model-size
   property): the sum of the elements of the tensors
   (`Technique: tensor-element-sum | Basis: declared`: summed from the shapes
-  the file states, no tensor read) for GGUF, Safetensors, ONNX and PT2 (the
+  the file states, no tensor read) for GGUF, Safetensors, ONNX, TensorFlow
+  Lite, a Core ML ML Program and PT2 (the
   sizes its weights config states), or the Hub's own sum
   (`safetensors.total`, else `gguf.total`; its provenance says `Asserter:
   other-party | Basis: detected`); for CRFsuite, its

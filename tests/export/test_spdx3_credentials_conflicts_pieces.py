@@ -306,7 +306,7 @@ def test_a_value_that_a_line_of_its_own_names_is_not_said_again(
 def test_a_url_with_a_space_is_masked_whole(
     value: str, written: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    graph = [_conflict(value)]
+    graph = [_conflict(value, of="download_url")]
     _masked(graph, caplog)
     assert json.loads(graph[0]["statement"])["candidates"][0]["value"] == written
 

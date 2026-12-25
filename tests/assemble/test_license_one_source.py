@@ -281,7 +281,7 @@ def test_a_free_text_field_beside_classifiers(
     with caplog.at_level(logging.INFO, logger="pitloom"):
         found = _FREE[surface](field, listed, tmp_path)
     assert Answer(found.declared, found.concluded, _codes(caplog)) == answer
-    assert bool(found.conflicts) == (_CONFLICT in answer.codes)
+    assert bool(found.conflicts) == bool({_CONFLICT, _REPLACED} & set(answer.codes))
 
 
 @pytest.mark.parametrize(
@@ -338,7 +338,8 @@ def test_an_expression_field_beside_classifiers(
         found = _SPDX[surface](field, listed, tmp_path)
     # pyproject-metadata refuses the two keys whatever they say
     codes = [_REPLACED] if surface == "pyproject-string" else answer.codes
-    assert found.conflicts == []
+    # a record exactly when the expression does not say all the list does
+    assert bool(found.conflicts) == (_REPLACED in answer.codes)
     assert Answer(found.declared, found.concluded, _codes(caplog)) == answer._replace(
         codes=codes
     )

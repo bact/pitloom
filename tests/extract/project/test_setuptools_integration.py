@@ -121,7 +121,7 @@ def _assert_mit_against_apache(directory: Path) -> None:
     assert (metadata.license_name, metadata.license_concluded) == ("MIT", None)
     assert [x.value for x in root.declared] == ["MIT", "Apache-2.0"]
     assert root.declared[1].entry.startswith("Source: LICENSE | ")
-    assert (root.concluded, root.conflict) == (None, True)
+    assert root.concluded is None and root.record is not None
 
 
 @pytest.mark.parametrize(

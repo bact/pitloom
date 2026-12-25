@@ -8,7 +8,7 @@ it (stand-ins), spelt once.
 
 A stand-in is no claim: no source, asserter or basis. The claim model
 marks it by a ``stand-in-`` technique
-(:class:`pitloom.core.claim.StandIn`); nothing writes that mark yet.
+(:class:`pitloom.core.claim.StandIn`).
 
 See also: :data:`pitloom.core.document.UNKNOWN_NAME` (the name of an
 archive that states none).

@@ -45,7 +45,7 @@ def _folded(text: bytes) -> str:
         (None, ["MIT"], [["ISC", "MIT"]]),
         (b"MIT\n", ["MIT"], [["ISC", "MIT"]]),
         (b"ISC\n", ["ISC", "MIT"], [["ISC", "MIT"]]),
-        (b"0BSD\n", ["0BSD", "MIT"], [["0BSD", "MIT"], ["ISC", "MIT"]]),
+        (b"0BSD\n", ["0BSD", "MIT"], [["0BSD", "ISC", "MIT"]]),
     ],
     ids=["no-file", "agrees", "agrees-with-the-other", "a-third"],
 )
@@ -53,7 +53,7 @@ def test_sources_of_the_metadata_that_differ_conclude_nothing(
     tmp_path: Path, file: bytes | None, declared: list[str], conflicts: list[list[str]]
 ) -> None:
     """``setup.py`` and ``setup.cfg``: the first is declared, and one record
-    lists the two."""
+    lists every licence stated."""
     root = tmp_path / "demo"
     root.mkdir()
     (root / "setup.py").write_bytes(
@@ -63,9 +63,7 @@ def test_sources_of_the_metadata_that_differ_conclude_nothing(
     if file is not None:
         (root / "LICENSE").write_bytes(file)
     found = said(graph_of_sbom(generate_project_sbom(root, offline=True)))
-    assert found._replace(conflicts=sorted(found.conflicts)) == Said(
-        declared, [], None, conflicts
-    )
+    assert found == Said(declared, [], None, conflicts)
 
 
 def test_one_conflict_in_two_spellings_is_recorded_once(tmp_path: Path) -> None:
@@ -137,16 +135,21 @@ def test_a_poetry_classifier_states_the_variant(tmp_path: Path, licence: str) ->
 def test_a_declared_licence_names_the_classifiers_left_out(
     route: str, tmp_path: Path
 ) -> None:
-    """With none concluded, the note is of the expression, in the conflict."""
+    """With none concluded, the note is on the expression; the classifier left
+    out is passed over in the conflict."""
     table = f'license = "MIT"\nclassifiers = ["{_TROVE}ISC License (ISCL)"]\n'
     headers = f"License-Expression: MIT\nClassifier: {_TROVE}ISC License (ISCL)\n"
     sources = Sources(table, headers, {"LICENSE": b"Apache-2.0\n"})
     graph = ROUTES[route](tmp_path, sources)
     assert said(graph)[:2] == (["Apache-2.0", "MIT"], [])
     (record,) = [
-        json.loads(e["statement"])["candidates"]
+        json.loads(e["statement"])["candidate"]
         for e in graph
-        if '"candidates"' in e.get("statement", "")
+        if '"conflict"' in e.get("statement", "")
     ]
-    note = " | Note: classifiers left out: ISC License (ISCL)"
-    assert [note in side["source"] for side in record] == [True, False]
+    assert [(c["value"], c["status"]) for c in record] == [
+        ("Apache-2.0", "coexisting"),
+        ("MIT", "coexisting"),
+        ("ISC", "passed-over"),
+    ]
+    assert "classifiers left out: ISC License (ISCL)" in json.dumps(graph)

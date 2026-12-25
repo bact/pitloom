@@ -20,12 +20,14 @@ from collections.abc import Iterable
 
 from pitloom.core import claim as cm
 from pitloom.core.agrees_left_out import kept_agrees
-from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.claim.class_problems import blocking
+from pitloom.core.claim.entry import ClaimEntry, entry_claims
 from pitloom.core.legacy_entry import claims_entry, needs_source
 from pitloom.messages import CodedValueError
 from pitloom.messages.claims import CLAIM_INVALID_ENTRY, ENTRY_CONTRADICTS_LINE
 
-__all__ = ["NO_CLAIM", "caller_entry", "contradicting_entry", "invalid_entry"]
+__all__ = ["NO_CLAIM", "caller_entry", "contradicting_entry", "given_claims"]
+__all__ += ["invalid_entry"]
 
 #: The rule an entry with no claim breaks, where one is needed.
 NO_CLAIM = "no-claim"
@@ -55,6 +57,23 @@ def contradicting_entry(
         claimed_license=claim.value,
         license=licence,
     )
+
+
+def given_claims(entry: cm.ClaimText, claim_field: str) -> tuple[cm.Claim, ...]:
+    """The claims of *entry*, a library caller's of *claim_field*.
+
+    Raises:
+        pitloom.messages.CodedValueError: *entry* is a claim string that does
+            not read whole, or holds no claim (``claim-invalid/entry``).
+    """
+    claims = entry_claims(entry)
+    if not claims:
+        parsed = cm.parse_claim_string(entry, field=claim_field)
+        codes = {found.code for found in blocking(parsed.problems)}
+        source = parsed.claim.source
+        file = source.label if source else ""
+        raise invalid_entry(claim_field, ", ".join(sorted(codes)), file)
+    return claims
 
 
 def _checked(claim: cm.Claim, file: str | None, of: str) -> cm.Claim:

@@ -136,7 +136,7 @@ LICENSE_EXPRESSION_RESOLVED: Final = Message(
     did="Read the value as that expression. When it is the licence the "
     "package states (not a classifier set that an earlier field beats), the "
     "SBOM records the expression and its provenance keeps the value as "
-    "written and the steps (written, resolution). "
+    "written and LicenseID's steps. "
     "Said once per value per process.",
     effect="none",
     actor="none",
@@ -229,10 +229,11 @@ LICENSE_NOTICE: Final = Message(
     "that points to the licence (the Apache 2.0 notice) or a sentence of "
     "it. Such a file names that licence only when the package states it "
     "or a licence with the same text; here it states none, or another.",
-    did="Concluded no licence from the file and reported no conflict with "
-    "the stated licence; read the next licence file. A line that says so "
-    "concluded none beside the stated licence either: the notice names "
-    "another. Said once per file, text and outcome per process.",
+    did="Concluded no licence from the file; read the next licence file. A "
+    "line that says so concluded none beside the stated licence either: the "
+    "notice names another. Where a project or a dependency declares another "
+    "licence, its conflict record lists the one the notice names as passed "
+    "over. Said once per file, text and outcome per process.",
     effect="none",
     actor="none",
     advice="Nothing to do: a notice points to a licence and is not its "

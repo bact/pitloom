@@ -137,9 +137,10 @@ and this project adheres to
   ([#721])
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
-- A conflict within a project's metadata, or of a model's base models or its
-  relation to one, is a `conflict/2` record (find it by `schema`, not id) with a
-  `status` and `rule` ([#725], [#863], [#877])
+- A conflict within a project's metadata, of a package's licence or of a model's
+  base models or its relation to one, is a `conflict/2` record (find it by
+  `schema`, not id) with a `status` and `rule`; that of a licence lists every
+  source, its files' too ([#725], [#863], [#877], [#000])
 - A model's `ai_typeOfModel` is written only when observed: none for NumPy;
   for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
 - A dependency-version conflict is a `conflict/2` record of `version`; a package
@@ -298,16 +299,16 @@ and this project adheres to
 - `variant not stated` names the variant concluded, or none; a file of several
   licences is said with `GPL-2.0` where LicenseID tells no variant ([#899])
 - Each licence file read has an `INFO:` line with what it gave; a dependency's
-  with `-v` only ([#000])
+  with `-v` only ([#910])
 - A licence file in words of its own is declared as a custom licence when nothing
-  names one; none concluded, `[license-ambiguous/custom-text]` ([#000])
+  names one; none concluded, `[license-ambiguous/custom-text]` ([#910])
 - The text of the file `license.file` names is declared beside any licence file, and
-  the file has its line whatever its name, in an sdist too ([#000])
+  the file has its line whatever its name, in an sdist too ([#910])
 - A licence file that is a Git LFS pointer is said, `[license-lfs-pointer]`
-  ([#000])
+  ([#910])
 - `LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files, not
   only `LICENSE`, `COPYING` with `.txt`, `.rst`, `.md`; at most 32 per package.
-  One of another licence (`FONT-LICENSE.txt`) leaves none concluded ([#000])
+  One of another licence (`FONT-LICENSE.txt`) leaves none concluded ([#910])
 - The licences of a project or dependency are claims in one provenance field,
   `license`, on the package; none on the licence element, no `license_concluded`
   ([#000])
@@ -394,8 +395,8 @@ and this project adheres to
 - An HDF5 float or complex array attribute is its JSON text, not its bytes read
   as text; over 65536 numbers it is left out (`over-cap`) ([#852])
 - A credential in a value a conflict record holds is written masked
-  (`https://***:***@host/`), and so is that credential elsewhere, ids apart
-  ([#861])
+  (`https://***:***@host/`), and so is that credential elsewhere, ids apart;
+  the words after a URL stay ([#861], [#907])
 - `MIT/Apache-2.0` in `codemeta.json` or `CITATION.cff` is `Apache-2.0 OR MIT`,
   as elsewhere: the first dropped MIT, the second read none ([#867])
 - An address in `codemeta.json` such as `http://www.apache.org/licenses/LICENSE-2.0`
@@ -425,7 +426,17 @@ and this project adheres to
   nothing (`customIdToUri` without `value`) ([#892])
 - A merge in which many elements take the id of a later file is much faster
   ([#893])
+- `loom merge` keeps the form feed of a relationship description that quotes a
+  licence text, as `--describe-relationship` wrote it ([#907])
+- A masked credential (`?token=***`) of an SBOM read again is not warned of, nor
+  refused with `--refuse-url-credentials` ([#907])
+- An authors file of a `git://` or `ssh://` GitHub or GitLab URL is located by its
+  `https` page ([#908])
+- `loom fragment list` counts one element without `@graph` as `ELEMENTS=1` ([#908])
+- A bundled library with an ABI version (named `libz.so.1`) or `.DLL` is a
+  package; an `.abi3.so`, PyPy or GraalPy extension module is not ([#909])
 
+[#000]: https://github.com/bact/pitloom/pull/000
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
 [#702]: https://github.com/bact/pitloom/pull/702
@@ -534,6 +545,10 @@ and this project adheres to
 [#899]: https://github.com/bact/pitloom/pull/899
 [#900]: https://github.com/bact/pitloom/pull/900
 [#901]: https://github.com/bact/pitloom/pull/901
+[#907]: https://github.com/bact/pitloom/pull/907
+[#908]: https://github.com/bact/pitloom/pull/908
+[#909]: https://github.com/bact/pitloom/pull/909
+[#910]: https://github.com/bact/pitloom/pull/910
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

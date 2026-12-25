@@ -25,8 +25,7 @@ from dataclasses import replace
 from typing import Final, NamedTuple
 
 from pitloom.core.claim import SourceRef
-from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim.entry import edited_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import provenance_segment
 from pitloom.core.stated_licence import StatedLicence
@@ -110,15 +109,14 @@ def _troves(items: Sequence[Item]) -> tuple[str, ...]:
 
 def noted(licence: RootLicence, left_out: Sequence[str]) -> RootLicence:
     """*licence* with the names of the classifiers *left_out* for it in its
-    entry (``Note``)."""
-    note, entry = f"classifiers left out: {', '.join(left_out)}", licence.entry
-    if isinstance(entry, ClaimEntry):
-        noted_claims = (replace(claim, note=note) for claim in entry.claims)
-        return RootLicence(licence.value, claims_entry(*noted_claims))
-    text = provenance_segment(entry, "Note", note)
-    if isinstance(entry, LegacyEntry):
-        text = LegacyEntry.of(text, replace(entry.claim, note=note), entry.beside)
-    return RootLicence(licence.value, text)
+    entry (``Note``), after the note its claim has."""
+    note = f"classifiers left out: {', '.join(left_out)}"
+    entry = edited_entry(
+        licence.entry,
+        lambda claim: replace(claim, note=", ".join(filter(None, (claim.note, note)))),
+        lambda text: provenance_segment(text, "Note", note),
+    )
+    return RootLicence(licence.value, entry)
 
 
 def _say_left_out(read: RootRead, left_out: Sequence[Item], project: str) -> None:
@@ -275,12 +273,13 @@ def say_passed_lists(
     metadata: ProjectMetadata,
     declared: Sequence[RootRead],
     recorded: Container[str],
-) -> None:
+) -> list[StatedLicence]:
     """One ``INFO:`` (``license-ambiguous``) for each list of classifiers of
     the project's *metadata* that is neither *declared* nor in a conflict
     (*recorded*), and names a licence that no statement in either does. The one
     beside a licence field of *main*, the settled licence, was compared with
-    it; ``None`` when it was not."""
+    it; ``None`` when it was not. Returns those lists."""
+    passed: list[StatedLicence] = []
     sources = {one.source for one in declared}
     own = _statements_at(None if main is None else main.source, metadata)
     if any(isinstance(one.text, str) and one.source in sources for one in own):
@@ -296,6 +295,7 @@ def say_passed_lists(
         )
         items = source_licences([carried]).classifiers
         if unnamed_of(items, [*rest.fields, *rest.classifiers], certain=True):
+            passed.append(carried)
             emit(
                 log,
                 LICENSE_AMBIGUOUS,
@@ -305,3 +305,4 @@ def say_passed_lists(
                 classifiers=_troves(items),
                 expression=", ".join(one.licence.value for one in declared),
             )
+    return passed

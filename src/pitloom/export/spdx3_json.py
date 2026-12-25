@@ -29,6 +29,7 @@ from pitloom.core.scalar_text import DECIMAL_PROPERTIES, decimal_text
 from pitloom.core.unkept_params import mask_value
 from pitloom.core.untrusted_text import unescape_display_controls
 from pitloom.export._spdx3_credentials import (
+    Limits,
     check_graph_credentials,
     mask_graph_values,
 )
@@ -200,6 +201,12 @@ class Spdx3JsonExporter:
         #: ``IdRegistrySession.recorded_hashes``). Empty when no registry
         #: applies.
         self.registry_hashes: dict[str, str] = {}
+        #: The spdxId of each conflict record whose credentials are masked in
+        #: its own copy alone, and the texts whose credentials are masked
+        #: wherever the SBOM states them
+        #: (:class:`pitloom.export._spdx3_credentials.Limits`).
+        self.own_masked: set[str] = set()
+        self.masked_texts: list[str] = []
 
     def add_creation_info(self, creation_info: spdx3.CreationInfo) -> None:
         """Add creation info to the document.
@@ -392,7 +399,7 @@ class Spdx3JsonExporter:
             check_no_duplicate_spdx_ids(graph)
         # Before a description quotes a name; a lone element is written
         # without a graph, and masked and checked as well.
-        stated = mask_graph_values(graph)
+        stated = mask_graph_values(graph, Limits(self.own_masked, self.masked_texts))
         if "@graph" in data:
             if describe_relationship:
                 annotate_relationships(graph)

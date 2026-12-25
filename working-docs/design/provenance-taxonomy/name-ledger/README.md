@@ -79,6 +79,13 @@ Names the ledger does not list, to another word, the same day:
 - in the value of `property.signature_def`, the keys `inputs` and `outputs`
   become `input` and `output`.
 
+Accepted by the owner later on 2026-12-25:
+
+- the settings `dependency_license_file_read` and `license_variant`;
+- the values of a setting `none`, `only` and `or-later`;
+- the rule for the field of a conflict record a merge writes: it may be the name
+  of any SPDX property, in snake_case.
+
 ## The check
 
 `python scripts/generate_name_ledger.py --check` fails when:
@@ -112,8 +119,8 @@ then run it by hand.
 | Criterion of a unification | [keys.md](keys.md) | 4 | 4 | 0 | 0 | 0 |
 | Word of `value_type` | [keys.md](keys.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `role` in `conflict/1` | [keys.md](keys.md) | 5 | 5 | 0 | 0 | 0 |
-| Setting | [settings.md](settings.md) | 27 | 25 | 0 | 0 | 2 |
-| Word of a setting's value | [settings.md](settings.md) | 21 | 18 | 0 | 0 | 3 |
+| Setting | [settings.md](settings.md) | 27 | 27 | 0 | 0 | 0 |
+| Word of a setting's value | [settings.md](settings.md) | 21 | 21 | 0 | 0 | 0 |
 | Field of a default | [settings.md](settings.md) | 1 | 1 | 0 | 0 | 0 |
 | Word of `applies_to` | [settings.md](settings.md) | 4 | 4 | 0 | 0 | 0 |
 | Field name | [fields.md](fields.md) | 154 | 151 | 1 | 0 | 2 |
@@ -134,7 +141,7 @@ then run it by hand.
 | Word of `source-kind` | [words.md](words.md) | 19 | 19 | 0 | 0 | 0 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 40 | 0 | 0 | 0 |
-| Every name |  | 485 | 468 | 10 | 0 | 7 |
+| Every name |  | 485 | 473 | 10 | 0 | 2 |
 
 ## Names that break the naming rule
 
@@ -163,10 +170,11 @@ None is open: a ruling keeps each that breaks it, or is to change it.
 - Left out, as the reading finds it and no code writes it: `extra_data.hf.url`,
   `property.keras_version`. The check fails when the code no longer leaves one
   out.
-- The field of a conflict record a merge writes is the name of the SPDX property
-  in snake_case, but for the few the code names (`version`, `download_url`). So
-  it can be the name of any property, such as `package_url`, `file_kind` or
-  `supplied_by`, and is not listed.
+- By the rule accepted on 2026-12-25 (above), the field of a conflict record a
+  merge writes is the name of the SPDX property in snake_case, but for the few
+  the code names (`version`, `download_url`). So it can be the name of any
+  property, such as `package_url`, `file_kind` or `supplied_by`, and is not
+  listed.
 - Known limit: a map of entries written through a function held as a value or
   through `__setitem__` is neither read nor said under the places not read.
 - Not listed, as no name of a record: the words of a value's strength (never

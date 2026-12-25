@@ -193,7 +193,7 @@ to put the entry right. Not done.
    `[model-field-conflict/base-relation-tags]` says so.
 5. Base models are never a mix of `conflict/1` and `conflict/2`.
 
-## Taken, owner to confirm
+## Ruled as built (owner, 2026-12-24)
 
 1. **The empty list** is the value `[]` with `value_type: empty-list`. The
    ruling says `value_type` says it, and a candidate must have a value.

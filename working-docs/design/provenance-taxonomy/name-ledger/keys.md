@@ -82,7 +82,7 @@ Spelt: snake_case, singular.
 | `pair` | `conflict-2` | ruled, 2026-12-09 | [wiring-step-8/questions.md](../wiring-step-8/questions.md) |  |
 | `reason` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys, in its one-line form; the quote is of all |
 | `reason_class` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-09 | [README.md](../README.md) |  |
-| `ref` | `conflict-1`, `conflict-2` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-8/questions-7-to-12.md`: named inside an option on what a candidate holds; the quote is of all |
+| `ref` | `conflict-2` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-8/questions-7-to-12.md`: named inside an option on what a candidate holds; the quote is of all |
 | `reference` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-17 | [basis.md](../basis.md) | the quote has the same key in its one-line form, `Reference` |
 | `resolution` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `change.md`; the quote is of all |
 | `revision` | `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-6/questions-9-to-11.md`: the session's names in `asked`, shown to the owner; the quote is of all |

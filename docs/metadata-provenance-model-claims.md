@@ -32,6 +32,8 @@ property, kept as the property is named), `input`, `output`,
 field names (`properties`,
 `inputs`, ...) and the warnings that name a field keep their spelling.
 
+## Techniques
+
 A value read as the file states it is `Asserter: originator`, `Basis:
 declared`, with no `Method`; a count a header states has `Technique:
 stated-count` too. A value Pitloom made has `Asserter:
@@ -318,7 +320,7 @@ datasets whose names differ only in a value masked in the SBOM
 
 A licence (`license`) has a claim like any other key, with the licence as
 recorded as its `Value`
-([licence claims](metadata-provenance-licences.md#the-licence-claims-of-a-model-a-dataset-or-a-file)).
+([licence claims](metadata-provenance-licence-claims.md#the-licence-claims-of-a-model-a-dataset-or-a-file)).
 
 The framework and the framework version a reader finds have no entry: the
 SBOM holds neither value.

@@ -392,7 +392,7 @@ def test_a_project_concludes_no_licence_beside_a_file_of_several_texts(
     assert (metadata.license_name, metadata.license_concluded) == (name, None)
     found = read_root_licences(metadata)
     assert [licence.value for licence in found.declared] == declared
-    assert (found.concluded, found.conflict) == (None, stated is not None)
+    assert found.concluded is None and found.record is not None
 
 
 @pytest.mark.platform  # licence files written and read back
@@ -440,6 +440,6 @@ def test_a_stated_licence_is_declared_beside_the_files(
     found = read_root_licences(metadata)
     assert [licence.value for licence in found.declared] == declared
     assert (found.concluded and found.concluded.value) == concluded
-    assert found.conflict is (concluded is None)
+    assert (found.record is not None) == (concluded is None)
     if found.concluded is not None:
         assert "Rule: statements-agree" in found.concluded.entry

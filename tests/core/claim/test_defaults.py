@@ -26,7 +26,7 @@ from pitloom.core.claim._defaults import (
     default_asserter,
     default_basis,
     effective_method,
-    licence_slot,
+    licence_slots,
 )
 
 _ORIGINATOR_KINDS = (
@@ -257,25 +257,33 @@ def test_effective_method(
 @pytest.mark.parametrize(
     ("asserter", "kind", "expected"),
     [
-        (v.ORIGINATOR, v.KIND_MANIFEST, v.LICENSE_DECLARED_SLOT),
-        (v.ORIGINATOR, v.KIND_LINKED_DOCUMENT, v.LICENSE_DECLARED_SLOT),
-        (v.SBOM_TOOL, v.KIND_PACKAGE_FILE, v.LICENSE_CONCLUDED_SLOT),
-        (v.SBOM_TOOL, None, v.LICENSE_CONCLUDED_SLOT),
-        (v.SBOM_TOOL, v.KIND_LINKED_DOCUMENT, None),
-        (v.SBOM_AUTHOR, v.KIND_LINKED_DOCUMENT, v.LICENSE_CONCLUDED_SLOT),
-        (v.OTHER_PARTY, v.KIND_REGISTRY, None),
-        (v.AI_AGENT, v.KIND_CARD, None),
-        (None, v.KIND_MANIFEST, None),
+        (v.ORIGINATOR, v.KIND_MANIFEST, (v.LICENSE_DECLARED_SLOT,)),
+        (v.ORIGINATOR, v.KIND_LINKED_DOCUMENT, (v.LICENSE_DECLARED_SLOT,)),
+        (v.SBOM_TOOL, v.KIND_PACKAGE_FILE, (v.LICENSE_CONCLUDED_SLOT,)),
+        (v.SBOM_TOOL, None, (v.LICENSE_CONCLUDED_SLOT,)),
+        (v.SBOM_TOOL, v.KIND_LINKED_DOCUMENT, ()),
+        (v.SBOM_AUTHOR, v.KIND_LINKED_DOCUMENT, (v.LICENSE_CONCLUDED_SLOT,)),
+        (
+            v.SBOM_AUTHOR,
+            v.KIND_CALLER,
+            (v.LICENSE_DECLARED_SLOT, v.LICENSE_CONCLUDED_SLOT),
+        ),
+        (v.SBOM_AUTHOR, None, (v.LICENSE_CONCLUDED_SLOT,)),
+        (v.SBOM_TOOL, v.KIND_CALLER, (v.LICENSE_CONCLUDED_SLOT,)),
+        (v.OTHER_PARTY, v.KIND_REGISTRY, ()),
+        (v.AI_AGENT, v.KIND_CARD, ()),
+        (None, v.KIND_MANIFEST, ()),
     ],
     ids=["orig", "orig-linked", "tool", "tool-none", "tool-linked", "author"]
-    + ["other", "agent", "none"],
+    + ["caller", "author-none", "tool-caller", "other", "agent", "none"],
 )
-def test_licence_slot(
-    asserter: v.Asserter | None, kind: v.SourceKind | None, expected: str | None
+def test_licence_slots(
+    asserter: v.Asserter | None, kind: v.SourceKind | None, expected: tuple[str, ...]
 ) -> None:
     """R14: the licence relationship by asserter; an `sbom-tool` match on a
-    linked document makes none (each condition alone)."""
-    assert licence_slot(asserter, kind) == expected
+    linked document makes none (each condition alone),
+    and a library caller may state either licence."""
+    assert licence_slots(asserter, kind) == expected
 
 
 #: The "Fixed by the element's state" column of asserter.md's field table,

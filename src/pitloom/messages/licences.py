@@ -71,6 +71,10 @@ from pitloom.messages._license_file_read import (
     LICENSE_TIE_BLOCKS_LINE,
     LICENSE_TIE_LINE,
 )
+from pitloom.messages._license_record_invalid import (
+    LICENSE_RECORD_INVALID,
+    LICENSE_RECORD_LINE,
+)
 from pitloom.messages._license_relationship_invalid import (
     LICENSE_RELATIONSHIP_ERROR_LINE,
     LICENSE_RELATIONSHIP_FROM_LINE,
@@ -121,6 +125,8 @@ __all__ = [
     "LICENSE_NEAR_MISS_BLOCKS_LINE",
     "LICENSE_NEAR_MISS_LINE",
     "LICENSE_NOTICE",
+    "LICENSE_RECORD_INVALID",
+    "LICENSE_RECORD_LINE",
     "LICENSE_RELATIONSHIP_ERROR_LINE",
     "LICENSE_RELATIONSHIP_FROM_LINE",
     "LICENSE_RELATIONSHIP_INVALID",

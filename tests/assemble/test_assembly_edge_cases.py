@@ -339,7 +339,7 @@ def test_resolve_remote_authors_file_locator_only(
         content_type_detector="auto",
     )
     assert len(opener.urls) == 1
-    assert loc3 == "ssh://gitlab.com/foo/bar/-/blob/HEAD/AUTHORS.md"
+    assert loc3 == "https://gitlab.com/foo/bar/-/blob/HEAD/AUTHORS.md"
     assert ctype3 == guess_content_type(b"", "AUTHORS.md", method="extension")[0]
     assert text3 is None
 

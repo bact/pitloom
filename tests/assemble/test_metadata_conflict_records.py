@@ -22,7 +22,6 @@ import pytest
 
 from pitloom import __main__
 from pitloom.assemble import generate_project_sbom
-from pitloom.assemble.spdx3.provenance import CONFLICT_SCHEMA_URL
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import parse_conflict_statement
 from tests._license_graph import fragment_graph, write_fragment
@@ -49,9 +48,10 @@ _PY = (
 )
 #: Each record: its field, slot, the value kept, the value passed over.
 _WANT = [
+    # written with the licence relationships, before the package's own fields
+    ("license", "license_declared", "Apache-2.0", "MIT"),
     ("name", "name", "p-one", "p-two"),
     ("version", "version", "2.0.0", "1.0.0"),
-    ("license", "license_declared", "Apache-2.0", "MIT"),
     ("description", "description", "py text", "cfg text"),
     ("author", "author", "Ann", "Bob"),
     ("author", "author", "ann@x.example", "bob@x.example"),
@@ -144,7 +144,7 @@ def _is_the_claim(entry: dict[str, Any], candidate: dict[str, Any]) -> bool:
     stated = {
         key: value
         for key, value in candidate.items()
-        if key not in ("value", "status", "slot")
+        if key not in ("value", "status", "slot", "ref")
     }
     if isinstance(entry["location"], list):
         assert stated["location"] in entry["location"]
@@ -245,9 +245,8 @@ def test_a_licence_narrowed_from_its_family_keeps_its_claim(tmp_path: Path) -> N
     ]
 
 
-def test_the_other_areas_keep_their_form(tmp_path: Path) -> None:
-    """A declared against a detected licence is ``conflict/1``, in the
-    count of the others; a dependency's version is not."""
+def test_a_dependencys_version_is_a_record_too(tmp_path: Path) -> None:
+    """Beside the project's licence: no ``conflict/1`` is left."""
     root = _project(tmp_path / "p")
     (root / "LICENSE").write_bytes(b"SPDX-License-Identifier: BSD-3-Clause\n")
     (root / "setup.py").write_bytes(
@@ -260,25 +259,16 @@ def test_the_other_areas_keep_their_form(tmp_path: Path) -> None:
         b'[[packages]]\nname = "requests"\nversion = "2.1"\n'
     )
     sbom = generate_project_sbom(root, offline=True, use_lockfile=True)
-    old, versions = {}, []
+    versions = []
     for element in json.loads(sbom)["@graph"]:
         said = json.loads(element.get("statement", "{}"))
         if said.get("kind") != "conflict":
             continue
         assert "#Annotation-conflict-" in element["spdxId"]
-        if said["schema"] != cm.CONFLICT_SCHEMA:
-            assert said["schema"] == CONFLICT_SCHEMA_URL
-            assert all(
-                {"value", "role", "source"}
-                <= set(c)
-                <= {"value", "role", "source", "ref"}
-                for c in said["candidates"]
-            )
-            old[said["field"]] = [c["value"] for c in said["candidates"]]
-        elif said["field"] == "version" and "package" in said["candidate"][1]:
+        assert said["schema"] == cm.CONFLICT_SCHEMA
+        if said["field"] == "version" and "package" in said["candidate"][1]:
             versions += [c["value"] for c in said["candidate"]]
     assert versions == ["2.0", "2.1"]
-    assert set(old) <= {"license"}
 
 
 def test_hostile_text_of_a_source_is_escaped_in_the_record(tmp_path: Path) -> None:

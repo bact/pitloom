@@ -55,10 +55,10 @@ def _noted(graph: list[dict[str, Any]]) -> list[str]:
 
 
 def _conflicts(graph: list[dict[str, Any]]) -> list[list[str]]:
-    """The candidates' values of each conflict record."""
+    """The candidates' values of each conflict record, sorted."""
     records = [json.loads(e["statement"]) for e in graph if e["type"] == "Annotation"]
     return [
-        [c["value"] for c in record["candidates"]]
+        sorted(c["value"] for c in record["candidate"] if c["asserter"] != "sbom-tool")
         for record in records
         if record["kind"] == "conflict"
     ]
@@ -203,27 +203,30 @@ def test_a_member_of_other_metadata_meets_the_file_as_any_licence(
     assert not conflict_candidates(metadata.field_conflicts.get("license", ()))
     graph = project_graph(metadata)
     assert root_licences(graph) == (["BSD-3-Clause", "BSD-2-Clause"], [], None)
-    assert _conflicts(graph) == [["BSD-3-Clause", "BSD-2-Clause"]]
+    assert _conflicts(graph) == [["BSD-2-Clause", "BSD-3-Clause"]]
 
 
 @pytest.mark.parametrize(
-    ("given", "role"),
+    ("given", "note"),
     [
-        ("Source: LICENSE | Method: licenseid_detection", "detected"),
-        (None, "sbomAuthorSupplied"),
+        (
+            "Source: LICENSE | Method: licenseid_detection",
+            "Source: LICENSE | Method: licenseid_detection",
+        ),
+        (None, None),
         (
             ClaimEntry.of((invocation_claim("license_concluded", "x"),)),
-            "sbomAuthorSupplied",
+            None,
         ),
     ],
     ids=["detected", "no-source", "caller"],
 )
-def test_the_main_packages_conclusion_takes_its_own_claims_role(
-    given: str | None, role: str
+def test_the_main_packages_conclusion_is_the_callers_claim(
+    given: str | None, note: str | None
 ) -> None:
-    """A caller's ``license_concluded`` against the stated licence: its role
-    is its claim's (``sbom-author`` with no provenance), and ``detected``
-    for a provenance not in the claim form."""
+    """A caller's ``license_concluded`` against the stated licence is the
+    SBOM author's, whatever provenance it comes with: words not in the claim
+    form are its note, and prove no detection of Pitloom's."""
     entries = {} if given is None else {"license_concluded": given}
     graph = _root("MIT", "Apache-2.0", **entries)
     (record,) = [
@@ -231,8 +234,11 @@ def test_the_main_packages_conclusion_takes_its_own_claims_role(
         for e in graph
         if '"kind":"conflict"' in e.get("statement", "")
     ]
-    found = [(c["value"], c["role"]) for c in record["candidates"]]
-    assert found == [("MIT", "declared"), ("Apache-2.0", role)]
+    found = {c["value"]: c for c in record["candidate"]}
+    assert set(found) == {"MIT", "Apache-2.0"}
+    said = found["Apache-2.0"]
+    assert (said["asserter"], said["slot"]) == ("sbom-author", "license_concluded")
+    assert said.get("note") == note
 
 
 def _read(root: Path) -> ProjectMetadata:

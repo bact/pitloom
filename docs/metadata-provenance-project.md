@@ -187,8 +187,8 @@ or left out as with no record: a file of a Hub model read at no known commit
 
 Where the project's metadata states a field in two ways (`setup.py` against
 `setup.cfg`, a manifest against the `PKG-INFO` or `METADATA` beside it; for a
-licence also a `license` field against a classifier, but for [an SPDX license
-expression](licence-decision-rules.md#a-licence-field-and-classifiers)), the
+licence also a [`license` field against a
+classifier](licence-decision-rules.md#a-licence-field-and-classifiers)), the
 package has the value Pitloom keeps, and a `conflict` Annotation
 (`conflict/2`) lists every value stated, in every format and at every
 `detail`. Its field is `name`, `version`, `license`, `description`, `author`,
@@ -228,20 +228,15 @@ To read one:
   kept](stated-values.md#what-is-kept-and-said)): `license` of `setup.cfg`
   before a classifier of `setup.py`. It does not say that the value is right,
   or newer.
-- A licence conflict may have no `selected` value and no `rule`: neither value
-  is, on its own, what the package declares. Read `hasDeclaredLicense` for
-  that, and the package's `license` entry for its source (`detail =
-  "minimal"` can leave that entry out): with `Commercial` in `setup.py`,
-  `Internal` in `setup.cfg` and an Apache 2.0 `LICENSE`, it is `Apache-2.0`,
-  from `LICENSE`.
+- The record of a licence also lists the project's own files, and what
+  Pitloom concludes: [the conflict
+  record](metadata-provenance-licences.md#the-conflict-record).
 - The other keys of a candidate are those of a claim: who states the value,
   and where.
 
 The package's own entry of the field is the selected candidate's claim, with
-the same `rule` (`Rule: source-order` on a comment line). One licence entry
-names no rule, only how it was matched: that of a full licence text written in
-`license` of `setup.py`, `setup.cfg` or `[tool.poetry]`, or in a `License`
-header. A `file` or `text` table of `[project]` is like any other. `author` and `author_email` are kept each by itself, so
+the same `rule` (`Rule: source-order` on a comment line).
+`author` and `author_email` are kept each by itself, so
 an author can have two records, both of the field `author`.
 
 The Annotations are numbered apart from those of
@@ -251,11 +246,7 @@ number.
 
 The record of a model's [base models](ai-model-formats-base-models.md#conflict-records)
 and [a dependency's version](metadata-provenance-dependencies.md#version-conflicts)
-are `conflict/2` too. A licence conflict that a licence file, a library caller
-or a dependency is a side of is `conflict/1`, as is such a full licence text
-against a classifier, with a
-[`role`](metadata-provenance.md#conflict-candidate-roles) for each candidate
-and no `status` or `rule`.
+are `conflict/2` too.
 
 A version stated as `UNKNOWN` (exactly, in upper case; surrounding white
 space is stripped) states none, in
