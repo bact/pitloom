@@ -348,7 +348,9 @@ lists files) raises `pitloom.assemble.FragmentMergeError` if an element
 of the merged graph references an id that resolves to nothing -- most
 commonly a fragment recorded against a base SBOM whose ids have since
 changed: regenerate the base SBOM and re-run the fragment-producing
-script. It raises the same error, carrying the code `fragment-missing`, when a
+script. It raises it too (`reference-type-invalid`, or
+`license-relationship-invalid` for a licence relationship) if a reference
+names an element of the wrong type. It raises the same error, carrying the code `fragment-missing`, when a
 fragment marked `required = true` could not be merged.
 `generate_merged_sbom(fragments_dir)` merges a directory of fragments into one
 document, as `loom merge` does; it raises the error too, and writes nothing,

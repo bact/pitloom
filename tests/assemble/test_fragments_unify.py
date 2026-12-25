@@ -13,16 +13,20 @@ branches not reached by the higher-level `merge_fragments()` integration tests i
 
 from __future__ import annotations
 
+import itertools
 import logging
+from pathlib import Path
 from typing import Any
 
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble import generate_merged_sbom
 from pitloom.assemble.spdx3 import _fragments_hashes as hashes
 from pitloom.assemble.spdx3 import _fragments_props as props
 from pitloom.assemble.spdx3 import _fragments_unify as unify
 from pitloom.export.spdx3_json import Spdx3JsonExporter, sha256_hash
+from tests._license_graph import fragment_graph, write_fragment
 
 _CLAIM = "Source: README.md | Kind: card"
 
@@ -246,39 +250,59 @@ def test_merge_dictionary_entries_noop_when_duplicate_empty() -> None:
     assert len(canonical.ai_hyperparameter) == 1
 
 
-def test_warn_if_same_name_different_hash_skips_different_names(
-    caplog: pytest.LogCaptureFixture,
+def _file(name: str | None, digit: str = "", kind: Any = spdx3.software_File) -> Any:
+    found = kind(spdxId=f"urn:t#{digit}", **({"name": name} if name else {}))
+    if digit:
+        sha256 = spdx3.HashAlgorithm.sha256
+        found.verifiedUsing = [spdx3.Hash(algorithm=sha256, hashValue=digit * 64)]
+    return found
+
+
+@pytest.mark.parametrize(
+    ("held", "own", "named"),
+    [
+        *((list(order), "e", "b") for order in itertools.permutations("bcd")),
+        (["b", "c", "d"], "b", "c"),
+        (["b"], "b", None),
+        ([], "b", None),
+    ],
+)
+def test_the_smallest_other_digest_of_the_name_is_said(
+    held: list[str], own: str, named: str | None, caplog: pytest.LogCaptureFixture
 ) -> None:
-    obj = spdx3.software_File(name="a.py")
-    obj.verifiedUsing = [
-        spdx3.Hash(algorithm=spdx3.HashAlgorithm.sha256, hashValue="aaa")
-    ]
-    other = spdx3.software_File(name="b.py")
-    other.verifiedUsing = [
-        spdx3.Hash(algorithm=spdx3.HashAlgorithm.sha256, hashValue="bbb")
-    ]
-    object_set = spdx3.SHACLObjectSet()
-    object_set.add(other)
+    """Whatever the order: the elements of a document are a set."""
+    names = hashes.NamedDigests()
+    for digit in held:
+        names.note(_file("a.py", digit), digit * 64)
+    names.note(_file("b.py", "0"), "0" * 64)
+    names.note(_file("a.py", "1", spdx3.software_Package), "1" * 64)
+    names.note(_file(None, "2"), "2" * 64)
+    names.warn_if_other(_file("a.py", own))
+    names.warn_if_other(_file("a.py"))
+    names.warn_if_other(_file(None, "3"))
+    names.warn_if_other(_file("None", "4"))
+    said = [m.partition("another of that name '")[2][:64] for m in caplog.messages]
+    assert said == ([named * 64] if named else [])
 
-    with caplog.at_level(logging.WARNING, logger="pitloom.assemble.spdx3.fragments"):
-        hashes.warn_if_same_name_different_hash(obj, object_set)
-    assert not caplog.records
 
-
-def test_warn_if_same_name_different_hash_skips_missing_existing_hash(
-    caplog: pytest.LogCaptureFixture,
+@pytest.mark.platform  # fragments on disk
+def test_a_digest_gained_in_the_merge_counts(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    obj = spdx3.software_File(name="a.py")
-    obj.verifiedUsing = [
-        spdx3.Hash(algorithm=spdx3.HashAlgorithm.sha256, hashValue="aaa")
-    ]
-    other = spdx3.software_File(name="a.py")
-    object_set = spdx3.SHACLObjectSet()
-    object_set.add(other)
+    """The first file has none till the second fragment restates it."""
 
-    with caplog.at_level(logging.WARNING, logger="pitloom.assemble.spdx3.fragments"):
-        hashes.warn_if_same_name_different_hash(obj, object_set)
-    assert not caplog.records
+    def node(ident: str, digit: str = "") -> dict[str, Any]:
+        found = {"type": "software_File", "spdxId": ident, "name": "a.py"}
+        digest = {"type": "Hash", "algorithm": "sha256", "hashValue": digit * 64}
+        return {**found, "verifiedUsing": [digest]} if digit else found
+
+    nodes = [node("urn:t#1"), node("urn:t#1", "b"), node("urn:t#2", "c")]
+    for number, one in enumerate(nodes):
+        graph = fragment_graph([one], ns=f"urn:t:{number}")
+        write_fragment(tmp_path / f"{number}.json", graph)
+    generate_merged_sbom(tmp_path)
+    (said,) = [m for m in caplog.messages if "another of that name" in m]
+    assert "b" * 64 in said and "c" * 64 in said
 
 
 def test_merge_dictionary_entries_keyless_duplicate_entry_is_kept() -> None:
