@@ -207,7 +207,7 @@
 
 - id: licence-link-dangling
   problem: LICENSE is a link to a file that does not exist.
-  docs: [message-codes-files.md#file-unreadable]
+  docs: [metadata-provenance-licences.md, message-codes-files.md#file-unreadable]
   input:
     demo: {}
     links: {demo/LICENSE: missing.txt}
@@ -217,4 +217,4 @@
     - {code: file-unreadable, level: WARNING, has: [LICENSE]}
   package: {declared: [], concluded: []}
   unsettled:
-    - licence-files.md has no row for a licence file that cannot be read.
+    - licence-files.md has no row for a licence file that cannot be read; metadata-provenance-licences.md says such a file is skipped with a WARNING that names it, and the expectation follows it.

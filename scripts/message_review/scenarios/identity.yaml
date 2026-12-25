@@ -13,7 +13,7 @@
       demo/setup.py: |
         from setuptools import setup
 
-        setup(packages=["demo"])
+        setup()
       demo/setup.cfg: |
         [metadata]
         name = demo

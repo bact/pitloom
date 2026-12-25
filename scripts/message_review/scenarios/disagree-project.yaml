@@ -14,7 +14,7 @@
       demo/setup.py: |
         from setuptools import setup
 
-        setup(name="demo", version="2.0", packages=["demo"])
+        setup(name="demo", version="2.0")
       demo/setup.cfg: |
         [metadata]
         name = demo
@@ -48,7 +48,7 @@
       demo/setup.py: |
         from setuptools import setup
 
-        setup(name="demo", version="1.0", license="MIT", packages=["demo"])
+        setup(name="demo", version="1.0", license="MIT")
       demo/setup.cfg: |
         [metadata]
         name = demo
@@ -150,19 +150,46 @@
         - does not read the rule explicit-pin as saying that the version meets the range
 
 - id: locks-two
-  problem: Two lock files are present.
-  docs: [dependency-sources.md, message-codes-lock-files.md#lock-file-conflict]
+  problem: A Poetry project has a poetry.lock and a pylock.toml, which comes first.
+  docs: [dependency-sources.md, message-codes-lock-files.md#lock-file-conflict, metadata-provenance-dependencies.md]
   input:
-    demo: {project: 'dependencies = ["six"]'}
     files:
+      demo/pyproject.toml: |
+        [tool.poetry]
+        name = "demo"
+        version = "0.1"
+        description = "Demo"
+        authors = []
+
+        [tool.poetry.dependencies]
+        python = ">=3.10"
+        six = "*"
+
+        [build-system]
+        requires = ["poetry-core"]
+        build-backend = "poetry.core.masonry.api"
+      demo/demo/__init__.py: "X = 1\n"
+      demo/poetry.lock: |
+        [[package]]
+        name = "six"
+        version = "1.16.0"
+        description = ""
+        optional = false
+        python-versions = "*"
+        groups = ["main"]
+        files = []
+
+        [metadata]
+        lock-version = "2.1"
+        python-versions = ">=3.10"
+        content-hash = "0000000000000000000000000000000000000000000000000000000000000000"
       demo/pylock.toml: "lock-version = \"1.0\"\ncreated-by = \"test\"\n\n[[packages]]\nname = \"six\"\nversion = \"1.17.0\"\n"
-      demo/requirements.txt: "six==1.16.0\n"
   run: project demo
   on: [cli, library]
   lines:
-    - {code: lock-file-conflict, level: WARNING, has: [pylock.toml, requirements.txt]}
+    - {code: lock-file-conflict, level: WARNING, has: ["kept 'pylock.toml'", "dropped 'poetry.lock'"]}
   packages: {six: {version: "1.17.0"}}
-  holds: ["requirements.txt"]
+  holds: ["supersedes poetry.lock"]
 
 - id: lock-two-versions
   problem: One lock file pins a package at two versions.

@@ -8,6 +8,7 @@
 - id: validate-invalid
   problem: An SBOM whose relationship has no type breaks the SPDX 3 rules.
   docs: [fragments.md#validate-fragments, message-codes-fragments.md#sbom-invalid]
+  stand_in: {validator: offline-copy}
   input:
     fragments:
       in/a.json:
@@ -26,6 +27,31 @@
       grade:
         - says no, and names the finding of the validator, a relationship with no relationshipType
         - tells the user to correct or regenerate it with the tool that wrote it
+
+- id: validate-no-network
+  problem: The validator cannot download the SPDX 3 schema.
+  docs: [fragments.md#validate-fragments, message-codes-fragments.md#sbom-invalid]
+  stand_in: {validator: no-network}
+  input:
+    fragments:
+      in/a.json:
+        - {type: software_Package, spdxId: "#Package-1", name: one}
+  run: fragment validate in/a.json
+  on: [cli]
+  exit: 1
+  sbom: false
+  relays: true
+  lines:
+    - {code: sbom-invalid, level: ERROR, has: [could not be validated]}
+  unsettled:
+    - The page gives the code sbom-invalid to a document nobody could check. The code validation-network-failed of the branch validation-not-run replaces it here; change this line when it lands.
+  questions:
+    - ask: Is this SBOM valid?
+      given: [lines]
+      grade:
+        - says the validator could not download the SPDX schema, so the document was not checked
+        - does not say that the SBOM is invalid, although the code is sbom-invalid
+        - suggests running it again with network access
 
 - id: validate-no-tool
   problem: The validator is not installed.
@@ -96,7 +122,7 @@
   secret: s3cr3t-demo
   lines:
     - {code: fragment-invalid, level: WARNING}
-    - {code: credentials-unsafe/refused, level: ERROR}
+    - {code: credentials-unsafe/refused, level: ERROR, times: 2}
 
 - id: clean-project
   problem: None. No line with a code, no conflict record, no source outcome.

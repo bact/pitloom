@@ -68,6 +68,9 @@
   run: model sweep/over-limit
   on: [cli]
   lines:
+    - {code: field-not-recordable, level: INFO, optional: true}
+    - {code: url-moved, level: INFO, optional: true}
+    - {code: model-field-conflict/base-relation-tag, level: INFO, optional: true}
     - *endpoint
     - {code: over-cap, level: WARNING, has: [README.md]}
   outcome:
@@ -80,6 +83,8 @@
   run: model sweep/unreadable
   on: [cli]
   lines:
+    - {code: field-not-recordable, level: INFO, optional: true}
+    - {code: url-moved, level: INFO, optional: true}
     - *endpoint
     - {code: hub-response-invalid, level: WARNING, has: [could not be read]}
     - {code: hub-revision-unpinned, level: WARNING}

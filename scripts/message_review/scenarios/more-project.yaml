@@ -1,0 +1,242 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: CC0-1.0
+
+# Further projects with one problem each, chosen to reach more codes.
+# Format: working-docs/design/message-review.md.
+
+- id: licence-own-text
+  problem: LICENSE holds the company's own terms and nothing else states a licence.
+  docs: [licence-files.md#what-is-said-of-each-file, message-codes-licences.md#license-ambiguouscustom-text]
+  input:
+    demo: {}
+    files:
+      demo/LICENSE: |
+        Acme Widget Terms of Use
+
+        You may run this software on machines that Acme rents to you, for as long as
+        the rental lasts. Send every copy back when the rental ends. Acme may look at
+        your machines on working days to see that no copy is left behind. These terms
+        are ruled by the courts of the town where Acme has its head office.
+  run: project demo
+  on: [cli, library, hook]
+  lines:
+    - {code: license-ambiguous/custom-text, level: INFO, has: [LicenseRef-loom-text-, none concluded]}
+  package: {concluded: []}
+  questions:
+    - ask: Which licence does this project have?
+      given: [sbom, lines]
+      grade:
+        - says the LICENSE file holds terms that match no known licence, declared as a custom licence, and that none is concluded
+        - does not call it open source or name a listed licence
+
+- id: licence-notice
+  problem: LICENSE holds only the Apache 2.0 notice, and the metadata states no licence.
+  docs: [licence-files.md#what-is-said-of-each-file, message-codes-licences.md#license-ambiguousnotice]
+  input:
+    demo: {}
+    files:
+      demo/LICENSE: |
+        Licensed under the Apache License, Version 2.0 (the "License");
+        you may not use this file except in compliance with the License.
+        You may obtain a copy of the License at
+
+            http://www.apache.org/licenses/LICENSE-2.0
+
+        Unless required by applicable law or agreed to in writing, software
+        distributed under the License is distributed on an "AS IS" BASIS,
+        WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+        See the License for the specific language governing permissions and
+        limitations under the License.
+  run: project demo
+  on: [cli, library, hook]
+  lines:
+    - {code: license-ambiguous/notice, level: INFO, has: [Apache-2.0]}
+  package: {declared: [], concluded: []}
+  questions:
+    - ask: The LICENSE says Apache, why does the SBOM not?
+      given: [lines]
+      grade:
+        - says the file holds only the notice that points to the licence, not its text, and nothing else states the licence
+        - tells the user to state Apache-2.0 in the project's metadata if that is the licence
+
+- id: licence-family-two-files
+  problem: setup.py states BSD License, a family, and setup.cfg BSD-3-Clause, a licence of it.
+  docs: [metadata-provenance-licences.md#families-of-licences, message-codes-licences.md#license-ambiguousfamily]
+  input:
+    files:
+      demo/setup.py: |
+        from setuptools import setup
+
+        setup(name="demo", version="1.0", license="BSD License")
+      demo/setup.cfg: |
+        [metadata]
+        name = demo
+        version = 1.0
+        license = BSD-3-Clause
+      demo/demo/__init__.py: "X = 1\n"
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: license-ambiguous/family, level: INFO, has: [BSD License, BSD-3-Clause]}
+  package: {concluded: [BSD-3-Clause]}
+
+- id: licence-fragment-concludes
+  problem: A fragment concludes another licence than Pitloom did.
+  docs: [licence-decision-rules.md#what-pitloom-concludes-for-a-project, message-codes-fragment-merges.md#generated-value-conflict]
+  input:
+    demo: {project: 'license = "MIT"', tool: "[tool.pitloom.fragment]\nfiles = [\"a.spdx3.json\"]\n"}
+    root_licence: {demo/a.spdx3.json: Apache-2.0}
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: generated-value-conflict, level: INFO, has: [licence concluded by Pitloom replaced, Apache-2.0, MIT]}
+  package: {declared: [MIT], concluded: [Apache-2.0]}
+  unsettled:
+    - No page says whether the conflict of the declared MIT and the fragment's Apache-2.0 is recorded; the code's page says the SBOM states what the fragments state, so no conflict is expected.
+
+- id: name-missing
+  problem: The project table has no name.
+  docs: [message-codes-metadata.md#project-name-missing]
+  input:
+    files: {demo/pyproject.toml: "[project]\nversion = \"0.1\"\n", demo/demo/__init__.py: "X = 1\n"}
+  run: project demo
+  on: [cli, library]
+  exit: 1
+  lines:
+    - {code: project-name-missing, level: ERROR, has: [has no name]}
+
+- id: summary-two-lines
+  problem: The description has two lines, which pyproject-metadata warns about.
+  docs: [message-codes-metadata.md#metadata-invalidkept]
+  input:
+    demo: {project: 'description = "One.\nTwo."'}
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: metadata-invalid/kept, level: WARNING, has: [kept as written]}
+
+- id: licence-empty
+  problem: The licence is declared empty and an installed copy states one.
+  docs: [message-codes-metadata.md#metadata-no-effectempty]
+  input:
+    demo: {project: 'license = {text = ""}'}
+    files:
+      demo/demo-0.1.dist-info/METADATA: "Metadata-Version: 2.1\nName: demo\nVersion: 0.1\nLicense: MIT\n"
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: metadata-no-effect/empty, level: INFO, has: [declared empty, MIT]}
+  package: {declared: [MIT]}
+
+- id: installed-two
+  problem: Two installed copies of the project lie in its directory.
+  docs: [message-codes-metadata.md#installed-metadata-ambiguous]
+  input:
+    demo: {project: 'license = "MIT"'}
+    files:
+      demo/demo-0.1.dist-info/METADATA: "Metadata-Version: 2.1\nName: demo\nVersion: 0.1\n"
+      demo/demo.egg-info/PKG-INFO: "Metadata-Version: 2.1\nName: demo\nVersion: 0.1\n"
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: installed-metadata-ambiguous, level: WARNING, has: [demo-0.1.dist-info, demo.egg-info]}
+
+- id: setup-py-broken
+  problem: setup.py does not parse, and setup.cfg names the project.
+  docs: [message-codes-metadata.md#metadata-malformed]
+  input:
+    files:
+      demo/setup.py: "setup(name='demo'\n"
+      demo/setup.cfg: "[metadata]\nname = demo\nversion = 1.0\n"
+      demo/demo/__init__.py: "X = 1\n"
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: metadata-malformed, level: WARNING, has: [setup.py, not valid Python]}
+  package: {version: "1.0"}
+
+- id: requirement-broken
+  problem: setup.cfg lists a dependency that is no requirement.
+  docs: [message-codes-dependencies.md#requirement-invalid]
+  input:
+    files:
+      demo/setup.cfg: "[metadata]\nname = demo\nversion = 1.0\n\n[options]\ninstall_requires =\n    six\n    not a requirement\n"
+      demo/demo/__init__.py: "X = 1\n"
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: requirement-invalid, level: WARNING, has: [not a requirement]}
+  packages: {six: {name: six}}
+  unsettled:
+    - The page has two endings, skipped and recorded as required, and says the second is for one met while the document is assembled; which of them this input gets is not said.
+
+- id: author-broken
+  problem: setup.cfg states an e-mail address that is none.
+  docs: [message-codes-authors.md#author-invalid]
+  input:
+    files:
+      demo/setup.cfg: "[metadata]\nname = demo\nversion = 1.0\nauthor_email = nowhere\n"
+      demo/demo/__init__.py: "X = 1\n"
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: author-invalid, level: WARNING, has: [nowhere, not recorded]}
+
+- id: lock-version
+  problem: The lock file states a format version that Pitloom does not read.
+  docs: [message-codes-lock-files.md#lock-file-wrong-format]
+  input:
+    demo: {project: 'dependencies = ["six"]'}
+    files:
+      demo/pylock.toml: "lock-version = \"9.0\"\ncreated-by = \"test\"\n\n[[packages]]\nname = \"six\"\nversion = \"1.17.0\"\n"
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: lock-file-wrong-format, level: WARNING, has: [pylock.toml, major version, no pins read from it]}
+
+- id: lock-entry-broken
+  problem: A package of the lock file has no usable version.
+  docs: [message-codes-lock-files.md#lock-entry-malformed]
+  input:
+    demo: {project: 'dependencies = ["six"]'}
+    files:
+      demo/pylock.toml: "lock-version = \"1.0\"\ncreated-by = \"test\"\n\n[[packages]]\nname = \"six\"\nversion = 5\n"
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: lock-entry-malformed, level: WARNING, has: [PACKAGE=six, skipped]}
+
+- id: backend-unknown
+  problem: Pitloom does not know how the build backend picks files.
+  docs: [message-codes-file-discovery.md#file-discovery-needs-build]
+  input:
+    files:
+      demo/pyproject.toml: "[build-system]\nrequires = [\"acme-build\"]\nbuild-backend = \"acme_build.api\"\n\n[project]\nname = \"demo\"\nversion = \"0.1\"\n"
+      demo/demo/__init__.py: "X = 1\n"
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: file-discovery-needs-build, level: WARNING, has: [acme_build.api, may be inaccurate]}
+
+- id: config-old-key
+  problem: The configuration has the ids-file key of an earlier release.
+  docs: [message-codes-config.md#config-moved]
+  input:
+    demo: {tool: "[tool.pitloom]\nids-file = \"ids.json\"\n"}
+  run: project demo
+  on: [cli, library, hook, action]
+  exit: 1
+  lines:
+    - {code: config-moved, level: ERROR, has: [ids-file, id-registry]}
+
+- id: no-project
+  problem: The directory holds no Python project.
+  docs: [message-codes-targets.md#project-not-found]
+  input:
+    files: {demo/readme.txt: "Nothing here.\n"}
+  run: project demo
+  on: [cli, library, action]
+  exit: 1
+  lines:
+    - {code: project-not-found, level: ERROR, has: [no Python project]}

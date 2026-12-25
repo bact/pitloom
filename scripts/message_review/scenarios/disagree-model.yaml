@@ -22,6 +22,7 @@
   on: [cli, library]
   library: {enrich: true}
   lines:
+    - {code: field-not-recordable, level: INFO, has: [model-architecture]}
     - {code: model-field-conflict/card-base-models, level: WARNING, has: [model card and model file differ]}
   conflict:
     - {field: base_model, rule: {base_model: no-rule}, coexisting: ["https://huggingface.co/org/a", org/b]}
@@ -43,6 +44,8 @@
       model/config.json: '{"model_type": "amber", "hidden_size": 8}'
   run: model model/m.safetensors
   on: [cli, library]
+  lines:
+    - {code: field-not-recordable, level: INFO, has: [model-architecture]}
   holds: [llama, amber, loader_model_type]
 
 - id: fragment-base-field

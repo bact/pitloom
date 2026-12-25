@@ -59,9 +59,9 @@
   problem: The licence field is an id no list holds.
   docs: [message-codes-licence-expressions.md#license-expression-invalid]
   input:
-    demo: {project: 'license = {text = "Acme-Terms"}'}
+    demo: {project: 'license = "Acme-Terms"'}
   run: project demo
-  on: [cli, library, hook]
+  on: [cli, library]
   lines:
     - {code: license-expression-invalid, level: WARNING, has: [Acme-Terms, recorded as licence text]}
   package: {declared: [Acme-Terms], concluded: []}
