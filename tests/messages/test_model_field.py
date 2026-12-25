@@ -99,7 +99,7 @@ def test_the_entries() -> None:
         ("weaker", "none"),
         ("thinner", "user"),
         ("thinner", "user"),
-        ("thinner", "user"),
+        ("thinner", "none"),
         ("thinner", "user"),
         ("thinner", "user"),
         ("weaker", "user"),

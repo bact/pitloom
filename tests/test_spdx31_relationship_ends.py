@@ -9,9 +9,8 @@ The expected findings record what Pitloom writes, not a verdict: the model
 is a draft. A changed list means Pitloom writes a relationship differently or
 the vendored draft changed; record it, do not silence it.
 
-Whether ``dependsOn``, ``hasOptionalDependency`` and ``hasInput`` are written
-as ``Relationship`` or ``LifecycleScopedRelationship`` is read from the SBOM:
-a class finding is expected exactly when one of them is plain.
+``dependsOn``, ``hasOptionalDependency`` and ``hasInput`` are all written as
+``LifecycleScopedRelationship``, so no finding is of a class.
 
 See also: tests/_spdx31_relationship_ends.py,
 tests/test_spdx31_relationship_ends_tool.py (the tool on hand-written SBOMs),
@@ -28,7 +27,6 @@ import zipfile
 from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -141,35 +139,20 @@ _PUBLISHED_BY = (
     "When relationship is publishedBy, from must be a Vulnerability"
     " | Relationship from DatasetPackage to Agent"
 )
-# Name, the relationship types it must have, and its findings that do not
-# depend on the class Pitloom gives a relationship.
+_HAS_INPUT = (
+    "When relationship is hasInput, from must be a Build, DefinedProcess, or Action "
+    "| LifecycleScopedRelationship from DatasetPackage to DatasetPackage"
+)
+_SCOPED = ("dependsOn", "hasOptionalDependency", "hasInput")
+# Name, the relationship types it must have, and its findings.
 _EXPECTED: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "wheel": (("dependsOn",), ()),
     "wheel-extra": (("dependsOn", "hasOptionalDependency"), ()),
     "project": (("dependsOn", "hasOptionalDependency"), ()),
     "env": (("dependsOn",), ()),
     "model-folder": (("trainedOn", "hasDeclaredLicense"), ()),
-    "loom-run": (("hasInput", "publishedBy"), (_PUBLISHED_BY,)),
+    "loom-run": (("hasInput", "publishedBy"), (_HAS_INPUT, _PUBLISHED_BY)),
 }
-
-
-def _expected_of_class(graph: list[dict[str, Any]]) -> set[str]:
-    """The findings that follow from the class of the relationships."""
-    lines = set()
-    for element in graph:
-        kind, cls = element.get("relationshipType"), element["type"]
-        if kind in ("dependsOn", "hasOptionalDependency") and cls == "Relationship":
-            lines.add(
-                f"When relationship is {kind}, class must be "
-                "LifecycleScopedRelationship | Relationship from Package to Package"
-            )
-        elif kind == "hasInput":  # refused for its from, whatever its class
-            lines.add(
-                "When relationship is hasInput, from must be a Build, "
-                f"DefinedProcess, or Action | {cls} from DatasetPackage "
-                "to DatasetPackage"
-            )
-    return lines
 
 
 def test_the_draft_has_the_rules_this_tool_was_written_for() -> None:
@@ -193,5 +176,6 @@ def test_findings_of_an_sbom_pitloom_writes(
     # Like findings are one line, so another departure shows in the count only.
     departures = kinds.count("publishedBy"), kinds.count("hasInput")
     assert departures == ((1, 1) if name == "loom-run" else (0, 0))
-    expected = sorted(_expected_of_class(graph) | set(fixed))
-    assert relationship_end_findings(sbom) == expected
+    classes = {e["type"] for e in graph if e.get("relationshipType") in _SCOPED}
+    assert classes <= {"LifecycleScopedRelationship"}
+    assert relationship_end_findings(sbom) == sorted(fixed)

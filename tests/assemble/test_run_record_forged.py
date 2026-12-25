@@ -121,9 +121,7 @@ def test_a_scope_naming_another_fragment_reaches_none_of_it(
 @pytest.mark.parametrize(
     "edit",
     [
-        lambda s: s["default"].update(
-            license_concluded={**s["default"]["verified_using"]}
-        ),
+        lambda s: s["default"].update(verified_using={}),
         lambda s: s["setting"].update(model_reader='a|b\n"c"\u202e' + "x" * 2_000_000),
         lambda s: s.update(settings=s.pop("setting")),
         lambda s: s.update(defaults=s.pop("default")),

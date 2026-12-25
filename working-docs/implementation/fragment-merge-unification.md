@@ -58,7 +58,7 @@ document into itself).
 
 `loom fragment list` applies the same rule with the same message: a
 fragment whose `SpdxDocument` id is `project_document_id()` (the id a
-`loom project` build would mint, via `_doc_identity_of`) prints
+`loom project` build would mint, via `project_document`) prints
 `SAME_DOCUMENT=true` and fails the listing when required. The id is
 resolved lazily, once, only for a fragment that has an `SpdxDocument`:
 it reads the project's metadata and walks its files. A Hatchling-hook
