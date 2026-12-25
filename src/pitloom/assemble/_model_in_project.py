@@ -28,7 +28,11 @@ from pitloom.extract.scanner_project import scan_project_for_ai_models
 from pitloom.id_registry import IdRegistry
 from pitloom.logging_config import unsaid_lines
 from pitloom.messages import CodedFileNotFoundError, emit
-from pitloom.messages.targets import INPUT_NOT_FOUND_MODEL
+from pitloom.messages.targets import (
+    INPUT_NOT_FOUND_MODEL,
+    PROJECT_MODEL_COPY_LINE,
+    PROJECT_MODEL_SEVERAL_LINE,
+)
 
 __all__ = ["model_id_in_project"]
 
@@ -93,19 +97,20 @@ def _marker_of(directory: Path) -> str | None:
     return next((n for n in names if os.path.isfile(directory / n)), None)
 
 
-def _is_listed_as(model_path: Path, listed: str) -> bool:
-    """Whether *model_path*, as written, ends in *listed*: the path the project
-    lists a model by."""
+def _parts_listed(model_path: Path, listed: str) -> int:
+    """How many parts of *listed*, the path the project lists a model by,
+    *model_path* ends in as written: all of them, else 0."""
     parts = PurePath(os.path.normcase(os.path.abspath(model_path))).parts
     ending = PurePath(os.path.normcase(listed)).parts
-    return parts[-len(ending) :] == ending
+    return len(ending) if parts[-len(ending) :] == ending else 0
 
 
 def _at_path(models: Sequence[_Listed], model_path: Path) -> list[int]:
     """Which of *models* list the file at *model_path*, by its path or as the
     same file on disk (a link, another letter case); for a directory, its
-    marker file, not a model file beside that in it. One, unless the project
-    takes one file in several times."""
+    marker file, not a model file beside that in it. Of one file that the
+    project takes in several times: those of the longest listed path that
+    *model_path* ends in, else all."""
     marker = _marker_of(model_path)
 
     def places(listed: _Listed) -> list[str]:
@@ -123,8 +128,8 @@ def _at_path(models: Sequence[_Listed], model_path: Path) -> list[int]:
             if place is not None and place in map(key, places(listed))
         ]
         if found:
-            named = [i for i in found if _is_listed_as(model_path, models[i].listed)]
-            return named or found
+            shared = {i: _parts_listed(model_path, models[i].listed) for i in found}
+            return [i for i in found if shared[i] == max(shared.values())]
     return []
 
 
@@ -147,8 +152,9 @@ def model_id_in_project(
     """The id the SBOM of the project at *project_dir* (*doc*, its files
     listed, under *doc_uuid*, made with *registry*) gives a model: *model* is
     its path, its name and what reads its SHA-256. It is the model that lists
-    that file or directory, else, for a file, the only one that lists a file of
-    the same bytes, with one ``INFO:``. ``None`` where none has its bytes or
+    that file or directory (the first of several, with one ``INFO:``), else, for
+    a file, the only one that lists a file of the same bytes, with one
+    ``INFO:``. ``None`` where none has its bytes or
     its name.
 
     The project's models are read as for its SBOM, whose run says what there
@@ -167,18 +173,23 @@ def model_id_in_project(
         )
     models = _listed(doc, project_dir)
     found = _at_path(models, model_path)
+    said = PROJECT_MODEL_SEVERAL_LINE if len(found) > 1 else None
+    found = found[:1]  # of several, one file on disk: what is found is of each
     if not found and not model_path.is_dir():
         found = _of_bytes(models, sha256())
-        if len(found) == 1:
+        said = PROJECT_MODEL_COPY_LINE
+    if len(found) == 1:
+        if said:
+            file = models[found[0]].listed
             emit(
                 log,
                 INPUT_NOT_FOUND_MODEL,
                 logging.INFO,
+                line=said,
                 path=model_path,
                 dir=project_dir,
-                file=models[found[0]].listed,
+                file=file,
             )
-    if len(found) == 1:
         with unsaid_lines():
             return project_model_ids(doc, doc_uuid, registry)[found[0]]
     found = found or [i for i, listed in enumerate(models) if listed.name == name]
@@ -188,5 +199,5 @@ def model_id_in_project(
         INPUT_NOT_FOUND_MODEL,
         path=model_path,
         dir=project_dir,
-        files=names_text([models[index].listed for index in found]),
+        files=names_text(list({models[index].listed for index in found})),
     )

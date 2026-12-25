@@ -224,13 +224,21 @@ PROJECT_MODEL_COPY_LINE: Final = Line(
     "one there with the same bytes, FILE=%(file)s",
 )
 
+#: The project lists the one file on disk as several models.
+PROJECT_MODEL_SEVERAL_LINE: Final = Line(
+    level="INFO",
+    template="model file not found as just one model of the project %(dir)s: "
+    "%(path)s; taken as the first of them, FILE=%(file)s",
+)
+
 INPUT_NOT_FOUND_MODEL: Final = Message(
     code="input-not-found/project-model",
     condition="not-found",
-    lines=(PROJECT_MODEL_LINE, PROJECT_MODEL_COPY_LINE),
-    summary="The project's SBOM lists the model given to 'loom enrich "
-    "--project-dir' under no model. INFO: one model there has a file of the same "
-    "bytes. ERROR: several have, or one has its name.",
+    lines=(PROJECT_MODEL_LINE, PROJECT_MODEL_COPY_LINE, PROJECT_MODEL_SEVERAL_LINE),
+    summary="The project's SBOM does not list the model given to 'loom enrich "
+    "--project-dir' under one model. INFO: one model there has a file of the same "
+    "bytes, or the SBOM lists the file as several models. ERROR: several have its "
+    "bytes, or one has its name.",
     did="INFO: wrote the fragment of that model. ERROR: wrote none; the command "
     "exits 1, enrich_model raises FileNotFoundError carrying the code.",
     effect="not-written",

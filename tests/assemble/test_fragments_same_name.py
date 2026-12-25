@@ -12,7 +12,7 @@ See also: tests/assemble/test_fragments_base_stubs.py (one model of a name).
 
 from __future__ import annotations
 
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import pytest
 
@@ -23,6 +23,7 @@ from ._base_model_projects import (
     HF,
     Model,
     edges,
+    graph_of,
     merge_all,
 )
 
@@ -39,6 +40,24 @@ def _named(first: str, second: str) -> list[Model]:
         Model(first, [entry], _CARD.format("a", "finetune")),
         Model(second, [], _CARD.format("b", "adapter")),
     ]
+
+
+def _bases_by_file(path: Path) -> dict[str, list[str]]:
+    """The base models of the model of each file: both have one name."""
+    graph = graph_of(path)
+    held = {e["spdxId"]: e for e in graph if "spdxId" in e}
+    pairs = [(e, held[to]) for e in graph if "relationshipType" in e for to in e["to"]]
+    return {
+        PurePosixPath(file["name"]).name: sorted(
+            base["name"]
+            for other, base in pairs
+            if other["relationshipType"] == "descendantOf"
+            and other["from"] == edge["from"]
+        )
+        for edge, file in pairs
+        if file["type"] == "software_File"
+        and held[edge["from"]]["type"] == "ai_AIPackage"
+    }
 
 
 def _warned(caplog: pytest.LogCaptureFixture) -> list[str]:
@@ -71,6 +90,7 @@ def test_each_model_has_its_own_base_models(
     ids = ("--id-registry", here / "ids.json") if registry else ()
     _, merges = merge_all(here, monkeypatch, _named(*names), [0, 1], *ids)
     for merged in merges:
+        assert _bases_by_file(merged) == {"f0.gguf": ["org/a"], "f1.gguf": ["org/b"]}
         assert edges(merged) == [
             (names[0], "org/a", "", "derivation: finetune"),
             (names[1], "org/b", "", "derivation: adapter"),

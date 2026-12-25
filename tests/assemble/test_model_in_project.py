@@ -179,7 +179,9 @@ def test_a_folder_above_a_linked_one_is_the_file_systems(tmp_path: Path) -> None
 
 @pytest.mark.skipif(not CAN_SYMLINK, reason="needs the right to make a symlink")
 @pytest.mark.parametrize("src", [False, True], ids=["flat", "src"])
-def test_a_file_listed_twice_through_a_linked_folder(tmp_path: Path, src: bool) -> None:
+def test_a_file_listed_twice_through_a_linked_folder(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str], src: bool
+) -> None:
     """setuptools lists the files of both folders, which are on disk the same:
     two models of one file."""
     project = twin_project(tmp_path / "p", "a")
@@ -200,10 +202,56 @@ def test_a_file_listed_twice_through_a_linked_folder(tmp_path: Path, src: bool) 
     assert len(set(ids.values())) == 2
     got = {f: subject_of(package / f / "m.safetensors", project) for f in "ac"}
     assert got == {folder: ids[f"demo/{folder}/m.safetensors"] for folder in "ac"}
-    # by a path that is neither, it is one of two
+    capfd.readouterr()
+    # by a path that is neither, it is the first, and that is said
     (tmp_path / "m.safetensors").symlink_to(package / "a" / "m.safetensors")
-    with pytest.raises(CodedFileNotFoundError):
-        enrich_model(tmp_path / "m.safetensors", project_target=project)
+    (tmp_path / "README.md").write_bytes(CARD.format("x").encode())
+    assert subject_of(tmp_path / "m.safetensors", project) == got["a"]
+    assert "the first of them, FILE=demo/a/m.safetensors" in capfd.readouterr().err
+
+
+def _force_include(project: Path, **places: str) -> None:
+    with (project / "pyproject.toml").open("a", encoding="utf-8") as config:
+        config.write("[tool.hatch.build.targets.wheel.force-include]\n")
+        config.writelines(f"'demo/{at}' = '{to}'\n" for at, to in places.items())
+
+
+def test_a_file_packaged_at_two_places(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """It is the one its path in the project names, though the other listed
+    path is the end of that."""
+    project = twin_project(tmp_path / "p", "a")
+    _force_include(project, a="a")
+    ids = model_ids(project)
+    assert ids["a/m.safetensors"] != ids["demo/a/m.safetensors"]
+    capfd.readouterr()
+    model = project / "demo" / "a" / "m.safetensors"
+    assert subject_of(model, project) == ids["demo/a/m.safetensors"]
+    assert capfd.readouterr().err == ""
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="needs the right to make a symlink")
+def test_hard_links_are_told_apart_by_their_folder(tmp_path: Path) -> None:
+    """Also through a link to the folder, whose name says nothing."""
+    project = twin_project(tmp_path / "p", "a", "b")
+    first, second = (project / "demo" / f / "m.safetensors" for f in "ab")
+    second.unlink()
+    os.link(first, second)
+    (tmp_path / "z").symlink_to(second.parent, True)
+    want = model_ids(project)["demo/b/m.safetensors"]
+    assert subject_of(tmp_path / "z" / "m.safetensors", project) == want
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="needs the right to make a symlink")
+def test_a_linked_folder_packaged_under_another_name(tmp_path: Path) -> None:
+    """The listed paths say nothing of the given one; its spelling does."""
+    project = twin_project(tmp_path / "p", "a")
+    (project / "demo" / "c").symlink_to(project / "demo" / "a", True)
+    _force_include(project, a="x/1", c="x/2")
+    ids = model_ids(project)
+    given = project / "demo" / "c" / "m.safetensors"
+    assert subject_of(given, project) == ids["x/2/m.safetensors"]
 
 
 def test_a_file_the_build_takes_from_elsewhere(tmp_path: Path) -> None:

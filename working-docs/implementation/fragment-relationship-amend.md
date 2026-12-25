@@ -293,7 +293,8 @@ of the base model and the stub, and the noted object was gone. Rejected.)
 - Several described models of one name: `loom enrich --project-dir` reads the
   project's models as its SBOM does and takes the number that SBOM gives the
   file (`_model_in_project.py`), so each fragment names its own model. The
-  rule is small on purpose: the file or directory listed at that path; else, for
+  rule is small on purpose: the file or directory listed at that path (of one
+  packaged at several places, the first, said in an `INFO:`); else, for
   a file, the only model with its bytes, said in an `INFO:`; else refused where
   one has its bytes or its name (`input-not-found/project-model`). Tried and
   taken back: a directory as a copy by its files, a name preferred among equal
@@ -313,6 +314,10 @@ Known gaps:
   first. A base SBOM made with it and a fragment without, or the reverse: what
   the fragment states is drawn on the other model, with no line. The merge has
   no record of the registry each side used.
+- `--project-dir` with a model the project has not, whose name is that of a base
+  model the SBOM names without an owner (`basey`): the fragment's subject is
+  `AIPackage-basey-1`, the id of that base model, and its facts are drawn on it,
+  with no line. Any other name the SBOM has not fails at the merge.
 - A described base model with an author, and a file that names the same author
   and an organisation, are kept apart, as are the versions `v2` and `2`; the
   `INFO:` says so. `loom project --enrich` keeps one.
