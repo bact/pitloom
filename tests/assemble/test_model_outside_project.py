@@ -228,6 +228,15 @@ def test_a_copy_of_an_onnx_model_that_is_not_parsed(
     enrich_model(model, project_target=project)  # the project's own is one
 
 
+def test_a_shard_under_a_name_that_is_none_shows_nothing(tmp_path: Path) -> None:
+    shard, _ = _shards(tmp_path, b"w")
+    renamed = tmp_path / "n.safetensors"
+    shutil.copyfile(shard, renamed)
+    assert same_weights(shard, shard, AiModelFormat.SAFETENSORS)
+    assert not same_weights(renamed, shard, AiModelFormat.SAFETENSORS)
+    assert not same_weights(shard, renamed, AiModelFormat.SAFETENSORS)
+
+
 def test_a_weights_file_that_cannot_be_read_shows_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
