@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""One rule of the release sweep's table.
+
+See also: ``_rs_rules.py`` (how a kind finds its rule).
+"""
+
+from __future__ import annotations
+
+from typing import NamedTuple
+
+__all__ = ["Rule"]
+
+
+class Rule(NamedTuple):
+    """A change for users, *what*, of the area *area*, made by *pulls*.
+    *told*: words of its change log line (white space aside), or empty when
+    no line tells it. *lost*: what the SBOM no longer says, or empty. *instead*:
+    where a value of the base that is gone went, if not lost.
+    *patterns*: its kinds."""
+
+    area: str
+    what: str
+    pulls: tuple[int, ...]
+    told: str
+    patterns: tuple[str, ...]
+    lost: str = ""
+    instead: str = ""
