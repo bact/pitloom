@@ -28,6 +28,7 @@ from pitloom.assemble import (
     generate_wheel_sbom,
 )
 from pitloom.core.creation import CreationMetadata
+from pitloom.core.path_confine import open_inside
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.extract import _license_detect
 from pitloom.extract._license_detect import LICENSE_FILE_MAX_BYTES, LICENSE_FILES_MAX
@@ -222,7 +223,7 @@ def test_a_licence_file_that_is_not_opened(
     else:
         (project / "LICENSE").write_bytes(MIT_TEXT)
 
-        real = _license_detect.open_inside
+        real = open_inside
 
         def refuse(path: Path, *args: Any, **kwargs: Any) -> Any:
             if path.name == "LICENSE":

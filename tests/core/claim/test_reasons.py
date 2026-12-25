@@ -101,11 +101,13 @@ def test_reasons_of_class_keeps_vocab_order_and_empty_if_unknown() -> None:
         "over-hub-fetch-limit",
         "over-reader-field-limit",
         "over-reader-model-limit",
+        "over-license-file-limit",
     )
     assert reasons_of_class("policy") == (
         "reader-not-run",
         "address-refused",
         "not-cached",
+        "outside-project",
     )
     assert reasons_of_class("fault")[-2:] == ("source-malformed", "tool-failed")
     assert reasons_of_class("unable")[-4:] == (

@@ -204,18 +204,25 @@ def _wanted_root(name: str, basename: str, members: ArchiveMembers) -> bool:
 
 
 def _keep_licence(
-    content: bytes | Cap, digest: FileDigests, name: str, archive: str
-) -> bytes | Unread:
-    """The bytes of the licence source *name* of *archive*, or why it is not
-    read: over the cap, warned about, or a Git LFS pointer, said."""
+    members: ArchiveMembers,
+    content: bytes | Cap,
+    digest: FileDigests,
+    name: str,
+    archive: str,
+) -> None:
+    """Add to *members* the bytes of the licence source *name* of *archive*,
+    by its basename, or why it is not read: over the cap, warned about, or a
+    Git LFS pointer, said."""
+    basename = name.rsplit("/", 1)[-1]
     if isinstance(content, Cap):
         warn_archive_member_over_cap(log, content, archive, name)
-        return over_cap(content)
-    if digest.lfs_pointer is not None:
-        shown = f"{Path(archive).name}:{name.rsplit('/', 1)[-1]}"
+        members.unread[basename] = over_cap(content)
+    elif digest.lfs_pointer is not None:
+        shown = f"{Path(archive).name}:{basename}"
         say_license_pointer(shown, once=f"{archive}:{name}", shipped=True)
-        return POINTER
-    return content
+        members.unread[basename] = POINTER
+    else:
+        members.licence[basename] = content
 
 
 def _scan(
@@ -240,8 +247,9 @@ def _scan(
     (none: no strip); a member outside it keeps its name."""
     entries_list = list(entries)
     strip_top = _top_directory([e[0] for e in entries_list], (PKG_INFO,))
-    names = [] if root_only else [e[0] for e in entries_list]
-    licence_names, unread = _licence_member_names(names, archive)
+    licence_names, unread = _licence_member_names(
+        [] if root_only else [e[0] for e in entries_list], archive
+    )
     basenames = tuple(name.rsplit("/", 1)[-1] for name in licence_names)
     members = ArchiveMembers({}, [], {}, basenames, unread)
     for name, open_member in entries_list:
@@ -255,11 +263,7 @@ def _scan(
         if wanted and content is not None:
             members.root[basename] = content
         elif content is not None:
-            found = _keep_licence(content, digest, name, archive)
-            if isinstance(found, Unread):
-                members.unread[basename] = found
-            else:
-                members.licence[basename] = found
+            _keep_licence(members, content, digest, name, archive)
         if not root_only:
             members.files.append(
                 ProjectFile(

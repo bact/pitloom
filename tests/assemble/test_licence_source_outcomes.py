@@ -15,6 +15,7 @@ tests/assemble/test_license_files_said.py (the lines).
 from __future__ import annotations
 
 import functools
+import json
 import logging
 from collections.abc import Mapping
 from pathlib import Path
@@ -198,6 +199,29 @@ def test_a_file_of_a_dependency_that_gave_no_claim(
     assert said(graph, subject).declared == ["MIT"]
     # nothing of the dependency is said of the project
     assert not outcomes_of(graph, main_package(graph))
+
+
+@pytest.mark.parametrize("stated", ["MIT", "ISC", "Dual"])
+@pytest.mark.parametrize("case", ["several-texts", "partial-notice", "tie-unbroken"])
+def test_the_conflict_record_gives_the_same_reason(
+    tmp_path: Path, case: str, stated: str
+) -> None:
+    """Each licence of the file the record passes over, and the file."""
+    table = f'license = {{text = "{stated}"}}\n'
+    sources = Sources(table, files={"LICENSE": _CASES[case].data})
+    graph = ROUTES["directory"](tmp_path, sources)
+    passed = [
+        candidate["reason"]
+        for note in graph
+        if note["type"] == "Annotation" and '"conflict"' in note["statement"]
+        for candidate in json.loads(note["statement"])["candidate"]
+        if (candidate["source"], candidate["status"]) == ("LICENSE", "passed-over")
+    ]
+    assert set(passed) == {case}
+    of_file = [
+        o for o in outcomes_of(graph, main_package(graph)) if o.startswith("Source: L")
+    ]
+    assert of_file == [f"Source: LICENSE | {_CASES[case].record}"]
 
 
 @pytest.mark.parametrize("route", DEPENDENCY_ROUTES)

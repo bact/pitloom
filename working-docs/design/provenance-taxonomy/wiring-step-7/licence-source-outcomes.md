@@ -30,8 +30,8 @@ changed: records are added, and one setting to the run record.
   and carried by `ProjectMetadata.licence_files_tried`.
 - Reasons `over-license-file-limit` and `outside-project`; the setting
   `license_file_limit`, `fixed`, in every run record (question 7).
-- The records are compared with the lines, not with the candidates of the
-  conflict record; `tests/assemble/test_licence_source_outcomes.py` checks that
+- The records follow the lines, not the candidates of the conflict record;
+  `tests/assemble/test_licence_source_outcomes.py` checks that
   a passed-over candidate of the same file carries the same reason.
 
 ## Two rulings that contradict each other
@@ -76,6 +76,8 @@ files in `Outcome.blocking` in `extract/_dependency_licences.py`.
     notices has one.
 12. **Order**: the stated values, then the files as they are read; a refused
     one stands where it was tried.
+13. **A file `license.file` names whose text is declared has none**, whatever its
+    line says (`holds several licences`): its words are declared, a claim.
 
 ## Not done here
 

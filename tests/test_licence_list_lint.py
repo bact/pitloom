@@ -134,6 +134,7 @@ _NO_ROW = {
     "assemble/spdx3/deps_originator.py": "the origin of a dependency's record",
     "extract/_license.py": "reads what a reader recorded",
     "extract/_license_entries.py": "the helpers that record a source",
+    "extract/_license_outcomes.py": "the record of a file not read",
     "extract/_license_root_read.py": "reads what a reader recorded",
     "extract/_license_text_match.py": "matches one text",
     "extract/project/_sdist_licence.py": "reads what a reader recorded",

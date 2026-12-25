@@ -150,7 +150,6 @@ def _build_deployed_package(
     on the exact same hit :func:`build_deployed`'s caller reserved,
     instead of deriving its own lookup key from *pkg_info* a second time."""
     dep_name = _deployed_name(pkg_info)
-    dep_version = _deployed_version(pkg_info)
 
     dep_package = spdx3.software_Package(
         spdxId=resolved_id
@@ -158,18 +157,18 @@ def _build_deployed_package(
         name=dep_name,
         creationInfo=spdx_ci,
     )
-    set_package_version(dep_package, dep_version)
+    set_package_version(dep_package, _deployed_version(pkg_info))
     dep_package.software_primaryPurpose = spdx3.software_SoftwarePurpose.library
 
     entries = package_entries(
         _written_name(pkg_info),
         dep_name,
-        dep_version,
+        _deployed_version(pkg_info),
         required=required,
     )
     outcomes = _finish_dependency_enrichment(
         dep_name,
-        dep_version,
+        _deployed_version(pkg_info),
         dep_package,
         spdx_ci,
         metadata_name,

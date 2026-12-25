@@ -254,6 +254,25 @@ class DistLicences(NamedTuple):
     tried: LicenceFilesTried = LicenceFilesTried()
 
 
+def _states_some(stated: str | None, beside_stated: bool) -> bool:
+    """Whether the licence *stated* is one a file is read beside: a text, or
+    any but ``NOASSERTION`` with *beside_stated*."""
+    classified = classify_license(stated, warn=False)
+    kind = None if classified is None else classified.kind
+    return kind == "text" or (beside_stated and kind not in (None, "noassertion"))
+
+
+def _with_rest(
+    tried: LicenceFilesTried, rest: Iterable[StatedLicence], is_stated: bool
+) -> LicenceFilesTried:
+    """*tried*, with the source outcome of each of the files read that are no
+    licence of the package's own (*rest*)."""
+    reads = (read_alone(file, beside_stated=is_stated) for file in rest)
+    outcomes = (file_outcome(one) for one in reads if one is not None)
+    more = tuple(one for one in outcomes if one is not None)
+    return tried._replace(outcomes=(*tried.outcomes, *more))
+
+
 def dist_licences(
     dist_name: str,
     pkg_meta: CoreMetadata,
@@ -300,17 +319,14 @@ def dist_licences(
             text, origin, is_file=True, package=dist_name, record=source
         )
 
-    classified = classify_license(stated, warn=False)
-    kind = None if classified is None else classified.kind
-    is_stated = kind == "text" or (beside_stated and kind not in (None, "noassertion"))
+    is_stated = _states_some(stated, beside_stated)
     dist_info = next(iter(map(str, files.values())), "").partition("/")[0]
     names = _own_names(headers or files, dist_info, dist_name)
-    top, folder = ([read(name) for name in group] for group in names[:2])
-    own, rest = _own_licences(top, folder, is_stated)
+    own, rest = _own_licences(
+        [read(name) for name in names.top],
+        [read(name) for name in names.folder],
+        is_stated,
+    )
     unread.update({str(files.get(n, n)): past for n, past in names.past.items()})
     listed = [str(files.get(name, name)) for group in names for name in group]
-    tried = tried_files(listed, unread)
-    left = (read_alone(file, beside_stated=is_stated) for file in rest)
-    outcomes = (file_outcome(one) for one in left if one is not None)
-    more = tuple(one for one in outcomes if one is not None)
-    return DistLicences(own, tried._replace(outcomes=(*tried.outcomes, *more)))
+    return DistLicences(own, _with_rest(tried_files(listed, unread), rest, is_stated))
