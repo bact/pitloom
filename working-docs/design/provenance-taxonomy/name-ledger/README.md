@@ -209,7 +209,7 @@ could give would be missing above.
 | `assemble.spdx3._provenance_comment` | `build_provenance_comment` | `field` |
 | `assemble.spdx3._provenance_encoders` | `fields_statement` | `field` |
 | `assemble.spdx3._provenance_fields_read` | `entries` | `name` |
-| `assemble.spdx3._run_record_check` | `_default_valid` | `str(name)` |
+| `assemble.spdx3._run_record_check` | `run_record_is_valid` | `name` |
 | `assemble.spdx3._run_record_write_out` | `_add_annotation` | `{VERIFIED_USING_FIELD: record}` |
 | `assemble.spdx3._run_record_write_out` | `_commented_hashes` | `name` |
 | `assemble.spdx3._run_record_write_out` | `_held_claims` | `name` |

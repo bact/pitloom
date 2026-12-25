@@ -180,8 +180,9 @@ the table of prefixes.
 - [SBOM fragment merges](messages-fragment-merges.md): `fragment-conflict`,
   `fragment-conflict/run-record`, `fragment-hash-conflict`,
   `fragment-id-conflict`, `fragment-id-conflict/reference`,
-  `fragment-unsupported/setting`, `fragment-unsupported/word`,
-  `generated-value-conflict`, `relationship-conflict`
+  `fragment-unsupported/default`, `fragment-unsupported/setting`,
+  `fragment-unsupported/word`, `generated-value-conflict`,
+  `relationship-conflict`
 - [Wheels](messages-wheels.md): `archive-member-conflict`,
   `archive-member-invalid`, `archive-member-unsafe`, `dist-info-ambiguous`,
   `dist-info-conflict`, `dist-info-missing`, `wheel-invalid`,

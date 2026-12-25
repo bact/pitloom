@@ -51,7 +51,7 @@ its schema lacks is unreadable (no entry is read from it); each gives a
 not know is kept as written when its name is snake_case (at most 64
 characters) and its value printable text (at most 2048), with
 `INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: run record adopted; kept as written <number> setting(s) this version does not know: <entries> [fragment-unsupported/setting]`.
-So is [a word this version does not know](#a-word-of-a-later-pitloom). A valid record whose scope
+So is [a word this version does not know](#from-a-later-pitloom). A valid record whose scope
 reaches none of its fragment's hashed files or models, those with no entry of their hashes (an empty scope, or one
 naming only packages) is adopted, but warned the same way when no record of
 the fragment reaches one. Every such line
@@ -69,32 +69,10 @@ naming the dropped one. A value is cut to its first 120 characters in the line.
 A [conflict record](#a-field-two-files-state-differently) on the element lists
 each value whole, but for a placeholder such as `UNKNOWN`.
 
-### A word of a later Pitloom
+### From a later Pitloom
 
-A later Pitloom may add a word to a closed list: a reason, a technique, a
-candidate status, an asserter, a basis or another. A merge keeps the word as
-written, and says once for each fragment:
-
-```text
-INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: provenance merged; kept as written <number> word(s) this version does not know: <key>=<word>, ... [fragment-unsupported/word]
-```
-
-What the merged document supersedes goes, whatever its words: once a fragment
-concludes a licence, a reason for having no conclusion, or Pitloom's own
-conclusion with its rule. If such a word went with it, a line of the same code
-says `provenance superseded in the merge` and names it.
-
-Such a word is kebab-case, at most 64 characters and in no list this version
-has. Any other wrong word, and any second fault, is treated as before. A
-[reason class](metadata-provenance-reasons.md#reason-classes) beside an
-unknown reason is not checked. A record of
-[a difference](#a-field-two-files-state-differently) that an earlier merge wrote
-stays as it is if this version cannot write its words back. No entry is written
-out for hashes that only a run record whose default holds one stood for.
-
-`loom fragment validate` is not so lenient: it warns about a claim string
-with an unknown asserter, basis, method or source kind, so that a misspelt
-word in a hand-written fragment is seen. Its exit status is unchanged.
+A merge keeps [a word it does not know](fragments-later-pitloom.md#a-word-of-a-later-pitloom)
+and leaves out [a default it does not know](fragments-later-pitloom.md#a-default-of-a-later-pitloom).
 
 ### A field two files state differently
 
