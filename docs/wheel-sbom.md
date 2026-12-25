@@ -82,7 +82,15 @@ that `spdx3-validate` refuses: each of its findings is one
 object in another format under another name is embedded, with a `WARNING:`
 that its name and version cannot be cross-checked
 ([`wheel-sbom-unusable`](message-codes-wheel-sboms.md#wheel-sbom-unusable)).
-The file is stored as `<basename>.spdx3.json` whatever it is called or holds.
+The file is stored as `<basename>.spdx3.json`, whatever it is called: CycloneDX
+JSON as `<basename>.cdx.json` and SPDX 2 JSON as `<basename>.spdx.json`.
+
+A file the SBOM lists under the name of a wheel's file, with another SHA-256 or
+SHA-512, means an SBOM of other source or of another build: one `WARNING:` with
+the count and the first name
+([`wheel-sbom-conflict`](message-codes-wheel-sboms.md#wheel-sbom-conflict)), and
+the SBOM is embedded. Files only one side has are not compared, nor is anything
+under the wheel's own `.dist-info`; `verify-wheel` compares no hash.
 
 An external SBOM is also checked for a credential in a URL field: it is
 embedded unchanged, with a `WARNING:` per value, or, with

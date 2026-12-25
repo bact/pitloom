@@ -62,6 +62,18 @@ from pitloom.messages.wheel_sboms import (
     IdentityMismatch,
 )
 
+#: How the IRI of every SPDX 3 JSON-LD context starts.
+_SPDX3_CONTEXT = "https://spdx.org/rdf/3."
+
+
+def _names_spdx3_context(document: dict[str, Any]) -> bool:
+    """Whether *document*'s ``@context`` is, or lists, SPDX 3's own."""
+    context = document.get("@context")
+    return any(
+        isinstance(item, str) and item.startswith(_SPDX3_CONTEXT)
+        for item in (context if isinstance(context, list) else [context])
+    )
+
 
 def _looks_like_spdx3_jsonld(data: bytes) -> bool:
     """Sniff whether *data* is an SPDX 3 JSON-LD document.
@@ -70,7 +82,9 @@ def _looks_like_spdx3_jsonld(data: bytes) -> bool:
     doesn't check for a Pitloom-authored ``Tool``/``SoftwareAgent`` -- it
     only checks the generic JSON-LD shape (``@context`` + ``@graph``) so a
     third-party (non-Pitloom) SPDX3 SBOM embedded via ``--sbom`` is also
-    recognised.
+    recognised. SPDX 3's own ``@context`` alone is enough: a document of one
+    element needs no ``@graph``, and one with a broken ``@graph`` is a bad
+    SPDX 3 document, not another format.
     """
     try:
         doc = json.loads(data)
@@ -80,7 +94,7 @@ def _looks_like_spdx3_jsonld(data: bytes) -> bool:
     return (
         isinstance(doc, dict)
         and "@context" in doc
-        and isinstance(doc.get("@graph"), list)
+        and (isinstance(doc.get("@graph"), list) or _names_spdx3_context(doc))
     )
 
 
@@ -112,6 +126,23 @@ def detect_sbom_format(data: bytes) -> str | None:
     if _looks_like_spdx3_jsonld(data):
         return "spdx3-jsonld"
     return None
+
+
+def embedded_extension(data: bytes) -> str:
+    """The extension *data*, an SBOM, is stored under in a wheel: its
+    format's own for CycloneDX JSON (``.cdx.json``) and SPDX 2 JSON
+    (``.spdx.json``), else ``.spdx3.json``."""
+    try:
+        document = json.loads(data)
+    except (ValueError, RecursionError) as exc:
+        reraise_internal(exc)
+        return SPDX3_JSONLD_EXTENSION
+    if isinstance(document, dict) and "@context" not in document:
+        if document.get("bomFormat") == "CycloneDX":
+            return ".cdx.json"
+        if str(document.get("spdxVersion")).startswith("SPDX-2"):
+            return ".spdx.json"
+    return SPDX3_JSONLD_EXTENSION
 
 
 def refuse_broken_spdx3_member(member: str, data: bytes, shown: str) -> None:
@@ -153,16 +184,24 @@ class _SbomSubjectIdentity:
     gap: CrossCheckGap | None = None
 
 
-def _parse_jsonld_graph(data: bytes) -> list[Any] | None:
-    """Parse *data* as JSON and return its ``@graph`` list, or ``None`` if
-    *data* isn't recognisable JSON-LD (bad JSON, or no list ``@graph``)."""
+def sbom_graph(data: bytes) -> list[Any] | None:
+    """Parse *data* as JSON and return its ``@graph`` list, the document
+    itself as the one element of an SPDX 3 document that has no ``@graph``, no
+    element for one whose ``@graph`` is no list, or ``None`` if *data* isn't
+    recognisable JSON-LD (bad JSON, or none of these)."""
     try:
         doc = json.loads(data)
-    except (ValueError, UnicodeDecodeError) as exc:
+    except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         return None
-    graph = doc.get("@graph") if isinstance(doc, dict) else None
-    return graph if isinstance(graph, list) else None
+    if not isinstance(doc, dict):
+        return None
+    graph = doc.get("@graph")
+    if isinstance(graph, list):
+        return graph
+    if not _names_spdx3_context(doc):
+        return None
+    return [] if "@graph" in doc else [doc]
 
 
 #: Node types this extractor accepts as an SBOM's actual subject, once the
@@ -213,7 +252,7 @@ def extract_spdx3_subject_identity(data: bytes) -> _SbomSubjectIdentity | None:
     ``version=None`` without being an error -- the caller's version
     comparison half is simply skipped.
     """
-    graph = _parse_jsonld_graph(data)
+    graph = sbom_graph(data)
     if graph is None:
         return None
 

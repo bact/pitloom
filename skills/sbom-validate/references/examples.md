@@ -97,7 +97,7 @@ loom project . -o - | spdx3-validate --json -
 
 `loom validate-wheel` prints `STATUS=skipped`, exit 0, for a format it has no
 validator for: a `.spdx3.json` entry that is JSON but has no SPDX 3 `@context`
-and `@graph` list is one. Copy the member out (the `WARNING:` names it as
+is one. Copy the member out (the `WARNING:` names it as
 `ENTRY=`), into a temporary file, and check that:
 
 ```bash

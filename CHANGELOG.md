@@ -409,6 +409,10 @@ and this project adheres to
   ([#893])
 - `verify-wheel` and `validate-wheel` fail a wheel whose `.spdx3.json` is cut short
   or not a JSON object (`json-malformed`, exit 1); before, exit 0 ([#000])
+- `validate-wheel` validates an SPDX 3 document with no `@graph`, or a broken one,
+  in place of skipping it ([#000])
+- `embed-wheel --sbom` warns when a file hash the SBOM lists is not the wheel's,
+  and stores CycloneDX as `.cdx.json`, SPDX 2 as `.spdx.json` ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

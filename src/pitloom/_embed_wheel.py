@@ -37,6 +37,7 @@ from pitloom._embed_wheel_record import (
     resolve_zip_timestamp,
     update_record_lines,
 )
+from pitloom._sbom_format import embedded_extension
 from pitloom._sbom_io import coded_write
 from pitloom._wheel_sbom_location import (
     find_dist_info_prefix,
@@ -147,7 +148,10 @@ def _plan_embed(
     target_name = (
         sbom_filename
         if sbom_filename is not None
-        else _derive_wheel_sbom_filename(original_zf, dist_info, identity, members)
+        else _derive_wheel_sbom_filename(
+            original_zf, dist_info, identity, members
+        ).removesuffix(SPDX3_JSONLD_EXTENSION)
+        + embedded_extension(sbom_bytes)
     )
     validate_sbom_filename(target_name)
     sbom_arcname = f"{dist_info}sboms/{target_name}"
