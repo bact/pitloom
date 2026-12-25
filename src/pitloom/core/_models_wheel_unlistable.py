@@ -26,6 +26,11 @@ globs first and filters after (poetry-core, pdm-backend, setuptools'
 though no file under it would have been included. The wording therefore
 says only that the listing failed, not that files are missing.
 
+A path the project's settings name is asked for with ``os.path.isdir()``,
+which answers ``False`` for one the system refuses: nothing is listed, so
+the hook sees nothing. A backend that asks so gives those paths to
+:func:`note_refused`, which records the directory that refused.
+
 The hook is installed once per process on first use and cannot be
 removed. Outside the block it returns after one set-membership test and
 one context-variable lookup.
@@ -40,21 +45,22 @@ See also: :mod:`pitloom.core._models_wheel` (the caller),
 
 from __future__ import annotations
 
+import itertools
 import logging
 import os
 import sys
 import threading
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path, PurePath
 
 from pitloom.core.file_identity import FileId, file_id
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.path_probe import is_missing_errno
-from pitloom.messages.files import warn_dir_unlistable
+from pitloom.core.path_probe import is_missing_errno, stat_if_present
+from pitloom.messages.files import DISCOVERY_USE, warn_dir_unlistable
 
-__all__ = ["warn_unlistable_dirs"]
+__all__ = ["note_refused", "warn_unlistable_dirs"]
 
 log = logging.getLogger(__name__)
 
@@ -93,6 +99,35 @@ def _install_hook() -> None:
         if not _hook_installed:
             sys.addaudithook(_audit)
             _hook_installed = True
+
+
+def _refuses_listing(directory: PurePath) -> bool:
+    """Whether the system refuses to list *directory*, present or not."""
+    try:
+        with os.scandir(directory):
+            return False
+    except NotADirectoryError:
+        return False
+    except OSError as exc:
+        return not is_missing_errno(exc)
+
+
+def note_refused(paths: Iterable[str], project_dir: Path) -> None:
+    """Record, for :func:`warn_unlistable_dirs` to say, the directory that
+    keeps the system from looking at each of *paths* (absolute): the
+    outermost one of the path below *project_dir* that cannot be listed. A
+    path that can be looked at, or is not there, records nothing."""
+    attempted = _ATTEMPTED.get()
+    if attempted is None:
+        return
+    for path in paths:
+        try:
+            stat_if_present(path)
+        except OSError:
+            chain = [PurePath(path), *PurePath(path).parents]
+            inside = [one for one in chain if one.is_relative_to(project_dir)]
+            refused = filter(_refuses_listing, reversed(inside))
+            attempted.update(str(one) for one in itertools.islice(refused, 1))
 
 
 _DirId = FileId
@@ -139,9 +174,7 @@ def _warn(attempted: set[str], project_dir: Path) -> None:
                 pass
         except OSError as exc:
             if not is_missing_errno(exc):
-                warn_dir_unlistable(
-                    log, exc, directory=relative, use="for file discovery"
-                )
+                warn_dir_unlistable(log, exc, directory=relative, use=DISCOVERY_USE)
 
 
 @contextmanager

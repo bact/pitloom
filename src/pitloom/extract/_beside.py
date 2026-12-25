@@ -31,6 +31,7 @@ See also: :mod:`pitloom.extract._model_directory_walk` and
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from pathlib import Path, PurePath
 from typing import BinaryIO, Final
 
@@ -141,18 +142,27 @@ def open_regular(path: Path, *, folder: Path | None = None) -> BinaryIO:
         raise LeftFolderError from exc
 
 
-def read_head(path: Path, limit: int, folder: Path) -> bytes | None:
+def read_head(
+    path: Path,
+    limit: int,
+    folder: Path,
+    *,
+    failed: Callable[[OSError], None] | None = None,
+) -> bytes | None:
     """At most *limit* bytes of the regular file *path* of the model whose
     folder is *folder* (:func:`open_regular`), else ``None``, quietly:
     absent, no regular file, unreadable, out of a Git URL's clone, or a
     link out of *folder* (:func:`link_leaves`, asked before any byte, so
-    nothing is said of a file outside it, not even its size)."""
+    nothing is said of a file outside it, not even its size). *failed*, when
+    given, is called with the error of the read."""
     if link_leaves(path, folder):
         return None
     try:
         with open_regular(path, folder=folder) as handle:
             return handle.read(limit)
-    except OSError:
+    except OSError as exc:
+        if failed is not None:
+            failed(exc)
         return None
 
 

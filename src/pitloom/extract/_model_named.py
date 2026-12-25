@@ -16,7 +16,8 @@ another's model is still the model, as named, said in one ``INFO:``. A
 directory named is read when it is a model directory
 (:mod:`pitloom.extract._model_directory`), else refused.
 
-See also: :mod:`pitloom.extract.model_target` (the rule that uses it, and
+See also: :mod:`pitloom.extract._model_named_check` (its checks) and
+:mod:`pitloom.extract.model_target` (the rule that uses it, and
 re-exports its public names).
 """
 
@@ -26,18 +27,15 @@ import dataclasses
 import functools
 import logging
 import os
-import stat
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final, NoReturn
+from typing import Final
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata, model_file_suffixes
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.lfs_pointer import refuse_named_pointer
 from pitloom.core.path_confine import regular_file_inside
-from pitloom.core.path_probe import is_missing_errno
 from pitloom.extract._beside import folder_shown, shown_beside, shown_from_parent
 from pitloom.extract._model_directory import (
     DirectoryCandidate,
@@ -57,10 +55,16 @@ from pitloom.extract._model_grouping import (
 )
 from pitloom.extract._model_grouping_attach import attach_planned
 from pitloom.extract._model_in_directory import say_in_directory
+from pitloom.extract._model_left_out import LeftOut
 from pitloom.extract._model_link_out import candidate_out
+from pitloom.extract._model_named_check import (
+    named_candidate,
+    refuse_not_a_model,
+    require_model_file,
+)
 from pitloom.extract._model_scan_plan import file_demotes, plan_scan, quiet_format
 from pitloom.extract._model_sniff import sniff_model_format
-from pitloom.extract.ai_model import LFS_POINTER_REASON, NotAModel, refusal_error
+from pitloom.extract.ai_model import LFS_POINTER_REASON, NotAModel
 from pitloom.extract.ai_model.directory_formats import container_part
 from pitloom.extract.ai_model.format_roles import probes_beside_quietly
 from pitloom.extract.ai_model.hf_config import CONFIG_FILE
@@ -75,7 +79,6 @@ from pitloom.messages.files import Cap, warn_over_cap
 from pitloom.messages.models import (
     MODEL_WRONG_FORMAT,
     NOT_A_MODEL_DIRECTORY_LINE,
-    NOT_A_MODEL_LINE,
 )
 from pitloom.messages.targets import MODEL_FILE_KIND, input_not_found
 
@@ -118,48 +121,6 @@ class ModelFile:
     model_format: AiModelFormat
 
 
-def refuse_not_a_model(
-    path: Path, exc: NotAModel, *, shown: str | None = None
-) -> NoReturn:
-    """Refuse the file at *path*, named on its own, that *exc* says is not a
-    model, in the words every surface uses: a Git LFS pointer as
-    :func:`~pitloom.core.lfs_pointer.refuse_named_pointer` says it, else
-    :func:`~pitloom.extract.ai_model.refusal_error`. The error names the
-    file *shown* (default: *path*).
-
-    Raises:
-        ValueError: Always (see :func:`~pitloom.extract.ai_model.refusal_error`).
-    """
-    if exc.reason == LFS_POINTER_REASON:
-        refuse_named_pointer(path, exc, shown=shown)
-    # shown is POSIX: a Path would write it with backslashes on Windows.
-    named: str | os.PathLike[str] = path if shown is None else shown
-    raise refusal_error(named, exc.model_format, str(exc)) from exc
-
-
-def require_model_file(path: Path, shown: str | os.PathLike[str]) -> None:
-    """Refuse the model file *path*, named on its own, when it does not
-    exist (a link is followed), or is no regular file (a FIFO, whose open
-    would wait for a writer; a device); the error names it *shown*. A path
-    that is there but cannot be looked at is no missing file: its error
-    stands.
-
-    Raises:
-        pitloom.messages.CodedFileNotFoundError: ``input-not-found``.
-        pitloom.messages.CodedValueError: ``model-wrong-format``, no regular
-            file.
-        OSError: *path* cannot be looked at (permission denied).
-    """
-    try:
-        found = os.stat(path)
-    except OSError as exc:
-        if not is_missing_errno(exc):
-            raise
-        raise input_not_found(MODEL_FILE_KIND, shown) from None
-    if not stat.S_ISREG(found.st_mode):
-        raise CodedValueError(MODEL_WRONG_FORMAT, line=NOT_A_MODEL_LINE, path=shown)
-
-
 def read_model_file(
     path: Path, *, shown: str | None = None, group: bool = True
 ) -> AiModelMetadata:
@@ -186,13 +147,14 @@ def read_model_file(
         pitloom.messages.CodedFileNotFoundError: *path* does not exist
             (:func:`require_model_file`).
         ValueError: The file is not a model (:func:`refuse_not_a_model`).
-        OSError: The header cannot be read.
+        pitloom.messages.CodedOSError: The header cannot be read
+            (``file-unreadable``).
     """
     if os.path.isdir(path):
         return read_model_directory(path, shown=shown, group=group)
     require_model_file(path, path if shown is None else shown)
     gate = remote_reader_gate()
-    candidate = local_model_candidate(path, shown=shown, gate=gate)
+    candidate = named_candidate(path, shown, gate)
     try:
         model = read_model_candidate(candidate, listed=group)
     except NotAModel as exc:
@@ -224,14 +186,19 @@ def read_model_directory(
 
     Raises:
         pitloom.messages.CodedValueError: ``model-wrong-format``: it is no
-            model directory.
+            model directory; or why that cannot be told: its marker not
+            read, or itself not listed
+            (:meth:`~pitloom.extract._model_left_out.LeftOut.refuse`).
     """
     named = str(path) if shown is None else shown
-    found = recognise_on_disk(path, named)
+    left_out = LeftOut(log)
+    found = recognise_on_disk(path, named, left_out=left_out)
     if found is None:
+        left_out.refuse()
         raise CodedValueError(
             MODEL_WRONG_FORMAT, line=NOT_A_MODEL_DIRECTORY_LINE, path=named
         )
+    left_out.say()
     candidate = local_directory_candidate(path, named, found)
     model = read_directory_candidate(candidate, listed=group)
     if group and candidate.sibling is not None and candidate.sibling(CONFIG_FILE):
@@ -249,7 +216,10 @@ def read_model_directory(
 
 
 def scan_candidate_names(
-    folder: Path, shown_of: Callable[[str], str], where: str
+    folder: Path,
+    shown_of: Callable[[str], str],
+    where: str,
+    left_out: LeftOut | None = None,
 ) -> list[str]:
     """The names of *folder*'s regular files that could be AI model files
     by their names
@@ -258,8 +228,8 @@ def scan_candidate_names(
     ``str``. In a Git URL's temporary clone a link is not followed: it could
     lead out of the clone. Elsewhere a link out of *folder* (named *where*)
     is none, said once by its name *shown_of* it
-    (:func:`~pitloom.extract._model_link_out.candidate_out`): its
-    header is not read.
+    (:func:`~pitloom.extract._model_link_out.candidate_out`, held in
+    *left_out*, when given): its header is not read.
 
     Raises:
         OSError: *folder* cannot be listed.
@@ -272,7 +242,7 @@ def scan_candidate_names(
     return [
         name
         for name in plausible_model_names(files)
-        if not candidate_out(folder, name, shown_of(name), where)
+        if not candidate_out(folder, name, shown_of(name), where, left_out)
     ]
 
 
@@ -442,7 +412,7 @@ def named_file(
         return None
     require_model_file(path, shown)
     try:
-        fmt = sniff_model_format(local_model_candidate(path, shown=shown))
+        fmt = sniff_model_format(named_candidate(path, shown))
     except NotAModel as exc:
         if strict or exc.reason == LFS_POINTER_REASON or exc.model_format is not None:
             refuse_not_a_model(path, exc, shown=shown)
@@ -464,6 +434,7 @@ def named_model_file(path: Path, shown: str) -> ModelFile | None:
         ValueError: It has a model suffix and is not a model (an empty
             ``x.gguf``), or is a Git LFS pointer, or its header contradicts
             a model suffix: see :func:`refuse_not_a_model`.
-        OSError: Its header cannot be read.
+        pitloom.messages.CodedOSError: Its header cannot be read
+            (``file-unreadable``).
     """
     return named_file(path, shown, strict=has_model_suffix(path.name))

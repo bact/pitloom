@@ -20,12 +20,12 @@ values pages.
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`dir-unlistable`](#dir-unlistable) | ERROR, WARNING | A directory could not be listed (no read or search permission): the files under it were not seen. The ERROR line, for a directory named as a 'loom id generate' PATH, prints since 0.25.0. | 0.22.0 |
-| [`file-unreadable`](#file-unreadable) | ERROR, WARNING | A file Pitloom found or was named could not be read: the operating system refused it (no read permission, a directory above it without search permission, a file another program holds open on Windows) or the read failed (an I/O error, a file that is no regular file once opened). A path named for Pitloom to read (a wheel, a project, a configuration, an ID registry, an SBOM) under a directory without search permission says so 'for the input check', not that it is not found. The ERROR line for an SBOM given to 'loom id import' or to embed, for an ID registry file, for a 'loom id generate' PATH, for a configuration file and for the input check, prints since 0.25.0. A wheel given to verify-wheel, validate-wheel or embed-wheel that the system refuses is said 'for the SBOM'. The DIR= line is a loom dataset directory whose dataset card could not be read for a reason that names no file of it; as an ERROR (since 0.25.0), DIR=. is the current directory, gone or not readable, where Pitloom resolves a path against it. | 0.22.0 |
-| [`file-unreadable/linked-hub-repo`](#file-unreadablelinked-hub-repo) | WARNING | A model's directory is a snapshot of a Hugging Face hub cache repository whose directory (models--org--name) or blobs/ is itself a link, so its snapshot links could reach any file: the cache's own exception for them does not hold. Said once per model, in place of a file-unreadable/outside-model line per file. | 0.26.0 |
+| [`dir-unlistable`](#dir-unlistable) | ERROR, WARNING | A directory could not be listed (no read or search permission): the files under it were not seen. The ERROR line, for a directory named as a 'loom id generate' PATH, prints since 0.25.0; since 0.26.0 also for a project directory, a directory named for its model and the directory given to 'loom merge'. | 0.22.0 |
+| [`file-unreadable`](#file-unreadable) | ERROR, WARNING | A file Pitloom found or was named could not be read: the operating system refused it (no read permission, a directory above it without search permission, a file another program holds open on Windows) or the read failed (an I/O error, a file that is no regular file once opened). A path named for Pitloom to read (a wheel, a project, a configuration, an ID registry, an SBOM) under a directory without search permission says so 'for the input check', not that it is not found. The ERROR line for an SBOM given to 'loom id import' or to embed, for an ID registry file, for a 'loom id generate' PATH, for a configuration file and for the input check, prints since 0.25.0. A wheel or sdist given to a command that the system refuses is said 'for the SBOM', a project's own metadata file 'for the project metadata', a model file by its header. The DIR= line is a loom dataset directory whose dataset card could not be read for a reason that names no file of it; as an ERROR (since 0.25.0), DIR=. is the current directory, gone or not readable, where Pitloom resolves a path against it. | 0.22.0 |
+| [`file-unreadable/linked-hub-repo`](#file-unreadablelinked-hub-repo) | ERROR, WARNING | A model's directory is a snapshot of a Hugging Face hub cache repository whose directory (models--org--name) or blobs/ is itself a link, so its snapshot links could reach any file: the cache's own exception for them does not hold. Said once per model, in place of a file-unreadable/outside-model line per file. | 0.26.0 |
 | [`file-unreadable/not-declared-encoding`](#file-unreadablenot-declared-encoding) | WARNING | A Python file read for the model usage scan, or for its file header (for its file header), is not text of the encoding its coding cookie (a '# coding: <name>' comment in its first two lines) names, so Python could not run it either. The failure names the decoder that failed, which may be a family name such as charmap (for cp1252), not the name in the cookie. A file whose cookie names UTF-8, that has none, or that names no usable codec (ignored, and the file read as UTF-8, though Python would refuse it) says file-unreadable/not-utf8. | 0.25.2 |
 | [`file-unreadable/not-utf8`](#file-unreadablenot-utf8) | ERROR, WARNING | A text file Pitloom read is not UTF-8, the encoding it must be in: a requirements file or a file a setup.cfg directive lists, a Python file read for the model usage scan whose coding cookie names no other encoding, or names no usable codec (a cookie that names no codec Pitloom can use is ignored without a message, though Python would refuse the file; the file is read as UTF-8), a file read for its file header whose line opening (after a comment marker) with an SPDX- tag or the word copyright, in its first 30 non-blank lines, is not UTF-8 (a Python file read as for the usage scan) (a WARNING:), or an SBOM given to embed or to import into an ID registry, an ID registry file (an ERROR:, which prints since 0.25.0), or a configuration file (an ERROR:). | 0.22.0 |
-| [`file-unreadable/outside-model`](#file-unreadableoutside-model) | WARNING | A file of a model is a link (symbolic, or a junction) out of the model's directory, and not into the blobs/ of the Hugging Face hub cache the directory is a snapshot of; or a model file or model directory found in a directory or project scanned is one out of it. Hashing or reading it would confirm the content of any file the user can read. | 0.26.0 |
+| [`file-unreadable/outside-model`](#file-unreadableoutside-model) | ERROR, WARNING | A file of a model is a link (symbolic, or a junction) out of the model's directory, and not into the blobs/ of the Hugging Face hub cache the directory is a snapshot of; or a model file or model directory found in a directory or project scanned is one out of it. Hashing or reading it would confirm the content of any file the user can read. | 0.26.0 |
 | [`file-unreadable/outside-project`](#file-unreadableoutside-project) | WARNING | A file a project setting names, or a licence file, leads outside the project directory (a .. or absolute path, or a symbolic link out), and Pitloom reads no file outside it: its content is no part of the project. For an installed dependency, the directory is its .dist-info. | 0.22.0 |
 | [`file-unreadable/outside-repository`](#file-unreadableoutside-repository) | WARNING | The build configuration of a project fetched from a Git URL lists files outside the downloaded repository (an absolute or .. path, as in a Hatchling force-include, or its .git directory), or a file beside a model links out of it, and Pitloom reads no file outside it: the repository is untrusted, and such a file is the host's. A setting entry left out before the files are listed is named as the configuration writes it, one line each; files left out once listed are only counted, never named. | 0.23.4 |
 | [`over-cap`](#over-cap) | ERROR, WARNING | An input is larger than a cap Pitloom puts on what it reads or records, so that a crafted or unusually large input cannot exhaust time, memory or disk. | 0.22.0 |
@@ -41,7 +41,9 @@ values pages.
   writes nothing for it (exit 1).
 - **Means**: A directory could not be listed (no read or search permission): the
   files under it were not seen. The ERROR line, for a directory named as a 'loom
-  id generate' PATH, prints since 0.25.0.
+  id generate' PATH, prints since 0.25.0; since 0.26.0 also for a project
+  directory, a directory named for its model and the directory given to 'loom
+  merge'.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Went on without them: file discovery leaves them out of the
   SBOM (a build backend that lists before it excludes can name a directory it
@@ -49,7 +51,9 @@ values pages.
   | Reason: dir-unlistable); ID registry indexing leaves them out of the index;
   a model or dataset card in it is not found. As an ERROR (a directory named as
   a PATH to index), 'loom id generate' writes no registry and exits 1, and the
-  library raises ValueError carrying the code.
+  library raises ValueError carrying the code; for a project, a directory named
+  for its model or 'loom merge', no SBOM is written, and the library raises
+  OSError or ValueError carrying the code.
 - **Tell the user**: which directory could not be listed and what the system
   reported, as the line says. They give the account Pitloom runs as read and
   search access to it and generate again. Do not change permissions or
@@ -76,12 +80,13 @@ values pages.
   under a directory without search permission says so 'for the input check', not
   that it is not found. The ERROR line for an SBOM given to 'loom id import' or
   to embed, for an ID registry file, for a 'loom id generate' PATH, for a
-  configuration file and for the input check, prints since 0.25.0. A wheel given
-  to verify-wheel, validate-wheel or embed-wheel that the system refuses is said
-  'for the SBOM'. The DIR= line is a loom dataset directory whose dataset card
-  could not be read for a reason that names no file of it; as an ERROR (since
-  0.25.0), DIR=. is the current directory, gone or not readable, where Pitloom
-  resolves a path against it.
+  configuration file and for the input check, prints since 0.25.0. A wheel or
+  sdist given to a command that the system refuses is said 'for the SBOM', a
+  project's own metadata file 'for the project metadata', a model file by its
+  header. The DIR= line is a loom dataset directory whose dataset card could not
+  be read for a reason that names no file of it; as an ERROR (since 0.25.0),
+  DIR=. is the current directory, gone or not readable, where Pitloom resolves a
+  path against it.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Read nothing more of it and went on without what it holds, as
   the line says what it was read for: a file scan leaves the file out of the
@@ -95,19 +100,20 @@ values pages.
   lock file; a model whose header could not be read is not listed as an AI
   model; a model or dataset card (the DIR= line too) or a config or tokenizer
   file beside a model sets none of the fields it states; installed project
-  metadata is ignored, and a setup.cfg or setup.py read beside another source
-  leaves the project read without it. As an ERROR, the call that named the file
-  raises (a Croissant document: the dataset declaration fails; an SBOM to
-  import: the ID registry is not written; an SBOM to embed: no wheel is changed;
-  an ID registry file, or a 'loom id generate' PATH: no registry or SBOM is
-  written; a configuration file, or a project metadata file (a project's
+  metadata is ignored, and a setup.cfg or setup.py read beside a source that
+  names the project leaves it read without it. As an ERROR, the call that named
+  the file raises (a Croissant document: the dataset declaration fails; an SBOM
+  to import: the ID registry is not written; an SBOM to embed: no wheel is
+  changed; an ID registry file, or a 'loom id generate' PATH: no registry or
+  SBOM is written; a configuration file, or a project metadata file (a project's
   pyproject.toml read by the build hook says for the configuration): nothing is
-  written; the only possible model file of a directory named for a model SBOM:
-  no SBOM is written; the input check: the command writes nothing and exits 1,
-  the library raises ValueError carrying the code; the current directory: the
-  command writes nothing and exits 1, the library and the loom SDK raise
-  ValueError carrying the code; a wheel of verify-wheel, validate-wheel or
-  embed-wheel fails alone, the others go on).
+  written; a wheel, an sdist or a model file named for its SBOM, or the only
+  possible model file, or marker of a model directory, of a directory named for
+  a model SBOM: no SBOM is written; the input check: the command writes nothing
+  and exits 1, the library raises ValueError carrying the code; the current
+  directory: the command writes nothing and exits 1, the library and the loom
+  SDK raise ValueError carrying the code; a wheel of verify-wheel,
+  validate-wheel or embed-wheel fails alone, the others go on).
 - **Tell the user**: which file could not be read and what the system reported,
   as the line says. They give the account Pitloom runs as read access to it (or
   close the program that holds it), or restore a damaged copy, and generate
@@ -129,7 +135,8 @@ values pages.
 
 ### `file-unreadable/linked-hub-repo`
 
-- **Level**: WARNING.
+- **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
+  writes nothing for it (exit 1).
 - **Means**: A model's directory is a snapshot of a Hugging Face hub cache
   repository whose directory (models--org--name) or blobs/ is itself a link, so
   its snapshot links could reach any file: the cache's own exception for them
@@ -138,7 +145,8 @@ values pages.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Listed each file of the model that links into that blobs/
   with no hash and why, and read no fact from it; such a model file of a
-  directory scanned is not read as a model.
+  directory scanned is not read as a model. As an ERROR, the directory named for
+  a model SBOM holds no other model: no SBOM is written.
 - **Tell the user**: the model was reached through a linked cache directory, as
   the line says. They scan the model by its real path and generate again; a
   linked cache root above the repository directory (a linked ~/.cache or
@@ -148,6 +156,7 @@ values pages.
 
   ```text
   WARNING: DIR=<dir>: in a Hugging Face cache whose repository directory or blobs/ is a link; its cache files not hashed; scan the model by its real path [file-unreadable/linked-hub-repo]
+  ERROR: DIR=<dir>: in a Hugging Face cache whose repository directory or blobs/ is a link; its cache files not hashed; scan the model by its real path [file-unreadable/linked-hub-repo]
   ```
 
 ### `file-unreadable/not-declared-encoding`
@@ -215,7 +224,8 @@ values pages.
 
 ### `file-unreadable/outside-model`
 
-- **Level**: WARNING.
+- **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
+  writes nothing for it (exit 1).
 - **Means**: A file of a model is a link (symbolic, or a junction) out of the
   model's directory, and not into the blobs/ of the Hugging Face hub cache the
   directory is a snapshot of; or a model file or model directory found in a
@@ -228,7 +238,8 @@ values pages.
   not contain it, and the project's own file element of it keeps the digest its
   build reads (the build ships those bytes). A model file or directory scanned
   is not read as a model, nor a directory recognised by such a marker. A link
-  named as the model is read.
+  named as the model is read. As an ERROR, that link is all a directory named
+  for a model SBOM holds of a model: no SBOM is written.
 - **Tell the user**: which link leads out, as the line says. To have it read,
   they replace the link with its file, point it inside, or name the model file
   itself. Do not copy, move or relink files for them; ask first, and with nobody
@@ -238,6 +249,8 @@ values pages.
   ```text
   WARNING: FILE=<file>: a link out of the model's directory; not read [file-unreadable/outside-model]
   WARNING: FILE=<file>: a link out of the directory scanned; not read as a model [file-unreadable/outside-model]
+  ERROR: FILE=<file>: a link out of the model's directory; not read [file-unreadable/outside-model]
+  ERROR: FILE=<file>: a link out of the directory scanned; not read as a model [file-unreadable/outside-model]
   ```
 
 ### `file-unreadable/outside-project`

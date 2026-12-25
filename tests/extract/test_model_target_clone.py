@@ -25,7 +25,7 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.clone_mark import reading_remote_clone
-from pitloom.extract import _model_named
+from pitloom.extract import _model_named_check
 from pitloom.extract.ai_model import NotAModel, refusal_error
 from pitloom.extract.model_target import (
     AUTO,
@@ -93,8 +93,8 @@ def test_a_refusal_hands_the_shown_name_on_as_given(
         seen.append(path)
         return real(path, named, reason)
 
-    monkeypatch.setattr(_model_named, "refusal_error", spy)
-    monkeypatch.setattr(_model_named, "Path", PureWindowsPath)
+    monkeypatch.setattr(_model_named_check, "refusal_error", spy)
+    monkeypatch.setattr(_model_named_check, "Path", PureWindowsPath)
     with pytest.raises(ValueError) as excinfo:
         refuse_not_a_model(
             Path("tmp", "x.gguf"), NotAModel(), shown="models/sub/x.gguf"

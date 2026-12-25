@@ -58,6 +58,7 @@ from pitloom.extract._model_folder import (
     unread_models,
 )
 from pitloom.extract._model_grouping import say_container_unlisted
+from pitloom.extract._model_left_out import LeftOut
 from pitloom.extract._model_named import (
     ModelFile,
     has_model_suffix,
@@ -226,14 +227,15 @@ def resolve_sbom_target(
             files, one ``INFO:`` naming each first), ``project-or-model-not-found``
             (none, under :data:`AUTO`), ``model-wrong-format`` (none, or
             the named file not a model, under :data:`MODEL`),
-            ``file-unreadable`` (none, and a candidate could not be read:
-            :func:`model_files_in`), or a refusal of the named file
-            (:func:`named_model_file`).
+            the cause of a candidate left out (none, and one could not be
+            read or is a link out: :func:`model_files_in`), or a refusal of
+            the named file (:func:`named_model_file`).
         pitloom.messages.CodedFileNotFoundError: The named file does not
             exist, under :data:`MODEL` or with a model suffix
             (``input-not-found``).
-        OSError: The folder cannot be listed, or a named file's header
-            cannot be read.
+        pitloom.messages.CodedOSError: The folder cannot be listed
+            (``dir-unlistable``), or a named file's header cannot be read
+            (``file-unreadable``).
         pitloom.core.internal_error.InternalError: *mode* is unknown.
     """
     if mode not in _MODES:
@@ -244,16 +246,19 @@ def resolve_sbom_target(
         return named
     if mode == PROJECT or (mode == AUTO and has_project_config(where)):
         return SbomTarget(PROJECT, where)
-    bundle = _bundle_itself(where, shown_prefix or subject)
+    left_out = LeftOut(log)
+    bundle = _bundle_itself(where, shown_prefix or subject, left_out)
     if bundle is not None:  # the outermost model directory owns its files
         return SbomTarget(MODEL, where, bundle)
-    found = FolderModels(where, shown_prefix, subject)
+    found = FolderModels(where, shown_prefix, subject, left_out)
     read = read_models(found)
     if not any(demotes_container(model.model_format) for _, model in read):
-        itself = _folder_itself(where, shown_prefix or subject)
+        itself = _folder_itself(where, shown_prefix or subject, left_out)
         if itself is not None:  # the folder is a model directory: that model
+            left_out.say()
             return SbomTarget(MODEL, where, itself)
     if read:
+        left_out.say()
         warn_pointers_not_read(found.pointers)
         models = [model for _, model in read]
     else:
@@ -324,24 +329,25 @@ def _one_line(model: ModelFile, mode: str) -> Line:
     return ONE_DIRECTORY_LINE if directory else ONE_MODEL_LINE
 
 
-def _bundle_itself(where: Path, shown: str) -> ModelFile | None:
+def _bundle_itself(where: Path, shown: str, left_out: LeftOut) -> ModelFile | None:
     """The folder *where* (named *shown*) as its model when its name is a
     bundle's (an ``.mlpackage``, an ``.mlmodelc``) and its marker confirms
-    it: always a model directory, whatever model files lie in it."""
+    it: always a model directory, whatever model files lie in it (*left_out*
+    holds why its marker was not read)."""
     if bundle_format(model_directory_name(where)) is None:
         return None
-    found = recognise_on_disk(where, shown)
+    found = recognise_on_disk(where, shown, left_out=left_out)
     return None if found is None else ModelFile(where, shown, found.model_format)
 
 
-def _folder_itself(where: Path, shown: str) -> ModelFile | None:
+def _folder_itself(where: Path, shown: str, left_out: LeftOut) -> ModelFile | None:
     """The folder *where* (named *shown*) as its model when it is a model
     directory (it holds no model file of a format Pitloom reads that demotes
     a container,
     :func:`~pitloom.extract.ai_model.format_roles.demotes_container`: the
     caller asked); a container's marker in a Python package or project is none,
-    said in one ``INFO:``."""
-    found = recognise_on_disk(where, shown)
+    said in one ``INFO:``. *left_out* holds why a marker was not read."""
+    found = recognise_on_disk(where, shown, left_out=left_out)
     if found is None:
         return None
     fmt = found.model_format

@@ -3,7 +3,9 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Read a file the user named, with the coded error for each failure.
+"""Read a file the user named, with the coded error for each failure
+(:func:`read_given_bytes`), or only ask that it opens
+(:func:`require_readable`).
 
 See also: :func:`pitloom._sbom_format.read_given_sbom` (an SBOM file read
 through it for ``loom id import`` and ``embed-wheel --sbom``, so both
@@ -24,10 +26,11 @@ from pitloom.messages.files import (
     SOURCE_LINE,
     Cap,
     file_unreadable_error,
+    file_unreadable_os_error,
 )
 from pitloom.messages.targets import input_not_found
 
-__all__ = ["FETCH_MAX_BYTES", "read_given_bytes"]
+__all__ = ["FETCH_MAX_BYTES", "read_given_bytes", "require_readable"]
 
 #: Largest file or response read whole for parsing (an SBOM, a JSON source,
 #: a lock or pin file); a caller over it fails with its own ``WARNING:`` or
@@ -80,3 +83,29 @@ def read_given_bytes(path: str | os.PathLike[str], *, kind: str, use: str) -> by
             raise input_not_found(kind, path) from None
         raise file_unreadable_error(exc, file=path, use=use) from exc
     raise input_not_found(kind, path)
+
+
+def require_readable(
+    path: str | os.PathLike[str],
+    *,
+    use: str,
+    shown: str | os.PathLike[str] | None = None,
+) -> None:
+    """Refuse the file at *path*, to be read *use* (one of
+    :data:`~pitloom.messages._field_tables.READ_USES`), when the system will
+    not open it, naming it *shown* (default: *path*): for a caller that goes
+    on with a resolved form of what the user named. A path that is gone or a
+    directory is left to the read, which says so.
+
+    Raises:
+        pitloom.messages.CodedOSError: The system refused the open
+            (``file-unreadable``).
+    """
+    try:
+        with open(path, "rb", opener=open_nonblocking):
+            return
+    except OSError as exc:
+        if is_missing_errno(exc) or is_directory_error(exc, path):
+            return
+        named = path if shown is None else shown
+        raise file_unreadable_os_error(exc, file=named, use=use) from exc

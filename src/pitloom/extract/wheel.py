@@ -20,6 +20,7 @@ from pitloom.core.document import (
     stated_name,
 )
 from pitloom.core.file_hash import DigestHasher, digest_fields
+from pitloom.core.given_file import require_readable
 from pitloom.core.placeholder_words import noted_version
 from pitloom.core.project import FilesOrigin, ProjectFile, ProjectMetadata
 from pitloom.core.wheel_dist_info import (
@@ -52,7 +53,7 @@ from pitloom.extract._license_file_name import pick_license_names
 from pitloom.extract._wheel_container import say_name, wheel_container
 from pitloom.extract.authors import AuthorSplit
 from pitloom.extract.copyright_notices import apply_in_package_copyright
-from pitloom.messages.files import warn_archive_member_over_cap
+from pitloom.messages.files import SBOM_USE, warn_archive_member_over_cap
 from pitloom.messages.wheels import warn_dist_info
 
 log = logging.getLogger(__name__)
@@ -274,7 +275,8 @@ def read_wheel(
             holds a NUL.
         FileNotFoundError: Nothing is at *wheel_path*, or a directory
             (``input-not-found``, carrying the code).
-        OSError: *wheel_path* cannot be opened (permission denied).
+        pitloom.messages.CodedOSError: *wheel_path* cannot be opened
+            (permission denied: ``file-unreadable``).
     """
     wheel_path_obj = Path(wheel_path)
     metadata = ProjectMetadata(name=UNKNOWN_NAME)
@@ -282,6 +284,7 @@ def read_wheel(
     provenance: dict[str, str] = {}
     archive = wheel_path_obj.name
 
+    require_readable(wheel_path_obj, use=SBOM_USE, shown=wheel_path)
     with open_wheel_zip(wheel_path_obj) as zf:
         members = wheel_members(zf, archive, log)
         named = wheel_container(zf, members, archive)

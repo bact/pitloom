@@ -179,6 +179,14 @@ def bundle_format(name: str) -> AiModelFormat | None:
     return _BUNDLES.get(PurePosixPath(name).suffix.lower())
 
 
+def marker_format(directory: str, marker: str) -> AiModelFormat:
+    """The format the file *marker* marks in a directory named *directory*:
+    its bundle suffix's, else the container's of that marker;
+    :attr:`~pitloom.core.ai_metadata.AiModelFormat.UNKNOWN` for neither."""
+    containers = {found.name: fmt for found, fmt in _CONTAINER_MARKERS}
+    return bundle_format(directory) or containers.get(marker, AiModelFormat.UNKNOWN)
+
+
 def is_marker_name(name: str) -> bool:
     """Whether a file named *name* would show its directory is a container
     format (a SavedModel or an Orbax checkpoint), spelt exactly."""

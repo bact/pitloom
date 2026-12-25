@@ -37,6 +37,7 @@ from pitloom.extract._license import apply_in_package_license_files
 from pitloom.extract._license_detect import read_license_members
 from pitloom.extract.lock import apply_locked_dependencies
 from pitloom.extract.project._installed_reconcile import reconcile_installed_metadata
+from pitloom.extract.project._readable import refuse_unreadable_project
 from pitloom.extract.project.installed import (
     _discover_candidate,
     parse_marker_file,
@@ -237,6 +238,8 @@ def read_project(
             project config is found (a
             :class:`~pitloom.messages.CodedFileNotFoundError`,
             ``project-not-found``).
+        pitloom.messages.CodedOSError: The system refuses *project_path*
+            (``file-unreadable``, ``dir-unlistable``).
         ValueError: If config is malformed, or (with *require_name*) a
             ``[project]`` table has no name
             (:class:`~pitloom.messages.CodedValueError`,
@@ -244,6 +247,7 @@ def read_project(
     """
     if not input_exists(project_path):
         raise input_not_found("project path", project_path)
+    refuse_unreadable_project(project_path)
 
     if is_sdist_archive(project_path):
         return _read_sdist_project(

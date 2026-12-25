@@ -29,6 +29,7 @@ from pitloom.core._models_wheel_types import (
     to_posix_distribution_path,
     warn_discovery_failed,
 )
+from pitloom.core._models_wheel_unlistable import note_refused
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.internal_error import reraise_internal
 
@@ -141,6 +142,9 @@ def discover(
             builder = WheelBuilder(str(project_dir))
             if in_remote_clone():
                 _confine(builder, project_dir)
+            # Hatchling skips, or says it does not find, one it may not see.
+            named = (*builder.config.only_include, *builder.config.force_include)
+            note_refused(named, project_dir)
             return [
                 IncludedFile(
                     path=included_file.path,

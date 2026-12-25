@@ -87,11 +87,12 @@ from pitloom.assemble.spdx3.provenance import build_unification_annotation
 from pitloom.core.annotation_id import annotation_id_prefix
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.config import FragmentConfig
-from pitloom.core.path_probe import is_missing_errno
+from pitloom.core.path_probe import is_missing_errno, is_regular_file
 from pitloom.export._spdx3_credentials import mask_object_values
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.logging_config import configure_logging
 from pitloom.messages import emit
+from pitloom.messages.files import DISCOVERY_USE, dir_unlistable_os_error
 from pitloom.messages.fragments import (
     FRAGMENT_MISSING,
     REQUIRED_MISSING_LINE,
@@ -312,14 +313,38 @@ def _add_model_sbom(main_doc: spdx3.SpdxDocument, exporter: Spdx3JsonExporter) -
     main_doc.rootElement = root_elements
 
 
-def fragment_files(fragments_dir: Path) -> list[str]:
+def _is_fragment_file(path: Path) -> bool:
+    """Whether *path* is a regular file; so is one the system will not say:
+    its read then says why it is left out."""
+    try:
+        return is_regular_file(path)
+    except OSError:
+        return True
+
+
+def fragment_files(
+    fragments_dir: Path, *, shown: str | os.PathLike[str] | None = None
+) -> list[str]:
     """The ``*.json`` files directly in *fragments_dir* (``loom merge``'s
     input), as names relative to it, sorted by name: the order they merge
-    in, so an earlier name wins a unification."""
+    in, so an earlier name wins a unification.
+
+    Raises:
+        pitloom.messages.CodedOSError: The system refuses the listing
+            (``dir-unlistable``, naming *shown*, default *fragments_dir*),
+            which :meth:`pathlib.Path.glob` would take for an empty one.
+    """
+    try:
+        os.scandir(fragments_dir).close()
+    except OSError as exc:
+        if not is_missing_errno(exc):
+            named = fragments_dir if shown is None else shown
+            error = dir_unlistable_os_error(exc, directory=named, use=DISCOVERY_USE)
+            raise error from exc
     return sorted(
         f.relative_to(fragments_dir).as_posix()
         for f in fragments_dir.glob("*.json")
-        if f.is_file()
+        if _is_fragment_file(f)
     )
 
 

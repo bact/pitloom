@@ -24,6 +24,7 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.lfs_pointer import LfsPointer
+from pitloom.extract._model_left_out import LeftOut
 from pitloom.extract._scanner_messages import (
     say_not_a_model,
     say_unread,
@@ -192,14 +193,18 @@ def test_a_pointer_debug_line_is_one_line(caplog: pytest.LogCaptureFixture) -> N
 def test_an_unreadable_header_is_listed_and_a_missing_one_is_not(
     caplog: pytest.LogCaptureFixture, error: OSError, listed: bool
 ) -> None:
-    """A step's ``OSError`` adds the path and the error to *unreadable*,
-    with one ``WARNING:``, unless the file is gone since it was found."""
+    """A step's ``OSError`` is said in one ``WARNING:``, or held in
+    *left_out*, unless the file is gone since it was found."""
 
     def step(_candidate: ModelCandidate) -> None:
         raise error
 
-    unreadable: list[tuple[str, OSError]] = []
+    left_out = LeftOut(_LOG)
     with caplog.at_level(logging.WARNING):
-        assert scan_step(_candidate(), step, None, unreadable) is None
-    assert unreadable == ([(_STABLE, error)] if listed else [])
-    assert len(caplog.records) == int(listed)
+        assert scan_step(_candidate(), step, None, left_out) is None
+        assert not caplog.records
+        assert scan_step(_candidate(), step, None) is None
+        left_out.say()
+        left_out.say()  # each once
+    said = [record.getMessage() for record in caplog.records]
+    assert len(said) == 2 * listed and len(set(said)) == listed

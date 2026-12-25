@@ -10,7 +10,7 @@ Every backend walks through its own library, none with an ``onerror``;
 hook and warns once per directory that fails for a reason other than
 absence.
 
-See also: tests/_unreadable.py (``unlistable()``),
+See also: tests/_unreadable.py (``unlistable()``, ``refused()``),
 tests/test_unreadable_file_surfaces.py (every surface),
 tests/core/models_wheel/test_models_wheel_unreadable.py (one file).
 """
@@ -25,19 +25,22 @@ import threading
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 import pytest
 
+from pitloom.core import _models_wheel_unlistable
 from pitloom.core._models_wheel_types import IncludedFile
 from pitloom.core._models_wheel_unlistable import (
     _project_relative,
+    note_refused,
     warn_unlistable_dirs,
 )
 from pitloom.core.build_signals import TerminationGuard
 from pitloom.core.internal_error import InternalError
 from pitloom.core.models import get_wheel_files
 from pitloom.logging_config import CODE_ATTR
-from tests._unreadable import POSIX_NON_ROOT, unlistable
+from tests._unreadable import POSIX_NON_ROOT, refused, unlistable, unlistable_with
 
 #: Whether a file name may hold a line break (Windows refuses one).
 _NEWLINE_NAMES = sys.platform != "win32"
@@ -106,6 +109,80 @@ def test_unlistable_dir_warns_once_and_keeps_the_rest(
     assert str(tmp_path) not in message
     (record,) = [r for r in caplog.records if r.getMessage() == message]
     assert getattr(record, CODE_ATTR) == "dir-unlistable"
+
+
+def _hatch_project(tmp_path: Path, settings: str) -> Path:
+    root = _project(tmp_path, "hatchling.build")
+    for name in ("src/demo/__init__.py", "src/two/__init__.py", "kept.py"):
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text("", encoding="utf-8")
+    with (root / "pyproject.toml").open("a", encoding="utf-8") as file:
+        file.write(f"[tool.hatch.build.targets.wheel]\n{settings}\n")
+    return root
+
+
+@pytest.mark.platform
+@pytest.mark.parametrize(
+    ("settings", "refuse", "said"),
+    [
+        ('packages = ["src/demo", "src/two", "pkg"]', "src", ["src"]),
+        ('only-include = ["src/demo/__init__.py", "kept.py"]', "src", ["src"]),
+        ('only-include = ["src/demo", "pkg"]', "src/demo", ["src/demo"]),
+        ('packages = ["src/gone", "pkg"]', "src/demo", []),
+        ('packages = ["pkg"]', "src", []),
+    ],
+    ids=["packages", "file", "itself", "absent", "not-named"],
+)
+def test_a_directory_above_a_named_path_is_said_once(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    settings: str,
+    refuse: str,
+    said: list[str],
+) -> None:
+    """Hatchling asks ``os.path.isdir()`` of a path its settings name and
+    lists nothing when the system refuses: said as a listing that fails, the
+    rest still found; an absent one is quiet."""
+    root = _hatch_project(tmp_path, settings)
+    with caplog.at_level(logging.WARNING), refused(root / refuse, monkeypatch):
+        found = _discovered(root)
+    named = [message.partition(":")[0] for message in _dir_warnings(caplog)]
+    assert named == [f"{_PREFIX}{name}" for name in said]
+    assert found
+    assert not any(path.startswith(refuse) for path in found)
+
+
+@pytest.mark.platform
+def test_a_forced_include_the_system_refuses_says_its_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Hatchling stops as if it were not there."""
+    root = _hatch_project(tmp_path, 'force-include = {"src/demo" = "demo"}')
+    with caplog.at_level(logging.WARNING), refused(root / "src", monkeypatch):
+        _discovered(root)
+    assert [m.partition(":")[0] for m in _dir_warnings(caplog)] == ["DIR=src"]
+
+
+@pytest.mark.platform
+def test_a_path_that_only_its_own_look_refuses_is_named_itself(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A directory that lists but is not searchable names the path in it; a
+    file, which has no listing, none. Outside the block nothing is kept."""
+    (tmp_path / "src" / "a").mkdir(parents=True)
+    (tmp_path / "f").write_bytes(b"")
+    named = [str(tmp_path / "src" / "a"), str(tmp_path / "f")]
+    denied = mock.Mock(side_effect=PermissionError(errno.EACCES, "denied"))
+    monkeypatch.setattr(_models_wheel_unlistable, "stat_if_present", denied)
+    note_refused(named, tmp_path)
+    with (
+        caplog.at_level(logging.WARNING),
+        unlistable_with(tmp_path / "src" / "a", errno.EACCES, monkeypatch),
+        warn_unlistable_dirs(tmp_path),
+    ):
+        note_refused(named, tmp_path)
+    assert [m.partition(":")[0] for m in _dir_warnings(caplog)] == ["DIR=src/a"]
 
 
 @pytest.mark.skipif(not POSIX_NON_ROOT, reason="needs POSIX permissions, non-root")

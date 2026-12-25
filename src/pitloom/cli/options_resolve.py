@@ -45,6 +45,7 @@ from pitloom.extract.project import (
     resolve_project_with_lockfile,
     sdist_config_source,
 )
+from pitloom.extract.project._readable import refuse_unreadable_project
 from pitloom.logging_config import print_error
 from pitloom.messages.targets import (
     PROJECT_NOT_FOUND,
@@ -109,6 +110,8 @@ def _resolve_project_paths(args: argparse.Namespace) -> tuple[Path | None, Path 
         say_input_not_found("project path", args.project_dir)
         return None, None
     project_dir = args.project_dir.resolve()
+    # Named as typed: the read below names the resolved path.
+    refuse_unreadable_project(project_dir, shown=args.project_dir)
 
     if project_dir.is_file():
         return project_dir, project_dir

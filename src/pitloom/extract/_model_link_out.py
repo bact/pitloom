@@ -19,6 +19,7 @@ See also: :mod:`pitloom.extract._beside` (the link check of one path) and
 
 from __future__ import annotations
 
+import functools
 import logging
 import os
 from collections.abc import Callable
@@ -28,11 +29,16 @@ from pathlib import Path, PurePath, PurePosixPath
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.path_confine import is_inside
 from pitloom.extract._beside import in_linked_hub, link_leaves, read_head, shown_in
-from pitloom.messages import emit
+from pitloom.extract._model_left_out import Cause, LeftOut
+from pitloom.extract.ai_model.directory_formats import marker_format
+from pitloom.messages import CodedValueError, emit
 from pitloom.messages.files import (
     FILE_UNREADABLE_LINKED_HUB_REPO,
     FILE_UNREADABLE_OUTSIDE_MODEL,
+    LINKED_HUB_ERROR_LINE,
+    OUTSIDE_MODEL_ERROR_LINE,
     OUTSIDE_MODEL_LINE,
+    OUTSIDE_SCANNED_ERROR_LINE,
     OUTSIDE_SCANNED_LINE,
 )
 
@@ -72,47 +78,80 @@ def is_junction(path: str, name: str, real_root: str) -> bool:
     return os.path.normcase(realpath(path)) != expected
 
 
-def say_outside(file: str, *, scanned: bool = False) -> None:
+def say_outside(
+    file: str, *, scanned: bool = False, left_out: LeftOut | None = None
+) -> None:
     """Say, once per run for *file* (as a line names it), that it is a link
     out of the model's directory, not read (``file-unreadable/outside-model``);
     with *scanned*, a model file or model directory of a directory or project
     scanned that is not read as a model. Whichever reader meets the link
     first says it: a project's scan meets a file of a model as a candidate
-    before its model lists it."""
-    emit(
+    before its model lists it. Held in *left_out*, when given, until a
+    folder's read knows whether it has a model."""
+    key = f"outside-model:{file}"
+    warn = functools.partial(
+        emit,
         log,
         FILE_UNREADABLE_OUTSIDE_MODEL,
         logging.WARNING,
         line=OUTSIDE_SCANNED_LINE if scanned else OUTSIDE_MODEL_LINE,
-        once=f"outside-model:{file}",
+        once=key,
         file=file,
     )
+    if left_out is None:
+        warn()
+        return
+    error = functools.partial(
+        CodedValueError,
+        FILE_UNREADABLE_OUTSIDE_MODEL,
+        line=OUTSIDE_SCANNED_ERROR_LINE if scanned else OUTSIDE_MODEL_ERROR_LINE,
+        file=file,
+    )
+    left_out.add(key, Cause(file, False, warn, error))
 
 
-def say_linked_hub(folder: Path, shown: str) -> None:
+def say_linked_hub(folder: Path, shown: str, left_out: LeftOut | None = None) -> None:
     """Say, in one ``WARNING:`` per model folder *folder* (named *shown*),
     that it is a snapshot of a hub cache repository reached through a link
     (``file-unreadable/linked-hub-repo``): its files that link into that
     cache's ``blobs`` are not hashed, none said on its own
-    (:func:`~pitloom.extract._beside.in_linked_hub`)."""
-    emit(
+    (:func:`~pitloom.extract._beside.in_linked_hub`). *left_out*: as for
+    :func:`say_outside`."""
+    key = f"linked-hub-repo:{os.path.normcase(os.path.abspath(folder))}"
+    warn = functools.partial(
+        emit,
         log,
         FILE_UNREADABLE_LINKED_HUB_REPO,
         logging.WARNING,
-        once=f"linked-hub-repo:{os.path.normcase(os.path.abspath(folder))}",
+        once=key,
         dir=shown,
     )
+    if left_out is None:
+        warn()
+        return
+    error = functools.partial(
+        CodedValueError,
+        FILE_UNREADABLE_LINKED_HUB_REPO,
+        line=LINKED_HUB_ERROR_LINE,
+        dir=shown,
+    )
+    left_out.add(key, Cause(shown, False, warn, error))
 
 
-def say_out(path: Path, folder: Path, said: tuple[str, str]) -> None:
+def say_out(
+    path: Path,
+    folder: Path,
+    said: tuple[str, str],
+    left_out: LeftOut | None = None,
+) -> None:
     """Say that the link *path* leads out of *folder*: *said* is how a line
     names the link and *folder*. Into the ``blobs`` of a linked hub cache
     repository, once for *folder* (:func:`say_linked_hub`); else one
-    ``WARNING:`` for the link (:func:`say_outside`)."""
+    ``WARNING:`` for the link (:func:`say_outside`); *left_out*: as there."""
     if in_linked_hub(path, folder):
-        say_linked_hub(folder, said[1])
+        say_linked_hub(folder, said[1], left_out)
     else:
-        say_outside(said[0])
+        say_outside(said[0], left_out=left_out)
 
 
 def first_link_out(directory: Path, name: str) -> str | None:
@@ -154,14 +193,21 @@ def _resolves_out(directory: Path, parts: list[str]) -> bool:
     return not is_inside(PurePath(target), PurePath(os.path.realpath(directory)))
 
 
-def candidate_out(folder: Path, name: str, shown: str, where: str) -> bool:
+def candidate_out(
+    folder: Path,
+    name: str,
+    shown: str,
+    where: str,
+    left_out: LeftOut | None = None,
+) -> bool:
     """Whether the model file or model directory *name* (a POSIX path from
     the *folder* scanned, named *shown*; *folder* named *where*) lies
     through a link out of *folder* (:func:`first_link_out`): it is then not
     read as a model, said once per link, by its own name: into a linked
     hub cache's ``blobs``, once for *folder* (:func:`say_linked_hub`);
     else one ``WARNING:`` (``file-unreadable/outside-model``). Never in a
-    Git URL's clone, where no link is followed."""
+    Git URL's clone, where no link is followed. *left_out*: as for
+    :func:`say_outside`."""
     if in_remote_clone():
         return False
     link = first_link_out(folder, name)
@@ -169,24 +215,36 @@ def candidate_out(folder: Path, name: str, shown: str, where: str) -> bool:
         return False
     path = folder.joinpath(*link.split("/"))
     if in_linked_hub(path, folder):
-        say_linked_hub(folder, where)
+        say_linked_hub(folder, where, left_out)
         return True
-    say_outside(shown if link == name else shown_in(where, link), scanned=True)
+    named = shown if link == name else shown_in(where, link)
+    say_outside(named, scanned=True, left_out=left_out)
     return True
 
 
-def read_marker(path: Path, limit: int, folder: Path, shown: str) -> bytes | None:
+def read_marker(
+    path: Path,
+    limit: int,
+    folder: Path,
+    shown: str,
+    left_out: LeftOut | None = None,
+) -> bytes | None:
     """At most *limit* bytes of the marker *path* of the model directory
     *folder* (named *shown*), as
     :func:`~pitloom.extract._beside.read_head` reads them; a marker that is
     a link out of *folder* is not read, said once (:func:`say_out`), so a
     directory it would have recognised is not, and the user is told
-    why."""
+    why. A marker the system refuses is held in *left_out*, when given: a
+    scan says it where it lists the file."""
+    said = shown_in(shown.rstrip("/\\"), path.name)
     if link_leaves(path, folder):
-        said = shown_in(shown.rstrip("/\\"), path.name)
-        say_out(path, folder, (said, shown))
+        say_out(path, folder, (said, shown), left_out)
         return None
-    return read_head(path, limit, folder)
+    if left_out is None:
+        return read_head(path, limit, folder)
+    fmt = marker_format(folder.name, path.name)
+    failed = functools.partial(left_out.unread, said, model_format=fmt)
+    return read_head(path, limit, folder, failed=failed)
 
 
 def placed_outside(raw: str, flavour: type[PurePath] = PurePath) -> bool:

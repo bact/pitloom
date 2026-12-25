@@ -21,6 +21,7 @@ test so both exercise the same failures:
 discovery never sees the names under it. :func:`unlistable_with` makes the
 listing of a directory fail with a chosen errno (monkeypatched, every
 platform, root included), e.g. ``ENOENT`` for one gone since it was found.
+:func:`refused` is a file or a directory of mode 0 to every call.
 
 See also: tests/core/models_wheel/test_models_wheel_unreadable.py,
 tests/core/models_wheel/test_models_wheel_unlistable.py,
@@ -29,7 +30,9 @@ tests/test_unreadable_file_surfaces.py.
 
 from __future__ import annotations
 
+import builtins
 import errno
+import io
 import os
 import sys
 from collections.abc import Iterator
@@ -146,4 +149,45 @@ def unlistable_with(
 
     with monkeypatch.context() as patch:
         patch.setattr(os, "scandir", _scandir)
+        yield
+
+
+@contextmanager
+def refused(target: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """The system refuses *target* for the block as it does one of mode 0,
+    by every call Pitloom and the libraries it runs make: a file does not
+    open; a directory is not listed, and nothing below it is opened, listed
+    or looked at. Every platform, root included."""
+    denied_path = os.path.abspath(target)
+
+    def _within(path: Any, *, itself: bool) -> bool:
+        if not isinstance(path, (str, os.PathLike)):
+            return False
+        asked = os.path.abspath(path)
+        return (itself and asked == denied_path) or asked.startswith(
+            denied_path + os.sep
+        )
+
+    def _guard(real: Any, *, itself: bool = True, event: str | None = None) -> Any:
+        def _call(*args: Any, **kwargs: Any) -> Any:
+            path = args[0] if args else kwargs.get("path", ".")
+            if _within(path, itself=itself):
+                if event is not None:  # as the real call, before it fails
+                    sys.audit(event, path)
+                raise _denied(path)
+            return real(*args, **kwargs)
+
+        return _call
+
+    with monkeypatch.context() as patch:
+        patch.setattr(builtins, "open", _guard(builtins.open))
+        patch.setattr(io, "open", _guard(io.open))
+        # Python 3.10's pathlib binds io.open and os.stat at import.
+        patch.setattr(Path, "open", _guard(Path.open))
+        patch.setattr(os, "open", _guard(os.open))
+        for name in ("scandir", "listdir"):
+            listing = _guard(getattr(os, name), event=f"os.{name}")
+            patch.setattr(os, name, listing)
+        for name in ("stat", "lstat"):
+            patch.setattr(os, name, _guard(getattr(os, name), itself=False))
         yield

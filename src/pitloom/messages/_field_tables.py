@@ -96,6 +96,9 @@ SBOM_USE: Final = "for the SBOM"
 #: What an ID registry file is read for, as its ``file-unreadable`` and
 #: ``json-malformed`` lines say it: one of :data:`READ_USES`.
 REGISTRY_USE: Final = "for the ID registry"
+#: What a directory is listed for, where its files are looked for: one of
+#: :data:`READ_USES`.
+DISCOVERY_USE: Final = "for file discovery"
 #: The use of a path named for Pitloom to read that the system will not let
 #: it look at (:func:`~pitloom.messages.targets.input_exists`): one of
 #: :data:`READ_USES`.
@@ -122,7 +125,7 @@ FRAGMENT_USE: Final = "for the SBOM fragment"
 READ_USES: Final = (
     "for dataset hashing",
     "for dependency pins",
-    "for file discovery",
+    DISCOVERY_USE,
     "for file scanning",
     "for its file header",
     "for ID registry indexing",

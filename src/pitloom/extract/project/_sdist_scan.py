@@ -26,6 +26,7 @@ from typing import IO, NamedTuple
 from pitloom.core.archive_member_names import file_members, zip_file_members
 from pitloom.core.file_hash import DigestHasher, FileDigests, digest_fields
 from pitloom.core.lfs_pointer import say_license_pointer
+from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import ProjectFile
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
 from pitloom.extract._license_detect import (
@@ -33,7 +34,9 @@ from pitloom.extract._license_detect import (
     license_source_names,
 )
 from pitloom.messages.files import (
+    SBOM_USE,
     Cap,
+    file_unreadable_os_error,
     warn_archive_member_over_cap,
 )
 from pitloom.messages.wheels import warn_shared_paths
@@ -283,13 +286,24 @@ def _zip_entries(
 def _opened(
     sdist_path: Path, logger: logging.Logger | None
 ) -> Iterator[Iterator[_Entry]]:
-    """The files of the archive *sdist_path*, open while in the context."""
-    if sdist_path.name.lower().endswith(".zip"):
-        with zipfile.ZipFile(sdist_path, "r") as zf:
-            yield _zip_entries(zf, logger, sdist_path.name)
-        return
-    with tarfile.open(sdist_path, "r:*") as tf:
-        yield _tar_entries(tf, logger, sdist_path.name)
+    """The files of the archive *sdist_path*, open while in the context.
+
+    Raises:
+        pitloom.messages.CodedOSError: The system refuses to open or read it
+            (``file-unreadable``).
+    """
+    try:
+        if sdist_path.name.lower().endswith(".zip"):
+            with zipfile.ZipFile(sdist_path, "r") as zf:
+                yield _zip_entries(zf, logger, sdist_path.name)
+            return
+        with tarfile.open(sdist_path, "r:*") as tf:
+            yield _tar_entries(tf, logger, sdist_path.name)
+    except OSError as exc:
+        # No errno: a damaged archive (gzip.BadGzipFile), not the system.
+        if exc.errno is None or is_missing_errno(exc):
+            raise
+        raise file_unreadable_os_error(exc, file=sdist_path, use=SBOM_USE) from exc
 
 
 def scan_archive(sdist_path: Path, *, root_only: bool = False) -> ArchiveMembers:

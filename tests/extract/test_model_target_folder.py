@@ -125,7 +125,7 @@ def test_a_folder_whose_only_candidate_is_unreadable_is_refused_as_it(
     assert code_of(caught.value) == "file-unreadable"
     assert "only.gguf" in str(caught.value)
     assert "Permission denied" in str(caught.value)
-    assert [getattr(r, CODE_ATTR, None) for r in caplog.records] == ["file-unreadable"]
+    assert not caplog.records  # the error says it
 
 
 def test_a_container_marker_in_a_python_package_is_not_the_folders_model(

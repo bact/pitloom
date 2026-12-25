@@ -91,8 +91,9 @@ FILE_UNREADABLE: Final = Message(
     "is not found. The ERROR line for an SBOM given to 'loom id import' or "
     "to embed, for an ID registry file, for a 'loom id generate' PATH, for "
     f"a configuration file and for the input check, prints since "
-    f"{_SINCE_SBOM}. A wheel given to verify-wheel, validate-wheel or "
-    "embed-wheel that the system refuses is said 'for the SBOM'. The DIR= "
+    f"{_SINCE_SBOM}. A wheel or sdist given to a command that the system "
+    "refuses is said 'for the SBOM', a project's own metadata file 'for the "
+    "project metadata', a model file by its header. The DIR= "
     "line is a loom dataset directory whose dataset card could not be read "
     "for a reason that names no file of it; as an ERROR (since "
     f"{_SINCE_SBOM}), DIR=. is the current directory, gone or not readable, "
@@ -111,16 +112,16 @@ FILE_UNREADABLE: Final = Message(
     "model; a model or dataset card (the DIR= line too) or a config or "
     "tokenizer file beside a model sets none of the fields it states; "
     "installed project metadata is ignored, and a setup.cfg or setup.py read "
-    "beside another source leaves the project read without it. As an "
+    "beside a source that names the project leaves it read without it. As an "
     "ERROR, the call that named the file raises (a Croissant document: the "
     "dataset declaration fails; an SBOM to import: the ID registry is not "
     "written; an SBOM to embed: no wheel is changed; an ID registry file, "
     "or a 'loom id generate' PATH: no registry or SBOM is written; a "
     "configuration file, or a project metadata file (a project's "
     "pyproject.toml read by the build hook says for the configuration): "
-    "nothing is written; the only "
-    "possible "
-    "model file of a directory named for a model SBOM: no SBOM is written; the "
+    "nothing is written; a wheel, an sdist or a model file named for its SBOM, "
+    "or the only possible model file, or marker of a model directory, of a "
+    "directory named for a model SBOM: no SBOM is written; the "
     "input check: the command writes nothing and exits 1, the library "
     "raises ValueError carrying the code; the current directory: the "
     "command writes nothing and exits 1, the library and the loom SDK raise "
@@ -299,11 +300,24 @@ OUTSIDE_SCANNED_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: a link out of the directory scanned; not read as a model",
 )
+#: The same two, where the link left out is why the folder named for a model
+#: SBOM holds none.
+OUTSIDE_MODEL_ERROR_LINE: Final = Line(
+    level="ERROR", template=OUTSIDE_MODEL_LINE.template
+)
+OUTSIDE_SCANNED_ERROR_LINE: Final = Line(
+    level="ERROR", template=OUTSIDE_SCANNED_LINE.template
+)
 
 FILE_UNREADABLE_OUTSIDE_MODEL: Final = Message(
     code="file-unreadable/outside-model",
     condition="unreadable",
-    lines=(OUTSIDE_MODEL_LINE, OUTSIDE_SCANNED_LINE),
+    lines=(
+        OUTSIDE_MODEL_LINE,
+        OUTSIDE_SCANNED_LINE,
+        OUTSIDE_MODEL_ERROR_LINE,
+        OUTSIDE_SCANNED_ERROR_LINE,
+    ),
     summary="A file of a model is a link (symbolic, or a junction) out of "
     "the model's directory, and not into the blobs/ of the Hugging Face hub "
     "cache the directory is a snapshot of; or a model file or model "
@@ -316,7 +330,9 @@ FILE_UNREADABLE_OUTSIDE_MODEL: Final = Message(
     "does not contain it, and the project's own file element of it keeps "
     "the digest its build reads (the build ships those bytes). A model file "
     "or directory scanned is not read as a model, nor a directory "
-    "recognised by such a marker. A link named as the model is read.",
+    "recognised by such a marker. A link named as the model is read. As an "
+    "ERROR, that link is all a directory named for a model SBOM holds of a "
+    "model: no SBOM is written.",
     effect="thinner",
     actor="user",
     advice="Tell the user which link leads out, as the line says. To have it "
@@ -327,17 +343,21 @@ FILE_UNREADABLE_OUTSIDE_MODEL: Final = Message(
     since="0.26.0",
 )
 
+#: A hub cache snapshot reached through a link.
+LINKED_HUB_LINE: Final = Line(
+    level="WARNING",
+    template="DIR=%(dir)s: in a Hugging Face cache whose repository "
+    "directory or blobs/ is a link; its cache files not hashed; scan the "
+    "model by its real path",
+)
+#: The same, where the directory named for a model SBOM holds no model
+#: without those files.
+LINKED_HUB_ERROR_LINE: Final = Line(level="ERROR", template=LINKED_HUB_LINE.template)
+
 FILE_UNREADABLE_LINKED_HUB_REPO: Final = Message(
     code="file-unreadable/linked-hub-repo",
     condition="unreadable",
-    lines=(
-        Line(
-            level="WARNING",
-            template="DIR=%(dir)s: in a Hugging Face cache whose repository "
-            "directory or blobs/ is a link; its cache files not hashed; scan the "
-            "model by its real path",
-        ),
-    ),
+    lines=(LINKED_HUB_LINE, LINKED_HUB_ERROR_LINE),
     summary="A model's directory is a snapshot of a Hugging Face hub cache "
     "repository whose directory (models--org--name) or blobs/ is itself a "
     "link, so its snapshot links could reach any file: the cache's own "
@@ -345,7 +365,8 @@ FILE_UNREADABLE_LINKED_HUB_REPO: Final = Message(
     "file-unreadable/outside-model line per file.",
     did="Listed each file of the model that links into that blobs/ with no "
     "hash and why, and read no fact from it; such a model file of a directory "
-    "scanned is not read as a model.",
+    "scanned is not read as a model. As an ERROR, the directory named for a "
+    "model SBOM holds no other model: no SBOM is written.",
     effect="thinner",
     actor="user",
     advice="Tell the user the model was reached through a linked cache "
@@ -373,7 +394,9 @@ DIR_UNLISTABLE: Final = Message(
     lines=(DIR_LINE, DIR_ERROR_LINE),
     summary="A directory could not be listed (no read or search permission): "
     "the files under it were not seen. The ERROR line, for a directory named "
-    f"as a 'loom id generate' PATH, prints since {_SINCE_SBOM}.",
+    f"as a 'loom id generate' PATH, prints since {_SINCE_SBOM}; since 0.26.0 "
+    "also for a project directory, a directory named for its model and the "
+    "directory given to 'loom merge'.",
     did="Went on without them: file discovery leaves them out of the SBOM (a "
     "build backend that lists before it excludes can name a directory it "
     "would leave out anyway); a dataset directory gets no hash (Basis: "
@@ -381,7 +404,9 @@ DIR_UNLISTABLE: Final = Message(
     "out of the index; a model or dataset card in it is not found. As an "
     "ERROR (a directory named as a PATH to index), 'loom id generate' writes "
     "no registry and exits 1, and the library raises ValueError carrying the "
-    "code.",
+    "code; for a project, a directory named for its model or 'loom merge', no "
+    "SBOM is written, and the library raises OSError or ValueError carrying "
+    "the code.",
     effect="thinner",
     actor="user",
     advice="Tell the user which directory could not be listed and what the "

@@ -114,7 +114,9 @@ with `more than 1000 files that could be AI models, none read; name one file`
 folder with none is `no Python project (pyproject.toml, setup.cfg or
 setup.py) and no AI model file of a supported format`
 (`project-or-model-not-found`) for `generate`, and a path that is not a model
-for `loom model`.
+for `loom model`. Where the only file that could be its model cannot be read,
+or is a link out of the folder, the `ERROR:` names that file and the cause
+(`file-unreadable`, `dir-unlistable`, `file-unreadable/outside-model`) instead.
 
 A model file or model directory of the folder, or of a project (`loom
 project`, the Hatchling hook), that is a link out of it is not read as a
@@ -250,8 +252,8 @@ A file is a candidate when its suffix is a model suffix, or `.bin`,
 | Any | Not a model, under any candidate suffix, when the header opens with the line `version <URL>` of a Git LFS pointer spec (`https://git-lfs.github.com/spec/v1`, or an earlier one's): text in place of a file not fetched (`git lfs pull`); a scan lists it as a file only and warns once, not per file |
 
 An empty file, an absent one or a directory is never a model, and silent. A
-header that cannot be read (permission denied) is an `ERROR:` for `loom model
-FILE` and its siblings. A scan normally drops such a file earlier (`could not
+header that cannot be read (permission denied) is an `ERROR:`
+(`[file-unreadable]`) for `loom model FILE` and its siblings. A scan normally drops such a file earlier (`could not
 read ... for file scanning`, `[file-unreadable]`); `FORMAT=<fmt> FILE=<path>:
 could not read header` (`[file-unreadable]` too) and no entry appear only when
 it turns unreadable between the two reads. A file whose header contradicts its
