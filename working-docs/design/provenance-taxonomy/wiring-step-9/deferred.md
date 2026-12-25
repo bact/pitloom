@@ -136,6 +136,39 @@ defaults (flip-rulings.md, RR-8 "Since"; step 6, PR 6.2: "two
 run-record defaults for composed values"). Whether those PRs fix them
 was not read.
 
+### Built in PR 9.5b
+
+P1 and P4. P2, P3 and P10 need no code; P11 and P12 are the user page's.
+P5 to P9 bite only with a second default. That default comes with
+`hf.url`, which waits for slice 7.3b.
+
+Taken, owner to confirm:
+
+1. P1 speaks of the dataset's hash. The files and the model of the same
+   fragment are in no scope either, so each hash the loom library measures
+   has its entry: a dataset, its `software_File`, the script, a model's
+   `path=`. Its `Value` names the hashes, as in the entry a merge writes
+   out: a hash another tool adds in a merge is not claimed as measured. Its
+   `Tool` is `pitloom.loom`, which tells the two apart: read as a
+   written-out one, it took the project's own elements out of their record's
+   scope when merged loom fragments met the project's SBOM.
+   The `software_File` of a Git LFS pointer has no entry, its dataset has:
+   once the pulled file is merged in, one there would hide the measured
+   hashes. A model given as a pointer keeps its entry, with that known limit
+   ([hashes.md](../wiring-step-5/hashes.md)).
+2. A dataset directory's root is `merkle-root` with the directory as its
+   source. A main package's has none (step 5, Q5 B), as its files are in
+   the SBOM; those of the directory are not. With a Git LFS pointer among
+   the files the root is `declared` (basis.md, rule 3: by its inputs); it
+   was credited to the pointer's `oid`, which no such value is.
+3. P4: no reader gives a dataset's size, so only a library caller states
+   one. The entry names the caller (`Kind: caller`), its free text as the
+   `Note`; the source of a typed claim is kept as it is. A broken one is
+   refused with `claim-invalid/entry`, as every entry written from a
+   caller's claim (`core/invalid_claim.py`).
+4. The label of a path that is `..` alone is `..`, not the name of the
+   directory it leads to, which only says where the project lies.
+
 ## Proposed names still not ruled, as found
 
 A sample, not a list: the release gate on names

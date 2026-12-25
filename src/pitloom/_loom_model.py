@@ -52,7 +52,7 @@ from pitloom._loom_caller import (
     HASH_PROVENANCE_FIELD,
     LOOM_PROVENANCE_CONFIG,
     cwd_relative_label,
-    pointer_provenance,
+    hash_provenance,
     registry_miss_callback,
     stated_hashes,
     warn_registry_miss,
@@ -275,13 +275,15 @@ class LoomModels:
         return self._declared[-1].element, self._declared[-1].generated
 
     def _verify(self, declared: _Declaration, digest: FileDigests) -> None:
-        """*declared*'s ``verifiedUsing`` from *digest*; a Git LFS pointer's
-        with the provenance saying so."""
+        """*declared*'s ``verifiedUsing`` from *digest*, and its
+        provenance."""
         pointer = digest.lfs_pointer
-        declared.element.verifiedUsing = stated_hashes(digest.stated(), pointer)
-        if pointer is not None:
-            provenance = {HASH_PROVENANCE_FIELD: pointer_provenance(declared.label)}
-            self._annotate(declared, provenance, declared.name)
+        stated = digest.stated()
+        declared.element.verifiedUsing = stated_hashes(stated, pointer)
+        provenance = {
+            HASH_PROVENANCE_FIELD: hash_provenance(declared.label, stated, pointer)
+        }
+        self._annotate(declared, provenance, declared.name)
 
     def persist(self) -> None:
         """Save the ids this run registered

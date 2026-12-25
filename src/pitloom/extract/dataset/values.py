@@ -47,6 +47,7 @@ log = logging.getLogger(__name__)
 __all__ = [
     "MAX_VERSION_DIGITS",
     "is_placeholder",
+    "is_over_count_cap",
     "is_stated_count",
     "stated_count",
     "stated_items",
@@ -270,6 +271,7 @@ def _count_of(value: object) -> tuple[int | None, str | None]:
     elif isinstance(value, str) and value.strip().isascii():
         digits = value.strip()
         if digits.isdigit():
+            digits = digits.lstrip("0") or "0"
             if len(digits) > len(str(_COUNT_CAP.limit)):
                 return None, "cap"
             count = int(digits)
@@ -304,3 +306,9 @@ def stated_count(value: object, source: str, field: str) -> int | None:
 def is_stated_count(value: object) -> bool:
     """Whether *value* states a count :func:`stated_count` keeps; silent."""
     return _count_of(value)[0] is not None
+
+
+def is_over_count_cap(value: object) -> bool:
+    """Whether *value* states a count too large to write
+    (:func:`stated_count` says so); silent."""
+    return _count_of(value)[1] == "cap"

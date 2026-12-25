@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -273,6 +273,6 @@ not cross-checked (`wheel-sbom-unusable`), naming the wheel's
 
 Any other stated version is written as stated, `0.0.0` and `unknown`
 included. The PURL is not checked against PEP 440: it is left out only
-for a version spelt exactly `unknown`, the word Pitloom itself writes
+for a version spelt exactly `unknown`, the word Pitloom itself uses
 for a missing version, and such a version gives the same document id as
 no version.

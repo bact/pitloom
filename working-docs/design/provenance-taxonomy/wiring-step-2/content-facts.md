@@ -82,7 +82,7 @@ Sites that write provenance for a content fact:
 | W4 | `extract/ai_model/archive_member.py` | `properties.archive_member_count` | `... \| Field: ZIP archive structure \| Method: member_count` | `derived`, `element-count`, `measured` |
 | W5 | `extract/remote/huggingface_field.py` (`hub_producer_and_count`) | `parameter_count` | `Source: Hugging Face Hub \| Field: model_info safetensors.total \| Method: tensor_element_sum` | `other-party`, `detected`, kind `registry`, location `model_info safetensors.total` (`gguf.total` when the Hub gives that) |
 | W6 | `assemble/spdx3/_document_files.py` (`_emit_file_header_metadata`) | `verified_using` | `Source: <file> \| Method: lfs_pointer` | `originator`, `read`, `declared`, kind `pointer`, location `oid` |
-| W7 | `_loom_caller.py` (`pointer_provenance`) | `verified_using` | as W6 | as W6 |
+| W7 | `_loom_caller.py` (`hash_provenance`) | `verified_using` | as W6 | as W6 |
 | W8 | `_loom_dataset_keys.py` (`digest_evidence`, `record_size`) | `verified_using`, `byte_size` | `Source: data.bin \| Evidence: not_measured \| Reason: over-cap`; `Source: data.csv \| Evidence: measured_stat` | `sbom-tool`, `derived`, `content-hash` or `file-stat`, `not-measured` or `measured` |
 | W9 | `assemble/spdx3/provenance_acquisition.py` (`_digest`, PyPI URL) | `sha256`, `sha256_declared` | `Source: downloaded file \| File: <name> \| Value: <hex> \| Evidence: measured_read` | `measured`, `content-hash`; the registry's digest is `other-party`, `detected` |
 
