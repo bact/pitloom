@@ -463,6 +463,10 @@ and this project adheres to
 - A setuptools project's link out of the project is no longer read into the SBOM
   as a model or a file beside one: it gets the `WARNING:` other backends give
   ([#924])
+- `loom verify-wheel` no longer ends in `OK` after a `WARNING:`: it counts the
+  wheels warned of
+- The line of an unknown build backend names it as declared, not its first part;
+  `loom merge` says what to do about a reference to nothing, for a merge
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

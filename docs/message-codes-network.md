@@ -382,7 +382,7 @@ values pages.
   Says nothing about the rest of the SBOM, which may be valid; one that fails
   the check is sbom-invalid. The validator's text comes before, each line after
   spdx3-validate: .
-- **SBOM effect**: not-written: no SBOM is written for the input.
+- **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Did not check the SBOM. 'loom fragment validate' and 'loom
   validate-wheel' exit 1; 'embed-wheel --validate' exits 1 too, with no wheel
   written for an SBOM given (--sbom), and the wheel already written for one it

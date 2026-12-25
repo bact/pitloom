@@ -260,7 +260,11 @@ def test_merge_fails_on_a_root_outside_the_output(
     assert __main__.main() == 1
     err = capsys.readouterr().err
     assert f": rootElement names {_NS}x#Q, which is not in the merged document" in err
-    assert "1 reference(s) to elements not in the merged document;" in err
+    assert (
+        "1 reference(s) to elements not in the merged document; add the file that "
+        "holds them to the directory, or take out the one that names them" in err
+    )
+    assert "regenerate" not in err  # there is no base SBOM
     assert err.rstrip().endswith("[reference-not-found]")
     assert not out.exists()
 

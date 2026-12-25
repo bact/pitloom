@@ -127,7 +127,9 @@ def test_verify_says_a_wrong_extension_and_an_unknown_format_as_warnings(
         f"WARNING: {_ARCHIVE} ENTRY='{_SBOMS}/x.json': SBOM does not end in "
         ".spdx3.json, its format's recommended extension [wheel-sbom-wrong-format]"
     ]
-    assert done.err[-1] == "INFO: verify-wheel: 1 wheel(s) OK"
+    assert done.err[-1] == (
+        "INFO: verify-wheel: 1 wheel(s) hold an SBOM, 1 with a WARNING above"
+    )
     unknown = make_wheel(tmp_path / "u", sboms={"x.spdx3.json": b'{"bomFormat": 1}'})
     done = run_cli(monkeypatch, capsys, "verify-wheel", unknown)
     assert done.status == 0
@@ -427,4 +429,8 @@ def test_the_summaries_say_valid_skipped_and_nothing_after_a_failure(
     assert failed.status == 1
     assert not [e for e in failed.err if e.startswith("INFO: ")]
     ok = run_cli(monkeypatch, capsys, "verify-wheel", good, skipped)
-    assert ok.err[-1] == "INFO: verify-wheel: 2 wheel(s) OK"
+    assert ok.err[-1] == (
+        "INFO: verify-wheel: 2 wheel(s) hold an SBOM, 1 with a WARNING above"
+    )
+    ok = run_cli(monkeypatch, capsys, "verify-wheel", good)
+    assert ok.err == ["INFO: verify-wheel: 1 wheel(s) OK"]

@@ -250,9 +250,17 @@ there is nothing to do.
   INFO: validate-wheel: <number> wheel(s) valid, <skipped> skipped (no validator for their format)
   ```
 
-- loom verify-wheel found every wheel's SBOM where PEP 770 puts it; the WARNING
-  lines before it, if any, say what else it found.
+- loom verify-wheel found every wheel's SBOM where PEP 770 puts it, and nothing
+  to warn of.
 
   ```text
   INFO: verify-wheel: <number> wheel(s) OK
+  ```
+
+- loom verify-wheel found every wheel's SBOM where PEP 770 puts it, and
+  something else in some of them that a WARNING before it says, such as an SBOM
+  of another version. The exit status is 0.
+
+  ```text
+  INFO: verify-wheel: <number> wheel(s) hold an SBOM, <warned> with a WARNING above
   ```
