@@ -25,7 +25,8 @@ The grammar:
 - ``Change`` holds the step kinds in order, joined by ``", "``, each
   once; the parser reads an empty or a repeated kind as a bad value.
 - ``Resolution-<n>`` and ``Expansion-<n>`` (``n`` from 1) stand after
-  ``Change``, all resolutions first; a number not used has no segment
+  ``Change``, all resolutions first, each by ``n``; a number not used has
+  no segment, and a value is not empty
   (:mod:`pitloom.core.claim.numbered_keys`).
 - One ``Tool``: :attr:`Claim.tool` if set, else the change's tool; the
   parser fills :attr:`Claim.tool` only.
@@ -51,7 +52,7 @@ and the provenance comment) call :func:`parse_claim_string` on a
 :class:`~pitloom.core.claim._text.ClaimText`. The content facts are
 written in the claim form: :func:`pitloom.core.legacy_entry.claim_entry`
 makes the string, the ``fields/2`` encoder the record (:func:`record_key`;
-a numbered key's values are one list).
+a numbered key's values are one object, by their ``n``).
 
 ``Reason-Class`` is not a field of a claim: the printers derive it from
 the reason, and the readers check it.
@@ -89,7 +90,12 @@ from pitloom.core.claim._vocab import (
     SOURCE_KINDS,
 )
 from pitloom.core.claim.class_problems import is_class_segment
-from pitloom.core.claim.numbered_keys import by_place, key_number, numbered
+from pitloom.core.claim.numbered_keys import (
+    NumberedValues,
+    key_number,
+    numbered,
+    numbered_record,
+)
 from pitloom.core.provenance import (
     provenance_json_text,
     sanitize_provenance_text,
@@ -98,6 +104,10 @@ from pitloom.core.provenance import (
 
 if TYPE_CHECKING:
     from pitloom.core.claim._vocab import ChangeKind
+
+    #: A claim record: each key with its text, its list, its values by
+    #: number or, for ``agrees``, its objects.
+    ClaimRecord = dict[str, str | list[str] | dict[str, str] | list[dict[str, str]]]
 
 __all__ = [
     "KEY_ORDER",
@@ -152,21 +162,18 @@ _SEPARATOR: Final = " | "
 _REMEMBERED_STRINGS: Final = 256
 _REMEMBERED_CHARACTERS: Final = 1024
 _CHANGE_SEPARATOR: Final = ", "
-#: Keys whose record value is always a list.
-_LISTED_KEYS: Final[frozenset[str]] = frozenset({"Change", *NUMBERED_KEYS})
 #: Keys that hold a part of :class:`SourceRef` other than its label.
 _SOURCE_PARTS: Final[frozenset[str]] = frozenset(SOURCE_KEYS) - {"Source"}
 
 # The codes of what the parser cannot read (rule `grammar`, but
 # `value-not-in-list`, rule R1):
-# - `empty-string` (place ""); `bad-separator`: a `|` not written " | ".
+# - `empty-string`: the whole string (place ""), or the value of a numbered
+#   key; `bad-separator`: a `|` not written " | ".
 # - `no-key`: no "Key: "; `unknown-key`: not in KEY_ORDER, spelt exactly.
 # - `repeated-key`: a key, or a numbered n, given before; the first is kept.
 # - `value-not-in-list`: outside the closed vocabulary of its key (place
 #   `segment[<n>].<key>`); dropped.
 # - `no-source` (dropped): Kind, Location, Container or Listed with no Source.
-# - `numbering-gap`: a number not used, and one past the limit of
-#   :mod:`pitloom.core.claim.numbered_keys`; read in order of n.
 # Any of these on the class segment is `reason-class-malformed` (rule R12).
 
 
@@ -193,11 +200,16 @@ def record_key(key: str) -> str:
     return key.lower().replace("-", "_")
 
 
+def _numbered_values(claim: Claim) -> dict[str, NumberedValues]:
+    """The values of each of :data:`NUMBERED_KEYS`."""
+    return {"Expansion": claim.expansions, "Resolution": claim.resolutions}
+
+
 def _values(claim: Claim) -> dict[str, tuple[str, ...]]:
     """Each written key of *claim* with its values, in :data:`KEY_ORDER`:
     one value for a plain key, the kinds for ``Change``, the keys of a
-    tuple ``Location``, the labels for ``Agrees``, one per ``n`` for a
-    numbered key."""
+    tuple ``Location``, the labels for ``Agrees``; a numbered key is one
+    key for each ``n`` (``Resolution-2``), with its one value."""
     change = claim.change or ChangeSteps()
     single: dict[str, str | None] = {
         "Package": claim.package,
@@ -221,11 +233,13 @@ def _values(claim: Claim) -> dict[str, tuple[str, ...]]:
         **source_values(claim.source),
         "Agrees": _agrees.agrees_labels(claim.agrees),
         "Change": change.kinds,
-        "Resolution": claim.resolutions,
-        "Expansion": claim.expansions,
     }
+    by_number = _numbered_values(claim)
     found: dict[str, tuple[str, ...]] = {}
     for key in KEY_ORDER:
+        if key in NUMBERED_KEYS:
+            found.update((name, (v,)) for name, v in numbered(key, by_number[key]))
+            continue
         values = many[key] if key in many else optional_values(single[key])
         if values:
             found[key] = values
@@ -233,12 +247,10 @@ def _values(claim: Claim) -> dict[str, tuple[str, ...]]:
 
 
 def _listed(key: str, location: str | tuple[str, ...] | None) -> bool:
-    """Whether the record writes *key* as a list: always ``Change`` and a
-    numbered key, ``Location`` when the claim's *location* is a tuple."""
-    if key in _LISTED_KEYS:
-        return True
+    """Whether the record writes *key* as a list: always ``Change``,
+    ``Location`` when the claim's *location* is a tuple."""
     if key != "Location":
-        return False
+        return key == "Change"
     return isinstance(location, tuple)
 
 
@@ -252,35 +264,32 @@ def claim_string(claim: Claim) -> str:
 
 def keyed_string(written: Mapping[str, tuple[str, ...]]) -> str:
     """The string of *written*, each key with its values in the order to
-    write (one value for a plain key, the kinds for ``Change`` and the keys
-    of a tuple ``Location``, one per ``n`` for a numbered key): the one
+    write (one value for a plain key and for each ``Resolution-<n>``, the
+    kinds for ``Change`` and the keys of a tuple ``Location``): the one
     writer of the grammar, for a claim
     (:func:`claim_string`) and a source outcome
     (:func:`pitloom.core.claim._outcome.outcome_string`)."""
     segments: list[str] = []
     for key, values in written.items():
         escaped = [sanitize_provenance_text(value) for value in values]
-        if key in NUMBERED_KEYS:
-            segments += [f"{name}: {v}" for name, v in numbered(key, escaped)]
-        else:
-            segments.append(f"{key}: {_CHANGE_SEPARATOR.join(escaped)}")
+        segments.append(f"{key}: {_CHANGE_SEPARATOR.join(escaped)}")
     return _SEPARATOR.join(segments)
 
 
-def claim_record(claim: Claim) -> dict[str, str | list[str] | list[dict[str, str]]]:
+def claim_record(claim: Claim) -> ClaimRecord:
     """*claim* as a dict for JSON: each written key as :func:`record_key`,
-    sorted; ``change``, ``resolution``, ``expansion`` and a tuple
-    ``location`` as lists in order, ``agrees`` as a list of objects
+    sorted; ``change`` and a tuple ``location`` as lists in order, a numbered
+    key as an object (:func:`~pitloom.core.claim.numbered_keys.numbered_record`),
+    ``agrees`` as a list of objects
     (:func:`~pitloom.core.claim._agrees.agrees_records`), every other value
     a string; values as given, but for a display control or lone surrogate
     (:func:`pitloom.core.provenance.provenance_json_text`): a ``|`` or a
     line break is kept (JSON escapes what it must)."""
-    record: dict[str, str | list[str] | list[dict[str, str]]] = {}
-    location = None
-    if claim.source is not None:
-        location = claim.source.location
-    written = _values(claim).items()
-    for key, values in sorted(written, key=lambda kv: record_key(kv[0])):
+    record: ClaimRecord = {}
+    location = claim.source.location if claim.source is not None else None
+    for key, values in _values(claim).items():
+        if key.partition("-")[0] in NUMBERED_KEYS:
+            continue
         shown = [provenance_json_text(value) for value in values]
         if key == "Agrees":
             record[_agrees.AGREES_KEY] = _agrees.agrees_records(claim.agrees)
@@ -288,7 +297,10 @@ def claim_record(claim: Claim) -> dict[str, str | list[str] | list[dict[str, str
             record[record_key(key)] = shown
         else:
             record[record_key(key)] = shown[0]
-    return record
+    for stem, pairs in _numbered_values(claim).items():
+        if pairs:
+            record[record_key(stem)] = numbered_record(pairs)
+    return dict(sorted(record.items()))
 
 
 class SegmentReader:
@@ -342,6 +354,8 @@ class SegmentReader:
             number = key_number(digits)
             if stem not in self.numbered or number is None:
                 self.problem("unknown-key", index)
+            elif not value:
+                self.problem("empty-string", index)
             else:
                 self._keep(self.numbered[stem], number, value, index)
         else:
@@ -374,14 +388,10 @@ class SegmentReader:
             self.problem("value-not-in-list", found[0], key)
         return member
 
-    def series(self, stem: str) -> tuple[str, ...]:
-        """The values of the numbered key *stem*, each at its place
-        (:func:`~pitloom.core.claim.numbered_keys.by_place`)."""
+    def series(self, stem: str) -> NumberedValues:
+        """The values of the numbered key *stem*, by their number."""
         found = self.numbered[stem]
-        values, gap = by_place({n: value for n, (_, value) in found.items()})
-        if gap is not None:
-            self.problem("numbering-gap", found[gap][0])
-        return values
+        return tuple((number, found[number][1]) for number in sorted(found))
 
     def check_reason_class(self) -> None:
         """:func:`~pitloom.core.claim._reasons.reason_class_problem`."""
@@ -432,10 +442,7 @@ def parse_claim_string(
     holding the one ``Tool``, comes back equal, every ``|``, LF, CR,
     backslash and end space of a value included, but for
     :attr:`Claim.agrees`, of which the string holds the labels alone
-    (:func:`~pitloom.core.claim._agrees.agrees_of_text`), and for the empty
-    items that end a list of a numbered key, which have no segment. A list
-    with an unused number and a last one past 100 loses its places
-    (:func:`~pitloom.core.claim.numbered_keys.by_place`). A display
+    (:func:`~pitloom.core.claim._agrees.agrees_of_text`). A display
     control or a lone surrogate comes back as the six characters of its
     ``\\uXXXX`` escape, never the code point.
     Keys are read exactly (case included); a value is read as written,

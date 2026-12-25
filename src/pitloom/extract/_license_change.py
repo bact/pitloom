@@ -33,6 +33,7 @@ from typing import Final
 from licenseid.resolvertypes import LEXICAL_KINDS
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.numbered_keys import NumberedValues
 from pitloom.core.legacy_licence_entry import (
     ChangeFacets,
     LicenceForm,
@@ -98,17 +99,14 @@ def _is_decided(resolved: DeclaredResolution) -> bool:
 def _steps(
     operands: Sequence[ResolvedOperand],
     kinds_of: Callable[[ResolvedOperand], tuple[str, ...]],
-) -> tuple[str, ...]:
+) -> NumberedValues:
     """``<written> -> <expression> (<kinds>)`` for each of *operands* that
-    has *kinds_of* it, at its place as written: empty for one before the
-    last that has none."""
-    found: list[str] = []
-    for place, operand in enumerate(operands):
-        if kinds := kinds_of(operand):
-            found += [""] * (place - len(found))
-            steps = ", ".join(kinds)
-            found.append(f"{operand.written} -> {operand.expression} ({steps})")
-    return tuple(found)
+    has *kinds_of* it, with its place as written, from 1."""
+    return tuple(
+        (place, f"{operand.written} -> {operand.expression} ({', '.join(kinds)})")
+        for place, operand in enumerate(operands, start=1)
+        if (kinds := kinds_of(operand))
+    )
 
 
 def value_change(
@@ -146,16 +144,16 @@ def value_change(
 
 def _whole_value(
     written: str, value: str, resolved: DeclaredResolution
-) -> tuple[tuple[str, ...], tuple[str, ...]]:
+) -> tuple[NumberedValues, NumberedValues]:
     """The one ``Resolution-1`` (``<written> -> <value> (<steps>)``) and the
     one ``Expansion-1`` (the kinds) of today's entry of *value*."""
-    resolutions: tuple[str, ...] = ()
+    resolutions: NumberedValues = ()
     if resolved.decided:
         steps = ", ".join(resolved.steps) or resolved.category
-        resolutions = (f"{written} -> {value} ({steps})",)
-    expansions: tuple[str, ...] = ()
+        resolutions = ((1, f"{written} -> {value} ({steps})"),)
+    expansions: NumberedValues = ()
     if resolved.expansions:
-        expansions = (", ".join(resolved.expansions),)
+        expansions = ((1, ", ".join(resolved.expansions)),)
     return resolutions, expansions
 
 

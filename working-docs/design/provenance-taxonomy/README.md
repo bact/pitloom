@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -229,9 +229,9 @@ mapping targets; none is written into an SBOM.
    as it is (`Resolution-1`). A part of a field name quoted from a source
    keeps the source's spelling (`properties.tokenizer.ggml.tokens.length`).
    Settled: the JSON form of a claim has single-word keys (`source`,
-   `technique`, ...) and numbered keys as lists (`resolution: [...]`), so no
-   key needs an underscore; the setting names and `applies_to` are
-   snake_case. Not taken: kebab-case for field names too (the owner's first
+   `technique`, ...) and numbered keys as objects by number
+   (`resolution: {"2": ...}`; a list until 2026-12-25), so no key needs an
+   underscore; the setting names and `applies_to` are snake_case. Not taken: kebab-case for field names too (the owner's first
    answer that day, withdrawn by the owner for this rule).
 
    **A name is singular** (ruled 2026-12-09): a Pitloom key is singular,

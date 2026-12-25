@@ -53,7 +53,7 @@ file is unclear, has the record too: the file is why none is concluded. "States
 no licence" is a value that names none (`Dual`) or no value; `Proprietary` and
 a family (`BSD`) are statements. Nothing but the outcome is added.
 
-## Taken, owner to confirm
+## Confirmed (owner, 2026-12-25), but for item 20
 
 1. **The files past the 32-file cap are one record**, as they are one
    `WARNING:`, under the first of them with no record or claim of its own, with
@@ -119,7 +119,7 @@ a family (`BSD`) are statements. Nothing but the outcome is added.
 19. **A Git LFS pointer past the cap that `license.file` names** has its record
     and no line of its own: the `WARNING:` of the cap is the only one, as before.
 
-20. **A licence file that is a link to nothing** (dangling, a loop, an overlong
+20. (Taken, owner to confirm.) **A licence file that is a link to nothing** (dangling, a loop, an overlong
     target) is a file not read: `failed`, `file-unreadable`, beside its
     `WARNING:`, on every route, in a `.zip` sdist too. A link out of an archive
     is `refused`, `outside-project`. A dependency's file in a ZIP archive on

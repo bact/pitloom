@@ -50,7 +50,7 @@ def _read(value: str) -> DeclaredResolution:
         ("MIT", None, (), (), None),
         # Form alone: no written value, no tool, no step.
         ("mit", (cm.CHANGE_FORM,), (), (), None),
-        ("Apache2", (cm.CHANGE_RESPELLED,), (_APACHE,), (), None),
+        ("Apache2", (cm.CHANGE_RESPELLED,), ((1, _APACHE),), (), None),
         # An invisible character is no matter of form; blank space is.
         ("MIT\u200b", (cm.CHANGE_RESPELLED,), (), (), None),
         ("MIT\u00a0", (cm.CHANGE_FORM,), (), (), None),
@@ -58,29 +58,29 @@ def _read(value: str) -> DeclaredResolution:
             "GPL-2.0+",
             (cm.CHANGE_EXPANDED,),
             (),
-            ("GPL-2.0+ -> GPL-2.0-or-later (plus_to_or_later)",),
+            ((1, "GPL-2.0+ -> GPL-2.0-or-later (plus_to_or_later)"),),
             None,
         ),
         (
             "Apache2 OR GPL-3.0+",
             (cm.CHANGE_RESPELLED, cm.CHANGE_EXPANDED),
-            (_APACHE,),
-            ("", "GPL-3.0+ -> GPL-3.0-or-later (plus_to_or_later)"),
+            ((1, _APACHE),),
+            ((2, "GPL-3.0+ -> GPL-3.0-or-later (plus_to_or_later)"),),
             None,
         ),
         # LicenseID's category of the whole is the qualifier's alone.
         (
             "GPL-2.0+ OR StandardML-NJ",
             (cm.CHANGE_RESPELLED, cm.CHANGE_EXPANDED),
-            ("", _SMLNJ),
-            (f"GPL-2.0+ {_LATER}",),
+            ((2, _SMLNJ),),
+            ((1, f"GPL-2.0+ {_LATER}"),),
             None,
         ),
         (
             "StandardML-NJ OR GPL-2.0+",
             (cm.CHANGE_RESPELLED, cm.CHANGE_EXPANDED),
-            (_SMLNJ,),
-            ("", f"GPL-2.0+ {_LATER}"),
+            ((1, _SMLNJ),),
+            ((2, f"GPL-2.0+ {_LATER}"),),
             None,
         ),
         # A deprecated id is recorded as written: superseded, no change.
@@ -111,8 +111,8 @@ def _read(value: str) -> DeclaredResolution:
 def test_value_change(
     written: str,
     kinds: tuple[str, ...] | None,
-    resolutions: tuple[str, ...],
-    expansions: tuple[str, ...],
+    resolutions: tuple[tuple[int, str], ...],
+    expansions: tuple[tuple[int, str], ...],
     superseded: str | None,
 ) -> None:
     resolved = _read(written)
@@ -146,7 +146,7 @@ def test_a_resolution_with_no_step_names_its_category() -> None:
         operand = replace(resolved.operands[0], steps=steps)
         given = replace(resolved, steps=(), operands=(operand,))
         change = value_change("Apache2", "Apache-2.0", given)
-        assert change.resolutions == (entry,)
+        assert change.resolutions == ((1, entry),)
         notes = normalization_notes("Apache2", "Apache-2.0", given)
         assert f" | Resolution-1: {entry} | " in notes
 
