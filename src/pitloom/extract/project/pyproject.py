@@ -60,6 +60,7 @@ from pitloom.extract.project._pyproject_fields import (
 )
 from pitloom.extract.project._pyproject_license import (
     confine_license_file,
+    project_classifiers,
     pyproject_licences,
     stated_pyproject_license,
 )
@@ -190,6 +191,8 @@ def read_pyproject(
     data = confine_license_file(data, pyproject_path.parent, quiet=quiet)
     data, held = hold_deep_requirements(data, quiet=quiet)
 
+    # with the ones the retry drops beside a PEP 639 string
+    classifiers = project_classifiers(data["project"])
     std, data = parse_standard_metadata_with_retry(
         data, pyproject_path, dynamic_fields, quiet=quiet
     )
@@ -220,7 +223,7 @@ def read_pyproject(
         readme=extract_readme(std, readme_override),
         requires_python=str(std.requires_python) if std.requires_python else None,
         license_name=license_name,
-        stated_licences=pyproject_licences(std.license, std.classifiers),
+        stated_licences=pyproject_licences(std.license, classifiers),
         keywords=std.keywords or [],
         authors=authors,
         urls=std.urls or {},

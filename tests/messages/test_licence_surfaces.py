@@ -79,7 +79,7 @@ _CLI_CASES = [
     ),
     (
         f"classifiers = [{_MIT}, {_BSD}]",
-        ", assuming AND (they may offer a choice) [license-ambiguous]",
+        "; each declared, none concluded [license-ambiguous]",
     ),
 ]
 

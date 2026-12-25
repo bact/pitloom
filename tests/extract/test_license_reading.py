@@ -50,7 +50,12 @@ def test_each_licence_is_read_alone_with_its_source() -> None:
     ("names", "expression", "written"),
     [
         (["MIT License"], "MIT", "MIT License"),
-        (["MIT License", "ISC License (ISCL)"], "ISC AND MIT", "ISC AND MIT"),
+        # how they combine is not known, so together they are no licence
+        (
+            ["MIT License", "ISC License (ISCL)"],
+            None,
+            None,
+        ),
         (["BSD License"], None, "BSD License"),
     ],
     ids=["one", "several", "family"],

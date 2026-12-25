@@ -103,7 +103,7 @@ then run it by hand.
 | Word of a setting's value | [settings.md](settings.md) | 18 | 5 | 0 | 0 | 13 |
 | Field of a default | [settings.md](settings.md) | 1 | 1 | 0 | 0 | 0 |
 | Word of `applies_to` | [settings.md](settings.md) | 4 | 4 | 0 | 0 | 0 |
-| Field name | [fields.md](fields.md) | 152 | 25 | 1 | 3 | 123 |
+| Field name | [fields.md](fields.md) | 153 | 25 | 1 | 3 | 124 |
 | Word of `asserter` | [words.md](words.md) | 5 | 5 | 0 | 0 | 0 |
 | Word of `basis` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `candidate-status` | [words.md](words.md) | 3 | 0 | 0 | 0 | 3 |
@@ -121,7 +121,7 @@ then run it by hand.
 | Word of `source-kind` | [words.md](words.md) | 19 | 1 | 0 | 0 | 18 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 24 | 0 | 0 | 16 |
-| Every name |  | 475 | 167 | 10 | 7 | 291 |
+| Every name |  | 476 | 167 | 10 | 7 | 292 |
 
 ## Names that break the naming rule
 
@@ -204,6 +204,7 @@ could give would be missing above.
 | `assemble.spdx3._run_record_check` | `_default_valid` | `str(name)` |
 | `assemble.spdx3._run_record_write_out` | `_add_annotation` | `{VERIFIED_USING_FIELD: record}` |
 | `assemble.spdx3._run_record_write_out` | `_commented_hashes` | `name` |
+| `assemble.spdx3._run_record_write_out` | `_held_claims` | `name` |
 | `assemble.spdx3.provenance` | `build_enrichment_annotation` | `field` |
 | `assemble.spdx3.provenance` | `build_enrichment_annotation` | `joined_records(records)` |
 | `core.claim._conflict_json` | `conflict_statement` | `text.translate(_ESCAPES)` |

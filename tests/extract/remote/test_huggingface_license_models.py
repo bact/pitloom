@@ -124,7 +124,7 @@ def test_card_licence_is_recorded_as_stated(card: str, expected: str) -> None:
     asked, so the result cannot depend on whether its database is present."""
     detector = create_autospec(LicenseDetector, instance=True)
     with patch("pitloom.extract._license_text_match._detector", return_value=detector):
-        value, _ = _resolve_license(
+        value, *_ = _resolve_license(
             fake_hub(), {"card_data": {"license": card}}, "o/m", {}
         )
     assert value == expected
@@ -138,7 +138,7 @@ def test_a_card_gpl_3_is_the_deprecated_id_in_the_sbom(matched: str | None) -> N
     detector = create_autospec(LicenseDetector, instance=True)
     detector.detect.return_value = [{"expression": matched}] if matched else []
     with patch("pitloom.extract._license_text_match._detector", return_value=detector):
-        value, _ = _resolve_license(
+        value, *_ = _resolve_license(
             fake_hub(), {"card_data": {"license": "gpl-3.0"}}, "o/m", {}
         )
     sbom = build_model(AiModelMetadata(name="m", license=value), CREATED).to_json()

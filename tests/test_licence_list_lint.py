@@ -51,7 +51,6 @@ _BESIDE_A_FIELD = re.compile(
 
 #: (file, function) -> why its operator joins no list of licences.
 _ALLOWED = {
-    ("extract/license_refs.py", "classifier_terms"): "splits, to read back",
     ("extract/_license_resolve.py", "_ambiguous"): "one id or its successor",
     ("extract/_model_folder.py", "_names"): _PROSE,
     ("extract/remote/_git_folder.py", "folders_text"): _PROSE,
@@ -84,15 +83,15 @@ _DATASET_CARD = ("huggingface-dataset-card", "huggingface-dataset-license-name")
 _SETUPTOOLS = ("setuptools-license", "trove-classifiers")
 #: The module, relative to ``src/pitloom`` -> the rows its fields have.
 _FIELDS_OF: dict[str, tuple[str, ...]] = {
-    "extract/_license_root.py": ("licence-files",),
+    "extract/_license_root.py": ("licence-files", "trove-classifiers"),
     "extract/_file_headers.py": ("spdx-license-identifier",),
     "extract/_license_resolve.py": ("slash-in-one-value",),
-    "extract/_core_metadata.py": ("trove-classifiers",),
     "extract/dataset/licence.py": ("huggingface-dataset-license-name",),
     "assemble/spdx3/_deps_license_files.py": ("dependency-licence-files",),
     "assemble/spdx3/_document_files.py": ("spdx-license-identifier",),
     "assemble/spdx3/deps_pypi.py": ("core-metadata-license", "trove-classifiers"),
     "enrich/readme.py": ("huggingface-model-card",),
+    "extract/card_licence.py": ("huggingface-model-card",),
     "extract/_core_metadata_license.py": (
         "core-metadata-license-expression",
         "core-metadata-license",

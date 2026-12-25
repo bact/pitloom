@@ -22,7 +22,6 @@ import pytest
 
 from pitloom.core.dataset_metadata import DatasetMetadata
 from pitloom.core.licence_list import LIST_READINGS, ONE, READ, read_list
-from pitloom.extract._core_metadata import license_from_classifiers
 from pitloom.extract._file_headers import parse_file_header
 from pitloom.extract._license_detect import license_candidates_from_members
 from pitloom.extract._license_resolve import resolve_value
@@ -100,8 +99,8 @@ def _hub(tmp_path: Path, card: dict[str, object], files: list[str]) -> list[str]
     hub.read.side_effect = lambda _model, name, **_kwargs: tmp_path / name
     data = {"card_data": card, "hub_info": {"license_files": files}}
     # pylint: disable-next=protected-access
-    licence, _vague = huggingface_fetch._resolve_license(hub, data, "a/b", {})
-    return [licence] if licence else []
+    licence, further, _vague = huggingface_fetch._resolve_license(hub, data, "a/b", {})
+    return [licence, *(further.texts if further else ())] if licence else []
 
 
 def _tags(_tmp: Path) -> list[str]:
@@ -111,10 +110,11 @@ def _tags(_tmp: Path) -> list[str]:
     return [header.spdx_license_identifier]
 
 
-def _classifiers(_tmp: Path) -> list[str]:
+def _classifiers(tmp_path: Path) -> list[str]:
     names = ("ISC License (ISCL)", "MIT License")
-    found = license_from_classifiers(f"License :: OSI Approved :: {n}" for n in names)
-    return [found] if found else []
+    listed = json.dumps([f"License :: OSI Approved :: {name}" for name in names])
+    sources = Sources(f"classifiers = {listed}\n")
+    return said(ROUTES["directory"](tmp_path, sources)).declared
 
 
 def _slash(_tmp: Path) -> list[str]:
@@ -142,9 +142,6 @@ _ONE_VALUE: dict[str, Callable[[Path, str], list[str]]] = {
     "codemeta-json": lambda _, value: _member(
         "codemeta.json", f'{{"license": {value}}}'
     ),
-    "huggingface-model-card": lambda tmp, value: _hub(
-        tmp, {"license": json.loads(value)}, []
-    ),
 }
 
 #: The row -> what its reader gives for a list of :data:`_TWO`.
@@ -157,6 +154,7 @@ _READERS: dict[str, Callable[[Path], list[str]]] = {
         "CITATION.cff", "license:\n  - Apache-2.0\n  - MIT\n"
     ),
     "spdx-license-identifier": _tags,
+    "huggingface-model-card": lambda tmp: _hub(tmp, {"license": [*_TWO]}, []),
     "huggingface-dataset-card": _dataset_card,
     "croissant": _croissant,
     "slash-in-one-value": _slash,

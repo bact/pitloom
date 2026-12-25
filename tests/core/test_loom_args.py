@@ -23,8 +23,7 @@ from typing import Any
 import pytest
 
 from pitloom import loom
-from pitloom._loom_args import check_sdk_arguments
-from pitloom._loom_dataset import _dataset_kind as dataset_kind_of
+from pitloom._loom_args import check_sdk_arguments, dataset_kind
 from pitloom.core.internal_error import InternalError
 from pitloom.messages import code_of
 
@@ -318,4 +317,4 @@ def test_a_parameter_with_no_rule_is_a_programming_error() -> None:
 
 def test_an_unchecked_dataset_type_is_a_programming_error() -> None:
     with pytest.raises(InternalError, match="not a dataset type: 'bogus'"):
-        dataset_kind_of("bogus")
+        dataset_kind("bogus")

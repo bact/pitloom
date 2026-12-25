@@ -260,7 +260,8 @@ Facts from the build of PR 2.3b, not ruled; each needs the owner's word.
 - O-12 and a stated count. A size or count over 2**53-1 that a source
   states (a dataset card's) prints `[over-cap/size-number-limit]`, as a
   measured one does, but writes no entry: the variant on stderr does not
-  always mean a reason of that name in the SBOM.
+  always mean a reason of that name in the SBOM. Closed by PR 9.5b: the
+  entry is written, `not-measured` with that reason.
 - Closed by PR 2.4 (merged, 705): O-12 and the model extract cap.
   `[over-cap/model-extract-size]` is printed since PR 2.3b; since PR 2.4 the
   reason `over-model-extract-size` is registered and written, on the
@@ -269,7 +270,8 @@ Facts from the build of PR 2.3b, not ruled; each needs the owner's word.
 - No run record from the loom library. Its fragment has no
   `SpdxDocument`, the record's subject (RR-1), so it carries none; its
   measured dataset hash has neither an entry nor a default (O-13 names
-  no dataset). After a merge its elements are in no scope (O-18).
+  no dataset). After a merge its elements are in no scope (O-18). Closed
+  by PR 9.5b: each hash it measures has an entry of its own.
 - A merge's own run record lists the default settings although a merge
   reads no file or model: its settings say what was in force, not what was
   read.

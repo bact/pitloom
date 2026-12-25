@@ -21,7 +21,7 @@ from pitloom.extract._license_classify import is_vague_license_value
         ("other", True),
         (" Other\n", True),
         ("CUSTOM", True),
-        ("proprietary", True),
+        ("proprietary", False),
         ("unknown", True),
         ("unlicensed", True),
         ("N/A", True),

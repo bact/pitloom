@@ -129,7 +129,7 @@ def test_an_item_that_is_an_expression_keeps_its_own_terms() -> None:
 @pytest.mark.parametrize(
     ("kind", "items", "assumed"),
     [
-        ("trove-classifiers", ["MIT", "ISC"], True),
+        ("trove-classifiers", ["MIT", "ISC"], False),  # each on its own
         ("trove-classifiers", ["MIT"], False),  # nothing to join
         ("citation-cff", ["MIT", "ISC"], False),  # the format's words
         ("codemeta-json", ["MIT", "ISC"], False),  # a choice, but none joined
