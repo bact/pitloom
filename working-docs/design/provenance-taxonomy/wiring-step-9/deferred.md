@@ -173,7 +173,7 @@ Taken, owner to confirm:
 
 For gate RG-N5. All twelve picks are ruled (Q8); "open" below is work
 not done, and each recommendation is this page's, not ruled. Read at
-42c91687d; the fifth column of no row was run.
+42c91687d; no row was run.
 
 | Id | In the code | State | Recommendation |
 | --- | --- | --- | --- |
@@ -184,7 +184,7 @@ not done, and each recommendation is this page's, not ruled. Read at
 | P5 | `_run_record_merge.py`, `_reach` takes `default_kinds`, the union of every default's `applies_to` | open, harmless with one default | fix in the pull request of the second default (RG-N6) |
 | P6 | `_run_record.py`, `add_run_record` names elements of `HASH_DEFAULT_APPLIES_TO` only | open, the same | the same |
 | P7 | `_run_record_check.py`, `DEFAULT_FIELDS` is `verified_using`; a record with another default is refused whole | open, and not the same | **rule before the release**: see below |
-| P8 | `_default_valid` accepts any word of `applies_to`'s closed list | open | with the second default |
+| P8 | `_default_valid` accepts any word of `applies_to`'s closed list, and one that looks like a later word (`is_later_word`) | open | with the second default |
 | P9 | `RunReach.fold` compares hashes only | open, harmless with one default | with the second default |
 | P10 | per field, except the hash (the pick) | no code | one sentence on the user page |
 | P11 | the comment line carries no default | not on a user page | the user page (RG-D2) |
@@ -197,7 +197,9 @@ default it does not know and drops the whole record, its
 or word and keep the record; it does not say whether a new default is a
 "new key" (a new version) or an addition. Recommended: before the tag,
 have `run_record_is_valid` skip a default of an unknown field with one
-`INFO:`, as for a setting; else rule that a new default is `run/2`.
+`INFO:`, as for a setting, and in the same change open `default` in the
+published `run/1` schema, which refuses an unknown field too
+(`additionalProperties: false`); else rule that a new default is `run/2`.
 
 ## Proposed names still not ruled, as found
 

@@ -29,8 +29,8 @@ see it.
 | a keyword the draft does not know is ignored, also by `check_schema` | `requried` passes `{}` | the tests' `_json_schema_subset.py` raises on an unknown keyword |
 | a `$ref` to another document is fetched by default (deprecated behaviour) | with an empty `referencing.Registry`, unresolvable | a test holds the published schemas to `#/` references |
 | `1.0` is an `integer` (draft 2020-12) | passes | none |
-| a duplicate key is gone before validation | the last value wins | an SBOM file the user gives (`_sbom_format.py`) refuses it; a fragment merge reads with plain `json.loads` |
-| `NaN`, not JSON, is a `number` | passes after `json.loads` | the same file refuses it |
+| a duplicate key is gone before validation | the last value wins | none for a record: `_sbom_format.py` refuses it in the JSON of a given SBOM file, not in the record inside `statement` |
+| `NaN`, not JSON, is a `number` | passes after `json.loads` | the same: the SBOM's own JSON only |
 | a number too large or too precise is changed before validation | `1e400` is infinity; `9007199254740993.0` loses 1 | none; canonical JSON writes counts only up to the safe range |
 
 What a schema cannot say about our records (rules across keys, order,
