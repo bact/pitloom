@@ -115,8 +115,8 @@ def licence_statement(text: object) -> dict[str, Any] | None:
 
 def without_conclusion(text: object, values: Collection[str]) -> str | None:
     """The statement *text* of a conflict record of a licence without the
-    candidate that says Pitloom concluded one of *values*, and without its
-    rule: ``""`` when fewer than two candidates are left, so that nothing
+    candidate that says Pitloom concluded one of *values*, its rule and each
+    grade of it: ``""`` when fewer than two candidates are left, so that nothing
     differs; ``None`` when *text* is no such record, or says no such thing."""
     said = licence_statement(text)
     if said is None:
@@ -134,11 +134,13 @@ def without_conclusion(text: object, values: Collection[str]) -> str | None:
     if len(kept) < 2:
         return ""
     said["candidate"] = [said["candidate"][place] for place in kept]
-    if "grade" in said:
-        moved = {old: new for new, old in enumerate(kept)}
-        said["grade"] = [
-            {**one, "pair": [moved[place] for place in one["pair"]]}
-            for one in said["grade"]
-        ]
+    moved = {old: new for new, old in enumerate(kept)}
+    grades = [
+        {**one, "pair": [moved[place] for place in one["pair"]]}
+        for one in said.pop("grade", ())
+        if moved.keys() >= set(one["pair"])
+    ]
+    if grades:
+        said["grade"] = grades
     rules = {name: rule for name, rule in said.pop("rule", {}).items() if name != slot}
     return canonical_json({**said, "rule": rules} if rules else said)

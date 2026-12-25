@@ -78,6 +78,8 @@ and this project adheres to
 - Every provenance reason is written with its class: `reason_class` in a JSON
   record, `Reason-Class` in a comment line; a bad class in a fragment is
   ignored, with a `WARNING:` ([#901])
+- A merge keeps provenance holding a reason, technique, status or other word
+  of a later Pitloom, with an `INFO:` for each fragment ([#917])
 
 ### Changed
 
@@ -571,6 +573,7 @@ and this project adheres to
 [#915]: https://github.com/bact/pitloom/pull/915
 [#916]: https://github.com/bact/pitloom/pull/916
 [#918]: https://github.com/bact/pitloom/pull/918
+[#917]: https://github.com/bact/pitloom/pull/917
 [#921]: https://github.com/bact/pitloom/pull/921
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
