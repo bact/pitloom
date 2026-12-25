@@ -172,7 +172,8 @@ def is_project_file(licence: StatedLicence) -> bool:
 def _matched(entry: str) -> str:
     """*entry*, of a licence text in the metadata, with how it was read: in
     its words, and in the claim it keeps."""
-    text = with_tool(f"{entry} | Method: {DETECTION_METHOD}")
+    method = f"Method: {DETECTION_METHOD}"
+    text = with_tool(f"{entry} | {method}")
     if not isinstance(entry, LegacyEntry):
         return text
     how = replace(
