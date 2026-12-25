@@ -27,38 +27,38 @@ pre-release review. Not a regression: 0.25.2 takes the same time.
 inputs or more: one with ids of its own, then two that share ids through the
 ID registry. Any other merge measured is linear, two inputs included.
 
-Seconds for `generate_merged_sbom()`, *n* files in each input, one run each,
+Seconds for `generate_merged_sbom()`, *n* files in each of three inputs, one run each,
 Python 3.13 on a 4-core Linux machine busy with other work (so
 read the growth, not the last digit):
 
 | Merge | n = 125 | 250 | 500 | 1,000 | 2,000 |
 | --- | -: | -: | -: | -: | -: |
-| 3 inputs, the shared ids come first | 0.18 | 0.46 | 0.93 | - | - |
-| 3 inputs, the shared ids come later | 1.1 | 7.1 | 28 | 124 | - |
+| Shared ids first | 0.18 | 0.46 | 0.93 | - | - |
+| Shared ids later, index rebuilt | 1.1 | 7.1 | 28 | 124 | - |
 | The same, 0.25.2 | 1.1 | 7.5 | 30 | - | - |
 | The same, a relationship to each file | 2.8 | 11 | 43 | - | - |
-| Shared ids later, with the cheap fix below | 0.32 | 1.2 | 3.8 | 13 | 51 |
-| The same, a relationship to each file, cheap fix | 0.67 | 2.1 | 6.7 | - | - |
+| Shared ids later, index entry moved | 0.32 | 1.2 | 3.8 | 13 | 51 |
+| The same, a relationship to each file | 0.66 | 2.1 | 6.6 | 23 | - |
 
 Two inputs, *n* = 1,000: 0.7 to 1.5 s, and 2.7 s with a relationship to each
 file of both.
 
-**Where the time goes** (`cProfile`, *n* = 250): 93% is in
+**Where the time went** (`cProfile`, *n* = 250): 93% in
 `_MergeIndex.promote`, called once per element that takes the later id. It
-rebuilds the whole index of the document (`create_index()`, 77%) and rewrites
+rebuilt the whole index of the document (`create_index()`, 77%) and rewrote
 the references of every element (`rewrite_references`, 16%).
 
-**Cheap fix (S, not applied):** `promote` moves the one entry of
-`obj_by_id` from the old id to the new instead of `create_index()`. Seven to
-nine times faster at 500 and 1,000 files. In a trial the merges above and
-1,500 random merges gave the same SBOMs and lines, and 1,220 fragment tests
-pass. Still quadratic, through the rewriting.
+**Done:** `promote` moves the one index entry
+(`_fragments_rewrite.move_id`): seven to nine times faster at 500 and 1,000
+files. 1,500 random merges, with 295 such moves, gave the same SBOMs and
+lines before and after.
 
-**Full fix (S-M):** collect the renames of a fragment and rewrite the
-references once after it. Not tried. To check first: which later steps of
-the same fragment read a reference that is rewritten at once today.
+**Left (S-M, not before 0.26.0):** still quadratic, through the rewriting.
+Collect the renames of a fragment and rewrite the references once after it.
+Not tried. To check first: which later steps of the same fragment read a
+reference that is rewritten at once today.
 
-**Until then:** the inputs that share ids first, by file name. The order also
+**Meanwhile:** put the inputs that share ids first, by file name. The order also
 decides which value a conflict keeps.
 
 ---

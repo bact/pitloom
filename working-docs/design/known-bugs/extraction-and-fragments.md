@@ -261,7 +261,7 @@ the one list.
   `s#P` (SHA-1), `b#P` (SHA-256), then `s#P` (both): `s#P` gains the digest
   `b#P` has, and both stay. *Found 2026-12-24, review of #876.*
 - [ ] **A merge is quadratic in the elements that take a later id (S-M, on
-  `main`).** 1,000 files of 3 inputs take 124 s; a cheap fix gives 13 s:
+  `main`).** 1,000 files of 3 inputs take 13 s (124 s before the index fix):
   [performance-optimizations.md](../performance-optimizations.md).
   *Found 2026-12-24, review of #876.*
 - [ ] **The merged model SBOM may be rooted at a base-model stub (S, on
