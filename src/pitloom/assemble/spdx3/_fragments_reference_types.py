@@ -121,7 +121,7 @@ class _Search:
         a ``CreationInfo`` nothing uses, is of that object."""
         found: set[_Wrong] = set()
         for obj in self._ordered(self._objects):
-            if id(obj) not in self._seen:
+            if id(obj) not in self._seen and _is_written(obj):
                 found.update(self._wrong_of(obj, _id_of(obj)))
         return sorted(found)
 
@@ -142,7 +142,11 @@ class _Search:
             if isinstance(value, (str, spdx3.Element)):  # written as an id
                 named = self._by_id.get(str(_endpoint_id(value)), [])
             expected = REFERENCE_TYPES[name]
-            if named and not isinstance(named[0], expected):
+            # Of several with one id, an object that is no element may be the
+            # one meant, and the only one of them written.
+            right = [obj for obj in named if isinstance(obj, expected)]
+            plain = [obj for obj in right if not isinstance(obj, spdx3.Element)]
+            if named and named[0] not in right and not plain:
                 actual = _type_of(named[0])
                 yield owner, name, _id_of(named[0]), actual, expected.__name__
                 continue
@@ -162,6 +166,13 @@ class _Search:
                 yield from ((name, one) for one in value)
             elif value is not None:
                 yield name, value
+
+
+def _is_written(obj: spdx3.SHACLObject) -> bool:
+    """Whether *obj*, an element or used by none, is in the SBOM: a
+    ``CreationInfo`` that nothing can name is left out."""
+    named = getattr(obj, "_id", None) or "_:"
+    return not (isinstance(obj, spdx3.CreationInfo) and str(named).startswith("_:"))
 
 
 def _id_of(obj: spdx3.SHACLObject) -> str:
