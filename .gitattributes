@@ -10,6 +10,7 @@ tests/fixtures/message-catalogue/** -text
 tests/fixtures/old-forms/** -text
 docs/licence-lists.md text eol=lf
 docs/message-codes*.md text eol=lf
+docs/provenance/** text eol=lf
 working-docs/design/provenance-taxonomy/generated/** text eol=lf
 working-docs/design/provenance-taxonomy/name-ledger/** text eol=lf
 skills/*/references/messages*.md text eol=lf

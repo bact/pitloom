@@ -80,6 +80,8 @@ and this project adheres to
   ignored, with a `WARNING:` ([#901])
 - A merge keeps provenance holding a reason, technique, status or other word
   of a later Pitloom, with an `INFO:` for each fragment ([#917])
+- The docs site has the JSON Schema of each provenance statement at its marker
+  and a page for each term, at `provenance/` ([#926])
 
 ### Changed
 
@@ -464,6 +466,9 @@ and this project adheres to
   its ids ([#914])
 - A validation that could not reach `spdx.org` ends in
   `[validation-network-failed]`, no longer `[sbom-invalid]` ([#921])
+- A setuptools project's link out of the project is no longer read into the SBOM
+  as a model or a file beside one: it gets the `WARNING:` other backends give
+  ([#924])
 - A licence file that is a dangling symbolic link has a `[file-unreadable]`
   `WARNING:`, in a project, an sdist, a wheel or a dependency ([#000])
 
@@ -584,10 +589,12 @@ and this project adheres to
 [#914]: https://github.com/bact/pitloom/pull/914
 [#915]: https://github.com/bact/pitloom/pull/915
 [#916]: https://github.com/bact/pitloom/pull/916
-[#918]: https://github.com/bact/pitloom/pull/918
 [#917]: https://github.com/bact/pitloom/pull/917
+[#918]: https://github.com/bact/pitloom/pull/918
 [#921]: https://github.com/bact/pitloom/pull/921
 [#923]: https://github.com/bact/pitloom/pull/923
+[#924]: https://github.com/bact/pitloom/pull/924
+[#926]: https://github.com/bact/pitloom/pull/926
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
