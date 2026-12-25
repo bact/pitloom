@@ -85,11 +85,11 @@ and this project adheres to
 - A licence file that gave no licence and a stated value passed over leave a source
   outcome; a dependency's file read, only if it stops a conclusion ([#932])
 - The SBOM of a wheel or sdist file, local or from PyPI, holds the file's SHA-256,
-  a second `verifiedUsing` hash with `verified_using` claims ([#000])
+  a second `verifiedUsing` hash with `verified_using` claims ([#937])
 - `embed-wheel --sbom` warns when the SBOM states a SHA-256 of the wheel file,
-  which the embed changes ([#000])
+  which the embed changes ([#937])
 - The SBOM of a yanked PyPI file says so and why in `software_sourceInfo`, with a
-  `source_info` claim ([#000])
+  `source_info` claim ([#937])
 
 ### Changed
 
@@ -626,7 +626,7 @@ and this project adheres to
 [#934]: https://github.com/bact/pitloom/pull/934
 [#935]: https://github.com/bact/pitloom/pull/935
 [#936]: https://github.com/bact/pitloom/pull/936
-[#000]: https://github.com/bact/pitloom/pull/000
+[#937]: https://github.com/bact/pitloom/pull/937
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
