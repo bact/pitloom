@@ -50,7 +50,7 @@ What writes, carries and reads an entry in the old string form.
 
 | Id | What | Where (read) | Measured | Planned to go with | Left for step 9 |
 | --- | --- | --- | --- | --- | --- |
-| L1 | the old string builders `provenance_source`, `provenance_segment`, `provenance_note` | `core/provenance.py:218`, `:226`, `:241` | 139 lines in 42 files match `provenance_(source\|segment)\(`; tests: 42 lines in 10 files | each area's output PR (the groups below) | the three functions, once no caller is left; `tests/test_provenance_builders_lint.py` then guards `claim_entry` only |
+| L1 | the old string builders `provenance_source`, `provenance_segment` (`provenance_note` went in 14.0) | `core/provenance.py:218`, `:226`, `:241` | 139 lines in 42 files match `provenance_(source\|segment)\(`; tests: 42 lines in 10 files | each area's output PR (the groups below) | the three functions, once no caller is left; `tests/test_provenance_builders_lint.py` then guards `claim_entry` only |
 | L2 | the old parser `parse_provenance_value`, with `_KEY_MAP` (`field` to `location`, `role`, `evidence`), `PROVENANCE_SEGMENT_KEYS`, `_KNOWN_KEYS` | `core/provenance.py:257`, `:50`, `:160`, `:183` | 37 lines in 16 files; tests: 62 lines in 19 files | no page gives a PR; "`_KEY_MAP`'s `field` to `location` rename: one name in both forms" (renames-and-migration.md, "Code that goes away") | all of it; each reader that uses the parsed dict as data moves to the claim record first (L9 to L12) |
 | L3 | the hint for today's string: `LegacyForm`, `PLAIN_FORM`, `NO_FIELD`, `legacy_claim_entry`, `record_legacy_claim`, `states_same_fact`, `relabel_entry` | `core/legacy_entry.py:57-253` | `LegacyForm`: 44 lines in 14 files; tests: 66 lines in 9 files; the module name: 57 lines in 40 files of `src` | each area's output PR drops its hints (2.3b did for content facts: flip.md, "PR 2.3b") | the class and the legacy printer; `states_same_fact` and `relabel_entry` read both forms (step 3, inventory.md:198) and are cut to one; the module renamed (proposed: `core/claim_entry.py`) |
 | L4 | the legacy mapping: 107 values, 13 with no row | `core/claim/_legacy.py` (422 lines), `_legacy_labels.py` (237), `_legacy_methods.py` (397); exported at `core/claim/__init__.py:71-75` | used outside `core/claim` only at `core/legacy_entry.py:97`, `:124`, `:143`; tests: 36 lines in 5 files | none | the three modules and their tests; the "was" column of `core/claim/_techniques.py:16` (the old `Method` word each technique replaces) is kept or dropped by Q1's answer on old input |
@@ -156,14 +156,14 @@ that page lists beside them, read again at 75c83e99:
 
 | Id | Label | Writer (read) | Which page takes it |
 | --- | --- | --- | --- |
-| N1 | `unknown` (`Source: unknown \| Method: inspect_caller ...`) | **gone** ([loom-entries-as-built.md](loom-entries-as-built.md)); W19 still writes it for a dataset's `declared_license=` | none; with U4 |
+| N1 | `unknown` (`Source: unknown \| Method: inspect_caller ...`) | **gone** ([loom-entries-as-built.md](loom-entries-as-built.md)); W19 still writes it for a dataset's `license_declared=` | none; with U4 |
 | N2 | `Unknown source` | `assemble/spdx3/_dep_groups.py:110`, `:176`; `document.py:297` | step 4, claims.md:139: "a fault to fix at the reader"; no PR named |
 | N3 | `Version resolved: Project lock file`, `... Build-time environment (importlib.metadata)` | `assemble/spdx3/deps_installed.py:367`, `:371` | step 5 (versions.md:42-44), PR 5.2 |
 | N4 | `Phantom dependency bundled in distribution artifact` | `assemble/spdx3/deps_phantom.py:92` | step 5 (stand-ins-and-silent-fields.md:42); the PR not read |
 | N5 | `SBOM author`, `AI agent`, the agent-with-vendor label | no code; `skills/sbom-enrich/SKILL.md:83-87`, `references/provenance-roles.md`, `references/examples.md` (18 lines with `Role: ` in 4 skill files) | step 9 (conflicts.md of step 8, "Not in step 8"); Q3 |
-| N6 | `Source: AI model metadata` | `assemble/spdx3/_document_model.py:416` (the default label of `add_model_license`) | no step page names it (`grep`); inferred: step 7 (a licence label) |
-| N7 | `Source: model file / Hugging Face Hub` | `assemble/spdx3/ai.py:407` | step 6, inventory.md:105 (L5), "a fault", passed to step 7 (step 6, claims.md:176) |
-| N8 | `Source: Dataset metadata` | `assemble/spdx3/dataset.py:145` | step 7 (writers.md:107, W19) |
+| N6 | `Source: AI model metadata` | `assemble/spdx3/_document_model.py:416` (the default label of `add_model_license`) | **gone** (ruled 2026-12-24, N6 to N8: no source entry when none is recorded) |
+| N7 | `Source: model file / Hugging Face Hub` | `assemble/spdx3/ai.py:407` | **gone**, as N6 |
+| N8 | `Source: Dataset metadata` | `assemble/spdx3/dataset.py:145` | **gone**, as N6 |
 
 ## Schema markers
 

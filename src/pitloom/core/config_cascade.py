@@ -54,6 +54,7 @@ from pitloom.core.credential_policy import MODE_REFUSE, MODE_WARN, CredentialPol
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.given_path import GivenPath
 from pitloom.core.internal_error import InternalError
+from pitloom.core.licence_settings import require_license_variant
 from pitloom.core.model_extract_limit import (
     require_max_download_bytes,
     require_positive_ceiling,
@@ -165,6 +166,8 @@ class ConfigOverrides:
     scan_model_usage: bool | None = None
     content_type: bool | None = None
     content_type_detector: str | None = None
+    license_variant: str | None = None
+    read_dependency_license_files: bool | None = None
     offline: bool | None = None
     pretty: bool | None = None
     describe_relationship: bool | None = None
@@ -287,6 +290,8 @@ _PLAIN_OVERRIDES = {
     "scan_model_usage": "scan_model_usage",
     "content_type": "content_type_enabled",
     "content_type_detector": "content_type_detector",
+    "license_variant": "license_variant",
+    "read_dependency_license_files": "read_dependency_license_files",
     "offline": "offline",
     "pretty": "pretty",
     "describe_relationship": "describe_relationship",
@@ -304,10 +309,12 @@ def apply_overrides(cfg: PitloomConfig, overrides: ConfigOverrides) -> PitloomCo
 
     Raises:
         ValueError: if the *resulting* content-type detector is not one of
-            :data:`~pitloom.core.config.VALID_CONTENT_TYPE_DETECTORS`. The
+            :data:`~pitloom.core.config.VALID_CONTENT_TYPE_DETECTORS`, or its
+            licence variant not one of
+            :data:`~pitloom.core.licence_settings.LICENSE_VARIANTS`. The
             effective value is what gets checked, not just the override, so
             a hand-built :class:`~pitloom.core.config.PitloomConfig` cannot
-            smuggle an invalid detector past a caller that overrode nothing.
+            smuggle an invalid one past a caller that overrode nothing.
     """
     changes: dict[str, Any] = {}
     if overrides.provenance is not None:
@@ -341,6 +348,7 @@ def apply_overrides(cfg: PitloomConfig, overrides: ConfigOverrides) -> PitloomCo
         changes["provenance_scan"] = provenance_scan_argument(overrides.provenance_scan)
     merged = dataclasses.replace(cfg, **changes)
     _require_valid_content_type_detector(merged.content_type_detector)
+    require_license_variant(merged.license_variant)
     return merged
 
 

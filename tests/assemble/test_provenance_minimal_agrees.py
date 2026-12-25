@@ -23,7 +23,9 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._provenance_agrees import with_agreed_claims
-from pitloom.assemble.spdx3._provenance_encoders import comment_provenance
+from pitloom.assemble.spdx3._provenance_minimal import (
+    comment_provenance,
+)
 from pitloom.assemble.spdx3.provenance import emit_provenance, filter_high_signal
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
@@ -92,8 +94,9 @@ def test_minimal_drops_the_card_claim_when_nothing_agrees() -> None:
 _MISNAMED: dict[str, dict[str, Any]] = {
     "label": {"source": "LICENSE"},
     "kind": {"kind": cm.KIND_MANIFEST},
-    "asserter": {"asserter": cm.SBOM_TOOL},
-    "basis": {"basis": cm.DETECTED},
+    "asserter": {"asserter": cm.OTHER_PARTY},
+    # An unset facet names any: an originator has no other basis.
+    "basis": {"asserter": None, "basis": cm.DETECTED},
     "method": {"method": cm.MATCHED},
     "technique": {"technique": "weight-comparison"},
     "tool": {"tool": "kit 1.2.0"},

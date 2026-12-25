@@ -71,7 +71,7 @@ __all__ = [
     "reasons_of_outcome",
 ]
 
-ReasonClass = Literal["fault", "limit", "policy", "denied", "reference", "not-able"]
+ReasonClass = Literal["fault", "limit", "policy", "denied", "reference", "unable"]
 
 #: The six classes, in the order of the design page.
 REASON_CLASSES: Final[tuple[ReasonClass, ...]] = (
@@ -80,7 +80,7 @@ REASON_CLASSES: Final[tuple[ReasonClass, ...]] = (
     "policy",
     "denied",
     "reference",
-    "not-able",
+    "unable",
 )
 
 #: The class of each reason (never recorded).
@@ -95,9 +95,9 @@ REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
         REASON_FILE_UNREADABLE: "fault",
         REASON_DIR_UNLISTABLE: "fault",
         REASON_READER_NOT_RUN: "policy",
-        REASON_TOOL_MISSING: "not-able",
+        REASON_TOOL_MISSING: "unable",
         REASON_ACCESS_DENIED: "denied",
-        REASON_TOOL_INCOMPATIBLE: "not-able",
+        REASON_TOOL_INCOMPATIBLE: "unable",
         REASON_OVER_HUB_TIMEOUT: "limit",
         # Ruled 2026-12-09 (reason.md, step 9 Q18).
         REASON_OVER_HUB_FETCH_LIMIT: "limit",
@@ -105,16 +105,16 @@ REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
         REASON_OVER_READER_FIELD_LIMIT: "limit",
         REASON_OVER_READER_MODEL_LIMIT: "limit",
         REASON_SOURCE_MALFORMED: "fault",
-        REASON_FORMAT_UNSUPPORTED: "not-able",
+        REASON_FORMAT_UNSUPPORTED: "unable",
         # Model provenance: Pitloom does not perform the
         # operation that turns the stored bytes into the weights; it has
         # no reader for the format.
-        REASON_WEIGHTS_UNDECODED: "not-able",
-        REASON_NO_READER: "not-able",
+        REASON_WEIGHTS_UNDECODED: "unable",
+        REASON_NO_READER: "unable",
         REASON_NOT_CACHED: "policy",
         REASON_TOOL_FAILED: "fault",
-        REASON_TOOL_NOT_APPLICABLE: "not-able",
-        REASON_ENTRY_UNSUPPORTED: "not-able",
+        REASON_TOOL_NOT_APPLICABLE: "unable",
+        REASON_ENTRY_UNSUPPORTED: "unable",
     }
 )
 

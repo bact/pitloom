@@ -297,7 +297,7 @@ _DATEUTIL = ("Apache-2.0", "BSD-3-Clause")
         (
             "numpy-2.5.5-LICENSE",
             "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
-            ("BSD-3-Clause", "BSD-3-Clause-Open-MPI", "GPL-3.0-only"),
+            ("BSD-3-Clause", "BSD-3-Clause-Open-MPI", "GPL-3.0"),
         ),
         # typeshed's Apache-2.0, then the MIT text of some of its parts
         ("types-setuptools-84.2.0.20261122-LICENSE", "Apache-2.0", _TWO),

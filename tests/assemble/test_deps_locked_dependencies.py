@@ -25,12 +25,17 @@ from pitloom.assemble.spdx3.deps import add_dependencies
 from pitloom.assemble.spdx3.document import _locked_dependencies_completeness
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
+from pitloom.core.lock_origin import LockOrigin, lock_seed_facts
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._assembling import build
 
 from .conftest import _make_ci
+
+
+def _lock(source: str) -> str:
+    return lock_seed_facts(LockOrigin(source, "resolved_lockfile"))
 
 
 def test_add_dependencies_completeness_kwarg_sets_relationship_field() -> None:
@@ -269,24 +274,23 @@ def test_locked_dependencies_same_content_different_provenance_changes_doc_uuid(
     """Two documents with an *identical* resolved dependency set but from
     different lock sources (e.g. a ``poetry.lock``-only run and a
     ``pylock.toml``-only run of the same project happening to resolve to
-    the same pins) must not collide on the same doc UUID either -- their
-    ``provenance["locked_dependencies"]`` strings (and any override note)
-    differ, which is a real content difference in the generated document
-    that seeding on dependency content alone would miss."""
+    the same pins) must not collide on the same doc UUID either: each
+    document names its own source, a real content difference that seeding
+    on dependency content alone would miss."""
     same_content = ["idna==3.7"]
     from_poetry = compute_doc_uuid(
         "pkg",
         "1.0.0",
         ["requests>=2.0"],
         locked_dependencies=same_content,
-        locked_dependencies_seed=("Source: poetry.lock | Method: resolved_lockfile"),
+        locked_dependencies_seed=_lock("poetry.lock"),
     )
     from_pylock = compute_doc_uuid(
         "pkg",
         "1.0.0",
         ["requests>=2.0"],
         locked_dependencies=same_content,
-        locked_dependencies_seed=("Source: pylock.toml | Method: resolved_lockfile"),
+        locked_dependencies_seed=_lock("pylock.toml"),
     )
     unattributed = compute_doc_uuid(
         "pkg", "1.0.0", ["requests>=2.0"], locked_dependencies=same_content
@@ -317,7 +321,7 @@ def test_locked_dependencies_seed_omitted_matches_empty_string() -> None:
 def test_locked_dependencies_omitted_matches_empty_list() -> None:
     """Omitting ``locked_dependencies`` entirely (every pre-existing call
     site) must produce the same UUID as passing an empty list *with no
-    provenance* -- the new parameter is purely additive, never a
+    source* -- the new parameter is purely additive, never a
     behaviour change for callers that don't know about it."""
     omitted = compute_doc_uuid("pkg", "1.0.0", ["requests>=2.0"])
     empty = compute_doc_uuid("pkg", "1.0.0", ["requests>=2.0"], locked_dependencies=[])
@@ -329,10 +333,10 @@ def test_valid_empty_lock_does_not_collide_with_no_lock_or_a_different_empty_loc
     None
 ):
     """A resolved lock file with zero runtime dependencies still carries its
-    own ``provenance["locked_dependencies"]`` string. Gating the UUID seed on
+    own source. Gating the UUID seed on
     ``locked_dependencies`` being non-empty would collide such a document with
     (a) one with no lock at all and (b) a different lock source that also
-    resolved to zero dependencies; three different provenance outcomes must
+    resolved to zero dependencies; three different documents must
     not share one UUID."""
     no_lock_at_all = compute_doc_uuid("pkg", "1.0.0", ["requests>=2.0"])
     empty_from_pylock = compute_doc_uuid(
@@ -340,14 +344,14 @@ def test_valid_empty_lock_does_not_collide_with_no_lock_or_a_different_empty_loc
         "1.0.0",
         ["requests>=2.0"],
         locked_dependencies=[],
-        locked_dependencies_seed=("Source: pylock.toml | Method: resolved_lockfile"),
+        locked_dependencies_seed=_lock("pylock.toml"),
     )
     empty_from_uv = compute_doc_uuid(
         "pkg",
         "1.0.0",
         ["requests>=2.0"],
         locked_dependencies=[],
-        locked_dependencies_seed=("Source: uv.lock | Method: resolved_lockfile"),
+        locked_dependencies_seed=_lock("uv.lock"),
     )
 
     assert len({no_lock_at_all, empty_from_pylock, empty_from_uv}) == 3

@@ -88,12 +88,28 @@ The three points slices 1 and 2 left:
    `passed-over` (the lock's).
 3. **The lock's own spelling is lost in `agrees`** (`3.6` beside a pin of
    `3.6.0`): an entry of `agrees` has no place for a value.
-4. **A list read from two files, or a caller's entry with no claim, keeps
-   `conflict/1`** (field `dependency_version`), under the new id prefix: which
-   file holds the requirement is not known, and a candidate must not guess.
-   The same case has no `version` entry for a pin. For a lock whose entry has
+4. **A caller's entry with no claim keeps `conflict/1`** (field
+   `dependency_version`), under the new id prefix: where the requirement is
+   stated is not known, and a candidate must not guess. The same case has no
+   `version` entry for a pin. A list read from two files (`setup.py` and
+   `setup.cfg`) was the same until PR 14.1b: its reader now records which file
+   states each requirement (`core/dependency_statements.py`), so the entry and
+   the candidate name that file, and the second in `agrees` when both state it
+   alike, marker and extra included (taken, owner to confirm). The package's
+   `dependency` entry has a claim of each file that states the package. For a lock whose entry has
    no claim there is no `locked_dependency` record; its `WARNING:` is said.
-   A caller's list with no source is a candidate with no `source` (#875).
+   A caller's list, declared or locked, with no provenance at all is a claim
+   of the calling script since PR 14.1b (`caller`, `originator`; taken, owner
+   to confirm).
+   Left as it was, for such a caller: a hash of its lock has no
+   `verified_using` entry, a package its lock pins at several versions has the
+   `WARNING:` only, and a caller on a `ThreadPoolExecutor` is named by the
+   standard library's `thread.py` (`caller_file` takes the nearest frame
+   outside Pitloom).
+   Left too: a `pyproject.toml` that both states `dependencies` and lists it
+   as dynamic (setuptools refuses it, Pitloom warns) credits `setup.py` for
+   the whole list; two `ProjectMetadata` a caller merges give a list with no
+   provenance that of the second.
    A pin such a lock agrees with, over a range, is `conflict/1` too: `agrees`
    could not name the lock.
 5. **A range candidate is `method: parsed`**, as a pin's claim is: both are

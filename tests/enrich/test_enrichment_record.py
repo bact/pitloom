@@ -153,7 +153,7 @@ def test_each_claim_states_what_the_element_s_own_entry_states(
         assert added.claim.value
 
 
-def test_the_entries_of_the_licence_and_the_datasets_stay_as_they_were(
+def test_the_entries_of_the_licence_and_the_datasets(
     tmp_path: Path,
 ) -> None:
     _write(tmp_path, _CARD)
@@ -161,9 +161,11 @@ def test_the_entries_of_the_licence_and_the_datasets_stay_as_they_were(
     ReadmeEnricher().enrich(model, model_dir=tmp_path)
     plain = "Source: README.md | Method: yaml_frontmatter"
     assert _own_entry(model, "license") == plain
-    assert _own_entry(model, "dataset.squad") == plain
+    listed = "Source: README.md | Kind: card | Location: #/datasets/%d | "
+    listed += "Asserter: originator | %sBasis: declared"
+    assert _own_entry(model, "dataset.squad") == listed % (1, "")
     assert _own_entry(model, "dataset.org/data-two") == (
-        "Source: README.md | Field: model card YAML (datasets) | Method: hub_dataset_id"
+        listed % (2, "Method: parsed | Technique: url-path | ")
     )
 
 

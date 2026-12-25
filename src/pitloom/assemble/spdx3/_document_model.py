@@ -53,6 +53,7 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.assemble.spdx3.provenance_git import add_model_git_state
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.annotation_id import annotation_id
 from pitloom.core.base_model_caller import with_caller_bases
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.file_hash import HexDigests
@@ -296,8 +297,8 @@ def build_model(
                 subject_spdx_id=require_spdx_id(ai_pkg),
                 added=added,
                 creation_info=enrich_ci,
-                annotation_spdx_id=generate_spdx_id(
-                    "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
+                annotation_spdx_id=annotation_id(
+                    "enrichment", doc_name=doc_name, doc_uuid=doc_uuid
                 ),
                 escapes=escapes,
             )
@@ -305,7 +306,6 @@ def build_model(
     related += add_model_license(
         model,
         require_spdx_id(ai_pkg),
-        "Source: AI model metadata",
         (spdx_ci, doc_name, doc_uuid),
         exporter,
         prov_cfg,

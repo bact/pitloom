@@ -96,7 +96,7 @@ def test_a_field_and_a_classifier_of_one_source(route: str, tmp_path: Path) -> N
         ("MIT", "selected"),
         ("Apache Software License", "passed-over"),
     ]
-    assert record["rule"] == {"declared_license": "source-order"}
+    assert record["rule"] == {"license_declared": "source-order"}
     assert entry["rule"] == "source-order"
     assert kinds == {"hasDeclaredLicense"}
 
@@ -138,7 +138,7 @@ def test_neither_is_selected_when_a_file_is_declared_instead(
 
 
 def test_a_licence_file_that_differs_is_the_other_form(tmp_path: Path) -> None:
-    """Both conflicts at once: each by its own form and its own count."""
+    """Both conflicts at once: each in its own form, in one count."""
     files = {
         "setup.py": f"{_SETUP}license='MIT')\n",
         "setup.cfg": "[metadata]\nversion = 2\nlicense = MIT\n",
@@ -146,9 +146,10 @@ def test_a_licence_file_that_differs_is_the_other_form(tmp_path: Path) -> None:
     }
     conflicts, entry, _ = _read(_written(tmp_path, files))
     forms = {ident: (c["field"], c["schema"]) for ident, c in conflicts.items()}
-    (other,) = (ident for ident in forms if not ident.startswith("Annotation-conflict"))
-    assert forms.pop(other) == ("license", CONFLICT_SCHEMA_URL)
-    assert forms == {"Annotation-conflict-1": ("version", cm.CONFLICT_SCHEMA)}
+    assert forms == {
+        "Annotation-conflict-1": ("license", CONFLICT_SCHEMA_URL),
+        "Annotation-conflict-2": ("version", cm.CONFLICT_SCHEMA),
+    }
     assert "rule" not in entry
 
 

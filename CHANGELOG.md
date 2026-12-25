@@ -69,6 +69,12 @@ and this project adheres to
   `application/vnd.hdfgroup.hdf5`, `--content-type` given or not ([#856])
 - A Core ML `.mlpackage` on disk is read by its model specification: the fields
   of a `.mlmodel`, in the package that lists its files ([#857])
+- `--license-variant only|or-later|none` (`license-variant`): the variant
+  concluded for a GNU-style licence when nothing states one; default `only`
+  ([#000])
+- `--read-dependency-license-files` (`read-dependency-license-files`): read a
+  dependency's licence files also beside its stated licence; default off
+  ([#000])
 
 ### Changed
 
@@ -196,7 +202,7 @@ and this project adheres to
 - `loom merge` keeps a run record setting it does not know, with one `INFO:`
   `[fragment-unsupported/setting]`, instead of dropping the record ([#825])
 - A `loom` run's caller and `hyperparameter.<key>` provenance is written as
-  claims, none when no caller is found, but for `declared_license=` ([#836])
+  claims, none when no caller is found, but for `license_declared=` ([#836])
 - The run record lists the settings that shape the SBOM (`provenance_detail`,
   `network_access` and 15 more); a merge's own record, its limits only ([#837])
 - The record of what an enrichment run added is `enrichment/2`: a `field` map of
@@ -237,8 +243,8 @@ and this project adheres to
   joined by `AND`; `[license-ambiguous]` reworded ([#867])
 - A model card's `license` list declares each licence, concludes none, with a
   comment, as a dataset card's ([#867])
-- A licence field and classifiers are compared by one rule on every surface, in
-  any order: [rule](docs/licence-decision-rules.md#a-licence-field-and-classifiers)
+- A licence field and the classifiers beside it are read by one rule on every
+  surface: [rule](docs/licence-decision-rules.md#a-licence-field-and-classifiers)
   ([#867])
 - Free text that names only one of several classifiers (`MIT` beside MIT and
   ISC): each is declared, none concluded, `[license-ambiguous]` ([#867])
@@ -257,13 +263,32 @@ and this project adheres to
   Annotation, whose candidates name their `fragment` ([#873])
 - The `sbom-enrich` skill writes claim strings, not `Role:` lines; `loom fragment
   validate` warns of a claim string it cannot read ([#875])
-- A library caller's dependency list with no recorded source gets no `dependency`
-  entry or conflict `source`, no longer `Unknown source` or an empty one ([#875])
+- A library caller's dependency or locked list with no provenance names the
+  calling script (`Kind: caller`), not `Unknown source` or `lock file` ([#875],
+  [#889])
 - Provenance names: `file_contributor`, `dataset_type`, `download_url` (was
   `download_location`); CRFsuite `attribute_count`, `feature_count` and fastText
   `loss_name`, in the artifact metadata too ([#879])
+- A bad `agrees` entry or source outcome handed in by a caller or fragment is
+  warned of (`claim-invalid/...`); the SBOM is still written ([#881], [#887])
+- The `loom` SDK's `declared_license=` argument is `license_declared=`; the old
+  one raises `TypeError` ([#882])
+- The document id of a project with a lock or pin file is made from that file's
+  name and kind; its ids change once: run `loom enrich` again ([#884])
+- Dataset fields read from a Croissant file, a dataset card or a local model
+  card's list are claims (`Kind: card`) but the licence; `keywords` has none ([#886])
+- A caller's invalid claim that other claims are written from stops the run with
+  `claim-invalid/entry`, not an internal error ([#887])
+- A fragment merge no longer loses the sources in `agrees` of a conflict record
+  candidate ([#887])
+- The id of a provenance annotation says its kind: `Annotation-fields-1`,
+  `Annotation-run-1` (was `Annotation-1`, `RunRecord-1`) ([#890])
 - Metadata and a licence file that state licences that differ: one `WARNING:` per
   package, `[license-conflict/license-file]`, for dependencies too ([#000])
+- A model's or dataset's licence that a library caller gives with no provenance
+  has no made-up `Source:` entry; it stays declared ([#000])
+- `variant not stated` names the variant concluded, or none; a file of several
+  licences is said with `GPL-2.0` where LicenseID tells no variant ([#000])
 
 ### Fixed
 
@@ -353,6 +378,19 @@ and this project adheres to
   its prose or a key, or one that cannot be read, is warned about or refused
   ([#869])
 - A password hidden by escapes in a URL is masked in printed lines ([#869])
+- `loom merge` no longer fails with `[reference-not-found]`, depending on file
+  order, when an input names, or is rooted at, an id that another input drops;
+  `[fragment-id-conflict/reference]` warns when two elements had it ([#876])
+- `loom merge` unifies a file with an earlier copy also by a digest that copy
+  got in the same merge ([#876])
+- A model file or merged fragment named outside UTF-8 no longer stops `loom`,
+  and a model stays linked to its file; such names are written as `\udcXX` with a warning ([#883])
+- A merge of two fragments' comments no longer drops the prefix of a provenance
+  line whose first entry both have ([#886])
+- The `sbom-enrich` skill writes a licence relationship for a licence the agent
+  infers only once the SBOM author confirms it ([#888])
+- A version pinned in a dependency list split between `setup.py` and `setup.cfg`
+  has a `version` entry, and a conflict with a lock names its file ([#889])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -440,9 +478,19 @@ and this project adheres to
 [#871]: https://github.com/bact/pitloom/pull/871
 [#873]: https://github.com/bact/pitloom/pull/873
 [#875]: https://github.com/bact/pitloom/pull/875
+[#876]: https://github.com/bact/pitloom/pull/876
 [#877]: https://github.com/bact/pitloom/pull/877
 [#878]: https://github.com/bact/pitloom/pull/878
 [#879]: https://github.com/bact/pitloom/pull/879
+[#881]: https://github.com/bact/pitloom/pull/881
+[#882]: https://github.com/bact/pitloom/pull/882
+[#883]: https://github.com/bact/pitloom/pull/883
+[#884]: https://github.com/bact/pitloom/pull/884
+[#886]: https://github.com/bact/pitloom/pull/886
+[#887]: https://github.com/bact/pitloom/pull/887
+[#888]: https://github.com/bact/pitloom/pull/888
+[#889]: https://github.com/bact/pitloom/pull/889
+[#890]: https://github.com/bact/pitloom/pull/890
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

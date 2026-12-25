@@ -13,6 +13,7 @@ from __future__ import annotations
 import email
 import logging
 import re
+from collections.abc import Collection
 from importlib.metadata import PackageNotFoundError, distribution
 from importlib.metadata import version as get_package_version
 from typing import Final, Literal
@@ -43,6 +44,10 @@ from pitloom.assemble.spdx3.provenance import (
     INSTALLED_DEPENDENCY_SOURCE,
     ProvenanceEncoder,
 )
+from pitloom.core import claim as cm
+from pitloom.core.invocation import caller_claim
+from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.models import build_pypi_purl
 from pitloom.core.pep508 import parse_requirement
 from pitloom.core.provenance import (
@@ -78,12 +83,22 @@ VERSION_FROM_ENVIRONMENT: Final = "environment"
 _HOMEPAGE_LABELS = ("homepage", "home page", "home")
 _DOWNLOAD_LABELS = ("download",)
 
-#: The entry of a project's lock when its metadata has none (a library
-#: caller's), in :mod:`pitloom.assemble.spdx3.deps` and
-#: :mod:`pitloom.assemble.spdx3._dep_groups` alike.
-_DEFAULT_LOCKED_PROVENANCE = "Source: lock file | Method: resolved_lockfile"
-
 log = logging.getLogger(__name__)
+
+
+def caller_list_entry(field: str) -> str:
+    """The entry of a project's declared (*field* ``dependencies``) or
+    locked (``locked_dependencies``) list when its metadata has none: the
+    library caller that gave the list, handing on what the project states.
+    It walks the stack for the caller's file: ask only for a list that is
+    not empty."""
+    return claims_entry(caller_claim(field, asserter=cm.ORIGINATOR))
+
+
+def list_entry(given: str | None, field: str, items: Collection[object] | None) -> str:
+    """The entry of the list *field* that holds *items*: *given*, else, for
+    one that is not empty, :func:`caller_list_entry`; else ``""``."""
+    return given or (caller_list_entry(field) if items else "")
 
 
 def get_pkg_metadata(dep_name: str) -> email.message.Message[str, str]:
@@ -271,6 +286,7 @@ def _enrich_from_installed(
     encoder: ProvenanceEncoder | None = None,
     offline: bool = False,
     content_type_detector: str = "auto",
+    licence_settings: LicenceSettings = DEFAULT_LICENCE_SETTINGS,
     weak: WeakLicense | None = None,
     installed_source: str = INSTALLED_DEPENDENCY_SOURCE,
     entries: dict[str, str] | None = None,
@@ -354,10 +370,17 @@ def _enrich_from_installed(
     )
     if apply_dependency_license(
         metadata,
-        dist_licences(dep_name, pkg_meta, metadata.value, installed_source),
+        dist_licences(
+            dep_name,
+            pkg_meta,
+            metadata.value,
+            installed_source,
+            beside_stated=licence_settings.read_dependency_files,
+        ),
         dep_package,
         (creation_info, doc_name, doc_uuid),
         exporter,
+        variant=licence_settings.variant,
         weak=weak,
         entries=entries,
         provenance_config=provenance_config,

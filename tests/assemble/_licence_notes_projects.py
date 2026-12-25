@@ -134,13 +134,15 @@ def _licence_files(tmp: Path) -> None:
     assert said(graph_of_sbom(generate_wheel_sbom(wheel))).declared == []
 
 
-def _dependency(tmp: Path, headers: str, files: dict[str, bytes]) -> list[str]:
+def _dependency(
+    tmp: Path, headers: str, files: dict[str, bytes], *, read_files: bool = False
+) -> list[str]:
     """What is declared of a dependency of *headers* whose ``.dist-info``
-    holds *files*."""
+    holds *files*, *read_files* the ``read-dependency-license-files``."""
     tmp.mkdir()
     with pytest.MonkeyPatch.context() as patch:
         patch.syspath_prepend(str(install(tmp / "site", headers, files)))
-        graph = library_graph(tmp)
+        graph = library_graph(tmp, read_files=read_files)
     return said(graph, package_id(graph)).declared
 
 
@@ -162,6 +164,9 @@ def _dependency_files(tmp: Path) -> None:
     ]  # fmt: skip
     for number, (headers, files, declared) in enumerate(cases):
         assert _dependency(tmp / str(number), headers, files) == declared, number
+    stated = "License-Expression: Apache-2.0\n"
+    found = _dependency(tmp / "always", stated, held, read_files=True)
+    assert found == ["Apache-2.0", "MIT"]
 
 
 def _citation(tmp: Path) -> None:
@@ -254,7 +259,9 @@ CASES: Final[dict[str, Case]] = {
     "dependency-licence-files": (
         "read when its metadata gives no SPDX licence or expression, or one of "
         "several classifiers names only a [family]"
-        "(metadata-provenance-licences.md#families-of-licences) (`BSD License`); "
+        "(metadata-provenance-licences.md#families-of-licences) (`BSD License`), "
+        "and always with [`read-dependency-license-files`]"
+        "(licence-decision-rules.md#what-pitloom-concludes-for-a-dependency); "
         "without the header, files named as those of a project; a `NOTICE` and "
         "the licences of bundled code are left out",
         _dependency_files,

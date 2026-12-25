@@ -52,7 +52,8 @@ from pitloom.assemble.spdx3.provenance import (
     emit_provenance,
 )
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.models import build_relationship, generate_spdx_id
+from pitloom.core.annotation_id import annotation_id
+from pitloom.core.models import build_relationship
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.hashes import file_digests_of
@@ -82,7 +83,6 @@ __all__ = [
 def add_model_license(
     ai_model: AiModelMetadata,
     package_spdx_id: str,
-    default_source: str,
     doc: tuple[spdx3.CreationInfo, str, str],
     exporter: Spdx3JsonExporter,
     config: ProvenanceConfig | None,
@@ -94,9 +94,9 @@ def add_model_license(
     or concluded relationship; return them, labelled for
     :func:`finish_ai_package`
     (:func:`~pitloom.assemble.spdx3.deps_license.add_license_relationships`).
-    *doc* is the creation info, document name and uuid; *default_source*
-    is the provenance when the model records none; *escapes* is the
-    model's collector."""
+    *doc* is the creation info, document name and uuid; *escapes* is the
+    model's collector. A licence whose origin the model does not record is
+    declared with no source entry."""
     if not ai_model.license:
         return []
     further = ai_model.further_licenses.texts if ai_model.further_licenses else ()
@@ -106,7 +106,7 @@ def add_model_license(
         for labelled in add_license_relationships(
             licence,
             package_spdx_id,
-            ai_model.provenance.get("license", default_source),
+            ai_model.provenance.get("license", ""),
             doc,
             exporter,
             config,
@@ -262,8 +262,8 @@ def _add_single_ai_model(
                 subject_spdx_id=ai_pkg_id,
                 added=added,
                 creation_info=enrich_ci,
-                annotation_spdx_id=generate_spdx_id(
-                    "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
+                annotation_spdx_id=annotation_id(
+                    "enrichment", doc_name=doc_name, doc_uuid=doc_uuid
                 ),
                 escapes=escapes,
             )
@@ -271,7 +271,6 @@ def _add_single_ai_model(
     related += add_model_license(
         ai_model,
         ai_pkg_id,
-        "Source: model file / Hugging Face Hub",
         (creation_info, doc_name, doc_uuid),
         exporter,
         config,

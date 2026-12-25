@@ -30,6 +30,7 @@ from pitloom.core.claim._records import (
     SourceOutcome,
     SourceRef,
     StandIn,
+    UnreadAgreeing,
 )
 from pitloom.core.claim._string import ParsedClaim
 
@@ -40,6 +41,7 @@ _MINIMAL: tuple[object, ...] = (
     SourceRef(label="pyproject.toml"),
     ChangeSteps(),
     Agreeing(source="LICENSE"),
+    UnreadAgreeing(source="", codes=("unknown-key",)),
     Claim(field="license"),
     StandIn(field="name", technique="stand-in-name", value="unknown"),
     SourceOutcome(source=_SOURCE, outcome="failed"),

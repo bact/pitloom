@@ -80,6 +80,7 @@ from pitloom.assemble.spdx3.provenance_acquisition import (
 from pitloom.assemble.spdx3.provenance_git import asked_of_git, git_provenance
 from pitloom.core.base_model_caller import with_caller_bases
 from pitloom.core.document import DocumentModel, document_uuid
+from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.models import _clear_doc_counters, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.requirements import normalize_dependency_specifier
@@ -157,6 +158,7 @@ def build(
     enrichment_results_by_model: list[list[EnrichmentResult]] | None = None,
     offline: bool = False,
     content_type_detector: str = "auto",
+    licence_settings: LicenceSettings = DEFAULT_LICENCE_SETTINGS,
     identity_info_due: Callable[[], bool] | None = None,
     run_settings: RunSettings,
 ) -> Spdx3JsonExporter:
@@ -179,6 +181,8 @@ def build(
     supplies stable ids; *provenance* defaults to
     :class:`~pitloom.core.provenance.ProvenanceConfig`'s defaults.
     *content_type_detector* reaches each dependency's originator enrichment.
+    *licence_settings* steers the licence concluded for the main package and
+    for each dependency, and which licence files of a dependency are read.
     *identity_info_due* is called before the unknown-identity ``INFO:``
     (given with a *registry*) and returns whether to log it, so a batch logs
     it once. ``doc.acquisition`` (a downloaded archive) adds one provenance
@@ -269,7 +273,7 @@ def build(
         exporter.registry_non_readers.add(require_spdx_id(main_package))
         if registry is not None and (identity_info_due is None or identity_info_due()):
             info_identity_unknown()
-    licences = read_root_licences(metadata)
+    licences = read_root_licences(metadata, licence_settings.variant)
     disputed = licences.conflicts_in(metadata)
     emit_provenance(
         subject=main_package,
@@ -333,6 +337,7 @@ def build(
             provenance_config=prov_cfg,
             encoder=encoder,
             content_type_detector=content_type_detector,
+            licence_settings=licence_settings,
             release_info_cache=release_info_cache,
             locked_versions=locked_versions,
             locked_provenance=groups.locked_provenance,
@@ -356,6 +361,7 @@ def build(
                 provenance_config=prov_cfg,
                 encoder=encoder,
                 content_type_detector=content_type_detector,
+                licence_settings=licence_settings,
                 release_info_cache=release_info_cache,
                 completeness=_locked_dependencies_completeness(metadata),
                 locked_hashes=metadata.locked_dependency_hashes,

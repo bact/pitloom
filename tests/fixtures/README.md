@@ -74,7 +74,11 @@ SPDX-License-Identifier: CC0-1.0
       reader of the kit's output and the fake kit of
       `tests/enrich/provenance_kit/`
     - [Details](./provenance-kit/README.md)
-17. Old-form corpus (`old-forms/`)
+17. Licences of two sources (`licence-between-sources.json`)
+    - 155 drawn or chosen projects whose two or three sources of metadata state
+      licences, with what was declared and concluded before lists of classifiers
+      were read, for `tests/assemble/test_license_between_sources.py`
+18. Old-form corpus (`old-forms/`)
     - SBOMs and loom fragments made by v0.25.2 and by `main` between wiring
       steps, for testing how today's code reads old-form input
     - [Details](./old-forms/README.md)
