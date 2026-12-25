@@ -33,6 +33,7 @@ __all__ = [
     "DOWNLOAD_URL_LABELS",
     "HOME_PAGE_LABEL",
     "PROJECT_URL_FIELD",
+    "URL_RECORD_NAMES",
     "FieldOrigin",
     "backend_tool",
     "dotted_key",
@@ -50,6 +51,12 @@ __all__ = [
 #: The field of a part of a project's URL table: ``project_url.<label>``
 #: (not ``url``, which is a field of a model).
 PROJECT_URL_FIELD: Final = "project_url"
+#: The field of a conflict record of a URL property that has a name of its
+#: own; any other property's is its own name in snake_case, less its profile.
+URL_RECORD_NAMES: Final[dict[str, str]] = {
+    "software_downloadLocation": "download_url",
+    "software_homePage": "home_page_url",
+}
 #: A key TOML writes bare in a dotted key; any other is quoted.
 _BARE_KEY: Final = re.compile(r"[A-Za-z0-9_-]+")
 

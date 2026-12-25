@@ -377,7 +377,7 @@ and this project adheres to
   as text; over 65536 numbers it is left out (`over-cap`) ([#852])
 - A credential in a value a conflict record holds is written masked
   (`https://***:***@host/`), and so is that credential elsewhere, ids apart;
-  the words after a URL stay ([#861], [#000])
+  the words after a URL stay ([#861], [#907])
 - `MIT/Apache-2.0` in `codemeta.json` or `CITATION.cff` is `Apache-2.0 OR MIT`,
   as elsewhere: the first dropped MIT, the second read none ([#867])
 - An address in `codemeta.json` such as `http://www.apache.org/licenses/LICENSE-2.0`
@@ -408,8 +408,9 @@ and this project adheres to
 - A merge in which many elements take the id of a later file is much faster
   ([#893])
 - `loom merge` keeps the form feed of a relationship description that quotes a
-  licence text, as `--describe-relationship` wrote it ([#000])
+  licence text, as `--describe-relationship` wrote it ([#907])
 - A masked credential (`?token=***`) of an SBOM read again is not warned of, nor
+  refused with `--refuse-url-credentials` ([#907])
   refused with `--refuse-url-credentials` ([#000])
 - `verify-wheel` and `validate-wheel` fail a wheel whose `.spdx3.json` is cut short,
   holds `NaN` or is no JSON object (`json-malformed`, exit 1); before, exit 0 ([#000])
@@ -526,7 +527,7 @@ and this project adheres to
 [#899]: https://github.com/bact/pitloom/pull/899
 [#900]: https://github.com/bact/pitloom/pull/900
 [#901]: https://github.com/bact/pitloom/pull/901
-[#000]: https://github.com/bact/pitloom/pull/000
+[#907]: https://github.com/bact/pitloom/pull/907
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
