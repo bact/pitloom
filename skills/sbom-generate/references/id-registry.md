@@ -16,6 +16,17 @@ rule that matters most: a registry is used **only when declared**. This
 file is the detail behind it. Full reference:
 [Loom ID registry](https://bact.github.io/pitloom/id-registry/).
 
+## Contents
+
+- [Declaring a registry](#declaring-a-registry)
+- [What a registry pins](#what-a-registry-pins)
+- [When the user asks to pin ids](#when-the-user-asks-to-pin-ids)
+- [Create one](#create-one)
+- [Python SDK (`pitloom.loom`)](#python-sdk-pitloomloom)
+- [Harvest: what writes to a registry](#harvest-what-writes-to-a-registry)
+- [Log lines](#log-lines)
+- [Choosing the registry before generating](#choosing-the-registry-before-generating)
+
 ## Declaring a registry
 
 Element ids are content-addressed: rerunning on unchanged source
