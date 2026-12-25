@@ -17,6 +17,7 @@ import importlib
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import huggingface_hub
@@ -155,12 +156,9 @@ def test_a_model_the_hub_knows_is_read_whatever_its_name(
 
 
 def test_a_failure_without_an_http_answer_is_not_denied() -> None:
-    class _Answer:
-        status_code = "401"
-
     error = OSError("x")
     assert not is_denied(error)
-    error.response = _Answer()  # type: ignore[attr-defined]
+    error.response = SimpleNamespace(status_code="401")  # type: ignore[attr-defined]
     assert not is_denied(error)
 
 

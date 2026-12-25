@@ -377,9 +377,6 @@ def get_wheel_files(
                     else registry.without_copy(included_files)
                 ),
                 project_dir,
-                need_bytes=(
-                    scan_file_headers or detect_content_type or not skip_merkle_root
-                ),
                 skip_merkle_root=skip_merkle_root,
                 scan_config=scan_config,
                 registry=registry,
@@ -398,13 +395,20 @@ def get_wheel_files(
 
 
 def _left_unread(
-    shown: str,
+    included_file: IncludedFile,
+    project_dir: Path,
     exc: OSError,
     said: set[str],
     on_unread: Callable[[str], None] | None,
 ) -> None:
-    """Say, and tell *on_unread*, that *exc* stopped the read of the file
-    *shown*, once per scan (*said*): a file can ship at two paths."""
+    """Say, and tell *on_unread*, that *exc* stopped the read of
+    *included_file*, once per scan (*said*): a file can ship at two paths."""
+    shown = project_relative_or_fallback(
+        _physical_path(
+            Path(included_file.path), project_dir, built=included_file.built
+        ),
+        included_file.distribution_path,
+    )
     if shown in said:
         return
     said.add(shown)
@@ -417,7 +421,6 @@ def _scan_included_files(
     included_files: list[IncludedFile],
     project_dir: Path,
     *,
-    need_bytes: bool,
     skip_merkle_root: bool,
     scan_config: FileScanConfig,
     registry: _DeclaredRegistry | None = None,
@@ -430,7 +433,7 @@ def _scan_included_files(
     its ``stat()`` and its read too), and so is the *registry* file,
     matched by the same ``stat()``; a file that exists but cannot be read
     gets one ``file-unreadable`` ``WARNING:`` and is skipped alone. See
-    :func:`get_wheel_files` for *need_bytes*/*skip_merkle_root*/*on_unread*."""
+    :func:`get_wheel_files` for *skip_merkle_root*/*on_unread*."""
     project_files: list[ProjectFile] = []
     file_entries: list[tuple[str, bytes]] = []
     unread: set[str] = set()
@@ -446,17 +449,15 @@ def _scan_included_files(
                 source,
                 included_file,
                 project_dir,
-                need_bytes=need_bytes,
+                need_bytes=not skip_merkle_root
+                or scan_config.parse_header is not None
+                or scan_config.detect_content is not None,
                 skip_merkle_root=skip_merkle_root,
                 scan_config=scan_config,
             )
         except OSError as exc:
             if not is_missing_errno(exc):  # gone since the stat(): absent
-                shown = project_relative_or_fallback(
-                    _physical_path(source, project_dir, built=included_file.built),
-                    included_file.distribution_path,
-                )
-                _left_unread(shown, exc, unread, on_unread)
+                _left_unread(included_file, project_dir, exc, unread, on_unread)
             continue
         project_files.append(project_file)
         if digest_bytes is not None:
