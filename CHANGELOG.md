@@ -282,7 +282,7 @@ and this project adheres to
 - Metadata and a licence file that state licences that differ: one `WARNING:` per
   package, `[license-conflict/license-file]`, for dependencies too ([#896])
 - A model's or dataset's licence that a library caller gives with no provenance
-  has no made-up `Source:` entry; it stays declared ([#897])
+  has no made-up `Source:` entry; it stays declared ([#898])
 
 ### Fixed
 
@@ -497,7 +497,7 @@ and this project adheres to
 [#892]: https://github.com/bact/pitloom/pull/892
 [#893]: https://github.com/bact/pitloom/pull/893
 [#896]: https://github.com/bact/pitloom/pull/896
-[#897]: https://github.com/bact/pitloom/pull/897
+[#898]: https://github.com/bact/pitloom/pull/898
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
