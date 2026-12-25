@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-24
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -30,6 +30,12 @@ and docs are by `grep`, an upper bound.
   order.
 - The one exception (O-8 as changed 2026-12-24): the credential check reads
   statements under the old marker host.
+- A library caller's free text (owner, 2026-12-25; question 1 of this page):
+  refused with a coded error that names the claim form, once `legacy` goes.
+  No shim, no alias. No exception: refused for a licence too. A caller's own
+  words go in the `Note` of a typed entry. Built by 14.1c (below).
+- The setting `schema = "pitloom/2"` (owner, 2026-12-25; question 2 of this
+  page): it becomes `pitloom/1` when the markers go to 1, in 14.6, not before.
 
 ## Writers still live
 
@@ -39,18 +45,17 @@ A data set's fields but its licence are claims since the pull request
 `[project]` table went with it (nothing reached it). The note
 `Version resolved: Project lock file` (N3) went with `resolved-version-source`:
 a declared package's version names the library caller. A package only such a lock
-lists still has no `version` entry (question 1).
+lists still has no `version` entry.
 
 | Writer | Where | Whose |
 | --- | --- | --- |
 | licences, every route | `core/legacy_licence_entry.py`, `extract/_license*.py`, `_core_metadata_license.py`, `extract/project/*`, `huggingface_fetch.py`, `_content_claims.py` (`record_licence_claim`), `with_rule` in `A3/_conflict_written.py`, `A3/_document_files.py`, `deps_pypi.py`, `enrich/readme.py`, the default labels in `ai.py`, `_document_model.py`, `dataset.py` | step 7, 7.3a to 7.3d |
-| `conflict/1` of a licence | `A3/_license_conclusion.py`, `_document_conflicts.py`; a full-text licence in `core/field_conflict.py` | step 8, slice 10 |
-| `conflict/1` of a dependency's version | `_as_conflict_1` in `A3/_dep_version_record.py`: two locks, a caller's string, a record that breaks a rule. A declared list that two files state (`setup.cfg` and `setup.py` against a lock) is typed (14.1b, built), so only a library caller reaches it | after question 1 |
-| the other untyped fallbacks of `core/field_conflict.py` (`UntypedConflict`) | a candidate with no typed entry, or a typed record that breaks a rule | after slice 10 and question 1: checked at the start of 14.2 |
+| `conflict/1` of a dependency's version | `_as_conflict_1` in `A3/_dep_version_record.py`: two locks, a caller's string, a record that breaks a rule. A declared list that two files state (`setup.cfg` and `setup.py` against a lock) is typed (14.1b, built), so a library caller reaches it, and a project file only through a record that breaks a rule (question 3) | 14.1c for a string; question 3 for the rest |
+| the other untyped fallbacks of `core/field_conflict.py` (`UntypedConflict`) | a candidate with no typed entry, or a typed record that breaks a rule | 14.1c for the first; question 3 for the second; checked at the start of 14.2 |
 | the main package's copyright text; the loom data set's licence; `hf.license_name` and `hf.license_raw` of the Hub's `extra_data` | `extract/copyright_notices.py`, `_loom_claims.py`, `_loom_dataset_meta.py`, `extract/remote/_hub_claims.py` | step 7, 7.3b |
 | the rest of the Hub's `extra_data` entry | `extract/remote/_hub_part_claims.py`: kept for `hf.url`, whose run-record default is ruled and not built | 14.1b, after 7.3b and 9.5b |
-| a model's name cut from an entry that is no claim | `cut_name_entry` in `core/model_name_entry.py` | question 1: only a caller's string reaches it |
-| a library caller's own string | anything that is no typed claim falls into `legacy` (`A3/_provenance_encoders.py`, `fields_statement`) | open: question 1 below |
+| a model's name cut from an entry that is no claim | `cut_name_entry` in `core/model_name_entry.py` | 14.1c: only a caller's string reaches it |
+| a library caller's own string | anything that is no typed claim falls into `legacy` (`A3/_provenance_encoders.py`, `fields_statement`) | 14.1c |
 
 ## What goes
 
@@ -64,9 +69,11 @@ lists still has no `version` entry (question 1).
   stay: the claim string uses both.
 - **Uses of what goes that are neither writer nor reader**: `Fact` of
   `_loom_dataset_keys.py` holds the old evidence words on a route already
-  typed; `_keeps_one_of` and `_recorded` of `extract/_license_root.py`
-  compare licences by the candidates of the `conflict/1` printer. Each is
-  retyped first (14.1).
+  typed (it no longer prints them: `Fact.provenance` went with 14.1);
+  `licences_recorded` of `extract/_license_root_values.py` and `_sides_of` of
+  `_license_root_statements.py` read licences from the candidates of the
+  `conflict/1` printer. Each is retyped before 14.2: the two of a licence
+  after 7.3, which edits those files.
 - **Readers of a merge**: the `fields/1` branch of `core/claim/_fields.py`,
   `A3/_fragments_flip.py`, `_fragments_flip_project.py`, and the old
   branches of `_provenance_fields_read`, `_provenance_comment`,
@@ -81,13 +88,13 @@ lists still has no `version` entry (question 1).
 | Use | Decides | Whose |
 | --- | --- | --- |
 | `is_license_concluded` | declared or concluded | 7.3b |
-| `_entry_rank` in `core/evidence.py` | whether a new fact replaces the one held | 14.1 |
-| `_is_high_signal` | what `detail = "minimal"` keeps | 14.1 |
+| `_entry_rank` in `core/evidence.py` | whether a new fact replaces the one held | built (14.1): by the claim's `Basis`; a string that is no claim ranks as `declared`, unread |
+| `_is_high_signal` | what `detail = "minimal"` keeps | after 7.3b: until then a licence, the copyright text and the Hub's `extra_data` still take the string path |
 | `A3/_license_elements.py` `_is_noted` | whether a licence note is repeated | 7.3 |
 | `extract/_license_family.py` | the `Narrowed-From` tag | 7.3 |
 | `extract/_license.py` `stating_file` | the file a message names | 7.3 |
-| `extract/lock/cascade.py` | the name of the lock passed over, from a caller's string only | 14.1, after question 1 |
-| `extract/project/_optional_dependencies.py` | a claim from a caller's string | 14.1, after question 1 |
+| `extract/lock/cascade.py` | the name of the lock passed over, from a caller's string only | built (14.1) for a claim; the string path goes with 14.1c |
+| `extract/project/_optional_dependencies.py` | a claim from a caller's string | built (14.1): the entry's own claims; no caller reaches it |
 
 ## What stays, to read 0.25.2
 
@@ -149,9 +156,10 @@ one element can hold both comment forms.
 | PR | What | Output | Needs |
 | --- | --- | --- | --- |
 | 14.0 | the count sees the hand-written strings and the `conflict/1` names; unused functions go | none | nothing |
-| 14.1 | each use of the parser that decides something gets a typed replacement (the table above) | none | 7.3; question 1 for two of them |
-| 14.1b | the writers no plan named get a claim, or go. Built: a version in a list of two files, a caller's declared or locked dependencies with no provenance (`caller`, `originator`), the two replaced `dependencies` entries. Left: the `hf.url` entry, blocked by 7.3b (the licence parts of `_hub_part_claims.py`) and 9.5b (`_run_record*.py`, where its default goes) | those records | question 1 for a caller's string |
-| 14.2 | the writer sinks: the `legacy` branch, the old comment line, the builder and model of `conflict/1` | none: byte-identical | slices 10 and 11, 7.3, 14.1b, question 1 |
+| 14.1 | each use of the parser that decides something gets a typed replacement (the table above). Built: `_entry_rank`, the lock cascade, the optional dependencies. Left: `_is_high_signal`, and the rows of 7.3 | none | 7.3b for what is left |
+| 14.1b | the writers no plan named get a claim, or go. Built: a version in a list of two files, a caller's declared or locked dependencies with no provenance (`caller`, `originator`), the two replaced `dependencies` entries. Left: the `hf.url` entry, blocked by 7.3b (the licence parts of `_hub_part_claims.py`) and 9.5b (`_run_record*.py`, where its default goes) | those records | as said |
+| 14.1c | a caller's free text is refused ([its entries](#where-a-caller-can-give-provenance)) | a coded error where a caller gives a string | 7.3b |
+| 14.2 | the writer sinks: the `legacy` branch, the old comment line, the builder and model of `conflict/1` | none: byte-identical | slices 10 and 11, 7.3, 14.1b, 14.1c, question 3 |
 | 14.3 | the entry module renamed (85 files of `src`, 141 with tests and scripts), alone | none | 14.2 |
 | 14.4 | the merge readers; the string parser moves into the credential check | for old input only | 14.3 |
 | 14.5 | the old printers, the mapping tables (with `technique_for_was`, and `legacy_counts`, which only a test uses) and the evidence words, with their tests | none | 14.4: the merge readers use the tables and the words |
@@ -161,19 +169,76 @@ one element can hold both comment forms.
 goes before 14.6 only. The gates are RG-E1 to RG-E3: 14.2 starts when the
 count shows no writer left outside the files that step 9 owns.
 
+## Where a caller can give provenance
+
+For 14.1c, on top of 7.3b: every public way in, each to be checked.
+
+| Entry | What carries the text |
+| --- | --- |
+| `pitloom.assemble.generate_project_sbom`, with `project_metadata` and `pitloom_config` both given (else the metadata is not used, with a `WARNING:`) | `ProjectMetadata.provenance`; the sources in `field_conflicts` |
+| `pitloom.assemble.spdx3.build`; `build`, `build_deployed`, `build_model` and `build_enrichment_fragment` of `A3/document.py` | the project; `AiModelMetadata.provenance`, its base-model entries; `DatasetMetadata.provenance` |
+| `pitloom.extract.apply_locked_dependencies` | `provenance["locked_dependencies"]` |
+| `pitloom.enrich`: `run_enrichers`, `run_enrichers_for_models`, `run_model_enrichers` | the model's provenance |
+| `add_hub_dataset_metadata` of `extract/remote/huggingface_dataset.py` | the data set's provenance |
+| the assembler parts with a public name: `emit_provenance`, `build_provenance_annotation`, `build_provenance_comment`, `filter_high_signal`, `build_conflict_annotation` (`A3/provenance.py`); `add_dependencies` (`deps.py`); `add_ai_models` (`ai.py`) | a map or a string, as an argument |
+| `add_datasets_for_model`, `written_provenance` (`A3/dataset.py`) | `DatasetMetadata.provenance` |
+| `ReadmeEnricher.enrich`, and any `Enricher.enrich` | the model's provenance: the base-model entries it joins to |
+| `fill_from_poetry` (`extract/project/pyproject.py`), `merge_project_metadata` (`core/project.py`) | `ProjectMetadata.provenance`, carried into the merged metadata |
+| `merge_dataset_into`, `merge_dataset_references` (`core/dataset_merge.py`) | `DatasetMetadata.provenance`, carried into the merged metadata; a licence's gets `Narrowed-From` |
+| licences: `DatasetLicence.provenance`, `apply_dataset_licence` (`extract/dataset/licence.py`); `add_model_license` (`ai.py`), `add_dataset_license` (`dataset.py`) | the `license` entry |
+| licences: `add_license_relationships`, `build_license_elements`, `build_file_declared_license` (`A3/deps_license.py`); `get_or_create_license_element` (`A3/_license_elements.py`) | the argument `license_provenance` |
+
+`set_dataset_fields` (`A3/dataset.py`) reads no provenance.
+
+`generate_git_sbom` and `generate_git_project_sbom` take a `project_metadata`
+only to say that it has no effect. The functions of `pitloom.loom` have no
+provenance parameter (signatures read, not tried).
+
+- The error is `claim-invalid/entry` with rule `no-claim`, as for an entry
+  with no claim today. Its line does not name the claim form yet.
+- A string from Pitloom's own reader must not be refused. The ones left are
+  the licences and the copyright text (7.3b), a `LegacyEntry` of `setup.cfg`
+  (`keywords`, `readme`, `requires_python`), and `extra_data` of the Hub
+  until 9.5b.
+- Today `apply_locked_dependencies` raises an `InternalError` when the entry
+  names no lock file of the cascade, and so does `generate_project_sbom` for
+  a hand-made `ClaimText` that cannot be read. Both are a caller's input, so
+  both should be the coded error.
+- What puts a caller's words in a `Note` today has no use after it:
+  `core/base_model_caller.py`, the byte size in `A3/dataset.py`; and the line
+  of `docs/python-api-tracking.md` that says so.
+
 ## Questions for the owner
 
-Not ruled; the picks are this plan's.
+Questions 1 and 2 are ruled ([above](#ruled-already)). Open:
 
-1. A library caller's own free-text provenance string, once `legacy` is
-   gone. A: refused with a coded error that names the claim form. B: the
-   entry dropped with a `WARNING:`. C: a map of free text stays. Pick: A;
-   nothing is lost silently, and the library has no compatibility to keep.
-2. The setting `[tool.pitloom.provenance] schema = "pitloom/2"`: does it go
-   to `pitloom/1` too? Q16 speaks of markers, not of this id, and
-   `pitloom/1` is refused today; the
-   [state table](../steps-8-and-9-remaining/questions.md) has the id (M5) as
-   staying. Pick: yes, one number everywhere.
+3. A conflict whose *typed* record breaks our own rule. Today it is written
+   as `conflict/1` with a `DEBUG:` line at most, and 14.2 removes that form.
+
+   What reaches it (tried through `generate_project_sbom`): mostly a library
+   caller. (a) A `dependencies` or `locked_dependencies` entry of two claims.
+   (b) An entry whose claim breaks a rule (`basis-tool-only`) and whose side
+   is passed over: only the side that stands is refused. (c) A claim given as
+   its string (`claim_text`), not as an entry. (d) A `ConflictRecord` in
+   `field_conflicts` that breaks a rule. One project file
+   does, by hand: (e) `dependencies = ["idna===1*\u202e", "idna===1*\\u202e"]`
+   in `pyproject.toml` beside a `pylock.toml` with idna 3.7. The two ranges are
+   of one source and are written alike once sanitised, so the record breaks
+   `candidate-repeated`. The sample projects and some 1,100 random ones do not.
+
+   - A: `InternalError`. A fault of ours is seen at once; but a caller's
+     input, a project file (e), or a fault in a record nobody asked for, costs
+     the whole SBOM.
+   - B: the record is left out, with a coded `WARNING:`, as
+     `license-record-invalid` does for a licence. The kept value and its
+     claim stay; the reader of the log knows a rival value is not recorded.
+   - C: B, and a passed-over claim that breaks a rule is refused
+     (`claim-invalid/entry`), as the one that stands is.
+
+   Pick: C. A caller's bad claim is refused whichever side wins, one rule for
+   licences and the rest, and no SBOM is lost to a fault in a side record.
+   With it, two candidates of one source that are written alike become one,
+   so (e) has its record. It should be built with 14.1c, or before 14.2.
 
 Taken and not confirmed, and 14 rests on both: questions 8 (a backslash in a
 field name is escaped on the comment line) and 9 (`loom fragment validate`
