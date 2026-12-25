@@ -78,6 +78,7 @@ log = logging.getLogger(__name__)
 
 __all__ = [
     "NAMING",
+    "NOTHING_HELD",
     "Outcome",
     "custom_texts",
     "is_own_text",
@@ -108,6 +109,10 @@ class Outcome(NamedTuple):
     blocking: tuple[RootRead, ...] = ()
     #: The licence that would be concluded without those.
     without_them: str | None = None
+
+
+#: Nothing is declared yet, nor concluded.
+NOTHING_HELD: Final = Outcome()
 
 
 def outcome_of(
@@ -184,39 +189,42 @@ def custom_texts(
 
 def _say_named_file(
     named: StatedLicence | None, files: Sequence[RootRead], given: Outcome
-) -> None:
+) -> RootRead | None:
     """The line (:func:`say_files`) of the file *named* by the project's
     ``license.file`` table, when it is none of *files*, which have one
-    already."""
+    already, and what it says, read once."""
     if named is None or named.source in [read.source for read in files]:
-        return
+        return None
     text = str(named.text)
     if is_pointer_text(text):
         if pick_license_names([named.source.label]):
-            return  # said where the project's files are read
+            return None  # said where the project's files are read
         archive = named.source.container
         file = member_file(named.source.label, archive)
         shipped = archive is not None
         say_license_pointer(file, once=reading_key(file, text), shipped=shipped)
-        return
+        return None
     read = read_alone(named, beside_stated=False)
     if read is not None:
         say_files([read], given)
+    return read
 
 
 def say_files(
     files: Sequence[RootRead], given: Outcome, named: StatedLicence | None = None
-) -> None:
+) -> Sequence[RootRead]:
     """One line for each licence file of *files*, and the one *named* by a
     ``license.file`` table, with what it gave (an ``INFO:``; a ``WARNING:`` for
     several texts that leave the project with no concluded licence), true to
     what the SBOM holds (*given*), once per file, text and outcome per process.
     A dependency's is said with ``-v`` only
-    (:func:`~pitloom.logging_config.details_wanted`)."""
+    (:func:`~pitloom.logging_config.details_wanted`).
+    Returns *files* and the one *named* when it is none of them."""
     for read in files:
         if _is_licence_file(read) and (read.package is None or details_wanted()):
             _say_file(read, files, given)
-    _say_named_file(named, files, given)
+    apart = _say_named_file(named, files, given)
+    return files if apart is None else [*files, apart]
 
 
 def _say_file(read: RootRead, files: Sequence[RootRead], given: Outcome) -> None:

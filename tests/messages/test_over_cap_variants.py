@@ -26,6 +26,7 @@ from pitloom.core.run_settings import (
     RUN_SETTING_NAMES,
     SETTING_HUB_FETCH_LIMIT,
     SETTING_HUB_TIMEOUT,
+    SETTING_LICENSE_FILE_LIMIT,
     setting_reason,
 )
 from pitloom.logging_config import CODE_ATTR
@@ -49,8 +50,11 @@ _VARIANT_CODES = sorted(code for code in MESSAGES if code.startswith(_PREFIX))
 #: SBOM, and its line keeps the code it had (the bare ``over-cap``,
 #: ``download-timeout``) until the catalogue names it for its setting.
 _HUB_LIMITS = (SETTING_HUB_FETCH_LIMIT, SETTING_HUB_TIMEOUT)
+#: The limits with no variant of the bare ``over-cap``: the Hub's, and those on
+#: the licence files.
+_BARE_LIMITS = (*_HUB_LIMITS, SETTING_LICENSE_FILE_LIMIT)
 #: Every limit of the run record with a variant.
-_CAP_SETTINGS = sorted(LIMIT_SETTINGS - set(_HUB_LIMITS))
+_CAP_SETTINGS = sorted(LIMIT_SETTINGS - set(_BARE_LIMITS))
 #: A cap of each setting, as its caller makes it.
 _CAPS = {
     "dataset_hash_size": Cap(
@@ -99,8 +103,8 @@ def test_each_size_setting_has_a_variant_and_a_reason(setting: str) -> None:
     assert CATALOGUE_TO_REASON[code] == "over-" + setting.replace("_", "-")
 
 
-@pytest.mark.parametrize("setting", _HUB_LIMITS)
-def test_a_hub_limit_has_its_reason_and_no_variant_yet(setting: str) -> None:
+@pytest.mark.parametrize("setting", _BARE_LIMITS)
+def test_a_bare_limit_has_its_reason_and_no_variant_yet(setting: str) -> None:
     assert setting in LIMIT_SETTINGS
     assert LIMIT_SETTINGS <= set(RUN_SETTING_NAMES)
     assert setting_reason(setting) in REASONS

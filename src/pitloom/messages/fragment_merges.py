@@ -58,6 +58,9 @@ from pitloom.messages._fragments_merge import (
     RUN_RECORDS_UNWRITTEN_LINE,
 )
 from pitloom.messages._fragments_provenance import (
+    DEFAULTS_UNKNOWN_LINE,
+    DEFAULTS_UNKNOWN_MANY_LINE,
+    FRAGMENT_UNSUPPORTED_DEFAULT,
     FRAGMENT_UNSUPPORTED_SETTING,
     FRAGMENT_UNSUPPORTED_WORD,
     SETTINGS_UNKNOWN_LINE,
@@ -68,6 +71,7 @@ from pitloom.messages._fragments_provenance import (
     WORDS_UNKNOWN_MANY_LINE,
 )
 from pitloom.messages._fragments_say import (
+    say_defaults_unknown,
     say_settings_unknown,
     say_words_superseded,
     say_words_unknown,
@@ -77,12 +81,15 @@ __all__ = [
     "AMBIGUOUS_REFERENCE_LINE",
     "AMBIGUOUS_REFERENCES_LINE",
     "CONCLUSION_REPLACED_LINE",
+    "DEFAULTS_UNKNOWN_LINE",
+    "DEFAULTS_UNKNOWN_MANY_LINE",
     "ENTRY_CONFLICT_LINE",
     "FRAGMENT_CONFLICT",
     "FRAGMENT_CONFLICT_RUN_RECORD",
     "FRAGMENT_HASH_CONFLICT",
     "FRAGMENT_ID_CONFLICT",
     "FRAGMENT_ID_CONFLICT_REFERENCE",
+    "FRAGMENT_UNSUPPORTED_DEFAULT",
     "FRAGMENT_UNSUPPORTED_SETTING",
     "FRAGMENT_UNSUPPORTED_WORD",
     "GENERATED_REPLACED_LINE",
@@ -110,6 +117,7 @@ __all__ = [
     "WORDS_UNKNOWN_MANY_LINE",
     "DescribedValue",
     "say_conclusion_replaced",
+    "say_defaults_unknown",
     "say_generated_value_replaced",
     "say_model_name_replaced",
     "say_not_measured_dropped",

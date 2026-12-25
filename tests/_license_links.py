@@ -14,12 +14,17 @@ from __future__ import annotations
 
 import pytest
 
+from pitloom.core import claim as cm
+from pitloom.extract._license_outcomes import Unread
 from tests._code_records import coded
 
 #: The most licence files of a package that are read.
 CAP = 32
 GONE, LOOP = "dangling link", "loop of links"
 LONG, OUT = "link target too long", "outside the project directory"
+
+#: What the reader of a link to nothing tells its caller.
+UNREADABLE = Unread(cm.OUTCOME_FAILED, cm.REASON_FILE_UNREADABLE)
 
 
 def line(file: str, why: str = GONE) -> str:

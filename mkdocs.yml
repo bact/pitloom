@@ -29,6 +29,7 @@ nav:
   - Wheel SBOMs (PEP 770): wheel-sbom.md
   - Wheel SBOMs from Python: wheel-sbom-from-python.md
   - SBOM fragments: fragments.md
+  - Fragments of a later Pitloom: fragments-later-pitloom.md
   - Validate an SPDX 3 document: fragments-validate.md
   - Loom ID registry: id-registry.md
   - Loom ID registry, creating one: id-registry-create.md

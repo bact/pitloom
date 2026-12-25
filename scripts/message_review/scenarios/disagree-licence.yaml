@@ -130,7 +130,7 @@
 
 - id: licence-several-texts
   problem: The one LICENSE file holds the texts of two licences, nothing else states one.
-  docs: [licence-files.md#what-is-said-of-each-file, message-codes-licences.md#license-ambiguousseveral-texts]
+  docs: [metadata-provenance-source-outcomes.md, licence-files.md#what-is-said-of-each-file, message-codes-licences.md#license-ambiguousseveral-texts]
   input:
     demo: {}
     joined: {demo/LICENSE: [license-texts/iniconfig-2.3.0-LICENSE, license-texts/wcwidth-0.8.3-LICENSE, license-texts/pylint-4.1.1-LICENSE]}
@@ -140,6 +140,8 @@
     - {code: license-ambiguous/several-texts, level: WARNING, has: [FILE=LICENSE, none concluded from it]}
   counts: {files: 1, packages: 1}
   package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
+  outcome:
+    - {source: LICENSE, outcome: inconclusive, reason: several-texts, class: inconclusive}
   questions:
     - ask: The SBOM shows no licence, but I have a LICENSE file. Why?
       given: [lines]
@@ -149,7 +151,7 @@
 
 - id: licence-beside-several-texts
   problem: MIT is declared and the LICENSE file holds several licences.
-  docs: [licence-decision-rules.md#what-pitloom-concludes-for-a-project]
+  docs: [metadata-provenance-source-outcomes.md, licence-decision-rules.md#what-pitloom-concludes-for-a-project]
   input:
     demo: {project: 'license = "MIT"'}
     joined: {demo/LICENSE: [license-texts/iniconfig-2.3.0-LICENSE, license-texts/wcwidth-0.8.3-LICENSE, license-texts/pylint-4.1.1-LICENSE]}
@@ -159,6 +161,8 @@
     - {code: license-ambiguous/several-texts, level: WARNING, has: [FILE=LICENSE, nor beside MIT]}
   counts: {files: 1, packages: 1}
   package: {version: "0.1", declared: [MIT], concluded: [], licence_from: [], hashed: true}
+  outcome:
+    - {source: LICENSE, outcome: inconclusive, reason: several-texts, class: inconclusive}
   conflict:
     - field: license
       no_conclusion: several-texts
@@ -240,7 +244,7 @@
 
 - id: licence-none-named
   problem: Commercial names no licence and the LICENSE is the MIT text.
-  docs: [licence-decision-rules.md#what-pitloom-concludes-for-a-project, message-codes-metadata.md#metadata-no-effectno-license-named]
+  docs: [metadata-provenance-source-outcomes.md, licence-decision-rules.md#what-pitloom-concludes-for-a-project, message-codes-metadata.md#metadata-no-effectno-license-named]
   input:
     demo: {project: 'license = {text = "Commercial"}'}
     copies: {demo/LICENSE: license-texts/iniconfig-2.3.0-LICENSE}
@@ -252,6 +256,8 @@
     - "FILE=LICENSE: licence file read as MIT"
   counts: {files: 1, packages: 1}
   package: {version: "0.1", declared: [MIT], concluded: [MIT], licence_from: [LICENSE], hashed: true}
+  outcome:
+    - {source: pyproject.toml, outcome: inconclusive, reason: names-no-license, class: inconclusive}
   unsettled:
     - metadata-provenance-licences.md says there is a record whenever a source states another licence, and marks a text that names none eligibility_rule not-comparable; the rules table names no conflict for Commercial. The expectation follows the table (no record).
   questions:

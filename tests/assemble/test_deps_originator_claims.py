@@ -187,8 +187,7 @@ def test_a_dependencys_copyright_has_a_claim_for_each_file(
     monkeypatch.setattr(deps_originator, "get_pkg_distribution", lambda name: dist)
     meta = _FakeMetadata({}, license_files=["A", "B", "C"])
     found = deps_originator._find_license_copyright("mypkg", meta)
-    assert found is not None
-    assert found[1].splitlines() == [
+    assert found.entry.splitlines() == [
         f"Source: {name} | Kind: package-file | Package: mypkg"
         " | Asserter: originator | Method: parsed | Technique: copyright-lines"
         " | Basis: declared"

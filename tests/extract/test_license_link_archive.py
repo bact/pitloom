@@ -27,7 +27,17 @@ from pitloom.extract.project._sdist_scan import read_named_member, scan_archive
 from pitloom.extract.project.sdist import read_sdist
 from pitloom.extract.wheel import read_wheel
 from pitloom.messages.files import Cap
-from tests._license_links import CAP, GONE, LONG, LOOP, OUT, line, over_cap, said
+from tests._license_links import (
+    CAP,
+    GONE,
+    LONG,
+    LOOP,
+    OUT,
+    UNREADABLE,
+    line,
+    over_cap,
+    said,
+)
 from tests._root_licence import MIT_TEXT
 
 pytestmark = pytest.mark.platform
@@ -167,7 +177,7 @@ def test_a_named_licence_file_that_is_a_link_is_said(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     sdist = _sdist(tmp_path, _symlink("docs/own.txt", "gone"))
-    assert read_named_member(sdist, "docs/own.txt") is None
+    assert read_named_member(sdist, "docs/own.txt") == UNREADABLE
     assert read_named_member(sdist, "docs/none.txt") is None
     assert said(caplog) == [line(f"{sdist.name}:docs/own.txt")]
 
@@ -331,4 +341,4 @@ def test_a_licence_link_of_a_tar_sdist_is_not_read(tmp_path: Path) -> None:
 def test_a_named_licence_link_of_a_zip_sdist_is_read(tmp_path: Path) -> None:
     sdist = _zip_sdist(tmp_path, {"docs/own": "terms", "docs/gone": "x"})
     assert read_named_member(sdist, "docs/own") == MIT_TEXT
-    assert read_named_member(sdist, "docs/gone") is None
+    assert read_named_member(sdist, "docs/gone") == UNREADABLE

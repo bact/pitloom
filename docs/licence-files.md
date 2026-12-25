@@ -60,6 +60,11 @@ A dependency's files have these lines with `-v` only.
 | cannot be read, or is a link (symbolic, or hard in an archive) that leads to nothing, or in an sdist or a wheel to nothing in the archive, or is a file of a dependency imported from a ZIP archive | [`file-unreadable`](message-codes-files.md#file-unreadable), a `WARNING:` | nothing |
 | is blank | none | nothing |
 
+Each file of the project from which nothing is declared, but a blank one, also has
+a record in the SBOM that says why; a dependency's, when it was not read or is why
+no licence is concluded
+([its outcome](metadata-provenance-licence-claims.md#a-source-that-gave-no-licence)).
+
 A notice, a tie, a near miss or a file of several licences that leaves the
 conclusion open beside a stated licence says so at the end of its line
 (`, and none concluded beside MIT`).

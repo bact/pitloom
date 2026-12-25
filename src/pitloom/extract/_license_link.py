@@ -38,6 +38,7 @@ from pitloom.core.path_confine import (
     OutsideRootError,
 )
 from pitloom.core.path_probe import is_missing_errno
+from pitloom.extract._license_outcomes import Unread, not_opened
 from pitloom.messages.files import warn_file_unreadable
 
 __all__ = [
@@ -61,9 +62,9 @@ _LINKS_MAX: Final = 40
 _WINDOWS_LOOP: Final = 1921
 
 
-def say_unread(failure: OSError, shown: str, key: str) -> None:
-    """The one ``WARNING:`` (``file-unreadable``) of the licence file *shown*,
-    which *failure* stopped Pitloom reading, once per *key*, its path."""
+def say_unread(failure: OSError, shown: str, key: str) -> Unread:
+    """Why the licence file *shown* was not read, which *failure* stopped: said
+    in its one ``WARNING:`` (``file-unreadable``), once per *key*, its path."""
     warn_file_unreadable(
         log,
         failure,
@@ -71,6 +72,7 @@ def say_unread(failure: OSError, shown: str, key: str) -> None:
         use="for license files",
         once=f"license-unreadable:{key}",
     )
+    return not_opened(failure)
 
 
 def link_failure(path: str | os.PathLike[str]) -> OSError | None:
