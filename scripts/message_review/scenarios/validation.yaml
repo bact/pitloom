@@ -75,7 +75,7 @@
 
 - id: validate-portal-context
   problem: A captive portal answers for the JSON-LD context with a page of HTML, and the SBOM breaks a SHACL rule that the JSON schema does not hold.
-  docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failed]
+  docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failedreplaced]
   stand_in: {validator: html context}
   network: loopback
   input:
@@ -87,13 +87,11 @@
   exit: 1
   sbom: false
   lines:
-    - {code: validation-network-failed, level: ERROR, has: [in/a.json, not checked]}
-  unsettled:
-    - The page of the code names a file that did not arrive. It does not name one that arrived as another page (a captive portal). The expectation follows what the line has to be true of, a document that was not checked.
+    - {code: validation-network-failed/replaced, level: ERROR, has: [in/a.json, not checked]}
 
 - id: validate-portal-schema
   problem: A captive portal answers for the JSON schema with a page of HTML. The SBOM is valid.
-  docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failed]
+  docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failedreplaced]
   stand_in: {validator: html schema}
   network: loopback
   input:
@@ -105,13 +103,11 @@
   exit: 1
   sbom: false
   lines:
-    - {code: validation-network-failed, level: ERROR, has: [in/a.json, not checked]}
-  unsettled:
-    - The page of the code names a file that did not arrive. It does not name one that arrived as another page (a captive portal). The expectation follows what the line has to be true of, a document that was not checked.
+    - {code: validation-network-failed/replaced, level: ERROR, has: [in/a.json, not checked]}
 
 - id: validate-portal-shapes
   problem: A captive portal answers for the SHACL shapes with a page of HTML. The SBOM is valid.
-  docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failed]
+  docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failedreplaced]
   stand_in: {validator: html shapes}
   network: loopback
   input:
@@ -123,9 +119,7 @@
   exit: 1
   sbom: false
   lines:
-    - {code: validation-network-failed, level: ERROR, has: [in/a.json, not checked]}
-  unsettled:
-    - The page of the code names a file that did not arrive. It does not name one that arrived as another page (a captive portal). The expectation follows what the line has to be true of, a document that was not checked.
+    - {code: validation-network-failed/replaced, level: ERROR, has: [in/a.json, not checked]}
 
 - id: validate-cut-context
   problem: The download of the context ends too early.
@@ -207,7 +201,7 @@
 
 - id: embed-validate-portal
   problem: The same, a captive portal answers for the SHACL shapes with a page of HTML.
-  docs: [wheel-sbom.md#embed-an-sbom-embed-wheel, message-codes-network.md#validation-network-failed]
+  docs: [wheel-sbom.md#embed-an-sbom-embed-wheel, message-codes-network.md#validation-network-failedreplaced]
   network: loopback
   stand_in: {validator: html shapes}
   input:
@@ -219,7 +213,7 @@
   embeds: true
   stdout: [WHEEL=demo-1.0-py3-none-any.whl SBOM=demo-1.0.dist-info/sboms/demo-1.0.spdx3.json]
   lines:
-    - {code: validation-network-failed, level: ERROR, has: [not checked]}
+    - {code: validation-network-failed/replaced, level: ERROR, has: [not checked]}
 
 - id: embed-given-validate-no-network
   problem: The SBOM given to embed cannot be checked, the validator reaches no host.

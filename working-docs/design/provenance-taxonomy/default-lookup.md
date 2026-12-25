@@ -193,8 +193,10 @@ item 6.
    user page.
 2. Built (PR 9.5b): the merge asks `applies_to` per default.
 3. Built (PR 9.5b): a scope names the elements of every default's kinds.
-4. Built (PR 9.5b): the merge's check accepts the three fields of
-   `DEFAULTS`; a default of another field still refuses the record.
+4. Built (PR 9.5b): the merge's check knows the three fields of
+   `DEFAULTS`; a default of another field is left out of the merged record,
+   the rest of the record kept (ruled, owner, 2026-12-25;
+   [wiring-step-9/deferred.md](wiring-step-9/deferred.md), P7).
 5. Built (PR 9.5b): a default may name only its field's words.
 6. Two records reaching one element with different defaults for one
    field: the records Pitloom writes all carry the same hash default,

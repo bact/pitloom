@@ -40,6 +40,7 @@ from pitloom.id_registry import (
 )
 from pitloom.id_registry.import_keys import name_key_reason
 from pitloom.id_registry.keys import file_lookup_key, join_key, path_key
+from pitloom.logging_config import unsaid_lines
 from pitloom.messages.files import warn_file_unreadable
 from pitloom.messages.id_registry_ids import info_name_key
 
@@ -151,6 +152,44 @@ def model_registry_id(
     spdx_id = _package_hit(session, registry, model, model_path, digest)
     session.info_layout_alias_hits()
     return spdx_id
+
+
+def model_registry_id_by_content(
+    registry: IdRegistry | None,
+    model: AiModelMetadata,
+    model_path: Path,
+    digest: Callable[[], str | None],
+) -> str | None:
+    """:func:`model_registry_id` where the registry holds this very file: by
+    its path, with its SHA-256. Else ``None``: a name, or a path with no
+    digest, can be held for another model, a base model above all."""
+    if registry is None or path_key(registry, model_path) is None or not digest():
+        return None
+    return model_registry_id(registry, model, model_path, digest)
+
+
+def say_alias_hit(
+    registry: IdRegistry,
+    model: AiModelMetadata,
+    model_path: Path,
+    digest: Callable[[], str | None],
+    spdx_id: str,
+) -> None:
+    """The one ``INFO:`` of :func:`model_registry_id` when *spdx_id*, the id a
+    project's SBOM gives the model, is the one *registry* holds for it under a
+    layout alias."""
+    with unsaid_lines():
+        lookup = artifact_key(
+            registry, path=model_path, name=model_path.stem, alias=Alias.CANONICAL
+        )
+    if not lookup.path:
+        return  # outside its root: a name key has no alias
+    digest()  # a file that cannot be read is said
+    session = IdRegistrySession(registry)
+    with unsaid_lines():
+        held = _package_hit(session, registry, model, model_path, digest)
+    if held == spdx_id:
+        session.info_layout_alias_hits()
 
 
 def _package_hit(

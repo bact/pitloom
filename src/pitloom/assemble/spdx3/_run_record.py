@@ -61,6 +61,7 @@ __all__ = [
     "APPLIES_TO_TYPES",
     "DEFAULTS",
     "HASH_DEFAULT_APPLIES_TO",
+    "HASH_DEFAULT_KINDS",
     "HUB_URL_FIELD",
     "PACKAGE_URL_FIELD",
     "SCOPE_KEY",
@@ -89,6 +90,10 @@ APPLIES_TO_TYPES: Final[Mapping[str, str]] = {
     "model": "ai_AIPackage",
     "package": "software_Package",
 }
+#: The SPDX 3 class names of :data:`HASH_DEFAULT_APPLIES_TO`.
+HASH_DEFAULT_KINDS: Final = frozenset(
+    APPLIES_TO_TYPES[word] for word in HASH_DEFAULT_APPLIES_TO
+)
 #: The key of a run record's scope.
 SCOPE_KEY: Final = "scope"
 #: The field of an element's Package URL.

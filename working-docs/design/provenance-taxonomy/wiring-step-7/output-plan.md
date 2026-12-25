@@ -43,7 +43,7 @@ merge of the `licence-families` branch.
 | 7.2g (after 0.26.0) | a Hub model's licence files beside its card | the same, and more requests |
 | 7.3a | claims with `Agrees` on the package, none on the licence element or the relationship | provenance entries |
 | 7.3b | the same for models, datasets, file tags, copyright notices; today's printer deleted | provenance entries |
-| 7.3c | source outcomes of a licence reading | records added |
+| 7.3c (built) | source outcomes of a licence reading | records added |
 | 7.3d | `Resolution-<n>` and `Expansion-<n>` per operand | change steps |
 
 Order: 7.2a, 7.2b, 7.2c, then 7.2d and 7.2e in either order, then 7.3a to 7.3d

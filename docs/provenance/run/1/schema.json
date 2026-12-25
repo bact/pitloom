@@ -163,7 +163,7 @@
           "if": {
             "properties": {
               "reason": {
-                "enum": ["over-dataset-hash-size", "over-model-extract-size", "over-size-number-limit", "download-timeout", "over-hub-timeout", "over-hub-fetch-limit", "over-reader-field-limit", "over-reader-model-limit"]
+                "enum": ["over-dataset-hash-size", "over-model-extract-size", "over-size-number-limit", "download-timeout", "over-hub-timeout", "over-hub-fetch-limit", "over-reader-field-limit", "over-reader-model-limit", "over-license-file-limit"]
               }
             },
             "required": ["reason"]
@@ -171,7 +171,7 @@
           "then": {"properties": {"reason_class": {"not": {"enum": ["fault", "policy", "denied", "reference", "unable", "inconclusive"]}}}, "required": ["reason_class"]}
         },
         {
-          "if": {"properties": {"reason": {"enum": ["reader-not-run", "address-refused", "not-cached"]}}, "required": ["reason"]},
+          "if": {"properties": {"reason": {"enum": ["reader-not-run", "address-refused", "not-cached", "outside-project"]}}, "required": ["reason"]},
           "then": {"properties": {"reason_class": {"not": {"enum": ["fault", "limit", "denied", "reference", "unable", "inconclusive"]}}}, "required": ["reason_class"]}
         },
         {
@@ -309,7 +309,7 @@
       "type": "object"
     },
     "default": {
-      "additionalProperties": false,
+      "additionalProperties": {"type": "object"},
       "properties": {
         "extra_data.hf.url": {
           "$ref": "#/$defs/default",
@@ -318,7 +318,7 @@
         "package_url": {"$ref": "#/$defs/default", "properties": {"applies_to": {"items": {"$ref": "#/$defs/word", "not": {"const": "file"}}}}},
         "verified_using": {"$ref": "#/$defs/default", "properties": {"applies_to": {"items": {"$ref": "#/$defs/word", "not": {"enum": ["dataset", "package"]}}}}}
       },
-      "required": [],
+      "propertyNames": {"maxLength": 64, "not": {"pattern": "\\n"}, "pattern": "^[a-z][a-z0-9]*(?:[_.][a-z0-9]+)*$"},
       "type": "object"
     },
     "kind": {"const": "run"},
@@ -357,6 +357,7 @@
         "hub_fetch_limit": {"pattern": "^(?:fixed)$", "type": "string"},
         "hub_timeout": {"pattern": "^(?:(0|[1-9][0-9]{0,19})(\\.[0-9]{0,19}[1-9])? s)$", "type": "string"},
         "id_registry": {"pattern": "^(?:on|off)$", "type": "string"},
+        "license_file_limit": {"pattern": "^(?:fixed)$", "type": "string"},
         "license_variant": {"pattern": "^(?:only|or-later|none)$", "type": "string"},
         "local_enrichment": {"pattern": "^(?:on|off)$", "type": "string"},
         "lock_file_use": {"pattern": "^(?:on|off)$", "type": "string"},

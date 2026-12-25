@@ -100,8 +100,8 @@ has no licence default.
     stands before what Pitloom finds. A claim of basis `not-measured` or
     `lower-bound` gets no `value`, which would break its rules, so it is in no
     `agrees`. A claim holds one tool: where the caller names one and LicenseID
-    re-spelt the value, the caller's stays and the change is said by
-    `resolution` alone, with no `change` and no `written`.
+    re-spelt the value, the caller's stays and the change is said with
+    no tool of its own (licence-operand-steps.md, item 8).
 12. **A caller's claim that states its `value`**: the same licence in another
     spelling takes the licence as recorded, and its own spelling, else the
     argument's, is `written` (none for a change of form). Another licence stops
@@ -150,5 +150,6 @@ has no licence default.
 - The readers still build today's strings beside each claim. No conflict record
   of a licence copies them any more (slice 10), so 7.3b can delete them.
 - `license_from_candidates()` stays: tests compare the readers with it.
-- 7.3b is [built](licence-claim-form-models.md). 7.3c
-  (source outcomes, a value passed over) and 7.3d (steps for each operand).
+- 7.3b is [built](licence-claim-form-models.md), 7.3c
+  ([licence-source-outcomes.md](licence-source-outcomes.md)) and 7.3d
+  ([licence-operand-steps.md](licence-operand-steps.md)) too.

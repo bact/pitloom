@@ -77,9 +77,9 @@ from pitloom.assemble.spdx3._fragments_outcomes import (
 from pitloom.assemble.spdx3._fragments_reason_class import warn_bad_reason_class
 from pitloom.assemble.spdx3._run_record import (
     DEFAULTS,
+    HASH_DEFAULT_KINDS,
     SCOPE_KEY,
     default_kinds,
-    run_record_statement,
     scope_of,
     under,
 )
@@ -88,6 +88,7 @@ from pitloom.assemble.spdx3._run_record_check import (
     run_record_is_valid,
     unknown_settings,
 )
+from pitloom.assemble.spdx3._run_record_open import leave_out_unknown, run_records
 from pitloom.assemble.spdx3._run_record_values import (
     Touched,
     Value,
@@ -116,19 +117,6 @@ from pitloom.messages.fragments import warn_run_record
 __all__ = ["RunReach", "fold_run_records"]
 
 log = logging.getLogger(__name__)
-
-
-def _records(
-    objects: Iterable[spdx3.SHACLObject],
-) -> list[tuple[spdx3.Annotation, dict[str, Any]]]:
-    """Every run record of *objects*, with its statement, by id."""
-    found = []
-    for obj in objects:
-        if isinstance(obj, spdx3.Annotation):
-            statement = run_record_statement(obj)
-            if statement is not None:
-                found.append((obj, statement))
-    return sorted(found, key=lambda r: str(r[0].spdxId))
 
 
 def _scope_parts(statement: Mapping[str, Any]) -> tuple[str | None, set[str]]:
@@ -198,12 +186,14 @@ class RunReach:
         self.scoped: dict[int, set[str]] = {}
         #: Of the fragment being merged: as :attr:`covered`.
         self.readable: set[tuple[int, str]] = set()
+        #: Of its records: those left with no default of hashes, one left out.
+        self.hashless: set[int] = set()
         #: Of the fragment being merged: the elements an earlier merge took
         #: out of every scope.
         self.left_before: set[int] = set()
         #: The elements of the document that hold such a one, by object id.
         self.out: dict[int, spdx3.Element] = {}
-        for annotation, statement in _records(objects):
+        for annotation, statement in run_records(objects):
             reached, _ = _reach(statement, objects)
             self.members[str(annotation.spdxId)] = {id(e): e for e in reached}
             covers = {(id(e), f) for e in reached for f in covered_fields(statement, e)}
@@ -216,7 +206,8 @@ class RunReach:
     def open_fragment(self, fragment_set: spdx3.SHACLObjectSet, file: str) -> None:
         """Check, resolve and adopt the run records of the fragment *file*
         about to merge (see the module); warn when it has records and none of
-        them reaches a hashed element of a kind their defaults hold for,
+        them reaches a hashed element of a kind their defaults hold for (a
+        file or model, where the default of hashes can be the one left out),
         unless each has an entry of its own or an earlier merge took one out
         of its scopes (a merged SBOM's own record reaches nothing, by
         design: its fragments' records do); drop a malformed list of source
@@ -225,15 +216,16 @@ class RunReach:
         note which words of a closed list are not known, for
         :meth:`~pitloom.assemble.spdx3._fragments_later_words.LaterWords.say`."""
         objects = list(fragment_set.objects)
+        self.hashless = leave_out_unknown(objects, file)
         self.scoped = {}
         self.readable = set()
-        given = {id(a): str(a.spdxId) for a, _ in _records(objects)}
+        given = {id(a): str(a.spdxId) for a, _ in run_records(objects)}
         stated, written = own_entries(objects)
         dropped = []
         adopted = False
         unreached: list[tuple[str, int]] = []
         reached_any = False
-        for annotation, statement in _records(objects):
+        for annotation, statement in run_records(objects):
             if not run_record_is_valid(statement):
                 warn_run_record(log, file, str(annotation.spdxId))
                 dropped.append(annotation)
@@ -278,7 +270,13 @@ class RunReach:
         reached, outside = _reach(statement, objects)
         if outside:
             warn_run_record(log, file, record_id, outside=outside)
-        kinds = default_kinds(statement, VERIFIED_USING_FIELD)
+        # The kinds a default of hashes is for, when the record lost its own.
+        lost = id(annotation) in self.hashless
+        kinds = (
+            HASH_DEFAULT_KINDS
+            if lost
+            else default_kinds(statement, VERIFIED_USING_FIELD)
+        )
         hashed = {
             id(o)
             for o in objects
@@ -298,7 +296,8 @@ class RunReach:
         if not default_words(statement):
             self.readable |= covers
         own = {key for key, name in stated if name == VERIFIED_USING_FIELD}
-        return len(hashed - own), len(hashed & {id(e) for e in reached})
+        # A lost default of hashes reaches none, whatever the others reach.
+        return len(hashed - own), len(hashed & {id(e) for e in reached if not lost})
 
     def kept(self, obj: spdx3.SHACLObject) -> None:
         """*obj* joins the document: its values are its run's."""
@@ -352,7 +351,7 @@ class RunReach:
         root = str(self.root_id)
         records = [
             (annotation, statement, _unscoped(statement))
-            for annotation, statement in _records(exporter.object_set.objects)
+            for annotation, statement in run_records(exporter.object_set.objects)
         ]
         apart = [
             element

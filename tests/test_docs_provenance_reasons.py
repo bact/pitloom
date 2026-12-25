@@ -42,7 +42,7 @@ WRITTEN: frozenset[str] = frozenset(
         "format-unsupported",  # a model version the reader lacks; uncounted
         "weights-undecoded",  # a Core ML ML Program's compressed weights
         "tool-incompatible",  # a library that answers otherwise
-        "tool-missing",  # a format's library not installed
+        "tool-missing",  # a format's library or LicenseID's data absent
         "reader-not-run",  # model_reader safe-only
         "no-reader",  # a recognised model format with no reader
         "not-cached",  # a kit compare whose base model is not cached
@@ -50,6 +50,8 @@ WRITTEN: frozenset[str] = frozenset(
         "tool-not-applicable",  # a kit run that cannot be of the model
         "over-hub-timeout",  # a Hub request past its time limit
         "over-hub-fetch-limit",  # a Hub file or lookup over a cap
+        "over-license-file-limit",  # a licence file over a cap
+        "outside-project",  # a licence file outside the project
         "access-denied",  # Hub or authors-file HTTP 401 or 403
         "address-refused",  # a Hub download address refused
         "entry-unsupported",  # a lock entry Pitloom does not support
@@ -57,7 +59,7 @@ WRITTEN: frozenset[str] = frozenset(
         "dir-unlistable",  # the system refused the listing
         "download-network-failed",  # a Hub or authors-file request failed
         "download-timeout",  # an authors file past its time limit
-        "lfs-pointer",  # a Core ML package's model file not fetched
+        "lfs-pointer",  # a Core ML model file or a licence file not fetched
     }
 )
 #: Registered, not written, kept in the table with :data:`_MARK`.
