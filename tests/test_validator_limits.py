@@ -15,8 +15,9 @@ from __future__ import annotations
 
 import copy
 import json
+import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 import pytest
 import spdx3_validate
@@ -74,15 +75,32 @@ def test_nan_which_is_not_json_is_a_number() -> None:
     assert _accepts({"type": "number"}, json.loads("NaN"))
 
 
-def test_a_remote_ref_is_unresolved_only_with_a_registry_of_our_own() -> None:
-    """With no *registry* the library would fetch it, with a deprecation
-    warning; an empty one stops that."""
-    schema = {"$ref": "https://example.invalid/schema.json"}
-    with pytest.raises(Exception, match="Unresolvable|unresolvable") as raised:
-        Draft202012Validator(schema, registry=Registry()).is_valid(1)
-    assert isinstance(raised.value.__cause__, Unresolvable) or isinstance(
-        raised.value, Unresolvable
-    )
+def test_a_remote_ref_is_fetched_unless_a_registry_of_our_own_is_given(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """With no *registry* the library fetches it (deprecated); an empty one
+    stops that."""
+    address = "https://example.invalid/schema.json"
+    asked: list[str] = []
+
+    def fetch(request: urllib.request.Request) -> NoReturn:
+        asked.append(request.full_url)
+        raise OSError("no network in a test")
+
+    # jsonschema imports the name from the module as it fetches.
+    monkeypatch.setattr(urllib.request, "urlopen", fetch)
+    schema = {"$ref": address}
+    for validator, fetched in (
+        (Draft202012Validator(schema), [address]),
+        (Draft202012Validator(schema, registry=Registry()), []),
+    ):
+        asked.clear()
+        with pytest.raises(Exception) as raised:
+            validator.is_valid(1)
+        assert isinstance(raised.value, Unresolvable) or isinstance(
+            raised.value.__cause__, Unresolvable
+        )
+        assert asked == fetched
 
 
 def test_the_published_schemas_refer_only_to_themselves() -> None:

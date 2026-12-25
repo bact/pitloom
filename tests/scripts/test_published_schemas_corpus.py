@@ -216,6 +216,11 @@ def test_every_record_of_the_sweep_corpus_meets_its_published_schema(
     tree = content_sweep["main"].Tree("head", REPO_ROOT)
     runs_of.preflight(tree, tmp_path)
     results = runs_of.run_tree(tree, runs, setting)
+    none = sorted(key for key, result in results.items() if result.sbom is None)
+    assert none == [
+        "model-lfs-pointer-bert-tiny/both-full",
+        "model-lfs-pointer-bert-tiny/both-minimal",
+    ]
     statements = [
         statement
         for result in results.values()
@@ -253,6 +258,10 @@ _FAULTS: dict[str, Callable[[Statement], None]] = {
     "enrichment/2": lambda s: _first_claim(s).pop("value"),
     "artifact-metadata/3": lambda s: s.update(another=1),
 }
+
+
+def test_each_kind_has_a_seeded_fault() -> None:
+    assert set(_FAULTS) == set(_KINDS)
 
 
 @pytest.mark.parametrize("kind", _KINDS)
