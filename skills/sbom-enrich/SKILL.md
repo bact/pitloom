@@ -92,7 +92,7 @@ wheel, `loom env`, an sdist, a third-party SBOM) never merges them,
 report the gaps, hand the drafted fragment(s) over unmerged, and say they were
 not merged. To put an enriched SBOM into a wheel, hand off to `sbom-generate` with
 `embed-wheel WHEEL --sbom <merged-sbom>`, both from the same source (else a
-`WARNING:`). With a lock or pin file, unless `use-lockfile = false`, a fragment
+`WARNING:`; one on a SHA-256 of the wheel from before the embed is expected). With a lock or pin file, unless `use-lockfile = false`, a fragment
 naming the base's elements fails the hook, so the wheel build, and
 `embed-wheel --project-dir` ("Troubleshooting").
 

@@ -12,7 +12,8 @@ rather than given as a local file.
 writes the file's URL and SHA-256 on the main package, with one
 provenance record
 (:func:`pitloom.assemble.spdx3.provenance_acquisition.acquisition_provenance`).
-A local target has none.
+A local wheel or sdist has an :class:`ArchiveFile` instead: its name and
+SHA-256.
 
 No leading underscore: imported by :mod:`pitloom.assemble`.
 
@@ -24,7 +25,20 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-__all__ = ["Acquisition"]
+__all__ = ["Acquisition", "ArchiveFile"]
+
+
+@dataclass(frozen=True)
+class ArchiveFile:
+    """A local wheel or sdist read for the SBOM.
+
+    Attributes:
+        filename: Its name on disk, without the directory.
+        sha256: The SHA-256 (lower-case hex) measured from its bytes.
+    """
+
+    filename: str
+    sha256: str
 
 
 # Every fact the SBOM records about the download is one field of it.

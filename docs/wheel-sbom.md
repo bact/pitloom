@@ -346,15 +346,19 @@ wheel's payload, with a comment that says so. What it covers follows the SBOM ty
   different things.
 - **Build** with `embed-wheel --project-dir`: the wheel as built, so it can
   differ from the hook's root for the same wheel.
-- An **sdist** (`loom project <sdist>`): none. Each file of the archive keeps
-  its own hashes.
+- An **sdist** (`loom project <sdist>`): no root. Each file of the archive
+  keeps its own hashes.
 
-A wheel or sdist read from a [PyPI URL](pypi-urls.md#what-the-sbom-records)
-also has the SHA-256 of the archive file itself, after the root, with the
-comment `SHA-256 of the archive file`: the one to compare with `sha256sum`.
-The SBOM of a local file has no such hash. Embedding changes the wheel, so an
-SBOM from a PyPI URL that `embed-wheel --sbom` puts into the wheel names the
-hash the file had before; `embed-wheel` without `--sbom` writes none.
+The SBOM of a wheel or sdist file, local or from a [PyPI
+URL](pypi-urls.md#what-the-sbom-records), also has the SHA-256 of the file
+itself, after the root, with the comment `SHA-256 of the archive file`: the one
+to compare with `sha256sum`. Embedding changes the wheel, so:
+
+- the SBOM `embed-wheel` (without `--sbom`) or `wheel --embed` makes, and its
+  `-o` copy, have no such hash;
+- an SBOM given with `embed-wheel --sbom` that states a SHA-256 of the wheel
+  from before the embed is embedded as it is, with one `WARNING:`
+  ([`wheel-sbom-conflict`](message-codes-wheel-sboms.md#wheel-sbom-conflict)).
 
 The root's provenance entry says that Pitloom computed it: `verified_using`,
 `Asserter: sbom-tool | Method: derived | Technique: merkle-root | Basis:

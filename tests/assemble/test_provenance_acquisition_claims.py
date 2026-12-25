@@ -116,19 +116,23 @@ def test_the_version_entry(requested: str | None, entry: str) -> None:
     assert record["version"] == entry
 
 
-def test_the_record_is_three_entries_in_a_fixed_order() -> None:
-    """Whatever the download: no entry for the release page,
-    the release's status, a wheel's tags or the wheels passed over."""
+@pytest.mark.parametrize(
+    ("status", "last"), [("yanked", ["source_info"]), ("other", [])]
+)
+def test_the_entries_are_in_a_fixed_order(status: str, last: list[str]) -> None:
+    """Whatever the download: no entry for the release page, a pre-release
+    status, a wheel's tags or the wheels passed over; a last one for a yanked
+    file."""
     record = acquisition_provenance(
         _acquisition(
-            status=("prerelease", "yanked"),
+            status=("prerelease", status),
             yanked_reason="broken",
             tags=("py3-none-any",),
             compatible_skipped=2,
             chosen_by="running-environment",
         )
     )
-    assert list(record) == ["download_url", "version", "verified_using"]
+    assert list(record) == ["download_url", "version", "verified_using", *last]
     for field, entry in record.items():
         assert isinstance(entry, cm.ClaimText), field
         for line in entry.split("\n"):

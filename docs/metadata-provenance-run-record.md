@@ -252,9 +252,12 @@ verified_using: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/dige
   URL named no version.
 - `Value` tells the file's hash from a wheel's Merkle root, which is in
   `verifiedUsing` too. PyPI's is always the same: a mismatch is refused.
-- The release page, a pre-release or yanked status, a wheel's tags and the
+- A yanked file: `software_sourceInfo` says so and why, with the entry
+  `source_info: Source: PyPI JSON API | Kind: registry | Location:
+  #/urls/0/yanked | Asserter: originator | Basis: declared`.
+- The release page, a pre-release status, a wheel's tags and the
   count of wheels passed over are in no element, so have no entry. The
-  run's `INFO:` lines say which release and wheel were read and a yank
+  run's `INFO:` lines say which release and wheel were read
   ([Messages](pypi-urls.md#messages)).
 - When the URL names the project otherwise than PyPI was asked for it
   (`Flask_SQLAlchemy` or `DEMO` for `demo`), or spells the version

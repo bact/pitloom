@@ -7,18 +7,20 @@
 makes of the values the main package holds because the archive was
 downloaded.
 
-Three values: the package's download location, the exact URL of the file
+The values: the package's download location, the exact URL of the file
 fetched (``download_url``), its version as the index lists the
 release (``version``, beside the claim of the archive's own metadata) and
 the SHA-256 of the file (``verified_using``, beside the claim of a wheel's
 Merkle root: :mod:`pitloom.assemble.spdx3._archive_hash`), measured from the
-bytes and checked against the index's.
+bytes and checked against the index's; and, of a yanked file, the sentence
+that says so (``source_info``, the package's ``software_sourceInfo``). A local
+archive has the claim of its SHA-256 alone (:func:`archive_file_provenance`).
 Each is a typed claim in the claim form
 (:func:`~pitloom.core.legacy_entry.claim_entry`), which
 :func:`~pitloom.assemble.spdx3.provenance.emit_provenance` writes on the
 main package. An entry is about a value the SBOM holds: the release page,
-the release's status, a wheel's tags and the count
-of wheels passed over have no entry, as no element holds them (gap FG-15).
+a pre-release status, a wheel's tags and the count of wheels passed over have
+no entry, as no element holds them (gap FG-15).
 
 The printer sanitises each value, so text from the index cannot add a
 segment; only the claims of the hash write a value of their own.
@@ -34,7 +36,7 @@ from typing import Final
 
 from pitloom.assemble.spdx3._archive_hash import archive_hash_entry
 from pitloom.core import claim
-from pitloom.core.acquisition import Acquisition
+from pitloom.core.acquisition import Acquisition, ArchiveFile
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claim_entry
@@ -44,11 +46,14 @@ __all__ = [
     "DOWNLOAD_URL_FIELD",
     "VERSION_FIELD",
     "acquisition_provenance",
+    "archive_file_provenance",
     "asked_of",
 ]
 
 #: The field of the main package's download location.
 DOWNLOAD_URL_FIELD: Final = "download_url"
+#: The field of the sentence that says the file is yanked.
+SOURCE_INFO_FIELD: Final = "source_info"
 #: The field of the main package's version.
 VERSION_FIELD: Final = "version"
 
@@ -89,6 +94,32 @@ def _download_url(acquisition: Acquisition) -> claim.Claim:
     )
 
 
+def yanked_text(acquisition: Acquisition) -> str | None:
+    """The sentence that says the file is yanked and why, as the index states
+    it, for ``software_sourceInfo``; ``None`` for a file not yanked."""
+    if "yanked" not in acquisition.status:
+        return None
+    text = f"{acquisition.index} lists {acquisition.filename} as yanked"
+    reason = " ".join((acquisition.yanked_reason or "").split())
+    return f"{text}: {reason}" if reason else f"{text}, with no reason given"
+
+
+def _yanked(acquisition: Acquisition) -> claim.Claim:
+    """The project yanked the file; the index keeps its statement."""
+    return claim.Claim(
+        field=SOURCE_INFO_FIELD,
+        source=_in_answer(acquisition, "yanked"),
+        asserter=claim.ORIGINATOR,
+        basis=claim.DECLARED,
+    )
+
+
+def archive_file_provenance(archive: ArchiveFile) -> dict[str, str]:
+    """The provenance record of the local *archive*: the claim of its
+    SHA-256."""
+    return {VERIFIED_USING_FIELD: archive_hash_entry(archive.filename, archive.sha256)}
+
+
 def _release_version(acquisition: Acquisition) -> claim.Claim:
     """The release as the index lists it (the uploader's version, relayed):
     the one the URL named, or the index's latest (rule ``latest``)."""
@@ -110,9 +141,9 @@ def _release_version(acquisition: Acquisition) -> claim.Claim:
 
 def acquisition_provenance(acquisition: Acquisition) -> dict[str, str]:
     """The provenance record of *acquisition*, in a fixed order: the claim
-    of the download location, the index's claim of the version, then those of
-    the file's SHA-256."""
-    return {
+    of the download location, the index's claim of the version, those of the
+    file's SHA-256, then its claim that the file is yanked, if it is."""
+    record = {
         DOWNLOAD_URL_FIELD: claim_entry(_download_url(acquisition)),
         VERSION_FIELD: claim_entry(_release_version(acquisition)),
         VERIFIED_USING_FIELD: archive_hash_entry(
@@ -121,6 +152,9 @@ def acquisition_provenance(acquisition: Acquisition) -> dict[str, str]:
             stated=_in_answer(acquisition, "digests", "sha256"),
         ),
     }
+    if yanked_text(acquisition) is not None:
+        record[SOURCE_INFO_FIELD] = claim_entry(_yanked(acquisition))
+    return record
 
 
 def asked_of(acquisition: Acquisition) -> dict[str, str] | None:

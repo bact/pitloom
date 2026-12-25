@@ -3,8 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Comparing the file hashes an SBOM given to embed states with the files of
-the wheel it is embedded in.
+"""Comparing the hashes an SBOM given to embed states with the wheel it is
+embedded in, and with its files.
 
 See also: :mod:`pitloom._sbom_format` (the name and version cross-check).
 """
@@ -14,7 +14,13 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
+from packaging.utils import canonicalize_name
+
 from pitloom._sbom_document import sbom_graph
+from pitloom.assemble.spdx3._hash_comments import (
+    ARCHIVE_HASH_COMMENT,
+    PAYLOAD_ROOT_COMMENT,
+)
 from pitloom.core.path_below import nfc
 from pitloom.core.project import ProjectFile
 
@@ -31,6 +37,43 @@ def _stated_hashes(element: dict[str, Any]) -> list[tuple[str, str]]:
         if algorithm in ("sha256", "sha512") and isinstance(digest, str):
             found.append((algorithm, digest.lower()))
     return found
+
+
+def _wheel_hashes(element: Any, name: str, version: str | None) -> list[str]:
+    """The SHA-256 of the wheel file that *element* states, if it is the package
+    Pitloom writes for the wheel *name* *version*: the hash is then beside the
+    wheel's Merkle root, which an sdist's is not."""
+    if not isinstance(element, dict) or element.get("type") != "software_Package":
+        return []
+    if canonicalize_name(str(element.get("name"))) != canonicalize_name(name):
+        return []
+    used = element.get("verifiedUsing")
+    if element.get("software_packageVersion") != version or not isinstance(used, list):
+        return []
+    stated = {
+        str(item.get("comment")): str(item.get("hashValue"))
+        for item in used
+        if isinstance(item, dict)
+    }
+    if PAYLOAD_ROOT_COMMENT not in stated or ARCHIVE_HASH_COMMENT not in stated:
+        return []
+    return [stated[ARCHIVE_HASH_COMMENT]]
+
+
+def wheel_hash_before_embed(
+    sbom: str, digest: str, name: str, version: str | None
+) -> str | None:
+    """The SHA-256 of the wheel *name* *version* that *sbom*, about to be
+    embedded in it, states: *digest*, the file's own, anywhere in an SBOM of any
+    format, else the one the wheel's package has (of an earlier embed, or of
+    another build). ``None`` for neither. The embed changes the file, so no such
+    hash is the wheel's afterwards."""
+    if digest in sbom.lower():
+        return digest
+    for element in sbom_graph(sbom.encode("utf-8")) or []:
+        for stated in _wheel_hashes(element, name, version):
+            return stated
+    return None
 
 
 def _file_hashes(file: ProjectFile) -> dict[str, set[str | None]]:

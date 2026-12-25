@@ -15,8 +15,8 @@ of a package (:func:`pitloom.export.hashes.sha256_of`). A merge compares each by
 its comment (:mod:`pitloom.assemble.spdx3._fragments_hashes`): the package
 unifies with the dependency a lock file names by the archive's hash.
 
-Only the SBOM of a download has this hash. One Pitloom writes into the wheel
-it describes must not: the write changes the file.
+The SBOM of a download and of a local file have this hash. One Pitloom writes
+into the wheel it describes must not: the write changes the file.
 
 See also: :mod:`pitloom.assemble.spdx3._document_main_package` (the root),
 :mod:`pitloom.assemble.spdx3.provenance_acquisition` (the other claims of a
@@ -53,7 +53,7 @@ def archive_hash_entry(
     the archive *filename*. *stated*: where another party's record holds the
     same digest, which *sha256* was checked against (the index computed it
     from the file it holds); its claim follows, and the first names it in
-    ``Agrees``. ``None`` for a file no one vouches for, which no caller gives yet."""
+    ``Agrees``. ``None`` for a local file, which no one vouches for."""
     value = hashes_text(HexDigests(sha256).named())
     measured = cm.Claim(
         field=VERIFIED_USING_FIELD,

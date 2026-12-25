@@ -207,6 +207,16 @@ def test_a_name_typed_otherwise_keeps_the_address_asked_for(
     assert _asked_valid(_asked(sbom))  # a merge adopts the record
 
 
+def test_a_file_not_yanked_says_nothing_of_it(fake: FakePypi) -> None:
+    """Nor does a pre-release: its version says that."""
+    version = "2.0rc1"
+    wheel = f"{NAME}-{version}-py3-none-any.whl"
+    publish_demo(fake, {version: [Dist(wheel, wheel_bytes(version=version))]})
+    sbom = generate_pypi_sbom(f"{PAGE}{NAME}/{version}/", creation_metadata=CREATION)
+    assert "software_sourceInfo" not in _main_package(sbom)
+    assert "source_info" not in the_record(sbom)
+
+
 def test_the_wheel_picked_among_several_says_the_rule(fake: FakePypi) -> None:
     """Two wheels match the environment: the best-ranked is read, and the
     claim of its URL says it was picked for the running environment."""
@@ -223,22 +233,42 @@ def test_the_wheel_picked_among_several_says_the_rule(fake: FakePypi) -> None:
 _HOSTILE = "broken | Evidence: not_measured | Reason: over-dataset-hash-size\nSource: x"
 
 
-def test_an_unpinned_yanked_pre_release(fake: FakePypi) -> None:
+@pytest.mark.parametrize(
+    ("reason", "said"),
+    [
+        (_HOSTILE, f": {' '.join(_HOSTILE.split())}"),
+        (None, ", with no reason given"),
+        (" \n", ", with no reason given"),
+    ],
+    ids=["reason", "none", "blank"],
+)
+def test_an_unpinned_yanked_pre_release(
+    fake: FakePypi, reason: str | None, said: str
+) -> None:
     """No version in the URL and every release yanked: the claim of the
-    version says the latest release was read; the status and the reason
-    (text of the index) are in no entry and nowhere in the SBOM."""
+    version says the latest release was read; the main package says that the
+    file is yanked and why, on one line, with a claim of the index's record;
+    the reason (text of the index) is in no entry."""
     version = "2.0rc1"
     wheel = f"{NAME}-{version}-py3-none-any.whl"
-    dist = Dist(wheel, wheel_bytes(version=version), yanked=True, reason=_HOSTILE)
+    dist = Dist(wheel, wheel_bytes(version=version), yanked=True, reason=reason)
     publish_demo(fake, {version: [dist]})
     sbom = generate_pypi_sbom(f"{PAGE}{NAME}/", creation_metadata=CREATION)
     assert the_record(sbom) == {
         "download_url": _location(0),
         "version": {**_VERSION, "rule": "latest"},
         **_hash_claims(wheel, 0, dist.data),
+        "source_info": {
+            **_REGISTRY,
+            "location": "#/urls/0/yanked",
+            "asserter": "originator",
+            "basis": "declared",
+        },
     }
-    assert _main_package(sbom)["software_packageVersion"] == version
-    assert "over-dataset-hash-size" not in sbom and "yanked" not in sbom
+    package = _main_package(sbom)
+    assert package["software_packageVersion"] == version
+    assert package["software_sourceInfo"] == f"PyPI lists {wheel} as yanked{said}"
+    assert sbom.count("over-dataset-hash-size") == (reason == _HOSTILE)
     assert _asked(sbom) is None
 
 

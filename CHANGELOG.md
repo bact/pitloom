@@ -24,8 +24,11 @@ and this project adheres to
 
 ### Added
 
-- An SBOM from a PyPI URL holds the SHA-256 of the wheel or sdist fetched, a
-  second `verifiedUsing` hash with `verified_using` claims ([#715])
+- The SBOM of a wheel or sdist file, local or from PyPI, holds the file's SHA-256,
+  a second `verifiedUsing` hash with `verified_using` claims; `embed-wheel --sbom`
+  warns when its SBOM states one of the wheel ([#715])
+- The SBOM of a yanked PyPI file says so and why in `software_sourceInfo`, with a
+  `source_info` claim ([#715])
 - Flax, OpenVINO IR and `rust_model.ot` files are listed as models by file and
   hashes, source outcome `no-reader`; a Core ML `.mlpackage`/`.mlmodelc`,
   TensorFlow SavedModel or Orbax step is one model that `contains` its files
@@ -123,8 +126,8 @@ and this project adheres to
 - Hugging Face Hub and PyPI URL provenance is written as claims; a PyPI
   package's download location is the file fetched; a Hub run's record states
   `hub_fetch_limit` and `hub_timeout` ([#715])
-- The SBOM of a PyPI file no longer states its release page, SHA-256, tags, the
-  count of other matching wheels or a yanked or pre-release status; a Hub request
+- The SBOM of a PyPI file no longer states its release page, tags, the
+  count of other matching wheels or a pre-release status; a Hub request
   that fails is a source outcome ([#715])
 - A PyPI, Git or Hugging Face URL over 2,048 characters or holding an invisible
   character is refused ([#715], [#826])

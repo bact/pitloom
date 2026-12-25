@@ -128,15 +128,16 @@ spelled the version differently from PyPI (`1.0` for `1.0.0`), the run record
 fragment, and that spelling. The declared requirements (`Requires-Dist`) are
 listed, not a resolved environment.
 
-The SBOM does not record the release page, a pre-release or yanked status, the
-wheel's tags or how many wheels were passed over. The main package's
+The SBOM does not record the release page, a pre-release status, the
+wheel's tags or how many wheels were passed over. For a yanked file the main
+package's `software_sourceInfo` says so and why (claim `source_info`). Its
 `verifiedUsing` holds up to two SHA-256 hashes, told apart by `comment`:
 `SHA-256 of the archive file` is the digest to compare with the file or PyPI (a
 mismatch is refused, so an SBOM exists only for a matching file); a wheel also
 has, first, a Merkle root over its payload files (`Technique: merkle-root`),
 which matches no file. If the user needs the archive's digest, read it there;
 do not download the file again unasked. For the rest, relay the run's `INFO:`
-lines (which release when the URL named none, a yanked file, which wheel among
+lines (which release when the URL named none, which wheel among
 several); a pre-release shows in its PEP 440 version.
 
 ## Messages to relay

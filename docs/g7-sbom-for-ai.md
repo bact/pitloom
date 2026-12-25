@@ -113,8 +113,8 @@ The three build backends give the same result for the same project.
 - **A dependency's hash is only what its lock file or index states** (a
   SHA-256), never computed, so a dependency cannot meet a SHA-512 requirement
   such as BSI's. A project's own hash is a SHA-256 Merkle root over its files,
-  not the hash of a built archive; an sdist's package gets none. One read from
-  a PyPI URL also has the archive's SHA-256.
+  not the hash of a built archive; an sdist's package gets none. The SBOM of a
+  wheel or sdist file also has the file's own SHA-256.
 - **No hash for a Hugging Face model.** A repository has many files; hashing them
   needs a request each. A local model file always gets its SHA-256
   and SHA-512; a model that is a directory has no hash of its own.

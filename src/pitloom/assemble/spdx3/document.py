@@ -76,6 +76,7 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.assemble.spdx3.provenance_acquisition import (
     acquisition_provenance,
+    archive_file_provenance,
     asked_of,
 )
 from pitloom.assemble.spdx3.provenance_git import asked_of_git, git_provenance
@@ -444,6 +445,9 @@ def build(
         asked = asked_of(doc.acquisition)
         add_archive_hash(main_package, doc.acquisition.sha256)
         obtained = acquisition_provenance(doc.acquisition)
+    elif doc.archive_file is not None:
+        add_archive_hash(main_package, doc.archive_file.sha256)
+        obtained = archive_file_provenance(doc.archive_file)
     elif doc.git_state is not None:
         asked = asked_of_git(doc.git_state)
         obtained = git_provenance(doc.git_state)

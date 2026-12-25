@@ -335,12 +335,14 @@ declined or fixed entry with its outcome.
   wheel best matching the running environment, with how many other
   compatible wheels were skipped; the latest release when the URL named
   none), and the release's status (a pre-release, yanked and why)
-- Pitloom today: the file URL is `software_downloadLocation` and the archive's
+- Pitloom today: a yanked file's status and reason are a sentence in
+  `software_sourceInfo` (free text), with a `source_info` claim; the file URL is
+  `software_downloadLocation` and the archive's
   SHA-256 a second `Hash`, with claims of both and of the version (`Rule:
   latest`, `Rule: running-environment`); a version the URL spelled otherwise is
   the run record's `asked`. Not recorded, as no element holds the value: the
-  release page, the wheel's tags, the count of wheels passed over, the
-  release's status and yank reason (on stderr only)
+  release page, the wheel's tags, the count of wheels passed over, a
+  pre-release status (the version says it)
 - Why imprecise: no property for a digest's evidence level (FG-10, FG-13), why
   a file was selected or a release's status. Looked at for "yanked" and
   "pre-release" (2026-12-25), none fits: `supportLevel` (`development`,
