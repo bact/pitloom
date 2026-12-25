@@ -25,7 +25,6 @@ from dataclasses import dataclass
 from typing import Final
 
 from pitloom.core import claim as cm
-from pitloom.core import invocation
 from pitloom.core.claim.technique_names import TECHNIQUE_CALLER_FRAME
 from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.model_keys import HYPERPARAMETER_PREFIX
@@ -35,17 +34,15 @@ __all__ = [
     "LoomCaller",
     "caller_claim",
     "caller_entries",
+    "given_claim",
     "hyperparameter_claim",
     "hyperparameter_entries",
-    "licence_claim",
 ]
 
 #: The provenance field of an element's caller entry.
 CALLER_FIELD: Final = "package"
 #: The ``Tool`` of a caller entry.
 LOOM_TOOL: Final = "pitloom.loom"
-#: The argument of a loom call that gives a dataset's licence.
-LICENSE_ARGUMENT: Final = "license_declared"
 
 
 @dataclass(frozen=True)
@@ -113,20 +110,3 @@ def hyperparameter_entries(
         return {}
     claims = [hyperparameter_claim(key, caller) for key in sorted(keys)]
     return {claim.field: claim_entry(claim) for claim in claims}
-
-
-def licence_claim(caller: LoomCaller | None) -> cm.Claim | None:
-    """The claim that the code that made the loom call gave a dataset's
-    ``license_declared=``: *caller*, or, when that was not found, the script
-    that called Pitloom, told from the package's own files by its folder, so
-    a script named as a loom module (``loom.py``) is found; no function is
-    named. ``None`` when only the interpreter's or the standard library's own
-    code called (the import system, a thread's runner), or the interpreter
-    hides its frames."""
-    if caller is not None:
-        return given_claim(cm.LICENSE_FIELD, LICENSE_ARGUMENT, caller)
-    if not invocation.called_by_script():
-        return None
-    return invocation.caller_claim(
-        cm.LICENSE_FIELD, asserter=cm.ORIGINATOR, argument=LICENSE_ARGUMENT
-    )

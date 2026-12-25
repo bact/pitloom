@@ -26,11 +26,12 @@ import dataclasses
 import logging
 import os
 from pathlib import Path
+from typing import Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom._loom_caller import cwd_relative_label
-from pitloom._loom_claims import LICENSE_ARGUMENT, LoomCaller, licence_claim
+from pitloom._loom_claims import LoomCaller, given_claim
 from pitloom.assemble.spdx3._display_text import DATASET, escaped_properties
 from pitloom.assemble.spdx3.dataset import (
     add_dataset_creator_agent,
@@ -38,6 +39,8 @@ from pitloom.assemble.spdx3.dataset import (
     set_dataset_fields,
     written_provenance,
 )
+from pitloom.core import claim as cm
+from pitloom.core import invocation
 from pitloom.core.dataset_metadata import (
     FOLLOWER_FIELDS,
     DatasetMetadata,
@@ -71,6 +74,9 @@ __all__ = [
     "read_sources",
     "write_metadata",
 ]
+
+#: The argument of a loom call that gives a dataset's licence.
+LICENSE_ARGUMENT: Final = "license_declared"
 
 #: Fields the loom call itself sets: never taken from a source.
 _DECLARED_FIELDS = frozenset({"name", "dataset_types", "provenance"})
@@ -124,6 +130,23 @@ def _declared_licence(value: str | None) -> str | None:
     return None if licence is None else licence.text
 
 
+def _licence_claim(caller: LoomCaller | None) -> cm.Claim | None:
+    """The claim that the code that made the loom call gave a dataset's
+    ``license_declared=``: *caller*, or, when that was not found, the script
+    that called Pitloom, told from the package's own files by its folder, so
+    a script named as a loom module (``loom.py``) is found; no function is
+    named. ``None`` when only the interpreter's or the standard library's own
+    code called (the import system, a thread's runner), or the interpreter
+    hides its frames."""
+    if caller is not None:
+        return given_claim(cm.LICENSE_FIELD, LICENSE_ARGUMENT, caller)
+    if not invocation.called_by_script():
+        return None
+    return invocation.caller_claim(
+        cm.LICENSE_FIELD, asserter=cm.ORIGINATOR, argument=LICENSE_ARGUMENT
+    )
+
+
 def read_sources(
     name: str,
     *,
@@ -135,7 +158,7 @@ def read_sources(
     file is opened as given; its provenance names it from the current
     directory (:func:`~pitloom._loom_caller.cwd_relative_label`).
     *caller* gave *license_declared*
-    (:func:`~pitloom._loom_claims.licence_claim`).
+    (:func:`_licence_claim`).
 
     Raises:
         ValueError: *croissant* is a URL (``option-invalid``), or cannot be
@@ -144,7 +167,7 @@ def read_sources(
     sources = DatasetSources()
     licence = _declared_licence(license_declared)
     if licence is not None:
-        claim = licence_claim(caller)
+        claim = _licence_claim(caller)
         provenance: dict[str, str] = {}
         if claim is not None:
             provenance[claim.field] = claim_entry(claim)

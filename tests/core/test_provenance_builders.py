@@ -270,8 +270,8 @@ _PIPE_IN_FILE_NAMES = sys.platform != "win32"
 @pytest.mark.platform
 @pytest.mark.skipif(not _PIPE_IN_FILE_NAMES, reason="no '|' in a Windows file name")
 def test_two_files_a_pipe_apart_keep_their_licence_sources(tmp_path: Path) -> None:
-    """``a|b.py`` (Apache-2.0) and ``a/b.py`` (BSD-3-Clause): each licence
-    element names its own file, in the statement and the comment, the same
+    """``a|b.py`` (Apache-2.0) and ``a/b.py`` (BSD-3-Clause): each file's
+    claim names it, in the statement and the comment, the same
     in two runs."""
     (tmp_path / "pyproject.toml").write_bytes(
         b'[project]\nname = "pk"\nversion = "1.0.0"\n'
@@ -287,24 +287,21 @@ def test_two_files_a_pipe_apart_keep_their_licence_sources(tmp_path: Path) -> No
     first = generate_project_sbom(tmp_path, creation_metadata=creation)
     assert first == generate_project_sbom(tmp_path, creation_metadata=creation)
     graph = json.loads(first)["@graph"]
-    licences = {
+    files = {
         element["spdxId"]: element
         for element in graph
-        if element["type"] == "simplelicensing_LicenseExpression"
+        if element["type"] == "software_File" and "comment" in element
     }
     sources = {
-        licences[element["subject"]]["name"]: json.loads(element["statement"])[
-            "legacy"
-        ]["license"]["source"]
+        entry["value"]: entry["source"]
         for element in graph
-        if element["type"] == "Annotation" and element["subject"] in licences
+        if element["type"] == "Annotation" and element["subject"] in files
+        for entry in [json.loads(element["statement"])["field"]["license"]]
     }
     assert sources == {"Apache-2.0": "src/pk/a|b.py", "BSD-3-Clause": "src/pk/a/b.py"}
-    entry = "Metadata provenance: license: Source: src/pk/a{} | Field: {}"
-    assert {e["name"]: e["comment"] for e in licences.values()} == {
-        "Apache-2.0": entry.format("\\u007cb.py", "SPDX-License-Identifier"),
-        "BSD-3-Clause": entry.format("/b.py", "SPDX-License-Identifier"),
-    }
+    shown = {element["comment"].split(" | ")[0] for element in files.values()}
+    entry = "Metadata provenance/2: license: Source: src/pk/a"
+    assert shown == {f"{entry}\\u007cb.py", f"{entry}/b.py"}
 
 
 @pytest.mark.parametrize(
