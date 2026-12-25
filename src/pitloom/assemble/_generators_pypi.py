@@ -56,10 +56,11 @@ from pitloom.extract.remote.pypi_url import (
 from pitloom.id_registry import IdRegistry
 from pitloom.logging_config import configure_logging
 from pitloom.messages import emit
-from pitloom.messages.config import require_choice_argument, require_text_argument
-from pitloom.messages.targets import (
+from pitloom.messages.config import (
     CONFIG_UNSAFE,
     CONFIG_UNSAFE_PYPI_LINE,
+    require_choice_argument,
+    require_text_argument,
 )
 
 log = logging.getLogger(__name__)

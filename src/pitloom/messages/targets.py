@@ -13,12 +13,6 @@ See also: :mod:`pitloom.messages` (the mechanism) and
 
 from __future__ import annotations
 
-from pitloom.messages._config_unsafe import (
-    CONFIG_UNSAFE,
-    CONFIG_UNSAFE_BUILD_CODE,
-    CONFIG_UNSAFE_PYPI_LINE,
-    CONFIG_UNSAFE_REMOTE_LINE,
-)
 from pitloom.messages._input_not_found import (
     FRAGMENT_LINE,
     GIT_FILE_IS_LINK_LINE,
@@ -101,10 +95,6 @@ from pitloom.messages._target_input import (
 )
 
 __all__ = [
-    "CONFIG_UNSAFE",
-    "CONFIG_UNSAFE_BUILD_CODE",
-    "CONFIG_UNSAFE_PYPI_LINE",
-    "CONFIG_UNSAFE_REMOTE_LINE",
     "FRAGMENT_LINE",
     "GIT_FILE_IS_LINK_LINE",
     "GIT_FILE_NOT_FOUND_LINE",

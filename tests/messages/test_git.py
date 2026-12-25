@@ -37,6 +37,9 @@ from pitloom.messages import (
     say_summary,
     trusted_message,
 )
+from pitloom.messages.config import (
+    CONFIG_UNSAFE,
+)
 from pitloom.messages.files import OVER_CAP
 from pitloom.messages.git import (
     GIT_COMMAND,
@@ -65,7 +68,6 @@ from pitloom.messages.network import (
     VERSION_IGNORED_LINE,
 )
 from pitloom.messages.targets import (
-    CONFIG_UNSAFE,
     NO_SBOM_TARGET,
     PROJECT_NOT_FOUND,
     TARGET_AMBIGUOUS_GIT_PAGE,

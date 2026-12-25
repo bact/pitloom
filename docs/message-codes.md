@@ -118,7 +118,8 @@ the table of prefixes.
   `hub-revision-unpinned`, `hub-revision-unpinned/url`, `offline-unusable`,
   `query-no-effect`, `url-moved`, `url-moved/hf-endpoint`, `url-moved/hub-id`,
   `url-moved/hub-id-case`, `url-unsafe`, `url-unsafe/hf-endpoint`,
-  `url-unsafe/host-spelling`, `validation-network-failed`
+  `url-unsafe/host-spelling`, `validation-network-failed`,
+  `validation-network-failed/replaced`
 - [Git URLs](message-codes-git.md): `git-filter-unusable`, `git-link-unsafe`,
   `git-missing`, `git-redirect-unusable`, `git-ref-not-found`,
   `git-repository-unusable`, `git-repository-unusable/empty`,

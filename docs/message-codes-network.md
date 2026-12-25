@@ -36,6 +36,7 @@ values pages.
 | [`url-unsafe/hf-endpoint`](#url-unsafehf-endpoint) | WARNING | huggingface_hub's HF_ENDPOINT names a Hub that is not an https URL, or one holding user information, a query or a fragment. The Hugging Face token must not be sent over plain http. | 0.24.0 |
 | [`url-unsafe/host-spelling`](#url-unsafehost-spelling) | ERROR | A Git URL's host holds a non-ASCII character (a full-width or ideographic dot, a full-width letter, an international name not in its xn-- form) or a percent-encoding. git (through curl) maps it to another host than the URL's text names, past every check that reads that text (a PyPI host is never cloned). Or it holds a character no host name holds (=, !, ;, white space, a leading - or .), the shape of an option or a setting smuggled into git's command line, or is a name in brackets ([v1.x]), which would lose them and name a DNS host. An IPv6 zone id ([fe80::1%25eth0]) is refused too. | 0.24.0 |
 | [`validation-network-failed`](#validation-network-failed) | ERROR | An SBOM was not checked: spdx3-validate downloads the SPDX 3 context, schema and shapes on every run, from spdx.org, which redirects to spdx.github.io, and one of them did not arrive (no network, a proxy that refuses, a server error), or the SBOM names a further @context that did not. Says nothing about the rest of the SBOM, which may be valid; one that fails the check is sbom-invalid. The validator's text comes before, each line after spdx3-validate: . | 0.26.0 |
+| [`validation-network-failed/replaced`](#validation-network-failedreplaced) | ERROR | An SBOM was not checked: the context, schema or shapes that spdx3-validate downloaded from spdx.org did arrive, but as something else (a sign-in page of the network, a page of a proxy, an empty or cut file). Says nothing about the SBOM, valid or not. | 0.26.0 |
 
 ### `access-denied`
 
@@ -438,4 +439,29 @@ values pages.
   ERROR: FILE=<file>: not checked, a file the check needs was not downloaded; spdx3-validate says why above [validation-network-failed]
   ERROR: the SBOMs were not checked, a file the check needs was not downloaded; spdx3-validate says why above [validation-network-failed]
   ERROR: FILE=<file>: not checked, a file the check needs was not downloaded; no wheel was written [validation-network-failed]
+  ```
+
+### `validation-network-failed/replaced`
+
+- **Level**: ERROR. As an ERROR, the command stops for that input and writes
+  nothing for it (exit 1).
+- **Means**: An SBOM was not checked: the context, schema or shapes that
+  spdx3-validate downloaded from spdx.org did arrive, but as something else (a
+  sign-in page of the network, a page of a proxy, an empty or cut file). Says
+  nothing about the SBOM, valid or not.
+- **SBOM effect**: not-written: no SBOM is written for the input.
+- **Pitloom did**: Did not check the SBOM. 'loom fragment validate' and 'loom
+  validate-wheel' exit 1; 'embed-wheel --validate' exits 1 too, with no wheel
+  written for an SBOM given (--sbom), and the wheel already written for one it
+  generated.
+- **Tell the user**: that the SBOM was not checked, never that it is valid or
+  invalid. They sign in to the network, or have the proxy let spdx.org and
+  spdx.github.io through, and run again. Do not edit the SBOM, and do not drop
+  --validate to get past it.
+- **Lines**:
+
+  ```text
+  ERROR: FILE=<file>: not checked, what spdx.org returned is not the SPDX 3 file needed; a sign-in or proxy page may have answered [validation-network-failed/replaced]
+  ERROR: the SBOMs were not checked, what spdx.org returned is not the SPDX 3 file needed; a sign-in or proxy page may have answered [validation-network-failed/replaced]
+  ERROR: FILE=<file>: not checked, what spdx.org returned is not the SPDX 3 file needed; no wheel was written [validation-network-failed/replaced]
   ```

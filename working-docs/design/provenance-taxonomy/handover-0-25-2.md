@@ -263,8 +263,8 @@ structure are written into the pages.
 
 Still open:
 
-- `Expansion-<n>` holds the category only, because the typed result does
-  not carry the operand.
+- `Expansion-<n>` held the category only: built per operand, 2026-12-25
+  ([licence-operand-steps.md](wiring-step-7/licence-operand-steps.md)).
 - No string or JSON form for the conflict record, the source outcome and
   the stand-in; so no written key for why nothing is concluded.
 - The six reason class names (`fault`, `limit`, `policy`, `denied`,

@@ -25,6 +25,7 @@ from pitloom.core._models_wheel_header import _resolve_file_header_extras
 from pitloom.core._models_wheel_types import FileHeaderExtras
 from pitloom.core.internal_error import InternalError
 from pitloom.core.iri import doc_namespace, iri_segment
+from pitloom.core.relationship_class import relationship_class
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.core.unkept_params import mask_value
@@ -287,13 +288,15 @@ def build_relationship(
     doc_name: str,
     doc_uuid: str,
     creation_info: spdx3.CreationInfo,
-    rel_class: type[spdx3.Relationship] = spdx3.Relationship,
+    rel_class: type[spdx3.Relationship] | None = None,
     id_suffix: str | None = None,
     *,
     id_width: int = 0,
     **kwargs: Any,
 ) -> spdx3.Relationship | None:
-    """Helper to cleanly instantiate SPDX 3 Relationship objects; *id_width*
+    """Helper to cleanly instantiate SPDX 3 Relationship objects, of
+    *rel_class*, else the class *rel_type* is written as
+    (:func:`~pitloom.core.relationship_class.relationship_class`); *id_width*
     as :func:`generate_spdx_id`'s *width*."""
     if from_id is None:
         return None
@@ -304,7 +307,7 @@ def build_relationship(
         doc_uuid=doc_uuid,
         width=id_width,
     )
-    return rel_class(
+    return (rel_class or relationship_class(rel_type))(
         spdxId=spdx_id,
         from_=from_id,
         to=to_ids,

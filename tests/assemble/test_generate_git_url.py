@@ -39,7 +39,9 @@ from pitloom.extract.remote.git import GitCheckout
 from pitloom.id_registry import IdRegistry
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import GIT_FRAME
-from pitloom.messages.targets import CONFIG_UNSAFE
+from pitloom.messages.config import (
+    CONFIG_UNSAFE,
+)
 from tests.argument_errors import integer_refusal
 
 _URL = "https://gitlab.example.org/g/p"

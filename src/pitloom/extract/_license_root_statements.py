@@ -28,6 +28,7 @@ from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
+from pitloom.extract._license import stating_file
 from pitloom.extract._license_reading import licence_text
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
@@ -41,7 +42,7 @@ from pitloom.extract._license_root_read import (
 from pitloom.extract._license_root_record import Group, Statements
 from pitloom.extract._license_statement import StatementSource, read_statement
 
-__all__ = ["disputed_texts", "settled_entry", "with_metadata"]
+__all__ = ["callers_own", "disputed_texts", "settled_entry", "with_metadata"]
 
 
 def disputed_texts(
@@ -130,9 +131,7 @@ def settled_entry(metadata: ProjectMetadata) -> str | None:
     return claims_entry(caller_claim(DECLARED_KEY, argument=argument))
 
 
-def _callers_own(
-    reads: Sequence[RootRead], metadata: ProjectMetadata
-) -> list[RootRead]:
+def callers_own(reads: Sequence[RootRead], metadata: ProjectMetadata) -> list[RootRead]:
     """*reads*, the settled licence of *metadata* as the library caller's when
     one set it after the reader (:func:`_is_changed`): no source states it."""
     name, carried = metadata.license_name, settled_licence(metadata)
@@ -141,8 +140,13 @@ def _callers_own(
         return list(reads)
     own = settled_entry(metadata) or ""
     return [
-        replace(one, licence=RootLicence(one.licence.value, own), source=None)
-        if one.source == carried.source and one.licence.value == name
+        replace(
+            one,
+            licence=RootLicence(one.licence.value, own),
+            shown=stating_file(own),
+            source=None,
+        )
+        if one.source == carried.source and name in (one.licence.value, one.text)
         else one
         for one in reads
     ]
@@ -191,18 +195,18 @@ def with_metadata(
     classifiers *left_out* for an expression, the lists *passed* over, and
     every other statement. One that the reader *heard* is as it was read
     then."""
-    kept = None if found.kept is None else _callers_own([found.kept], metadata)[0]
+    kept = None if found.kept is None else callers_own([found.kept], metadata)[0]
 
-    own = _callers_own(heard, metadata)
+    own = callers_own(heard, metadata)
     sides = _sides_of(conflicts)
     dropped = sides[1:]
     if kept is not None and kept.source is None:
         # a library caller's: no order of sources chose it
         kept, dropped = None, sides
     return found._replace(
-        declared=_callers_own(found.declared, metadata),
+        declared=callers_own(found.declared, metadata),
         kept=kept,
-        nameless=_callers_own(found.nameless, metadata),
+        nameless=callers_own(found.nameless, metadata),
         metadata=_groups(metadata, own, dropped, left_out, passed),
         conflict=bool(conflicts or left_out),
     )
