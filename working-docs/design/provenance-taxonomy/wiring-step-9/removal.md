@@ -50,8 +50,7 @@ lists still has no `version` entry.
 | Writer | Where | Whose |
 | --- | --- | --- |
 | licences, every route | `core/legacy_licence_entry.py`, `extract/_license*.py`, `_core_metadata_license.py`, `extract/project/*`, `huggingface_fetch.py`, `_content_claims.py` (`record_licence_claim`), `with_rule` in `A3/_conflict_written.py`, `A3/_document_files.py`, `deps_pypi.py`, `enrich/readme.py`, the default labels in `ai.py`, `_document_model.py`, `dataset.py` | step 7, 7.3a to 7.3d |
-| `conflict/1` of a licence | `A3/_license_conclusion.py`, `_document_conflicts.py`; a full-text licence in `core/field_conflict.py` | step 8, slice 10 |
-| `conflict/1` of a dependency's version | `_as_conflict_1` in `A3/_dep_version_record.py`: two locks, a caller's string, a record that breaks a rule. A declared list that two files state (`setup.cfg` and `setup.py` against a lock) is typed (14.1b, built), so only a library caller reaches it | 14.1c for a string; question 3 for the rest |
+| `conflict/1` of a dependency's version | `_as_conflict_1` in `A3/_dep_version_record.py`: two locks, a caller's string, a record that breaks a rule. A declared list that two files state (`setup.cfg` and `setup.py` against a lock) is typed (14.1b, built), so a library caller reaches it, and a project file only through a record that breaks a rule (question 3) | 14.1c for a string; question 3 for the rest |
 | the other untyped fallbacks of `core/field_conflict.py` (`UntypedConflict`) | a candidate with no typed entry, or a typed record that breaks a rule | 14.1c for the first; question 3 for the second; checked at the start of 14.2 |
 | the main package's copyright text; the loom data set's licence; `hf.license_name` and `hf.license_raw` of the Hub's `extra_data` | `extract/copyright_notices.py`, `_loom_claims.py`, `_loom_dataset_meta.py`, `extract/remote/_hub_claims.py` | step 7, 7.3b |
 | the rest of the Hub's `extra_data` entry | `extract/remote/_hub_part_claims.py`: kept for `hf.url`, whose run-record default is ruled and not built | 14.1b, after 7.3b and 9.5b |
@@ -71,9 +70,10 @@ lists still has no `version` entry.
 - **Uses of what goes that are neither writer nor reader**: `Fact` of
   `_loom_dataset_keys.py` holds the old evidence words on a route already
   typed (it no longer prints them: `Fact.provenance` went with 14.1);
-  `_keeps_one_of` and `_recorded` of `extract/_license_root.py`
-  compare licences by the candidates of the `conflict/1` printer. Each is
-  retyped first (14.1).
+  `licences_recorded` of `extract/_license_root_values.py` and `_sides_of` of
+  `_license_root_statements.py` read licences from the candidates of the
+  `conflict/1` printer. Each is retyped before 14.2: the two of a licence
+  after 7.3, which edits those files.
 - **Readers of a merge**: the `fields/1` branch of `core/claim/_fields.py`,
   `A3/_fragments_flip.py`, `_fragments_flip_project.py`, and the old
   branches of `_provenance_fields_read`, `_provenance_comment`,
@@ -215,17 +215,20 @@ Questions 1 and 2 are ruled ([above](#ruled-already)). Open:
 3. A conflict whose *typed* record breaks our own rule. Today it is written
    as `conflict/1` with a `DEBUG:` line at most, and 14.2 removes that form.
 
-   What reaches it (tried through `generate_project_sbom`): only a library
+   What reaches it (tried through `generate_project_sbom`): mostly a library
    caller. (a) A `dependencies` or `locked_dependencies` entry of two claims.
    (b) An entry whose claim breaks a rule (`basis-tool-only`) and whose side
    is passed over: only the side that stands is refused. (c) A claim given as
    its string (`claim_text`), not as an entry. (d) A `ConflictRecord` in
-   `field_conflicts` that breaks a rule. No project file reached it: not the
-   sample projects, not 240 random ones, nor `setup.py` against `setup.cfg`
-   values that differ only by what the sanitiser changes.
+   `field_conflicts` that breaks a rule. One project file
+   does, by hand: (e) `dependencies = ["idna===1*\u202e", "idna===1*\\u202e"]`
+   in `pyproject.toml` beside a `pylock.toml` with idna 3.7. The two ranges are
+   of one source and are written alike once sanitised, so the record breaks
+   `candidate-repeated`. The sample projects and some 1,100 random ones do not.
 
    - A: `InternalError`. A fault of ours is seen at once; but a caller's
-     input, or a fault in a record nobody asked for, costs the whole SBOM.
+     input, a project file (e), or a fault in a record nobody asked for, costs
+     the whole SBOM.
    - B: the record is left out, with a coded `WARNING:`, as
      `license-record-invalid` does for a licence. The kept value and its
      claim stay; the reader of the log knows a rival value is not recorded.
@@ -234,7 +237,8 @@ Questions 1 and 2 are ruled ([above](#ruled-already)). Open:
 
    Pick: C. A caller's bad claim is refused whichever side wins, one rule for
    licences and the rest, and no SBOM is lost to a fault in a side record.
-   It should be built with 14.1c, or before 14.2.
+   With it, two candidates of one source that are written alike become one,
+   so (e) has its record. It should be built with 14.1c, or before 14.2.
 
 Taken and not confirmed, and 14 rests on both: questions 8 (a backslash in a
 field name is escaped on the comment line) and 9 (`loom fragment validate`
