@@ -22,7 +22,7 @@ import pytest
 from pitloom.assemble import generate_project_sbom
 from pitloom.core import claim as cm
 from pitloom.core.provenance import ProvenanceConfig
-from tests._root_licence import Sources, graph_of_sbom, write_project
+from tests._root_licence import APACHE_TEXT, Sources, graph_of_sbom, write_project
 
 from ._licence_claims_shared import claim_of, entry_of, licence
 from .embed_surfaces_shared import run_cli
@@ -116,11 +116,60 @@ def test_each_operand_has_the_steps_of_its_place(
         ]
 
 
+@pytest.mark.parametrize(
+    ("written", "change"),
+    [
+        ("GPL-2.0/MIT", ("respelled",)),
+        ("MIT/GPL-2.0", ("respelled",)),
+        ("GPL-2.0/LGPL-2.1", ("respelled",)),
+        ("MIT/GPL-2.0-only", ("respelled",)),
+        ("GPL-2.0+/MIT", ("respelled", "expanded")),
+        ("MIT OR GPL-2.0", ("form",)),
+        ("gpl-2.0", ("form",)),
+    ],
+)
+def test_a_sign_read_as_or_is_a_respelling(
+    written: str, change: tuple[str, ...]
+) -> None:
+    """Also beside a deprecated id, whose category is that of the whole; a
+    change of form has no ``written``."""
+    (claim,) = entry_of(licence(written, claim_of("p")))
+    assert claim.change is not None
+    assert claim.change.kinds == change
+    assert claim.change.written == (None if change == ("form",) else written)
+    assert claim.resolutions == ()
+
+
+def test_a_candidate_of_a_conflict_has_the_steps_of_the_claim(tmp_path: Path) -> None:
+    table = (
+        'license = {text = "MIT OR GPLv2+"}\n'
+        'classifiers = ["License :: OSI Approved :: BSD License"]\n'
+    )
+    root = write_project(tmp_path / "p", Sources(table, files={"LICENSE": APACHE_TEXT}))
+    config = ProvenanceConfig(format="annotation", detail="full")
+    graph = graph_of_sbom(generate_project_sbom(root, offline=True, provenance=config))
+    (record,) = [
+        json.loads(one["statement"])
+        for one in graph
+        if one["type"] == "Annotation" and '"candidate"' in one["statement"]
+    ]
+    (stated,) = [one for one in record["candidate"] if "resolution" in one]
+    (claim,) = [one for element in graph for one in _claims(element)][:1]
+    keys = ("written", "change", "resolution", "expansion", "tool")
+    assert {key: stated[key] for key in keys} == {key: claim[key] for key in keys}
+    spelt = "GPLv2+ -> GPL-2.0-or-later"
+    assert stated["resolution"] == ["", f"{spelt} (separator, version_spelling)"]
+    assert stated["expansion"] == ["", f"{spelt} ({_PLUS})"]
+
+
 def _claims(element: dict[str, Any]) -> list[dict[str, Any]]:
     """The licence claims of *element*, an Annotation of a package."""
     if element["type"] != "Annotation" or "resolution" not in element["statement"]:
         return []
-    held = json.loads(element["statement"])["field"]["license"]
+    statement = json.loads(element["statement"])
+    if statement["kind"] != "fields":
+        return []
+    held = statement["field"]["license"]
     return held if isinstance(held, list) else [held]
 
 

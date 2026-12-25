@@ -433,7 +433,9 @@ def parse_claim_string(
     backslash and end space of a value included, but for
     :attr:`Claim.agrees`, of which the string holds the labels alone
     (:func:`~pitloom.core.claim._agrees.agrees_of_text`), and for the empty
-    items that end a list of a numbered key, which have no segment. A display
+    items that end a list of a numbered key, which have no segment. A list
+    with an unused number and a last one past 100 loses its places
+    (:func:`~pitloom.core.claim.numbered_keys.by_place`). A display
     control or a lone surrogate comes back as the six characters of its
     ``\\uXXXX`` escape, never the code point.
     Keys are read exactly (case included); a value is read as written,

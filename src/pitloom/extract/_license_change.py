@@ -84,6 +84,17 @@ def _decided_kinds(operand: ResolvedOperand) -> tuple[str, ...]:
     return kinds or (operand.category,)
 
 
+def _is_decided(resolved: DeclaredResolution) -> bool:
+    """Whether a step of *resolved*, of the whole, of an operand or of a sign
+    between two, is beyond form. The category of the whole does not tell:
+    that of a deprecated id kept as written outweighs a sign or a new name."""
+    return (
+        resolved.decided
+        or any(operand.decided for operand in resolved.operands)
+        or any(kind not in LEXICAL_KINDS for kind in resolved.steps)
+    )
+
+
 def _steps(
     operands: Sequence[ResolvedOperand],
     kinds_of: Callable[[ResolvedOperand], tuple[str, ...]],
@@ -104,16 +115,16 @@ def value_change(
     written: str, value: str, resolved: DeclaredResolution, tool: str | None = None
 ) -> ValueChange:
     """The facets of *value*, read from *written* as *resolved* says:
-    ``respelled`` when LicenseID decided the whole or an operand beyond form,
-    or dropped an invisible character, ``expanded`` for a
+    ``respelled`` when LicenseID decided the whole, an operand or a sign
+    between two (``GPL-2.0/MIT``) beyond form, or dropped an invisible
+    character, ``expanded`` for a
     qualifier, each with *written* and the tool (*tool*, else the
     resolver's own); ``form`` alone, with no written value, when only the
     form differs; no change when *written* is *value*. Each operand
     LicenseID decided is the ``Resolution-<n>`` of its place in *written*,
     each with a qualifier the ``Expansion-<n>`` (:func:`_steps`)."""
     kinds: tuple[cm.ChangeKind, ...] = ()
-    decided = resolved.decided or any(one.decided for one in resolved.operands)
-    if decided or _drops_invisible(written, value):
+    if _is_decided(resolved) or _drops_invisible(written, value):
         kinds += (cm.CHANGE_RESPELLED,)
     if resolved.expansions:
         kinds += (cm.CHANGE_EXPANDED,)

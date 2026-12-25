@@ -160,13 +160,39 @@ def test_a_sound_claim_of_a_caller_stays_sound_and_keeps_its_facets(
 
 
 _STEP = "Apache 2.0 -> Apache-2.0 (separator)"
+_RESPELT_BESIDE = {"tool": "foo 1", "change": ["respelled"]}
 
 
 @pytest.mark.parametrize(
     ("name", "claim", "expected"),
     [
-        # A claim holds one tool: LicenseID's change is its Resolution alone.
-        ("Apache 2.0", _SOUND["tool"][0], {"tool": "foo 1", "resolution": [_STEP]}),
+        # A claim holds one tool, the caller's; the change is said whole.
+        (
+            "Apache 2.0",
+            _SOUND["tool"][0],
+            {**_RESPELT_BESIDE, "written": "Apache 2.0", "resolution": [_STEP]},
+        ),
+        (
+            "MIT OR Apache2",
+            _SOUND["tool"][0],
+            {
+                **_RESPELT_BESIDE,
+                "written": "MIT OR Apache2",
+                "resolution": [
+                    "",
+                    "Apache2 -> Apache-2.0 (separator, version_spelling)",
+                ],
+            },
+        ),
+        # The sign between the operands: no operand has a step.
+        ("MIT/Zlib", _SOUND["tool"][0], {**_RESPELT_BESIDE, "written": "MIT/Zlib"}),
+        ("MIT/MIT", _SOUND["tool"][0], {**_RESPELT_BESIDE, "written": "MIT/MIT"}),
+        # A claim of a match has no written value.
+        (
+            "Apache 2.0",
+            _SOUND["matched"][0],
+            {**_RESPELT_BESIDE, "resolution": [_STEP]},
+        ),
         # A change of form has no tool.
         ("apache-2.0", _SOUND["tool"][0], {"tool": "foo 1", "change": ["form"]}),
         (
@@ -180,7 +206,7 @@ _STEP = "Apache 2.0 -> Apache-2.0 (separator)"
             },
         ),
     ],
-    ids=["callers-tool", "form", "no-tool"],
+    ids=["callers-tool", "compound", "sign", "one-twice", "matched", "form", "no-tool"],
 )
 def test_how_a_value_was_changed_beside_the_callers_tool(
     name: str, claim: cm.Claim, expected: _Facets

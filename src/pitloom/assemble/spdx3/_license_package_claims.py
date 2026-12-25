@@ -133,7 +133,8 @@ def _facets(claim: cm.Claim, found: ChangeFacets, *, ours: bool) -> ChangeFacets
     where it says nothing. A claim holds one ``Tool``: that of the change,
     before the build backend that handed the value on, but not before the one
     a library caller names (*ours*: Pitloom made the claim), beside which the
-    change is its ``Resolution`` alone."""
+    change is said with no tool of its own, and by its kinds alone in a claim
+    of a match, which has no ``Written``."""
     own = ChangeFacets(
         claim.change, claim.superseded, claim.resolutions, claim.expansions
     )
@@ -141,7 +142,9 @@ def _facets(claim: cm.Claim, found: ChangeFacets, *, ours: bool) -> ChangeFacets
     if own != ChangeFacets(superseded=own.superseded):
         return own._replace(superseded=superseded)
     if found.change is not None and found.change.tool and claim.tool and not ours:
-        found = found._replace(change=None)
+        written = None if claim.method == cm.MATCHED else found.change.written
+        change = replace(found.change, written=written, tool=None)
+        found = found._replace(change=change)
     return found._replace(superseded=superseded)
 
 
