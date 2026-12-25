@@ -20,8 +20,6 @@
   packages:
     acme-one: {version: "1.0", declared: [MIT], concluded: [MIT]}
     acme-two: {version: null, declared: [MIT], concluded: [MIT]}
-  unsettled:
-    - No page says what loom env does with a package that states no version. The expectation is a package with no version and no line, as absent source data is no error.
 
 - id: env-metadata-broken
   problem: The METADATA of an installed package is not UTF-8 and holds no header.
@@ -39,9 +37,9 @@
   packages:
     acme-one: {version: "1.0"}
   lines:
-    - {any_code: true, level: WARNING}
-  unsettled:
-    - No page says what loom env does with a package whose METADATA cannot be read, and no code is about it. The expectation is one WARNING, of any code, that a package was left out.
+    - {code: installed-metadata-unusable/package, level: WARNING, has: [acme_two-2.0.dist-info/METADATA, not UTF-8, left out]}
+  outcome:
+    - {source: acme_two-2.0.dist-info/METADATA, outcome: failed, reason: source-malformed, class: fault, note: not UTF-8}
 
 - id: env-licence-classifier
   problem: An installed package states an SPDX licence expression and a classifier of another licence.

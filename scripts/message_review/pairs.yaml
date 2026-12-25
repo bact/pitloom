@@ -13,7 +13,7 @@ reasons:
   download-network-failed: {class: fault, codes: [download-network-failed]}
   download-timeout: {class: limit, codes: [download-timeout]}
   entry-unsupported: {class: unable, codes: [lock-entry-unsupported]}
-  file-unreadable: {class: fault, codes: [file-unreadable, model-unreadable]}
+  file-unreadable: {class: fault, codes: [file-unreadable, model-unreadable, installed-metadata-unusable/package]}
   format-unsupported: {class: unable, codes: [model-unreadable]}
   no-reader: {class: unable, codes: [no-reader]}
   over-hub-fetch-limit: {class: limit, codes: [over-cap]}
@@ -22,7 +22,7 @@ reasons:
   over-reader-field-limit: {class: limit, codes: [over-cap/reader-field-limit]}
   over-reader-model-limit: {class: limit, codes: [over-cap/reader-model-limit]}
   reader-not-run: {class: policy, codes: [reader-unsafe, reader-unsafe/remote]}
-  source-malformed: {class: fault, codes: [model-unreadable, json-malformed]}
+  source-malformed: {class: fault, codes: [model-unreadable, json-malformed, installed-metadata-unusable/package]}
   tool-incompatible: {class: unable, codes: [library-unusable]}
   tool-missing: {class: unable, codes: [library-missing]}
   weights-undecoded: {class: unable, codes: []}
@@ -36,6 +36,7 @@ always_outcome:
   - model-unreadable
   - no-reader
   - lock-entry-unsupported
+  - installed-metadata-unusable/package
 
 # Codes whose line, in a run that writes an SBOM, has a conflict record.
 always_conflict:

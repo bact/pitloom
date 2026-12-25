@@ -14,12 +14,10 @@
   run: wheel demo-1.0-py3-none-any.whl
   on: [cli, library]
   lines:
-    - {any_code: true, level: WARNING}
+    - {code: text-malformed/not-utf8, level: WARNING, has: [METADATA]}
   counts: {files: 1, packages: 1}
   package: {version: "1.0", declared: [], concluded: [], licence_from: [], hashed: true}
   packages: {demo: {version: "1.0"}}
-  unsettled:
-    - No page says what a METADATA that is not UTF-8 gives. The rule that a wrong input is never passed over in silence asks for a line.
 
 - id: wheel-no-metadata
   problem: A wheel holds no .dist-info directory.

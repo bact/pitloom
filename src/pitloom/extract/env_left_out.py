@@ -35,6 +35,7 @@ from packaging.utils import canonicalize_name
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
+from pitloom.core.internal_error import reraise_internal
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
 from pitloom.messages.metadata import (
     METADATA_ABSENT,
@@ -64,6 +65,7 @@ def search_path(python: str) -> list[str]:
         )
         found = json.loads(done.stdout)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        reraise_internal(exc)
         log.debug("no search path of %s: %s", python, type(exc).__name__)
         return []
     return [one for one in found if isinstance(one, str)]
