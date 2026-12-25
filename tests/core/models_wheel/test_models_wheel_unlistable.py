@@ -165,6 +165,37 @@ def test_a_forced_include_the_system_refuses_says_its_directory(
 
 
 @pytest.mark.platform
+@pytest.mark.parametrize(
+    ("name", "refuse"),
+    [("demo", "src"), ("Demo", "src/demo"), ("other", "src/demo"), ("two", "src/demo")],
+    ids=["above", "itself-by-pep-503", "not-there", "another"],
+)
+def test_the_default_package_the_system_refuses_is_why_none_is_found(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    name: str,
+    refuse: str,
+) -> None:
+    """With no ``packages``, Hatchling looks for the project's name in the
+    root and in ``src``, and says a refused one is not there."""
+    root = _hatch_project(tmp_path, "")
+    config = root / "pyproject.toml"
+    text = config.read_text(encoding="utf-8")
+    config.write_text(text.replace('"pkg"', f'"{name}"'), encoding="utf-8")
+    with caplog.at_level(logging.WARNING), refused(root / refuse, monkeypatch):
+        _discovered(root)
+    failed = [m for m in caplog.messages if "Hatchling file discovery failed" in m]
+    hidden = name.lower() == "demo"
+    assert [m.partition(":")[0] for m in _dir_warnings(caplog)] == (
+        [f"{_PREFIX}{refuse}"] if hidden else []
+    )
+    assert [os.strerror(errno.EACCES) in m for m in failed] == (
+        [] if name == "two" else [hidden]
+    )
+
+
+@pytest.mark.platform
 def test_a_path_that_only_its_own_look_refuses_is_named_itself(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:

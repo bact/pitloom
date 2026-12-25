@@ -125,22 +125,47 @@ def _keep_for(basename: str) -> _Keep:
     return functools.partial(_read_capped, cap=cap)
 
 
-def _read_member(
-    stream: IO[bytes], keep: _Keep | None
-) -> tuple[bytes | Cap | None, FileDigests]:
-    """Hash *stream* in chunks; with *keep*, return what it reads too."""
-    reader = _HashingReader(stream)
-    kept: bytes | Cap | None = None
-    with stream:
-        if keep is not None:
-            kept = keep(reader)
-        while reader.read(_CHUNK_BYTES):
-            pass
-    return kept, reader.digests()
-
-
+#: Opens one archive file; ``None`` for one with no content of its own.
+_Opener = Callable[[], IO[bytes] | None]
 #: One archive file: (install-location name, opener).
-_Entry = tuple[str, Callable[[], IO[bytes] | None]]
+_Entry = tuple[str, _Opener]
+
+
+@contextmanager
+def _refused(sdist_path: str | Path) -> Iterator[None]:
+    """Say an :class:`OSError` the system raised in the block, which only
+    reads the archive *sdist_path*, as a refusal of it.
+
+    Raises:
+        pitloom.messages.CodedOSError: The system refuses to open or read it
+            (``file-unreadable``).
+    """
+    try:
+        yield
+    except OSError as exc:
+        # No errno: a damaged archive (gzip.BadGzipFile), not the system.
+        if exc.errno is None or is_missing_errno(exc):
+            raise
+        raise file_unreadable_os_error(exc, file=sdist_path, use=SBOM_USE) from exc
+
+
+def _read_member(
+    open_member: _Opener, keep: _Keep | None, archive: str | Path
+) -> tuple[bytes | Cap | None, FileDigests] | None:
+    """Hash the member of *archive* in chunks; with *keep*, return what it
+    reads too. ``None`` for one *open_member* does not open."""
+    with _refused(archive):
+        stream = open_member()
+        if stream is None:
+            return None
+        reader = _HashingReader(stream)
+        kept: bytes | Cap | None = None
+        with stream:
+            if keep is not None:
+                kept = keep(reader)
+            while reader.read(_CHUNK_BYTES):
+                pass
+    return kept, reader.digests()
 
 
 def _root_parts(name: str) -> tuple[str, str] | None:
@@ -217,7 +242,7 @@ def _keep_licence(
 
 
 def _scan(
-    entries: Iterator[_Entry],
+    entries: list[_Entry],
     *,
     archive: str,
     root_only: bool = False,
@@ -236,20 +261,21 @@ def _scan(
     file's ``physical_path`` is its project-relative path: its name
     without the top directory holding the first root-level ``PKG-INFO``
     (none: no strip); a member outside it keeps its name."""
-    entries_list = list(entries)
-    strip_top = _top_directory([e[0] for e in entries_list], (PKG_INFO,))
-    names = [] if root_only else [e[0] for e in entries_list]
+    strip_top = _top_directory([e[0] for e in entries], (PKG_INFO,))
+    names = [] if root_only else [e[0] for e in entries]
     licence_names = _licence_member_names(names, archive)
     basenames = frozenset(name.rsplit("/", 1)[-1] for name in licence_names)
     members = ArchiveMembers({}, [], {}, basenames)
-    for name, open_member in entries_list:
+    for name, open_member in entries:
         basename = name.rsplit("/", 1)[-1]
         wanted = _wanted_root(name, basename, members)
-        stream = open_member() if wanted or not root_only else None
-        if stream is None:
+        if root_only and not wanted:
             continue
-        keep = wanted or name in licence_names
-        content, digest = _read_member(stream, _keep_for(basename) if keep else None)
+        keep = _keep_for(basename) if wanted or name in licence_names else None
+        read = _read_member(open_member, keep, archive)
+        if read is None:
+            continue
+        content, digest = read
         if wanted and content is not None:
             members.root[basename] = content
         elif content is not None:
@@ -283,27 +309,26 @@ def _zip_entries(
 
 
 @contextmanager
-def _opened(
-    sdist_path: Path, logger: logging.Logger | None
-) -> Iterator[Iterator[_Entry]]:
+def _opened(sdist_path: Path, logger: logging.Logger | None) -> Iterator[list[_Entry]]:
     """The files of the archive *sdist_path*, open while in the context.
 
     Raises:
         pitloom.messages.CodedOSError: The system refuses to open or read it
             (``file-unreadable``).
     """
-    try:
+    archive: zipfile.ZipFile | tarfile.TarFile
+    with _refused(sdist_path):
         if sdist_path.name.lower().endswith(".zip"):
-            with zipfile.ZipFile(sdist_path, "r") as zf:
-                yield _zip_entries(zf, logger, sdist_path.name)
-            return
-        with tarfile.open(sdist_path, "r:*") as tf:
-            yield _tar_entries(tf, logger, sdist_path.name)
-    except OSError as exc:
-        # No errno: a damaged archive (gzip.BadGzipFile), not the system.
-        if exc.errno is None or is_missing_errno(exc):
-            raise
-        raise file_unreadable_os_error(exc, file=sdist_path, use=SBOM_USE) from exc
+            archive = zipfile.ZipFile(sdist_path, "r")
+        else:
+            archive = tarfile.open(sdist_path, "r:*")
+    with archive:
+        with _refused(sdist_path):
+            if isinstance(archive, zipfile.ZipFile):
+                entries = list(_zip_entries(archive, logger, sdist_path.name))
+            else:
+                entries = list(_tar_entries(archive, logger, sdist_path.name))
+        yield entries  # outside: an error of the caller's own is not the sdist's
 
 
 def scan_archive(sdist_path: Path, *, root_only: bool = False) -> ArchiveMembers:
@@ -322,11 +347,13 @@ def read_named_member(sdist_path: Path, file: str) -> bytes | None:
     with _opened(sdist_path, None) as found:
         entries = dict(found)
         name = f"{_top_directory(list(entries), ROOT_MEMBERS)}/{path}"
-        stream = entries[name]() if name in entries else None
-        if stream is None:
+        if name not in entries:
             return None
         keep = functools.partial(_read_capped, cap=LICENSE_FILE_CAP)
-        content, _ = _read_member(stream, keep)
+        read = _read_member(entries[name], keep, sdist_path)
+    if read is None:
+        return None
+    content, _ = read
     if isinstance(content, Cap):
         warn_archive_member_over_cap(log, content, str(sdist_path), name)
         return None

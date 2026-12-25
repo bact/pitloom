@@ -23,7 +23,7 @@ import os
 from pitloom.core.internal_error import InternalError
 from pitloom.core.path_confine import OutsideRootError
 from pitloom.core.path_probe import is_missing_errno
-from pitloom.messages._emit import CodedOSError, CodedValueError, emit, recoded
+from pitloom.messages._emit import CodedOSError, CodedValueError, emit, system_error
 from pitloom.messages._field_tables import CWD_USE
 from pitloom.messages._file_unreadable import (
     DIR_ERROR_LINE,
@@ -274,10 +274,10 @@ def file_unreadable_os_error(
     model_format: str | None = None,
 ) -> CodedOSError:
     """:func:`file_unreadable_error` where an :class:`OSError` is the
-    documented class: still one, so a caller that catches it does."""
-    return recoded(
-        CodedOSError,
-        file_unreadable_error(exc, file=file, use=use, model_format=model_format),
+    documented class: still one, and a :class:`PermissionError` when *exc*
+    is, with its ``errno`` and ``filename``."""
+    return system_error(
+        file_unreadable_error(exc, file=file, use=use, model_format=model_format), exc
     )
 
 
@@ -304,9 +304,7 @@ def dir_unlistable_os_error(
 ) -> CodedOSError:
     """:func:`dir_unlistable_error` where an :class:`OSError` is the
     documented class, as :func:`file_unreadable_os_error`."""
-    return recoded(
-        CodedOSError, dir_unlistable_error(exc, directory=directory, use=use)
-    )
+    return system_error(dir_unlistable_error(exc, directory=directory, use=use), exc)
 
 
 def current_dir_error(exc: OSError) -> CodedValueError:

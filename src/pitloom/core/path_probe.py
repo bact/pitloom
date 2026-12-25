@@ -23,12 +23,14 @@ from __future__ import annotations
 import errno
 import os
 import stat
+from collections.abc import Callable
 from pathlib import Path, PurePath
 
 __all__ = [
     "NAME_MAX_BYTES",
     "STAT_MISSING_ERRNOS",
     "STAT_MISSING_WINERRORS",
+    "entry_is",
     "is_missing_errno",
     "is_regular_file",
     "names_too_long_component",
@@ -104,6 +106,19 @@ def stat_if_present(path: str | os.PathLike[str]) -> os.stat_result | None:
     except OSError as exc:
         if is_missing_errno(exc):
             return None
+        raise
+
+
+def entry_is(ask: Callable[..., bool], *, follow_symlinks: bool) -> bool:
+    """What *ask*, the ``is_file`` or ``is_dir`` of an :class:`os.DirEntry`,
+    answers: ``False`` for a link that leads nowhere, a loop included, which
+    ``os.DirEntry`` itself raises for (it takes ``ENOENT`` alone as missing).
+    Any other ``OSError`` raises."""
+    try:
+        return ask(follow_symlinks=follow_symlinks)
+    except OSError as exc:
+        if is_missing_errno(exc):
+            return False
         raise
 
 

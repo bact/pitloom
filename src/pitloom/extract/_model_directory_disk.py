@@ -39,6 +39,7 @@ from pitloom.core.clone_mark import (
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.model_format_recognition import FormatRecognition
 from pitloom.core.path_confine import is_inside
+from pitloom.core.path_probe import entry_is
 from pitloom.extract._beside import folder_shown
 from pitloom.extract._model_directory import (
     DirectoryCandidate,
@@ -277,7 +278,9 @@ def child_directories(
     follow = not in_remote_clone()
     with os.scandir(folder) as entries:
         names = sorted(
-            entry.name for entry in entries if entry.is_dir(follow_symlinks=follow)
+            entry.name
+            for entry in entries
+            if entry_is(entry.is_dir, follow_symlinks=follow)
         )
     names = [name for name in names if _could_be_model_directory(folder, name)]
     if len(names) > limit:

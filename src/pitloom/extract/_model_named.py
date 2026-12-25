@@ -36,6 +36,7 @@ from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata, model_file_
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_confine import regular_file_inside
+from pitloom.core.path_probe import entry_is
 from pitloom.extract._beside import folder_shown, shown_beside, shown_from_parent
 from pitloom.extract._model_directory import (
     DirectoryCandidate,
@@ -237,7 +238,9 @@ def scan_candidate_names(
     follow = not in_remote_clone()
     with os.scandir(folder) as entries:
         files = [
-            entry.name for entry in entries if entry.is_file(follow_symlinks=follow)
+            entry.name
+            for entry in entries
+            if entry_is(entry.is_file, follow_symlinks=follow)
         ]
     return [
         name

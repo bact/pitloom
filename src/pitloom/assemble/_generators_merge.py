@@ -78,6 +78,8 @@ def generate_merged_sbom(
         FileNotFoundError: *fragments_dir* does not exist, is given as
             empty, or is not a directory (``input-not-found``, carrying the
             code).
+        pitloom.messages.CodedOSError: the system refuses to list it
+            (``dir-unlistable``).
         ValueError: it has no ``*.json`` file (``input-not-found``).
         pitloom.assemble.FragmentMergeError: no fragment of it could be
             merged (``fragment-missing``; each one's ``WARNING:`` says why).

@@ -15,6 +15,7 @@ from __future__ import annotations
 import errno
 import logging
 import os
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -102,5 +103,52 @@ def test_an_archive_opened_late_says_a_refusal_only(
         return
     with refused(path, monkeypatch), pytest.raises(CodedOSError) as denied:
         _sdist_scan.read_named_member(path, "LICENSE")
-    assert code_of(denied.value) == "file-unreadable"
-    assert str(denied.value).startswith(f"FILE={path}: could not read for the SBOM; ")
+    _says_the_sdist(denied.value, path)
+
+
+def _says_the_sdist(error: CodedOSError, path: Path) -> None:
+    assert code_of(error) == "file-unreadable"
+    assert str(error).startswith(f"FILE={path}: could not read for the SBOM; ")
+
+
+@pytest.mark.parametrize("suffix", [".zip", ".tar.gz"])
+@pytest.mark.parametrize("step", ["open", "list", "member", "caller"])
+def test_an_error_is_the_archives_only_where_it_is_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, suffix: str, step: str
+) -> None:
+    """A bad disk at each step is the archive's, coded; what the caller does
+    while it is open is not."""
+    path = tmp_path / f"demo-1.0{suffix}"
+    (tmp_path / "LICENSE").write_bytes(b"MIT")
+    if suffix == ".zip":
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.write(tmp_path / "LICENSE", "demo-1.0/PKG-INFO")
+    else:
+        with tarfile.open(path, "w:gz") as tar:
+            tar.add(tmp_path / "LICENSE", "demo-1.0/PKG-INFO")
+    failed = OSError(errno.EIO, os.strerror(errno.EIO))
+
+    def fails(*_args: object, **_kwargs: object) -> None:
+        raise failed
+
+    kind = zipfile.ZipFile if suffix == ".zip" else tarfile.TarFile
+    owner, name = {
+        "open": (kind, "__init__"),
+        "list": (
+            _sdist_scan,
+            "zip_file_members" if suffix == ".zip" else "file_members",
+        ),
+        "member": (kind, "open" if suffix == ".zip" else "extractfile"),
+        "caller": (_sdist_scan, "_warn_shared_paths"),
+    }[step]
+    monkeypatch.setattr(owner, name, fails)
+    with pytest.raises(OSError) as caught:
+        _sdist_scan.scan_archive(path)
+    if step == "caller":
+        with pytest.raises(OSError) as own, _sdist_scan._opened(path, None):
+            raise failed
+        assert own.value is caught.value is failed
+        return
+    assert isinstance(caught.value, CodedOSError)
+    assert caught.value.errno == errno.EIO
+    _says_the_sdist(caught.value, path)

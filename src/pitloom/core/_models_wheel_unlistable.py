@@ -112,22 +112,26 @@ def _refuses_listing(directory: PurePath) -> bool:
         return not is_missing_errno(exc)
 
 
-def note_refused(paths: Iterable[str], project_dir: Path) -> None:
+def note_refused(paths: Iterable[str], project_dir: Path) -> OSError | None:
     """Record, for :func:`warn_unlistable_dirs` to say, the directory that
     keeps the system from looking at each of *paths* (absolute): the
     outermost one of the path below *project_dir* that cannot be listed. A
-    path that can be looked at, or is not there, records nothing."""
+    path that can be looked at, or is not there, records nothing. The first
+    refusal, if any."""
     attempted = _ATTEMPTED.get()
+    first: OSError | None = None
     if attempted is None:
-        return
+        return None
     for path in paths:
         try:
             stat_if_present(path)
-        except OSError:
+        except OSError as exc:
+            first = first or exc
             chain = [PurePath(path), *PurePath(path).parents]
             inside = [one for one in chain if one.is_relative_to(project_dir)]
             refused = filter(_refuses_listing, reversed(inside))
             attempted.update(str(one) for one in itertools.islice(refused, 1))
+    return first
 
 
 _DirId = FileId
