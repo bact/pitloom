@@ -91,6 +91,15 @@ def _build(project: Path) -> None:
     hook.finalize("standard", data, "")
 
 
+def _wheel(folder: Path) -> Path:
+    """The project's wheel: its ids are the project's, but for the lock."""
+    metadata = (
+        b"Metadata-Version: 2.4\nName: demo\nVersion: 1.0\nRequires-Dist: attrs\n"
+    )
+    files = {"demo/__init__.py": b"x = 1\n", "demo-1.0.dist-info/METADATA": metadata}
+    return make_wheel(folder, extra=files)
+
+
 @pytest.mark.parametrize("lock", [True, False], ids=["lock", "lock-left-out"])
 @pytest.mark.parametrize("embed", [False, True], ids=["hook", "embed-wheel"])
 def test_a_dangling_reference_in_a_wheel_names_the_setting(
@@ -101,14 +110,14 @@ def test_a_dangling_reference_in_a_wheel_names_the_setting(
     _fragment(project, _base(project))
     if not lock:
         (project / "uv.lock").unlink()
-    wheel = make_wheel(tmp_path, extra={"demo/__init__.py": b"x = 1\n"})
+    wheel = _wheel(tmp_path)
     with pytest.raises(FragmentMergeError) as raised:
         if embed:
             embed_wheel_sbom(wheel, project_dir=project)
         else:
             _build(project)
     text = str(raised.value)
-    assert "for a wheel of a project with a lock or pin file" in text
+    assert "of a project with a lock or pin file" in text
     assert "set use-lockfile = false in [tool.pitloom] first" in text
 
 
@@ -119,16 +128,6 @@ def test_with_the_setting_the_build_and_the_project_merge(
     project = _project(tmp_path, settings="use-lockfile = false")
     _fragment(project, _base(project), about)
     _build(project)
-    metadata = (
-        b"Metadata-Version: 2.4\nName: demo\nVersion: 1.0\nRequires-Dist: attrs\n"
-    )
-    wheel = make_wheel(
-        tmp_path,
-        extra={
-            "demo/__init__.py": b"x = 1\n",
-            "demo-1.0.dist-info/METADATA": metadata,
-        },
-    )
-    embed_wheel_sbom(wheel, project_dir=project)
+    embed_wheel_sbom(_wheel(tmp_path), project_dir=project)
     merged = json.loads(generate_project_sbom(project))["@graph"]
     assert [e for e in merged if e.get("statement") == "reviewed"]
