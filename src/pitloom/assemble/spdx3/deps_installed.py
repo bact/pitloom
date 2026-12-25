@@ -13,6 +13,7 @@ from __future__ import annotations
 import email
 import logging
 import re
+from collections.abc import Collection
 from importlib.metadata import PackageNotFoundError, distribution
 from importlib.metadata import version as get_package_version
 from typing import Final, Literal
@@ -91,6 +92,12 @@ def caller_list_entry(field: str) -> str:
     It walks the stack for the caller's file: ask only for a list that is
     not empty."""
     return claims_entry(caller_claim(field, asserter=cm.ORIGINATOR))
+
+
+def list_entry(given: str | None, field: str, items: Collection[object] | None) -> str:
+    """The entry of the list *field* that holds *items*: *given*, else, for
+    one that is not empty, :func:`caller_list_entry`; else ``""``."""
+    return given or (caller_list_entry(field) if items else "")
 
 
 def get_pkg_metadata(dep_name: str) -> email.message.Message[str, str]:

@@ -42,7 +42,7 @@ from pitloom.assemble.spdx3.deps_installed import (
     _enrich_from_installed,
     _parse_dep_name,
     _resolve_version,
-    caller_list_entry,
+    list_entry,
 )
 from pitloom.assemble.spdx3.deps_license import (
     WeakLicense,
@@ -408,11 +408,8 @@ def add_dependencies(
             locked_versions=locked_versions,
         )
     scopes = groups.scopes
-    lock_entry = locked_provenance or ""
-    if locked_versions and not lock_entry:
-        lock_entry = caller_list_entry(LOCKED_DEPENDENCIES)
-    if groups.groups and not dep_provenance:
-        dep_provenance = caller_list_entry("dependencies")
+    lock_entry = list_entry(locked_provenance, LOCKED_DEPENDENCIES, locked_versions)
+    dep_provenance = list_entry(dep_provenance, "dependencies", groups.groups)
     said = _memo_of(direct_references_said)
     if release_info_cache is None and not offline:
         release_info_cache = _prefetch_pypi_release_infos(groups.release_pairs())
