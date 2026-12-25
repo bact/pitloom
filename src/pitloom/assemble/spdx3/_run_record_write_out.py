@@ -22,7 +22,8 @@ stays as it was: a merge of the merged SBOM with one of its fragments folds
 the two again. Such an entry on an element no run record of its fragment
 reaches says that an earlier merge took it out of its scopes
 (:func:`own_entries`); that of a ``loom`` run, which names its ``Tool``, says
-no such thing, so it never keeps this one from being written beside it.
+no such thing, so it never keeps this one from being written beside it. Nor does
+that of a wheel's or an sdist's own hash, which has a ``Note``.
 
 See also: :mod:`pitloom.assemble.spdx3._run_record_merge` (the caller) and
 :mod:`pitloom.assemble.spdx3._run_record_values` (the values).
@@ -181,8 +182,11 @@ def _is_of_a_tool(claim: cm.Claim | None) -> bool:
 
 def _value_written_out(field: str, claim: cm.Claim) -> str | None:
     """The ``Value`` of *claim* of *field* when it is one :func:`_claim`
-    makes; the entry of a loom run, else alike, names its ``Tool``, and a
-    composed identifier's own entry, a source."""
+    makes; the entry of a loom run, else alike, names its ``Tool``, a
+    composed identifier's own entry, a source, and that of an archive's own
+    hash (:mod:`~pitloom.assemble.spdx3._archive_hash`) has a ``Note``."""
+    if claim.note is not None:
+        return None
     default = composed_claim(field)
     words = (claim.asserter, claim.method, claim.technique, claim.basis, claim.tool)
     made = (default.asserter, default.method, default.technique, default.basis, None)

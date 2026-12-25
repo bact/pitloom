@@ -37,6 +37,7 @@ import pytest
 from pitloom import __file__ as pitloom_file
 from pitloom.assemble import generate, generate_project_sbom
 from pitloom.embed import ConfigOverrides, embed_wheel_sbom
+from tests._archive_hash import without_archive_hash
 from tests.assemble.conftest import _make_dummy_wheel
 from tests.assemble.embed_surfaces_shared import run_cli
 from tests.extract.conftest import make_hook
@@ -423,4 +424,7 @@ def test_inert_surfaces_warn_once_and_change_nothing(
         assert len(warned) == int(given)
         assert not _hints(caplog)
         results[given] = artefact.read_text(encoding="utf-8")
+        if kind == "sdist":  # its members have the time each was written
+            sdist = Path(argv[1])
+            results[given] = without_archive_hash(results[given], sdist)
     assert results[True] == results[False]

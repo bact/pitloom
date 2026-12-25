@@ -94,7 +94,8 @@ and of files and datasets, that SPDX 3.0.1 has no precise term for.
   file in the [PyPI JSON API][pypi-json], with `yanked_reason`).
 - **Pitloom today**: the file URL as the package's
   `software_downloadLocation` and one file's digest as the package's
-  `verifiedUsing`; no element per distribution file. Using
+  `verifiedUsing`; a yanked file's status and reason as text in
+  `software_sourceInfo`; no element per distribution file. Using
   `hasDistributionArtifact` is Pitloom's work to do.
 - **Ledger**: [FG-15][fg15] ([GitHub][fg15-gh]), [FG-20][fg20]
   ([GitHub][fg20-gh]).

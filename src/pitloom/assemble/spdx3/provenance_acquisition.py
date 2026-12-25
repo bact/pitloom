@@ -7,18 +7,23 @@
 makes of the values the main package holds because the archive was
 downloaded.
 
-Two values: the package's download location, the exact URL of the file
-fetched (``download_url``), and its version as the index lists the
-release (``version``, beside the claim of the archive's own metadata).
+The values: the package's download location, the exact URL of the file
+fetched (``download_url``), its version as the index lists the
+release (``version``, beside the claim of the archive's own metadata) and
+the SHA-256 of the file (``verified_using``, beside the claim of a wheel's
+Merkle root: :mod:`pitloom.assemble.spdx3._archive_hash`), measured from the
+bytes and checked against the index's; and, of a yanked file, the sentence
+that says so (``source_info``, the package's ``software_sourceInfo``). A local
+archive has the claim of its SHA-256 alone (:func:`archive_file_provenance`).
 Each is a typed claim in the claim form
 (:func:`~pitloom.core.legacy_entry.claim_entry`), which
 :func:`~pitloom.assemble.spdx3.provenance.emit_provenance` writes on the
 main package. An entry is about a value the SBOM holds: the release page,
-the file's two digests, the release's status, a wheel's tags and the count
-of wheels passed over have no entry, as no element holds them (gap FG-15).
+a pre-release status, a wheel's tags and the count of wheels passed over have
+no entry, as no element holds them (gap FG-15).
 
 The printer sanitises each value, so text from the index cannot add a
-segment; neither claim writes a value of its own.
+segment; only the claims of the hash write a value of their own.
 
 See also: :class:`pitloom.core.acquisition.Acquisition` (the record),
 :func:`pitloom.assemble.generate_pypi_sbom` (which sets it) and
@@ -29,8 +34,10 @@ from __future__ import annotations
 
 from typing import Final
 
+from pitloom.assemble.spdx3._archive_hash import archive_hash_entry
 from pitloom.core import claim
-from pitloom.core.acquisition import Acquisition
+from pitloom.core.acquisition import Acquisition, ArchiveFile
+from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.run_settings import run_record_text
@@ -39,13 +46,29 @@ __all__ = [
     "DOWNLOAD_URL_FIELD",
     "VERSION_FIELD",
     "acquisition_provenance",
+    "archive_file_provenance",
     "asked_of",
 ]
 
 #: The field of the main package's download location.
 DOWNLOAD_URL_FIELD: Final = "download_url"
+#: The field of the sentence that says the file is yanked.
+SOURCE_INFO_FIELD: Final = "source_info"
 #: The field of the main package's version.
 VERSION_FIELD: Final = "version"
+
+
+def _in_answer(acquisition: Acquisition, *keys: str) -> claim.SourceRef:
+    """The index's answer, at *keys* of the file's place in its ``urls``
+    when the record keeps that place."""
+    pointer: str | None = None
+    if acquisition.url_index is not None:
+        pointer = "/".join(("#/urls", str(acquisition.url_index), *keys))
+    return claim.SourceRef(
+        label=acquisition.declared_by,
+        kind=claim.KIND_REGISTRY,
+        location=pointer,
+    )
 
 
 def _download_url(acquisition: Acquisition) -> claim.Claim:
@@ -59,23 +82,43 @@ def _download_url(acquisition: Acquisition) -> claim.Claim:
             registered rule (:func:`~pitloom.core.legacy_entry.claim_entry`
             refuses the claim).
     """
-    pointer: str | None = None
-    if acquisition.url_index is not None:
-        pointer = f"#/urls/{acquisition.url_index}/url"
     rule: str | None = None
     if acquisition.compatible_skipped:
         rule = acquisition.chosen_by
     return claim.Claim(
         field=DOWNLOAD_URL_FIELD,
-        source=claim.SourceRef(
-            label=acquisition.declared_by,
-            kind=claim.KIND_REGISTRY,
-            location=pointer,
-        ),
+        source=_in_answer(acquisition, "url"),
         asserter=claim.OTHER_PARTY,
         basis=claim.DECLARED,
         rule=rule,
     )
+
+
+def yanked_text(acquisition: Acquisition) -> str | None:
+    """The sentence that says the file is yanked and why, as the index states
+    it, for ``software_sourceInfo``; ``None`` for a file not yanked."""
+    if "yanked" not in acquisition.status:
+        return None
+    text = f"{acquisition.index} lists {acquisition.filename} as yanked"
+    reason = " ".join((acquisition.yanked_reason or "").split())
+    return f"{text}: {reason}" if reason else f"{text}, with no reason given"
+
+
+def _yanked(acquisition: Acquisition) -> claim.Claim:
+    """The project yanked the file; the index keeps its statement. The place is
+    that of the yanked state: PyPI may give the reason with the release."""
+    return claim.Claim(
+        field=SOURCE_INFO_FIELD,
+        source=_in_answer(acquisition, "yanked"),
+        asserter=claim.ORIGINATOR,
+        basis=claim.DECLARED,
+    )
+
+
+def archive_file_provenance(archive: ArchiveFile) -> dict[str, str]:
+    """The provenance record of the local *archive*: the claim of its
+    SHA-256."""
+    return {VERIFIED_USING_FIELD: archive_hash_entry(archive.kind, archive.sha256)}
 
 
 def _release_version(acquisition: Acquisition) -> claim.Claim:
@@ -99,11 +142,20 @@ def _release_version(acquisition: Acquisition) -> claim.Claim:
 
 def acquisition_provenance(acquisition: Acquisition) -> dict[str, str]:
     """The provenance record of *acquisition*, in a fixed order: the claim
-    of the download location, then the index's claim of the version."""
-    return {
+    of the download location, the index's claim of the version, those of the
+    file's SHA-256, then its claim that the file is yanked, if it is."""
+    record = {
         DOWNLOAD_URL_FIELD: claim_entry(_download_url(acquisition)),
         VERSION_FIELD: claim_entry(_release_version(acquisition)),
+        VERIFIED_USING_FIELD: archive_hash_entry(
+            acquisition.filename,
+            acquisition.sha256,
+            stated=_in_answer(acquisition, "digests", "sha256"),
+        ),
     }
+    if yanked_text(acquisition) is not None:
+        record[SOURCE_INFO_FIELD] = claim_entry(_yanked(acquisition))
+    return record
 
 
 def asked_of(acquisition: Acquisition) -> dict[str, str] | None:

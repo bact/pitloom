@@ -40,7 +40,11 @@ mismatch aborts the embed (`[wheel-sbom-conflict]`, exit 1; tell the user,
 A listed file hash that is not the wheel's is a `WARNING:` with the same code
 (`<number> file(s) have another hash than the SBOM states`), and the SBOM is
 embedded all the same: tell the user it is of other source or of another build;
-they generate it and build the wheel from the same source. A file whose `@graph` is not a list of objects is refused, with or without
+they generate it and build the wheel from the same source. The same code on
+`the SBOM states a SHA-256 of the wheel file (...)` is expected
+for any SBOM `loom wheel` wrote (0.26.0 or later): the embed changed the file, so
+the hash is not its own any more. Say so; without `--sbom`, `embed-wheel` writes
+none. A file whose `@graph` is not a list of objects is refused, with or without
 `--validate` (`FILE=<file>: SBOM @graph is not a list [sbom-invalid]`; exit 1,
 no wheel written). The SBOM is embedded verbatim, so one from another tool may
 list files Pitloom's own never do (a UTF-8 byte order mark is dropped with a
