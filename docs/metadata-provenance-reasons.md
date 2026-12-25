@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,8 +15,7 @@ SPDX-License-Identifier: CC0-1.0
 paired with the
 [run-record](metadata-provenance-run-record.md#the-run-record) setting that
 caused it, where there is one.
-The table lists the reasons this version can write, plus one it registers
-but does not write, marked so:
+The table lists the reasons this version can write:
 
 | `Reason` | Setting | Meaning |
 | --- | --- | --- |

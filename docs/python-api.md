@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -19,8 +19,9 @@ Three entry points:
   `loom project`/`loom model`/`loom env` produce on the [CLI](cli.md).
 - **[Standalone enrichment](#standalone-enrichment)** -- call
   `enrich_model()` to read a local README/model-card's YAML frontmatter
-  (licence, datasets) into a mergeable fragment: datasets and their
-  `trainedOn` link, with the licence recorded in its enrichment annotation
+  (licence, datasets, base models) into a mergeable fragment: datasets and
+  base models with their `trainedOn` and `descendantOf` links, and the
+  licence recorded in its enrichment annotation
   -- no code annotation needed, the Python equivalent of `loom enrich`.
 - **[Tracking decorator](python-api-tracking.md)** -- annotate a training or
   evaluation script with `@loom.run(...)` to emit a small SPDX fragment
@@ -104,15 +105,16 @@ below.
 ### Explicit config (`pitloom_config=`)
 
 Every generator function (`generate()`, `generate_project_sbom()`,
-`generate_wheel_sbom()`, `generate_model_sbom()`, `generate_env_sbom()`,
-`enrich_model()`) and `embed_wheel_sbom()` take `pitloom_config=`, the library
-equivalent of `--config FILE`: an already-built `PitloomConfig`. It
-**replaces** the target's own `[tool.pitloom]` outright: a field left at its
-default reverts to the default, not to what the target's config would set. On a
-target with no `[tool.pitloom]` of its own (a wheel, an installed environment,
-a model file, `enrich_model()` without `project_target=`) it is the *only*
-config that call can get: nothing is read from the current directory. See
-[Where settings come from](configuration.md#where-settings-come-from).
+`generate_wheel_sbom()`, `generate_model_sbom()`, `generate_env_sbom()`, the
+Git and PyPI URL ones, `enrich_model()`) and `embed_wheel_sbom()` take
+`pitloom_config=`, the library equivalent of `--config FILE`: an already-built
+`PitloomConfig`. It **replaces** the target's own `[tool.pitloom]` outright: a
+field left at its default reverts to the default, not to what the target's
+config would set. On a target with no `[tool.pitloom]` of its own (a wheel, an
+installed environment, a model file, `enrich_model()` without
+`project_target=`) it is the *only* config that call can get: nothing is read
+from the current directory. See [Where settings come
+from](configuration.md#where-settings-come-from).
 
 A `PitloomConfig` checks its sizes (`max_dataset_hash_bytes`,
 `max_model_extract_bytes`, `max_download_bytes`,
@@ -130,16 +132,18 @@ call. An sdist's own config is read as its unpacked directory's is.
 Other arguments that mirror a CLI flag or config key:
 
 - `max_source_metadata_bytes=` (`generate()`, `generate_project_sbom()`,
-  `generate_wheel_sbom()`, `generate_env_sbom()`, `generate_model_sbom()`):
-  `--max-source-metadata-bytes`; see [Metadata
+  `generate_wheel_sbom()`, `generate_env_sbom()`, `generate_model_sbom()`,
+  the Git and PyPI URL ones): `--max-source-metadata-bytes`; see [Metadata
   provenance](metadata-provenance.md).
 - `scan_model_usage=` (`generate()`, `generate_project_sbom()`,
-  `generate_wheel_sbom()`; `ConfigOverrides.scan_model_usage` for
+  `generate_wheel_sbom()`, the Git and PyPI URL ones;
+  `ConfigOverrides.scan_model_usage` for
   `embed_wheel_sbom()`, with or without `project_dir=`): `--scan-model-usage`.
   Other targets warn that it has no effect.
 - `trust_model_files=True` (`generate()`, `generate_wheel_sbom()`,
-  `generate_git_sbom()`, `generate_git_project_sbom()`;
-  `ConfigOverrides.trust_model_files` for `embed_wheel_sbom()` without
+  `generate_git_sbom()`, `generate_git_project_sbom()`,
+  `generate_pypi_sbom()`; `ConfigOverrides.trust_model_files` for
+  `embed_wheel_sbom()` without
   `project_dir=`): `--trust-model-files`, for a wheel or Git repository you
   trust only. It has no config key, so a config cannot opt in. Never set it
   from a request a third party can make (a service that takes repository or
@@ -155,7 +159,8 @@ Other arguments that mirror a CLI flag or config key:
   from a request a third party can make. A kit that is not there, is refused
   or cannot be started raises; a Git URL and the other targets warn that it
   has no effect. See [Model Provenance Kit](model-provenance-kit.md).
-- `max_model_extract_bytes=` (`generate()`, `generate_wheel_sbom()`;
+- `max_model_extract_bytes=` (`generate()`, `generate_wheel_sbom()`,
+  `generate_pypi_sbom()`;
   `ConfigOverrides.max_model_extract_bytes` for `embed_wheel_sbom()` without
   `project_dir=`): `--max-model-extract-bytes`, the per-model ceiling of a
   wheel's model scan; it wins over `pitloom_config=`'s
@@ -281,8 +286,8 @@ nothing here uses the network. A value that is not a `bool` raises
 `TypeError` (`option-invalid`).
 
 `generate_model_sbom()` and `generate()` also take a folder that holds exactly
-one model file and no project. A folder with neither raises `ValueError`:
-from `generate()` coded `project-or-model-not-found`, from `generate_model_sbom()` coded
+one model file (for `generate()`, and no project). A folder with neither raises
+`ValueError`: from `generate()` coded `project-or-model-not-found`, from `generate_model_sbom()` coded
 `model-wrong-format` (neither an AI model directory of a supported format nor holding an AI model file of one). `generate()` reads a file as a model by its header too (a
 GGUF file named `x.dat`), not only by suffix. `generate_model_sbom(..., shown=)` names
 the model file in messages as the caller knows it (a path in a repository)
@@ -293,7 +298,9 @@ A local model is read as a project scan reads it: one whose read fails
 and `generate_model_sbom()` log the scan's one `WARNING:`, and the model is a
 format-only entry. Both raise `ValueError` for a file that is not a model
 (empty, an unknown format, a header that contradicts the suffix),
-`FileNotFoundError` for an absent one and `OSError` for an unreadable one; see
+`FileNotFoundError` for an absent one (a path spelt `folder/name` that does not
+exist is taken for a Hugging Face ID instead) and `OSError` for an unreadable
+one; see
 [AI model scan limits](ai-model-scan-limits.md#which-scans-apply-which-limits).
 
 The refusal of a file that is not a model carries the code

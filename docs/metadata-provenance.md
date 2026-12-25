@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -57,7 +57,7 @@ The provenance reference is split by topic:
 ## Provenance examples
 
 An `Annotation` on a package whose licence was detected (not
-author-declared):
+author-declared), its `field` map left out:
 
 ```json
 {
@@ -97,7 +97,7 @@ gave nothing adds a list, `source_outcome`
 with nothing in it is left out. An element can carry more than one `fields`
 statement, and its comment more than one `Metadata provenance/2:` line (a
 dependency whose authors and version both come from the installed
-environment has two, as in 0.25.2): read them all. A content fact reads,
+environment has two): read them all. A content fact reads,
 for example:
 
 ```json
@@ -126,7 +126,7 @@ includes `"comment"`, the default `"both"` does):
   "type": "software_Package",
   "name": "mypackage",
   "software_packageVersion": "1.2.3",
-  "comment": "Metadata provenance: license: Source: pyproject.toml | Field: project.license"
+  "comment": "Metadata provenance: license: Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.10.5"
 }
 ```
 
@@ -161,14 +161,6 @@ The provenance information shows:
 
 - **Licence**: Detected from a `LICENSE` file, not author-declared
 
-This transparency is crucial for:
-
-- **Auditability**: Understanding where SBOM data comes from
-- **Trust**: Verifying the accuracy of metadata, and distinguishing
-  extracted facts from inferred/detected ones
-- **Machine consumption**: Automated tools can parse provenance
-- **Human review**: Manual inspection of data sources
-
 ## What the `method` values mean
 
 The `method` field in a provenance entry says *how* Pitloom arrived at a
@@ -195,7 +187,7 @@ the named file with no interpretation involved. In `detail = "minimal"`
 (the default), these no-`method` entries are dropped entirely when the
 source is a well-known, re-readable manifest (`pyproject.toml`,
 `setup.cfg`/`setup.py`; for a claim, a source of the kind `manifest`,
-`build-backend`, or a Hugging Face Hub `card` or `repository` file) --
+`build-backend`, `card`, `repository` or `companion-file`) --
 they add no signal beyond what's already implied by the native field. Set
 `detail = "full"` to see every field's source regardless. How the main
 package's version is computed by a build backend is a technique of its
@@ -230,7 +222,7 @@ Both say the same things, in this order of segments:
 | `Tool` | The tool Pitloom got it with, and its version (`fickling <version>`, `cisco-ai-provenance-kit 1.2.0`). |
 | `Reference` | Only with `Method: matched`: what identifies the reference set the value was matched against, when the tool's version alone does not ([Model Provenance Kit](model-provenance-kit.md#the-reference-set)). |
 | `Basis` | What the value rests on: see below. |
-| `Agrees` | Another source that states the same value: the label of its claim (a match the weights confirm, pointing at the card's base model; a pin the lock agrees with, pointing at the lock). |
+| `Agrees` | Another source that states the same value: the label of its claim (a match the weights confirm, pointing at the card's base model; a pin the lock agrees with where another declared range does not, pointing at the lock). |
 | `Reason` | Only with `Basis: not-measured`: why. |
 | `Reason-Class` | With `Reason`: its [class](metadata-provenance-reasons.md#reason-classes). |
 | `Rule` | The rule that chose the value: `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known), `source-order` ([project metadata](metadata-provenance-project.md#conflicts)), `explicit-pin` ([a dependency's version](metadata-provenance-dependencies.md#version-conflicts)). |
@@ -262,6 +254,7 @@ Basis: detected`.
 | `measured` | Pitloom read or counted the thing itself: content (`byte-count`, `content-hash`, entries counted) or the file system (`file-stat`). |
 | `declared` | Stated by the source and not checked (a file's own metadata, an archive header, a Git LFS pointer, a Hub card, a registry's record), or [derived by Pitloom from one](metadata-provenance-model-claims.md#measured-or-declared). |
 | `detected` | Found by another party's service (the Hub's parameter count, a tag the Hub adds). |
+| `inferred` | Worked out from other facts, such as a concluded licence or a relation told by a Hub tag. |
 | `lower-bound` | A read stopped at its limit: "at least N". |
 | `not-measured` | Not read, and nothing declared; always with a `Reason`. |
 
@@ -274,20 +267,20 @@ For the hash and size of a dataset in `loom`, see
 
 `detail = "minimal"` (the default) filters both forms of an entry. It leaves
 out an entry only when it is a plain statement of a transparent source (a
-manifest such as `pyproject.toml`, a Hub card or file): in a claim string, an `originator` claim,
-`declared`, with no method, technique, change or superseded value, not read
-from the `classifiers`; in an old-form string, one with no `Method`,
-`Evidence`, `Normalized-From`, `Narrowed-From`, `Deprecated-License-Id` or
-`classifiers` location. Anything else is kept, so a claim from a manifest that says how its
-value was got or changed stays, and so does a string that cannot be read
-whole. An entry holding a claim that a kept claim names in `Agrees` is kept
-too, so `Agrees` names a claim in the statement (the card's
-`base_model` claim beside a weight match that agrees with it), but for a
-dependency's version: the lock it names is the main package's
-`locked_dependency` claim. A claim is
-named when its source label and each facet the `Agrees` entry records (kind,
-asserter, basis) are its own. A `base_model` or `version` entry whose own
-claim has `Agrees` is kept too. `detail = "full"` keeps every entry.
+manifest such as `pyproject.toml`, a Hub card or file, a file beside a model):
+in a claim string, an `originator` claim, `declared`, with no method,
+technique, change or superseded value, no `Rule` that kept it over another
+source's, not read from the `classifiers`; in an old-form string, one with no
+`Method`, `Evidence`, `Normalized-From`, `Narrowed-From`,
+`Deprecated-License-Id`, such a `Rule` or `classifiers` location. Anything else is kept, so a
+claim from a manifest that says how its value was got or changed stays, and so
+does a string that cannot be read whole. An entry holding a claim that a kept
+claim names in `Agrees` is kept too, so `Agrees` names a claim in the statement
+(the card's `base_model` claim beside a weight match that agrees with it), but
+for a dependency's version: the lock it names is the main package's
+`locked_dependency` claim. A claim is named when its source label and each
+facet the `Agrees` entry records are its own. A `base_model` or `version` entry
+whose own claim has `Agrees` is kept too. `detail = "full"` keeps every entry.
 
 ## Paths in `Source`
 
@@ -319,28 +312,27 @@ its path from there, and any other by its name (a dataset directory by its
 name, its card as `<name>/README.md`). A label the caller gives
 (`read_croissant(..., label=...)`) is written as given.
 
-The path is judged as a path, never as text. A file the project scan
-finds is spelt as its directory lists it; a path a manifest states (a
-licence file, a version file) as the manifest spells it. A Croissant file
-or a dataset directory the library is given is found below the current
-directory by what the file is, not by how its path was typed (a symbolic
-link, another letter case, macOS `/tmp` for `/private/tmp`), and each
-part is spelt as its directory lists it. On Linux and macOS a backslash
-can be part of a file name (`c\d.py`); it stays, and is not read as a
-separator. A `Source` is in Unicode normalisation form C (NFC), as an ID
-registry key is, when it names a model file read from disk, the project
-file a version was read from, or what a dataset reader of the library
-(`read_croissant`, `read_dataset_card`) was given; other entries of a
-project file and the labels of a `loom` run are not yet: they are written
-as listed or typed. In NFC a name one file system stores decomposed (`e`
-and a combining accent) and another composed is one `Source`; two files
-of one Linux directory whose names differ only in that form share a
-`Source`. A claim keeps the name as the directory lists it beside it, as
-`Listed`, only when the two differ:
-`"source": "caf\u00e9.py", "listed": "cafe\u0301.py"` (the dataset
-readers write none). On a volume that stores names decomposed, as older
-macOS volumes do, the listed form is the volume's and may not be what
-the author typed.
+The path is judged as a path, never as text. A file the project scan finds is
+spelt as its directory lists it; a path a manifest states (a licence file, a
+version file) as the manifest spells it. A Croissant file or a dataset
+directory the library is given is found below the current directory by what the
+file is, not by how its path was typed (a symbolic link, another letter case,
+macOS `/tmp` for `/private/tmp`), and each part is spelt as its directory lists
+it. On Linux and macOS a backslash can be part of a file name (`c\d.py`); it
+stays, and is not read as a separator. A `Source` is in Unicode normalisation
+form C (NFC), as an ID registry key is, when it names a model file read from
+disk, the project file a version was read from or a [file's own
+claims](metadata-provenance-project.md#files) are of, or what a dataset reader
+of the library (`read_croissant`, `read_dataset_card`) was given; other entries
+of a project file (a licence) and the labels of a `loom` run are not: they are
+written as listed or typed. In NFC a name one file system stores decomposed
+(`e` and a combining accent) and another composed is one `Source`; two files of
+one Linux directory whose names differ only in that form share a `Source`. A
+claim keeps the name as the directory lists it beside it, as `Listed`, only
+when the two differ: `"source": "caf\u00e9.py", "listed": "cafe\u0301.py"` (the
+dataset readers write none). On a volume that stores names decomposed, as older
+macOS volumes do, the listed form is the volume's and may not be what the
+author typed.
 
 The escaping of a one-line form ([provenance examples](#provenance-examples))
 applies after the path is made: the file `data/c\d.json` is

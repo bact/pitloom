@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,9 +21,10 @@ The provenance of a project's dependency list, of its lock or pin file and
 of each dependency package is recorded in the claim form: a claim record
 under `field` in the [`fields/2` statement](metadata-provenance.md#provenance-examples),
 and a claim string on the `Metadata provenance/2:` comment line when the
-`minimal` detail keeps it. A dependency's declared licence and copyright
-keep today's form under `legacy` until their own change. Every key is
-singular, also where it holds a list.
+`minimal` detail keeps it. A dependency's declared licence keeps today's
+form under `legacy` until its own change, on the licence's element or its
+relationship; its copyright text has no entry. Every key is singular, also
+where it holds a list.
 
 ## Fields
 
@@ -45,32 +46,30 @@ On each dependency package:
 | `author` | the installed metadata (`installed metadata`, kind `environment`) or the PyPI JSON API (kind `registry`) that named the authors, `Package: <name>`; `Method: parsed`, `Technique: list-split` when the fields name several people |
 | `attribution_text` | the authors file the text was read from, for an `Organization` originator (`see AUTHORS`, `et al.`) with a repository URL on `github.com` or `gitlab.com`: `Source: AUTHORS` (the file the author field names), `Kind: repository`, `Container: <repository URL>`, `Rule: default-branch` (read at `HEAD`); `Change: cut` when only its first 64 KiB are kept |
 
-A text read from a file is the only one with an entry. Otherwise
-(`--offline`, `--content-type-detector extension`, another host, a URL that
-is not `http(s)`, a file the host does not have, an empty one, or a fetch
-that failed or was refused) the text is a sentence Pitloom
-composes, `Attribution: This package includes contributions from
-additional authors detailed in the AUTHORS file at <repository URL>.`,
-with no entry: it has no source, and the run record states no default for
-it yet. A fetch that failed adds a source outcome of the file, `Outcome:
-failed` with `Reason: access-denied` (HTTP 401 or 403), `download-timeout`
-(10 seconds for the whole fetch) or `download-network-failed` (also for an
-answer shorter than the length it declared, and for an HTML page answered
-in place of the file: an `AUTHORS.html` is not read either). A redirect
-that leaves the file, as the sign-in page of a private GitLab project does,
-is not followed: `Outcome: refused` with `Reason: address-refused`; one to
-the same file of a renamed project is. Each says one `WARNING:` that ends in
-`no attribution text read from it` (`[download-network-failed]`,
-`[download-timeout]` or `[url-unsafe]`). An HTTP 404 (the repository has no
-such file, or does not show it, as a private GitHub one does) or 410, and an
-empty file, add no outcome and no line. A file cut at 64 KiB says so once,
-`WARNING: PACKAGE=<name> FILE=AUTHORS: larger than the 65536-byte
-authors-file cap; the first 65536 bytes kept [over-cap]`, and a character
-the cut splits is dropped whole. In
-the sentence, the claim and the outcome, a credential in the repository URL
-is masked (`https://***:***@github.com/o/r`) and a control character or
-bidi mark is escaped (a line break, TAB or lone surrogate in the sentence
-as `\uXXXX`).
+A text read from a file is the only one with an entry. Otherwise (`--offline`,
+`--content-type-detector extension`, another host, a `gitlab.com` URL that is
+not `http(s)`, a file the host does not have, an empty one, or a fetch that
+failed or was refused) the text is a sentence Pitloom composes, `Attribution:
+This package includes contributions from additional authors detailed in the
+AUTHORS file at <repository URL>.`, with no entry: it has no source, and the
+run record states no default for it yet. A fetch that failed adds a source
+outcome of the file, `Outcome: failed` with `Reason: access-denied` (HTTP 401
+or 403), `download-timeout` (10 seconds for the whole fetch) or
+`download-network-failed` (also for an answer shorter than the length it
+declared, and for an HTML page answered in place of the file: an `AUTHORS.html`
+is not read either). A redirect that leaves the file, as the sign-in page of a
+private GitLab project does, is not followed: `Outcome: refused` with `Reason:
+address-refused`; one to the same file of a renamed project is. Each says one
+`WARNING:` that ends in `no attribution text read from it`
+(`[download-network-failed]`, `[download-timeout]` or `[url-unsafe]`). An HTTP
+404 (the repository has no such file, or does not show it, as a private GitHub
+one does) or 410, and an empty file, add no outcome and no line. A file cut at
+64 KiB says so once, `WARNING: PACKAGE=<name> FILE=AUTHORS: larger than the
+65536-byte authors-file cap; the first 65536 bytes kept [over-cap]`, and a
+character the cut splits is dropped whole. In the sentence, the claim and the
+outcome, a credential in the repository URL is masked
+(`https://***:***@github.com/o/r`) and a control character or bidi mark is
+escaped (a line break, TAB or lone surrogate in the sentence as `\uXXXX`).
 
 The version claim follows the way the version was chosen
 ([Dependency sources and precedence](dependency-sources.md)):
@@ -192,23 +191,24 @@ by another package (pipdeptree matched a requirement of that package's
 metadata to it: `Method: matched`, `Technique:
 installed-requirement-match`, `Basis: detected`), else required by none, so
 listed under the root (`Method: derived`, `Basis: measured`, no
-technique); the root's `dependency` is that same finding.
+technique); the root's `dependency` is that same finding. An `author`
+entry reads `Source: deployed package metadata`.
 
 ## A bundled library
 
-A shared library of a wheel that is no extension module is a package of
-its own. Its `name` is made from the file name (`Kind: artifact-name`,
-`Method: synthesized`, `Technique: file-name-stem`, `Basis: inferred`). When
-it is in a directory a vendoring tool writes (`<package>.libs/` by
-auditwheel or delvewheel, `.dylibs/` by delocate), the main package
-`dependsOn` it (scope `runtime`) and its `dependency` is `Technique:
-bundled-library`. One found by its suffix alone elsewhere may be the
-project's own file: the main package `contains` it, and it has no
-`dependency` entry. In both cases its `primary_purpose` (`library`) is
-told by the file name's suffix (`Method: synthesized`, `Technique:
-library-file-suffix`, `Basis: inferred`). Its `verified_using` is of its
-bytes: `Source: <the file's path>`, `Kind: artifact-content`, `Method:
-derived`, `Technique: content-hash`, `Basis: measured`.
+A shared library of a wheel (a file whose name ends `.so`, `.dylib` or `.dll`)
+that is no extension module is a package of its own. Its `name` is made from
+the file name (`Kind: artifact-name`, `Method: synthesized`, `Technique:
+file-name-stem`, `Basis: inferred`). When it is in a directory a vendoring tool
+writes (`<package>.libs/` by auditwheel or delvewheel, `.dylibs/` by delocate),
+the main package `dependsOn` it (scope `runtime`) and its `dependency` is
+`Technique: bundled-library`. One found by its suffix alone elsewhere may be
+the project's own file: the main package `contains` it, and it has no
+`dependency` entry. In both cases its `primary_purpose` (`library`) is told by
+the file name's suffix (`Method: synthesized`, `Technique:
+library-file-suffix`, `Basis: inferred`). Its `verified_using` is of its bytes:
+`Source: <the file's path>`, `Kind: artifact-content`, `Method: derived`,
+`Technique: content-hash`, `Basis: measured`.
 
 Such packages come from the wheel routes (`loom wheel`, `embed-wheel`) and
 from the Hatchling build hook, which looks at the files the build selects.
