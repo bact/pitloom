@@ -26,6 +26,7 @@ from pitloom.core import claim as cm
 from pitloom.core import invocation
 from pitloom.core.document import DocumentModel
 from pitloom.core.field_origin import FieldOrigin, origin_source, stated_claim_entry
+from pitloom.core.lock_origin import LockOrigin, lock_provenance
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._assembling import build
@@ -38,6 +39,7 @@ pytestmark = pytest.mark.platform  # the label is a path
 _LISTED = stated_claim_entry(
     "dependencies", origin_source(FieldOrigin("pyproject.toml", "project.dependencies"))
 )
+_UV_LOCK = lock_provenance(LockOrigin("uv.lock", "resolved_lockfile"))
 
 
 def _statements(locked: list[str], **provenance: str) -> dict[tuple[str, str], Any]:
@@ -83,6 +85,39 @@ def test_a_callers_lock_with_no_provenance_names_the_caller() -> None:
         assert Path(record["candidate"][1]["source"]).name == over
 
 
+@pytest.mark.parametrize(
+    ("locked", "rule"), [("4.1", None), ("3.6", cm.RULE_EXPLICIT_PIN)]
+)
+@pytest.mark.parametrize("words", ["my lock tool", "Source: my.lock"])
+def test_a_version_of_a_lock_a_caller_describes_names_the_caller(
+    words: str, locked: str, rule: str | None
+) -> None:
+    """No reader wrote the words, so the version is the caller's; they stay
+    on the main package's entry alone, not on each package of the lock. The
+    conflict record of a version over a range keeps both sides."""
+    found = _statements(
+        [f"idna=={locked}"], dependencies=_LISTED, locked_dependencies=words
+    )
+    entry = found["idna", "fields"]
+    assert "version" not in entry.get("legacy", {})
+    version = entry["field"]["version"]
+    assert Path(version.pop("source")).name == Path(__file__).name
+    assert version == {
+        "asserter": cm.ORIGINATOR,
+        "basis": cm.DECLARED,
+        "kind": cm.KIND_CALLER,
+        "package": "idna",
+        **({} if rule is None else {"rule": rule}),
+    }
+    assert words not in json.dumps(entry)
+    assert "locked_dependency" in found["main", "fields"]["legacy"]
+    record = found.get(("idna", "conflict"))
+    assert (record is None) is (rule is None)
+    if record is not None:
+        assert record["schema"].endswith("conflict/1")
+        assert [side["value"] for side in record["candidates"]] == [">=4", "3.6"]
+
+
 def test_a_locked_package_with_no_version_has_no_version_of_the_lock() -> None:
     """A caller's entry with no pin: its version is the environment's, or
     none, and its ``dependency`` entry still names the caller."""
@@ -115,7 +150,7 @@ def test_a_callers_declared_list_with_no_provenance_names_the_caller() -> None:
 
 @pytest.mark.parametrize(
     ("locked", "provenance"),
-    [([], {}), (["idna==3.6"], {"locked_dependencies": "Source: my.lock"})],
+    [([], {}), (["idna==3.6"], {"locked_dependencies": _UV_LOCK})],
     ids=["no-lock", "its-own-entry"],
 )
 def test_the_caller_is_looked_up_only_for_a_list_with_no_entry(

@@ -36,7 +36,9 @@ and docs are by `grep`, an upper bound.
 They must be gone, or typed, before the `legacy` map can go.
 A data set's fields but its licence are claims since the pull request
 `dataset-field-claims`; the literal for a main package's `name` with no
-`[project]` table went with it (nothing reached it).
+`[project]` table went with it (nothing reached it). The note
+`Version resolved: Project lock file` (N3) went with `resolved-version-source`:
+the version names the library caller, whose words stay on `locked_dependency`.
 
 | Writer | Where | Whose |
 | --- | --- | --- |
@@ -44,7 +46,6 @@ A data set's fields but its licence are claims since the pull request
 | `conflict/1` of a licence | `A3/_license_conclusion.py`, `_document_conflicts.py`; a full-text licence in `core/field_conflict.py` | step 8, slice 10 |
 | `conflict/1` of a dependency's version | `_as_conflict_1` in `A3/_dep_version_record.py`: two locks, a caller's string, a record that breaks a rule. A declared list that two files state (`setup.cfg` and `setup.py` against a lock) is typed (14.1b, built), so only a library caller reaches it | after question 1 |
 | the other untyped fallbacks of `core/field_conflict.py` (`UntypedConflict`) | a candidate with no typed entry, or a typed record that breaks a rule | after slice 10 and question 1: checked at the start of 14.2 |
-| the note `Version resolved: Project lock file` (item N3) | `_LOCK_NOTE` in `A3/_dep_version_record.py`, for a lock whose entry holds no claim: a caller's string since 14.1b | slice 11. It has no key, so the count cannot see it |
 | the main package's copyright text; the loom data set's licence; `hf.license_name` and `hf.license_raw` of the Hub's `extra_data` | `extract/copyright_notices.py`, `_loom_claims.py`, `_loom_dataset_meta.py`, `extract/remote/_hub_claims.py` | step 7, 7.3b |
 | the rest of the Hub's `extra_data` entry | `extract/remote/_hub_part_claims.py`: kept for `hf.url`, whose run-record default is ruled and not built | 14.1b, after 7.3b and 9.5b |
 | a model's name cut from an entry that is no claim | `cut_name_entry` in `core/model_name_entry.py` | question 1: only a caller's string reaches it |

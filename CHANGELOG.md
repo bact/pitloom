@@ -277,6 +277,8 @@ and this project adheres to
   candidate ([#887])
 - The id of a provenance annotation says its kind: `Annotation-fields-1`,
   `Annotation-run-1` (was `Annotation-1`, `RunRecord-1`) ([#890])
+- A version from a lock that a library caller describes in its own words names
+  the calling script, not `Version resolved: Project lock file` ([#000])
 
 ### Fixed
 
@@ -479,6 +481,7 @@ and this project adheres to
 [#888]: https://github.com/bact/pitloom/pull/888
 [#889]: https://github.com/bact/pitloom/pull/889
 [#890]: https://github.com/bact/pitloom/pull/890
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
