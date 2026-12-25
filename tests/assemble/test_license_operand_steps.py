@@ -107,7 +107,7 @@ def test_each_operand_has_the_steps_of_its_place(
 ) -> None:
     (claim,) = entry_of(licence(written, claim_of("p")))
     assert (list(claim.resolutions), list(claim.expansions)) == (resolution, expansion)
-    assert cm.claim_problems(claim) == ()
+    assert not cm.claim_problems(claim)
     # Each entry stands under its own number in the text.
     segments = cm.claim_string(claim).split(" | ")
     for stem, entries in (("Resolution", resolution), ("Expansion", expansion)):
