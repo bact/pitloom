@@ -85,7 +85,7 @@ class Group(NamedTuple):
     *conflicts*, whether it gave way in a conflict that its reader found."""
 
     reads: Sequence[RootRead]
-    conflicts: bool = False
+    conflicts: bool
 
 
 class Statements(NamedTuple):

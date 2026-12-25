@@ -32,6 +32,7 @@ from pitloom.extract.project import read_project
 from tests._code_records import coded
 from tests._license_graph import project_graph
 from tests._root_licence import main_package, said
+from tests.assemble._licence_conflict_cases import TROVE, with_setup_py
 from tests.assemble._licence_conflict_records import licence_records
 from tests.assemble.test_fragments_concluded import (
     _build,
@@ -130,6 +131,23 @@ def test_a_hostile_value_is_escaped_and_its_credential_masked(tmp_path: Path) ->
     assert "https://***:***@h.example/x" in value
     assert not {"\x1b", "\u202e"} & set(value)
     assert not parse_conflict_statement(record).problems
+
+
+def test_a_list_left_out_is_in_the_record(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The list of a source whose field names no licence gives way to a
+    licence of another: the line that says so and the record name the same."""
+    lists = [TROVE + "BSD License", TROVE + "MIT License"]
+    py = f"license='see the wiki', classifiers={lists!r}"
+    build = with_setup_py(py, "license = ISC", LICENSE="Apache-2.0\n")
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        graph = build(tmp_path)
+    said_so = [m for c, m in coded(caplog) if c == "license-ambiguous"]
+    ((_, record),) = licence_records(graph, main_package(graph))
+    passed = {c["value"] for c in record["candidate"] if c["status"] == cm.PASSED_OVER}
+    assert len(said_so) == 1 and all(name in said_so[0] for name in lists)
+    assert passed == {"BSD License", "MIT", "ISC", "see the wiki"}
 
 
 def _records(graph: list[dict[str, Any]], package: str) -> list[dict[str, Any]]:

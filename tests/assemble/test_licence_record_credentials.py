@@ -25,6 +25,7 @@ from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3 import _license_conclusion
 from pitloom.core.claim.conflict import parse_conflict_statement
 from pitloom.core.credential_policy import CredentialPolicy
+from pitloom.extract._license_root_statements import disputed_texts
 from tests._code_records import coded
 from tests._license_graph import LICENSE_TYPES, license_value, text_behind
 from tests._root_licence import (
@@ -190,6 +191,11 @@ def test_a_text_no_licence_states_is_not_told_of(
     assert not _records(graph)
     assert _SECRET not in json.dumps(graph)
     assert not _lines(caplog)
+
+
+def test_one_licence_is_in_no_dispute() -> None:
+    assert disputed_texts((), [_TEXT, _TEXT]) == ()
+    assert disputed_texts((), [_TEXT, "MIT"]) == (_TEXT, "MIT")
 
 
 def test_the_refuse_mode_refuses_nothing_for_the_record(tmp_path: Path) -> None:

@@ -149,9 +149,11 @@ def _groups(
     heard: Sequence[RootRead],
     dropped: Sequence[tuple[ConflictCandidate, cm.Claim | None]],
     is_left_out: Callable[[RootRead], bool],
+    passed: Collection[StatedLicence],
 ) -> list[Group]:
     """What each source of the *metadata* states, in order, as it reads beside
-    those *heard*; then the sides *dropped* that no source carries."""
+    those *heard*; then the sides *dropped* that no source carries. A list
+    *passed* over gave way, as a side does."""
     found: list[Group] = []
     sides = list(dropped)
     for carried in metadata.stated_licences:
@@ -161,7 +163,8 @@ def _groups(
         sides = [one for one in sides if one not in mine]
         reads = [one.beside(heard) for one in _each_alone(carried, heard)]
         apart = [one for one in reads if not mine and is_left_out(one)]
-        found.append(Group([r for r in reads if r not in apart], bool(mine)))
+        gave_way = bool(mine) or carried in passed
+        found.append(Group([r for r in reads if r not in apart], gave_way))
         found.append(Group(apart, True))
     return [*found, *(Group(_side_alone(*one), True) for one in sides)]
 
@@ -172,10 +175,12 @@ def with_metadata(
     heard: Sequence[RootRead],
     conflicts: Collection[FieldConflict],
     left_out: Collection[str],
+    passed: Collection[StatedLicence] = (),
 ) -> Statements:
     """*found*, the statements that stand, with all that the sources of the
     *metadata* state: what gave way in the *conflicts* its reader found, the
-    classifiers *left_out* for an expression, and every other statement. One
+    classifiers *left_out* for an expression, the lists *passed* over, and
+    every other statement. One
     that the reader *heard* is as it was read then."""
     kept = None if found.kept is None else _callers_own([found.kept], metadata)[0]
     source = None if kept is None else kept.source
@@ -198,6 +203,6 @@ def with_metadata(
     return found._replace(
         declared=_callers_own(found.declared, metadata),
         kept=kept,
-        metadata=_groups(metadata, own, dropped, is_left_out),
+        metadata=_groups(metadata, own, dropped, is_left_out, passed),
         conflict=bool(conflicts or left_out),
     )

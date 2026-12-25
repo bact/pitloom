@@ -50,6 +50,10 @@ the record back. So:
   member), or is `passed-over`.
 - A statement of the same file or record as the one kept is passed over only
   when the reader left it out, or when it is no term of the licence kept.
+- A list of classifiers that the reader left out for another source's licence,
+  each with its `INFO:` (`license-ambiguous`, `left out beside ...`), gave way:
+  the record has each licence of it that no declared one holds, in the same
+  file as the value kept or not (`say_passed_lists` gives the record its lists).
 - The reader says one conflict, of the first two statements that differ, in
   one `WARNING:`. The record has all of them.
 - `no_conclusion: differs` needs a conflict of the reader, or two licences

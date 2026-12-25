@@ -445,7 +445,7 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
         heard, metadata.name, concluded=concluded is not None, recorded=recorded
     )
     _say_files(files, None if concluded is None else concluded.value)
-    say_passed_lists(main, metadata, declared, recorded)
+    passed = say_passed_lists(main, metadata, declared, recorded)
     caller = _caller_concluded(metadata)
     if not declared and metadata.license_name:
         # A file's own text or placeholder, with nothing beside it.
@@ -464,7 +464,7 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
         disagree=disagree,
     )
     reads = [r for r in (main, *heard.stated, *heard.others) if r is not None]
-    said = with_metadata(said, metadata, reads, conflicts, heard.left_out)
+    said = with_metadata(said, metadata, reads, conflicts, heard.left_out, passed)
     licences = [r.licence for r in declared]
     if heard.left_out and concluded is not None and caller is None:
         concluded = noted(concluded, heard.left_out)

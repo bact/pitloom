@@ -23,6 +23,7 @@ from pitloom.core import claim as cm
 from pitloom.extract import _license_conclude as conclude
 from pitloom.extract import _license_root_record, _license_words
 from pitloom.extract import _license_statement as typed
+from pitloom.extract._license_root_read import RootLicence
 from pitloom.extract._license_root_record import Group
 from pitloom.extract._license_statement import LicenseStatement, StatementSource
 from tests.extract._license_records import MANIFEST, caller_read, record_of, root_read
@@ -154,7 +155,10 @@ def test_a_source_that_repeats_one_passed_over_agrees_with_it() -> None:
         conclusion=conclude.Conclusion(None, reason=conclude.STATEMENTS_DIFFER),
         declared=[kept],
         kept=kept,
-        metadata=[Group([other], True), Group([root_read(stated("ISC"), _THIRD)])],
+        metadata=[
+            Group([other], True),
+            Group([root_read(stated("ISC"), _THIRD)], False),
+        ],
         conflict=True,
     )
     assert record is not None
@@ -267,6 +271,14 @@ def test_each_statement_that_blocks_has_its_licences_passed_over() -> None:
     assert all(record == found[0] for record in found)
     passed = [v for v, status in _facets(found[0], "value status") if status != "x"]
     assert set(passed) == {"MIT", "Apache-2.0", "ISC", "JSON"}
+
+
+def test_a_text_that_agrees_lists_no_other_licence_of_its_tie() -> None:
+    """Of two texts one blocks: the other, first or last, says no more."""
+    tie = _made(typed.TIE, "COPYING", candidates=("JSON", "MIT"))
+    for texts in permutations([tie, _NEAR]):
+        record = record_of(stated("MIT"), *texts)
+        assert _facets(record, "value") == [("MIT",), ("Apache-2.0",)]
 
 
 def test_several_texts_beside_a_value_list_the_other_licence() -> None:
@@ -464,14 +476,14 @@ def test_a_source_that_agrees_is_named_once_and_not_its_own_file() -> None:
     record = record_of(
         stated("MIT"),
         declared=[first, first, again, again],
-        metadata=[Group([again]), Group([first])],
+        metadata=[Group([again], False), Group([first], False)],
     )
     assert record is None  # nothing differs
     record = record_of(
         stated("MIT"),
         _NEAR,
         declared=[first, first, again, again],
-        metadata=[Group([again]), Group([first])],
+        metadata=[Group([again], False), Group([first], False)],
     )
     assert record is not None
     (side,) = (c.claim for c in record.candidates if c.slot == _DECLARED)
@@ -495,4 +507,11 @@ def test_a_callers_licences_may_fill_either_slot() -> None:
         ("ISC", cm.SELECTED, _CONCLUDED, cm.SBOM_AUTHOR, None),
         ("MIT", cm.COEXISTING, _DECLARED, cm.SBOM_AUTHOR, "as our lawyers say"),
     ]
+    blank = replace(read, licence=RootLicence("MIT", " "))
+    assert ("MIT", None) in _facets(
+        record_of(
+            declared=[blank], disagree=True, concluded=caller_read("ISC").licence
+        ),
+        "value note",
+    )
     assert record is not None and (record.rules, record.no_conclusion) == ((), None)

@@ -23,6 +23,7 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.core import claim as cm
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_root import read_root_licences
 from pitloom.extract.project import read_project
@@ -208,14 +209,20 @@ def test_a_licence_goes_before_the_list_beside_no_licence(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """The list stands only when no other source names a licence; left out,
-    it is still named: by a conflict, or by a line."""
+    it is still named: in the conflict record, and by a line or a conflict."""
     first = [field, _ISC, "Apache Software License"]
     metadata = _read(surface, [first, second], tmp_path)
     with caplog.at_level("INFO", logger="pitloom"):
         found = read_root_licences(metadata)
-        found.conflicts_in(metadata)
     assert [one.value for one in found.declared] == [second[0].removeprefix("X:")]
     assert _ISC in caplog.text
+    assert found.record is not None
+    passed = {
+        one.claim.value
+        for one in found.record.candidates
+        if one.status == cm.PASSED_OVER
+    }
+    assert "ISC" in passed
     alone = _said(surface, [first, [""]], tmp_path / "alone")
     assert (sorted(alone[0]), alone[1]) == (sorted(first[1:]), None)
 
