@@ -447,6 +447,10 @@ and this project adheres to
   wheel of a project with a lock file, to set `use-lockfile = false` ([#914])
 - The error for a registry of another namespace or root says deleting it loses
   its ids ([#914])
+- The `WARNING:` of a licence file that differs names the calling script, not
+  `pyproject.toml`, when a library caller changed the licence ([#000])
+- One licence beside a file's notice of another is `differs` in `no_conclusion`,
+  no longer `not-combined` ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -567,10 +571,6 @@ and this project adheres to
 [#916]: https://github.com/bact/pitloom/pull/916
 [#918]: https://github.com/bact/pitloom/pull/918
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
-- The `WARNING:` of a licence file that differs names the calling script, not
-  `pyproject.toml`, when a library caller changed the licence ([#000])
-- One licence beside a file's notice of another is `differs` in `no_conclusion`,
-  no longer `not-combined` ([#000])
 
 ## [0.25.2] - 2026-12-03
 
