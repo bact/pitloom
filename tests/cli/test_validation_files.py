@@ -435,7 +435,7 @@ def test_a_byte_order_mark_is_no_fault(tmp_path: Path) -> None:
             )
             for fault in (MemoryError("m"), OSError(errno.EMFILE, "Too many files"))
         ),
-        ("load_validation_data", (1, 2, 3), "too many values to unpack (expected 2)"),
+        ("load_validation_data", (1, 2, 3), "too many values to unpack (expected 2"),
         ("schema_validator", None, "'NoneType' object has no attribute 'is_valid'"),
         ("check_graph", None, "'NoneType' object is not iterable"),
     ],
