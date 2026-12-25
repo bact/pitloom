@@ -60,6 +60,7 @@ _CHANGELOG = """# Changelog
   thing is told ([#1], [#2])
 - A second line of some words, `with code that is long enough to be cut at the
   hundredth character of the line` ([#3])
+- A third line ([#3], [#12])
 
 ## [0.1] - 2026-01-01
 
@@ -184,16 +185,18 @@ def test_the_report_lists_the_untold_and_the_lost(
         in parts["Every change, by area"]
     )
     left = parts["Change log lines the sweep does not show"]
-    assert "1 of 2: " in left and "old thing" not in left
-    line = left.strip().splitlines()[-1]
-    assert line.endswith(" ...` (#3)") and line.count("`") == 2
+    assert "2 of 3: " in left
+    assert left.strip().splitlines()[-1] == "#3 (2), #12."
+    second, third = rs.report.unshown(sweep, _CHANGELOG)
+    assert second.endswith("character of the line` ([#3])")
+    assert third == "A third line ([#3], [#12])"
     assert "Inputs: 1, runs: 2 on each side, kinds of difference: 6 in 3" in text
 
 
 def test_a_report_of_nothing_says_none(rs: SimpleNamespace, table: Any) -> None:
     table()
     text = rs.report.report(_swept(rs), "")
-    assert text.count("\nNone.\n") == 3
+    assert text.count("\nNone.\n") == 4
     assert "0 of 0: " in text
 
 

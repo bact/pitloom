@@ -84,8 +84,8 @@ and this project adheres to
   and a page for each term, at `provenance/` ([#926])
 - A licence file that gave no licence and a stated value passed over leave a source
   outcome; a dependency's file read, only if it stops a conclusion ([#932])
-- The SBOM of a wheel or sdist file, local or from PyPI, holds the file's SHA-256,
-  a second `verifiedUsing` hash with `verified_using` claims ([#937])
+- The SBOM of a wheel or sdist file, local or from PyPI, holds the file's SHA-256
+  in `verifiedUsing` (a wheel's second hash), with `verified_using` claims ([#937])
 - `embed-wheel --sbom` warns when the SBOM states a SHA-256 of the wheel file,
   which the embed changes ([#937])
 - The SBOM of a yanked PyPI file says so and why in `software_sourceInfo`, with a
@@ -305,8 +305,8 @@ and this project adheres to
   candidate ([#887])
 - The id of a provenance annotation says its kind: `Annotation-fields-1`,
   `Annotation-run-1` (was `Annotation-1`, `RunRecord-1`) ([#890])
-- Each hash the `loom` SDK measures has a `verified_using` entry; a stated dataset
-  size over 2^53-1 has a `byte_size` one, `Basis: not-measured` ([#891])
+- Each hash the `loom` SDK measures has a `verified_using` entry, each dataset size
+  a `byte_size` one; a stated size over 2^53-1 is `Basis: not-measured` ([#891])
 - Metadata and a licence file that state licences that differ: one `WARNING:` per
   package, `[license-conflict/license-file]`, for dependencies too ([#896])
 - A declared dependency's version from a lock that a library caller describes in

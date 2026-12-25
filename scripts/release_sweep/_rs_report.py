@@ -11,6 +11,7 @@ See also: ``_rs_rules.py`` (the changes and the change log lines they cite),
 from __future__ import annotations
 
 import re
+from collections import Counter
 from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import NamedTuple
@@ -25,6 +26,7 @@ __all__ = [
     "report",
     "stale_rules",
     "unruled",
+    "unshown",
     "write_report",
 ]
 
@@ -162,19 +164,25 @@ def _table(found: Found) -> list[str]:
     return lines
 
 
-def _unreached(found: Found, entries: list[str]) -> list[str]:
-    """The change log lines no difference of the sweep bears out."""
-    told = [_squeezed(rule.told) for rule in found if rule.told]
-    left = []
-    for entry in entries:
-        if not any(words in entry for words in told):
-            text = re.sub(r"\s*\(\[#.*$", "", entry)
-            short = text if len(text) <= 40 else text[:37].rsplit(" ", 1)[0] + " ..."
-            # A cut inside a code span would leave it open.
-            short = short + "`" if short.count("`") % 2 else short
-            cited = ", ".join(f"#{n}" for n in dict.fromkeys(_PULLS.findall(entry)))
-            left.append(f"- {short} ({cited})")
-    return left
+def unshown(sweep: Sweep, changelog: str) -> list[str]:
+    """The change log lines no difference of *sweep* bears out."""
+    told = [_squeezed(rule.told) for rule in _found(sweep) if rule.told]
+    return [
+        entry
+        for entry in _entries(changelog)
+        if not any(words in entry for words in told)
+    ]
+
+
+def _by_pulls(entries: list[str]) -> str:
+    """The pull requests *entries* cite, with how many cite each if several."""
+    cited = Counter(
+        pull for entry in entries for pull in dict.fromkeys(_PULLS.findall(entry))
+    )
+    return ", ".join(
+        f"#{pull}" + (f" ({count})" if count > 1 else "")
+        for pull, count in sorted(cited.items(), key=lambda one: int(one[0]))
+    )
 
 
 def report(sweep: Sweep, changelog: str) -> str:
@@ -216,14 +224,15 @@ def report(sweep: Sweep, changelog: str) -> str:
     ] or ["None."]
     lines += ["", "## Every change, by area"]
     lines += _table(found)
-    left = _unreached(found, entries)
+    left = unshown(sweep, changelog)
     lines += ["", "## Change log lines the sweep does not show", ""]
     lines += [
         f"{len(left)} of {len(entries)}: no rule cites them, for no input of the "
         "corpus reaches them, the sweep does not read what they change, or the "
-        "difference is counted under another line above.",
+        "difference is counted under another line above. By pull request (the "
+        "lines are in `unshown.txt` of `OUT`):",
         "",
-        *left,
+        f"{_by_pulls(left) or 'None'}.",
     ]
     return "\n".join(lines) + "\n"
 
