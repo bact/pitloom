@@ -44,12 +44,14 @@ values pages.
 - **Pitloom did**: Kept the value merged first (the project's, else the earlier
   fragment's) and dropped the other: the SBOM states the kept value, and a
   conflict record (an Annotation of the element) lists each value and where it
-  is from, but for a placeholder such as UNKNOWN.
-- **Tell the user**: the SBOM states the kept value and lists the dropped one in
-  the element's conflict record only. If the kept value is the wrong one, they
-  fix whichever source is wrong (the project metadata or the fragment) and
-  generate again. Do not edit either for them; ask first, and with nobody to
-  ask, report it only.
+  is from. A placeholder such as UNKNOWN is not listed; when only one other
+  value was stated there is no record, and only this line names the dropped
+  value.
+- **Tell the user**: the SBOM states the kept value and lists the dropped one,
+  if at all, in the element's conflict record only. If the kept value is the
+  wrong one, they fix whichever source is wrong (the project metadata or the
+  fragment) and generate again. Do not edit either for them; ask first, and with
+  nobody to ask, report it only.
 - **Lines**:
 
   ```text

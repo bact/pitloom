@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 import zipfile
 from collections.abc import Mapping
@@ -454,12 +455,19 @@ def test_a_warning_of_any_check_is_counted_once_per_wheel(
     else:
         version = b"" if case == "gap" else b"Version: 9.9\n"
         _with_metadata(odd, b"Metadata-Version: 2.1\nName: odd\n" + version)
-    done = run_cli(monkeypatch, capsys, "verify-wheel", good, odd)
+    wrong = make_wheel(tmp_path / "w", name="w", sboms={"a.json": spdx3_sbom()})
+    held = list(logging.getLogger().handlers)
+    done = run_cli(monkeypatch, capsys, "verify-wheel", odd, good, wrong)
     assert done.status == 0
     assert [line for line in done.err if line.startswith("WARNING: ")]
     assert done.err[-1] == (
-        "INFO: verify-wheel: 2 wheel(s) hold an SBOM, 1 with a WARNING above"
+        "INFO: verify-wheel: 3 wheel(s) hold an SBOM, 2 with a WARNING above"
     )
+    none = make_wheel(tmp_path / "n", name="none")  # holds no SBOM
+    failed = run_cli(monkeypatch, capsys, "verify-wheel", odd, none)
+    assert failed.status == 1
+    assert not [line for line in failed.err if line.startswith("INFO: ")]
+    assert logging.getLogger().handlers == held  # the counter is gone
 
 
 def _with_metadata(wheel: Path, metadata: bytes) -> None:

@@ -67,7 +67,8 @@ keeps the kept element's value (an empty one takes the fragment's), with a
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> differs; kept <kept>, dropped <dropped> [fragment-conflict]`
 naming the dropped one. A value is cut to its first 120 characters in the line.
 A [conflict record](#a-field-two-files-state-differently) on the element lists
-each value whole, but for a placeholder such as `UNKNOWN`.
+each value whole. A placeholder such as `UNKNOWN` is not listed, and one other value
+alone has no record: only the `WARNING:` line names it if it was dropped.
 
 ### A word of a later Pitloom
 
