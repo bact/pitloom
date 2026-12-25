@@ -212,48 +212,6 @@ def test_a_relationship_without_an_id_is_read_too() -> None:
     assert [type(o) for o in objects.objects] == [spdx3.LifecycleScopedRelationship]
 
 
-@pytest.mark.parametrize("classes", [("", "runtime"), (None, None)], ids=str)
-@pytest.mark.parametrize(
-    ("other", "prop"),
-    [
-        ({"to": [f"{_BASE}#c"]}, "to"),
-        ({"from": f"{_BASE}#c"}, "to"),
-        ({"relationshipType": "hasOptionalDependency"}, "relationshipType"),
-    ],
-    ids=["to", "from", "type"],
-)
-def test_two_edges_of_one_id_stay_two(
-    tmp_path: Path,
-    capfd: pytest.CaptureFixture[str],
-    classes: tuple[str | None, str | None],
-    other: dict[str, Any],
-    prop: str,
-) -> None:
-    """Two runs can number their relationships differently."""
-    first, second = classes
-    package = {"type": "software_Package", "spdxId": f"{_BASE}#c", "name": "c"}
-    graphs = (
-        _document(_BASE, package, _edge(_KEPT, first)),
-        _document(_FRAG, package, _edge(_KEPT, second, **other)),
-    )
-    said = []
-    for at, order in enumerate((graphs, graphs[::-1])):
-        folder = tmp_path / str(at)
-        folder.mkdir()
-        for name, graph in zip("ab", order, strict=True):
-            (folder / f"{name}.json").write_text(json.dumps(graph), "utf-8")
-        capfd.readouterr()
-        merged = json.loads(generate_merged_sbom(folder))["@graph"]
-        edges = [e for e in merged if "relationshipType" in e]
-        want = [_edge(_KEPT, first), _edge(_KEPT, second, **other)]
-        shape = [(e["from"], e["to"], e["relationshipType"]) for e in want]
-        got = [(e["from"], e["to"], e["relationshipType"]) for e in edges]
-        assert sorted(got) == sorted(shape)
-        assert {e.get("scope") for e in edges} == {first or None, second or None}
-        said.append(capfd.readouterr().err)
-    assert all(f"with another {prop}; both kept" in lines for lines in said)
-
-
 @pytest.mark.parametrize(
     ("unscoped", "scoped", "kept"),
     [
@@ -277,11 +235,15 @@ def test_a_completeness_is_never_moved_to_a_scope(
     assert of_runtime in ([scoped.get("completeness")], ["noAssertion"])
 
 
-def test_another_start_keeps_an_edge_off_a_scope(tmp_path: Path) -> None:
+@pytest.mark.parametrize("other", [{}, {"startTime": "2026-02-01T00:00:00Z"}])
+@pytest.mark.parametrize("prop", ["startTime", "endTime"])
+def test_a_time_keeps_an_edge_off_a_scope(
+    tmp_path: Path, prop: str, other: dict[str, str]
+) -> None:
     edges = _merged(
         tmp_path,
-        _document(_BASE, _edge(_KEPT, None, startTime="2026-01-01T00:00:00Z")),
-        _document(_FRAG, _edge(_OTHER, "build", startTime="2026-02-01T00:00:00Z")),
+        _document(_BASE, _edge(_KEPT, None, **{prop: "2026-01-01T00:00:00Z"})),
+        _document(_FRAG, _edge(_OTHER, "build", **other)),
     )
     assert [e.get("scope") for e in edges] == [None, "build"]
 

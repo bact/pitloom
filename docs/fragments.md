@@ -208,9 +208,9 @@ set of `to` and, for a
 `LifecycleScopedRelationship` also when a fragment (an SBOM of an older version,
 say) holds it as a plain `Relationship`; one with no `scope` is the same
 statement as the one with a `scope`, and has it, when these two are the only
-ones and do not conflict; else all stay, with no line for it. A `completeness`
-that the one with no `scope` alone states is a conflict here: nobody states it
-of that `scope`. The type `other` does not say what the
+ones and do not conflict; else all stay, with no line for it. A `completeness`,
+`startTime` or `endTime` that the one with no `scope` alone states is a conflict
+here: nobody states it of that `scope`. The type `other` does not say what the
 relationship is, so two `other` relationships are one statement only when their
 `comment`, `name`, `description`, `summary`, `extension`, `externalIdentifier`,
 `externalRef` and `verifiedUsing` are also equal (a list in any order); one that
@@ -252,12 +252,13 @@ the base's own `spdxId` states one element, not two: its comment joins and
 `noAssertion` gives way as above, but a second `completeness`, `startTime` or
 `endTime` cannot be kept beside the first, so the base's stays, with the
 `fragment-conflict` `WARNING:` (`<property> differs`, as above). Use an id of
-the fragment's own to keep both. Under one `spdxId` a `scope` that one of the
-two lacks is filled in, whatever other scopes are stated under other ids. A
-dependency (any type above with a lifecycle) or `descendantOf` of another
-`relationshipType`, `from` or `to` under that `spdxId` is not the same element
-(two SBOMs can number their relationships differently): it stays too, under a
-new id, with the `both kept` line above.
+the fragment's own to keep both. Two SBOMs can number their relationships
+differently, so two of one `spdxId` can be two: those of another
+`relationshipType`, and dependencies (the types above with a lifecycle),
+`descendantOf` and licences (`hasDeclaredLicense`, `hasConcludedLicense`) of
+another `from`, `to` or `scope`. Both stay, the later under a new id that its
+`Annotation`s and references follow, with the `both kept` line above. A `scope`
+that one lacks is filled in, unless the conflict above keeps them apart.
 
 In a project build, fragment envelopes are dropped. The document's
 `profileConformance` gains `ai`/`dataset` as

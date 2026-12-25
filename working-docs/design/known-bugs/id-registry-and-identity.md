@@ -48,6 +48,14 @@ entries stay in the last section for history.
   `loom project` does not list (made by a build hook; for `embed-wheel` also
   shared data) has other ids as well, by the file list: that is by design, and
   the way out is `embed-wheel --sbom`. *Found 2026-12-25, #914.*
+- [ ] **Two licence elements of one `spdxId` are folded though they are two
+  licences (S).** `loom project` run twice, the second time with the metadata of
+  one more dependency known, numbers its `LicenseExpression-N` differently;
+  `loom merge` of the two keeps the first's expression for the id, with a
+  `fragment-conflict` `WARNING:`, so packages of the second get a licence nobody
+  states. Two relationships of one id are told apart since 0.26.0. Fix: a licence
+  element whose canonical value differs is another one, as for a digest.
+  *Found 2026-12-25, review of the relationship classes.*
 - [ ] **A merge keeps one of two objects of one `spdxId` in a fragment, in
   silence (S).** The binding's reader, `spdx3.JSONLDDeserializer`, keeps one
   object per id, so the merge never sees the other. Repro: a fragment with two

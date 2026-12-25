@@ -50,10 +50,15 @@ add elements, so the relation had no way onto that edge.
   all stay (merging the files one at a time can then differ from merging them
   at once). First built as one group in id order, which could give `complete`
   and `runtime` to one edge that no input stated so; for the same reason a
-  `completeness` that only the edge with no `scope` states keeps the two apart.
-  Under one `spdxId`, two edges of a lifecycle type with other ends or another
-  type are two (`same_lineage`): two runs number their edges differently, and
-  one class for all would otherwise join a `dependsOn` to `b` and one to `c`. Taken 2026-12-25, owner to confirm.
+  `completeness`, `startTime` or `endTime` that only the edge with no `scope`
+  states keeps the two apart. Under one `spdxId`, two relationships of another
+  type are two, and so are two of a lifecycle type, `descendantOf` or a licence
+  with other ends or scopes (`_fragments_one_edge.py`): two runs number theirs
+  differently, and one class for all would else join a `dependsOn` to `b` and
+  one to `c`. The later one is first looked for under another id (`HeldEdges`),
+  so merging a result with one of its parts adds nothing. For the other types
+  (`contains`) other ends stay a conflict of one relationship.
+  Taken 2026-12-25, owner to confirm.
 - Type `other` (owner ruling R-82, 2026-12-23: the fold stays in every
   builder, but two `other` relationships can be different ones, so other
   metadata is looked at): the type says nothing, so its texts (`comment`,
@@ -301,7 +306,7 @@ of the base model and the stub, and the noted object was gone. Rejected.)
   under a counter, `finetune` of one base and `adapter` of another had one id,
   and a fold said both of both.
 - For a fragment written otherwise: two `descendantOf` under one id whose ends
-  differ are never folded; the later one gets a new id (`same_lineage`, one
+  differ are never folded; the later one gets a new id (`differs_in`, one
   `INFO:`).
 - A fragment names its model by the first id of the model's name, so
   `settled_model_ids` (`_ai_batches.py`) settles the ids of every described

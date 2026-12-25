@@ -29,7 +29,8 @@ __all__ = ["read_lifecycle_class"]
 def read_lifecycle_class(fragment_set: spdx3.SHACLObjectSet) -> None:
     """Replace each plain ``Relationship`` of a lifecycle type in
     *fragment_set* by a ``LifecycleScopedRelationship`` of the same id and
-    properties; a reference to one becomes its id."""
+    properties, and link each reference to it, which so follows it when a
+    merge gives it another id."""
     objects = fragment_set.objects
     ids: dict[str, str] = {}
     for obj in list(objects):
@@ -51,4 +52,4 @@ def read_lifecycle_class(fragment_set: spdx3.SHACLObjectSet) -> None:
             ids[str(obj.spdxId)] = str(obj.spdxId)
     if ids:
         rewrite_references(objects, ids, mapped_only=True)
-        fragment_set.create_index()
+        fragment_set.link()

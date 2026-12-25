@@ -452,6 +452,8 @@ and this project adheres to
   wheel of a project with a lock file, to set `use-lockfile = false` ([#914])
 - The error for a registry of another namespace or root says deleting it loses
   its ids ([#914])
+- A merge keeps apart two dependencies, base models or licences that share one
+  id but not their ends, or two relationship types; they became one ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

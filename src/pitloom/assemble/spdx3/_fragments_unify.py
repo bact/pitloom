@@ -29,10 +29,7 @@ from pitloom.assemble.spdx3._fragments_concluded import PitloomConclusions
 from pitloom.assemble.spdx3._fragments_conflicts import MergeConflicts
 from pitloom.assemble.spdx3._fragments_evidence import drop_superseded_absences
 from pitloom.assemble.spdx3._fragments_generated import GeneratedValues
-from pitloom.assemble.spdx3._fragments_hashes import (
-    NamedDigests,
-    hash_conflict,
-)
+from pitloom.assemble.spdx3._fragments_hashes import NamedDigests, hash_conflict
 from pitloom.assemble.spdx3._fragments_id_owners import IdOwners
 from pitloom.assemble.spdx3._fragments_ids import rename_id_clash
 from pitloom.assemble.spdx3._fragments_licenses import (
@@ -42,8 +39,8 @@ from pitloom.assemble.spdx3._fragments_licenses import (
     register_license,
 )
 from pitloom.assemble.spdx3._fragments_model_names import ModelNames
+from pitloom.assemble.spdx3._fragments_one_edge import HeldEdges, differs_in
 from pitloom.assemble.spdx3._fragments_props import _merge_properties, _signature
-from pitloom.assemble.spdx3._fragments_refs import same_lineage
 from pitloom.assemble.spdx3._fragments_rewrite import (
     envelope_roots,
     move_id,
@@ -109,8 +106,9 @@ class _MergeIndex:
     ) -> None:
         self.exporter = exporter
         self.namespace = namespace
-        #: The document's Annotations as the current fragment finds them.
+        #: The document's Annotations and relationships as a fragment finds them.
         self.annotations = AnnotationsAbout((), (), (), {}, self.held_id)
+        self.edges = HeldEdges((), {}, self.held_id)
         self.own_objects = tuple(exporter.object_set.objects)
         #: The elements each id was given to, and the ids referred to.
         self.owners = IdOwners(self.own_objects, self.find_by_id)
@@ -317,7 +315,8 @@ class _MergeIndex:
         if not isinstance(obj, spdx3.Annotation):  # one keeps its own
             namespace = self.namespace or namespace
         taken = (self.exporter.object_set.obj_by_id, self.fragment_ids, self.dropped)
-        new_id = rename_id_clash(_as_element(obj), holder, namespace, *taken)
+        prop = differs_in(holder, obj, self.id_map, self.held_id) or ""
+        new_id = rename_id_clash(_as_element(obj), holder, namespace, *taken, prop=prop)
         self.fragment_ids.add(new_id)
         self.conclusions.records.renamed(str(spdx_id), new_id)
 
@@ -376,19 +375,18 @@ def _find_survivor(
     An id held with a conflicting digest skips only the id criterion:
     the same bytes elsewhere still unify, else :meth:`_MergeIndex.keep_apart`
     renames *obj* (and warns, so the name check below stays quiet). So does
-    an id held by a relationship of other ends (:func:`same_lineage`, those
-    of *obj* through *id_map*). An Annotation has a rule of its own
-    (:class:`~pitloom.assemble.spdx3._fragments_annotations.AnnotationsAbout`)."""
+    an id held by another relationship (:func:`differs_in`): *obj* is then the
+    one held under another id (:class:`HeldEdges`), or a new one. An Annotation
+    has a rule of its own (:class:`AnnotationsAbout`)."""
     spdx_id = getattr(obj, "spdxId", None)
     by_id = index.find_by_id(spdx_id) if spdx_id else None
     if isinstance(obj, spdx3.Annotation):
         return index.annotations.find(obj), "id"
     id_conflict = False
     if by_id is not None and type(by_id) is type(obj):
-        if hash_conflict(by_id, obj) is None and same_lineage(
-            by_id, obj, id_map, index.held_id
-        ):
-            return by_id, "id"
+        another = differs_in(by_id, obj, id_map, index.held_id)
+        if another or hash_conflict(by_id, obj) is None:
+            return index.edges.find(obj) if another else by_id, "id"
         id_conflict = True
     if isinstance(obj, LICENSE_TYPES):
         survivor_id = find_license_survivor(obj, index.exporter, pending_licenses)
@@ -461,6 +459,7 @@ def _merge_fragment_set(
         id_map,
         index.held_id,
     )
+    index.edges = HeldEdges(index.exporter.object_set.objects, id_map, index.held_id)
     for obj in objects:
         if isinstance(obj, ENVELOPE_TYPES):
             envelopes.append(obj)

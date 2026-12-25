@@ -10,11 +10,11 @@ Two relationships are one statement when they share the class, ``from``,
 ``scope``: a build-time and a runtime ``dependsOn`` stay two. Once those are
 folded, one of a lifecycle type (:mod:`pitloom.core.relationship_class`) that
 states no ``scope`` is the statement of the one that states one, and has its
-``scope``, when only these two are left and they do not conflict (a completeness that it
-alone states is of no scope, so a conflict): else nothing says which it is, and
-all stay. Of one
-statement the document's own relationship survives (a project build's),
-else the lowest id (:func:`_natural_id`: ``Relationship-9`` before
+``scope``, when only these two are left and they do not conflict (what it alone
+states of ``completeness``, ``startTime`` or ``endTime`` is of no scope, so a
+conflict): else nothing says which it is, and all stay. Of one statement the
+document's own relationship survives (a project build's),
+else the lowest id (:func:`natural_id`: ``Relationship-9`` before
 ``Relationship-10``), so the order the fragments merged in does not
 matter. It takes the other's
 fields (:func:`~pitloom.assemble.spdx3._fragments_props._merge_properties`): the
@@ -49,24 +49,25 @@ See also: :mod:`pitloom.assemble.spdx3.fragments` (the merge) and
 from __future__ import annotations
 
 import logging
-import re
 from bisect import insort
 from collections.abc import Sequence
 from functools import partial
 from operator import itemgetter
-from typing import Any, Final, TypeAlias
+from typing import Any, TypeAlias
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_flip import one_comment_form
+from pitloom.assemble.spdx3._fragments_one_edge import (
+    IDENTITY_PROPS,
+    edge_key,
+    first_clash,
+    moves_to_scope,
+    natural_id,
+)
 from pitloom.assemble.spdx3._fragments_props import (
-    _SKIP_MERGE_PROPS,
-    COMPLETENESS,
     _class_properties,
-    _is_empty,
     _merge_properties,
-    _normalize_value,
-    is_no_assertion,
 )
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
 from pitloom.assemble.spdx3._fragments_relationships_other import (
@@ -89,33 +90,9 @@ from pitloom.messages.fragment_merges import (
 
 log = logging.getLogger(__name__)
 
-#: The properties of a relationship's identity (equal within a group).
-_IDENTITY_PROPS: Final = frozenset({"from_", "relationshipType", "scope", "to"})
-#: An id's trailing number, compared as a number (:func:`_natural_id`).
-_TRAILING_NUMBER: Final = re.compile(r"^(.*?)(\d+)$")
 #: The pairs of ids (kept, other) one pass kept apart, each with the
 #: property that differs.
 _Apart: TypeAlias = dict[tuple[str, str], str]
-
-
-def _natural_id(spdx_id: str) -> tuple[str, int, str]:
-    """*spdx_id* in natural order: the text before a trailing number, the
-    number as an ``int``, then the whole id (``-9`` before ``-10``)."""
-    match = _TRAILING_NUMBER.match(spdx_id)
-    if match is None:
-        return spdx_id, -1, spdx_id
-    return match.group(1), int(match.group(2)), spdx_id
-
-
-def _edge_key(rel: spdx3.Relationship) -> tuple[Any, ...]:
-    """What makes two relationships one statement; the ``scope`` last."""
-    return (
-        type(rel).__name__,
-        _endpoint_id(rel.from_),
-        str(rel.relationshipType),
-        frozenset(_endpoint_id(t) for t in rel.to),
-        str(getattr(rel, "scope", None) or ""),
-    )
 
 
 def _relationships(
@@ -126,28 +103,10 @@ def _relationships(
 
     def order(rel: spdx3.Relationship) -> tuple[Any, ...]:
         spdx_id = require_spdx_id(rel)
-        return spdx_id not in own_ids, _natural_id(spdx_id), _canonical_merge_key(rel)
+        return spdx_id not in own_ids, natural_id(spdx_id), _canonical_merge_key(rel)
 
     rels = [o for o in exporter.object_set.objects if isinstance(o, spdx3.Relationship)]
     return sorted(rels, key=order)
-
-
-def _weak(prop: str, value: Any) -> bool:
-    """Whether *value* of *prop* states nothing: empty, or the
-    ``noAssertion`` completeness."""
-    return _is_empty(value) or (prop == COMPLETENESS and is_no_assertion(value))
-
-
-def _clashes(prop: str, a: Any, b: Any) -> bool:
-    """Whether *a* and *b* are two single values of *prop*; a comment and a
-    list never clash."""
-    if prop == "comment":
-        return False
-    if isinstance(a, spdx3.ListProxy) or isinstance(b, spdx3.ListProxy):
-        return False
-    if _weak(prop, a) or _weak(prop, b):
-        return False
-    return bool(_normalize_value(a) != _normalize_value(b))
 
 
 def _first_conflict(
@@ -155,20 +114,21 @@ def _first_conflict(
 ) -> str | None:
     """The first property (by name) that makes *kept* and *other* (one
     identity) two statements, or ``None``: one both state with two single
-    values (:func:`_clashes`); for the type ``other`` also one of
+    values (:func:`first_clash`); for the type ``other`` also one of
     ``OTHER_TEXTS`` or ``OTHER_LISTS`` that differs, stated by one side
     only included, else what :func:`other_differs` finds."""
     is_other = kept.relationshipType == spdx3.RelationshipType.other
     says = OTHER_TEXTS | OTHER_LISTS if is_other else frozenset()
-    for prop in sorted(_class_properties(kept)):
-        if prop in _SKIP_MERGE_PROPS or prop in _IDENTITY_PROPS:
-            continue
-        a, b = getattr(kept, prop, None), getattr(other, prop, None)
-        if prop in says:
-            if said_value(prop, a) != said_value(prop, b):
-                return prop
-        elif _clashes(prop, a, b):
-            return prop
+    differing = [
+        prop
+        for prop in _class_properties(kept)
+        if prop in says
+        and said_value(prop, getattr(kept, prop, None))
+        != said_value(prop, getattr(other, prop, None))
+    ]
+    clash = first_clash(kept, other, says)
+    if differing or clash:
+        return min(filter(None, (*differing, clash)))
     return other_differs(kept, other, notes) if is_other else None
 
 
@@ -176,7 +136,7 @@ def _fold(kept: spdx3.Relationship, other: spdx3.Relationship, merge: bool) -> N
     """Fold *other* into *kept* (no conflict between them); one ``INFO:``
     when *kept*'s comment gains a part of *other*'s."""
     mine = one_comment_form(str(kept.comment or ""))
-    _merge_properties(kept, other, _IDENTITY_PROPS)
+    _merge_properties(kept, other, IDENTITY_PROPS)
     kept_id, other_id = require_spdx_id(kept), require_spdx_id(other)
     if mine and kept.comment != mine:
         say_relationship_comments_joined(
@@ -229,7 +189,7 @@ def _amend_once(
     removed and every reference re-pointed."""
     groups: dict[tuple[Any, ...], list[spdx3.Relationship]] = {}
     for rel in _relationships(exporter, own_ids):
-        groups.setdefault(_edge_key(rel), []).append(rel)
+        groups.setdefault(edge_key(rel), []).append(rel)
     id_map: dict[str, str] = {}
     apart: _Apart = {}
     notes = Notes(exporter.object_set.objects)
@@ -254,17 +214,14 @@ def _drop_folded(exporter: Spdx3JsonExporter, id_map: dict[str, str]) -> None:
 
 def _is_one_statement(group: Sequence[spdx3.Relationship], notes: Notes) -> bool:
     """Whether *group*, what is left of one type and ends, is one relationship
-    that states no ``scope`` and one that does, with no conflict. A
-    completeness that only the first states is one: nobody states it of the
-    scope."""
-    unscoped = [rel for rel in group if not getattr(rel, "scope", None)]
-    if len(group) != 2 or len(unscoped) != 1:
+    that states no ``scope`` and one that does, with no conflict."""
+    if len(group) != 2 or sum(bool(getattr(r, "scope", None)) for r in group) != 1:
         return False
-    (scoped,) = (rel for rel in group if rel is not unscoped[0])
-    stated = unscoped[0].completeness
+    kept, other = group
     return (
-        stated is None or _weak(COMPLETENESS, stated) or stated == scoped.completeness
-    ) and _first_conflict(group[0], group[1], notes) is None
+        moves_to_scope(kept, other) is None
+        and _first_conflict(kept, other, notes) is None
+    )
 
 
 def _join_unscoped(
@@ -278,7 +235,7 @@ def _join_unscoped(
     groups: dict[tuple[Any, ...], list[spdx3.Relationship]] = {}
     for rel in _relationships(exporter, own_ids):
         if str(rel.relationshipType) in LIFECYCLE_TYPES:
-            groups.setdefault(_edge_key(rel)[:-1], []).append(rel)
+            groups.setdefault(edge_key(rel)[:-1], []).append(rel)
     notes = Notes(())
     pairs = [group for group in groups.values() if _is_one_statement(group, notes)]
     unsettled = {require_spdx_id(rel) for pair in pairs for rel in pair}

@@ -1,0 +1,205 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Two relationships of one id that are not one: two SBOMs can number theirs
+differently. Each stays, with what is said of it, once.
+
+See also: tests/assemble/test_fragments_lifecycle.py (one edge stated twice).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pitloom.assemble import generate_merged_sbom
+from tests._license_graph import fragment_graph
+from tests._spdx3_validate import assert_spdx3_valid
+
+pytestmark = pytest.mark.platform  # files written, read and merged
+
+_BASE = "https://example.org/base"
+_FRAG = "https://example.org/frag"
+_ID = f"{_BASE}#Relationship-1"
+_SCOPED = "LifecycleScopedRelationship"
+
+
+def _edge(scope: str | None = "", **extra: Any) -> dict[str, Any]:
+    """A plain ``dependsOn``; a scoped one with a *scope*, or ``None``."""
+    edge: dict[str, Any] = {
+        "type": "Relationship" if scope == "" else _SCOPED,
+        "spdxId": _ID,
+        "from": f"{_BASE}#a",
+        "to": [f"{_BASE}#b"],
+        "relationshipType": "dependsOn",
+    }
+    return edge | ({"scope": scope} if scope else {}) | extra
+
+
+def _document(namespace: str, *elements: dict[str, Any]) -> dict[str, Any]:
+    packages = [
+        {"type": "software_Package", "spdxId": f"{_BASE}#{n}", "name": n} for n in "abc"
+    ]
+    licences = [
+        {
+            "type": "simplelicensing_LicenseExpression",
+            "spdxId": f"{_BASE}#{name}",
+            "simplelicensing_licenseExpression": name,
+        }
+        for name in ("MIT", "ISC")
+    ]
+    return fragment_graph([*packages, *licences, *elements], namespace)
+
+
+def _merge(folder: Path, *documents: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """The elements of the valid merge of *documents*, in that order, by id."""
+    folder.mkdir()
+    for at, document in enumerate(documents):
+        (folder / f"{at}.json").write_text(json.dumps(document), encoding="utf-8")
+    merged = generate_merged_sbom(folder)
+    (folder.parent / "merged.json").write_text(merged, encoding="utf-8")
+    assert_spdx3_valid(folder.parent / "merged.json")
+    return {e["spdxId"]: e for e in json.loads(merged)["@graph"] if "spdxId" in e}
+
+
+def _facts(edge: dict[str, Any]) -> tuple[Any, ...]:
+    return edge["from"], edge["relationshipType"], tuple(edge["to"]), edge.get("scope")
+
+
+_OTHERS: dict[str, tuple[dict[str, Any], dict[str, Any], str]] = {
+    "to": (_edge("runtime"), _edge("runtime", to=[f"{_BASE}#c"]), "to"),
+    "from": (_edge(None), _edge(None, **{"from": f"{_BASE}#c"}), "from"),
+    "type": (
+        _edge(""),
+        _edge("", relationshipType="hasOptionalDependency"),
+        "relationshipType",
+    ),
+    "completeness": (
+        _edge("", completeness="complete"),
+        _edge("runtime"),
+        "completeness",
+    ),
+    "scope": (_edge("runtime"), _edge("build"), "scope"),
+    "no-dependency": (
+        _edge("", relationshipType="contains"),
+        _edge("", relationshipType="generates"),
+        "relationshipType",
+    ),
+    "licence": (
+        _edge("", relationshipType="hasDeclaredLicense", to=[f"{_BASE}#MIT"]),
+        _edge("", relationshipType="hasDeclaredLicense", to=[f"{_BASE}#ISC"]),
+        "to",
+    ),
+}
+
+
+def _stated(name: str, edge: dict[str, Any]) -> dict[str, Any]:
+    """The document *name* of *edge*, a note on it and an edge that ends in it."""
+    note = {
+        "type": "Annotation",
+        "spdxId": f"{_FRAG}{name}#Annotation-1",
+        "annotationType": "other",
+        "subject": _ID,
+        "statement": name,
+    }
+    of_it = {
+        "type": "Relationship",
+        "spdxId": f"{_FRAG}{name}#of-it",
+        "from": f"{_BASE}#a",
+        "relationshipType": "affects",
+        "to": [_ID],
+    }
+    return _document(f"{_FRAG}{name}", edge, note, of_it)
+
+
+def _said_of(merged: dict[str, dict[str, Any]]) -> list[tuple[Any, ...]]:
+    """Each edge that *merged* says something of, by each way it does."""
+    return sorted(
+        [
+            (e["statement"], _facts(merged[e["subject"]]))
+            for e in merged.values()
+            if e.get("statement") in ("one", "two")
+        ]
+        + [
+            (key.removeprefix(_FRAG), _facts(merged[e["to"][0]]))
+            for key, e in merged.items()
+            if e.get("relationshipType") == "affects"
+        ],
+        key=str,
+    )
+
+
+@pytest.mark.parametrize("flip", [False, True], ids=["in-order", "reversed"])
+@pytest.mark.parametrize("case", list(_OTHERS))
+def test_two_edges_of_one_id_stay_two(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str], case: str, flip: bool
+) -> None:
+    """What is said of each, and what each is an end of, stays with it, also
+    when the merge is merged again with one of the two."""
+    first, second, prop = _OTHERS[case]
+    documents = [_stated("one", first), _stated("two", second)]
+    want = sorted(
+        (key, _facts(edge))
+        for name, edge in (("one", first), ("two", second))
+        for key in (name, f"{name}#of-it")
+    )
+    if flip:
+        documents.reverse()
+    capfd.readouterr()
+    merged = _merge(tmp_path / "1", *documents)
+    said = capfd.readouterr().err
+    assert said.count(f"with another {prop}; both kept") == 1
+    assert set(re.findall(r"https://\S+#[\w-]*Relationship-\d+", said)) <= set(merged)
+    document = json.loads((tmp_path / "merged.json").read_text(encoding="utf-8"))
+    again = _merge(tmp_path / "2", document, documents[1])
+    assert "both kept" not in capfd.readouterr().err
+    for elements in (merged, again):
+        assert _said_of(elements) == sorted(want, key=str)
+        assert sum("relationshipType" in e for e in elements.values()) == 4
+
+
+def test_the_edges_of_two_files_are_renamed_once(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """The second and third file state two edges under the ids of the first's."""
+    ids = [_ID, f"{_BASE}#Relationship-2"]
+    ends = [[f"{_BASE}#b"], [f"{_BASE}#c"]]
+    optional = [
+        _edge("", relationshipType="hasOptionalDependency", spdxId=i, to=to)
+        for i, to in zip(ids, ends, strict=True)
+    ]
+    again = [edge | {"type": _SCOPED, "comment": "why"} for edge in optional]
+    documents = [
+        _document(_BASE, _edge("runtime"), _edge("build", spdxId=ids[1], to=ends[1])),
+        _document(_FRAG, *optional),
+        _document(f"{_FRAG}2", *again),
+    ]
+    merged = _merge(tmp_path / "1", *documents)
+    edges = [e for e in merged.values() if "relationshipType" in e]
+    assert len(edges) == 4
+    assert [e.get("comment") for e in edges if e["spdxId"] not in ids] == ["why"] * 2
+    assert capfd.readouterr().err.count("both kept") == 2
+
+
+@pytest.mark.parametrize("statements", [("one", "one"), ("one", "two")])
+def test_two_others_of_one_id_and_other_types_stay_apart(
+    tmp_path: Path, statements: tuple[str, str]
+) -> None:
+    """The type ``other`` does not say what it is: an equal one of another id
+    is no evidence for the merge to fold on here."""
+    others = [_edge("", relationshipType="other", comment=text) for text in statements]
+    merged = _merge(
+        tmp_path / "1",
+        _document(_BASE, _edge("", relationshipType="contains")),
+        *(_document(f"{_FRAG}{n}", other) for n, other in enumerate(others)),
+    )
+    found = [
+        e["comment"] for e in merged.values() if e.get("relationshipType") == "other"
+    ]
+    assert sorted(found) == sorted(set(statements))
