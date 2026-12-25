@@ -111,9 +111,9 @@ values pages.
   written, the command exits 1 and the library raises ValueError carrying the
   code).
 - **Tell the user**: the SBOM is not of this wheel, as the line says; for the
-  hash from before the embed, that embed-wheel without --sbom writes an SBOM
-  with no such hash. Otherwise they regenerate the SBOM for this wheel (or embed
-  the right one) and run again; in CI, verify-wheel --fail-on-mismatch keeps a
+  hash of the wheel file, that embed-wheel without --sbom writes an SBOM with no
+  such hash. Otherwise they regenerate the SBOM for this wheel (or embed the
+  right one) and run again; in CI, verify-wheel --fail-on-mismatch keeps a
   mismatch from passing. Do not pass --allow-mismatch or regenerate the SBOM for
   them; ask first, and with nobody to ask, report it only.
 - **Lines**:
@@ -122,7 +122,7 @@ values pages.
   WARNING: ARCHIVE='<archive>': SBOM <part> <sbom-value> differs from the wheel's METADATA <wheel-value> [wheel-sbom-conflict]
   ERROR: ARCHIVE='<archive>': SBOM <part> <sbom-value> differs from the wheel's METADATA <wheel-value> [wheel-sbom-conflict]
   WARNING: ARCHIVE='<archive>': <number> file(s) have another hash than the SBOM states, such as '<member>' [wheel-sbom-conflict]
-  WARNING: ARCHIVE='<archive>': the SBOM states a SHA-256 of the wheel (<digest>) from before the embed, which changed the file [wheel-sbom-conflict]
+  WARNING: ARCHIVE='<archive>': the SBOM states a SHA-256 of the wheel file (<digest>), which is not that of the file with the SBOM in it [wheel-sbom-conflict]
   ```
 
 - **Since**: 0.25.0; lines 3-4: 0.26.0

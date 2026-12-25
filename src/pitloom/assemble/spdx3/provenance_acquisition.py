@@ -105,7 +105,8 @@ def yanked_text(acquisition: Acquisition) -> str | None:
 
 
 def _yanked(acquisition: Acquisition) -> claim.Claim:
-    """The project yanked the file; the index keeps its statement."""
+    """The project yanked the file; the index keeps its statement. The place is
+    that of the yanked state: PyPI may give the reason with the release."""
     return claim.Claim(
         field=SOURCE_INFO_FIELD,
         source=_in_answer(acquisition, "yanked"),

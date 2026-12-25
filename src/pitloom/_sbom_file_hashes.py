@@ -22,6 +22,7 @@ from pitloom.core.hash_comments import (
     PAYLOAD_ROOT_COMMENT,
 )
 from pitloom.core.path_below import nfc
+from pitloom.core.pep440 import parse_version
 from pitloom.core.project import ProjectFile
 
 
@@ -39,6 +40,14 @@ def _stated_hashes(element: dict[str, Any]) -> list[tuple[str, str]]:
     return found
 
 
+def _one_release(stated: object, version: str | None) -> bool:
+    """Whether *stated* is *version*, as PEP 440 compares them."""
+    parsed = parse_version(stated)
+    return stated == version or (
+        parsed is not None and parsed == parse_version(version)
+    )
+
+
 def _wheel_hashes(element: Any, name: str, version: str | None) -> list[str]:
     """The SHA-256 of the wheel file that *element* states, if it is the package
     Pitloom writes for the wheel *name* *version*: the hash is then beside the
@@ -48,7 +57,9 @@ def _wheel_hashes(element: Any, name: str, version: str | None) -> list[str]:
     if canonicalize_name(str(element.get("name"))) != canonicalize_name(name):
         return []
     used = element.get("verifiedUsing")
-    if element.get("software_packageVersion") != version or not isinstance(used, list):
+    if not isinstance(used, list) or not _one_release(
+        element.get("software_packageVersion"), version
+    ):
         return []
     stated = {
         str(item.get("comment")): str(item.get("hashValue"))
@@ -61,16 +72,18 @@ def _wheel_hashes(element: Any, name: str, version: str | None) -> list[str]:
 
 
 def wheel_hash_before_embed(
-    sbom: str, digest: str, name: str, version: str | None
+    sbom: bytes, digest: str, name: str | None, version: str | None
 ) -> str | None:
     """The SHA-256 of the wheel *name* *version* that *sbom*, about to be
     embedded in it, states: *digest*, the file's own, anywhere in an SBOM of any
     format, else the one the wheel's package has (of an earlier embed, or of
-    another build). ``None`` for neither. The embed changes the file, so no such
+    another build; not looked for when *name* is ``None``). ``None`` for neither. The embed changes the file, so no such
     hash is the wheel's afterwards."""
-    if digest in sbom.lower():
+    if digest.encode("ascii") in sbom.lower():
         return digest
-    for element in sbom_graph(sbom.encode("utf-8")) or []:
+    if name is None:
+        return None
+    for element in sbom_graph(sbom) or []:
         for stated in _wheel_hashes(element, name, version):
             return stated
     return None

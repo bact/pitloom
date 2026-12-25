@@ -232,7 +232,7 @@ OTHER_HASHES_LINE: Final = Line(
 WHEEL_HASH_LINE: Final = Line(
     level="WARNING",
     template=f"{_ARCHIVE}: the SBOM states a SHA-256 of the wheel "
-    "(%(digest)s) from before the embed, which changed the file",
+    "file (%(digest)s), which is not that of the file with the SBOM in it",
     since="0.26.0",
 )
 
@@ -258,7 +258,7 @@ WHEEL_SBOM_CONFLICT: Final = Message(
     effect="weaker",
     actor="user",
     advice="Tell the user the SBOM is not of this wheel, as the line says; for "
-    "the hash from before the embed, that embed-wheel without --sbom writes "
+    "the hash of the wheel file, that embed-wheel without --sbom writes "
     "an SBOM with no such hash. Otherwise "
     "they regenerate the SBOM for this wheel (or embed the right one) and "
     "run again; in CI, verify-wheel --fail-on-mismatch keeps a mismatch "

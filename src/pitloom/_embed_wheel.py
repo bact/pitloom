@@ -38,6 +38,7 @@ from pitloom._embed_wheel_record import (
     update_record_lines,
 )
 from pitloom._sbom_document import embedded_extension
+from pitloom._sbom_file_hashes import wheel_hash_before_embed
 from pitloom._sbom_io import coded_write
 from pitloom._wheel_sbom_location import (
     find_dist_info_prefix,
@@ -45,6 +46,7 @@ from pitloom._wheel_sbom_location import (
 )
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.document import stated_name
+from pitloom.core.file_hash import sha256_digest
 from pitloom.core.file_names import (
     default_sbom_basename,
     escape_file_name_part,
@@ -67,7 +69,7 @@ from pitloom.messages.config import (
     invalid_value,
     require_path_argument,
 )
-from pitloom.messages.wheel_sboms import say_entry_date_ceiled
+from pitloom.messages.wheel_sboms import say_entry_date_ceiled, warn_wheel_hash
 
 log = logging.getLogger(__name__)
 
@@ -270,6 +272,11 @@ def embed_sbom_in_wheel(
     already read them from its ``METADATA``: the default file name is made
     from it, and ``METADATA`` is not read, or warned about, again.
 
+    An SBOM that states the SHA-256 of the wheel file, as one made with
+    :func:`~pitloom.assemble.generate_wheel_sbom` does, is embedded with a
+    ``WARNING:`` (``wheel-sbom-conflict``): the embed changes the file.
+    :func:`~pitloom.embed.embed_wheel_sbom` makes one without it.
+
     Returns:
         ``(wheel path, SBOM arcname in the wheel, arcnames removed, floored)``:
         the removed names are stale SBOMs and signature files; *floored* is
@@ -336,6 +343,11 @@ def embed_sbom_in_wheel(
             identity,
             archive=named.name,
         )
+        # Asked before the embed changes the file; said once that has succeeded.
+        name, version = identity or (None, None)
+        wheel_hash = wheel_hash_before_embed(
+            sbom_bytes, sha256_digest(wheel_obj).hex(), name, version
+        )
         with coded_write(named.name):
             temp_path = _rewrite_wheel_archive(
                 wheel_obj,
@@ -366,6 +378,9 @@ def embed_sbom_in_wheel(
     finally:
         if temp_path.exists():
             temp_path.unlink()
+
+    if wheel_hash is not None:
+        warn_wheel_hash(log, named.name, wheel_hash)
 
     return (
         named,  # as given: later steps judge its name

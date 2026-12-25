@@ -19,7 +19,9 @@ from typing import Any
 
 import pytest
 
+from pitloom._embed_wheel import embed_sbom_in_wheel
 from pitloom._sbom_file_hashes import wheel_hash_before_embed
+from pitloom.assemble import generate_wheel_sbom
 from pitloom.core.hash_comments import (
     ARCHIVE_HASH_COMMENT,
     PAYLOAD_ROOT_COMMENT,
@@ -38,7 +40,7 @@ _ARCHIVE = {"comment": ARCHIVE_HASH_COMMENT, "hashValue": _B}
 def _line(wheel: Path, digest: str) -> str:
     return (
         f"WARNING: ARCHIVE='{wheel.name}': the SBOM states a SHA-256 of the wheel "
-        f"('{digest}') from before the embed, which changed the file "
+        f"file ('{digest}'), which is not that of the file with the SBOM in it "
         "[wheel-sbom-conflict]"
     )
 
@@ -78,6 +80,19 @@ def test_a_foreign_sbom_that_states_it_is_said_too(
     assert capsys.readouterr().err.splitlines()[-1] == _line(wheel, before)
 
 
+def test_the_library_says_it_of_an_sbom_made_and_embedded(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """In the two public steps, whichever type the SBOM is given as."""
+    for name, encode in (("a", str), ("b", lambda text: text.encode("utf-8"))):
+        wheel = make_wheel(tmp_path / name)
+        before = _sha256(wheel)
+        sbom = generate_wheel_sbom(wheel, offline=True)
+        capsys.readouterr()
+        embed_sbom_in_wheel(wheel, encode(sbom))
+        assert capsys.readouterr().err.splitlines() == [_line(wheel, before)]
+
+
 def test_a_failed_embed_says_nothing_of_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -89,10 +104,10 @@ def test_a_failed_embed_says_nothing_of_it(
     def refuse(*_args: object, **_kwargs: object) -> None:
         raise ValueError("no room")
 
-    monkeypatch.setattr("pitloom.embed.embed_sbom_in_wheel", refuse)
+    monkeypatch.setattr("pitloom._embed_wheel.os.replace", refuse)
     with pytest.raises(ValueError, match="no room"):
         embed_wheel_sbom(wheel, sbom_path=sbom)
-    assert "before the embed" not in capsys.readouterr().err
+    assert "wheel-sbom-conflict" not in capsys.readouterr().err
 
 
 def _package(*hashes: Any, **changed: Any) -> dict[str, Any]:
@@ -110,6 +125,7 @@ def _package(*hashes: Any, **changed: Any) -> dict[str, Any]:
     [
         (_package(_ROOT, _ARCHIVE), _B),
         (_package(_ROOT, "odd", _ARCHIVE), _B),
+        (_package(_ROOT, _ARCHIVE, software_packageVersion="1.0.0"), _B),
         # An sdist's package has no root; a hash with no comment says nothing.
         (_package(_ARCHIVE), None),
         (_package(_ROOT, {"hashValue": _B}), None),
@@ -121,15 +137,17 @@ def _package(*hashes: Any, **changed: Any) -> dict[str, Any]:
         (_package(verifiedUsing="odd"), None),
         ("odd", None),
     ],
-    ids=[f"case{n}" for n in range(10)],
+    ids=[f"case{n}" for n in range(11)],
 )
 def test_which_hash_is_the_wheels(element: Any, stated: str | None) -> None:
     context = "https://spdx.org/rdf/3.0.1/spdx-context.jsonld"
     sbom = json.dumps({"@context": context, "@graph": [element]})
-    assert wheel_hash_before_embed(sbom, "c" * 64, "demo-pkg", "1.0") == stated
+    given = sbom.encode("utf-8")
+    assert wheel_hash_before_embed(given, "c" * 64, "demo-pkg", "1.0") == stated
+    assert wheel_hash_before_embed(given, "c" * 64, None, None) is None
     # The file's own hash is found wherever it is, first.
-    assert wheel_hash_before_embed(f"{sbom} {_A}", _A, "x", None) == _A
+    assert wheel_hash_before_embed(given + _A.encode(), _A, None, None) == _A
 
 
 def test_an_sbom_of_another_format_states_no_package_hash() -> None:
-    assert wheel_hash_before_embed('{"x": 1}', _A, "demo", "1.0") is None
+    assert wheel_hash_before_embed(b'{"x": 1}', _A, "demo", "1.0") is None

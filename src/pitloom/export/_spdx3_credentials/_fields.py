@@ -144,8 +144,9 @@ FREE_TEXT_FIELDS: Final = frozenset(
     {
         *("comment", "description", "summary", "statement"),
         *("simplelicensing_licenseText", "software_attributionText"),
-        *("software_copyrightText", "ai_informationAboutApplication"),
-        *("ai_informationAboutTraining", "ai_limitation", "ai_modelExplainability"),
+        *("software_copyrightText", "software_sourceInfo"),
+        *("ai_informationAboutApplication", "ai_informationAboutTraining"),
+        *("ai_limitation", "ai_modelExplainability"),
         *("ai_modelDataPreprocessing", "dataset_dataCollectionProcess"),
         *("dataset_dataPreprocessing", "dataset_intendedUse"),
     }

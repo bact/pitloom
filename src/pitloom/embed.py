@@ -26,7 +26,7 @@ from pitloom._embed_generate import (
 from pitloom._embed_wheel import embed_sbom_in_wheel
 from pitloom._embed_wheel_checks import RECORD_SIGNATURES, refuse_unembeddable_wheel
 from pitloom._sbom_document import embedded_extension
-from pitloom._sbom_file_hashes import files_with_other_hashes, wheel_hash_before_embed
+from pitloom._sbom_file_hashes import files_with_other_hashes
 from pitloom._sbom_format import (
     RECOMMENDED_EXTENSIONS,
     VALIDATED_FORMATS,
@@ -47,7 +47,6 @@ from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.config import PitloomConfig
 from pitloom.core.config_cascade import ConfigOverrides
 from pitloom.core.creation import CreationMetadata
-from pitloom.core.file_hash import sha256_digest
 from pitloom.core.file_names import is_plain_file_name, sbom_base_name, sbom_file_name
 from pitloom.core.option_names import option_name
 from pitloom.core.wheel_dist_info import require_wheel_file
@@ -67,7 +66,6 @@ from pitloom.messages.wheel_sboms import (
     say_identity_mismatches,
     warn_cross_check_gaps,
     warn_other_hashes,
-    warn_wheel_hash,
 )
 
 log = logging.getLogger(__name__)
@@ -329,17 +327,6 @@ def embed_wheel_sbom(
             wheel_obj.name,
             files_with_other_hashes(sbom_json.encode("utf-8"), wheel_files),
         )
-    # Asked before the embed changes the file; said once that has succeeded.
-    wheel_hash = (
-        None
-        if sbom_path is None
-        else wheel_hash_before_embed(
-            sbom_json,
-            sha256_digest(wheel_obj).hex(),
-            wheel_metadata.name,
-            wheel_metadata.version,
-        )
-    )
     # The identity just read goes down, so the embed does not read (and warn
     # about) the same METADATA again.
     res_path, arcname, removed_arcnames, timestamp_floored = embed_sbom_in_wheel(
@@ -351,9 +338,6 @@ def embed_wheel_sbom(
         identity=wheel_identity(wheel_metadata),
         allow_signed_wheel=allow_signed_wheel,
     )
-
-    if wheel_hash is not None:
-        warn_wheel_hash(log, wheel_obj.name, wheel_hash)
 
     write_sbom_output(sbom_json, output_path)
 

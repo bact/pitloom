@@ -22,9 +22,11 @@ import pytest
 from pitloom.assemble.spdx3.provenance_acquisition import (
     acquisition_provenance,
     asked_of,
+    yanked_text,
 )
 from pitloom.core import claim as cm
 from pitloom.core.acquisition import Acquisition
+from pitloom.core.hash_comments import ARCHIVE_HASH_COMMENT
 from pitloom.core.internal_error import InternalError
 from pitloom.core.run_settings import RUN_RECORD_TEXT_MAX
 
@@ -141,6 +143,12 @@ def test_the_entries_are_in_a_fixed_order(status: str, last: list[str]) -> None:
             assert not cm.claim_problems(parsed.claim), field
 
 
+def test_the_sentence_names_the_index_of_the_yanked_file() -> None:
+    yanked = _acquisition(index="Other", status=("yanked",), yanked_reason=" a\n b")
+    assert yanked_text(yanked) == f"Other lists {_FILE} as yanked: a b"
+    assert yanked_text(_acquisition(yanked_reason="a")) is None
+
+
 @pytest.mark.parametrize(
     ("place", "location"),
     [(None, ""), (3, " | Location: #/urls/3/digests/sha256")],
@@ -154,7 +162,7 @@ def test_the_hash_entry(place: int | None, location: str) -> None:
     assert record["verified_using"].split("\n") == [
         f"Source: {_FILE} | Kind: artifact-content | Asserter: sbom-tool"
         " | Method: derived | Technique: content-hash | Basis: measured"
-        f" | Agrees: {_API} | {digest}",
+        f" | Agrees: {_API} | {digest} | Note: {ARCHIVE_HASH_COMMENT}",
         f"{_SOURCE}{location} | Asserter: other-party | Basis: detected | {digest}",
     ]
 

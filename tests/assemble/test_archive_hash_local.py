@@ -161,20 +161,33 @@ def test_the_command_line_states_it(
 def test_no_other_id_changes_for_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
 ) -> None:
-    """Without the hash: the same ids, but for the annotation of its claim, the
-    last of its kind."""
+    """Without the hash: each id is of the same element, but for the annotation
+    of its claim, the last of its kind, after a model's of no reader."""
     path = _on_disk(tmp_path, name)
+    if name == WHEEL_NAME:
+        with zipfile.ZipFile(path, "a") as wheel:
+            info = zipfile.ZipInfo("demo/m/flax_model.msgpack", (2020, 1, 1, 0, 0, 0))
+            wheel.writestr(info, b"\x81\xa1a\x01")
     with_it = graph(generate(path, creation_metadata=CREATION))
     monkeypatch.setattr(document, "add_archive_hash", lambda *_: None)
     monkeypatch.setattr(document, "archive_file_provenance", lambda _: {})
     without = graph(generate(path, creation_metadata=CREATION))
-    ids = [
-        [str(one.get("spdxId") or one.get("@id")) for one in elements]
+    held, before = (
+        {str(one.get("spdxId") or one.get("@id")): one for one in elements}
         for elements in (with_it, without)
-    ]
-    (added,) = set(ids[0]) - set(ids[1])
-    assert set(ids[1]) < set(ids[0])
-    assert "#Annotation-fields-" in added
+    )
+    (added,) = held.keys() - before.keys()
+    changed = [key for key, one in before.items() if held[key] != one]
+    # The package, and the document and SBOM that list the annotation.
+    assert {held[key]["type"] for key in changed} <= {
+        "software_Package",
+        "SpdxDocument",
+        "software_Sbom",
+    }
+    start, _, number = added.rpartition("-")
+    assert start.endswith("#Annotation-fields")
+    numbers = [int(key.rpartition("-")[2]) for key in before if key.startswith(start)]
+    assert int(number) == max(numbers) + 1
 
 
 @pytest.mark.parametrize(

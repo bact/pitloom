@@ -436,25 +436,11 @@ def build(
         offline=offline,
     )
 
-    # --- How a downloaded archive or checkout was obtained: after every other element,
-    # so the record shifts no other id and a local file's SBOM is the same
-    # but for it ---
-    asked: dict[str, str] | None = None
-    obtained: dict[str, str] = {}
-    if doc.acquisition is not None:
-        asked = asked_of(doc.acquisition)
-        add_archive_hash(main_package, doc.acquisition.sha256)
-        obtained = acquisition_provenance(doc.acquisition)
-    elif doc.archive_file is not None:
-        add_archive_hash(main_package, doc.archive_file.sha256)
-        obtained = archive_file_provenance(doc.archive_file)
-    elif doc.git_state is not None:
-        asked = asked_of_git(doc.git_state)
-        obtained = git_provenance(doc.git_state)
-    if obtained:
+    def state(provenance: dict[str, str]) -> None:
+        """Write *provenance* on the main package, in an Annotation of its own."""
         emit_provenance(
             subject=main_package,
-            provenance=obtained,
+            provenance=provenance,
             creation_info=spdx_ci,
             doc_name=metadata.name,
             doc_uuid=doc_uuid,
@@ -462,6 +448,18 @@ def build(
             provenance_config=prov_cfg,
             encoder=encoder,
         )
+
+    # --- How a downloaded archive or checkout was obtained: after every element
+    # above, whose ids it does not shift ---
+    asked: dict[str, str] | None = None
+    if doc.acquisition is not None:
+        asked = asked_of(doc.acquisition)
+        add_archive_hash(main_package, doc.acquisition.sha256)
+        state(acquisition_provenance(doc.acquisition))
+    elif doc.git_state is not None:
+        asked = asked_of_git(doc.git_state)
+        if of_git := git_provenance(doc.git_state):
+            state(of_git)
 
     add_run_record(
         exporter,
@@ -475,6 +473,11 @@ def build(
     # --- AI models of a format with no reader: after every other element,
     # so they shift no other id ---
     models.add_unread()
+    # --- The hash of a local wheel or sdist: last, so that its claim shifts no
+    # id at all ---
+    if doc.archive_file is not None:
+        add_archive_hash(main_package, doc.archive_file.sha256)
+        state(archive_file_provenance(doc.archive_file))
     # Each model's key recorded for the id it got, as each file's is.
     model_hits.record(models.all_ids())
     apply_licensing_profiles(spdx_doc, exporter.object_set.objects)

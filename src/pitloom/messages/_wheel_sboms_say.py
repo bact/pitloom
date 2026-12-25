@@ -262,7 +262,7 @@ def warn_other_hashes(
 
 def warn_wheel_hash(log: logging.Logger, archive: Archive, digest: str) -> None:
     """The one ``WARNING:`` on *log* that the SBOM embedded into the wheel
-    *archive* states *digest*, its SHA-256 before the embed
+    *archive* states *digest*, a SHA-256 of the file without it
     (``wheel-sbom-conflict``)."""
     emit(
         log,

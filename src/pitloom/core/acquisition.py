@@ -12,7 +12,7 @@ rather than given as a local file.
 writes the file's URL and SHA-256 on the main package, with one
 provenance record
 (:func:`pitloom.assemble.spdx3.provenance_acquisition.acquisition_provenance`).
-A local wheel or sdist has an :class:`ArchiveFile` instead: its name and
+A local wheel or sdist has an :class:`ArchiveFile` instead: its kind and
 SHA-256.
 
 No leading underscore: imported by :mod:`pitloom.assemble`.

@@ -358,8 +358,8 @@ Embedding changes the wheel, so:
 
 - the SBOM `embed-wheel` (without `--sbom`) or `wheel --embed` makes, and its
   `-o` copy, have no such hash;
-- an SBOM given with `embed-wheel --sbom` that states a SHA-256 of the wheel
-  from before the embed is embedded as it is, with one `WARNING:`
+- an SBOM given with `embed-wheel --sbom`, or to `embed_sbom_in_wheel()`, that
+  states a SHA-256 of the wheel file is embedded as it is, with one `WARNING:`
   ([`wheel-sbom-conflict`](message-codes-wheel-sboms.md#wheel-sbom-conflict)).
 
 The root's provenance entry says that Pitloom computed it: `verified_using`,
