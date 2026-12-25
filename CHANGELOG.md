@@ -417,9 +417,9 @@ and this project adheres to
   `[fragment-id-conflict/reference]` warns when two elements had it ([#876])
 - `loom merge` unifies a file with an earlier copy also by a digest that copy
   got in the same merge ([#876])
-- `loom merge` compares every digest of a package, by what each is of, in any
-  file order: a lock file's wheel is one with an SBOM that states its hash, and
-  a Merkle root no longer conflicts with a file's hash ([#876])
+- `loom merge` compares every digest of a package, by what each is of: a lock
+  file's wheel is one with an SBOM that states its hash, and a Merkle root no
+  longer conflicts with a file's hash ([#876])
 - A merge keeps what the later of two packages of one id `contains` ([#876])
 - A model file or merged fragment named outside UTF-8 no longer stops `loom`,
   and a model stays linked to its file; such names are written as `\udcXX` with a warning ([#883])

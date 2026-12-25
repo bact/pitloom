@@ -19,7 +19,7 @@ from collections.abc import Callable, Iterable, Mapping
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
+from pitloom.assemble.spdx3._fragments_refs import _endpoint_id, same_lineage
 
 __all__ = ["RelationshipSources"]
 
@@ -72,12 +72,19 @@ class RelationshipSources:
         )
 
     def find_renamed(self, obj: spdx3.SHACLObject) -> spdx3.Relationship | None:
-        """The relationship of the document that had *obj*'s id and is from the
-        same element: *obj* once more."""
+        """The relationship of the document that had *obj*'s id and class and is
+        from the same element: *obj* once more."""
         if not isinstance(obj, spdx3.Relationship):
             return None
         renamed = self._renamed.get(str(obj.spdxId), ())
-        return next((one for one in renamed if self._same_source(one, obj)), None)
+        for one in renamed:
+            if (
+                type(one) is type(obj)
+                and self._same_source(one, obj)
+                and same_lineage(one, obj, self._id_map, self._held_id)
+            ):
+                return one
+        return None
 
     def note(self, survivor: spdx3.SHACLObject, obj: spdx3.SHACLObject) -> None:
         """Record that *obj* is folded into *survivor*, or kept (itself)."""

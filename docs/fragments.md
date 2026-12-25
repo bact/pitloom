@@ -197,7 +197,8 @@ of a package's files with another root, a wheel's hash with a wheel's, an
 sdist's with an sdist's, and one with no such comment (a lock file's, another
 tool's) with another of its sort. Two packages that share a digest, or that a
 third SBOM's digests join, are one; two that state only digests of different
-things both stay, with no line. Which packages are one is decided from all the
+things both stay, with no line, or are one if they have one id. A package is
+found under another id by its SHA-256 only. Which packages are one is decided from all the
 files before the first merges, so their order does not matter to it, but for a
 file that lists one content twice: it keeps both if it is the first with that
 content, else they are one. A wheel
