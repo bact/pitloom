@@ -21,9 +21,10 @@ from typing import Any
 
 import pytest
 
+from pitloom.assemble import generate_project_sbom
 from tests._code_records import coded
 from tests._license_graph import fragment_graph, license_value
-from tests._root_licence import said
+from tests._root_licence import Sources, graph_of_sbom, said, write_project
 
 from .fragment_licences_shared import (
     NS,
@@ -378,6 +379,22 @@ def test_a_reference_to_a_text_folded_since_is_to_the_one_kept(tmp_path: Path) -
     graph = merge_files(tmp_path, [first, second, third])
     assert _texts_of(graph) == dict.fromkeys(("one", "two", "three"), "Ask first.")
     assert [e["type"] for e in graph].count(_EXPRESSION) == 1
+
+
+def test_a_project_and_its_fragment_share_a_licence_text(tmp_path: Path) -> None:
+    """Pitloom names a text by its hash: the wrapper of each is one."""
+    table = 'license = {text = "Do as you like, but ask first."}\n'
+    other = write_project(tmp_path / "other", Sources(table))
+    config = other / "pyproject.toml"
+    config.write_bytes(config.read_bytes().replace(b'"1.0"', b'"2.0"'))
+    root = write_project(tmp_path / "demo", Sources(table))
+    generate_project_sbom(other, output_path=root / "other.spdx3.json", offline=True)
+    with (root / "pyproject.toml").open("ab") as file:
+        file.write(b'[tool.pitloom.fragment]\nfiles = ["other.spdx3.json"]\n')
+    graph = graph_of_sbom(generate_project_sbom(root, offline=True))
+    kinds = [e["type"] for e in graph]
+    assert "other.spdx3.json" in json.dumps(graph)  # merged
+    assert (kinds.count(_TEXT), kinds.count(_EXPRESSION)) == (1, 1)
 
 
 def _as(whose: str, tmp: Path) -> Path:
