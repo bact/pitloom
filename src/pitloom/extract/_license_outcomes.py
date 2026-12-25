@@ -79,7 +79,7 @@ class PastCap(NamedTuple):
 
     def renamed(self, path_of: Callable[[str], str]) -> PastCap:
         """The same files, each named by *path_of* its name."""
-        return self._replace(names=tuple(map(path_of, self.names)))
+        return PastCap(tuple(map(path_of, self.names)), self.listed, self.cap)
 
 
 def _outcome(label: str, unread: Unread, container: str | None) -> cm.SourceOutcome:
