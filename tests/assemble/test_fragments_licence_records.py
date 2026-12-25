@@ -170,3 +170,32 @@ def test_one_project_built_twice_has_one_record(tmp_path: Path) -> None:
     files = [sbom, _concluding(tmp_path, package, "MIT"), again]
     graph = _merge(tmp_path, files)
     assert "no_conclusion" not in _record(graph, package)
+
+
+@pytest.mark.parametrize("merged_first", [False, True])
+def test_a_project_and_its_merged_sbom_have_one_record(
+    merged_first: bool, tmp_path: Path
+) -> None:
+    """The two records are alike once the reason for no conclusion goes."""
+    sbom = _built(tmp_path)
+    package = _package(sbom)
+    _merge(tmp_path, [sbom, _concluding(tmp_path, package, "MIT")])
+    before = tmp_path / "before.spdx3.json"
+    (tmp_path / "merged.spdx3.json").rename(before)
+    files = [before, sbom] if merged_first else [sbom, before]
+    assert "no_conclusion" not in _record(_merge(tmp_path, files), package)
+
+
+def test_one_record_whatever_the_licences_ids_are(tmp_path: Path) -> None:
+    """Two SBOMs of one project that name its licences by other ids: their
+    records are one, once the refs of the second name the licences kept."""
+    sbom = _built(tmp_path)
+    text, package = sbom.read_text(encoding="utf-8"), _package(sbom)
+    again = tmp_path / "again.spdx3.json"
+    again.write_text(text.replace("#License-", "#License-9"), encoding="utf-8")
+    before, other = (
+        _record(graph_of_sbom(one.read_text(encoding="utf-8")), package)
+        for one in (sbom, again)
+    )
+    assert before != other
+    assert _record(_merge(tmp_path, [sbom, again]), package) == before

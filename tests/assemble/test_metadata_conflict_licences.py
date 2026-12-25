@@ -23,6 +23,8 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.core import claim as cm
+from pitloom.extract.project import read_project
+from tests._license_graph import project_graph
 
 pytestmark = pytest.mark.platform
 
@@ -139,6 +141,21 @@ def test_neither_stands_when_a_file_is_declared_instead(
     assert (entry["rule"], record["no_conclusion"]) == (
         *("source-order", cm.NO_CONCLUSION_RELATION_UNKNOWN),
     )
+
+
+def test_a_licence_first_leaves_out_no_other_field(tmp_path: Path) -> None:
+    """The licence's conflict is not written with the other fields'."""
+    files = {
+        "setup.py": f"{_SETUP}license='MIT')\n",
+        "setup.cfg": "[metadata]\nversion = 2\nlicense = ISC\n",
+    }
+    metadata = read_project(_written(tmp_path, files))[0]
+    held = metadata.field_conflicts
+    metadata.field_conflicts = {k: held[k] for k in ("license", "version")}
+    graph = project_graph(metadata)
+    said = [json.loads(e["statement"]) for e in graph if "statement" in e]
+    found = [one["field"] for one in said if one.get("kind") == "conflict"]
+    assert sorted(found) == ["license", "version"]
 
 
 def test_a_licence_file_that_differs_has_the_same_form(tmp_path: Path) -> None:

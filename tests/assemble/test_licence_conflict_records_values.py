@@ -27,11 +27,13 @@ from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_root import RootLicences, read_root_licences
 from pitloom.extract._license_root_read import DECLARED_KEY
 from pitloom.extract.project import read_project
-from tests._root_licence import MIT_TEXT
+from tests._root_licence import MIT_TEXT, main_package
 from tests.assemble._licence_conflict_cases import (
     TROVE,
     Case,
     lacking,
+    licence_text,
+    on_route,
     with_setup_py,
 )
 from tests.assemble._licence_conflict_records import (
@@ -42,6 +44,7 @@ from tests.assemble._licence_conflict_records import (
     concluded,
     differ,
     kept,
+    licence_records,
     passed,
 )
 
@@ -211,6 +214,22 @@ def test_a_callers_licence_stands_over_what_the_readers_compared(
     assert found.record is not None and found.record.rules == ()
     caller = found.record.candidates[0].claim
     assert caller.source is not None and caller.source.kind == cm.KIND_CALLER
+
+
+def test_a_whole_text_read_is_not_the_callers(tmp_path: Path) -> None:
+    """Its name is LicenseID's, not the text of the source."""
+    graph = on_route("directory", licence_text(MIT_TEXT.decode()), LICENSE=b"ISC\n")
+    ((_, record),) = licence_records(found := graph(tmp_path), main_package(found))
+    sources = {c["value"]: c["source"] for c in record["candidate"]}
+    assert sources == {"ISC": "LICENSE", "MIT": "pyproject.toml"}
+
+
+def test_a_blank_classifier_of_a_caller_is_no_statement() -> None:
+    metadata = ProjectMetadata(name="p", version="1", license_name="MIT")
+    metadata.stated_licences = (*_source("top.cfg", "MIT", ("  ", _ISC)),)
+    record = read_root_licences(metadata).record
+    assert record is not None
+    assert {one.claim.value for one in record.candidates} == {"MIT", "ISC"}
 
 
 def test_a_claim_of_a_caller_with_no_source_is_no_internal_error() -> None:
