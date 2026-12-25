@@ -106,6 +106,8 @@ def generate_project_sbom(
     trust_model_files: bool | None = None,
     content_type: bool | None = None,
     content_type_detector: str | None = None,
+    license_variant: str | None = None,
+    read_dependency_license_files: bool | None = None,
     offline: bool | None = None,
     update_id_registry: bool | None = None,
     use_lockfile: bool | None = None,
@@ -182,6 +184,13 @@ def generate_project_sbom(
     *credentials* (:class:`~pitloom.core.credential_policy.CredentialPolicy`)
     adds to the credentials *pitloom_config* accepts; it never replaces them.
 
+    *license_variant* (``"only"``, ``"or-later"``, ``"none"``) is the variant
+    concluded, for the project and its dependencies, where nothing states
+    one: ``GPL-2.0-only``, ``GPL-2.0-or-later`` or ``GPL-2.0``; a declared
+    licence never changes. *read_dependency_license_files* reads an installed
+    dependency's own licence files also beside an SPDX licence its metadata
+    states. Both mean the same in every generator that takes them.
+
     *provenance_scan* (``True``, or a
     :class:`~pitloom.core.provenance_scan_options.ProvenanceScanOptions`)
     runs Cisco's Model Provenance Kit on each local AI model folder of a
@@ -247,6 +256,8 @@ def generate_project_sbom(
             trust_model_files=trust_model_files,
             content_type=content_type,
             content_type_detector=content_type_detector,
+            license_variant=license_variant,
+            read_dependency_license_files=read_dependency_license_files,
             offline=offline,
             update_id_registry=update_id_registry,
             use_lockfile=use_lockfile,
@@ -281,6 +292,8 @@ def generate_project_sbom(
                 "trust_model_files": trust_model_files,
                 "content_type": content_type,
                 "content_type_detector": content_type_detector,
+                "license_variant": license_variant,
+                "read_dependency_license_files": read_dependency_license_files,
                 "max_source_metadata_bytes": max_source_metadata_bytes,
                 "offline": offline,
                 "id_registry": id_registry,
@@ -316,6 +329,8 @@ def generate_project_sbom(
         scan_model_usage=scan_model_usage,
         content_type=content_type,
         content_type_detector=content_type_detector,
+        license_variant=license_variant,
+        read_dependency_license_files=read_dependency_license_files,
         offline=offline,
         pretty=pretty,
         describe_relationship=describe_relationship,

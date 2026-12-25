@@ -108,6 +108,10 @@ _WRONG_TYPE: dict[str, tuple[_Call, str]] = {
         "content_type_detector: must be one of auto, extension, magika, "
         "got an integer 5",
     ),
+    "license-variant": (
+        lambda: generate_project_sbom(".", license_variant=_FIVE),
+        "license_variant: must be one of none, only, or-later, got an integer 5",
+    ),
     "download-cap": (
         lambda: generate_project_sbom(".", max_download_bytes=_NINE),
         "max_download_bytes: must be an integer, got a string '9'",
@@ -235,6 +239,10 @@ _WRONG_VALUE: dict[str, tuple[_Call, str]] = {
         lambda: generate_project_sbom(".", content_type_detector="x"),
         "content_type_detector: must be one of auto, extension, magika, "
         "got a string 'x'",
+    ),
+    "license-variant": (
+        lambda: generate_project_sbom(".", license_variant="x"),
+        "license_variant: must be one of none, only, or-later, got a string 'x'",
     ),
     "download-cap": (
         lambda: generate_project_sbom(".", max_download_bytes=0),

@@ -341,6 +341,9 @@ def _statement(value: str) -> LicenseStatement:
         ("MIT (see LICENSE)", "MIT", False),
         ("any use", "MIT", False),
         ("Proprietary", "MIT", False),
+        # a value read once respelled, beside words it does not read
+        ("GNU GPLv3+", "GNU General Public License", False),
+        ("GNU GPLv3+", "Mozilla Public License", True),
     ],
 )
 def test_a_value_that_names_another_licence(

@@ -48,6 +48,11 @@ from pitloom.messages._license_family import (
     PROJECT_FAMILY_LINE,
 )
 from pitloom.messages._license_family_say import say_dataset_family, say_project_family
+from pitloom.messages._license_file_conflict import (
+    FILE_DIFFERS_LINE,
+    LICENSE_FILE_CONFLICT,
+    PACKAGE_FILE_DIFFERS_LINE,
+)
 from pitloom.messages._license_relationship_invalid import (
     LICENSE_RELATIONSHIP_ERROR_LINE,
     LICENSE_RELATIONSHIP_FROM_LINE,
@@ -72,6 +77,7 @@ __all__ = [
     "DB_MISSING_INFO_LINE",
     "DB_MISSING_LINE",
     "DB_UNUSABLE_LINE",
+    "FILE_DIFFERS_LINE",
     "INVALID_FIELD_LINE",
     "INVALID_LINE",
     "LICENSE_AMBIGUOUS",
@@ -82,6 +88,7 @@ __all__ = [
     "LICENSE_EXPRESSION_MALFORMED",
     "LICENSE_EXPRESSION_RESOLVED",
     "LICENSE_FAMILY",
+    "LICENSE_FILE_CONFLICT",
     "LICENSE_NOTICE",
     "LICENSE_RELATIONSHIP_ERROR_LINE",
     "LICENSE_RELATIONSHIP_FROM_LINE",
@@ -92,6 +99,7 @@ __all__ = [
     "MALFORMED_LINE",
     "NOTICE_LINE",
     "PACKAGE_CONFLICT_LINE",
+    "PACKAGE_FILE_DIFFERS_LINE",
     "PROJECT_FAMILY_LINE",
     "RESOLVED_FIELD_LINE",
     "RESOLVED_LINE",

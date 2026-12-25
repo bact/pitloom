@@ -69,6 +69,12 @@ and this project adheres to
   `application/vnd.hdfgroup.hdf5`, `--content-type` given or not ([#856])
 - A Core ML `.mlpackage` on disk is read by its model specification: the fields
   of a `.mlmodel`, in the package that lists its files ([#857])
+- `--license-variant only|or-later|none` (`license-variant`): the variant
+  concluded for a GNU-style licence when nothing states one; default `only`
+  ([#899])
+- `--read-dependency-license-files` (`read-dependency-license-files`): read a
+  dependency's licence files also beside its stated licence; default off
+  ([#899])
 
 ### Changed
 
@@ -197,7 +203,7 @@ and this project adheres to
   `[fragment-unsupported/setting]`, instead of dropping the record ([#825])
 - A `loom` run's caller and `hyperparameter.<key>` provenance is written as
   claims, none when no caller is found, but for `license_declared=`, which then
-  names the script, not `unknown` ([#836], [#000])
+  names the script, not `unknown` ([#836], [#900])
 - The run record lists the settings that shape the SBOM (`provenance_detail`,
   `network_access` and 15 more); a merge's own record, its limits only ([#837])
 - The record of what an enrichment run added is `enrichment/2`: a `field` map of
@@ -280,6 +286,14 @@ and this project adheres to
   `Annotation-run-1` (was `Annotation-1`, `RunRecord-1`) ([#890])
 - Each hash the `loom` SDK measures has a `verified_using` entry; a stated dataset
   size over 2^53-1 has a `byte_size` one, `Basis: not-measured` ([#891])
+- Metadata and a licence file that state licences that differ: one `WARNING:` per
+  package, `[license-conflict/license-file]`, for dependencies too ([#896])
+- A declared dependency's version from a lock that a library caller describes in
+  its own words names the calling script, not `Version resolved: ...` ([#897])
+- A model's or dataset's licence that a library caller gives with no provenance
+  has no made-up `Source:` entry; it stays declared ([#898])
+- `variant not stated` names the variant concluded, or none; a file of several
+  licences is said with `GPL-2.0` where LicenseID tells no variant ([#899])
 
 ### Fixed
 
@@ -493,7 +507,11 @@ and this project adheres to
 [#891]: https://github.com/bact/pitloom/pull/891
 [#892]: https://github.com/bact/pitloom/pull/892
 [#893]: https://github.com/bact/pitloom/pull/893
-[#000]: https://github.com/bact/pitloom/pull/000
+[#896]: https://github.com/bact/pitloom/pull/896
+[#897]: https://github.com/bact/pitloom/pull/897
+[#898]: https://github.com/bact/pitloom/pull/898
+[#899]: https://github.com/bact/pitloom/pull/899
+[#900]: https://github.com/bact/pitloom/pull/900
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
