@@ -362,6 +362,7 @@ def generate_project_sbom(
     # build-and-read result: once a build ran, a signal until the end of
     # this block removes its extraction directory before the process
     # ends (see pitloom.core.build_signals). Without a build, inert.
+    unread: list[str] = []
     with TerminationGuard():
         if target_path.is_file():
             # Warned above, before metadata resolution -- nothing left to
@@ -383,6 +384,7 @@ def generate_project_sbom(
                 content_type_overrides=cfg.content_type.overrides,
                 build_options=build_options,
                 exclude_path=registry_file_path(resolved_registry),
+                on_unread=unread.append,
             )
 
         # cleanup_discovery (removes --allow-build's extraction directory
@@ -401,7 +403,7 @@ def generate_project_sbom(
             # so nothing downstream can mutate the caller's own
             # `project_metadata`.
             project_metadata = project_metadata.replace_with_fresh_containers(
-                files=project_files
+                files=project_files, unread_files=tuple(unread)
             )
 
             ai_models = (

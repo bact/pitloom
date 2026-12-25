@@ -318,7 +318,8 @@ generate_pypi_sbom(kind='sdist') its sdist`. The
 | `ERROR:` | `URL=<url>: redirects to <target>; not followed (<why>)` | a redirect to another scheme or host ([`url-unsafe`](message-codes-network.md#url-unsafe)) |
 | `ERROR:` | `URL=<url>: more than <n> redirects; not followed` | too many redirects ([`url-unsafe`](message-codes-network.md#url-unsafe)) |
 | `ERROR:` | `FILE=<file>: download URL <target> is not on <hosts>; not fetched` | PyPI names a file on another host ([`url-unsafe`](message-codes-network.md#url-unsafe)) |
-| `ERROR:` | `URL=<url>: <failure>; not read` | an HTTP status other than 404, a refused connection, a name that did not resolve ([`download-network-failed`](message-codes-network.md#download-network-failed)) |
+| `ERROR:` | `URL=<url>: <failure>; not read` | an HTTP status other than 401, 403 and 404, a refused connection, a name that did not resolve ([`download-network-failed`](message-codes-network.md#download-network-failed)) |
+| `ERROR:` | `URL=<url>: access denied: <failure>; not read` | an HTTP 401 or 403 ([`access-denied`](message-codes-network.md#access-denied)) |
 | `ERROR:` | `URL=<url>: no complete answer within <duration>; not read` | a timeout ([`download-timeout`](message-codes-network.md#download-timeout)) |
 | `ERROR:` | `URL=<url>: network access is forbidden (offline mode); nothing fetched` | `--offline`, or `offline = true` in `--config` ([`offline-unusable`](message-codes-network.md#offline-unusable)) |
 | `ERROR:` | `URL=<url>: --embed writes into a wheel file, and a PyPI URL has none to keep; nothing fetched` | `loom wheel <url> --embed` ([`pypi-url-unusable`](message-codes-pypi.md#pypi-url-unusable)) |

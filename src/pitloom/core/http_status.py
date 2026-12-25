@@ -8,8 +8,9 @@
 Standard library only, no Pitloom import, so any route can import it
 without a cycle.
 
-See also: :mod:`pitloom.extract.remote._hub_api` and
-:mod:`pitloom.extract.remote.authors_file` (the readers).
+See also: :mod:`pitloom.extract.remote._hub_api`,
+:mod:`pitloom.extract.remote._http_errors` and
+:mod:`pitloom.extract._extract_utils` (the readers).
 """
 
 from __future__ import annotations

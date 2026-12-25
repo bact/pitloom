@@ -45,8 +45,10 @@ from pitloom.extract._license_entries import file_origin, matched_claim
 from pitloom.extract.card_licence import CARD_LICENSE_POINTER, card_licences
 from pitloom.extract.remote._hub_api import (
     hub_named_id,
+    is_gated,
     is_repository_not_found,
     model_not_found,
+    reads_as_path,
     refuse_unconfirmed,
     repo_page_url,
     say_hub_failure,
@@ -109,6 +111,8 @@ MODEL_INFO_OUTCOME = (
     "safetensors.total and gguf.total not recorded; licence files not looked "
     "for; the model is named by the id as given"
 )
+#: The same for an id refused next (``refuse_unconfirmed``).
+_UNCONFIRMED_OUTCOME = "no model read"
 
 #: A Hub model card: the model repository's ``README.md``, read as a local
 #: one is (within :data:`~pitloom.enrich.readme.MODEL_CARD_MAX_BYTES`).
@@ -225,7 +229,10 @@ def _load_model_info(model_id: str, *, as_id: bool = False) -> dict[str, Any]:
             (:func:`~pitloom.extract.remote._hub_api.is_repository_not_found`):
             ``huggingface.repository-not-found``, ``input-not-found/hub``,
             whose line also says *model_id* is no local path when *as_id*
-            (the target was spelt as an id).
+            (the target was spelt as an id). Or, for such an id that reads
+            as a path, the request failed and does not say that there is
+            such a model
+            (:func:`~pitloom.extract.remote._hub_api.refuse_unconfirmed`).
     """
     try:
         # pylint: disable-next=import-outside-toplevel
@@ -261,13 +268,16 @@ def _load_model_info(model_id: str, *, as_id: bool = False) -> dict[str, Any]:
         if is_repository_not_found(exc):
             # No such model: nothing of it is read, and no SBOM is written.
             raise model_not_found(model_id, as_id=as_id) from exc
+        refused = as_id and reads_as_path(model_id) and not is_gated(exc)
         failure = say_hub_failure(
             log,
             exc,
             url=repo_page_url(model_id),
-            outcome=MODEL_INFO_OUTCOME,
+            outcome=_UNCONFIRMED_OUTCOME if refused else MODEL_INFO_OUTCOME,
             seconds=run_settings.SOCKET_TIMEOUT_SECONDS,
         )
+        if refused:
+            refuse_unconfirmed(model_id)
         if failure is None:
             return {}
         return {FAILURE_KEY: failure}
@@ -380,7 +390,7 @@ def _fetch_all_hf_data(
     (:func:`~pitloom.extract.remote._hub_api.refuse_unconfirmed`)."""
     if not hub.asks_hub:
         if as_id:
-            refuse_unconfirmed(model_id, {})
+            refuse_unconfirmed(model_id)
         return {
             "config": None,
             "tokenizer_config": None,
@@ -390,8 +400,6 @@ def _fetch_all_hf_data(
             "hub_info": {},
         }
     hub_info = _load_model_info(model_id, as_id=as_id)
-    if as_id:
-        refuse_unconfirmed(model_id, hub_info)
     typed, model_id = model_id, hub_named_id(model_id, hub_info)
     if model_id != typed:
         _say_hub_named(typed, model_id)

@@ -24,7 +24,7 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.path_confine import OutsideRootError
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.messages._emit import CodedOSError, CodedValueError, emit
-from pitloom.messages._field_tables import CWD_USE
+from pitloom.messages._field_tables import CWD_USE, SCAN_USE
 from pitloom.messages._file_unreadable import (
     DIR_ERROR_LINE,
     DIR_READ_ERROR_LINE,
@@ -36,6 +36,7 @@ from pitloom.messages._file_unreadable import (
     FILE_UNREADABLE_OUTSIDE,
     HEADER_ERROR_LINE,
     NOT_UTF8_ERROR_LINE,
+    PAYLOAD_LINE,
 )
 from pitloom.messages._file_unwritable import FILE_UNWRITABLE, WRITE_ERROR_LINE
 from pitloom.messages._types import Message
@@ -156,6 +157,32 @@ def warn_file_unreadable(
         frame=None,
         frame_values=None,
         **values,
+    )
+
+
+def warn_payload_unreadable(
+    log: logging.Logger, exc: OSError, *, file: str, no_hash: bool
+) -> None:
+    """The one ``WARNING:`` on *log* for *file*, one a package holds, that
+    *exc* stopped a file scan reading (:func:`warn_file_unreadable`);
+    *no_hash*: the package's hash is not written for want of it, and the
+    line says so.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: *exc* says the file is
+            absent.
+    """
+    if not no_hash:
+        warn_file_unreadable(log, exc, file=file, use=SCAN_USE)
+        return
+    _refuse_absent(exc)
+    emit(
+        log,
+        FILE_UNREADABLE,
+        logging.WARNING,
+        line=PAYLOAD_LINE,
+        file=file,
+        failure=exc,
     )
 
 

@@ -177,8 +177,9 @@ add `--trust-model-files` or raise a cap.
   know (or a private one read without a token) is an `ERROR:`, no SBOM, exit
   1 (`[input-not-found/hub]`: relay its `HF_TOKEN`/`hf auth login` advice;
   never sign in for the user); a gated model is read. The same code with `gave
-  no answer about a model of that id` means the Hub could not be asked and the
-  target reads as a path: ask whether it was mistyped. Any other failed Hub
+  no usable answer about a model of that id` means nobody knows whether there is
+  such a model, and the target reads as a path: ask whether it was mistyped, or
+  give the URL the line names. Any other failed Hub
   information request (a dataset the card lists included) is one `WARNING:` that
   names what is lost (`[access-denied]`, `[download-network-failed]`,
   `[download-timeout]`, `[offline-unusable]` or `[hub-response-invalid]`); a

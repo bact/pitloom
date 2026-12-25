@@ -92,6 +92,11 @@ Five more come from the model's reader, or from there being none
   ([beside a model Pitloom reads](ai-model-formats-unread.md#beside-a-model-pitloom-reads))
   is no source of that model and has no outcome.
 
+A file of a project's package that the system refuses to read is a source of the
+package too: `Kind: artifact-content`, `Outcome: failed`, `Reason:
+file-unreadable`. The package then has
+[no hash](wheel-sbom.md).
+
 A config or tokenizer file
 [beside a model on disk](ai-model-formats-companion-files.md#when-a-file-gives-nothing)
 that is there and gave no fact is a source of that model too, with an

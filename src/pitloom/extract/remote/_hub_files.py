@@ -253,15 +253,17 @@ def hub_base() -> str | None:
     return base
 
 
-def _is_file_store(url: str) -> bool:
-    """Whether *url*, where the Hub sends a request for a file, is where it
-    keeps the file (its own :data:`_CACHE_PATH`, a CDN host): every file
-    is answered so, and only another repository's page is a move."""
-    parts = urlsplit(url)
-    host = parts.hostname or ""
-    return parts.path.startswith(_CACHE_PATH) or any(
-        under_domain(host, domain) for domain in CDN_DOMAINS
-    )
+def _is_file_store(url: str, target: str) -> bool:
+    """Whether *target*, where the Hub sends the request *url* for a file, is
+    where it keeps that repository's files (a CDN host, or its own
+    :data:`_CACHE_PATH`), not another repository's page: a move."""
+    parts = urlsplit(target)
+    if any(under_domain(parts.hostname or "", domain) for domain in CDN_DOMAINS):
+        return True
+    root, _, kept = parts.path.lower().partition(_CACHE_PATH)
+    asked = urlsplit(url).path.lower().partition("/resolve/")[0]
+    repo = asked.removeprefix(f"{root}/")
+    return kept.startswith((f"models/{repo}/", f"{repo}/"))
 
 
 def file_policy(

@@ -39,7 +39,7 @@ from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import InternalError
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote._hub_files import ROUTE, hub_endpoint
-from pitloom.extract.remote._hub_outcomes import FAILURE_KEY, api_outcome
+from pitloom.extract.remote._hub_outcomes import api_outcome
 from pitloom.extract.remote._hub_url import CANONICAL_PREFIX
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.messages import emit, whole_seconds
@@ -62,8 +62,10 @@ __all__ = [
     "TARGET_UNCONFIRMED",
     "hub_model_name",
     "hub_named_id",
+    "is_gated",
     "is_repository_not_found",
     "model_not_found",
+    "reads_as_path",
     "refuse_unconfirmed",
     "repo_page_url",
     "say_hub_failure",
@@ -141,6 +143,16 @@ def is_repository_not_found(exc: BaseException) -> bool:
     )
 
 
+def is_gated(exc: BaseException) -> bool:
+    """Whether *exc*, raised by a ``huggingface_hub`` API request about one
+    repository, says it is gated: the Hub holds it. A 403 alone does not: a
+    proxy or a firewall can send one."""
+    # pylint: disable-next=import-outside-toplevel
+    from huggingface_hub.errors import GatedRepoError
+
+    return isinstance(exc, GatedRepoError)
+
+
 def model_not_found(model_id: str, *, as_id: bool) -> RemoteSourceError:
     """The error for the model *model_id* the Hub knows no repository for
     (:func:`is_repository_not_found`): :data:`REPOSITORY_NOT_FOUND`,
@@ -161,28 +173,25 @@ def model_not_found(model_id: str, *, as_id: bool) -> RemoteSourceError:
     )
 
 
-def _reads_as_path(model_id: str) -> bool:
+def reads_as_path(model_id: str) -> bool:
     """Whether *model_id*, typed as a target, is as likely the path of a
     file that is not there: its name ends in a model file's suffix, or its
-    owner is a folder here."""
+    owner is a directory here."""
     owner, _, name = model_id.partition("/")
     suffix = os.path.splitext(name)[1].lower()
     return suffix in model_file_suffixes() or os.path.isdir(owner)
 
 
-def refuse_unconfirmed(model_id: str, info: Mapping[str, Any]) -> None:
-    """Refuse *model_id*, a target spelt as an id, when it reads as a path
-    (:func:`_reads_as_path`) and *info*, the Hub's answer about it, holds
-    none: a mistyped path must not become a model nobody confirmed. A Hub
-    that denied access answered: there is a model.
+def refuse_unconfirmed(model_id: str) -> None:
+    """Refuse *model_id*, a target spelt as an id the Hub gave no usable
+    answer about, when it reads as a path (:func:`reads_as_path`): a
+    mistyped path must not become a model nobody confirmed.
 
     Raises:
         pitloom.extract.remote.errors.RemoteSourceError:
             :data:`TARGET_UNCONFIRMED`, ``input-not-found/hub``.
     """
-    failure = info.get(FAILURE_KEY)
-    denied = getattr(failure, "reason", None) == cm.REASON_ACCESS_DENIED
-    if denied or not info.keys() <= {FAILURE_KEY} or not _reads_as_path(model_id):
+    if not reads_as_path(model_id):
         return
     raise remote_error(
         TARGET_UNCONFIRMED,

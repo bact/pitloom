@@ -4,11 +4,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The conditions every remote route shares (a Git URL, a PyPI URL, a
-Hugging Face repository): a request that failed, timed out, was sent
+Hugging Face repository): a request that failed, was denied, timed out, was sent
 somewhere Pitloom does not fetch from or could not be saved, and offline
 mode, which forbids the fetch (a Hugging Face Hub API request too); a
 dependency's authors file, fetched from github.com or gitlab.com, shares the
-first three; and
+first four; and
 ``huggingface_hub``'s ``HF_ENDPOINT``, the Hub a Hugging Face file is asked
 of. One family per condition; each route keeps its own line where its
 subject or action differs. ``ERROR`` stops the read (Git, PyPI); ``WARNING``
@@ -166,8 +166,9 @@ DOWNLOAD_FAILED: Final = Message(
     condition="network-failed",
     lines=(DOWNLOAD_FAILED_LINE, GIT_NETWORK_FAILED_LINE, DOWNLOAD_FAILED_WARNING_LINE),
     summary="A request to a remote source failed. PyPI, a Hugging Face "
-    "file: an HTTP status other than 404 (a 401 or 403 is "
-    "access-denied), a refused or reset connection, "
+    "file: an HTTP status other than 404 (a 401 or 403 of the host is "
+    "access-denied), a refused or reset connection, a proxy that refuses to "
+    "connect to the host (its own 403 is in the line), "
     "a name that did not resolve, or an answer cut short. A Croissant "
     "document a library caller names by URL (read_croissant): the same, any "
     "HTTP error status but 401 and 403, a 404 included. A dependency's authors file "
@@ -176,7 +177,7 @@ DOWNLOAD_FAILED: Final = Message(
     "Hugging Face Hub API "
     "(model_info(), dataset_info()): any other HTTP error status, or a connection "
     "that failed; for a dataset, a repository that does not exist "
-    "included (for the model a run reads, that is "
+    "or is private included (for the model a run reads, that is "
     "input-not-found/hub, an error). Git: git could not reach "
     "the repository (a name that did not resolve, a refused, reset or "
     "timed-out connection, a TLS failure, an HTTP 5xx answer); a git failure "
@@ -190,7 +191,10 @@ DOWNLOAD_FAILED: Final = Message(
     effect="not-written",
     actor="user",
     advice="Tell the user the request failed, with the reason the line gives. "
-    "They check the network and run again. Do not retry in a loop; "
+    "They check the network (and the proxy, where the line names one) and run "
+    "again. For a dataset the Hub does not find they check its id, or, for a "
+    "private one, set HF_TOKEN to a token that can read it. Do not retry in a "
+    "loop; "
     f"{ASK_FIRST}",
     subject_key="URL",
     since=_SINCE,
@@ -215,21 +219,24 @@ ACCESS_DENIED: Final = Message(
     "gated repository read without access (without a token it answers so for a "
     "dataset that does not exist, too); PyPI; the host of a dependency's "
     "authors file; or that of a Croissant document a library caller names by "
-    "URL (read_croissant). A proxy on the way can answer so too. A model the "
+    "URL (read_croissant). A proxy or firewall that answers in the host's place "
+    "can say so too. A model the "
     "Hub hides from this run is input-not-found/hub, and git's own refusal "
     "git-repository-unusable.",
     did="Wrote no SBOM (the error: pypi.access-denied; read_croissant raises "
     "ValueError carrying the code); for a Hugging Face file or API request, or "
     "an authors file, recorded none of what it states, as the line's outcome "
-    "names, and read the rest (the warning). The source outcome of a Hub "
-    "request in the SBOM says access-denied.",
+    "names, and read the rest (the warning); the source outcome in the SBOM "
+    "says access-denied.",
     effect="not-written",
     actor="user",
-    advice="Tell the user which address refused the run. For a private or gated "
-    "Hugging Face repository they ask for access on its page if they have none, "
-    "set HF_TOKEN to a token of that account or run 'hf auth login', and run "
-    "again; for another host they check what stands between (a proxy, a "
-    f"mirror). Do not sign in or retry in a loop for them; {ASK_FIRST}",
+    advice="Tell the user which address refused the run, with the reason the line "
+    "gives. For the Hugging Face Hub they check the id of a dataset, ask for "
+    "access on the page of a gated repository, set HF_TOKEN to a valid token of "
+    "an account that can read it or run 'hf auth login', and run again. A "
+    "Croissant document behind a sign-in they download and give as a file. For "
+    "another host they check whether a proxy or firewall answered. Do not sign "
+    f"in or retry in a loop for them; {ASK_FIRST}",
     subject_key="URL",
     since="0.26.0",
 )

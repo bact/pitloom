@@ -463,10 +463,13 @@ and this project adheres to
 - A setuptools project's link out of the project is no longer read into the SBOM
   as a model or a file beside one: it gets the `WARNING:` other backends give
   ([#924])
-- A mistyped path such as `models/x.gguf` is refused when the Hugging Face Hub
-  cannot be asked, no longer written as a Hub model of that name
-- HTTP 401 and 403 are said by `[access-denied]`, with what to do, no longer by
-  `[download-network-failed]`; a Hub answer not read leaves a source outcome
+- A mistyped path such as `weights/x.gguf` is refused when the Hugging Face Hub
+  gives no usable answer, no longer written as a Hub model of that name
+- HTTP 401 and 403 are `[access-denied]` (`<route>.access-denied` in the library),
+  no longer `[download-network-failed]`
+- A project whose file could not be read gets no package hash, and a source
+  outcome for the file; the hash was over the other files
+- A Hub API answer that could not be read leaves a source outcome
 - A Hub file's redirect to its own storage is no longer said (`[url-moved]`)
 
 [#683]: https://github.com/bact/pitloom/pull/683

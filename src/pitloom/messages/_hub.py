@@ -9,11 +9,11 @@ another (``hub-revision-unpinned/url``), and an answer of the Hub API
 (``model_info()``, ``dataset_info()``) that could not be read
 (``hub-response-invalid``), and a model the Hub names by another id than the
 one given (``url-moved/hub-id``) or spells in another letter case
-(``url-moved/hub-id-case``). A failed, timed-out or offline Hub API
+(``url-moved/hub-id-case``). A failed, denied, timed-out or offline Hub API
 request is said by the families every remote route shares.
 
 See also: :mod:`pitloom.messages._remote_fetch` (``download-network-failed``,
-``download-timeout``, ``offline-unusable``) and
+``access-denied``, ``download-timeout``, ``offline-unusable``) and
 :mod:`pitloom.extract.remote._hub_api` (which says each failure).
 """
 

@@ -149,6 +149,31 @@ def _files(sbom_json: str) -> dict[str, dict[str, Any]]:
     }
 
 
+def _package_hash(sbom_json: str) -> tuple[bool, bool, bool]:
+    """Whether the root package has a hash, a claim of one, and a failed
+    source outcome for the file."""
+    graph = json.loads(sbom_json)["@graph"]
+    (package,) = [
+        e
+        for e in graph
+        if e.get("type") == "software_Package" and e.get("name") == "demo"
+    ]
+    notes = [
+        str(e["statement"])
+        for e in graph
+        if e.get("type") == "Annotation" and e.get("subject") == package["spdxId"]
+    ]
+    unread = (
+        f"Source: {_SECRET} | Kind: artifact-content | Outcome: failed | "
+        "Reason: file-unreadable"
+    )
+    return (
+        bool(package.get("verifiedUsing")),
+        any("merkle-root" in note for note in notes),
+        any(unread in note for note in notes),
+    )
+
+
 def _assert_readable_scanned(files: dict[str, dict[str, Any]]) -> None:
     assert files[_READABLE].get("software_copyrightText") == _COPYRIGHT
 
@@ -168,18 +193,26 @@ def test_unreadable_file_is_skipped_with_one_warning(
     (tmp_path / "a").mkdir()
     (tmp_path / "b").mkdir()
     # Not vacuous: readable, the file is in a generating surface's SBOM.
-    files = _files(run(project, tmp_path / "a", monkeypatch))
+    sbom = run(project, tmp_path / "a", monkeypatch)
+    files = _files(sbom)
     _assert_readable_scanned(files)
     assert embed or _SECRET in files
+    assert _package_hash(sbom) == (True, True, False)
 
     with (
         deny(project / _SECRET, mode, monkeypatch),
         caplog.at_level(logging.WARNING, logger="pitloom"),
     ):
-        files = _files(run(project, tmp_path / "b", monkeypatch))
+        sbom = run(project, tmp_path / "b", monkeypatch)
 
+    files = _files(sbom)
     _assert_readable_scanned(files)
     assert _SECRET not in files
+    # A hash over the other files is not the package's; an embed hashes the
+    # wheel, which holds its own.
+    assert _package_hash(sbom) == (
+        (True, True, False) if embed else (False, False, True)
+    )
     about_secret = [
         r
         for r in caplog.records
@@ -189,6 +222,7 @@ def test_unreadable_file_is_skipped_with_one_warning(
     message = about_secret[0].getMessage()
     assert message.startswith(f"FILE={_SECRET}: could not read")
     assert getattr(about_secret[0], CODE_ATTR) == "file-unreadable"
+    assert message.endswith("; the package gets no hash") is not embed
     assert str(tmp_path) not in message
 
 

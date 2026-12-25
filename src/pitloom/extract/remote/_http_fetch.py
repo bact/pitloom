@@ -153,9 +153,9 @@ class Policy:
     route: str = "pypi"
     credential: Credential | None = None
     domains: frozenset[str] = frozenset()
-    #: Whether a redirect target is only where the route keeps its files:
-    #: following it is no move, and is not said.
-    is_store: Callable[[str], bool] | None = None
+    #: Whether the target of a redirect (the second URL) is only where the
+    #: route keeps what the first asks for: no move, and not said.
+    is_store: Callable[[str, str], bool] | None = None
 
 
 def under_domain(host: str, domain: str) -> bool:
@@ -309,7 +309,7 @@ def _open(url: str, policy: Policy, watch: Watch) -> http.client.HTTPResponse:
                 number=MAX_REDIRECTS,
             )
         _checked(target, policy)
-        if policy.is_store is None or not policy.is_store(target):
+        if policy.is_store is None or not policy.is_store(current, target):
             emit(
                 log,
                 URL_MOVED,

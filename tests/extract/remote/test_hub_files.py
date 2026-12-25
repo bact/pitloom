@@ -283,9 +283,9 @@ def test_only_a_move_is_said_not_where_the_hub_keeps_a_file(
     serve_in_git(fake, _REPO, "config.json", b"{}", revision=_SHA)
     assert _read() is not None
     assert "url-moved" not in _codes(caplog)
-    path = f"/{_REPO}/resolve/{_SHA}/config.json"
-    fake.hub.routes[f"/new{path}"] = fake.hub.routes[path]
-    fake.hub.routes[path] = redirect(f"/new{path}", status=307)
+    serve_in_git(fake, "new/m", "config.json", b"{}", revision=_SHA)
+    path = f"/resolve/{_SHA}/config.json"
+    fake.hub.routes[f"/{_REPO}{path}"] = redirect(f"/new/m{path}", status=307)
     assert _read() is not None
     assert _codes(caplog).count("url-moved") == 1
 
@@ -294,16 +294,38 @@ def test_only_a_move_is_said_not_where_the_hub_keeps_a_file(
     ("url", "store"),
     [
         ("https://huggingface.co/api/resolve-cache/models/o/m/main/a", True),
+        ("https://huggingface.co/api/resolve-cache/models/O/M/main/a", True),
+        ("https://huggingface.co/api/resolve-cache/models/o/m2/main/a", False),
+        ("https://huggingface.co/api/resolve-cache/datasets/o/m/main/a", False),
         ("https://us.cdn.hf.co/xet/a", True),
         ("https://huggingface.co/new/m/resolve/main/a", False),
         ("https://huggingface.co/o/api/resolve-cache/a", False),
         ("https://evilcdn.hf.co/a", False),
     ],
-    ids=["cache", "cdn", "repository", "cache-in-path", "like-cdn"],
+    ids="cache case other dataset cdn repository cache-in-path like-cdn".split(),
 )
 def test_where_the_hub_keeps_a_file(url: str, store: bool) -> None:
+    """The files of the repository asked, not those of another."""
     is_store = file_policy(DEFAULT_HUB_BASE, None, RemoteFetchPolicy()).is_store
-    assert is_store is not None and is_store(url) is store
+    asked = "https://huggingface.co/o/m/resolve/main/a"
+    assert is_store is not None and is_store(asked, url) is store
+
+
+@pytest.mark.parametrize(
+    ("asked", "kept"),
+    [("datasets/o/d", "datasets/o/d"), ("gpt2", "models/gpt2")],
+    ids=["dataset", "one-part"],
+)
+@pytest.mark.parametrize("root", ["", "/hub"], ids=["root", "path"])
+def test_a_hub_under_a_path_keeps_its_files_there(
+    root: str, asked: str, kept: str
+) -> None:
+    base = f"https://mirror.example{root}"
+    is_store = file_policy(base, None, RemoteFetchPolicy()).is_store
+    assert is_store is not None
+    url = f"{base}/{asked}/resolve/main/a"
+    assert is_store(url, f"{base}/api/resolve-cache/{kept}/main/a")
+    assert not is_store(url, f"{base}/x/api/resolve-cache/{kept}/main/a")
 
 
 def test_a_redirect_to_another_host_is_not_followed(

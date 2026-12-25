@@ -334,7 +334,8 @@ Seen in Pitloom's own published wheel SBOM. The first two are priority.
   in the 0.25.1 verification): `loom model https://huggingface.co/a/b` with
   no network gives six `[download-network-failed]` warnings and a
   7-element SBOM, exit 0, for an id that may not exist. Documented
-  warnings; decide whether "nothing read" should refuse.
+  warnings; decide whether "nothing read" should refuse. Since 0.26.0 an id
+  (not a URL) that reads as a path is refused then.
 - [ ] **Priority: author typing (#170)**: an exact known list of
   organisation names and addresses gives `Organization`; an author not
   typed by it is `Agent`, not `Person` (decided 2026-11-27). See
