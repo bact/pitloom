@@ -74,6 +74,10 @@ version. Statements written by earlier versions of Pitloom (`fields/1`)
 carry another address and are not read as Pitloom's by this version; only the
 [credential check](url-credentials.md#fields-read) reads them.
 
+The Annotation's id says the kind too, with a count of its own for each:
+`<document>#Annotation-fields-1`. A record a merge writes or moves can end in
+16 hex digits instead. Find a record by its `schema` or `kind`, not its id.
+
 A `fields/2` statement has up to three maps and a list. `field` holds
 the claim records of a [content fact](#content-facts-the-claim-form) (a
 parameter count, an array length, an archive's member count, a hash or

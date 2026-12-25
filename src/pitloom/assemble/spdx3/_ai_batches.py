@@ -7,7 +7,7 @@
 format Pitloom has no reader for moves no other element's id.
 
 Ids are minted from per-document counters (``Relationship-N``,
-``Annotation-N``, ``AIPackage-<name>-N``), in build order. A model of a
+``Annotation-<kind>-N``, ``AIPackage-<name>-N``), in build order. A model of a
 format Pitloom reads is built first
 (:func:`~pitloom.assemble.spdx3.ai.add_ai_models`, every phase of it); the
 models of a format with no reader

@@ -4,11 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Every id of a Pitloom Annotation is ``Annotation-<kind>-<n>``
-(:mod:`pitloom.core.annotation_id`): the places and the output that are not
-so yet.
-
-:data:`_BARE` only shrinks. The ``xfail`` test is strict: the change that
-moves the ids makes it pass, and takes the mark off.
+(:mod:`pitloom.core.annotation_id`): no place mints another form but
+:data:`_BARE`, and the output has none.
 
 See also: tests/core/test_annotation_id.py (the builder).
 """
@@ -31,20 +28,9 @@ pytestmark = pytest.mark.platform  # reads a project on disk
 
 _SRC = Path(__file__).parents[1] / "src" / "pitloom"
 
-#: The places that mint an id of another form, per file, with the kind of
-#: record each gives it (``None``: that of the record it renames).
-_BARE: dict[str, list[str | None]] = {
-    "_loom_dataset.py": ["fields"],
-    "assemble/spdx3/_document_enrichment.py": ["enrichment"],
-    "assemble/spdx3/_document_model.py": ["enrichment"],
-    "assemble/spdx3/_fragments_ids.py": [None],
-    "assemble/spdx3/_provenance_artifact_metadata.py": ["artifact-metadata"],
-    "assemble/spdx3/_run_record.py": ["run"],
-    "assemble/spdx3/_run_record_merge.py": ["run"],
-    "assemble/spdx3/_run_record_write_out.py": ["fields"],
-    "assemble/spdx3/ai.py": ["enrichment"],
-    "assemble/spdx3/provenance.py": ["fields"],
-}
+#: The places that mint an id of another form, per file, with their number:
+#: the Annotation of another tool, or of 0.25.x, that a merge gives a new id.
+_BARE = {"assemble/spdx3/_fragments_ids.py": 1}
 #: The builder, and the registry's ids of other elements.
 _EXEMPT = ("core/annotation_id.py", "id_registry/")
 #: Text that is an id of a record, or the part of an f-string or a format
@@ -144,7 +130,7 @@ def test_the_places_that_mint_another_form_are_known() -> None:
         }
     )
     counts = {file: len(lines) for file, lines in found.items()}
-    assert counts == {file: len(kinds) for file, kinds in _BARE.items()}, found
+    assert counts == _BARE, found
 
 
 @pytest.mark.parametrize(
@@ -205,11 +191,6 @@ def _project(root: Path) -> Path:
     return root
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="the ids of the records have not moved yet",
-)
 def test_the_id_of_every_record_says_its_kind(tmp_path: Path) -> None:
     sbom = generate_project_sbom(_project(tmp_path / "demo"), offline=True)
     graph: list[dict[str, Any]] = json.loads(sbom)["@graph"]

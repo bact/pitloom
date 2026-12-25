@@ -44,7 +44,8 @@ __all__ = ["Key", "document_records", "run_records"]
 #: ``(element, part, key)``.
 Key = tuple[str, str, str]
 RUN = "run"
-_ANNOTATION_ID = re.compile(r"#Annotation(?:-conflict)?-\d+$")
+#: The id of a numbered Annotation: of its kind, or (0.25.2) of none.
+_ANNOTATION_ID = re.compile(r"#(?:Annotation(?:-[a-z]+)*|RunRecord)-\d+$")
 _SKIPPED = ("creationInfo", "spdxId", "@id", "comment", "statement", "subject")
 #: The statement kinds read under a part name of their own.
 _PARTS = {"fields": "statement", "artifact-metadata": "metadata", "run": RUN}

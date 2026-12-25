@@ -27,7 +27,8 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
 from pitloom.assemble.spdx3._license_record import licence_statement
-from pitloom.assemble.spdx3.provenance import CONFLICT_ID_PREFIX
+from pitloom.core import claim as cm
+from pitloom.core.annotation_id import annotation_id_prefix
 from pitloom.core.canonical_json import canonical_json
 
 __all__ = ["LicenceRecords"]
@@ -38,7 +39,7 @@ _TOOL = "Pitloom"
 
 def _has_our_id(note: spdx3.Annotation) -> bool:
     local = str(note.spdxId).rpartition("#")[2]
-    return local.startswith(f"{CONFLICT_ID_PREFIX}-")
+    return local.startswith(f"{annotation_id_prefix(cm.CONFLICT_KIND)}-")
 
 
 def _is_ours(note: spdx3.Annotation, by_id: Mapping[str, spdx3.SHACLObject]) -> bool:

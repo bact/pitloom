@@ -78,16 +78,14 @@ from pitloom.assemble.spdx3._fragments_unify import (
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
 from pitloom.assemble.spdx3._run_record_merge import fold_run_records
 from pitloom.assemble.spdx3.provenance import build_unification_annotation
+from pitloom.core.annotation_id import annotation_id_prefix
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.config import FragmentConfig
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.export._spdx3_credentials import mask_object_values
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.logging_config import configure_logging
-from pitloom.messages import (
-    CodedValueError,
-    emit,
-)
+from pitloom.messages import CodedValueError, emit
 from pitloom.messages.fragments import (
     FRAGMENT_MISSING,
     REFERENCE_NOT_FOUND,
@@ -295,7 +293,7 @@ def _emit_unification_annotations(
     if namespace is None or not isinstance(creation_info, spdx3.CreationInfo):
         return
     existing_ids = set(exporter.object_set.obj_by_id.keys())
-    prefix, numbers = "Annotation-unification", count(1)
+    prefix, numbers = annotation_id_prefix("unification"), count(1)
     for survivor_id in sorted(events):
         for criterion in sorted(events[survivor_id]):
             rec = events[survivor_id][criterion]

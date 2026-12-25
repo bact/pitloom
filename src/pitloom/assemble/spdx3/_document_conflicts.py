@@ -20,13 +20,12 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._conflict_written import written_record
 from pitloom.assemble.spdx3._main_package_provenance import SBOM_FIELD_NAMES
 from pitloom.assemble.spdx3.provenance import (
-    CONFLICT_ID_PREFIX,
     build_conflict_annotation,
     build_conflict_record_annotation,
 )
 from pitloom.core import claim as cm
+from pitloom.core.annotation_id import annotation_id
 from pitloom.core.field_conflict import FieldConflict, conflict_candidates
-from pitloom.core.models import generate_spdx_id
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
@@ -58,9 +57,7 @@ def attach_metadata_field_conflicts(
     subject = require_spdx_id(main_package)
 
     def next_id() -> str:
-        return generate_spdx_id(
-            CONFLICT_ID_PREFIX, doc_name=metadata.name, doc_uuid=doc_uuid
-        )
+        return annotation_id(cm.CONFLICT_KIND, metadata.name, doc_uuid)
 
     for name, conflicts in metadata.field_conflicts.items():
         if name == cm.LICENSE_FIELD:

@@ -6,7 +6,7 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# 9.4a built, 9.4b prepared: the ids that move, once (slice 13)
+# 9.4a and 9.4b, built: the ids that move, once (slice 13)
 
 See also: [questions-7-to-11.md](questions-7-to-11.md) (Q7, the document id),
 [questions-12-to-18.md](questions-12-to-18.md) (Q14, the record ids),
@@ -14,15 +14,14 @@ See also: [questions-7-to-11.md](questions-7-to-11.md) (Q7, the document id),
 [question 3](../steps-8-and-9-remaining/questions.md).
 
 9.4a is built: the document id takes `lock_seed_facts` (`core/lock_origin.py`).
-9.4b is not: `core/annotation_id.py` (the record ids) is built and not called.
-`tests/test_annotation_id_sites.py` lists the places that mint another form
-(one stays: `_fragments_ids.py`, for another tool's Annotation), and holds a
-strict `xfail` test that passes once the record ids move. Slice 10 comes
-before 9.4b.
+9.4b is built: every record id comes from `core/annotation_id.py`.
+`tests/test_annotation_id_sites.py` holds that; one place mints the bare form,
+`_fragments_ids.py`, for an Annotation that is no such record: another
+tool's, or one of 0.25.x (its schema is under `https://pitloom.dev/`).
 
 ## What moves
 
-| Record | Today | After | Where |
+| Record | Before | After | Where |
 | --- | --- | --- | --- |
 | `fields` | `Annotation-<n>` | `Annotation-fields-<n>` | `provenance.py` |
 | `fields` of the loom library (Q14 d: read, it is `fields`) | `Annotation-<n>` | `Annotation-fields-<n>` | `_loom_dataset.py` |
@@ -31,11 +30,11 @@ before 9.4b.
 | `run` a merge moves | `RunRecord-<16 hex>` | `Annotation-run-<16 hex>` | `_run_record_merge.py` |
 | `enrichment` | `Annotation-<n>` | `Annotation-enrichment-<n>` | `ai.py`, `_document_model.py`, `_document_enrichment.py` |
 | `artifact-metadata` | `Annotation-<n>` | `Annotation-artifact-metadata-<n>` | `_provenance_artifact_metadata.py` |
-| `conflict/1`: licence (dependency and base model: done, #878, #877) | `Annotation-<n>` | `Annotation-conflict-<n>` | with `conflict/2`: slice 10 |
+| `conflict/1`: licence (its content stays until slice 10) | `Annotation-<n>` | `Annotation-conflict-<n>` | `_document_conflicts.py`, `_license_conclusion.py` |
 | any of these a merge gives a new id | `Annotation-<n>` | the kind's, by `statement_kind` | `_fragments_ids.py`, `rename_id_clash` |
 | `conflict/2` of a build or a merge | `Annotation-conflict-<n>` | the same | `_document_conflicts.py`, `_fragments_conflicts.py` |
 | `unification` | `Annotation-unification-<n>` | the same | `fragments.py` |
-| another tool's Annotation a merge gives a new id | `Annotation-<n>` | the same | `_fragments_ids.py` |
+| an Annotation of another tool, or of 0.25.x, that a merge gives a new id | `Annotation-<n>` | the same | `_fragments_ids.py` |
 
 The document id moves only where there is a lock or pin file; every id under
 it moves with it. The seed takes `lock-source`, the kind and the label
@@ -88,34 +87,31 @@ registry holds moves with the document id: the creator, the agent, the
 tool, the SBOM, the relationships and the Annotations.
 
 An SBOM with the old ids merged with one of the same document with the new
-ids holds each record but the run's twice: the merge finds an equal record under
-another number only when the two number the same ids differently. Two SBOMs
-of one form merge as today. Fits Q1 (a merge reads no old form); it belongs
-in the release notes.
+ids may hold each record but the run's twice: the merge finds an equal record
+under another number only when some id of the two says two different things. So
+a model's SBOM holds them twice; a project's with a licence and a version
+conflict holds each once, as `Annotation-conflict-1` is another record in each. Two SBOMs
+of one form merge as today. Fits Q1 (a merge reads no old form);
+`docs/fragments.md` says it.
 
-## For 9.4b
+## 9.4b, as built
 
-- Two PRs, merged back to back: 9.4a, then 9.4b, the record ids (Q14 a), with
-  one joint report of the ids that move. So 9.4a waits for slice 10, or 9.4b
-  goes first for the licence records: asked, not ruled.
-- A fragment's statement whose `schema` and `kind` do not fit together takes
-  the id of its `kind` (`statement_kind`): settle it there.
-- The content sweep reads the bare form
-  (`_ANNOTATION_ID` in `scripts/content_sweep/_cs_remote_records.py` and
-  `_cs_project_records.py`; the renumbering rule of
-  `_cs_project_classify.py`). `docs/metadata-provenance-project.md`,
-  `docs/metadata-provenance-run-record.md`,
-  `docs/metadata-provenance-changes.md` and the docstrings of
-  `_run_record.py` and `_run_record_merge.py` name ids.
+- Two PRs, merged back to back: 9.4a, then this one (Q14 a). A licence
+  conflict gets its new id now, and `conflict/2` content in slice 10, so its
+  id moves once (coordinator, 2026-12-24).
+- A fragment's statement whose `schema` is of another kind than its `kind`
+  (`run/1` with `fields`), or has no version, is no record of Pitloom's: a
+  merge that renames it writes `Annotation-<n>`.
+- `_run_record_write_out.py` passes the element's id, not the
+  statement, to `content_annotation_id`: two elements may have equal ones. An
+  id with a lone surrogate has a digest too.
+- The content sweep (`scripts/content_sweep/`) reads both forms, and calls a
+  move to a kind's count a renumbering.
 
-- Tests that name a moved record id, from the whole suite on the trial copy:
-  25 in `test_fragments_annotations.py`, 13 in `test_fragments_outcomes.py`,
-  12 in `test_fragments_annotations_subjects.py`, some in other files, and the
-  `xfail` case, which then passes. Most merge fixtures number their
-  Annotations by hand in the bare form: give them the kind's id.
-
-- `_run_record_write_out.py` passes the element's id, as today, not the
-  statement, to `content_annotation_id`: two elements may have equal ones.
+Measured before and after this part: the SBOMs of the 23 fixture projects and
+22 merges of two of them are equal with the Annotation ids taken out. A merged
+SBOM's own document id is made from its input files, so it moves when they are
+generated again.
 
 ## Taken, owner to confirm
 

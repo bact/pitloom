@@ -212,14 +212,14 @@ def test_the_default_detail_leaves_the_plain_claims_out(
 
 @pytest.mark.parametrize("page", ["", f"/-/blob/main/m/{_MODEL.name}"])
 def test_no_other_id_moves(served: _Served, page: str) -> None:
-    """The claims are in the last Annotation, after every other one."""
+    """The claims are in the last ``fields`` Annotation, after every other one."""
     sbom = generate_git_sbom(
         f"{served.base}/g/p{page}", creation_metadata=_FIXED, provenance=_FULL
     )
     ours = {
-        int(e["spdxId"].rsplit("#Annotation-", 1)[1]): '"swhid"' in e["statement"]
+        int(e["spdxId"].rsplit("-", 1)[1]): '"swhid"' in e["statement"]
         for e in json.loads(sbom)["@graph"]
-        if "#Annotation-" in e.get("spdxId", "")
+        if "#Annotation-fields-" in e.get("spdxId", "")
     }
     assert len(ours) > 1
     assert [number for number, held in ours.items() if held] == [max(ours)]

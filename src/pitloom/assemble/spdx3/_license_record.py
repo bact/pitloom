@@ -27,16 +27,15 @@ from typing import Any
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3.provenance import (
-    CONFLICT_ID_PREFIX,
     build_conflict_record_annotation,
 )
 from pitloom.core import claim as cm
 from pitloom.core.agrees_left_out import kept_record
+from pitloom.core.annotation_id import annotation_id
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim.conflict import parse_conflict_statement
 from pitloom.core.field_conflict import broken_rules
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.models import generate_spdx_id
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._license_root_sides import licence_key
 from pitloom.messages import emit
@@ -88,7 +87,7 @@ def add_licence_record(
             broken_rules=problems,
         )
         return
-    spdx_id = generate_spdx_id(CONFLICT_ID_PREFIX, doc_name=doc_name, doc_uuid=doc_uuid)
+    spdx_id = annotation_id(cm.CONFLICT_KIND, doc_name, doc_uuid)
     exporter.add_annotation(
         build_conflict_record_annotation(
             require_spdx_id(package),

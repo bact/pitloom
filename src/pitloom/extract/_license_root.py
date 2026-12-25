@@ -218,8 +218,10 @@ def _licence_of(value: str) -> str:
 
 def _recorded(conflicts: Iterable[FieldConflict]) -> set[str]:
     """The licences *conflicts*, between two sources of the project's
-    metadata, list."""
-    return {_licence_of(str(c["value"])) for c in conflict_candidates(conflicts)}
+    metadata, list, also as written: the classifiers of a list, joined, are
+    no one licence, whatever LicenseID reads."""
+    written = {str(c["value"]) for c in conflict_candidates(conflicts)}
+    return written | set(map(_licence_of, written))
 
 
 def _names_no_one(statement: LicenseStatement) -> bool:
@@ -456,8 +458,8 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     files, apart = _files_of(metadata, main)
     conflicts = metadata.field_conflicts.get(DECLARED_KEY, ())
     heard, found = _heard(main, apart, metadata, conflicts)
-    conflicts = conflicts if found is None else (found,)
-    recorded = _recorded(conflicts)
+    differ = conflicts if found is None else (found,)
+    recorded = _recorded(differ)
     concluded = None
     if not recorded and not heard.listed:
         concluded = _conclude_from(heard.stated, heard.settled, metadata)
@@ -465,7 +467,10 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
         heard, metadata.name, concluded=concluded is not None, recorded=recorded
     )
     _say_files(files, None if concluded is None else concluded.value)
-    passed = say_passed_lists(main, metadata, declared, recorded)
+    # beside a conflict that a reader found, a source's own list is not compared
+    passed = say_passed_lists(
+        None if conflicts and not heard.left_out else main, metadata, declared, recorded
+    )
     caller = _caller_concluded(metadata)
     if not declared and metadata.license_name:
         return _only_a_text(metadata, caller)
@@ -479,13 +484,14 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
         disagree=_disagree_beside(heard.listed, declared, caller),
     )
     reads = [r for r in (main, *heard.stated, *heard.others) if r is not None]
-    said = with_metadata(said, metadata, reads, conflicts, heard.left_out, passed)
+    said = with_metadata(said, metadata, reads, differ, heard.left_out, passed)
     licences = [r.licence for r in declared]
     if heard.left_out and concluded is not None and caller is None:
         concluded = noted(concluded, heard.left_out)
     elif heard.left_out:
         licences[0] = noted(licences[0], heard.left_out)
     concluded = caller or concluded
-    differing = _differing(declared, concluded, recorded) if said.disagree else ()
-    texts = disputed_texts(conflicts, differing)
-    return RootLicences(tuple(licences), concluded, licence_record(said), texts)
+    texts = _differing(declared, concluded, recorded) if said.disagree else []
+    return RootLicences(
+        tuple(licences), concluded, licence_record(said), disputed_texts(differ, texts)
+    )

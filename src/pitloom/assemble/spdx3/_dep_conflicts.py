@@ -24,12 +24,12 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._conflict_written import written_record
 from pitloom.assemble.spdx3.provenance import (
-    CONFLICT_ID_PREFIX,
     build_conflict_annotation,
     build_conflict_record_annotation,
 )
+from pitloom.core.annotation_id import annotation_id
+from pitloom.core.claim import CONFLICT_KIND
 from pitloom.core.field_conflict import FieldConflict, conflict_candidates, record_of
-from pitloom.core.models import generate_spdx_id
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
 __all__ = ["attach_dependency_conflicts"]
@@ -53,14 +53,12 @@ def attach_dependency_conflicts(
     for conflict in conflicts:
         if conflict is None:
             continue
-        annotation_id = generate_spdx_id(
-            CONFLICT_ID_PREFIX, doc_name=doc_name, doc_uuid=doc_uuid
-        )
+        spdx_id = annotation_id(CONFLICT_KIND, doc_name, doc_uuid)
         held = record_of(conflict)
         record = None if held is None else written_record(conflict, held.field)
         if record is not None:
             annotation = build_conflict_record_annotation(
-                subject, record, creation_info, annotation_id
+                subject, record, creation_info, spdx_id
             )
         else:
             annotation = build_conflict_annotation(
@@ -68,6 +66,6 @@ def attach_dependency_conflicts(
                 field=_CONFLICT_1_VERSION,
                 candidates=conflict_candidates([conflict]),
                 creation_info=creation_info,
-                annotation_spdx_id=annotation_id,
+                annotation_spdx_id=spdx_id,
             )
         exporter.add_annotation(annotation)
