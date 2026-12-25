@@ -143,7 +143,8 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   later merge can then put it in one record's scope again. A record reaches
   only the elements that came in with it: a scope naming an element outside its
   own fragment reaches none of it. A record that is not well formed (an unknown
-  key, a setting's value of the wrong shape, a forged default, an old plural
+  key, a setting's value of the wrong shape, a known default that breaks its
+  rules, an old plural
   key such as `settings`, `defaults` or `scope.elements`, no `scope`, or an id
   in `scope` with a control, invisible or non-ASCII space character or of over
   2048 characters) is not adopted: it is left out of the merge, no default
@@ -160,7 +161,9 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   printable text of 1 to 2048; anything else is malformed. A default of a
   field this version knows no default of does not either: it is
   [left out](fragments-later-pitloom.md#a-default-of-a-later-pitloom) of the merged record,
-  with an `INFO:` `[fragment-unsupported/default]`. A new or changed key
+  with an `INFO:` `[fragment-unsupported/default]`; if that leaves no default
+  for the hashes of files and models (its name was misspelt, say), the
+  `WARNING:` below says so too. A new or changed key
   is a new version of the schema. A valid record whose scope reaches none of
   its fragment's hashed files or models (an empty scope, or one naming only
   packages) is adopted; when no record of the fragment reaches one, those files

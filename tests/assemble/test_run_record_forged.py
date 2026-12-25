@@ -177,10 +177,6 @@ def test_a_malformed_record_is_not_adopted_and_said_once(
     assert _codes(caplog).count(_CODE) == 1
     text = json.dumps(merged)
     assert "x" * 1000 not in text
-    # No forged default is adopted; the root's own conclusion is an entry.
-    assert not any(
-        "license_concluded" in record.get("default", {}) for record in _records(merged)
-    )
     package = next(e["spdxId"] for e in merged if e["type"] == "ai_AIPackage")
     assert package not in _reached(merged)
 

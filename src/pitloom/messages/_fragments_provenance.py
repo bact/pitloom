@@ -194,7 +194,9 @@ FRAGMENT_UNSUPPORTED_DEFAULT: Final = Message(
     did="Adopted the record without that default; its settings and other "
     "defaults are read as usual. In the merged SBOM, a value of such a field "
     "with no entry of its own has no default, so the SBOM does not say where it "
-    "came from. The fragment's file is not changed.",
+    "came from. When no default is left for the hashes of files and models, "
+    "[fragment-invalid/provenance] says so too. The fragment's file is not "
+    "changed.",
     effect="thinner",
     actor="none",
     advice="Nothing to do. To keep such a default, merge the fragments with a "
