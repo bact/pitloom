@@ -24,7 +24,7 @@ from pitloom.extract._license_classify import is_weak_licence
 from pitloom.extract._license_detect import member_file
 from pitloom.extract._license_file_name import is_licence_file_name, pick_license_names
 from pitloom.extract._license_notice import without_copyright_lines
-from pitloom.extract._license_relation import holds_licence, names_no_licence
+from pitloom.extract._license_relation import holds_licence
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
     RootLicence,
@@ -126,10 +126,19 @@ def outcome_of(
     )
 
 
-def _states_none(read: RootRead) -> bool:
-    """Whether *read* is a value that names no licence (``Dual``)."""
-    found = read.statement
-    return read.is_value and names_no_licence(found) and not tells_a_licence(found)
+def _states_a_licence(read: RootRead) -> bool:
+    """Whether *read* names a licence, even one that cannot be read (``MIT OR
+    Foo``) or tells no version (``GPL``); not ``Dual``, nor a text that is no
+    known licence."""
+    tells = read.is_value and tells_a_licence(read.statement)
+    return read.declares or read.is_broken or tells
+
+
+def _is_unclear(read: RootRead) -> bool:
+    """Whether *read* is a file that names licences and declares none, or is in
+    words of its own."""
+    names = not read.declares and read.statement.outcome in _UNREAD
+    return read.is_of_file and (names or is_own_text(read))
 
 
 def with_blocking(
@@ -140,17 +149,12 @@ def with_blocking(
     """*given*, where nothing is concluded, with those of the files among
     *stated* that name licences and declare none, or are in words of their
     own, and are why: without them *conclude* gives a licence, with one of
-    them none. With no licence *stated* beside them, each is (and no licence would be
-    concluded without them: :attr:`Outcome.without_them` is ``None``)."""
-    unread = [
-        r
-        for r in stated
-        if r.is_of_file
-        and (is_own_text(r) or not r.declares and r.statement.outcome in _UNREAD)
-    ]
+    them none. With no licence *stated* beside them, each is, and no licence
+    would be concluded without them (:attr:`Outcome.without_them`)."""
+    unread = tuple(filter(_is_unclear, stated))
+    if not any(map(_states_a_licence, stated)):
+        return given._replace(blocking=unread)
     rest = [r for r in stated if r not in unread]
-    if all(map(_states_none, rest)):
-        return given._replace(blocking=tuple(unread))
     without = conclude(rest) if unread else None
     if without is None:
         return given
@@ -187,10 +191,8 @@ def custom_texts(
     or tells no version (``GPL``), nor when another file names
     licences and is read as none (several texts, a notice): its licence is not
     told, and the text is not all there is."""
-    for read in declared:
-        tells = read.is_value and tells_a_licence(read.statement)
-        if read.declares or read.is_broken or tells:
-            return []
+    if any(map(_states_a_licence, declared)):
+        return []
     if any(read.statement.outcome in _UNREAD for read in files):
         return []
     return [read for read in files if is_own_text(read)]

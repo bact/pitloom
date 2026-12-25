@@ -290,7 +290,7 @@ values pages.
 - **Lines**:
 
   ```text
-  WARNING: FILE=<file>: <field>: <license>, set on metadata whose provenance still names <source>, is not used; used <expression> [metadata-no-effect/caller-license]
+  WARNING: FILE=<file>: <field>: <license>, set on metadata whose provenance still names <source>, does not replace the licence read; used <expression> [metadata-no-effect/caller-license]
   ```
 
 ### `metadata-no-effect/empty`

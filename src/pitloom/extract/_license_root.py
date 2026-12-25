@@ -429,9 +429,8 @@ def read_root_licences(
 
     Says one ``INFO:`` for each licence whose variant a text leaves open
     (:func:`say_open_variants`), for each stated value or list passed over and
-    for each licence file read (:func:`say_files`), and one ``WARNING:`` for a
-    licence and a classifier that differ, or a file, and for a library
-    caller's licence that is not used (:func:`say_caller_unused`).
+    for each licence file read (:func:`say_files`), and one ``WARNING:`` where a
+    classifier or a file differs, or a caller's licence is not used.
 
     A file or a value that gave no claim has its source outcome in the result
     (:func:`~pitloom.extract._license_root_outcomes.licence_outcomes`)."""
@@ -467,8 +466,9 @@ def read_root_licences(
             ),
         )
     declared, over = _beside_custom((declared, over), custom, metadata.name)
-    given = _outcome(declared, concluded, heard, metadata, told)
-    outcomes = _say_and_record(over, files, given, metadata)
+    outcomes = _say_and_record(
+        over, files, _outcome(declared, concluded, heard, metadata, told), metadata
+    )
     if not declared and metadata.license_name:
         # said here too, in no record: nothing is declared beside them
         passed_lists(main, heard, metadata, declared, recorded)

@@ -1,0 +1,121 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The record of the unclear licence file of a dependency that states no
+licence: with another file beside it, and with a later source that names one.
+
+See also: test_licence_source_outcomes.py (beside a stated licence).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+from unittest.mock import patch
+
+import pytest
+
+from pitloom.assemble import generate_project_sbom
+from pitloom.assemble.spdx3 import deps_pypi
+from tests._installed_dependency import INFO, demo_project, install, package_id
+from tests._licence_outcomes import outcomes_of
+from tests._root_licence import MIT_TEXT, graph_of_sbom, said
+
+pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
+
+#: Close to the MIT licence, and not its text.
+_NEAR = b" ".join(
+    b"quux" if n % 14 in (3, 8, 13) else word
+    for n, word in enumerate(MIT_TEXT.split(b" "))
+)
+_EITHER = b"Licensed under either of Apache-2.0 or MIT, at your option.\n"
+_COPYRIGHT = b"Copyright (c) 2020 Jane Doe\n"
+
+
+def _dependency(
+    tmp: Path, headers: str, files: dict[str, bytes], info: dict[str, Any] | None
+) -> tuple[list[str], list[str], list[str]]:
+    """What is declared and concluded of ``loomdep``, and its outcomes, each
+    ``<file or key> <reason>``; *info* is its PyPI record (``None``: offline)."""
+    listed = {f"licenses/{name}": data for name, data in files.items()}
+    answer = {"info": {"classifiers": [], **(info or {})}, "urls": []}
+    with pytest.MonkeyPatch.context() as env:
+        env.syspath_prepend(str(install(tmp / "site", headers, listed)))
+        with patch.object(
+            deps_pypi, "_fetch_pypi_release_info", autospec=True, return_value=answer
+        ):
+            sbom = generate_project_sbom(demo_project(tmp), offline=info is None)
+    graph = graph_of_sbom(sbom)
+    package = package_id(graph)
+    found = said(graph, package)
+    records = [
+        dict(part.split(": ", 1) for part in one.split(" | "))
+        for one in outcomes_of(graph, package)
+    ]
+    shown = [
+        f"{one['Source'].removeprefix(f'{INFO}/licenses/')} {one['Reason']}"
+        for one in records
+    ]
+    return found.declared, found.concluded, shown
+
+
+@pytest.mark.parametrize(
+    ("files", "expected"),
+    [
+        ({"LICENSE": _NEAR}, ["LICENSE near-miss"]),
+        # declared in its own words, so it is a claim
+        ({"LICENSE": _EITHER}, []),
+        # a file that names no licence does not hide it, and is not why
+        ({"LICENSE": _NEAR, "COPYRIGHT": _COPYRIGHT}, ["LICENSE near-miss"]),
+        ({"LICENSE": _NEAR, "COPYING": b"See the web site.\n"}, ["LICENSE near-miss"]),
+        ({"LICENSE": _NEAR, "COPYING": b"UNKNOWN\n"}, ["LICENSE near-miss"]),
+        ({"LICENSE": _NEAR, "COPYING": b"Dual\n"}, ["LICENSE near-miss"]),
+        (
+            {"LICENSE": _NEAR, "COPYING": b"%PDF-1.4\n\x00\xff"},
+            ["LICENSE near-miss", "COPYING format-unsupported"],
+        ),
+        ({"COPYRIGHT": _COPYRIGHT}, []),
+        # one that states a licence, which cannot be read, is a claim
+        ({"LICENSE": _NEAR, "COPYING": b"MIT OR Foo\n"}, []),
+    ],
+    ids=[
+        *("alone", "either", "copyright", "pointer", "placeholder", "value"),
+        *("pdf", "copyright-alone", "broken"),
+    ],
+)
+def test_the_unclear_file_with_another_beside_it(
+    tmp_path: Path, files: dict[str, bytes], expected: list[str]
+) -> None:
+    _, concluded, outcomes = _dependency(tmp_path, "", files, None)
+    assert (concluded, outcomes) == ([], expected)
+
+
+@pytest.mark.parametrize(
+    ("headers", "info", "declared", "outcomes"),
+    [
+        ("", {"license": "MIT"}, ["MIT"], []),
+        # what the installed copy declares stands, and PyPI is not asked
+        ("License: Dual\n", {"license": "MIT"}, ["Dual"], ["LICENSE near-miss"]),
+        # it is not the file that leaves the licence open
+        ("", {"license": "GPL"}, ["GPL"], []),
+        (
+            "",
+            {"license": "UNKNOWN"},
+            ["expandedlicensing_NoAssertionLicense"],
+            ["LICENSE near-miss"],
+        ),
+        ("", {}, [], ["LICENSE near-miss"]),
+    ],
+    ids=["licence", "value", "family", "placeholder", "silent"],
+)
+def test_a_licence_of_the_pypi_record_is_no_reason_to_record_the_file(
+    tmp_path: Path,
+    headers: str,
+    info: dict[str, Any],
+    declared: list[str],
+    outcomes: list[str],
+) -> None:
+    found = _dependency(tmp_path, headers, {"LICENSE": _NEAR}, info)
+    assert (found[0], found[2]) == (declared, outcomes)

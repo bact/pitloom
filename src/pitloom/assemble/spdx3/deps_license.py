@@ -139,6 +139,16 @@ class WeakLicense:
         """Keep each of *outcomes* not kept yet."""
         self.outcomes.update(dict.fromkeys(outcomes))
 
+    def drop_unclear_files(self) -> None:
+        """Forget the files that were read and told no licence: a later source
+        gave one, so they are not why there is none."""
+        self.outcomes = {
+            one: None
+            for one in self.outcomes
+            if (one.source.kind, one.outcome)
+            != (cm.KIND_PACKAGE_FILE, cm.OUTCOME_INCONCLUSIVE)
+        }
+
     def recorded(self) -> tuple[SourceOutcome, ...]:
         """The outcomes as the SBOM lists them: the stated values, the
         installed record's before PyPI's, which is asked after it, then the
@@ -204,8 +214,6 @@ def apply_dependency_license(
         hold_own_text=weak is not None and not last,
         tried=tried,
     )
-    if weak is not None:
-        weak.note(licences.outcomes)
     if weak is not None and licences.held:
         weak.own_text, weak.beside = licences.held, metadata
     added = attach_package_licenses(
@@ -214,6 +222,10 @@ def apply_dependency_license(
         doc,
         exporter,
     )
+    if weak is not None:
+        if added:
+            weak.drop_unclear_files()
+        weak.note(licences.outcomes)
     if entries is not None:
         entries.update(with_licence_claims(entries, licences))
     if weak is not None and not added and not last:

@@ -25,6 +25,7 @@ _SCRIPT = "tests/_license_graph.py"
 _UNUSED = "metadata-no-effect/caller-license"
 _OSI = "License :: OSI Approved :: "
 _MIT = f'classifiers = ["{_OSI}MIT License"]\n'
+_DUAL = 'license = {text = "Dual"}\n'
 _TWO = f'classifiers = ["{_OSI}MIT License", "{_OSI}ISC License (ISCL)"]\n'
 
 
@@ -59,8 +60,14 @@ def _of(caplog: pytest.LogCaptureFixture, code: str) -> list[logging.LogRecord]:
         # a licence that two sources state is named once
         (_TWO, {"LICENSE": MIT_TEXT}, "Zlib", ("pyproject.toml", "ISC, MIT")),
         ("", {"LICENSE": MIT_TEXT}, "Zlib", ("LICENSE", "MIT")),
+        ("", {"LICENSE": MIT_TEXT}, "Dual", ("LICENSE", "MIT")),
+        # the value it is set over names no licence: the classifiers are used
+        (_DUAL + _TWO, {}, "Zlib", ("pyproject.toml", "ISC, MIT")),
     ],
-    ids=["classifiers", "one-of-them", "no-licence", "and-a-file", "file"],
+    ids=[
+        *("classifiers", "one-of-them", "no-licence", "and-a-file", "file"),
+        *("file-no-licence", "value"),
+    ],
 )
 def test_a_callers_licence_that_is_not_used_is_said(
     tmp_path: Path,
@@ -78,7 +85,7 @@ def test_a_callers_licence_that_is_not_used_is_said(
     assert record.levelno == logging.WARNING
     assert record.getMessage() == (
         f"FILE={_SCRIPT}: license: '{name}', set on metadata whose provenance "
-        f"still names {source}, is not used; used {used}"
+        f"still names {source}, does not replace the licence read; used {used}"
     )
 
 

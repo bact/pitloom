@@ -111,12 +111,15 @@ def named_for_caller(
 def _is_unused(name: str, carried: StatedLicence, values: Sequence[str]) -> bool:
     """Whether *name*, set in place of *carried*, is not declared, the licences
     declared being *values*: each of several classifiers is declared for
-    itself, and a licence file whatever the metadata says. Any other value
-    that is not declared has a line of its own."""
-    if is_project_file(carried):
-        read = read_statement(name, StatementSource(DECLARED_KEY))
-        return read is not None and read.expression not in values
-    return is_classifier_list(carried)
+    itself, and a licence file whatever the metadata says. So are classifiers
+    beside a value that names no licence (``Dual``); a caller's own such value
+    has the line of a value passed over."""
+    if is_classifier_list(carried):
+        return True
+    read = read_statement(name, StatementSource(DECLARED_KEY))
+    if read is None or read.expression in values:
+        return False
+    return read.expression is not None or is_project_file(carried)
 
 
 def say_caller_unused(declared: Sequence[RootRead], metadata: ProjectMetadata) -> None:

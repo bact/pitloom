@@ -146,5 +146,5 @@ a family (`BSD`) are statements. Nothing but the outcome is added.
   and the last `/` of `real.txt/`, as Windows does. Both dangle once unpacked on
   Linux, and an sdist's `LICENSE` that is such a link is read. To tell needs
   the set of the archive's directories.
-- A `LICENSE` of an sdist that links to `PKG-INFO` has no line, outcome or
+- A `LICENSE` of an sdist that links to `PKG-INFO` or `pyproject.toml` has no line, outcome or
   licence: the member is read as metadata alone.

@@ -139,7 +139,8 @@ METADATA_NO_EFFECT_NO_LICENSE_NAMED: Final = Message(
 CALLER_LICENCE_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: %(field)s: %(license)s, set on metadata whose "
-    "provenance still names %(source)s, is not used; used %(expression)s",
+    "provenance still names %(source)s, does not replace the licence read; "
+    "used %(expression)s",
 )
 
 METADATA_NO_EFFECT_CALLER_LICENSE: Final = Message(
