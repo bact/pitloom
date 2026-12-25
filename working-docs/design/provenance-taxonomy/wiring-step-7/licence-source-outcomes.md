@@ -48,6 +48,11 @@ conclusion made again without each file: every file whose removal lets a licence
 be concluded is in it, or is a claim (a second licence, a broken expression).
 Two files that each stop it alone are both in it.
 
+Ruled by the owner, 2026-12-25: a dependency that states no licence, and whose
+file is unclear, has the record too: the file is why none is concluded. "States
+no licence" is a value that names none (`Dual`) or no value; `Proprietary` and
+a family (`BSD`) are statements. Nothing but the outcome is added.
+
 ## Taken, owner to confirm
 
 1. **The files past the 32-file cap are one record**, as they are one

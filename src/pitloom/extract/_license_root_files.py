@@ -24,7 +24,7 @@ from pitloom.extract._license_classify import is_weak_licence
 from pitloom.extract._license_detect import member_file
 from pitloom.extract._license_file_name import is_licence_file_name, pick_license_names
 from pitloom.extract._license_notice import without_copyright_lines
-from pitloom.extract._license_relation import holds_licence
+from pitloom.extract._license_relation import holds_licence, names_no_licence
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
     RootLicence,
@@ -107,7 +107,7 @@ class Outcome(NamedTuple):
     stated: tuple[str, ...] = ()
     #: The files that leave the licence open, none being concluded.
     blocking: tuple[RootRead, ...] = ()
-    #: The licence that would be concluded without those.
+    #: The licence that would be concluded without those, if any.
     without_them: str | None = None
 
 
@@ -126,6 +126,12 @@ def outcome_of(
     )
 
 
+def _states_none(read: RootRead) -> bool:
+    """Whether *read* is a value that names no licence (``Dual``)."""
+    found = read.statement
+    return read.is_value and names_no_licence(found) and not tells_a_licence(found)
+
+
 def with_blocking(
     given: Outcome,
     stated: Sequence[RootRead],
@@ -134,7 +140,8 @@ def with_blocking(
     """*given*, where nothing is concluded, with those of the files among
     *stated* that name licences and declare none, or are in words of their
     own, and are why: without them *conclude* gives a licence, with one of
-    them none."""
+    them none. With no licence *stated* beside them, each is (and no licence would be
+    concluded without them: :attr:`Outcome.without_them` is ``None``)."""
     unread = [
         r
         for r in stated
@@ -142,6 +149,8 @@ def with_blocking(
         and (is_own_text(r) or not r.declares and r.statement.outcome in _UNREAD)
     ]
     rest = [r for r in stated if r not in unread]
+    if all(map(_states_none, rest)):
+        return given._replace(blocking=tuple(unread))
     without = conclude(rest) if unread else None
     if without is None:
         return given

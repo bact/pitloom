@@ -346,6 +346,8 @@ and this project adheres to
   LGPL's `COPYING.LESSER` beside `COPYING` ([#000])
 - No `[license-expression-invalid/resolved]` line for the licence that a `License ::`
   classifier names ([#000])
+- A dependency that states no licence, and whose licence file is unclear, has a
+  source outcome that says why none is concluded ([#000])
 
 ### Fixed
 
