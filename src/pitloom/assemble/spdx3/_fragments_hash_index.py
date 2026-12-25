@@ -3,23 +3,18 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The elements of a merged SPDX 3 document by their SHA-256 digests.
+"""The elements of the document a merge makes, looked up by content, and the
+warning of two of one name with different digests.
 
-An element is found by any of its digests, and by one that another element of
-the merge states beside it: a lock file's hash of a wheel and the Merkle root
-of its files are of one wheel when a third SBOM states both. All the inputs
-are read for that before the first merges (:meth:`HashIndex.join`), so the
-order they merge in does not matter.
-
-See also: :mod:`pitloom.assemble.spdx3._fragments_hashes` (what two digests
-say of two elements) and :mod:`pitloom.assemble.spdx3._fragments_unify` (the
-merge).
+See also: :mod:`pitloom.assemble.spdx3._fragments_package_groups` (which
+packages are one), :mod:`pitloom.assemble.spdx3._fragments_hashes` (what a
+digest is of) and :mod:`pitloom.assemble.spdx3._fragments_unify` (the merge).
 """
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Hashable
 from typing import Final, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -27,8 +22,13 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._fragments_hashes import (
     Digest,
     digests_of,
-    one_content,
+    hash_conflict,
 )
+from pitloom.assemble.spdx3._fragments_package_groups import (
+    PackageGroups,
+    is_grouped,
+)
+from pitloom.export.hashes import sha256_of
 from pitloom.export.spdx3_json import require_spdx_id
 from pitloom.messages.fragment_merges import warn_hash_conflict
 
@@ -85,58 +85,54 @@ class NamedDigests:
 
 
 class HashIndex:
-    """The elements of the merged document by SHA-256, and their names."""
+    """The elements of the merged document by content, and their names: a
+    package by its group (:class:`PackageGroups`), a file or a dataset by its
+    first SHA-256."""
 
-    def __init__(self) -> None:
-        #: Each digest an element states beside another, with the one that
-        #: stands for the group (:meth:`_group`), by type.
-        self._joined: dict[tuple[str, str], str] = {}
-        #: The elements of a group: more than one only when they are not of
-        #: one content.
-        self._held: dict[tuple[str, str], list[spdx3.Element]] = {}
+    def __init__(self, groups: PackageGroups) -> None:
+        self._groups = groups
+        #: The group of each package held, by object id; and the first of each.
+        self._group_of: dict[int, Hashable] = {}
+        self._held: dict[Hashable, spdx3.Element] = {}
         self._names = NamedDigests()
 
-    def _group(self, type_name: str, value: str) -> tuple[str, str]:
-        first = value
-        while (into := self._joined.get((type_name, value), value)) != value:
-            value = into
-        if first != value:
-            self._joined[type_name, first] = value
-        return type_name, value
-
-    def join(self, objects: Iterable[spdx3.SHACLObject]) -> None:
-        """Read which digests each of *objects*, the elements of an input,
-        states of one content. Before the first element is added."""
-        for obj in objects:
-            if not isinstance(obj, HASHABLE_TYPES):
-                continue
-            name = type(obj).__name__
-            groups = sorted({self._group(name, d.value) for d in _sha256s(obj)})
-            for group in groups[1:]:
-                self._joined[group] = groups[0][1]
+    def _key(self, obj: spdx3.SHACLObject) -> Hashable | None:
+        """What an element of *obj*'s content has too; ``None``: no digest."""
+        if is_grouped(obj):
+            return self._groups.of(obj)
+        digest = sha256_of(cast(spdx3.Element, obj))
+        return (type(obj).__name__, digest) if digest else None
 
     def add(self, obj: spdx3.SHACLObject) -> None:
-        """Index *obj*, an element of the document, by the digests it has now."""
-        if not isinstance(obj, HASHABLE_TYPES):
-            return
-        element = cast(spdx3.Element, obj)
-        for digest in _sha256s(obj):
-            group = self._group(type(obj).__name__, digest.value)
-            held = self._held.setdefault(group, [])
-            if not any(one is obj or one_content(one, obj) for one in held):
-                held.append(element)
+        """Index *obj*, an element of the document, by what it states now."""
+        if isinstance(obj, HASHABLE_TYPES):
+            self._hold(cast(spdx3.Element, obj), self._key(obj))
+
+    def _hold(self, element: spdx3.Element, key: Hashable | None) -> None:
+        if key is not None:
+            self._group_of.setdefault(id(element), key)
+            self._held.setdefault(key, element)
         self._names.note(element)
 
+    def fold(self, survivor: spdx3.SHACLObject, obj: spdx3.SHACLObject) -> None:
+        """Index *survivor* again, which *obj* was folded into."""
+        if is_grouped(survivor):
+            self._hold(cast(spdx3.Element, survivor), self._key(obj))
+        else:
+            self.add(survivor)
+
+    def is_one(self, held: spdx3.SHACLObject, obj: spdx3.SHACLObject) -> bool:
+        """Whether *held*, an element of the document, and *obj*, both of one id
+        and type, are of one content, as far as their digests tell."""
+        if not is_grouped(obj):
+            return hash_conflict(held, obj) is None
+        theirs, ours = self._group_of.get(id(held)), self._key(obj)
+        return theirs is None or ours is None or theirs == ours
+
     def find(self, obj: spdx3.Element) -> spdx3.Element | None:
-        """The element of the document that is of *obj*'s content, by the
-        first digest of *obj* that tells."""
-        for digest in _sha256s(obj):
-            for held in self._held.get(
-                self._group(type(obj).__name__, digest.value), ()
-            ):
-                if one_content(held, obj):
-                    return held
-        return None
+        """The element of the document that is of *obj*'s content."""
+        key = self._key(obj)
+        return None if key is None else self._held.get(key)
 
     def warn_if_other(self, obj: spdx3.Element) -> None:
         """:meth:`NamedDigests.warn_if_other`."""

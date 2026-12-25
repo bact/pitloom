@@ -3,8 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""What a ``Hash`` of a main package says it is of, in its ``comment``: the
-writer and the reader of each share the text.
+"""What a ``Hash`` of a main package says it is of, in its ``comment``: one
+text for what writes it and what reads it.
 
 See also: :mod:`pitloom.assemble.spdx3._document_main_package` (which writes
 the root) and :mod:`pitloom.assemble.spdx3._fragments_hashes` (which compares

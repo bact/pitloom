@@ -1,0 +1,245 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Which packages of several inputs are one
+(:mod:`pitloom.assemble.spdx3._fragments_package_groups`), whatever the order
+the inputs come in, and that neither loses a relationship of its own
+(:mod:`pitloom.assemble.spdx3._fragments_sources`).
+
+See also: tests/assemble/test_fragments_hashes_alike.py (the SBOMs of one
+release).
+"""
+
+from __future__ import annotations
+
+import itertools
+import json
+import random
+from pathlib import Path
+from typing import Any, Final
+
+import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
+
+from pitloom.assemble import generate_merged_sbom
+from pitloom.assemble.spdx3 import _fragments_package_groups as groups_module
+from pitloom.assemble.spdx3._fragments_package_groups import PackageGroups
+from pitloom.core.hash_comments import (
+    ARCHIVE_HASH_COMMENT,
+    PAYLOAD_ROOT_COMMENT,
+)
+from pitloom.export.spdx3_json import sha256_hash
+from tests._license_graph import fragment_graph, write_fragment
+
+_COMMENTS: Final = {"r": PAYLOAD_ROOT_COMMENT, "w": ARCHIVE_HASH_COMMENT}
+_COMMENTS["s"] = ARCHIVE_HASH_COMMENT
+
+
+def _package(text: str) -> spdx3.software_Package:
+    """``ID:DIGESTS``: each digest a digit, before it ``r`` for a root, ``w``
+    or ``s`` for a wheel's or an sdist's hash, or nothing."""
+    spdx_id, _, digests = text.partition(":")
+    package = spdx3.software_Package(spdxId=f"urn:t#{spdx_id}", name="demo")
+    package.verifiedUsing = [
+        sha256_hash(one[-1] * 64, comment=_COMMENTS.get(one[:-1]))
+        for one in digests.split()
+    ]
+    if "w" in digests:
+        package.software_downloadLocation = "https://e.org/x.whl"
+    return package
+
+
+def _partition(inputs: list[list[str]]) -> list[list[str]]:
+    """The packages of *inputs* that are one, together."""
+    built = [[(text, _package(text)) for text in one] for one in inputs]
+    groups = PackageGroups([[package for _, package in one] for one in built])
+    found: dict[object, list[str]] = {}
+    for text, package in itertools.chain(*built):
+        found.setdefault(groups.of(package), []).append(text)
+    return sorted(sorted(one) for one in found.values())
+
+
+@pytest.mark.parametrize(
+    ("inputs", "groups"),
+    [
+        # A release's list joins one of the two, never both, in one input too.
+        ([["l:2 6"], ["w:r1 w2", "s:s6"]], [["l:2 6", "w:r1 w2"], ["s:s6"]]),
+        ([["l:1 4"], ["a:r1", "b:r4"]], [["a:r1", "l:1 4"], ["b:r4"]]),
+        ([["l:6 7"], ["s:s6"], ["t:s7"]], [["l:6 7", "s:s6"], ["t:s7"]]),
+        # The same digest is surer than one of a list, which must not join
+        # what an input lists as two.
+        ([["a:2", "b:5"], ["k:5"], ["l:2 5"]], [["a:2", "l:2 5"], ["b:5", "k:5"]]),
+        # One id of a registry: the lock entry of either file is of it.
+        ([["p:r1 w2"], ["p:s6"], ["k:6"]], [["k:6", "p:r1 w2", "p:s6"]]),
+        ([["p:r1"], ["p:2"], ["k:2"]], [["k:2", "p:2", "p:r1"]]),
+        ([["p:r1 w2"], ["p:s6"], ["p:s7"]], [["p:r1 w2", "p:s6"], ["p:s7"]]),
+        # Two builds of one payload; two of none in common.
+        ([["a:r1 w2"], ["b:r1 w3"]], [["a:r1 w2", "b:r1 w3"]]),
+        ([["a:w2 9"], ["b:w3 9"]], [["a:w2 9"], ["b:w3 9"]]),
+        ([["a:r1 w2"], ["b:r4 w2"]], [["a:r1 w2", "b:r4 w2"]]),
+        ([["a:"], ["a:"]], [["a:", "a:"]]),
+    ],
+    ids=[
+        "list-wheel-sdist",
+        "list-two-roots",
+        "list-two-sdists",
+        "same-before-list",
+        "id-with-lock",
+        "id-root-lock",
+        "id-two-sdists",
+        "one-payload",
+        "two-wheels-no-root",
+        "root-made-otherwise",
+        "no-digest",
+    ],
+)
+def test_the_groups_are_the_same_in_every_order(
+    inputs: list[list[str]], groups: list[list[str]]
+) -> None:
+    for order in itertools.permutations(inputs):
+        assert _partition(list(order)) == groups
+
+
+def test_the_groups_of_many_inputs_do_not_depend_on_the_order() -> None:
+    """Drawn with a fixed seed: 400 sets of inputs, each in three orders."""
+    draw = random.Random(20261225)
+    joined = 0
+    for _ in range(400):
+        inputs = [
+            sorted(
+                f"{'pq'[number] if draw.random() < 0.3 else f'i{name}{number}'}:"
+                + " ".join(
+                    sorted(
+                        {
+                            draw.choice(["", "", "r", "w", "s"]) + draw.choice("1234")
+                            for _ in range(draw.randint(1, 3))
+                        }
+                    )
+                )
+                for number in range(draw.randint(1, 2))
+            )
+            for name in range(draw.randint(2, 5))
+        ]
+        first = _partition(inputs)
+        joined += len(first) < sum(map(len, inputs))
+        for _ in range(2):
+            draw.shuffle(inputs)
+            assert _partition(inputs) == first
+    assert joined > 100
+
+
+def test_a_digest_of_many_packages_that_are_not_one_is_bounded(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Each is compared with a bounded number of the others."""
+    monkeypatch.setattr(groups_module, "_MAX_APART", 3)
+    asked: list[object] = []
+    # pylint: disable-next=protected-access
+    group = groups_module._Group
+    may_join = group.may_join
+
+    def spied(one: Any, other: Any) -> bool:
+        asked.append(other)
+        return may_join(one, other)
+
+    monkeypatch.setattr(group, "may_join", spied)
+    packages = [_package(f"p{digit}:r{digit} 0") for digit in "123456789"]
+    groups = PackageGroups([[package] for package in packages])
+    assert len({groups.of(package) for package in packages}) == 9
+    assert len(asked) == 1 + 2 + 3 * 6
+
+
+# --- the relationships of packages that had one id ---
+
+_P: Final = "urn:reg#Package-1"
+_R: Final = "urn:reg#Relationship-1"
+
+
+def _sbom(name: str, *packages: tuple[str, str], note: bool = False) -> dict[str, Any]:
+    """A fragment of *packages*, each an id and a digit; the first contains a
+    file of the fragment, by the relationship id every fragment has."""
+    file = {"type": "software_File", "spdxId": f"urn:{name}#File", "name": name}
+    elements: list[dict[str, Any]] = [
+        {
+            "type": "software_Package",
+            "spdxId": spdx_id,
+            "name": "demo",
+            "verifiedUsing": [
+                {"type": "Hash", "algorithm": "sha256", "hashValue": digit * 64}
+            ],
+        }
+        for spdx_id, digit in packages
+    ]
+    if packages[0][0] == _P:
+        contains: dict[str, Any] = {"type": "Relationship", "spdxId": _R, "from": _P}
+        contains |= {"relationshipType": "contains", "to": [file["spdxId"]]}
+        elements += [file, contains]
+    if note:
+        about = {"type": "Annotation", "spdxId": "urn:reg#Annotation-1", "subject": _R}
+        elements.append(about | {"annotationType": "other", "statement": name})
+    return fragment_graph(elements, ns=f"urn:{name}")
+
+
+def _merged(folder: Path, *sboms: dict[str, Any]) -> list[dict[str, Any]]:
+    for number, sbom in enumerate(sboms):
+        write_fragment(folder / f"{number}.json", sbom)
+    graph: list[dict[str, Any]] = json.loads(generate_merged_sbom(folder))["@graph"]
+    return graph
+
+
+def _contained(graph: list[dict[str, Any]]) -> dict[str, list[str]]:
+    """The files of each package, by its digit."""
+    return {
+        one["verifiedUsing"][0]["hashValue"][0]: sorted(
+            to
+            for edge in graph
+            if edge.get("from") == one["spdxId"] and "to" in edge
+            for to in edge["to"]
+        )
+        for one in graph
+        if one["type"] == "software_Package"
+    }
+
+
+@pytest.mark.parametrize(
+    "order", list(itertools.permutations(range(3))), ids=lambda o: "".join(map(str, o))
+)
+def test_each_of_two_packages_of_one_id_keeps_its_files(
+    tmp_path: Path, order: tuple[int, ...]
+) -> None:
+    """Also when the first of them was folded into a third by its digest, which
+    freed the id."""
+    sboms = [_sbom("q", ("urn:q#Q", "2")), _sbom("a", (_P, "1")), _sbom("b", (_P, "2"))]
+    graph = _merged(tmp_path / "f", *(sboms[number] for number in order))
+    assert _contained(graph) == {"1": ["urn:a#File"], "2": ["urn:b#File"]}
+
+
+def test_a_package_that_takes_another_id_keeps_its_files(tmp_path: Path) -> None:
+    """The one kept takes the id of a second copy, which more inputs have."""
+    second = _sbom("b", (_P, "2"), ("urn:reg#Package-2", "2"))
+    sboms = [_sbom("a", (_P, "1")), _sbom("q", ("urn:q#Q", "2")), second]
+    graph = _merged(tmp_path / "f", *sboms)
+    assert _contained(graph) == {"1": ["urn:a#File"], "2": ["urn:b#File"]}
+    assert "urn:reg#Package-2" in [one.get("spdxId") for one in graph]
+
+
+def test_an_input_met_twice_adds_nothing(tmp_path: Path) -> None:
+    """But the record of the package unified: a relationship renamed for the
+    first is found for the second, and so is the note on it."""
+    one, two = _sbom("a", (_P, "1"), note=True), _sbom("b", (_P, "2"), note=True)
+    graphs = [
+        _merged(tmp_path / str(number), one, *[two] * number) for number in (1, 2)
+    ]
+    kinds = [
+        sorted(
+            element["type"]
+            for element in graph
+            if '"unification"' not in element.get("statement", "")
+        )
+        for graph in graphs
+    ]
+    assert kinds[0] == kinds[1]
+    notes = [e["statement"] for e in graphs[1] if e.get("statement") in ("a", "b")]
+    assert sorted(notes) == ["a", "b"]

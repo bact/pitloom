@@ -16,7 +16,6 @@ import logging
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._hash_comments import PAYLOAD_ROOT_COMMENT
 from pitloom.assemble.spdx3.creation_info import (
     build_creation_info,
     parse_iso_datetime,
@@ -26,6 +25,7 @@ from pitloom.assemble.spdx3.provenance_acquisition import yanked_text
 from pitloom.assemble.spdx3.provenance_git import add_git_state
 from pitloom.core.document import DocumentModel
 from pitloom.core.field_origin import DOWNLOAD_URL_LABELS, HOME_PAGE_LABEL
+from pitloom.core.hash_comments import PAYLOAD_ROOT_COMMENT
 from pitloom.core.models import build_pypi_purl, generate_spdx_id
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.core.value_strength import is_real

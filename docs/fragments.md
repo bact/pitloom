@@ -185,7 +185,7 @@ already holds is not unified with it: both are kept, and the fragment's
 element gets a new id in the merged document's namespace, with
 `WARNING: Merge: ELEMENT=<spdx-id>: id held by a '<holder-type>', also wanted by a '<type>'; both kept, the later is now <new-id> [fragment-id-conflict]`.
 The same holds for the same `spdxId` and type with a different digest of the
-same algorithm (disjoint digest sets: the content differs): the earlier
+same algorithm and kind (disjoint digest sets: the content differs): the earlier
 element keeps the id, the later gets a new one, and the line says
 `id held by two '<type>' elements of different <algorithm> digests`. A digest
 differing only in case, in another algorithm, or absent is not a conflict.
@@ -196,9 +196,12 @@ Digests are compared by what each is of, told by its `comment`: the Merkle root
 of a package's files with another root, a wheel's hash with a wheel's, an
 sdist's with an sdist's, and one with no such comment (a lock file's, another
 tool's) with another of its sort. Two packages that share a digest, or that a
-third SBOM's digests join, are one, in any order of the files; two that state
-only digests of different things both stay, with no line. A wheel and an sdist
-of one release are two packages, unless an ID registry gives them one id.
+third SBOM's digests join, are one; two that state only digests of different
+things both stay, with no line. Which packages are one is decided from all the
+files before the first merges, so their order does not matter to it. A wheel
+and an sdist of one release are two packages, unless an ID registry gives them
+one id, and so are two wheels of different files: a package of another tool
+that lists the hashes of both is unified with one of them.
 All fragments are loaded before the first merge, so a load warning can precede
 a merge warning.
 To make independent runs agree on ids in the first place, see [Loom ID
