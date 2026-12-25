@@ -228,8 +228,7 @@ class RunReach:
         self.scoped = {}
         self.readable = set()
         given = {id(a): str(a.spdxId) for a, _ in _records(objects)}
-        entries, written = own_entries(objects)
-        stated = {key for key, field in entries if field == VERIFIED_USING_FIELD}
+        stated, written = own_entries(objects)
         dropped = []
         adopted = False
         unreached: list[tuple[str, int]] = []
@@ -264,7 +263,7 @@ class RunReach:
         statement: dict[str, Any],
         objects: list[spdx3.SHACLObject],
         file: str,
-        stated: set[int],
+        stated: set[tuple[int, str]],
     ) -> tuple[int, int]:
         """Resolve a valid record to its fragment's elements, say what it
         names outside them and the settings it holds that this version does
@@ -298,7 +297,8 @@ class RunReach:
         self.defaulted |= covers
         if not default_words(statement):
             self.readable |= covers
-        return len(hashed - stated), len(hashed & {id(e) for e in reached})
+        own = {key for key, name in stated if name == VERIFIED_USING_FIELD}
+        return len(hashed - own), len(hashed & {id(e) for e in reached})
 
     def kept(self, obj: spdx3.SHACLObject) -> None:
         """*obj* joins the document: its values are its run's."""
@@ -365,22 +365,7 @@ class RunReach:
             **{id(element): element for element in apart},
             **self.out,
         }
-        write_out_values(
-            exporter,
-            root,
-            [
-                (t.element, present_values(t.element, t.covered | t.before))
-                for key, t in self.touched.items()
-                if key in present
-            ]
-            + [
-                (
-                    e,
-                    {v for v in held_values(e) if (id(e), v[0]) in self.covered},
-                )
-                for e in apart
-            ],
-        )
+        write_out_values(exporter, root, self._stood(apart, present))
         groups: dict[str, list[tuple[spdx3.Annotation, dict[str, Any]]]] = {}
         for annotation, statement, unscoped in sorted(
             records,
@@ -406,6 +391,21 @@ class RunReach:
             self._write_scope(exporter, key, group, ids)
             gone.update(annotation for annotation, _ in group[1:])
         remove_annotations(exporter, gone)
+
+    def _stood(
+        self, apart: list[spdx3.Element], present: set[int]
+    ) -> list[tuple[spdx3.Element, set[Value]]]:
+        """Of the touched elements and of those *apart*, the values a default
+        stood for."""
+        touched = [
+            (t.element, present_values(t.element, t.covered | t.before))
+            for key, t in self.touched.items()
+            if key in present
+        ]
+        return touched + [
+            (e, {v for v in held_values(e) if (id(e), v[0]) in self.covered})
+            for e in apart
+        ]
 
     def _say_differing(
         self,

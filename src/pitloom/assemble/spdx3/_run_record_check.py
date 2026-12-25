@@ -64,6 +64,7 @@ __all__ = [
     "ASKED_KEY",
     "ASKED_KEYS",
     "DEFAULT_FIELDS",
+    "DEFAULT_WORDS",
     "RUN_RECORD_KEYS",
     "SCOPE_KEYS",
     "SETTING_VALUE_SHAPES",
@@ -102,6 +103,8 @@ UNKNOWN_SETTING_MAX: Final = 64
 _UNKNOWN_SETTING: Final = re.compile(UNKNOWN_SETTING_PATTERN)
 #: The fields a default may be written for.
 DEFAULT_FIELDS: Final = frozenset(DEFAULTS)
+#: The words of ``applies_to`` each field's default may name.
+DEFAULT_WORDS: Final = {name: d.applies_to for name, d in DEFAULTS.items()}
 
 
 def _setting_valid(name: str, value: object) -> bool:
@@ -137,7 +140,7 @@ def _default_valid(name: str, record: object) -> bool:
         and words
         and all(isinstance(w, str) for w in words)
         and words == sorted(set(words))
-        and all(w in DEFAULTS[name].applies_to or is_later_word(w) for w in words)
+        and all(w in DEFAULT_WORDS[name] or is_later_word(w) for w in words)
     ):
         return False
     rest = _claim_part(record)

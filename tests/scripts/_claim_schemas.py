@@ -103,11 +103,13 @@ def bad_default_class(statement: dict[str, Any]) -> bool:
 def later_in_default(statement: dict[str, Any]) -> bool:
     """Whether a default of the run record *statement* holds a word the
     checks refuse."""
-    record = statement["default"]["verified_using"]
-    claim = {k: v for k, v in record.items() if k != "applies_to"}
-    parsed = cm.parse_claim_record(claim, field="verified_using")
-    problems = (*parsed.problems, *cm.default_problems(parsed.claim))
-    return bool(problems) or not set(record["applies_to"]) <= set(APPLIES_TO_WORDS)
+    for name, record in statement["default"].items():
+        claim = {k: v for k, v in record.items() if k != "applies_to"}
+        parsed = cm.parse_claim_record(claim, field=name)
+        problems = (*parsed.problems, *cm.default_problems(parsed.claim))
+        if problems or not set(record["applies_to"]) <= set(APPLIES_TO_WORDS):
+            return True
+    return False
 
 
 def meets(name: str, value: object, definition: str | None = None) -> bool:

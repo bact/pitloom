@@ -310,7 +310,14 @@
     },
     "default": {
       "additionalProperties": false,
-      "properties": {"extra_data.hf.url": {"$ref": "#/$defs/default"}, "package_url": {"$ref": "#/$defs/default"}, "verified_using": {"$ref": "#/$defs/default"}},
+      "properties": {
+        "extra_data.hf.url": {
+          "$ref": "#/$defs/default",
+          "properties": {"applies_to": {"items": {"$ref": "#/$defs/word", "not": {"enum": ["dataset", "file", "package"]}}}}
+        },
+        "package_url": {"$ref": "#/$defs/default", "properties": {"applies_to": {"items": {"$ref": "#/$defs/word", "not": {"const": "file"}}}}},
+        "verified_using": {"$ref": "#/$defs/default", "properties": {"applies_to": {"items": {"$ref": "#/$defs/word", "not": {"enum": ["dataset", "package"]}}}}}
+      },
       "required": [],
       "type": "object"
     },

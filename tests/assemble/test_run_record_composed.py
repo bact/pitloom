@@ -12,6 +12,8 @@ See also: tests/assemble/test_run_record.py (the record),
 tests/assemble/test_run_record_one_scope.py (the hashes of the same).
 """
 
+# pylint: disable=redefined-outer-name
+
 from __future__ import annotations
 
 import json

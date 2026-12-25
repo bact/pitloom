@@ -33,6 +33,7 @@ from pitloom.assemble.spdx3.run_record_check import (
     ASKED_KEY,
     ASKED_KEYS,
     DEFAULT_FIELDS,
+    DEFAULT_WORDS,
     RUN_RECORD_KEYS,
     SCOPE_KEYS,
     SETTING_VALUE_SHAPES,
@@ -46,6 +47,7 @@ from pitloom.core.claim.conflict import (
     LIST_FIELDS,
 )
 from pitloom.core.run_settings import (
+    APPLIES_TO_WORDS,
     RUN_RECORD_ID_PATTERN,
     RUN_RECORD_TEXT_MAX,
     RUN_SETTING_NAMES,
@@ -81,6 +83,7 @@ from scripts.claim_schemas.parts import (
     Rule,
     Schema,
     closed,
+    default_of,
     has,
     holds,
     lacks,
@@ -188,7 +191,8 @@ def _run() -> Schema:
         for name in RUN_SETTING_NAMES
     }
     defaults: Schema = {
-        field: {"$ref": "#/$defs/default"} for field in sorted(DEFAULT_FIELDS)
+        field: default_of(DEFAULT_WORDS[field], APPLIES_TO_WORDS)
+        for field in sorted(DEFAULT_FIELDS)
     }
     scope: Schema = {"namespace": one_id, "element": {"type": "array", "items": one_id}}
     same_keys("run scope", scope, SCOPE_KEYS)

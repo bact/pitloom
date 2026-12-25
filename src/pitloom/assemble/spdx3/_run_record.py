@@ -46,7 +46,9 @@ from pitloom.core.claim import (
     SBOM_TOOL,
     SYNTHESIZED,
     TECHNIQUE_CONTENT_HASH,
+    Basis,
     Claim,
+    MethodClass,
     claim_record,
 )
 from pitloom.core.claim.technique_names import TECHNIQUE_IDENTIFIER_COMPOSITION
@@ -96,9 +98,9 @@ HUB_URL_FIELD: Final = "extra_data.hf.url"
 
 
 class _Default(NamedTuple):
-    method: str
+    method: MethodClass
     technique: str
-    basis: str
+    basis: Basis
     applies_to: tuple[str, ...]
 
 
