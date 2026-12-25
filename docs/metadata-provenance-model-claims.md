@@ -314,11 +314,11 @@ claim. A field with one value holds one claim, a field with several a list. Two
 datasets whose names differ only in a value masked in the SBOM
 (`?code=***`) share one key and are such a list.
 
-## Entries kept in the older form
+## Licence and framework
 
-A licence (`license`) stays in the older form (`Source: <file> | Field:
-<where>`, under `legacy` of the statement and on the `Metadata provenance:`
-line): its written form changes with every licence's.
+A licence (`license`) has a claim like any other key, with the licence as
+recorded as its `Value`
+([licence claims](metadata-provenance-licences.md#the-licence-claims-of-a-model-a-dataset-or-a-file)).
 
 The framework and the framework version a reader finds have no entry: the
 SBOM holds neither value.

@@ -12,8 +12,7 @@ file read as it is, a code looked up, a version decoded) are typed claims
 written by
 :func:`~pitloom.core.legacy_entry.record_claim`; one whose location is
 several keys keeps its claim, so its record holds them as a list
-(:func:`reader_entry`). A licence's entry keeps today's form
-(:func:`record_licence_claim`). Each facet is spelt here once.
+(:func:`reader_entry`). Each facet is spelt here once.
 
 A value Pitloom derived is ``measured`` when Pitloom read or counted the
 things themselves (:func:`measured_claim`: the entries of an array each
@@ -41,12 +40,9 @@ from pitloom.core.claim.technique_names import TECHNIQUE_FORMAT_IMPLIED
 from pitloom.core.claim.text_edit import cut_claim_text
 from pitloom.core.field_origin import json_pointer, stated_claim
 from pitloom.core.legacy_entry import (
-    PLAIN_FORM,
-    LegacyForm,
     claim_entry,
     claims_entry,
     record_claim,
-    record_legacy_claim,
 )
 from pitloom.core.model_keys import ARCHIVE_CONTENT_PROPERTY, property_key
 from pitloom.core.model_parameters import PARAMETER_COUNT_PROVENANCE_KEY
@@ -69,7 +65,6 @@ __all__ = [
     "reader_entry",
     "record_format_implied",
     "record_key_claims",
-    "record_licence_claim",
     "record_looked_up",
     "record_measured_claim",
     "record_model_claim",
@@ -151,21 +146,6 @@ def record_model_claim(
             :func:`~pitloom.core.legacy_entry.claim_entry`.
     """
     record_reader_claim(provenance, model_claim(field, label, location))
-
-
-def record_licence_claim(
-    provenance: dict[str, str], label: str, location: str, text: str | None = None
-) -> None:
-    """Record that the model file *label* states its ``license`` at
-    *location*, as today's entry with ``Field`` *text* (else the location):
-    a licence's written form changes with every licence's (wiring step 7).
-
-    Raises:
-        pitloom.core.internal_error.InternalError: As
-            :func:`~pitloom.core.legacy_entry.legacy_claim_entry`.
-    """
-    form = PLAIN_FORM if text is None else LegacyForm(field=text)
-    record_legacy_claim(provenance, model_claim("license", label, location), form)
 
 
 def record_key_claims(

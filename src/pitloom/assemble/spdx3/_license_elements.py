@@ -81,6 +81,9 @@ TEXT_WRAPPER_KIND = "text-ref"
 _MAX_NAME_LENGTH = 60
 
 
+#: The creation info, name and uuid of the document written.
+LicenceDoc: TypeAlias = tuple[spdx3.CreationInfo, str, str]
+
 #: Writes the provenance entry of a licence on the element made for it.
 _WriteEntry: TypeAlias = Callable[[spdx3.Element, str], None]
 

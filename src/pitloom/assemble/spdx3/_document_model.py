@@ -308,9 +308,6 @@ def build_model(
         require_spdx_id(ai_pkg),
         (spdx_ci, doc_name, doc_uuid),
         exporter,
-        prov_cfg,
-        encoder,
-        escapes=escapes,
     )
     add_member_files(
         model,

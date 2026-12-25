@@ -3,7 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The provenance of a package's licences, on the package: one entry,
+"""The provenance of a package's licences, on the package (a model's, a
+dataset's or a file's on it: :func:`with_stated_licences`): one entry,
 ``license``, that holds a claim for each licence declared, in the order of
 the relationships, then one for the licence concluded.
 
@@ -28,13 +29,15 @@ from typing import Final
 from pitloom.__about__ import __version__
 from pitloom.assemble.spdx3._license_elements import element_name, recorded_licence
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import ClaimEntry, LegacyEntry, entry_claims
+from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
+from pitloom.core.dataset_metadata import FurtherLicences
 from pitloom.core.field_conflict import agreeing_of
 from pitloom.core.installed_tool import versioned_tool
 from pitloom.core.invalid_claim import caller_entry, contradicting_entry
-from pitloom.core.invocation import caller_claim
+from pitloom.core.invocation import called_by_script
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.legacy_licence_entry import ChangeFacets
+from pitloom.core.licence_claims import licence_claims
 from pitloom.core.license_text_ref import text_ref
 from pitloom.extract._license_change import value_change
 from pitloom.extract._license_classify import ClassifiedLicense, same_licence
@@ -51,22 +54,9 @@ from pitloom.extract._licenseid_tool import names_version
 from pitloom.messages import emit
 from pitloom.messages.claims import TOOL_VERSION_UNREADABLE
 
-__all__ = ["package_licence_entry", "with_licence_claims"]
+__all__ = ["package_licence_entry", "with_licence_claims", "with_stated_licences"]
 
 log: Final = logging.getLogger(__name__)
-
-
-def _own_claims(entry: str, key: str) -> tuple[cm.Claim, ...]:
-    """The claims *entry*, given under *key*, keeps, that of its licence
-    first. An entry with none is a library caller's: the caller's claim, its
-    words the ``Note``."""
-    if isinstance(entry, LegacyEntry):
-        return (entry.claim, *entry.beside)
-    found = entry_claims(entry) if isinstance(entry, cm.ClaimText) else None
-    if found:
-        return found
-    words = entry.strip() or None
-    return (caller_claim(cm.LICENSE_FIELD, words, argument=LICENCE_ARGUMENTS[key]),)
 
 
 def _change(written: str, licence: ClassifiedLicense) -> ChangeFacets:
@@ -170,7 +160,7 @@ def _claims_of(licence: RootLicence, key: str) -> tuple[cm.Claim, ...]:
     read = recorded_licence(licence.value)
     if read is None:
         return ()
-    own, *beside = _own_claims(licence.entry, key)
+    own, *beside = licence_claims(licence.entry, LICENCE_ARGUMENTS[key])
     written, spelt = _spelling(own, licence.value.strip(), read, key)
     ours = isinstance(licence.entry, LegacyEntry)
     own = _with_value(own, read, _change(written, spelt), ours=ours)
@@ -253,3 +243,27 @@ def with_licence_claims(
     if entry is not None:
         held[DECLARED_KEY] = entry
     return held
+
+
+def with_stated_licences(
+    entries: dict[str, str], licence: str | None, further: FurtherLicences | None = None
+) -> dict[str, str]:
+    """*entries*, of a model, a dataset or a file, with a claim for each
+    licence its element declares, *licence* then those *further* its source
+    lists, in the one entry ``license``: the claims that entry has, with the
+    values the SBOM records. Every reader records where a licence is from, so
+    an entry of today's form, or none, is a library caller's, who gave the
+    licence as ``license``. Unchanged when it states no licence, or when it
+    has no entry and no caller's script can be told: no claim is made up.
+
+    Raises:
+        pitloom.messages.CodedValueError: As :func:`package_licence_entry`.
+    """
+    entry = entries.get(cm.LICENSE_FIELD, "")
+    if not licence or not (entry.strip() or called_by_script()):
+        return entries
+    if not isinstance(entry, cm.ClaimText):
+        entry = claims_entry(*licence_claims(entry, cm.LICENSE_FIELD))
+    values = (licence, *(further.texts if further else ()))
+    stated = tuple(RootLicence(value, entry) for value in values)
+    return with_licence_claims(entries, RootLicences(stated))

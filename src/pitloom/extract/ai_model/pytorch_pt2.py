@@ -29,6 +29,7 @@ from zipfile import ZipFile
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.canonical_json import canonical_json
+from pitloom.core.claim import LICENSE_FIELD
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import MODEL_FORMAT_VERSION_KEY, property_key
 from pitloom.core.model_originators import (
@@ -44,7 +45,6 @@ from pitloom.core.source_metadata import (
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.extract.ai_model._content_claims import (
     pointer_location,
-    record_licence_claim,
     record_model_claim,
 )
 from pitloom.extract.ai_model._pt2_graph import (
@@ -230,8 +230,7 @@ def _read_pt2_extra_files(
         _record("version", f"extra/{version_key}")
     license_expr = _read_text("extra/license", "license")
     if license_expr:
-        member = "extra/license"
-        record_licence_claim(provenance, label, f"{prefix}{member}", member)
+        _record(LICENSE_FIELD, "extra/license")
 
     author = _read_text(_AUTHOR_MEMBER, "properties.author")
     if author:

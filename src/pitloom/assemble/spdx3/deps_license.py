@@ -28,7 +28,9 @@ from pitloom.assemble.spdx3._display_text import (
 from pitloom.assemble.spdx3._document_conflicts import attach_field_conflicts
 from pitloom.assemble.spdx3._license_conclusion import attach_package_licenses
 from pitloom.assemble.spdx3._license_elements import (
+    LicenceDoc,
     get_or_create_license_element,
+    package_license_element,
 )
 from pitloom.assemble.spdx3._license_package_claims import with_licence_claims
 from pitloom.assemble.spdx3._license_relationship import build_license_relationship
@@ -62,6 +64,48 @@ def _mapped_elements(
     entries = getattr(element, "simplelicensing_customIdToUri", None) or []
     mapped = (exporter.object_set.find_by_id(entry.value) for entry in entries)
     return {require_spdx_id(m): m for m in mapped if isinstance(m, spdx3.Element)}
+
+
+def add_stated_license(
+    license_id: str,
+    package_spdx_id: str,
+    entry: str,
+    doc: LicenceDoc,
+    exporter: Spdx3JsonExporter,
+) -> list[tuple[str, spdx3.Element]]:
+    """Build the element of the licence *license_id* of a model or a dataset
+    and its relationship from *package_spdx_id*, declared or concluded by
+    *entry*, add the relationship to *exporter* and return the licence
+    elements, sorted by id, then the relationship, each labelled for the display-text
+    warning
+    (:data:`~pitloom.assemble.spdx3._display_text.LICENSE`,
+    :data:`~pitloom.assemble.spdx3._display_text.LICENSE_RELATIONSHIP`);
+    none when it states no licence. Neither holds provenance: the claim of
+    the licence is on the model or the dataset
+    (:func:`~pitloom.assemble.spdx3._license_package_claims.\
+with_stated_licences`).
+
+    ``hasDeclaredLicense``: a source is the element's own statement, and with
+    no *entry* (``""``) the metadata states it and does not say where.
+    ``hasConcludedLicense`` for an *entry* that names no source
+    (:func:`~pitloom.assemble.spdx3.provenance.is_license_concluded`), which
+    only a library caller gives. The licences of the main package and of a
+    dependency are built by
+    :mod:`pitloom.assemble.spdx3._license_conclusion`."""
+    found = package_license_element(license_id, "", doc, exporter)
+    if found is None:
+        return []
+    kind = spdx3.RelationshipType.hasDeclaredLicense
+    if entry and is_license_concluded(parse_provenance_value(entry)):
+        kind = spdx3.RelationshipType.hasConcludedLicense
+    rel = build_license_relationship(package_spdx_id, found, kind, *doc, exporter)
+    exporter.add_relationship(rel)
+    element = exporter.object_set.find_by_id(found.spdx_id)
+    licenses = _mapped_elements(element, exporter)
+    if isinstance(element, spdx3.Element):
+        licenses[found.spdx_id] = element
+    labelled = [(LICENSE, licenses[key]) for key in sorted(licenses)]
+    return [*labelled, (LICENSE_RELATIONSHIP, rel)]
 
 
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments

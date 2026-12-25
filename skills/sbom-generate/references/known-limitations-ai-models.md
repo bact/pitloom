@@ -31,7 +31,7 @@ property but those the config files beside it give (their entries name
 of `Kind: artifact-content` (`Technique: format-signature`: the file's first
 bytes, not a read); its `name` is the file's stem
 (`Technique: file-name-stem`). A `comment` citing the README (`--enrich`,
-`Method: yaml_frontmatter`) does not make it read. The stderr line says why
+`Source: README.md | Kind: card`) does not make it read. The stderr line says why
 and ends in its code, which `messages.md` indexes (the page it links says what it means, what
 Pitloom did, what to tell the user):
 

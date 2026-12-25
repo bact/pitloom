@@ -43,9 +43,10 @@ from pitloom.assemble.spdx3._ai_registry_hits import (
 from pitloom.assemble.spdx3._ai_variants import add_variant_relationships
 from pitloom.assemble.spdx3._ai_weight_match import add_weight_matches
 from pitloom.assemble.spdx3._display_text import StatementEscapes
+from pitloom.assemble.spdx3._license_elements import LicenceDoc
 from pitloom.assemble.spdx3.creation_info import build_enrichment_elements
 from pitloom.assemble.spdx3.dataset import add_datasets_for_model
-from pitloom.assemble.spdx3.deps_license import add_license_relationships
+from pitloom.assemble.spdx3.deps_license import add_stated_license
 from pitloom.assemble.spdx3.provenance import (
     ProvenanceEncoder,
     build_enrichment_annotation,
@@ -53,6 +54,7 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.annotation_id import annotation_id
+from pitloom.core.claim import LICENSE_FIELD
 from pitloom.core.models import build_relationship
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.enrich.base import EnrichmentResult
@@ -79,39 +81,28 @@ __all__ = [
 ]
 
 
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def add_model_license(
     ai_model: AiModelMetadata,
     package_spdx_id: str,
-    doc: tuple[spdx3.CreationInfo, str, str],
+    doc: LicenceDoc,
     exporter: Spdx3JsonExporter,
-    config: ProvenanceConfig | None,
-    encoder: ProvenanceEncoder | None,
-    *,
-    escapes: StatementEscapes | None = None,
 ) -> list[tuple[str, spdx3.Element]]:
     """Build the element of each licence *ai_model* states and its declared
     or concluded relationship; return them, labelled for
     :func:`finish_ai_package`
-    (:func:`~pitloom.assemble.spdx3.deps_license.add_license_relationships`).
-    *doc* is the creation info, document name and uuid; *escapes* is the
-    model's collector. A licence whose origin the model does not record is
-    declared with no source entry."""
+    (:func:`~pitloom.assemble.spdx3.deps_license.add_stated_license`).
+    *doc* is the creation info, document name and uuid. Their claims are the
+    package's (:func:`~pitloom.assemble.spdx3._ai_package.\
+package_provenance`)."""
     if not ai_model.license:
         return []
     further = ai_model.further_licenses.texts if ai_model.further_licenses else ()
+    entry = ai_model.provenance.get(LICENSE_FIELD, "")
     return [
         labelled
         for licence in (ai_model.license, *further)
-        for labelled in add_license_relationships(
-            licence,
-            package_spdx_id,
-            ai_model.provenance.get("license", ""),
-            doc,
-            exporter,
-            config,
-            encoder,
-            escapes=escapes,
+        for labelled in add_stated_license(
+            licence, package_spdx_id, entry, doc, exporter
         )
     ]
 
@@ -273,9 +264,6 @@ def _add_single_ai_model(
         ai_pkg_id,
         (creation_info, doc_name, doc_uuid),
         exporter,
-        config,
-        encoder,
-        escapes=escapes,
     )
     finish_ai_package(ai_pkg, ai_model, related, escapes=escapes)
 
