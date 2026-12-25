@@ -251,8 +251,8 @@ def test_the_other_helpers_say_their_lines(caplog: pytest.LogCaptureFixture) -> 
     s.warn_wrong_extension(_LOG, _WHEEL, member, ".spdx3.json")
     s.warn_format_unknown(_LOG, _WHEEL, member)
     s.warn_no_validator(_LOG, _WHEEL, member)
-    s.say_held_sbom(_LOG, _WHEEL, member, removed=False)
-    s.say_held_sbom(_LOG, _WHEEL, member, removed=True)
+    s.say_held_sbom(_LOG, _WHEEL, member, s.KEPT_LINE)
+    s.say_held_sbom(_LOG, _WHEEL, member, s.REMOVED_LINE)
     s.say_entry_date_floored(_LOG, _WHEEL)
     lines = _said(caplog)
     assert [line.rpartition(" [")[2] for line in lines] == [

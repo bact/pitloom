@@ -6,8 +6,8 @@
 """The element ids of a model's SBOM, as literals: an id is an output, and a
 change of what a reader writes moves none.
 
-The namespaces are those ``main`` wrote before the readers wrote claims
-(3fcefee9); the ids of the Annotations say their kind.
+The namespaces take in the file's SHA-256 (0.26.0); the ids of the Annotations
+say their kind.
 
 See also: working-docs/design/provenance-taxonomy/wiring-step-3/output-change.md
 (the sweep, which compares every fixture's ids).
@@ -44,12 +44,12 @@ _IDS = (
     [
         (
             "gguf/stories260K.gguf",
-            "llama-b53e9a01-56ba-5c33-a348-a7e135d058b5",
+            "llama-bd7306e5-bc70-53d4-ad54-12aee82e24f2",
             "llama",
         ),
         (
             "crfsuite/minimal.model",
-            "minimal-e5205f5e-1fbe-5b8f-89a0-0e91391209d0",
+            "minimal-d7dbabd1-28c6-5c46-8c81-788778f9fe1e",
             "minimal",
         ),
     ],

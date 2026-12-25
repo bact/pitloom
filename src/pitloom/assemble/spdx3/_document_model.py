@@ -109,10 +109,14 @@ def _ai_model_identity(
     doc_identity: tuple[str, str] | None = None,
     entity_spdx_id: str | None = None,
     registry: IdRegistry | None = None,
+    sha256: str | None = None,
 ) -> tuple[str, str, str]:
     """Compute ``(doc_name, doc_uuid, ai_package_spdx_id)`` for a model file.
 
-    By default, deterministic from the model's own name/version/format --
+    By default, deterministic from the model's own name and version and
+    *sha256*, its file's SHA-256, so two files of one name are two models;
+    ``None`` for a model with no one file (a directory, a Hub model) or one
+    that cannot be read, whose name and version alone make its ids. It is
     identical to whatever :func:`build_model` computes for the same model
     when it stands alone as a single-model document, and to what
     :func:`~pitloom.assemble.spdx3.ai._build_ai_package` assigns as the
@@ -162,7 +166,7 @@ def _ai_model_identity(
             name=doc_name,
             version=model.version or "unknown",
             dependencies=[],
-            merkle_root=None,
+            identity_seed=None if sha256 is None else f"model-sha256:{sha256}",
         )
     if entity_spdx_id is not None:
         return doc_name, doc_uuid, entity_spdx_id
@@ -198,14 +202,17 @@ def build_model(
     (:func:`~pitloom.assemble.spdx3._reserved_ids.reserve_held_ids`), as
     for a project, except the document's own (:func:`_unlooked_keys`).
     *digest*, the model file's SHA-256 and SHA-512 when known, is the
-    package's ``verifiedUsing``. *git_state* is written on the model;
+    package's ``verifiedUsing``, and its SHA-256 is part of the document's
+    id (:func:`_ai_model_identity`). *git_state* is written on the model;
     *asked* is the run record's for a target with none."""
     prov_cfg = provenance or ProvenanceConfig()
     encoder: ProvenanceEncoder = resolve_encoder(prov_cfg.schema)
 
     model = with_caller_bases(model)
     exporter = Spdx3JsonExporter()
-    doc_name, doc_uuid, _ = _ai_model_identity(model)
+    doc_name, doc_uuid, _ = _ai_model_identity(
+        model, sha256=None if digest is None else digest.sha256
+    )
     _start_doc_ids(doc_name, doc_uuid, registry, _unlooked_keys(model))
     # Held under an unlooked key too, a file's id is not reserved above.
     reserve_spdx_ids(doc_name, doc_uuid, (member_spdx_ids or {}).values())

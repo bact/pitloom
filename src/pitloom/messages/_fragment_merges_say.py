@@ -46,6 +46,7 @@ from pitloom.messages._fragments_merge import (
     RELATIONSHIP_COMMENTS_JOINED_BUILT_LINE,
     RELATIONSHIP_COMMENTS_JOINED_LINE,
     RELATIONSHIP_CONFLICT,
+    RELATIONSHIP_OTHER_LINES,
 )
 
 
@@ -256,9 +257,21 @@ def say_relationship_both_kept(
     log: logging.Logger, *, spdx_id: str, other_id: str, prop: str, merge: bool
 ) -> None:
     """The one ``INFO:`` on *log* for the relationship *spdx_id* that
-    *other_id* restates with another value of *prop*: both kept
+    *other_id* restates with another value of *prop*, or for the reason
+    *prop* (``RELATIONSHIP_UNSAID``, ``RELATIONSHIP_NOTES``): both kept
     (``relationship-conflict``); *merge* as
     :func:`say_relationship_comments_joined`'s."""
+    line = RELATIONSHIP_OTHER_LINES[merge].get(prop)
+    if line is not None:
+        emit(
+            log,
+            RELATIONSHIP_CONFLICT,
+            logging.INFO,
+            line=line,
+            spdx_id=spdx_id,
+            reference=other_id,
+        )
+        return
     emit(
         log,
         RELATIONSHIP_CONFLICT,

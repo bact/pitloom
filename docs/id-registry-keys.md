@@ -116,7 +116,8 @@ states the real version: the two runs give the project's own package two ids.
 
 A **model** lookup is gated by content. The `ai_AIPackage` carries the model
 file's SHA-256 (and its SHA-512) as `verifiedUsing` (every route that reads the file;
-`enrich`, which makes no `ai_AIPackage`, uses only the gate), and the registry
+`enrich`, which makes no `ai_AIPackage`, uses it for the gate and, without
+`--project-dir`, for the ids), and the registry
 entry records the SHA-256. Retrained bytes at the same path get a new id. `project`, `wheel`, `model` and
 the other generating routes say `INFO: ID registry: model <name>: no registry
 entry records its SHA-256; minting a new spdxId` when an entry exists under the key
@@ -272,9 +273,9 @@ The script's own string matters only for a dataset with no path below the root.
   else by its name, when that exists below the root or the current directory;
   it gets its digest. When the key differs from the name, one `INFO: ID
   registry: dataset <name> keyed by its path: <key>` says so. A name found
-  nowhere stays a name key: `dataset <name> keyed by its name: not found: declare paths
-  relative to the registry root (id import --project-dir) or run id import from
-  the directory the script ran in`.
+  nowhere stays a name key: `dataset <name> keyed by its name: not found: if the
+  name is a path, declare it relative to the registry root (id import --project-dir)
+  or run id import from the directory the script ran in`.
 - A file whose key is not held with its SHA-256, but whose layout alias is
   (one held key with its SHA-256), is imported under that held key, counted in
   the layout-alias `INFO:`. When its own key holds other content, that key
