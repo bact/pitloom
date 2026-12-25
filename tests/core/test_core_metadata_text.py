@@ -12,7 +12,7 @@ import io
 import json
 import sys
 import tarfile
-from importlib.metadata import distribution
+from importlib.metadata import PathDistribution, distribution
 from pathlib import Path
 from typing import Any
 from unittest.mock import Mock
@@ -20,7 +20,12 @@ from unittest.mock import Mock
 import pytest
 
 from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
-from pitloom.core.core_metadata_text import decode_core_metadata, installed_files
+from pitloom.core.core_metadata_text import (
+    CoreMetadataText,
+    decode_core_metadata,
+    distribution_metadata_text,
+    installed_files,
+)
 from tests._wheel_fixtures import make_wheel
 
 pytestmark = pytest.mark.platform
@@ -149,6 +154,26 @@ def test_text_without_a_header_is_told_from_no_text(raw: bytes, none: bool) -> N
     read = decode_core_metadata(raw)
     assert read.no_headers is none
     assert not read.text.startswith("\ufeff")
+
+
+@pytest.mark.parametrize(
+    ("files", "text"),
+    [
+        ({"METADATA": b"Name: a\n", "PKG-INFO": b"Name: b\n"}, "Name: a\n"),
+        ({"METADATA": b"", "PKG-INFO": b"Name: b\n"}, "Name: b\n"),
+        ({}, ""),
+    ],
+    ids=["metadata", "pkg-info", "none"],
+)
+def test_the_first_file_with_text_is_the_metadata(
+    tmp_path: Path, files: dict[str, bytes], text: str
+) -> None:
+    folder = tmp_path / "a-1.0.dist-info"
+    folder.mkdir()
+    for name, content in files.items():
+        (folder / name).write_bytes(content)
+    read = distribution_metadata_text(PathDistribution(folder))
+    assert read == CoreMetadataText(text)
 
 
 def _codes(caplog: pytest.LogCaptureFixture, code: str = CODE) -> list[str]:
