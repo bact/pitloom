@@ -77,8 +77,9 @@ def wheel_hash_before_embed(
     """The SHA-256 of the wheel *name* *version* that *sbom*, about to be
     embedded in it, states: *digest*, the file's own, anywhere in an SBOM of any
     format, else the one the wheel's package has (of an earlier embed, or of
-    another build; not looked for when *name* is ``None``). ``None`` for neither. The embed changes the file, so no such
-    hash is the wheel's afterwards."""
+    another build; not looked for when *name* is ``None``). ``None`` for
+    neither. The embed changes the file, so no such hash is the wheel's
+    afterwards."""
     if digest.encode("ascii") in sbom.lower():
         return digest
     if name is None:
