@@ -16,6 +16,7 @@ tests/assemble/test_run_record_one_scope.py (the hashes of the same).
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from collections.abc import Callable
 from pathlib import Path
@@ -25,12 +26,18 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_merged_sbom, generate_model_sbom
-from pitloom.assemble.spdx3._run_record import add_run_record, run_statement
+from pitloom.assemble.spdx3._run_record import (
+    add_run_record,
+    composed_claim,
+    run_statement,
+)
 from pitloom.assemble.spdx3._run_record_check import run_record_is_valid
 from pitloom.assemble.spdx3._run_record_values import held_values
 from pitloom.core import claim as cm
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.creation import CreationMetadata
+from pitloom.core.internal_error import InternalError
+from pitloom.core.legacy_entry import composed_entry
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.run_settings import RunSettings
 from pitloom.export.spdx3_json import Spdx3JsonExporter
@@ -407,3 +414,12 @@ def test_the_page_is_a_hub_models_own(
             spdx3.Hash(algorithm=spdx3.HashAlgorithm.sha256, hashValue="a" * 64)
         ]
     assert ((_URL, page) in held_values(model)) is held
+
+
+def test_a_composed_entry_names_no_source() -> None:
+    """A default names no source, so its written-out entry takes none."""
+    sound = composed_claim("package_url", "pkg:pypi/a")
+    assert composed_entry(sound)
+    sourced = dataclasses.replace(sound, source=cm.SourceRef(label="a"))
+    with pytest.raises(InternalError):
+        composed_entry(sourced)
