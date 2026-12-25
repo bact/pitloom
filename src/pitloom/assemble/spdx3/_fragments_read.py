@@ -33,7 +33,9 @@ import rfc8785
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._display_text_elements import escape_fragment_display_text
-from pitloom.core.internal_error import InternalError
+from pitloom.core.canonical_json import canonical_json, json_int
+from pitloom.core.claim import SCHEMA_BASE
+from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.scalar_text import DECIMAL_PROPERTIES, scalar_text
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.messages.fragments import FragmentReadError
@@ -105,12 +107,45 @@ def _check_decimals(objects: spdx3.SHACLObjectSet) -> None:
                 raise FragmentReadError("spdx", cause)
 
 
+def _escape_statement(statement: object) -> str | None:
+    """The JSON of *statement*, a provenance statement of Pitloom's schemas,
+    with each lone surrogate written as text; ``None`` when there is none, or
+    it is no such statement (another tool's stays as written)."""
+    if not isinstance(statement, str) or "\\ud" not in statement.lower():
+        return None
+    try:
+        found = json.loads(statement, parse_int=json_int)
+        if not isinstance(found, dict):
+            return None
+        if not str(found.get("schema")).startswith(SCHEMA_BASE):
+            return None
+        shown, lone = escape_lone_surrogates_in(found)
+        return canonical_json(shown) if lone else None
+    except (ValueError, RecursionError) as exc:
+        reraise_internal(exc)
+        return None
+
+
+def _escape_statements(objects: spdx3.SHACLObjectSet) -> bool:
+    """:func:`_escape_statement` of each ``Annotation`` of *objects*, in place:
+    JSON in a string, so its ``\\ud800`` is no surrogate of the fragment's own
+    JSON. Whether there was one."""
+    lone = False
+    for item in objects.foreach_type(spdx3.Annotation):
+        shown = _escape_statement(item.statement)
+        if shown is not None:
+            item.statement = shown
+            lone = True
+    return lone
+
+
 def parse_fragment(raw: bytes, *, file: str | os.PathLike[str]) -> ParsedFragment:
     """The fragment *raw* (the bytes of *file*, which a lone-surrogate
     ``WARNING:`` names) as JSON and as SPDX 3 objects.
 
     A lone surrogate in a string (``"\\ud800"``, which no UTF-8 output can
-    hold) is written as text, with one ``WARNING:``. The fragment's JSON
+    hold), or in one of a provenance statement, is written as text, with one
+    ``WARNING:``. The fragment's JSON
     must also be RFC 8785 serialisable, as the merged document is: an
     integer beyond +-(2**53 - 1) (``dataset_datasetSize``) or a number past
     a double has no JCS spelling, and one such value would otherwise fail
@@ -134,6 +169,7 @@ def parse_fragment(raw: bytes, *, file: str | os.PathLike[str]) -> ParsedFragmen
     except Exception as exc:
         raise FragmentReadError("spdx", exc) from exc
     _check_decimals(objects)
+    lone = _escape_statements(objects) or lone
     if lone:
         warn_lone_surrogates(log, file=file)
     return ParsedFragment(data, objects)
