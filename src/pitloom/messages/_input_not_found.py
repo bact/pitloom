@@ -204,7 +204,7 @@ INPUT_NOT_FOUND_HUB: Final = Message(
     "said not found, or no model can have the id. Without a token the Hub "
     "answers so for a private model too; a gated model is found. Or the "
     "target reads as the path of a file (it ends in a model file's suffix, or "
-    "its first part is a local folder), nothing is there, and the Hub could not "
+    "its first part is a local directory), nothing is there, and the Hub could not "
     "be asked (HF_HUB_OFFLINE, no network, a timeout), so Pitloom does not "
     "take it for a model.",
     did="Fetched no file and wrote no SBOM: the command exits 1 (the Action "

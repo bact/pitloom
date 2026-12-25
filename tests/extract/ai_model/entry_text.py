@@ -75,13 +75,6 @@ def stem_name(label: str, more: str = "") -> str:
     )
 
 
-def legacy(label: str, field: str, method: str = "") -> str:
-    """An entry of today's form: ``Source``, ``Field`` and, with *method*,
-    ``Method``."""
-    entry = f"Source: {label} | Field: {field}"
-    return f"{entry} | Method: {method}" if method else entry
-
-
 def of_facets(label: str, location: str | None, rest: tuple[object, ...] = ()) -> str:
     """The entry of a claim read in the file *label* at *location* with the
     facets *rest*: the asserter, the class, the technique, the basis and

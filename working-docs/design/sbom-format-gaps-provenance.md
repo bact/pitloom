@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -288,8 +288,8 @@ ledger's.
   trove classifier), not which one; its licence file is one of them
 - Pitloom today: the family is a `LicenseRef-loom-text-<hash>` with its name
   as text, `hasDeclaredLicense`; the member (`BSD-3-Clause`) is
-  `hasConcludedLicense`, with `Narrowed-From: BSD License` in the
-  provenance of that relationship
+  `hasConcludedLicense`, with a claim of `BSD License` beside the member's
+  in the provenance of the package
 - Why imprecise: a consumer sees two unlike licences; that one is of the
   other is only in a comment and an Annotation of Pitloom's own schema
 - Proposal: a relationship from a licence to its family, or registered

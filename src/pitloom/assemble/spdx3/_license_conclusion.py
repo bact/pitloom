@@ -19,7 +19,7 @@ from __future__ import annotations
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._license_elements import (
-    package_license_element,
+    license_element,
 )
 from pitloom.assemble.spdx3._license_record import add_licence_record
 from pitloom.assemble.spdx3._license_relationship import build_license_relationship
@@ -47,14 +47,14 @@ def attach_package_licenses(
     refs: dict[str, str] = {}
 
     def add(licence: RootLicence, kind: str) -> None:
-        element = package_license_element(licence.value, licence.entry, doc, exporter)
+        element = license_element(licence.value, doc, exporter)
         if element is None:
             return
         refs[licence.value] = element.spdx_id
         if (kind, element.spdx_id) in related:
             return
         related.add((kind, element.spdx_id))
-        rel = build_license_relationship(package_id, element, kind, *doc, exporter)
+        rel = build_license_relationship(package_id, element, kind, doc)
         exporter.add_relationship(rel)
 
     declare = spdx3.RelationshipType.hasDeclaredLicense

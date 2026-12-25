@@ -211,6 +211,31 @@ def test_one_record_whatever_the_ids_are(swap: tuple[str, str], tmp_path: Path) 
     assert _record(_merge(tmp_path, [sbom, _respelled(sbom, swap)]), package) == before
 
 
+def test_a_record_the_merge_makes_unusable_stays(tmp_path: Path) -> None:
+    """A changed SBOM names one licence by two elements, a candidate each.
+    Merged, they are one element and one candidate said twice, which is no
+    record to settle; Pitloom's own beside it is settled."""
+    sbom = _built(tmp_path)
+    package = _package(sbom)
+    data = json.loads(sbom.read_text(encoding="utf-8"))
+    graph = data["@graph"]
+    ((_, record),) = licence_records(graph, package)
+    candidate = record["candidate"][1]
+    licence = next(e for e in graph if e.get("spdxId") == candidate["ref"])
+    twin = {**licence, "spdxId": candidate["ref"] + "9"}
+    record["candidate"].append({**candidate, "ref": twin["spdxId"]})
+    assert parse_conflict_statement(record).usable_record is not None
+    note = next(e for e in graph if e.get("statement", "").find('"conflict"') > 0)
+    note["statement"] = json.dumps(record)
+    changed = tmp_path / "changed.spdx3.json"
+    changed.write_text(json.dumps({**data, "@graph": [*graph, twin]}), encoding="utf-8")
+    files = [sbom, changed, _concluding(tmp_path, package, "MIT")]
+    found = [r for _, r in licence_records(_merge(tmp_path, files), package)]
+    settled, left = sorted(found, key=lambda one: len(one["candidate"]))
+    assert "no_conclusion" not in settled
+    assert left == {**record, "candidate": [*settled["candidate"], candidate]}
+
+
 def test_builds_of_different_inputs_keep_a_record_each(tmp_path: Path) -> None:
     files = [_built(tmp_path)]
     apache = 'license = {text = "Apache-2.0"}'

@@ -227,7 +227,6 @@ LEGACY_KEYS: Final[tuple[LegacyMapping, ...]] = (
     _key("Evidence", "Basis"),
     _key("Reason", "Reason", note="Note when free text (skills)"),
     _key("Normalized-From", "Written"),
-    _key("Narrowed-From", "Rule", note="narrowed, of the conclusion's claim"),
     _key("Deprecated-License-Id", "Superseded"),
     _key("Package", "Package"),
     _key("Note", "Note"),

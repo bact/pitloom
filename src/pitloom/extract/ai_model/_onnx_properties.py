@@ -40,7 +40,6 @@ from pitloom.extract.ai_model._content_claims import (
     mark_cut,
     model_claim,
     record_key_claims,
-    record_licence_claim,
     record_model_claim,
 )
 from pitloom.logging_config import one_line
@@ -151,7 +150,7 @@ def resolve_onnx_license(
     if not license_expr:
         return None
     location = locations[_MODEL_LICENSE_KEY]
-    record_licence_claim(provenance, label, location, _MODEL_LICENSE_KEY)
+    record_model_claim(provenance, cm.LICENSE_FIELD, label, location)
     return license_expr
 
 

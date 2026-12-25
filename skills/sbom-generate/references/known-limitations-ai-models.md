@@ -46,7 +46,7 @@ property but those the config files beside it give (their entries name
 of `Kind: artifact-content` (`Technique: format-signature`: the file's first
 bytes, not a read); its `name` is the file's stem
 (`Technique: file-name-stem`). A `comment` citing the README (`--enrich`,
-`Method: yaml_frontmatter`) does not make it read. The stderr line says why
+`Source: README.md | Kind: card`) does not make it read. The stderr line says why
 and ends in its code, which `messages.md` indexes (the page it links says what it means, what
 Pitloom did, what to tell the user):
 
@@ -176,9 +176,11 @@ add `--trust-model-files` or raise a cap.
   when the repository is on a Git host. A model id or URL the Hub does not
   know (or a private one read without a token) is an `ERROR:`, no SBOM, exit
   1 (`[input-not-found/hub]`: relay its `HF_TOKEN`/`hf auth login` advice;
-  never sign in for the user); a gated model is read. Any other failed Hub
-  information request (a dataset the card lists included) is
-  one `WARNING:` that names what is lost (`[download-network-failed]`,
+  never sign in for the user); a gated model is read. The same code with `gave
+  no answer about a model of that id` means the Hub could not be asked and the
+  target reads as a path: ask whether it was mistyped. Any other failed Hub
+  information request (a dataset the card lists included) is one `WARNING:` that
+  names what is lost (`[access-denied]`, `[download-network-failed]`,
   `[download-timeout]`, `[offline-unusable]` or `[hub-response-invalid]`); a
   model read with no revision says `the Hub stated no revision`
   (`[hub-revision-unpinned]`) once per read, and a later run can read other files.

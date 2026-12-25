@@ -234,11 +234,12 @@ says it. A request to the Hub's API that failed names the source
 `Hugging Face Hub API`, kind `registry`, outcome `failed`, with reason
 `over-hub-timeout` (one socket operation of the request past the run
 record's `hub_timeout`, 30 s),
-`access-denied` (HTTP 401 or 403) or `download-network-failed`. A dataset
+`access-denied` (HTTP 401 or 403), `source-malformed` (an answer that could
+not be read) or `download-network-failed`. A dataset
 past the 20 looked up for one model is `refused` with reason
 `over-hub-fetch-limit` and `Note: Hub dataset lookup, dataset limit 20`.
 A file of the repository (a card, `config.json`) whose download failed
-is `failed` with `download-network-failed`; one whose address was
+is `failed` with `access-denied` or `download-network-failed`; one whose address was
 refused, `refused` with `address-refused`; one over the fixed cap of its
 kind, `refused` with `over-hub-fetch-limit` and a note naming the limit
 (the run record's `hub_fetch_limit`). A file past a time limit, or over

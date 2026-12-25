@@ -21,9 +21,8 @@ The provenance of a project's dependency list, of its lock or pin file and
 of each dependency package is recorded in the claim form: a claim record
 under `field` in the [`fields/2` statement](metadata-provenance.md#provenance-examples),
 and a claim string on the `Metadata provenance/2:` comment line when the
-`minimal` detail keeps it. A dependency's declared licence keeps today's
-form under `legacy` until its own change, on the licence's element or its
-relationship; its copyright text has no entry. Every key is singular, also
+`minimal` detail keeps it. So are its
+[licences and copyright text](metadata-provenance-licences.md). Every key is singular, also
 where it holds a list.
 
 ## Fields
@@ -61,7 +60,8 @@ is not read either). A redirect that leaves the file, as the sign-in page of a
 private GitLab project does, is not followed: `Outcome: refused` with `Reason:
 address-refused`; one to the same file of a renamed project is. Each says one
 `WARNING:` that ends in `no attribution text read from it`
-(`[download-network-failed]`, `[download-timeout]` or `[url-unsafe]`). An HTTP
+(`[access-denied]`, `[download-network-failed]`, `[download-timeout]` or
+`[url-unsafe]`). An HTTP
 404 (the repository has no such file, or does not show it, as a private GitHub
 one does) or 410, and an empty file, add no outcome and no line. A file cut at
 64 KiB says so once, `WARNING: PACKAGE=<name> FILE=AUTHORS: larger than the

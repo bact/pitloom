@@ -12,7 +12,8 @@ of this route stopped is ``refused``. Each has a reason of the claim
 model's list; a failure whose reason that list does not hold yet leaves no
 record (``None``), and its ``WARNING:`` is all that says it: a file
 past a time limit (one socket operation's or the whole download's: the error
-does not tell which), a file over the cap of ``max-download-bytes``, too many redirects, a copy that could not be saved.
+does not tell which), a file over the cap of ``max-download-bytes``, too
+many redirects, a copy that could not be saved.
 
 See also: :mod:`pitloom.extract.remote._hub_api` (the API request's
 failure), :mod:`pitloom.extract.remote._hub_files` (a file's) and

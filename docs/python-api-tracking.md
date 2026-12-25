@@ -194,7 +194,7 @@ naming it, at the call (a URL: `loom SDK: croissant: must be a local file, not a
 URL` `[option-invalid]`): loom reads no network source. Any other
 failure is an `InternalError`, also a `ValueError`. For the
 library's `read_croissant`, a URL that cannot be reached is
-`download-network-failed` or `download-timeout`. A source file is opened as given
+`access-denied`, `download-network-failed` or `download-timeout`. A source file is opened as given
 and named in provenance by its path from the current directory, or its bare name
 when outside it (a directory given as `..` is `..`, its card `../README.md`).
 Hashing and the registry do not change: the sources add
@@ -263,14 +263,13 @@ rename the file.
 When no caller is found, for that reason or because the interpreter hides its
 call stack, neither entry is written and a `WARNING:` says so
 (`caller-info-unreadable`; a hidden stack gives a second one, for the script).
-The entry of a dataset's `license_declared=` is not one of these claims yet: it
-keeps the older form, and in that case names the script without its function,
-or is left out when no script can be told.
+The claim of a dataset's `license_declared=` then names the script without its
+function, or is left out when no script can be told.
 
 ### Where a dataset's values come from
 
 Each value taken from a Croissant file or a card has a claim in the dataset
-package's provenance, its licence apart, which keeps the older form above:
+package's provenance:
 
 ```text
 version: Source: corpus.croissant.json | Kind: card | Location: #/sc:version | Asserter: originator | Basis: declared

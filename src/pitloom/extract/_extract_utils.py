@@ -156,8 +156,8 @@ def json_nests_over(raw: bytes, limit: int) -> bool:
 def _download_error(url: str, exc: BaseException, timeout: float) -> CodedValueError:
     """The error for *exc*, which stopped the fetch of *url*: ``download-
     timeout`` when a socket operation timed out, ``access-denied`` for an
-    HTTP 401 or 403, else ``download-network-failed``. *url* is attacker text: masked in the
-    line."""
+    HTTP 401 or 403, else ``download-network-failed``. *url* is attacker
+    text: masked in the line."""
     reason = getattr(exc, "reason", exc)
     if isinstance(reason, TimeoutError):
         return CodedValueError(

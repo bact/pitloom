@@ -33,7 +33,7 @@ from pitloom.extract.ai_model.coreml import read_coreml
 from pitloom.extract.ai_model.formats import Limits, Malformed
 from pitloom.extract.ai_model.limits import ModelOverCap
 from pitloom.logging_config import CODE_ATTR
-from tests.extract.ai_model.entry_text import from_stated, implied, legacy, stated
+from tests.extract.ai_model.entry_text import from_stated, implied, stated
 from tests.fixtures.coreml_build import (
     COREMLTOOLS_VERSION_KEY,
     const,
@@ -108,7 +108,7 @@ def test_a_rich_model_maps_every_field_with_its_claim(tmp_path: Path) -> None:
         "format_version": stated(label, "/specificationVersion"),
         "description": stated(label, at + "shortDescription"),
         "input": stated(label, "/description/input"),
-        "license": legacy(label, at + "license"),
+        "license": stated(label, at + "license"),
         "author": stated(label, at + "author"),
         "output": stated(label, "/description/output"),
         "parameter_count": from_stated(label, _COUNT_AT, "tensor-element-sum"),
