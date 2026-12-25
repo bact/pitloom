@@ -73,6 +73,7 @@ prefix uses.
 | `<ref>` | a branch, tag or commit as the URL names it; escaped when it holds a control character |
 | `<ref-kind>` | what the URL names: `branch`, `tag`, `commit` |
 | `<reference>` | the spdxId a property names, or the other relationship's (`-` if none), a URL's credentials masked; in quotes, escaped, when it holds a control character |
+| `<reference-type>` | the SPDX 3 type a property's value must be of (`Agent`, `software_File`) |
 | `<refusal>` | argparse's reason for refusing the value, on one line (`invalid choice: ...`); never a missing value (`expected ...`) or a conflict (`not allowed with ...`); in quotes, escaped, when it holds a control character |
 | `<what>` | what of an element the ID registry cannot hold: `key`, `name`, `project_root`, `sha256`, `spdxId`, `type name` |
 | `<key>` | the key of a run's report that is missing or of the wrong type, as a path of known keys (`matches[3].scores.eas`), or `top level` |

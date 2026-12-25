@@ -116,7 +116,7 @@ def _to_id_refs(obj: spdx3.SHACLObject, how: _Rewrite) -> None:
             setattr(obj, pyname, new)
     if isinstance(obj, spdx3.simplelicensing_LicenseExpression):
         for entry in obj.simplelicensing_customIdToUri:
-            if isinstance(entry, spdx3.DictionaryEntry):
+            if isinstance(entry, spdx3.DictionaryEntry) and entry.value:
                 entry.value = _as_id_ref(entry.value, how)
 
 

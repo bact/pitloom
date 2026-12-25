@@ -67,6 +67,7 @@ from pitloom.messages._fragments_say import (
     warn_claim_unread,
     warn_fragment_unread,
     warn_reference_not_found,
+    warn_reference_type,
     warn_run_record,
     warn_same_document,
     warn_source_outcome_dropped,
@@ -75,6 +76,10 @@ from pitloom.messages._fragments_say import (
 from pitloom.messages._loom_sdk import (
     DATASET_REFERENCE_LINE,
     REFERENCE_NOT_FOUND_DATASET,
+)
+from pitloom.messages._reference_type_invalid import (
+    REFERENCE_TYPE_INVALID,
+    REFERENCE_TYPES_LINE,
 )
 from pitloom.messages._sbom_input import (
     DOCUMENT_INVALID_LINE,
@@ -134,6 +139,8 @@ __all__ = [
     "REFERENCES_LINE",
     "REFERENCE_LINE",
     "REFERENCE_NOT_FOUND",
+    "REFERENCE_TYPE_INVALID",
+    "REFERENCE_TYPES_LINE",
     "REFERENCE_NOT_FOUND_DATASET",
     "REQUIRED_MISSING_LINE",
     "REQUIRED_NOT_JSON_LINE",
@@ -168,6 +175,7 @@ __all__ = [
     "warn_claim_unread",
     "warn_fragment_unread",
     "warn_reference_not_found",
+    "warn_reference_type",
     "warn_run_record",
     "warn_same_document",
     "warn_source_outcome_dropped",
