@@ -106,9 +106,8 @@ class _MergeIndex:
     ) -> None:
         self.exporter = exporter
         self.namespace = namespace
-        #: The document's Annotations and relationships as a fragment finds them.
+        #: The document's Annotations as a fragment finds them.
         self.annotations = AnnotationsAbout((), (), (), {}, self.held_id)
-        self.edges = HeldEdges((), {}, self.held_id)
         self.own_objects = tuple(exporter.object_set.objects)
         #: The elements each id was given to, and the ids referred to.
         self.owners = IdOwners(self.own_objects, self.find_by_id)
@@ -124,6 +123,7 @@ class _MergeIndex:
         self.generated = GeneratedValues(self.model_names, exporter.object_set.objects)
         #: The licences Pitloom concluded in the base and each fragment.
         self.conclusions = PitloomConclusions(exporter)
+        self.edges = HeldEdges(self.held_id, self.conclusions.is_ours)
         #: The fields two documents of the merge state differently.
         self.conflicts = MergeConflicts(self.own_objects, ties=ties)
         #: Each element folded into, by object id (:meth:`finish`).
@@ -301,12 +301,11 @@ class _MergeIndex:
         """The element holding *spdx_id*, whatever its type."""
         return self.exporter.object_set.find_by_id(spdx_id)
 
-    def keep_apart(self, obj: spdx3.SHACLObject) -> None:
-        """Rename *obj*, about to be kept, when an element already holds its
-        id (of another type, or of its type with a conflicting digest, see
-        :func:`hash_conflict`): never two elements with one id. The new
-        id is none of the document's, the fragment's or those dropped, and
-        joins the fragment's."""
+    def keep_apart(self, obj: spdx3.Element) -> None:
+        """Rename *obj*, about to be kept, when another element (see
+        :func:`_find_survivor`) holds its id: never two elements with one id.
+        The new id is none of the document's, the fragment's or those dropped,
+        and joins the fragment's."""
         spdx_id = getattr(obj, "spdxId", None)
         holder = self.find_by_id(spdx_id) if spdx_id else None
         if holder is None:
@@ -315,8 +314,10 @@ class _MergeIndex:
         if not isinstance(obj, spdx3.Annotation):  # one keeps its own
             namespace = self.namespace or namespace
         taken = (self.exporter.object_set.obj_by_id, self.fragment_ids, self.dropped)
-        prop = differs_in(holder, obj, self.id_map, self.held_id) or ""
-        new_id = rename_id_clash(_as_element(obj), holder, namespace, *taken, prop=prop)
+        prop = differs_in(holder, obj, self.id_map, self.held_id)
+        new_id = rename_id_clash(obj, holder, namespace, *taken, clash=not prop)
+        if prop:
+            self.edges.renamed(str(spdx_id), new_id, prop)
         self.fragment_ids.add(new_id)
         self.conclusions.records.renamed(str(spdx_id), new_id)
 
@@ -374,19 +375,19 @@ def _find_survivor(
 
     An id held with a conflicting digest skips only the id criterion:
     the same bytes elsewhere still unify, else :meth:`_MergeIndex.keep_apart`
-    renames *obj* (and warns, so the name check below stays quiet). So does
-    an id held by another relationship (:func:`differs_in`): *obj* is then the
-    one held under another id (:class:`HeldEdges`), or a new one. An Annotation
-    has a rule of its own (:class:`AnnotationsAbout`)."""
+    renames *obj* (and warns, so the name check below stays quiet). An id of
+    another relationship (:func:`differs_in`) leaves the one of another id, or
+    none. :class:`AnnotationsAbout` has the rule of an Annotation."""
     spdx_id = getattr(obj, "spdxId", None)
     by_id = index.find_by_id(spdx_id) if spdx_id else None
     if isinstance(obj, spdx3.Annotation):
         return index.annotations.find(obj), "id"
     id_conflict = False
+    if by_id is not None and differs_in(by_id, obj, id_map, index.held_id):
+        return index.edges.find(obj), "id"
     if by_id is not None and type(by_id) is type(obj):
-        another = differs_in(by_id, obj, id_map, index.held_id)
-        if another or hash_conflict(by_id, obj) is None:
-            return index.edges.find(obj) if another else by_id, "id"
+        if hash_conflict(by_id, obj) is None:
+            return by_id, "id"
         id_conflict = True
     if isinstance(obj, LICENSE_TYPES):
         survivor_id = find_license_survivor(obj, index.exporter, pending_licenses)
@@ -398,11 +399,10 @@ def _find_survivor(
             return by_hash, "sha256"
         if not id_conflict:
             index.names.warn_if_other(element)
-    if isinstance(obj, _STRUCTURAL_TYPES):
-        structural_dup = index.find_structural_duplicate(obj)
-        if structural_dup is not None:
-            return structural_dup, "structural"
-    return None, ""
+    if not isinstance(obj, _STRUCTURAL_TYPES):
+        return None, ""
+    structural_dup = index.find_structural_duplicate(obj)
+    return structural_dup, "structural" if structural_dup is not None else ""
 
 
 def _resolve_ids(
@@ -459,7 +459,7 @@ def _merge_fragment_set(
         id_map,
         index.held_id,
     )
-    index.edges = HeldEdges(index.exporter.object_set.objects, id_map, index.held_id)
+    index.edges.open_fragment(index.exporter.object_set.objects, objects, id_map)
     for obj in objects:
         if isinstance(obj, ENVELOPE_TYPES):
             envelopes.append(obj)
@@ -468,7 +468,7 @@ def _merge_fragment_set(
         survivor, criterion = _find_survivor(obj, index, pending_licenses, id_map)
         if survivor is None:
             index.owners.hold(obj)
-            index.keep_apart(obj)
+            index.keep_apart(_as_element(obj))
             kept.append(obj)
             continue
         own_id = require_spdx_id(_as_element(obj))

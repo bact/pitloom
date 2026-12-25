@@ -56,7 +56,10 @@ add elements, so the relation had no way onto that edge.
   with other ends or scopes (`_fragments_one_edge.py`): two runs number theirs
   differently, and one class for all would else join a `dependsOn` to `b` and
   one to `c`. The later one is first looked for under another id (`HeldEdges`),
-  so merging a result with one of its parts adds nothing. For the other types
+  so merging a result with one of its parts adds nothing; not under one that
+  another edge of the same fragment restates (the two can conflict), nor may one
+  of a person and Pitloom's conclusion be taken for the other. The line is said
+  once all is folded, for the pairs still two. For the other types
   (`contains`) other ends stay a conflict of one relationship.
   Taken 2026-12-25, owner to confirm.
 - Type `other` (owner ruling R-82, 2026-12-23: the fold stays in every

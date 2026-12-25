@@ -451,3 +451,29 @@ def test_an_older_sboms_conclusion_is_not_the_authors(
     for files in itertools.permutations([older, ours]):
         graph = _merge(tmp_path, files)
         assert said(graph, _named(graph)).concluded == ["ISC", "MIT"]
+
+
+def test_a_conclusion_by_hand_is_not_pitlooms_under_any_id(tmp_path: Path) -> None:
+    """Of the licence Pitloom concluded, under the id of another relationship
+    of the SBOM: another fragment's conclusion does not replace it."""
+    sbom = _build(tmp_path)
+    graph, package = graph_of_sbom(sbom.read_text(encoding="utf-8")), _package(sbom)
+    (declared,) = (
+        e["spdxId"]
+        for e in graph
+        if e.get("relationshipType") == "hasDeclaredLicense" and e["from"] == package
+    )
+    by_hand = _concluding(tmp_path, package, "MIT", name="one")
+    text = by_hand.read_text(encoding="utf-8")
+    by_hand.write_text(text.replace(f"{_NS}-one#R0", declared), encoding="utf-8")
+    other = _concluding(tmp_path, package, "ISC", name="two")
+    for files in itertools.permutations([sbom, by_hand, other]):
+        merged = _merge(tmp_path, files)
+        by_id = {e["spdxId"]: e for e in merged if "spdxId" in e}
+        concluded = [
+            license_value(by_id[end])
+            for e in merged
+            if e.get("relationshipType") == "hasConcludedLicense"
+            for end in e["to"]
+        ]
+        assert sorted(map(str, concluded)) == ["ISC", "MIT"], files

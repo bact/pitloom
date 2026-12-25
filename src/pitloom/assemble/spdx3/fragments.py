@@ -93,6 +93,7 @@ from pitloom.export._spdx3_credentials import mask_object_values
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.logging_config import configure_logging
 from pitloom.messages import emit
+from pitloom.messages.fragment_merges import say_relationship_both_kept
 from pitloom.messages.fragments import (
     FRAGMENT_MISSING,
     REQUIRED_MISSING_LINE,
@@ -170,6 +171,12 @@ def _amend_relationships(exporter: Spdx3JsonExporter, index: _MergeIndex) -> lis
     own first; return the roots of *index* with a folded id as the one kept."""
     index.finish()
     folded = amend_relationships(exporter, merge=True, own_ids=index.own_relationships)
+    for one_id, other_id, prop in index.edges.said(
+        folded, exporter.object_set.obj_by_id
+    ):
+        say_relationship_both_kept(
+            log, spdx_id=one_id, other_id=other_id, prop=prop, merge=True
+        )
     index.conflicts.ids.relationships = folded
     return [folded.get(root, root) for root in index.roots]
 

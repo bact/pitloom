@@ -13,7 +13,7 @@ See also: :mod:`pitloom.assemble.spdx3._fragments_unify` (one id) and
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Container, Iterable, Mapping
 from typing import Any, Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -136,7 +136,7 @@ def differs_in(
     id_map: Mapping[str, str],
     held_id: Callable[[str], str],
 ) -> str | None:
-    """What makes *held* and *obj*, two elements of one id and class, two
+    """What makes *held* and *obj*, two elements of one id, two
     statements: another ``relationshipType``, and for two relationships of
     :data:`_NEVER_A_UNION` the first of ``from``, ``to`` (*obj*'s ends through
     *id_map*, *held*'s through *held_id*, as it may name an id dropped since)
@@ -163,27 +163,52 @@ def differs_in(
     return None if held_scope == scope else moves_to_scope(held, obj)
 
 
-# pylint: disable-next=too-few-public-methods
 class HeldEdges:
-    """The relationships of the merged document as a fragment finds them
-    (*held*), by :func:`edge_key`. *id_map*, *held_id*: as for
-    :func:`differs_in`, read when one is looked up."""
+    """The relationships of the merged document, for one of a fragment whose
+    id another one holds (:func:`differs_in`). *held_id*: as for
+    :func:`differs_in`. *is_ours*: whether Pitloom concluded the licence of a
+    relationship."""
 
     def __init__(
         self,
-        held: Iterable[spdx3.SHACLObject],
-        id_map: Mapping[str, str],
         held_id: Callable[[str], str],
+        is_ours: Callable[[spdx3.Relationship], bool],
     ) -> None:
+        self._held_id = held_id
+        self._is_ours = is_ours
+        self._renamed: list[tuple[str, str, str]] = []
+        self.open_fragment((), (), {})
+
+    def open_fragment(
+        self,
+        held: Iterable[spdx3.SHACLObject],
+        objects: Iterable[spdx3.SHACLObject],
+        id_map: Mapping[str, str],
+    ) -> None:
+        """Start a fragment of *objects* that finds the document as *held*.
+        *id_map*: as for :func:`differs_in`, read when one is looked up."""
         self._held = tuple(held)
         self._id_map = id_map
-        self._held_id = held_id
         self._by_key: dict[tuple[Any, ...], list[spdx3.Relationship]] | None = None
+        self._stated = {
+            require_spdx_id(o): o for o in objects if isinstance(o, spdx3.Relationship)
+        }
+        self._restated: set[int] = set()
+
+    def _is_free(self, held: spdx3.Relationship) -> bool:
+        """Whether no other relationship of the fragment is folded into *held*,
+        by its id or through :meth:`find`: two of them can conflict."""
+        own = self._stated.get(require_spdx_id(held))
+        return id(held) not in self._restated and (
+            own is None
+            or differs_in(held, own, self._id_map, self._held_id) is not None
+        )
 
     def find(self, obj: spdx3.SHACLObject) -> spdx3.Relationship | None:
         """The held relationship that *obj*, whose id another one holds,
         restates: a merge gave it another id before. None for the type
-        ``other``, which does not say what it is."""
+        ``other``, which does not say what it is, and for one of the two that
+        Pitloom concluded: only that one gives way to another conclusion."""
         if (
             not isinstance(obj, spdx3.Relationship)
             or obj.relationshipType == spdx3.RelationshipType.other
@@ -195,5 +220,30 @@ class HeldEdges:
             for rel in sorted(rels, key=lambda r: natural_id(require_spdx_id(r))):
                 self._by_key.setdefault(edge_key(rel, self._held_id), []).append(rel)
         key = edge_key(obj, lambda i: self._id_map.get(i, i))
-        same = self._by_key.get(key, ())
-        return next((r for r in same if first_clash(r, obj, frozenset()) is None), None)
+        for held in self._by_key.get(key, ()):
+            if (
+                first_clash(held, obj, frozenset()) is None
+                and self._is_ours(held) == self._is_ours(obj)
+                and self._is_free(held)
+            ):
+                self._restated.add(id(held))
+                return held
+        return None
+
+    def renamed(self, old_id: str, new_id: str, prop: str) -> None:
+        """Note that a relationship of *old_id* is kept as *new_id*, as the
+        one that holds *old_id* has another *prop*."""
+        self._renamed.append((old_id, new_id, prop))
+
+    def said(
+        self, folded: Mapping[str, str], in_document: Container[str]
+    ) -> list[tuple[str, str, str]]:
+        """What :meth:`renamed` noted, for the pairs that are still two in the
+        finished document: *folded* are the ids folded since, each with the
+        kept one's."""
+        return [
+            (kept_id, new_id, prop)
+            for old_id, new_id, prop in self._renamed
+            if (kept_id := folded.get(old_id, old_id)) in in_document
+            and new_id in in_document
+        ]

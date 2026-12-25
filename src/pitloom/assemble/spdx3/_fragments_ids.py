@@ -23,10 +23,7 @@ from pitloom.assemble.spdx3._fragments_hashes import hash_conflict
 from pitloom.core.annotation_id import annotation_id_prefix, statement_kind
 from pitloom.export.spdx3_json import require_spdx_id
 from pitloom.id_registry import type_id_prefix
-from pitloom.messages.fragment_merges import (
-    say_relationship_both_kept,
-    warn_id_conflict,
-)
+from pitloom.messages.fragment_merges import warn_id_conflict
 
 log = logging.getLogger(__name__)
 
@@ -49,14 +46,14 @@ def rename_id_clash(
     holder: spdx3.SHACLObject,
     namespace: str,
     *taken: Container[str],
-    prop: str = "to",
+    clash: bool = True,
 ) -> str:
     """Give *obj* a fresh id in *namespace*, none of *taken*, because
     *holder* already holds its id (*holder* is of another type, or of the
     same type with a conflicting digest); log the one ``WARNING:`` and
-    return the new id. A relationship held by another of other ends
-    (:func:`~pitloom.assemble.spdx3._fragments_one_edge.differs_in`: *prop*) is two
-    statements, not a clash of elements: one ``INFO:``. Two Annotations are
+    return the new id. Two relationships that are two statements
+    (:func:`~pitloom.assemble.spdx3._fragments_one_edge.differs_in`) are no
+    *clash*: the caller says so. Two Annotations are
     two statements a build numbered alike, both kept: a ``DEBUG`` line. A record
     of Pitloom's keeps its kind in the new id.
 
@@ -75,19 +72,14 @@ def rename_id_clash(
             "Merge: two statements hold the id %s; the later is now %s.", old_id, new_id
         )
         return new_id
-    if two_statements and isinstance(obj, spdx3.Relationship):
-        obj.spdxId = new_id
-        say_relationship_both_kept(
-            log, spdx_id=old_id, other_id=new_id, prop=prop, merge=True
+    if clash:
+        warn_id_conflict(
+            log,
+            spdx_id=old_id,
+            element_type=type_name,
+            holder_type=type(holder).__name__,
+            new_id=new_id,
+            hash_algorithm=algorithm,
         )
-        return new_id
-    warn_id_conflict(
-        log,
-        spdx_id=old_id,
-        element_type=type_name,
-        holder_type=type(holder).__name__,
-        new_id=new_id,
-        hash_algorithm=algorithm,
-    )
     obj.spdxId = new_id
     return new_id

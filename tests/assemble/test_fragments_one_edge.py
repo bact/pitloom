@@ -27,6 +27,7 @@ pytestmark = pytest.mark.platform  # files written, read and merged
 _BASE = "https://example.org/base"
 _FRAG = "https://example.org/frag"
 _ID = f"{_BASE}#Relationship-1"
+_ID2 = f"{_BASE}#Relationship-2"
 _SCOPED = "LifecycleScopedRelationship"
 
 
@@ -90,6 +91,16 @@ _OTHERS: dict[str, tuple[dict[str, Any], dict[str, Any], str]] = {
         _edge("", relationshipType="contains"),
         _edge("", relationshipType="generates"),
         "relationshipType",
+    ),
+    "class": (
+        _edge("runtime"),
+        _edge("", relationshipType="contains"),
+        "relationshipType",
+    ),
+    "base-model": (
+        _edge("", relationshipType="descendantOf"),
+        _edge("", relationshipType="descendantOf", to=[f"{_BASE}#c"]),
+        "to",
     ),
     "licence": (
         _edge("", relationshipType="hasDeclaredLicense", to=[f"{_BASE}#MIT"]),
@@ -168,7 +179,7 @@ def test_the_edges_of_two_files_are_renamed_once(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
     """The second and third file state two edges under the ids of the first's."""
-    ids = [_ID, f"{_BASE}#Relationship-2"]
+    ids = [_ID, _ID2]
     ends = [[f"{_BASE}#b"], [f"{_BASE}#c"]]
     optional = [
         _edge("", relationshipType="hasOptionalDependency", spdxId=i, to=to)
@@ -203,3 +214,110 @@ def test_two_others_of_one_id_and_other_types_stay_apart(
         e["comment"] for e in merged.values() if e.get("relationshipType") == "other"
     ]
     assert sorted(found) == sorted(set(statements))
+
+
+def _note(at: int, subject: str, text: str) -> dict[str, Any]:
+    return {
+        "type": "Annotation",
+        "spdxId": f"{_FRAG}#Annotation-{at}",
+        "annotationType": "other",
+        "subject": subject,
+        "statement": text,
+    }
+
+
+def _noted(merged: dict[str, dict[str, Any]], prop: str) -> list[tuple[str, Any]]:
+    """Each note on an edge of *merged*, with the *prop* of that edge."""
+    return sorted(
+        (e["statement"], merged[e["subject"]].get(prop))
+        for e in merged.values()
+        if "relationshipType" in merged.get(e.get("subject", ""), {})
+    )
+
+
+@pytest.mark.parametrize("flip", [False, True], ids=["in-order", "reversed"])
+@pytest.mark.parametrize("later", ["by-id", "by-find"])
+def test_two_edges_of_a_file_are_not_folded_into_one(
+    tmp_path: Path, later: str, flip: bool
+) -> None:
+    """Both restate an edge of the other file, and conflict with each other."""
+    to_c = {"to": [f"{_BASE}#c"]}
+    held = [_edge("runtime"), _edge("runtime", spdxId=_ID2, **to_c)]
+    second = _ID2
+    if later == "by-find":
+        second = f"{_BASE}#Relationship-3"
+        held.append(_edge("build", spdxId=second))
+    stated = [
+        _edge("runtime", completeness="complete", **to_c),
+        _edge("runtime", completeness="incomplete", spdxId=second, **to_c),
+    ]
+    notes = [_note(1, _ID, "complete"), _note(2, second, "incomplete")]
+    documents = [_document(_BASE, *held), _document(_FRAG, *stated, *notes)]
+    if flip:
+        documents.reverse()
+    merged = _merge(tmp_path / "1", *documents)
+    assert _noted(merged, "completeness") == [
+        ("complete", "complete"),
+        ("incomplete", "incomplete"),
+    ]
+
+
+@pytest.mark.parametrize("flip", [False, True], ids=["in-order", "reversed"])
+def test_two_files_that_number_the_same_edges_otherwise_are_one(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str], flip: bool
+) -> None:
+    """Edges of two classes share one count; each keeps its one note."""
+    documents = [
+        _document(
+            namespace,
+            _edge("", relationshipType="contains", spdxId=contains),
+            _edge(None, spdxId=depends),
+            _note(1, contains, "contains"),
+            _note(2, depends, "dependsOn"),
+        )
+        for namespace, contains, depends in ((_BASE, _ID, _ID2), (_FRAG, _ID2, _ID))
+    ]
+    if flip:
+        documents.reverse()
+    merged = _merge(tmp_path / "1", *documents)
+    assert sum("relationshipType" in e for e in merged.values()) == 2
+    assert _noted(merged, "relationshipType") == [
+        ("contains", "contains"),
+        ("dependsOn", "dependsOn"),
+    ]
+    assert "conflict" not in capfd.readouterr().err
+
+
+def test_no_line_names_an_edge_that_is_folded_later(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """The edge with no scope gets a new id, then is the one that has one."""
+    to_c = {"to": [f"{_BASE}#c"]}
+    merged = _merge(
+        tmp_path / "1",
+        _document(_BASE, _edge("runtime"), _edge("runtime", spdxId=_ID2, **to_c)),
+        _document(_FRAG, _edge(None, **to_c)),
+    )
+    assert [key for key, e in merged.items() if "relationshipType" in e] == [_ID, _ID2]
+    assert "both kept" not in capfd.readouterr().err
+
+
+@pytest.mark.parametrize("outer", ["Relationship-0", "Relationship-9"])
+def test_an_edge_of_an_edge_names_the_one_its_file_does(
+    tmp_path: Path, outer: str
+) -> None:
+    """Also when its id sorts first."""
+    of_it = _edge(
+        None, relationshipType="hasRequirement", spdxId=f"{_BASE}#{outer}", to=[_ID]
+    )
+    merged = _merge(
+        tmp_path / "1",
+        _document(_BASE, _edge("runtime"), of_it),
+        _document(_FRAG, _edge("runtime", to=[f"{_BASE}#c"]), of_it),
+    )
+    named = [
+        [merged[end]["to"] for end in e["to"]]
+        for e in merged.values()
+        if e.get("relationshipType") == "hasRequirement"
+    ]
+    assert sorted(named) == [[[f"{_BASE}#b"]], [[f"{_BASE}#c"]]]
