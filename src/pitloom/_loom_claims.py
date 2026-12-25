@@ -48,7 +48,7 @@ __all__ = [
 #: The provenance field of an element's caller entry.
 CALLER_FIELD: Final = "package"
 #: The ``Tool`` of a caller entry.
-_LOOM_TOOL: Final = "pitloom.loom"
+LOOM_TOOL: Final = "pitloom.loom"
 
 
 @dataclass(frozen=True)
@@ -78,7 +78,7 @@ def caller_claim(caller: LoomCaller) -> cm.Claim:
         asserter=cm.SBOM_TOOL,
         method=cm.DERIVED,
         technique=TECHNIQUE_CALLER_FRAME,
-        tool=_LOOM_TOOL,
+        tool=LOOM_TOOL,
         basis=cm.MEASURED,
     )
 
@@ -120,9 +120,9 @@ def licence_caller_text(caller: LoomCaller | None) -> str:
     if caller is None:
         source = provenance_source("unknown")
         return provenance_segment(
-            source, "Method", f"inspect_caller (tool: {_LOOM_TOOL})"
+            source, "Method", f"inspect_caller (tool: {LOOM_TOOL})"
         )
-    method = f"inspect_caller (tool: {_LOOM_TOOL}, function: {caller.function})"
+    method = f"inspect_caller (tool: {LOOM_TOOL}, function: {caller.function})"
     return legacy_claim_entry(
         caller_claim(caller), LegacyForm(method=method, field=NO_FIELD)
     )
