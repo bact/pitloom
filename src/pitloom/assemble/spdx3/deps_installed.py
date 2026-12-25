@@ -142,14 +142,20 @@ def _environment_version(dep_name: str) -> str | None:
     return version if isinstance(version, str) and version.strip() else None
 
 
-def _say_unread(dep_name: str, *, version_known: bool) -> None:
-    """The ``WARNING:`` that the metadata file of the installed *dep_name*
-    cannot be opened, if that is why it states nothing."""
-    unread = unread_metadata(dep_name)
+def _say_unread(
+    pkg_meta: email.message.Message[str, str], dep_name: str, version: str | None
+) -> None:
+    """The ``WARNING:`` that the metadata file of the installed *dep_name*,
+    to be recorded with *version*, cannot be opened, if that is why
+    *pkg_meta* states nothing, not even a name."""
+    unread = None if pkg_meta_get(pkg_meta, "Name") else unread_metadata(dep_name)
     if unread is not None:
         file, problem = unread
         warn_dependency_metadata_unread(
-            log, file=file, problem=problem, version_known=version_known
+            log,
+            file=file,
+            problem=problem,
+            version_known=version not in (None, UNKNOWN_VERSION),
         )
 
 
@@ -339,10 +345,7 @@ def _enrich_from_installed(
         return set()
 
     target_version = expected_version or dep_package.software_packageVersion
-    if not pkg_meta_get(pkg_meta, "Name"):
-        _say_unread(
-            dep_name, version_known=target_version not in (None, UNKNOWN_VERSION)
-        )
+    _say_unread(pkg_meta, dep_name, target_version)
     installed_version = pkg_meta_get(pkg_meta, "Version")
     if (
         installed_version

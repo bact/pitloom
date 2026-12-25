@@ -458,7 +458,7 @@ def test_an_extra_entry_that_does_not_parse_again_is_skipped(
     marker is joined (packaging before 26.3 writes a marker value holding
     ``"`` as ``"a"b"``; simulated here for every packaging version) is
     skipped with one ``WARNING:``, and the extra's next entry kept."""
-    real = requirements.with_marker
+    real = _extra_expansion.with_marker
 
     def with_marker(text: str, marker: str | None) -> str:
         if text.startswith("bad"):

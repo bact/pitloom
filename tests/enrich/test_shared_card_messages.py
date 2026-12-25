@@ -111,5 +111,5 @@ def test_a_file_of_the_same_relative_path_elsewhere_is_said_too(
             _enrich_twice(Path())
         said.append(coded(caplog))
     assert said[0] == said[1]
-    codes = sorted(code for code, _ in said[0])
+    codes = sorted(str(code) for code, _ in said[0])
     assert codes == ["file-unreadable", "over-cap", "text-malformed", "text-malformed"]
