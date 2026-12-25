@@ -310,6 +310,8 @@ and this project adheres to
 - `LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files, not
   only `LICENSE`, `COPYING` with `.txt`, `.rst`, `.md`; at most 32 per package.
   One of another licence (`FONT-LICENSE.txt`) leaves none concluded ([#910])
+- `loom merge` keeps two `other` relationships that state no text or list, or
+  whose `Annotation`s differ ([#912])
 
 ### Fixed
 
@@ -542,6 +544,7 @@ and this project adheres to
 [#908]: https://github.com/bact/pitloom/pull/908
 [#909]: https://github.com/bact/pitloom/pull/909
 [#910]: https://github.com/bact/pitloom/pull/910
+[#912]: https://github.com/bact/pitloom/pull/912
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
