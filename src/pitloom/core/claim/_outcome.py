@@ -10,10 +10,11 @@ grammar of a claim string (:mod:`pitloom.core.claim._string`), with the
 key ``Outcome`` and only the keys an outcome has, in the one order of
 :data:`OUTCOME_KEY_ORDER`:
 ``Source: big.gguf | Kind: artifact-content | Outcome: refused | Reason:
-over-model-extract-size``. ``Note`` holds a limit that was reached, only
-then: today a wheel's name over its cap (``Note: wheel name, character
-limit 255``, :mod:`pitloom.extract._wheel_container`); step 3 of the
-plan adds a reader's limit.
+over-model-extract-size | Reason-Class: limit``. ``Note`` holds a limit
+that was reached, only then: today a wheel's name over its cap
+(``Note: wheel name, character limit 255``,
+:mod:`pitloom.extract._wheel_container`); step 3 of the plan adds a
+reader's limit.
 
 A ``fields/2`` statement holds an element's outcomes as a list of these
 strings under ``source_outcome`` (the name ruled by the owner, 2026-12-09), in the
@@ -31,6 +32,7 @@ from typing import Final
 
 from pitloom.core.claim._check import outcome_problems
 from pitloom.core.claim._problems import ClaimProblem
+from pitloom.core.claim._reasons import reason_class
 from pitloom.core.claim._records import SourceOutcome, SourceRef
 from pitloom.core.claim._source_keys import (
     SOURCE_KEYS,
@@ -50,11 +52,13 @@ __all__ = [
 ]
 
 #: The keys of an outcome string, in the order they are written: the
-#: source's, as in a claim, then ``Outcome``, ``Reason`` and ``Note``.
+#: source's, as in a claim, then ``Outcome``, ``Reason``, its
+#: ``Reason-Class`` (derived, not given) and ``Note``.
 OUTCOME_KEY_ORDER: Final[tuple[str, ...]] = (
     *SOURCE_KEYS,
     "Outcome",
     "Reason",
+    "Reason-Class",
     "Note",
 )
 #: The key of the list of source outcomes in a ``fields/2`` statement.
@@ -76,10 +80,12 @@ def outcome_string(outcome: SourceOutcome) -> str:
     :data:`OUTCOME_KEY_ORDER`, escaped and sanitised as a claim string is
     (:func:`pitloom.core.claim._string.keyed_string`); *element* is not
     written."""
+    found = None if outcome.reason is None else reason_class(outcome.reason)
     values: dict[str, tuple[str, ...]] = {
         **source_values(outcome.source),
         "Outcome": (outcome.outcome,),
         "Reason": optional_values(outcome.reason),
+        "Reason-Class": optional_values(found),
         "Note": optional_values(outcome.note),
     }
     written: dict[str, tuple[str, ...]] = {}
@@ -119,6 +125,7 @@ def parse_outcome_string(text: str, *, element: str | None = None) -> ParsedOutc
         reader.problem("source-missing", 0)
     if "Outcome" not in reader.plain:
         reader.problem("outcome-missing", 0)
+    reader.check_reason_class()
     problems = tuple(p for _, p in sorted(reader.problems, key=lambda item: item[0]))
     if source is None or found is None:
         return ParsedOutcome(outcome=None, problems=problems)

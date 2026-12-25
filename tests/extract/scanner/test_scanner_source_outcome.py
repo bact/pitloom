@@ -87,7 +87,7 @@ def test_two_files_of_one_name_are_told_apart(tmp_path: Path) -> None:
     found = [outcome_string(m.source_outcome[0]) for m in models]
     assert found == [
         f"Source: demo/{part}/m.gguf | Kind: artifact-content | Container: "
-        f"{_WHEEL} | Outcome: refused | Reason: reader-not-run"
+        f"{_WHEEL} | Outcome: refused | Reason: reader-not-run | Reason-Class: policy"
         for part in ("a", "b")
     ]
 

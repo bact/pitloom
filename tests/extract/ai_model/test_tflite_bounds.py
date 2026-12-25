@@ -103,7 +103,7 @@ def test_the_weight_bound_leaves_only_the_count_unmeasured(
         "Source: m.tflite | Kind: artifact-content"
         " | Location: subgraphs.tensors, buffers | Asserter: sbom-tool"
         " | Method: derived | Technique: tensor-element-sum"
-        " | Basis: not-measured | Reason: over-reader-field-limit"
+        " | Basis: not-measured | Reason: over-reader-field-limit | Reason-Class: limit"
     )
     [record] = warnings
     assert getattr(record, CODE_ATTR) == "over-cap"
@@ -238,10 +238,10 @@ def test_aliased_signatures_keep_one_total_of_names(
     assert len(text) < 64 * 1024
     found = json.loads(text)
     assert len(found) == MAX_MODEL_ENTRIES
-    assert sum(len(s["inputs"]) + len(s["outputs"]) for s in found) == 1000
+    assert sum(len(s["input"]) + len(s["output"]) for s in found) == 1000
     assert meta.provenance["property.signature_def"].endswith(" | Change: cut")
     [record] = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert getattr(record, CODE_ATTR) == "over-cap"
     assert record.getMessage().endswith(
-        "the first 1000 kept in property.signature_def, property.signature_def.inputs"
+        "the first 1000 kept in property.signature_def, property.signature_def.input"
     )

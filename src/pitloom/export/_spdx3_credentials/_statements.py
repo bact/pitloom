@@ -22,6 +22,7 @@ from pitloom.core.claim import (
     location_text,
     parse_outcome_string,
 )
+from pitloom.core.claim.class_problems import is_class_segment
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import ENRICHED_DATASET_PREFIX
 from pitloom.core.provenance import unescape_provenance_value
@@ -162,7 +163,12 @@ def outcome_values(text: str) -> list[tuple[str, str]]:
     for key, value in values.items():
         if value is not None:
             pairs.append((key, value))
-    return pairs
+    # As written, each one: not derived, and a value here may hold anything.
+    for part in text.split(" | "):
+        if is_class_segment(part):
+            written = part.partition("Reason-Class")[2].removeprefix(":").strip()
+            pairs.append(("reason_class", written))
+    return sorted(pairs, key=lambda pair: pair[0])
 
 
 def _segment_values(text: str) -> list[tuple[str, str]]:

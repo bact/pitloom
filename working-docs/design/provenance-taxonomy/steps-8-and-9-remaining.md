@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -68,7 +68,7 @@ ruling pages: corrections are made in place; what it added is marked
 | 9.2a labels of no area | N2, N3, N5 (the skill writes claim strings; `loom fragment validate` warns, Q3 d), T1 built; N6 to N8 gone (ruled 2026-12-24) | N1 gone with U4 ([as built](wiring-step-9/loom-entries-as-built.md)); N2 `document.py:305`, `_dep_groups.py:169`, `:275`; N4 has no writer left |
 | 9.2b a `\|` kept | done, #736 | one leftover, question 8 |
 | 9.2c three renames | done, #712 | |
-| 9.2d reason class | left | `reason_class()` (`core/claim/_reasons.py:150`) has no writer; the class is spelt `unable` (slice 12b, part A) |
+| 9.2d reason class | built (slice 12b, part B) | [as ruled](reason.md#ruled-2026-12-24-a-no-claim-reason-has-the-class-inconclusive) |
 | 9.3a, 9.3b removal | left | 104 files of `src` hold the word `legacy` (`grep`) |
 | 9.4a id seed from typed facts | built, branch `document-id-lock-facts` | [ids-once.md](wiring-step-9/ids-once.md) |
 | 9.4b record ids | built, branch `annotation-ids-by-kind` | [ids-once.md](wiring-step-9/ids-once.md) |
@@ -400,5 +400,5 @@ record per element and field; no `conflict/1` in any corpus SBOM.
 | 12b | `reason_class`, `Reason-Class` beside each reason: `{"reason": "over-hub-fetch-limit", "reason_class": "limit"}`; `not-able` to `unable` (R-80, ruled for this PR); a merge and the conflict parser skip a closed-list word they do not know with one `INFO:` and keep the record (step 9 Q5 C: this release must ship it); the pair rules inside `agrees` (question 7). Part A built: `unable`, the pair rules in `agrees`, and a source outcome Pitloom writes is refused when it breaks a rule | each reason word printed with its class; a fragment with an unknown reason, technique or candidate status is adopted with one line; an `ai-agent` entry with `measured` in `agrees` refused | every source outcome changes: after all areas' reasons; "skipped" must not hide a word Pitloom itself writes wrongly: its own check stays closed |
 | 13 | seed from typed lock facts; `Annotation-<kind>-<n>`; a moved run record `Annotation-run-<16 hex>` (Q14). Two PRs back to back, one report of moved ids. `#Annotation-1` becomes `#Annotation-fields-1` | a hand-set provenance text does not move the id; no bare `Annotation-<n>` | every id moves once more (after 3b, 3c, 7a, 10); question 3 |
 | 14 | the old builders, `legacy` map and `Metadata provenance: ` line go (byte-identical), then their readers, then each marker to 1 (`fields/1`, `Metadata provenance/1: `) | 0 names left by `ast`; the corpus of slice 8 passes; no marker above 1 | an old reader taking the new `fields/1` for the old: 9.4c after 9.3b |
-| 15 | the ledger of names with the page that rules each; a definition per term; the namespace in the mapping set; an entry for the loom library's measured hash (P1) and for a number over the limit (P4) | `--check` of the ledger; an entry in both cases | the owner's pass over the "taken" names comes last |
+| 15 | the ledger of names with the page that rules each; a definition per term; the namespace in the mapping set; an entry for the loom library's measured hash (P1) and for a number over the limit (P4) | `--check` of the ledger; an entry in both cases | the owner's pass over the "taken" names: done 2026-12-25 |
 | 16 | `docs/`, skills read afresh, cumulative sweep against `v0.25.2`, mutation pass on the frozen modules, release commit 0.26.0 | the gates on the second page | docs drift over many PRs: read whole pages, not hits |

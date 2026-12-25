@@ -5,17 +5,18 @@
 
 """The reasons of the claim model: their classes and the catalogue table.
 
-A ``Reason`` says why a source gave nothing. Six classes group the
-reasons (``reason.md``, ruled 2026-12-05); the class is a documented
-grouping and is never recorded. The reasons of a source that was read
-and gave no claim (the fifth outcome) are a second, separate list.
+A ``Reason`` says why a source gave nothing. Seven classes group the
+reasons (``reason.md``). The class is written beside every reason
+(``reason_class``, ``Reason-Class``), derived by the printers
+(:func:`reason_class`), never given by a writer; a reader checks it
+(:func:`reason_class_problem`). The reasons of a source that was read
+and gave no claim (the fifth outcome) are a second, separate list, all
+of the class ``inconclusive``.
 :data:`CATALOGUE_TO_REASON` maps a message catalogue code to the reason
 that can stand behind it; a catalogue variant never enters an SBOM, so
 a variant maps like its family unless it has a reason of its own.
 
-Nothing Pitloom writes reads this module but the check of a source
-outcome (:func:`reasons_of_outcome`) and a test that holds the
-catalogue's ``over-cap`` variants to their reasons.
+A test holds the catalogue's ``over-cap`` variants to their reasons.
 
 See also: :mod:`pitloom.core.claim._vocab_outcome` (the reason and
 outcome lists) and ``working-docs/design/provenance-taxonomy/reason.md``.
@@ -25,7 +26,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from types import MappingProxyType
-from typing import Final, Literal
+from typing import Any, Final, Literal
 
 from pitloom.core.claim._vocab_outcome import (
     NO_CLAIM_REASONS,
@@ -67,13 +68,17 @@ __all__ = [
     "REASON_TO_CLASS",
     "ReasonClass",
     "reason_class",
+    "reason_class_problem",
+    "record_class_problem",
     "reasons_of_class",
     "reasons_of_outcome",
 ]
 
-ReasonClass = Literal["fault", "limit", "policy", "denied", "reference", "unable"]
+ReasonClass = Literal[
+    "fault", "limit", "policy", "denied", "reference", "unable", "inconclusive"
+]
 
-#: The six classes, in the order of the design page.
+#: The seven classes, in the order of the design page.
 REASON_CLASSES: Final[tuple[ReasonClass, ...]] = (
     "fault",
     "limit",
@@ -81,9 +86,10 @@ REASON_CLASSES: Final[tuple[ReasonClass, ...]] = (
     "denied",
     "reference",
     "unable",
+    "inconclusive",
 )
 
-#: The class of each reason (never recorded).
+#: The class of each reason, the no-claim reasons included.
 REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
     {
         REASON_OVER_DATASET_HASH_SIZE: "limit",
@@ -115,6 +121,8 @@ REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
         REASON_TOOL_FAILED: "fault",
         REASON_TOOL_NOT_APPLICABLE: "unable",
         REASON_ENTRY_UNSUPPORTED: "unable",
+        # A source read that gave no claim (ruled 2026-12-24).
+        **dict.fromkeys(NO_CLAIM_REASONS, "inconclusive"),
     }
 )
 
@@ -154,10 +162,44 @@ def reason_class(reason: str) -> ReasonClass | None:
     return REASON_TO_CLASS.get(reason)
 
 
+def reason_class_problem(
+    reason: str | None, written: str | None, *, no_reason: bool = False
+) -> str | None:
+    """The code of what is wrong with the class *written* beside *reason*,
+    else ``None``: a reason of a closed list with no class or another, or a
+    class with no reason. A reason this version does not know is not
+    checked; *no_reason* says *reason* is a known value that is no reason
+    (a conclusion's own), so it takes no class."""
+    expected = None if reason is None else reason_class(reason)
+    if expected is not None:
+        if written is None:
+            return "reason-class-missing"
+        return None if written == expected else "reason-class-wrong"
+    if written is not None and (reason is None or no_reason):
+        return "reason-class-without-reason"
+    return None
+
+
+def record_class_problem(
+    reason: str | None, record: Mapping[Any, object], *, no_reason: bool = False
+) -> str | None:
+    """:func:`reason_class_problem` of the ``reason_class`` of the JSON
+    object *record*; one that is no string is ``reason-class-malformed``."""
+    written = record.get("reason_class")
+    if "reason_class" in record and not isinstance(written, str):
+        return "reason-class-malformed"
+    return reason_class_problem(
+        reason,
+        written if isinstance(written, str) else None,
+        no_reason=no_reason,
+    )
+
+
 def reasons_of_class(class_name: str) -> tuple[str, ...]:
     """The reasons of a class, in :data:`~pitloom.core.claim._vocab.REASONS`
-    order (none for an unknown class)."""
-    return tuple(r for r in REASONS if REASON_TO_CLASS.get(r) == class_name)
+    order, then that of the no-claim reasons (none for an unknown class)."""
+    listed = (*REASONS, *NO_CLAIM_REASONS)
+    return tuple(r for r in listed if REASON_TO_CLASS.get(r) == class_name)
 
 
 def reasons_of_outcome(outcome: str) -> tuple[str, ...]:

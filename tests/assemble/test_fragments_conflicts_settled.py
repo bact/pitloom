@@ -253,6 +253,8 @@ def test_a_candidate_is_known_by_its_mask(masked_first: bool) -> None:
         ("ai_metricDecisionThreshold", None, "metric_decision_threshold"),
         ("ai_metric", "f1.x", "metric.f1.x"),
         ("software_downloadLocation", None, "download_url"),
+        ("software_homePage", None, "home_page_url"),
+        ("software_packageUrl", None, "package_url"),
     ],
 )
 def test_the_field_of_a_property(pyname: str, key: str | None, name: str) -> None:

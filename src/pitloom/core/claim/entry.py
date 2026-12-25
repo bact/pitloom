@@ -31,6 +31,7 @@ from pitloom.core.claim import (
     claim_string,
     parse_claim_string,
 )
+from pitloom.core.claim.class_problems import blocking
 
 __all__ = [
     "ClaimEntry",
@@ -86,7 +87,7 @@ def entry_claims(text: ClaimText) -> tuple[Claim, ...] | None:
     if isinstance(text, ClaimEntry):
         return text.claims
     parsed = parse_claim_string(text, field="")
-    if parsed.problems:
+    if blocking(parsed.problems):
         return None
     return (parsed.claim,)
 

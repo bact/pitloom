@@ -184,8 +184,8 @@ WARNING: FILE=hf/config.json: larger than the 4194304-byte model-config cap; no 
 ```
 
 ```text
-Source outcome/1: Source: config.json | Kind: companion-file | Container: hf | Outcome: failed | Reason: source-malformed
-Source outcome/1: Source: config.json | Kind: companion-file | Container: hf | Outcome: refused | Reason: over-reader-model-limit | Note: model config, byte limit 4194304
+Source outcome/1: Source: config.json | Kind: companion-file | Container: hf | Outcome: failed | Reason: source-malformed | Reason-Class: fault
+Source outcome/1: Source: config.json | Kind: companion-file | Container: hf | Outcome: refused | Reason: over-reader-model-limit | Reason-Class: limit | Note: model config, byte limit 4194304
 ```
 
 The limits are fixed: no option raises them. The largest `config.json` on
