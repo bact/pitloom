@@ -35,15 +35,18 @@ that does not say where a value of one of its kinds went. Put it right in
 place of `--base` and `--head`: it compares the runs in `OUT` anew and makes
 none.
 
-A rule names a kind for good, so a later pull request that makes the same kind
-in the same runs is not told. To see what came since an earlier sweep, give its
-head as `--base`, with `--unread` and no `--report`: every difference is listed.
+A rule names a kind by a pattern, so `seen.jsonl` holds a digest of the
+differences of each kind as they were read: `WARNING: KIND=...: not the
+differences read` tells of others under an old kind (not in `p-env`, which
+differs per machine). Read them, then record them with `--again --accept`. To
+see what came since an earlier sweep alone, give its head as `--base`, with
+`--unread` and no `--report`: every difference is listed.
 
 ## How to read it
 
 - A **kind** is a difference with the input's own names taken out
   (`property Package software_packageVersion gone`). A **change** is a rule: the
-  kinds one decision made, in the runs it was read in. *Runs* counts the runs
+  kinds one decision made. *Runs* counts the runs
   that show it; under "Facts lost", those that lose the fact.
 - The corpus is the fixtures' models, projects, lock files and sdists, the
   Hatchling hook, the Hub, PyPI and Git routes over `127.0.0.1`, the
@@ -84,10 +87,10 @@ it come back as `Agrees: LICENSE`, with its match, when the licence entries
 take the claim form
 ([PR 7.3](../design/provenance-taxonomy/wiring-step-7/licences.md#pr-73-the-form)),
 which is to be in before the release: until then those entries are under
-`legacy`, in 84 of the 95 runs none of the project's licence entries names it,
-and only an `INFO:` line names it. No change log line is written for it. If 7.3
-is not in, one is needed under #846: "the entry of a concluded licence names
-the rule, no longer the licence file it was read from".
+`legacy`, and in 84 runs no licence entry of the project names it; an `INFO:`
+line does (not for the `CITATION.cff` of black, 2 runs). No change log line is
+written for it. If 7.3 is not in, one is needed under #846: "the entry of a
+concluded licence names the rule, no longer the licence file it was read from".
 
 Untold, and worth a line under #891; proposed, not written: "a dataset size the
 `loom` SDK measures has a `byte_size` entry". The other untold changes, listed
@@ -116,10 +119,10 @@ Base: `v0.25.2` (`814b534cf`). Head: `f355ea07c`. Inputs: 190, runs: 352 on each
 - where the readme, keywords and Python requirement were read (no SPDX property holds these values, so only the entry is gone) (#707; told; 67 runs).
 - the requirement of each dependency (`>=2.0`, its marker): only the `declared_constraint` entry held it (the names of extras stay, in the relationship's comment) (#721; told; 98 runs).
 - the Merkle root of a project that holds a Git LFS pointer (#823; told; 2 runs).
-- which licence file a project's concluded licence was read from, by which rule (`single-text`) and LicenseID version, where the metadata states a licence too (#846, #864; **not told**; 95 runs).
+- which file a project's concluded licence was read from, by which rule and LicenseID version, where the metadata states a licence too (#846, #864; **not told**; 84 runs).
 - the licence concluded from the licence file of a project whose metadata states another (it is declared now) (#846; told; 2 runs).
-- the words `Expat license`, `PSFL`, `Public domain` of a dependency (an `INFO:` line says each), and `BSD` of nodeenv and semantic-version, whose `BSD License` is declared; the text in the `License` field of numpydoc, which is read as BSD-2-Clause; the `-or-later` of fickling's declared licence (its concluded one has it) (#864, #867, #910; told; 11 runs).
-- the type `numpy array` of a NumPy file and `neural network` of an ONNX graph (neither was read from the file) (#726; told; 32 runs).
+- the words `Expat license`, `PSFL`, `Public domain` of a dependency (an `INFO:` line says each), and `BSD` of nodeenv and semantic-version, whose `BSD License` is declared; two classifiers joined, `ISC AND MIT`, each declared now; the text in the `License` field of numpydoc, which is read as BSD-2-Clause; the `-or-later` of fickling's declared licence (its concluded one has it) (#864, #867, #910; told; 11 runs).
+- the type `numpy array` of a NumPy file and `neural network` of an ONNX graph (neither was read from the file) (#726; told; 18 runs).
 - where a model's framework (22 runs) and its framework version (6) were read; the version itself was in no SBOM of 0.25.2 here either (#717; told; 28 runs).
 
 Gone, and not a loss:
@@ -138,16 +141,17 @@ Gone, and not a loss:
 - A bundled library told by its suffix alone is `contains` (#817): the edge is `contains`.
 - A dependency stated twice is one relationship (#777, #806): the two said the same.
 - Each dependency, and each project whose licence file agrees, gets a concluded licence (#846, #864): a dependency's licence that a classifier names is not detected from its licence file, so has no detection entry.
-- The entry of a licence concluded names the rule that concluded it (`sole-statement`, `statements-agree`), not the licence file, and a licence read from a file has no `Rule` (#846, #864): the entry of a licence read from a wheel's own metadata says `wheel`, not the file name, and that of numpydoc the metadata it is now read from.
+- The entry of a licence concluded names the rule that concluded it (`sole-statement`, `statements-agree`), not the licence file, and a licence read from a file has no `Rule` (#846, #864): a licence read from a file is no longer said to be of the rule `single-text`; the entry of a licence read from a wheel's own metadata says `wheel`, not the file name, and that of numpydoc the metadata it is now read from.
 - A stated family (`BSD License`), or words that name no licence, is no conflict with a licence (#819, #858, #864): the two statements agree, or one names no licence.
 - Which licences and texts a package declares: `Expat license` or `Public domain` beside a licence is passed over; classifiers are each declared; more licence files are read (#864, #867, #910): the entry of the text `BSD` names one of the packages that state it.
 - `LICENSE-MIT` and the like are read: a licence, `software_copyrightText` (was `NOASSERTION`), `[license-ambiguous/several-texts]` (#910): `NOASSERTION` gives way to the text.
+- `ai_typeOfModel` only when observed (#726): the entry went with the value; of a Hub model, only from the comment.
 - JSON keys `input`, `output` in `ai_informationAboutApplication` (#717): the same values under the new keys.
 - CRFsuite and fastText names: `attribute_count`, `feature_count`, `loss_name` (#879): the entries under the new names.
 - Hugging Face Hub provenance is written as claims, a source for each file; an entry for each `hf.*` value (#715): one entry for each list (`extra_list.<name>`), not one for all.
 - A base-model edge's comment is `derivation: <word>`; `hf.base_model` is the card's list (#776): the same values in the new form.
-- A merge unifies a file also by a digest it got in the same merge (#876): the two datasets are one.
 - The ids of a model file's own SBOM take in its SHA-256 (#915): the document an enrichment names has its new id.
+- A merge unifies a file also by a digest it got in the same merge (#876): the two datasets are one.
 
 ## Every change, by area
 
@@ -196,7 +200,7 @@ Gone, and not a loss:
 | At the `full` detail the comment holds only what it holds at `minimal` | #694, #707, #715, #721 | 93 | 12 | "at `detail = "full"` the comment line holds" |
 | A run record in every SBOM | #694, #837 | 319 | 4 | "with a run record in every SBOM" |
 | Statements are `fields/2`: claims, renamed keys; more elements have one | #683, #694, #707, #715, #823, #846, #891 | 312 | 13 | "Content-fact provenance is written as claims (`fields/2`" |
-| A conflict record of the project's metadata or of a dependency's version is `conflict/2`; one with a licence file stays `conflict/1` | #725, #731, #863 | 14 | 1 | "is a `conflict/2` record" |
+| A conflict record of the project's metadata, a licence or a dependency's version is `conflict/2` | #725, #731, #863, #916 | 14 | 1 | "is a `conflict/2` record" |
 | The id of a provenance annotation says its kind | #890 | 321 | 2 | "The id of a provenance annotation says its kind" |
 | The ids of a project with a lock or pin file change once | #884 | 38 | 10 | "The document id of a project with a lock or pin file" |
 | A wheel is named by its own metadata, not by its file name; one whose `WHEEL` has no `Tag`, as those of this corpus, is `wheel` | #705, #707 | 7 | 2 | **none** |
@@ -250,6 +254,7 @@ Gone, and not a loss:
 | A base-model edge's comment is `derivation: <word>`; `hf.base_model` is the card's list | #776 | 22 | 4 | "A base-model edge's comment is `derivation: <word>`" |
 | A dataset's role is a comment of its relationship | #762, #767 | 16 | 3 | "with a comment `dataset role: <role>[, ...]`" |
 | Preserved model metadata is `artifact-metadata/3` | #862 | 110 | 1 | "Preserved model metadata is `artifact-metadata/3`" |
+| The ids of a model file's own SBOM take in its SHA-256 | #915 | 64 | 8 | "The ids of a model file's own SBOM" |
 
 ### Merge and loom
 
@@ -262,12 +267,6 @@ Gone, and not a loss:
 | A merge unifies a file also by a digest it got in the same merge | #876 | 1 | 6 | "`loom merge` unifies a file with an earlier copy also by a digest" |
 | Each hash the `loom` SDK measures has a `verified_using` entry | #683, #891 | 2 | 4 | "Each hash the `loom` SDK measures has a `verified_using` entry" |
 | Each size the `loom` SDK measures of a dataset has a `byte_size` entry | #891 | 3 | 2 | **none** |
-
-### AI models and datasets
-
-| Change | PR | Runs | Kinds | Change log line |
-| --- | --- | --- | --- | --- |
-| The ids of a model file's own SBOM take in its SHA-256 | #915 | 64 | 8 | "The ids of a model file's own SBOM" |
 
 ## Change log lines the sweep does not show
 

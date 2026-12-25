@@ -197,7 +197,9 @@ def remote_sweep_fixture(
     return loaded
 
 
-_RELEASE_MODULES = ("read", "diff", "rules", "report", "trace", "corpus", "cli_driver")
+_RELEASE_MODULES = (
+    *("read", "diff", "rules", "report", "seen", "trace", "corpus", "cli_driver"),
+)
 
 
 @pytest.fixture(name="rs")

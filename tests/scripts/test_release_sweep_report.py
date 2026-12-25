@@ -92,6 +92,56 @@ def table_fixture(rs: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> Any:
     return put
 
 
+def test_a_value_no_rule_was_read_for_is_of_no_rule(
+    rs: SimpleNamespace, table: Any
+) -> None:
+    table({"what": "one", "was": ("1",)})
+    sweep = _swept(rs, ("x", False))
+    sweep.kinds["x"].append(rs.diff.Difference("x", "c/full", "s", "9", "2"))
+    assert [one.run for one in rs.report.unruled(sweep.kinds)["x"]] == ["c/full"]
+    assert "- one (#1; 1 runs)." in rs.report.report(sweep, "")
+
+
+@pytest.mark.parametrize(
+    ("again", "told"),
+    [
+        ({}, None),
+        ({"head": "3"}, "1 in 1 runs, now 1 in 1"),
+        ({"base": "3"}, "1 in 1 runs, now 1 in 1"),
+        ({"subject": "t"}, "1 in 1 runs, now 1 in 1"),
+        ({"run": "b/full"}, "1 in 1 runs, now 1 in 1"),
+        ({"kind": "y"}, "0 in 0 runs, now 1 in 1"),
+        (None, "1 in 1 runs, now 0 in 0"),
+    ],
+    ids=lambda value: "",
+)
+def test_a_difference_that_was_not_read_is_told(
+    rs: SimpleNamespace, tmp_path: Path, again: Any, told: str | None
+) -> None:
+    held = {"kind": "x", "run": "a/full", "subject": "s", "base": "1", "head": "2"}
+    path = tmp_path / "seen.jsonl"
+    # The environment of the sweep is another on each machine.
+    here = rs.diff.Difference(**{**held, "run": "p-env/full", "head": "8"})
+    rs.seen.write_seen(path, {"x": [rs.diff.Difference(**held), here]})
+    new: dict[str, list[Any]] = {}
+    if again is not None:
+        one = rs.diff.Difference(**{**held, **again})
+        new = {one.kind: [one]}
+    said = rs.seen.changed(path, new)
+    assert (told is None) == (not said)
+    assert told is None or any(line.endswith(told) for line in said)
+
+
+def test_the_order_of_the_differences_read_is_free(
+    rs: SimpleNamespace, tmp_path: Path
+) -> None:
+    ones = [rs.diff.Difference("x", run, "s", "1", "2") for run in ("a/f", "b/f")]
+    path = tmp_path / "seen.jsonl"
+    assert rs.seen.changed(path, {"x": ones})  # nothing read yet
+    rs.seen.write_seen(path, {"x": ones})
+    assert not rs.seen.changed(path, {"x": ones[::-1]})
+
+
 def test_the_report_lists_the_untold_and_the_lost(
     rs: SimpleNamespace, table: Any
 ) -> None:
@@ -163,6 +213,7 @@ def test_a_report_of_nothing_says_none(rs: SimpleNamespace, table: Any) -> None:
         ({"patterns": ("prov*",)}, ("provenance a gone", True), "not said where"),
         ({"patterns": ("prov*",)}, ("comment-line a gone", True), "not said where"),
         ({"patterns": ("c*", "e*")}, ("entry a gone", True), "match no difference: c*"),
+        ({"patterns": ("prov* added",)}, ("comment-line a added", False), None),
         ({"patterns": ("e*",)}, ("entry a gone", True), "not said where"),
         ({"patterns": ("c*",)}, ("claim a gone", True), "not said where"),
         *(

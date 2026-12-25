@@ -17,13 +17,15 @@ the checkout of this script. ``--trace`` also finds, by bisection, the pull
 request of each kind no rule names. ``--report`` rewrites the part of the
 file between its two marks. ``--again`` runs nothing: it compares what a run
 before it left in ``--out``, after a change of the rules or the reading.
+``--accept`` records the differences as read, in ``seen.jsonl`` here: a kind
+whose differences are others than those is told by a ``WARNING:``.
 
 Stdout: a line ``PR=<n or -> RUNS=<n> RUN=<one> KIND=<kind>`` for each kind
 that no rule names in these runs.
 ``OUT`` (empty or absent): ``kinds.jsonl``, ``differences.jsonl``,
 ``sweep.json``, ``report.md`` and the files of every run. Exit status: 0 every
-kind has a rule and no rule is stale (``WARNING:`` lines say which are); 1 not
-so; 2 the sweep could not be made.
+kind has a rule, no rule is stale and the differences are those read
+(``WARNING:`` lines say which are not); 1 not so; 2 the sweep could not be made.
 
 See also: ``_rs_corpus.py`` (what is run), ``_rs_read.py`` (what is read),
 ``scripts/content_sweep`` (the machinery reused).
@@ -61,10 +63,14 @@ from _rs_report import (  # noqa: E402
     unruled,
     write_report,
 )  # noqa: E402
+from _rs_seen import changed, write_seen  # noqa: E402
 from _rs_trace import Tracer  # noqa: E402
 from _sweep_run import SweepError  # noqa: E402
 
 # pylint: enable=wrong-import-position
+
+
+SEEN = Path(__file__).resolve().parent / "seen.jsonl"
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -82,6 +88,11 @@ def _parser() -> argparse.ArgumentParser:
         "--again",
         action="store_true",
         help="run nothing: compare the runs saved in --out",
+    )
+    parser.add_argument(
+        "--accept",
+        action="store_true",
+        help="record the differences as read (seen.jsonl), once they are",
     )
     parser.add_argument(
         "--unread",
@@ -194,8 +205,10 @@ def main() -> int:
     args = parser.parse_args()
     if not args.base and not args.again:
         parser.error("--base is required")
-    if args.unread and args.report:
-        parser.error("--unread writes no --report: the page is by rule")
+    if args.unread and (args.report or args.accept):
+        parser.error("--unread goes with no --report and no --accept")
+    if args.accept and args.only:
+        parser.error("--accept records a whole sweep: not with --only")
     out = args.out.resolve()
     if not args.again and out.exists() and any(out.iterdir()):
         sys.stderr.write(f"ERROR: --out: {out} is not an empty folder\n")
@@ -210,14 +223,18 @@ def main() -> int:
             with serving(REPO_ROOT, out, args.only or ["*"], args.jobs) as corpus:
                 sweep = _sweep(corpus, args, out)
         _write(out, sweep)
+        if args.accept:
+            write_seen(SEEN, sweep.kinds)
+        others = [] if args.unread else changed(SEEN, sweep.kinds)
     except (OSError, SweepError, ValueError) as error:
         sys.stderr.write(f"ERROR: {error}\n")
         return 2
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    text = report(sweep, changelog)
-    (out / "report.md").write_bytes(text.encode("utf-8"))
-    if args.report:
-        write_report(args.report, text)
+    if not args.unread:
+        text = report(sweep, changelog)
+        (out / "report.md").write_bytes(text.encode("utf-8"))
+        if args.report:
+            write_report(args.report, text)
     left = sweep.kinds if args.unread else unruled(sweep.kinds)
     for kind, found in left.items():
         pull = sweep.pulls.get(kind)
@@ -225,13 +242,13 @@ def main() -> int:
         said = f"PR={pull or '-'} RUNS={runs} RUN={found[0].run} KIND={kind}\n"
         sys.stdout.write(said)
     stale = [] if args.unread else stale_rules(sweep, changelog)
-    for line in stale:
+    for line in stale + others:
         sys.stderr.write(f"WARNING: {line}\n")
     sys.stderr.write(
         f"INFO: runs={len(sweep.runs)} kinds={len(sweep.kinds)} "
-        f"unruled={len(left)} stale_rules={len(stale)}\n"
+        f"unruled={len(left)} stale_rules={len(stale)} not_as_read={len(others)}\n"
     )
-    return 1 if left or stale else 0
+    return 1 if left or stale or others else 0
 
 
 if __name__ == "__main__":

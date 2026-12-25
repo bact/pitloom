@@ -108,6 +108,7 @@ CONTENT: tuple[Rule, ...] = (
         "writes no Merkle root for a project with a Git LFS pointer",
         ("property Package verifiedUsing[[]sha256] gone",),
         lost="the Merkle root of a project that holds a Git LFS pointer",
+        runs=("project-lfs-pointer/*",),
     ),
     Rule(
         PROJECT,
@@ -189,11 +190,11 @@ CONTENT: tuple[Rule, ...] = (
             "entry LicenseExpression license:* *",
             "entry Package license:rule gone",
         ),
-        lost="which licence file a project's concluded licence was read from, "
-        "by which rule (`single-text`) and LicenseID version, where the "
-        "metadata states a licence too",
-        lost_in=("provenance*", "comment-line*", "entry *:rule gone"),
-        instead="the entry of a licence read from a wheel's own metadata says "
+        lost="which file a project's concluded licence was read from, by which "
+        "rule and LicenseID version, where the metadata states a licence too",
+        lost_in=("* Package license_concluded changed",),
+        instead="a licence read from a file is no longer said to be of the rule "
+        "`single-text`; the entry of a licence read from a wheel's own metadata says "
         "`wheel`, not the file name, and that of numpydoc the metadata it is now "
         "read from",
     ),
@@ -252,7 +253,8 @@ CONTENT: tuple[Rule, ...] = (
         ),
         lost="the words `Expat license`, `PSFL`, `Public domain` of a "
         "dependency (an `INFO:` line says each), and `BSD` of nodeenv and "
-        "semantic-version, whose `BSD License` is declared; the text in the `License` "
+        "semantic-version, whose `BSD License` is declared; two classifiers "
+        "joined, `ISC AND MIT`, each declared now; the text in the `License` "
         "field of numpydoc, which is read as BSD-2-Clause; the `-or-later` "
         "of fickling's declared licence (its concluded one has it)",
         lost_in=(

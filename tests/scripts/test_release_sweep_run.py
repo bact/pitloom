@@ -226,6 +226,7 @@ def tool_fixture(rs: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> Any:
         monkeypatch.setattr(rs.main, "serving", lambda _, out, *__: _Fake(out, *gives))
         monkeypatch.setattr(rs.main, "_source", lambda commit, _: commit * 9)
         monkeypatch.setattr(rs.main, "stale_rules", lambda *_: [])
+        monkeypatch.setattr(rs.main, "changed", lambda *_: [])
         monkeypatch.setattr(rs.main.sys, "argv", ["release_sweep", *argv])
         status = rs.main.main()
         assert isinstance(status, int)
@@ -306,13 +307,44 @@ def test_unread_tells_what_the_rules_name_too(
     assert tool(*said, "--out", f"{out}2", "--unread") == 1
     assert "KIND=message INFO some words added" in capsys.readouterr().out
     assert traced == ["message INFO some words added"]
+    assert not (tmp_path / "out2" / "report.md").exists()
     # A stale rule is of no matter then.
     monkeypatch.setattr(rs.main, "stale_rules", lambda *_: ["a rule"])
     argv = ["x", "--again", "--unread", "--out", out]
     monkeypatch.setattr(rs.main.sys, "argv", argv)
     assert rs.main.main() == 1 and "a rule" not in capsys.readouterr().err
+    for argv in (["--unread", "--report", "x"], ["--unread", "--accept"]):
+        with pytest.raises(SystemExit, match="2"):
+            tool("", "", "--again", "--out", out, *argv)
+
+
+def test_differences_not_read_are_told(
+    rs: SimpleNamespace,
+    tool: Any,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """With a rule for the kind too, until they are accepted."""
+    rule = rs.rules.Rule("Area", "all", (1,), "", ("*",))
+    monkeypatch.setattr(rs.rules, "RULES", (rule,))
+    monkeypatch.setattr(rs.report, "RULES", (rule,))
+    monkeypatch.setattr(rs.main, "SEEN", tmp_path / "seen.jsonl")
+    out = str(tmp_path / "out")
+    assert tool("", "INFO: some words", "--base", "v", "--out", out) == 0
+    monkeypatch.setattr(rs.main, "changed", rs.seen.changed)
+    argv = ["x", "--again", "--out", out]
+    monkeypatch.setattr(rs.main.sys, "argv", argv)
+    assert rs.main.main() == 1
+    said = capsys.readouterr().err
+    assert "WARNING: KIND=message INFO some words added: " in said
+    assert "not_as_read=1" in said
+    monkeypatch.setattr(rs.main.sys, "argv", [*argv, "--accept"])
+    assert rs.main.main() == 0
+    monkeypatch.setattr(rs.main.sys, "argv", argv)
+    assert rs.main.main() == 0
     with pytest.raises(SystemExit, match="2"):
-        tool("", "", "--again", "--unread", "--out", out, "--report", "x.md")
+        tool("", "", "--again", "--out", out, "--accept", "--only", "x")
 
 
 def test_a_sweep_that_cannot_be_made_exits_2(
@@ -350,6 +382,7 @@ def test_this_commit_against_itself_differs_in_nothing(
         argv += ["--only", only]
     monkeypatch.setattr(rs.main.sys, "argv", ["release_sweep", *argv])
     monkeypatch.setattr(rs.main, "stale_rules", lambda *_: [])
+    monkeypatch.setattr(rs.main, "changed", lambda *_: [])
     assert rs.main.main() == 0
     said = json.loads((out / "sweep.json").read_bytes())
     assert said["runs"] == ["cli-enrich-merge/default", "r-hub-full/full"]

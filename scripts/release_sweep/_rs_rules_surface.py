@@ -304,10 +304,9 @@ SURFACE: tuple[Rule, ...] = (
     ),
     Rule(
         FORM,
-        "A conflict record of the project's metadata or of a dependency's "
-        "version is `conflict/2`; one with a licence file stays "
-        "`conflict/1`",
-        (725, 731, 863),
+        "A conflict record of the project's metadata, a licence or a "
+        "dependency's version is `conflict/2`",
+        (725, 731, 863, 916),
         "is a `conflict/2` record",
         ("statement Package conflict changed",),
     ),
