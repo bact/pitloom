@@ -38,6 +38,7 @@ from pitloom.core.claim.outcome_names import (
     REASON_OVER_READER_FIELD_LIMIT,
     REASON_SOURCE_MALFORMED,
 )
+from pitloom.core.core_metadata_text import REPLACEMENT
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
 from pitloom.messages.metadata import (
@@ -151,7 +152,7 @@ def _left_out(path: Path, listed: set[str]) -> _Problem | None:
     # pipdeptree reads past a byte-order mark too (4.2.23).
     headers = email.parser.HeaderParser().parsestr(text.removeprefix("\ufeff"))
     name = (headers.get("Name") or "").strip()
-    if problem is None and not name:
+    if problem is None and (not name or REPLACEMENT in name):
         problem = _Problem(METADATA_NO_NAME, METADATA_NO_NAME)
     if problem is None:
         return None

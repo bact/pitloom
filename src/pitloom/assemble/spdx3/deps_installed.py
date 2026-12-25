@@ -46,6 +46,7 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.core_metadata_text import (
+    REPLACEMENT,
     distribution_metadata_text,
     say_core_metadata,
 )
@@ -129,7 +130,7 @@ def _environment_version(dep_name: str) -> str | None:
         return None
     except (UnicodeDecodeError, KeyError):  # KeyError: a later Python, for none
         found = None
-    if found is None:  # maybe behind a byte-order mark
+    if found is None or REPLACEMENT in str(found):  # or behind a byte-order mark
         # Not said here: get_pkg_metadata() reads the same file, and says it.
         read = distribution_metadata_text(distribution(dep_name))
         found = email.message_from_string(read.text).get("Version")

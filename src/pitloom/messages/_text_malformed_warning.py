@@ -24,6 +24,8 @@ from pitloom.messages._emit import CodedValueError, emit
 from pitloom.messages._text_malformed import (
     ELEMENT_LINE,
     FILE_LINE,
+    IDENTITY_FILE_LINE,
+    IDENTITY_PACKAGE_LINE,
     LICENSE_LINE,
     METADATA_FILE_LINE,
     METADATA_FILE_UNSTATED_LINE,
@@ -135,6 +137,27 @@ def warn_metadata_not_utf8(
     else:
         lines = (METADATA_FILE_LINE, METADATA_PACKAGE_LINE)
     line = lines[0 if package is None else 1]
+    emit(log, TEXT_MALFORMED_NOT_UTF8, logging.WARNING, line=line, **values)
+
+
+def warn_identity_replaced(
+    log: logging.Logger,
+    unstated: Sequence[str],
+    *,
+    file: str | os.PathLike[str] | None = None,
+    package: str | None = None,
+) -> None:
+    """The one ``WARNING:`` on *log* that *unstated* (``name``, ``version``)
+    of the Core Metadata *file*, or that of the installed *package*, holds
+    U+FFFD in a file that is UTF-8, ``[text-malformed/not-utf8]``.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: Not one of *file* and
+            *package* is given.
+    """
+    line = IDENTITY_FILE_LINE if package is None else IDENTITY_PACKAGE_LINE
+    values = _subject(file, package)
+    values["identity"] = " and ".join(unstated)
     emit(log, TEXT_MALFORMED_NOT_UTF8, logging.WARNING, line=line, **values)
 
 

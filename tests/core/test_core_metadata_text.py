@@ -15,6 +15,7 @@ import tarfile
 from importlib.metadata import distribution
 from pathlib import Path
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 
@@ -42,7 +43,7 @@ LATIN = HEAD + b"Summary: caf\xe9\n"
         (HEAD + b"description: caf\xe9\n", False),
         (HEAD + "DESCRIPTION: \u00e9\n".encode() + b"\n\xe9", False),
         (HEAD + b"X-\xe9: a\n", True),
-        (b"\xff\xfe\x00", True),
+        (b"\xff\xfe\x00", False),
         (b"", False),
     ],
     ids=[
@@ -87,11 +88,40 @@ def test_a_header_ends_where_the_email_parser_ends_it() -> None:
 
 
 @pytest.mark.parametrize("end", [b"\n", b"\r\n", b"\r"], ids=["lf", "crlf", "cr"])
-def test_a_folded_version_goes_with_its_line(end: bytes) -> None:
-    raw = end.join([b"Name: a", b"Version:", b" 1.\xe9", b"Author: B", b"", b"x"])
+@pytest.mark.parametrize("fold", [b" ", b"\t"], ids=["space", "tab"])
+def test_a_folded_version_goes_with_its_line(end: bytes, fold: bytes) -> None:
+    folded = fold + b"1.\xe9"
+    raw = end.join([b"Name: a", b"Version:", folded, b"Author: B", b"", b"x"])
     read = decode_core_metadata(raw)
     assert read.unstated == ("version",)
     assert read.text == end.join([b"Name: a", b"Author: B", b"", b"x"]).decode()
+
+
+@pytest.mark.parametrize(
+    ("raw", "replaced", "unstated"),
+    [
+        (HEAD + b"Description: a\nChanges\nVersion: 0.9 by Jos\xe9\n", False, ()),
+        (HEAD + b"Description: a\nJos\xe9 wrote it: all\n", False, ()),
+        (HEAD + b"Auth\xe9r: x\n", True, ()),
+        (HEAD + b"Version: 2.\xe9\n", True, ()),
+        (b"Version: 1.\xe9\nName: \xe9\n", True, ("name", "version")),
+        (b"  \xe9\n" + HEAD, False, ()),
+        (HEAD.replace(b"1.0", b"1.\xef\xbf\xbd"), False, ("version",)),
+        (HEAD + "Summary: \ufffd\n".encode(), False, ()),
+    ],
+    ids="after-headers prose lost second both indented-first before own".split(),
+)
+def test_only_what_the_email_parser_reads_is_judged(
+    raw: bytes, replaced: bool, unstated: tuple[str, ...]
+) -> None:
+    """Its headers end at a line that is none, and a part another header
+    states is stated."""
+    read = decode_core_metadata(raw)
+    assert (read.replaced, read.unstated) == (replaced, unstated)
+    headers = email.message_from_string(read.text)
+    for part in ("name", "version"):
+        assert (headers.get(part) is None) is (part in unstated)
+        assert "\ufffd" not in (headers.get(part) or "")
 
 
 @pytest.mark.parametrize(
@@ -103,10 +133,13 @@ def test_a_folded_version_goes_with_its_line(end: bytes) -> None:
         (b"\xef\xbb\xbf" + LATIN, False),
         (b"Name: \xe9\n", False),
         (b"no header\n", True),
+        (b"no header\nVersion: 1.\xe9\n", True),
         (b"\n" + HEAD, True),
         (HEAD.decode().encode("utf-16"), True),
     ],
-    ids="empty good bom bom-latin only-name text blank-first utf16".split(),
+    ids=(
+        "empty good bom bom-latin only-name text text-version blank-first utf16"
+    ).split(),
 )
 def test_text_without_a_header_is_told_from_no_text(raw: bytes, none: bool) -> None:
     read = decode_core_metadata(raw)
@@ -273,9 +306,11 @@ def test_a_byte_order_mark_costs_nothing_on_any_route(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     raw = b"\xef\xbb\xbf" + HEAD + b"Summary: s\n"
-    for package in _three_routes(tmp_path, monkeypatch, raw):
+    packages = _three_routes(tmp_path, monkeypatch, raw)
+    for package in packages:
         assert package["software_packageUrl"] == "pkg:pypi/loomdep@1.0"
         assert package["description"] == "s"
+    assert "loomdep-1.0.tar.gz" in packages[1]["comment"]
     assert not _codes(caplog) + _codes(caplog, NO_HEADERS)
 
 
@@ -304,6 +339,38 @@ def test_a_name_that_is_not_stated_is_said_on_every_route(
     lines = _codes(caplog)
     assert len(lines) == 3
     assert all("name and version taken as not stated" in line for line in lines)
+
+
+@pytest.mark.parametrize(
+    ("raw", "unstated"),
+    [
+        (HEAD.replace(b"1.0", b"1.\xef\xbf\xbd"), "version"),
+        (HEAD.replace(b"dep", b"d\xef\xbf\xbdp"), "name"),
+    ],
+    ids=["version", "name"],
+)
+def test_what_an_earlier_tool_replaced_is_not_stated_either(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    raw: bytes,
+    unstated: str,
+) -> None:
+    for package in _three_routes(tmp_path, monkeypatch, raw):
+        assert "\ufffd" not in json.dumps(package, ensure_ascii=False)
+    lines = _codes(caplog)
+    assert len(lines) == 3
+    assert all(f"{unstated} holds U+FFFD; taken as" in line for line in lines)
+
+
+def test_a_version_python_raises_for_is_read_here(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Python announces a ``KeyError`` where it gives ``None`` now."""
+    get_version = "pitloom.assemble.spdx3.deps_installed.get_package_version"
+    monkeypatch.setattr(get_version, Mock(side_effect=KeyError("Version")))
+    *_, package = _three_routes(tmp_path, monkeypatch, HEAD)
+    assert package["software_packageVersion"] == "1.0"
 
 
 @pytest.mark.parametrize("raw", [HEAD, HEAD + b"\ncaf\xe9\n"], ids=["utf8", "body"])
@@ -355,12 +422,18 @@ def test_a_list_of_files_that_does_not_decode_ends_nothing(
         HEAD + b"License-File: LICENSE\n"
     )
     (info / "LICENSE").write_text("Copyright 2020 Ann\n", encoding="utf-8")
-    lines = [b"caf\xe9.py,,", b"", f"{info.name}/LICENSE,,".encode()]
+    # As text, the second is longer than a file name may be.
+    lines = [
+        b"caf\xe9.py,,",
+        b"\xe9" * 100 + b",,",
+        b"",
+        f"{info.name}/LICENSE,,".encode(),
+    ]
     (info / listing).write_bytes(b"\n".join(lines) + b"\n")
     monkeypatch.setattr(sys, "path", [str(tmp_path / "site"), *sys.path])
     found, lost = installed_files(distribution("loomdep"))
     assert [str(one) for one in found] == ([f"{info.name}/LICENSE"] if record else [])
-    assert lost == (["caf\ufffd.py"] if record else [])
+    assert lost == (["caf\ufffd.py", "\ufffd" * 100] if record else [])
     (tmp_path / "pyproject.toml").write_text(
         '[project]\nname = "demo"\nversion = "1"\ndependencies = ["loomdep"]\n'
     )

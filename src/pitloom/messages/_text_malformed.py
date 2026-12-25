@@ -109,6 +109,15 @@ METADATA_FILE_UNSTATED_LINE: Final = Line(
 METADATA_PACKAGE_UNSTATED_LINE: Final = Line(
     level="WARNING", template=METADATA_PACKAGE_LINE.template + _UNSTATED
 )
+#: A file that is UTF-8, its ``Name`` or ``Version`` replaced before.
+_REPLACED_BEFORE: Final = "%(identity)s holds U+FFFD; taken as not stated"
+IDENTITY_FILE_LINE: Final = Line(
+    level="WARNING", template=f"FILE=%(file)s: {_REPLACED_BEFORE}"
+)
+IDENTITY_PACKAGE_LINE: Final = Line(
+    level="WARNING",
+    template=f"PACKAGE=%(package)s: installed metadata: {_REPLACED_BEFORE}",
+)
 #: The ``RECORD`` of a dependency, a path under its ``.dist-info`` in it.
 RECORD_LINE: Final = Line(
     level="WARNING",
@@ -124,6 +133,8 @@ TEXT_MALFORMED_NOT_UTF8: Final = Message(
         METADATA_PACKAGE_LINE,
         METADATA_FILE_UNSTATED_LINE,
         METADATA_PACKAGE_UNSTATED_LINE,
+        IDENTITY_FILE_LINE,
+        IDENTITY_PACKAGE_LINE,
         RECORD_LINE,
     ),
     summary="The Core Metadata Pitloom read is not UTF-8, the encoding it must "
@@ -131,12 +142,16 @@ TEXT_MALFORMED_NOT_UTF8: Final = Message(
     ".egg-info beside the project (FILE=), or the installed metadata of a "
     "dependency (PACKAGE=). Most often an old build wrote it as Latin-1. The "
     "long description is not counted: no SBOM holds it. Or the RECORD of a "
-    "dependency has such a path in its .dist-info, where its licence files are.",
+    "dependency has such a path in its .dist-info, where its licence files are. "
+    "A line that says U+FFFD is held is of a file that is UTF-8: an earlier tool "
+    "replaced a byte of the name or version that was not.",
     did="Read what is not UTF-8 as U+FFFD, the replacement character, and "
     "went on: a value that held it (a summary, an author's name) is in the "
     "SBOM with U+FFFD in its place, and its claim does not say so. A name or a "
     "version that held it is taken as not stated, and the line says which: a "
-    "package without a name is 'unknown' in the SBOM and has no package URL. The "
+    "wheel without a name is 'unknown' in the SBOM and has no package URL, and so "
+    "is an sdist whose pyproject.toml states none; a dependency keeps the name the "
+    "project declares. The "
     "other values are as the file states them. For a RECORD, read the licence "
     "files whose paths decode, and no other.",
     effect="weaker",
@@ -169,9 +184,10 @@ TEXT_MALFORMED_NO_HEADERS: Final = Message(
     "an sdist's PKG-INFO (FILE=), or the installed metadata of a dependency "
     "(PACKAGE=). It is damaged, in another encoding (UTF-16), or not Core "
     "Metadata. A UTF-8 byte-order mark alone does not cause it.",
-    did="Took no value from it and went on: a wheel or sdist is 'unknown' in the "
-    "SBOM, without a version or package URL; a dependency has only what the "
-    "project declares of it.",
+    did="Took no value from it and went on: a wheel is 'unknown' in the SBOM, "
+    "without a version or package URL, and so is an sdist whose pyproject.toml "
+    "states neither; a dependency has what the project declares of it, and the "
+    "licence files it installed.",
     effect="weaker",
     actor="user",
     advice="Tell the user which file or package it is, and that the SBOM states "

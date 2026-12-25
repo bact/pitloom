@@ -16,14 +16,19 @@ See also: :mod:`pitloom.messages.text` (the lines) and
 from __future__ import annotations
 
 import csv
+import email.message
 import email.parser
 import logging
+import os.path
 import re
 from importlib.metadata import Distribution, PackagePath
-from pathlib import Path
 from typing import Final, NamedTuple
 
-from pitloom.messages.text import warn_metadata_no_headers, warn_metadata_not_utf8
+from pitloom.messages.text import (
+    warn_identity_replaced,
+    warn_metadata_no_headers,
+    warn_metadata_not_utf8,
+)
 
 __all__ = [
     "REPLACEMENT",
@@ -40,6 +45,10 @@ REPLACEMENT: Final = "\ufffd"
 _BOM: Final = "\ufeff"
 #: A line as the email parser splits them: not at a form feed or U+2028.
 _LINE: Final = re.compile(r"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+")
+#: How the email parser tells a line of the headers from any other.
+_HEADER: Final = re.compile(r"From |[!-9;-~]*:|[ \t]")
+#: A line that would be one if its name had decoded.
+_LOST_HEADER: Final = re.compile(rf"[^\s:]*{REPLACEMENT}[^\s:]*:")
 #: The headers that say which release it is: no name and no version holds
 #: :data:`REPLACEMENT`, so one that does states neither.
 _IDENTITY: Final = ("name", "version")
@@ -52,7 +61,8 @@ class CoreMetadataText(NamedTuple):
     #: A header an SBOM can hold (any but ``Description``; the body is the
     #: description too) has a :data:`REPLACEMENT`.
     replaced: bool = False
-    #: Those of ``name`` and ``version`` left out of the text for it.
+    #: Those of ``name`` and ``version`` left out of the text for one, so
+    #: that it states none.
     unstated: tuple[str, ...] = ()
     #: There is text, and no header can be read in it.
     no_headers: bool = False
@@ -63,43 +73,45 @@ def decode_core_metadata(raw: bytes) -> CoreMetadataText:
     :data:`REPLACEMENT`, and a ``Name`` or ``Version`` that holds one left
     out."""
     try:
-        return _sound(raw.decode("utf-8"))
+        return _judged(raw.decode("utf-8"), decoded=True)
     except UnicodeDecodeError:
-        text = raw.decode("utf-8", errors="replace").removeprefix(_BOM)
-    fields, rest = _split(text)
-    kept: list[str] = []
-    unstated: list[str] = []
-    for field in fields:
-        name = field.partition(":")[0].lower()
-        if name in _IDENTITY and REPLACEMENT in field:
-            unstated.append(name)
-        else:
-            kept.append(field)
+        return _judged(raw.decode("utf-8", errors="replace"), decoded=False)
+
+
+def _judged(text: str, *, decoded: bool) -> CoreMetadataText:
+    """What there is to say of *text*. When all of it *decoded*, a
+    :data:`REPLACEMENT` is of the file: an earlier tool put it there."""
+    bare = text.removeprefix(_BOM)
+    fields, rest = _split(bare)
+    kept = [
+        field
+        for field in fields
+        if _name(field) not in _IDENTITY or REPLACEMENT not in field
+    ]
+    dropped = {_name(field) for field in fields} - {_name(field) for field in kept}
     return CoreMetadataText(
         "".join(kept) + rest,
-        replaced=bool(unstated) or _touched(kept),
-        unstated=tuple(name for name in _IDENTITY if name in unstated),
-        no_headers=not unstated and not _has_headers(text),
+        replaced=not decoded and (len(kept) < len(fields) or _touched(kept, rest)),
+        unstated=tuple(name for name in _IDENTITY if name in dropped),
+        no_headers=bool(text) and not _headers(bare).keys(),
     )
 
 
-def _sound(text: str) -> CoreMetadataText:
-    """What there is to say of *text*, all of which decoded."""
-    bare = text.removeprefix(_BOM)
-    return CoreMetadataText(bare, no_headers=bool(text) and not _has_headers(bare))
+def _headers(text: str) -> email.message.Message:
+    return email.parser.HeaderParser().parsestr(text)
 
 
-def _has_headers(text: str) -> bool:
-    return bool(email.parser.HeaderParser().parsestr(text).keys())
+def _name(field: str) -> str:
+    return field.partition(":")[0].lower()
 
 
 def _split(text: str) -> tuple[list[str], str]:
     """The headers of *text*, each with the lines it is folded over, and the
-    rest. An empty line ends them; one of white space continues the header
-    before it, as the email parser has it."""
+    rest, as the email parser has them: a line of white space continues the
+    header before it, and an empty line or one that is no header ends them."""
     fields: list[str] = []
     for line in _LINE.finditer(text):
-        if line[0] in ("\n", "\r", "\r\n"):
+        if not _HEADER.match(line[0]):
             return fields, text[line.start() :]
         if fields and line[0][0] in " \t":
             fields[-1] += line[0]
@@ -108,16 +120,12 @@ def _split(text: str) -> tuple[list[str], str]:
     return fields, ""
 
 
-def _touched(fields: list[str]) -> bool:
+def _touched(fields: list[str], rest: str) -> bool:
     """Whether one of *fields* an SBOM can hold has a :data:`REPLACEMENT`, or
-    none can be read from some field on: a header's own name with one ends
-    them."""
-    if any(REPLACEMENT in field.partition(":")[0] for field in fields):
-        return True
-    headers = email.parser.HeaderParser().parsestr("".join(fields))
-    return any(
+    a header whose own name has one ended them, at the start of *rest*."""
+    return bool(_LOST_HEADER.match(rest)) or any(
         REPLACEMENT in value
-        for name, value in headers.items()
+        for name, value in _headers("".join(fields)).items()
         if name.lower() != "description"
     )
 
@@ -135,13 +143,15 @@ def say_core_metadata(
         warn_metadata_no_headers(log, file=file, package=package)
     elif read.replaced:
         warn_metadata_not_utf8(log, file=file, package=package, unstated=read.unstated)
+    elif read.unstated:
+        warn_identity_replaced(log, read.unstated, file=file, package=package)
 
 
 def _read(dist: Distribution, name: str) -> CoreMetadataText:
     """:func:`decode_core_metadata` of the file *name* of *dist*, no text
     when it is not there or cannot be opened."""
     try:
-        return _sound(dist.read_text(name) or "")
+        return _judged(dist.read_text(name) or "", decoded=True)
     except UnicodeDecodeError as exc:
         # The whole file: read_text() decodes it in one piece.
         return decode_core_metadata(bytes(exc.object))
@@ -153,7 +163,7 @@ def distribution_metadata_text(dist: Distribution) -> CoreMetadataText:
     ``PKG-INFO``, else an old single-file ``.egg-info``; no text for none."""
     for name in ("METADATA", "PKG-INFO", ""):
         read = _read(dist, name)
-        if read.text or read.replaced or read.no_headers:
+        if read != CoreMetadataText(""):
             return read
     return CoreMetadataText("")
 
@@ -176,7 +186,7 @@ def installed_files(dist: Distribution) -> tuple[list[PackagePath], list[str]]:
     for row in csv.reader(record.splitlines()):
         path = PackagePath(row[0] if row else "")
         path.dist = dist
-        if row and Path(path.locate()).exists():
+        if row and os.path.exists(path.locate()):
             found.append(path)
         elif REPLACEMENT in str(path):
             lost.append(str(path))

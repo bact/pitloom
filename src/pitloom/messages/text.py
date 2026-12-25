@@ -38,6 +38,7 @@ from pitloom.messages._text_malformed import (
 from pitloom.messages._text_malformed_warning import (
     registry_name_error,
     warn_element_surrogates,
+    warn_identity_replaced,
     warn_license_surrogates,
     warn_lone_surrogates,
     warn_metadata_no_headers,
@@ -77,6 +78,7 @@ __all__ = [
     "TEXT_UNSAFE",
     "registry_name_error",
     "warn_element_surrogates",
+    "warn_identity_replaced",
     "warn_license_surrogates",
     "warn_lone_surrogates",
     "warn_metadata_no_headers",

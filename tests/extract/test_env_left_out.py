@@ -83,10 +83,13 @@ def _said(caplog: pytest.LogCaptureFixture) -> list[str]:
         ("acme-1.0.egg-info", b"\xff\xfe", "not UTF-8", "source-malformed"),
         (INFO, b"Version: 1.0\n", "names no package", "source-malformed"),
         (INFO, b"Name:  \n", "names no package", "source-malformed"),
+        (INFO, b"Name: a\xef\xbf\xbd\n", "names no package", "source-malformed"),
         (INFO, b"", "names no package", "source-malformed"),
         (INFO, None, "no such file", "file-unreadable"),
     ],
-    ids="good good-egg body leftover latin egg no-name blank empty absent".split(),
+    ids=(
+        "good good-egg body leftover latin egg no-name blank replaced empty absent"
+    ).split(),
 )
 def test_a_package_left_out_has_a_line_and_an_outcome(
     site: Path,
@@ -233,12 +236,14 @@ def test_the_root_package_records_what_is_left_out(
     assert site.name not in root["comment"]
 
 
-def test_a_blank_name_is_left_out_and_said(
-    site: Path, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize("name", ["", "a\ufffd"], ids=["blank", "replaced"])
+def test_a_name_that_is_none_is_left_out_and_said(
+    site: Path, caplog: pytest.LogCaptureFixture, name: str
 ) -> None:
-    """pipdeptree lists it with an empty key, which used to end the run."""
-    _install(site, INFO, b"Name:  \nVersion: 1\n")
-    blank = {"key": "", "package_name": "", "installed_version": "1"}
+    """pipdeptree lists it, a blank one with an empty key, which used to end
+    the run."""
+    _install(site, INFO, f"Name: {name}\nVersion: 1\n".encode())
+    blank = {"key": name, "package_name": name, "installed_version": "1"}
     graph = _env_graph([{"package": blank}])
     assert len([e for e in graph if e["type"] == "software_Package"]) == 1
     assert len(_said(caplog)) == 1
@@ -262,7 +267,7 @@ def test_the_environment_is_the_one_pipdeptree_names(
         assert read_environment().python == python
 
 
-@pytest.mark.parametrize("stated", ["", " ", "UNKNOWN", None], ids=repr)
+@pytest.mark.parametrize("stated", ["", " ", "UNKNOWN", "1.\ufffd", None], ids=ascii)
 @pytest.mark.usefixtures("site")
 def test_a_package_that_states_no_version_gets_none(stated: str | None) -> None:
     package = {"key": "acme", "package_name": "acme", "installed_version": stated}
