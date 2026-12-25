@@ -453,19 +453,26 @@ def test_an_older_sboms_conclusion_is_not_the_authors(
         assert said(graph, _named(graph)).concluded == ["ISC", "MIT"]
 
 
+def _take_the_id_of(sbom: Path, kind: str, fragment: Path) -> None:
+    """Give the conclusion of *fragment* the id of the relationship of the
+    type *kind* of the main package of *sbom*."""
+    package = _package(sbom)
+    (taken,) = (
+        e["spdxId"]
+        for e in graph_of_sbom(sbom.read_text(encoding="utf-8"))
+        if e.get("relationshipType") == kind and e["from"] == package
+    )
+    text = fragment.read_text(encoding="utf-8")
+    fragment.write_text(text.replace(f"{_NS}-one#R0", taken), encoding="utf-8")
+
+
 def test_a_conclusion_by_hand_is_not_pitlooms_of_another_id(tmp_path: Path) -> None:
     """Of the licence Pitloom concluded, under the id of another relationship
     of the SBOM: another fragment's conclusion does not replace it."""
     sbom = _build(tmp_path)
-    graph, package = graph_of_sbom(sbom.read_text(encoding="utf-8")), _package(sbom)
-    (declared,) = (
-        e["spdxId"]
-        for e in graph
-        if e.get("relationshipType") == "hasDeclaredLicense" and e["from"] == package
-    )
+    package = _package(sbom)
     by_hand = _concluding(tmp_path, package, "MIT", name="one")
-    text = by_hand.read_text(encoding="utf-8")
-    by_hand.write_text(text.replace(f"{_NS}-one#R0", declared), encoding="utf-8")
+    _take_the_id_of(sbom, "hasDeclaredLicense", by_hand)
     other = _concluding(tmp_path, package, "ISC", name="two")
     for files in itertools.permutations([sbom, by_hand, other]):
         merged = _merge(tmp_path, files)
@@ -477,3 +484,19 @@ def test_a_conclusion_by_hand_is_not_pitlooms_of_another_id(tmp_path: Path) -> N
             for end in e["to"]
         ]
         assert sorted(map(str, concluded)) == ["ISC", "MIT"], files
+
+
+def test_pitlooms_conclusion_that_goes_is_not_said_to_be_kept(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """The fragment's has the same id, so it got one of its own."""
+    sbom = _build(tmp_path)
+    fragment = _concluding(tmp_path, _package(sbom), "ISC", name="one")
+    _take_the_id_of(sbom, "hasConcludedLicense", fragment)
+    capfd.readouterr()
+    merged = _merge(tmp_path, [sbom, fragment])
+    kinds = [e.get("relationshipType") for e in merged]
+    assert kinds.count("hasConcludedLicense") == 1
+    said = capfd.readouterr().err
+    assert _CODE in said
+    assert "both kept" not in said

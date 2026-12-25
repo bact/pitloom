@@ -329,7 +329,7 @@ def test_the_line_names_what_the_edges_are_in_the_end(
 ) -> None:
     """An edge that is *folded* into the renamed one is not said to be kept
     beside it; one *replaced* by an equal edge of a lower id is said by that."""
-    base = "https://example.org/zzz"  # after the id a merge gives
+    base = "https://zzz.example/base"  # after the ids that a merge gives
     ids = {name: f"{base}#Relationship-{n}" for name, n in (("one", 1), ("low", 0))}
     if held == "replaced":
         documents = [
