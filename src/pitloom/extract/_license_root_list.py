@@ -53,11 +53,11 @@ from pitloom.messages.licences import (
     AMBIGUOUS_FIELD_LINE,
     AMBIGUOUS_LINE,
     AMBIGUOUS_PASSED_LINE,
+    CONFLICT_DIFFERS_LINE,
     LICENSE_AMBIGUOUS,
     LICENSE_CONFLICT,
-    PACKAGE_CONFLICT_LINE,
+    PACKAGE_CONFLICT_DIFFERS_LINE,
 )
-from pitloom.messages.licences import CONFLICT_LINE as LICENSE_CONFLICT_LINE
 
 __all__ = [
     "Standing",
@@ -121,13 +121,17 @@ def noted(licence: RootLicence, left_out: Sequence[str]) -> RootLicence:
 
 def _say_left_out(read: RootRead, left_out: Sequence[Item], project: str) -> None:
     """One ``WARNING:`` (``license-conflict``) that the classifiers *left_out*
-    of *project* gave way to the expression *read*."""
+    of *project* gave way to the expression *read*, which does not name their
+    licence, or not certainly."""
+    is_project = read.package is None
     emit(
         log,
         LICENSE_CONFLICT,
         logging.WARNING,
-        line=LICENSE_CONFLICT_LINE if read.package is None else PACKAGE_CONFLICT_LINE,
+        line=CONFLICT_DIFFERS_LINE if is_project else PACKAGE_CONFLICT_DIFFERS_LINE,
         once=f"license-conflict|{project}|{read.licence.value}|{_names_of(left_out)}",
+        expression=read.licence.value,
+        classifiers=_troves(left_out),
         **subject_of(read),
     )
 

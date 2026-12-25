@@ -329,6 +329,8 @@ and this project adheres to
   concluded, when its provenance names no source ([#923])
 - A credential in a licence address that a claim of a model, a dataset or a file
   states is warned of, and refused with `--refuse-url-credentials` ([#923])
+- `[license-conflict]` names the expression and the classifiers when these name
+  another licence; the build hook also says it when the two agree ([#000])
 
 ### Fixed
 

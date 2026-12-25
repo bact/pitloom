@@ -58,6 +58,7 @@ from pitloom.extract.project._pyproject_license import (
     PEP_639_LICENSE_FIELD,
     license_table_file,
 )
+from pitloom.extract.project._pyproject_parse import say_same_licence
 from pitloom.extract.project.pyproject import fill_from_poetry
 from pitloom.messages.metadata import METADATA_USE
 
@@ -225,6 +226,15 @@ def _resolve_hatchling_license(core: Any, provenance: dict[str, str]) -> str | N
     return license_name
 
 
+def _say_stated_twice(core: Any, project_dir: Path) -> None:
+    """The ``WARNING:`` of a licence that ``[project]`` states in a PEP 639
+    string and in its classifiers, as from ``pyproject.toml``
+    (:func:`~pitloom.extract.project._pyproject_parse.say_same_licence`)."""
+    expression, _ = _stated_values(core)
+    stated = {"license": expression, "classifiers": core.classifiers}
+    say_same_licence(stated, project_dir / "pyproject.toml", once=True)
+
+
 def _hatchling_licences(core: Any) -> tuple[StatedLicence, ...]:
     """What ``project.license`` and the ``License ::`` classifiers each say
     of the licence, as Hatchling core holds them: both, not only the one
@@ -349,6 +359,7 @@ def metadata_from_hatchling(
         provenance["keywords"] = _hatch_entry("keywords")
 
     license_name = _resolve_hatchling_license(core, provenance)
+    _say_stated_twice(core, project_dir)
 
     metadata = ProjectMetadata(
         name=core.raw_name,

@@ -139,7 +139,8 @@ Taken, owner to confirm:
   known, the field is used and nothing said, as before; beside several, each is
   declared.
 - A `project.license` string warns also when the classifiers agree (PEP 639
-  forbids the pair, `pyproject-metadata` refuses it); a header does not.
+  forbids the pair, `pyproject-metadata` refuses it), in the hook too; a header
+  does not. Classifiers that differ have a line that names both.
 
 What is declared or concluded differs from before lists were read only where
 the source that wins has:
@@ -166,7 +167,7 @@ Known, not changed:
   as before; one that Pitloom cannot read is never the concluded licence.
 - With a stale installed copy whose classifiers differ, `license-conflict` can
   be said twice for one `pyproject.toml` (its own classifiers, then the
-  copy's), and the line does not name the classifiers.
+  copy's).
 - Of three sources that state variants of one licence, the order can add the
   bare id (`GPL-3.0`) to the declared list; the conclusion does not change.
 - `mit/apache-2.0` in lower case is licence text, not a choice as

@@ -281,7 +281,7 @@ LICENSE_SEVERAL_TEXTS: Final = Message(
     since="0.25.2",
 )
 
-#: The pyproject.toml declaring both.
+#: The pyproject.toml declaring both, of the same licence.
 CONFLICT_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: an SPDX license expression and License :: "
@@ -289,27 +289,31 @@ CONFLICT_LINE: Final = Line(
     "classifiers (PEP 639 transitional state)",
 )
 
+_DIFFERS: Final = (
+    "the SPDX license expression %(expression)s does not name the licence of "
+    "the classifiers %(classifiers)s; kept the expression, dropped the classifiers"
+)
+#: The same, where *classifiers* name a licence that *expression* does not, or
+#: that Pitloom cannot tell it does.
+CONFLICT_DIFFERS_LINE: Final = Line(
+    level="WARNING", template=f"FILE=%(file)s: {_DIFFERS}", since="0.26.0"
+)
 #: The same for a dependency, *package*, by its metadata.
-PACKAGE_CONFLICT_LINE: Final = Line(
-    level="WARNING",
-    template="PACKAGE=%(package)s: an SPDX license expression and License :: "
-    "classifiers both state a licence; kept the expression, dropped the "
-    "classifiers (PEP 639 transitional state)",
-    since="0.26.0",
+PACKAGE_CONFLICT_DIFFERS_LINE: Final = Line(
+    level="WARNING", template=f"PACKAGE=%(package)s: {_DIFFERS}", since="0.26.0"
 )
 
 LICENSE_CONFLICT: Final = Message(
     code="license-conflict",
     condition="conflict",
-    lines=(CONFLICT_LINE, PACKAGE_CONFLICT_LINE),
+    lines=(CONFLICT_LINE, CONFLICT_DIFFERS_LINE, PACKAGE_CONFLICT_DIFFERS_LINE),
     summary="A pyproject.toml declares project.license as an SPDX license "
     "expression (PEP 639) and also License :: trove classifiers that state "
-    "a licence, which PEP 639 forbids and pyproject-metadata refuses. A "
-    "project moving to PEP 639 often declares both. Or classifiers "
-    "beside such an expression (License-Expression in core metadata too), of "
-    "the same source, name a licence that it does not, or that may "
-    "be another (LicenseRef-Acme beside BSD); PACKAGE= for "
-    "a dependency.",
+    "the same licence, which PEP 639 forbids and pyproject-metadata refuses. A "
+    "project moving to PEP 639 often declares both. The line that names the "
+    "classifiers: beside such an expression (License-Expression in core "
+    "metadata too) they name a licence that it does not, or that may be "
+    "another (LicenseRef-Acme beside BSD); PACKAGE= for a dependency.",
     did="Left the License :: classifiers out; the SBOM states the "
     "expression, and the provenance of the licence names the classifiers "
     "of another licence (Note).",
@@ -317,7 +321,9 @@ LICENSE_CONFLICT: Final = Message(
     actor="user",
     advice="Tell the user that the SBOM states project.license and leaves "
     "out the License :: classifiers, as PEP 639 asks; the line goes once "
-    f"they remove the classifiers from pyproject.toml. {_NO_EDIT}",
+    "they remove the classifiers from pyproject.toml. Where the line names the "
+    "classifiers, ask first which licence is right: one is out of date. For a "
+    f"dependency, its maintainers correct it. {_NO_EDIT}",
     subject_key="FILE",
     since=_SINCE,
 )

@@ -205,9 +205,9 @@ def test_a_dependencys_expression_beside_other_classifiers_is_said(
     assert coded(caplog) == [
         (
             "license-conflict",
-            "PACKAGE=dep: an SPDX license expression and License :: classifiers both "
-            "state a licence; kept the expression, dropped the classifiers (PEP 639 "
-            "transitional state)",
+            "PACKAGE=dep: the SPDX license expression MIT does not name the licence "
+            f"of the classifiers {listed[1]!r}; kept the expression, dropped the "
+            "classifiers",
         )
     ]
 

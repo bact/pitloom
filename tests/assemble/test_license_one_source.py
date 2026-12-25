@@ -336,8 +336,9 @@ def test_an_expression_field_beside_classifiers(
     field, listed, answer, _ = _WITH_SPDX[case]
     with caplog.at_level(logging.INFO, logger="pitloom"):
         found = _SPDX[surface](field, listed, tmp_path)
-    # pyproject-metadata refuses the two keys whatever they say
-    codes = [_REPLACED] if surface == "pyproject-string" else answer.codes
+    # PEP 639 forbids the two keys in a pyproject.toml whatever they say
+    forbidden = surface in ("pyproject-string", "hook-string")
+    codes = [_REPLACED] if forbidden else answer.codes
     # a record exactly when the expression does not say all the list does
     assert bool(found.conflicts) == (_REPLACED in answer.codes)
     assert Answer(found.declared, found.concluded, _codes(caplog)) == answer._replace(

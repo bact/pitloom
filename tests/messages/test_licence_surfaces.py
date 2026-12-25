@@ -20,6 +20,7 @@ import functools
 import json
 import logging
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 from unittest.mock import create_autospec
@@ -46,6 +47,7 @@ _CORPUS = Path(__file__).resolve().parents[1] / "fixtures" / "license-texts"
 
 _MIT = '"License :: OSI Approved :: MIT License"'
 _BSD = '"License :: OSI Approved :: BSD License"'
+_APACHE = '"License :: OSI Approved :: Apache Software License"'
 _TEXT = "Permission is hereby granted, free of charge, to any person " * 5
 
 
@@ -79,6 +81,12 @@ _CLI_CASES = [
         "state) [license-conflict]",
     ),
     (
+        f'license = "MIT"\nclassifiers = [{_APACHE}]',
+        "FILE=pyproject.toml: the SPDX license expression MIT does not name the "
+        f"licence of the classifiers {_APACHE.replace(chr(34), chr(39))}; kept the "
+        "expression, dropped the classifiers [license-conflict]",
+    ),
+    (
         f"classifiers = [{_MIT}, {_BSD}]",
         "; each declared, none concluded [license-ambiguous]",
     ),
@@ -86,7 +94,7 @@ _CLI_CASES = [
 
 
 @pytest.mark.parametrize(
-    ("table", "line"), _CLI_CASES, ids=["malformed", "conflict", "ambiguous"]
+    ("table", "line"), _CLI_CASES, ids=["malformed", "conflict", "differs", "ambiguous"]
 )
 def test_loom_project_prints_the_line_with_its_code(
     table: str,
@@ -110,30 +118,74 @@ def test_loom_project_prints_the_line_with_its_code(
     assert sum(ln.endswith(code) for ln in err) == 1
 
 
-def test_the_library_record_carries_the_conflict_code(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+def _generate(root: Path) -> None:
+    generate_project_sbom(
+        root,
+        output_path=root.parent / "sbom.spdx3.json",
+        creation_metadata=CreationMetadata(),
+        offline=True,
+    )
+
+
+def _build(root: Path) -> None:
+    """One wheel's run of the Hatchling hook."""
+    build_data: dict[str, Any] = {}
+    hook = make_hook(str(root), {})
+    hook.initialize("standard", build_data)
+    hook.finalize("standard", build_data, "")
+
+
+_AGREES = (
+    "an SPDX license expression and License :: classifiers both state a licence; "
+    "kept the expression, dropped the classifiers (PEP 639 transitional state)"
+)
+
+
+def _differs(expression: str, *classifiers: str) -> str:
+    named = ", ".join(repr(one.strip('"')) for one in classifiers)
+    return (
+        f"the SPDX license expression {expression} does not name the licence of the "
+        f"classifiers {named}; kept the expression, dropped the classifiers"
+    )
+
+
+@pytest.mark.parametrize("surface", [_generate, _build], ids=["library", "hook"])
+@pytest.mark.parametrize(
+    ("stated", "classifiers", "text"),
+    [
+        ("MIT", [_MIT], _AGREES),
+        ("MIT", [_APACHE], _differs("MIT", _APACHE)),
+        ("MIT", [_MIT, _BSD, _APACHE], _differs("MIT", _APACHE, _BSD)),
+        ("LicenseRef-Acme", [_BSD], _differs("LicenseRef-Acme", _BSD)),
+        ("MIT", ['"License :: OSI Approved"'], None),
+    ],
+    ids=["agrees", "differs", "one-of-three", "cannot-tell", "category"],
+)
+def test_an_expression_beside_classifiers_has_the_line_of_what_they_name(
+    surface: Callable[[Path], None],
+    stated: str,
+    classifiers: list[str],
+    text: str | None,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    root = _project(tmp_path / "p", f'license = "MIT"\nclassifiers = [{_MIT}]')
+    """One line on each surface, of the licence stated twice or of the
+    classifiers that name another; the command line's is in _CLI_CASES."""
+    table = f'license = "{stated}"\nclassifiers = [{", ".join(classifiers)}]'
+    root = _project(tmp_path / "p", table)
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        generate_project_sbom(
-            root,
-            output_path=tmp_path / "sbom.spdx3.json",
-            creation_metadata=CreationMetadata(),
-            offline=True,
-        )
-    codes = [code for code, _ in coded(caplog)]
-    assert codes.count("license-conflict") == 1
+        surface(root)
+    said = [text for code, text in coded(caplog) if code == "license-conflict"]
+    assert [one.partition(": ")[2] for one in said] == ([text] if text else [])
+    assert all(one.partition(": ")[0].endswith("pyproject.toml") for one in said)
 
 
 def test_the_hook_says_several_classifiers_are_ambiguous(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     root = _project(tmp_path / "p", f"classifiers = [{_MIT}, {_BSD}]")
-    build_data: dict[str, Any] = {}
-    hook = make_hook(str(root), {})
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        hook.initialize("standard", build_data)
-        hook.finalize("standard", build_data, "")
+        _build(root)
     assert [code for code, _ in coded(caplog)].count("license-ambiguous") == 1
 
 
