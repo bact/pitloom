@@ -44,7 +44,7 @@ from pitloom.core.dataset_metadata import (
     DatasetMetadata,
     provenance_key,
 )
-from pitloom.core.internal_error import InternalError, reraise_internal
+from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import NO_FIELD, LegacyForm, legacy_claim_entry
 from pitloom.core.model_name_cap import (
     MODEL_NAME_CAP,
@@ -135,13 +135,12 @@ def _script_text() -> str:
     Empty, no entry, when only the interpreter's or the standard library's
     own code called (the import system, a thread's runner), or the
     interpreter hides its frames."""
-    try:
-        path = invocation.caller_file()
-        claim = invocation.caller_claim("license", asserter=ORIGINATOR)
-    except InternalError:
+    path = invocation.find_caller_file()
+    if path is None or path.startswith("<frozen "):
         return ""
-    if path.startswith("<frozen ") or invocation.under(Path(path).resolve(), _STDLIB):
+    if invocation.under(Path(path).resolve(), _STDLIB):
         return ""
+    claim = invocation.caller_claim("license", asserter=ORIGINATOR)
     return legacy_claim_entry(claim, LegacyForm(field=NO_FIELD))
 
 

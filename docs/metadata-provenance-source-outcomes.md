@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -162,6 +162,15 @@ holding `tests/fixtures/aimodels/safetensors/phi-tiny-random.safetensors` as
 ```json
 {
   "field": {
+    "model_format": {
+      "asserter": "sbom-tool",
+      "basis": "measured",
+      "container": "sweepdemo-0.1.0-py3-none-any.whl",
+      "kind": "artifact-content",
+      "method": "derived",
+      "source": "sweepdemo/model.safetensors",
+      "technique": "format-signature"
+    },
     "name": {
       "asserter": "sbom-tool",
       "basis": "inferred",
@@ -187,7 +196,7 @@ string; no provenance line holds one. Real output of the same wheel shape holdin
 generated without `--trust-model-files`:
 
 ```text
-Metadata provenance/2: name: Source: sweepdemo/model.pth | Kind: artifact-name | Container: sweepdemo-0.1.0-py3-none-any.whl | Asserter: sbom-tool | Method: synthesized | Technique: file-name-stem | Basis: inferred
+Metadata provenance/2: name: Source: sweepdemo/model.pth | Kind: artifact-name | Container: sweepdemo-0.1.0-py3-none-any.whl | Asserter: sbom-tool | Method: synthesized | Technique: file-name-stem | Basis: inferred; model_format: Source: sweepdemo/model.pth | Kind: artifact-name | Container: sweepdemo-0.1.0-py3-none-any.whl | Asserter: sbom-tool | Method: synthesized | Technique: file-extension | Basis: inferred | Note: its bytes open a ZIP archive
 Source outcome/1: Source: sweepdemo/model.pth | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: reader-not-run
 ```
 
@@ -213,8 +222,9 @@ by `loom model FILE`, is named by its file name alone, in its claims and
 in its source outcome.
 
 `Outcome` is `refused` (Pitloom chose not to read the file), `partial` (it
-read the source and left out or cut a part, or does not support an entry) or
-`failed` (it tried and could not).
+read the source and left out or cut a part, or does not support an entry),
+`failed` (it tried and could not) or `inconclusive` (the source gave an
+answer and no claim comes of it).
 
 The Hugging Face Hub route records a source that gave nothing the same way,
 on the model or the dataset it was read for, beside the `WARNING:` that

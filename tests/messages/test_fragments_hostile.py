@@ -168,6 +168,13 @@ def _dangling_ids(tmp_path: Path) -> list[str]:
     return ["a.json"]
 
 
+def _wrong_type_ids(tmp_path: Path) -> list[str]:
+    held = f"{_NS}#P{_HOSTILE}"
+    _write(tmp_path / "a.json", _package(f"{_NS}#Q{_HOSTILE}", suppliedBy=held))
+    _write(tmp_path / "b.json", _package(held))
+    return ["a.json", "b.json"]
+
+
 # pylint: disable-next=unused-argument
 def _path(tmp_path: Path) -> list[str]:
     """A configured path that is no file: shown as written, escaped."""
@@ -183,6 +190,7 @@ _SCENARIOS: dict[str, tuple[Callable[[Path], list[str]], list[str]]] = {
     "name": (_name_conflict, ["fragment-hash-conflict"]),
     "unknown-key": (_unknown_key, ["fragment-invalid"]),
     "reference": (_dangling_ids, ["reference-not-found"]),
+    "reference-type": (_wrong_type_ids, ["reference-type-invalid"]),
     "path": (_path, ["input-not-found/fragment"]),
 }
 
@@ -207,9 +215,9 @@ def test_attacker_text_in_a_fragment_is_one_masked_line_with_its_code(
     build, codes = _SCENARIOS[scenario]
     lines, raised = _run(tmp_path, capsys, build(tmp_path))
     _assert_one_masked_line_each(lines, codes)
-    if scenario == "reference":  # the ERROR is the exception's, with no value
+    if scenario.startswith("reference"):  # the ERROR is the exception's: no value
         assert raised is not None
-        assert code_of(raised) == "reference-not-found" and "\n" not in str(raised)
+        assert code_of(raised) == codes[0] and "\n" not in str(raised)
     for line in lines:  # the fake codes never become the line's code
         assert code_of_line(line) in codes
     assert any("ghp_***" in ln or "https://***:***@h/" in ln for ln in lines)

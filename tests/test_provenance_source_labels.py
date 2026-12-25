@@ -272,7 +272,7 @@ def test_a_made_up_source_is_seen_wherever_it_is_written(
 def test_the_interpreters_own_code_is_no_script(
     file: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("pitloom.core.invocation.caller_file", lambda: file)
+    monkeypatch.setattr("pitloom.core.invocation.find_caller_file", lambda: file)
     sources = read_sources("d", croissant=None, license_declared="MIT", caller_info="")
     (stated,) = sources.declared
     assert stated.license == "MIT"
