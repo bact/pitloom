@@ -62,7 +62,7 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   default; see [Dependency sources and precedence](dependency-sources.md).
 - `-v` / `--verbose` -- on `project`/`generate` with a project directory or
   sdist: log the target, config file, output path, `pretty`,
-  `describe-relationship` and the creation settings on stderr as `INFO:
+  `describe_relationship` and the creation settings on stderr as `INFO:
   OPTION=<name> SOURCE=<source> VALUE=<value>` (an sdist's own
   `pyproject.toml` source is its member, e.g.
   `demo-1.0.0.tar.gz:pyproject.toml`). `wheel`/`env`/`model`/

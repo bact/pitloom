@@ -29,18 +29,19 @@ specification](https://spdx.github.io/spdx-spec/v3.0.1/model/Core/Classes/Creati
 is the authoritative reference for the field-level detail below.
 
 A single Pitloom run -- one CLI invocation, one Hatchling build, one
-`pitloom.loom.run` -- produces one such record, shared by every element
-that run generated. The exception is enrichment (`--enrich`, `loom enrich`):
-the datasets it adds from a model card, their links to the model and its
-annotations have a second record, with the same creator and time and
-`pitloom.enrich.readme` as the tool. When a composite SBOM merges pre-generated fragments
-(see the [Hatchling build hook](hatchling-build-hook.md) and [Python
+`pitloom.loom.run` -- produces one such record, shared by every element that
+run generated. The exception is enrichment (`--enrich`, `loom enrich`,
+`--provenance-scan`): what it adds (a card's datasets), its links to the model
+and its annotations have a record of their own for each source, with the same
+creator and time and `pitloom.enrich.readme` or `pitloom.enrich.provenance_kit`
+as the tool. When a composite SBOM merges pre-generated fragments (see the
+[Hatchling build hook](hatchling-build-hook.md) and [Python
 API](python-api-tracking.md) tracking decorator pages) via
-`[tool.pitloom.fragment]`, each fragment keeps the record from whichever
-run actually produced it. The result contains as many of these records as
-generation events contributed to it -- correct provenance to keep, since
-each part genuinely was created separately, at a different time, possibly
-by a different creator.
+`[tool.pitloom.fragment]`, each fragment keeps the record from whichever run
+actually produced it. The result contains as many of these records as
+generation events contributed to it -- correct provenance to keep, since each
+part genuinely was created separately, at a different time, possibly by a
+different creator.
 
 This means `[[tool.pitloom.creator]]` / `[[tool.pitloom.creation-tool]]` /
 `[tool.pitloom.creation]` in `pyproject.toml` only shape the record for

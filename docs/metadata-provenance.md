@@ -253,7 +253,7 @@ Basis: detected`.
 | `measured` | Pitloom read or counted the thing itself: content (`byte-count`, `content-hash`, entries counted) or the file system (`file-stat`). |
 | `declared` | Stated by the source and not checked (a file's own metadata, an archive header, a Git LFS pointer, a Hub card, a registry's record), or [derived by Pitloom from one](metadata-provenance-model-claims.md#measured-or-declared). |
 | `detected` | Found by another party's service (the Hub's parameter count, a tag the Hub adds). |
-| `inferred` | Worked out by Pitloom from other facts (`Method: synthesized`), such as a concluded licence. |
+| `inferred` | Worked out from other facts, such as a concluded licence or a relation told by a Hub tag. |
 | `lower-bound` | A read stopped at its limit: "at least N". |
 | `not-measured` | Not read, and nothing declared; always with a `Reason`. |
 
@@ -313,7 +313,7 @@ in a claim string, an `originator` claim, `declared`, with no method,
 technique, change or superseded value, no `Rule` that kept it over another
 source's, not read from the `classifiers`; in an old-form string, one with no
 `Method`, `Evidence`, `Normalized-From`, `Narrowed-From`,
-`Deprecated-License-Id` or `classifiers` location. Anything else is kept, so a
+`Deprecated-License-Id`, such a `Rule` or `classifiers` location. Anything else is kept, so a
 claim from a manifest that says how its value was got or changed stays, and so
 does a string that cannot be read whole. An entry holding a claim that a kept
 claim names in `Agrees` is kept too, so `Agrees` names a claim in the statement
