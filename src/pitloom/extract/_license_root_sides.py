@@ -20,11 +20,7 @@ from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
 from pitloom.core.field_conflict import agreeing_of
 from pitloom.core.invocation import caller_claim
 from pitloom.extract import _license_statement as typed
-from pitloom.extract._license_claims import (
-    licenseid_tool,
-    statement_claims,
-    statement_facets,
-)
+from pitloom.extract._license_claims import statement_claims
 from pitloom.extract._license_classify import classify_license, empty_blank_lines
 from pitloom.extract._license_relation import (
     SAME,
@@ -82,9 +78,7 @@ def side_of(read: RootRead) -> Side:
     statement, entry = read.statement, read.licence.entry
     claim = claim_of_entry(entry)
     source = read.source or (None if claim is None else claim.source)
-    if claim is None and source is not None:
-        claim = statement_facets(statement, source, "", licenseid_tool())
-    elif claim is None:
+    if claim is None:
         claim = caller_claim(cm.LICENSE_FIELD, entry.strip() or None)
     key = licence_key(read.licence.value)
     value = read.licence.value if key is None else key[1]
@@ -148,8 +142,6 @@ class Licences:
         sources chose; else, *named*, the one its value is a less exact name of
         (``MIT/X11``), which its source then agrees with."""
         place = place_of(side_of(kept).claim)
-        if place is None:
-            return set(), False
         found = {k for k, side in self.sides.items() if place_of(side.claim) == place}
         if found:
             return found, False
