@@ -57,7 +57,8 @@ Package, a `to` naming a `CreationInfo`, and an id nothing has are refused
   relationship type is checked anywhere.
 - **The 3.1 draft has rules.** Its model (vendored, a draft) has 71
   `sh:sparql` rules on `Relationship`, none for `trainedOn`, `hasDataFile`
-  or `availableFrom`. A test tool applies them, never a gate on users:
+  or `availableFrom`; 44 of them are for types 3.0.1 has. A test tool
+  applies them, never a gate on users:
   [below](#the-31-drafts-relationship-end-rules). No shapes of our own are
   written.
 - **An imported id has no type**: listed in `SpdxDocument.import`, it
@@ -84,6 +85,11 @@ the classes and `relationshipType` of a relationship and its ends, so each
 distinct combination is checked once: `pyshacl` over a whole 3.5 MB SBOM
 did not finish in 300 s, the reduced graph of a 0.9 MB one took seconds.
 
+Of the 71 rules, 27 are for relationship types the 3.0.1 vocabulary does
+not have, so 44 apply to a valid 3.0.1 SBOM. The two `createdBy` rules (two
+of the 27) cannot fire at all: the 3.0.1 context reads the value
+`createdBy` as the property `Core/createdBy`, not as a relationship type.
+
 Measured 2026-12-25 with `pyshacl` 0.25.0, 0.30.0 and 0.40.2
 (`tests/test_spdx31_relationship_ends.py`):
 
@@ -99,15 +105,20 @@ Measured 2026-12-25 with `pyshacl` 0.25.0, 0.30.0 and 0.40.2
 The two class findings go when those relationships get that class (a
 change under way elsewhere); the test reads the class from the SBOM and
 passes either way. The `hasInput` and `publishedBy` findings are about
-`from`, not the class.
+`from`, not the class. Both are also departures from the released 3.0.1
+prose, where the `from` of `publishedBy` is a `Vulnerability` and that of
+`hasInput` a `Build`
+([FG-49, FG-50](../design/sbom-format-gaps-provenance.md)). A relationship
+with no `from` or no `to` is reported too.
 
 Read a finding with the draft in mind:
 
 - The class rules ask for that exact class, not a subclass of it.
 - A licence only imported (`https://spdx.org/licenses/MIT` in
   `SpdxDocument.import`) has no type in the graph and is refused.
-- `publishedBy` "from must be a Vulnerability" may be a draft fault. Not
-  checked with upstream.
+- The draft's `hasInput` prose is widened to "`from` Element", but its rule
+  still asks for a `Build`, `DefinedProcess` or `Action`: one of the two may
+  change. Not checked with upstream.
 
 ## Kinds written and not validated
 

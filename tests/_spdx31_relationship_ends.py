@@ -24,6 +24,7 @@ from __future__ import annotations
 import functools
 import json
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pyshacl
 from rdflib import OWL, RDF, RDFS, BNode, Graph, Namespace, URIRef
@@ -41,7 +42,9 @@ _EX = Namespace("https://example.org/case/")
 
 # What a rule can read of a node: its classes and its relationshipType.
 _End = tuple[tuple[Node, ...], tuple[Node, ...]]
-_Case = tuple[_End, _End, _End]
+if TYPE_CHECKING:
+    # The relationship, its from and one to; None where it states none.
+    _Case = tuple[_End, _End | None, _End | None]
 
 
 @functools.lru_cache(maxsize=1)
@@ -88,9 +91,7 @@ def _expand(sbom: str) -> Graph:
 def _end(graph: Graph, node: Node) -> _End:
     types = set(graph.objects(node, RDF.type))
     if not types:  # an individual of the model, such as NoAssertionLicense
-        model = _model()[0]
-        for name in (node, *model.subjects(OWL.sameAs, node)):
-            types.update(model.objects(name, RDF.type))
+        types.update(_model()[0].objects(node, RDF.type))
         types.discard(OWL.NamedIndividual)
     return (
         tuple(sorted(types, key=str)),
@@ -102,9 +103,13 @@ def _cases(graph: Graph) -> list[_Case]:
     found: set[_Case] = set()
     for relationship in graph.subjects(_CORE.relationshipType, None):
         own = _end(graph, relationship)
-        for source in graph.objects(relationship, _CORE["from"]):
-            for target in graph.objects(relationship, _CORE.to):
-                found.add((own, _end(graph, source), _end(graph, target)))
+        sources: list[_End | None]
+        targets: list[_End | None]
+        sources = [_end(graph, n) for n in graph.objects(relationship, _CORE["from"])]
+        targets = [_end(graph, n) for n in graph.objects(relationship, _CORE.to)]
+        for source in sources or [None]:
+            for target in targets or [None]:
+                found.add((own, source, target))
     return sorted(found, key=str)
 
 
@@ -115,33 +120,39 @@ def _add_node(graph: Graph, node: Node, end: _End) -> None:
         graph.add((node, _CORE.relationshipType, relationship_type))
 
 
-def _names(end: _End) -> str:
+def _names(end: _End | None) -> str:
+    if end is None:
+        return "(none)"
     names = [str(kind).removeprefix(_NEW).split("/")[-1] for kind in end[0]]
     return "+".join(names) or "(no type)"
 
 
 def relationship_end_findings(sbom: str) -> list[str]:
     """One line per rule broken and per combination breaking it, sorted:
-    ``<rule message> | <class> from <classes> to <classes>``."""
+    ``<rule message> | <class> from <classes> to <classes>``. A
+    relationship with no ``from`` or no ``to`` gets a line saying so."""
     _, shapes, hierarchy = _model()
     cases = _cases(_expand(sbom))
     data = Graph()
     lines: dict[Node, str] = {}
+    missing: set[str] = set()
     for own, source, target in cases:
-        case, start, stop = BNode(), BNode(), BNode()
+        case = BNode()
         data.add((case, RDF.type, _EX.Case))
-        data.add((case, _CORE["from"], start))
-        data.add((case, _CORE.to, stop))
         _add_node(data, case, own)
-        _add_node(data, start, source)
-        _add_node(data, stop, target)
         lines[case] = f"{_names(own)} from {_names(source)} to {_names(target)}"
+        for name, end in (("from", source), ("to", target)):
+            if end is None:
+                missing.add(f"Relationship has no {name} | {lines[case]}")
+                continue
+            node = BNode()
+            data.add((case, _CORE[name], node))
+            _add_node(data, node, end)
     _, report, _ = pyshacl.validate(data, shacl_graph=shapes, ont_graph=hierarchy)
     assert isinstance(report, Graph), report
-    return sorted(
-        {
-            f"{report.value(result, _SH.resultMessage)} | {lines[node]}"
-            for result in report.objects(None, _SH.result)
-            for node in report.objects(result, _SH.focusNode)
-        }
-    )
+    broken = {
+        f"{report.value(result, _SH.resultMessage)} | {lines[node]}"
+        for result in report.objects(None, _SH.result)
+        for node in report.objects(result, _SH.focusNode)
+    }
+    return sorted(broken | missing)

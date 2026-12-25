@@ -11,10 +11,10 @@ the vendored draft changed; record it, do not silence it.
 
 Whether ``dependsOn``, ``hasOptionalDependency`` and ``hasInput`` are written
 as ``Relationship`` or ``LifecycleScopedRelationship`` is read from the SBOM:
-a class finding is expected exactly when one of them is plain. The seeded
-faults use a hand-written SBOM, so they do not depend on what Pitloom writes.
+a class finding is expected exactly when one of them is plain.
 
 See also: tests/_spdx31_relationship_ends.py,
+tests/test_spdx31_relationship_ends_tool.py (the tool on hand-written SBOMs),
 working-docs/implementation/validator-limits.md.
 """
 
@@ -173,8 +173,11 @@ def _expected_of_class(graph: list[dict[str, Any]]) -> set[str]:
 
 
 def test_the_draft_has_the_rules_this_tool_was_written_for() -> None:
+    digest = hashlib.sha256(MODEL.read_bytes()).hexdigest()
     sums = (MODEL.parent / "SHA256SUMS").read_text(encoding="utf-8")
-    assert sums.split()[0] == hashlib.sha256(MODEL.read_bytes()).hexdigest()
+    assert sums.split()[0] == digest
+    readme = (MODEL.parent.parent / "README.md").read_text(encoding="utf-8")
+    assert f"```text\n{digest}\n```" in readme
     assert rule_count() == 71
 
 
@@ -189,101 +192,3 @@ def test_findings_of_an_sbom_pitloom_writes(
     assert set(present) <= {e.get("relationshipType") for e in graph}
     expected = sorted(_expected_of_class(graph) | set(fixed))
     assert relationship_end_findings(sbom) == expected
-
-
-def _document() -> list[dict[str, Any]]:
-    """A small SBOM graph that breaks no rule, written by hand."""
-    info = {"creationInfo": "_:c"}
-    edges: list[tuple[str, str, str, dict[str, str]]] = [
-        ("dependsOn", "a", "b", {"type": "LifecycleScopedRelationship"}),
-        ("hasDeclaredLicense", "a", "l", {}),
-        ("contains", "a", "f", {}),
-    ]
-    return [
-        {
-            "type": "CreationInfo",
-            "@id": "_:c",
-            "specVersion": "3.0.1",
-            "created": "2026-01-01T00:00:00Z",
-            "createdBy": ["urn:x:agent"],
-        },
-        {"type": "Agent", "spdxId": "urn:x:agent", "name": "A", **info},
-        {"type": "software_Package", "spdxId": "urn:x:a", "name": "a", **info},
-        {"type": "software_Package", "spdxId": "urn:x:b", "name": "b", **info},
-        {"type": "software_File", "spdxId": "urn:x:f", "name": "f", **info},
-        {
-            "type": "simplelicensing_LicenseExpression",
-            "spdxId": "urn:x:l",
-            "simplelicensing_licenseExpression": "MIT",
-            **info,
-        },
-        *(
-            {
-                "type": "Relationship",
-                "spdxId": f"urn:x:{kind}",
-                "relationshipType": kind,
-                "from": f"urn:x:{source}",
-                "to": [f"urn:x:{target}"],
-                **info,
-                **extra,
-            }
-            for kind, source, target, extra in edges
-        ),
-    ]
-
-
-def _relationship(graph: list[dict[str, Any]], kind: str) -> dict[str, Any]:
-    return next(e for e in graph if e.get("relationshipType") == kind)
-
-
-def _no_fault(_: list[dict[str, Any]]) -> None:
-    pass
-
-
-def _plain_class(graph: list[dict[str, Any]]) -> None:
-    _relationship(graph, "dependsOn")["type"] = "Relationship"
-
-
-def _licence_to_a_package(graph: list[dict[str, Any]]) -> None:
-    _relationship(graph, "hasDeclaredLicense")["to"] = ["urn:x:b"]
-
-
-def _licence_imported(graph: list[dict[str, Any]]) -> None:
-    _relationship(graph, "hasDeclaredLicense")["to"] = [_MIT]
-
-
-def _input_of_a_package(graph: list[dict[str, Any]]) -> None:
-    _relationship(graph, "contains")["relationshipType"] = "hasInput"
-
-
-def _licence_no_assertion(graph: list[dict[str, Any]]) -> None:
-    rel = _relationship(graph, "hasDeclaredLicense")
-    rel["to"] = ["expandedlicensing_NoAssertionLicense"]
-
-
-@pytest.mark.parametrize(
-    ("fault", "expected"),
-    [
-        (_no_fault, []),
-        (_plain_class, ["dependsOn, class must be LifecycleScopedRelationship"]),
-        (_licence_to_a_package, ["hasDeclaredLicense, to must be an AnyLicenseInfo"]),
-        # A licence only imported has no type in the graph.
-        (_licence_imported, ["hasDeclaredLicense, to must be an AnyLicenseInfo"]),
-        (_input_of_a_package, ["hasInput, from must be a Build"]),
-        # An individual of the model keeps its type, though not in the SBOM.
-        (_licence_no_assertion, []),
-    ],
-)
-def test_a_seeded_fault_is_found(
-    fault: Callable[[list[dict[str, Any]]], None], expected: list[str]
-) -> None:
-    graph = _document()
-    fault(graph)
-    document = {
-        "@context": "https://spdx.org/rdf/3.0.1/spdx-context.jsonld",
-        "@graph": graph,
-    }
-    found = relationship_end_findings(json.dumps(document))
-    assert len(found) == len(expected), found
-    for line, part in zip(found, expected, strict=True):
-        assert part in line

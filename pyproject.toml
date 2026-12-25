@@ -166,10 +166,11 @@ test = [
     "check-wheel-contents>=0.6.3",
     "installer>=1.0.1",
     "jsonschema>=4.21.1",           # tests validate claim records with it
+    "pyshacl>=0.25.0",              # the SPDX 3.1 draft's relationship rules
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
-    "pyshacl>=0.25.0",              # the SPDX 3.1 draft's relationship rules
     "pytest-xdist>=3.8.0",
+    "rdflib>=7.0.0",                # reads that model
     "referencing>=0.37.0",          # the $ref registry of jsonschema
     "stav>=0.4.1",
 ]
