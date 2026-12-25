@@ -88,8 +88,8 @@ Spelt: snake_case, singular, each part between dots.
 | `hyperparameter.ws` | `extract.ai_model.fasttext` | taken, not ruled | - | keep: fastText's own name |
 | `input` | `extract.ai_model._pt2_graph`, `extract.ai_model.coreml` and 4 more | taken, not ruled | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) | ruled as the keys inside the value the field is of |
 | `known_bias` | `extract.dataset.croissant` | taken, not ruled | - |  |
-| `license` | `_loom_dataset_meta`, `assemble.spdx3._document_conflicts` and 31 more | taken, not ruled | - |  |
-| `license_concluded` | `assemble.spdx3.deps_license`, `extract._license_root` | ruled, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) |  |
+| `license` | `_loom_dataset_meta`, `assemble.spdx3._document_conflicts` and 32 more | taken, not ruled | - |  |
+| `license_concluded` | `assemble.spdx3._fragments_concluded`, `extract._license_root` | ruled, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) |  |
 | `locked_dependency` | `assemble.spdx3._dep_groups`, `assemble.spdx3._document_conflicts` and 9 more | taken, not ruled | - |  |
 | `model_format` | `core.model_format_entry`, `extract.ai_model.hdf5` | taken, not ruled | [model-claims-replay/format-fact.md](../../../implementation/model-claims-replay/format-fact.md) |  |
 | `name` | `assemble.spdx3._main_package_provenance`, `assemble.spdx3.deps_phantom` and 24 more | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |

@@ -20,8 +20,9 @@ values pages.
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`claim-invalid/agreeing-source`](#claim-invalidagreeing-source) | WARNING | A claim from a library caller or an SBOM fragment has, or would give, a source listed as agreeing that breaks a rule of a claim: an AI agent that declares the value (asserter-basis-pair), or a source with no name (source-missing), say. | 0.26.0 |
-| [`claim-invalid/entry`](#claim-invalidentry) | ERROR | A provenance entry set by a library caller, which Pitloom writes other claims from (a list of dependencies, a locked version, a project URL, a base model), breaks a rule of a claim: an AI agent that declares the value (asserter-basis-pair), a claim with no source (source-missing), or text where a claim is needed (no-claim). | 0.26.0 |
+| [`claim-invalid/entry`](#claim-invalidentry) | ERROR | A provenance entry set by a library caller, which Pitloom writes other claims from (a list of dependencies, a locked version, a project URL, a licence, a base model), breaks a rule of a claim: an AI agent that declares the value (asserter-basis-pair), a claim with no source (source-missing), or text where a claim is needed (no-claim). | 0.26.0 |
 | [`claim-invalid/source-outcome`](#claim-invalidsource-outcome) | WARNING | A source outcome of a model or dataset, set by a library caller, breaks a rule of a source outcome: a reason that is not one of the outcome's (reason-not-of-outcome), say. Pitloom writes none that does. | 0.26.0 |
+| [`tool-version-unreadable`](#tool-version-unreadable) | WARNING | The library that matched a value (licenseid, for a licence text) is installed without package metadata that states its version: a broken or repackaged install. | 0.26.0 |
 
 ### `claim-invalid/agreeing-source`
 
@@ -50,9 +51,9 @@ values pages.
   nothing for it (exit 1).
 - **Means**: A provenance entry set by a library caller, which Pitloom writes
   other claims from (a list of dependencies, a locked version, a project URL, a
-  base model), breaks a rule of a claim: an AI agent that declares the value
-  (asserter-basis-pair), a claim with no source (source-missing), or text where
-  a claim is needed (no-claim).
+  licence, a base model), breaks a rule of a claim: an AI agent that declares
+  the value (asserter-basis-pair), a claim with no source (source-missing), or
+  text where a claim is needed (no-claim).
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Stopped without writing the SBOM.
 - **Tell the user**: which field and rule the line names. The code that sets
@@ -79,4 +80,23 @@ values pages.
 
   ```text
   WARNING: FILE=<file>: source outcome breaks a rule (<broken-rules>); written as given [claim-invalid/source-outcome]
+  ```
+
+### `tool-version-unreadable`
+
+- **Level**: WARNING.
+- **Means**: The library that matched a value (licenseid, for a licence text) is
+  installed without package metadata that states its version: a broken or
+  repackaged install.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Recorded the value, with the library's name alone as the Tool
+  of its provenance. Said once for each library.
+- **Tell the user**: which library has no readable version, so the SBOM does not
+  say which release matched the value. They reinstall it where Pitloom runs and
+  generate again. Do not install anything for them; ask first, and with nobody
+  to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: <module> version could not be read; provenance names the tool without it [tool-version-unreadable]
   ```

@@ -7,6 +7,8 @@
 in :data:`~pitloom.messages.TOPIC_TITLES`): what a library caller or a
 fragment states of a claim that breaks a rule of one.
 
+Also a claim whose tool has no version to name.
+
 See also: :mod:`pitloom.messages` (the mechanism) and
 :mod:`pitloom.messages._topics` (which family is on which page).
 """
@@ -25,6 +27,8 @@ __all__ = [
     "ENTRIES",
     "ENTRY_BROKEN_LINE",
     "SOURCE_OUTCOME_BROKEN_LINE",
+    "TOOL_VERSION_UNREADABLE",
+    "TOOL_VERSION_UNREADABLE_LINE",
 ]
 
 #: A source listed as agreeing with a claim Pitloom did not write.
@@ -89,8 +93,8 @@ CLAIM_INVALID_ENTRY: Final = Message(
     lines=(ENTRY_BROKEN_LINE,),
     summary="A provenance entry set by a library caller, which Pitloom writes "
     "other claims from (a list of dependencies, a locked version, a project "
-    "URL, a base model), breaks a rule of a claim: an AI agent that declares "
-    "the value (asserter-basis-pair), a claim with no source "
+    "URL, a licence, a base model), breaks a rule of a claim: an AI agent that "
+    "declares the value (asserter-basis-pair), a claim with no source "
     "(source-missing), or text where a claim is needed (no-claim).",
     did="Stopped without writing the SBOM.",
     effect="not-written",
@@ -102,8 +106,32 @@ CLAIM_INVALID_ENTRY: Final = Message(
     since="0.26.0",
 )
 
+#: A tool that made a claim, installed with no version to read.
+TOOL_VERSION_UNREADABLE_LINE: Final = Line(
+    level="WARNING",
+    template="%(module)s version could not be read; provenance names the tool "
+    "without it",
+)
+TOOL_VERSION_UNREADABLE: Final = Message(
+    code="tool-version-unreadable",
+    condition="unreadable",
+    lines=(TOOL_VERSION_UNREADABLE_LINE,),
+    summary="The library that matched a value (licenseid, for a licence text) "
+    "is installed without package metadata that states its version: a broken "
+    "or repackaged install.",
+    did="Recorded the value, with the library's name alone as the Tool of its "
+    "provenance. Said once for each library.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user which library has no readable version, so the SBOM "
+    "does not say which release matched the value. They reinstall it where "
+    f"Pitloom runs and generate again. Do not install anything for them; {ASK_FIRST}",
+    since="0.26.0",
+)
+
 ENTRIES: Final = (
     CLAIM_INVALID_AGREEING_SOURCE,
     CLAIM_INVALID_ENTRY,
     CLAIM_INVALID_SOURCE_OUTCOME,
+    TOOL_VERSION_UNREADABLE,
 )

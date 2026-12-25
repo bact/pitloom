@@ -35,6 +35,7 @@ from pitloom.extract._license_detect import _looks_like_spdx_license_id, member_
 from pitloom.extract._license_entries import (
     DETECTION_METHOD,
     LicenceOrigin,
+    as_matched,
     matched_licence_entry,
     stated_licence_entry,
 )
@@ -170,9 +171,12 @@ def is_project_file(licence: StatedLicence) -> bool:
 
 
 def _matched(entry: str) -> str:
-    """*entry*, of a licence text in the metadata, with how it was read."""
-    method = f"Method: {DETECTION_METHOD}"
-    return with_tool(f"{entry} | {method}")
+    """*entry*, of a licence text in the metadata, with how it was read, in
+    its claim too when it keeps one."""
+    text = with_tool(f"{entry} | Method: {DETECTION_METHOD}")
+    if not isinstance(entry, LegacyEntry):
+        return text
+    return LegacyEntry.of(text, as_matched(entry.claim), entry.beside)
 
 
 def read_alone(licence: StatedLicence, *, beside_stated: bool) -> RootRead | None:

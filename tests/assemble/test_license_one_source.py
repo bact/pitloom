@@ -31,13 +31,14 @@ from pitloom.extract import _license_text_match
 from pitloom.extract.project import read_project
 from tests._code_records import coded
 from tests._license_graph import dependency_graph, hook_metadata, project_graph
-from tests._root_licence import ROUTES, Said, Sources, said
+from tests._root_licence import ROUTES, Said, Sources, main_package, said
 from tests.assemble._license_readers import (
     EXPRESSION_READERS,
     READERS,
     Reader,
     from_poetry,
 )
+from tests.provenance_helpers import licence_claims
 
 _OSI = "License :: OSI Approved :: "
 _MIT = f"{_OSI}MIT License"
@@ -352,9 +353,9 @@ def test_the_provenance_names_the_classifiers_left_out(
     field, listed, _, left_out = _WITH_SPDX[case]
     graph = project_graph(EXPRESSION_READERS[surface](field, listed, tmp_path))
     noted = [
-        json.loads(e["statement"])["field"]["license_concluded"].get("note")
-        for e in graph
-        if '"license_concluded":' in e.get("statement", "")
+        claim.get("note")
+        for claim in licence_claims(graph, main_package(graph))
+        if claim["asserter"] == "sbom-tool"
     ]
     assert noted == [left_out and f"classifiers left out: {left_out}"]
 

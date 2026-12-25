@@ -8,32 +8,28 @@
 ``hasConcludedLicense`` for the licence concluded, and a ``conflict``
 Annotation when the statements disagree.
 
-See also: :mod:`pitloom.extract._license_root` (which licences those are)
+See also: :mod:`pitloom.extract._license_root` (which licences those are),
+:mod:`pitloom.assemble.spdx3._license_package_claims` (their provenance)
 and :mod:`pitloom.assemble.spdx3.deps_license` (a dependency's).
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from functools import partial
 from typing import NamedTuple
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._license_elements import (
     LicenseElement,
-    get_or_create_license_element,
+    package_license_element,
 )
 from pitloom.assemble.spdx3._license_relationship import build_license_relationship
-from pitloom.assemble.spdx3.provenance import (
-    ProvenanceEncoder,
-    build_conflict_annotation,
-)
+from pitloom.assemble.spdx3.provenance import build_conflict_annotation
 from pitloom.core import claim as cm
 from pitloom.core.annotation_id import annotation_id
 from pitloom.core.claim import CONFLICT_KIND
 from pitloom.core.field_conflict import candidate_role, entry_role
-from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._license_root import RootLicence, RootLicences
 
@@ -86,37 +82,24 @@ def emit_licence_conflict(
     )
 
 
-# pylint: disable-next=too-many-arguments,too-many-locals
 def attach_package_licenses(
     licences: RootLicences,
     package: spdx3.software_Package,
     doc: tuple[spdx3.CreationInfo, str, str],
     exporter: Spdx3JsonExporter,
-    *,
-    provenance_config: ProvenanceConfig | None = None,
-    encoder: ProvenanceEncoder | None = None,
 ) -> bool:
     """Add to *exporter* the elements and relationships of *licences*, those
     of *package*; nothing when there is none: Pitloom asserts nothing.
     Licences that are one element share one relationship of each kind. *doc*
-    is the creation info, document name and uuid. Whether any was added."""
-    creation_info, doc_name, doc_uuid = doc
+    is the creation info, document name and uuid. Their provenance is the
+    package's (:mod:`pitloom.assemble.spdx3._license_package_claims`). Whether
+    any was added."""
     package_id = require_spdx_id(package)
-    element_of = partial(
-        get_or_create_license_element,
-        creation_info=creation_info,
-        doc_name=doc_name,
-        doc_uuid=doc_uuid,
-        exporter=exporter,
-        provenance_config=provenance_config,
-        encoder=encoder,
-    )
-
     related: set[tuple[str, str]] = set()
     sides: dict[str, LicenceSide] = {}
 
     def add(licence: RootLicence, kind: str, role: str) -> None:
-        element = element_of(licence.value, licence.entry)
+        element = package_license_element(licence.value, licence.entry, doc, exporter)
         if element is None:
             return
         side = LicenceSide(element, licence.entry, role)
@@ -124,17 +107,7 @@ def attach_package_licenses(
         if (kind, element.spdx_id) in related:
             return
         related.add((kind, element.spdx_id))
-        rel = build_license_relationship(
-            package_id,
-            element,
-            kind,
-            creation_info,
-            doc_name,
-            doc_uuid,
-            exporter,
-            provenance_config=provenance_config,
-            encoder=encoder,
-        )
+        rel = build_license_relationship(package_id, element, kind, *doc, exporter)
         exporter.add_relationship(rel)
 
     for licence in licences.declared:

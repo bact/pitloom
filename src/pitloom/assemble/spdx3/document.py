@@ -56,6 +56,7 @@ from pitloom.assemble.spdx3._document_model import (
     build_model,
 )
 from pitloom.assemble.spdx3._license_conclusion import attach_package_licenses
+from pitloom.assemble.spdx3._license_package_claims import with_licence_claims
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
 from pitloom.assemble.spdx3._main_authors import add_main_package_originators
 from pitloom.assemble.spdx3._main_package_provenance import (
@@ -278,7 +279,9 @@ def build(
     emit_provenance(
         subject=main_package,
         provenance=with_conflict_rules(
-            licences.recorded_in(held_project_provenance(metadata, main_package)),
+            with_licence_claims(
+                held_project_provenance(metadata, main_package), licences
+            ),
             disputed,
         ),
         creation_info=spdx_ci,
@@ -296,8 +299,6 @@ def build(
         main_package,
         (spdx_ci, metadata.name, doc_uuid),
         exporter,
-        provenance_config=prov_cfg,
-        encoder=encoder,
     )
 
     # --- Metadata field conflicts (two of its files, or an in-tree

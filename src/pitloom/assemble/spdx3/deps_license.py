@@ -30,6 +30,7 @@ from pitloom.assemble.spdx3._license_conclusion import attach_package_licenses
 from pitloom.assemble.spdx3._license_elements import (
     get_or_create_license_element,
 )
+from pitloom.assemble.spdx3._license_package_claims import with_licence_claims
 from pitloom.assemble.spdx3._license_relationship import build_license_relationship
 from pitloom.assemble.spdx3.provenance import (
     ProvenanceEncoder,
@@ -46,7 +47,6 @@ from pitloom.extract._dependency_licences import (
     read_dependency_licences,
 )
 from pitloom.extract._license_root import (
-    CONCLUDED_KEY,
     DECLARED_KEY,
     RootLicence,
     RootLicences,
@@ -269,8 +269,6 @@ def apply_dependency_license(
     variant: LicenseVariant = DEFAULT_LICENSE_VARIANT,
     weak: WeakLicense | None = None,
     entries: dict[str, str] | None = None,
-    provenance_config: ProvenanceConfig | None = None,
-    encoder: ProvenanceEncoder | None = None,
 ) -> bool:
     """Declare for *dep_package* each licence its *metadata* record and its
     installed licence *files* state, and conclude one, by the rules of the
@@ -280,7 +278,7 @@ def apply_dependency_license(
     ``False`` lets the caller ask the next source, an
     ``UNKNOWN``/``NOASSERTION`` held in *weak*, and so are files whose own
     words are the licence only when no source names one. *entries*, the
-    package's own provenance entries, takes that of the licence concluded.
+    package's own provenance entries, takes that of its licences.
     *doc* is the creation info, document name and uuid."""
     asked = metadata
     if weak is not None and weak.own_text:
@@ -300,14 +298,12 @@ def apply_dependency_license(
         dep_package,
         doc,
         exporter,
-        provenance_config=provenance_config,
-        encoder=encoder,
     )
     if licences.metadata_conflict is not None:
         conflicts = {DECLARED_KEY: (licences.metadata_conflict,)}
         attach_field_conflicts(conflicts, dep_package, doc, exporter)
-    if entries is not None and licences.concluded is not None:
-        entries[CONCLUDED_KEY] = licences.concluded.entry
+    if entries is not None:
+        entries.update(with_licence_claims(entries, licences))
     if weak is not None and not added:
         weak.hold(placeholder_of(asked, files))
     return added
@@ -318,13 +314,12 @@ def emit_weak_license(
     dep_package: spdx3.software_Package,
     doc: tuple[spdx3.CreationInfo, str, str],
     exporter: Spdx3JsonExporter,
-    *,
-    provenance_config: ProvenanceConfig | None = None,
-    encoder: ProvenanceEncoder | None = None,
+    entries: dict[str, str] | None,
 ) -> None:
     """Declare what is held: a file's own words, else the ``NOASSERTION``,
-    with the first stating source's provenance; nothing when no source stated
-    one. Nothing is concluded."""
+    with the first stating source's claim in *entries*, the package's own
+    provenance entries; nothing when no source stated one. Nothing is
+    concluded."""
     if weak.own_text:
         apply_dependency_license(
             weak.beside,
@@ -332,15 +327,10 @@ def emit_weak_license(
             dep_package,
             doc,
             exporter,
-            provenance_config=provenance_config,
-            encoder=encoder,
+            entries=entries,
         )
     elif weak.licence is not None:
-        attach_package_licenses(
-            RootLicences((weak.licence,)),
-            dep_package,
-            doc,
-            exporter,
-            provenance_config=provenance_config,
-            encoder=encoder,
-        )
+        licences = RootLicences((weak.licence,))
+        attach_package_licenses(licences, dep_package, doc, exporter)
+        if entries is not None:
+            entries.update(with_licence_claims(entries, licences))

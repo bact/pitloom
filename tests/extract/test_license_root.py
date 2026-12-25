@@ -20,7 +20,9 @@ from pathlib import Path
 import pytest
 from licenseid import LicenseDetector, get_default_db_path
 
+from pitloom.assemble.spdx3._license_package_claims import with_licence_claims
 from pitloom.core import claim as cm
+from pitloom.core.claim.entry import entry_claims
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
@@ -28,7 +30,11 @@ from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract import _license_text_match, _license_words
 from pitloom.extract._license_detect import license_candidates_from_members
 from pitloom.extract._license_entries import file_origin
-from pitloom.extract._license_root import RootLicences, read_root_licences
+from pitloom.extract._license_root import (
+    CONCLUDED_KEY,
+    RootLicences,
+    read_root_licences,
+)
 from pitloom.extract._license_statement import (
     LicenseStatement,
     StatementSource,
@@ -259,13 +265,20 @@ def test_a_callers_licence_is_the_callers_claim() -> None:
 
 def test_an_entry_replaces_only_its_own_key() -> None:
     held = {"license": "Source: a", "name": "Source: b"}
-    assert RootLicences().recorded_in(held) == held
+    assert with_licence_claims(held, RootLicences()) == held
     found = read_root_licences(
         ProjectMetadata(name="p", license_name="MIT", provenance=dict(held))
     )
-    recorded = found.recorded_in(held)
-    assert (recorded["license"], recorded["name"]) == ("Source: a", "Source: b")
-    assert set(recorded) == {"license", "license_concluded", "name"}
+    recorded = with_licence_claims({**held, CONCLUDED_KEY: "Source: c"}, found)
+    assert set(recorded) == {"license", "name"}
+    assert recorded["name"] == "Source: b"
+    entry = recorded["license"]
+    assert isinstance(entry, cm.ClaimText)
+    claims = entry_claims(entry) or ()
+    assert [(c.asserter, c.value, c.note) for c in claims] == [
+        ("sbom-author", "MIT", "Source: a"),
+        ("sbom-tool", "MIT", None),
+    ]
     assert set(held) == {"license", "name"}  # not changed in place
 
 

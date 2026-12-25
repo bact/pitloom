@@ -66,17 +66,21 @@ class LegacyEntry(str):
     """An entry of today's form (no :class:`ClaimText`: every reader of an
     entry takes it for the plain string it is) that keeps the one *claim*
     it was printed from, for the conflict record of its field
-    (:mod:`pitloom.core.field_conflict`). A ``str`` operation gives a plain
+    (:mod:`pitloom.core.field_conflict`), and the claims *beside* it: what
+    other sources state of the field that *claim* says more than, each with
+    its own value. A ``str`` operation gives a plain
     ``str``, so an entry edited afterwards has no claim. Make one only with
     :meth:`of`."""
 
     claim: Claim
+    beside: tuple[Claim, ...]
 
     @classmethod
-    def of(cls, text: str, claim: Claim) -> LegacyEntry:
-        """*text*, today's entry of *claim*."""
+    def of(cls, text: str, claim: Claim, beside: tuple[Claim, ...] = ()) -> LegacyEntry:
+        """*text*, today's entry of *claim*, with those *beside* it."""
         entry = cls(text)
         entry.claim = claim
+        entry.beside = beside
         return entry
 
 

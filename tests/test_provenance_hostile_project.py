@@ -367,10 +367,14 @@ def test_hostile_licence_text_in_resolution_keys(hostile: str) -> None:
 def test_hostile_pyproject_licence_string(tmp_path: Path, hostile: str) -> None:
     def build(root: Path, text: str) -> str:
         _project(root, {"pyproject.toml": f"{_PYPROJECT}license = {_toml(text)}\n"})
-        return _from_project(root)
+        config = ProvenanceConfig(format="both", detail="full")
+        return generate_project_sbom(root, offline=True, provenance=config)
 
     sbom = build(tmp_path / "hostile", f"MIT {hostile}")
     # A benign value that is no expression either, so it is concluded from
     # neither.
     assert provenance_shape(sbom) == provenance_shape(build(tmp_path / "ok", "MIT x"))
-    assert not any("not_measured" in text for text in provenance_texts(sbom))
+    # The claim's value is the licence as written, a value of its own in the
+    # JSON; the line of the comment, which is split on ``|``, has it escaped.
+    texts = [text for text in provenance_texts(sbom) if text != f"MIT {hostile}"]
+    assert not any("| Evidence: not_measured" in text for text in texts)

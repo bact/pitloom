@@ -24,6 +24,7 @@ import pytest
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3.provenance import CONFLICT_SCHEMA_URL
 from pitloom.core import claim as cm
+from tests.provenance_helpers import licence_claims
 
 pytestmark = pytest.mark.platform
 
@@ -37,7 +38,7 @@ _SETUP = "from setuptools import setup\nsetup(name='p', version='1', "
 
 def _read(source: Path) -> tuple[dict[str, dict[str, Any]], dict[str, Any], set[str]]:
     """The conflict statements of the main package by the end of their id,
-    its ``license`` entry, and the kinds of its licence relationships."""
+    its first licence claim, and the kinds of its licence relationships."""
     graph = json.loads(generate_project_sbom(source, offline=True))["@graph"]
     (sbom,) = (e for e in graph if e["type"] == "software_Sbom")
     (main,) = sbom["rootElement"]
@@ -46,9 +47,7 @@ def _read(source: Path) -> tuple[dict[str, dict[str, Any]], dict[str, Any], set[
         for e in graph
         if e["type"] == "Annotation" and e["subject"] == main
     }
-    entry: dict[str, Any] = {}
-    for one in said.values():
-        entry = one.get("legacy", {}).get("license", entry)
+    entry = licence_claims(graph, main)[0]
     kinds = {
         e["relationshipType"]
         for e in graph
@@ -111,7 +110,7 @@ def test_a_licence_chosen_within_its_family_still_conflicts(tmp_path: Path) -> N
     )
     (record,) = conflicts.values()
     assert _statuses(record)[0] == ("BSD-3-Clause", "selected")
-    assert (entry["narrowed-from"], entry["rule"]) == ("BSD License", "source-order")
+    assert (entry["value"], entry["rule"]) == ("BSD-3-Clause", "source-order")
     assert kinds == {"hasDeclaredLicense"}
 
 

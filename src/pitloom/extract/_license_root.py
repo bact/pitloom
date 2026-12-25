@@ -113,17 +113,6 @@ class RootLicences(NamedTuple):
         )
         return held
 
-    def recorded_in(self, provenance: dict[str, str]) -> dict[str, str]:
-        """*provenance*, the main package's, with the entry of the first
-        licence declared and of the one concluded; an entry of a licence
-        that is neither is left as it is."""
-        held = dict(provenance)
-        if self.declared:
-            held[DECLARED_KEY] = self.declared[0].entry
-        if self.concluded is not None:
-            held[CONCLUDED_KEY] = self.concluded.entry
-        return held
-
 
 def _passed_over(read: RootRead, *, concluded: bool) -> bool:
     """Whether *read*, which is not unsettled, declares no licence and is
@@ -388,6 +377,8 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
     )
     if not declared and metadata.license_name:
         return RootLicences(_alone(metadata), caller)
-    licences, concluded = _noted(declared, caller or concluded, heard.left_out, caller)
-    conflict = _in_conflict(declared, caller, heard.listed, recorded, metadata.name)
-    return RootLicences(licences, concluded, conflict, found)
+    return RootLicences(
+        *_noted(declared, caller or concluded, heard.left_out, caller),
+        _in_conflict(declared, caller, heard.listed, recorded, metadata.name),
+        found,
+    )

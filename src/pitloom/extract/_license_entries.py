@@ -25,6 +25,7 @@ value LicenseID rewrote) and :mod:`pitloom.extract._licenseid_tool` (the
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Final, NamedTuple
 
 from pitloom.core import claim as cm
@@ -36,6 +37,7 @@ from pitloom.extract._licenseid_tool import licenseid_tool, names_version
 __all__ = [
     "DETECTION_METHOD",
     "LicenceOrigin",
+    "as_matched",
     "file_origin",
     "matched_claim",
     "matched_licence_entry",
@@ -102,22 +104,25 @@ def stated_claim(origin: LicenceOrigin) -> cm.Claim:
     )
 
 
+def as_matched(claim: cm.Claim) -> cm.Claim:
+    """*claim*, of a licence text, as ``matched`` by ``license-text`` with
+    LicenseID as the tool (:func:`~pitloom.extract._licenseid_tool.\
+licenseid_tool`)."""
+    return replace(
+        claim,
+        method=cm.MATCHED,
+        technique=cm.TECHNIQUE_LICENSE_TEXT,
+        tool=licenseid_tool(),
+    )
+
+
 def matched_claim(origin: LicenceOrigin) -> cm.Claim:
     """The claim that the text *origin* holds is the licence LicenseID
     matched it to: the element's own text, so ``originator`` and
     ``declared``, ``matched`` by ``license-text`` with the tool
     (:func:`~pitloom.extract._licenseid_tool.licenseid_tool`: its name
     alone when its version cannot be read)."""
-    return cm.Claim(
-        field=cm.LICENSE_FIELD,
-        source=origin.ref,
-        package=origin.package,
-        asserter=cm.ORIGINATOR,
-        method=cm.MATCHED,
-        technique=cm.TECHNIQUE_LICENSE_TEXT,
-        tool=licenseid_tool(),
-        basis=cm.DECLARED,
-    )
+    return as_matched(stated_claim(origin))
 
 
 def _form(

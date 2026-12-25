@@ -117,7 +117,7 @@ def noted(licence: RootLicence, left_out: Sequence[str]) -> RootLicence:
         return RootLicence(licence.value, claims_entry(*noted_claims))
     text = provenance_segment(entry, "Note", note)
     if isinstance(entry, LegacyEntry):
-        text = LegacyEntry.of(text, replace(entry.claim, note=note))
+        text = LegacyEntry.of(text, replace(entry.claim, note=note), entry.beside)
     return RootLicence(licence.value, text)
 
 

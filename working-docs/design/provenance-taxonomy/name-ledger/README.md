@@ -190,6 +190,7 @@ could give would be missing above.
 | `assemble.spdx3._ai_package` | `package_provenance` | `key` |
 | `assemble.spdx3._document_conflicts` | `attach_metadata_field_conflicts` | `name` |
 | `assemble.spdx3._fragments_candidates` | `record` | `self._name` |
+| `assemble.spdx3._fragments_concluded` | `_part_value` | `field` |
 | `assemble.spdx3._fragments_conflicts` | `differs` | `name` |
 | `assemble.spdx3._fragments_conflicts` | `finish` | `key[1]` |
 | `assemble.spdx3._fragments_flip` | `_claimed` | `name` |
