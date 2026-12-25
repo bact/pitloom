@@ -234,3 +234,13 @@ def test_a_licence_file_of_a_dependency_in_a_zip_archive(
     monkeypatch.syspath_prepend(shutil.make_archive(str(tmp_path / "z"), "zip", site))
     graph = library_graph(tmp_path)
     assert outcomes_of(graph, package_id(graph)) == [_record(f"{INFO}/{name}")]
+
+
+@pytest.mark.parametrize("read", [pytest.param(_directory, marks=_needs_link), _zip])
+def test_the_links_of_a_project_past_the_cap_are_counted(
+    read: Callable[[Path, _Links], _Graph], tmp_path: Path
+) -> None:
+    graph = read(tmp_path, {f"LICENSE-{n}": "gone" for n in range(100, 140)})
+    found = outcomes_of(graph, main_package(graph))
+    assert len(found) == CAP + 1
+    assert "Source: LICENSE-132 " in found[-1] and "8 of 40 not read" in found[-1]

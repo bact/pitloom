@@ -370,11 +370,6 @@ def _say_differing(
     return licences
 
 
-def _reads_of(main: RootRead | None, heard: Heard) -> list[RootRead]:
-    """Each statement *heard*, after *main*, the settled one if any."""
-    return [r for r in (main, *heard.stated, *heard.others) if r is not None]
-
-
 def _say_and_record(
     passed: Sequence[RootRead],
     files: Sequence[RootRead],
@@ -395,15 +390,18 @@ def _with_record(
     left_out: tuple[str, ...],
     metadata: ProjectMetadata,
     differ: Sequence[FieldConflict],
+    outcomes: tuple[SourceOutcome, ...],
 ) -> RootLicences:
-    """The licences declared for *metadata*, with the conflict record of
-    all *said* of them; the classifiers *left_out* named, and what is of its
-    conflicts (*differ*) or in dispute masked wherever it is stated."""
+    """The licences declared for *metadata*, with the *outcomes* and the
+    conflict record of all *said* of them; the classifiers *left_out* named, and
+    what is of its conflicts (*differ*) or in dispute masked wherever stated."""
     caller = _caller_concluded(metadata)
     licences, concluded = _noted(said.declared, said.concluded, left_out, caller)
     texts = [one.value for one in (*licences, concluded) if one is not None]
     disputed = disputed_texts(differ, texts if said.disagree else ())
-    return RootLicences(licences, concluded, licence_record(said), disputed)
+    return RootLicences(
+        licences, concluded, licence_record(said), disputed, outcomes=outcomes
+    )
 
 
 def read_root_licences(
@@ -485,11 +483,16 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
     said = with_metadata(
         said,
         metadata,
-        _reads_of(main, heard),
+        heard.reads_after(main),
         differ,
         heard.left_out,
         passed_lists(main, heard, metadata, declared, recorded),
     )
-    found = _with_record(said, heard.left_out, metadata, differ)
-    found = _say_differing(said, found, heard, files, metadata.name, recorded)
-    return found._replace(outcomes=outcomes)
+    return _say_differing(
+        said,
+        _with_record(said, heard.left_out, metadata, differ, outcomes),
+        heard,
+        files,
+        metadata.name,
+        recorded,
+    )

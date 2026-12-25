@@ -176,38 +176,26 @@ def license_source_names(
     return [*exact, *kept], files_past_cap([*picked, *linked], kept)
 
 
-class _LicenceNames(NamedTuple):
-    """The names of the licence *files* of a directory, in priority order
-    (:func:`pick_license_names`); the links of such a name that lead to no file,
-    with why (:func:`~pitloom.extract._license_link.link_failures`); and those
-    *past* the cap on all (:func:`within_files_cap`)."""
-
-    files: list[str]
-    failed: dict[str, OSError]
-    past: PastCap | None
-
-
-def _license_files(project_dir: Path) -> _LicenceNames:
-    """The licence files in *project_dir*."""
+def _license_files(project_dir: Path) -> tuple[list[str], PastCap | None]:
+    """The names of the licence files in *project_dir*, in priority order
+    (see :func:`pick_license_names`), then of the links of such a name that lead
+    to no file (:func:`~pitloom.extract._license_link.link_failures`), up to the
+    cap on all (:func:`within_files_cap`); and those past it."""
     try:
         names = os.listdir(project_dir)
     except OSError:
-        return _LicenceNames([], {}, None)
+        return [], None
     files = [n for n in names if os.path.isfile(os.path.join(project_dir, n))]
-    failures = link_failures(project_dir)
-    picked, linked = pick_license_names(files), pick_license_names(failures)
+    picked = pick_license_names(files)
+    linked = pick_license_names(link_failures(project_dir))
     kept = within_files_cap(picked, str(project_dir), subject="DIR", links=linked)
-    return _LicenceNames(
-        [name for name in kept if name not in failures],
-        {name: failures[name] for name in kept if name in failures},
-        files_past_cap([*picked, *linked], kept),
-    )
+    return kept, files_past_cap([*picked, *linked], kept)
 
 
 def find_license_files(project_dir: Path) -> list[Path]:
-    """Return existing licence files in *project_dir* in priority order,
-    up to the cap (:func:`_license_files`)."""
-    return [project_dir / name for name in _license_files(project_dir).files]
+    """Return the licence files in *project_dir* in priority order, up to the
+    cap (:func:`_license_files`)."""
+    return [project_dir / name for name in _license_files(project_dir)[0]]
 
 
 def decode_text(raw: bytes, errors: str = "strict") -> str:
@@ -454,9 +442,9 @@ def read_license_sources(project_dir: Path) -> LicenceMembers:
     in place of one is said (``license-lfs-pointer``), once per file and
     process."""
     members: dict[str, bytes] = {}
-    found = _license_files(project_dir)
+    kept, past = _license_files(project_dir)
     unread: dict[str, Unread] = {}
-    names = [CITATION_CFF, CODEMETA_JSON, *found.files]
+    names = [CITATION_CFF, CODEMETA_JSON, *kept]
     for name in names:
         path = project_dir / name
         raw = _read_capped(path, project_dir, None)
@@ -467,9 +455,7 @@ def read_license_sources(project_dir: Path) -> LicenceMembers:
             unread[name] = POINTER
         elif raw is not None:
             members[name] = raw
-    for name, failure in found.failed.items():
-        unread[name] = say_unread(failure, name, str(project_dir / name))
-    return LicenceMembers(members, tried_files(names, unread, past=found.past))
+    return LicenceMembers(members, tried_files(names, unread, past=past))
 
 
 def read_license_members(project_dir: Path) -> dict[str, bytes]:

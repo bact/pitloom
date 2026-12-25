@@ -243,6 +243,22 @@ def _keep_licence(
             members.licence[basename] = content
 
 
+def _licence_sources(
+    names: list[str], links: ArchiveLinks, archive: str
+) -> tuple[ArchiveMembers, dict[str, list[str]]]:
+    """What a scan of *archive*, whose files are *names*, starts with: its
+    licence sources, none read yet, and each member to read, with the sources
+    it is (itself, and its *links*)."""
+    kept, past = _licence_member_names(names, links.links, archive)
+    linked, failed = _linked_licences(kept, links, set(names), archive)
+    sources = {name: [name] for name in kept}
+    for member, ones in linked.items():
+        sources.setdefault(member, []).extend(ones)
+    basenames = tuple(name.rsplit("/", 1)[-1] for name in kept)
+    unread = {name.rsplit("/", 1)[-1]: why for name, why in failed.items()}
+    return ArchiveMembers({}, [], {}, basenames, unread, past), sources
+
+
 def _scan(
     entries: Sequence[_Entry],
     *,
@@ -268,16 +284,11 @@ def _scan(
     (:func:`_linked_licences`)."""
     strip_top = _top_directory([e[0] for e in entries], (PKG_INFO,))
     names = [] if root_only else [e[0] for e in entries]
-    licence_names, past = _licence_member_names(names, links.links, archive)
-    linked, failed = _linked_licences(licence_names, links, set(names), archive)
-    basenames = tuple(name.rsplit("/", 1)[-1] for name in licence_names)
-    unread = {name.rsplit("/", 1)[-1]: why for name, why in failed.items()}
-    members = ArchiveMembers({}, [], {}, basenames, unread, past)
+    members, sources = _licence_sources(names, links, archive)
     for name, open_member in entries:
         basename = name.rsplit("/", 1)[-1]
         wanted = _wanted_root(name, basename, members)
-        kept_as = [one for one in licence_names if one == name]
-        kept_as += linked.get(name, [])
+        kept_as = sources.get(name, [])
         stream = open_member() if wanted or not root_only else None
         if stream is None:
             continue

@@ -60,6 +60,10 @@ class Heard(NamedTuple):
     #: beside it when it names none.
     settled: RootRead | None = None
 
+    def reads_after(self, main: RootRead | None) -> list[RootRead]:
+        """Each statement heard, after *main*, the settled one if any."""
+        return [r for r in (main, *self.stated, *self.others) if r is not None]
+
 
 def _declaring_beside(
     main: RootRead | None, metadata: ProjectMetadata
