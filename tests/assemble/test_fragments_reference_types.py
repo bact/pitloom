@@ -278,14 +278,16 @@ def test_the_objects_of_one_id_are_searched_alike_on_every_run(
     for number in range(20):
         ident = f"urn:t#{number:02}"
         for digit in "ab":
-            twin = spdx3.Hash(algorithm=spdx3.HashAlgorithm.sha256, hashValue=digit)
+            twin: Any = spdx3.Hash(
+                algorithm=spdx3.HashAlgorithm.sha256, hashValue=digit
+            )
             twin._id = ident  # pylint: disable=protected-access
             exporter.object_set.add(twin)
         exporter.object_set.add(spdx3.software_Package(spdxId=ident))
         note = spdx3.Annotation(spdxId=f"urn:t#N{number:02}", subject=ident)
         exporter.object_set.add(note)
     for wrong in ("urn:t#00", "urn:t#01"):
-        info = spdx3.CreationInfo(createdBy=[wrong])
+        info: Any = spdx3.CreationInfo(createdBy=[wrong])
         info._id = "urn:t#CI"  # pylint: disable=protected-access
         exporter.object_set.add(info)
     exporter.object_set.add(spdx3.Bom(spdxId="urn:t#B", creationInfo="urn:t#CI"))
