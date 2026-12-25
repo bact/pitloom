@@ -11,6 +11,7 @@ See also: ``test_message_review.py`` (the data, the inputs, a run).
 import json
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 
@@ -46,16 +47,15 @@ def _note(**statement: Any) -> dict[str, Any]:
     }
 
 
-def _conflict(kept: str = "1.0") -> dict[str, Any]:
+def _conflict(kept: str = "1.0", **more: Any) -> dict[str, Any]:
     dropped = "2.0" if kept == "1.0" else "1.0"
-    return _note(
-        kind="conflict",
-        field="version",
-        candidate=[
-            {"value": kept, "status": "selected"},
-            {"value": dropped, "status": "passed-over"},
-        ],
-    )
+    both = {"basis": "declared", "asserter": "originator"}
+    rows = [
+        {"value": kept, "status": "selected", "source": "a", **both},
+        {"value": dropped, "status": "passed-over", "source": "b", **both},
+    ]
+    given = {"kind": "conflict", "field": "version", "candidate": rows}
+    return _note(**given, rule={"version": "explicit-pin"}, **more)
 
 
 def _outcome(reason: str, reason_class: str) -> dict[str, Any]:
@@ -64,21 +64,41 @@ def _outcome(reason: str, reason_class: str) -> dict[str, Any]:
 
 
 def _keys(mr: SimpleNamespace, run: dict[str, Any], **wanted: Any) -> set[str]:
-    """The keys of the differences of a run."""
+    """The keys of the differences of a run, those of the SBOM's graph left
+    out: these small ones are not whole."""
     given = {"stderr": "", "exit": 0, "sbom": _sbom(), "stdout": "", "raised": None}
     given |= {"changed": [], "refused": [], "surface": "cli", **run}
     scenario = mr.load.Scenario(
         id="a", problem="", docs=[], run="project demo", on=["cli"], **wanted
     )
     runs = [mr.run.Run(scenario="a", **given)]
-    return {one.key for _, _, one in mr.report.judge([scenario], runs, []).new}
+    with (
+        patch.object(mr.report, "spdx_problems", autospec=True, return_value={}),
+        patch.object(mr.rules, "on_graph", autospec=True, return_value=[]),
+    ):
+        return {one.key for _, _, one in mr.report.judge([scenario], runs, []).new}
 
 
 def _line(code: str, level: str = "WARNING", **more: Any) -> dict[str, Any]:
     return {"code": code, "level": level, **more}
 
 
-PINNED = {"field": "version", "selected": ["1.0"], "passed-over": ["2.0"]}
+PINNED: dict[str, Any] = {
+    "field": "version",
+    "rule": {"version": "explicit-pin"},
+    "candidates": [
+        ["1.0", "selected", "a", "declared", "originator"],
+        ["2.0", "passed-over", "b", "declared", "originator"],
+    ],
+}
+PIN_LINE = {"code": "dependency-pin-conflict", "level": "WARNING"}
+READ = "INFO: FILE=LICENSE: licence file read as MIT"
+FILE = {"type": "software_File", "spdxId": BASE + "F", "name": "x"}
+MODEL = {"type": "ai_AIPackage", "spdxId": BASE + "M", "name": "m"}
+UNREAD = (
+    "INFO: FORMAT=flax FILE=m.msgpack: no reader for this format; listed by its "
+    "file and hashes; no fact taken from its content [no-reader]"
+)
 
 
 @pytest.mark.parametrize(
@@ -100,8 +120,26 @@ PINNED = {"field": "version", "selected": ["1.0"], "passed-over": ["2.0"]}
             {"line-text:WARNING:lfs-pointer:other"},
         ),
         ({"stderr": "WARNING: no code"}, {}, {"rule-uncoded-line"}),
-        ({"stderr": "INFO: licenseid: a"}, {}, {"rule-relay-line"}),
-        ({"stderr": "INFO: licenseid: a"}, {"relays": True}, set()),
+        ({"stderr": "INFO: licenseid: a"}, {}, {"relays-unexpected"}),
+        ({"stderr": "INFO: licenseid: a"}, {"relays": ["licenseid: a"]}, set()),
+        ({}, {"relays": ["licenseid: a"]}, {"relays:licenseid: a"}),
+        ({"stderr": READ}, {}, {"says-unexpected"}),
+        ({"stderr": READ}, {"says": [READ]}, set()),
+        ({}, {"says": [READ]}, {f"says:{READ}"}),
+        ({}, {"says": [{"text": READ, "on": ["hook"]}]}, set()),
+        (
+            {"stderr": f"{READ}\n{READ}"},
+            {"says": [READ]},
+            {f"says:{READ}", "rule-repeated:summary"},
+        ),
+        (
+            {"stderr": LFS},
+            {"never": ["m.bin", "n.bin"]},
+            {"line-unexpected:WARNING:lfs-pointer", "text-present:m.bin"},
+        ),
+        ({"stdout": "m.bin"}, {"never": ["m.bin"]}, {"text-present:m.bin"}),
+        ({}, {"never": ["demo"]}, {"text-present:demo"}),
+        ({"stdout": "A=1"}, {"stdout": ["A=1", "B=2"]}, {"stdout:B=2"}),
         ({"exit": 1, "sbom": None}, {"exit": 1}, {"rule-exit"}),
         (
             {"exit": 1, "stderr": FAILED},
@@ -121,12 +159,39 @@ PINNED = {"field": "version", "selected": ["1.0"], "passed-over": ["2.0"]}
         (
             {"stderr": LOCK, "sbom": _sbom(_conflict("2.0"))},
             {"lines": [_line("dependency-pin-conflict")], "conflict": [PINNED]},
-            {
-                "conflict:version:selected",
-                "conflict:version:passed-over",
-                "rule-kept:dependency-pin-conflict",
-            },
+            {"conflict:version:candidates", "rule-kept:dependency-pin-conflict"},
         ),
+        *(
+            (
+                {"stderr": LOCK, "sbom": _sbom(_conflict(**held))},
+                {"lines": [PIN_LINE], "conflict": [{**PINNED, **wanted}]},
+                keys,
+            )
+            for held, wanted, keys in (
+                ({}, {"rule": {"version": "tie-break"}}, {"conflict:version:rule"}),
+                ({"no_conclusion": "differs"}, {}, {"conflict:version:no_conclusion"}),
+                (
+                    {},
+                    {"of": "other"},
+                    {"conflict-missing:version", "conflict-unexpected:version"},
+                ),
+            )
+        ),
+        (
+            {"sbom": _sbom(_outcome("weights-undecoded", "unable"))},
+            {},
+            {"outcome-unexpected:weights-undecoded"},
+        ),
+        (
+            {"stderr": UNREAD},
+            {"lines": [_line("no-reader", "INFO")]},
+            {"rule-line-no-outcome:no-reader"},
+        ),
+        ({"sbom": _sbom(FILE)}, {"counts": {"packages": 1}}, {"count:files"}),
+        ({"sbom": _sbom(FILE)}, {"counts": {"packages": 1, "files": 1}}, set()),
+        ({"sbom": _sbom(MODEL)}, {"counts": {"packages": 1}}, {"count:models"}),
+        ({}, {"counts": {}}, set()),
+        ({}, {"counts": {"packages": 2}}, {"count:packages"}),
         (
             {"sbom": _sbom(_conflict())},
             {},
@@ -150,12 +215,6 @@ PINNED = {"field": "version", "selected": ["1.0"], "passed-over": ["2.0"]}
         ({"changed": ["a.whl"]}, {}, {"changed:a.whl"}),
         ({"embedded": False}, {"embeds": True}, {"embedded"}),
         ({"refused": ["connect"]}, {}, {"rule-network"}),
-        ({"stdout": "s3cr3t"}, {"secret": "s3cr3t"}, {"rule-secret-line"}),
-        (
-            {"sbom": _sbom({"type": "File", "spdxId": BASE + "F", "name": "s3cr3t"})},
-            {"secret": "s3cr3t", "secret_in_sbom": False},
-            {"rule-secret-sbom"},
-        ),
         ({}, {"package": {"version": "1.0"}}, {"value:root:version"}),
         ({}, {"holds": ["demo", "other"]}, {"text-missing:other"}),
     ],
@@ -193,6 +252,28 @@ def test_the_annotations_of_the_action(mr: SimpleNamespace) -> None:
     assert mr.read.read_annotations(run["stderr"]) == [LFS]
     assert _keys(mr, run, **wanted) == set()
     assert _keys(mr, {**run, "stderr": log}, **wanted) == {"rule-annotations"}
+    for outside in (f"stray\n{run['stderr']}", f"{run['stderr']}\nstray"):
+        assert _keys(mr, {**run, "stderr": outside}, **wanted) == {"rule-outside-fence"}
+
+
+@pytest.mark.parametrize("surface", ["cli", "hook"])
+def test_the_sources_of_a_licence(mr: SimpleNamespace, surface: str) -> None:
+    """Those that agree are named too; the build hook reads
+    ``pyproject.toml`` through Hatchling."""
+    source = "Hatchling build backend" if surface == "hook" else "pyproject.toml"
+    claim = {"source": source, "asserter": "originator", "agrees": [{"source": "L"}]}
+    own = {"asserter": "sbom-tool", "basis": "inferred"}
+    note = _note(kind="fields", field={"license": [claim, own]})
+    staged = (
+        "INFO: Pitloom build hook: staged SBOM 'demo-0.1.spdx3.json' (0 fragment(s)); "
+        "Hatchling will inject it into .dist-info/sboms/ in the wheel"
+    )
+    run = {"surface": surface, "sbom": _sbom(note)}
+    run["stderr"] = staged if surface == "hook" else ""
+    assert not _keys(mr, run, package={"licence_from": ["L", "pyproject.toml"]})
+    assert _keys(mr, run, package={"licence_from": ["pyproject.toml"]}) == {
+        "value:root:licence_from"
+    }
 
 
 def test_a_custom_licence_is_read_as_its_text(mr: SimpleNamespace) -> None:
@@ -216,28 +297,15 @@ def test_a_custom_licence_is_read_as_its_text(mr: SimpleNamespace) -> None:
     assert facts.licences(facts.root, "hasDeclaredLicense") == ["Mine"]
 
 
-def test_known_new_and_gone(mr: SimpleNamespace) -> None:
-    """A finding takes its differences out of the new ones, and is gone once
-    its scenario runs without them."""
-    scenario = mr.load.Scenario(id="a", problem="", docs=[], run="project x", on=[])
-    run = mr.run.Run("a", "cli", 0, LFS, "", None, _sbom(), [], [])
-    entry = {"id": "F1", "seen": [{"scenario": "a", "key": "line-unexpected:*"}]}
-    judged = mr.report.judge([scenario], [run], [entry])
-    assert not judged.new and list(judged.known) == ["F1"] and not judged.gone
-    run.stderr = ""
-    assert mr.report.judge([scenario], [run], [entry]).gone == ["F1"]
-    entry["seen"] = [{"scenario": "other", "key": "*"}]
-    assert not mr.report.judge([scenario], [run], [entry]).gone
-
-
-def test_surfaces_that_say_other_codes(mr: SimpleNamespace) -> None:
-    """A code one surface alone says is a difference, unless it is expected
-    of that surface only."""
-    said = {"cli": mr.read.read_lines(LFS, None), "library": []}
+@pytest.mark.parametrize("first", ["cli", "library"])
+def test_surfaces_that_say_other_codes(mr: SimpleNamespace, first: str) -> None:
+    """A code one surface alone says is a difference, whether the first
+    surface says it or another, unless it is expected of that one only."""
+    second = "library" if first == "cli" else "cli"
+    said = {"cli": [], "library": [], first: mr.read.read_lines(LFS, None)}
     wanted: dict[str, Any] = {"id": "a", "problem": "", "docs": [], "run": "", "on": []}
-    keys = [
-        one.key for one in mr.rules.across_surfaces(mr.load.Scenario(**wanted), said)
-    ]
-    assert keys == ["rule-surface:library:lfs-pointer"]
-    wanted["lines"] = [_line("lfs-pointer", on=["cli"])]
+    found = mr.rules.across_surfaces(mr.load.Scenario(**wanted), said)
+    assert [one.key for one in found] == ["rule-surface:library:lfs-pointer"]
+    assert f"{first} says" in found[0].text and f"{second} does not" in found[0].text
+    wanted["lines"] = [_line("lfs-pointer", on=[first])]
     assert not mr.rules.across_surfaces(mr.load.Scenario(**wanted), said)

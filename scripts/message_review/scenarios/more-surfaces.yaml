@@ -16,6 +16,7 @@
   run: env --offline
   on: [cli, library]
   library: {offline: true}
+  counts: {packages: 3}
   packages:
     acme-one: {version: "1.0", declared: [MIT], concluded: [MIT]}
     acme-two: {version: null, declared: [MIT], concluded: [MIT]}
@@ -34,6 +35,7 @@
   run: env --offline
   on: [cli, library]
   library: {offline: true}
+  counts: {packages: 2}
   packages:
     acme-one: {version: "1.0"}
   lines:
@@ -53,10 +55,17 @@
   library: {offline: true}
   lines:
     - {code: license-conflict, level: WARNING, has: [PACKAGE=acme-one, kept the expression]}
+  counts: {packages: 2}
+  conflict:
+    - field: license
+      of: acme-one
+      rule: {license_declared: source-order, license_concluded: sole-statement}
+      candidates:
+        - [MIT, selected, deployed package metadata, declared, originator]
+        - [MIT, selected, null, inferred, sbom-tool]
+        - [Apache Software License, passed-over, deployed package metadata, declared, originator]
   packages:
     acme-one: {version: "1.0", declared: [MIT], concluded: [MIT]}
-  conflict:
-    - {field: license, rule: {license_declared: source-order, license_concluded: sole-statement}, selected: [MIT, MIT], passed-over: [Apache Software License]}
 
 - id: build-fails
   problem: The build asked for ends with an error.
@@ -73,6 +82,8 @@
     - {code: build-code-unsafe, level: WARNING, has: [acme_build, no build isolation]}
     - {code: build-failed, level: WARNING, has: [exited with code 1]}
     - {code: file-discovery-needs-build, level: WARNING, has: [build-and-read failed, may be inaccurate]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
   questions:
     - ask: Did the build work, and can I trust the file list?
       given: [lines]
@@ -96,6 +107,8 @@
     - {code: build-code-unsafe, level: WARNING, has: [acme_build]}
     - {code: build-timeout, level: WARNING, has: [timed out after 2, its process tree was stopped]}
     - {code: file-discovery-needs-build, level: WARNING, has: [build-and-read failed]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
 
 - id: enrich-licence-differs
   problem: The model file states MIT and its card Apache-2.0.
@@ -107,6 +120,8 @@
       model/README.md: "---\nlicense: apache-2.0\n---\n# M\n"
   run: enrich model/m.safetensors
   on: [cli, library]
+  says:
+    - {text: "enrich: register the fragment under [tool.pitloom.fragment]", on: [cli]}
   unsettled: &card-licence
     - licence-lists.md says that the card's licence is read when the model file states none. No page says that one that differs is passed over, nor whether a line or a record says so. The expectation is that nothing is said, which leaves a difference the user does not hear of.
 
@@ -117,6 +132,7 @@
   run: model model/m.safetensors --enrich
   on: [cli, library]
   library: {enrich: true}
+  counts: {models: 1}
   holds: [MIT]
   unsettled: *card-licence
   questions:
@@ -143,6 +159,8 @@
   on: [cli, library]
   lines:
     - {code: field-not-recordable, level: INFO, has: [model-architecture]}
+  says:
+    - {text: "enrich: register the fragment under [tool.pitloom.fragment]", on: [cli]}
 
 - id: model-enrich-dataset-known
   problem: None. The same, in the model's own SBOM.
@@ -153,6 +171,7 @@
   library: {enrich: true}
   lines:
     - {code: field-not-recordable, level: INFO, has: [model-architecture]}
+  counts: {models: 1, datasets: 1}
   packages: {acme-data: {version: null}}
 
 - id: licence-three-sources
@@ -169,9 +188,18 @@
   lines:
     - {code: license-conflict, level: WARNING, has: [dropped the classifiers]}
     - {code: license-conflict/license-file, level: WARNING, has: [FILE=LICENSE, MIT, Apache-2.0]}
-  package: {declared: [Apache-2.0, MIT], concluded: []}
+  says:
+    - "FILE=LICENSE: licence file read as MIT"
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [Apache-2.0, MIT], concluded: [], licence_from: [LICENSE, pyproject.toml], hashed: true}
   conflict:
-    - {field: license, no_conclusion: differs, rule: {license_declared: source-order}, coexisting: [Apache-2.0, MIT], passed-over: [ISC]}
+    - field: license
+      no_conclusion: differs
+      rule: {license_declared: source-order}
+      candidates:
+        - [Apache-2.0, coexisting, pyproject.toml, declared, originator]
+        - [MIT, coexisting, LICENSE, declared, originator]
+        - [ISC, passed-over, pyproject.toml, declared, originator]
   unsettled:
     - The classifiers of another licence are named in the Note of the licence concluded. No page says where they are named when none is concluded. The expectation is the conflict record.
   questions:
@@ -192,6 +220,7 @@
       demo/demo/m.safetensors: {}
   run: project demo
   on: [library]
-  models: 0
   lines:
     - {code: file-unreadable, level: WARNING, has: [m.safetensors, for file scanning]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: false}

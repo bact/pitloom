@@ -8,11 +8,11 @@ inputs it makes, a run and the eval cases.
 See also: ``test_message_review_check.py`` (what is a difference).
 """
 
-import fnmatch
 import re
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 
@@ -23,7 +23,26 @@ GOOD: dict[str, Any] = {
     "docs": ["messages.md"],
     "run": "project demo",
     "on": ["cli"],
+    "sbom": False,
 }
+LINE = {"code": "url-moved", "level": "INFO"}
+ROW = ["MIT", "selected", "LICENSE", "declared", "originator"]
+CONFLICT = {"field": "license", "candidates": [ROW, ROW]}
+MADE: dict[str, Any] = {
+    "sbom": True,
+    "counts": {"packages": 1},
+    "package": {
+        "version": None,
+        "declared": [],
+        "concluded": [],
+        "licence_from": [],
+        "hashed": True,
+    },
+}
+
+
+def _made(**change: Any) -> dict[str, Any]:
+    return {**MADE, **change}
 
 
 def _anchors(page: str) -> set[str]:
@@ -37,7 +56,7 @@ def test_every_scenario_names_a_page_that_is_there(mr: SimpleNamespace) -> None:
     scenarios = mr.load.load()
     assert len(scenarios) > 100
     missing = []
-    for one in (held for held in scenarios if not held.waits):
+    for one in scenarios:
         for ref in one.docs:
             page, _, anchor = ref.partition("#")
             if not (DOCS / page).is_file() or (anchor and anchor not in _anchors(page)):
@@ -49,10 +68,8 @@ def test_findings_and_reasons_are_in_use(mr: SimpleNamespace) -> None:
     """A finding names scenarios that exist, a coverage reason explains a
     code, and every reason of a pair names codes of the catalogue."""
     scenarios = mr.load.load()
-    names = {one.id for one in scenarios}
     entries = mr.report.findings()
-    seen = [one["scenario"] for entry in entries for one in entry.get("seen", [])]
-    assert seen and all(fnmatch.filter(names, one) for one in seen)
+    assert not mr.report.idle_pins(scenarios, entries)
     assert len({entry["id"] for entry in entries}) == len(entries)
     assert not mr.coverage.idle_reasons(scenarios)
     assert all(mr.coverage.uncovered(scenarios).values())
@@ -66,19 +83,42 @@ def test_findings_and_reasons_are_in_use(mr: SimpleNamespace) -> None:
 @pytest.mark.parametrize(
     ("change", "said"),
     [
-        ({"lnes": []}, "unknown key"),
-        ({"docs": []}, "docs missing"),
-        ({"input": {"file": {}}}, "unknown key"),
-        ({"lines": [{"code": "no-such", "level": "INFO"}]}, "no such code"),
-        ({"lines": [{"code": "url-moved", "level": "ERROR"}]}, "no ERROR line"),
-        ({"stand_in": {"validator": "html page"}}, "validator: html page"),
+        ({"lnes": []}, "lnes"),
+        ({"docs": []}, "docs"),
+        ({"needs": "url-moved"}, "needs"),
+        ({"input": {"file": {}}}, "file"),
+        ({"lines": [{**LINE, "code": "no-such"}]}, "no such code"),
+        ({"lines": [{**LINE, "level": "ERROR"}]}, "no ERROR line"),
+        ({"lines": [{**LINE, "has": "the file"}]}, "the file"),
+        ({"lines": [{**LINE, "on": ["cl", "library"]}]}, "cl"),
+        ({"lines": [{**LINE, "on": ["library"]}]}, "library"),
+        ({"on": ["cl", "libary"]}, "cl"),
+        ({"stand_in": {"validator": "html page"}}, "html page"),
         ({"on": ["hook"], "run": "model m"}, "hook and action"),
+        ({"holds": ["x"]}, "holds"),
+        ({"sbom": True}, "missing"),
+        (_made(counts={"file": 1}), "file"),
+        (_made(package={**MADE["package"], "licence": []}), "licence"),
+        (_made(package={"version": "1"}), "missing"),
+        (_made(conflict=[{**CONFLICT, "hold": ["x"]}]), "hold"),
         (
-            {"exit": 1, "questions": [{"ask": "?", "given": ["sbom"], "grade": []}]},
+            _made(
+                conflict=[
+                    {**CONFLICT, "candidates": [ROW, ["MIT", "coexistng", *ROW[2:]]]}
+                ]
+            ),
+            "coexistng",
+        ),
+        (
+            {"questions": [{"ask": "?", "given": ["sbom"], "grade": ["x"]}]},
             "none is made",
         ),
     ],
-    ids=["key", "docs", "input", "code", "level", "stand-in", "surface", "question"],
+    ids=(
+        "key docs needs input code level has line-surface other-surface surface "
+        "stand-in hook no-sbom unstated counts package licences conflict status "
+        "question"
+    ).split(),
 )
 def test_loader_refuses(
     mr: SimpleNamespace, tmp_path: Path, change: dict[str, Any], said: str
@@ -86,6 +126,9 @@ def test_loader_refuses(
     """A scenario that could never be met is refused, not run."""
     path = tmp_path / "a.yaml"
     path.write_text(mr.questions.yaml.safe_dump([GOOD]), encoding="utf-8")
+    assert [one.id for one in mr.load.load(tmp_path)] == ["a"]
+    good = {**GOOD, **_made(conflict=[CONFLICT], lines=[LINE])}
+    path.write_text(mr.questions.yaml.safe_dump([good]), encoding="utf-8")
     assert [one.id for one in mr.load.load(tmp_path)] == ["a"]
     path.write_text(mr.questions.yaml.safe_dump([{**GOOD, **change}]), "utf-8")
     with pytest.raises(mr.load.ScenarioError, match=said):
@@ -100,21 +143,54 @@ def test_loader_refuses_an_id_used_twice(mr: SimpleNamespace, tmp_path: Path) ->
         mr.load.load(tmp_path)
 
 
-def test_a_scenario_waits_for_its_code(mr: SimpleNamespace, tmp_path: Path) -> None:
-    """One about a code the catalogue does not have is kept and not run; its
-    lines are checked once the code is there."""
-    line = {"code": "no-such", "level": "ERROR"}
-    path = tmp_path / "a.yaml"
-    raw = {**GOOD, "needs": "no-such", "lines": [line]}
-    path.write_text(mr.questions.yaml.safe_dump([raw]), encoding="utf-8")
-    (one,) = mr.load.load(tmp_path)
-    assert one.waits
-    assert not mr.run.run_all([one], tmp_path / "work", 1, ("cli",))
-    path.write_text(
-        mr.questions.yaml.safe_dump([{**raw, "needs": "url-moved"}]), encoding="utf-8"
-    )
-    with pytest.raises(mr.load.ScenarioError, match="no such code"):
-        mr.load.load(tmp_path)
+MAIN_KEYS = {"new": [], "known": {}, "gone": []}
+
+
+@pytest.mark.parametrize(
+    ("args", "judged", "wanted"),
+    [
+        ([], {}, (0, "NEW=0")),
+        ([], {"new": [1]}, (1, "NEW=1")),
+        ([], {"gone": ["F1"]}, (1, "GONE=1")),
+        (["--only", "none*"], {}, (2, "no scenario matches")),
+        (
+            ["--only", "clean-wheel", "--surface", "action"],
+            {},
+            (2, "none of these runs"),
+        ),
+    ],
+    ids=["fine", "new", "gone", "no-scenario", "no-surface"],
+)
+def test_the_exit_status(
+    mr: SimpleNamespace,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    args: list[str],
+    judged: dict[str, Any],
+    wanted: tuple[int, str],
+) -> None:
+    """0 only when something ran and all of it is as expected or named by a
+    finding."""
+    held = SimpleNamespace(**{**MAIN_KEYS, **judged})
+    with (
+        patch.object(mr.main, "run_all", autospec=True, return_value=[]),
+        patch.object(mr.main, "judge", autospec=True, return_value=held),
+        patch.object(mr.main, "write", autospec=True),
+    ):
+        assert mr.main.main(["--out", str(tmp_path / "o"), *args]) == wanted[0]
+    assert wanted[1] in "".join(capsys.readouterr())
+
+
+def test_a_finding_of_no_run_ends_the_review(
+    mr: SimpleNamespace, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """One that names a scenario or a surface nobody runs is never shown nor
+    gone, so it is refused."""
+    pin = {"scenario": "clean-wheel", "on": ["hook"], "key": "exit", "text": "x"}
+    entry = {"id": "F1", "seen": [pin]}
+    with patch.object(mr.main, "findings", autospec=True, return_value=[entry]):
+        assert mr.main.main(["--out", str(tmp_path / "o")]) == 2
+    assert "F1: clean-wheel (hook)" in capsys.readouterr().err
 
 
 def test_inputs_are_the_same_each_time(mr: SimpleNamespace, tmp_path: Path) -> None:

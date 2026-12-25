@@ -59,8 +59,9 @@ _FENCE = re.compile(r"^::stop-commands::(\S+)$", re.M)
 class Run:  # pylint: disable=too-many-instance-attributes
     """What one surface of one scenario did: its exit status, its text on
     both streams, the exception of a library or hook run, the SBOM, the files
-    changed among those that must not be, the connections refused, and whether
-    the wheel ``embed-wheel`` was given holds an SBOM."""
+    changed among those that must not be, the connections refused, whether
+    the wheel ``embed-wheel`` was given holds an SBOM, and why the run could
+    not be made (``broken``)."""
 
     scenario: str
     surface: str
@@ -72,6 +73,7 @@ class Run:  # pylint: disable=too-many-instance-attributes
     changed: list[str]
     refused: list[str]
     embedded: bool | None = None
+    broken: str = ""
 
 
 def _command(scenario: Scenario) -> list[str]:
@@ -140,8 +142,11 @@ def _prepare(scenario: Scenario, surface: str, folder: Path, env: Any) -> None:
         path.write_text(path.read_text("utf-8") + _HOOK_TABLE, "utf-8")
     if needs_root(scenario.input):
         words = ["project", "demo", "--offline", "-o", "base.json"]
-        _start(_driver("cli", {"words": words, "stand_in": {}}), folder, env)
+        done = _start(_driver("cli", {"words": words, "stand_in": {}}), folder, env)
         base = folder / "base.json"
+        if not base.is_file():
+            said = done.stderr.decode("utf-8", "replace").strip()
+            raise RuntimeError(f"no SBOM of the project for its id: {said[-300:]}")
         write_root_fragment(folder, scenario.input, root_id(base.read_text("utf-8")))
         base.unlink()
 
@@ -206,6 +211,16 @@ def _one(scenario: Scenario, surface: str, work: Path, servers: Servers | None) 
     )
 
 
+def _whole(scenario: Scenario, surface: str, work: Path, servers: Any) -> Run:
+    """:func:`_one`; a run that could not be made is one too, so that the
+    others are still reported."""
+    try:
+        return _one(scenario, surface, work, servers)
+    except Exception as exc:  # pylint: disable=broad-exception-caught
+        why = f"{type(exc).__name__}: {exc}".replace(str(work), "<work>")
+        return Run(scenario.id, surface, 1, "", "", None, None, [], [], broken=why)
+
+
 @contextmanager
 def _servers(work: Path, wanted: bool) -> Iterator[Servers | None]:
     with serving_corpus(work / "served", False) if wanted else nullcontext() as made:
@@ -216,20 +231,14 @@ def run_all(
     scenarios: Iterable[Scenario], work: Path, jobs: int, surfaces: tuple[str, ...]
 ) -> list[Run]:
     """Run each of *scenarios* on each of its surfaces that is one of
-    *surfaces*, *jobs* at once, below *work* (emptied first). One that waits
-    for a code is left out."""
+    *surfaces*, *jobs* at once, below *work* (emptied first)."""
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
-    held = [
-        (one, name)
-        for one in scenarios
-        for name in one.on
-        if name in surfaces and not one.waits
-    ]
+    held = [(one, name) for one in scenarios for name in one.on if name in surfaces]
     with _servers(work, any(one.network for one, _ in held)) as servers:
         with ThreadPoolExecutor(jobs) as pool:
             waiting = [
-                pool.submit(_one, one, name, work, servers if one.network else None)
+                pool.submit(_whole, one, name, work, servers if one.network else None)
                 for one, name in held
             ]
             return [one.result() for one in waiting]

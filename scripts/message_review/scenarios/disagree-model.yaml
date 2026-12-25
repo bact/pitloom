@@ -24,8 +24,13 @@
   lines:
     - {code: field-not-recordable, level: INFO, has: [model-architecture]}
     - {code: model-field-conflict/card-base-models, level: WARNING, has: [model card and model file differ]}
+  counts: {models: 3}
   conflict:
-    - {field: base_model, rule: {base_model: no-rule}, coexisting: ["https://huggingface.co/org/a", org/b]}
+    - field: base_model
+      rule: {base_model: no-rule}
+      candidates:
+        - ["https://huggingface.co/org/a", coexisting, m.gguf, declared, originator]
+        - [org/b, coexisting, README.md, declared, originator]
   questions:
     - ask: Which model was this one made from?
       given: [sbom]
@@ -46,6 +51,7 @@
   on: [cli, library]
   lines:
     - {code: field-not-recordable, level: INFO, has: [model-architecture]}
+  counts: {files: 1, models: 1}
   holds: [llama, amber, loader_model_type]
 
 - id: fragment-base-field
@@ -59,9 +65,14 @@
   on: [cli, library, hook]
   lines:
     - {code: fragment-conflict, level: WARNING, has: [Merge, "0.1", "9.9"]}
-  package: {version: "0.1"}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
   conflict:
-    - {field: version, rule: {version: source-order}, selected: ["0.1"], passed-over: ["9.9"]}
+    - field: version
+      rule: {version: source-order}
+      candidates:
+        - ["0.1", selected, null, null, null]
+        - ["9.9", passed-over, a.spdx3.json, null, null]
   unsettled:
     - "message-codes-fragment-merges.md says of the dropped value that it 'is recorded nowhere'; fragments.md says a conflict/2 record lists each value whole. The expectation follows fragments.md."
   questions:
@@ -84,9 +95,17 @@
   on: [cli, library]
   lines:
     - {code: fragment-conflict, level: WARNING, has: [Merge, "1.0", "2.0"]}
-  packages: {one: {version: "1.0"}}
+  says:
+    - {text: "merge: merged 2 fragment(s)", on: [cli]}
+  counts: {packages: 1}
   conflict:
-    - {field: version, rule: {version: tie-break}, selected: ["1.0"], passed-over: ["2.0"]}
+    - field: version
+      of: one
+      rule: {version: tie-break}
+      candidates:
+        - ["1.0", selected, a.json, null, null]
+        - ["2.0", passed-over, b.json, null, null]
+  packages: {one: {version: "1.0"}}
   questions:
     - ask: Which of the two versions of package "one" is right?
       given: [sbom]

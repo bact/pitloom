@@ -13,18 +13,31 @@ See also: ``_mr_rules.py`` (the checks every run gets).
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
-from _mr_load import Scenario
-from _mr_read import Facts, Said
+from _mr_load import HERE, Scenario, read_yaml
+from _mr_read import Facts, Said, claims_of
 from _mr_run import Run
 
 __all__ = ["Difference", "against_expectation"]
 
-_STATUSES = ("selected", "passed-over", "coexisting")
+_KINDS = {
+    "files": "software_File",
+    "packages": "software_Package",
+    "models": "ai_AIPackage",
+    "datasets": "dataset_DatasetPackage",
+}
+_CANDIDATE = ("value", "status", "source", "basis", "asserter")
+#: What the build hook names as the source of the project's metadata.
+_BACKEND = "Hatchling build backend"
+#: The lines of a SHACL report beside those that say what is wrong.
+_RELAYED = re.compile("|".join(read_yaml(HERE / "pairs.yaml")["relay_details"]))
+#: A line of the build hook that says what it wrote.
+_STAGED = "Pitloom build hook: staged SBOM 'demo-"
 
 
 @dataclass(frozen=True, order=True)
@@ -44,7 +57,7 @@ def _fits(line: Said, wanted: dict[str, Any]) -> bool:
 def _one_line(wanted: dict[str, Any], held: list[Said]) -> Iterator[Difference]:
     name = "any" if wanted.get("any_code") else f"{wanted['level']}:{wanted['code']}"
     times = wanted.get("times", 1)
-    if wanted.get("optional"):
+    if wanted.get("optional") and not held:
         return
     if len(held) != times:
         kind = "line-missing" if not held else "line-count"
@@ -70,6 +83,33 @@ def _lines(scenario: Scenario, surface: str, said: list[Said]) -> Iterator[Diffe
         yield Difference(key, line.text)
 
 
+def _others(scenario: Scenario, surface: str, said: list[Said]) -> Iterator[Difference]:
+    """The lines with no code: each is one the scenario names (``says``,
+    ``relays``), and each it names is said once."""
+    wanted = [
+        text if isinstance(text, str) else text["text"]
+        for text in scenario.says
+        if isinstance(text, str) or surface in text["on"]
+    ]
+    if surface == "hook" and scenario.writes_sbom:
+        wanted.append(_STAGED)
+    held = {"says": wanted, "relays": scenario.relays}
+    lines = {
+        "says": [one.text for one in said if one.kind in ("summary", "detail")],
+        "relays": [one.text for one in said if one.kind == "relay"],
+    }
+    for key, texts in held.items():
+        for text in texts:
+            times = sum(text in line for line in lines[key])
+            if times != 1:
+                yield Difference(f"{key}:{text}", f"said {times} time(s)")
+        for line in lines[key]:
+            if not any(text in line for text in texts) and not (
+                key == "relays" and texts and _RELAYED.search(line)
+            ):
+                yield Difference(f"{key}-unexpected", line[:300])
+
+
 def _package(
     where: str, facts: Facts, wanted: dict[str, Any], held: dict[str, Any]
 ) -> Iterator[Difference]:
@@ -78,6 +118,12 @@ def _package(
         "version": held.get("software_packageVersion"),
         "declared": facts.licences(held["spdxId"], "hasDeclaredLicense"),
         "concluded": facts.licences(held["spdxId"], "hasConcludedLicense"),
+        "licence_from": sorted(
+            str(one.get("source"))
+            for field, claim in claims_of(facts, held["spdxId"])
+            if field == "license" and claim.get("asserter") != "sbom-tool"
+            for one in (claim, *claim.get("agrees", []))
+        ),
         "hashed": bool(held.get("verifiedUsing")),
     }
     for key, value in wanted.items():
@@ -100,18 +146,26 @@ def _packages(scenario: Scenario, facts: Facts) -> Iterator[Difference]:
             yield Difference(f"value:{name}", f"{len(held)} packages of that name")
         else:
             yield from _package(name, facts, wanted, held[0])
-    if scenario.models is not None:
-        kinds = Counter(str(one["type"]) for one in facts.elements.values())
-        if kinds["ai_AIPackage"] != scenario.models:
-            text = f"expected {scenario.models}, holds {kinds['ai_AIPackage']}"
-            yield Difference("value:models", text)
 
 
-def _values(record: dict[str, Any], status: str = "") -> list[str]:
+def _counts(scenario: Scenario, facts: Facts) -> Iterator[Difference]:
+    """How many elements of each kind, a directory left out. A kind that the
+    scenario does not name has none."""
+    held = Counter(
+        str(one["type"])
+        for one in facts.elements.values()
+        if one.get("software_fileKind") != "directory"
+    )
+    for name, kind in _KINDS.items():
+        wanted = scenario.counts.get(name, 0)
+        if held[kind] != wanted:
+            yield Difference(f"count:{name}", f"expected {wanted}, holds {held[kind]}")
+
+
+def _candidates(record: dict[str, Any]) -> list[tuple[str, ...]]:
     return sorted(
-        str(one.get("value"))
+        tuple(str(one.get(key)) for key in _CANDIDATE)
         for one in record.get("candidate", [])
-        if not status or one.get("status") == status
     )
 
 
@@ -121,30 +175,34 @@ def _conflict(wanted: dict[str, Any], held: dict[str, Any]) -> Iterator[Differen
         if held.get(key) != wanted.get(key):
             text = f"expected {wanted.get(key)!r}, holds {held.get(key)!r}"
             yield Difference(f"{name}:{key}", text)
-    missing = [one for one in wanted.get("holds", []) if one not in _values(held)]
-    if missing:
-        yield Difference(f"{name}:holds", f"no candidate {', '.join(missing)}")
-    if not any(status in wanted for status in _STATUSES):
-        return
-    for status in _STATUSES:
-        value = sorted(str(one) for one in wanted.get(status, []))
-        if _values(held, status) != value:
-            text = f"expected {value}, holds {_values(held, status)}"
-            yield Difference(f"{name}:{status}", text)
+    rows = sorted(tuple(map(str, one)) for one in wanted["candidates"])
+    if _candidates(held) != rows:
+        text = f"expected {rows}, holds {_candidates(held)}"
+        yield Difference(f"{name}:candidates", text)
 
 
 def _conflicts(scenario: Scenario, facts: Facts) -> Iterator[Difference]:
-    left = list(facts.conflicts)
+    """Each record is one of the scenario's: the same field of the same
+    element (``of``, the root where it is not given)."""
+    left = [(_subject(facts, one), one) for one in facts.conflicts]
     for wanted in scenario.conflict:
-        held = [one for one in left if one.get("field") == wanted["field"]]
+        about = (wanted.get("of", "root"), wanted["field"])
+        held = [one for one in left if (one[0], one[1].get("field")) == about]
         if not held:
-            yield Difference(f"conflict-missing:{wanted['field']}", "no such record")
+            text = f"no record of {about[1]} about {about[0]}"
+            yield Difference(f"conflict-missing:{wanted['field']}", text)
             continue
         left.remove(held[0])
-        yield from _conflict(wanted, held[0])
-    for one in left:
-        text = f"{one.get('field')}: {', '.join(_values(one))}"
+        yield from _conflict(wanted, held[0][1])
+    for subject, one in left:
+        text = f"about {subject}: {_candidates(one)}"
         yield Difference(f"conflict-unexpected:{one.get('field')}", text)
+
+
+def _subject(facts: Facts, record: dict[str, Any]) -> str:
+    if record["subject"] == facts.root:
+        return "root"
+    return str(facts.elements.get(record["subject"], {}).get("name"))
 
 
 def _outcome_key(one: dict[str, Any]) -> tuple[str, ...]:
@@ -182,20 +240,45 @@ def _held(scenario: Scenario, sbom: str) -> Iterator[Difference]:
 
 
 def _texts(scenario: Scenario, run: Run) -> Iterator[Difference]:
-    sbom = run.sbom or ""
+    whole = f"{run.sbom or ''}{run.stderr}{run.stdout}{run.raised or ''}"
     for text in scenario.never:
-        if text in sbom + run.stderr:
+        if text in whole:
             yield Difference(f"text-present:{text}", f"{text!r} is in the output")
     for text in scenario.stdout:
         if run.surface == "cli" and text not in run.stdout:
             yield Difference(f"stdout:{text}", f"not on standard output: {run.stdout}")
 
 
+def _by_the_hook(scenario: Scenario) -> Scenario:
+    """*scenario* as the build hook sees it, which reads the metadata of
+    ``pyproject.toml`` from Hatchling."""
+
+    def named(source: Any) -> Any:
+        return _BACKEND if source == "pyproject.toml" else source
+
+    package = dict(scenario.package)
+    if "licence_from" in package:
+        package["licence_from"] = [*map(named, package["licence_from"])]
+    conflict = [
+        {
+            **one,
+            "candidates": [
+                [*row[:2], named(row[2]), *row[3:]] for row in one["candidates"]
+            ],
+        }
+        for one in scenario.conflict
+    ]
+    return replace(scenario, package=package, conflict=conflict)
+
+
 def against_expectation(
     scenario: Scenario, run: Run, said: list[Said], facts: Facts | None
 ) -> list[Difference]:
     """Every difference between *run* and the expectation of *scenario*."""
+    if run.surface == "hook":
+        scenario = _by_the_hook(scenario)
     found = list(_lines(scenario, run.surface, said))
+    found += _others(scenario, run.surface, said)
     if run.exit != scenario.exit:
         text = f"expected exit {scenario.exit}, was {run.exit}"
         found.append(Difference("exit", text))
@@ -208,6 +291,8 @@ def against_expectation(
     found += [Difference(f"changed:{name}", "was changed") for name in run.changed]
     if facts is not None and scenario.writes_sbom:
         found += _packages(scenario, facts)
+        if scenario.counts:
+            found += _counts(scenario, facts)
         found += _conflicts(scenario, facts)
         found += _outcomes(scenario, facts)
         found += _held(scenario, run.sbom or "")

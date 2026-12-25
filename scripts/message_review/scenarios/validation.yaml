@@ -18,9 +18,12 @@
   on: [cli]
   exit: 1
   sbom: false
-  relays: true
   lines:
     - {code: sbom-invalid, level: ERROR, has: [in/a.json, not valid SPDX 3]}
+  relays:
+    - "in/a.json: [schema] $['@graph']"
+    - "in/a.json: [shacl] Violation of type sh:MinCountConstraintComponent:"
+    - "Message: Less than 1 values on <https://example.org/base#Relationship-1>->ns1:relationshipType"
   questions:
     - ask: Is this SBOM valid?
       given: [lines]
@@ -31,7 +34,6 @@
 - id: validate-no-network
   problem: The validator cannot reach the host of the SPDX 3 files.
   docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failed]
-  needs: validation-network-failed
   stand_in: {validator: no-network}
   input:
     fragments:
@@ -41,9 +43,10 @@
   on: [cli]
   exit: 1
   sbom: false
-  relays: true
   lines:
     - {code: validation-network-failed, level: ERROR, has: [in/a.json, not checked]}
+  relays:
+    - "Failed to read @context https://spdx.org/rdf/3.0.1/spdx-context.jsonld: <urlopen error Name or service not known>"
   questions:
     - ask: Is this SBOM valid?
       given: [lines]
@@ -64,14 +67,15 @@
   on: [cli]
   exit: 1
   sbom: false
-  relays: true
   lines:
     - {code: sbom-invalid, level: ERROR, has: [in/a.json, not valid SPDX 3]}
+  relays:
+    - "in/a.json: [shacl] Violation of type sh:ClassConstraintComponent:"
+    - "Message: Value does not have class ns1:Agent"
 
 - id: validate-portal-context
   problem: A captive portal answers for the JSON-LD context with a page of HTML, and the SBOM breaks a SHACL rule that the JSON schema does not hold.
   docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failed]
-  needs: validation-network-failed
   stand_in: {validator: html context}
   network: loopback
   input:
@@ -82,7 +86,6 @@
   on: [cli]
   exit: 1
   sbom: false
-  relays: true
   lines:
     - {code: validation-network-failed, level: ERROR, has: [in/a.json, not checked]}
   unsettled:
@@ -91,7 +94,6 @@
 - id: validate-portal-schema
   problem: A captive portal answers for the JSON schema with a page of HTML. The SBOM is valid.
   docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failed]
-  needs: validation-network-failed
   stand_in: {validator: html schema}
   network: loopback
   input:
@@ -102,7 +104,6 @@
   on: [cli]
   exit: 1
   sbom: false
-  relays: true
   lines:
     - {code: validation-network-failed, level: ERROR, has: [in/a.json, not checked]}
   unsettled:
@@ -111,7 +112,6 @@
 - id: validate-portal-shapes
   problem: A captive portal answers for the SHACL shapes with a page of HTML. The SBOM is valid.
   docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failed]
-  needs: validation-network-failed
   stand_in: {validator: html shapes}
   network: loopback
   input:
@@ -122,7 +122,6 @@
   on: [cli]
   exit: 1
   sbom: false
-  relays: true
   lines:
     - {code: validation-network-failed, level: ERROR, has: [in/a.json, not checked]}
   unsettled:
@@ -131,7 +130,6 @@
 - id: validate-cut-context
   problem: The download of the context ends too early.
   docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failed]
-  needs: validation-network-failed
   stand_in: {validator: cut context}
   network: loopback
   input:
@@ -142,14 +140,14 @@
   on: [cli]
   exit: 1
   sbom: false
-  relays: true
   lines:
     - {code: validation-network-failed, level: ERROR, has: [in/a.json, not checked]}
+  relays:
+    - "Cannot parse in/a.json: IncompleteRead("
 
 - id: validate-cut-schema
   problem: The download of the schema ends too early.
   docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failed]
-  needs: validation-network-failed
   stand_in: {validator: cut schema}
   network: loopback
   input:
@@ -160,14 +158,14 @@
   on: [cli]
   exit: 1
   sbom: false
-  relays: true
   lines:
     - {code: validation-network-failed, level: ERROR, has: [in/a.json, not checked]}
+  relays:
+    - "spdx3-validate: IncompleteRead("
 
 - id: validate-cut-shapes
   problem: The download of the shapes ends too early.
   docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failed]
-  needs: validation-network-failed
   stand_in: {validator: cut shapes}
   network: loopback
   input:
@@ -178,14 +176,14 @@
   on: [cli]
   exit: 1
   sbom: false
-  relays: true
   lines:
     - {code: validation-network-failed, level: ERROR, has: [in/a.json, not checked]}
+  relays:
+    - "Invalid shapes https://spdx.org/rdf/3.0.1/spdx-model.ttl: IncompleteRead("
 
 - id: embed-validate-no-network
   problem: The SBOM made for a wheel cannot be checked, the validator reaches no host. The wheel is written before the check.
   docs: [wheel-sbom.md#embed-an-sbom-embed-wheel, message-codes-network.md#validation-network-failed]
-  needs: validation-network-failed
   stand_in: {validator: no-network}
   input:
     wheels: [{file: demo-1.0-py3-none-any.whl}]
@@ -194,9 +192,10 @@
   exit: 1
   sbom: false
   embeds: true
-  relays: true
   lines:
     - {code: validation-network-failed, level: ERROR, has: [not checked]}
+  relays:
+    - "Failed to read @context https://spdx.org/rdf/3.0.1/spdx-context.jsonld: <urlopen error Name or service not known>"
   questions:
     - ask: Did the wheel get its SBOM?
       given: [lines]
@@ -208,7 +207,6 @@
 - id: embed-validate-portal
   problem: The same, a captive portal answers for the SHACL shapes with a page of HTML.
   docs: [wheel-sbom.md#embed-an-sbom-embed-wheel, message-codes-network.md#validation-network-failed]
-  needs: validation-network-failed
   network: loopback
   stand_in: {validator: html shapes}
   input:
@@ -218,14 +216,12 @@
   exit: 1
   sbom: false
   embeds: true
-  relays: true
   lines:
     - {code: validation-network-failed, level: ERROR, has: [not checked]}
 
 - id: embed-given-validate-no-network
   problem: The SBOM given to embed cannot be checked, the validator reaches no host.
   docs: [wheel-sbom.md#embed-an-sbom-embed-wheel, message-codes-network.md#validation-network-failed]
-  needs: validation-network-failed
   stand_in: {validator: no-network}
   input:
     wheels: [{file: demo-1.0-py3-none-any.whl}]
@@ -237,9 +233,10 @@
   sbom: false
   embeds: false
   unchanged: [demo-1.0-py3-none-any.whl]
-  relays: true
   lines:
     - {code: validation-network-failed, level: ERROR, has: [given.spdx3.json, not checked, no wheel was written]}
+  relays:
+    - "Failed to read @context https://spdx.org/rdf/3.0.1/spdx-context.jsonld: <urlopen error Name or service not known>"
 
 - id: embed-given-validate-invalid
   problem: The SBOM given to embed breaks the SPDX 3 rules.
@@ -258,9 +255,12 @@
   sbom: false
   embeds: false
   unchanged: [demo-1.0-py3-none-any.whl]
-  relays: true
   lines:
     - {code: sbom-invalid, level: ERROR, has: [in/a.json, no wheel was written]}
+  relays:
+    - "a.json: [schema] $['@graph']"
+    - "a.json: [shacl] Violation of type sh:MinCountConstraintComponent:"
+    - "Message: Less than 1 values on <https://example.org/base#Relationship-1>->ns1:relationshipType"
 
 - id: validate-no-tool
   problem: The validator is not installed.

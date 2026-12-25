@@ -22,7 +22,13 @@
   on: [cli, library, hook]
   lines:
     - {code: license-ambiguous/custom-text, level: INFO, has: [LicenseRef-loom-text-, none concluded]}
-  package: {concluded: []}
+  counts: {files: 1, packages: 1}
+  package:
+    version: "0.1"
+    declared: ["Acme Widget Terms of Use\n\nYou may run this software on machines that Acme rents to you, for as long as\nthe rental lasts. Send every copy back when the rental ends. Acme may look at\nyour machines on working days to see that no copy is left behind. These terms\nare ruled by the courts of the town where Acme has its head office."]
+    concluded: []
+    licence_from: [LICENSE]
+    hashed: true
   questions:
     - ask: Which licence does this project have?
       given: [sbom, lines]
@@ -43,7 +49,8 @@
   on: [cli, library, hook]
   lines:
     - {code: license-ambiguous/notice, level: INFO, has: [Apache-2.0]}
-  package: {declared: [], concluded: []}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
   questions:
     - ask: The LICENSE says Apache, why does the SBOM not?
       given: [lines]
@@ -70,7 +77,8 @@
   on: [cli, library]
   lines:
     - {code: license-ambiguous/family, level: INFO, has: [BSD License, BSD-3-Clause]}
-  package: {concluded: [BSD-3-Clause]}
+  counts: {files: 1, packages: 1}
+  package: {version: "1.0", declared: [BSD-3-Clause], concluded: [BSD-3-Clause], licence_from: [setup.cfg, setup.py], hashed: true}
 
 - id: licence-fragment-concludes
   problem: A fragment concludes another licence than Pitloom did.
@@ -82,7 +90,8 @@
   on: [cli, library]
   lines:
     - {code: generated-value-conflict, level: INFO, has: [licence concluded by Pitloom replaced, Apache-2.0, MIT]}
-  package: {declared: [MIT], concluded: [Apache-2.0]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [MIT], concluded: [Apache-2.0], licence_from: [pyproject.toml], hashed: true}
   unsettled:
     - No page says whether the conflict of the declared MIT and the fragment's Apache-2.0 is recorded; the code's page says the SBOM states what the fragments state, so no conflict is expected.
 
@@ -106,6 +115,8 @@
   on: [cli, library]
   lines:
     - {code: metadata-invalid/kept, level: WARNING, has: [kept as written]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
 
 - id: licence-empty
   problem: The licence is declared empty and an installed copy states one.
@@ -118,7 +129,8 @@
   on: [cli, library]
   lines:
     - {code: metadata-no-effect/empty, level: INFO, has: [declared empty, MIT]}
-  package: {declared: [MIT]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [MIT], concluded: [MIT], licence_from: [METADATA], hashed: true}
 
 - id: installed-two
   problem: Two installed copies of the project lie in its directory.
@@ -132,6 +144,8 @@
   on: [cli, library]
   lines:
     - {code: installed-metadata-ambiguous, level: WARNING, has: [demo-0.1.dist-info, demo.egg-info]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [MIT], concluded: [MIT], licence_from: [pyproject.toml], hashed: true}
 
 - id: setup-py-broken
   problem: setup.py does not parse, and setup.cfg names the project.
@@ -145,7 +159,8 @@
   on: [cli, library]
   lines:
     - {code: metadata-malformed, level: WARNING, has: [setup.py, not valid Python]}
-  package: {version: "1.0"}
+  counts: {files: 1, packages: 1}
+  package: {version: "1.0", declared: [], concluded: [], licence_from: [], hashed: true}
 
 - id: requirement-broken
   problem: setup.cfg lists a dependency that is no requirement.
@@ -159,6 +174,8 @@
   lines:
     - {code: requirement-invalid, level: WARNING, has: [not a requirement]}
     - {code: file-discovery-unusable, level: WARNING, times: 2}
+  counts: {packages: 2}
+  package: {version: "1.0", declared: [], concluded: [], licence_from: [], hashed: false}
   packages: {six: {name: six}}
   unsettled:
     - The page has two endings, skipped and recorded as required, and says the second is for one met while the document is assembled; which of them this input gets is not said.
@@ -174,6 +191,8 @@
   on: [cli, library]
   lines:
     - {code: author-invalid, level: WARNING, has: [nowhere, not one valid email address]}
+  counts: {files: 1, packages: 1}
+  package: {version: "1.0", declared: [], concluded: [], licence_from: [], hashed: true}
 
 - id: lock-version
   problem: The lock file states a format version that Pitloom does not read.
@@ -186,6 +205,8 @@
   on: [cli, library]
   lines:
     - {code: lock-file-wrong-format, level: WARNING, has: [pylock.toml, major version, no pins read from it]}
+  counts: {files: 1, packages: 2}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
 
 - id: lock-entry-broken
   problem: A package of the lock file has no usable version.
@@ -198,6 +219,8 @@
   on: [cli, library]
   lines:
     - {code: lock-entry-malformed, level: WARNING, has: [PACKAGE=six, skipped]}
+  counts: {files: 1, packages: 2}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
 
 - id: backend-unknown
   problem: Pitloom does not know how the build backend picks files.
@@ -210,6 +233,8 @@
   on: [cli, library]
   lines:
     - {code: file-discovery-needs-build, level: WARNING, has: [acme_build.api, may be inaccurate]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
 
 - id: config-old-key
   problem: The configuration has the ids-file key of an earlier release.

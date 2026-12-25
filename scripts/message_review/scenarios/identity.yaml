@@ -23,7 +23,8 @@
   on: [cli, library]
   lines:
     - {code: project-version-missing, level: INFO, has: [UNKNOWN, the SBOM states no version]}
-  package: {version: null}
+  counts: {files: 1, packages: 1}
+  package: {version: null, declared: [], concluded: [], licence_from: [], hashed: true}
   never: ["demo@UNKNOWN"]
 
 - id: lock-placeholder
@@ -37,6 +38,8 @@
   on: [cli, library]
   lines:
     - {code: dependency-pin-conflict/placeholder, level: INFO, has: [PACKAGE=six, "1.17.0"]}
+  counts: {files: 1, packages: 2}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
   packages: {six: {version: "1.17.0"}}
 
 - id: licence-placeholder
@@ -49,7 +52,10 @@
   on: [cli, library, hook]
   lines:
     - {code: metadata-no-effect/placeholder, level: INFO, has: [UNKNOWN, MIT]}
-  package: {declared: [MIT], concluded: [MIT]}
+  says:
+    - "FILE=LICENSE: licence file read as MIT"
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [MIT], concluded: [MIT], licence_from: [LICENSE], hashed: true}
 
 - id: base-model-placeholder
   problem: A model card states its base model as UNKNOWN.
@@ -62,6 +68,7 @@
   library: {enrich: true}
   lines:
     - {code: model-field-invalid/base-placeholder, level: INFO, has: [UNKNOWN, left out]}
+  counts: {models: 1}
 
 - id: models-same-name
   problem: Two different models have one file name in two folders.
@@ -73,7 +80,10 @@
       demo/demo/b/m.safetensors: {metadata: {note: two}}
   run: project demo
   on: [cli, library]
-  models: 2
+  says:
+    - Found 2 AI model file(s)
+  counts: {files: 3, packages: 1, models: 2}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
   unsettled:
     - metadata-provenance.md says a local model file is named by its file name alone in its claims, so the claims of the two models read alike; only the file elements tell them apart.
 
@@ -90,6 +100,9 @@
   on: [cli, library]
   lines:
     - {code: fragment-id-conflict, level: WARNING, has: [Merge, both kept]}
+  says:
+    - {text: "merge: merged 2 fragment(s)", on: [cli]}
+  counts: {files: 1, packages: 1}
   holds: ["one.txt"]
 
 - id: merge-other-hash
@@ -105,3 +118,6 @@
   on: [cli, library]
   lines:
     - {code: fragment-hash-conflict, level: WARNING, has: [data.txt, both kept]}
+  says:
+    - {text: "merge: merged 2 fragment(s)", on: [cli]}
+  counts: {files: 2}

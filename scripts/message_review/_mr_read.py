@@ -20,7 +20,16 @@ from typing import Any
 
 from pitloom.messages import line_kind, trusted_message
 
-__all__ = ["Facts", "Said", "facts_of", "read_annotations", "read_lines", "root_id"]
+__all__ = [
+    "Facts",
+    "Said",
+    "claims_of",
+    "facts_of",
+    "read_annotations",
+    "read_lines",
+    "root_id",
+    "stray_text",
+]
 
 _LEVELS = {"error": "ERROR", "warning": "WARNING", "notice": "INFO"}
 _FENCE = re.compile(r"^::stop-commands::(\S+)$")
@@ -92,6 +101,15 @@ def read_annotations(stderr: str) -> list[str] | None:
     return [f"{_LEVELS[one[1]]}: {one[2].replace('%25', '%')}" for one in found if one]
 
 
+def stray_text(stderr: str) -> list[str]:
+    """The lines of the Action's step that are neither in its fence nor a
+    workflow command that annotates."""
+    lines = stderr.splitlines()
+    start = next((n for n, one in enumerate(lines) if _FENCE.match(one)), len(lines))
+    after = _logged(stderr)[1]
+    return [one for one in lines[:start] + after if one and not _ANNOTATION.match(one)]
+
+
 @dataclass
 class Facts:
     """What an SBOM states: its elements by id, the root package's id, the
@@ -99,9 +117,10 @@ class Facts:
 
     elements: dict[str, dict[str, Any]] = field(default_factory=dict)
     root: str = ""
+    document: str = ""
+    claims: dict[str, list[tuple[str, dict[str, Any]]]] = field(default_factory=dict)
     conflicts: list[dict[str, Any]] = field(default_factory=list)
     outcomes: list[dict[str, str]] = field(default_factory=list)
-    unreadable: list[str] = field(default_factory=list)
 
     def named(self, name: str) -> list[dict[str, Any]]:
         """The packages named *name*."""
@@ -151,6 +170,12 @@ def _statement(facts: Facts, element: dict[str, Any]) -> None:
         return
     if said.get("kind") == "conflict":
         facts.conflicts.append({**said, "subject": element.get("subject", "")})
+    fields = said.get("field")
+    if isinstance(fields, dict):
+        held = facts.claims.setdefault(str(element.get("subject")), [])
+        for name, value in fields.items():
+            some = value if isinstance(value, list) else [value]
+            held += [(name, one) for one in some if isinstance(one, dict)]
     outcomes = said.get("source_outcome", [])
     if isinstance(outcomes, list):
         facts.outcomes += [_outcome(str(text)) for text in outcomes]
@@ -174,10 +199,18 @@ def facts_of(text: str) -> Facts:
     graph = json.loads(text).get("@graph", [])
     facts = Facts({one["spdxId"]: one for one in graph if "spdxId" in one})
     facts.root = _root(facts.elements)
+    facts.document = next(
+        (k for k, one in facts.elements.items() if one["type"] == "SpdxDocument"), "?"
+    )
     for one in facts.elements.values():
         if one["type"] == "Annotation":
             _statement(facts, one)
     return facts
+
+
+def claims_of(facts: Facts, element: str) -> list[tuple[str, dict[str, Any]]]:
+    """The claims recorded about *element*, each with its field."""
+    return facts.claims.get(element, [])
 
 
 def root_id(text: str) -> str:

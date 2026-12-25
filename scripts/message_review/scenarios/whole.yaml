@@ -23,11 +23,23 @@
     - {code: license-conflict/license-file, level: WARNING}
     - {code: dependency-pin-conflict, level: WARNING}
     - {code: lfs-pointer, level: WARNING}
-  package: {declared: [Apache-2.0, MIT], concluded: [], hashed: false}
-  packages: {six: {version: "1.10.0"}}
+  says:
+    - "FILE=LICENSE: licence file read as MIT"
+  counts: {files: 2, packages: 2}
+  package: {version: "0.1", declared: [Apache-2.0, MIT], concluded: [], licence_from: [LICENSE, pyproject.toml], hashed: false}
   conflict:
-    - {field: license, no_conclusion: differs, coexisting: [Apache-2.0, MIT]}
-    - {field: version, rule: {version: explicit-pin}, selected: ["1.10.0"], passed-over: ["1.17.0"]}
+    - field: license
+      no_conclusion: differs
+      candidates:
+        - [Apache-2.0, coexisting, pyproject.toml, declared, originator]
+        - [MIT, coexisting, LICENSE, declared, originator]
+    - field: version
+      of: six
+      rule: {version: explicit-pin}
+      candidates:
+        - ["1.10.0", selected, pyproject.toml, declared, originator]
+        - ["1.17.0", passed-over, pylock.toml, declared, originator]
+  packages: {six: {version: "1.10.0"}}
   questions:
     - ask: Is anything wrong with this SBOM?
       given: [sbom, lines]
@@ -63,7 +75,10 @@
     copies: {demo/LICENSE: license-texts/iniconfig-2.3.0-LICENSE}
   run: project demo
   on: [cli, library, hook, action]
-  package: {version: "0.1", declared: [MIT], concluded: [MIT], hashed: true}
+  says:
+    - "FILE=LICENSE: licence file read as MIT"
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [MIT], concluded: [MIT], licence_from: [LICENSE, pyproject.toml], hashed: true}
   questions:
     - ask: Is anything wrong with this SBOM?
       given: [sbom, lines]
@@ -78,7 +93,7 @@
     copies: {model/m.safetensors: aimodels/safetensors/phi-tiny-random.safetensors}
   run: model model/m.safetensors
   on: [cli, library]
-  models: 1
+  counts: {models: 1}
 
 - id: clean-wheel
   problem: None.
@@ -87,4 +102,5 @@
     wheels: [{file: demo-1.0-py3-none-any.whl, meta: "License-Expression: MIT\n"}]
   run: wheel demo-1.0-py3-none-any.whl
   on: [cli, library]
-  package: {version: "1.0", declared: [MIT], hashed: true}
+  counts: {files: 1, packages: 1}
+  package: {version: "1.0", declared: [MIT], concluded: [MIT], licence_from: [METADATA], hashed: true}

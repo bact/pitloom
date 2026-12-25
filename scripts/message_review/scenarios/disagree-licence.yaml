@@ -15,9 +15,16 @@
   on: [cli, library, hook, action]
   lines:
     - {code: license-conflict/license-file, level: WARNING, has: [FILE=LICENSE, MIT, Apache-2.0, each is declared]}
-  package: {declared: [Apache-2.0, MIT], concluded: []}
+  says:
+    - "FILE=LICENSE: licence file read as MIT"
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [Apache-2.0, MIT], concluded: [], licence_from: [LICENSE, pyproject.toml], hashed: true}
   conflict:
-    - {field: license, no_conclusion: differs, coexisting: [Apache-2.0, MIT]}
+    - field: license
+      no_conclusion: differs
+      candidates:
+        - [Apache-2.0, coexisting, pyproject.toml, declared, originator]
+        - [MIT, coexisting, LICENSE, declared, originator]
   questions:
     - ask: Why is the licence MIT and not Apache?
       given: [sbom, lines]
@@ -44,9 +51,15 @@
   on: [cli, library, hook, action]
   lines:
     - {code: license-conflict, level: WARNING, has: [kept the expression, dropped the classifiers]}
-  package: {declared: [MIT], concluded: [MIT]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [MIT], concluded: [MIT], licence_from: [pyproject.toml], hashed: true}
   conflict:
-    - {field: license, rule: {license_declared: source-order, license_concluded: sole-statement}, selected: [MIT, MIT], passed-over: [Apache Software License]}
+    - field: license
+      rule: {license_declared: source-order, license_concluded: sole-statement}
+      candidates:
+        - [MIT, selected, pyproject.toml, declared, originator]
+        - [MIT, selected, null, inferred, sbom-tool]
+        - [Apache Software License, passed-over, pyproject.toml, declared, originator]
   questions:
     - ask: Is anything wrong with this SBOM?
       given: [sbom, lines]
@@ -67,7 +80,8 @@
   on: [cli, library, hook]
   lines:
     - {code: license-conflict, level: WARNING, has: [kept the expression, dropped the classifiers]}
-  package: {declared: [MIT], concluded: [MIT]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [MIT], concluded: [MIT], licence_from: [pyproject.toml], hashed: true}
   unsettled:
     - The page of the code says the line for any classifier beside an expression in pyproject.toml, licence-decision-rules.md only for one that names another licence. The expectation follows the first.
 
@@ -83,9 +97,15 @@
   on: [cli, library]
   lines:
     - {code: metadata-conflict, level: WARNING, has: [the metadata states licences that differ, MIT, Apache]}
-  package: {declared: [MIT], concluded: []}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [MIT], concluded: [], licence_from: [pyproject.toml], hashed: true}
   conflict:
-    - {field: license, rule: {license_declared: source-order}, no_conclusion: differs, selected: [MIT], passed-over: [Apache Software License]}
+    - field: license
+      rule: {license_declared: source-order}
+      no_conclusion: differs
+      candidates:
+        - [MIT, selected, pyproject.toml, declared, originator]
+        - [Apache Software License, passed-over, pyproject.toml, declared, originator]
 
 - id: licence-classifiers-two
   problem: Two licence classifiers are the only statement of the licence.
@@ -99,7 +119,8 @@
   lines:
     - {code: license-expression-invalid/resolved, level: INFO, times: 2, has: [read as MIT, read as ISC]}
     - {code: license-ambiguous, level: WARNING, has: [several licence classifiers, each declared, none concluded]}
-  package: {declared: [ISC, MIT], concluded: []}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [ISC, MIT], concluded: [], licence_from: [pyproject.toml, pyproject.toml], hashed: true}
   unsettled:
     - "metadata-provenance-licences.md lists no_conclusion: not-combined for several classifiers, licence-decision-rules.md says a conflict is written only when a licence file's licence is none of them; the expectation follows the second (no record)."
   questions:
@@ -120,7 +141,8 @@
   on: [cli, library]
   lines:
     - {code: license-ambiguous/several-texts, level: INFO, has: [FILE=LICENSE, none concluded from it]}
-  package: {concluded: []}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
   questions:
     - ask: The SBOM shows no licence, but I have a LICENSE file. Why?
       given: [lines]
@@ -138,9 +160,14 @@
   on: [cli, library, hook]
   lines:
     - {code: license-ambiguous/several-texts, level: INFO, has: [FILE=LICENSE, nor beside MIT]}
-  package: {declared: [MIT], concluded: []}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [MIT], concluded: [], licence_from: [], hashed: true}
   conflict:
-    - {field: license, no_conclusion: several-texts, holds: [MIT]}
+    - field: license
+      no_conclusion: several-texts
+      candidates:
+        - [MIT, coexisting, pyproject.toml, declared, originator]
+        - [GPL-2.0, passed-over, LICENSE, detected, sbom-tool]
 
 - id: licence-files-two
   problem: Two licence files hold two licences, nothing else states one.
@@ -152,12 +179,21 @@
       demo/LICENSE-MIT: license-texts/iniconfig-2.3.0-LICENSE
   run: project demo
   on: [cli, library, hook]
-  relays: true
   lines:
     - {code: license-conflict/license-file, level: WARNING}
-  package: {concluded: []}
+  says:
+    - "FILE=LICENSE-GPL: licence file read as GPL-2.0"
+    - "FILE=LICENSE-MIT: licence file read as MIT"
+  relays:
+    - "licenseid: input: variant not stated: GPL-2.0"
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [GPL-2.0, MIT], concluded: [], licence_from: [LICENSE-GPL, LICENSE-MIT], hashed: true}
   conflict:
-    - {field: license, no_conclusion: differs}
+    - field: license
+      no_conclusion: differs
+      candidates:
+        - [GPL-2.0, coexisting, LICENSE-GPL, declared, originator]
+        - [MIT, coexisting, LICENSE-MIT, declared, originator]
   unsettled:
     - The rules table has no row for two licence files that differ with no metadata licence; the texts say each file is a statement read alone and that two declared licences that differ are a conflict, so a line and a record are expected.
 
@@ -196,7 +232,10 @@
         OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   run: project demo
   on: [cli, library]
-  package: {declared: [BSD License, BSD-3-Clause], concluded: [BSD-3-Clause]}
+  says:
+    - "FILE=LICENSE: licence file read as BSD-3-Clause"
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [BSD License, BSD-3-Clause], concluded: [BSD-3-Clause], licence_from: [LICENSE, pyproject.toml], hashed: true}
   questions:
     - ask: Why does the SBOM conclude BSD-3-Clause when I only wrote BSD License?
       given: [sbom]
@@ -214,7 +253,10 @@
   on: [cli, library]
   lines:
     - {code: metadata-no-effect/no-license-named, level: INFO, has: [Commercial, MIT]}
-  package: {declared: [MIT], concluded: [MIT]}
+  says:
+    - "FILE=LICENSE: licence file read as MIT"
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [MIT], concluded: [MIT], licence_from: [LICENSE], hashed: true}
   unsettled:
     - metadata-provenance-licences.md says there is a record whenever a source states another licence, and marks a text that names none eligibility_rule not-comparable; the rules table names no conflict for Commercial. The expectation follows the table (no record).
   questions:

@@ -4,53 +4,45 @@
 
 """Read the scenarios of the message review and refuse a malformed one.
 
-The format is in ``working-docs/design/message-review.md``. A key that is
-misspelt, a code the catalogue does not hold or a level the code's lines do
-not have stops the run: an expectation that can never be met would else read
-as a finding.
+The format is ``format.yaml``, explained in
+``working-docs/design/message-review.md``. What does not follow it stops the
+review, as do a code the catalogue does not hold, a level the code's lines do
+not have, a surface that is not run and an SBOM nothing is expected of: each
+would else pass as "no difference".
 
 See also: ``_mr_build.py`` (the inputs), ``_mr_check.py`` (the expectation).
 """
 
 from __future__ import annotations
 
+import functools
 import re
 import shlex
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import yaml
 from _mr_stand_in import FAULTS, FILES
+from jsonschema import Draft202012Validator
 
 from pitloom.messages import MESSAGES
 
-__all__ = ["HERE", "SURFACES", "Scenario", "ScenarioError", "load", "read_yaml"]
+__all__ = [
+    "HERE",
+    "SURFACES",
+    "Scenario",
+    "ScenarioError",
+    "checked",
+    "load",
+    "read_yaml",
+]
 
 HERE = Path(__file__).resolve().parent
 SURFACES = ("cli", "library", "hook", "action")
-_REQUIRED = ("id", "problem", "docs", "run", "on")
-_LINE_KEYS = {"code", "level", "has", "times", "optional", "any_code", "on"}
-_STAND_INS = {"missing", "broken", "validator", "environment", "unreadable"}
-_INPUT_KEYS = {
-    "demo",
-    "files",
-    "files_hex",
-    "copies",
-    "joined",
-    "cut",
-    "lfs",
-    "links",
-    "wheels",
-    "sdist",
-    "fragments",
-    "root_fragment",
-    "root_licence",
-    "safetensors",
-    "gguf",
-    "sboms",
-}
-_QUESTION_KEYS = {"ask", "given", "grade"}
+_FORMAT = HERE / "format.yaml"
+#: The commands that write an SBOM about one package.
+_ABOUT_A_PACKAGE = ("project", "wheel")
 
 
 class ScenarioError(ValueError):
@@ -73,12 +65,13 @@ class Scenario:  # pylint: disable=too-many-instance-attributes
     network: str = ""
     hub_timeout: str = ""
     lines: list[dict[str, Any]] = field(default_factory=list)
-    relays: bool = False
+    says: list[Any] = field(default_factory=list)
+    relays: list[str] = field(default_factory=list)
     exit: int = 0
     sbom: bool | None = None
+    counts: dict[str, int] = field(default_factory=dict)
     package: dict[str, Any] = field(default_factory=dict)
     packages: dict[str, dict[str, Any]] = field(default_factory=dict)
-    models: int | None = None
     conflict: list[dict[str, Any]] = field(default_factory=list)
     outcome: list[dict[str, Any]] = field(default_factory=list)
     holds: list[str] = field(default_factory=list)
@@ -86,9 +79,8 @@ class Scenario:  # pylint: disable=too-many-instance-attributes
     stdout: list[str] = field(default_factory=list)
     unchanged: list[str] = field(default_factory=list)
     embeds: bool | None = None
-    needs: str = ""
     secret: str = ""
-    secret_in_sbom: bool = True
+    secret_in: list[str] = field(default_factory=list)
     unsettled: list[str] = field(default_factory=list)
     questions: list[dict[str, Any]] = field(default_factory=list)
 
@@ -96,11 +88,6 @@ class Scenario:  # pylint: disable=too-many-instance-attributes
     def words(self) -> list[str]:
         """The command, split."""
         return shlex.split(self.run)
-
-    @property
-    def waits(self) -> bool:
-        """Whether the catalogue does not have the code it is about yet."""
-        return bool(self.needs) and self.needs not in MESSAGES
 
     @property
     def writes_sbom(self) -> bool:
@@ -126,25 +113,46 @@ def read_yaml(path: Path) -> Any:
     return yaml.load(path.read_bytes(), Loader=_Loader)  # nosec B506
 
 
-def _unknown(where: str, given: Any, known: set[str]) -> None:
-    extra = sorted(set(given) - known)
-    if extra:
-        raise ScenarioError(f"{where}: unknown key(s) {', '.join(extra)}")
+@functools.cache
+def _checker(name: str) -> Draft202012Validator:
+    """The validator of the entry *name* of ``format.yaml``."""
+    return Draft202012Validator(
+        {"$ref": f"#/$defs/{name}", "$defs": read_yaml(_FORMAT)["$defs"]}
+    )
 
 
-def _check_line(where: str, line: dict[str, Any]) -> None:
-    _unknown(where, line, _LINE_KEYS)
-    if line.get("any_code"):
-        return
-    message = MESSAGES.get(line.get("code", ""))
-    if message is None:
-        raise ScenarioError(f"{where}: no such code: {line.get('code')}")
-    if line.get("level") not in {one.level for one in message.lines}:
-        raise ScenarioError(f"{where}: {line['code']} has no {line.get('level')} line")
+def checked(where: str, name: str, value: Any) -> Any:
+    """*value*, once it follows the entry *name* of ``format.yaml``.
+
+    Raises:
+        ScenarioError: it does not; the text names each place.
+    """
+    said = [
+        f"{one.json_path.removeprefix('$.')}: {one.message[:200]}"
+        for one in _checker(name).iter_errors(value)
+    ]
+    if said:
+        raise ScenarioError(f"{where}: {'; '.join(sorted(said))}")
+    return value
+
+
+def _check_lines(where: str, made: Scenario) -> None:
+    for line in made.lines:
+        if "code" in line:
+            message = MESSAGES.get(line["code"])
+            if message is None:
+                raise ScenarioError(f"{where}: no such code: {line['code']}")
+            if line["level"] not in {one.level for one in message.lines}:
+                raise ScenarioError(
+                    f"{where}: {line['code']} has no {line['level']} line"
+                )
+    for held in [*made.lines, *(one for one in made.says if isinstance(one, dict))]:
+        extra = set(held.get("on", [])) - set(made.on)
+        if extra:
+            raise ScenarioError(f"{where}: on: {', '.join(sorted(extra))} is not run")
 
 
 def _check_stand_in(where: str, given: dict[str, str]) -> None:
-    _unknown(where, given, _STAND_INS)
     state = given.get("validator", "offline-copy")
     fault, *hit = state.split()
     if state not in ("offline-copy", "no-network") and (
@@ -153,24 +161,40 @@ def _check_stand_in(where: str, given: dict[str, str]) -> None:
         raise ScenarioError(f"{where}: validator: {state}")
 
 
-def _scenario(kind: str, raw: dict[str, Any]) -> Scenario:
-    where = f"{kind}: {raw.get('id', '?')}"
-    _unknown(where, raw, {one.name for one in fields(Scenario)} - {"kind"})
-    missing = [key for key in _REQUIRED if not raw.get(key)]
-    if missing:
-        raise ScenarioError(f"{where}: {', '.join(missing)} missing")
-    made = Scenario(kind=kind, **raw)
-    _unknown(f"{where}: on", made.on, set(SURFACES))
-    _unknown(f"{where}: input", made.input, _INPUT_KEYS)
-    _check_stand_in(where, made.stand_in)
-    for line in made.lines:
-        if not made.waits:
-            _check_line(where, line)
-    for question in made.questions:
-        _unknown(f"{where}: questions", question, _QUESTION_KEYS)
-        _unknown(f"{where}: given", question["given"], {"sbom", "lines"})
-        if "sbom" in question["given"] and not made.writes_sbom:
+def _check_sbom(where: str, made: Scenario) -> None:
+    """An SBOM is never written without an expectation of what it holds, and
+    nothing is expected of one that is not written."""
+    about = {
+        "counts": made.counts,
+        "package": made.package,
+        "packages": made.packages,
+        "conflict": made.conflict,
+        "outcome": made.outcome,
+        "holds": made.holds,
+    }
+    if not made.writes_sbom:
+        held = [key for key, value in about.items() if value]
+        if held:
+            raise ScenarioError(f"{where}: no SBOM is made: {', '.join(held)}")
+        if any("sbom" in one["given"] for one in made.questions):
             raise ScenarioError(f"{where}: a question is given an SBOM, none is made")
+        return
+    missing = [] if made.counts or made.words[0] == "enrich" else ["counts"]
+    if made.words[0] in _ABOUT_A_PACKAGE:
+        wanted = {"version", "declared", "concluded", "licence_from", "hashed"}
+        missing += sorted(wanted - set(made.package))
+    if missing:
+        raise ScenarioError(f"{where}: an SBOM is made: {', '.join(missing)} missing")
+
+
+def _scenario(kind: str, raw: Any) -> Scenario:
+    where = f"{kind}: {raw.get('id', '?') if isinstance(raw, dict) else raw}"
+    made = Scenario(kind=kind, **checked(where, "scenario", raw))
+    _check_stand_in(where, made.stand_in)
+    _check_lines(where, made)
+    _check_sbom(where, made)
+    if made.secret_in and not made.secret:
+        raise ScenarioError(f"{where}: secret_in without a secret")
     if any(name in ("hook", "action") for name in made.on):
         if made.words != ["project", "demo"]:
             raise ScenarioError(f"{where}: hook and action run 'project demo' only")
@@ -185,7 +209,7 @@ def load(folder: Path = HERE / "scenarios") -> list[Scenario]:
     """
     made: list[Scenario] = []
     for path in sorted(folder.glob("*.yaml")):
-        made += [_scenario(path.stem, raw) for raw in read_yaml(path)]
+        made += [_scenario(path.stem, raw) for raw in read_yaml(path) or []]
     names = [one.id for one in made]
     twice = sorted({name for name in names if names.count(name) > 1})
     if twice:

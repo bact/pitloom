@@ -3,8 +3,10 @@
 # SPDX-License-Identifier: CC0-1.0
 
 # What the review found and nobody has settled yet, most serious first. An
-# entry with `seen` is one a run shows: its differences are reported as known,
-# and an entry that no run shows any more is reported as gone, so take it out.
+# entry with `seen` is one a run shows. Each item is one difference, whole: the
+# scenario, the surfaces, the key and the text, as the report gives them. It is
+# known; any other is new, and a crash or a secret always is. An item that its
+# run does not show any more is reported as gone, so take it out.
 # One without `seen` is read by a person: the expectation follows the page, and
 # the page or the wording is what is in question.
 
@@ -22,7 +24,79 @@
 - id: F2
   title: Behind a captive portal, an SBOM that breaks SHACL is called valid, and a valid one invalid
   kind: wrong-record
-  seen: [{scenario: "*-portal*", key: "*"}]
+  seen:
+    - scenario: embed-validate-portal
+      on: [cli]
+      key: "line-missing:ERROR:validation-network-failed"
+      text: "expected 1 time(s), said 0"
+    - scenario: embed-validate-portal
+      on: [cli]
+      key: "line-unexpected:ERROR:sbom-invalid"
+      text: "ERROR: loom embed-wheel: FILE=demo-1.0-py3-none-any.whl/demo-1.0.dist-info/sboms/demo-1.0.spdx3.json: could not be validated; spdx3-validate says why above [sbom-invalid]"
+    - scenario: embed-validate-portal
+      on: [cli]
+      key: "relays-unexpected"
+      text: "ERROR: loom embed-wheel: spdx3-validate: \"b'<!DOCTYPE html><html><body>'^b'Sign in to this network</body></html>'\""
+    - scenario: embed-validate-portal
+      on: [cli]
+      key: "relays-unexpected"
+      text: "ERROR: loom embed-wheel: spdx3-validate: Bad syntax (expected '.' or '}' or ']' at end of statement) at ^ in:"
+    - scenario: embed-validate-portal
+      on: [cli]
+      key: "relays-unexpected"
+      text: "ERROR: loom embed-wheel: spdx3-validate: Invalid shapes https://spdx.org/rdf/3.0.1/spdx-model.ttl: at line 1 of <>:"
+    - scenario: embed-validate-portal
+      on: [cli]
+      key: "rule-untagged-line"
+      text: "https://spdx.org/rdf/3.0.1/!DOCTYPE html does not look like a valid URI, trying to serialize this will break."
+    - scenario: validate-portal-context
+      on: [cli]
+      key: "exit"
+      text: "expected exit 1, was 0"
+    - scenario: validate-portal-context
+      on: [cli]
+      key: "line-missing:ERROR:validation-network-failed"
+      text: "expected 1 time(s), said 0"
+    - scenario: validate-portal-context
+      on: [cli]
+      key: "says-unexpected"
+      text: "INFO: fragment validate: 1 document(s) valid"
+    - scenario: validate-portal-schema
+      on: [cli]
+      key: "line-missing:ERROR:validation-network-failed"
+      text: "expected 1 time(s), said 0"
+    - scenario: validate-portal-schema
+      on: [cli]
+      key: "line-unexpected:ERROR:sbom-invalid"
+      text: "ERROR: loom fragment validate: FILE=in/a.json: could not be validated; spdx3-validate says why above [sbom-invalid]"
+    - scenario: validate-portal-schema
+      on: [cli]
+      key: "relays-unexpected"
+      text: "ERROR: loom fragment validate: spdx3-validate: Invalid JSON in schema https://spdx.org/schema/3.0.1/spdx-json-schema.json: Expecting value: line 1 column 1 (char 0)"
+    - scenario: validate-portal-shapes
+      on: [cli]
+      key: "line-missing:ERROR:validation-network-failed"
+      text: "expected 1 time(s), said 0"
+    - scenario: validate-portal-shapes
+      on: [cli]
+      key: "line-unexpected:ERROR:sbom-invalid"
+      text: "ERROR: loom fragment validate: FILE=in/a.json: could not be validated; spdx3-validate says why above [sbom-invalid]"
+    - scenario: validate-portal-shapes
+      on: [cli]
+      key: "relays-unexpected"
+      text: "ERROR: loom fragment validate: spdx3-validate: \"b'<!DOCTYPE html><html><body>'^b'Sign in to this network</body></html>'\""
+    - scenario: validate-portal-shapes
+      on: [cli]
+      key: "relays-unexpected"
+      text: "ERROR: loom fragment validate: spdx3-validate: Bad syntax (expected '.' or '}' or ']' at end of statement) at ^ in:"
+    - scenario: validate-portal-shapes
+      on: [cli]
+      key: "relays-unexpected"
+      text: "ERROR: loom fragment validate: spdx3-validate: Invalid shapes https://spdx.org/rdf/3.0.1/spdx-model.ttl: at line 1 of <>:"
+    - scenario: validate-portal-shapes
+      on: [cli]
+      key: "rule-untagged-line"
+      text: "https://spdx.org/rdf/3.0.1/!DOCTYPE html does not look like a valid URI, trying to serialize this will break."
   repro: scenarios validate-portal-context, -schema, -shapes and embed-validate-portal
   detail: >-
     A page of HTML with status 200 for the
@@ -34,7 +108,27 @@
 - id: F3
   title: A part of the Apache 2.0 notice is read as the licence
   kind: wrong-record
-  seen: [{scenario: licence-notice, key: "*"}]
+  seen:
+    - scenario: licence-notice
+      on: [cli, hook, library]
+      key: "line-missing:INFO:license-ambiguous/notice"
+      text: "expected 1 time(s), said 0"
+    - scenario: licence-notice
+      on: [cli, hook, library]
+      key: "says-unexpected"
+      text: "INFO: FILE=LICENSE: licence file read as Apache-2.0"
+    - scenario: licence-notice
+      on: [cli, hook, library]
+      key: "value:root:concluded"
+      text: "expected [], states ['Apache-2.0']"
+    - scenario: licence-notice
+      on: [cli, hook, library]
+      key: "value:root:declared"
+      text: "expected [], states ['Apache-2.0']"
+    - scenario: licence-notice
+      on: [cli, hook, library]
+      key: "value:root:licence_from"
+      text: "expected [], states ['LICENSE']"
   repro: a LICENSE of the notice's first sentence alone, no licence stated
   detail: >-
     licence-decision-rules.md says that a file that holds only a part of the notice
@@ -46,7 +140,11 @@
 - id: F4
   title: loom env leaves out a package whose METADATA cannot be read, without a line
   kind: missing-line
-  seen: [{scenario: env-metadata-broken, key: "line-missing:any"}]
+  seen:
+    - scenario: env-metadata-broken
+      on: [cli, library]
+      key: "line-missing:any"
+      text: "expected 1 time(s), said 0"
   repro: a dist-info whose METADATA is the bytes ff fe 00 01 ff
   detail: >-
     pipdeptree lists no such package and is run without --warn, so neither it nor Pitloom
@@ -55,7 +153,11 @@
 - id: F5
   title: METADATA that is not UTF-8 is changed without a line
   kind: silent
-  seen: [{scenario: wheel-metadata-broken, key: "line-missing:any"}]
+  seen:
+    - scenario: wheel-metadata-broken
+      on: [cli, library]
+      key: "line-missing:any"
+      text: "expected 1 time(s), said 0"
   repro: loom wheel on a wheel whose Summary holds the byte E9
   detail: >-
     The byte is replaced with U+FFFD in the description, whose claim still says
@@ -76,7 +178,11 @@
 - id: F7
   title: A package with no version gets an empty version, claimed as measured
   kind: wrong-record
-  seen: [{scenario: env-no-version, key: "value:acme-two:version"}]
+  seen:
+    - scenario: env-no-version
+      on: [cli, library]
+      key: "value:acme-two:version"
+      text: "expected None, states ''"
   repro: scenario env-no-version
   detail: >-
     pipdeptree gives an empty installed_version. The SBOM of loom env states
@@ -87,8 +193,14 @@
   title: Two licence files that differ are recorded as a conflict without a line
   kind: silent
   seen:
-    - {scenario: licence-files-two, key: "line-missing:WARNING:license-conflict/license-file"}
-    - {scenario: licence-files-two, key: rule-conflict-silent}
+    - scenario: licence-files-two
+      on: [cli, hook, library]
+      key: "line-missing:WARNING:license-conflict/license-file"
+      text: "expected 1 time(s), said 0"
+    - scenario: licence-files-two
+      on: [cli, hook, library]
+      key: "rule-conflict-silent"
+      text: "a record of license and no line"
   repro: loom project with LICENSE-GPL (GPL 2.0), LICENSE-MIT (MIT) and no licence stated
   detail: >-
     The SBOM concludes no licence and holds a conflict record with no_conclusion
@@ -98,7 +210,11 @@
 - id: F9
   title: A licence file that is a dangling link is passed over without a line
   kind: silent
-  seen: [{scenario: licence-link-dangling, key: "line-missing:WARNING:file-unreadable"}]
+  seen:
+    - scenario: licence-link-dangling
+      on: [cli, library]
+      key: "line-missing:WARNING:file-unreadable"
+      text: "expected 1 time(s), said 0"
   repro: ln -s missing.txt LICENSE, then loom project
   detail: >-
     metadata-provenance-licences.md says that a licence file that exists but cannot
@@ -135,8 +251,14 @@
   title: license-conflict is one same line for licences that agree and licences that differ
   kind: category
   seen:
-    - {scenario: licence-classifier-agrees, key: "rule-surface:hook:license-conflict"}
-    - {scenario: licence-classifier-agrees, key: "line-missing:WARNING:license-conflict"}
+    - scenario: licence-classifier-agrees
+      on: [all]
+      key: "rule-surface:hook:license-conflict"
+      text: "cli says WARNING license-conflict, hook does not"
+    - scenario: licence-classifier-agrees
+      on: [hook]
+      key: "line-missing:WARNING:license-conflict"
+      text: "expected 1 time(s), said 0"
   repro: scenarios licence-classifier-agrees and licence-classifier-differs
   detail: >-
     The build hook says nothing for the licences that agree, the command line and the
@@ -179,6 +301,35 @@
 - id: F17
   title: Every small file of a Hub model gives a line url-moved
   kind: noise
+  seen:
+    - scenario: hub-over-limit
+      on: [cli]
+      key: "line-unexpected:INFO:url-moved"
+      text: "INFO: URL=http://127.0.0.1:<port>/sweep/over-limit/resolve/0123456789abcdef0123456789abcdef01234567/README.md: redirects to http://127.0.0.1:<port>/api/resolve-cache/models/sweep/over-limit/0123456789abcdef0123456789abcdef01234567/README.md; followed [url-moved]"
+    - scenario: hub-over-limit
+      on: [cli]
+      key: "line-unexpected:INFO:url-moved"
+      text: "INFO: URL=http://127.0.0.1:<port>/sweep/over-limit/resolve/0123456789abcdef0123456789abcdef01234567/config.json: redirects to http://127.0.0.1:<port>/api/resolve-cache/models/sweep/over-limit/0123456789abcdef0123456789abcdef01234567/config.json; followed [url-moved]"
+    - scenario: hub-over-limit
+      on: [cli]
+      key: "line-unexpected:INFO:url-moved"
+      text: "INFO: URL=http://127.0.0.1:<port>/sweep/over-limit/resolve/0123456789abcdef0123456789abcdef01234567/generation_config.json: redirects to http://127.0.0.1:<port>/api/resolve-cache/models/sweep/over-limit/0123456789abcdef0123456789abcdef01234567/generation_config.json; followed [url-moved]"
+    - scenario: hub-over-limit
+      on: [cli]
+      key: "line-unexpected:INFO:url-moved"
+      text: "INFO: URL=http://127.0.0.1:<port>/sweep/over-limit/resolve/0123456789abcdef0123456789abcdef01234567/tokenizer_config.json: redirects to http://127.0.0.1:<port>/api/resolve-cache/models/sweep/over-limit/0123456789abcdef0123456789abcdef01234567/tokenizer_config.json; followed [url-moved]"
+    - scenario: hub-unreadable
+      on: [cli]
+      key: "line-unexpected:INFO:url-moved"
+      text: "INFO: URL=http://127.0.0.1:<port>/sweep/unreadable/resolve/main/config.json: redirects to http://127.0.0.1:<port>/api/resolve-cache/models/sweep/unreadable/main/config.json; followed [url-moved]"
+    - scenario: hub-unreadable
+      on: [cli]
+      key: "line-unexpected:INFO:url-moved"
+      text: "INFO: URL=http://127.0.0.1:<port>/sweep/unreadable/resolve/main/generation_config.json: redirects to http://127.0.0.1:<port>/api/resolve-cache/models/sweep/unreadable/main/generation_config.json; followed [url-moved]"
+    - scenario: hub-unreadable
+      on: [cli]
+      key: "line-unexpected:INFO:url-moved"
+      text: "INFO: URL=http://127.0.0.1:<port>/sweep/unreadable/resolve/main/tokenizer_config.json: redirects to http://127.0.0.1:<port>/api/resolve-cache/models/sweep/unreadable/main/tokenizer_config.json; followed [url-moved]"
   repro: scenarios hub-over-limit and hub-unreadable
   detail: >-
     The Hub answers each file kept in Git with a redirect to its own
@@ -205,7 +356,11 @@
 - id: F20
   title: The line of an unknown build backend cuts its name
   kind: wording
-  seen: [{scenario: backend-unknown, key: "line-text:WARNING:file-discovery-needs-build:acme_build.api"}]
+  seen:
+    - scenario: backend-unknown
+      on: [cli, library]
+      key: "line-text:WARNING:file-discovery-needs-build:acme_build.api"
+      text: "'acme_build.api' is not in: WARNING: DIR=./demo: file discovery not backend-aware for build-backend acme_build; Hatchling heuristic used, file list may be inaccurate [file-discovery-needs-build]"
   repro: 'build-backend = "acme_build.api"'
   detail: The page says that the line names the backend as declared; it names acme_build.
 
@@ -235,3 +390,18 @@
     Pitloom reads it. The two pages of the metadata provenance that introduce the
     project and the dependencies say that licence fields keep the legacy form; they
     are claims now.
+
+- id: F24
+  title: A package's hash is called measured though a file of it could not be read
+  kind: wrong-record
+  seen:
+    - scenario: model-file-refused
+      on: [library]
+      key: "value:root:hashed"
+      text: "expected False, states True"
+  repro: scenario model-file-refused, a model file in the package that the system refuses to open
+  detail: >-
+    The file is left out of the SBOM with a WARNING, as the page of file-unreadable says. The
+    package still has a Merkle root over the other files, with basis measured, and no source
+    outcome names the file. wheel-sbom.md says that the hash covers the source files
+    the backend selects; for a Git LFS pointer no hash is written.

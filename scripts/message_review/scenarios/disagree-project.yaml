@@ -24,9 +24,14 @@
   on: [cli, library]
   lines:
     - {code: metadata-conflict, level: WARNING, has: ["version", "2.0", "1.0", "kept setup.py's"]}
-  package: {version: "2.0"}
+  counts: {files: 1, packages: 1}
+  package: {version: "2.0", declared: [], concluded: [], licence_from: [], hashed: true}
   conflict:
-    - {field: version, rule: {version: source-order}, selected: ["2.0"], passed-over: ["1.0"]}
+    - field: version
+      rule: {version: source-order}
+      candidates:
+        - ["2.0", selected, setup.py, declared, originator]
+        - ["1.0", passed-over, setup.cfg, declared, originator]
   questions:
     - ask: Why does the SBOM say version 2.0? My setup.cfg says 1.0.
       given: [sbom, lines]
@@ -59,9 +64,15 @@
   on: [cli, library]
   lines:
     - {code: metadata-conflict, level: WARNING, has: ["license", "MIT", "Apache-2.0"]}
-  package: {version: "1.0", declared: [MIT], concluded: []}
+  counts: {files: 1, packages: 1}
+  package: {version: "1.0", declared: [MIT], concluded: [], licence_from: [setup.py], hashed: true}
   conflict:
-    - {field: license, rule: {license_declared: source-order}, no_conclusion: differs, selected: [MIT], passed-over: [Apache-2.0]}
+    - field: license
+      rule: {license_declared: source-order}
+      no_conclusion: differs
+      candidates:
+        - [MIT, selected, setup.py, declared, originator]
+        - [Apache-2.0, passed-over, setup.cfg, declared, originator]
   questions:
     - ask: Why is the licence MIT and not Apache?
       given: [sbom]
@@ -82,9 +93,14 @@
   on: [cli, library, action]
   lines:
     - {code: metadata-conflict, level: WARNING, has: ["version", "kept the declared", "2.0", "dropped the installed", "1.0"]}
-  package: {version: "2.0"}
+  counts: {files: 1, packages: 1}
+  package: {version: "2.0", declared: [], concluded: [], licence_from: [], hashed: true}
   conflict:
-    - {field: version, rule: {version: source-order}, selected: ["2.0"], passed-over: ["1.0"]}
+    - field: version
+      rule: {version: source-order}
+      candidates:
+        - ["2.0", selected, pyproject.toml, declared, originator]
+        - ["1.0", passed-over, PKG-INFO, declared, originator]
 
 - id: sdist-licence
   problem: The PKG-INFO of an sdist and its pyproject.toml state two licences.
@@ -100,9 +116,15 @@
   on: [cli, library]
   lines:
     - {code: metadata-conflict, level: WARNING, has: ["license", "of PKG-INFO", "MIT", "of pyproject.toml", "Apache-2.0"]}
-  package: {version: "0.1", declared: [MIT], concluded: []}
+  counts: {files: 3, packages: 1}
+  package: {version: "0.1", declared: [MIT], concluded: [], licence_from: [PKG-INFO], hashed: false}
   conflict:
-    - {field: license, rule: {license_declared: source-order}, no_conclusion: differs, selected: [MIT], passed-over: [Apache-2.0]}
+    - field: license
+      rule: {license_declared: source-order}
+      no_conclusion: differs
+      candidates:
+        - [MIT, selected, PKG-INFO, declared, originator]
+        - [Apache-2.0, passed-over, pyproject.toml, declared, originator]
 
 - id: pin-lock
   problem: A dependency is pinned to one version and locked at another.
@@ -115,9 +137,16 @@
   on: [cli, library, action]
   lines:
     - {code: dependency-pin-conflict, level: WARNING, has: [PACKAGE=six, "1.10.0", "1.17.0", kept the declared]}
-  packages: {six: {version: "1.10.0"}}
+  counts: {files: 1, packages: 2}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
   conflict:
-    - {field: version, rule: {version: explicit-pin}, selected: ["1.10.0"], passed-over: ["1.17.0"]}
+    - field: version
+      of: six
+      rule: {version: explicit-pin}
+      candidates:
+        - ["1.10.0", selected, pyproject.toml, declared, originator]
+        - ["1.17.0", passed-over, pylock.toml, declared, originator]
+  packages: {six: {version: "1.10.0"}}
   questions:
     - ask: My lock file has six 1.17.0 but the SBOM lists 1.10.0. Is the SBOM wrong?
       given: [sbom, lines]
@@ -138,9 +167,16 @@
   on: [cli, library]
   lines:
     - {code: dependency-pin-conflict, level: WARNING, has: [PACKAGE=idna, kept the locked, "3.6", ">=4"]}
-  packages: {idna: {version: "3.6"}}
+  counts: {files: 1, packages: 2}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
   conflict:
-    - {field: version, rule: {version: explicit-pin}, selected: ["3.6"], passed-over: [">=4"]}
+    - field: version
+      of: idna
+      rule: {version: explicit-pin}
+      candidates:
+        - ["3.6", selected, pylock.toml, declared, originator]
+        - [">=4", passed-over, pyproject.toml, declared, originator]
+  packages: {idna: {version: "3.6"}}
   questions:
     - ask: Does this project's idna meet its own requirement?
       given: [sbom]
@@ -188,6 +224,8 @@
   on: [cli, library]
   lines:
     - {code: lock-file-conflict, level: WARNING, has: ["kept 'pylock.toml'", "dropped 'poetry.lock'"]}
+  counts: {files: 1, packages: 2}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
   packages: {six: {version: "1.17.0"}}
   holds: ["supersedes poetry.lock"]
 
@@ -202,7 +240,13 @@
   on: [cli, library]
   lines:
     - {code: lock-entry-conflict, level: WARNING, has: [PACKAGE=six, "1.16.0", "1.17.0"]}
+  counts: {files: 1, packages: 2}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
   conflict:
-    - {field: locked_dependency, rule: {locked_dependency: no-rule}, passed-over: ["1.16.0", "1.17.0"]}
+    - field: locked_dependency
+      rule: {locked_dependency: no-rule}
+      candidates:
+        - ["1.16.0", passed-over, pylock.toml, declared, originator]
+        - ["1.17.0", passed-over, pylock.toml, declared, originator]
   unsettled:
     - The docs do not say which version the dependency package then states (none, or the one installed where loom runs).

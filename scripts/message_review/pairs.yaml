@@ -57,3 +57,29 @@ may_conflict:
   - license-ambiguous/custom-text
   - model-field-conflict/base-relation-tags
   - credentials-unsafe/conflict-masked
+
+# A claim's kind of source -> the basis and the asserter it can have
+# (docs/metadata-provenance-terms.md). `none`: Pitloom's own determination.
+claims:
+  artifact-content: [[declared, originator], [declared, sbom-tool], [measured, sbom-tool]]
+  artifact-name: [[inferred, sbom-tool]]
+  build-backend: [[declared, originator]]
+  caller: [[declared, sbom-author]]
+  card: [[declared, originator]]
+  config: [[declared, sbom-author]]
+  core-metadata: [[declared, originator]]
+  environment: [[declared, originator], [measured, sbom-tool], [detected, sbom-tool]]
+  lock-file: [[declared, originator]]
+  manifest: [[declared, originator]]
+  package-file: [[declared, originator]]
+  pointer: [[declared, originator]]
+  registry: [[declared, originator], [declared, other-party], [detected, other-party], [inferred, other-party]]
+  none: [[inferred, sbom-tool], [measured, sbom-tool]]
+
+# The lines of a SHACL report that only frame what is wrong.
+relay_details:
+  - 'spdx3-validate: Severity: sh:Violation$'
+  - 'spdx3-validate: Source Shape:$'
+  - 'spdx3-validate: @prefix (sh|xsd): <http://www\.w3\.org/[\w/#]+> \.$'
+  - 'spdx3-validate: (\[\] )?sh:\w+ [\w:/<>.\[\] ]+ [;.]$'
+  - 'spdx3-validate: (Focus Node|Value Node|Result path): (-|<https://[\w./#-]+>)$'

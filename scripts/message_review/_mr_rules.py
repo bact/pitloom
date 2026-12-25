@@ -13,30 +13,35 @@ See also: ``_mr_check.py`` (the expectation).
 
 from __future__ import annotations
 
+import json
 import re
 from collections import Counter
 from collections.abc import Iterator
 from typing import Any
 
 from _mr_check import Difference
-from _mr_load import HERE, Scenario, read_yaml
-from _mr_read import Facts, Said, read_annotations
+from _mr_graph import on_graph
+from _mr_load import HERE, Scenario, checked, read_yaml
+from _mr_read import Facts, Said, read_annotations, stray_text
 from _mr_run import Run
+from _mr_secret import copies_in, places
 
 __all__ = ["across_surfaces", "on_run"]
 
-PAIRS: dict[str, Any] = read_yaml(HERE / "pairs.yaml")
+PAIRS: dict[str, Any] = checked("pairs.yaml", "pairs", read_yaml(HERE / "pairs.yaml"))
 _KEPT = re.compile(r"\bkept (?:.*?\s)??(['\"])(.+?)\1(?=,| of |$)")
-_FINE = {"coded", "summary", "detail"}
+#: Kinds of line whose text the scenario names (``_mr_check.py``).
+_NAMED = {"coded", "summary", "detail", "relay"}
+_TRACE = "Traceback (most recent call last)"
 
 
-def _kinds(scenario: Scenario, said: list[Said]) -> Iterator[Difference]:
+def _kinds(said: list[Said]) -> Iterator[Difference]:
     for line in said:
-        if line.kind in _FINE or (line.kind == "relay" and scenario.relays):
+        if line.kind in _NAMED:
             continue
         yield Difference(f"rule-{line.kind}-line", line.text[:300])
     for (level, code, text), times in Counter(
-        (line.level, line.code, line.text) for line in said if line.code
+        (line.level, line.code or line.kind, line.text) for line in said
     ).items():
         if times > 1:
             yield Difference(f"rule-repeated:{code}", f"{times} times {level}: {text}")
@@ -102,13 +107,35 @@ def _conflicts(facts: Facts, said: list[Said]) -> Iterator[Difference]:
 
 
 def _secret(scenario: Scenario, run: Run) -> Iterator[Difference]:
+    """The secret is in no text a run prints or raises, and in the SBOM only
+    in the places the scenario names. No finding can name it."""
     if not scenario.secret:
         return
-    raised = str(run.raised or "")
-    if scenario.secret in run.stderr + run.stdout + raised:
-        yield Difference("rule-secret-line", "the made-up secret is printed")
-    if not scenario.secret_in_sbom and scenario.secret in (run.sbom or ""):
-        yield Difference("rule-secret-sbom", "the made-up secret is in the SBOM")
+    texts = {
+        "stderr": run.stderr,
+        "stdout": run.stdout,
+        "raised": json.dumps(run.raised, ensure_ascii=False),
+    }
+    for name, text in texts.items():
+        for how in copies_in(scenario.secret, text):
+            yield Difference(f"secret:{name}", f"the made-up secret, {how}")
+    if run.sbom is None:
+        return
+    held, wanted = places(scenario.secret, run.sbom), set(scenario.secret_in)
+    for place in sorted(held - wanted):
+        yield Difference(f"secret:sbom:{place}", "holds the made-up secret")
+    for place in sorted(wanted - held):
+        yield Difference("rule-secret-in", f"{place} does not hold it")
+
+
+def _crash(scenario: Scenario, run: Run) -> Iterator[Difference]:
+    """A run that ended as no command should. No finding can name it."""
+    if _TRACE in run.stderr:
+        yield Difference("crash:traceback", run.stderr.rsplit(_TRACE, 1)[1][-300:])
+    if run.exit not in (0, 1, scenario.exit):
+        yield Difference("crash:exit", f"exit {run.exit}")
+    if run.raised is not None and not run.raised["code"]:
+        yield Difference("crash:exception", f"{run.raised['class']}, with no code")
 
 
 def _action(run: Run, said: list[Said]) -> Iterator[Difference]:
@@ -116,18 +143,24 @@ def _action(run: Run, said: list[Said]) -> Iterator[Difference]:
     if run.surface == "action" and shown != [line.text for line in said]:
         text = f"the annotations are not the lines: {shown}"
         yield Difference("rule-annotations", text)
+    if run.surface == "action":
+        for line in stray_text(run.stderr):
+            yield Difference("rule-outside-fence", line[:300])
 
 
 def on_run(
     scenario: Scenario, run: Run, said: list[Said], facts: Facts | None
 ) -> list[Difference]:
     """Every difference of one run against the rules."""
-    found = [*_kinds(scenario, said), *_status(run, said)]
+    if run.broken:
+        return [Difference("crash:setup", run.broken)]
+    found = [*_kinds(said), *_status(run, said), *_crash(scenario, run)]
     found += [*_secret(scenario, run), *_action(run, said)]
     found += [Difference("rule-network", name) for name in run.refused]
     if facts is not None:
         found += _outcomes(facts, {line.code for line in said if line.code})
         found += _conflicts(facts, said)
+        found += on_graph(facts, PAIRS["claims"], scenario.words[0] == "merge")
     return found
 
 

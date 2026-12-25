@@ -15,6 +15,8 @@
   on: [cli, library]
   lines:
     - {any_code: true, level: WARNING}
+  counts: {files: 1, packages: 1}
+  package: {version: "1.0", declared: [], concluded: [], licence_from: [], hashed: true}
   packages: {demo: {version: "1.0"}}
   unsettled:
     - No page says what a METADATA that is not UTF-8 gives. The rule that a wrong input is never passed over in silence asks for a line.
@@ -29,6 +31,8 @@
   on: [cli, library]
   lines:
     - {code: dist-info-missing, level: WARNING, has: [identity unknown]}
+  counts: {files: 1, packages: 1}
+  package: {version: null, declared: [], concluded: [], licence_from: [], hashed: true}
   packages: {unknown: {version: null}}
 
 - id: wheel-not-zip
@@ -52,6 +56,7 @@
   on: [cli, library]
   lines:
     - {code: model-unreadable, level: WARNING, has: [FORMAT=safetensors, m.safetensors]}
+  counts: {models: 1}
   outcome:
     - {source: m.safetensors, outcome: failed, reason: source-malformed, class: fault}
   questions:
@@ -71,6 +76,7 @@
   on: [cli, library]
   lines:
     - {code: model-unreadable, level: WARNING, has: [FORMAT=gguf, m.gguf]}
+  counts: {models: 1}
   outcome:
     - {source: m.gguf, outcome: failed, reason: source-malformed, class: fault}
 
@@ -84,6 +90,7 @@
   on: [cli, library]
   lines:
     - {code: json-malformed, level: WARNING, has: [config.json, not valid JSON]}
+  counts: {files: 1, models: 1}
   outcome:
     - {source: config.json, outcome: failed, reason: source-malformed, class: fault}
 
@@ -98,5 +105,6 @@
   library: {enrich: true}
   lines:
     - {code: card-malformed, level: WARNING, has: [README.md, not valid YAML]}
+  counts: {models: 1}
   unsettled:
     - A card that gave nothing has a line and no source outcome; the source outcome page says any other source records none, so the loss is in no record.

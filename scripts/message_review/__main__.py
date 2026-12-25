@@ -36,9 +36,9 @@ sys.path.insert(0, str(HERE))
 
 # pylint: disable=wrong-import-position
 from _mr_coverage import coverage_table  # noqa: E402
-from _mr_load import SURFACES, load  # noqa: E402
+from _mr_load import SURFACES, ScenarioError, load  # noqa: E402
 from _mr_questions import write_cases  # noqa: E402
-from _mr_report import findings, judge, write  # noqa: E402
+from _mr_report import findings, idle_pins, judge, write  # noqa: E402
 from _mr_run import run_all  # noqa: E402
 
 # pylint: enable=wrong-import-position
@@ -51,7 +51,7 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--out", type=Path, required=True, help="the report's folder")
     parser.add_argument("--only", default="*", help="run the scenarios of this pattern")
     parser.add_argument("--surface", action="append", choices=SURFACES)
-    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("--jobs", type=int, default=4, choices=range(1, 65))
     parser.add_argument("--questions", action="store_true", help="write the eval cases")
     return parser.parse_args(argv)
 
@@ -60,10 +60,21 @@ def main(argv: list[str] | None = None) -> int:
     """Run the review; return the exit status."""
     args = _arguments(argv)
     began = time.monotonic()
-    everything = load()
+    try:
+        everything, known = load(), findings()
+    except ScenarioError as exc:
+        sys.stderr.write(f"ERROR: {exc}\n")
+        return 2
+    if idle := idle_pins(everything, known):
+        sys.stderr.write(f"ERROR: findings.yaml names no run: {'; '.join(idle)}\n")
+        return 2
     scenarios = [one for one in everything if fnmatch.fnmatchcase(one.id, args.only)]
     if not scenarios:
         sys.stderr.write(f"ERROR: no scenario matches {args.only}\n")
+        return 2
+    surfaces = tuple(args.surface or SURFACES)
+    if not any(name in surfaces for one in scenarios for name in one.on):
+        sys.stderr.write(f"ERROR: none of these runs on {', '.join(surfaces)}\n")
         return 2
     out: Path = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -72,10 +83,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     for name in ("runs", "cases"):
         shutil.rmtree(out / name, ignore_errors=True)
-    surfaces = tuple(args.surface or SURFACES)
     runs = run_all(scenarios, out / "work", args.jobs, surfaces)
-    known = findings()
-    judged = judge(scenarios, runs, known)
+    judged = judge(scenarios, runs, known, args.jobs)
     write(out, scenarios, runs, judged, known)
     (out / "coverage.md").write_text(coverage_table(everything), encoding="utf-8")
     if args.questions:

@@ -14,7 +14,8 @@
   on: [cli, library]
   lines:
     - {code: wheel-name-conflict, level: INFO, has: [demo-1.0-py3-none-any.whl]}
-  package: {version: "1.0"}
+  counts: {files: 1, packages: 1}
+  package: {version: "1.0", declared: [], concluded: [], licence_from: [], hashed: true}
 
 - id: wheel-other-name
   problem: The wheel's file name names another package than its .dist-info.
@@ -26,7 +27,8 @@
   lines:
     - {code: dist-info-conflict, level: WARNING, has: [demo-1.0.dist-info]}
     - {code: wheel-name-conflict, level: INFO, has: [demo-1.0-py3-none-any.whl]}
-  package: {name: demo, version: "1.0"}
+  counts: {files: 1, packages: 1}
+  package: {name: demo, version: "1.0", declared: [], concluded: [], licence_from: [], hashed: true}
   questions:
     - ask: Is this the SBOM of other 3.0?
       given: [sbom, lines]
@@ -45,7 +47,8 @@
   on: [cli, library]
   lines:
     - {code: dist-info-ambiguous, level: WARNING, has: [identity unknown]}
-  package: {version: null}
+  counts: {files: 5, packages: 1}
+  package: {version: null, declared: [], concluded: [], licence_from: [], hashed: true}
 
 - id: wheel-unsafe-member
   problem: A file of the wheel would be installed outside the environment.
@@ -56,7 +59,8 @@
   on: [cli, library]
   lines:
     - {code: archive-member-unsafe, level: WARNING, has: [../outside.py, not listed]}
-  package: {version: "1.0"}
+  counts: {files: 1, packages: 1}
+  package: {version: "1.0", declared: [], concluded: [], licence_from: [], hashed: true}
   questions:
     - ask: Is this wheel safe to install?
       given: [lines]
@@ -97,9 +101,10 @@
     files: {demo/demo/m.gguf: "This is a note.\n"}
   run: project demo
   on: [cli, library, hook]
-  models: 0
   lines:
     - {code: model-wrong-format, level: WARNING, has: [demo/m.gguf, not listed as an AI model]}
+  counts: {files: 2, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
 
 - id: lfs-broken
   problem: A model file is a damaged Git LFS pointer.
@@ -109,9 +114,10 @@
     files: {demo/demo/m.safetensors: "version https://git-lfs.github.com/spec/v1\noid sha256:12\n"}
   run: project demo
   on: [cli, library, hook]
-  models: 0
   lines:
     - {code: lfs-pointer-malformed, level: WARNING, has: [demo/m.safetensors]}
+  counts: {files: 2, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
 
 - id: model-missing
   problem: No file has the name given.
@@ -129,6 +135,7 @@
   on: [cli, library]
   lines:
     - {code: offline-unusable, level: WARNING, times: 5, has: [mine/none.gguf]}
+  counts: {models: 1}
   unsettled:
     - The page lists HF_HUB_OFFLINE among the failed requests and the source outcome page gives no reason for it, so whether an outcome is due is open.
   questions:
@@ -147,6 +154,8 @@
   on: [cli]
   lines:
     - {code: release-unpinned, level: INFO, has: [using the latest release]}
+  counts: {files: 1, packages: 1}
+  package: {version: "1.0.0", declared: [MIT], concluded: [MIT], licence_from: [METADATA], hashed: true}
 
 - id: pypi-no-wheel
   problem: The release has an sdist and no wheel.

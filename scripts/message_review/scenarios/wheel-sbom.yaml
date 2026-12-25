@@ -47,6 +47,8 @@
   sbom: false
   lines:
     - {code: wheel-sbom-conflict, level: WARNING, has: [version, "2.0", "1.0"]}
+  says:
+    - "verify-wheel: 1 wheel(s) OK"
   questions:
     - ask: Is this wheel's SBOM fine?
       given: [lines]
@@ -89,6 +91,8 @@
   sbom: false
   lines:
     - {code: wheel-sbom-wrong-format, level: WARNING, has: [.spdx3.json]}
+  says:
+    - "verify-wheel: 1 wheel(s) OK"
 
 - id: embed-other-name
   problem: The SBOM given to embed is of another project.

@@ -15,7 +15,7 @@
   on: [cli]
   exit: 1
   lines:
-    - &endpoint {code: url-moved/hf-endpoint, level: INFO, optional: true}
+    - &endpoint {code: url-moved/hf-endpoint, level: INFO}
     - {code: input-not-found/hub, level: ERROR, has: [knows no, HF_TOKEN]}
 
 - id: hub-login
@@ -28,6 +28,7 @@
     - *endpoint
     - {code: download-network-failed, level: WARNING, has: [sweep/]}
     - {code: hub-revision-unpinned, level: WARNING}
+  counts: {models: 1}
   outcome: &denied
     - {source: Hugging Face Hub API, outcome: failed, reason: access-denied, class: denied}
   questions:
@@ -45,6 +46,7 @@
   run: model sweep/gated-403
   on: [cli]
   lines: *hub-failed
+  counts: {models: 1}
   outcome: *denied
 
 - id: hub-timeout
@@ -58,6 +60,7 @@
     - *endpoint
     - {code: download-timeout, level: WARNING, has: [sweep/silent]}
     - {code: hub-revision-unpinned, level: WARNING}
+  counts: {models: 1}
   outcome:
     - {source: Hugging Face Hub API, outcome: failed, reason: over-hub-timeout, class: limit}
 
@@ -68,11 +71,11 @@
   run: model sweep/over-limit
   on: [cli]
   lines:
-    - {code: field-not-recordable, level: INFO, optional: true}
-    - {code: url-moved, level: INFO, optional: true}
-    - {code: model-field-conflict/base-relation-tag, level: INFO, optional: true}
+    - {code: field-not-recordable, level: INFO}
+    - {code: model-field-conflict/base-relation-tag, level: INFO}
     - *endpoint
     - {code: over-cap, level: WARNING, has: [README.md]}
+  counts: {models: 1}
   outcome:
     - {source: README.md, outcome: refused, reason: over-hub-fetch-limit, class: limit}
 
@@ -83,11 +86,11 @@
   run: model sweep/unreadable
   on: [cli]
   lines:
-    - {code: field-not-recordable, level: INFO, optional: true}
-    - {code: url-moved, level: INFO, optional: true}
+    - {code: field-not-recordable, level: INFO}
     - *endpoint
     - {code: hub-response-invalid, level: WARNING, has: [could not be read]}
     - {code: hub-revision-unpinned, level: WARNING}
+  counts: {models: 1}
   unsettled:
     - The source outcome page names three reasons for a failed Hub API request and none for an answer that could not be read, so whether this has an outcome is open.
 
@@ -125,6 +128,8 @@
   on: [cli]
   lines:
     - {code: release-unusable, level: INFO, has: [yanked, reading it anyway]}
+  counts: {files: 1, packages: 1}
+  package: {version: "2.0.0", declared: [MIT], concluded: [MIT], licence_from: [METADATA], hashed: true}
   questions:
     - ask: Can I rely on this package?
       given: [lines]
@@ -142,3 +147,5 @@
   lines:
     - {code: git-redirect-unusable, level: INFO, optional: true}
     - {code: download-network-failed, level: ERROR, has: [nothing fetched]}
+  says:
+    - "Git source: $ "

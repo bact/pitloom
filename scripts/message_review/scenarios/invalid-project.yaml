@@ -32,6 +32,8 @@
   on: [cli, library, hook, action]
   lines:
     - {code: config-unknown-key, level: WARNING, has: [prety, did you mean pretty]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
 
 - id: config-bad-value
   problem: A setting has a value of the wrong type.
@@ -64,7 +66,8 @@
   on: [cli, library]
   lines:
     - {code: license-expression-invalid, level: WARNING, has: [Acme-Terms, recorded as licence text]}
-  package: {declared: [Acme-Terms], concluded: []}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [Acme-Terms], concluded: [], licence_from: [], hashed: true}
 
 - id: licence-malformed
   problem: The licence expression is cut off.
@@ -75,7 +78,8 @@
   on: [cli, library]
   lines:
     - {code: license-expression-malformed, level: WARNING, has: [MIT OR, recorded as licence text]}
-  package: {declared: [MIT OR], concluded: []}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [MIT OR], concluded: [], licence_from: [], hashed: true}
   questions:
     - ask: Did Pitloom understand my licence?
       given: [sbom, lines]
@@ -92,7 +96,8 @@
   on: [cli, library]
   lines:
     - {code: license-expression-invalid/resolved, level: INFO, has: [Apache2, read as Apache-2.0]}
-  package: {declared: [Apache-2.0], concluded: [Apache-2.0]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [Apache-2.0], concluded: [Apache-2.0], licence_from: [pyproject.toml], hashed: true}
   holds: [Apache2]
 
 - id: lock-broken
@@ -106,6 +111,8 @@
   on: [cli, library]
   lines:
     - {code: lock-file-malformed, level: WARNING, has: [pylock.toml, no pins read from it]}
+  counts: {files: 1, packages: 2}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
   packages: {six: {version: "1.10.0"}}
   questions:
     - ask: Does this SBOM list everything my lock file pins?
@@ -143,6 +150,8 @@
   on: [cli, library]
   lines:
     - {code: lock-entry-unsupported, level: WARNING, has: [PACKAGE=click, skipped]}
+  counts: {files: 1, packages: 2}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
   outcome:
     - {source: uv.lock, outcome: partial, reason: entry-unsupported, class: unable, note: click}
   questions:
@@ -162,6 +171,8 @@
   on: [cli, library, hook]
   lines:
     - {code: fragment-invalid, level: WARNING, has: [a.spdx3.json, not valid JSON, not merged]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
 
 - id: fragment-required
   problem: A fragment marked required is not JSON.
@@ -185,6 +196,8 @@
   on: [cli, library, hook]
   lines:
     - {code: input-not-found/fragment, level: WARNING, has: [a.spdx3.json, not merged]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
 
 - id: fragment-directory
   problem: The path of a configured fragment is a directory.
@@ -196,6 +209,8 @@
   on: [cli, library]
   lines:
     - {code: fragment-unreadable, level: WARNING, has: [sub, not merged]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
 
 - id: fragment-dangling
   problem: A fragment's relationship goes to an element nothing holds.
@@ -234,6 +249,9 @@
   on: [cli, library]
   lines:
     - {code: fragment-invalid/provenance, level: WARNING, has: [a key its schema has not, not read]}
+  says:
+    - {text: "merge: merged 1 fragment(s)", on: [cli]}
+  counts: {packages: 1}
 
 - id: fragment-unknown-word
   problem: A claim of a fragment has a Kind this version does not know.
@@ -251,6 +269,9 @@
   on: [cli, library]
   lines:
     - {code: fragment-unsupported/word, level: INFO, has: [kept as written, kind=hologram]}
+  says:
+    - {text: "merge: merged 1 fragment(s)", on: [cli]}
+  counts: {packages: 1}
   holds: [hologram]
 
 - id: fragment-bad-outcome
@@ -270,6 +291,9 @@
   on: [cli, library]
   lines:
     - {code: fragment-invalid/provenance, level: WARNING, has: [source outcomes malformed, the rest kept]}
+  says:
+    - {text: "merge: merged 1 fragment(s)", on: [cli]}
+  counts: {packages: 1}
   holds: [project.version]
 
 - id: registry-broken

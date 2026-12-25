@@ -10,7 +10,6 @@ See also: ``findings.yaml`` (the known ones), ``_mr_coverage.py``.
 
 from __future__ import annotations
 
-import fnmatch
 import json
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -18,14 +17,19 @@ from pathlib import Path
 from typing import Any
 
 from _mr_check import Difference, against_expectation
-from _mr_load import HERE, Scenario, read_yaml
+from _mr_load import HERE, Scenario, checked, read_yaml
 from _mr_read import Said, facts_of, read_lines
 from _mr_rules import across_surfaces, on_run
 from _mr_run import Run
+from _mr_spdx import spdx_problems
 
 __all__ = ["Judged", "findings", "judge", "write"]
 
 FINDINGS = HERE / "findings.yaml"
+#: The keys no finding can name.
+ALWAYS_NEW = ("crash", "secret")
+#: A difference, whole: the scenario, the surface, the key and the text.
+Pin = tuple[str, str, str, str]
 
 
 @dataclass
@@ -42,64 +46,97 @@ class Judged:
 
 def findings(path: Path = FINDINGS) -> list[dict[str, Any]]:
     """The findings recorded: each an ``id``, a ``title`` and, for one a run
-    can show, ``seen`` (``scenario`` and ``key``, both patterns)."""
-    return list(read_yaml(path) or []) if path.is_file() else []
+    can show, ``seen``: each difference, whole.
+
+    Raises:
+        ScenarioError: an entry does not follow ``format.yaml``.
+    """
+    return [checked(path.name, "finding", one) for one in read_yaml(path) or []]
 
 
-def _judge_runs(scenarios: list[Scenario], runs: list[Run]) -> Judged:
+def _judge_runs(scenarios: list[Scenario], runs: list[Run], jobs: int) -> Judged:
     by_id = {one.id: one for one in scenarios}
     judged = Judged({}, {})
     surfaces: dict[str, dict[str, list[Said]]] = defaultdict(dict)
+    spdx = spdx_problems((run.sbom for run in runs if run.sbom is not None), jobs)
     for run in runs:
         scenario = by_id[run.scenario]
         said = read_lines(run.stderr, run.raised)
         facts = None if run.sbom is None else facts_of(run.sbom)
-        found = against_expectation(scenario, run, said, facts)
+        found = [] if run.broken else against_expectation(scenario, run, said, facts)
+        found += [Difference("rule-spdx", one) for one in spdx.get(run.sbom or "", [])]
         judged.found[run.scenario, run.surface] = sorted(
             {*found, *on_run(scenario, run, said, facts)}
         )
         judged.said[run.scenario, run.surface] = said
-        surfaces[run.scenario][run.surface] = said
+        if not run.broken:
+            surfaces[run.scenario][run.surface] = said
     for name, held in surfaces.items():
-        unlike = across_surfaces(by_id[name], held)
-        if unlike:
-            judged.found[name, "all"] = unlike
+        judged.found[name, "all"] = across_surfaces(by_id[name], held)
     return judged
 
 
-def _belongs(scenario: str, key: str, seen: dict[str, str]) -> bool:
-    return fnmatch.fnmatchcase(scenario, seen["scenario"]) and fnmatch.fnmatchcase(
-        key, seen["key"]
-    )
+def _pins(known: list[dict[str, Any]]) -> dict[Pin, str]:
+    """Each difference the findings *known* name -> its finding."""
+    return {
+        (seen["scenario"], surface, seen["key"], seen["text"]): entry["id"]
+        for entry in known
+        for seen in entry.get("seen", [])
+        for surface in seen["on"]
+    }
+
+
+def idle_pins(scenarios: list[Scenario], known: list[dict[str, Any]]) -> list[str]:
+    """Each difference *known* names of a scenario, or of a surface of it,
+    that no run can show."""
+    can = {(one.id, name) for one in scenarios for name in (*one.on, "all")}
+    return [
+        f"{owner}: {pin[0]} ({pin[1]})"
+        for pin, owner in _pins(known).items()
+        if pin[:2] not in can
+    ]
+
+
+def _ran(scenarios: list[Scenario], runs: list[Run]) -> set[tuple[str, str]]:
+    """What was run: each surface of a scenario, and ``all`` where none of
+    its surfaces was left out."""
+    made = {(run.scenario, run.surface) for run in runs}
+    whole = {
+        (one.id, "all")
+        for one in scenarios
+        if all((one.id, surface) in made for surface in one.on)
+    }
+    return made | whole
 
 
 def judge(
-    scenarios: list[Scenario], runs: list[Run], known: list[dict[str, Any]]
+    scenarios: list[Scenario],
+    runs: list[Run],
+    known: list[dict[str, Any]],
+    jobs: int = 1,
 ) -> Judged:
-    """Every difference of *runs*, each a new one or one of the findings
-    *known*. A finding whose scenario ran and that no run shows is gone."""
-    judged = _judge_runs(scenarios, runs)
+    """Every difference of *runs*, each a new one or one that the findings
+    *known* name: the same scenario, surface, key and text. A crash and a
+    secret are always new. What a finding names and its run does not show is
+    gone."""
+    judged = _judge_runs(scenarios, runs, jobs)
+    pins = _pins(known)
+    shown = set()
     for (scenario, surface), found in sorted(judged.found.items()):
         for one in found:
-            owner = next(
-                (
-                    entry["id"]
-                    for entry in known
-                    for seen in entry.get("seen", [])
-                    if _belongs(scenario, one.key, seen)
-                ),
-                None,
-            )
+            pin = (scenario, surface, one.key, one.text)
+            owner = None if one.key.startswith(ALWAYS_NEW) else pins.get(pin)
             if owner is None:
                 judged.new.append((scenario, surface, one))
             else:
+                shown.add(pin)
                 judged.known.setdefault(owner, []).append((scenario, surface, one))
-    ran = {run.scenario for run in runs}
-    for entry in known:
-        wanted = [seen["scenario"] for seen in entry.get("seen", [])]
-        reached = any(fnmatch.filter(ran, pattern) for pattern in wanted)
-        if reached and entry["id"] not in judged.known:
-            judged.gone.append(entry["id"])
+    ran = _ran(scenarios, runs)
+    judged.gone = [
+        f"{owner}: {pin[0]} ({pin[1]}) {pin[2]}: {pin[3]}"
+        for pin, owner in pins.items()
+        if pin[:2] in ran and pin not in shown
+    ]
     return judged
 
 
@@ -126,10 +163,6 @@ def _report(
             out.append(f"- `{entry['id']}` {entry['title']}: {', '.join(names)}")
     out += ["", "## Known and not seen: take them out", ""]
     out += [f"- `{name}`" for name in judged.gone] or ["None."]
-    out += ["", "## Not run: the code is not in this catalogue yet", ""]
-    out += [f"- `{one.id}`: `{one.needs}`" for one in scenarios if one.waits] or [
-        "None."
-    ]
     out += _unsettled(scenarios)
     out += ["", "## Lines and records, by scenario", ""]
     for one in scenarios:

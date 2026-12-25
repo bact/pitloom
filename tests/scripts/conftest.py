@@ -229,7 +229,7 @@ def release_sweep_fixture(
 
 _REVIEW_MODULES = (
     *("load", "stand_in", "files", "build", "read", "run", "check", "rules", "report"),
-    *("coverage", "questions"),
+    *("coverage", "questions", "graph", "spdx", "secret"),
 )
 
 
@@ -244,7 +244,14 @@ def message_review_fixture(
     sys.path.insert(0, str(folder))  # content_sweep_fixture puts the path back
     try:
         held = {n: importlib.import_module(f"_mr_{n}") for n in _REVIEW_MODULES}
-        yield SimpleNamespace(**held)
+        spec = importlib.util.spec_from_file_location(
+            "message_review_main", folder / "__main__.py"
+        )
+        if spec is None or spec.loader is None:
+            raise ImportError(f"Cannot load {folder}")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        yield SimpleNamespace(**held, main=module)
     finally:
         for name in [n for n in sys.modules if n.startswith("_mr_")]:
             del sys.modules[name]
