@@ -240,7 +240,8 @@ def test_ten_names_are_all_listed(
         _merge(tmp_path / "m", _with(graph, **{name: {} for name in names}))
     (line,) = _said(caplog)
     assert "among them" not in line
-    assert line.endswith(f"10 default(s) this version does not know: {', '.join(names)}")
+    listed = ", ".join(names)
+    assert line.endswith(f"10 default(s) this version does not know: {listed}")
 
 
 def test_the_first_record_by_id_is_named(
