@@ -31,6 +31,7 @@ import pytest
 from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
 from tests._author_routes import CREATED, hook_sbom, isolate, write_wheel
 from tests._code_records import coded
+from tests._spdx3_validate import assert_spdx3_valid
 from tests.assemble.conftest import _make_sdist
 
 _PYPROJECT = """\
@@ -142,4 +143,7 @@ def test_joined_extra_entry_is_optional_on_every_route(
         sbom = _ROUTES[route](tmp_path)
     assert _edge(sbom, "foo") == ("hasOptionalDependency", "extras: dev, x")
     assert _edge(sbom, "baz") == ("hasOptionalDependency", "extras: x")
+    written = tmp_path / "checked.spdx3.json"
+    written.write_text(sbom, encoding="utf-8")
+    assert_spdx3_valid(written)
     assert [code for code, _ in coded(caplog)].count(_CODE) == 1
