@@ -32,8 +32,6 @@ from tests._spdx3_validate import SPDX_MODEL_DIR
 
 # pylint: disable=protected-access
 
-pytestmark = pytest.mark.platform
-
 _CORE: Any = spdx3_validate.core
 _SHAPES = (SPDX_MODEL_DIR / "v3.0.1" / "spdx-model.ttl").read_text(encoding="utf-8")
 

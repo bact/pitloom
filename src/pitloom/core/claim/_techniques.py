@@ -213,8 +213,9 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
     _t(
         TECHNIQUE_MODULE_ATTRIBUTE,
         PARSED,
-        "the string assigned to a named attribute of a module, found in its "
-        "source without running it",
+        "the value a source file assigns to a name, such as a module's "
+        "__version__, or that a project's version pattern picks out of it, "
+        "found without running it",
         "attr_directive",
         "dynamic_extraction",
     ),
@@ -281,8 +282,8 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
     _t(
         TECHNIQUE_MERKLE_ROOT,
         DERIVED,
-        "one digest over the digests of an element's files, each of them "
-        "measured by Pitloom",
+        "one digest over the digests of an element's files, each measured by "
+        "Pitloom or, for a Git LFS pointer, stated by it",
     ),
     _t(
         TECHNIQUE_FILE_STAT,
@@ -300,8 +301,8 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
     _t(
         TECHNIQUE_ELEMENT_COUNT,
         DERIVED,
-        "count of array elements, archive members, layers or labels, each "
-        "met by Pitloom's read of the part that holds them",
+        "count of things such as array elements, archive members, layers or "
+        "labels, each met by Pitloom's read of the part that holds them",
         "array_length",
         "member_count",
     ),
@@ -314,13 +315,15 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
     _t(
         TECHNIQUE_CODE_LOOKUP,
         DERIVED,
-        "a header code mapped to its documented meaning",
+        "a code or word a file holds, mapped to its documented meaning or to "
+        "the SPDX word for it",
         "crfsuite_model_type",
     ),
     _t(
         TECHNIQUE_FORMAT_SIGNATURE,
         DERIVED,
-        "a file's format or container told from its signature bytes",
+        "a file's format or container told from its signature bytes, or from "
+        "a marker its format writes inside it",
     ),
     _t(
         TECHNIQUE_CALLER_FRAME,
@@ -369,7 +372,7 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
     _t(
         TECHNIQUE_FILE_EXTENSION,
         SYNTHESIZED,
-        "content type looked up from the file name's extension",
+        "a file's format or content type looked up from the file name's extension",
         "extension_guess",
     ),
     _t(
@@ -411,16 +414,16 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
     _t(
         TECHNIQUE_WEIGHT_COMPARISON,
         MATCHED,
-        "the model, among a reference set, whose weights best match this "
-        "one's, by a tool's similarity measure: a scan's result, never a "
-        "comparison with one named model",
+        "a model of a reference set whose weights a tool's similarity measure "
+        "matches with this one's: a scan's result, never a comparison with one "
+        "named model",
     ),
     _t(
         TECHNIQUE_ARCHITECTURE_COMPARISON,
         MATCHED,
-        "the model, among a reference set, whose stated configuration best "
-        "matches this one's, by a tool's similarity measure: a scan's result, "
-        "never a comparison with one named model",
+        "a model of a reference set that a scan matched by its weights, whose "
+        "stated configuration the tool also matches with this one's: a scan's "
+        "result, never a comparison with one named model",
     ),
     _t(
         STAND_IN_ROOT,

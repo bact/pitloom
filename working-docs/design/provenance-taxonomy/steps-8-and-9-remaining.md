@@ -37,7 +37,7 @@ ruling pages: corrections are made in place; what it added is marked
 | 8.0a printer, parser, checks, order, two fixtures | done, #714 | `core/claim/conflict.py`; no caller in `src` (read) |
 | 8.0a the sweep reads the four other record kinds | partly | `scripts/content_sweep` compares conflict records in the dependency and project sweeps, artifact metadata in the model facts; nothing reads `enrichment` or `unification` (read) |
 | 8.0b display escape of `conflict/1` | done, #702 | |
-| 8.1a project metadata, typed | partly, #725 | name and version typed; a licence is an `UntypedConflict` on `main` (measured on `setuptools-installed-conflict`); typed by slice 1 |
+| 8.1a project metadata, typed | done, #725; a licence by slices 1 and 10 | name, version and licence typed |
 | 8.1b dependency version, typed | done, #731 | the several-versions record (`core/locked_conflict.py`) is written since 7a |
 | 8.1c licences, typed | done (slice 10) | `extract/_license_root_record.py` |
 | 8.2a, 8.2b, 8.2c write `conflict/2` | built (slices 3b, 7a, 10) | as built: [8.2a](wiring-step-8/metadata-conflicts-as-built.md), [8.2b](wiring-step-8/dependency-conflicts-as-built.md), [8.2c](wiring-step-8/licence-conflicts-as-built.md) |
@@ -48,7 +48,7 @@ ruling pages: corrections are made in place; what it added is marked
 | 8.5 one run-record scope per element | built | [as built](wiring-step-8/one-run-record-scope-as-built.md) |
 | Q13 b, key `eligibility_rule` | built (slice 2), held, not written | [as built](wiring-step-8/candidate-holds-claim-as-built.md) |
 | Q14 B, Q18 B | built, branch `conflict-record-rulings` (slice 1) | on `main` `selected-in-declared-slot` is unconditional (`core/claim/_check_conflict.py:60`); the branch allows it where the record names a rule for the slot; output-neutral; three points left (slices 7a, 10) |
-| Q15; Q16; "UNKNOWN never conflicts" | done, #732; #795; #796, #797, #800 | Q15 c (a file name) open |
+| Q15; Q16; "UNKNOWN never conflicts" | done, #732; #795; #796, #797, #800 | Q15 c (a file name): A, as built ([question 10](steps-8-and-9-remaining/questions.md)) |
 | Q17 B | built with it (slice 2), written since 7a | the same page |
 | the role of a candidate from its claim | done, #775 | goes with `conflict/1`: `conflict/2` has no `role` |
 | a conflict of `base_model`, `base_model_relation` | built: typed (slice 3a), written as `conflict/2` (3c) | [as built](wiring-step-8/base-model-conflicts-as-built.md): four producers; on no plan row |
@@ -73,10 +73,10 @@ ruling pages: corrections are made in place; what it added is marked
 | 9.4a id seed from typed facts | built, branch `document-id-lock-facts` | [ids-once.md](wiring-step-9/ids-once.md) |
 | 9.4b record ids | built, branch `annotation-ids-by-kind` | [ids-once.md](wiring-step-9/ids-once.md) |
 | 9.4c markers to version 1 | left | |
-| 9.5a ledger, definitions, term namespace | left | five lines of `mappings/` still name `pitloom.dev` (measured) |
+| 9.5a ledger, definitions, term namespace | built (branch `claim-schemas-published`) | RG-N3, RG-N4; the definitions' wording is taken, not ruled |
 | 9.5b P1, P4 | built (branch `run-record-points`) | what was taken: [deferred.md](wiring-step-9/deferred.md#built-in-pr-95b) |
-| 9.5b P5 to P9 | left | with the second default, that is with `hf.url`, which waits for 7.3b |
-| 9.6 publish; 9.7 release | left | version is 0.25.2 (`__about__.py:8`) |
+| 9.5b P5 to P9 | left | with the second default, that is with `hf.url`, which no longer waits: 7.3b is built |
+| 9.6 publish; 9.7 release | partly: schemas and term pages published ([as built](../../implementation/claim-schema-generator.md#published-under-docs)); the reads of docs and skills left | version is 0.25.2 (`__about__.py:8`) |
 
 Step 9's inventory, deferred and gate ids (L, V, C, K, U, N, M, X, T, S, D, A,
 G, P), one by one:

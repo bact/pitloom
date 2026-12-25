@@ -115,6 +115,17 @@ def test_a_text_no_record_holds(licence: str, caplog: pytest.LogCaptureFixture) 
     assert len(said) == (licence != "MIT")
 
 
+def test_two_credentials_shown_alike_are_told_once(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """One in a record masked alone, another in a record masked everywhere."""
+    other = _TEXT.replace(_SECRET, "Other9SECRET")
+    graph = [_record("own", "MIT", _TEXT), _record("other", "MIT", other)]
+    (line,) = _checked(graph, Limits(own={"#own"}), caplog)
+    assert graph == [_record(name, "MIT", _SHOWN) for name in ("own", "other")]
+    assert line.startswith(f"URL={_SHOWN}: ") and _GONE in line
+
+
 def test_each_record_is_told_by_what_the_sbom_states(
     caplog: pytest.LogCaptureFixture,
 ) -> None:

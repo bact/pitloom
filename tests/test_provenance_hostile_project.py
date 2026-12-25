@@ -289,7 +289,7 @@ def test_hostile_archive_file_name_reaches_no_provenance(
     build = _ARCHIVE_SURFACES[surface]
     benign = provenance_texts(build(tmp_path / "benign", "ok"))
     texts = provenance_texts(build(tmp_path / "hostile", hostile))
-    assert any("copyright_notice_lines" in text for text in benign), benign
+    assert any("copyright-lines" in text for text in benign), benign
     assert texts == benign
     assert not any(sanitize_provenance_text(hostile) in text for text in texts)
 

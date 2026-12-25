@@ -54,10 +54,14 @@ file between loading and use:
   cuts (3.0.0 and 3.0.1) none passes both.
 
 A failure in loading the schema or the shapes is never the document's, so it
-needs no reading of the validator's words. A fault of the program or the machine
-(`MemoryError`, a system error that is no download, `AttributeError`...) is
-neither the file's nor the document's: it is raised, and the command says it as it
-is. A good run downloads three files, as before; two more requests are made for a
+needs no reading of the validator's words. Once they are right, a failure in the
+check itself (an SBOM nested too deeply) is the document's. A fault of the machine
+(no memory, no file handles, a disk error) or a mistake in Pitloom or the
+validator is neither's: it is raised, and the command says it as it is. The class
+of an error does not show a mistake: `rdflib` and `jsonschema` raise
+`AttributeError`, `TypeError` and `UnboundLocalError` on odd content (`<a>?</a>`
+as Turtle, `{"$schema": 5}`), so the package that raised it decides. An `OSError`
+does not either: an element's own `"@context": "x"` is opened as a file. A good run downloads three files, as before; two more requests are made for a
 context in doubt, which includes an SBOM that names no type by an SPDX term (an
 empty `@graph`, types written as IRIs, an unknown type).
 
@@ -75,8 +79,8 @@ empty `@graph`, types written as IRIs, an unknown type).
 
 A drift test compares the findings with those of `validate` itself.
 Limits: a page that is itself a usable context, schema or shapes file is not
-told from the real one; nor is a context that is replaced, right, replaced and
-right again within one document.
+told from the real one. For a document that did not load at first, a context that
+is replaced, right, replaced and right again is not noticed.
 
 ## Draft for the `spdx3-validate` project (not posted)
 

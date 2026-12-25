@@ -115,26 +115,27 @@ def test_a_built_document_with_individuals_merges_as_a_fragment(
         ("NONE", False),
     ],
 )
-def test_an_individual_carries_the_source_on_the_relationship(
+def test_a_package_carries_the_source_of_an_individual(
     raw: str, normalised: bool, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """An individual cannot hold provenance, so the relationship does: the
-    source, and what it literally said when that was not the SPDX spelling.
+    """An individual cannot hold provenance; the package's claim says what
+    the source literally said when that was not the SPDX spelling.
     The resolver is never asked, even one that would read the word."""
     reads_anything = licenseid_resolve("MIT", source="packaged")
     monkeypatch.setattr(
         _license_resolve, "resolve", lambda _value, **_kw: reads_anything
     )
     graph = two_packages([raw])
-    (rel,) = [e for e in graph if e["type"] == "Relationship"]
-    fields = provenance_fields(graph, rel["spdxId"])
+    (package,) = [e["spdxId"] for e in graph if e["type"] == "software_Package"]
+    fields = provenance_fields(graph, package)
     # A plain source of a transparent manifest is left out by the default
     # filter, as for any other value; a normalisation note is kept.
     assert bool(fields) is normalised
-    assert all("normalized-from" in f for f in fields)
-    assert ("Normalized-From" in rel.get("comment", "")) is normalised
-    # No reading took place, so no resolver is named.
-    assert "Tool:" not in rel.get("comment", "")
+    for claim in map(json.loads, fields):
+        change = "form" if raw == "none" else "respelled"
+        assert claim["change"] == [change]
+        # No reading took place, so no resolver is named.
+        assert not claim.get("tool", "").startswith("licenseid")
 
 
 def test_an_individual_is_shared_by_every_package_stating_it() -> None:
@@ -143,8 +144,8 @@ def test_an_individual_is_shared_by_every_package_stating_it() -> None:
     assert rels[0]["to"] == rels[1]["to"]
     assert len({r["to"][0] for r in rels}) == 2
     assert not license_elements(graph)
-    # Each relationship keeps its own note: only the second was normalised.
-    assert [bool(provenance_fields(graph, r["spdxId"])) for r in rels] == [
+    # Each package keeps its own claim: only the second was normalised.
+    assert [bool(provenance_fields(graph, r["from"])) for r in rels] == [
         False,
         True,
         False,

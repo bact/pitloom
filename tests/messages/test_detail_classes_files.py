@@ -133,6 +133,21 @@ def _unknown_version(env: Env) -> Outcome:
     return cli(env, "fragment", "validate", env.tmp / "a.json")
 
 
+def _nested_too_deeply(env: Env) -> Outcome:
+    """An SBOM the schema check cannot follow."""
+    (env.tmp / "a.json").write_bytes(b"{}")
+
+    def fail(_data: object) -> None:
+        raise RecursionError("maximum recursion depth exceeded")
+
+    module = "pitloom.cli.commands._spdx3_validation"
+    document = SimpleNamespace(source="a.json", data={}, graph=(), version=None)
+    rules = (SimpleNamespace(iter_errors=fail), None)
+    env.monkeypatch.setattr(f"{module}._load", lambda _core, _path: document)
+    env.monkeypatch.setattr(f"{module}._rules", lambda _core, _version: rules)
+    return cli(env, "fragment", "validate", env.tmp / "a.json")
+
+
 def _id_import(env: Env) -> Outcome:
     (env.tmp / "s.json").write_bytes(b'{"@graph": [], "n": NaN}')
     return cli(env, "id", "import", env.tmp / "s.json", "-o", env.tmp / "r.json")
@@ -233,6 +248,15 @@ CASES = [
         ("src/pitloom/cli/commands/_spdx3_validation.py", "_parsed"),
         "carrier",
         _unknown_version,
+        code="sbom-invalid",
+        payload=lambda _exc: "could not be validated",
+    ),
+    Case(
+        "DocumentsNotLoadedError",
+        ("pitloom.cli.commands._spdx3_validation", "DocumentsNotLoadedError"),
+        ("src/pitloom/cli/commands/_spdx3_validation.py", "_of_document"),
+        "carrier",
+        _nested_too_deeply,
         code="sbom-invalid",
         payload=lambda _exc: "could not be validated",
     ),

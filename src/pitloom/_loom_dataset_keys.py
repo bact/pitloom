@@ -197,10 +197,7 @@ class DigestEvidence:
 
     Raises:
         pitloom.core.internal_error.InternalError: An entry is missing for
-            a fact, or given for none (an instance built by hand would
-            otherwise fall back, in
-            :func:`pitloom.core.evidence.record_fact`, to the fact's own
-            form).
+            a fact, or given for none.
     """
 
     hash: Fact[str] | None = None

@@ -19,10 +19,7 @@ from __future__ import annotations
 import codecs
 import errno
 import functools
-import http.client
-import http.server
 import json
-import threading
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterator
@@ -38,9 +35,8 @@ from pitloom.messages.fragments import (
     ValidationFileReplacedError,
     was_not_downloaded,
 )
-from tests._loopback_server import ThreadingLoopbackHTTPServer
+from tests._fake_spdx_site import FAULTS, FILES, Site, serving
 from tests._small_sbom import CONTEXT, small_sbom, write_json
-from tests._spdx3_validate import SPDX_MODEL_DIR
 from tests.assemble.conftest import _embed_sbom_entry, _make_dummy_wheel
 
 # pylint: disable=protected-access,redefined-outer-name
@@ -48,119 +44,16 @@ from tests.assemble.conftest import _embed_sbom_entry, _make_dummy_wheel
 pytestmark = [pytest.mark.loopback, pytest.mark.platform]
 
 _CORE: Any = spdx3_validate.core
-_FILES = {
-    "context": ("spdx-context.jsonld", "application/ld+json"),
-    "schema": ("spdx-json-schema.json", "application/json"),
-    "shapes": ("spdx-model.ttl", "text/turtle"),
-}
-_PAGE = b"<!DOCTYPE html><html><body>Sign in to this network</body></html>"
-#: What comes in place of a file: its body, and its type when not the file's.
-_FAULTS: dict[str, Callable[[bytes], tuple[bytes, str | None]]] = {
-    "page": lambda _: (_PAGE, "text/html"),
-    "page-typed-as-the-file": lambda _: (_PAGE, None),
-    "empty": lambda _: (b"", None),
-    "other-json": lambda _: (b'{"error": "sign in"}', None),
-    "list": lambda _: (b"[]", None),
-    "import": lambda _: (b'{"@context": {"@import": "x"}}', None),
-    # rdflib and jsonschema fail with an AttributeError or a TypeError.
-    "query": lambda _: (b"<a>?</a>", None),
-    "odd-schema": lambda _: (b'{"$schema": 5}', None),
-    "cut": lambda whole: (whole[: len(whole) // 2], None),
-}
 _CODE = "[validation-network-failed/replaced]"
 _CAUSE = "not checked, what spdx.org returned is not the SPDX 3 file needed"
 _WHO = f"a sign-in or proxy page may have answered {_CODE}"
 
 
-class _Site:  # pylint: disable=too-few-public-methods
-    """What the server returns, and the files it was asked for."""
-
-    def __init__(self) -> None:
-        self.asked: list[str] = []
-        #: What is wrong with a file: a name of :data:`_FAULTS`, or "gone"
-        #: (404); as a list, with its first, second... answer (``""``: nothing).
-        self.faults: dict[str, str | list[str]] = {}
-        #: The errors raised for a 404, closed at the end.
-        self.errors: list[urllib.error.HTTPError] = []
-
-    def answer(self, path: str) -> tuple[bytes, str]:
-        name = next(k for k, (end, _) in _FILES.items() if path.endswith(end))
-        self.asked.append(name)
-        end, kind = _FILES[name]
-        body = (SPDX_MODEL_DIR / "v3.0.1" / end).read_bytes()
-        fault = self.faults.get(name, "")
-        if isinstance(fault, list):
-            fault = (fault + [""] * 9)[self.asked.count(name) - 1]
-        if fault == "gone":
-            return b"", ""
-        if fault:
-            body, other = _FAULTS[fault](body)
-            kind = other or kind
-        return body, kind
-
-
 @pytest.fixture
-def site(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Site]:
+def site(monkeypatch: pytest.MonkeyPatch) -> Iterator[Site]:
     """The server that answers every ``https`` request of ``urllib``."""
-    made = _Site()
-
-    class Handler(http.server.BaseHTTPRequestHandler):
-        """Answers from *made*."""
-
-        def do_GET(self) -> None:  # pylint: disable=invalid-name
-            """One of the three files."""
-            body, kind = made.answer(self.path)
-            if not kind:
-                self.send_error(404)
-                return
-            self.send_response(200)
-            self.send_header("Content-Type", kind)
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-        # pylint: disable-next=redefined-builtin
-        def log_message(self, format: str, *args: object) -> None:
-            """Say nothing."""
-
-    server = ThreadingLoopbackHTTPServer(("127.0.0.1", 0), Handler)
-
-    class ToServer(urllib.request.HTTPSHandler):
-        """Sends every request to *server*."""
-
-        def https_open(self, req: urllib.request.Request) -> http.client.HTTPResponse:
-            """Its answer."""
-
-            def connect(_host: str, **_: object) -> http.client.HTTPConnection:
-                port = server.server_address[1]
-                return http.client.HTTPConnection("127.0.0.1", port, timeout=30)
-
-            return self.do_open(connect, req)
-
-    class Kept(urllib.request.HTTPDefaultErrorHandler):
-        """Keeps each error raised, so that its socket is closed."""
-
-        def http_error_default(self, *args: Any) -> Any:
-            """Raise it."""
-            req, file, code, text, headers = args
-            error = urllib.error.HTTPError(req.full_url, code, text, headers, file)
-            made.errors.append(error)
-            raise error
-
-    opener = urllib.request.build_opener(
-        urllib.request.ProxyHandler({}), ToServer(), Kept()
-    )
-    monkeypatch.setattr(urllib.request, "_opener", opener)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
+    with serving(monkeypatch) as made:
         yield made
-    finally:
-        for error in made.errors:
-            error.close()
-        server.shutdown()
-        server.server_close()
-        thread.join(30)
 
 
 @pytest.fixture(params=["pinned", "released"])
@@ -202,10 +95,10 @@ def _loom(
 @pytest.mark.usefixtures("_build")
 @pytest.mark.parametrize("kind", ["valid", "shacl"])
 @pytest.mark.parametrize(
-    "replaced", [(n, f) for n in _FILES for f in _FAULTS], ids="-".join
+    "replaced", [(n, f) for n in FILES for f in FAULTS], ids="-".join
 )
 def test_a_replaced_file_is_no_verdict(
-    site: _Site,
+    site: Site,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -223,9 +116,9 @@ def test_a_replaced_file_is_no_verdict(
 
 
 @pytest.mark.usefixtures("_build")
-@pytest.mark.parametrize("name", _FILES)
+@pytest.mark.parametrize("name", FILES)
 def test_a_file_that_is_not_there_is_no_verdict(
-    site: _Site,
+    site: Site,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -245,7 +138,7 @@ def test_a_file_that_is_not_there_is_no_verdict(
     ("kind", "code"), [("valid", None), ("shacl", "[sbom-invalid]")]
 )
 def test_the_real_files_give_a_verdict_and_come_once(
-    site: _Site,
+    site: Site,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -261,7 +154,7 @@ def test_the_real_files_give_a_verdict_and_come_once(
 
 @pytest.mark.parametrize("merge", [[], ["--no-merge"]], ids=["merged", "no-merge"])
 def test_several_sboms_are_not_checked_together(
-    site: _Site,
+    site: Site,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -275,7 +168,7 @@ def test_several_sboms_are_not_checked_together(
 
 
 def test_validate_wheel_says_it_for_each_wheel(
-    site: _Site,
+    site: Site,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -292,7 +185,7 @@ def test_validate_wheel_says_it_for_each_wheel(
 
 @pytest.mark.parametrize("given", [True, False], ids=["given", "generated"])
 def test_embed_wheel_does_not_take_a_page_for_a_check(
-    site: _Site,
+    site: Site,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -320,7 +213,7 @@ def test_embed_wheel_does_not_take_a_page_for_a_check(
 @pytest.mark.parametrize("fault", ["page", "cut"], ids=["no-types", "no-parse"])
 @pytest.mark.parametrize("kind", ["valid", "shacl"])
 def test_a_context_replaced_only_once_is_read_again(
-    site: _Site,
+    site: Site,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -421,7 +314,7 @@ def test_a_fault_of_the_document_stays_its_own(
 
 
 def test_every_file_that_is_no_json_object_is_named(
-    site: _Site,
+    site: Site,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -466,7 +359,7 @@ def test_an_empty_sbom_is_valid_by_the_real_context_only(tmp_path: Path) -> None
     assert not checking.validate_documents(_CORE, [file], check_merged=True)
 
 
-def test_an_empty_sbom_is_not_checked_by_a_page(site: _Site, tmp_path: Path) -> None:
+def test_an_empty_sbom_is_not_checked_by_a_page(site: Site, tmp_path: Path) -> None:
     site.faults["context"] = "page"
     file = write_json(tmp_path, "a.json", {"@context": CONTEXT, "@graph": []})
     with pytest.raises(ValidationFileReplacedError):
@@ -474,7 +367,7 @@ def test_an_empty_sbom_is_not_checked_by_a_page(site: _Site, tmp_path: Path) -> 
 
 
 def test_a_document_that_is_not_json_needs_no_context(
-    site: _Site, tmp_path: Path
+    site: Site, tmp_path: Path
 ) -> None:
     file = tmp_path / "a.json"
     file.write_bytes(b"not JSON")
@@ -504,7 +397,7 @@ def test_nothing_to_check_gives_nothing() -> None:
 )
 @pytest.mark.parametrize("kind", ["valid", "shacl"])
 def test_a_context_that_comes_and_goes_is_no_verdict(
-    site: _Site, tmp_path: Path, answers: list[str], raised: type[Exception], kind: str
+    site: Site, tmp_path: Path, answers: list[str], raised: type[Exception], kind: str
 ) -> None:
     site.faults["context"] = [*answers, *answers[-1:]][:4]
     sbom = small_sbom(kind) if answers[0] else {"@context": CONTEXT, "@graph": []}

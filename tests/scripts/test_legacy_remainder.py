@@ -73,8 +73,8 @@ SEEDED = {
     "pkg/newer_rows.py": (
         "from x import CONFLICT_SCHEMA_URL, ConflictCandidate, LegacyEntry\n"
         "build_conflict_annotation(joined_notes(1), provenance_notes(2))\n"
-        "without_provenance_segment(provenance_record(3), 4)\n"
-        "S = 'a | Normalized-From: b | Narrowed-From: c'\n"
+        "provenance_record(3)\n"
+        "S = 'a | Normalized-From: b'\n"
         "D = 'Deprecated-License-Id: d | Evidence: e | Role: f', 'Note: g', 'File: h'\n"
     ),
     "pkg/broken.py": "def (:\n",
@@ -156,8 +156,6 @@ def test_seeded_tree(run: Run, tree: Path) -> None:
         ("newer_rows.py", "L2", "joined_notes", "call", "2"),
         ("newer_rows.py", "L2", "provenance_notes", "call", "2"),
         ("newer_rows.py", "L2", "provenance_record", "call", "3"),
-        ("newer_rows.py", "L2", "without_provenance_segment", "call", "3"),
-        ("newer_rows.py", "L1", "Narrowed-From:", "string", "4"),
         ("newer_rows.py", "L1", "Normalized-From:", "string", "4"),
         ("newer_rows.py", "L1", "Deprecated-License-Id:", "string", "5"),
         ("newer_rows.py", "L1", "Evidence:", "string", "5"),
@@ -176,7 +174,7 @@ def test_seeded_tree(run: Run, tree: Path) -> None:
     assert err.count("WARNING: FILE=") == 2
     assert "broken.py: not scanned (SyntaxError)" in err
     assert re.search(r"nul\.py: not scanned \((ValueError|SyntaxError)\)", err)
-    assert "INFO: 36 references in 10 files scanned" in err
+    assert "INFO: 34 references in 10 files scanned" in err
     assert "INFO: ITEM=L3 REFERENCES=9" in err
     assert all(LINE_RE.match(line) for line in lines)
 
@@ -330,7 +328,7 @@ def test_module_entry_point(tree: Path) -> None:
         timeout=120,
     )
     out = done.stdout.decode("utf-8")
-    assert done.returncode == 0 and out.count("\n") == 36
+    assert done.returncode == 0 and out.count("\n") == 34
     assert all(LINE_RE.match(line) for line in out.splitlines())
 
 

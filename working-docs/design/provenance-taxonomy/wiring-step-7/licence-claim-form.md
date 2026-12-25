@@ -89,7 +89,8 @@ has no licence default.
    relationship may move in this slice.
 9. **A model, a dataset or a source file that reuses a licence element a
    package made** has its own entry only where it has a note, as before; the
-   element no longer says where the package's came from. 7.3b gives them claims.
+   element no longer says where the package's came from. 7.3b gave them claims
+   ([licence-claim-form-models.md](licence-claim-form-models.md)).
 10. **At `minimal`** the declared claim is kept with the conclusion it is
     written with, one entry being kept or left out whole; a project with a
     plain licence and no conclusion has none, as before.
@@ -116,7 +117,7 @@ has no licence default.
     of claims that break a rule). **For the owner:** a code for it, or none.
 14. **`license_name=` in the table of caller arguments** is `sbom-author`, by
     question 9; the row of 2026-11-23 had `originator`. The SDK's
-    `license_declared=` keeps `originator` until 7.3b.
+    `license_declared=` keeps `originator`, in 7.3b too.
 
 15. **A claim and plain words are told apart by the type of the entry**, never
     by what the words say. A `ClaimText` (from `claim_text()`, or a
@@ -149,5 +150,5 @@ has no licence default.
 - The readers still build today's strings beside each claim. No conflict record
   of a licence copies them any more (slice 10), so 7.3b can delete them.
 - `license_from_candidates()` stays: tests compare the readers with it.
-- 7.3b (models, Hub cards, datasets, source-file tags, copyright notices), 7.3c
+- 7.3b is [built](licence-claim-form-models.md). 7.3c
   (source outcomes, a value passed over) and 7.3d (steps for each operand).

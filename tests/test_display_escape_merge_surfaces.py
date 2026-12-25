@@ -131,7 +131,7 @@ def _sdk_fragment(project: Path, monkeypatch: pytest.MonkeyPatch, name: str) -> 
 
 # -- a control in the model's file name ----------------------------------------
 
-_FILE_NAME_PROPERTIES = "comment, license comment, license statement, statement"
+_FILE_NAME_PROPERTIES = "comment, statement"
 
 
 @pytest.mark.parametrize("route", [*_ROUTES, "model"])
@@ -157,13 +157,8 @@ def test_a_control_in_the_file_name_is_named(
         for e in _graph(sbom)
         if shown in e.get("comment", "") or as_source in e.get("statement", "")
     ]
-    # not vacuous: two statements and two comments hold the escaped name
-    assert sorted(sources) == [
-        "Annotation",
-        "Annotation",
-        "ai_AIPackage",
-        "simplelicensing_LicenseExpression",
-    ]
+    # not vacuous: the model's statement and comment hold the escaped name
+    assert sorted(sources) == ["Annotation", "ai_AIPackage"]
     assert _escapes(caplog) == [f"model: {_FILE_NAME_PROPERTIES}"]
     # the file's own name is its path, as it is on disk
     assert _raw(sbom) == ([] if route == "model" else ["software_File"])
@@ -194,7 +189,9 @@ def test_a_licence_text_with_a_control_unifies_with_the_fragment_s(
     ]
     assert texts == [text.replace(_RLO, _SHOWN)]
     assert _raw(sbom) == []
-    expected = ["model: license name, license simplelicensing_licenseText"]
+    expected = [
+        "model: comment, license name, license simplelicensing_licenseText, statement"
+    ]
     assert _escapes(caplog) == (expected if _RLO in text else [])
 
 

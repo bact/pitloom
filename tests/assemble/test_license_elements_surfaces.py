@@ -26,6 +26,7 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_wheel_sbom
+from pitloom.core import claim as cm
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectFile, ProjectMetadata
@@ -41,6 +42,7 @@ from tests._license_graph import (
     license_value,
     onnx_model,
     project_graph,
+    stated_in,
     two_packages,
 )
 from tests.assemble._license_provenance import provenance_fields
@@ -182,8 +184,7 @@ _SURFACES: dict[str, Callable[[str | None], list[dict[str, Any]]]] = {
 
 #: Surfaces whose licence is a package's: a sole statement naming a licence
 #: (an expression or ``NONE``) is concluded as well as declared. Everywhere
-#: else it is the model's or file's own statement, declared only (see
-#: ``is_license_concluded``).
+#: else it is the model's or file's own statement, declared only.
 _PACKAGE = frozenset(
     {
         "main-package",
@@ -267,7 +268,7 @@ def test_licence_element_by_surface(
 
 
 def test_same_licence_from_two_dependencies_is_one_element() -> None:
-    graph = two_packages(["MIT", "mit"], "Source: installed metadata")
+    graph = two_packages(["MIT", "mit"])
     assert [license_value(e) for e in license_elements(graph)] == ["MIT"]
     rels = [e for e in graph if e["type"] == "Relationship"]
     assert len({r["to"][0] for r in rels}) == 1 and len(rels) == 2
@@ -294,42 +295,35 @@ def test_single_candidate_value_is_normalised_and_the_raw_kept(
 
 
 _DEPRECATED_NOTE = "GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)"
-_MANIFEST = "Source: pyproject.toml | Field: x"
 
 
 @pytest.mark.parametrize(
-    ("values", "provenance", "note", "expected"),
+    ("values", "entry", "said"),
     [
-        # D2: the raw value stays in provenance, also from a transparent
-        # source (pyproject): on the element made from the raw one ...
-        (["mit", "MIT"], _MANIFEST, "normalized-from", ("note", "", "")),
-        # ... and on the second source's relationship to a reused element
-        (["MIT", "mit"], _MANIFEST, "normalized-from", ("", "", "note")),
-        (["GPL-2.0 AND MIT", "gpl-2.0 and mit"], _MANIFEST, _DEPRECATED_NOTE,
-         ("note", "", "note")),
-        # Only a per-source note goes on the relationship; a non-manifest
-        # source's plain provenance is on the element already.
-        (["MIT", "MIT"], "Source: installed metadata | Package: d",
-         "normalized-from", ("plain", "", "")),
+        (["mit", "MIT"], stated_in("pyproject.toml"), [["form"], None]),
+        (["MIT", "mit"], stated_in("pyproject.toml"), [None, ["form"]]),
+        (["MIT", "MIT"], stated_in("installed metadata", cm.KIND_ENVIRONMENT),
+         [[], []]),
     ],
-    ids=["made-from-raw", "reused-raw", "reused-deprecated", "reused-no-note"],
+    ids=["made-from-raw", "reused-raw", "both-kept"],
 )  # fmt: skip
-def test_a_note_is_recorded_per_source(
-    values: list[str], provenance: str, note: str, expected: tuple[str, ...]
+def test_each_source_of_a_shared_licence_has_its_own_claim(
+    values: list[str], entry: str, said: list[list[str] | None]
 ) -> None:
-    """Per subject (the one element, then each relationship): ``note`` when
-    a provenance field holds *note*, ``plain`` when fields hold none, ``""``
-    when there is no field at all."""
-    graph = two_packages(values, provenance)
+    """The ``change`` of the claim on each package, ``None`` where the
+    default detail leaves the claim out; the element and the relationships
+    hold none, whichever package made the element."""
+    graph = two_packages(values, entry)
     (element,) = license_elements(graph)
     rels = [e for e in graph if e["type"] == "Relationship"]
     assert len(rels) == 2
-    got = []
-    for subject in [element["spdxId"], *(r["spdxId"] for r in rels)]:
-        fields = provenance_fields(graph, subject)
-        noted = any(note in f for f in fields)
-        got.append("note" if noted else "plain" if fields else "")
-    assert tuple(got) == expected
+    for subject in (element["spdxId"], *(r["spdxId"] for r in rels)):
+        assert not provenance_fields(graph, subject)
+    found: list[list[str] | None] = []
+    for rel in rels:
+        fields = provenance_fields(graph, rel["from"])
+        found.append(json.loads(fields[0]).get("change", []) if fields else None)
+    assert found == said
 
 
 @pytest.mark.parametrize(
@@ -364,7 +358,10 @@ def test_a_bare_deprecated_id_stays_as_written_with_a_note(raw: str) -> None:
     (element,) = license_elements(single)
     assert license_value(element) == "GPL-2.0"
     assert any(
-        _DEPRECATED_NOTE in f for f in provenance_fields(single, element["spdxId"])
+        _DEPRECATED_NOTE in f
+        for e in single
+        if e["type"] == "software_Package"
+        for f in provenance_fields(single, e["spdxId"])
     )
 
     project = ProjectMetadata(
@@ -391,10 +388,11 @@ def test_a_bare_deprecated_id_stays_as_written_with_a_note(raw: str) -> None:
 
 @pytest.mark.parametrize("raw", ["GPL-2.0+", "GPL-2.0-only", "MIT", "eCos-2.0"])
 def test_no_deprecated_id_note_where_nothing_is_ambiguous(raw: str) -> None:
-    graph = two_packages([raw])
+    graph = two_packages([raw], stated_in("METADATA", cm.KIND_ENVIRONMENT))
     assert license_elements(graph)
     assert not any(
-        "deprecated-license-id" in f
-        for e in license_elements(graph)
+        "superseded" in f
+        for e in graph
+        if e["type"] == "software_Package"
         for f in provenance_fields(graph, e["spdxId"])
     )

@@ -29,25 +29,25 @@ See also: [../README.md](../README.md) (the taxonomy), [checks.md](checks.md)
 
 | Vocabulary | Terms | With no definition |
 | --- | --- | --- |
-| [asserter](terms/asserter.md) | 5 | 5 |
-| [basis](terms/basis.md) | 6 | 6 |
-| [basis-reserved](terms/basis-reserved.md) | 1 | 1 |
-| [candidate-status](terms/candidate-status.md) | 3 | 3 |
-| [change-kind](terms/change-kind.md) | 6 | 6 |
-| [conclusion-rule](terms/conclusion-rule.md) | 8 | 8 |
-| [eligibility-rule](terms/eligibility-rule.md) | 1 | 1 |
-| [grade](terms/grade.md) | 2 | 2 |
-| [method-class](terms/method-class.md) | 5 | 5 |
-| [no-claim-reason](terms/no-claim-reason.md) | 7 | 7 |
-| [no-conclusion-reason](terms/no-conclusion-reason.md) | 6 | 6 |
-| [outcome](terms/outcome.md) | 6 | 6 |
-| [reason](terms/reason.md) | 25 | 25 |
-| [reason-class](terms/reason-class.md) | 7 | 7 |
-| [selection-rule](terms/selection-rule.md) | 10 | 10 |
-| [source-kind](terms/source-kind.md) | 19 | 19 |
+| [asserter](terms/asserter.md) | 5 | 0 |
+| [basis](terms/basis.md) | 6 | 0 |
+| [basis-reserved](terms/basis-reserved.md) | 1 | 0 |
+| [candidate-status](terms/candidate-status.md) | 3 | 0 |
+| [change-kind](terms/change-kind.md) | 6 | 0 |
+| [conclusion-rule](terms/conclusion-rule.md) | 8 | 0 |
+| [eligibility-rule](terms/eligibility-rule.md) | 1 | 0 |
+| [grade](terms/grade.md) | 2 | 0 |
+| [method-class](terms/method-class.md) | 5 | 0 |
+| [no-claim-reason](terms/no-claim-reason.md) | 7 | 0 |
+| [no-conclusion-reason](terms/no-conclusion-reason.md) | 6 | 0 |
+| [outcome](terms/outcome.md) | 6 | 0 |
+| [reason](terms/reason.md) | 25 | 0 |
+| [reason-class](terms/reason-class.md) | 7 | 0 |
+| [selection-rule](terms/selection-rule.md) | 10 | 0 |
+| [source-kind](terms/source-kind.md) | 19 | 0 |
 | [stand-in-technique](terms/stand-in-technique.md) | 4 | 0 |
 | [technique](terms/technique.md) | 40 | 0 |
-| [value-strength](terms/value-strength.md) | 4 | 4 |
+| [value-strength](terms/value-strength.md) | 4 | 0 |
 
-165 terms; 121 with no definition in the code. Every term by name:
+165 terms; 0 with no definition in the code. Every term by name:
 [terms/README.md](terms/README.md).

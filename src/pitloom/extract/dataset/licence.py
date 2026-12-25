@@ -34,13 +34,15 @@ See also: :mod:`pitloom.assemble.spdx3.dataset` (the writer) and
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final, NamedTuple
 
+from pitloom.core.claim import Claim
 from pitloom.core.dataset_metadata import DatasetMetadata, FurtherLicences
 from pitloom.core.internal_error import InternalError
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.licence_list import read_list
-from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.extract._license_classify import classify_license, is_weak_licence
 from pitloom.extract.dataset.values import (
     is_placeholder,
@@ -92,8 +94,8 @@ class DatasetLicence:
 
     #: The licence text for ``DatasetMetadata.license``.
     text: str
-    #: Its ``provenance["license"]`` entry.
-    provenance: str
+    #: The source fields it is read from, in the order read.
+    fields: tuple[str, ...] = (LICENSE_FIELD,)
     #: The licences the source lists after :attr:`text`, if any.
     further: FurtherLicences | None = None
 
@@ -104,15 +106,18 @@ def _is_weak(text: str) -> bool:
 
 
 def apply_dataset_licence(
-    meta: DatasetMetadata, licence: DatasetLicence | None
+    meta: DatasetMetadata,
+    licence: DatasetLicence | None,
+    claim: Callable[[tuple[str, ...]], Claim],
 ) -> None:
-    """Set on *meta* the licence, further licences and provenance
-    *licence* states; nothing when ``None``."""
+    """Set on *meta* the licence and further licences *licence* states, with
+    the *claim* that its source states them at the fields they are read
+    from; nothing when ``None``."""
     if licence is None:
         return
     meta.license = licence.text
     meta.further_licenses = licence.further
-    meta.provenance[LICENSE_FIELD] = licence.provenance
+    meta.provenance[LICENSE_FIELD] = claims_entry(claim(licence.fields))
 
 
 def _expression_of(text: str) -> str | None:
@@ -152,16 +157,8 @@ def _named_text(name: object, link: object, where: str) -> tuple[str, list[str]]
     return (parts[0][1], [parts[0][0]]) if parts else ("", [])
 
 
-def field_provenance(source: str, field: str) -> str:
-    """``"Source: <source> | Field: <field>"``, *source* (a label read from
-    the caller or a file) and *field* through
-    :func:`~pitloom.core.provenance.sanitize_provenance_text`: the
-    provenance of a dataset licence, for every dataset reader."""
-    return provenance_segment(provenance_source(source), "Field", field)
-
-
 def _listed_licences(
-    value: list[object], where: str, by: Lister | None, provenance: str
+    value: list[object], where: str, by: Lister | None
 ) -> DatasetLicence | None:
     """The licences a list of several *value* states (see the module
     rules), as :mod:`pitloom.core.licence_list` reads the lists of *by*."""
@@ -170,54 +167,42 @@ def _listed_licences(
         if not _is_weak(text) and text.lower() != _OTHER:
             unique.setdefault(text.lower(), text)
     if len(unique) < 2:
-        return next((DatasetLicence(t, provenance) for t in unique.values()), None)
+        return next((DatasetLicence(t) for t in unique.values()), None)
     if by is None:
         raise InternalError(f"no lister for the licences of {where!r}")
     listed = read_list(by.kind, unique.values())
     if listed.joined is not None:
-        return DatasetLicence(listed.joined, provenance)
+        return DatasetLicence(listed.joined)
     first, *others = listed.statements
-    return DatasetLicence(first, provenance, FurtherLicences(tuple(others), by.name))
+    return DatasetLicence(first, further=FurtherLicences(tuple(others), by.name))
 
 
-# pylint: disable-next=too-many-arguments
 def dataset_licence(
     value: object,
     *,
-    source: str,
+    where: str,
     name: object = None,
     link: object = None,
-    field_prefix: str = "",
-    where: str | None = None,
     lister: Lister | None = None,
 ) -> DatasetLicence | None:
     """The licence a dataset source states in its ``license`` *value*, with
     ``license_name`` *name* and ``license_link`` *link* where the source has
-    them; *source* names it in the provenance (``Source: <source> | Field:
-    <field_prefix>license``), *where* (default *source*) in a warning,
-    *lister* says how several are read and named, for a source that can
-    list them. ``None`` when it states none (see the module rules).
+    them; *where* names the source in a warning, *lister* says how several
+    are read and named, for a source that can list them. ``None``
+    when it states none (see the module rules).
 
     Raises:
         InternalError: a list of several licences, and no *lister*.
     """
-    shown = source if where is None else where
     if isinstance(value, list) and len(value) > 1:
-        return _listed_licences(
-            value,
-            shown,
-            lister,
-            field_provenance(source, f"{field_prefix}{LICENSE_FIELD}"),
-        )
-    text = stated_text(value, shown, LICENSE_FIELD)
+        return _listed_licences(value, where, lister)
+    text = stated_text(value, where, LICENSE_FIELD)
     if text is None or _is_weak(text):
         return None
     fields = [LICENSE_FIELD]
     if text.lower() == _OTHER:
-        text, named = _named_text(name, link, shown)
+        text, named = _named_text(name, link, where)
         if not text:
             return None
         fields += named
-    return DatasetLicence(
-        text, field_provenance(source, f"{field_prefix}{', '.join(fields)}")
-    )
+    return DatasetLicence(text, tuple(fields))
