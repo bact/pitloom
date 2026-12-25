@@ -31,6 +31,7 @@ from pitloom.assemble.spdx3.provenance import ENRICHMENT_SCHEMA_URL
 from pitloom.core import claim as cm
 from pitloom.core.claim.class_problems import class_problems
 from pitloom.core.claim.conflict import parse_conflict_statement
+from pitloom.core.claim.line import claim_lines
 from pitloom.core.internal_error import reraise_internal
 from pitloom.messages import emit
 from pitloom.messages.claims import CLAIM_INVALID_REASON_CLASS
@@ -64,7 +65,9 @@ def _statement_problems(statement: dict[str, Any]) -> Iterator[cm.ClaimProblem]:
 
 def _comment_problems(comment: str) -> Iterator[cm.ClaimProblem]:
     """The problems of the claims and source outcomes on the provenance
-    lines of *comment*."""
+    lines of *comment*, and of its bare claim lines."""
+    for text in claim_lines(comment):
+        yield from cm.parse_claim_string(text, field="").problems
     for line in comment.split("\n"):
         outcome = read_source_outcome_line(line)
         if outcome is not None:

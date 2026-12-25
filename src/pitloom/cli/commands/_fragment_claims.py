@@ -6,8 +6,7 @@
 """The claim strings ``loom fragment validate`` cannot read.
 
 A claim string is a comment, or a part of one, that
-:func:`~pitloom.core.claim.line.is_claim_line` takes as one: a line, or
-what follows ``; `` where a merge joined two comments.
+:func:`~pitloom.core.claim.line.claim_lines` yields.
 
 See also: :mod:`pitloom.cli.commands.fragment` (the command) and
 :func:`pitloom.core.claim.parse_claim_string` (the reader).
@@ -17,14 +16,13 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, Final
+from typing import Any
 
 from pitloom.core.claim import ClaimProblem, parse_claim_string
 from pitloom.core.claim.class_problems import blocking, class_problems
-from pitloom.core.claim.line import CLAIM_START, is_claim_line
+from pitloom.core.claim.line import claim_lines
 from pitloom.core.internal_error import reraise_internal
 from pitloom.messages import emit
 from pitloom.messages.claims import CLAIM_INVALID_REASON_CLASS
@@ -33,8 +31,6 @@ from pitloom.messages.fragments import warn_claim_unread
 __all__ = ["warn_unread_claims"]
 
 log = logging.getLogger(__name__)
-
-_PARTS: Final = re.compile(rf"\n|; (?={CLAIM_START})")
 
 
 def _comments(document: Any) -> Iterator[tuple[str, str]]:
@@ -59,10 +55,7 @@ def _problems(document: Any) -> Iterator[tuple[str, tuple[ClaimProblem, ...]]]:
     """``(element id, problems)`` of each claim string of *document* that
     has any."""
     for element, comment in _comments(document):
-        for part in _PARTS.split(comment):
-            if not is_claim_line(part):
-                continue
-            text = part.lstrip().rstrip("\r")
+        for text in claim_lines(comment):
             problems = parse_claim_string(text, field="").problems
             if problems:
                 yield element, problems

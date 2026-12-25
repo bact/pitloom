@@ -12,15 +12,25 @@ says what does not read).
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from typing import Final
 
-__all__ = ["CLAIM_START", "is_claim_line"]
+__all__ = ["CLAIM_START", "claim_lines", "is_claim_line"]
 
 #: How a claim string that names its source starts.
 CLAIM_START: Final = "Source: "
 #: A second key: a comment with ``Source: `` alone is anyone's text.
 #: ``Role`` is the key of the marker lines of an earlier enrichment skill.
 _SECOND_KEY: Final = re.compile(r"\|\s*(?:Kind|Asserter|Basis|Role): ")
+_PARTS: Final = re.compile(rf"\n|; (?={CLAIM_START})")
+
+
+def claim_lines(comment: str) -> Iterator[str]:
+    """Each claim line of *comment* (:func:`is_claim_line`): a line, or what
+    follows ``; `` where a merge joined two comments."""
+    for part in _PARTS.split(comment):
+        if is_claim_line(part):
+            yield part.lstrip().rstrip("\r")
 
 
 def is_claim_line(line: str) -> bool:
