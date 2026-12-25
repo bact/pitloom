@@ -151,6 +151,11 @@ _SETUPTOOLS_TEXT = (
     '[project]\nname = "demo"\nversion = "1.0"\n%s[tool.setuptools]\n'
     'packages = ["demo"]\n'
 )
+_HATCH_TEXT = (
+    '[build-system]\nrequires = ["hatchling"]\n'
+    'build-backend = "hatchling.build"\n'
+    '[project]\nname = "demo"\nversion = "1.0"\n'
+)
 _CFG_TEXT = "[metadata]\nname = demo\nversion = 1.0\n%s[options]\npackages = demo\n"
 
 
@@ -158,7 +163,23 @@ _CFG_TEXT = "[metadata]\nname = demo\nversion = 1.0\n%s[options]\npackages = dem
     ("name", "text", "outside"),
     [
         ("pyproject.toml", _POETRY_TEXT + 'exclude = ["../x.txt"]\n', False),
-        ("pyproject.toml", _POETRY_TEXT + 'include = ["../x.txt"]\n', True),
+        ("pyproject.toml", _POETRY_TEXT + 'include = ["../x.txt"]\n', False),
+        (
+            "pyproject.toml",
+            _POETRY_TEXT + 'include = [{path = "../x.txt", format = "wheel"}]\n',
+            True,
+        ),
+        (
+            "pyproject.toml",
+            _POETRY_TEXT + 'packages = [{include = "demo"}, '
+            '{include = "../t", format = "sdist"}]\n',
+            False,
+        ),
+        (
+            "pyproject.toml",
+            _POETRY_TEXT + 'packages = [{include = "demo"}, {include = "../t"}]\n',
+            True,
+        ),
         (
             "pyproject.toml",
             _SETUPTOOLS_TEXT % ""
@@ -172,6 +193,23 @@ _CFG_TEXT = "[metadata]\nname = demo\nversion = 1.0\n%s[options]\npackages = dem
             True,
         ),
         ("pyproject.toml", _SETUPTOOLS_TEXT % 'license-files = ["../x.txt"]\n', False),
+        (
+            "pyproject.toml",
+            _SETUPTOOLS_TEXT % 'license-files = ["../x.txt"]\n'
+            + '[tool.setuptools.package-data]\ndemo = ["../x.txt"]\n',
+            True,
+        ),
+        (
+            "pyproject.toml",
+            _HATCH_TEXT + '[tool.hatch.build.force-include]\n"../x.txt" = "x"\n',
+            True,
+        ),
+        (
+            "pyproject.toml",
+            _HATCH_TEXT + '[tool.hatch.build.force-include]\n"../x.txt" = "x"\n'
+            "[tool.hatch.build.targets.wheel.force-include]\n",
+            False,
+        ),
         (
             "setup.cfg",
             _CFG_TEXT % "" + "[options.exclude_package_data]\ndemo = ../../x.txt\n",
@@ -187,10 +225,16 @@ _CFG_TEXT = "[metadata]\nname = demo\nversion = 1.0\n%s[options]\npackages = dem
     ],
     ids=[
         "poetry-exclude",
-        "poetry-include",
+        "poetry-include-sdist",
+        "poetry-include-wheel",
+        "poetry-package-sdist",
+        "poetry-package",
         "pyproject-exclude",
         "pyproject-data",
         "pyproject-licence",
+        "pyproject-licence-and-data",
+        "hatch-global",
+        "hatch-global-not-read",
         "cfg-exclude",
         "cfg-data",
         "cfg-readme",
@@ -217,6 +261,28 @@ def test_only_a_setting_that_adds_files_costs_the_hash(
     (record,) = _outside_records(caplog)
     assert unseen.outside is outside
     assert record.getMessage().endswith("; the package gets no hash") is outside
+
+
+def test_an_entry_of_two_files_is_said_for_each_effect(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    root = tmp_path / "clone"
+    (root / "demo").mkdir(parents=True)
+    (root / "demo" / "__init__.py").write_bytes(b"")
+    (root / "setup.cfg").write_text(
+        "[metadata]\nlicense_files = ../x.txt\n", encoding="utf-8"
+    )
+    (root / "pyproject.toml").write_text(
+        _SETUPTOOLS_TEXT % "" + '[tool.setuptools.package-data]\ndemo = ["../x.txt"]\n',
+        encoding="utf-8",
+    )
+    unseen = UnseenPayload()
+    with caplog.at_level(logging.WARNING, logger="pitloom"), reading_remote_clone():
+        get_wheel_files(root, unseen=unseen)
+    assert unseen.outside
+    line = "FILE=../x.txt: outside the downloaded repository; not read"
+    said = sorted(r.getMessage() for r in _outside_records(caplog))
+    assert said == [line, f"{line}; the package gets no hash"]
 
 
 def test_a_file_out_of_the_folder_but_in_the_clone_is_read(

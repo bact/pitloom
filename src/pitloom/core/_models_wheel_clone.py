@@ -23,7 +23,8 @@ from __future__ import annotations
 import logging
 import ntpath
 import os
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path, PurePath
 
 from pitloom.core._models_wheel_types import IncludedFile
@@ -65,28 +66,26 @@ def left_out(path: str, root: PurePath) -> bool:
 
 
 def warn_entries_left_out(
-    project_dir: Path, entries: Iterable[str], *, not_payload: Iterable[str] = ()
+    project_dir: Path, entries: Iterable[str], payload: Collection[str]
 ) -> None:
     """One ``WARNING:`` (``file-unreadable/outside-repository``) per
     setting entry of *project_dir* left out before discovery, named as the
     configuration writes it (never a host file's name), each once. One
-    that would have added files to the package, as all but *not_payload*
-    do, leaves it without a hash (:func:`~pitloom.core.unseen_payload.collecting`).
+    of *payload*, those that would have added files to the wheel, leaves the
+    package without a hash (:func:`~pitloom.core.unseen_payload.collecting`).
     """
     unseen = collected_payload()
-    others = set(not_payload)
     for entry in sorted(set(entries)):
-        line = OUTSIDE_REPOSITORY_LINE
-        if unseen is not None and entry not in others:
+        costs_hash = unseen is not None and entry in payload
+        if unseen is not None and costs_hash:
             unseen.outside = True
-            line = PAYLOAD_OUTSIDE_LINE
         emit(
             log,
             FILE_UNREADABLE_OUTSIDE_REPOSITORY,
             logging.WARNING,
-            line=line,
+            line=PAYLOAD_OUTSIDE_LINE if costs_hash else OUTSIDE_REPOSITORY_LINE,
             file=entry,
-            once=f"outside-entry:{project_dir}\x00{entry}",
+            once=f"outside-entry:{project_dir}\x00{costs_hash}\x00{entry}",
         )
 
 
@@ -118,15 +117,32 @@ class LeftOut:
         self.root = clone_root(project_dir)
         self.code: list[str] = []
         self.entries: list[str] = []
-        #: Those of the entries that name no file of the package.
-        self.not_payload: list[str] = []
+        #: Those of the entries that would have added files to the wheel.
+        self.payload: set[str] = set()
+        self._adds_files = True
+
+    def _leave(self, entry: str) -> None:
+        self.entries.append(entry)
+        if self._adds_files:
+            self.payload.add(entry)
+
+    @contextmanager
+    def adding(self, files: bool) -> Iterator[None]:
+        """Within the block, whether an entry left out would have added
+        *files* to the wheel: not an exclusion, a file whose text gives a
+        value, a licence file or an entry for the sdist only."""
+        before, self._adds_files = self._adds_files, files
+        try:
+            yield
+        finally:
+            self._adds_files = before
 
     def outside(self, path: str) -> bool:
         """Whether the directory or file *path* (relative to the project) is
         out of the clone or in its ``.git`` (:func:`left_out`), added to the
         entries left out when it is."""
         if left_out(os.path.join(self.project_dir, path), self.root):
-            self.entries.append(path)
+            self._leave(path)
             return True
         return False
 
@@ -143,7 +159,7 @@ class LeftOut:
             or ".." in parts
             or any(part.casefold() == ".git" for part in parts)
         ):
-            self.entries.append(pattern)
+            self._leave(pattern)
             return True
         return False
 
@@ -151,20 +167,14 @@ class LeftOut:
         self, listed: list[str], test: Callable[[str], bool], *, payload: bool = True
     ) -> list[str]:
         """The entries of *listed* that *test* (:meth:`outside`,
-        :meth:`pattern_outside`) keeps. *payload* is off for a setting that
-        adds no file to the package's own (an exclusion, a file whose text
-        gives a value, a licence file)."""
-        kept = [entry for entry in listed if not test(entry)]
-        if not payload:
-            self.not_payload += [entry for entry in listed if entry not in kept]
-        return kept
+        :meth:`pattern_outside`) keeps. *payload*: :meth:`adding`."""
+        with self.adding(payload):
+            return [entry for entry in listed if not test(entry)]
 
     def warn(self, file: str) -> None:
         """Say what *file* had left out."""
         warn_build_code_ignored(self.project_dir, file, self.code)
-        warn_entries_left_out(
-            self.project_dir, self.entries, not_payload=self.not_payload
-        )
+        warn_entries_left_out(self.project_dir, self.entries, self.payload)
 
 
 def drop_outside_clone(

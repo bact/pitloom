@@ -13,7 +13,7 @@ and :attr:`pitloom.core.project.ProjectMetadata.unseen_payload`.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -35,7 +35,7 @@ __all__ = ["OUTSIDE_LABEL", "UnseenPayload", "collected_payload", "collecting"]
 
 #: The source of the outcome of the files outside a repository. It names no
 #: path: such a path is the host's.
-OUTSIDE_LABEL: Final = "files outside the repository"
+OUTSIDE_LABEL: Final = "files outside the project"
 
 
 @dataclass
@@ -47,13 +47,18 @@ class UnseenPayload:
     files: set[str] = field(default_factory=set)
     directories: set[str] = field(default_factory=set)
     outside: bool = False
+    #: Whether the build backend is known to leave out every file under a
+    #: directory, which then costs no hash; ``None`` when it cannot tell.
+    excludes: Callable[[str], bool] | None = field(
+        default=None, compare=False, repr=False
+    )
 
     def __bool__(self) -> bool:
         return bool(self.files or self.directories or self.outside)
 
     def outcomes(self) -> tuple[SourceOutcome, ...]:
         """One ``failed`` outcome per file and directory, and one ``refused``
-        for the files outside the repository, however many."""
+        for the files outside the project, however many."""
         found: list[tuple[str, Outcome, str]] = [
             (path, OUTCOME_FAILED, REASON_FILE_UNREADABLE)
             for path in sorted(self.files)

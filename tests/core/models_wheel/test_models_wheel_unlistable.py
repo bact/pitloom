@@ -36,8 +36,9 @@ from pitloom.core._models_wheel_unlistable import (
 from pitloom.core.build_signals import TerminationGuard
 from pitloom.core.internal_error import InternalError
 from pitloom.core.models import get_wheel_files
+from pitloom.core.unseen_payload import UnseenPayload
 from pitloom.logging_config import CODE_ATTR
-from tests._unreadable import POSIX_NON_ROOT, unlistable
+from tests._unreadable import POSIX_NON_ROOT, unlistable, unlistable_with
 
 #: Whether a file name may hold a line break (Windows refuses one).
 _NEWLINE_NAMES = sys.platform != "win32"
@@ -341,3 +342,36 @@ def test_an_error_after_hand_over_still_runs_the_discovery_cleanup(
         else:
             assert get_wheel_files(tmp_path)[:2] == (None, [])
     assert cleaned == [True]
+
+
+@pytest.mark.parametrize(
+    ("settings", "costs"),
+    [
+        ('exclude = ["pkg/sub"]', False),
+        ('exclude = ["pkg/sub/*.txt"]', True),
+        ('exclude = ["pkg/sub/*", "!pkg/sub/a.py"]', True),
+        ('exclude = ["pkg/sub"]\nartifacts = ["*.bin"]', True),
+        ('exclude = ["pkg/sub"]\nforce-include = {"pkg/sub/a.py" = "a.py"}', True),
+        ("", True),
+    ],
+    ids=["excluded", "in-part", "put-back", "artifacts", "force-include", "none"],
+)
+def test_a_directory_hatchling_is_known_to_exclude_costs_no_hash(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    settings: str,
+    costs: bool,
+) -> None:
+    root = _project(tmp_path, _BACKENDS["hatchling"])
+    with (root / "pyproject.toml").open("a", encoding="utf-8") as file:
+        file.write(f"[tool.hatch.build]\n{settings}\n")
+    unseen = UnseenPayload()
+    with (
+        unlistable_with(root / "pkg/sub", errno.EACCES, monkeypatch),
+        caplog.at_level(logging.WARNING, logger="pitloom"),
+    ):
+        get_wheel_files(root, unseen=unseen)
+    assert unseen.directories == ({"pkg/sub"} if costs else set())
+    (line,) = _dir_warnings(caplog)
+    assert line.endswith("; the package gets no hash") is costs

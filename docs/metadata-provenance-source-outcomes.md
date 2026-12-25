@@ -97,7 +97,7 @@ package too, `Kind: artifact-content`: a file the system refuses to read
 (`Outcome: failed`, `Reason: file-unreadable`), a directory it refuses to list
 (`failed`, `dir-unlistable`), and, once for all of them, the files that the
 project of a Git URL lists from outside its repository (`refused`,
-`outside-project`; the `Source` is `files outside the repository`,
+`outside-project`; the `Source` is `files outside the project`,
 no path). The package then has [no hash](wheel-sbom.md#package-hash).
 
 A config or tokenizer file

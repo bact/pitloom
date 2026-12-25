@@ -266,5 +266,5 @@
     - {code: file-unreadable/outside-repository, level: WARNING, has: [../outside.txt, no hash]}
   counts: {files: 1, packages: 1}
   outcome:
-    - {source: files outside the repository, outcome: refused, reason: outside-project, class: policy}
+    - {source: files outside the project, outcome: refused, reason: outside-project, class: policy}
   package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: false}

@@ -19,12 +19,12 @@ project is opened again, and one ``WARNING:`` is logged for each that
 fails for a reason other than absence (per
 :func:`~pitloom.core.path_probe.is_missing_errno`), ``dir-unlistable``,
 the directory's name escaped. The warning names only
-directories the backend tried to list. A backend that prunes before
-listing (Hatchling) never lists a directory its rules exclude; one that
-globs first and filters after (poetry-core, pdm-backend, setuptools'
-``package_data``) does, so an excluded directory can still be named even
+directories the backend tried to list. Every backend can list a directory
+before it applies an exclusion, so an excluded one can still be named even
 though no file under it would have been included. The wording therefore
-says only that the listing failed, not that files are missing.
+says only that the listing failed, not that files are missing; the package
+keeps its hash only where the backend is known to exclude the directory
+(:attr:`~pitloom.core.unseen_payload.UnseenPayload.excludes`: Hatchling).
 
 The hook is installed once per process on first use and cannot be
 removed. Outside the block it returns after one set-membership test and
@@ -141,7 +141,7 @@ def _warn(attempted: set[str], project_dir: Path, unseen: UnseenPayload | None) 
         except OSError as exc:
             if is_missing_errno(exc):
                 continue
-            if unseen is None:
+            if unseen is None or (unseen.excludes and unseen.excludes(relative)):
                 warn_dir_unlistable(
                     log, exc, directory=relative, use="for file discovery"
                 )
@@ -156,7 +156,8 @@ def warn_unlistable_dirs(
 ) -> Iterator[None]:
     """Log one ``WARNING:`` per directory under *project_dir* (absolute)
     that the block tried and failed to list; see the module docstring.
-    Each is added to *unseen*, when given: the package then gets no hash.
+    Each is added to *unseen*, when given, unless the backend is known to
+    exclude it: the package then gets no hash.
 
     Nothing is logged when the block raises.
     """
