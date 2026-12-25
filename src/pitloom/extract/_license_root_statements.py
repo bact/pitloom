@@ -99,13 +99,12 @@ def _side_alone(side: ConflictCandidate, claim: cm.Claim | None) -> list[RootRea
 def _sides_of(
     conflicts: Iterable[FieldConflict],
 ) -> list[tuple[ConflictCandidate, cm.Claim | None]]:
-    """The sides of the *conflicts*, each once, the one kept first."""
-    found: list[tuple[ConflictCandidate, cm.Claim | None]] = []
-    for conflict in conflicts:
-        for side in conflict_candidates([conflict]):
-            if side not in [one for one, _ in found]:
-                found.append((side, _source_of(side, conflict)))
-    return found
+    """The sides of the *conflicts*, the one kept first in each."""
+    return [
+        (side, _source_of(side, conflict))
+        for conflict in conflicts
+        for side in conflict_candidates([conflict])
+    ]
 
 
 def _is_changed(name: str, carried: StatedLicence, entry: str | None) -> bool:
