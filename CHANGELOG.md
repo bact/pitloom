@@ -376,8 +376,8 @@ and this project adheres to
 - An HDF5 float or complex array attribute is its JSON text, not its bytes read
   as text; over 65536 numbers it is left out (`over-cap`) ([#852])
 - A credential in a value a conflict record holds is written masked
-  (`https://***:***@host/`), and so is that credential elsewhere, ids apart
-  ([#861])
+  (`https://***:***@host/`), and so is that credential elsewhere, ids apart;
+  the words after a URL stay ([#861], [#907])
 - `MIT/Apache-2.0` in `codemeta.json` or `CITATION.cff` is `Apache-2.0 OR MIT`,
   as elsewhere: the first dropped MIT, the second read none ([#867])
 - An address in `codemeta.json` such as `http://www.apache.org/licenses/LICENSE-2.0`
@@ -407,6 +407,10 @@ and this project adheres to
   nothing (`customIdToUri` without `value`) ([#892])
 - A merge in which many elements take the id of a later file is much faster
   ([#893])
+- `loom merge` keeps the form feed of a relationship description that quotes a
+  licence text, as `--describe-relationship` wrote it ([#907])
+- A masked credential (`?token=***`) of an SBOM read again is not warned of, nor
+  refused with `--refuse-url-credentials` ([#907])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -516,6 +520,7 @@ and this project adheres to
 [#899]: https://github.com/bact/pitloom/pull/899
 [#900]: https://github.com/bact/pitloom/pull/900
 [#901]: https://github.com/bact/pitloom/pull/901
+[#907]: https://github.com/bact/pitloom/pull/907
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
