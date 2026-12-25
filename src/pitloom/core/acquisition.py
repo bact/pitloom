@@ -9,7 +9,8 @@ rather than given as a local file.
 :class:`Acquisition` is format-neutral: a generator that downloads the file
 (:func:`pitloom.assemble.generate_pypi_sbom`) sets it on the
 :class:`~pitloom.core.document.DocumentModel`, and the SPDX 3 assembler
-writes it as one provenance record on the main package
+writes the file's URL and SHA-256 on the main package, with one
+provenance record
 (:func:`pitloom.assemble.spdx3.provenance_acquisition.acquisition_provenance`).
 A local target has none.
 

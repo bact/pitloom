@@ -164,7 +164,7 @@ Spelt: snake_case, singular, each part between dots.
 | `swhid` | `assemble.spdx3.provenance_git` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-6/git-and-pypi.md`; the quote is of all |
 | `type_of_model` | `extract._model_sidecar_facts`, `extract.ai_model._coreml_properties` and 6 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `variant_of` | `extract._model_variants` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
-| `verified_using` | `_loom_caller`, `_loom_dataset` and 9 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-2/flip-rulings.md`: ruled as the key of a default; the quote is of all |
+| `verified_using` | `_loom_caller`, `_loom_dataset` and 11 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-2/flip-rulings.md`: ruled as the key of a default; the quote is of all |
 | `version` | `assemble.spdx3._dep_claims`, `assemble.spdx3._dep_version_record` and 25 more | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
 | `writing_tool` | `extract.ai_model.coreml`, `extract.ai_model.onnx` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `writing_tool_version` | `extract.ai_model.coreml`, `extract.ai_model.onnx` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |

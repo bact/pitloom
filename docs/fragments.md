@@ -192,6 +192,10 @@ differing only in case, in another algorithm, or absent is not a conflict.
 Two elements of one type that share a name but state different SHA-256 digests
 both stay, with
 `WARNING: Merge: ELEMENT=<spdx-id>: a '<type>' named <name> has SHA-256 <digest>, another of that name <other-digest>; both kept [fragment-hash-conflict]`.
+Only the first SHA-256 of a package is compared: for a wheel's own SBOM that is
+the Merkle root of its files, so a project whose lock file names that wheel by
+the hash of the archive keeps two packages, with this line, even where the
+wheel's SBOM (from a PyPI URL) also holds the archive's hash.
 All fragments are loaded before the first merge, so a load warning can precede
 a merge warning.
 To make independent runs agree on ids in the first place, see [Loom ID

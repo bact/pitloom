@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-07
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -335,7 +335,7 @@ line (`FILE=` names the SBOM as `<wheel>/<member>`), and the wheel is reported
 ## Package hash
 
 The package element's `verifiedUsing` holds a SHA-256 Merkle root over the
-wheel's payload. What it covers follows the SBOM type:
+wheel's payload, with a comment that says so. What it covers follows the SBOM type:
 
 - **Analyzed** (`loom wheel`, `generate <whl>`, `embed-wheel` without a
   project directory, `wheel --embed`): the wheel as built.
@@ -346,10 +346,17 @@ wheel's payload. What it covers follows the SBOM type:
   different things.
 - **Build** with `embed-wheel --project-dir`: the wheel as built, so it can
   differ from the hook's root for the same wheel.
-- An **sdist** (`loom project <sdist>`): none. The package element has no
-  `verifiedUsing`; each file of the archive keeps its own hashes.
+- An **sdist** (`loom project <sdist>`): none. Each file of the archive keeps
+  its own hashes.
 
-Its provenance entry says that Pitloom computed it: `verified_using`,
+A wheel or sdist read from a [PyPI URL](pypi-urls.md#what-the-sbom-records)
+also has the SHA-256 of the archive file itself, after the root, with the
+comment `SHA-256 of the archive file`: the one to compare with `sha256sum`.
+The SBOM of a local file has no such hash. Embedding changes the wheel, so an
+SBOM from a PyPI URL that `embed-wheel --sbom` puts into the wheel names the
+hash the file had before; `embed-wheel` without `--sbom` writes none.
+
+The root's provenance entry says that Pitloom computed it: `verified_using`,
 `Asserter: sbom-tool | Method: derived | Technique: merkle-root | Basis:
 measured`, with no `Source` (it is made from the files' hashes).
 

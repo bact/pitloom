@@ -24,6 +24,8 @@ and this project adheres to
 
 ### Added
 
+- An SBOM from a PyPI URL holds the SHA-256 of the wheel or sdist fetched, a
+  second `verifiedUsing` hash with `verified_using` claims ([#715])
 - Flax, OpenVINO IR and `rust_model.ot` files are listed as models by file and
   hashes, source outcome `no-reader`; a Core ML `.mlpackage`/`.mlmodelc`,
   TensorFlow SavedModel or Orbax step is one model that `contains` its files

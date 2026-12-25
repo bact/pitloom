@@ -38,6 +38,7 @@ from pitloom.assemble import (
     target_is_pypi_url,
     target_resolves_to_project,
 )
+from pitloom.assemble.spdx3._archive_hash import ARCHIVE_HASH_COMMENT
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.config import PitloomConfig
 from pitloom.extract.remote.errors import RemoteSourceError
@@ -66,12 +67,12 @@ from tests.provenance_helpers import statement_entries
 pytestmark = pytest.mark.loopback
 
 _TEMP_PREFIX = "pitloom-pypi-"
-_RECORD_ENTRIES = ["download_url", "version"]
+_RECORD_ENTRIES = ["download_url", "version", "verified_using"]
 _RECORD_SOURCE = "Source: PyPI JSON API | Kind: registry | Location: "
 
 
 def _is_record(element: dict[str, Any]) -> bool:
-    """True for the acquisition record Annotation: the two claim-form
+    """True for the acquisition record Annotation: the three claim-form
     entries and nothing else."""
     if element.get("type") != "Annotation":
         return False
@@ -98,8 +99,9 @@ def _the_record(sbom: str) -> dict[str, Any]:
 
 def _without_record(sbom: str, file_name: str, fake: FakePypi) -> list[Any]:
     """The graph of *sbom* without the acquisition record (its Annotation
-    and its comment line) and without the main package's download location,
-    which must be the exact file URL the fake index served."""
+    and its comment line), without the main package's download location,
+    which must be the exact file URL the fake index served, and without the
+    archive's hash, its last."""
     kept: list[dict[str, Any]] = []
     removed = 0
     for element in graph(sbom):
@@ -118,6 +120,9 @@ def _without_record(sbom: str, file_name: str, fake: FakePypi) -> list[Any]:
     assert removed == 2  # the Annotation and the comment line
     package = _main_package(kept)
     assert package.pop("software_downloadLocation") == fake.url(f"/files/{file_name}")
+    assert package["verifiedUsing"].pop()["comment"] == ARCHIVE_HASH_COMMENT
+    if not package["verifiedUsing"]:  # an sdist has no Merkle root
+        del package["verifiedUsing"]
     return kept
 
 
@@ -132,10 +137,10 @@ def _fake(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[FakePypi]
 
 
 def _assert_the_record(sbom: str, file_name: str, fake: FakePypi) -> None:
-    """The record holds the two claim-form entries, and the main package's
+    """The record holds the three claim-form entries, and the main package's
     download location is the exact file fetched."""
     record = _the_record(sbom)
-    assert list(record) == _RECORD_ENTRIES
+    assert sorted(record) == sorted(_RECORD_ENTRIES)
     assert record["download_url"]["location"].startswith("#/urls/")
     assert record["version"]["location"] == "#/info/version"
     package = _main_package(graph(sbom))
@@ -257,8 +262,9 @@ def test_the_download_sbom_is_the_local_one_but_for_the_record(
 ) -> None:
     """Drift guard: a downloaded file and the same file given locally give
     the same SBOM, element for element, once the record (its Annotation
-    and its comment line) and the main package's download location (the
-    file URL fetched) are taken out."""
+    and its comment line), the main package's download location (the
+    file URL fetched) and the archive's hash are taken out: no other id or
+    value changes for them."""
     downloaded = generate_pypi_sbom(URL, kind=kind, creation_metadata=CREATION)
     local = _local_sbom(kind, tmp_path)
     name = WHEEL_NAME if kind == WHEEL else SDIST_NAME

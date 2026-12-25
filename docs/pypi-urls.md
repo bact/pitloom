@@ -208,9 +208,10 @@ effect](cli.md#options-with-no-effect).
 
 The SBOM is what `loom wheel` or `loom project` writes for the same file on
 disk, except that the main package's `software_downloadLocation` is the exact
-URL of the file fetched, plus **one provenance annotation on the main
-package** that says where two of its values came from: an `Annotation` whose
-JSON `statement` holds one claim per field below, and, with the default
+URL of the file fetched and its `verifiedUsing` also holds the file's SHA-256
+(comment `SHA-256 of the archive file`; a wheel's Merkle root stays before it),
+plus **one provenance annotation on the main package** that says where these
+values came from: an `Annotation` whose JSON `statement` holds the claims of each field below, and, with the default
 `format = "both"`, the same claims in the package's `comment`, on a line
 `Metadata provenance/2:`. Both survive `detail = "minimal"`. How provenance
 is written and what `Source`, `Location` and `Rule` mean:
@@ -221,17 +222,18 @@ The fields of that record:
 | :---- | :------ |
 | `download_url` | the PyPI JSON API lists the file's URL, at its place in `urls`; `\| Rule: running-environment` when the wheel was picked for this environment over another compatible wheel |
 | `version` | the PyPI JSON API lists the release's version (`info.version`); `\| Rule: latest` when the URL named no version |
+| `verified_using` | two claims of the file's SHA-256, each naming it in `Value`: Pitloom measured it from the bytes, and the PyPI JSON API states the same (`Agrees`) |
 
 For example, for the latest release of a pure-Python project:
 
 ```text
 download_url: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/url | Asserter: other-party | Basis: declared
 version: Source: PyPI JSON API | Kind: registry | Location: #/info/version | Asserter: originator | Basis: declared | Rule: latest
+verified_using: Source: demo-1.0.0-py3-none-any.whl | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: content-hash | Basis: measured | Agrees: PyPI JSON API | Value: sha256:<hex>
+verified_using: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/digests/sha256 | Asserter: other-party | Basis: detected | Value: sha256:<hex>
 ```
 
-The SBOM does not record the release page, the file's SHA-256 (it is
-measured and checked against PyPI's, and a mismatch is refused), a
-pre-release or yanked status, the wheel's tags or how many compatible wheels
+The SBOM does not record the release page, a pre-release or yanked status, the wheel's tags or how many compatible wheels
 were passed over: the run's `INFO:`
 lines say which release was read when the URL named none, that a file read
 is yanked, and which wheel was picked among several (see

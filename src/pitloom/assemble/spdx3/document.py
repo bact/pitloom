@@ -27,6 +27,7 @@ from typing import Any
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_batches import ModelBatches, settled_model_ids
+from pitloom.assemble.spdx3._archive_hash import add_archive_hash
 from pitloom.assemble.spdx3._dep_conflicts import attach_dependency_conflicts
 from pitloom.assemble.spdx3._dep_groups import project_dependencies
 from pitloom.assemble.spdx3._document_conflicts import attach_metadata_field_conflicts
@@ -185,8 +186,8 @@ def build(
     for each dependency, and which licence files of a dependency are read.
     *identity_info_due* is called before the unknown-identity ``INFO:``
     (given with a *registry*) and returns whether to log it, so a batch logs
-    it once. ``doc.acquisition`` (a downloaded archive) adds one provenance
-    record on the main package
+    it once. ``doc.acquisition`` (a downloaded archive) adds the
+    archive's hash and one provenance record on the main package
     (:func:`~pitloom.assemble.spdx3.provenance_acquisition.acquisition_provenance`),
     written last so that no other element's id changes for it. The run
     record of *run_settings* (what was in force, no default) comes after
@@ -441,6 +442,7 @@ def build(
     obtained: dict[str, str] = {}
     if doc.acquisition is not None:
         asked = asked_of(doc.acquisition)
+        add_archive_hash(main_package, doc.acquisition.sha256)
         obtained = acquisition_provenance(doc.acquisition)
     elif doc.git_state is not None:
         asked = asked_of_git(doc.git_state)

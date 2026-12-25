@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-10
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,8 +15,9 @@ https://github.com/bact/pitloom/blob/main/skills/sbom-generate/references/).
 An SBOM from `loom wheel <url>`, `loom project <url>` or `loom generate <url>`
 on `https://pypi.org/project/<name>/[<version>/]` (Pitloom 0.24.0 or later) is
 the SBOM of a wheel or an sdist whose main package's `software_downloadLocation`
-is the exact URL of the file fetched, plus one provenance record on the main
-package: two claims of the PyPI JSON API, `download_url` and `version`
+is the exact URL of the file fetched and whose `verifiedUsing` holds its
+SHA-256, plus one provenance record on the main package: PyPI's claims
+(`download_url`, `version`, `verified_using`) and Pitloom's own of the hash
 (an `Annotation`, and the same claims in the package `comment` after
 `Metadata provenance/2:`). What follows for this skill:
 
@@ -27,15 +28,14 @@ package: two claims of the PyPI JSON API, `download_url` and `version`
   effect), and do not run `loom enrich` for it: the downloaded file is gone, so there is
   no model file to read.
 - **The record is not an enrichment target.** Never edit it, restate it in a
-  fragment or mark it `inferred`: it is PyPI's own record of the file and
-  the release.
+  fragment or mark it `inferred`: it is PyPI's and Pitloom's record of
+  the file and the release.
 - **Hash elements (NTIA, FSCT, CISA 2026, BSI "Component Hash").** The
-  archive's SHA-256 is not in the SBOM (Pitloom checked it against PyPI's
-  and does not record it). A wheel's main package has a Merkle root over its
-  payload files (`verifiedUsing`, not an artefact hash); an sdist's has none.
-  Report the element as a gap with that cause; the digest is on the PyPI
-  release page (an outside source, step 5), and a fragment holding it cannot
-  be merged here.
+  archive's SHA-256 is in the main package's `verifiedUsing`, with the comment
+  `SHA-256 of the archive file`: that element is met. Before it, a wheel's
+  package has a Merkle root over its payload files, not an artefact hash. A
+  standard that asks for SHA-512 (BSI) stays a gap: Pitloom does not compute
+  one here, and a registered fragment holding it is not merged (above).
 - **The platform shapes the SBOM.** A wheel is picked for the Python and
   platform Pitloom ran on (`Rule: running-environment` on
   `download_url` when another compatible wheel was passed over): the

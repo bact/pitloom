@@ -233,24 +233,27 @@ GitHub Action) and on every machine:
 
 A wheel or sdist that Pitloom downloaded from a PyPI URL
 ([SBOM from a PyPI URL](pypi-urls.md)) carries one more provenance record, on
-the main package, written last so that no other id changes. It holds two
-[claims](metadata-provenance.md#content-facts-the-claim-form) about two values
+the main package, written last so that no other id changes. It holds the
+[claims](metadata-provenance.md#content-facts-the-claim-form) about three values
 the main package holds because the file was downloaded: its
-`software_downloadLocation`, the exact URL of the file fetched, and its
-version as PyPI lists the release. They read, for example:
+`software_downloadLocation`, the exact URL of the file fetched, its
+version as PyPI lists the release, and the file's SHA-256 in `verifiedUsing`.
+They read, for example:
 
 ```text
 download_url: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/url | Asserter: other-party | Basis: declared
 version: Source: PyPI JSON API | Kind: registry | Location: #/info/version | Asserter: originator | Basis: declared | Rule: latest
+verified_using: Source: demo-1.0.0-py3-none-any.whl | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: content-hash | Basis: measured | Agrees: PyPI JSON API | Value: sha256:<hex>
+verified_using: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/digests/sha256 | Asserter: other-party | Basis: detected | Value: sha256:<hex>
 ```
 
 - `Rule: running-environment`: the wheel was picked for the running
   environment over at least one other compatible wheel; `Rule: latest`: the
   URL named no version.
-- No entry holds a value of its own. The release page, the file's SHA-256
-  (measured, and checked against the one PyPI declares: a mismatch is
-  refused), a pre-release or yanked status, a wheel's tags and the count of
-  wheels passed over are in no element, so have no entry. The
+- `Value` tells the file's hash from a wheel's Merkle root, which is in
+  `verifiedUsing` too. PyPI's is always the same: a mismatch is refused.
+- The release page, a pre-release or yanked status, a wheel's tags and the
+  count of wheels passed over are in no element, so have no entry. The
   run's `INFO:` lines say which release and wheel were read and a yank
   ([Messages](pypi-urls.md#messages)).
 - When the URL names the project otherwise than PyPI was asked for it
@@ -259,4 +262,4 @@ version: Source: PyPI JSON API | Kind: registry | Location: #/info/version | Ass
   for: `"asked": {"target": "<the URL without query and fragment>"}`, with
   `"version": "1.0"` when the version differs. Each is compared as text, as
   typed and as read.
-- `detail = "minimal"` keeps both.
+- `detail = "minimal"` keeps them all.

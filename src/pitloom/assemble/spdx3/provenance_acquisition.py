@@ -7,18 +7,21 @@
 makes of the values the main package holds because the archive was
 downloaded.
 
-Two values: the package's download location, the exact URL of the file
-fetched (``download_url``), and its version as the index lists the
-release (``version``, beside the claim of the archive's own metadata).
+Three values: the package's download location, the exact URL of the file
+fetched (``download_url``), its version as the index lists the
+release (``version``, beside the claim of the archive's own metadata) and
+the SHA-256 of the file (``verified_using``, beside the claim of a wheel's
+Merkle root: :mod:`pitloom.assemble.spdx3._archive_hash`), measured from the
+bytes and checked against the index's.
 Each is a typed claim in the claim form
 (:func:`~pitloom.core.legacy_entry.claim_entry`), which
 :func:`~pitloom.assemble.spdx3.provenance.emit_provenance` writes on the
 main package. An entry is about a value the SBOM holds: the release page,
-the file's two digests, the release's status, a wheel's tags and the count
+the release's status, a wheel's tags and the count
 of wheels passed over have no entry, as no element holds them (gap FG-15).
 
 The printer sanitises each value, so text from the index cannot add a
-segment; neither claim writes a value of its own.
+segment; only the claims of the hash write a value of their own.
 
 See also: :class:`pitloom.core.acquisition.Acquisition` (the record),
 :func:`pitloom.assemble.generate_pypi_sbom` (which sets it) and
@@ -29,8 +32,10 @@ from __future__ import annotations
 
 from typing import Final
 
+from pitloom.assemble.spdx3._archive_hash import archive_hash_entry
 from pitloom.core import claim
 from pitloom.core.acquisition import Acquisition
+from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.run_settings import run_record_text
@@ -48,6 +53,19 @@ DOWNLOAD_URL_FIELD: Final = "download_url"
 VERSION_FIELD: Final = "version"
 
 
+def _in_answer(acquisition: Acquisition, *keys: str) -> claim.SourceRef:
+    """The index's answer, at *keys* of the file's place in its ``urls``
+    when the record keeps that place."""
+    pointer: str | None = None
+    if acquisition.url_index is not None:
+        pointer = "/".join(("#/urls", str(acquisition.url_index), *keys))
+    return claim.SourceRef(
+        label=acquisition.declared_by,
+        kind=claim.KIND_REGISTRY,
+        location=pointer,
+    )
+
+
 def _download_url(acquisition: Acquisition) -> claim.Claim:
     """The URL the file was downloaded from, which the index's answer lists
     (its own record), at the file's place in the answer's ``urls`` when
@@ -59,19 +77,12 @@ def _download_url(acquisition: Acquisition) -> claim.Claim:
             registered rule (:func:`~pitloom.core.legacy_entry.claim_entry`
             refuses the claim).
     """
-    pointer: str | None = None
-    if acquisition.url_index is not None:
-        pointer = f"#/urls/{acquisition.url_index}/url"
     rule: str | None = None
     if acquisition.compatible_skipped:
         rule = acquisition.chosen_by
     return claim.Claim(
         field=DOWNLOAD_URL_FIELD,
-        source=claim.SourceRef(
-            label=acquisition.declared_by,
-            kind=claim.KIND_REGISTRY,
-            location=pointer,
-        ),
+        source=_in_answer(acquisition, "url"),
         asserter=claim.OTHER_PARTY,
         basis=claim.DECLARED,
         rule=rule,
@@ -99,10 +110,16 @@ def _release_version(acquisition: Acquisition) -> claim.Claim:
 
 def acquisition_provenance(acquisition: Acquisition) -> dict[str, str]:
     """The provenance record of *acquisition*, in a fixed order: the claim
-    of the download location, then the index's claim of the version."""
+    of the download location, the index's claim of the version, then those of
+    the file's SHA-256."""
     return {
         DOWNLOAD_URL_FIELD: claim_entry(_download_url(acquisition)),
         VERSION_FIELD: claim_entry(_release_version(acquisition)),
+        VERIFIED_USING_FIELD: archive_hash_entry(
+            acquisition.filename,
+            acquisition.sha256,
+            stated=_in_answer(acquisition, "digests", "sha256"),
+        ),
     }
 
 
