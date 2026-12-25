@@ -79,8 +79,8 @@ FRAGMENT_CONFLICT: Final = Message(
     actor="user",
     advice="Tell the user the SBOM states the kept value and lists the "
     "dropped one, if at all, in the element's conflict record only. If the "
-    "kept value is the wrong one, they fix whichever source is wrong (the project metadata or the "
-    f"fragment) and generate again. Do not edit either for them; {ASK_FIRST}",
+    "kept value is the wrong one, they fix whichever source is wrong (the "
+    f"project metadata or the fragment) and generate again. Do not edit either for them; {ASK_FIRST}",
     subject_key="ELEMENT",
     since=_SINCE,
 )
