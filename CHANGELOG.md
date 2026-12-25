@@ -457,6 +457,7 @@ and this project adheres to
 [#887]: https://github.com/bact/pitloom/pull/887
 [#888]: https://github.com/bact/pitloom/pull/888
 [#889]: https://github.com/bact/pitloom/pull/889
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
