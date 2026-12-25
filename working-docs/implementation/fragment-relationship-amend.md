@@ -300,7 +300,7 @@ of the base model and the stub, and the noted object was gone. Rejected.)
   file, the only model with its bytes, said in an `INFO:`, as is a hard or
   symbolic link from elsewhere (the card beside it is another); else refused
   where one has its bytes or its name (`input-not-found/project-model`). "Its
-  bytes" is of every file that holds the weights (`_model_weight_files.py`): the
+  bytes" is also of these other files of weights (`_model_weight_files.py`): the
   OpenVINO `.bin`, the external data an ONNX model states
   (`onnx_external.py`), the other shards by their names
   (`-00001-of-00002`); one that differs or is missing on either side is no
@@ -321,6 +321,10 @@ Known gaps:
   fragments, `Llama` can be either, and gets a package of its own. Fragments
   that describe one stub in several ways (a version or an organisation in only
   some) can add packages on a second merge in the same way.
+- A copy whose other weights differ is still taken as the project's model, with
+  the `INFO:`, where nothing Pitloom reads names those files: HDF5 external
+  storage, an ONNX Runtime `EPContext` cache, shards with no total in their
+  names (`consolidated.00.pth`).
 - A registry on one side only: with one that holds only the first of two
   models named `m`, the second is `AIPackage-m-1`, which without it is the
   first. A base SBOM made with it and a fragment without, or the reverse: what

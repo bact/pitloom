@@ -12,9 +12,11 @@ See also: tests/assemble/test_model_in_project.py.
 
 from __future__ import annotations
 
+import errno
 import json
 import os
 import shutil
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -24,6 +26,7 @@ import pytest
 from pitloom.__main__ import main
 from pitloom.assemble import (
     _model_in_project,
+    _model_weight_files,
     enrich_model,
     generate_project_sbom,
 )
@@ -31,7 +34,7 @@ from pitloom.assemble._model_weight_files import same_weights
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.file_hash import sha256_digest
 from pitloom.extract.ai_model.onnx_external import external_data_files
-from pitloom.id_registry import AI_PACKAGE_TYPE, IdRegistry
+from pitloom.id_registry import AI_PACKAGE_TYPE, IdRegistry, RegistryEntry
 from pitloom.messages import CodedFileNotFoundError
 from tests._model_fixtures import copy_directory_fixture, unread_files
 from tests._symlink import CAN_SYMLINK
@@ -55,10 +58,12 @@ def _run(monkeypatch: pytest.MonkeyPatch, *argv: object) -> int:
 def _registry_of(sbom: Path, project: Path) -> dict[str, Any]:
     """The option for a registry of the ids of *sbom*, which is made again with
     it: it holds the base model by its name."""
-    options = {"id_registry": project / "ids.json"}
+    options: dict[str, Any] = {"id_registry": project / "ids.json"}
     held = IdRegistry("https://example.org/ids", path=options["id_registry"])
     held.import_sbom(sbom)
-    assert any(name == AI_PACKAGE_TYPE for name, _ in held.elements)
+    graph = json.loads(sbom.read_text(encoding="utf-8"))["@graph"]
+    (base,) = {e["spdxId"] for e in graph if e.get("name", "").endswith("basey")}
+    held.elements[AI_PACKAGE_TYPE, "basey"] = RegistryEntry(base, None)
     held.save()
     text = generate_project_sbom(project, enrich=True, **options)
     sbom.write_text(text, encoding="utf-8")
@@ -160,15 +165,21 @@ def _onnx(folder: Path, mark: bytes) -> tuple[Path, Path]:
     return model, weights
 
 
-def _shards(folder: Path, mark: bytes) -> tuple[Path, Path]:
-    model = folder / "m-00001-of-00002.safetensors"
+def _shards(
+    folder: Path, mark: bytes, name: str = "m-{:05d}-of-00002"
+) -> tuple[Path, Path]:
+    model = folder / f"{name.format(1)}.safetensors"
     write_safetensors(model, "first")
-    other = folder / "m-00002-of-00002.safetensors"
+    other = folder / f"{name.format(2)}.safetensors"
     write_safetensors(other, mark.decode())
     return model, other
 
 
-@pytest.mark.parametrize("write", [_openvino, _onnx, _shards])
+def _short_shards(folder: Path, mark: bytes) -> tuple[Path, Path]:
+    return _shards(folder, mark, "m-{}-of-2")
+
+
+@pytest.mark.parametrize("write", [_openvino, _onnx, _shards, _short_shards])
 def test_a_copy_is_the_model_only_with_all_its_weights(
     tmp_path: Path,
     capfd: pytest.CaptureFixture[str],
@@ -183,18 +194,51 @@ def test_a_copy_is_the_model_only_with_all_its_weights(
     copy, weights = write(away, b"ours")
     (away / "README.md").write_bytes(CARD.format("OTHER").encode())
     assert copy.read_bytes() == model.read_bytes()
+    for path in (ours, weights):  # as an unpacked archive's
+        os.utime(path, (1, 1))
     capfd.readouterr()
     assert subject_of(copy, project) == want
     assert f"same bytes, FILE=demo/a/{model.name}" in capfd.readouterr().err
     weights.write_bytes(weights.read_bytes().replace(b"ours", b"them"))
-    for path in (ours, weights):  # as an unpacked archive's: one size and time
-        os.utime(path, (1, 1))
+    os.utime(weights, (1, 1))  # another file of the size and time of the last
     with pytest.raises(CodedFileNotFoundError, match=f"demo/a/{model.name}"):
         enrich_model(copy, project_target=project)
     if write is not _openvino:  # an ``.xml`` alone is no model
         weights.unlink()
         with pytest.raises(CodedFileNotFoundError, match=f"demo/a/{model.name}"):
             enrich_model(copy, project_target=project)
+
+
+@pytest.mark.parametrize("package", [True, False], ids=["damaged", "no-onnx"])
+def test_a_copy_of_an_onnx_model_that_is_not_parsed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, package: bool
+) -> None:
+    """What files it has its weights in is not known."""
+    project = twin_project(tmp_path / "p", "z")
+    model, _ = _onnx(project / "demo" / "a", b"ours")
+    if package:
+        model.write_bytes(b"\x08\x07\xff\xff\xffgarbage" * 9)
+    else:
+        monkeypatch.setitem(sys.modules, "onnx", None)
+    copy = tmp_path / "o" / model.name
+    copy.parent.mkdir()
+    shutil.copyfile(model, copy)
+    with pytest.raises(CodedFileNotFoundError, match="demo/a/m.onnx"):
+        enrich_model(copy, project_target=project)
+    enrich_model(model, project_target=project)  # the project's own is one
+
+
+def test_a_weights_file_that_cannot_be_read_shows_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    models = [_openvino(tmp_path / folder, b"w")[0] for folder in "ab"]
+    assert same_weights(models[0], models[1], AiModelFormat.OPENVINO)
+
+    def refuse(path: Path) -> bytes:
+        raise OSError(errno.EIO, os.strerror(errno.EIO), str(path))
+
+    monkeypatch.setattr(_model_weight_files, "sha256_digest", refuse)
+    assert not same_weights(models[0], models[1], AiModelFormat.OPENVINO)
 
 
 @pytest.mark.skipif(not CAN_SYMLINK, reason="needs the right to make a symlink")
@@ -300,6 +344,7 @@ def test_external_data_is_found_wherever_a_tensor_is(tmp_path: Path) -> None:
     names += [
         f"{s}-{part}" for s in ("s", "ss", "top-s") for part in ("indices", "values")
     ]
+    model.graph.initializer.add(name="inside", data_type=1, dims=[1])
     path = tmp_path / "m.onnx"
     path.write_bytes(model.SerializeToString())
     assert external_data_files(path) == sorted(names)
