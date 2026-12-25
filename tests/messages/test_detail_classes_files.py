@@ -18,6 +18,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -112,6 +113,41 @@ def _json_case(function: str, text: str) -> Case:
     )
 
 
+def _versions_differ(env: Env) -> Outcome:
+    """Two SBOMs, loaded as of two SPDX versions."""
+    versions = {"a.json": "3.0.0", "b.json": "3.0.1"}
+    for name in versions:
+        (env.tmp / name).write_bytes(b"{}")
+
+    def load(_core: object, path: str) -> SimpleNamespace:
+        pretty = versions[Path(path).name]
+        return SimpleNamespace(version=SimpleNamespace(pretty=pretty))
+
+    env.monkeypatch.setattr("pitloom.cli.commands._spdx3_validation._load", load)
+    return cli(env, "fragment", "validate", *(env.tmp / name for name in versions))
+
+
+def _unknown_version(env: Env) -> Outcome:
+    """An SBOM the validator does not know the context of."""
+    (env.tmp / "a.json").write_bytes(b'{"@context": "x"}')
+    return cli(env, "fragment", "validate", env.tmp / "a.json")
+
+
+def _nested_too_deeply(env: Env) -> Outcome:
+    """An SBOM the schema check cannot follow."""
+    (env.tmp / "a.json").write_bytes(b"{}")
+
+    def fail(_data: object) -> None:
+        raise RecursionError("maximum recursion depth exceeded")
+
+    module = "pitloom.cli.commands._spdx3_validation"
+    document = SimpleNamespace(source="a.json", data={}, graph=(), version=None)
+    rules = (SimpleNamespace(iter_errors=fail), None)
+    env.monkeypatch.setattr(f"{module}._load", lambda _core, _path: document)
+    env.monkeypatch.setattr(f"{module}._rules", lambda _core, _version: rules)
+    return cli(env, "fragment", "validate", env.tmp / "a.json")
+
+
 def _id_import(env: Env) -> Outcome:
     (env.tmp / "s.json").write_bytes(b'{"@graph": [], "n": NaN}')
     return cli(env, "id", "import", env.tmp / "s.json", "-o", env.tmp / "r.json")
@@ -197,6 +233,33 @@ def _lock_case(kind: str, trigger: Trigger, code: str) -> Case:
 
 
 CASES = [
+    Case(
+        "DocumentsNotLoadedError",
+        ("pitloom.cli.commands._spdx3_validation", "DocumentsNotLoadedError"),
+        ("src/pitloom/cli/commands/_spdx3_validation.py", "_load_all"),
+        "carrier",
+        _versions_differ,
+        code="sbom-invalid",
+        payload=lambda _exc: "could not be validated",
+    ),
+    Case(
+        "DocumentsNotLoadedError",
+        ("pitloom.cli.commands._spdx3_validation", "DocumentsNotLoadedError"),
+        ("src/pitloom/cli/commands/_spdx3_validation.py", "_parsed"),
+        "carrier",
+        _unknown_version,
+        code="sbom-invalid",
+        payload=lambda _exc: "could not be validated",
+    ),
+    Case(
+        "DocumentsNotLoadedError",
+        ("pitloom.cli.commands._spdx3_validation", "DocumentsNotLoadedError"),
+        ("src/pitloom/cli/commands/_spdx3_validation.py", "_of_document"),
+        "carrier",
+        _nested_too_deeply,
+        code="sbom-invalid",
+        payload=lambda _exc: "could not be validated",
+    ),
     Case(
         "_NonJsonConstant",
         ("pitloom._sbom_document", "_NonJsonConstant"),

@@ -293,6 +293,11 @@ class PitloomConclusions:
                 r for r in rels if len(r.to) == 1 and _value_of(by_id, r.to[0]) in ours
             ]
 
+    def is_ours(self, rel: spdx3.Relationship) -> bool:
+        """Whether Pitloom concluded the licence of *rel*, in its document."""
+        kind = spdx3.RelationshipType.hasConcludedLicense
+        return rel.relationshipType == kind and any(rel is o for o in self._ours)
+
     def drop_superseded(self) -> None:
         """Drop from the merged graph each licence Pitloom concluded for an
         element that a conclusion not Pitloom's, of another licence, is

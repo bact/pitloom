@@ -74,7 +74,7 @@ def _edges(sbom_json: str) -> set[tuple[str, str]]:
     return {
         (names[e["from"]], names[to])
         for e in graph
-        if e.get("type") == "Relationship" and e["relationshipType"] == "dependsOn"
+        if e.get("relationshipType") == "dependsOn"
         for to in e["to"]
     }
 

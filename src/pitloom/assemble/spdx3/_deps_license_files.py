@@ -313,8 +313,12 @@ def dist_licences(
         return DistLicences()
     headers = pkg_meta.get_all("License-File") or []
     # With License-File headers, the copyright reader says what is lost.
-    found = dist_license_files(dist, headers, say_lost=None if headers else dist_name)
-    files = {_listed_as(str(p)): p for p in found}
+    files = {
+        _listed_as(str(p)): p
+        for p in dist_license_files(
+            dist, headers, say_lost=None if headers else dist_name
+        )
+    }
     unread: dict[str, Unread] = {}
 
     def read(listed: str) -> StatedLicence | None:
