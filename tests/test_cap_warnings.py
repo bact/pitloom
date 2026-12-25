@@ -137,7 +137,10 @@ _ALLOWED = {
     "core/_models_wheel_types.py:_ECHO_LIMIT": _DISPLAY,
     "core/_models_wheel_types.py:_MAX_SIGNIFICANT_DIGITS": "over it: ERROR",
     "core/source_metadata.py:SOURCE_METADATA_MAX_DEPTH": _SHOWN,
-    "core/claim/_string.py:_MAX_NUMBER_DIGITS": "over it: the parser gives a problem",
+    "core/claim/numbered_keys.py:_MAX_NUMBER_DIGITS": (
+        "over it: the parser gives a problem"
+    ),
+    "core/claim/numbered_keys.py:_MAX_PLACE": "over it: the parser gives a problem",
     "core/canonical_json.py:MAX_SAFE_INTEGER": _NOT_INPUT,
     "core/given_file.py:FETCH_MAX_BYTES": "over it: the reader's own warning",
     "extract/ai_model/coreml_package.py:_MAX_PARTS": (

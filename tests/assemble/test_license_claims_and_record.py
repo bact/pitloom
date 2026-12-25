@@ -123,3 +123,17 @@ def test_a_masked_text_is_said_once(
     assert "s3cret" not in sbom
     lines = [c for c, _ in coded(caplog)]
     assert lines.count("credentials-unsafe/conflict-masked") == 1
+
+
+@pytest.mark.parametrize("cleared", [None, " "], ids=["none", "blank"])
+def test_a_licence_the_caller_took_out_leaves_its_classifiers(
+    cleared: str | None, tmp_path: Path
+) -> None:
+    listed = ["License :: OSI Approved :: MIT License"]
+    listed += ["License :: OSI Approved :: BSD License"]
+    text = f'[project]\nname = "demo"\nversion = "1"\nclassifiers = {listed}\n'
+    (tmp_path / "pyproject.toml").write_bytes(text.encode())
+    metadata = read_project(tmp_path)[0]
+    metadata.license_name = cleared
+    graph = project_graph(metadata)
+    assert not licence_claims(graph, main_package(graph))
