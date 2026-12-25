@@ -29,6 +29,7 @@ from pitloom.extract._license_root_read import DECLARED_KEY
 from pitloom.extract.project import read_project
 from tests._root_licence import MIT_TEXT, main_package
 from tests.assemble._licence_conflict_cases import (
+    APACHE,
     TROVE,
     Case,
     lacking,
@@ -46,6 +47,7 @@ from tests.assemble._licence_conflict_records import (
     kept,
     licence_records,
     passed,
+    stands,
 )
 
 pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
@@ -107,6 +109,30 @@ CASES = {
         ["Dual"],
         [],
         differ(kept("Dual", _PY), passed("Internal", _CFG, why=_NOT), reason=_UNKNOWN),
+    ),
+    # the installed copy's value, over a list of no version and the word of the script
+    "a-later-source-is-kept": Case(
+        with_setup_py(
+            f"license='Dual', classifiers=['{TROVE}{APACHE}']",
+            "",
+            **{"p.egg-info/PKG-INFO": f"{_HEAD}License: MIT\n"},
+        ),
+        ["MIT"],
+        [],
+        differ(
+            kept("MIT", "PKG-INFO"), passed(APACHE, _PY), passed("Dual", _PY, why=_NOT)
+        ),
+    ),
+    # none gave way, so none is by the order of sources
+    "a-text-beside-a-name": Case(
+        with_setup_py("license='Some terms\\n  \\nof mine'", "", LICENSE="Dual\n"),
+        ["Dual", "Some terms\n\nof mine"],
+        [],
+        differ(
+            stands("Some terms\n\nof mine", _PY),
+            stands("Dual", "LICENSE"),
+            reason=_UNKNOWN,
+        ),
     ),
     "a-term-of-the-expression-kept": Case(
         with_setup_py(f"classifiers={[_MIT, _ISC]}", "license = MIT OR Apache-2.0"),
