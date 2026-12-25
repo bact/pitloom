@@ -195,7 +195,7 @@ FRAGMENT_UNSUPPORTED_DEFAULT: Final = Message(
     "defaults are read as usual. In the merged SBOM, a value of such a field "
     "with no entry of its own has no default, so the SBOM does not say where it "
     "came from. The fragment's file is not changed.",
-    effect="none",
+    effect="thinner",
     actor="none",
     advice="Nothing to do. To keep such a default, merge the fragments with a "
     "Pitloom as new as the one that wrote them.",

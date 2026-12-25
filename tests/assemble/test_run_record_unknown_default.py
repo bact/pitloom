@@ -133,6 +133,7 @@ def test_the_default_is_left_out_and_the_rest_of_the_record_kept(
         ("a__b", {}, False),
         ("a.", {}, False),
         ("a\n", {}, False),
+        ("1a", {}, False),
         ("a|b", {}, False),
         ("name", "measured", False),
         ("name", [], False),
@@ -149,6 +150,7 @@ def test_the_default_is_left_out_and_the_rest_of_the_record_kept(
         "two-underscores",
         "last-dot",
         "newline",
+        "digit-first",
         "bar",
         "text",
         "list",
@@ -228,6 +230,29 @@ def test_two_records_of_one_fragment_are_said_in_one_line(
     assert "12 default(s) this version does not know, among them: f00, " in line
     assert "f09" in line and "f10" not in line
     assert _adopted(merged)["scope"]
+
+
+def test_ten_names_are_all_listed(
+    graph: _Graph, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    names = [f"f{i:02}" for i in range(10)]
+    with caplog.at_level(logging.INFO):
+        _merge(tmp_path / "m", _with(graph, **{name: {} for name in names}))
+    (line,) = _said(caplog)
+    assert "among them" not in line
+    assert line.endswith(f"10 default(s) this version does not know: {', '.join(names)}")
+
+
+def test_the_first_record_by_id_is_named(
+    graph: _Graph, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    newer = _with(graph, **{_URL: _LATER})
+    (record,) = [e for e in newer if '"kind": "run"' in e.get("statement", "")]
+    second = {**record, "spdxId": record["spdxId"] + "-2"}
+    with caplog.at_level(logging.INFO):
+        _merge(tmp_path / "m", [second, *newer])
+    (line,) = _said(caplog)
+    assert f"ELEMENT={record['spdxId']}: " in line
 
 
 def test_a_merged_document_merges_again_with_no_line(

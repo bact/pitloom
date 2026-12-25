@@ -46,12 +46,16 @@ word in a hand-written fragment is seen. Its exit status is unchanged.
 ## A default of a later Pitloom
 
 A later Pitloom may write a run-record default for another field. A merge
-leaves that default out, keeps the rest of the record (its settings, its
-other defaults and its scope) and says once for each fragment:
+leaves that default out, keeps the rest of the record (its settings and its
+other defaults) and says once for each fragment:
 
 ```text
 INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: run record adopted; left out <number> default(s) this version does not know: <field>, ... [fragment-unsupported/default]
 ```
+
+The record's scope is kept only for the kinds of element that its known
+defaults apply to. A record whose defaults are all unknown is therefore kept
+with an empty scope (`scope: {}`), which reaches nothing.
 
 In the merged document, a value of such a field with no entry of its own has
 no default: the document does not say where it came from. The default is not

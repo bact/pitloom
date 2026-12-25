@@ -151,7 +151,7 @@ values pages.
 - **Means**: A run record of an SBOM fragment holds a default for a field that
   this version of Pitloom knows no default of: usually a later version wrote the
   fragment.
-- **SBOM effect**: none: the SBOM states what the input holds.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Adopted the record without that default; its settings and
   other defaults are read as usual. In the merged SBOM, a value of such a field
   with no entry of its own has no default, so the SBOM does not say where it
