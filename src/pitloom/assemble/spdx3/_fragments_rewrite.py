@@ -26,7 +26,8 @@ __all__ = ["envelope_roots", "move_id", "references_of", "rewrite_references"]
 def move_id(
     object_set: spdx3.SHACLObjectSet, element: spdx3.Element, new_id: str
 ) -> None:
-    """Give *element* of *object_set* the id *new_id*, which no object has.
+    """Give *element* of *object_set* the id *new_id*, which no object
+    of the index has (one held inline is not in it).
     Its one entry of the index is moved: ``create_index`` reads every object,
     and a merge does this for each element that takes a later id."""
     by_id = object_set.obj_by_id

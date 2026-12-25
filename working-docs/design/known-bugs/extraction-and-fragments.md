@@ -166,8 +166,8 @@ the one list.
   not written, `suppliedBy` names a missing id, and no line says it.
   *Found 2026-12-25, a review.*
 - [ ] **A merge may keep an element and an object that is none under one id
-  (low).** A package, then a `Hash` with its id: `keep_apart` looks at
-  `spdxId` only. A reference to the package cannot be read back.
+  (low).** A package, then a `Hash` with its id, or one held inline:
+  `keep_apart` looks at `spdxId` only. A reference to the package cannot be read back.
   *Found 2026-12-25, a review.*
 - [ ] **An extension of a custom type held inline with an `@id` makes the
   SBOM unreadable (low).** One valid fragment is enough: it is written at the

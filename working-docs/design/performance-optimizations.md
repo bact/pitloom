@@ -23,13 +23,14 @@ pre-release review. Not a regression: 0.25.2 takes the same time.
 
 **Which merges:** a file, package or dataset of an earlier input is the same
 (by SHA-256) as one of a later input, and the later id is the one to keep
-(`_MergeIndex.outranks`: more inputs use its namespace). That needs three
-inputs or more: one with ids of its own, then two that share ids through the
-ID registry. Any other merge measured is linear, two inputs included.
+(`_MergeIndex.outranks`: more inputs use its namespace). Typically three
+inputs: one with ids of its own, then two that share ids through the ID
+registry. Two are enough when the first also has an id of the second's
+namespace. Any other merge measured is linear.
 
-Seconds for `generate_merged_sbom()`, *n* files in each of three inputs, one run each,
-Python 3.13 on a 4-core Linux machine busy with other work (so
-read the growth, not the last digit):
+Seconds for `generate_merged_sbom()`, *n* files in each of three inputs, one
+run each, Python 3.13 on a 4-core Linux machine busy with other work (so read
+the growth, not the last digit):
 
 | Merge | n = 125 | 250 | 500 | 1,000 | 2,000 |
 | --- | -: | -: | -: | -: | -: |
@@ -40,7 +41,7 @@ read the growth, not the last digit):
 | Shared ids later, index entry moved | 0.32 | 1.2 | 3.8 | 13 | 51 |
 | The same, a relationship to each file | 0.66 | 2.1 | 6.6 | 23 | - |
 
-Two inputs, *n* = 1,000: 0.7 to 1.5 s, and 2.7 s with a relationship to each
+Two inputs with no such id, *n* = 1,000: 0.7 to 1.5 s, and 2.7 s with a relationship to each
 file of both.
 
 **Where the time went** (`cProfile`, *n* = 250): 93% in
@@ -50,8 +51,9 @@ the references of every element (`rewrite_references`, 16%).
 
 **Done:** `promote` moves the one index entry
 (`_fragments_rewrite.move_id`): seven to nine times faster at 500 and 1,000
-files. 1,500 random merges, with 295 such moves, gave the same SBOMs and
-lines before and after.
+files. 5,500 random merges, with 4,718 such moves, gave the same SBOMs and
+lines before and after. They can differ only when an object held inline has
+the id of an element: the rebuild indexed it, so the clash was then seen.
 
 **Left (S-M, not before 0.26.0):** still quadratic, through the rewriting.
 Collect the renames of a fragment and rewrite the references once after it.

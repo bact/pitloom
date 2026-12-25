@@ -387,8 +387,8 @@ and this project adheres to
   object of the wrong type fails, `[reference-type-invalid]` ([#000])
 - A merge no longer stops with a `TypeError` at a custom licence id mapped to
   nothing (`customIdToUri` without `value`) ([#000])
-- A merge of three or more files in which many elements take the id of a later
-  file is much faster ([#000])
+- A merge in which many elements take the id of a later file is much faster
+  ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
