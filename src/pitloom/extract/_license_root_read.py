@@ -45,6 +45,7 @@ from pitloom.extract._license_reading import (
 )
 from pitloom.extract._license_relation import statement_family, states_proprietary
 from pitloom.extract._license_statement import (
+    NO_MATCH,
     LicenseStatement,
     StatementSource,
     read_statement,
@@ -95,6 +96,9 @@ class RootRead:
     classified: bool = False
     #: The dependency it is of; ``None`` for the main package.
     package: str | None = None
+    #: Whether it is a file's text by the project's metadata: that of a
+    #: ``license.file`` table, or a file's own in a ``License`` header.
+    is_file_text: bool = False
 
     def beside(self, others: Iterable[RootRead]) -> RootRead:
         """It as it reads beside *others* (:func:`as_classified`)."""
@@ -135,6 +139,12 @@ class RootRead:
         if self.statement.path is None:
             return bool(written)
         return _looks_like_spdx_license_id(written) or self.is_broken
+
+    @property
+    def is_named_text(self) -> bool:
+        """Whether it is the text of a file the metadata names as the licence,
+        in words of its own (:attr:`is_file_text`)."""
+        return self.is_file_text and self.statement.outcome == NO_MATCH
 
 
 def subject_of(read: RootRead) -> dict[str, Any]:
@@ -237,7 +247,36 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     classified = carried is not None and not isinstance(carried.text, str)
     licence = RootLicence(value, entry)
     package = None if carried is None else carried.package
-    return RootRead(statement, licence, shown, text, source, classified, package)
+    read = RootRead(statement, licence, shown, text, source, classified, package)
+    return replace(read, is_file_text=_is_file_text(read, metadata))
+
+
+#: The end of the key of a table that names a licence file.
+_TABLE_KEY: Final = "license.file"
+
+
+def _is_file_text(read: RootRead, metadata: ProjectMetadata) -> bool:
+    """Whether *read*, the settled licence of *metadata*, holds a file's text:
+    a ``license.file`` table's, that of a file of the package, or the lines
+    a build backend wrote in ``License``."""
+    words, lines = same_words(read.text), "\n" in read.text.strip()
+    place = _location(read.source)
+    if place.endswith(_TABLE_KEY) or (
+        lines and place == "License" and not read.package
+    ):
+        return True
+    return any(
+        same_words(licence_text(one) or "") == words
+        for one in metadata.stated_licences
+        if (lines and is_project_file(one))
+        or _location(one.source).endswith(_TABLE_KEY)
+    )
+
+
+def _location(source: cm.SourceRef | None) -> str:
+    """The one key or header that *source* is at; empty when it has none."""
+    place = None if source is None else source.location
+    return place if isinstance(place, str) else ""
 
 
 def other_metadata(main: RootRead, metadata: ProjectMetadata) -> Iterator[RootRead]:

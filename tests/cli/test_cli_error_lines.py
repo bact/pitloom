@@ -228,7 +228,9 @@ def test_a_no_effect_warning_names_no_credential(
     """The subject of an ``option-no-effect`` warning, a URL a path
     collapsed (no ``://``), is named without its password."""
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(sys, "argv", ["loom", "generate", target, "-v", "-o", "o.json"])
+    monkeypatch.setattr(
+        sys, "argv", ["loom", "generate", target, "--allow-build", "-o", "o.json"]
+    )
     assert main()
     err = capsys.readouterr().err
     (warning,) = [ln for ln in err.splitlines() if "[option-no-effect]" in ln]

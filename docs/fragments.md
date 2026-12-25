@@ -394,8 +394,8 @@ the entry's `describes` label; the earlier key `role` is no longer read):
 PATH=fragments/model.spdx3.json DESCRIBES=ai_model REQUIRED=false EXISTS=true ELEMENTS=42 SHA256=match MODIFIED=2026-09-10T12:00:00+00:00 SAME_DOCUMENT=false
 ```
 
-`ELEMENTS` is the fragment's `@graph` entry count -- `0` for a JSON object
-with no `@graph` key (one element alone, or nothing), `-` if the file is
+`ELEMENTS` is the fragment's `@graph` entry count -- `1` for one element
+alone, with no `@graph` key, `0` for a JSON object with neither, `-` if the file is
 missing, unreadable, or holds no JSON object; `SHA256` is
 `-`/`unknown`/`match`/`mismatch` depending on whether a `sha256` is
 configured and, if so, whether the file could be checked -- display

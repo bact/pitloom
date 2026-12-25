@@ -57,8 +57,8 @@ class _Used:
 
 
 class Candidates:
-    """The candidates of the field *name*. *masks* holds each value read, as
-    a record is written, across the fields of a merge."""
+    """The candidates of the field *name*. *masks* holds each value of it
+    read, as a record is written."""
 
     def __init__(self, name: str, masks: dict[str, str]) -> None:
         self.found: list[cm.Candidate] = []
@@ -74,7 +74,8 @@ class Candidates:
         """*text* with its credentials masked."""
         shown = self._masks.get(text)
         if shown is None:
-            shown = self._masks[text] = masked_record_value(text)
+            shown = masked_record_value(text, self._name)
+            self._masks[text] = shown
         return shown
 
     def _likenesses(self, text: str) -> list[_Likeness]:

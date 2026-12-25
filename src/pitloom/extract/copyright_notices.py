@@ -28,9 +28,9 @@ from pitloom.core.legacy_entry import LegacyForm, legacy_claim_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_detect import (
     decode_text,
-    pick_license_names,
     read_license_file,
 )
+from pitloom.extract._license_file_name import pick_license_names
 
 __all__ = [
     "COPYRIGHT_FIELD",
@@ -165,13 +165,18 @@ def find_copyright_notices(text: str) -> list[str]:
 
 
 def read_license_text(
-    path: Path, root: Path | None = None, *, shown: str | None = None
+    path: Path,
+    root: Path | None = None,
+    *,
+    shown: str | None = None,
+    say_pointer: bool = False,
 ) -> str | None:
     """The text of the licence file *path*, read as a project's own
     (:func:`~pitloom.extract._license_detect.read_license_file`: capped,
     with *root* not read outside it, a present file that is not read warned
-    about, named *shown*); ``None`` when not read."""
-    raw = read_license_file(path, root, shown=shown)
+    about, named *shown*, a Git LFS pointer with *say_pointer*); ``None``
+    when not read."""
+    raw = read_license_file(path, root, shown=shown, say_pointer=say_pointer)
     return None if raw is None else decode_text(raw, errors="replace")
 
 
@@ -201,7 +206,7 @@ def copyright_from_members(
     *members* (basename to bytes, as
     :func:`~pitloom.extract._license_detect.license_candidates_from_members`
     takes them), read in the order
-    :func:`~pitloom.extract._license_detect.pick_license_names` gives;
+    :func:`~pitloom.extract._license_file_name.pick_license_names` gives;
     *archive* names the archive they come from. ``None`` when no file
     holds a notice."""
     found = join_copyright_notices(

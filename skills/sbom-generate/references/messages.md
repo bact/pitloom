@@ -162,11 +162,14 @@ the table of prefixes.
   `registry-hash-missing`, `registry-identity-missing`,
   `registry-key-ambiguous`, `registry-key-moved`, `registry-path-key-unusable`
 - [Licences](messages-licences.md): `license-ambiguous`,
-  `license-ambiguous/family`, `license-ambiguous/notice`,
-  `license-ambiguous/several-texts`, `license-conflict`,
-  `license-conflict/license-file`, `license-db-missing`, `license-db-unusable`,
+  `license-ambiguous/custom-text`, `license-ambiguous/family`,
+  `license-ambiguous/near-miss`, `license-ambiguous/notice`,
+  `license-ambiguous/several-texts`, `license-ambiguous/tie`,
+  `license-conflict`, `license-conflict/license-file`, `license-db-missing`,
+  `license-db-unusable`, `license-lfs-pointer`, `license-relationship-invalid`
+- [Licence expressions](messages-licence-expressions.md):
   `license-expression-invalid`, `license-expression-invalid/resolved`,
-  `license-expression-malformed`, `license-relationship-invalid`
+  `license-expression-malformed`
 - [SBOM fragments](messages-fragments.md): `datetime-missing`,
   `fragment-digest-invalid`, `fragment-invalid`,
   `fragment-invalid/claim-string`, `fragment-invalid/provenance`,

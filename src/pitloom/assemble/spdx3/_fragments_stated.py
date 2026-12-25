@@ -36,13 +36,13 @@ from pitloom.assemble.spdx3._provenance_comment import (
 )
 from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
 from pitloom.assemble.spdx3.provenance import annotation_fields_statement
-from pitloom.assemble.spdx3.provenance_acquisition import DOWNLOAD_URL_FIELD
 from pitloom.core import claim as cm
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim.agrees import sound_agrees
 from pitloom.core.claim.class_problems import blocking
 from pitloom.core.claim.conflict import LIST_FIELDS, parse_conflict_statement
 from pitloom.core.evidence import BYTE_SIZE_FIELD
+from pitloom.core.field_origin import URL_RECORD_NAMES
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import HYPERPARAMETER_PREFIX
 from pitloom.core.path_below import nfc
@@ -66,8 +66,7 @@ __all__ = [
 #: own name in snake_case, less its profile.
 _FIELDS: Final[dict[str, str]] = {
     "software_packageVersion": "version",
-    "software_downloadLocation": DOWNLOAD_URL_FIELD,
-    "software_homePage": "home_page_url",
+    **URL_RECORD_NAMES,
     "dataset_datasetSize": BYTE_SIZE_FIELD,
 }
 #: A property of ``key``/``value`` entries -> the stem of the field of one.

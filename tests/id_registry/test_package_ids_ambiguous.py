@@ -257,6 +257,18 @@ def test_wheel_with_phantom_dependencies_is_stable_with_a_registry(
     assert not claim_warnings(caplog)
 
 
+@pytest.mark.parametrize("name", ["libz", "libz.so.1"])
+def test_one_library_in_two_folders_is_two_packages(name: str, tmp_path: Path) -> None:
+    """With a registry too, which holds no id for the name of both."""
+    registry_path, _ = new_registry(tmp_path)
+    wheel = wheel_with_libs(tmp_path / "dist", [], [f"a/{name}", f"b/{name}"])
+    runs = [generate_wheel_sbom(wheel, id_registry=registry_path) for _ in range(3)]
+    ids = [p.spdx_id for p in sbom_packages(runs[0]) if p.name == name]
+    assert len(set(ids)) == len(ids) == 2
+    assert runs[1:] == [runs[0]] * 2
+    assert name not in package_entries(registry_path)
+
+
 @pytest.mark.parametrize("libs", [[DEPENDENCY], [MAIN]], ids=["dependency", "main"])
 def test_alternating_project_and_wheel_with_a_phantom_named_like_another_package(
     tmp_path: Path,

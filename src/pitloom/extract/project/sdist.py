@@ -62,7 +62,10 @@ from pitloom.extract.project._sdist_authors import (
     apply_declared_authors,
     declared_authors,
 )
-from pitloom.extract.project._sdist_licence import apply_manifest_licence
+from pitloom.extract.project._sdist_licence import (
+    apply_manifest_licence,
+    named_licence_file,
+)
 from pitloom.extract.project._sdist_pyproject import (
     metadata_from_pyproject,
     pyproject_name_entry,
@@ -400,17 +403,22 @@ def read_sdist(
 
     container = sdist_container(raw_pkg_info, pyproject, sdist_path.name)
     authors = declared_authors(pyproject, container)
+    named, table_file = named_licence_file(
+        pyproject, sdist_path, container, members.licence_names
+    )
+    licence = {**members.licence, **named}
     if isinstance(raw_pkg_info, bytes):
         metadata = _parse_pkg_info(
             raw_pkg_info.decode("utf-8", errors="replace"),
             archive_metadata_source(PKG_INFO, container, _LEGACY_PKG_INFO),
             quiet_authors=authors is not None,
         )
-        _apply_manifest(metadata, pyproject, container, (name, members.licence))
+        _apply_manifest(metadata, pyproject, container, (name, licence))
     elif pyproject is not None:
-        metadata = metadata_from_pyproject(pyproject, members.licence, name, container)
+        metadata = metadata_from_pyproject(pyproject, licence, name, container)
     else:
         metadata = ProjectMetadata(name=UNKNOWN_NAME)
+    metadata.license_table_file = table_file
     apply_declared_authors(metadata, authors)
     metadata.version_placeholder_files = tuple(
         f"{name}:{member}" for member in metadata.version_placeholder_files
