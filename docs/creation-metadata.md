@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -30,7 +30,10 @@ is the authoritative reference for the field-level detail below.
 
 A single Pitloom run -- one CLI invocation, one Hatchling build, one
 `pitloom.loom.run` -- produces one such record, shared by every element
-that run generated. When a composite SBOM merges pre-generated fragments
+that run generated. The exception is enrichment (`--enrich`, `loom enrich`):
+the datasets it adds from a model card, their links to the model and its
+annotations have a second record, with the same creator and time and
+`pitloom.enrich.readme` as the tool. When a composite SBOM merges pre-generated fragments
 (see the [Hatchling build hook](hatchling-build-hook.md) and [Python
 API](python-api-tracking.md) tracking decorator pages) via
 `[tool.pitloom.fragment]`, each fragment keeps the record from whichever
@@ -52,7 +55,7 @@ explicit `creation_metadata=CreationMetadata(...)` to that call.
 | `createdBy` (**≥1**) | *Who* created it | One or more **creators**: a person, organisation, software agent, or generic agent for each one you name (`--creator-name`, repeatable); otherwise Pitloom itself, acting unattended (see below). |
 | `createdUsing` (0+) | *What* tool produced it | **Pitloom** by default, with a version summary; repeat `--creation-tool` for more than one. Suppress with `--no-creation-tool`. |
 | `created` (1) | *When* | `--creation-datetime` if set, else [`SOURCE_DATE_EPOCH`](https://reproducible-builds.org/specs/source-date-epoch/) if set, else the current UTC time. |
-| `comment` (0-1) | *How* it was invoked | A short static note per channel (`Generated via Pitloom CLI`, `... Hatchling build hook`, `... loom SDK`), or your `--creation-comment`. |
+| `comment` (0-1) | *How* it was invoked | A short static note per channel (`Generated via Pitloom CLI`, `... Hatchling build hook`, `... loom SDK`; none from the generator functions), or your `--creation-comment`. |
 
 Pitloom's design distinguishes *who acted* from *what tool was used* --
 naming a creator (`--creator-name`) never names Pitloom itself as a
