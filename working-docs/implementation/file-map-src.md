@@ -54,12 +54,12 @@ pitloom/
 │       │   │   ├── _fragments_props.py  # Property compare and merge helpers
 │       │   │   ├── _fragments_read.py  # Read one SPDX 3 JSON-LD fragment file into an object set
 │       │   │   ├── _fragments_refs.py  # Referential-integrity check of a merged graph
-│       │   │   ├── _fragments_same_name.py  # Lineage of an enrichment of one of several models of a name, left out
 │       │   │   ├── _fragments_unify.py  # Fragment entity unification and deduplication
 │       │   │   ├── _license_elements.py  # The one place a licence value becomes a licence element
 │       │   │   ├── _licensing_profiles.py  # Licensing profiles a graph needs in profileConformance
 │       │   │   ├── _main_authors.py  # Main package authors as originatedBy Agents
 │       │   │   ├── _package_ids.py  # Registry pre-resolution of packages
+│       │   │   ├── _project_model_ids.py  # The id of each model in a project's SBOM, found without building it
 │       │   │   ├── _reserved_ids.py  # Registry-held ids a document's mints skip
 │       │   │   ├── _provenance_encoders.py  # Provenance encoder and payload builders
 │       │   │   ├── ai.py  # AI model element assembly facade
@@ -84,6 +84,7 @@ pitloom/
 │       │   ├── _generators_wheel.py # Built-wheel (Analyzed) SBOM generator
 │       │   ├── _model_enrich.py # Model enrichment fragment generator (enrich_model), project document id
 │       │   ├── _model_generator.py # Model SBOM generator (generate_model_sbom)
+│       │   ├── _model_in_project.py # Which model of a project a file is, and its id there
 │       │   ├── _model_local.py # Local model file read, hash and registry lookup both model generators share
 │       │   └── __init__.py  # Public assemble facade and generate() entrypoint
 │       ├── cli/                    # CLI: argparse, options, dispatch

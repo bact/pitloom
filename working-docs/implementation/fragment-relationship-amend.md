@@ -286,24 +286,20 @@ of the base model and the stub, and the noted object was gone. Rejected.)
 - For a fragment written otherwise: two `descendantOf` under one id whose ends
   differ are never folded; the later one gets a new id (`same_lineage`, one
   `INFO:`).
-- A fragment names its model by the first id of the model's name, so
+- A fragment names its model by the id its name gets in build order, so
   `settled_model_ids` (`_ai_batches.py`) settles the ids of every described
   model, those of both batches, before any base model is drawn: a stub of that
   name drawn earlier took the enrichment.
-- Several described models of one name (`_fragments_same_name.py`): with no
-  registry, every one's fragment names the first. Such a fragment is known by
-  its enrichment annotation and its subject, a minted `AIPackage-<name>-1`
-  beside another number of that name; its lineage is taken out before the
-  join, one `WARNING:` (`field-not-recordable/fragment-merge`). A statement
-  written by hand has no such annotation and is drawn.
+- Several described models of one name: `loom enrich --project-dir` reads the
+  project's models as its SBOM does and takes the number that SBOM gives the
+  file (`_model_in_project.py`), so each fragment names its own model. A file
+  that is none of them is refused where one of them has its name
+  (`input-not-found/project-model`). Built first: every fragment named the
+  first model, and the merge left its base models out with a `WARNING:`; no
+  release wrote a fragment with base models then, so that is gone.
 
 Known gaps:
 
-- The enrichment annotation (and a dataset the card adds) of one of several
-  models of a name still lands on the first of them, as before.
-- A registry that a run filled itself can pin `AIPackage-<name>-1`; the merge
-  cannot tell that settled id from a minted one, so the first model's lineage
-  is left out as well. Ids from `loom id generate` have another form.
 - One base SBOM edge to `Llama` 2, one fragment naming `Llama` and another
   `Llama` 3: the first merge joins `Llama` to 2. Merged again with both
   fragments, `Llama` can be either, and gets a package of its own. Fragments

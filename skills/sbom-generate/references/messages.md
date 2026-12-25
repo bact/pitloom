@@ -87,10 +87,10 @@ the table of prefixes.
   `provenance-report-malformed`
 - [Targets](messages-targets.md): `config-unsafe`, `config-unsafe/build-code`,
   `hf-url-invalid`, `input-not-found`, `input-not-found/fragment`,
-  `input-not-found/hub`, `project-not-found`, `project-not-found/model-files`,
-  `project-or-model-not-found`, `target-ambiguous`, `target-ambiguous/git-page`,
-  `target-ambiguous/hf-url`, `target-ambiguous/hf-url-path`,
-  `target-wrong-format`
+  `input-not-found/hub`, `input-not-found/project-model`, `project-not-found`,
+  `project-not-found/model-files`, `project-or-model-not-found`,
+  `target-ambiguous`, `target-ambiguous/git-page`, `target-ambiguous/hf-url`,
+  `target-ambiguous/hf-url-path`, `target-wrong-format`
 - [Options](messages-options.md): `option-conflict`, `option-invalid`,
   `option-missing`, `option-missing/project-dir`, `option-no-effect`,
   `sbom-name-invalid`

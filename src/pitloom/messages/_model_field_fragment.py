@@ -30,7 +30,6 @@ __all__ = [
     "FRAGMENT_BASE_NAME_LINES",
     "FRAGMENT_BASE_RENAME_LINES",
     "FRAGMENT_DATASET_FILL_LINES",
-    "LINEAGE_NOT_RECORDED_LINE",
 ]
 
 _FRAGMENT_RECORDS: Final = ("loom model --enrich", "generate_model_sbom(enrich=True)")
@@ -123,13 +122,6 @@ FIELD_NOT_RECORDABLE_FRAGMENT_BASE: Final = Message(
     since="0.26.0",
 )
 
-#: An enrichment of a model that is one of several of its name.
-LINEAGE_NOT_RECORDED_LINE: Final = Line(
-    level="WARNING",
-    template=f"{MERGE_PREFIX}ELEMENT=%(spdx_id)s: several models are named "
-    "%(name)s; its enrichment fragment's base models not recorded; use an ID "
-    "registry, or enrich when generating the SBOM",
-)
 #: What a fragment states of a base model that the document describes.
 BASE_FACTS_NOT_RECORDED_LINE: Final = Line(
     level="INFO",
@@ -140,21 +132,13 @@ BASE_FACTS_NOT_RECORDED_LINE: Final = Line(
 FIELD_NOT_RECORDABLE_MERGE: Final = Message(
     code="field-not-recordable/fragment-merge",
     condition="not-recordable",
-    lines=(LINEAGE_NOT_RECORDED_LINE, BASE_FACTS_NOT_RECORDED_LINE),
-    summary="WARNING: an enrichment fragment made with no ID registry is of "
-    "one of several models of one name, and nothing in it says which. INFO: "
-    "a fragment relates a model to a base model the document describes, and "
+    lines=(BASE_FACTS_NOT_RECORDED_LINE,),
+    summary="A fragment relates a model to a base model the document describes, and "
     "states properties of it that its description lacks.",
-    did="WARNING: left out the fragment's relationships to base models, and "
-    "their packages; its other statements are on the first model of that "
-    "name. INFO: drew the relationship to the described model and left its "
-    "package as it is.",
-    effect="thinner",
-    actor="user",
-    advice="Tell the user, for the WARNING, which model lacks its card's base "
-    "models: an ID registry (loom id generate) for both the SBOM and the "
-    "fragment, or enrichment while the SBOM is generated, records them. For "
-    "the INFO there is nothing to fix. Do not run either for them.",
+    did="Drew the relationship to the described model and left its package as it is.",
+    effect="none",
+    actor="none",
+    advice="Nothing to do: the described model's own entry stands.",
     subject_key="ELEMENT",
     since="0.26.0",
 )

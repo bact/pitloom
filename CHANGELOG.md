@@ -374,8 +374,6 @@ and this project adheres to
   distill`), the Hub's four in any letter case, beside a Hub tag's ([#820])
 - A base model or file format a library caller states has an `sbom-author`
   claim; base models that differ from the source's give a conflict ([#820])
-- A fragment's base models are left out, with a `WARNING:`, when several models
-  share the model's name and no ID registry tells them apart ([#820])
 - Credential masking keeps a `;` after `***`, and hides a `u:p@` that was shown
   when a secret parameter after it held a `/` ([#822])
 - The credential check of a build or a merge reads each value of a key given
@@ -441,6 +439,9 @@ and this project adheres to
   wheel of a project with a lock file, to set `use-lockfile = false` ([#914])
 - The error for a registry of another namespace or root says deleting it loses
   its ids ([#914])
+- `loom enrich --project-dir` of one of several models of one name is of that one,
+  its base models too; before, of the first. A file that is none of them is
+  refused, `[input-not-found/project-model]` ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -558,6 +559,7 @@ and this project adheres to
 [#913]: https://github.com/bact/pitloom/pull/913
 [#914]: https://github.com/bact/pitloom/pull/914
 [#915]: https://github.com/bact/pitloom/pull/915
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

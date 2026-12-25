@@ -414,6 +414,13 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **`loom enrich --project-dir` of the second of two models of one stem named
+  the first (M).** `demo/b/m.safetensors` gave a fragment about
+  `AIPackage-m-1`, the model of `demo/a`, so b's facts landed on a, in silence.
+  Fixed in 0.26.0: the project's models are read as for its SBOM, and the
+  fragment takes the id that SBOM gives the file (`_model_in_project.py`); a
+  file that is none of them is refused where one has its name.
+  *Found 2026-12-25, second review of #915.*
 - [x] **Two local models of one name and version share one document id (S).**
   Fixed in 0.26.0 (owner ruling, 2026-12-25): the file's SHA-256 joins the seed
   (`_ai_model_identity`), so a fragment of one no longer merges onto the other

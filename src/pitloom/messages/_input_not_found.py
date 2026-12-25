@@ -207,4 +207,36 @@ INPUT_NOT_FOUND_HUB: Final = Message(
     since=_SINCE,
 )
 
-ENTRIES: Final = (INPUT_NOT_FOUND, INPUT_NOT_FOUND_FRAGMENT, INPUT_NOT_FOUND_HUB)
+#: A model file ``loom enrich --project-dir`` is given, not one of the
+#: project's, where one of the project's has its name.
+PROJECT_MODEL_LINE: Final = Line(
+    level="ERROR",
+    template="model file not found in the project %(dir)s: %(path)s; another "
+    "model there has its name, FILE=%(file)s; give a model file of the project",
+)
+
+INPUT_NOT_FOUND_MODEL: Final = Message(
+    code="input-not-found/project-model",
+    condition="not-found",
+    lines=(PROJECT_MODEL_LINE,),
+    summary="The model file given to 'loom enrich --project-dir' is no model "
+    "of the project's SBOM (not in the files it packages, nor a copy of one), "
+    "and another model of the project has its name: a fragment would "
+    "say of that model what was found of this one.",
+    did="Wrote no fragment: the command exits 1 and enrich_model raises "
+    "FileNotFoundError carrying the code.",
+    effect="not-written",
+    actor="user",
+    advice="Tell the user that the file is not in the project's SBOM, and "
+    "which model there has its name. They give the project's own file, add "
+    "this one to the files the project packages, or leave --project-dir out "
+    f"for a fragment of the file's own SBOM. Do not pick one for them; {ASK_FIRST}",
+    since="0.26.0",
+)
+
+ENTRIES: Final = (
+    INPUT_NOT_FOUND,
+    INPUT_NOT_FOUND_FRAGMENT,
+    INPUT_NOT_FOUND_HUB,
+    INPUT_NOT_FOUND_MODEL,
+)
