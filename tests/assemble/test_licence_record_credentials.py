@@ -155,7 +155,7 @@ def test_a_record_changes_no_licence(
     (side,) = [c for c in record["candidate"] if c["value"] == _MASKED]
     (line,) = _lines(caplog)
     if name in _KEPT:
-        by_id = {e.get("spdxId"): e for e in graph}
+        by_id = {str(e.get("spdxId")): e for e in graph}
         assert license_value(text_behind(by_id, by_id[side["ref"]])) == _TEXT
         assert "the record states it masked, another field of the SBOM as" in line
     else:
