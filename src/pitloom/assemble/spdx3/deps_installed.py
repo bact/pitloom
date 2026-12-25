@@ -54,6 +54,7 @@ from pitloom.core.provenance import (
     ProvenanceConfig,
 )
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
+from pitloom.core.stated_licence import joined_tried
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._core_metadata_license import (
     core_metadata_licences,
@@ -360,11 +361,11 @@ def _enrich_from_installed(
     ):
         filled.add("originator")
 
-    notices = _find_license_copyright(dep_name, pkg_meta, weak)
-    if notices is not None:
-        dep_package.software_copyrightText = notices[0]
+    notices = _find_license_copyright(dep_name, pkg_meta)
+    if notices.text is not None:
+        dep_package.software_copyrightText = notices.text
         if entries is not None:
-            entries[COPYRIGHT_FIELD] = notices[1]
+            entries[COPYRIGHT_FIELD] = notices.entry
         filled.add("copyright")
 
     origin = dependency_licence_origin(installed_source, dep_name)
@@ -388,7 +389,7 @@ def _enrich_from_installed(
         variant=licence_settings.variant,
         weak=weak,
         entries=entries,
-        tried=own.tried,
+        tried=joined_tried(own.tried, notices.tried),
     ):
         filled.add("license")
 

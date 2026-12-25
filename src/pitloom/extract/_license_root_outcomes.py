@@ -21,7 +21,8 @@ candidates of the conflict record carry too).
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Container, Iterable, Sequence
+from dataclasses import replace
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.outcome_names import REASON_FORMAT_UNSUPPORTED
@@ -30,12 +31,12 @@ from pitloom.core.license_text_ref import is_plain_text
 from pitloom.core.stated_licence import LicenceFilesTried, StatedLicence
 from pitloom.extract._license_claims import NAMING_REASONS
 from pitloom.extract._license_classify import is_weak_licence
-from pitloom.extract._license_file_name import pick_license_names
 from pitloom.extract._license_outcomes import POINTER, tried_files
 from pitloom.extract._license_root_files import NOTHING_HELD, Outcome
 from pitloom.extract._license_root_read import RootRead, read_alone, same_words
 from pitloom.extract._license_statement import MATCHED, NO_MATCH, NOT_READ
 from pitloom.extract._license_words import names_a_licence
+from pitloom.log_masking import masked_text
 
 __all__ = ["file_outcome", "licence_outcomes"]
 
@@ -65,18 +66,18 @@ def file_outcome(
     found, source = read.statement, read.source
     if source is None or read.declares or same_words(read.text) in held.written:
         return None
+    if not is_plain_text(read.text):
+        return cm.SourceOutcome(
+            source=source,
+            outcome=cm.OUTCOME_FAILED,
+            reason=REASON_FORMAT_UNSUPPORTED,
+        )
     if (found.outcome, found.method) == (NOT_READ, MATCHED):
         return cm.SourceOutcome(
             source=source,
             outcome=cm.OUTCOME_FAILED,
             reason=cm.REASON_TOOL_MISSING,
             note=_DATABASE_NOTE,
-        )
-    if not is_plain_text(read.text):
-        return cm.SourceOutcome(
-            source=source,
-            outcome=cm.OUTCOME_FAILED,
-            reason=REASON_FORMAT_UNSUPPORTED,
         )
     if read.package is not None and read not in held.blocking:
         return None
@@ -113,14 +114,12 @@ def _named_file(
     named: StatedLicence | None, files: Sequence[RootRead]
 ) -> tuple[list[RootRead], tuple[cm.SourceOutcome, ...]]:
     """The file *named* by a ``license.file`` table, read, when it is none of
-    *files*; or the record of the Git LFS pointer it is, when it is not read
-    with the project's files."""
+    *files*; or the record of the Git LFS pointer it is, which is that of the
+    same file read with the project's."""
     if named is None or named.source in [read.source for read in files]:
         return [], ()
     if is_pointer_text(str(named.text)):
         label, container = named.source.label, named.source.container
-        if pick_license_names([label]):
-            return [], ()
         return [], tried_files([], {label: POINTER}, container).outcomes
     read = read_alone(named, beside_stated=False)
     return ([] if read is None else [read]), ()
@@ -129,6 +128,31 @@ def _named_file(
 def _place(source: cm.SourceRef) -> tuple[str, str | None]:
     """The file *source* is, whatever its kind (a pointer's is another)."""
     return source.label, source.container
+
+
+def _past_cap(
+    tried: LicenceFilesTried | None,
+    own: Container[tuple[str, str | None]],
+) -> tuple[cm.SourceOutcome, ...]:
+    """The one record of the files *tried* past the cap on their count, as one
+    ``WARNING:`` says it: under the first that has no record or claim of its
+    *own*, with how many such there are in its ``Note``. When each has, under
+    the first, with no number."""
+    if tried is None:
+        return ()
+    left = [one for one in tried.past if _place(one.source) not in own]
+    if not left:
+        return tried.past[:1]
+    note = f"{left[0].note}; {len(left)} of {tried.listed} not read for a licence"
+    return (replace(left[0], note=note),)
+
+
+def _masked(outcome: cm.SourceOutcome) -> cm.SourceOutcome:
+    """*outcome* with a credential in the path of its source masked, as in the
+    line of the file. A claim's source is written as it is and the credential
+    said; that of a file which gave no claim need not reach the SBOM."""
+    source = outcome.source
+    return replace(outcome, source=replace(source, label=masked_text(source.label)))
 
 
 def licence_outcomes(
@@ -141,8 +165,8 @@ def licence_outcomes(
     """The source outcomes of one package's licence, one per source: the
     values *passed* over by its metadata, then its licence files in the order
     *tried*, those of *files* that gave no claim (true to what the SBOM
-    *held*) and those not read, then the one *named* by a ``license.file``
-    table alone."""
+    *held*), those not read and the one record of those past the cap, then
+    the one *named* by a ``license.file`` table alone."""
     apart, pointer = _named_file(named, files)
     whole = [r for r in (*files, *apart) if r.statement.path is not None]
     unread = () if tried is None else tried.outcomes
@@ -156,6 +180,7 @@ def licence_outcomes(
         given.setdefault(_place(one.source), one)
     values = _value_outcomes(passed, whole)
     found = [one for one in given.values() if one is not None]
+    found += _past_cap(tried, given)
     of_files = [o for o in values if o.source.kind == cm.KIND_PACKAGE_FILE]
     ranked = sorted(
         [*of_files, *found],
@@ -164,4 +189,4 @@ def licence_outcomes(
         ),
     )
     first = [one for one in values if one not in of_files]
-    return tuple(dict.fromkeys((*first, *ranked)))
+    return tuple(map(_masked, dict.fromkeys((*first, *ranked))))

@@ -431,7 +431,10 @@ def read_sdist(
             container,
             project=sdist_path,
             tried=tried_files(
-                members.licence_names, {**members.unread, **named.unread}, container
+                members.licence_names,
+                {**members.unread, **named.unread},
+                container,
+                past=members.past,
             ),
         )
 

@@ -276,7 +276,7 @@ def _finish_dependency_enrichment(
         emit_weak_license(weak, dep_package, doc, exporter, entries)
     if "copyright" not in filled:
         dep_package.software_copyrightText = COPYRIGHT_NOASSERTION
-    return tuple(weak.outcomes.values())
+    return weak.recorded()
 
 
 def _memo_of(memo: set[str] | None) -> set[str]:

@@ -17,7 +17,7 @@ gives no claim), :mod:`pitloom.extract._license_detect` (the reader) and
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from typing import Final, NamedTuple
 
@@ -32,10 +32,10 @@ from pitloom.messages.files import Cap
 __all__ = [
     "OUTSIDE",
     "POINTER",
+    "PastCap",
     "Unread",
     "not_opened",
     "over_cap",
-    "over_files_cap",
     "tried_files",
 ]
 
@@ -69,19 +69,13 @@ def over_cap(cap: Cap) -> Unread:
     return Unread(cm.OUTCOME_REFUSED, reason, cap.note)
 
 
-def over_files_cap(
-    names: Sequence[str], kept: Sequence[str], cap: Cap
-) -> dict[str, Unread]:
-    """The one refusal of those of *names* that are not *kept*, past *cap*,
-    the count of licence files read of one package: under the first of them,
-    with how many they are in its ``Note``, as the one ``WARNING:`` says it.
-    Empty when all are kept."""
-    left = [name for name in names if name not in kept]
-    if not left:
-        return {}
-    refused = over_cap(cap)
-    note = f"{refused.note}; {len(left)} of {len(names)} not read"
-    return {left[0]: refused._replace(note=note)}
+class PastCap(NamedTuple):
+    """The licence files of one package past the *cap* on their count: their
+    *names*, of the *listed* ones."""
+
+    names: tuple[str, ...]
+    listed: int
+    cap: Cap
 
 
 def _outcome(label: str, unread: Unread, container: str | None) -> cm.SourceOutcome:
@@ -98,13 +92,27 @@ def _outcome(label: str, unread: Unread, container: str | None) -> cm.SourceOutc
 
 
 def tried_files(
-    labels: Iterable[str], unread: Mapping[str, Unread], container: str | None = None
+    labels: Iterable[str],
+    unread: Mapping[str, Unread],
+    container: str | None = None,
+    *,
+    past: PastCap | None = None,
 ) -> LicenceFilesTried:
     """The licence files *labels*, in the order read, of a project, of the
     archive named *container* or of a dependency, with the record of each
-    *unread*."""
+    *unread* and the refusal of each *past* the cap on their count, which get
+    one record between them
+    (:func:`~pitloom.extract._license_root_outcomes.licence_outcomes`)."""
     order = tuple(dict.fromkeys([*labels, *unread]))
     outcomes = tuple(
         _outcome(label, unread[label], container) for label in order if label in unread
     )
-    return LicenceFilesTried(order, outcomes)
+    if past is None:
+        return LicenceFilesTried(order, outcomes)
+    refused = over_cap(past.cap)
+    return LicenceFilesTried(
+        order,
+        outcomes,
+        tuple(_outcome(name, refused, container) for name in past.names),
+        past.listed,
+    )

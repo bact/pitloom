@@ -41,7 +41,7 @@ from pitloom.extract._license_detect import (
     within_files_cap,
 )
 from pitloom.extract._license_file_name import is_of_the_package, pick_license_names
-from pitloom.extract._license_outcomes import Unread, tried_files
+from pitloom.extract._license_outcomes import PastCap, Unread, tried_files
 from pitloom.extract._license_relation import statement_family
 from pitloom.extract._license_root_outcomes import file_outcome
 from pitloom.extract._license_root_read import read_alone
@@ -164,12 +164,11 @@ def _leads_to(
 
 class OwnNames(NamedTuple):
     """The licence files of a dependency's own licence, as it lists them: at
-    the *top*, in the ``LICENSES`` *folder*, and the refusal of those *past*
-    the cap."""
+    the *top*, in the ``LICENSES`` *folder*, and those *past* the cap."""
 
     top: list[str]
     folder: list[str]
-    past: dict[str, Unread]
+    past: PastCap | None
 
 
 def _own_names(listed: Iterable[str], dist_info: str, dist_name: str) -> OwnNames:
@@ -177,8 +176,8 @@ def _own_names(listed: Iterable[str], dist_info: str, dist_name: str) -> OwnName
     those of its own licence: at the top, and in a ``LICENSES`` folder
     (REUSE). Any other folder is of another component. Up to the cap in all,
     those at the top first
-    (:func:`~pitloom.extract._license_detect.within_files_cap`), and the
-    refusal of those past it; *dist_info* is the folder the warning names."""
+    (:func:`~pitloom.extract._license_detect.within_files_cap`), and those
+    past it; *dist_info* is the folder the warning names."""
     own = [name for name in dict.fromkeys(listed) if is_of_the_package(name)]
     top = [name for name in own if "/" not in name]
     reuse = [name for name in own if name.startswith(_REUSE)]
@@ -197,15 +196,15 @@ def _own_licences(
     beside_stated: bool,
 ) -> tuple[tuple[StatedLicence, ...], tuple[StatedLicence, ...]]:
     """The files that state the package's own licence, of those at the *top*
-    and in the ``LICENSES`` *folder* (``None``: not read), and the rest: the
-    ones at the top; with none there, or when each of them leads there, the
-    ones in the folder. A blank file states nothing, as a project's does, and
-    is in neither."""
+    and in the ``LICENSES`` *folder* (``None``: not read): the ones at the
+    top; with none there, or when each of them leads there, the ones in the
+    folder. And the ones at the top that lead there. A blank file states
+    nothing, as a project's does, and is in neither."""
     there = tuple(file for file in folder if file is not None)
     lead = bool(there) and all(_leads_to(file, there, beside_stated) for file in top)
     read = tuple(f for f in top if f is not None and _holds_text(f))
     there = tuple(file for file in there if _holds_text(file))
-    return (there, read) if lead else (read, there)
+    return (there, read) if lead else (read, ())
 
 
 def _holds_text(file: StatedLicence) -> bool:
@@ -261,13 +260,12 @@ def _states_some(stated: str | None, beside_stated: bool) -> bool:
     return kind == "text" or (beside_stated and kind not in (None, "noassertion"))
 
 
-def _with_rest(
-    tried: LicenceFilesTried, rest: Iterable[StatedLicence], is_stated: bool
+def _with_leading(
+    tried: LicenceFilesTried, leading: Iterable[StatedLicence], is_stated: bool
 ) -> LicenceFilesTried:
-    """*tried*, with the source outcome of each file that could not be read as
-    a text or matched, of those that are no licence of the package's own
-    (*rest*): the others of them stopped no conclusion."""
-    reads = (read_alone(file, beside_stated=is_stated) for file in rest)
+    """*tried*, with the source outcome of each file that is no text, of those
+    *leading* to the package's licence: the others stopped no conclusion."""
+    reads = (read_alone(file, beside_stated=is_stated) for file in leading)
     outcomes = (file_outcome(one) for one in reads if one is not None)
     more = tuple(one for one in outcomes if one is not None)
     return tried._replace(outcomes=(*tried.outcomes, *more))
@@ -322,11 +320,15 @@ def dist_licences(
     is_stated = _states_some(stated, beside_stated)
     dist_info = next(iter(map(str, files.values())), "").partition("/")[0]
     names = _own_names(headers or files, dist_info, dist_name)
-    own, rest = _own_licences(
+    own, leading = _own_licences(
         [read(name) for name in names.top],
         [read(name) for name in names.folder],
         is_stated,
     )
-    unread.update({str(files.get(n, n)): past for n, past in names.past.items()})
-    listed = [str(files.get(name, name)) for group in names for name in group]
-    return DistLicences(own, _with_rest(tried_files(listed, unread), rest, is_stated))
+    past = names.past
+    if past is not None:
+        entries = tuple(str(files.get(name, name)) for name in past.names)
+        past = past._replace(names=entries)
+    listed = [str(files.get(name, name)) for name in (*names.top, *names.folder)]
+    tried = tried_files(listed, unread, past=past)
+    return DistLicences(own, _with_leading(tried, leading, is_stated))

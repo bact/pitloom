@@ -48,11 +48,14 @@ class StatedLicence(NamedTuple):
 
 class LicenceFilesTried(NamedTuple):
     """The licence files a reader went to: the *labels* of all, in the order
-    read, and the *outcomes* of those that gave nothing to read
+    read; the *outcomes* of those that gave nothing to read; and the refusal
+    of each *past* the cap on their count, of the *listed* ones it counts
     (:func:`~pitloom.extract._license_outcomes.tried_files`)."""
 
     labels: tuple[str, ...] = ()
     outcomes: tuple[SourceOutcome, ...] = ()
+    past: tuple[SourceOutcome, ...] = ()
+    listed: int = 0
 
 
 def joined_tried(*groups: LicenceFilesTried | None) -> LicenceFilesTried | None:
@@ -63,7 +66,9 @@ def joined_tried(*groups: LicenceFilesTried | None) -> LicenceFilesTried | None:
         return None
     labels = dict.fromkeys(label for group in found for label in group.labels)
     outcomes = dict.fromkeys(one for group in found for one in group.outcomes)
-    return LicenceFilesTried(tuple(labels), tuple(outcomes))
+    past = dict.fromkeys(one for group in found for one in group.past)
+    listed = max(group.listed for group in found)
+    return LicenceFilesTried(tuple(labels), tuple(outcomes), tuple(past), listed)
 
 
 def _states(text: str | tuple[str, ...] | None) -> bool:

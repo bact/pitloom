@@ -36,10 +36,10 @@ from pitloom.extract._license_entries import (
 from pitloom.extract._license_file_name import first_license_names, pick_license_names
 from pitloom.extract._license_outcomes import (
     POINTER,
+    PastCap,
     Unread,
     not_opened,
     over_cap,
-    over_files_cap,
     tried_files,
 )
 from pitloom.extract._license_resolve import resolve_value
@@ -74,10 +74,11 @@ def _files_cap(subject: str = "FILE") -> Cap:
     return Cap(LICENSE_FILES_MAX, "file", "license-files", subject=subject)
 
 
-def files_past_cap(names: Sequence[str], kept: Sequence[str]) -> dict[str, Unread]:
-    """The refusal of those of *names* that :func:`within_files_cap` has not
-    *kept* (:func:`~pitloom.extract._license_outcomes.over_files_cap`)."""
-    return over_files_cap(names, kept, _files_cap())
+def files_past_cap(names: Sequence[str], kept: Sequence[str]) -> PastCap | None:
+    """Those of *names* that :func:`within_files_cap` has not *kept*;
+    ``None`` when it kept all."""
+    left = tuple(name for name in names if name not in kept)
+    return PastCap(left, len(names), _files_cap()) if left else None
 
 
 # Heuristic: single-token SPDX License IDs and expressions like "GPL-3.0-or-later"
@@ -159,11 +160,11 @@ def within_files_cap(
 
 def license_source_names(
     names: Iterable[str], archive: str
-) -> tuple[list[str], dict[str, Unread]]:
+) -> tuple[list[str], PastCap | None]:
     """The root-level *names* of the archive at *archive* that detection reads:
     ``CITATION.cff`` and ``codemeta.json`` by exact name, then
     :func:`pick_license_names`, up to the cap (:func:`within_files_cap`); and
-    the refusal of those past it (:func:`files_past_cap`)."""
+    those past it (:func:`files_past_cap`)."""
     names = list(names)
     exact = [name for name in (CITATION_CFF, CODEMETA_JSON) if name in names]
     picked = pick_license_names(names)
@@ -171,14 +172,14 @@ def license_source_names(
     return [*exact, *kept], files_past_cap(picked, kept)
 
 
-def _license_files(project_dir: Path) -> tuple[list[str], dict[str, Unread]]:
+def _license_files(project_dir: Path) -> tuple[list[str], PastCap | None]:
     """The names of the licence files in *project_dir*, in priority order
     (see :func:`pick_license_names`), up to the cap
-    (:func:`within_files_cap`), and the refusal of those past it."""
+    (:func:`within_files_cap`), and those past it."""
     try:
         names = [p.name for p in project_dir.iterdir() if p.is_file()]
     except OSError:
-        return [], {}
+        return [], None
     picked = pick_license_names(names)
     kept = within_files_cap(picked, str(project_dir), subject="DIR")
     return kept, files_past_cap(picked, kept)
@@ -439,7 +440,8 @@ def read_license_sources(project_dir: Path) -> LicenceMembers:
     (:func:`read_license_bytes`). A Git LFS pointer in place of one is said
     (``license-lfs-pointer``), once per file and process."""
     members: dict[str, bytes] = {}
-    kept, unread = _license_files(project_dir)
+    kept, past = _license_files(project_dir)
+    unread: dict[str, Unread] = {}
     names = [CITATION_CFF, CODEMETA_JSON, *kept]
     for name in names:
         path = project_dir / name
@@ -451,7 +453,7 @@ def read_license_sources(project_dir: Path) -> LicenceMembers:
             unread[name] = POINTER
         elif raw is not None:
             members[name] = raw
-    return LicenceMembers(members, tried_files(names, unread))
+    return LicenceMembers(members, tried_files(names, unread, past=past))
 
 
 def read_license_members(project_dir: Path) -> dict[str, bytes]:

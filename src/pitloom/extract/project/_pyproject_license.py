@@ -12,8 +12,9 @@ wheel and an sdist share).
 
 from __future__ import annotations
 
+import posixpath
 from collections.abc import Callable, Iterable
-from pathlib import Path, PurePosixPath, PureWindowsPath
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 from pyproject_metadata import License
@@ -71,17 +72,21 @@ def confine_license_file(
 
 def _outside_file(name: str) -> LicenceFilesTried:
     """The record of the file *name* that ``project.license.file`` names, not
-    read because it is outside the project: as spelled, or, for an absolute
-    path, which differs between machines, the key that names it."""
-    posix, windows = PurePosixPath(name), PureWindowsPath(name)
-    if posix.is_absolute() or windows.is_absolute():
+    read because it is outside the project: its path with ``/`` and its ``..``
+    collapsed, so that one file has one name however the table spells it; or,
+    for one from the root or a drive (``C:x``), which differs between
+    machines, the key that names it."""
+    path = PureWindowsPath(name)
+    if path.drive or path.root:
         source = pyproject_licence_origin(_LICENSE_FILE_FIELD).ref
         outcome = SourceOutcome(
             source=source, outcome=OUTSIDE.outcome, reason=OUTSIDE.reason
         )
         return LicenceFilesTried(outcomes=(outcome,))
     # no label: where it stands among the project's files is theirs to say
-    return tried_files((), {posix.as_posix(): OUTSIDE})._replace(labels=())
+    return tried_files((), {posixpath.normpath(path.as_posix()): OUTSIDE})._replace(
+        labels=()
+    )
 
 
 def _resolve_license_hint(

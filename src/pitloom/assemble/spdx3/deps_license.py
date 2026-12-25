@@ -24,8 +24,8 @@ from pitloom.assemble.spdx3._license_conclusion import attach_package_licenses
 from pitloom.assemble.spdx3._license_elements import LicenceDoc, license_element
 from pitloom.assemble.spdx3._license_package_claims import with_licence_claims
 from pitloom.assemble.spdx3._license_relationship import build_license_relationship
-from pitloom.core.claim import SourceOutcome, SourceRef
-from pitloom.core.claim.entry import LegacyEntry
+from pitloom.core import claim as cm
+from pitloom.core.claim import SourceOutcome
 from pitloom.core.licence_settings import DEFAULT_LICENSE_VARIANT, LicenseVariant
 from pitloom.core.stated_licence import (
     LicenceFilesTried,
@@ -132,12 +132,21 @@ class WeakLicense:
     #: (``Dual``).
     beside: DependencyLicence = DependencyLicence(None, "")
     #: The source outcome of each source of the licence that gave no claim,
-    #: in the order asked (:meth:`note`).
-    outcomes: dict[SourceRef, SourceOutcome] = field(default_factory=dict)
+    #: in the order asked, each once (:meth:`note`).
+    outcomes: dict[SourceOutcome, None] = field(default_factory=dict)
 
     def note(self, outcomes: Iterable[SourceOutcome]) -> None:
-        """Keep each of *outcomes*, the later one of a source read twice."""
-        self.outcomes.update({one.source: one for one in outcomes})
+        """Keep each of *outcomes* not kept yet."""
+        self.outcomes.update(dict.fromkeys(outcomes))
+
+    def recorded(self) -> tuple[SourceOutcome, ...]:
+        """The outcomes as the SBOM lists them: the stated values, the
+        installed record's before PyPI's, which is asked after it, then the
+        licence files in the order read."""
+        files = (cm.KIND_PACKAGE_FILE, cm.KIND_POINTER)
+        kinds = [(one.source.kind, one) for one in self.outcomes]
+        kinds.sort(key=lambda k: (k[0] in files, k[0] == cm.KIND_REGISTRY))
+        return tuple(one for _, one in kinds)
 
     def hold(self, licence: RootLicence | None) -> None:
         """Keep the first one stated; a later one adds nothing."""
@@ -224,8 +233,6 @@ def emit_weak_license(
     provenance entries; nothing when no source stated one. Nothing is
     concluded."""
     if weak.own_text:
-        for file in weak.own_text:
-            weak.outcomes.pop(file.source, None)
         apply_dependency_license(
             weak.beside,
             weak.own_text,
@@ -238,10 +245,6 @@ def emit_weak_license(
         )
     elif weak.licence is not None:
         licences = RootLicences((weak.licence,))
-        entry = weak.licence.entry
-        if isinstance(entry, LegacyEntry) and entry.claim.source is not None:
-            # a file's placeholder is now the claim
-            weak.outcomes.pop(entry.claim.source, None)
         attach_package_licenses(licences, dep_package, doc, exporter)
         if entries is not None:
             entries.update(with_licence_claims(entries, licences))

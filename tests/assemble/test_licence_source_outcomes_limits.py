@@ -8,6 +8,8 @@ of files, outside the project, not readable), and how the outcomes of a
 licence are written: every form and detail, a hostile name, a merge.
 
 See also: tests/assemble/test_licence_source_outcomes.py (one per reason),
+tests/assemble/test_licence_source_outcomes_cap.py (a file past the cap with a
+record of its own),
 tests/assemble/test_license_files_cap.py (the warning of the cap).
 """
 
@@ -123,7 +125,10 @@ def test_the_files_past_the_cap_of_files_have_one_record(
     files = {f"LICENSE-{n:02}": MIT_TEXT for n in range(count)}
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         found = read(tmp_path, files)
-    note = f"license files, file limit {LICENSE_FILES_MAX}; {over} of {count} not read"
+    note = (
+        f"license files, file limit {LICENSE_FILES_MAX}; "
+        f"{over} of {count} not read for a licence"
+    )
     record = (
         f"Source: {folder}LICENSE-{LICENSE_FILES_MAX} | Kind: package-file"
         f"{container} | {_OVER} | Note: {note}"
@@ -131,19 +136,6 @@ def test_the_files_past_the_cap_of_files_have_one_record(
     assert found == [record] * bool(over)
     said = f"{over} of its {count} licence files not read"
     assert any(said in message for message in caplog.messages) == bool(over)
-
-
-def test_a_file_of_the_folder_that_is_no_text_is_recorded(tmp_path: Path) -> None:
-    """The licence is the file at the top; those of the folder are tried."""
-    files = {
-        "LICENSE": MIT_TEXT,
-        "LICENSES/A.txt": b"See the web site.\n",
-        "LICENSES/B.txt": b"%PDF-1.4\n\xe2\xe3\x00\x01\xff" * 9,
-    }
-    assert _of_dependency(tmp_path, files) == [
-        f"Source: {INFO}/licenses/LICENSES/B.txt | Kind: package-file | "
-        "Outcome: failed | Reason: format-unsupported | Reason-Class: unable"
-    ]
 
 
 @pytest.mark.parametrize("route", ["wheel", "dependency"])

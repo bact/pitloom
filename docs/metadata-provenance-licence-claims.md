@@ -93,10 +93,10 @@ Source: LICENSE-FONTS | Kind: pointer | Outcome: refused | Reason: lfs-pointer |
 | `inconclusive` | `tie-unbroken` | matches several licences alike |
 | `inconclusive` | `no-match` | is no known licence's text, or names licences and holds the text of none |
 | `inconclusive` | `names-no-license` | names no licence; also a stated value passed over |
-| `refused` | `over-license-file-limit` | is over the 262144-byte cap, or past the 32 files read of one package: one record for all of those, their number in its `Note` |
-| `refused` | `outside-project` | is a link to, or is named by `license = {file = "..."}` at, a place outside the project (or the installed package); an absolute path is not written, the key that names it is |
+| `refused` | `over-license-file-limit` | is over the 262144-byte cap, or past the 32 files read of one package: one record for all of those, under the first that has no record or claim of its own, their number in its `Note` (`license files, file limit 32; 8 of 40 not read for a licence`) |
+| `refused` | `outside-project` | is a link to, or is named by `license = {file = "..."}` at, a place outside the project (or the installed package). `Source` is its path with `/` and `..` collapsed; for an absolute path, or one on a drive, the key that names it. Never in an sdist, which holds no such file |
 | `refused` | `lfs-pointer` | is a Git LFS pointer; its `Kind` is `pointer` |
-| `failed` | `tool-missing` | could not be matched: the LicenseID database is missing or cannot be used |
+| `failed` | `tool-missing` | had to be matched and could not be: the LicenseID database is missing or cannot be used |
 | `failed` | `format-unsupported` | is no plain UTF-8 text (a PDF, an RTF) |
 | `failed` | `file-unreadable` | could not be opened |
 
@@ -107,11 +107,13 @@ Source: LICENSE-FONTS | Kind: pointer | Outcome: refused | Reason: lfs-pointer |
   too, as nothing is declared from it. A blank file, a folder
   named `LICENSE` and a stated placeholder (`UNKNOWN`) have none.
 - The stated values come first, then the files in the order they are read,
-  each once, at every `provenance.detail`.
+  each once, at every `provenance.detail`. A credential in the path of a file is
+  masked (`***`), as in its line.
 - **A dependency's file that was read** has one only when it is why no licence is
   concluded (its line says so: `none concluded beside MIT`); a file of the project
   always. One that is `refused` or `failed` has one for both, and so has a stated
-  value passed over.
+  value passed over. A file in `LICENSES/` that was not needed, as one at the
+  top is the licence, is not matched and has none.
 - The licence files of a dependency that states its licence are read only with
   [`--read-dependency-license-files`](cli-flags.md); without it, only
   one that could not be read for its copyright notices has a record. A wheel's

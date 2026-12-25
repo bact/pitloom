@@ -30,6 +30,7 @@ from pitloom.core.project import (
     ProjectMetadata,
     project_relative_or_fallback,
 )
+from pitloom.core.stated_licence import joined_tried
 from pitloom.extract._license import apply_in_package_license
 from pitloom.extract._license_detect import (
     license_candidates_from_members,
@@ -143,7 +144,8 @@ def adopt_project_authors(
     and a poetry-core wheel only the first one; the project's own metadata
     has every author in declared order, as ``loom project`` reads it. The
     embed's one used read of the project, so it warns unless *quiet* (a
-    batch's later wheels).
+    batch's later wheels). A licence file the project names that is outside
+    it has its source outcome in *metadata* whatever is taken.
     """
     try:
         project, _, _ = read_project(
@@ -158,6 +160,10 @@ def adopt_project_authors(
         reraise_internal(exc)
         warn_project_authors_unread(project_dir, exc)
         return False
+    # the licence file the project names outside it, said by this read
+    metadata.licence_files_tried = joined_tried(
+        metadata.licence_files_tried, project.licence_files_tried
+    )
     source = project.provenance.get("authors")
     if source is None:
         return False

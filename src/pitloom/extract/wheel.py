@@ -22,6 +22,7 @@ from pitloom.core.document import (
 from pitloom.core.file_hash import DigestHasher, digest_fields
 from pitloom.core.placeholder_words import noted_version
 from pitloom.core.project import FilesOrigin, ProjectFile, ProjectMetadata
+from pitloom.core.stated_licence import LicenceFilesTried
 from pitloom.core.wheel_dist_info import (
     open_wheel_zip,
     read_metadata_headers,
@@ -96,7 +97,8 @@ def _license_members(
     members: list[tuple[str, zipfile.ZipInfo]],
     prefix: str,
     wheel: Path,
-) -> tuple[dict[str, bytes], dict[str, Unread]]:
+    container: str,
+) -> tuple[dict[str, bytes], LicenceFilesTried]:
     """The licence files of the own ``.dist-info`` *prefix*, basename to
     bytes: the names
     :func:`~pitloom.extract._license_file_name.pick_license_names` picks among the
@@ -104,7 +106,7 @@ def _license_members(
     wheel), a name in ``licenses/`` winning, up to the cap
     (:func:`~pitloom.extract._license_detect.within_files_cap`). One over the
     size cap is warned about, as *wheel*'s file name:name, and left out. Also
-    why each file not read was not, by its name in the wheel."""
+    the files tried, by their names in the wheel, *container* in a claim."""
     picked: dict[str, list[tuple[str, zipfile.ZipInfo]]] = {}
     for folder in (f"{prefix}licenses/", prefix):
         # A nested name ("vendor/LICENSE") is no licence-file name.
@@ -130,9 +132,11 @@ def _license_members(
                 log, LICENSE_FILE_CAP, wheel, f"{folder}{base}"
             )
             unread[f"{folder}{base}"] = over_cap(LICENSE_FILE_CAP)
-    for base, past in files_past_cap(list(picked), kept).items():
-        unread[f"{picked[base][0][0]}{base}"] = past
-    return found, unread
+    past = files_past_cap(list(picked), kept)
+    if past is not None:
+        names = tuple(f"{picked[base][0][0]}{base}" for base in past.names)
+        past = past._replace(names=names)
+    return found, tried_files((), unread, container, past=past)
 
 
 def _parse_metadata_urls(msg: email.message.Message) -> dict[str, str]:
@@ -309,10 +313,10 @@ def read_wheel(
             if choice.prefix
             else None
         )
-        licences, unread = (
-            _license_members(zf, members, choice.prefix, wheel_path_obj)
+        licences, tried = (
+            _license_members(zf, members, choice.prefix, wheel_path_obj, container)
             if choice.prefix
-            else ({}, {})
+            else ({}, None)
         )
 
     if msg is not None:
@@ -323,7 +327,7 @@ def read_wheel(
             for file in metadata.version_placeholder_files
         )
     metadata.provenance = provenance
-    metadata.licence_files_tried = tried_files((), unread, container)
+    metadata.licence_files_tried = tried
     apply_in_package_copyright(metadata, licences, container)
     # Archive order is the writer's; SPDX ids are minted in file order.
     project_files.sort(key=lambda f: f.distribution_path)

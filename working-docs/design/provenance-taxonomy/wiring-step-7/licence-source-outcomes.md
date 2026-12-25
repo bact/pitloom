@@ -50,9 +50,13 @@ Two files that each stop it alone are both in it.
 
 ## Taken, owner to confirm
 
-1. **The files past the 32-file cap are one record**, under the first of them,
-   with the count in its `Note` (`license files, file limit 32; 8 of 40 not
-   read`), as they are one `WARNING:`. A file over the byte cap has its own.
+1. **The files past the 32-file cap are one record**, as they are one
+   `WARNING:`, under the first of them with no record or claim of its own, with
+   the count of such in its `Note` (`license files, file limit 32; 8 of 40 not
+   read for a licence`: a dependency's are read for their copyright notices).
+   One that `license.file` names, or that is over the byte cap, has its own and
+   is not counted, so the number may be below that of the `WARNING:`. When each
+   has its own, the record is under the first, with no number.
 2. **One reason for both caps**, `over-license-file-limit`; the `Note` tells
    which. stderr keeps the bare `[over-cap]`: no line may change here.
 3. **`tool-missing` is `failed`** with `Note: LicenseID database`, also for a
@@ -71,9 +75,12 @@ Two files that each stop it alone are both in it.
    statement. One a file holds beside a stated licence is
    `names-no-license`; alone it is the claim `NOASSERTION`.
 7. **A blank file has none**: it has no line either.
-8. **A file outside the project that `license.file` names** is the source as the
-   manifest spells it (`../LICENSE`). An absolute path differs between machines,
-   so the source is then the key, `project.license.file`.
+8. **A file outside the project that `license.file` names** is the source by its
+   path with `/`, its `..` collapsed (`x/../LICENSE` is `LICENSE`, one record
+   with the link found by name). A path from a root or a drive (`C:x`, `\x`)
+   differs between machines, so the source is then the key,
+   `project.license.file`. An sdist has no such record, nor a line: it is no
+   member of the archive.
 9. **On the Hatchling route** the file that `license.file` names is read by
    Hatchling, before Pitloom: it is never refused there.
 10. **A wheel's licence files** are not read for a licence until 7.2f, so a wheel
@@ -91,8 +98,21 @@ Two files that each stop it alone are both in it.
 15. **A dependency's file with nothing stated beside it** (one file of several
     texts, silent metadata) stopped no conclusion, as there is none without it.
     It has no outcome; the conflict record, where there is one, has its reason.
+   **Against** (a reviewer): this is where a reader most needs the reason. The
+   SBOM states no licence, and nothing in it says that a file was read, or why it
+   gave none; stderr says it with `-v` only. To record it, `with_blocking` would
+   count a lone file as blocking.
 16. **A file `license.file` names whose text is declared has none**, whatever its
     line says (`holds several licences`): its words are declared, a claim.
+
+17. **A file of `LICENSES/` that nothing needed**, as one at the top is the
+    licence, is not matched and has no record.
+18. **A credential in a path** is masked in a record, as on stderr. A claim's
+    source is written as it is, and the credential check says so or refuses the
+    SBOM; a record that did the same would add that line, or that refusal, for a
+    file the SBOM did not name before.
+19. **A Git LFS pointer past the cap that `license.file` names** has its record
+    and no line of its own: the `WARNING:` of the cap is the only one, as before.
 
 ## Not done here
 
