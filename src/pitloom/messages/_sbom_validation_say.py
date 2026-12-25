@@ -33,6 +33,7 @@ from __future__ import annotations
 import http.client
 import os
 import re
+import ssl
 import urllib.error
 from collections.abc import Iterable, Mapping
 from typing import Final
@@ -66,6 +67,7 @@ _DOWNLOAD_ERRORS: Final = (
     http.client.HTTPException,
     ConnectionError,
     TimeoutError,
+    ssl.SSLError,
 )
 
 

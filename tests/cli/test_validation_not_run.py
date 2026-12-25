@@ -11,6 +11,7 @@ See also: :mod:`tests.cli.test_validate_messages`.
 from __future__ import annotations
 
 import http.client
+import ssl
 import urllib.error
 from pathlib import Path
 from types import SimpleNamespace
@@ -70,6 +71,7 @@ def _sbom(folder: Path, name: str) -> str:
     ("cause", "expected"),
     [
         (urllib.error.URLError("refused"), True),
+        (ssl.SSLError("record layer failure"), True),
         (http.client.IncompleteRead(b""), True),
         (ConnectionResetError("reset"), True),
         (TimeoutError("timed out"), True),
