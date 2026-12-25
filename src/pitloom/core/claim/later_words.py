@@ -96,12 +96,11 @@ _DERIVED: Final[Mapping[str, frozenset[str]]] = MappingProxyType(
             {
                 "technique-without-method",
                 "technique-wrong-class",
-                "tool-basis-by-method",
                 "tool-declared",
                 "reference-not-matched",
             }
         ),
-        "kind": frozenset({"kind-missing", "asserter-not-tool", "licence-slot-wrong"}),
+        "kind": frozenset({"kind-missing", "asserter-not-tool"}),
         "change": frozenset({"written-form-only"}),
         "technique": frozenset({"technique-unregistered"}),
         "reason": frozenset(

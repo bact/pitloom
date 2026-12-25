@@ -11,6 +11,7 @@ See also: ``tests/assemble/test_fragments_later_words.py`` (the merge).
 
 from __future__ import annotations
 
+import ast
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -62,9 +63,26 @@ def test_only_merge_readers_and_the_conflict_parser_skip_a_word() -> None:
     found = {
         path.relative_to(_SRC).as_posix()
         for path in _SRC.rglob("*.py")
-        if "claim.later_words import" in path.read_text(encoding="utf-8")
+        if _imports_later_words(path)
     }
     assert found == _MAY_SKIP
+
+
+def _imports_later_words(path: Path) -> bool:
+    """Whether *path* imports the module, however the import is written."""
+    package = ["pitloom", *path.relative_to(_SRC).parts[:-1]]
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            base = package[: len(package) - node.level + 1] if node.level else []
+            module = ".".join([*base, *filter(None, [node.module])])
+            names = [module, *(f"{module}.{alias.name}" for alias in node.names)]
+        else:
+            continue
+        if "pitloom.core.claim.later_words" in names:
+            return True
+    return False
 
 
 @pytest.mark.parametrize(

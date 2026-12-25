@@ -199,22 +199,22 @@ def test_many_words_are_counted_and_some_named(
 
 
 @pytest.mark.parametrize(
-    ("text", "dropped"),
+    "text",
     [
-        (_OUTCOME.replace("over-new-limit", "over_new_limit"), True),
-        (_OUTCOME.replace("over-new-limit", "several-texts"), True),
-        (_OUTCOME.replace("artifact-content", "Card"), True),
-        (_OUTCOME + " | Basis: measured", True),
+        _OUTCOME.replace("over-new-limit", "over_new_limit"),
+        _OUTCOME.replace("over-new-limit", "several-texts"),
+        _OUTCOME.replace("artifact-content", "Card"),
+        _OUTCOME + " | Basis: measured",
     ],
     ids=["misspelt", "known-elsewhere", "bad-kind", "second-fault"],
 )
 def test_a_dropped_list_is_not_called_kept(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture, text: str, dropped: bool
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, text: str
 ) -> None:
     held = [element(), annotation(_outcomes(text))]
     with caplog.at_level(logging.INFO):
         merged = merge(tmp_path, document("base"), [("f.json", held)])
-    assert dropped == ("source_outcome" not in "".join(merged.statements))
+    assert "source_outcome" not in "".join(merged.statements)
     assert _said(caplog, "fragment-invalid/provenance")
     assert not _said(caplog)
 
@@ -282,7 +282,7 @@ def test_a_default_with_a_later_word_leaves_what_a_readable_one_covers(
     # The line names the record by the id the fragment gives it.
     (given,) = [e["spdxId"] for e in graph if '"kind":"run"' in e.get("statement", "")]
     assert f"ELEMENT={given}:" in line
-    assert next(iter(changed)) in merged
+    assert word.partition("=")[2] in merged
     (differ,) = _said(caplog, "fragment-conflict/run-record")
     assert _HAS_ENTRY in differ
     records = _written_out(merged)
