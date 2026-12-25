@@ -412,11 +412,11 @@ def test_merge_dictionary_entries_first_of_two_canonical_duplicates_decides() ->
 def test_move_id_leaves_the_index_a_rebuild_would_make() -> None:
     """Also when another object holds the old id, which keeps it."""
     objects = spdx3.SHACLObjectSet()
-    first, second = _file("a.py", "1"), _file("b.py", "1")
-    for element in (first, second, _file("c.py", "3")):
+    first, second, third = _file("a.py", "1"), _file("b.py", "1"), _file("c.py", "3")
+    for element in (first, second, third):
         objects.add(element)
     rewrite.move_id(objects, second, "urn:t#2")
-    rewrite.move_id(objects, objects.obj_by_id["urn:t#3"], "urn:t#4")
+    rewrite.move_id(objects, third, "urn:t#4")
     moved = dict(objects.obj_by_id)
     assert moved["urn:t#1"] is first and moved["urn:t#2"] is second
     assert set(moved) == {"urn:t#1", "urn:t#2", "urn:t#4"}
