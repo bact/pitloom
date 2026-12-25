@@ -94,7 +94,7 @@ _TAG_VALUE = "SPDXVersion: SPDX-2.3\nDocumentName: d\u00e9mo\n"
 @pytest.mark.usefixtures("offline_spdx3_validate")
 @pytest.mark.parametrize("command", ["verify-wheel", "validate-wheel"])
 @pytest.mark.parametrize(
-    ("encoding", "known"),
+    "encoded",
     [
         ("utf-8", None),
         ("utf-8-sig", None),
@@ -106,7 +106,7 @@ _TAG_VALUE = "SPDXVersion: SPDX-2.3\nDocumentName: d\u00e9mo\n"
     ids=["utf8", "mark", "utf16", "utf16be", "utf32le", "latin1"],
 )
 @pytest.mark.parametrize(
-    ("member", "text", "judged"),
+    "document",
     [
         ("s.json", _TEXT, True),
         ("s.sbom", f"\r\n\t {_TEXT}", True),
@@ -122,14 +122,13 @@ def test_json_not_utf8_is_refused_under_any_name(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    member: str,
-    text: str,
-    judged: bool,
-    encoding: str,
-    known: str | None,
+    document: tuple[str, str, bool],
+    encoded: tuple[str, str | None],
     command: str,
 ) -> None:
     """JSON's rule, so its formats alone: no XML and no tag-value document."""
+    member, text, judged = document
+    encoding, known = encoded
     data = text.replace("demo", "d\u00e9mo").encode(encoding)
     wheel = make_wheel(tmp_path, sboms={member: data})
     done = run_cli(monkeypatch, capsys, command, wheel)
