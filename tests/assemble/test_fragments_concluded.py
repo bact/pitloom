@@ -495,5 +495,5 @@ def test_pitlooms_conclusion_that_goes_is_not_said_to_be_kept(
     capfd.readouterr()
     merged = _merge(tmp_path, [sbom, fragment])
     assert sum("hasConcludedLicense" in e.values() for e in merged) == 1
-    said = capfd.readouterr().err
-    assert _CODE in said and "both kept" not in said
+    lines = capfd.readouterr().err
+    assert _CODE in lines and "both kept" not in lines
