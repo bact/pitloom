@@ -397,9 +397,9 @@ def _find_survivor(
             return by_hash, "sha256"
         if not id_conflict:
             index.names.warn_if_other(element)
-    if not isinstance(obj, _STRUCTURAL_TYPES):
-        return None, ""
-    structural_dup = index.find_structural_duplicate(obj)
+    structural_dup = None
+    if isinstance(obj, _STRUCTURAL_TYPES):
+        structural_dup = index.find_structural_duplicate(obj)
     return structural_dup, "structural" if structural_dup is not None else ""
 
 
