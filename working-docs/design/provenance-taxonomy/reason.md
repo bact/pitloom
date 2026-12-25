@@ -102,9 +102,9 @@ not "dependency", which means a package relationship in an SBOM) and
 **Ruled (owner, 2026-12-23, R-76): three are final, one waits.**
 `reader-not-run`, `tool-missing` and `access-denied` are final. The reason
 `outside-project` (class `policy`: a file outside the project, which
-Pitloom does not read) is **not in the code**: no writer records a source
-outcome for that case. It is kept here for the day one does; add it back
-to `core/claim/_vocab_outcome.py` and `_reasons.py` with that writer. The
+Pitloom does not read) waited for a writer. It has one since slice 7.3c
+([licence-source-outcomes.md](wiring-step-7/licence-source-outcomes.md)): a
+licence file outside the project, or outside the installed package. The
 message code `file-unreadable/outside-project` is another thing and stays.
 
 **Ruled (owner, 2026-12-23): no word is provisional.** The names of
@@ -178,6 +178,8 @@ dependency only when the file acted, that is, when it stopped a
 conclusion. That is the default. An option that records it for every
 file read, of dependencies too, may come later (CLI flag and
 `pyproject.toml`, by the cascade); it is not part of the first build.
+Built so in slice 7.3c:
+[licence-source-outcomes.md](wiring-step-7/licence-source-outcomes.md).
 
 **Ruled (owner, 2026-12-08): the names.** The outcome is `inconclusive`;
 its reasons are `several-texts`, `partial-notice`, `near-miss`,
@@ -353,7 +355,7 @@ the SBOM must tell apart. The two cut differently
 | Catalogue family | Reasons behind it | Class |
 | --- | --- | --- |
 | `file-unreadable` | `file-unreadable` | `fault` |
-| `file-unreadable` (variant `outside-project`) | none in the code; `outside-project` when a writer exists | `policy` |
+| `file-unreadable` (variant `outside-project`) | `outside-project` (a licence file, slice 7.3c) | `policy` |
 | `library-missing` | `tool-missing` | `unable` |
 | `license-db-missing` | `tool-missing` | `unable` |
 

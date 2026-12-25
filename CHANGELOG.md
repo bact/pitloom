@@ -82,6 +82,8 @@ and this project adheres to
   of a later Pitloom, with an `INFO:` for each fragment ([#917])
 - The docs site has the JSON Schema of each provenance statement at its marker
   and a page for each term, at `provenance/` ([#926])
+- A licence file that gave no licence and a stated value passed over leave a source
+  outcome; a dependency's file read, only if it stops a conclusion ([#932])
 
 ### Changed
 
@@ -212,8 +214,8 @@ and this project adheres to
   file entry; the main package's is `Technique: merkle-root` ([#823])
 - `loom project` writes no Merkle root for a project with a Git LFS pointer
   among its files: that pointer's hash was not measured ([#823])
-- `loom merge` keeps a run record setting it does not know, with one `INFO:`
-  `[fragment-unsupported/setting]`, instead of dropping the record ([#825])
+- `loom merge` no longer drops a run record for a setting or default it does not
+  know: it keeps the setting, leaves out the default, with `INFO:` ([#825], [#930])
 - A `loom` run's caller and `hyperparameter.<key>` provenance is written as
   claims, none when no caller is found, but for `license_declared=`, which then
   names the script, not `unknown` ([#836], [#900])
@@ -472,6 +474,10 @@ and this project adheres to
   U+FFFD and a `WARNING:` ([#933])
 - `loom env` says which installed package pipdeptree passed over, and records it;
   a package with no version has none, no longer an empty one ([#933])
+- A validation that got a sign-in or proxy page for an SPDX file says "not
+  checked" (`validation-network-failed/replaced`), never valid or invalid ([#934])
+- `loom fragment validate` codes a file it cannot read (`file-unreadable`) or that
+  holds no JSON object (`json-malformed`), and names every such file ([#934])
 - A named file or folder that is refused, or a model folder with only such a file,
   is `[file-unreadable]` or `[dir-unlistable]`, not an errno ([#000])
 - A dependency whose installed `METADATA` cannot be read no longer stops `loom
@@ -607,7 +613,10 @@ and this project adheres to
 [#924]: https://github.com/bact/pitloom/pull/924
 [#926]: https://github.com/bact/pitloom/pull/926
 [#928]: https://github.com/bact/pitloom/pull/928
+[#930]: https://github.com/bact/pitloom/pull/930
+[#932]: https://github.com/bact/pitloom/pull/932
 [#933]: https://github.com/bact/pitloom/pull/933
+[#934]: https://github.com/bact/pitloom/pull/934
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

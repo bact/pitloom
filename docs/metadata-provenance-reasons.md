@@ -24,7 +24,7 @@ The table lists the reasons this version can write:
 | `over-model-extract-size` | `model_extract_size` | A model file in a wheel over `max-model-extract-bytes`: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `over-reader-model-limit` | `reader_model_limit` | A model file over a built-in limit of its reader on the whole file, its metadata not read, or a [config or tokenizer file beside a model](ai-model-formats-companion-files.md) over its limit, nothing taken from it: a [source outcome](metadata-provenance-source-outcomes.md), the limit in its `Note`. |
 | `over-reader-field-limit` | `reader_field_limit` | A built-in limit of a model reader on one field or part of the file: a [source outcome](metadata-provenance-source-outcomes.md) `partial`, and the reason of a parameter count not summed. |
-| `source-malformed`, `format-unsupported`, `tool-incompatible`, `tool-missing` | -- | A model file whose read failed (`source-malformed` also: a config or tokenizer file beside a model that is no JSON object): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. `source-malformed` also for an installed package `loom env` [leaves out](metadata-provenance-dependencies.md), whose metadata headers are not UTF-8 or name no package. `tool-incompatible` also for a run of the [Model Provenance Kit](model-provenance-kit.md) whose output is no report Pitloom reads. `format-unsupported` also on `partial`: a model file read whose weights are in a part Pitloom has no rule to count, named in the `Note` (a Core ML neural network); `source-malformed` also on a parameter count not summed because the file contradicts itself (a Core ML weight blob stated with two element counts, also a `parameter-count-invalid` warning). |
+| `source-malformed`, `format-unsupported`, `tool-incompatible`, `tool-missing` | -- | A model file whose read failed (`source-malformed` also: a config or tokenizer file beside a model that is no JSON object): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. `source-malformed` also for an installed package `loom env` [leaves out](metadata-provenance-dependencies.md), whose metadata headers are not UTF-8 or name no package. `tool-incompatible` also for a run of the [Model Provenance Kit](model-provenance-kit.md) whose output is no report Pitloom reads. `tool-missing` also for a licence file not matched because the LicenseID database is missing or cannot be used, and `format-unsupported` for one that is no plain UTF-8 text ([licence files](metadata-provenance-licence-claims.md#a-source-that-gave-no-licence)). `format-unsupported` also on `partial`: a model file read whose weights are in a part Pitloom has no rule to count, named in the `Note` (a Core ML neural network); `source-malformed` also on a parameter count not summed because the file contradicts itself (a Core ML weight blob stated with two element counts, also a `parameter-count-invalid` warning). |
 | `tool-failed` | -- | A run of the [Model Provenance Kit](model-provenance-kit.md) that started and did not finish properly (stopped at the time limit, its output over the cap, exited with an error status, wrote nothing, broke off, or was left running after its kill), how it ended in its `Note`: a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
 | `no-reader` | -- | A model file or model directory in a format Pitloom recognises and has no reader for ([the formats](ai-model-formats-unread.md)), or a Core ML `.mlpackage` in a wheel: a [source outcome](metadata-provenance-source-outcomes.md) `failed`. No install and no option changes it. |
 | `weights-undecoded` | -- | A model file that was read, whose stored weights need an operation Pitloom does not perform before they can be counted ([in full](metadata-provenance-model-claims.md#weights-not-counted)): a [source outcome](metadata-provenance-source-outcomes.md) `partial`, and the reason of the parameter count not summed (a Core ML ML Program with compressed weights). |
@@ -32,13 +32,15 @@ The table lists the reasons this version can write:
 | `tool-not-applicable` | -- | A run of the [Model Provenance Kit](model-provenance-kit.md) that was asked for and cannot be of the model or a declared base model (a GGUF or ONNX file, a weight file the kit does not load, a base model that is no Hugging Face model id), so it was not started, the run and why in its `Note`: a [source outcome](metadata-provenance-source-outcomes.md) `refused`. |
 | `reader-not-run` | `model_reader` | A model reader that did not run, `model_reader` being `safe-only`: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `over-hub-timeout`, `over-hub-fetch-limit` | `hub_timeout`, `hub_fetch_limit` | A Hugging Face Hub request or file past the route's fixed limits: a [source outcome](metadata-provenance-source-outcomes.md). |
+| `over-license-file-limit` | `license_file_limit` | A licence file over the 262144-byte cap, or past the 32 read of one package, the limit in its `Note`: a [source outcome](metadata-provenance-licence-claims.md#a-source-that-gave-no-licence) `refused`. |
+| `outside-project` | -- | A licence file outside the project, or outside the installed package: a [source outcome](metadata-provenance-licence-claims.md#a-source-that-gave-no-licence) `refused`. |
 | `access-denied` | -- | The Hugging Face Hub's API, or the host of a dependency's authors file, refused the request (HTTP 401 or 403): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
 | `address-refused` | -- | A Hugging Face Hub file whose download address was refused (a redirect to a host not allowed), a Model Provenance Kit `compare` not started because `HF_ENDPOINT` is not used, or a dependency's authors file whose address redirects away from the file (`[url-unsafe]`): a [source outcome](metadata-provenance-source-outcomes.md) `refused`. |
 | `entry-unsupported` | -- | An entry of a lock or pin file that Pitloom does not support (a directory, path, VCS or URL source, a version per marker), the package in its `Note`: a [source outcome](metadata-provenance-source-outcomes.md) `partial`. |
-| `file-unreadable`, `dir-unlistable` | -- | The system refused to read the file, or to list the directory. `file-unreadable` also for a [Core ML package](ai-model-formats-unread.md#a-core-ml-package-is-read) whose model file is a link not followed, or is not one of its listed files. And for an installed package `loom env` leaves out, whose metadata file cannot be opened or is not there. |
+| `file-unreadable`, `dir-unlistable` | -- | The system refused to read the file, or to list the directory. `file-unreadable` also for a [Core ML package](ai-model-formats-unread.md#a-core-ml-package-is-read) whose model file is a link not followed, or is not one of its listed files, and for a [licence file](metadata-provenance-licence-claims.md#a-source-that-gave-no-licence). And for an installed package `loom env` leaves out, whose metadata file cannot be opened or is not there. |
 | `download-network-failed` | -- | A request that failed: a Hugging Face Hub file or API request (the code of the `WARNING:` that said why), or a dependency's authors file (an HTTP status other than 401, 403, 404 or 410, a connection that failed, an answer shorter than the length it declared, or an HTML page in place of the file; the `WARNING:` that said why): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
 | `download-timeout` | -- | A dependency's authors file not read whole within 10 seconds (the code of its `WARNING:`): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
-| `lfs-pointer` | -- | The model file of a [Core ML package](ai-model-formats-unread.md#a-core-ml-package-is-read) is a Git LFS pointer, its content not fetched: a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
+| `lfs-pointer` | -- | The model file of a [Core ML package](ai-model-formats-unread.md#a-core-ml-package-is-read) is a Git LFS pointer, its content not fetched: a [source outcome](metadata-provenance-source-outcomes.md) `failed`; or a [licence file](metadata-provenance-licence-claims.md#a-source-that-gave-no-licence) is one: `refused`. |
 
 A reason over a setting's limit is `over-` and the setting's name, and the
 `WARNING:` says it as a variant of `[over-cap]`: `[over-cap/dataset-hash-size]`
@@ -47,15 +49,17 @@ and `[over-cap/size-number-limit]` (a wheel's model over
 reader's built-in limit, `[over-cap/reader-model-limit]` or
 `[over-cap/reader-field-limit]`). A config or tokenizer file beside a
 model that is over its limit records `over-reader-model-limit` and says
-`[over-cap/reader-model-limit]`, in a line that names the file.
+`[over-cap/reader-model-limit]`, in a line that names the file. A licence
+file's cap is said with the plain `[over-cap]`.
 
-Two reasons are of another kind, for a source that was read and gave no
-claim (a [source outcome](metadata-provenance-source-outcomes.md)
-`inconclusive`), both of a run of the
-[Model Provenance Kit](model-provenance-kit.md): `no-match`, a scan whose
-reference set holds no model the weights match, and `no-weight-signals`,
-a report saying the kit computed no weight signals for
-the model.
+The reasons of the class `inconclusive` are of another kind, for a source that
+was read and gave no claim (a
+[source outcome](metadata-provenance-source-outcomes.md) `inconclusive`). Two
+are of a run of the [Model Provenance Kit](model-provenance-kit.md):
+`no-match`, a scan whose reference set holds no model the weights match, and
+`no-weight-signals`, a report saying the kit computed no weight signals for
+the model. The others, and `no-match` too, are of
+[a licence file or a stated licence value](metadata-provenance-licence-claims.md#a-source-that-gave-no-licence).
 
 ## Reason classes
 
@@ -70,7 +74,7 @@ read, a claim Pitloom writes anew gets the right class, with one `WARNING:`
 | --- | --- | --- |
 | `fault` | The read was tried and broke. | `file-unreadable`, `dir-unlistable`, `download-network-failed`, `source-malformed`, `tool-failed` |
 | `limit` | A size or time bound of Pitloom stopped it. | `download-timeout` and every reason that starts `over-` |
-| `policy` | A rule of Pitloom did not allow the read. | `reader-not-run`, `address-refused`, `not-cached` |
+| `policy` | A rule of Pitloom did not allow the read. | `reader-not-run`, `address-refused`, `not-cached`, `outside-project` |
 | `denied` | The other side refused access. | `access-denied` |
 | `reference` | What was read points to the content and is not it. | `lfs-pointer` |
 | `unable` | Pitloom lacks the means: a tool, or support for this input. | `tool-missing`, `tool-incompatible`, `format-unsupported`, `weights-undecoded`, `no-reader`, `tool-not-applicable`, `entry-unsupported` |

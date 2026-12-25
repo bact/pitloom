@@ -20,7 +20,11 @@ from collections.abc import Iterable
 from typing import NamedTuple
 
 from pitloom.core.project import ProjectMetadata
-from pitloom.core.stated_licence import StatedLicence, joined_licences
+from pitloom.core.stated_licence import (
+    LicenceFilesTried,
+    StatedLicence,
+    joined_licences,
+)
 from pitloom.extract._license_classify import is_weak_licence
 from pitloom.extract._license_conclude import DEFAULT_CONVENTION, Convention
 from pitloom.extract._license_root import (
@@ -55,6 +59,7 @@ def read_dependency_licences(
     convention: Convention = DEFAULT_CONVENTION,
     *,
     hold_own_text: bool = False,
+    tried: LicenceFilesTried | None = None,
 ) -> RootLicences:
     """The licences of the dependency *package* from its *metadata* and the
     licence *files* of its installed copy, a variant none of them states
@@ -62,13 +67,15 @@ def read_dependency_licences(
     ``NOASSERTION``) is no claim: it is in none of them
     (:func:`placeholder_of`). *hold_own_text*: another record is to be asked
     before a file's own words are the licence
-    (:func:`~pitloom.extract._license_root.read_root_licences`)."""
+    (:func:`~pitloom.extract._license_root.read_root_licences`). *tried*:
+    every licence file the reader went to."""
     value = None if _placeholder(metadata.value) else metadata.value
     model = ProjectMetadata(
         name=package,
         license_name=value,
         stated_licences=joined_licences(metadata.stated, files),
         provenance={} if value is None else {DECLARED_KEY: metadata.entry},
+        licence_files_tried=tried,
     )
     return read_root_licences(model, convention, hold_own_text=hold_own_text)
 

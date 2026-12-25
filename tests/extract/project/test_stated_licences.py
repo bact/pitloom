@@ -272,7 +272,7 @@ def test_what_is_no_project_directory_is_not_read(
     if case == "a-file":
         directory.write_bytes(b"")
     monkeypatch.setattr(
-        "pitloom._embed_overlay.collect_license_candidates",
+        "pitloom._embed_overlay.read_license_sources",
         lambda _dir: pytest.fail("the directory is read"),
     )
     found = ProjectMetadata(name="demo")

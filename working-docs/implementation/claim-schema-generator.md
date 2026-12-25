@@ -68,8 +68,8 @@ four gaps and none of the rest, and would be a second copy of the keys.
   `source-outcome` (a string with a `pattern`, and patterns it must `not`
   match; no marker of its own, so no `$id`).
 - Each object is closed (`additionalProperties: false`), but for the
-  `setting` map of `run/1`: a name it does not list is a snake_case name
-  with a text (step 9 Q19, B). Each closed list is
+  `setting` and `default` maps of `run/1`: a name they do not list is a
+  snake_case name, with a text (step 9 Q19, B) or an object (P7). Each closed list is
   [open](#a-word-registered-later); required keys; conditional rules as
   `if`/`then`, `not`, `dependentRequired`, `contains`.
 - Simple tables are derived by calling the code (`ALLOWED_PAIRS`,

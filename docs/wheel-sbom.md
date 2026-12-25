@@ -82,7 +82,9 @@ that `spdx3-validate` refuses: each of its findings is one
 `ERROR: loom embed-wheel: spdx3-validate: <line>` line, then one coded line ends the run
 (`FILE=<file>: SBOM is not valid; no wheel was written [sbom-invalid]`), or
 [`[validation-network-failed]`](message-codes-network.md#validation-network-failed) when
-`spdx.org` could not be reached and the check did not run. A JSON
+`spdx.org` could not be reached and the check did not run
+([`/replaced`](message-codes-network.md#validation-network-failedreplaced) when
+a sign-in or proxy page came in place of a file). A JSON
 object in another format under another name is embedded, with a `WARNING:`
 that its name and version cannot be cross-checked
 ([`wheel-sbom-unusable`](message-codes-wheel-sboms.md#wheel-sbom-unusable)).
@@ -343,7 +345,8 @@ SBOM prints each finding of `spdx3-validate` once, as
 line (`FILE=` names the SBOM as `<wheel>/<member>`), and the wheel is reported
 `STATUS=failed`; there is no empty `ERROR:` line. Without access to `spdx.org`
 and `spdx.github.io` the SBOM is not checked: also `STATUS=failed`, with
-[`[validation-network-failed]`](message-codes-network.md#validation-network-failed).
+[`[validation-network-failed]`](message-codes-network.md#validation-network-failed),
+or `[validation-network-failed/replaced]` when a sign-in or proxy page answered.
 
 ## Package hash
 

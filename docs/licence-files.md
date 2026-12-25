@@ -55,6 +55,11 @@ A dependency's files have these lines with `-v` only.
 | is a Git LFS pointer, in a directory, an sdist or an installed dependency | [`license-lfs-pointer`](message-codes-licences.md#license-lfs-pointer) | nothing |
 | is blank | none | nothing |
 
+Each file of the project from which nothing is declared, but a blank one, also has
+a record in the SBOM that says why; a dependency's, when it was not read or is why
+no licence is concluded
+([its outcome](metadata-provenance-licence-claims.md#a-source-that-gave-no-licence)).
+
 A notice, a tie, a near miss or a file of several licences that leaves the
 conclusion open beside a stated licence says so at the end of its line
 (`, and none concluded beside MIT`).

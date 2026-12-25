@@ -34,7 +34,7 @@ from pitloom.core.project import (
 from pitloom.core.quote_source import quote_source
 from pitloom.extract._core_metadata import folder_metadata_source
 from pitloom.extract._license import apply_in_package_license_files
-from pitloom.extract._license_detect import read_license_members
+from pitloom.extract._license_detect import read_license_sources
 from pitloom.extract.lock import apply_locked_dependencies
 from pitloom.extract.project._installed_reconcile import reconcile_installed_metadata
 from pitloom.extract.project._readable import refuse_unreadable_project
@@ -329,8 +329,9 @@ def _apply_license_files(metadata: ProjectMetadata, project_path: Path) -> None:
     *metadata* once every metadata source is settled, as an sdist's reader
     does: a licence file never fills a placeholder another source states a
     licence over (:func:`~pitloom.extract._license.apply_in_package_license_files`)."""
+    found = read_license_sources(project_path)
     apply_in_package_license_files(
-        metadata, read_license_members(project_path), project=project_path
+        metadata, found.members, project=project_path, tried=found.tried
     )
 
 
