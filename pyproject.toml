@@ -165,15 +165,18 @@ test = [
     "build>=1.2.2",                # for the uv_build build-and-read integration test
     "check-wheel-contents>=0.6.3",
     "installer>=1.0.1",
+    "jsonschema>=4.21.1",           # tests validate claim records with it
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
     "pytest-xdist>=3.8.0",
+    "referencing>=0.37.0",          # the $ref registry of jsonschema
     "stav>=0.4.1",
 ]
 typecheck = [
     "mypy>=2.3.1",
     "pyrefly>=1.3.0",
     "pyright>=1.1.414",
+    "types-jsonschema>=4.26.0.20261224",
     "types-PyYAML>=6.0.12.20260906",
     "types-setuptools>=84.0.0.20260812",
 ]

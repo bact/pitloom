@@ -289,39 +289,29 @@ Built for RG-S1 (9.6): `scripts/claim_schemas/publish.py` writes
 
 ## The validator of the tests
 
-`jsonschema` is installed only through `spdx3-validate` and is not named
-in `pyproject.toml`, so the tests do not import it (gate RG-S2: ask
-first). `tests/scripts/_json_schema_subset.py` reads the keywords the
-generator writes and raises on any other, with its own tests.
+Ruled 2026-12-25: a JSON validator is a test dependency. `jsonschema`
+(and `referencing`, `types-jsonschema`) are in the `test` and `typecheck`
+groups, never a runtime dependency. `pyshacl` is not named: no test
+imports it. What each validator misses:
+[validator-limits.md](validator-limits.md).
 
-RG-S2 as built with it: `tests/scripts/test_published_schemas_corpus.py`
-holds the schemas of `docs/provenance/` to the statements of fixture
-projects, models and a merge (each published kind), with one seeded
-fault per kind.
+`tests/scripts/test_published_schemas_corpus.py` is RG-S2: with
+`Draft202012Validator`, named and not chosen by the library, each schema
+of `docs/provenance/` passes `check_schema`; every record of the content
+sweep's corpus (both details, annotation records) and of the extra
+fixtures (`conflict/2`, `unification/2`, `enrichment/2`) is accepted; one
+seeded fault per record kind is refused. `_json_schema_subset.py` stays
+for the generator's tests: it raises on a keyword it does not know,
+which `jsonschema` ignores.
 
-To use the library instead: one line in the `test` group
-(`jsonschema>=4.18`, which reads draft 2020-12; already installed
-there through `spdx3-validate`), and in that test `Draft202012Validator`
-for `valid`. The subset validator and its tests (two files) could go
-with it, if every other user of it moves too. The owner's call.
-
-Run by hand with `jsonschema` 4.26.0, 2026-12-25:
-
-- the schemas pass `check_schema`;
-- the SBOMs of the content sweep (its default, `--project`,
-  `--dependencies`, `--outcome` and `--remote` modes, one tree as both
-  sides): 1,020 SBOM files, 7,814 statements (`fields/2` 6,377, `run/1`
-  1,019, `artifact-metadata/3` 270, `conflict/2` 148), none refused;
-- the statements of the test's corpus, with `unification/2` and
-  `enrichment/2`, which no sweep holds: none refused, the six seeded
-  faults refused.
-
-The sweeps' `--network` cases and comment-line provenance were not
-checked.
+Also run by hand, 2026-12-25: the other modes of the sweep (`--project`,
+`--dependencies`, `--outcome`, `--remote`), one tree as both sides, with
+the default mode 1,020 SBOM files and 7,814 statements, none refused. The
+`--network` cases and comment-line provenance were not checked.
 
 ## Not checked
 
-- The sweep corpus in CI: the test's corpus is smaller.
+- The sweep's other modes in CI.
 - The schemas against a second JSON Schema implementation, in CI.
 - `--check` in a workflow step of its own: no workflow runs
   `generate_message_reference.py --check` either; both are held by a
