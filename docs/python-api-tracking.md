@@ -263,8 +263,9 @@ rename the file.
 When no caller is found, for that reason or because the interpreter hides its
 call stack, neither entry is written and a `WARNING:` says so
 (`caller-info-unreadable`; a hidden stack gives a second one, for the script).
-The entry of a dataset's `license_declared=` is not one of these claims yet:
-it keeps the older form, `Source: unknown` in that case.
+The entry of a dataset's `license_declared=` is not one of these claims yet: it
+keeps the older form, and in that case names the script without its function,
+or is left out when no script can be told.
 
 ### Where a dataset's values come from
 
@@ -287,6 +288,54 @@ version: Source: corpus.croissant.json | Kind: card | Location: #/sc:version | A
 - Keywords and tags have no entry: no SBOM property holds them.
 - These claims are kept at every `detail` level, `minimal` too: the dataset
   does not itself say which file described it.
+
+### Hashes and sizes of a dataset
+
+For a dataset (a file or a directory), a fact is written as follows, in the
+[claim form](metadata-provenance.md#content-facts-the-claim-form). The
+fragment of a run has no run record, so each hash it measured has an entry:
+
+- A file over `max-dataset-hash-bytes` has no hash, and its `verified_using`
+  entry reads `Source: data.csv | Kind: artifact-content | Asserter:
+  sbom-tool | Method: derived | Technique: content-hash | Basis:
+  not-measured | Reason: over-dataset-hash-size | Reason-Class: limit`. Its size is recorded from
+  `stat()`, and `byte_size` reads `... | Technique: file-stat | Basis:
+  measured`.
+- A dataset file hashed in full: its `verified_using` entry reads `Source:
+  data.csv | Kind: artifact-content | Asserter: sbom-tool | Method: derived |
+  Technique: content-hash | Tool: pitloom.loom | Basis: measured | Value:
+  sha256:<hex>, sha512:<hex>` (a hash another tool adds in a merge is not
+  among them), and so do those of its `software_File`, the run's script and a
+  model's `path=`. Its size is counted from the bytes read, with `Technique:
+  byte-count`.
+- A directory hashed in full: the same with `Technique: merkle-root`, and
+  no size. With a Git LFS pointer among its files the root rests on a hash
+  Pitloom did not check: `Basis: declared`.
+- A directory over the cap has no hash and no size, and the
+  `verified_using` entry of a file over the cap (`Technique: content-hash`).
+- An over-cap file under 1,024 bytes (it might be a Git LFS pointer, and
+  Pitloom never reads past the cap to tell) gets no size, and `byte_size`
+  reads `Technique: file-stat | Basis: not-measured | Reason:
+  over-dataset-hash-size | Reason-Class: limit`. A size above 2^53-1 gets none either, with
+  `Reason: over-size-number-limit | Reason-Class: limit`.
+- A Git LFS pointer gets no size (its own is not the content's), and its hash
+  reads `Source: data.bin | Kind: pointer | Location: oid | Asserter:
+  originator | Technique: pointer-oid | Basis: declared`. That entry is on
+  the dataset, not on its `software_File`.
+- A file the system refuses to read has no hash, and its `verified_using`
+  entry reads `... | Technique: content-hash | Basis: not-measured | Reason:
+  file-unreadable | Reason-Class: fault`; its size is from `stat()`, or, under 1,024 bytes,
+  `byte_size` reads the same `not-measured` entry. A path whose `stat()` is
+  refused gets the `verified_using` entry only.
+- A directory holding a file it cannot read, or a subdirectory it cannot
+  list: the `verified_using` entry with `file-unreadable` or
+  `dir-unlistable`, and no size.
+- A file or directory gone while it was read is absent: no entry.
+
+A `byte_size` above 2^53-1 that a library caller states is not written; its
+entry names the caller (or the source a typed claim gives) and reads `Basis:
+not-measured | Reason: over-size-number-limit | Reason-Class: limit`, with the
+caller's own provenance text as `Note`.
 
 ## Config
 

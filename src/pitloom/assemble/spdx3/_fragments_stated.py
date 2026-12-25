@@ -40,6 +40,7 @@ from pitloom.assemble.spdx3.provenance_acquisition import DOWNLOAD_URL_FIELD
 from pitloom.core import claim as cm
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim.agrees import sound_agrees
+from pitloom.core.claim.class_problems import blocking
 from pitloom.core.claim.conflict import LIST_FIELDS, parse_conflict_statement
 from pitloom.core.evidence import BYTE_SIZE_FIELD
 from pitloom.core.internal_error import reraise_internal
@@ -275,7 +276,7 @@ def _comment_claims(comment: str | None) -> Iterator[tuple[str, cm.ParsedClaim]]
 def _claims(stated: Stated, field: str) -> list[cm.Claim]:
     """The claims *stated* has of *field*, read whole, each once."""
     held = stated.claims.get(field, ())
-    return list(dict.fromkeys(one.claim for one in held if not one.problems))
+    return list(dict.fromkeys(one.claim for one in held if not blocking(one.problems)))
 
 
 def _unclaimed(fragment: str | None, field: str, text: str) -> cm.Claim:

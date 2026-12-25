@@ -328,7 +328,7 @@ the Hugging Face Hub, "card" a README or model card read with `--enrich`.
 | `description` | GGUF, ONNX, PT2, Safetensors, TensorFlow Lite, Core ML, CRFsuite, HF | `ai_AIPackage.description` |
 | `version` | GGUF, ONNX, PT2, Safetensors, TensorFlow Lite, Core ML, HF (the revision's 40-digit commit hash) | `ai_AIPackage.software_packageVersion` |
 | `release_time` | HF (the revision's last-modified time) | `ai_AIPackage.releaseTime`, in UTC; a time that is not ISO 8601 is left out with a `WARNING:` |
-| `license` | GGUF, ONNX, PT2, Safetensors, TensorFlow Lite, Core ML, HF, card | licence element plus `hasDeclaredLicense` (the model's own statement) or `hasConcludedLicense` (a licence with no source named); see [How a licence value is recorded](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
+| `license` | GGUF, ONNX, PT2, Safetensors, TensorFlow Lite, Core ML, HF, card | licence element plus `hasDeclaredLicense` (the model's own statement) or `hasConcludedLicense` (a licence whose provenance entry names no source); see [How a licence value is recorded](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
 | `originators` | GGUF, ONNX, PT2, Safetensors, TensorFlow Lite, Core ML, HF | `ai_AIPackage.originatedBy`: one generic `Agent` per name; see [Producer and parameter count](ai-model-formats.md#producer-and-parameter-count) |
 | `supplier` | HF | `ai_AIPackage.suppliedBy`: the repository owner's generic `Agent`, the one in `originatedBy` when the name is the same; no file format fills it |
 | `type_of_model` | CRFsuite, fastText, HDF5, Keras, ONNX (ONNX-ML operators only, note 17), PyTorch, Core ML (note 34), HF | `ai_typeOfModel`, first entry |

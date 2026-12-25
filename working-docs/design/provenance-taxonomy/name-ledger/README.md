@@ -103,8 +103,8 @@ then run it by hand.
 
 | Names | Page | In all | ruled | ruled, to change | proposed | taken, not ruled |
 | --- | --- | --- | --- | --- | --- | --- |
-| Key of a claim string | [keys.md](keys.md) | 25 | 25 | 0 | 0 | 0 |
-| Key of a JSON record | [keys.md](keys.md) | 58 | 57 | 1 | 0 | 0 |
+| Key of a claim string | [keys.md](keys.md) | 26 | 25 | 0 | 0 | 1 |
+| Key of a JSON record | [keys.md](keys.md) | 59 | 57 | 1 | 0 | 1 |
 | Slot of a conflict record | [keys.md](keys.md) | 2 | 2 | 0 | 0 | 0 |
 | Schema marker | [keys.md](keys.md) | 7 | 2 | 5 | 0 | 0 |
 | Prefix of a comment line | [keys.md](keys.md) | 3 | 2 | 1 | 0 | 0 |
@@ -112,8 +112,8 @@ then run it by hand.
 | Criterion of a unification | [keys.md](keys.md) | 4 | 4 | 0 | 0 | 0 |
 | Word of `value_type` | [keys.md](keys.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `role` in `conflict/1` | [keys.md](keys.md) | 5 | 5 | 0 | 0 | 0 |
-| Setting | [settings.md](settings.md) | 25 | 25 | 0 | 0 | 0 |
-| Word of a setting's value | [settings.md](settings.md) | 18 | 18 | 0 | 0 | 0 |
+| Setting | [settings.md](settings.md) | 27 | 25 | 0 | 0 | 2 |
+| Word of a setting's value | [settings.md](settings.md) | 21 | 18 | 0 | 0 | 3 |
 | Field of a default | [settings.md](settings.md) | 1 | 1 | 0 | 0 | 0 |
 | Word of `applies_to` | [settings.md](settings.md) | 4 | 4 | 0 | 0 | 0 |
 | Field name | [fields.md](fields.md) | 152 | 151 | 1 | 0 | 0 |
@@ -129,12 +129,12 @@ then run it by hand.
 | Word of `no-conclusion-reason` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `outcome` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `reason` | [words.md](words.md) | 25 | 24 | 1 | 0 | 0 |
-| Word of `reason-class` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
+| Word of `reason-class` | [words.md](words.md) | 7 | 6 | 0 | 0 | 1 |
 | Word of `selection-rule` | [words.md](words.md) | 10 | 10 | 0 | 0 | 0 |
 | Word of `source-kind` | [words.md](words.md) | 19 | 19 | 0 | 0 | 0 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 40 | 0 | 0 | 0 |
-| Every name |  | 475 | 465 | 10 | 0 | 0 |
+| Every name |  | 483 | 465 | 10 | 0 | 8 |
 
 ## Names that break the naming rule
 

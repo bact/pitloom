@@ -72,7 +72,8 @@ the table of prefixes.
   `field-not-recordable/fragment-base-model`,
   `field-not-recordable/fragment-merge`
 - [Provenance claims](messages-claims.md): `claim-invalid/agreeing-source`,
-  `claim-invalid/entry`, `claim-invalid/source-outcome`
+  `claim-invalid/entry`, `claim-invalid/reason-class`,
+  `claim-invalid/source-outcome`
 - [Model formats not read](messages-model-formats.md): `no-reader`,
   `serialization-ambiguous`, `serialization-ambiguous/in-directory`,
   `serialization-ambiguous/marker`, `serialization-ambiguous/nested`
@@ -162,10 +163,10 @@ the table of prefixes.
   `registry-key-ambiguous`, `registry-key-moved`, `registry-path-key-unusable`
 - [Licences](messages-licences.md): `license-ambiguous`,
   `license-ambiguous/family`, `license-ambiguous/notice`,
-  `license-ambiguous/several-texts`, `license-conflict`, `license-db-missing`,
-  `license-db-unusable`, `license-expression-invalid`,
-  `license-expression-invalid/resolved`, `license-expression-malformed`,
-  `license-relationship-invalid`
+  `license-ambiguous/several-texts`, `license-conflict`,
+  `license-conflict/license-file`, `license-db-missing`, `license-db-unusable`,
+  `license-expression-invalid`, `license-expression-invalid/resolved`,
+  `license-expression-malformed`, `license-relationship-invalid`
 - [SBOM fragments](messages-fragments.md): `datetime-missing`,
   `fragment-digest-invalid`, `fragment-invalid`,
   `fragment-invalid/claim-string`, `fragment-invalid/provenance`,

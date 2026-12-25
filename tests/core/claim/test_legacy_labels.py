@@ -52,16 +52,19 @@ _UNMAPPED = {row.legacy for row in UNMAPPED_LABELS}
 _FROM_SKILLS = {"SBOM author"}
 #: Labels an earlier release wrote and no code writes now (a model's
 #: name from its file's name is a claim of that file; pipdeptree's
-#: package and a bundled library are claims): the rows stay, to read
-#: that release's text. The same for a label an earlier skill wrote.
+#: package, a bundled library and a version a lock gave are claims): the
+#: rows stay, to read that release's text. The same for a label
+#: an earlier skill wrote.
 _READ_ONLY = {
     "AI agent",
     "<agent> (<vendor>)",
     "Unknown source",
     "lock file",
+    "model file / Hugging Face Hub",
     "Pitloom generator",
     "pipdeptree (deployed environment)",
     "Phantom dependency bundled in distribution artifact",
+    "Version resolved: Project lock file",
 }
 
 
@@ -106,7 +109,7 @@ def _written_labels() -> set[str]:
 def test_every_written_label_is_mapped_or_reported() -> None:
     """A label literal of the code is a fixed row or an unmapped one."""
     written = _written_labels()
-    assert {"Hugging Face Hub", "unknown"} <= written
+    assert "Hugging Face Hub" in written and "unknown" not in written
     assert not written - _FIXED - _UNMAPPED
 
 

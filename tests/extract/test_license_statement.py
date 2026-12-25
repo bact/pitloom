@@ -16,7 +16,7 @@ LicenseID).
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import cast
+from typing import Any, cast
 from unittest.mock import Mock
 
 import pytest
@@ -448,23 +448,28 @@ def test_a_text_of_several_licences(
     assert (found.candidates, found.texts) == (candidates, texts)
 
 
+#: A notice of the List's id, as LicenseID answers with MIT's text left out.
+_NOTICE: dict[str, Any] = {"score": 0.92, "coverage": 0.26, "texts": ["MIT"]}
+
+
 @pytest.mark.parametrize(
-    ("beside", "outcome", "candidates"),
+    ("beside", "candidates"),
     [
+        (row("Apache-2.0", **_NOTICE), ("Apache-2.0", "MIT")),
+        # a variant the notice states is named, one it leaves open is not
         (
-            row("Apache-2.0", 0.92, coverage=0.26, texts=["MIT"]),
-            SEVERAL_TEXTS,
-            ("Apache-2.0", "MIT"),
+            row("GPL-2.0-or-later", **_NOTICE, variant_stated=True),
+            ("GPL-2.0-or-later", "MIT"),
         ),
-        (row("Apache-2.0", 0.92, texts=["MIT"]), NO_MATCH, ()),
-        (row("Apache-2.0", 0.84, coverage=0.26, texts=["MIT"]), NO_MATCH, ()),
-        (None, NO_MATCH, ()),
+        (row("GPL-2.0-only", **_NOTICE, variant_stated=False), ("GPL-2.0", "MIT")),
+        (row("Apache-2.0", 0.92, texts=["MIT"]), ()),
+        (row("Apache-2.0", 0.84, coverage=0.26, texts=["MIT"]), ()),
+        (None, ()),
     ],
-    ids=["notice", "whole", "under-the-gate", "nothing"],
+    ids=["notice", "variant", "open", "whole", "under-the-gate", "nothing"],
 )
 def test_a_notice_beside_the_one_text_held_back(
     beside: Detection | None,
-    outcome: str,
     candidates: tuple[str, ...],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -479,7 +484,10 @@ def test_a_notice_beside_the_one_text_held_back(
     monkeypatch.setattr(_DETECTOR, lambda *, declared=False: detector)
     found = read_statement(TEXT, FILE)
     assert found is not None
-    assert (found.outcome, found.expression) == (outcome, None)
+    assert (found.outcome, found.expression) == (
+        SEVERAL_TEXTS if candidates else NO_MATCH,
+        None,
+    )
     assert found.candidates == candidates
 
 

@@ -180,7 +180,8 @@ def test_a_refusal_in_a_wheel_names_the_member_and_the_wheel(tmp_path: Path) -> 
     model = models[0]
     assert [outcome_string(found) for found in model.source_outcome] == [
         f"Source: {_MEMBER} | Kind: artifact-content | Container: {_WHEEL} | "
-        f"Outcome: refused | Reason: {_MODEL} | Note: Safetensors header, "
+        f"Outcome: refused | Reason: {_MODEL} | Reason-Class: limit | "
+        f"Note: Safetensors header, "
         f"byte limit {MAX_SAFETENSORS_HEADER_BYTES}"
     ]
 

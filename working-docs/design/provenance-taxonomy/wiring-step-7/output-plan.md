@@ -37,7 +37,7 @@ merge of the `licence-families` branch.
 | 7.2a | the statements travel from the readers to the element builder; the sweep reads claims | none, proved |
 | 7.2b (built) | the root concludes: project directory, Hatchling hook, sdist, `embed-wheel` | licence relationships, rule names |
 | 7.2c (built) | a dependency concludes, by the same rules | the same, for packages |
-| 7.2d | the settings: the variant (D1), a dependency's licence files (D11) | only when set |
+| 7.2d (built) | the settings: the variant (D1), a dependency's licence files (D11) | only when set |
 | 7.2e | the outcome of each root licence file: the `INFO:` line, a custom text, a Git LFS pointer; one rule for file names | stderr; a declared text |
 | 7.2f | a wheel's own licence files, a model folder's | new declared and concluded licences |
 | 7.2g | a Hub model's licence files beside its card | the same, and more requests |
@@ -257,7 +257,7 @@ release that step 9 opens.
 5. **The names of the two settings.** Proposed for D1: `--license-variant
    only|or-later|none`, key `license-variant`; D11 as
    `--read-dependency-license-files`, key `read-dependency-license-files`; in
-   the run record `license_variant` and `read_dependency_license_files`.
+   the run record `license_variant` and `dependency_license_file_read`.
    *Recommended: as proposed.* Hard to change after the release only.
 6. **A switch that turns every conclusion off**
    ([reconcile-0-25-2.md](../reconcile-0-25-2.md), "When Pitloom concludes",

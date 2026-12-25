@@ -78,6 +78,7 @@ The version claim follows the way the version was chosen
 | --- | --- |
 | an exact pin of the requirement (`six==1.0.0`) | the declared list's claim, `Method: parsed`, located at the list's key (no index of the item) |
 | the lock's version | the lock's claim, `Location: version` (a pin file names no key), `Package: <name>` |
+| the lock's version for a declared package, where a library caller describes the lock in a text of its own | the caller's claim (`Kind: caller`, the calling script as `Source`), `Package: <name>`, without the text; a package only that lock lists has the text as its `dependency` entry and no version claim |
 | the environment Pitloom runs in | `Source: installed metadata`, `Kind: environment`, `Asserter: sbom-tool`, `Method: derived`, `Technique: environment-inspection`, `Basis: measured` |
 | none | no entry, and no `software_packageVersion` (an earlier release wrote `unknown`, also for a bundled library) |
 
@@ -236,7 +237,7 @@ From the offline run of `real-world-locks/uv/flask-3.1.3` (`uv.lock`),
 ```json
 "dependency": {"asserter": "originator", "basis": "declared", "kind": "manifest", "location": ["project.dependencies", "project.optional-dependencies"], "source": "pyproject.toml"},
 "locked_dependency": {"asserter": "originator", "basis": "declared", "kind": "lock-file", "source": "uv.lock"}
-"source_outcome": ["Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unsupported | Note: click"]
+"source_outcome": ["Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unsupported | Reason-Class: unable | Note: click"]
 ```
 
 Its dependency `jinja2`, declared `jinja2>=3.1.2`, its version from the

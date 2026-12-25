@@ -107,9 +107,9 @@ Real output for a Safetensors file with a header one byte over the limit,
 one with 1001 `__metadata__` keys, and one cut two bytes short:
 
 ```text
-Source outcome/1: Source: m-header.safetensors | Kind: artifact-content | Outcome: refused | Reason: over-reader-model-limit | Note: Safetensors header, byte limit 16777216
-Source outcome/1: Source: f-entries.safetensors | Kind: artifact-content | Outcome: partial | Reason: over-reader-field-limit | Note: per field, entry limit 1000
-Source outcome/1: Source: e-truncated.safetensors | Kind: artifact-content | Outcome: failed | Reason: source-malformed
+Source outcome/1: Source: m-header.safetensors | Kind: artifact-content | Outcome: refused | Reason: over-reader-model-limit | Reason-Class: limit | Note: Safetensors header, byte limit 16777216
+Source outcome/1: Source: f-entries.safetensors | Kind: artifact-content | Outcome: partial | Reason: over-reader-field-limit | Reason-Class: limit | Note: per field, entry limit 1000
+Source outcome/1: Source: e-truncated.safetensors | Kind: artifact-content | Outcome: failed | Reason: source-malformed | Reason-Class: fault
 ```
 
 For a model file read whose weights Pitloom does not count, see
@@ -119,9 +119,9 @@ palettised weights, and a TensorFlow SavedModel (a directory, which has no
 reader):
 
 ```text
-Source outcome/1: Source: nn-classifier.mlmodel | Kind: artifact-content | Outcome: partial | Reason: format-unsupported | Note: neuralNetworkClassifier
-Source outcome/1: Source: linear-ml-program-palettised.mlmodel | Kind: artifact-content | Outcome: partial | Reason: weights-undecoded | Note: mlProgram: compressed weights
-Source outcome/1: Source: tiny_savedmodel | Kind: artifact-content | Outcome: failed | Reason: no-reader
+Source outcome/1: Source: nn-classifier.mlmodel | Kind: artifact-content | Outcome: partial | Reason: format-unsupported | Reason-Class: unable | Note: neuralNetworkClassifier
+Source outcome/1: Source: linear-ml-program-palettised.mlmodel | Kind: artifact-content | Outcome: partial | Reason: weights-undecoded | Reason-Class: unable | Note: mlProgram: compressed weights
+Source outcome/1: Source: tiny_savedmodel | Kind: artifact-content | Outcome: failed | Reason: no-reader | Reason-Class: unable
 ```
 
 A run of the Model Provenance Kit (`--provenance-scan`, [Model Provenance
@@ -146,15 +146,17 @@ refused` too, once per cause, reason `tool-not-applicable`
 run and the cause. Real output:
 
 ```text
-Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: inconclusive | Reason: no-match | Note: cisco-ai-provenance-kit scan
-Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: failed | Reason: tool-failed | Note: cisco-ai-provenance-kit scan: stopped at the time limit
-Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: refused | Reason: not-cached | Note: cisco-ai-provenance-kit compare: distilbert/distilgpt2 not in the local Hugging Face cache
-Source outcome/1: Source: model.gguf | Kind: artifact-content | Outcome: refused | Reason: tool-not-applicable | Note: cisco-ai-provenance-kit scan: the kit reads safetensors and PyTorch weights only, not gguf
+Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: inconclusive | Reason: no-match | Reason-Class: inconclusive | Note: cisco-ai-provenance-kit scan
+Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: failed | Reason: tool-failed | Reason-Class: fault | Note: cisco-ai-provenance-kit scan: stopped at the time limit
+Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: refused | Reason: not-cached | Reason-Class: policy | Note: cisco-ai-provenance-kit compare: distilbert/distilgpt2 not in the local Hugging Face cache
+Source outcome/1: Source: model.gguf | Kind: artifact-content | Outcome: refused | Reason: tool-not-applicable | Reason-Class: unable | Note: cisco-ai-provenance-kit scan: the kit reads safetensors and PyTorch weights only, not gguf
 ```
 
 A source outcome names the source, what kind it is, what holds it, what
 happened and why, in the grammar of a claim string, with the key
-`Outcome`. The model's `fields/2` statement holds each in the list
+`Outcome`. `Reason-Class`, the reason's
+[class](metadata-provenance-reasons.md#reason-classes), follows `Reason`.
+The model's `fields/2` statement holds each in the list
 `source_outcome`, in the order the sources were tried. Real output of a wheel
 holding `tests/fixtures/aimodels/safetensors/phi-tiny-random.safetensors` as
 `sweepdemo/model.safetensors`, generated with `--max-model-extract-bytes 1`:
@@ -184,7 +186,7 @@ holding `tests/fixtures/aimodels/safetensors/phi-tiny-random.safetensors` as
   "kind": "fields",
   "schema": "https://bact.github.io/pitloom/provenance/fields/2",
   "source_outcome": [
-    "Source: sweepdemo/model.safetensors | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: over-model-extract-size"
+    "Source: sweepdemo/model.safetensors | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: over-model-extract-size | Reason-Class: limit"
   ]
 }
 ```
@@ -197,7 +199,7 @@ generated without `--trust-model-files`:
 
 ```text
 Metadata provenance/2: name: Source: sweepdemo/model.pth | Kind: artifact-name | Container: sweepdemo-0.1.0-py3-none-any.whl | Asserter: sbom-tool | Method: synthesized | Technique: file-name-stem | Basis: inferred; model_format: Source: sweepdemo/model.pth | Kind: artifact-name | Container: sweepdemo-0.1.0-py3-none-any.whl | Asserter: sbom-tool | Method: synthesized | Technique: file-extension | Basis: inferred | Note: its bytes open a ZIP archive
-Source outcome/1: Source: sweepdemo/model.pth | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: reader-not-run
+Source outcome/1: Source: sweepdemo/model.pth | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: reader-not-run | Reason-Class: policy
 ```
 
 `Source` is the file's path inside what holds it, with `/` on every OS: in
@@ -265,7 +267,7 @@ package, `Outcome: partial`, `Reason: entry-unsupported`, the package in
 `Note` (see [dependencies](metadata-provenance-dependencies.md)):
 
 ```text
-Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unsupported | Note: click
+Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unsupported | Reason-Class: unable | Note: click
 ```
 
 Nothing else writes one yet: a model after a wheel's scan budget is

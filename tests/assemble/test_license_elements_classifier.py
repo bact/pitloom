@@ -184,13 +184,14 @@ def test_a_lone_surrogate_in_a_licence_still_serialises() -> None:
 @pytest.mark.parametrize(
     ("source", "relationship"),
     [
-        ("", "hasConcludedLicense"),  # no source named: unknown, so concluded
+        ("Field: license", "hasConcludedLicense"),  # an entry with no source
+        ("", "hasDeclaredLicense"),  # no entry: stated, its place not recorded
         ("Source: PyPI JSON API", "hasDeclaredLicense"),  # the originator's
         ("Source: model file", "hasDeclaredLicense"),  # the model's own statement
     ],
-    ids=["empty", "pypi", "own-file"],
+    ids=["no-source", "no-entry", "pypi", "own-file"],
 )
-def test_ai_model_licence_is_concluded_only_without_a_source(
+def test_ai_model_licence_is_concluded_only_when_its_entry_has_no_source(
     source: str, relationship: str
 ) -> None:
     exporter = Spdx3JsonExporter()
