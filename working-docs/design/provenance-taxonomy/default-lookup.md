@@ -154,11 +154,11 @@ says that a value exists (the measured page).
 | Field key | `applies_to` | Facets | Ruled | Built |
 | --- | --- | --- | --- | --- |
 | `verified_using` | `file`, `model` | `sbom-tool`, `derived`, `content-hash`, `measured` | RR-8, O-13, O-16 | yes, PR 694 (`_run_record.py`, `hash_default`) |
-| `package_url` (name proposed) | not ruled: step 5 proposes `package`; step 3 has 27 model elements whose package URL is composed | `sbom-tool`, `synthesized`, `identifier-composition` (proposed), `inferred` | measured page, 2026-12-08 | no |
+| `package_url` | `dataset`, `model`, `package` (taken, not ruled) | `sbom-tool`, `synthesized`, `identifier-composition`, `inferred` | point 30, 2026-12-25 | yes, PR 9.5b (`_run_record.py`, `DEFAULTS`) |
 | `primary_purpose` | not ruled (a package's) | `sbom-tool`, `synthesized`, `type-default` (proposed), `inferred` | the same | no |
 | `file_kind` (name proposed) | not ruled (a file's) | `sbom-tool`, `synthesized`, `element-kind` (proposed), `inferred` | the same | no |
 | `download_url` | `dataset` | `sbom-tool`, `synthesized`, `identifier-composition` (proposed), `inferred` | Q11 A, 2026-12-09 | no (PR 6.2) |
-| `extra_data.hf.url` (name proposed) | `model` | `sbom-tool`, `synthesized`, `identifier-composition` (ruled 2026-12-09, "Step 6 Q-a A"), `inferred` | Q11 A and Q-a A, 2026-12-09: one default in the run record, not an entry on each element | no: today's `extra_data` table entry stays until the default replaces it (a follow-up pull request, with the checks P5 to P8) |
+| `extra_data.hf.url` | `model` | `sbom-tool`, `synthesized`, `identifier-composition` (ruled 2026-12-09, "Step 6 Q-a A"), `inferred` | Q11 A and Q-a A, 2026-12-09: one default in the run record, not an entry on each element | yes, PR 9.5b, in place of the `extra_data` table entry |
 
 Sources: [flip-rulings.md](wiring-step-2/flip-rulings.md) (RR-8, the
 O rulings), the measured page, `wiring-step-3/fields-without-entry.md`,
@@ -191,22 +191,11 @@ item 6.
    writes both layers, and only the merge reads a record, to find the
    elements it reaches. The lookup is a rule for consumers and for the
    user page.
-2. `_reach` takes the union of a record's `applies_to` words
-   (`default_kinds`), not the words of the default in question; with
-   one default today the two agree. A second default of other kinds
-   needs the check per default, as step 2 states it.
-3. `add_run_record` names, by namespace or by id, only elements of the
-   hash default's kinds (`HASH_DEFAULT_APPLIES_TO`); a `dataset`
-   default needs the kinds of every default. As built, a `dataset`
-   default would reach nothing in a document with datasets but no file
-   or model (its scope is `{}`).
-4. The merge's check accepts a default for `verified_using` only
-   (`_run_record_check.py`, `_DEFAULT_FIELDS`): a fragment record with
-   any new default is refused until the check learns it.
-5. The check validates `applies_to` against the closed list, not the
-   words ruled for each field (`_run_record_check.py`, `_default_valid`):
-   a fragment's hash default naming `package` or `dataset` is adopted,
-   against O-13 and section 4.
+2. Built (PR 9.5b): the merge asks `applies_to` per default.
+3. Built (PR 9.5b): a scope names the elements of every default's kinds.
+4. Built (PR 9.5b): the merge's check accepts the three fields of
+   `DEFAULTS`; a default of another field still refuses the record.
+5. Built (PR 9.5b): a default may name only its field's words.
 6. Two records reaching one element with different defaults for one
    field: the records Pitloom writes all carry the same hash default,
    but a fragment record with another valid `verified_using` default
@@ -224,9 +213,8 @@ item 6.
    read value's own entry can be missing from the line at `full` too,
    and a reader of the line alone sees no default. See the ruling at
    `minimal` (section 4) and this session's reading of it.
-8. A fold that changes a field other than the hash leaves the element
-   in scope (`_run_record_merge.py`, `RunReach.fold` compares hashes
-   only); RR-3's write-out covers `verified_using` only.
+8. Built (PR 9.5b): a fold that gains a value the record's default does
+   not stand for takes the element out of scope and writes its entries.
 9. Several values in one field (several hashes): RR-8 speaks per hash;
    whether step 1 is per field or per value for other fields is not
    ruled. Likewise whether a whole-table `extra_data` entry counts as

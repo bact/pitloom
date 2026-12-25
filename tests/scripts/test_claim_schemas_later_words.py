@@ -26,16 +26,11 @@ from typing import Any, Final
 
 import pytest
 
-from pitloom.assemble.spdx3._run_record import run_statement
 from pitloom.assemble.spdx3.provenance import ENRICHMENT_SCHEMA_URL
-from pitloom.assemble.spdx3.run_record_check import (
-    DEFAULT_WORDS,
-    run_record_is_valid,
-)
+from pitloom.assemble.spdx3.run_record_check import run_record_is_valid
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import conflict_statement, parse_conflict_statement
 from pitloom.core.claim.technique_names import TECHNIQUE_MERKLE_ROOT
-from pitloom.core.run_settings import APPLIES_TO_WORDS, RunSettings
 from tests._candidates import candidate, changed
 from tests.scripts import _claim_schemas as cs
 
@@ -206,14 +201,7 @@ def _places() -> Iterator[tuple[str, str, _Json, _Path, tuple[str, ...]]]:
         yield cs.RUN, f"default {key}", run, default, words
         in_record: _Path = ("candidate", 2 if own else 1, *path)
         yield cs.CONFLICT, f"candidate {key}", _conflict(), in_record, words
-    in_run: _Path = ("default", "verified_using", "applies_to", 0)
-    yield cs.RUN, "default applies_to", _run(_CLAIM), in_run, APPLIES_TO_WORDS
-    for name, allowed in sorted(DEFAULT_WORDS.items()):  # each field's words
-        statement = run_statement(RunSettings(output=None), scope={})
-        statement["default"][name]["applies_to"] = [allowed[0]]
-        in_field: _Path = ("default", name, "applies_to", 0)
-        place = f"default {name} applies_to"
-        yield cs.RUN, place, statement, in_field, APPLIES_TO_WORDS
+    yield from cs.applies_to_places(_run(_CLAIM))
     yield cs.FIELDS, "stand_in", _fields(), ("stand_in", "version"), _TECHNIQUES
     rest: list[tuple[str, _Path, tuple[str, ...]]] = [
         ("candidate status", ("candidate", 0, "status"), cm.CANDIDATE_STATUSES),

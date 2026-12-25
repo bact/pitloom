@@ -139,8 +139,10 @@ was not read.
 ### Built in PR 9.5b
 
 P1 and P4. P2, P3 and P10 need no code; P11 and P12 are the user page's.
-P5 to P9 bite only with a second default. That default comes with
-`hf.url`, which waits for slice 7.3b.
+P5 to P9 are built with the defaults `extra_data.hf.url` and `package_url`
+(point 30); what is taken there: see [default-lookup.md](../default-lookup.md),
+section 6. The table below reads the code as it was before them, and the
+paragraph after it still applies to a reader that does not know a default.
 
 Taken, owner to confirm:
 

@@ -92,8 +92,6 @@ and this project adheres to
   with a run record in every SBOM; `schema = "pitloom/1"` is refused. Claims
   are on `Metadata provenance/2:`, source outcomes on `Source outcome/1:`;
   renamed keys: [changes since 0.25.2] ([#694], [#705])
-- Composed package URLs and a Hub model's page are stated once, as run-record
-  defaults; the Hub `extra_data` table entry is gone ([#000])
 - `loom merge` checks fragments' run records, warning
   `[fragment-invalid/provenance]`; at `detail = "full"` the comment line holds
   only the entries `minimal` keeps ([#694])
@@ -333,6 +331,8 @@ and this project adheres to
   concluded, when its provenance names no source ([#923])
 - A credential in a licence address that a claim of a model, a dataset or a file
   states is warned of, and refused with `--refuse-url-credentials` ([#923])
+- Composed package URLs and a Hub model's page are stated once, as run-record
+  defaults; the Hub `extra_data` table entry is gone ([#000])
 
 ### Fixed
 
