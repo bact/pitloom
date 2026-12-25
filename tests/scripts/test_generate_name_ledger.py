@@ -230,10 +230,11 @@ def test_a_misspelt_name_is_said_unless_a_row_holds_it(
     assert _run(tmp_path, open_row, names=names) == 0
     index = _text(tmp_path, "README.md")
     assert f"| `{name}` | {kinds.kind_of(kind).title} | " in index
-    assert "| a better name |" in index
+    assert "| a better name |" in index and "None is open" not in index
     kept = open_row.replace("open", "kept")
     assert _run(tmp_path, kept, names=names) == 0
-    assert "a better name" not in _text(tmp_path, "README.md")
+    index = _text(tmp_path, "README.md")
+    assert "a better name" not in index and "None is open" in index
     # One that a ruling renames is let be.
     change = nl.row(kind, name, "to-change", "page.md", "2026-01-02", _QUOTE)
     change = change.removesuffix("\t") + "\tthe quote is of its group"
