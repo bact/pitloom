@@ -114,7 +114,8 @@ def _licence_files(tmp: Path) -> None:
     for name in ("LICENSE.txt", "LICENCE.rst", "COPYING.md", "COPYRIGHT"):
         files = Sources("", "", {name: MIT_TEXT})
         assert _said(tmp / name, files).declared == ["MIT"], name
-    assert _declared(tmp / "other", {"LICENSE-MIT": MIT_TEXT}) == []
+    assert _declared(tmp / "more", {"LICENSE-MIT": MIT_TEXT}) == ["MIT"]
+    assert _declared(tmp / "other", {"LICENSE.pdf": MIT_TEXT}) == []
     both = APACHE_TEXT + b"\n\n" + MIT_TEXT
     assert _declared(tmp / "several", {"LICENSE": both}) == []
     own = Sources("", "", {"LICENSE": MIT_TEXT})
@@ -158,7 +159,7 @@ def _dependency_files(tmp: Path) -> None:
         (MIT + OSI + "ISC License (ISCL)\n", {"licenses/LICENSE": APACHE_TEXT},
          ["ISC", "MIT"]),
         ("", {"LICENSE": MIT_TEXT}, ["MIT"]),  # no License-File header
-        ("", {"LICENSE-MIT": MIT_TEXT}, []),
+        ("", {"LICENSE-MIT": MIT_TEXT}, ["MIT"]),
         ("", {"licenses/NOTICE": MIT_TEXT}, []),
         ("", {"licenses/vendor/LICENSE": MIT_TEXT}, []),
     ]  # fmt: skip
@@ -252,7 +253,8 @@ CASES: Final[dict[str, Case]] = {
     "project-license": ("its `text` and `file` tables are read too", _tables),
     "licence-files": (
         "read in a project directory and an sdist, not in a wheel; also with "
-        "`.txt`, `.rst` or `.md`, but no other name (`LICENSE-MIT`). A file that "
+        "more in the name (`LICENSE.txt`, `LICENSE-MIT`): see "
+        "[its names](licence-files.md#names-of-licence-files). A file that "
         "holds the texts of several licences gives none",
         _licence_files,
     ),

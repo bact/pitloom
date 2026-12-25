@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract._license_detect import pick_license_names
+from pitloom.extract._license_file_name import pick_license_names
 from pitloom.extract.copyright_notices import (
     COPYRIGHT_NOTICE_LINE_RE,
     apply_in_package_copyright,

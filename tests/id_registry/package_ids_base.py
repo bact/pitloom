@@ -148,13 +148,14 @@ def wheel_with_libs(
     directory: Path, requires_dist: Sequence[str], libs: Sequence[str]
 ) -> Path:
     """A ``demo`` wheel declaring *requires_dist* and bundling one shared
-    library file per stem of *libs* under ``demo.libs/`` -- Pitloom reads
-    each as a phantom dependency."""
+    library file per stem, or name with ``.so`` in it, of *libs* under
+    ``demo.libs/`` -- Pitloom reads each as a phantom dependency."""
     directory.mkdir(parents=True, exist_ok=True)
     dist_info = f"{MAIN}-1.0.0.dist-info"
     content: dict[str, bytes] = {f"{MAIN}/__init__.py": b"__version__ = '1.0.0'\n"}
     for lib in libs:
-        content[f"{MAIN}.libs/{lib}.so"] = b"\x7fELF" + lib.encode()
+        name = lib if ".so" in lib else f"{lib}.so"
+        content[f"{MAIN}.libs/{name}"] = b"\x7fELF" + lib.encode()
     content[f"{dist_info}/METADATA"] = (
         f"Metadata-Version: 2.1\nName: {MAIN}\nVersion: 1.0.0\n"
         + "".join(f"Requires-Dist: {req}\n" for req in requires_dist)

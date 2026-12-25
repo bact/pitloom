@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import logging
 import os
+from typing import Any
 
 from pitloom.logging_config import log_once
 from pitloom.messages._emit import emit
@@ -33,6 +34,10 @@ from pitloom.messages._license_expression import (
     LICENSE_EXPRESSION_RESOLVED,
     LICENSE_NOTICE,
     LICENSE_SEVERAL_TEXTS,
+    NOTICE_BLOCKS_LINE,
+    NOTICE_LINE,
+    SEVERAL_TEXTS_BLOCKS_LINE,
+    SEVERAL_TEXTS_LINE,
 )
 
 
@@ -108,32 +113,51 @@ def warn_license_db_unusable(
 
 
 def say_license_notice(
-    log: logging.Logger, *, once: str, file: str, expression: str
+    log: logging.Logger,
+    *,
+    once: str,
+    file: str,
+    expression: str,
+    beside: str | None = None,
 ) -> None:
     """The one ``INFO:`` on *log* that the licence *file* is only a notice
     or fragment of *expression*, not concluded without a stated licence
-    that agrees, ``license-ambiguous/notice``."""
+    that agrees, ``license-ambiguous/notice``; and that none is, *beside* the
+    licence the package states."""
+    named: dict[str, Any] = {"expression": expression}
+    if beside is not None:
+        named = {"nearest": expression, "expression": beside}
     emit(
         log,
         LICENSE_NOTICE,
         logging.INFO,
+        line=NOTICE_LINE if beside is None else NOTICE_BLOCKS_LINE,
         once=once,
         file=file,
-        expression=expression,
+        **named,
     )
 
 
 def say_license_several_texts(
-    log: logging.Logger, *, once: str, file: str, licences: str
+    log: logging.Logger,
+    *,
+    once: str,
+    file: str,
+    licences: str,
+    beside: str | None = None,
 ) -> None:
     """The one ``INFO:`` on *log* that the licence *file* holds several
     *licences* (their ids, sorted, comma-separated), none concluded from
-    it, ``license-ambiguous/several-texts``."""
+    it, ``license-ambiguous/several-texts``; nor at all, *beside* the licence
+    the package states."""
+    named: dict[str, Any] = {} if beside is None else {"expression": beside}
     emit(
         log,
         LICENSE_SEVERAL_TEXTS,
         logging.INFO,
+        line=SEVERAL_TEXTS_LINE if beside is None else SEVERAL_TEXTS_BLOCKS_LINE,
         once=once,
         file=file,
         licences=licences,
+        **named,
     )

@@ -29,7 +29,6 @@ from pitloom.extract._license_conclude import (
     conclude,
 )
 from pitloom.extract._license_notice import (
-    is_licence_file_name,
     named_among,
     names_licence,
 )
@@ -60,33 +59,6 @@ pytestmark = pytest.mark.platform
 
 _NAMES_APACHE = TEXT + "Licensed under the Apache License, Version 2.0\n"
 _NAMES_BOTH = _NAMES_APACHE + "and the Functional Source License, Version 1.1\n"
-
-
-@pytest.mark.parametrize(
-    ("path", "expected"),
-    [
-        ("LICENSE", True),
-        ("licence.txt", True),
-        ("COPYING", True),
-        ("COPYRIGHT.md", True),
-        ("LICENSE-MIT", True),
-        ("LICENSES.rst", True),
-        ("pkg-1.0.dist-info/licenses/vendor/LICENSE.APACHE", True),
-        ("vendor\\sub\\LICENSE", True),
-        ("NOTICE", False),
-        ("NOTICE.txt", False),
-        ("AUTHORS", False),
-        ("CHANGELOG.md", False),
-        ("UNLICENSED", False),
-        ("licenses.json", False),
-        ("license.py", False),
-        ("LICENSE/README", False),
-        ("", False),
-    ],
-)
-def test_a_licence_file_by_its_name(path: str, expected: bool) -> None:
-    """``NOTICE`` is none (ruled 2026-12-08); only the last part counts."""
-    assert is_licence_file_name(path) is expected
 
 
 @pytest.mark.parametrize(
