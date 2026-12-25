@@ -29,7 +29,9 @@ and the dataset licence entry (W19, step 7) are not touched.
 
 A fragment has no `legacy` map for them. Only a dataset's
 `license_declared=` entry (W19) keeps the string form; with no caller found it
-has no entry either (slice 11, branch `labels-of-no-area`).
+names the calling script (`core/invocation.py`, which tells Pitloom's own files
+by their folder, so finds a user's `loom.py`), or has no entry when the
+interpreter hides its frames (slice 11, branch `labels-of-no-area`).
 
 ## Proof
 

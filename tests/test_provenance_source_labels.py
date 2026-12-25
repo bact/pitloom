@@ -125,8 +125,8 @@ def test_no_model_names_a_made_up_source(model: Path) -> None:
 def test_no_loom_run_names_a_made_up_source(
     found: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """With no caller on the stack there is no source to name, so what the
-    call gives (a dataset's licence too) has no entry."""
+    """With no caller found by the loom search, a dataset's licence names the
+    script alone, and nothing else of the call has an entry."""
     monkeypatch.chdir(tmp_path)
     (tmp_path / "data.csv").write_bytes(b"a,b\n")
 
@@ -143,7 +143,32 @@ def test_no_loom_run_names_a_made_up_source(
     sbom = (tmp_path / "run.json").read_text(encoding="utf-8")
     assert "MIT" in sbom
     assert ("inspect_caller" in sbom) is found
-    assert _made_up(sbom) <= set(_LEFT)
+    assert "Field: license_declared" in sbom
+    assert _made_up(sbom) == set()
+
+
+@pytest.mark.parametrize("hidden", [False, True], ids=["loom-named", "hidden"])
+def test_a_declared_licence_with_no_loom_caller_names_the_script_or_nothing(
+    hidden: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The loom search takes a script named as a loom module for loom's own:
+    the licence names it all the same, no function; an interpreter that hides
+    its frames gives no entry. The licence is written either way."""
+    monkeypatch.setattr("pitloom._loom_caller.inspect.stack", lambda: [])
+    if hidden:
+        monkeypatch.setattr(
+            "pitloom.core.invocation.inspect.currentframe", lambda: None
+        )
+    with loom.run(tmp_path / "f.json"):
+        loom.add_dataset("d", license_declared="MIT")
+    graph = json.loads((tmp_path / "f.json").read_text(encoding="utf-8"))["@graph"]
+    (package,) = [e for e in graph if e["type"] == "dataset_DatasetPackage"]
+    entry = f"license: Source: {Path(__file__).name} | Field: license_declared"
+    if hidden:
+        assert "license_declared" not in json.dumps(graph)
+    else:
+        assert package["comment"].endswith(entry)
+    assert any(e.get("simplelicensing_licenseExpression") == "MIT" for e in graph)
 
 
 def _of_a_caller(route: str) -> Any:

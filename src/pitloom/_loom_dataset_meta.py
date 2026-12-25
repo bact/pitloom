@@ -37,12 +37,15 @@ from pitloom.assemble.spdx3.dataset import (
     set_dataset_fields,
     written_provenance,
 )
+from pitloom.core.claim import ORIGINATOR
 from pitloom.core.dataset_metadata import (
     FOLLOWER_FIELDS,
     DatasetMetadata,
     provenance_key,
 )
-from pitloom.core.internal_error import reraise_internal
+from pitloom.core.internal_error import InternalError, reraise_internal
+from pitloom.core.invocation import caller_claim
+from pitloom.core.legacy_entry import NO_FIELD, LegacyForm, legacy_claim_entry
 from pitloom.core.model_name_cap import (
     MODEL_NAME_CAP,
     cap_model_name,
@@ -122,6 +125,19 @@ def _declared_licence(value: str | None) -> str | None:
     return None if licence is None else licence.text
 
 
+def _script_text() -> str:
+    """The start of a declared licence's entry when the loom caller was not
+    found, printed as every licence entry is: the script that called
+    Pitloom, told from the package's own files by its folder, so a script
+    named as a loom module (``loom.py``) is found; no function is named.
+    Empty when the interpreter hides its frames: no entry."""
+    try:
+        claim = caller_claim("license", asserter=ORIGINATOR)
+    except InternalError:
+        return ""
+    return legacy_claim_entry(claim, LegacyForm(field=NO_FIELD))
+
+
 def read_sources(
     name: str,
     *,
@@ -133,7 +149,8 @@ def read_sources(
     file is opened as given; its provenance names it from the current
     directory (:func:`~pitloom._loom_caller.cwd_relative_label`).
     *caller_info* starts the entry of *license_declared*
-    (:func:`~pitloom._loom_claims.licence_caller_text`): empty, no entry.
+    (:func:`~pitloom._loom_claims.licence_caller_text`); empty, the entry
+    names the calling script alone (:func:`_script_text`).
 
     Raises:
         ValueError: *croissant* is a URL (``option-invalid``), or cannot be
@@ -143,8 +160,9 @@ def read_sources(
     licence = _declared_licence(license_declared)
     if licence is not None:
         provenance = {}
-        if caller_info:
-            entry = provenance_segment(caller_info, "Field", "license_declared")
+        started = caller_info or _script_text()
+        if started:
+            entry = provenance_segment(started, "Field", "license_declared")
             provenance["license"] = entry
         sources.declared.append(
             DatasetMetadata(name, license=licence, provenance=provenance)

@@ -437,7 +437,7 @@ def test_an_older_unknown_caller_is_no_caller_of_that_name(old_first: bool) -> N
 def test_the_start_of_a_declared_licences_entry_is_the_older_text(
     caller: LoomCaller | None, text: str
 ) -> None:
-    """Empty with no caller found: there is no source to name."""
+    """Empty with no caller found."""
     assert licence_caller_text(caller) == text
 
 
