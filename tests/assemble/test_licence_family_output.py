@@ -21,46 +21,36 @@ from typing import Any
 
 import pytest
 
-from pitloom.assemble.spdx3.deps_license import add_license_relationships
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.invocation import invocation_claim
-from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.core.project import ProjectMetadata
-from pitloom.core.provenance import ProvenanceConfig
 from pitloom.embed import embed_wheel_sbom
-from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.project import read_project
 from tests._license_graph import (
-    graph_of,
     project_graph,
     root_licences,
 )
 from tests.assemble.test_license_sdist_parity import _SURFACES
 from tests.provenance_helpers import licence_claims
 
-from .conftest import (
-    _make_ci,
-    _make_dummy_wheel,
-)
+from .conftest import _make_dummy_wheel
 
 pytestmark = pytest.mark.platform
 
-_DECLARED = "hasDeclaredLicense"
 _FAMILY = 'license = {text = "BSD License"}\n'
 _HEADER = "License: BSD License\n"
 _CLASSIFIER = "License :: OSI Approved :: BSD License"
-_PACKAGE = "https://example.com/Package-1"
 _STATED = "Source: pyproject.toml | Field: project.license"
 
 
-def _noted(graph: list[dict[str, Any]]) -> list[tuple[str, str]]:
-    """``(relationship type or element type, family)`` of each element
-    whose comment holds a ``Narrowed-From``."""
+def _noted(graph: list[dict[str, Any]]) -> list[str]:
+    """The relationship type, or the element type, of each element whose
+    comment holds the caller's note ``my reading``."""
     return [
-        (e.get("relationshipType", e["type"]), e["comment"].split("Narrowed-From: ")[1])
+        e.get("relationshipType", e["type"])
         for e in graph
-        if "Narrowed-From: " in e.get("comment", "")
+        if "my reading" in e.get("comment", "")
     ]
 
 
@@ -94,7 +84,6 @@ def test_a_projects_file_narrows_its_family_on_every_route(
     variant = (_FAMILY, _HEADER, {"LICENSE": f"{file}\n".encode()})
     graph = _SURFACES[surface](tmp_path, variant, monkeypatch)
     assert root_licences(graph) == (["BSD License", file], concluded, rule)
-    assert _noted(graph) == []
     assert _conflicts(graph) == conflicts
 
 
@@ -113,7 +102,6 @@ def test_a_wheels_family_is_narrowed_by_the_project_directory(tmp_path: Path) ->
         ["BSD-3-Clause"],
         "narrowed",
     )
-    assert _noted(graph) == []
     assert _conflicts(graph) == []
 
 
@@ -141,10 +129,10 @@ def _root(name: str | None, concluded: str, **entries: str) -> list[dict[str, An
 )
 def test_a_callers_conclusion_is_no_conflict(name: str, concluded: str) -> None:
     """A library caller's ``license_concluded`` stands beside a licence of
-    its family, with no note and no conclusion of Pitloom's."""
+    its family, with no conclusion of Pitloom's."""
     graph = _root(name, concluded)
     assert root_licences(graph) == ([name], [concluded], None)
-    assert (_conflicts(graph), _noted(graph)) == ([], [])
+    assert _conflicts(graph) == []
 
 
 @pytest.mark.parametrize(
@@ -166,38 +154,14 @@ def test_a_callers_conclusion_outside_the_stated_family(
     assert _conflicts(graph) == conflicts
 
 
-@pytest.mark.parametrize("detail", ["minimal", "full"])
-@pytest.mark.parametrize("before", [None, "BSD-3-Clause"], ids=["made", "reused"])
-def test_a_note_given_with_a_licence_is_the_packages(
-    before: str | None, detail: str
-) -> None:
-    """The licence element is one per document: only this package's
-    relationship says its licence was narrowed, whichever package made it,
-    at every detail level."""
-    doc_uuid = compute_doc_uuid("note", "1.0", [])
-    _clear_doc_counters(doc_uuid)
-    exporter, ci = Spdx3JsonExporter(), _make_ci()
-    exporter.add_creation_info(ci)
-    doc = (ci, "note", doc_uuid)
-    config = ProvenanceConfig(detail=detail)
-    if before is not None:
-        other = f"{_PACKAGE}0"
-        add_license_relationships(before, other, _STATED, doc, exporter, config, None)
-    stated = "Source: PKG-INFO | Narrowed-From: BSD License"
-    add_license_relationships(
-        "BSD-3-Clause", _PACKAGE, stated, doc, exporter, config, None
-    )
-    assert _noted(graph_of(exporter)) == [(_DECLARED, "BSD License")]
-
-
 @pytest.mark.parametrize("name", [None, "MIT"], ids=["alone", "beside-declared"])
 def test_a_note_a_caller_gives_its_conclusion_is_the_packages(
     name: str | None,
 ) -> None:
     """In the claim of the caller, beside no relationship's."""
-    entry = "Source: LICENSE | Narrowed-From: BSD License"
+    entry = "Source: LICENSE | my reading"
     graph = _root(name, "BSD-3-Clause", license_concluded=entry)
-    assert [where for where, _ in _noted(graph)] == ["software_Package"]
+    assert _noted(graph) == ["software_Package"]
     package = next(e["spdxId"] for e in graph if e["type"] == "software_Package")
     claim = licence_claims(graph, package)[-1]
     assert (claim["value"], claim["asserter"], claim["note"]) == (
@@ -210,9 +174,9 @@ def test_a_note_a_caller_gives_its_conclusion_is_the_packages(
 def test_the_note_is_not_on_an_unrelated_conclusion() -> None:
     """A conclusion with no entry of its own takes no note from the declared
     licence's, and a relationship holds none."""
-    entry = "Source: setup.py | Field: license | Narrowed-From: BSD License"
+    entry = "Source: setup.py | Field: license | my reading"
     graph = _root("BSD-3-Clause", "MIT", license=entry)
-    assert [kind for kind, _ in _noted(graph)] == ["software_Package"]
+    assert _noted(graph) == ["software_Package"]
     package = next(e["spdxId"] for e in graph if e["type"] == "software_Package")
     noted = {c["value"]: "note" in c for c in licence_claims(graph, package)}
     assert noted == {"BSD-3-Clause": True, "MIT": False}

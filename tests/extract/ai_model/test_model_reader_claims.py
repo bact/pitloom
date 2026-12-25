@@ -9,9 +9,8 @@ claim form.
 
 The ``*_entries`` tests pin the entries as written; the ``*_facets`` tests
 read the claims through a spy (:mod:`tests.extract.ai_model.claim_spy`).
-Three kinds of entry keep today's form: a licence's (wiring step 7), one
-read at several keys (a claim string holds no list) and a dataset page
-composed from a Hub id (no ruling names its tool).
+Two kinds of entry keep today's form: one read at several keys (a claim string
+holds no list) and a dataset page composed from a Hub id (no ruling names its tool).
 
 See also: tests/extract/ai_model/test_model_reader_claims_onnx.py (ONNX,
 Safetensors).
@@ -28,7 +27,7 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.extract.ai_model.archive_member import record_archive_contents
 from pitloom.extract.ai_model.gguf import read_gguf
 from tests.extract.ai_model.claim_spy import spy_claims, written
-from tests.extract.ai_model.entry_text import from_stated, implied, legacy, stated
+from tests.extract.ai_model.entry_text import from_stated, implied, stated
 from tests.extract.ai_model.gguf_builders import (
     STRING,
     UINT32,
@@ -125,7 +124,7 @@ def test_the_gguf_model_entries(tmp_path: Path) -> None:
         "version": _at("general.version"),
         "quantization": from_stated(_F, "general.file_type", "code-lookup"),
         "author": _at("general.author, general.organization"),
-        "license": legacy(_F, "general.license"),
+        "license": stated(_F, "general.license"),
         "hyperparameter.llama.context_length": _at("llama.context_length"),
         "property.general.name": _at("general.name"),
         "property.GGUF.version": _at("header/version[bytes 4-7]"),
@@ -257,13 +256,12 @@ def test_a_gguf_claim_of_one_key(
     field: str,
     location: str,
 ) -> None:
-    """L2 (today's form); one author or one dataset key is a string
+    """L2; one author or one dataset key is a string
     location, not a list, so a claim; a file type the enum does not know is
     its code, read, not looked up."""
     seen = spy_claims(monkeypatch)
     meta = _read(tmp_path, *pairs)
-    entry = legacy if field == "license" else stated
-    assert meta.provenance[field] == entry(_F, location)
+    assert meta.provenance[field] == stated(_F, location)
     assert written(seen, field) == [(field, _F, _AC, location, *_ORIGINATOR)]
 
 

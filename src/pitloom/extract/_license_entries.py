@@ -32,8 +32,7 @@ from pitloom.core import claim as cm
 from pitloom.core.claim.entry import LegacyEntry, edited_entry
 from pitloom.core.legacy_entry import NoField
 from pitloom.core.legacy_licence_entry import LicenceForm, legacy_licence_entry
-from pitloom.core.provenance import provenance_segment
-from pitloom.extract._licenseid_tool import licenseid_tool, names_version, with_tool
+from pitloom.extract._licenseid_tool import licenseid_tool, names_version
 
 __all__ = [
     "DETECTION_METHOD",
@@ -123,7 +122,8 @@ def with_match(entry: str, text: str) -> str:
     matched by LicenseID (:func:`as_matched`). A library caller's claim that
     names its own method or tool, or that a match would make unsound (what
     the SBOM's author declares holds none), stays as given, but that a value
-    that is *text* is left out: the value is the licence matched."""
+    that is *text* is left out: the value is the licence matched. The text of
+    an entry of today's form stays: only its source is read from it."""
 
     def of_caller(claim: cm.Claim) -> cm.Claim:
         return _matched_if_sound(_without_text(claim, text))
@@ -131,7 +131,7 @@ def with_match(entry: str, text: str) -> str:
     return edited_entry(
         entry,
         as_matched if isinstance(entry, LegacyEntry) else of_caller,
-        lambda today: with_tool(provenance_segment(today, "Method", DETECTION_METHOD)),
+        str,
     )
 
 

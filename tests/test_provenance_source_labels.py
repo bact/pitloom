@@ -163,8 +163,8 @@ def test_no_loom_run_names_a_made_up_source(
             _record()
     sbom = (tmp_path / "run.json").read_text(encoding="utf-8")
     assert "MIT" in sbom
-    assert ("inspect_caller" in sbom) is found
-    assert "Field: license_declared" in sbom
+    assert ("function _record" in sbom) is found
+    assert "Location: license_declared" in sbom
     assert _made_up(sbom) == set()
 
 
@@ -185,12 +185,13 @@ def test_a_declared_licence_with_no_loom_caller_names_the_script_or_nothing(
         loom.add_dataset("d", license_declared="MIT")
     graph = json.loads((tmp_path / "f.json").read_text(encoding="utf-8"))["@graph"]
     (package,) = [e for e in graph if e["type"] == "dataset_DatasetPackage"]
-    entry = f"license: Source: {Path(__file__).name} | Field: license_declared"
+    entry = f"license: Source: {Path(__file__).name} | Kind: caller | "
+    entry += "Location: license_declared | Asserter: originator"
     if hidden:
         assert "license_declared" not in json.dumps(graph)
         assert _made_up((tmp_path / "f.json").read_text("utf-8")) <= set(_LEFT)
     else:
-        assert package["comment"].endswith(entry)
+        assert entry in package["comment"]
     assert any(e.get("simplelicensing_licenseExpression") == "MIT" for e in graph)
 
 
@@ -287,8 +288,11 @@ def test_the_interpreters_own_code_is_no_script(
     if not known:
         monkeypatch.delattr(os, "__file__")
         named = None if file.startswith("<frozen") else Path(file).name
-    sources = read_sources("d", croissant=None, license_declared="MIT", caller_info="")
+    sources = read_sources("d", croissant=None, license_declared="MIT", caller=None)
     (stated,) = sources.declared
     assert stated.license == "MIT"
-    entry = f"Source: {named} | Field: license_declared"
+    entry = (
+        f"Source: {named} | Kind: caller | Location: license_declared"
+        " | Asserter: originator | Basis: declared"
+    )
     assert stated.provenance == ({} if named is None else {"license": entry})

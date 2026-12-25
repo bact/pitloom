@@ -25,28 +25,14 @@ from typing import Final, NamedTuple
 
 from licenseid import in_family
 
-from pitloom.core.claim.entry import LegacyEntry
-from pitloom.core.legacy_licence_entry import with_segments
-from pitloom.core.provenance import (
-    parse_provenance_value,
-    provenance_segment,
-    without_provenance_segment,
-)
 from pitloom.extract._license_classify import classify_license
 
 __all__ = [
-    "NARROWED_FROM_KEY",
     "Narrowing",
     "in_named_family",
     "named_family",
     "narrowing",
-    "split_narrowed_from",
-    "tag_narrowed_from",
 ]
-
-#: The provenance key of a licence that is a member of the family another
-#: source names: the value that names only the family.
-NARROWED_FROM_KEY: Final = "Narrowed-From"
 
 #: Any one SPDX id: LicenseID answers ``None`` about it only for a name
 #: that is no family, or one with no members (``Public Domain``).
@@ -95,28 +81,3 @@ def narrowing(first: str | None, second: str | None) -> Narrowing | None:
         if in_named_family(family, licence.value) is True:
             return Narrowing(family, licence.value, family_first)
     return None
-
-
-def tag_narrowed_from(provenance: str, family: str) -> str:
-    """*provenance*, the entry of a licence, with the key ``Narrowed-From``:
-    the value another source states, which names only its *family*. An
-    entry that has the key already is kept as it is. The claim an entry
-    keeps (:class:`~pitloom.core.claim.entry.LegacyEntry`) is kept: the key
-    says what another source states, the claim is still of this one."""
-    if NARROWED_FROM_KEY.lower() in parse_provenance_value(provenance):
-        return provenance
-    segment = provenance_segment("", NARROWED_FROM_KEY, family)
-    tagged = with_segments(provenance, segment)
-    if isinstance(provenance, LegacyEntry):
-        return LegacyEntry.of(tagged, provenance.claim)
-    return tagged
-
-
-def split_narrowed_from(provenance: str) -> tuple[str, str | None]:
-    """*provenance* without its ``Narrowed-From`` segment
-    (:func:`~pitloom.core.provenance.without_provenance_segment`),
-    and the family's name; as given, and ``None``, when it has none."""
-    family = parse_provenance_value(provenance).get(NARROWED_FROM_KEY.lower())
-    if family is None:
-        return provenance, None
-    return without_provenance_segment(provenance, NARROWED_FROM_KEY), family

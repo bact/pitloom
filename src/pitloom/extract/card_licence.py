@@ -38,10 +38,12 @@ from pitloom.messages.text import (
     CARD_MALFORMED,
 )
 
-__all__ = ["CardLicences", "card_licences"]
+__all__ = ["CARD_LICENSE_POINTER", "CardLicences", "card_licences"]
 
 log: Final = logging.getLogger(__name__)
 
+#: Where the front matter of a card states the licence: a JSON Pointer.
+CARD_LICENSE_POINTER: Final = "#/license"
 _KIND: Final = "huggingface-model-card"
 #: The card, as the comment of a package with several licences names it.
 _LISTER: Final = "model card"

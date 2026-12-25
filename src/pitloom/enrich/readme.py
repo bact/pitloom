@@ -40,9 +40,10 @@ from pitloom.core.base_model_card import (
     card_base_model_relation,
     say_unread_card_relation,
 )
+from pitloom.core.claim import LICENSE_FIELD
 from pitloom.core.frontmatter import opens_frontmatter, split_frontmatter
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import record_legacy_claim
+from pitloom.core.legacy_entry import record_claim
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.repeated_objects import each_once
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
@@ -50,11 +51,15 @@ from pitloom.enrich._readme_base_models import (
     add_card_base_models,
     base_model_texts,
 )
-from pitloom.enrich._readme_claims import CARD_ENTRY, CARD_LICENSE_POINTER, card_claim
+from pitloom.enrich._readme_claims import card_claim
 from pitloom.enrich._readme_datasets import add_card_datasets
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from pitloom.extract._beside import LeftFolderError, link_leaves, open_regular
-from pitloom.extract.card_licence import CardLicences, card_licences
+from pitloom.extract.card_licence import (
+    CARD_LICENSE_POINTER,
+    CardLicences,
+    card_licences,
+)
 from pitloom.logging_config import field_loss_suffix
 from pitloom.messages import emit
 from pitloom.messages.files import (
@@ -302,10 +307,10 @@ def _add_licences(
         return []
     stated = CardLicences(texts)
     model.license, model.further_licenses = stated.texts[0], stated.further
-    claim = card_claim(card, CARD_LICENSE_POINTER, "license")
+    claim = card_claim(card, CARD_LICENSE_POINTER, LICENSE_FIELD)
     if left_out:
         claim = replace(claim, note=f"names no licence, left out: {left_out}")
-    record_legacy_claim(model.provenance, claim, CARD_ENTRY)
+    record_claim(model.provenance, claim)
     return [EnrichedField.of(claim.field, claim, text) for text in stated.texts]
 
 

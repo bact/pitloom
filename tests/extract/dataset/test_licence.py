@@ -95,18 +95,18 @@ def test_dataset_licence(
     link: object,
     expected: tuple[str, str] | None,
 ) -> None:
-    """A stated licence is kept as read with its provenance; a placeholder
+    """A stated licence is kept as read with the fields it is from; a placeholder
     or nothing is no licence; ``other`` takes the name then the link. None
     of these logs anything."""
     with caplog.at_level(logging.DEBUG, logger="pitloom"):
-        found = dataset_licence(value, source=_SRC, name=name, link=link)
+        found = dataset_licence(value, where=_SRC, name=name, link=link)
     if expected is None:
         assert found is None
     else:
         assert found is not None
-        assert (found.text, found.provenance) == (
+        assert (found.text, ", ".join(found.fields)) == (
             expected[0],
-            f"Source: {_SRC} | Field: {expected[1]}",
+            expected[1],
         )
     assert not caplog.records
 
@@ -141,7 +141,7 @@ def test_dataset_licence_wrong_type_warns(
     the source, the field and the shape: the source stated something that
     cannot be recorded."""
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        assert dataset_licence(value, source=_SRC, name=name) is None
+        assert dataset_licence(value, where=_SRC, name=name) is None
     messages = [r.getMessage() for r in caplog.records]
     assert messages == [
         f"dataset metadata: SOURCE='{_SRC}' FIELD={field}: a value of type "
@@ -166,18 +166,18 @@ def test_dataset_licence_list(
 ) -> None:
     """Each text of a list of several is a licence, in order and once each
     (letter case ignored), weak items and an ``other`` (no text of its own,
-    even beside a name) left out, silently; the field keeps one provenance
-    entry, the list after the first is :class:`FurtherLicences`."""
+    even beside a name) left out, silently; it is from
+    one field, the list after the first is :class:`FurtherLicences`."""
     with caplog.at_level(logging.DEBUG, logger="pitloom"):
         found = dataset_licence(
-            value, source=_SRC, name="Foo", link=_LINK, lister=LOCAL_CARD
+            value, where=_SRC, name="Foo", link=_LINK, lister=LOCAL_CARD
         )
     assert not caplog.records
     if not expected:
         assert found is None
         return
     assert found is not None
-    assert found.provenance == f"Source: {_SRC} | Field: license"
+    assert ", ".join(found.fields) == "license"
     assert found.text == expected[0]
     further = expected[1:]
     assert found.further == (
@@ -191,7 +191,7 @@ def test_dataset_licence_list_non_text_kept_rest(
     """A list mixing texts and non-texts keeps the texts and warns once."""
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         found = dataset_licence(
-            ["mit", 42, {"a": 1}, "gfdl"], source=_SRC, lister=LOCAL_CARD
+            ["mit", 42, {"a": 1}, "gfdl"], where=_SRC, lister=LOCAL_CARD
         )
     assert found is not None
     assert (found.text, found.further) == (
@@ -254,35 +254,35 @@ def test_other_name_and_link(
 ) -> None:
     """A name that reads as a licence decides (the link only agrees, is
     ignored when unknown, or conflicts and both stay); a name that does not
-    read stays with its link. The provenance names the fields used; nothing
+    read stays with its link. It keeps the fields used; nothing
     is logged or printed."""
     with caplog.at_level(logging.DEBUG, logger="pitloom"):
-        found = dataset_licence("other", source=_SRC, name=name, link=link)
+        found = dataset_licence("other", where=_SRC, name=name, link=link)
     assert found is not None
-    assert (found.text, found.provenance) == (
+    assert (found.text, ", ".join(found.fields)) == (
         text or f"{name} ({link})",
-        f"Source: {_SRC} | Field: {fields}",
+        fields,
     )
     assert not caplog.records
     assert capsys.readouterr().err == ""
 
 
 def test_other_link_alone_still_used() -> None:
-    found = dataset_licence("other", source=_SRC, link=_APACHE)
+    found = dataset_licence("other", where=_SRC, link=_APACHE)
     assert found is not None
     assert found.text == _APACHE
-    assert found.provenance == f"Source: {_SRC} | Field: license, license_link"
+    assert ", ".join(found.fields) == "license, license_link"
 
 
 def test_a_list_needs_a_lister() -> None:
     """How several combine is the format's to say, so no format is assumed."""
     with pytest.raises(InternalError):
-        dataset_licence(["mit", "gfdl"], source=_SRC)
+        dataset_licence(["mit", "gfdl"], where=_SRC)
 
 
 def test_a_list_a_format_joins_is_one_licence() -> None:
     """A row that says how its list combines leaves no further licence."""
     joins = Lister("citation", "citation-cff")
-    found = dataset_licence(["mit", "gfdl"], source=_SRC, lister=joins)
+    found = dataset_licence(["mit", "gfdl"], where=_SRC, lister=joins)
     assert found is not None and found.further is None
     assert found.text == "mit OR gfdl"

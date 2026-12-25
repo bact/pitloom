@@ -14,9 +14,11 @@ The values the scan finds are pinned too, so a value that leaves the
 source (or that the scan stops seeing) fails as well. The content-fact
 writers write a claim string (``Method: derived``), no ``Method`` word:
 the rows of their old words (``tensor_element_sum``, ``array_length``,
-``member_count``, ``one_weight_per_feature``, ``lfs_pointer``) and that of
-the environment root (``synthetic``) stay in the table for reading old
-text, and need no source value.
+``member_count``, ``one_weight_per_feature``, ``lfs_pointer``), that of the
+environment root (``synthetic``) and those of the licence and copyright
+writers (``yaml_frontmatter``, ``copyright_notice_lines``,
+``inspect_caller``) stay in the table for reading old text, and need no
+source value.
 
 See also: :mod:`tests.test_docs_links` for the other docs drift-guards.
 """
@@ -38,21 +40,18 @@ _ROW_RE = re.compile(r"^\| `([a-z_-]+)`", re.M)
 #: scan cannot read (a variable, a record's attribute, text built at run
 #: time). A new file here needs a look: add its values to :data:`_DYNAMIC`.
 _UNSEEN_FILES = {
-    "_loom_claims.py",  # "inspect_caller (...)", through a LegacyForm
     "core/legacy_entry.py",  # LegacyForm.method: each writer's own word
     "core/legacy_licence_entry.py",  # LicenceForm.method: the same
 }
 #: Every ``Method`` value the scan finds in ``src/pitloom``.
 _SCANNED = [
-    "copyright_notice_lines",
-    "licenseid_detection",
     "licenseid_resolution",
-    "yaml_frontmatter",
 ]
 #: Tags the scan cannot see: ``extract/lock/cascade.py`` passes
 #: ``pinned_requirements`` and ``resolved_lockfile`` in a record;
-#: ``_loom_claims.py`` passes ``inspect_caller`` in a :class:`LegacyForm`.
-_DYNAMIC = {"inspect_caller", "pinned_requirements", "resolved_lockfile"}
+#: ``extract/_license_entries.py`` passes ``licenseid_detection`` in a
+#: ``LicenceForm``.
+_DYNAMIC = {"licenseid_detection", "pinned_requirements", "resolved_lockfile"}
 
 
 def _documented_methods() -> set[str]:
