@@ -18,10 +18,20 @@ from typing import Any
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.assemble.spdx3.provenance import ENRICHMENT_SCHEMA_URL
 from pitloom.core import claim as cm
 from pitloom.core.canonical_json import canonical_json
-from tests._merge_conflicts import ELEMENT, annotation, document, element, merge
+from pitloom.core.config import FragmentConfig
+from tests._license_graph import fragment_graph, write_fragment
+from tests._merge_conflicts import (
+    ELEMENT,
+    annotation,
+    claim_line,
+    document,
+    element,
+    merge,
+)
 from tests.assemble.test_fragments_later_words import (
     _RECORD,
     _run_of,
@@ -124,3 +134,65 @@ def test_a_fold_under_unread_defaults_writes_no_entry(
         fragments.append((f"{index}.json", held))
     merged = merge(tmp_path, document("base"), fragments)
     assert not _written_out(merged.text)
+
+
+_NEW = claim_line(
+    "name", "Source: a | Kind: card | Asserter: originator | Basis: x-new"
+)
+_NO_ID: dict[str, dict[str, Any]] = {
+    "CreationInfo": {},
+    "Hash": {"algorithm": "sha256", "hashValue": "a" * 64},
+    "ExternalIdentifier": {"externalIdentifierType": "other", "identifier": "i"},
+    "ExternalRef": {"externalRefType": "other", "locator": ["https://e.org/r"]},
+}
+
+
+def _noted(kind: str, name: str) -> dict[str, Any]:
+    """A fragment whose *kind*, an object with no ``spdxId``, has a comment
+    with a later word; its package is *name*."""
+    held = element(comment="c")
+    held["spdxId"] = f"{ELEMENT}-{name}"
+    graph = fragment_graph([held])
+    if kind == "CreationInfo":
+        graph["@graph"][0]["comment"] = _NEW
+    else:
+        noted = {"type": kind, "@id": "_:n", "comment": _NEW, **_NO_ID[kind]}
+        graph["@graph"].append(noted)
+    return graph
+
+
+@pytest.mark.parametrize("adopt", [False, True], ids=["merge", "adopt-roots"])
+@pytest.mark.parametrize("kind", _NO_ID)
+def test_a_word_of_an_object_with_no_id_is_said_as_kept(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, kind: str, adopt: bool
+) -> None:
+    write_fragment(tmp_path / "f.json", _noted(kind, "f"))
+    base = document("base")
+    with caplog.at_level(logging.INFO):
+        merge_fragments(
+            tmp_path,
+            [FragmentConfig(path="f.json")],
+            base,
+            adopt_fragment_roots=adopt,
+        )
+    assert "x-new" in base.to_json()
+    (line,) = _said(caplog)
+    assert "ELEMENT=-: provenance merged; kept as written 1 word(s)" in line
+
+
+def test_a_word_of_a_creation_info_no_element_keeps_went_with_it(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The second fragment's elements fold into the first's, so its
+    ``CreationInfo`` is not written."""
+    write_fragment(tmp_path / "f.json", fragment_graph([element()]))
+    noted = fragment_graph([element()])
+    noted["@graph"][0]["comment"] = _NEW
+    write_fragment(tmp_path / "g.json", noted)
+    base = document("base")
+    configs = [FragmentConfig(path=name) for name in ("f.json", "g.json")]
+    with caplog.at_level(logging.INFO):
+        merge_fragments(tmp_path, configs, base)
+    assert "x-new" not in base.to_json()
+    (line,) = _said(caplog)
+    assert "superseded" in line and "basis=x-new" in line

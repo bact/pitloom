@@ -95,7 +95,6 @@ _DERIVED: Final[Mapping[str, frozenset[str]]] = MappingProxyType(
         "basis": frozenset({"reason-not-allowed"}),
         "method": frozenset(
             {
-                "technique-without-method",
                 "technique-wrong-class",
                 "tool-declared",
                 "reference-not-matched",
@@ -156,14 +155,33 @@ def _changes(scope: str, items: list[str]) -> list[LaterWord]:
     return [LaterWord(scope, "change", item) for item in bad]
 
 
+def _never_excused(record: Mapping[Any, Any], scope: str) -> set[str]:
+    """The keys of *record* at which no word is taken for a later one: its
+    asserter may have there none of what the record holds, whatever the
+    word. An ``sbom-author`` or ``ai-agent`` claim has no method; a claim
+    (not a candidate, which has a *scope*) of an asserter that is never
+    ``not-measured`` has no reason."""
+    asserter = record.get("asserter")
+    never: set[str] = set()
+    if asserter in (v.SBOM_AUTHOR, v.AI_AGENT):
+        never.add("method")
+    if not scope and record.get("reason") is not None:
+        if asserter in (v.ORIGINATOR, v.OTHER_PARTY, v.SBOM_AUTHOR, v.AI_AGENT):
+            never.add("basis")
+    return never
+
+
 def claim_record_words(record: object, scope: str = "") -> list[LaterWord]:
     """The later words of *record*, a claim record as read from JSON, its
-    ``agrees`` too."""
+    ``agrees`` too. One at a key where the asserter may have nothing
+    (:func:`_never_excused`) is none: the record is refused as before."""
     if not isinstance(record, Mapping):
         return []
     found: list[LaterWord] = []
+    never = _never_excused(record, scope)
     for key in _CLAIM_KEYS:
-        found += _one(scope, key, record.get(key))
+        if key not in never:
+            found += _one(scope, key, record.get(key))
     change = record.get("change")
     if isinstance(change, list) and all(isinstance(i, str) for i in change):
         found += _changes(scope, change)
