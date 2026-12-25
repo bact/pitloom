@@ -134,3 +134,14 @@ Two files that each stop it alone are both in it.
 - Models, Hub cards and datasets, and a `CITATION.cff` or `codemeta.json` that
   cannot be parsed (no line names a licence for it).
 - `scripts/content_sweep` rule tables describe earlier runs and are unchanged.
+
+## Links of an archive: found, not changed
+
+- `ArchiveLinks.follow` collapses `nodir/..`, a directory the archive has not,
+  and the last `/` of `real.txt/`, as Windows does. Both dangle once unpacked on
+  Linux, and a `.zip` sdist's `LICENSE` that is such a link is read. To tell needs
+  the set of the archive's directories.
+- A `LICENSE` of a `.zip` sdist that links to `PKG-INFO` has no line, outcome or
+  licence: the member is read as metadata alone.
+- A `LICENSE` of a tar sdist that links to a member of it is not read, and
+  nothing says so; `is_read` turns it on.

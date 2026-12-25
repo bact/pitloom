@@ -288,8 +288,9 @@ def test_a_link_of_a_wheel_with_much_data_is_said_once(
 ) -> None:
     much = b"x" * (LICENSE_FILE_MAX_BYTES + 1)
     wheel = _wheel(tmp_path, {"licenses/LICENSE": much})
-    outcomes = read_wheel(wheel)[0].licence_files_tried.outcomes
-    assert (len(outcomes), len(over_cap(caplog)), said(caplog)) == (1, 1, [])
+    tried = read_wheel(wheel)[0].licence_files_tried
+    assert tried is not None
+    assert (len(tried.outcomes), len(over_cap(caplog)), said(caplog)) == (1, 1, [])
     with zipfile.ZipFile(wheel) as zf:
         (link,) = zip_links(zf).links.values()
         assert len(link.read()) == 1025
