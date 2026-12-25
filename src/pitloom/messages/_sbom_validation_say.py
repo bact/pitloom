@@ -8,7 +8,8 @@
 text relayed one ``ERROR:`` line per text line after
 :data:`~pitloom.messages._sbom_input.VALIDATOR_PREFIX`, with no code (the
 words are the validator's), then one coded ``sbom-invalid`` line per
-document, or ``validation-network-failed`` when the check itself could not run.
+document, or ``validation-network-failed`` (``/replaced``) when the check
+itself could not run.
 
 A relayed line has its white space collapsed (a SHACL finding's tabs), a
 URL's credentials masked, is cut to :data:`VALIDATOR_LINE_CHARS`
@@ -36,7 +37,7 @@ import re
 import ssl
 import urllib.error
 from collections.abc import Iterable, Mapping
-from typing import Final
+from typing import Final, NamedTuple
 
 from pitloom.logging_config import escape_controls, one_line, print_error
 from pitloom.messages._field_writers import cut_name
@@ -48,10 +49,16 @@ from pitloom.messages._sbom_input import (
     SBOM_INVALID,
     VALIDATOR_PREFIX,
 )
+from pitloom.messages._types import Line, Message
 from pitloom.messages._validation_network import (
+    GIVEN_SBOM_NOT_RUN_LINE,
+    GIVEN_SBOM_REPLACED_LINE,
+    VALIDATION_FILE_REPLACED,
     VALIDATION_NETWORK_FAILED,
     VALIDATION_NOT_RUN_LINE,
+    VALIDATION_REPLACED_LINE,
     VALIDATIONS_NOT_RUN_LINE,
+    VALIDATIONS_REPLACED_LINE,
 )
 
 #: The most characters of one relayed line of the validator's text.
@@ -69,6 +76,44 @@ _DOWNLOAD_ERRORS: Final = (
     TimeoutError,
     ssl.SSLError,
 )
+
+
+class ValidationFileReplacedError(Exception):
+    """A file ``spdx3-validate`` checks with arrived and is not the SPDX one:
+    nothing was checked."""
+
+
+class NotRun(NamedTuple):
+    """The entry of a check that did not run, with its line for one document,
+    for several, and for the SBOM of ``embed-wheel --sbom``."""
+
+    entry: Message
+    one: Line
+    several: Line
+    given: Line
+
+
+_NOT_DOWNLOADED: Final = NotRun(
+    VALIDATION_NETWORK_FAILED,
+    VALIDATION_NOT_RUN_LINE,
+    VALIDATIONS_NOT_RUN_LINE,
+    GIVEN_SBOM_NOT_RUN_LINE,
+)
+_REPLACED: Final = NotRun(
+    VALIDATION_FILE_REPLACED,
+    VALIDATION_REPLACED_LINE,
+    VALIDATIONS_REPLACED_LINE,
+    GIVEN_SBOM_REPLACED_LINE,
+)
+
+
+def validation_not_run(exc: BaseException) -> NotRun | None:
+    """What is said when *exc* means that the check had not the files it needs
+    (:exc:`ValidationFileReplacedError`, :func:`was_not_downloaded`); ``None``
+    when it is about the document."""
+    if isinstance(exc, ValidationFileReplacedError):
+        return _REPLACED
+    return _NOT_DOWNLOADED if was_not_downloaded(exc) else None
 
 
 def was_not_downloaded(exc: BaseException) -> bool:
@@ -169,6 +214,19 @@ def say_validation_findings(
     return said
 
 
+def relay_validator_failure(
+    exc: BaseException,
+    *,
+    names: Mapping[str, str] | None = None,
+    paths: Iterable[str] = (),
+) -> None:
+    """Relay *exc*'s text (its class name when it has none), as
+    :func:`relay_validator_text` does; nothing for a file that is not the SPDX
+    one, whose text is a parser's on a page nobody asked for."""
+    if not isinstance(exc, ValidationFileReplacedError):
+        relay_validator_text(str(exc) or type(exc).__name__, names=names, paths=paths)
+
+
 def say_validator_failure(
     exc: BaseException,
     *,
@@ -176,20 +234,27 @@ def say_validator_failure(
     names: Mapping[str, str] | None = None,
     paths: Iterable[str] = (),
 ) -> None:
-    """Print why ``spdx3-validate`` could not validate: *exc*'s text (its
-    class name when it has none) relayed by :func:`relay_validator_text`
-    (*names* and *paths*, with *file*, as it takes them), then one
-    ``sbom-invalid`` line, or ``validation-network-failed``
-    (:func:`was_not_downloaded`), naming the document *file* (as *names*
-    names it), or, with ``None`` (several documents), the documents."""
+    """Print why ``spdx3-validate`` could not validate: *exc*'s text by
+    :func:`relay_validator_failure` (*names* and *paths*, with *file*, as it
+    takes them), then one ``sbom-invalid`` line, or
+    ``validation-network-failed`` (:func:`validation_not_run`), naming the
+    document *file* (as *names* names it), or, with ``None`` (several
+    documents), the documents."""
     given = (*paths, os.fspath(file)) if file is not None else tuple(paths)
-    relay_validator_text(str(exc) or type(exc).__name__, names=names, paths=given)
+    relay_validator_failure(exc, names=names, paths=given)
     one, several, entry = NOT_VALIDATED_LINE, NONE_VALIDATED_LINE, SBOM_INVALID
-    if was_not_downloaded(exc):
-        one, several = VALIDATION_NOT_RUN_LINE, VALIDATIONS_NOT_RUN_LINE
-        entry = VALIDATION_NETWORK_FAILED
+    not_run = validation_not_run(exc)
+    if not_run is not None:
+        entry, one, several, _ = not_run
     if file is None:
         text = several.render({})
     else:
         text = one.render({"file": cut_name(_shown(os.fspath(file), names))})
     print_error(text, code=entry.code)
+
+
+def say_given_sbom_not_run(exc: BaseException, file: str | os.PathLike[str]) -> None:
+    """Print that the SBOM *file* of ``embed-wheel --sbom --validate`` was not
+    checked, for *exc* or its cause, and that no wheel was written."""
+    entry, _, _, given = validation_not_run(exc.__cause__ or exc) or _NOT_DOWNLOADED
+    print_error(given.render({"file": file}), code=entry.code)

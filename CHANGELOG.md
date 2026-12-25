@@ -469,6 +469,10 @@ and this project adheres to
   its base models too; before, of the first. One that may be another is
   refused, `[input-not-found/project-model]`; one the project has not is never
   taken for a base model of its name ([#928])
+- A validation that got a sign-in or proxy page for an SPDX file says "not
+  checked" (`validation-network-failed/replaced`), never valid or invalid ([#934])
+- `loom fragment validate` codes a file it cannot read (`file-unreadable`) or that
+  holds no JSON object (`json-malformed`), and names every such file ([#934])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -596,6 +600,7 @@ and this project adheres to
 [#928]: https://github.com/bact/pitloom/pull/928
 [#930]: https://github.com/bact/pitloom/pull/930
 [#932]: https://github.com/bact/pitloom/pull/932
+[#934]: https://github.com/bact/pitloom/pull/934
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
