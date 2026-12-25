@@ -454,6 +454,9 @@ and this project adheres to
   its ids ([#914])
 - A validation that could not reach `spdx.org` ends in
   `[validation-network-failed]`, no longer `[sbom-invalid]` ([#921])
+- A setuptools project's link out of the project is no longer read into the SBOM
+  as a model or a file beside one: it gets the `WARNING:` other backends give
+  ([#924])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -575,6 +578,7 @@ and this project adheres to
 [#918]: https://github.com/bact/pitloom/pull/918
 [#917]: https://github.com/bact/pitloom/pull/917
 [#921]: https://github.com/bact/pitloom/pull/921
+[#924]: https://github.com/bact/pitloom/pull/924
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

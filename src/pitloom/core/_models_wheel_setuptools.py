@@ -28,6 +28,7 @@ from __future__ import annotations
 import ast
 import configparser
 import logging
+import os
 import sys
 import tempfile
 from collections.abc import Iterator
@@ -397,9 +398,11 @@ def discover(
             # matches Hatchling's IncludedFile.path contract ("the
             # absolute path"), since the caller reads these after this
             # context manager has already restored the original cwd.
+            # Lexically: resolving a link would hide from the readers that
+            # it leads out of the project.
             return [
                 IncludedFile(
-                    path=str(Path(f.path).resolve()),
+                    path=os.path.abspath(f.path),
                     distribution_path=f.distribution_path,
                 )
                 for f in files
