@@ -95,6 +95,7 @@ def defer_to_poetry_lists(
     metadata.dependencies_origin = None
     metadata.dependencies_kind = None
     metadata.dependencies_claims = ()
+    metadata.dependency_claims = {}
     return True
 
 

@@ -62,8 +62,16 @@ def _resolved(filename: str) -> Path:
 
 
 def _inside(filename: str, root: Path) -> bool:
-    """Whether the code file *filename* lies under *root*."""
-    return under(_resolved(os.path.abspath(filename)), root)
+    """Whether the code file *filename* lies under *root*: not one that is
+    no file (``<string>``: ``python -c``, standard input, ``exec``), nor a
+    relative one of a current directory that is gone."""
+    if filename.startswith("<"):
+        return False
+    try:
+        path = os.path.abspath(filename)
+    except OSError:
+        return False
+    return under(_resolved(path), root)
 
 
 def caller_file(root: Path = _PACKAGE_DIR) -> str:
@@ -82,16 +90,19 @@ def caller_file(root: Path = _PACKAGE_DIR) -> str:
     raise InternalError("no caller outside the package")
 
 
-def caller_claim(field: str, note: str | None = None) -> cm.Claim:
-    """The claim that a library caller states *field*: the operator of
-    Pitloom, ``sbom-author``, ``declared``, whose source is the calling
-    script (kind ``caller``; no location); *note*, the caller's own words on
-    where the value is from."""
+def caller_claim(
+    field: str, note: str | None = None, *, asserter: cm.Asserter = cm.SBOM_AUTHOR
+) -> cm.Claim:
+    """The claim that a library caller states *field*: ``declared``, its
+    source the calling script (kind ``caller``; no location); *note*, the
+    caller's own words on where the value is from. *asserter*: the operator
+    of Pitloom, ``sbom-author``, or ``originator`` for a field where the
+    caller hands on what the element's maker states."""
     source = cm.SourceRef(label=cwd_relative_label(caller_file()), kind=cm.KIND_CALLER)
     return cm.Claim(
         field=field,
         source=source,
-        asserter=cm.SBOM_AUTHOR,
+        asserter=asserter,
         basis=cm.DECLARED,
         note=note,
     )

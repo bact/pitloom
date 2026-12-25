@@ -152,27 +152,161 @@ def test_the_entry_of_the_package_is_the_selected_candidate(
         assert ("agrees" in stands) is (name == "attrs")
 
 
-def test_a_list_read_from_two_files_keeps_its_conflict_as_conflict_1(
+#: ``setup.py`` gives the base list and ``setup.cfg`` the extras, or the
+#: reverse, where an extra's key with a marker only adds to the base list.
+_PY_BASE = (
+    "install_requires=['Six==1.15.0']",
+    "[options.extras_require]\nx = idna>=4\n",
+)
+_PY_EXTRAS = (
+    "extras_require={\":python_version>'3'\": ['certifi==2020.1.1'], 'x': ['idna>=4']}",
+    "[options]\ninstall_requires = Six==1.15.0\n",
+)
+_DYNAMIC = (
+    '[build-system]\nrequires = ["setuptools"]\n'
+    'build-backend = "setuptools.build_meta"\n[project]\nname = "app"\n'
+    'version = "1.0"\ndynamic = ["dependencies", "optional-dependencies"]\n'
+)
+
+
+#: Every entry, a manifest's plain statement too.
+_ALL = ProvenanceConfig(detail="full")
+
+
+def _two_files(root: Path, files: tuple[str, str], pyproject: str) -> None:
+    """A project of ``setup.py`` and ``setup.cfg`` (*files*), and
+    *pyproject*, that a lock holds other versions of."""
+    call = f"setup(name='app', version='1.0', {files[0]})\n"
+    (root / "setup.py").write_bytes(b"from setuptools import setup\n" + call.encode())
+    (root / "setup.cfg").write_bytes(files[1].encode())
+    if pyproject:
+        (root / "pyproject.toml").write_bytes(pyproject.encode())
+    locked = {"six": "1.16.0", "idna": "3.7", "certifi": "2021.1.1"}
+    (root / "pylock.toml").write_bytes(
+        b'lock-version = "1.0"\ncreated-by = "hand"\n'
+        + "".join(
+            f'[[packages]]\nname = "{name}"\nversion = "{version}"\n'
+            for name, version in locked.items()
+        ).encode()
+    )
+
+
+@pytest.mark.parametrize("pyproject", ["", _DYNAMIC], ids=["setup-files", "dynamic"])
+@pytest.mark.parametrize(
+    ("files", "stated"),
+    [
+        (_PY_BASE, {"six": "setup.py", "idna": "setup.cfg"}),
+        (
+            _PY_EXTRAS,
+            {"six": "setup.cfg", "idna": "setup.py", "certifi": "setup.py"},
+        ),
+    ],
+    ids=["py-base", "cfg-base"],
+)
+def test_a_version_names_the_one_of_two_files_that_states_it(
+    tmp_path: Path, files: tuple[str, str], stated: dict[str, str], pyproject: str
+) -> None:
+    _two_files(tmp_path, files, pyproject)
+    graph = _graph(tmp_path, _ALL)
+    assert not _statements(graph, "conflict/1")
+    conflicts = _statements(graph, "conflict/2")
+    assert set(conflicts) == set(stated)
+    entries = _statements(graph, "fields/2")
+    for name, file in stated.items():
+        stands, over = json.loads(conflicts[name])["candidate"]
+        assert {stands["source"], over["source"]} == {file, "pylock.toml"}
+        entry = json.loads(entries[name])["field"]["version"]
+        assert entry["source"] == stands["source"]
+        assert (entry["source"] == file) is (name != "idna")  # a range gives way
+        assert json.loads(entries[name])["field"]["dependency"]["source"] == file
+
+
+_STATIC_BASE = _DYNAMIC.replace(
+    'dynamic = ["dependencies", ', 'dependencies = ["six==1.15.0"]\ndynamic = ['
+)
+
+
+@pytest.mark.parametrize(
+    ("files", "pyproject", "stated"),
+    [
+        (
+            (_PY_EXTRAS[0], ""),
+            _STATIC_BASE,
+            {"six": "pyproject.toml", "idna": "setup.py", "certifi": "setup.py"},
+        ),
+        (
+            (_PY_EXTRAS[0], "[DEFAULT]\ninstall_requires = Six==1.15.0\n[options]\n"),
+            "",
+            {"six": "setup.cfg", "idna": "setup.py", "certifi": "setup.py"},
+        ),
+        (
+            ("", "[DEFAULT]\ninstall_requires = Six==1.15.0\n[options]\n"),
+            "",
+            {"six": "setup.cfg"},
+        ),
+    ],
+    ids=["static-base", "inherited-base", "inherited-only"],
+)
+def test_a_base_list_that_its_extras_are_not_beside_keeps_its_file(
+    tmp_path: Path, files: tuple[str, str], pyproject: str, stated: dict[str, str]
+) -> None:
+    """``[project]`` states the list and ``setup.py`` adds to it, or
+    ``setup.cfg`` has it by its ``[DEFAULT]`` section."""
+    _two_files(tmp_path, files, pyproject)
+    graph = _graph(tmp_path, _ALL)
+    listed = {
+        name: json.loads(text)["field"]["dependency"]["source"]
+        for name, text in _statements(graph, "fields/2").items()
+        if name in stated
+    }
+    assert listed == stated
+    conflicts = _statements(graph, "conflict/2")
+    found = {
+        name: {side["source"] for side in json.loads(text)["candidate"]}
+        for name, text in conflicts.items()
+    }
+    assert found == {name: {file, "pylock.toml"} for name, file in stated.items()}
+
+
+@pytest.mark.parametrize(
+    ("base", "extra", "expected"),
+    [
+        # The later string stands: its file, not the first string's.
+        ("idna>=4", "idna==3.7", [("setup.cfg", "3.7"), ("setup.py", ">=4")]),
+        # Each range that gives way names its own file.
+        (
+            "idna>=4",
+            "idna>=5",
+            [("pylock.toml", "3.7"), ("setup.py", ">=4"), ("setup.cfg", ">=5")],
+        ),
+    ],
+    ids=["later-stands", "each-gives-way"],
+)
+def test_the_strings_of_one_package_each_name_their_file(
+    tmp_path: Path, base: str, extra: str, expected: list[tuple[str, str]]
+) -> None:
+    files = (
+        f"install_requires=['{base}']",
+        f"[options.extras_require]\nx = {extra}\n",
+    )
+    _two_files(tmp_path, files, "")
+    graph = _graph(tmp_path)
+    listed = json.loads(_statements(graph, "fields/2")["idna"])["field"]["dependency"]
+    assert [claim["source"] for claim in listed] == ["setup.py", "setup.cfg"]
+    record = json.loads(_statements(graph, "conflict/2")["idna"])
+    sides = [(side["source"], side["value"]) for side in record["candidate"]]
+    assert sides[0] == expected[0]
+    assert set(expected) <= set(sides)
+
+
+def test_a_requirement_both_files_state_names_the_second_in_agrees(
     tmp_path: Path,
 ) -> None:
-    """Which of the two files holds the pin is not known, so no claim is
-    made up: the record of today, so the lock's version is not lost."""
-    (tmp_path / "setup.py").write_bytes(
-        b"from setuptools import setup\n"
-        b"setup(name='app', version='1.0', install_requires=['six==1.15.0'])\n"
+    files = (
+        "extras_require={\":python_version>'3'\": ['six==1.15.0']}",
+        "[options]\ninstall_requires =\n  Six==1.15.0; python_version > '3'\n",
     )
-    (tmp_path / "setup.cfg").write_bytes(
-        b"[options.extras_require]\nx = no-such-demo\n"
-    )
-    (tmp_path / "pylock.toml").write_bytes(
-        b'lock-version = "1.0"\ncreated-by = "hand"\n'
-        b'[[packages]]\nname = "six"\nversion = "1.16.0"\n'
-    )
-    graph = _graph(tmp_path)
-    assert "version" not in json.loads(_statements(graph, "fields/2")["six"])["field"]
-    assert not _statements(graph, "conflict/2")
-    said = json.loads(_statements(graph, "conflict/1")["six"])
-    assert said["field"] == "dependency_version"
-    assert [c["value"] for c in said["candidates"]] == ["1.15.0", "1.16.0"]
-    assert "setup.py" in said["candidates"][0]["source"]
-    assert "setup.cfg" in said["candidates"][0]["source"]
+    _two_files(tmp_path, files, "")
+    entry = json.loads(_statements(_graph(tmp_path), "fields/2")["six"])["field"]
+    assert entry["version"]["source"] == "setup.cfg"
+    assert [other["source"] for other in entry["version"]["agrees"]] == ["setup.py"]

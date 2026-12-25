@@ -16,6 +16,7 @@ Hub route).
 
 from __future__ import annotations
 
+import os
 from pathlib import Path, PureWindowsPath
 
 import pytest
@@ -27,6 +28,7 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.invocation import (
     COMMAND_LINE,
     TARGET_ARGUMENT,
+    caller_claim,
     caller_file,
     invocation_claim,
     under,
@@ -64,6 +66,34 @@ def test_a_library_call_names_its_caller(surface: str | None) -> None:
 
 def test_the_caller_is_the_first_frame_outside_the_package() -> None:
     assert Path(caller_file()) == Path(__file__)
+
+
+def test_code_that_is_no_file_is_a_caller_wherever_it_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``python -c``, standard input or ``exec``, run with the package's own
+    directory as the current one, or one that is gone."""
+    code = compile("found = caller_file()", "<string>", "exec")
+    space: dict[str, object] = {"caller_file": caller_file}
+    monkeypatch.chdir(Path(invocation.__file__).parent)
+    exec(code, space)  # noqa: S102  # pylint: disable=exec-used  # nosec B102
+    assert space["found"] == "<string>"
+
+    monkeypatch.chdir(tmp_path)
+    absolute = os.path.abspath
+
+    def _gone(path: str) -> str:
+        if not os.path.isabs(path):
+            raise FileNotFoundError(path)
+        return absolute(path)
+
+    monkeypatch.setattr("os.path.abspath", _gone)
+    # pylint: disable-next=protected-access
+    assert not invocation._inside("run.py", tmp_path)
+    monkeypatch.setattr(invocation, "caller_file", lambda: "<string>")
+    assert caller_claim("name").source == cm.SourceRef(
+        label="<string>", kind=cm.KIND_CALLER
+    )
 
 
 def test_no_frame_outside_the_package_is_a_programming_error(
