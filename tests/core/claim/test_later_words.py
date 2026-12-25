@@ -19,11 +19,17 @@ import pytest
 
 from pitloom.assemble.spdx3._run_record_check import run_record_is_valid
 from pitloom.core import claim as cm
+from pitloom.core.claim._problems import problem
 from pitloom.core.claim.conflict import parse_conflict_statement
 from pitloom.core.claim.later_words import (
+    LaterWord,
+    claim_record_words,
+    claim_string_words,
+    conflict_words,
     is_later_word,
     later_outcome,
     outcome_words,
+    standing,
 )
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claim_entry
@@ -148,6 +154,7 @@ def test_an_outcome_with_a_later_word_stands_and_the_checks_refuse_it(
         (_outcome(Reason=_LATER, Kind=""), "kind-missing"),
         (_outcome(Outcome=_LATER, Kind=""), "kind-missing"),
         (_outcome(Reason=_LATER) + " | Basis: measured", "unknown-key"),
+        (_outcome(Reason=_LATER) + " | loose", "no-key"),
     ],
 )
 def test_a_second_fault_stands(text: str, code: str) -> None:
@@ -188,3 +195,42 @@ def test_a_record_read_past_a_word_says_so() -> None:
     assert [(w.scope, w.key) for w in read.unknown] == [("candidate[0]", "status")]
     sound = parse_conflict_statement(found[2])
     assert not sound.skipped and not sound.unknown
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        conflict_words({"candidate": ["x"], "grade": ["x"], "rule": {}}),
+        conflict_words({"candidate": "x", "grade": {}, "rule": []}),
+        claim_record_words({"agrees": ["x"], "change": "x"}),
+        outcome_words("no keys here"),
+    ],
+    ids=["odd-items", "odd-lists", "odd-record", "odd-outcome"],
+)
+def test_a_value_of_the_wrong_shape_holds_no_word(words: list[object]) -> None:
+    assert not words
+
+
+def test_an_unknown_outcome_with_no_source_still_needs_one() -> None:
+    codes = {p.code for p in later_outcome(f"Outcome: {_LATER}")}
+    assert "source-missing" in codes
+
+
+@pytest.mark.parametrize(
+    ("code", "place", "word", "stands"),
+    [
+        ("coexisting-rule-wrong", "", ("rule[0]", "rule"), False),
+        ("candidate-repeated", "candidate[1]", ("candidate[1]", "basis"), False),
+        ("candidate-repeated", "candidate[1]", ("candidate[0]", "basis"), True),
+    ],
+)
+def test_a_rule_over_several_parts_is_forgiven_with_its_word(
+    code: str, place: str, word: tuple[str, str], stands: bool
+) -> None:
+    found = (problem(code, place),)
+    assert bool(standing(found, [LaterWord(*word, _LATER)])) is stands
+
+
+def test_each_later_word_of_a_change_list_is_one() -> None:
+    found = claim_string_words(f"Source: a | Change: {_LATER}, other-later")
+    assert [word.word for word in found] == [_LATER, "other-later"]

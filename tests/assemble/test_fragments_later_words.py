@@ -13,14 +13,19 @@ fault still stands).
 
 from __future__ import annotations
 
+import io
 import json
 import logging
 from pathlib import Path
 from typing import Any
 
 import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_merged_sbom, generate_wheel_sbom
+from pitloom.assemble.spdx3._fragments_later_words import say_later_words
+from pitloom.assemble.spdx3._run_record_check import default_words
+from pitloom.assemble.spdx3._run_record_merge import RunReach
 from pitloom.core import claim as cm
 from pitloom.core.canonical_json import canonical_json
 from pitloom.logging_config import CODE_ATTR
@@ -264,3 +269,38 @@ def test_a_default_with_a_later_word_is_adopted_and_never_restated(
     ]
     assert bool(records) is written_out
     assert generate_merged_sbom(folder) == merged
+
+
+def test_a_statement_that_holds_no_word_says_nothing(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    known = canonical_json(
+        {
+            "schema": cm.FIELDS_SCHEMA_V2,
+            "stand_in": {"v": "file-name-stem"},
+            "source_outcome": [1],
+        }
+    )
+    held = [spdx3.Annotation(statement=text) for text in (known, "[1]", "x")]
+    with caplog.at_level(logging.INFO):
+        say_later_words(held, "f.json")
+    assert not caplog.records
+    assert not default_words({"default": {"a": "x"}})
+    assert not default_words({"default": []})
+
+
+@pytest.mark.parametrize(
+    ("technique", "unread"), [("new-technique", True), ("content-hash", False)]
+)
+def test_a_default_the_merged_document_already_holds_is_marked(
+    tmp_path: Path, technique: str, unread: bool
+) -> None:
+    out = tmp_path / "sbom.json"
+    generate_wheel_sbom(_wheel(tmp_path / "d-1.0-py3-none-any.whl"), output_path=out)
+    graph = json.loads(out.read_text(encoding="utf-8"))["@graph"]
+    graph = _with_default(graph, technique=technique)
+    text = json.dumps({"@context": _CONTEXT, "@graph": graph}).encode()
+    objects = spdx3.SHACLObjectSet()
+    spdx3.JSONLDDeserializer().read(io.BytesIO(text), objects)
+    reach = RunReach(objects.objects, None)
+    assert bool(reach.unread) is unread

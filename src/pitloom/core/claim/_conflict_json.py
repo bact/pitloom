@@ -45,6 +45,7 @@ from typing import Final, TypeGuard, TypeVar, cast
 from pitloom.core.claim._candidate_json import (
     CANDIDATE_OWN_KEYS,
     candidate_record,
+    candidate_text,
 )
 from pitloom.core.claim._check_conflict import conflict_problems
 from pitloom.core.claim._conflict_order import ordered_conflict
@@ -75,6 +76,7 @@ __all__ = [
     "CANDIDATE_OWN_KEYS",
     "CONFLICT_STATEMENT_KEYS",
     "ParsedConflict",
+    "candidate_text",
     "conflict_statement",
     "ordered_conflict",
     "parse_conflict_statement",
