@@ -32,13 +32,10 @@ from pitloom.core.claim.entry import LegacyEntry
 from pitloom.core.field_conflict import (
     FieldConflict,
     UntypedConflict,
-    conflict_candidates,
-    none_selected,
 )
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
-from pitloom.extract._license_root import RootLicences
 
 _CI = spdx3.CreationInfo(
     _id="_:ci",
@@ -222,26 +219,6 @@ def test_the_main_packages_entry_says_the_rule_of_a_typed_record(
     held = with_conflict_rules({"version": entry} if stated else {}, metadata)
     want = f"{entry} | Rule: source-order" if ruled else entry
     assert held.get("version") == (want if stated else None)
-
-
-def test_a_record_with_none_selected_is_written_without_a_rule() -> None:
-    held = _record(_KEPT, _CFG)
-    neither = none_selected(held)
-    record = written_record(neither, "version")
-    assert record is not None and not cm.conflict_problems(record)
-    assert {c.status for c in record.candidates} == {cm.PASSED_OVER}
-    assert not record.rules and all(c.claim.rule is None for c in record.candidates)
-    assert conflict_candidates([neither]) == conflict_candidates([held])
-    entry = _entry(_claim("setup.py"))
-    assert with_rule(entry, record) == entry
-
-
-def test_an_untyped_conflict_has_no_status_to_change() -> None:
-    untyped = UntypedConflict(())
-    assert none_selected(untyped) is untyped
-    metadata = ProjectMetadata(name="p", field_conflicts={"license": (untyped,)})
-    held = RootLicences().conflicts_in(metadata)
-    assert held.field_conflicts == metadata.field_conflicts
 
 
 def test_every_string_of_a_record_is_display_escaped() -> None:

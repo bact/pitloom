@@ -65,8 +65,8 @@ values pages.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Read the value as that expression. When it is the licence the
   package states (not a classifier set that an earlier field beats), the SBOM
-  records the expression and its provenance keeps the value as written and the
-  steps (written, resolution). Said once per value per process.
+  records the expression and its provenance keeps the value as written and
+  LicenseID's steps. Said once per value per process.
 - **Nothing to do**: Nothing to do: the SBOM records LicenseID's reading and its
   provenance keeps the value as written. If the reading is not what the author
   meant, they write the SPDX expression in the source.

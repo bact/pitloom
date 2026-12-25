@@ -398,23 +398,19 @@ def test_candidate_role_follows_the_claims_role_mapping(
 
 
 @pytest.mark.parametrize(
-    ("entry", "slot_role", "role"),
+    ("entry", "role"),
     [
-        (_entry(_MATCH), "declared", "detected"),
-        (_entry(_PY), "detected", "declared"),
-        (_entry(_PY, _MATCH), "detected", "detected"),
-        (_entry(_PY, _MATCH), None, "declared"),
-        ("Source: LICENSE | Method: licenseid_detection", "detected", "detected"),
-        (None, None, "declared"),
+        (_entry(_MATCH), "detected"),
+        (_entry(_PY), "declared"),
+        (_entry(_MATCH, _PY), "declared"),
+        ("Source: LICENSE | Method: licenseid_detection", "declared"),
+        (None, "declared"),
     ],
-    ids=["claim", "claim-over-slot", "several", "several-no-slot", "text", "none"],
+    ids=["tool", "author", "several", "text", "none"],
 )
-def test_entry_role_is_its_one_claims_else_the_slots(
-    entry: object, slot_role: str | None, role: str
-) -> None:
-    """The role of the one claim the entry keeps, over the slot's; an
-    entry of no claim or several gives the slot's role, else ``declared``."""
-    assert entry_role(entry, slot_role) == role
+def test_entry_role_is_its_one_claims(entry: object, role: str) -> None:
+    """An entry of no claim or several is ``declared``."""
+    assert entry_role(entry) == role
 
 
 def test_a_detected_candidate_is_written_detected() -> None:

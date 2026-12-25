@@ -53,7 +53,6 @@ __all__ = [
     "conflict_candidates",
     "entry_role",
     "held_conflict",
-    "none_selected",
     "record_of",
     "ruled_conflict",
     "source_order_conflict",
@@ -79,7 +78,6 @@ class ConflictCandidate(_ConflictCandidateRequired, total=False):
     """
 
     source: str
-    ref: str
 
 
 @dataclass(frozen=True)
@@ -154,17 +152,14 @@ def candidate_role(asserter: cm.Asserter | None) -> str:
     return role
 
 
-def entry_role(entry: object, slot_role: str | None = None) -> str:
+def entry_role(entry: object) -> str:
     """The ``role`` of a ``conflict/1`` candidate whose source is the
     provenance *entry*: that of the one claim it keeps
     (:func:`candidate_role`). An entry that keeps no claim (a string not
-    in the claim form) or several gives *slot_role*, the role of the slot
-    its value sits in, when given, else that of a claim with no asserter
+    in the claim form) or several gives that of a claim with no asserter
     (``declared``)."""
     claim = _one_claim_of(entry)
-    if claim is not None:
-        return candidate_role(claim.asserter)
-    return slot_role if slot_role is not None else candidate_role(None)
+    return candidate_role(None if claim is None else claim.asserter)
 
 
 def _without_value(candidate: cm.Candidate) -> cm.Claim:
@@ -311,21 +306,6 @@ def ruled_conflict(
     if record is None:
         return UntypedConflict(written)
     return held_conflict(record, written)
-
-
-def none_selected(conflict: FieldConflict) -> FieldConflict:
-    """*conflict* where neither value is, on its own, what the element
-    states: every candidate is ``passed-over`` and no slot has a rule. What
-    the element states can still equal one of them, from another source.
-    ``conflict/1`` is written as before. An untyped *conflict* is itself."""
-    record = record_of(conflict)
-    if record is None:
-        return conflict
-    passed = tuple(
-        replace(found, status=cm.PASSED_OVER, slot=None) for found in record.candidates
-    )
-    changed = replace(record, candidates=passed, rules=())
-    return _held(changed, tuple(conflict_candidates([conflict])))
 
 
 def agreeing_of(claim: cm.Claim) -> tuple[cm.Agreeing, ...]:

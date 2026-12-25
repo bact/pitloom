@@ -449,6 +449,6 @@ def test_the_licence_a_caller_concludes_is_not_the_files_fault(
     metadata = read_project(root)[0]
     metadata.license_concluded = "Zlib"
     with caplog.at_level(logging.INFO, logger="pitloom"):
-        assert read_root_licences(metadata).conflict
+        assert read_root_licences(metadata).record
     (line,) = _said(caplog)
     assert line.startswith("FILE=COPYING: license: the file states 'ISC', ")

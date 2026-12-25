@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -55,8 +55,8 @@ card whose frontmatter does not parse fills nothing: `WARNING: FILE=<path>:
 model card frontmatter is not valid YAML; <failure> [card-malformed]`
 (`messages.md` links the page that says what to tell the user).
 
-Skip it when the base run used `--enrich` (same pass: merging both duplicates
-each dataset and `trainedOn`), and when the target is not a local AI model file
+Skip it when the base run used `--enrich`, or `enrich = true` in its config
+(same pass: merging both duplicates each dataset and `trainedOn`), and when the target is not a local AI model file
 (a plain Python project, a Hugging Face model, or a file that is not a model).
 
 ## The Model Provenance Kit

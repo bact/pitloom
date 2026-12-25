@@ -211,7 +211,7 @@ def test_a_stated_licence_and_a_differing_file_are_both_declared(
     root = read_root_licences(metadata)
     assert [x.value.strip() for x in root.declared] == ["MIT", "Apache-2.0"]
     assert parse_provenance_value(root.declared[1].entry)["source"] == "LICENSE"
-    assert (root.concluded, root.conflict) == (None, True)
+    assert root.concluded is None and root.record is not None
 
 
 _MIT_LATIN1 = (

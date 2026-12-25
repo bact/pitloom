@@ -22,8 +22,9 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_project_sbom
-from pitloom.assemble.spdx3.provenance import CONFLICT_SCHEMA_URL
 from pitloom.core import claim as cm
+from pitloom.extract.project import read_project
+from tests._license_graph import project_graph
 from tests.provenance_helpers import licence_claims
 
 pytestmark = pytest.mark.platform
@@ -115,7 +116,7 @@ def test_a_licence_chosen_within_its_family_still_conflicts(tmp_path: Path) -> N
 
 
 @pytest.mark.parametrize("licence_file", [True, False])
-def test_neither_is_selected_when_a_file_is_declared_instead(
+def test_neither_stands_when_a_file_is_declared_instead(
     licence_file: bool, tmp_path: Path
 ) -> None:
     files = {
@@ -125,19 +126,39 @@ def test_neither_is_selected_when_a_file_is_declared_instead(
     if licence_file:
         files["LICENSE"] = "SPDX-License-Identifier: BSD-3-Clause\n"
     conflicts, entry, _ = _read(_written(tmp_path, files))
+    assert entry["source"] == ("LICENSE" if licence_file else "setup.py")
+    if licence_file:  # neither names a licence: nothing differs from the file's
+        assert not conflicts and "rule" not in entry
+        return
     (record,) = conflicts.values()
-    kept = "passed-over" if licence_file else "selected"
-    assert sorted(_statuses(record)) == [
-        ("Commercial", kept),
+    assert _statuses(record) == [
+        ("Commercial", "selected"),
         ("Internal", "passed-over"),
     ]
-    assert ("rule" in record) is ("rule" in entry) is not licence_file
-    assert entry["source"] == ("LICENSE" if licence_file else "setup.py")
-    assert record["schema"] == cm.CONFLICT_SCHEMA
+    assert record["candidate"][1]["eligibility_rule"] == "not-comparable"
+    assert record["rule"] == {"license_declared": entry["rule"]}
+    assert (entry["rule"], record["no_conclusion"]) == (
+        *("source-order", cm.NO_CONCLUSION_RELATION_UNKNOWN),
+    )
 
 
-def test_a_licence_file_that_differs_is_the_other_form(tmp_path: Path) -> None:
-    """Both conflicts at once: each in its own form, in one count."""
+def test_a_licence_first_leaves_out_no_other_field(tmp_path: Path) -> None:
+    """The licence's conflict is not written with the other fields'."""
+    files = {
+        "setup.py": f"{_SETUP}license='MIT')\n",
+        "setup.cfg": "[metadata]\nversion = 2\nlicense = ISC\n",
+    }
+    metadata = read_project(_written(tmp_path, files))[0]
+    held = metadata.field_conflicts
+    metadata.field_conflicts = {k: held[k] for k in ("license", "version")}
+    graph = project_graph(metadata)
+    said = [json.loads(e["statement"]) for e in graph if "statement" in e]
+    found = [one["field"] for one in said if one.get("kind") == "conflict"]
+    assert sorted(found) == ["license", "version"]
+
+
+def test_a_licence_file_that_differs_has_the_same_form(tmp_path: Path) -> None:
+    """Both conflicts at once: one form and one count."""
     files = {
         "setup.py": f"{_SETUP}license='MIT')\n",
         "setup.cfg": "[metadata]\nversion = 2\nlicense = MIT\n",
@@ -146,21 +167,25 @@ def test_a_licence_file_that_differs_is_the_other_form(tmp_path: Path) -> None:
     conflicts, entry, _ = _read(_written(tmp_path, files))
     forms = {ident: (c["field"], c["schema"]) for ident, c in conflicts.items()}
     assert forms == {
-        "Annotation-conflict-1": ("license", CONFLICT_SCHEMA_URL),
         "Annotation-conflict-2": ("version", cm.CONFLICT_SCHEMA),
+        "Annotation-conflict-1": ("license", cm.CONFLICT_SCHEMA),
     }
     assert "rule" not in entry
 
 
-@pytest.mark.parametrize("stated", ["GPLv3", "New BSD"])
-def test_a_licence_kept_as_spelt_is_selected(stated: str, tmp_path: Path) -> None:
-    """The value kept is compared with the licence declared by what each
-    reads as, not by its spelling."""
+@pytest.mark.parametrize(
+    ("stated", "read"), [("GPLv3", "GPL-3.0"), ("New BSD", "BSD-3-Clause")]
+)
+def test_a_licence_kept_as_spelt_is_selected(
+    stated: str, read: str, tmp_path: Path
+) -> None:
+    """The licence is the one declared, and the spelling is beside it."""
     files = {
         "setup.py": f"{_SETUP}license='{stated}')\n",
         "setup.cfg": "[metadata]\nlicense = MIT\n",
     }
     conflicts, entry, _ = _read(_written(tmp_path, files))
     (record,) = conflicts.values()
-    assert _statuses(record) == [(stated, "selected"), ("MIT", "passed-over")]
+    assert _statuses(record) == [(read, "selected"), ("MIT", "passed-over")]
+    assert record["candidate"][0]["written"] == stated
     assert entry["rule"] == "source-order"

@@ -56,10 +56,14 @@ class Sources(NamedTuple):
     files: Mapping[str, bytes] = _NO_FILES
 
 
+#: Who states, and where, the licence Pitloom concludes.
+_OWN_CONCLUSION = ("sbom-tool", "license_concluded")
+
+
 class Said(NamedTuple):
     """The main package's licences in an SBOM: each one declared, sorted;
     each one concluded; the ``Rule`` of the claim of Pitloom's conclusion;
-    the values of each ``conflict/1`` record, sorted."""
+    the values of each conflict record, sorted, but for that conclusion."""
 
     declared: list[str]
     concluded: list[str]
@@ -166,9 +170,13 @@ def said(graph: list[dict[str, Any]], package: str | None = None) -> Said:
                 continue  # not Pitloom's
             statement = json.loads(note["statement"])
             if statement.get("kind") == "conflict":
-                # conflict/2, or conflict/1 where a file or a caller differs
-                sides = statement.get("candidate") or statement["candidates"]
-                conflicts.append(sorted(c["value"] for c in sides))
+                conflicts.append(
+                    sorted(
+                        side["value"]
+                        for side in statement["candidate"]
+                        if (side["asserter"], side.get("slot")) != _OWN_CONCLUSION
+                    )
+                )
     return Said(
         sorted(linked.get("hasDeclaredLicense", [])),
         sorted(linked.get("hasConcludedLicense", [])),

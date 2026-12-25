@@ -71,7 +71,6 @@ from pitloom.assemble.spdx3._fragments_refs import (
 )
 from pitloom.assemble.spdx3._fragments_relationships import amend_relationships
 from pitloom.assemble.spdx3._fragments_unify import (
-    _ENVELOPE_TYPES,
     _HASHABLE_TYPES,
     _STRUCTURAL_TYPES,
     _as_element,
@@ -113,7 +112,6 @@ from pitloom.messages.targets import warn_fragment_not_found
 log = logging.getLogger(__name__)
 
 __all__ = [
-    "_ENVELOPE_TYPES",
     "_HASHABLE_TYPES",
     "_KEYED_DICT_PROPS",
     "_SKIP_MERGE_PROPS",

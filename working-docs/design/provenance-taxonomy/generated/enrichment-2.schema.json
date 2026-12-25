@@ -11,12 +11,7 @@
             "required": ["asserter", "basis"]
           }
         },
-        {
-          "not": {
-            "properties": {"asserter": {"const": "other-party"}, "basis": {"enum": ["measured", "lower-bound", "not-measured"]}},
-            "required": ["asserter", "basis"]
-          }
-        },
+        {"not": {"properties": {"asserter": {"const": "other-party"}, "basis": {"enum": ["measured", "lower-bound", "not-measured"]}}, "required": ["asserter", "basis"]}},
         {
           "not": {
             "properties": {"asserter": {"const": "ai-agent"}, "basis": {"enum": ["declared", "measured", "detected", "lower-bound", "not-measured"]}},
@@ -95,10 +90,7 @@
         },
         {
           "not": {
-            "properties": {
-              "method": {"enum": ["parsed", "matched", "derived", "synthesized"]},
-              "technique": {"enum": ["file-directive", "pointer-oid", "stated-count"]}
-            },
+            "properties": {"method": {"enum": ["parsed", "matched", "derived", "synthesized"]}, "technique": {"enum": ["file-directive", "pointer-oid", "stated-count"]}},
             "required": ["technique", "method"]
           }
         },
@@ -181,19 +173,13 @@
         {"if": {"properties": {"change": {"contains": {"enum": ["respelled", "expanded"]}}}, "required": ["change"]}, "then": {"required": ["tool"]}},
         {"if": {"required": ["written"]}, "then": {"properties": {"change": {"contains": {"not": {"const": "form"}}}}, "required": ["change"]}},
         {"if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]}, "then": {"not": {"required": ["written"]}}},
-        {
-          "if": {"required": ["reference"]},
-          "then": {"properties": {"method": {"not": {"enum": ["read", "parsed", "derived", "synthesized"]}}}, "required": ["method"]}
-        },
+        {"if": {"required": ["reference"]}, "then": {"properties": {"method": {"not": {"enum": ["read", "parsed", "derived", "synthesized"]}}}, "required": ["method"]}},
         {
           "if": {
             "properties": {"reason": {"enum": ["download-network-failed", "file-unreadable", "dir-unlistable", "source-malformed", "tool-failed"]}},
             "required": ["reason"]
           },
-          "then": {
-            "properties": {"reason_class": {"not": {"enum": ["limit", "policy", "denied", "reference", "unable", "inconclusive"]}}},
-            "required": ["reason_class"]
-          }
+          "then": {"properties": {"reason_class": {"not": {"enum": ["limit", "policy", "denied", "reference", "unable", "inconclusive"]}}}, "required": ["reason_class"]}
         },
         {
           "if": {
@@ -204,43 +190,26 @@
             },
             "required": ["reason"]
           },
-          "then": {
-            "properties": {"reason_class": {"not": {"enum": ["fault", "policy", "denied", "reference", "unable", "inconclusive"]}}},
-            "required": ["reason_class"]
-          }
+          "then": {"properties": {"reason_class": {"not": {"enum": ["fault", "policy", "denied", "reference", "unable", "inconclusive"]}}}, "required": ["reason_class"]}
         },
         {
           "if": {"properties": {"reason": {"enum": ["reader-not-run", "address-refused", "not-cached"]}}, "required": ["reason"]},
-          "then": {
-            "properties": {"reason_class": {"not": {"enum": ["fault", "limit", "denied", "reference", "unable", "inconclusive"]}}},
-            "required": ["reason_class"]
-          }
+          "then": {"properties": {"reason_class": {"not": {"enum": ["fault", "limit", "denied", "reference", "unable", "inconclusive"]}}}, "required": ["reason_class"]}
         },
         {
-          "if": {"properties": {"reason": {"enum": ["access-denied"]}}, "required": ["reason"]},
-          "then": {
-            "properties": {"reason_class": {"not": {"enum": ["fault", "limit", "policy", "reference", "unable", "inconclusive"]}}},
-            "required": ["reason_class"]
-          }
+          "if": {"properties": {"reason": {"const": "access-denied"}}, "required": ["reason"]},
+          "then": {"properties": {"reason_class": {"not": {"enum": ["fault", "limit", "policy", "reference", "unable", "inconclusive"]}}}, "required": ["reason_class"]}
         },
         {
-          "if": {"properties": {"reason": {"enum": ["lfs-pointer"]}}, "required": ["reason"]},
-          "then": {
-            "properties": {"reason_class": {"not": {"enum": ["fault", "limit", "policy", "denied", "unable", "inconclusive"]}}},
-            "required": ["reason_class"]
-          }
+          "if": {"properties": {"reason": {"const": "lfs-pointer"}}, "required": ["reason"]},
+          "then": {"properties": {"reason_class": {"not": {"enum": ["fault", "limit", "policy", "denied", "unable", "inconclusive"]}}}, "required": ["reason_class"]}
         },
         {
           "if": {
-            "properties": {
-              "reason": {"enum": ["tool-missing", "tool-incompatible", "format-unsupported", "weights-undecoded", "no-reader", "tool-not-applicable"]}
-            },
+            "properties": {"reason": {"enum": ["tool-missing", "tool-incompatible", "format-unsupported", "weights-undecoded", "no-reader", "tool-not-applicable"]}},
             "required": ["reason"]
           },
-          "then": {
-            "properties": {"reason_class": {"not": {"enum": ["fault", "limit", "policy", "denied", "reference", "inconclusive"]}}},
-            "required": ["reason_class"]
-          }
+          "then": {"properties": {"reason_class": {"not": {"enum": ["fault", "limit", "policy", "denied", "reference", "inconclusive"]}}}, "required": ["reason_class"]}
         },
         {"dependentRequired": {"reason_class": ["reason"]}}
       ],

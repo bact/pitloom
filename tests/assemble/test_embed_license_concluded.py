@@ -35,13 +35,13 @@ def _root(sbom_json: str) -> tuple[list[str], list[str], str | None]:
 
 
 def _conflicts(sbom_json: str) -> list[list[tuple[str, str]]]:
-    """``(value, role)`` of the candidates of each licence conflict record."""
+    """``(value, source)`` of the candidates of each licence conflict record."""
     records = [
         json.loads(e["statement"])
         for e in json.loads(sbom_json)["@graph"]
         if e["type"] == "Annotation" and '"kind":"conflict"' in e["statement"]
     ]
-    return [[(c["value"], c["role"]) for c in r["candidates"]] for r in records]
+    return [[(c["value"], c["source"]) for c in r["candidate"]] for r in records]
 
 
 def _project(
@@ -69,7 +69,7 @@ def _project(
     return directory
 
 
-_BOTH_DIFFER = [[("Apache-2.0", "declared"), ("MIT", "declared")]]
+_BOTH_DIFFER = [[("Apache-2.0", "METADATA"), ("MIT", "codemeta.json")]]
 
 
 @pytest.mark.parametrize(

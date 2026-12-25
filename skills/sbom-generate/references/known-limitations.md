@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -74,7 +74,8 @@ no licence relationship -- Pitloom never asserts a licence it was not told
   `Ann <a@x.org>; Bob <b@x.org>` and `Ann <a@x.org> and Bob <b@x.org>` are
   two authors, `Doe, Jane <j@x.org>` one. An address field (`Author-email`,
   `author_email`) is split on `,` and `;`, never `and` (`Ann and Bob
-  <t@x.org>` is one author), with a `WARNING:`; a name and addresses are
+  <t@x.org>` is one author), with a `WARNING:` where a cut follows a name
+  (none between two addresses); a name and addresses are
   never paired by position (`Jane, Bob` plus two addresses is three
   authors). A bare wheel's
   `METADATA` loses the declared order and poetry-core writes only the
