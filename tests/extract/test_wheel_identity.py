@@ -32,6 +32,7 @@ from pitloom.core.wheel_dist_info import (
 )
 from pitloom.extract.scanner_wheel import scan_wheel_for_ai_models
 from pitloom.extract.wheel import read_wheel
+from tests._archive_hash import without_archive_hash
 from tests._wheel_damage import (
     DAMAGE,
     METADATA,
@@ -356,6 +357,8 @@ def test_member_order_does_not_change_the_sbom(tmp_path: Path) -> None:
     for number, order in enumerate((members, members[::-1], members[2:] + members[:2])):
         folder = tmp_path / str(number)
         folder.mkdir()
-        outputs.add(generate_wheel_sbom(_build(folder / _WHEEL, order), offline=True))
+        wheel = _build(folder / _WHEEL, order)
+        sbom = generate_wheel_sbom(wheel, offline=True)
+        outputs.add(without_archive_hash(sbom, wheel))
 
     assert len(outputs) == 1

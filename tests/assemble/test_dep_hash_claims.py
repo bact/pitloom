@@ -107,13 +107,14 @@ def _project(root: Path, requirement: str, *, lock: bool) -> Path:
 
 
 def _hashes(sbom: str) -> dict[str, tuple[list[str], Any]]:
-    """Each package's hash values and the record of its claim, by name."""
+    """Each package's hash values and the record of its claim, by name; of a
+    wheel's package, that of its root, before that of the archive."""
     graph = json.loads(sbom)["@graph"]
     claims = {
         e["subject"]: statement_entries(json.loads(e["statement"])).get(
             "verified_using"
         )
-        for e in graph
+        for e in reversed(graph)
         if e["type"] == "Annotation"
         and json.loads(e["statement"]).get("kind") == "fields"
     }
@@ -255,6 +256,7 @@ def test_a_wheels_library_and_root(tmp_path: Path) -> None:
         "demo.libs/libfoo-1a.so",
         "content-hash",
     )
+    assert len(found["demo"][0]) == 2  # the root and the archive's
     assert found["demo"][1] == _ROOT
 
 

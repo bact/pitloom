@@ -16,6 +16,7 @@ in-tree settling).
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 from collections.abc import Callable
@@ -30,6 +31,7 @@ from pitloom.assemble import (
 )
 from pitloom.embed import embed_wheel_sbom
 from pitloom.id_registry import IdRegistry
+from tests._archive_hash import without_archive_hash
 from tests.assemble.conftest import _make_dummy_wheel, _make_sdist
 from tests.id_registry._surfaces_in_tree_registry_shared import (
     _in_tree_registry,
@@ -150,7 +152,11 @@ def test_archive_copy_of_the_registry_is_left_out_once(
         caplog.clear()
         with caplog.at_level(logging.WARNING):
             assert run(archive, registry, out, monkeypatch) in (None, 0)
-        sboms.append(out.read_text(encoding="utf-8"))
+        sbom = out.read_text(encoding="utf-8")
+        # Of another file, but for a Build SBOM and one to embed.
+        if hashlib.sha256(archive.read_bytes()).hexdigest() in sbom:
+            sbom = without_archive_hash(sbom, archive)
+        sboms.append(sbom)
         warned.append([w.split(": inside ")[0] for w in _left_out_warnings(caplog)])
 
     names = _file_names(sboms[0])

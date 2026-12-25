@@ -26,6 +26,7 @@ import pytest
 
 from pitloom import loom
 from pitloom.assemble import generate_project_sbom
+from pitloom.core.hash_comments import ARCHIVE_HASH_COMMENT
 from tests._spdx3_validate import assert_spdx3_valid
 from tests._wheel_models import safetensors_bytes, write_model_wheel
 from tests.conformance.g7ai_shared import AIMODELS, BACKENDS, write_project
@@ -109,14 +110,16 @@ def _graph(sbom: str) -> _Graph:
     return [e for e in json.loads(sbom)["@graph"] if "verifiedUsing" in e]
 
 
-def _is_merkle(element: dict[str, Any]) -> bool:
-    return any(_MERKLE in h.get("comment", "") for h in element["verifiedUsing"])
+def _is_main(element: dict[str, Any]) -> bool:
+    comments = [h.get("comment", "") for h in element["verifiedUsing"]]
+    return ARCHIVE_HASH_COMMENT in comments or any(_MERKLE in c for c in comments)
 
 
 def _assert_hashes(case: str, hashed: _Graph, contents: dict[str, bytes]) -> None:
     """Every hashed element of *case*'s SBOM *hashed* is checked: a file
     against its bytes in *contents*, the model and a bundled library
-    against theirs, the Merkle root for SHA-256 only."""
+    against theirs, the Merkle root and the hash of the wheel or sdist itself
+    for SHA-256 only."""
     expected: dict[tuple[str, str | None], Any] = {
         ("software_File", name): file_hashes_json(data)
         for name, data in contents.items()
@@ -128,18 +131,18 @@ def _assert_hashes(case: str, hashed: _Graph, contents: dict[str, bytes]) -> Non
         expected["software_Package", "libz"] = file_hashes_json(
             contents["demo.libs/libz.so"]
         )
-    merkle = [e for e in hashed if _is_merkle(e)]
+    main = [e for e in hashed if _is_main(e)]
     found = {
         (e["type"], None if e["type"] == "ai_AIPackage" else e["name"]): e[
             "verifiedUsing"
         ]
         for e in hashed
-        if e not in merkle
+        if e not in main
     }
     assert found == expected
-    assert [algorithms(e) for e in merkle] == [["sha256"]] * len(merkle)
     # An sdist's main package states no Merkle root, a model has none.
-    assert len(merkle) == (case in ("project", "wheel"))
+    stated = {"project": 1, "wheel": 2, "sdist": 1}.get(case)
+    assert [algorithms(e) for e in main] == ([["sha256"] * stated] if stated else [])
 
 
 @pytest.mark.parametrize(
@@ -220,7 +223,7 @@ def test_loom_hashes_its_model_dataset_and_script_both_ways(
     hashed = _graph(output.read_text(encoding="utf-8"))
     by_name = {(e["type"], e["name"]): e for e in hashed}
     corpus = by_name.pop(("dataset_DatasetPackage", "corpus"))
-    assert algorithms(corpus) == ["sha256"] and _is_merkle(corpus)
+    assert algorithms(corpus) == ["sha256"] and _is_main(corpus)
     assert {k: e["verifiedUsing"] for k, e in by_name.items()} == {
         ("ai_AIPackage", "m"): file_hashes_json(contents["m.bin"]),
         ("dataset_DatasetPackage", "data.txt"): file_hashes_json(contents["data.txt"]),

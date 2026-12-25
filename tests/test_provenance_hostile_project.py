@@ -162,7 +162,8 @@ def _sdist_tar(root: Path, token: str) -> str:
         "demo-1.0.0/LICENSE": _MIT,
         "demo-1.0.0/demo/__init__.py": b"",
     }
-    with tarfile.open(path, "w:gz") as archive:
+    # No gzip: its header has the file's name, and the SBOM the file's hash.
+    with tarfile.open(path, "w") as archive:
         for name, data in members.items():
             info = tarfile.TarInfo(name)
             info.size = len(data)

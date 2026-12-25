@@ -28,7 +28,11 @@ from pitloom._sbom_io import (
     write_sbom_output,
 )
 from pitloom.assemble._generators_pypi import generate_pypi_sbom
-from pitloom.assemble._generators_shared import _sync_registry, archive_project_dir
+from pitloom.assemble._generators_shared import (
+    _sync_registry,
+    archive_file_of,
+    archive_project_dir,
+)
 from pitloom.assemble.spdx3.document import build
 from pitloom.core.acquisition import Acquisition
 from pitloom.core.bool_arguments import checked_bools
@@ -243,6 +247,7 @@ def generate_wheel_sbom_with_metadata(
     check_url: Callable[[str], None] | None = None,
     max_download_bytes: int | None = None,
     acquisition: Acquisition | None = None,
+    to_embed: bool = False,
     credentials: CredentialPolicy | None = None,
 ) -> tuple[str, ProjectMetadata]:
     """:func:`generate_wheel_sbom`, and the :class:`ProjectMetadata` read from
@@ -260,6 +265,9 @@ def generate_wheel_sbom_with_metadata(
     record on the main package, and the gated models' ``INFO:`` is the one
     for a download (``reader-unsafe/remote``, naming the file), not a local
     wheel's; *trust_model_files* lifts the gate the same way.
+
+    *to_embed*: the SBOM goes into this wheel, so it has no hash of the file,
+    which the embed changes (``loom wheel --embed``).
 
     Raises:
         pitloom.messages.CodedTypeError: An argument is of the wrong type
@@ -348,6 +356,9 @@ def generate_wheel_sbom_with_metadata(
         ai_models=ai_models,
         phantom_dependencies=phantom_deps,
         acquisition=acquisition,
+        archive_file=(
+            None if to_embed else archive_file_of(wheel_path_obj, acquisition)
+        ),
         **wheel_document_identity(project_metadata, wheel_path_obj, origin_dir),
     )
     exporter = build(
