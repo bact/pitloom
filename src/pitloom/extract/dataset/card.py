@@ -25,7 +25,7 @@ from pitloom.core.path_below import nfc
 from pitloom.core.source_path import single_file_source
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.enrich.readme import DATASET_CARD, find_card_file, read_card_frontmatter
-from pitloom.extract.dataset._claims import record_dataset_claim
+from pitloom.extract.dataset._claims import dataset_claim, record_dataset_claim
 from pitloom.extract.dataset.licence import (
     LICENSE_FIELD,
     LICENSE_LINK_FIELD,
@@ -79,13 +79,11 @@ def read_dataset_card(
         record_dataset_claim(provenance, "name", source, ("pretty_name",))
     licence = dataset_licence(
         read[LICENSE_FIELD],
-        source=source,
+        where=source,
         name=read[LICENSE_NAME_FIELD],
         link=read[LICENSE_LINK_FIELD],
         lister=LOCAL_CARD,
     )
-    if licence is not None:  # set again, in place, by apply_dataset_licence
-        provenance["license"] = licence.provenance
     version = stated_version(read["version"], source, numbers=False)
     if version:
         record_dataset_claim(provenance, "version", source, ("version",))
@@ -95,7 +93,11 @@ def read_dataset_card(
         keywords=tags,
         provenance=provenance,
     )
-    apply_dataset_licence(meta, licence)
+    apply_dataset_licence(
+        meta,
+        licence,
+        lambda fields: dataset_claim(LICENSE_FIELD, source, [(f,) for f in fields]),
+    )
     # Only what was read is walked, never the rest of the frontmatter.
     if escape_lone_surrogates_in(meta)[1]:
         warn_lone_surrogates(log, file=source)

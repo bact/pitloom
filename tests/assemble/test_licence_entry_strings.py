@@ -28,7 +28,6 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.__about__ import __version__
 from pitloom.assemble.spdx3 import _deps_license_files as files_mod
 from pitloom.assemble.spdx3 import deps_installed
-from pitloom.assemble.spdx3._license_elements import get_or_create_license_element
 from pitloom.assemble.spdx3.deps import _enrich_from_installed
 from pitloom.assemble.spdx3.deps_license import WeakLicense, emit_weak_license
 from pitloom.assemble.spdx3.provenance import (
@@ -108,23 +107,6 @@ def test_a_project_file(
     assert metadata.license_concluded is None
 
 
-def test_copyright_notices() -> None:
-    members = {
-        "LICENSE": b"Copyright 2026 A Person\n",
-        "COPYING": b"Copyright 2025 B\n",
-    }
-    metadata = ProjectMetadata(name="p")
-    apply_in_package_license_files(metadata, members, "p.whl", project="p.whl")
-    assert metadata.provenance["copyright_text"] == (
-        "Source: LICENSE, COPYING | File: p.whl | Method: copyright_notice_lines"
-    )
-    alone = ProjectMetadata(name="p")
-    apply_in_package_license_files(alone, {"LICENSE": members["LICENSE"]}, project="p")
-    assert alone.provenance["copyright_text"] == (
-        "Source: LICENSE | Method: copyright_notice_lines"
-    )
-
-
 @pytest.mark.parametrize(
     ("case", "classifiers", "expected"),
     [
@@ -194,46 +176,6 @@ def test_the_hook_front(tmp_path: Path) -> None:
         f"Method: licenseid_detection | {_TOOL}",
     )
     assert detect_license_for_project(tmp_path, " MIT ", _KEY) == ("MIT", None)
-
-
-@pytest.mark.parametrize(
-    ("written", "value", "notes"),
-    [
-        ("MIT", "MIT", ""),
-        ("mit", "MIT", f" | Normalized-From: mit | {_TOOL}"),
-        (
-            "Apache2 OR GPL-3.0+",
-            "Apache-2.0 OR GPL-3.0-or-later",
-            " | Normalized-From: Apache2 OR GPL-3.0+ | Method: licenseid_resolution"
-            " | Resolution-1: Apache2 OR GPL-3.0+ -> Apache-2.0 OR GPL-3.0-or-later"
-            f" (separator, version_spelling) | Expansion-1: plus_to_or_later | {_TOOL}",
-        ),
-        (
-            "GPL-2.0+",
-            "GPL-2.0-or-later",
-            f" | Normalized-From: GPL-2.0+ | Expansion-1: plus_to_or_later | {_TOOL}",
-        ),
-        (
-            "LGPL-2.1 AND gpl-2.0",
-            "GPL-2.0 AND LGPL-2.1",
-            f" | Normalized-From: LGPL-2.1 AND gpl-2.0 | {_TOOL}"
-            " | Deprecated-License-Id: GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later);"
-            " LGPL-2.1 (LGPL-2.1-only or LGPL-2.1-or-later)",
-        ),
-        ("UNKNOWN", "NOASSERTION", " | Normalized-From: UNKNOWN"),
-    ],
-    ids=["as-written", "form", "every-key", "expanded", "deprecated", "placeholder"],
-)
-def test_the_element_builder_names_what_was_rewritten(
-    written: str, value: str, notes: str
-) -> None:
-    doc_uuid = compute_doc_uuid("demo", "1.0", [])
-    _clear_doc_counters(doc_uuid)
-    element = get_or_create_license_element(
-        written, _KEY, _make_ci(), "demo", doc_uuid, Spdx3JsonExporter()
-    )
-    assert element is not None
-    assert (element.value, element.provenance) == (value, _KEY + notes)
 
 
 @pytest.mark.parametrize(

@@ -242,7 +242,7 @@ def test_a_name_the_hub_does_not_state_is_the_users_input(
 def test_each_part_of_extra_data_has_its_sources_claim() -> None:
     """A part repeating a field of the model takes that field's claim, under
     its own name; the API's, the card's and the tokenizer file's parts their
-    own; the composed URL, a licence part and an unknown key none."""
+    own; the composed URL and an unknown key none."""
     shared = {"hf.doi": tag_claim("doi", "#/tags/1")}
     keys = [
         "hf.url",
@@ -264,12 +264,15 @@ def test_each_part_of_extra_data_has_its_sources_claim() -> None:
         "extra_data.hf.library_name": "Source: README.md | Kind: card"
         f" | Location: #/library_name | Container: {_URL}{_SAYS}"
         " | Rule: default-branch",
+        "extra_data.hf.license_name": "Source: README.md | Kind: card"
+        f" | Location: #/license_name | Container: {_URL}{_SAYS}"
+        " | Rule: default-branch",
         "extra_data.hf.tokenizer_class": "Source: tokenizer_config.json"
         f" | Kind: repository | Location: #/tokenizer_class | Container: {_URL}"
         f"{_SAYS} | Rule: default-branch",
     }
     assert [claim.field for claim in claims] == [
-        f"extra_data.{key}" for key in keys[1:6]
+        f"extra_data.{key}" for key in keys[1:7]
     ]
     assert shared["hf.doi"].field == "doi"  # the model's claim is not renamed
 

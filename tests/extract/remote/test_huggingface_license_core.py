@@ -85,14 +85,16 @@ def test_license_from_file_when_card_has_none() -> None:
             autospec=_detect_license_from_hf_files,
             return_value=(
                 "Apache-2.0",
-                "Source: Hugging Face Hub "
-                "| File: LICENSE "
-                "| Method: licenseid_detection",
+                "LICENSE",
             ),
         ):
             meta = read_huggingface("org/model")
     assert meta.license == "Apache-2.0"
-    assert "licenseid_detection" in (meta.provenance.get("license") or "")
+    assert meta.provenance["license"].startswith(
+        "Source: LICENSE | Kind: package-file"
+        " | Container: https://huggingface.co/org/model | Asserter: originator"
+        " | Method: matched | Technique: license-text | Tool: licenseid"
+    )
 
 
 def test_license_from_file_when_card_says_other() -> None:
@@ -104,9 +106,7 @@ def test_license_from_file_when_card_says_other() -> None:
             autospec=_detect_license_from_hf_files,
             return_value=(
                 "MIT",
-                "Source: Hugging Face Hub "
-                "| File: LICENSE "
-                "| Method: licenseid_detection",
+                "LICENSE",
             ),
         ):
             meta = read_huggingface("org/model")
@@ -150,7 +150,11 @@ def test_unknown_card_license_is_kept_when_detection_finds_nothing(raw: str) -> 
     with _patch_hf_calls(card_data=_make_card_data(license=raw)):
         meta = read_huggingface("org/model")
     assert meta.license == raw
-    assert "model card YAML (license)" in (meta.provenance.get("license") or "")
+    assert meta.provenance["license"] == (
+        "Source: README.md | Kind: card | Location: #/license"
+        " | Container: https://huggingface.co/org/model"
+        " | Asserter: originator | Basis: declared"
+    )
     assert meta.extra_data.get("hf.license_raw") == raw
 
 
@@ -187,7 +191,7 @@ def test_unknown_card_license_loses_to_a_detected_licence() -> None:
         with patch(
             "pitloom.extract.remote.huggingface_fetch._detect_license_from_hf_files",
             autospec=_detect_license_from_hf_files,
-            return_value=("MIT", "Source: Hugging Face Hub | Method: x"),
+            return_value=("MIT", "LICENSE"),
         ):
             meta = read_huggingface("org/model")
     assert meta.license == "MIT"
@@ -261,7 +265,7 @@ def test_kimi_vague_license_triggers_file_detection() -> None:
     detected_mock = MagicMock(
         return_value=(
             "MIT",
-            "Source: Hugging Face Hub | File: LICENSE | Method: licenseid_detection",
+            "LICENSE",
         )
     )
     with _patch_kimi():

@@ -19,15 +19,13 @@ from importlib.metadata import version
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
-from unittest import mock
 
 import pytest
 from pyproject_metadata import License
 
 from pitloom.core import claim as cm
-from pitloom.core.legacy_entry import NO_FIELD, legacy_claim_entry
+from pitloom.core.legacy_entry import NO_FIELD
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract import copyright_notices
 from pitloom.extract._license import (
     apply_in_package_license_files,
     license_from_candidates,
@@ -328,33 +326,6 @@ def test_origins_and_claims() -> None:
     assert stated_licence_entry(origin) == (
         "Source: codemeta.json | File: a.whl | Field: license"
     )
-
-
-def test_copyright_notices_are_the_originators_parsed_claim() -> None:
-    members = {
-        "LICENSE": b"Copyright 2026 A Person\n",
-        "COPYING": b"Copyright 2025 B Org\n",
-    }
-    metadata = ProjectMetadata(name="p")
-    with mock.patch.object(
-        copyright_notices,
-        "legacy_claim_entry",
-        autospec=True,
-        side_effect=legacy_claim_entry,
-    ) as printer:
-        copyright_notices.apply_in_package_copyright(metadata, members, "p.tar.gz")
-    assert metadata.provenance["copyright_text"] == (
-        "Source: LICENSE, COPYING | File: p.tar.gz | Method: copyright_notice_lines"
-    )
-    (claim, form), _ = printer.call_args
-    assert form.method == "copyright_notice_lines"
-    assert (claim.asserter, claim.basis) == (cm.ORIGINATOR, cm.DECLARED)
-    assert (claim.method, claim.technique) == (cm.PARSED, "copyright-lines")
-    assert claim.field == "copyright_text"
-    assert claim.source == cm.SourceRef(
-        label="LICENSE, COPYING", kind=cm.KIND_PACKAGE_FILE, container="p.tar.gz"
-    )
-    assert not cm.claim_problems(claim)
 
 
 def test_resolve_license_hint_file_object_reads_content() -> None:

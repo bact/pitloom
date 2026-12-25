@@ -191,7 +191,7 @@ _REUSE_CASES: dict[str, tuple[list[AiModelMetadata], list[str]]] = {
             )
             for name, file in (("a", f"a{_RLO}"), ("b", "b"))
         ],
-        ["a: license statement, statement"],
+        ["a: statement"],
     ),
     "base-model": (
         [
@@ -200,9 +200,9 @@ _REUSE_CASES: dict[str, tuple[list[AiModelMetadata], list[str]]] = {
         ],
         ["a: statement"],
     ),
-    # b's "mit" reuses a's MIT element: the normalisation note is on b's
-    # dataset's licence relationship, not on b's own package
-    "dataset-licence-relationship": (
+    # b's "mit" reuses a's MIT element: the claim is on b's dataset, not on
+    # b's own package
+    "dataset-licence": (
         [
             AiModelMetadata(
                 name=name,
@@ -219,7 +219,7 @@ _REUSE_CASES: dict[str, tuple[list[AiModelMetadata], list[str]]] = {
             )
             for name, licence, file in (("a", "MIT", "x"), ("b", "mit", f"x{_RLO}"))
         ],
-        ["b: dataset statement, license relationship statement"],
+        ["b: dataset statement"],
     ),
 }
 

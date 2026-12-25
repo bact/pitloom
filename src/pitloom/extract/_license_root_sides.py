@@ -20,11 +20,7 @@ from pitloom.core.field_conflict import agreeing_of
 from pitloom.core.invocation import caller_claim
 from pitloom.core.licence_claims import licence_claims
 from pitloom.extract import _license_statement as typed
-from pitloom.extract._license_claims import (
-    licenseid_tool,
-    statement_claims,
-    statement_facets,
-)
+from pitloom.extract._license_claims import statement_claims
 from pitloom.extract._license_classify import classify_license, empty_blank_lines
 from pitloom.extract._license_relation import (
     SAME,
@@ -76,16 +72,13 @@ def claim_of_entry(entry: str, key: str = DECLARED_KEY) -> cm.Claim | None:
 
 
 def side_of(read: RootRead) -> Side:
-    """*read* with its claim: that of its entry, else one of its source.
-    With neither it is a library caller's: what a reader of Pitloom states
-    has a source. A value read has what changed it from
-    the form written."""
+    """*read* with its claim: that of its entry, else a library caller's: what
+    a reader of Pitloom states has an entry that keeps its claim. A value read
+    has what changed it from the form written."""
     statement, entry = read.statement, read.licence.entry
     claim = claim_of_entry(entry)
     source = read.source or (None if claim is None else claim.source)
-    if claim is None and source is not None:
-        claim = statement_facets(statement, source, "", licenseid_tool())
-    elif claim is None:
+    if claim is None:
         claim = caller_claim(cm.LICENSE_FIELD, argument=LICENCE_ARGUMENTS[DECLARED_KEY])
     key = licence_key(read.licence.value)
     value = read.licence.value if key is None else key[1]
@@ -149,8 +142,6 @@ class Licences:
         sources chose; else, *named*, the one its value is a less exact name of
         (``MIT/X11``), which its source then agrees with."""
         place = place_of(side_of(kept).claim)
-        if place is None:
-            return set(), False
         found = {k for k, side in self.sides.items() if place_of(side.claim) == place}
         if found:
             return found, False

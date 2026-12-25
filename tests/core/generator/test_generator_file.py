@@ -89,7 +89,10 @@ def test_build_file_absolute_physical_path_uses_distribution_path_in_provenance(
     assert comment == (
         "Metadata provenance/2: copyright_text: Source: pkg/tagged.py | "
         "Kind: artifact-content | Location: SPDX-FileCopyrightText | "
-        "Asserter: originator | Basis: declared"
+        "Asserter: originator | Basis: declared; "
+        "license: Source: pkg/tagged.py | Kind: artifact-content | "
+        "Location: SPDX-License-Identifier | Asserter: originator | "
+        "Basis: declared | Value: MIT"
     )
 
     fields = _annotation_fields_for(graph, file_elem["spdxId"])
