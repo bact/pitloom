@@ -137,7 +137,7 @@ _CASES: dict[str, _Case] = {
             (e["name"], e["simplelicensing_licenseText"]) for e in p["@license"]
         ],
         [("mine\\u202e", "mine\\u202e")],
-        "license name, license simplelicensing_licenseText",
+        "comment, license name, license simplelicensing_licenseText, statement",
     ),
     "onnx-name": (
         "m.onnx",

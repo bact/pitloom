@@ -43,9 +43,8 @@ LICENSE_FAMILY: Final = Message(
     "setup.py and setup.cfg, the declared metadata and an installed "
     ".dist-info or .egg-info, or two references of a model to one dataset.",
     did="Recorded the licence of the family, whichever source is read "
-    "first. The provenance has the family's name too: of a project, a claim "
-    "of its own; of a dataset, the key Narrowed-From. No "
-    "conflict is recorded. A licence outside the family is a conflict.",
+    "first. The provenance has the family's name too, as a claim of its "
+    "own. No conflict is recorded. A licence outside the family is a conflict.",
     effect="none",
     actor="none",
     advice="Nothing to do: the two sources agree, and the SBOM states the "

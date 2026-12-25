@@ -178,7 +178,9 @@ def test_general_license_is_the_model_licence(
     if expected is None:
         assert "license" not in meta.provenance
     else:
-        assert meta.provenance["license"].endswith("Field: general.license")
+        assert meta.provenance["license"].endswith(
+            "Location: general.license | Asserter: originator | Basis: declared"
+        )
 
 
 @pytest.mark.parametrize(
@@ -279,7 +281,7 @@ def test_general_license_name_is_the_licence_when_no_id_is_stated(
     if field is None:
         assert "license" not in meta.provenance
     else:
-        assert meta.provenance["license"].endswith(f"Field: {field}")
+        assert f" | Location: {field} | " in meta.provenance["license"]
 
 
 def test_a_name_that_replaces_a_placeholder_raises_no_spdx_warning(

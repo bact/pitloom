@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -37,8 +37,9 @@ entries come first; fixed entries stay in the last section for history.
   stated one (S).** Found in the #287 review, same on `main`: a file
   tagged `MIT` and `Apache-2.0` with `stated="MIT"` concludes `MIT` and
   drops `Apache-2.0`.
-- [ ] **A reused licence element's comment names the first source only
-  (S).** A file tag that reuses the package's element records no provenance
+- [x] **A reused licence element's comment names the first source only
+  (S).** Fixed by step 7.3b: the claim is on the file, whoever made the
+  element. A file tag that reuses the package's element records no provenance
   of its own unless it was normalised. Folded into the licence rules
   ([license-pr276-followups.md](../license-pr276-followups.md), group B).
 
@@ -93,7 +94,9 @@ entries come first; fixed entries stay in the last section for history.
   verbatim value and the reading's method have no SPDX property either: FG-6
   and FG-7 in [sbom-format-gaps.md](../sbom-format-gaps.md).
   *Found 2026-10-27, combined review of #352 to #357.*
-- [ ] **A shared licence element keeps the first source's provenance (S).** A
+- [x] **A shared licence element keeps the first source's provenance (S).**
+  Fixed by step 7.3b: no licence element holds provenance, and each
+  element with a licence holds its own claim. A
   `MIT License` classifier and a file tagged `MIT` are one `LicenseExpression`;
   its notes (`Method: licenseid_resolution`) describe the first source only and
   the second source's annotation is not written. First-wins is old; the
@@ -162,22 +165,6 @@ entries come first; fixed entries stay in the last section for history.
   Widening (`-only` stated, `-or-later`
   detected) and a different family stay conflicts, by design.
   *Found 2026-11-27, before/after sweep of the #569 G2 change.*
-- [ ] **A licence with no source is concluded (S-M, to rule).**
-  `is_license_concluded` (`assemble/spdx3/_provenance_minimal.py`)
-  classes a licence whose provenance names no `Source:` as
-  `hasConcludedLicense`; since #569 that is its only concluded case. The
-  "Licence paths" table of
-  [asserter-licence.md](../provenance-taxonomy/asserter-licence.md) calls
-  such a value a bug at the reader, not a concluded licence. Start with an
-  inventory of the readers that can leave the source empty (a library
-  caller's value, a fragment, a dataset or model with no provenance), then
-  decide between raising `InternalError` for a missing source and fixing
-  each reader. Kept as is in #569 by the user's
-  ruling (2026-11-28): a separate follow-up. Ended for the main package by
-  step 7.2b (a caller's licence is declared), and for a model or dataset
-  licence with no entry at all, which is declared; left for an entry that
-  names no source.
-  *Found 2026-11-28, #569 dependency licences declared.*
 - [ ] **An `SPDX-License-Identifier` line in a licence file is read as
   text (S).** A licence file holding only `SPDX-License-Identifier: MIT OR
   Apache-2.0` (a dependency's installed licence file, or a project's) is
@@ -195,6 +182,23 @@ release ships.
 
 ### Fixed, P2: 0.21.0 and later
 
+- [x] **A licence with no source is concluded (S-M).** Fixed by step 7.3b
+  (question 9 B): a caller's licence is declared.
+  `is_license_concluded` (`assemble/spdx3/_provenance_minimal.py`)
+  classed a licence whose provenance names no `Source:` as
+  `hasConcludedLicense`; since #569 that was its only concluded case. The
+  "Licence paths" table of
+  [asserter-licence.md](../provenance-taxonomy/asserter-licence.md) calls
+  such a value a bug at the reader, not a concluded licence. Start with an
+  inventory of the readers that can leave the source empty (a library
+  caller's value, a fragment, a dataset or model with no provenance), then
+  decide between raising `InternalError` for a missing source and fixing
+  each reader. Kept as is in #569 by the user's
+  ruling (2026-11-28): a separate follow-up. Ended for the main package by
+  step 7.2b (a caller's licence is declared), and for a model or dataset
+  licence with no entry at all; 7.3b ended it for an entry that names no
+  source, and removed the function.
+  *Found 2026-11-28, #569 dependency licences declared.*
 - [x] **A top match that holds only part of its licence is concluded
   (S-M, needs a rule).** Found in the #287 review: a BSD-1-Clause file
   whose notice line ends "All rights reserved." concludes `BSD-2-Clause`

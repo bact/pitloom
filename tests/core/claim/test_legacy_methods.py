@@ -50,7 +50,6 @@ _MAPPED = {row.legacy for row in LEGACY_METHODS}
 #: The files with a ``Method`` value the scan cannot read: the same list
 #: as ``tests/test_provenance_method_rows.py``; a new file needs a look.
 _UNSEEN = {
-    "_loom_claims.py",
     "core/legacy_entry.py",
     "core/legacy_licence_entry.py",
 }
@@ -90,12 +89,15 @@ _READ_ONLY = frozenset(
     }
 )
 
+#: No code writes these either; the docs list them, as an earlier release's.
+_READ_AND_LISTED = frozenset({"copyright_notice_lines", "yaml_frontmatter"})
+
 
 def test_every_method_of_the_code_is_mapped() -> None:
     """A ``Method`` value the scan finds, or the docs list, is mapped."""
     found, unseen = source_methods(_ROOT / "src" / "pitloom")
-    assert "yaml_frontmatter" in found
-    assert not found & _READ_ONLY
+    assert "licenseid_resolution" in found
+    assert not found & (_READ_ONLY | _READ_AND_LISTED)
     assert {where.rsplit(":", 1)[0] for where in unseen} == _UNSEEN
     assert not {normalise_legacy_method(m) for m in found} - _MAPPED
     assert not _documented() - _MAPPED
@@ -110,7 +112,8 @@ def test_no_method_row_is_stale() -> None:
         for p in sorted((_ROOT / "src" / "pitloom").rglob("*.py"))
         if "core/claim" not in p.as_posix()
     )
-    assert not {m for m in _MAPPED - _READ_ONLY if m not in text}
+    unwritten = {m for m in _MAPPED - _READ_ONLY if m not in text}
+    assert unwritten == _READ_AND_LISTED
     assert _READ_ONLY <= _MAPPED
     assert _MAPPED - _READ_ONLY == _documented()
 

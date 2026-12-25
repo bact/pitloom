@@ -20,7 +20,7 @@ import pytest
 from pitloom.extract.ai_model import gguf as gguf_reader
 from pitloom.extract.ai_model._gguf_fields import FORMAT_VERSION_KEY
 from pitloom.extract.ai_model.gguf import _resolve_quantization, read_gguf
-from tests.extract.ai_model.entry_text import from_stated, legacy, stated
+from tests.extract.ai_model.entry_text import from_stated, stated
 from tests.extract.ai_model.gguf_builders import (
     BOOL,
     FLOAT32,
@@ -153,7 +153,7 @@ def test_a_stated_value_is_read(
     entry = {
         "quantization": from_stated("m.gguf", "general.file_type", "code-lookup"),
         "version": stated("m.gguf", "general.version"),
-        "license": legacy("m.gguf", "general.license"),
+        "license": stated("m.gguf", "general.license"),
     }[field]
     pytest.importorskip("gguf")
     path = tmp_path / "m.gguf"
