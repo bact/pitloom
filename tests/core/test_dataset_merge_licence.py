@@ -299,16 +299,32 @@ def test_a_licence_with_no_entry_is_the_callers_beside_the_other(
     assert {c.source.kind for c in entry.claims if c.source} == {KIND_CALLER}
 
 
-@pytest.mark.parametrize("held", [{}, {"license": "Source: a"}])
+@pytest.mark.parametrize("family_first", [True, False])
+@pytest.mark.parametrize(
+    ("family", "member", "left"),
+    [
+        ({"license": " "}, {}, {}),
+        ({"license": " "}, {"license": "Source: a"}, {"license": "Source: a"}),
+        ({"license": "Source: f"}, {}, {}),
+    ],
+    ids=["none", "of-the-member", "of-the-family"],
+)
 def test_no_claim_is_made_up_in_a_merge(
-    held: dict[str, str], monkeypatch: pytest.MonkeyPatch
+    family: dict[str, str],
+    member: dict[str, str],
+    left: dict[str, str],
+    family_first: bool,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Where no script can be told, what is held stays as it was."""
+    """Where no script can be told: the entry of the member stays as it was,
+    and one of the family alone is not taken for the member's."""
     monkeypatch.setattr(
         "pitloom.core.invocation.find_caller_file", lambda *_: threading.__file__
     )
-    refs = [_ref("trainedOn", license=v) for v in ("BSD License", "BSD-3-Clause")]
-    refs[0].metadata.provenance = {"license": " "}
-    refs[1].metadata.provenance = dict(held)
-    metadata = _one(refs).metadata
-    assert (metadata.license, metadata.provenance) == ("BSD-3-Clause", held)
+    refs = [
+        _ref("trainedOn", license="BSD License", provenance=dict(family)),
+        _ref("trainedOn", license="BSD-3-Clause", provenance=dict(member)),
+    ]
+    metadata = _one(refs if family_first else refs[::-1]).metadata
+    assert metadata.license == "BSD-3-Clause"
+    assert metadata.provenance == left

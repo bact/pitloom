@@ -78,9 +78,11 @@ step 8.
 10. **A credential in a licence** of a model, a dataset or a file, where the
     licence is the address itself, is now in the value of its claim, which is
     checked as any statement: one `WARNING:` (`credentials-unsafe/written`),
-    and no SBOM with `--refuse-url-credentials`. The licence element alone was
-    never checked, so it was written in silence before. An address inside a
-    longer text is still not looked for.
+    and no SBOM with `--refuse-url-credentials`. The licence element alone is
+    not checked, so where the claim is not written (the plain licence of a
+    card at `detail = "minimal"`, or with `format = "comment"`) it is still
+    written in silence, as it was everywhere before. An address inside a longer
+    text is not looked for either. To close both: check the element too.
 11. **Several licences and a caller's claims.** A claim with a value goes to the
     licence of that value, one with none to every licence, and a licence with
     no claim left is the caller's own word. A value that is none of them stops
@@ -88,7 +90,8 @@ step 8.
     hold another value, as before: a family beside its member has one.
 12. **A family and its member, one with no entry** (two references to a
     dataset): the one with none, or an empty one, is the caller's claim, beside
-    the other's.
+    the other's. Where no caller's script can be told (a library function that a
+    thread runs itself), no claim is made up for it, and the dataset has none.
 
 ## Not done here
 

@@ -148,9 +148,18 @@ def test_a_claim_that_cannot_stand_stops_the_run(
 @pytest.mark.parametrize(
     "entry", [claims_entry(_claim("MIT", "a")), _BROKEN], ids=["sound", "broken"]
 )
-def test_a_claim_of_no_licence_is_dropped(kind: str, entry: str) -> None:
+@pytest.mark.parametrize("licence", [None, "  "], ids=["none", "blank"])
+def test_a_claim_of_no_licence_is_dropped(
+    kind: str, entry: str, licence: str | None
+) -> None:
     """As a package's: at ``full`` too, and a broken one is no error."""
-    assert _found(kind, None, entry) == []
+    assert _found(kind, licence, entry) == []
+
+
+@_KINDS
+def test_a_blank_licence_before_others_drops_no_claim(kind: str) -> None:
+    (claim,) = _found(kind, " ", claims_entry(_claim("ISC", "a")), "ISC")
+    assert (claim["value"], claim["source"]) == ("ISC", "a")
 
 
 @pytest.mark.parametrize("family_first", [True, False])

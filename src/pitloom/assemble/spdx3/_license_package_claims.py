@@ -320,7 +320,7 @@ def with_stated_licences(
     Raises:
         pitloom.messages.CodedValueError: As :func:`package_licence_entry`.
     """
-    if not licence:
+    if not licence or not (licence.strip() or further):
         return with_licence_claims(entries, RootLicences())
     entry = entries.get(cm.LICENSE_FIELD, "")
     if not (entry.strip() or called_by_script()):
