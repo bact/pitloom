@@ -233,7 +233,7 @@ Both say the same things, in this order of segments:
 | `Agrees` | Another source that states the same value: the label of its claim (a match the weights confirm, pointing at the card's base model; a pin the lock agrees with, pointing at the lock). |
 | `Reason` | Only with `Basis: not-measured`: why. |
 | `Rule` | The rule that chose the value: `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known), `source-order` ([project metadata](metadata-provenance-project.md#conflicts)), `explicit-pin` ([a dependency's version](metadata-provenance-dependencies.md#version-conflicts)). |
-| `Value` | A fact no SPDX property holds, such as the hashes a merge writes out. |
+| `Value` | A fact no SPDX property holds, such as the hashes a merge writes out, or those the `loom` library measured. |
 
 `Technique` values of the content facts:
 
@@ -242,8 +242,8 @@ Both say the same things, in this order of segments:
 | `tensor-element-sum` | An AI model's parameter count: the sum of the element counts of its tensors (GGUF `tensor_infos`, Safetensors tensor shapes, ONNX `graph.initializer` and `graph.sparse_initializer`, PT2 `data/weights/model_weights_config.json` sizes, TensorFlow Lite tensor shapes over `subgraphs.tensors, buffers`, each buffer once, Core ML ML Program constant tensor shapes, settings left out, each weight blob once). All stored tensors count, but for Core ML: [what that means](ai-model-formats.md#what-the-count-counts). |
 | `element-count` | A count of things Pitloom met one by one (`Basis: measured`): the length (`<key>.length`) of a GGUF array of strings or of arrays, a ZIP model archive's member count (`archive_member_count`, central directory). |
 | `stated-count` | A count a header states, taken as it is (`Asserter: originator`, `Basis: declared`; Pitloom counted nothing): the length of a GGUF array of numbers or booleans, or of an array not read to its end; a CRFsuite model's parameter count (`FEAT` feature count, one weight each). |
-| `content-hash` | A hash of the content. A hash Pitloom measured has no entry of its own where [the run record](metadata-provenance-run-record.md#the-run-record) says so; an entry says it was not measured, or came from elsewhere. |
-| `merkle-root` | A project's or a wheel's own hash: the SHA-256 Merkle root over its files' hashes, each measured by Pitloom ([Package hash](wheel-sbom.md#package-hash)). It has no `Source`. |
+| `content-hash` | A hash of the content. A hash Pitloom measured has no entry of its own where [the run record](metadata-provenance-run-record.md#the-run-record) says so; an entry says it was not measured or came from elsewhere, or names in its `Value` the hashes that were (a `loom` run, whose `Tool` is `pitloom.loom`, or a merge). |
+| `merkle-root` | A project's or a wheel's own hash: the SHA-256 Merkle root over its files' hashes, each measured by Pitloom ([Package hash](wheel-sbom.md#package-hash)); it has no `Source`. Also a `loom` dataset directory's, whose `Source` is the directory. |
 | `byte-count` | A size counted from the bytes read. |
 | `file-stat` | A size taken from the file system without reading the content. |
 | `caller-frame` | The script and function that made a [`loom` call](python-api-tracking.md#provenance-of-a-run), found on the Python call stack. |
@@ -269,8 +269,8 @@ Basis: detected`.
 version can write, with the run-record setting that caused it.
 
 For a dataset in `loom` (a file or a directory; the
-[Python API](python-api-tracking.md)), a fact is written as follows; a hash
-read in full has no entry:
+[Python API](python-api-tracking.md)), a fact is written as follows. The
+fragment of a run has no run record, so each hash it measured has an entry:
 
 - A file over `max-dataset-hash-bytes` has no hash, and its `verified_using`
   entry reads `Source: data.csv | Kind: artifact-content | Asserter:
@@ -278,9 +278,18 @@ read in full has no entry:
   not-measured | Reason: over-dataset-hash-size`. Its size is recorded from
   `stat()`, and `byte_size` reads `... | Technique: file-stat | Basis:
   measured`.
-- A file hashed in full has its size, counted from the bytes read, and a
-  `byte_size` entry with `Technique: byte-count | Basis: measured`.
-- A directory over the cap: the same `verified_using` entry, and no size.
+- A dataset file hashed in full: its `verified_using` entry reads `Source:
+  data.csv | Kind: artifact-content | Asserter: sbom-tool | Method: derived |
+  Technique: content-hash | Tool: pitloom.loom | Basis: measured | Value:
+  sha256:<hex>, sha512:<hex>` (a hash another tool adds in a merge is not
+  among them), and so do those of its `software_File`, the run's script and a
+  model's `path=`. Its size is counted from the bytes read, with `Technique:
+  byte-count`.
+- A directory hashed in full: the same with `Technique: merkle-root`, and
+  no size. With a Git LFS pointer among its files the root rests on a hash
+  Pitloom did not check: `Basis: declared`.
+- A directory over the cap has no hash and no size, and the
+  `verified_using` entry of a file over the cap (`Technique: content-hash`).
 - An over-cap file under 1,024 bytes (it might be a Git LFS pointer, and
   Pitloom never reads past the cap to tell) gets no size, and `byte_size`
   reads `Technique: file-stat | Basis: not-measured | Reason:
@@ -288,7 +297,8 @@ read in full has no entry:
   `Reason: over-size-number-limit`.
 - A Git LFS pointer gets no size (its own is not the content's), and its hash
   reads `Source: data.bin | Kind: pointer | Location: oid | Asserter:
-  originator | Technique: pointer-oid | Basis: declared`.
+  originator | Technique: pointer-oid | Basis: declared`. That entry is on
+  the dataset, not on its `software_File`.
 - A file the system refuses to read has no hash, and its `verified_using`
   entry reads `... | Technique: content-hash | Basis: not-measured | Reason:
   file-unreadable`; its size is from `stat()`, or, under 1,024 bytes,
@@ -298,6 +308,10 @@ read in full has no entry:
   list: the `verified_using` entry with `file-unreadable` or
   `dir-unlistable`, and no size.
 - A file or directory gone while it was read is absent: no entry.
+
+A `byte_size` above 2^53-1 that a library caller states is not written; its
+entry names the caller (or the source a typed claim gives) and reads `Basis:
+not-measured | Reason: over-size-number-limit`, with the caller's own provenance text as `Note`.
 
 `detail = "minimal"` (the default) filters both forms of an entry. It leaves
 out an entry only when it is a plain statement of a transparent source (a
