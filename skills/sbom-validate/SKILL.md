@@ -41,9 +41,14 @@ doesn't match its own `ExternalMap` entry. This skill runs
 wrong. It works on any SPDX 3 JSON document, not just Pitloom's own
 output: a hand-authored fragment, a merged SBOM, a third-party file.
 
-It does not check the ends of a licence relationship: a `hasDeclaredLicense`
-to a bare `SimpleLicensingText` (not an `AnyLicenseInfo`) still validates.
-Pitloom's fragment merge rejects it (`license-relationship-invalid`).
+It does not check the type at either end of a relationship: a
+`hasDeclaredLicense` to a bare `SimpleLicensingText` (not an
+`AnyLicenseInfo`) still validates. Pitloom's fragment merge rejects that one
+(`license-relationship-invalid`).
+
+Nor does it read a provenance record, JSON text in an `Annotation`'s
+`statement`. To check one, use the JSON Schema at its `schema` value plus
+`/schema.json` (none for `conflict/1` and `fields/1`).
 
 Part of a trio with `sbom-generate` and `sbom-enrich` (install all three):
 it refers to sections of `sbom-generate`.
