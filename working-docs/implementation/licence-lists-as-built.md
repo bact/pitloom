@@ -83,8 +83,11 @@ differs from the sketch of the design where the sketch could not say what is:
 Built, in `extract/_license_compare.py` (`SourceLicences`: the licences one
 source names), `_license_root_conflict.py` (what differs) and
 `_license_root_list.py` (what stands). Rulings 1 to 3 hold within one source.
-Between sources the first that names a licence stands, read as if alone; a lower
-one adds a variant or a family's member, else a record. A rule that compared
+Between sources the choice is the one made before lists were read. A source's
+list beside a field that names no licence (`Dual`, `Foo License`) or a family
+stands only when no other source names a licence. A lower source adds a variant
+or a family's member, else a record; a list passed over with no record is named
+in an `INFO:` (`say_passed_lists`). A rule that compared
 every source with every other let a lower one replace or join the first, so it
 is kept apart (branch `licence-source-comparison`). The tables:
 `tests/assemble/test_license_one_source.py` (wheel, sdist, installed copy,
@@ -114,7 +117,26 @@ Taken, owner to confirm:
 - A `project.license` string warns also when the classifiers agree (PEP 639
   forbids the pair, `pyproject-metadata` refuses it); a header does not.
 
+What is declared or concluded differs from before lists were read only where
+the source that wins has:
+
+- several classifiers, with no field, or one that names no licence or a family
+  (`Dual`, `Foo License`) and no other source that names one: each declared;
+- several classifiers and free text that names part of them: each declared;
+- free text and a list that each name something the other lacks (`MIT OR
+  Apache-2.0` beside MIT and GPL): the text declared, none concluded, a
+  `WARNING:`;
+- several classifiers that state variants of its one licence: the variant used;
+- an SPDX license expression beside classifiers that differ: concluded;
+- a bare `Proprietary`, which is a claim; a text that names no licence gives way
+  to it, as to a licence.
+
 Known, not changed:
+
+- A conflict records one pair, so a third statement that differs too is not
+  named, as before. `embed-wheel --project-dir` says nothing of a list in the
+  project that the wheel's metadata goes before. Both are for
+  `licence-source-comparison`.
 
 - An unfinished expression (`MIT OR`) beside a readable licence is a conflict,
   as before; one that Pitloom cannot read is never the concluded licence.

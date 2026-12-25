@@ -116,8 +116,15 @@ def _values(found: RootLicences) -> tuple[list[str], str | None]:
         ("", {"LICENSE": b"Proprietary\n"}, ["Proprietary"], None),
         (
             'license = {text = "Own"}',
+            {"LICENSE": b"Commercial\n"},
+            ["Own", "Commercial"],
+            None,
+        ),
+        # A bare Proprietary is a claim, which a text naming none gives way to.
+        (
+            'license = {text = "Own"}',
             {"LICENSE": b"Proprietary\n"},
-            ["Own", "Proprietary"],
+            ["Proprietary"],
             None,
         ),
         (
@@ -152,6 +159,7 @@ def _values(found: RootLicences) -> tuple[list[str], str | None]:
         "file-placeholder",
         "file-names-none",
         "both-name-none",
+        "names-none-and-proprietary",
         "names-none-and-placeholder",
         "family-and-none",
         "family-and-names-none",

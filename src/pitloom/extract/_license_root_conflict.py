@@ -183,7 +183,7 @@ def _are_apart(first: StatedLicence, second: StatedLicence, settled: SourceRef) 
     names."""
     own = all(same_place(s.source, settled) for s in (first, second))
     if own and any(is_classifier_list(one) for one in (first, second)):
-        return differing_within(source_licences([first, second])) is not None
+        return differing_within(source_licences([first, second]))
     return _two_licences(first, second)
 
 

@@ -38,7 +38,7 @@ import dataclasses
 from collections.abc import Iterator
 from typing import Final
 
-from pitloom.assemble.spdx3._dep_groups import DependencyGroup
+from pitloom.assemble.spdx3._dep_groups import Declared, DependencyGroup
 from pitloom.assemble.spdx3.deps_installed import (
     VERSION_FROM_LOCK,
     VERSION_FROM_PIN,
@@ -119,15 +119,23 @@ def _lock_claims(entry: str, package: str) -> tuple[cm.Claim, ...]:
     return tuple(found)
 
 
-def _declared_claim(listing: str) -> cm.Claim | None:
-    """The claim of a version, or a range, of a requirement of *listing*, the
-    declared list's entry: its one claim, ``parsed``; ``None`` when it keeps
-    several claims (which file holds the string is not known) or none."""
-    claims = entry_claims_of(listing)
-    if claims is None or len(claims) != 1:
+def _declared_claim(declared: Declared, listing: str) -> cm.Claim | None:
+    """The claim of the version, or the range, of *declared*, a requirement
+    of the declared list whose entry is *listing*: its own claim, one that
+    two files state naming the second in ``agrees``, else the list's one
+    claim; ``parsed``. ``None`` when the list keeps several claims and the
+    string none (which file holds it is not known), or no claim."""
+    own = declared.claims
+    claims = own[:1] or entry_claims_of(listing) or ()
+    if len(claims) != 1:
         return None
+    agreeing = (found for claim in own[1:] for found in agreeing_of(claim))
     return dataclasses.replace(
-        claims[0], field=VERSION_FIELD, method=cm.PARSED, technique=None
+        claims[0],
+        field=VERSION_FIELD,
+        method=cm.PARSED,
+        technique=None,
+        agrees=(*claims[0].agrees, *agreeing),
     )
 
 
@@ -196,7 +204,7 @@ def version_entry(group: DependencyGroup, listing: str, lock_entry: str) -> str 
         return claims_entry(
             environment_version_claim(group.name, INSTALLED_DEPENDENCY_SOURCE)
         )
-    claim = _declared_claim(listing)
+    claim = _declared_claim(standing, listing)
     if claim is None:
         return None
     agrees = (*claim.agrees, *_agreeing_lock(group, lock_entry))
@@ -222,7 +230,7 @@ def _passed_over(
             claims = _lock_claims(lock_entry, group.name)
             claim = claims[0] if len(claims) == 1 else None
         else:
-            claim = _declared_claim(listing)
+            claim = _declared_claim(declared, listing)
         yield (
             None
             if claim is None
@@ -240,8 +248,7 @@ def _as_conflict_1(
     group: DependencyGroup, listing: str, lock_entry: str
 ) -> UntypedConflict:
     """The conflict of *group* as ``conflict/1`` states it: for each string
-    that disagrees, its version or range, then the lock's, each once; with
-    no ``source`` for a list a library caller gave none for."""
+    that disagrees, its version or range, then the lock's, each once."""
     found: list[ConflictCandidate] = []
     for declared in group.declared:
         if declared.conflict is None:
@@ -251,9 +258,11 @@ def _as_conflict_1(
             (constraint or declared.version, listing),
             (locked, lock_entry),
         ):
-            side: ConflictCandidate = {"value": value, "role": entry_role(entry)}
-            if entry:
-                side["source"] = entry
+            side: ConflictCandidate = {
+                "value": value,
+                "role": entry_role(entry),
+                "source": entry,
+            }
             if side not in found:
                 found.append(side)
     return UntypedConflict(tuple(found))
@@ -268,7 +277,7 @@ def version_conflict(
     package has the spelling of its first string), and a lock's with its
     note. A list a library caller claims from a lock is no pin's own entry:
     that alone names no rule. Where an entry keeps no one claim (a library
-    caller's of today's form; a list read from two files), or the record
+    caller's: one of today's form, or of several claims), or the record
     breaks a rule of :func:`~pitloom.core.claim.conflict_problems`, the
     candidates as ``conflict/1`` states them, so none is lost."""
     standing = group.standing

@@ -18,15 +18,14 @@ from pitloom.core import claim as cm
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_compare import (
     SourceLicences,
-    differing,
     differing_within,
     source_licences,
 )
 
 
-def _source(text: str) -> SourceLicences:
+def _source(*texts: str | tuple[str, ...]) -> SourceLicences:
     ref = cm.SourceRef(label="PKG-INFO", kind=cm.KIND_CORE_METADATA)
-    return source_licences([StatedLicence(text, ref)])
+    return source_licences([StatedLicence(text, ref) for text in texts])
 
 
 @pytest.mark.parametrize(
@@ -43,10 +42,9 @@ def _source(text: str) -> SourceLicences:
 def test_two_expressions_that_cannot_be_read(
     first: str, second: str, apart: bool
 ) -> None:
-    ours, theirs = _source(first), _source(second)
-    assert all(source.fields[0].is_broken for source in (ours, theirs))
-    for pair in ((ours, theirs), (theirs, ours)):
-        assert (differing(*pair) is not None) is apart
+    assert all(field.is_broken for field in _source(first, second).fields)
+    for pair in ((first, second), (second, first)):
+        assert differing_within(_source(*pair)) is apart
 
 
 @pytest.mark.parametrize(
@@ -61,11 +59,14 @@ def test_two_expressions_that_cannot_be_read(
         ("GPL-3.0", "GPL-3.0-only", False),
         ("GPL-3.0-or-later", "GPL-3.0-only", True),
         ("Dual", "Custom terms", True),
+        ("Dual", "MIT", False),
+        ("GPL", "MIT", True),
+        ("GPL", "MIT or GPL", False),
     ],
 )
 def test_two_fields_of_one_source(first: str, second: str, apart: bool) -> None:
     for pair in ((first, second), (second, first)):
-        assert (differing(*map(_source, pair)) is not None) is apart
+        assert differing_within(_source(*pair)) is apart
 
 
 @pytest.mark.parametrize(
@@ -77,12 +78,14 @@ def test_two_fields_of_one_source(first: str, second: str, apart: bool) -> None:
         ("GPL-3.0-only", ["GNU General Public License v3 or later (GPLv3+)"], True),
         ("GPL-3.0", ["GNU General Public License v3 or later (GPLv3+)"], False),
         ("Zlib", ["MIT License", "BSD License"], True),
+        ("Dual", ["MIT License"], False),
+        ("GPL", ["MIT License"], True),
+        ("GPL", ["GNU General Public License v3 (GPLv3)"], False),
+        ("MIT or BSD", ["MIT License", "BSD License"], False),
     ],
 )
 def test_a_field_and_the_classifiers_of_one_source(
     field: str, listed: list[str], apart: bool
 ) -> None:
-    ref = cm.SourceRef(label="PKG-INFO", kind=cm.KIND_CORE_METADATA)
-    texts = (field, tuple(f"License :: OSI Approved :: {one}" for one in listed))
-    source = source_licences([StatedLicence(text, ref) for text in texts])
-    assert (differing_within(source) is not None) is apart
+    troves = tuple(f"License :: OSI Approved :: {one}" for one in listed)
+    assert differing_within(_source(field, troves)) is apart

@@ -164,10 +164,19 @@ AMBIGUOUS_FIELD_LINE: Final = Line(
     since="0.26.0",
 )
 
+#: The classifiers of a source that another goes before, and the licence
+#: declared, *expression*.
+AMBIGUOUS_PASSED_LINE: Final = Line(
+    level="INFO",
+    template="CLASSIFIERS=%(classifiers)s: several licence classifiers, left out "
+    "beside %(expression)s, which does not name all of them",
+    since="0.26.0",
+)
+
 LICENSE_AMBIGUOUS: Final = Message(
     code="license-ambiguous",
     condition="ambiguous",
-    lines=(AMBIGUOUS_LINE, AMBIGUOUS_FIELD_LINE),
+    lines=(AMBIGUOUS_LINE, AMBIGUOUS_FIELD_LINE, AMBIGUOUS_PASSED_LINE),
     summary="A package's licence comes from its License :: trove classifiers "
     "(no licence field states one), and they name several licences, or its "
     "free-text licence field (License: in core metadata, project.license.text) "
@@ -176,7 +185,8 @@ LICENSE_AMBIGUOUS: Final = Message(
     "or the licences offer a choice (OR).",
     did="Declared each licence on its own, a name LicenseID reads as one id "
     "as that id, and concluded none; said once per set of classifiers per "
-    "process.",
+    "process. The INFO line: another statement gives the licence, which "
+    "stays declared and can be concluded.",
     effect="weaker",
     actor="user",
     advice="Tell the user that the SBOM lists each licence and does not say "
