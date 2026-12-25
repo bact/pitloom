@@ -58,6 +58,7 @@ nav:
       - Creation metadata: creation-metadata.md
       - How Pitloom reads a stated value: stated-values.md
       - Metadata provenance: metadata-provenance.md
+      - Metadata provenance, terms: metadata-provenance-terms.md
       - Metadata provenance, reasons: metadata-provenance-reasons.md
       - Metadata provenance, source outcomes: metadata-provenance-source-outcomes.md
       - Metadata provenance, run record: metadata-provenance-run-record.md

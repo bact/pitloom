@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -20,8 +20,15 @@ left out with only a `WARNING:` that ends `; not merged` (the merge fails with
 `[fragment-missing]` if it is registered with `required = true`), a wasted
 `loom` run. It does not catch a bare unrecognised
 type with no other key, not even `spdxId` (read as an extensible object), or a
-missing required property (step 10 does). Exit 0 is a pass. This is the one
-home of the snippet.
+missing required property (step 10 does), nor two objects with one `spdxId`:
+only the first is kept, silently, so restate an element once and put all you
+add in that one object. Exit 0 is a pass. This is the one home of the snippet.
+
+A traceback (exit 1) names the fault in its last line: `KeyError: "Unknown
+property ...`, `ValueError: Object is missing required IRI` (no `spdxId`),
+`JSONDecodeError`. Correct the fragment you drafted and run the check again; do
+not register it before it passes. `ModuleNotFoundError: No module named
+'spdx_python_model'` is the wrong interpreter, not a bad fragment.
 
 It imports `spdx_python_model`, which only Pitloom's own environment has, so
 run it with the interpreter Pitloom is installed in, not whichever `python3` is

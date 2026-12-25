@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -27,7 +27,8 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   project target it replaces the project's own config outright, not merges
   with it. A bad setting is an `ERROR:` naming the file and the key and
   ending in a code (`[config-invalid]`, `[config-moved]`, `[config-malformed]`);
-  a file with no `[tool.pitloom]` table gets a `WARNING:` and the defaults.
+  a file with no `[tool.pitloom]` table gets a `WARNING:` and the defaults, an
+  unknown key a `WARNING:` (`[config-unknown-key]`) and no effect.
 - `--pretty` -- indent the JSON (default: compact).
 - `--offline`/`--no-offline` -- forbid/allow network (`project`, `wheel`,
   `env`, `model`, `embed-wheel`, `enrich`; `generate` follows its target). On
@@ -54,8 +55,9 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   sdist, PyPI URL or Hugging Face target it has no effect and logs a `WARNING:`. See
   "Combine with enrichment or a named standard" in `../SKILL.md`.
 - `--extract-file-header` / `--no-extract-file-header` -- per-file SPDX
-  header tag scanning (copyright, contributor, licence, file type). On by
-  default; cheap, no need to pass it explicitly.
+  header tag scanning (copyright, contributor, licence, file type), in a
+  project directory (`embed-wheel --project-dir` too). On by default; cheap, no
+  need to pass it explicitly.
 - `--license-variant {none,only,or-later}` -- the variant concluded for a
   GNU-style licence nothing states one for (`GPL-2.0`: `GPL-2.0-only` by
   default; `none` keeps `GPL-2.0`); config key `license-variant`. Only when
@@ -113,13 +115,15 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   shell: a path with a directory, as `./kit`, or a bare name looked up on
   `PATH`, never in the current directory); `--provenance-scan-timeout
   SECONDS` (1 to 604800, default 600) bounds each run. Both warn without `--provenance-scan`. No kit on `PATH`
-  (`provenance-kit-missing`), a refused executable
+  (`provenance-kit-missing`), a named path that does not exist
+  (`input-not-found`), a refused executable
   (`provenance-scan-unusable/kit-command`) or one that cannot be started
   (`provenance-scan-unusable/start`) is an `ERROR:`: exit 1, nothing
   written, said before any model is read. A run that fails or times out is
   a `WARNING:` (`provenance-scan-unusable`), recorded as a source that
   failed (`tool-failed`, output over the cap included, or
-  `tool-incompatible` for output that is no report; a report of no weight
+  `tool-incompatible` for output that is no report,
+  `provenance-report-malformed`; a report of no weight
   signals is `inconclusive`, `no-weight-signals`), and the command goes
   on; so is a kit version not tested
   (`provenance-kit-unsupported`). A finding is recorded of the one file the
@@ -144,7 +148,8 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   only up to BYTES (four times it per wheel; default 512 MiB); a larger one
   is listed without metadata. Only when asked.
 - `--content-type` / `--no-content-type` -- per-file content-type/MIME
-  detection (`magika`, or a filename-extension guess). Off by default and
+  detection (`magika`, or a filename-extension guess), in a project directory
+  (`embed-wheel --project-dir` too). Off by default and
   **opt-in only**: add it only when the request implies wanting that data,
   since it costs ~5ms/file with `magika`. `--content-type-detector
   {auto,extension,magika}` forces a detector (default `auto`).
@@ -165,6 +170,14 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   `[credentials-unsafe/written]` or `[credentials-unsafe/refused]` line
   prints. Only after the user confirms that value is no secret: see
   [url-credentials.md](url-credentials.md).
+- `--use-lockfile`/`--no-use-lockfile` -- `project`, `generate` and `enrich`
+  only (on by default): [lockfile-discovery.md](lockfile-discovery.md).
+- `--allow-build` -- `project`, `generate` and `embed-wheel` only; runs the
+  project's own build code. Never add it unless the user asked ("Hard rules"
+  in `../SKILL.md`).
+- `--embed` (`wheel`), and `embed-wheel`'s `--sbom FILE`, `--allow-mismatch`,
+  `--sbom-basename NAME`, `--verify` and `--validate`:
+  [embed-wheel.md](embed-wheel.md).
 - `--describe-relationship` (relationship text), `--max-source-metadata-bytes
   BYTES` (cap the `artifact-metadata` annotation; 0, the default, is no cap) and
   `--no-build-isolation` ([build-timeout.md](build-timeout.md)): only when

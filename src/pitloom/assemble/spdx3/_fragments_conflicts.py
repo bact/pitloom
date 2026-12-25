@@ -126,7 +126,7 @@ class MergeConflicts:
         self._differences: dict[tuple[int, str, str | None], _Difference] = {}
         #: The fragment each Annotation it brought came from.
         self._origins: dict[int, str] = {}
-        self._masks: dict[str, str] = {}
+        self._masks: dict[str, dict[str, str]] = {}
         self.ids = RenamedIds()
         #: The entries of each keyed property, as :meth:`finish` reads them.
         self._entries: dict[tuple[int, str], dict[str, Any]] = {}
@@ -278,7 +278,7 @@ class MergeConflicts:
         untouched = not differences and id(element) not in self._comments
         if untouched and len(records) == 1 and now == named:
             return None
-        candidates = Candidates(name, self._masks)
+        candidates = Candidates(name, self._masks.setdefault(name, {}))
         selected = [candidates.add_record(one) for one in now]
         met = [found for one in differences for found in one.candidates]
         for new in self._ids_now(of, met):

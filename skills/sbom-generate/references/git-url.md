@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -37,10 +37,12 @@ URL is read by the host's conventions. Rules to state to the user:
 - The repository is untrusted: its own `[tool.pitloom]` is ignored (an `INFO:`
   says so, `[config-unsafe]`; `--config FILE` applies) and `--allow-build` gets
   `WARNING: Build: <url>: --allow-build has no effect for a remote repository`.
-  Its own build-time code (Hatchling metadata hooks, setuptools `cmdclass`, PDM
-  hooks) is not run either: one `WARNING: FILE=<file>: build-time code of the
+  Its own build-time code (Hatchling metadata hooks, a setuptools `cmdclass` in
+  `pyproject.toml` or `setup.cfg`, PDM hooks) is not run either: one `WARNING:
+  FILE=<file>: build-time code of the
   downloaded repository is not run; <settings> ignored
-  [config-unsafe/build-code]`, and the file list may miss what that code adds.
+  [config-unsafe/build-code]`, and the file list may miss what that code adds
+  (a `setup.py` is not run either: a `cmdclass` set there gets no line).
 - Credentials in the URL (`https://user:token@host/...`) are taken out of
   `git`'s command line and handed to it by a helper of Pitloom's, for that
   host alone; for such a URL the user's own credential helpers (keychain, Git
@@ -97,7 +99,7 @@ URL is read by the host's conventions. Rules to state to the user:
   `.../raw/main/f`) reads the folder that holds it, unless the file is an AI
   model (below). A `raw.githubusercontent.com` URL, or the `/resolve/` link
   of a Hugging Face Space, dataset or kernel, is taken as a repository and its clone
-  fails (`git.clone-failed`); a model's `/resolve/` link is read as the Hub
+  fails (`[git-repository-unusable]`); a model's `/resolve/` link is read as the Hub
   model, its file part dropped with a `WARNING:`
   (`target-ambiguous/hf-url-path`). Use the repository's page URL (`github.com`
   `blob`/`raw` page) instead. A commit needs its full 40 (or 64) hex
@@ -136,8 +138,8 @@ URL is read by the host's conventions. Rules to state to the user:
 A URL naming an AI model file (any supported format), or a folder or the
 repository holding one, gives a model SBOM; `loom generate <url>` chooses
 and `loom model <url>` is model only. `loom project <url>` is project only:
-a folder with models and no project fails with `git.no-project`
-(`[project-not-found/model-files]`), naming `loom model <url>` and `loom
+a folder with models and no project fails with
+`[project-not-found/model-files]`, naming `loom model <url>` and `loom
 generate <url>`. Rules to state:
 
 - A model file URL wins over a project in the same folder; a file URL whose
@@ -145,12 +147,12 @@ generate <url>`. Rules to state:
   is missing or a link, reads the folder (one `INFO:`; `loom model` refuses
   it). A file named as a model (`.gguf`, `.onnx`, `.bin`, ...) that is not
   one is refused (`[model-wrong-format]`), and one absent from the
-  repository is `git.path-not-found` (`[input-not-found]`).
+  repository is `[input-not-found]`.
 - A file name in a URL is read as the repository spells it and never leaves
   the clone: an encoded-slash name (`%2F` joined to `.`/`..`), a backslash or a
   NUL is refused (`URL=<url>: a path part decodes to ., .., an empty part, a
   backslash, a NUL or .git; nothing fetched [git-url-invalid]`); a wrong-case name
-  is `git.path-not-found`. A cloned project's build file list drops entries
+  is `[input-not-found]`. A cloned project's build file list drops entries
   outside the repository, one `WARNING: FILE=<entry>: outside the downloaded
   repository; not read` each (`[file-unreadable/outside-repository]`), and
   counts files found outside later in one more line.
@@ -164,8 +166,8 @@ generate <url>`. Rules to state:
   model directories); name one`. Ask which one and rerun with its
   URL (non-interactively, report the list). Neither a project nor a
   model: `ERROR: loom <command>: ... no Python project (pyproject.toml, setup.cfg or setup.py)
-  and no AI model file of a supported format ...` (`[project-or-model-not-found]`;
-  `git.no-project` only when the repository has subprojects). `loom model
+  and no AI model file of a supported format ...` (`[project-or-model-not-found]`,
+  the line naming the subprojects if there are any). `loom model
   <url>` on such a folder says `neither an AI model directory of a supported
   format nor holding an AI model file of one` (`[model-wrong-format]`) instead.
 - A folder or repository root that is itself a model directory (a
