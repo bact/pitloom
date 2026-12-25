@@ -306,9 +306,8 @@ def test_onnx_model_license(
     if expected is None:
         assert "license" not in meta.provenance
     else:
-        assert meta.provenance["license"].endswith(
-            "Field: metadata_props.model_license"
-        )
+        at = list(metadata_props).index("model_license")
+        assert f"| Location: /metadata_props/{at}/value |" in meta.provenance["license"]
     # The verbatim property is kept alongside the promoted licence
     assert (
         meta.properties.items()

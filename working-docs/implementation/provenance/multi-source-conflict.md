@@ -124,8 +124,8 @@ own docstring for the field-drift history that motivated this).
 `build_license_elements` gained `concluded_license_id`/
 `concluded_license_provenance` params (`None` default — the three other
 call sites, dependency and AI-model licenses, have no local second source
-to detect from today; a single value is declared or concluded by its
-source, `is_license_concluded`): when given, both
+to detect from today; a single value was then declared or concluded by its
+source; it is always declared now): when given, both
 candidates are run through `classify_license` before both the
 comparison and the license-element lookup/creation, then both
 `hasDeclaredLicense` and `hasConcludedLicense` are always built, and a G2

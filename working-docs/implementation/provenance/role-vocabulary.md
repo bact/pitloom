@@ -130,11 +130,9 @@ inherent law.** For license (G2's concrete example, see
 mode (the manifest states a licence and the directory's detection is a
 second opinion), `declared` → `hasDeclaredLicense`, `detected` →
 `hasConcludedLicense` (SPDX's own relationship-type name, applied to the
-`detected` candidate). A single value is not mapped by role: whose
-statement it is decides (`is_license_concluded`, PR #276) -- a detected
-`LICENSE` with no manifest licence is the package's own and stays
-`hasDeclaredLicense`; as a single value, only a third-party record (PyPI,
-a dependency's installed copy) is concluded. The detected second opinion
+`detected` candidate). A single value is not mapped by role: it is `hasDeclaredLicense`, a detected
+`LICENSE` with no manifest licence, a PyPI record and a library caller's
+value alike. The detected second opinion
 above and a library caller's `license_concluded` slot are concluded too.
 See
 [license-typing.md](../license-typing.md). This is a policy choice made

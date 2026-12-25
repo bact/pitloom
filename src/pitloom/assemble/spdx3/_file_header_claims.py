@@ -26,7 +26,11 @@ from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.project import ProjectFile
 from pitloom.core.source_path import SourceNames, listed_names
 
-__all__ = ["file_header_entries", "file_source"]
+__all__ = ["LICENSE_TAG", "file_header_entries", "file_source"]
+
+#: The header tag a file states its own licence with, and the location of
+#: that claim.
+LICENSE_TAG: Final = "SPDX-License-Identifier"
 
 #: The :attr:`~pitloom.core.project.ProjectFile.copyright_source` of a tag.
 _BY_TAG: Final = "spdx_tag"
@@ -72,4 +76,6 @@ def file_header_entries(package_file: ProjectFile, label: str) -> dict[str, str]
         entries["file_type"] = stated("file_type", "SPDX-FileType")
     if package_file.file_contributors:
         entries["file_contributor"] = stated("file_contributor", "SPDX-FileContributor")
+    if package_file.spdx_license_identifier:
+        entries[cm.LICENSE_FIELD] = stated(cm.LICENSE_FIELD, LICENSE_TAG)
     return entries

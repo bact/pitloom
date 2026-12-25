@@ -179,10 +179,8 @@ The provenance keeps the value that named only the family. For a package it
 is a claim of its own beside the member's. A member concluded says `rule:
 narrowed` where the family is declared too, as beside a licence file; between
 two sources of the metadata, where only the member is declared, its rule is
-that of the member alone (`sole-statement`, `statements-agree`). For a dataset
-it is the key `Narrowed-From`,
-on the dataset's relationship to the member, never on the licence element,
-which others may share.
+that of the member alone (`sole-statement`, `statements-agree`). For a dataset it is a
+claim of its own beside the member's too, on the dataset.
 
 ## How a licence value is recorded
 
@@ -193,7 +191,7 @@ came from:
 | --- | --- |
 | A valid SPDX expression (`mit`, `Apache-2.0 OR MIT`) | a `LicenseExpression`, in canonical form (listed id case, operators upper-case, terms sorted) |
 | A single-line value [LicenseID](https://pypi.org/project/licenseid/) reads as one licence (`Apache2`, `MIT License`, `GPLv3+`), or several of them joined by `AND`, `OR` or `WITH` (`Apache2 OR MIT`) | a `LicenseExpression` of the licence it names (`Apache-2.0`), see below |
-| Anything else (a licence text, `BSD`, `MIT -`) | a `SimpleLicensingText`, as written less its leading blank space and final line breaks, and a `LicenseExpression` of one `LicenseRef-loom-text-<hash>` whose `customIdToUri` maps it to the text; the relationship targets the expression, as a relationship accepts only an `AnyLicenseInfo` or one of its subclasses; the provenance of a model's, a dataset's or a source file's licence is recorded on the text, reached from the expression through `customIdToUri` |
+| Anything else (a licence text, `BSD`, `MIT -`) | a `SimpleLicensingText`, as written less its leading blank space and final line breaks, and a `LicenseExpression` of one `LicenseRef-loom-text-<hash>` whose `customIdToUri` maps it to the text; the relationship targets the expression, as a relationship accepts only an `AnyLicenseInfo` or one of its subclasses |
 | `NOASSERTION`, `UNKNOWN` (any case) | no element: the relationship points at the `NoAssertionLicense` individual |
 | `NONE` (any case) | no element: the relationship points at the `NoneLicense` individual |
 | A whole Git LFS pointer (a licence file not pulled, read as its text) | nothing, as for an absent value: a pointer is no licence text |
@@ -291,7 +289,7 @@ License List packaged with LicenseID, so a missing database turns no id
 unknown. Hatchling refuses an unknown id in `project.license` itself; the
 hook warns only for an id newer than that packaged list.
 
-The claim of a package's licence records what changed:
+The claim of a licence records what changed:
 
 | Key | Meaning |
 | --- | --- |
@@ -302,25 +300,16 @@ The claim of a package's licence records what changed:
 | `superseded` | A deprecated id kept as written, with the successors it could mean (`GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)`). |
 | `tool` | What read or matched it (`licenseid 0.10.5`; Pitloom for a placeholder). The name alone when its version could not be read, with a `WARNING:` ([`tool-version-unreadable`](message-codes-claims.md#tool-version-unreadable)). |
 
-The licence of a model, a dataset or a source file has these keys instead, in
-an entry of the earlier form:
+These keys are kept at the default `detail = "minimal"`.
 
-| Key | Meaning |
-| --- | --- |
-| `Normalized-From` | The value as the source wrote it, when recording changed it (`mit`, `UNKNOWN`, `GPL-2.0+`). |
-| `Narrowed-From` | The value another source states, which names only a [family](#families-of-licences) this licence is one of (`BSD License`). |
-| `Deprecated-License-Id` | A deprecated id kept as written, with the successors it could mean (`GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)`). |
-| `Method` | `licenseid_resolution` when LicenseID respelt or renamed the value; absent when only its case, white space, brackets or `+` changed. |
-| `Resolution-1` | The value, what it was read as and the steps: `Apache2 -> Apache-2.0 (separator, version_spelling)`. |
-| `Expansion-1` | A qualifier written out, apart from the respelling: `plus_to_or_later` (`GPLv3+`), `stated_qualifier` (`GPL 3.0 or later`, `MIT or later`). |
-| `Tool` | The LicenseID version that read it. |
-| `Rule` | On the licence Pitloom concludes for a project or a dependency ([what each means](licence-decision-rules.md#what-pitloom-concludes-for-a-project)), and on the licence it reads from a Hub model's licence file: the rule that decided it, one of the ids below. |
+An SBOM of an earlier version says the same with other keys, on the licence
+element and in its `conflict/1` record: `Normalized-From` (the value as
+written), `Deprecated-License-Id`, `Resolution-1`, `Expansion-1`,
+`Method: licenseid_resolution`.
 
 ### Licence rules
 
-A licence read from a Hub model's licence file names the rule that decided it in its provenance
-(`Rule: single-text`, `rule` in a provenance Annotation). The ids, in
-brief; [Licence decision rules](licence-decision-rules.md#the-rules)
+How a licence file's text decides its licence, in brief; [Licence decision rules](licence-decision-rules.md#the-rules)
 defines each one:
 
 | Rule | In brief |
@@ -332,15 +321,6 @@ defines each one:
 | [`stated-twin`](licence-decision-rules.md#the-rules) | One whole text two ids share, the stated one. |
 | [`stated-agrees`](licence-decision-rules.md#the-rules) | A notice or fragment of the stated licence. |
 | [`stated-tie`](licence-decision-rules.md#the-rules) | Two texts ranked first, the stated one. |
-
-These notes are kept at the default `detail = "minimal"`. For a model, a
-dataset or a source file they land on the
-licence element when this source created it. When the element already
-existed (another element had the same licence), the note lands on that
-source's own `hasDeclaredLicense`/`hasConcludedLicense` relationship
-instead, as a `comment` and in the relationship's provenance Annotation. A
-named individual cannot carry a comment or an Annotation, so its notes
-always land on the relationship.
 
 A dependency's licence is looked up in order: installed
 `License-Expression`/`License`, installed `License ::` classifiers, then the
@@ -407,9 +387,10 @@ Whose statement a licence is decides the relationship. The package's own --
 its manifest, a file it ships, an AI model file's own metadata, a model card,
 its installed metadata or licence files (the project, a `loom env` package,
 or a dependency's installed copy read for a project SBOM), its PyPI JSON API
-record -- is `hasDeclaredLicense`. So is a licence a library caller gives with
-no provenance entry. One whose entry names no source, and the licence Pitloom
-concludes for the main package or a dependency, are `hasConcludedLicense`.
+record -- is `hasDeclaredLicense`. So is a licence a library caller gives,
+whatever its provenance entry says. The licence Pitloom or a library caller
+(`license_concluded=`) concludes for the main package, and the one Pitloom
+concludes for a dependency, are `hasConcludedLicense`.
 
 ## How the copyright text is found
 
@@ -434,9 +415,9 @@ heading or an underlined reStructuredText title -- and `Version
 N, <date>` lines and its `Everyone is permitted to copy and distribute
 verbatim copies` line): a project notice before or after the licence text,
 or under such a title written inside a sentence, is kept. Several notices
-are joined by a line break in file order, a repeat left out; the main
-package's provenance names the files they came from (`method:
-copyright_notice_lines`), a dependency's text has no entry.
+are joined by a line break in file order, a repeat left out. The provenance
+has a claim for each file a notice came from, of the main package and of each
+dependency (`Technique: copyright-lines`).
 
 When no file holds a notice, the copyright text is `NOASSERTION`, with no
 provenance: Pitloom does not say the package has none (`NONE`). A licence
