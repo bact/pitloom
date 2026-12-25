@@ -243,10 +243,11 @@ def test_enrich_identity_matches_the_sbom_with_an_unreadable_file(
         caplog.at_level(logging.WARNING, logger="pitloom"),
     ):
         sbom_json = generate_project_sbom(project, offline=True)
+        again = generate_project_sbom(project, offline=True)
         caplog.clear()
         namespace = enrich_base_namespace(project, tmp_path / "model")
 
-    assert namespace == sbom_namespace(sbom_json)
+    assert namespace == sbom_namespace(sbom_json) == sbom_namespace(again)
     # Not vacuous: the skipped file changes the identity.
     assert namespace != readable
     about_secret = [r for r in caplog.records if _SECRET in r.getMessage()]
