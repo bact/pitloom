@@ -43,7 +43,8 @@ SPDX-License-Identifier: CC0-1.0
     - [Details](./real-world-extras/README.md)
 10. SPDX model snapshot (`spdx-model/`)
     - Unmodified SPDX 3.0.1 context, SHACL model and JSON schema
-      (Community-Spec-1.0), for offline `spdx3-validate` runs
+      (Community-Spec-1.0), for offline `spdx3-validate` runs, and the 3.1
+      draft model, for its relationship-end rules
     - [Details](./spdx-model/README.md)
 11. Conformance fixtures (`conformance/`)
     - Expected G7 SBOM for AI, CISA 2026, FSCT 2024 and BSI rule outcomes per

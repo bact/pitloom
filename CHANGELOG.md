@@ -80,6 +80,8 @@ and this project adheres to
   ignored, with a `WARNING:` ([#901])
 - A merge keeps provenance holding a reason, technique, status or other word
   of a later Pitloom, with an `INFO:` for each fragment ([#917])
+- The docs site has the JSON Schema of each provenance statement at its marker
+  and a page for each term, at `provenance/` ([#926])
 
 ### Changed
 
@@ -391,8 +393,6 @@ and this project adheres to
   distill`), the Hub's four in any letter case, beside a Hub tag's ([#820])
 - A base model or file format a library caller states has an `sbom-author`
   claim; base models that differ from the source's give a conflict ([#820])
-- A fragment's base models are left out, with a `WARNING:`, when several models
-  share the model's name and no ID registry tells them apart ([#820])
 - Credential masking keeps a `;` after `***`, and hides a `u:p@` that was shown
   when a secret parameter after it held a `/` ([#822])
 - The credential check of a build or a merge reads each value of a key given
@@ -463,6 +463,10 @@ and this project adheres to
 - A setuptools project's link out of the project is no longer read into the SBOM
   as a model or a file beside one: it gets the `WARNING:` other backends give
   ([#924])
+- `loom enrich --project-dir` of one of several models of one name is of that one,
+  its base models too; before, of the first. One that may be another is
+  refused, `[input-not-found/project-model]`; one the project has not is never
+  taken for a base model of its name ([#928])
 - A project, sdist, wheel, model file or directory named for Pitloom that the
   system refuses is `[file-unreadable]` or `[dir-unlistable]`, exit 1, no longer
   an uncoded errno or a Hugging Face request ([#000])
@@ -601,11 +605,13 @@ and this project adheres to
 [#914]: https://github.com/bact/pitloom/pull/914
 [#915]: https://github.com/bact/pitloom/pull/915
 [#916]: https://github.com/bact/pitloom/pull/916
-[#918]: https://github.com/bact/pitloom/pull/918
 [#917]: https://github.com/bact/pitloom/pull/917
+[#918]: https://github.com/bact/pitloom/pull/918
 [#921]: https://github.com/bact/pitloom/pull/921
 [#923]: https://github.com/bact/pitloom/pull/923
 [#924]: https://github.com/bact/pitloom/pull/924
+[#926]: https://github.com/bact/pitloom/pull/926
+[#928]: https://github.com/bact/pitloom/pull/928
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
