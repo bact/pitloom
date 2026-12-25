@@ -194,6 +194,22 @@ def _wanted_root(name: str, basename: str, members: ArchiveMembers) -> bool:
     )
 
 
+def _keep_licence(
+    content: bytes | Cap, digest: FileDigests, name: str, archive: str
+) -> dict[str, bytes]:
+    """The bytes of the licence source *name* of *archive*, by its basename;
+    none of one over the cap, warned about, nor of a Git LFS pointer, said."""
+    basename = name.rsplit("/", 1)[-1]
+    if isinstance(content, Cap):
+        warn_archive_member_over_cap(log, content, archive, name)
+        return {}
+    if digest.lfs_pointer is not None:
+        shown = f"{Path(archive).name}:{basename}"
+        say_license_pointer(shown, once=f"{archive}:{name}", shipped=True)
+        return {}
+    return {basename: content}
+
+
 def _scan(
     entries: Iterator[_Entry],
     *,
@@ -216,31 +232,21 @@ def _scan(
     (none: no strip); a member outside it keeps its name."""
     entries_list = list(entries)
     strip_top = _top_directory([e[0] for e in entries_list], (PKG_INFO,))
-    licence_names = (
-        set()
-        if root_only
-        else _licence_member_names([e[0] for e in entries_list], archive)
-    )
+    names = [] if root_only else [e[0] for e in entries_list]
+    licence_names = _licence_member_names(names, archive)
     members = ArchiveMembers({}, [], {})
     for name, open_member in entries_list:
         basename = name.rsplit("/", 1)[-1]
         wanted = _wanted_root(name, basename, members)
-        if root_only and not wanted:
-            continue
-        stream = open_member()
+        stream = open_member() if wanted or not root_only else None
         if stream is None:
             continue
         keep = wanted or name in licence_names
         content, digest = _read_member(stream, _keep_for(basename) if keep else None)
         if wanted and content is not None:
             members.root[basename] = content
-        elif isinstance(content, Cap):
-            warn_archive_member_over_cap(log, content, archive, name)
-        elif content is not None and digest.lfs_pointer is None:
-            members.licence[basename] = content
         elif content is not None:
-            shown = f"{Path(archive).name}:{basename}"
-            say_license_pointer(shown, once=f"{archive}:{name}", shipped=True)
+            members.licence.update(_keep_licence(content, digest, name, archive))
         if not root_only:
             members.files.append(
                 ProjectFile(

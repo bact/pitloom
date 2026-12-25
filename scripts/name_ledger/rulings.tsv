@@ -204,8 +204,8 @@ setting-value	off	ruled	wiring-steps-3-to-6-measured.md	2026-12-08	the run recor
 setting-value	on	ruled	wiring-steps-3-to-6-measured.md	2026-12-08	the run record lists the setting `network_access` (`on` or `off`)		
 setting-value	safe-only	ruled	wiring-step-2/flip-rulings.md	2026-12-08	`model_readers` is `safe-only` or `all`		
 setting-value	unbounded	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-slot	concluded_license	to-change	name-ledger/README.md	2026-12-24	the slot `concluded_license` becomes `license_concluded`		becomes `license_concluded`
-slot	declared_license	to-change	name-ledger/README.md	2026-12-24	the slot `declared_license` becomes `license_declared`		becomes `license_declared`
+slot	license_concluded	ruled	name-ledger/README.md	2026-12-24	the slot `concluded_license` becomes `license_concluded`		
+slot	license_declared	ruled	name-ledger/README.md	2026-12-24	the slot `declared_license` becomes `license_declared`		
 value-type	specifier	ruled	wiring-step-8/questions.md	2026-12-09	a range candidate carries `value_type: specifier`		
 value-type	version	taken	wiring-step-8/questions-17-to-18.md				in an example of what a candidate holds
 word-asserter	ai-agent	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		one of the five values the quote counts; [asserter.md](../asserter.md) lists them
@@ -291,9 +291,9 @@ word-reason	weights-undecoded	ruled	reason-model-provenance.md	2026-12-17	ruled 
 word-reason-class	denied	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
 word-reason-class	fault	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
 word-reason-class	limit	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
-word-reason-class	not-able	to-change	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		becomes `unable` in PR 9.2d; the quote gives the new name
 word-reason-class	policy	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
 word-reason-class	reference	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
+word-reason-class	unable	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
 word-selection-rule	basis-order	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		
 word-selection-rule	default-branch	taken	conflict.md				
 word-selection-rule	explicit-pin	taken	conflict.md				

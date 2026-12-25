@@ -58,6 +58,33 @@ def _hyperparameters_of_a_list() -> None:
     _sdk.set_model_hyperparameters(["a"])
 
 
+@pytest.mark.parametrize(
+    "add",
+    [
+        "add_dataset",
+        "add_validation_dataset",
+        "add_input_dataset",
+        "add_output_dataset",
+    ],
+)
+@pytest.mark.parametrize("of_run", [False, True], ids=["module", "run"])
+def test_the_licence_argument_has_one_name(
+    project: Path, add: str, of_run: bool
+) -> None:
+    """``license_declared=`` is taken, by the module's functions and by the
+    run's methods; its earlier name is refused as any unknown argument is,
+    not ignored."""
+    out = project / "out.json"
+    with loom.run(out) as run:
+        call = getattr(run if of_run else _sdk, add)
+        call("a.txt", license_declared="MIT")
+        with pytest.raises(TypeError, match="unexpected keyword .*'declared_license'"):
+            call("a.txt", declared_license="0BSD")
+    text = out.read_text(encoding="utf-8")
+    assert "Field: license_declared" in text and '"MIT"' in text
+    assert "0BSD" not in text
+
+
 # Each refused call, the parameter its line names; the arguments as an
 # untyped caller gives them.
 _TYPE_CASES: list[tuple[str, _Call, str]] = [
@@ -91,8 +118,8 @@ _TYPE_CASES: list[tuple[str, _Call, str]] = [
     ),
     (
         "licence-int",
-        lambda: _sdk.add_dataset("a.txt", declared_license=5),
-        "declared_license",
+        lambda: _sdk.add_dataset("a.txt", license_declared=5),
+        "license_declared",
     ),
     (
         "inputs-str",

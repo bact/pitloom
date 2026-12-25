@@ -229,6 +229,16 @@ def test_merge_project_metadata_does_not_alias_field_conflicts() -> None:
     assert secondary.field_conflicts == {}
 
 
+def test_a_fresh_copy_shares_no_container() -> None:
+    """Every dict or list field is in the hand-written list of them."""
+    held = ProjectMetadata(name="pkg")
+    copy = held.replace_with_fresh_containers()
+    containers = [k for k, v in vars(held).items() if isinstance(v, (dict, list))]
+    assert "dependency_claims" in containers
+    shared = [k for k in containers if getattr(copy, k) is getattr(held, k)]
+    assert not shared
+
+
 def test_merge_project_metadata_field_conflicts_collision_is_an_internal_error() -> (
     None
 ):

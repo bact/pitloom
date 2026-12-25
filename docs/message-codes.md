@@ -48,6 +48,8 @@ the table of prefixes.
   `field-not-recordable`, `field-not-recordable/fragment`,
   `field-not-recordable/fragment-base-model`,
   `field-not-recordable/fragment-merge`
+- [Provenance claims](message-codes-claims.md): `claim-invalid/agreeing-source`,
+  `claim-invalid/entry`, `claim-invalid/source-outcome`
 - [Model formats not read](message-codes-model-formats.md): `no-reader`,
   `serialization-ambiguous`, `serialization-ambiguous/in-directory`,
   `serialization-ambiguous/marker`, `serialization-ambiguous/nested`
@@ -154,7 +156,8 @@ the table of prefixes.
   `sbom-invalid`, `sbom-wrong-format`
 - [SBOM fragment merges](message-codes-fragment-merges.md): `fragment-conflict`,
   `fragment-conflict/run-record`, `fragment-hash-conflict`,
-  `fragment-id-conflict`, `generated-value-conflict`, `relationship-conflict`
+  `fragment-id-conflict`, `fragment-id-conflict/reference`,
+  `generated-value-conflict`, `relationship-conflict`
 - [Wheels](message-codes-wheels.md): `archive-member-conflict`,
   `archive-member-invalid`, `archive-member-unsafe`, `dist-info-ambiguous`,
   `dist-info-conflict`, `dist-info-missing`, `wheel-invalid`,

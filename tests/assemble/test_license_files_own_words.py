@@ -388,6 +388,19 @@ def test_the_file_an_sdist_names_is_read_from_it(
     assert ("over-cap" in codes) is ("BIG" in file)
 
 
+@pytest.mark.parametrize("route", ["directory", "sdist"])
+@pytest.mark.parametrize("file", ["LICENSE", "TERMS.txt"])
+def test_a_named_file_in_its_own_words_beside_a_classifier(
+    tmp_path: Path, route: str, file: str
+) -> None:
+    """The licence that the metadata names itself is taken, the file's text
+    not declared beside it."""
+    trove = 'classifiers = ["License :: OSI Approved :: MIT License"]\n'
+    table = _table(file) + trove
+    found = said(ROUTES[route](tmp_path, Sources(table, "", {file: _OWN})))
+    assert found == Said(["MIT"], ["MIT"], "sole-statement", [])
+
+
 def test_a_named_file_of_a_placeholder_gives_way(tmp_path: Path) -> None:
     files = {"LICENSE": b"UNKNOWN\n", "COPYING": _OWN}
     found = said(ROUTES["directory"](tmp_path, Sources(_table("LICENSE"), "", files)))

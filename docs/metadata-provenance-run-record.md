@@ -17,8 +17,7 @@ and [PyPI URLs](pypi-urls.md).
 
 Every SBOM Pitloom builds (a project, a model, an installed environment, a
 `loom merge`) has one more `Annotation` whose subject is the
-`SpdxDocument`, with the id `<namespace>#RunRecord-1` and its own counter, so
-no other id moves. It records what was in force in the run, which a value
+`SpdxDocument`, with the id `<namespace>#Annotation-run-1`. It records what was in force in the run, which a value
 elsewhere in the SBOM cannot say. A [fragment](fragments.md) of the `loom`
 library has no `SpdxDocument` and no run record. The statement is kind `run`,
 schema `https://bact.github.io/pitloom/provenance/run/1`:
@@ -43,9 +42,11 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
     "content_type_detection": "off",
     "content_type_detector": "auto",
     "dataset_hash_size": "4294967296 B",
+    "dependency_license_file_read": "off",
     "download_size": "536870912 B",
     "file_header_read": "on",
     "id_registry": "off",
+    "license_variant": "only",
     "local_enrichment": "off",
     "lock_file_use": "on",
     "model_extract_size": "536870912 B",
@@ -124,10 +125,10 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   a fragment with no run record (another tool's, or a 0.25.x fragment) is in
   no scope and gets no default.
 - A [merge](fragments.md) puts each fragment's record on the merged
-  document, under the id `<document>#RunRecord-<16 hex>`, the start of the
+  document, under the id `<document>#Annotation-run-<16 hex>`, the start of the
   SHA-256 of its statement: two runs of one document id (a wheel read with
   and without `--trust-model-files`) keep two records, and a merged SBOM can
-  be merged again. The merge's own record (`#RunRecord-1`) lists the limits
+  be merged again. The merge's own record (`#Annotation-run-1`) lists the limits
   and `model_reader` only, none of the settings that shape an SBOM: the runs
   that wrote the fragments chose those. Records equal scope aside fold into one, whose scope
   reaches the elements of each run; a record that differs stays, with its
@@ -190,9 +191,11 @@ GitHub Action) and on every machine:
 | --- | --- | --- |
 | `content_type_detection` | `content-type.enabled` | `on`, `off` |
 | `content_type_detector` | `content-type.detector` | `auto`, `magika`, `extension`; also with detection off, as it steers whether and how a dependency's authors file is fetched and typed |
+| `dependency_license_file_read` | `read-dependency-license-files` | `on`, `off` |
 | `download_size` | `max-download-bytes` | a size, `536870912 B` |
 | `file_header_read` | `extract-file-header` | `on`, `off` |
 | `id_registry` | `id-registry` | `on`, `off` (no registry was used) |
+| `license_variant` | `license-variant` | `only`, `or-later`, `none`; also for a model, for which no licence is concluded |
 | `local_enrichment` | `enrich` | `on`, `off` |
 | `lock_file_use` | `use-lockfile` | `on`, `off` |
 | `model_usage_scan` | `scan-model-usage` | `on`, `off` |

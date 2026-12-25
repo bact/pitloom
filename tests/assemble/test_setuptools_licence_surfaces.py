@@ -159,7 +159,7 @@ def test_one_declared_licence_on_every_surface(
         assert len(conflicts) == 1
         statement = conflicts[0]
         assert statement["field"] == "license"
-        assert statement["rule"] == {"declared_license": "source-order"}
+        assert statement["rule"] == {"license_declared": "source-order"}
         assert [
             (c["source"], c["value"], c["status"]) for c in statement["candidate"]
         ] == [

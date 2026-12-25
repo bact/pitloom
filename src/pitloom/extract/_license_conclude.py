@@ -30,8 +30,9 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from itertools import combinations
-from typing import Final, Literal, NamedTuple
+from typing import Final, NamedTuple
 
+from pitloom.core import licence_settings
 from pitloom.core.internal_error import InternalError
 from pitloom.extract._license_relation import (
     DIFFERS,
@@ -68,12 +69,12 @@ from pitloom.extract._license_variant import variant_candidates
 
 #: The convention for a variant nothing states (D1): which variant the
 #: conclusion takes, or ``none`` to keep the bare id.
-Convention = Literal["only", "or-later", "none"]
+Convention = licence_settings.LicenseVariant
 ONLY: Final = "only"
 OR_LATER: Final = "or-later"
 NO_CONVENTION: Final = "none"
-CONVENTIONS: Final[tuple[Convention, ...]] = (ONLY, OR_LATER, NO_CONVENTION)
-DEFAULT_CONVENTION: Final = ONLY
+CONVENTIONS: Final = licence_settings.LICENSE_VARIANTS
+DEFAULT_CONVENTION: Final = licence_settings.DEFAULT_LICENSE_VARIANT
 
 #: One declared licence, from one source.
 SOLE_STATEMENT: Final = "sole-statement"

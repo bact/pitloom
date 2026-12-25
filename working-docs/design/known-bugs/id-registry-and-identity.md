@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-10
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -173,6 +173,42 @@ entries stay in the last section for history.
   shared argument helper. *Rechecked 2026-12-10 on `main`: still open, run
   (`IdRegistry.new(1)`: `TypeError normalize() argument 2 must be str`;
   `IdRegistry(1)`: `argument of type 'int' is not iterable`).*
+
+- [ ] **A merge keeps an annotation twice when the file that links two ids
+  comes late (S).** `O` annotates `s#P`, `S` holds `s#P`, `R` restates the
+  annotation about `n#P`, and `N` holds `n#P`, the same bytes. In the orders
+  `O`, `S`, `R`, `N` and `O`, `R`, `S`, `N` the merge learns too late that
+  the subjects are one element: both annotations stay, each about the right
+  element. A relationship restated so is one, but `WARNING: ... from differs`
+  (or for `descendantOf` `INFO: ... both kept`, and a new id) is said of it.
+  Fix: resolve ids by digest over all fragments before the first fold.
+  *Found 2026-12-24, reviews of the dangling-reference fix; before it, most
+  such merges failed.*
+- [ ] **A stub with no hash hides that two packages are one (S).** `S` and
+  `N` hold one file as `s#P` and `n#P`; an overlay `O` restates `n#P` with
+  no hash. In the orders `S O N`, `O S N` and `S S N O` the result has both
+  `s#P` and `n#P`, in others one package. The same fix.
+  *Found 2026-12-24, the same reviews; older than that fix.*
+
+- [ ] **The line `fragment-id-conflict/reference` can be missing, or said for
+  nothing, through the library (S).** `merge_fragments()` with a base that has
+  two elements with no `spdxId`: only the references of one of them are read
+  (`IdOwners.say`). With `adopt_fragment_roots=True` and a base with no
+  `SpdxDocument`, a root is said though none is written. The merged elements
+  are right in both. `loom merge` and `loom project` always write a document
+  and refuse an element with no id.
+  *Found 2026-12-24, review of #876.*
+- [ ] **A reference that two inputs give one element in one field is not told
+  apart (S).** When the kept element itself names the id in doubt in the field
+  in which a folded copy names it too, `fragment-id-conflict/reference` speaks
+  of the kept one's. *Found 2026-12-24, review of #876.*
+- [ ] **A merge of project metadata can give a caller's locked dependencies
+  another source's origin (S).** `merge_project_metadata` fills field by field:
+  a primary with `locked_dependencies` and no origin, a secondary read from
+  `uv.lock`: the result holds the primary's list with the origin and the
+  provenance entry of `uv.lock`, which also seed the document id. Library
+  callers only; the two readers that merge give both or neither. Plan: the
+  list, its hashes, origin and entry move as one.
 
 ### Leads to verify
 

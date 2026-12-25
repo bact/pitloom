@@ -173,7 +173,7 @@ def _get_or_create_expression(
     exporter.add_license(element)
     emit_provenance(
         subject=element,
-        provenance={"license": provenance},
+        provenance={"license": provenance} if provenance else {},
         creation_info=creation_info,
         doc_name=doc_name,
         doc_uuid=doc_uuid,
@@ -211,7 +211,7 @@ def _create_text_body(
     exporter.add_license(text)
     emit_provenance(
         subject=text,
-        provenance={"license": provenance},
+        provenance={"license": provenance} if provenance else {},
         creation_info=creation_info,
         doc_name=doc_name,
         doc_uuid=doc_uuid,

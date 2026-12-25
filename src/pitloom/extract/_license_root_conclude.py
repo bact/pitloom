@@ -17,7 +17,7 @@ from collections.abc import Sequence
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_claims_conflict import conclusion_claims
-from pitloom.extract._license_conclude import Conclusion, conclude
+from pitloom.extract._license_conclude import Conclusion, Convention, conclude
 from pitloom.extract._license_root_files import is_own_text
 from pitloom.extract._license_root_read import RootLicence, RootRead
 from pitloom.extract._license_root_variant import variant_beside
@@ -62,10 +62,11 @@ def conclude_from(
     stated: Sequence[RootRead],
     settled: RootRead | None,
     metadata: ProjectMetadata,
+    convention: Convention,
 ) -> RootLicence | None:
-    """The licence Pitloom concludes from *stated*; *settled*, the one of
-    the metadata's sources among them. None beside the text of a file the
-    metadata names, in words of its own."""
+    """The licence Pitloom concludes from *stated*, a variant none states by
+    *convention*; *settled*, the one of the metadata's sources among them.
+    None beside the text of a file the metadata names, in words of its own."""
     if settled is not None and settled.is_named_text:
         return None
     if any(is_unsettled(r, stated) or _is_open(r, stated) for r in stated):
@@ -77,4 +78,4 @@ def conclude_from(
     # ``GNU GPLv3+`` beside the text of version 3
     again = (respelled(r.statement) for r in stated if r.is_value)
     statements += [one for one in again if one is not None]
-    return _concluded_licence(statements, conclude(statements))
+    return _concluded_licence(statements, conclude(statements, convention=convention))

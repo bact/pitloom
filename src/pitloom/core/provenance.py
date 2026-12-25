@@ -5,9 +5,8 @@
 
 """Provenance settings (:class:`ProvenanceConfig`) and the provenance-string
 helpers: the parser :func:`parse_provenance_value`, the builders
-:func:`provenance_source`, :func:`provenance_segment` and
-:func:`provenance_note` with their sanitiser :func:`sanitize_provenance_text`,
-and :func:`escape_provenance_comment_part`.
+:func:`provenance_source` and :func:`provenance_segment` with their sanitiser
+:func:`sanitize_provenance_text`, and :func:`escape_provenance_comment_part`.
 
 ``extract`` and ``assemble`` both write and read provenance strings, so the
 helpers sit below both and neither imports the other for them.
@@ -252,8 +251,8 @@ def _escape_spaces(text: str) -> str:
 
 def sanitize_provenance_text(text: str) -> str:
     """*text*, untrusted, as one value of a one-line provenance string: of
-    today's form (:func:`provenance_source`, :func:`provenance_segment`,
-    :func:`provenance_note`) and of a claim string
+    today's form (:func:`provenance_source`, :func:`provenance_segment`)
+    and of a claim string
     (:func:`pitloom.core.claim.claim_string`), the one escape of both.
 
     Each backslash is written ``\\\\``, each ``|`` ``\\u007c`` and each LF
@@ -329,16 +328,6 @@ def without_provenance_segment(value: str, key: str) -> str:
     """*value*, a provenance string, without its segments of *key* (any case)."""
     kept = [s.strip() for s in value.split("|") if not _is_segment_of(s, key)]
     return " | ".join(kept)
-
-
-def provenance_note(text: str) -> str:
-    """*text*, free text (a declared requirement, a sentence holding a URL),
-    as one provenance note segment, through :func:`sanitize_provenance_text`:
-    after ``"Note: "`` when it holds a ``:``, so no part of it is read as a
-    key (``pkg @ https://x/p.whl`` is no ``pkg @ https`` key), as itself
-    otherwise. Join several with ``" | "``."""
-    shown = sanitize_provenance_text(text)
-    return f"Note: {shown}" if ":" in shown else shown
 
 
 def _is_known_key(key: str) -> bool:

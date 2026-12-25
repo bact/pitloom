@@ -96,7 +96,9 @@ def test_croissant_backslash_file_name_stays(project: Path) -> None:
     if "c\\d.json" not in os.listdir(project / "data"):
         pytest.skip("a backslash is a separator on this file system")
     entry = read_croissant(path).provenance["name"]
-    assert entry == "Source: data/c\\\\d.json | Field: name"
+    assert entry == "Source: data/c\\\\d.json" + (
+        " | Kind: card | Location: #/name | Asserter: originator | Basis: declared"
+    )
     assert parse_provenance_value(entry)["source"] == "data/c\\d.json"
 
 

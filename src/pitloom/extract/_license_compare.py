@@ -3,12 +3,9 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Whether the sources of one project's or package's licence state two
-licences: a manifest, an sdist's ``PKG-INFO``, an installed copy, each with
-its licence fields and its ``License ::`` classifiers.
-
-A source is compared whole, by the set of licences it names, so the answer is
-the same whichever comes first and wherever the field is.
+"""Whether one source of a licence states two: a manifest, an sdist's
+``PKG-INFO``, an installed copy, each with its licence fields and its
+``License ::`` classifiers, compared by the set of licences they name.
 
 See also: :mod:`pitloom.extract._license_relation` (how two expressions
 relate), :mod:`pitloom.extract._license_root_conflict` (what is said of two
@@ -52,22 +49,18 @@ from pitloom.extract._license_words import (
     names_licence_of,
     operands_of,
     plain_words,
-    same_name,
     tells_another_licence,
 )
 
 __all__ = [
     "Item",
-    "Pair",
     "SourceLicences",
     "adds_variant",
     "as_classified",
-    "differing",
     "differing_within",
-    "each_item",
     "each_statement",
+    "same_place",
     "source_licences",
-    "unheld",
     "unnamed_by_broken",
     "unnamed_of",
 ]
@@ -75,7 +68,6 @@ __all__ = [
 _LGPL_21: Final = "LGPL-2.1"
 
 #: Two statements that differ.
-Pair = tuple[StatedLicence, StatedLicence]
 
 
 def as_classified(
@@ -139,28 +131,14 @@ class SourceLicences(NamedTuple):
     classifiers: tuple[Item, ...] = ()
 
     @property
-    def naming(self) -> list[Item]:
-        """What speaks for the source: the fields that name a licence, with
-        the classifiers that do."""
-        return [one for one in (*self.fields, *self.classifiers) if one.names]
-
-    def beside(self, *others: SourceLicences) -> SourceLicences:
-        """It as it counts beside *others*: a classifier beside an SPDX
-        license expression of any of them only for a variant that expression
-        leaves open (PEP 639 has the expression replace the classifiers)."""
-        fields = [f for one in (self, *others) for f in one.fields]
-        reads = [one.read for one in fields if one.is_expression]
+    def counting(self) -> tuple[Item, ...]:
+        """The classifiers that count: beside a field that holds an SPDX
+        license expression only one that states a variant it leaves open
+        (PEP 639 has the expression replace the classifiers)."""
+        reads = [one.read for one in self.fields if one.is_expression]
         if not reads:
-            return self
-        kept = (o for o in self.classifiers if adds_variant(o.read, reads))
-        return SourceLicences(self.fields, tuple(kept))
-
-    @property
-    def lead(self) -> Item | None:
-        """The statement that stands for the source: the first that names a
-        licence, else its first field, else its first classifier."""
-        held = [*self.naming, *self.fields, *self.classifiers]
-        return held[0] if held else None
+            return self.classifiers
+        return tuple(o for o in self.classifiers if adds_variant(o.read, reads))
 
 
 def _as_noticed(statement: LicenseStatement) -> LicenseStatement:
@@ -196,15 +174,20 @@ def source_licences(
     return SourceLicences(tuple(filter(None, fields)), tuple(filter(None, classifiers)))
 
 
-def each_item(licence: StatedLicence) -> list[Item]:
-    """What *licence* states: each classifier of several is one statement."""
-    held = source_licences([licence])
-    return [*held.fields, *held.classifiers]
+def same_place(first: SourceRef, second: SourceRef) -> bool:
+    """Whether two are keys of one record, or of one file and, in a
+    ``pyproject.toml``, of ``[tool.poetry]`` both or neither."""
+    places = [
+        (one.label, one.container, str(one.location).startswith("tool.poetry."))
+        for one in (first, second)
+    ]
+    return places[0] == places[1]
 
 
 def each_statement(licence: StatedLicence) -> list[LicenseStatement]:
-    """:func:`each_item`, as read."""
-    return [one.read for one in each_item(licence)]
+    """What *licence* states: each classifier of several is one statement."""
+    held = source_licences([licence])
+    return [one.read for one in (*held.fields, *held.classifiers)]
 
 
 def _beside(
@@ -271,7 +254,10 @@ def _is_held(one: _Term, others: Iterable[_Term], *, certain: bool) -> bool:
 
 
 def unnamed_of(
-    items: Iterable[Item], others: Iterable[Item], *, certain: bool = False
+    items: Iterable[Item],
+    others: Iterable[Item],
+    *,
+    certain: bool = False,
 ) -> list[Item]:
     """Those of *items* that name a licence none of *others* does, or, when
     *certain*, of which that cannot be told."""
@@ -289,7 +275,7 @@ def unnamed_of(
 
 def _operands(broken: Item) -> list[Item | None]:
     """What *broken*, an expression LicenseID cannot read, joins, each read
-    alone: ``None`` where a licence is missing or a placeholder."""
+    alone: ``None`` for a placeholder (``UNKNOWN``)."""
     texts = operands_of(broken.read.written or "")
     each = (broken.licence._replace(text=text) for text in texts)
     return [_item(one, one) for one in each]
@@ -322,16 +308,14 @@ def adds_variant(one: LicenseStatement, statements: Iterable[LicenseStatement]) 
     return any((r.kind, r.specific) == (SILENT, RIGHT) for r in found)
 
 
-def _operand_apart(
-    operand: Item | None, others: Sequence[Item], *, certain: bool = False
-) -> bool:
+def _operand_apart(operand: Item | None, others: Sequence[Item]) -> bool:
     """Whether *operand*, one licence of a broken expression, is one that
-    none of *others* names (:func:`unnamed_of`), or is missing. The words of
-    a name that is not read are compared, on either side."""
+    none of *others* names, or a placeholder. The words of a name that is not
+    read are compared, on either side."""
     if operand is None:
         return True
     text, told = operand.read.written or "", _is_told(operand)
-    if told and not unnamed_of([operand], others, certain=certain):
+    if told and not unnamed_of([operand], others):
         return False
     reads = [one.read for one in others if not (told and _is_told(one))]
     named = any(names_licence_of(text, read) for read in reads)
@@ -366,125 +350,48 @@ def _fields_differ(first: Item, second: Item) -> bool:
     return bool(unnamed_of([first], [second])) and bool(unnamed_of([second], [first]))
 
 
-def _sets_differ(ours: Sequence[Item], theirs: Sequence[Item]) -> Pair | None:
-    """The first of *ours* and of *theirs* that names a licence the others
-    do not; ``None`` when either names all that the other does."""
+def _sets_differ(ours: Sequence[Item], theirs: Sequence[Item]) -> bool:
+    """Whether each of *ours* and *theirs* names a licence the others do
+    not."""
     broken = [(a, b) for a, b in product(ours, theirs) if a.is_broken or b.is_broken]
-    for one, other in broken:
-        alone, facing = (one, theirs) if one.is_broken else (other, ours)
-        if _broken_apart(alone, facing):
-            return one.whole, other.whole
     if broken:
-        return None
-    first = unnamed_of(ours, theirs)
-    second = unnamed_of(theirs, ours)
-    return (first[0].whole, second[0].whole) if first and second else None
-
-
-def _one_name(first: Item, second: Item) -> bool:
-    """Whether two are the same words, or one name of no licence."""
-    return first.words == second.words or same_name(first.read, second.read)
-
-
-def _is_covered(one: Item, held: Sequence[Item]) -> bool:
-    """Whether each licence *one* names is named by one of *held*, single
-    licences and texts, in a more or a less precise form."""
-    if not one.names:
-        reads = [other.read for other in held]
-        return not names_another_licence(one.read, reads)
-    if one.is_broken:
-        parts = _operands(one)
-        return not any(_operand_apart(part, held, certain=True) for part in parts)
-    texts = [o.read.written or "" for o in held if not _is_told(o)]
-    apart = (one._replace(read=part) for part in each_term(one.read))
-    return all(
-        not unnamed_of([part], held, certain=True)
-        or any(names_licence_of(text, part.read) for text in texts)
-        for part in apart
-    )
-
-
-def unheld(source: SourceLicences, held: Sequence[Item]) -> list[StatedLicence]:
-    """The statements of *source* that name a licence none of *held* does:
-    each field, and those of its classifiers as one, without a name that such
-    a field is."""
-    single = [p for o in held for p in (_operands(o) if o.is_broken else [o])]
-    parts = [one for one in single if one is not None]
-    found: list[Item] = []
-    for one in (*source.fields, *source.classifiers):
-        same = any(_one_name(one, other) for other in (*held, *found))
-        if not same and not _is_covered(one, parts):
-            found.append(one)
-    names = tuple(text for o in found if o.classified for text in o.licence.text)
-    listed = [o.whole._replace(text=names) for o in found if o.classified]
-    return [*(o.whole for o in found if not o.classified), *listed[:1]]
-
-
-def _nameless_apart(silent: SourceLicences, other: SourceLicences) -> Item | None:
-    """The field of *silent*, which names no licence, whose words tell of one
-    (``GPL``) that *other* does not name."""
-    held = [p for o in other.naming for p in (_operands(o) if o.is_broken else [o])]
-    reads = [one.read for one in held if one is not None]
-    told = (one for one in silent.fields if names_another_licence(one.read, reads))
-    return next(told, None)
-
-
-def differing(ours: SourceLicences, theirs: SourceLicences) -> Pair | None:
-    """A statement of *ours* and one of *theirs*, two sources, that differ;
-    ``None`` when the two agree. They differ when two of their fields do, or
-    when each names a licence that the other does not. A value that names no
-    licence (``Dual``) gives way to one that does; two such fields, or the
-    classifiers of two sources with no other, differ by their text. An SPDX
-    license expression stands against any classifier
-    (:meth:`SourceLicences.beside`)."""
-    ours, theirs = ours.beside(theirs), theirs.beside(ours)
-    if ours.naming and theirs.naming:
-        fields = (
-            (one, other)
-            for one, other in product(ours.naming, theirs.naming)
-            if not (one.classified or other.classified)
+        return any(
+            _broken_apart(one, theirs) if one.is_broken else _broken_apart(other, ours)
+            for one, other in broken
         )
-        for one, other in fields:
-            if _fields_differ(one, other):
-                return one.whole, other.whole
-        return _sets_differ(ours.naming, theirs.naming)
-    return _nameless_differ(ours, theirs)
+    return bool(unnamed_of(ours, theirs)) and bool(unnamed_of(theirs, ours))
 
 
-def _nameless_differ(ours: SourceLicences, theirs: SourceLicences) -> Pair | None:
-    """:func:`differing` for two sources of which one names no licence."""
-    first, second = ours.lead, theirs.lead
-    if first is None or second is None:
-        return None
-    if ours.naming or theirs.naming:
-        told = _nameless_apart(*((theirs, ours) if ours.naming else (ours, theirs)))
-        if told is None:
-            return None
-        return (first.whole, told.whole) if ours.naming else (told.whole, second.whole)
-    apart = first.classified == second.classified and not _one_name(first, second)
-    return (first.whole, second.whole) if apart else None
+def _tells_apart(silent: Item, others: Iterable[Item]) -> bool:
+    """Whether the words of *silent*, which names no licence, tell of one
+    (``GPL``) that *others* do not name."""
+    held = [p for o in others for p in (_operands(o) if o.is_broken else [o])]
+    return names_another_licence(silent.read, [one.read for one in held if one])
 
 
-def both_told_apart(ours: SourceLicences, theirs: SourceLicences) -> bool:
-    """Whether the words of two sources that name no SPDX licence each tell
-    of one that the other's do not (``BSD`` and ``GPL``)."""
-    first, second = ours.lead, theirs.lead
-    if first is None or second is None:
+def _two_fields_differ(first: Item, second: Item) -> bool:
+    """Whether two licence fields of a source differ. A value that names no
+    licence (``Dual``) gives way to one that does; two such differ by their
+    text."""
+    if first.names and second.names:
+        return _fields_differ(first, second)
+    if first.names or second.names:
+        silent, other = (second, first) if first.names else (first, second)
+        return _tells_apart(silent, [other])
+    return first.words != second.words
+
+
+def differing_within(source: SourceLicences) -> bool:
+    """Whether two statements of *source* differ: two fields, or the fields
+    and the classifiers, each naming a licence that the other does not. An
+    SPDX license expression stands against any classifier
+    (:attr:`SourceLicences.counting`)."""
+    if any(_two_fields_differ(*pair) for pair in combinations(source.fields, 2)):
+        return True
+    listed = [one for one in source.counting if one.names]
+    naming = [one for one in source.fields if one.names]
+    if not listed:
         return False
-    return names_another_licence(first.read, [second.read]) and names_another_licence(
-        second.read, [first.read]
-    )
-
-
-def differing_within(source: SourceLicences) -> Pair | None:
-    """Two statements of *source* that differ, the first of a field; ``None``
-    when they agree: two fields, else a field and the classifiers."""
-    for one, other in combinations(source.fields, 2):
-        found = differing(SourceLicences((one,)), SourceLicences((other,)))
-        if found is not None:
-            return found
-    if not source.fields:
-        return None
-    fields = source._replace(classifiers=())
-    listed = SourceLicences((), source.classifiers)
-    return differing(fields, listed) if listed.naming else None
+    if naming:
+        return _sets_differ(naming, listed)
+    return any(_tells_apart(one, listed) for one in source.fields)

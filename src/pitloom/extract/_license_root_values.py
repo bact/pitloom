@@ -15,17 +15,15 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from pitloom.core.field_conflict import FieldConflict, conflict_candidates
-from pitloom.extract._license_root_read import DECLARED_KEY
+from pitloom.extract._license_root_read import DECLARED_KEY, RootLicence
 from pitloom.extract._license_statement import StatementSource, read_statement
 
-__all__ = [
-    "is_recorded",
-    "keeps_one_of",
-    "kept_by",
-    "licence_of",
-    "licences_recorded",
-    "values_of",
-]
+__all__ = ["keeps_one_of", "licence_of", "licences_recorded", "value_of"]
+
+
+def value_of(licence: RootLicence | None) -> str | None:
+    """The value of *licence*, if there is one."""
+    return None if licence is None else licence.value
 
 
 def licence_of(value: str) -> str:
@@ -37,29 +35,20 @@ def licence_of(value: str) -> str:
 
 def keeps_one_of(conflict: FieldConflict, licences: set[str]) -> bool:
     """Whether the licence *conflict* keeps, its first candidate as it is
-    written, is one of *licences*."""
-    kept = kept_by([conflict])
-    return kept is not None and licence_of(kept) in licences
-
-
-def values_of(conflicts: Iterable[FieldConflict]) -> list[str]:
-    """Each value *conflicts* list, as written, the one kept first."""
-    return [str(one["value"]) for one in conflict_candidates(conflicts)]
+    written, or a name of the classifiers it joins, is one of *licences*."""
+    first = next(iter(conflict_candidates([conflict])), None)
+    if first is None:
+        return False
+    kept = str(first["value"])
+    names = f", {kept}, "
+    return licence_of(kept) in licences or any(
+        f", {one}, " in names for one in licences
+    )
 
 
 def licences_recorded(conflicts: Iterable[FieldConflict]) -> set[str]:
     """The licences *conflicts*, between two sources of the project's
-    metadata, list."""
-    return {licence_of(value) for value in values_of(conflicts)}
-
-
-def is_recorded(value: str, recorded: Iterable[str]) -> bool:
-    """Whether *value* is one *recorded*, the values of a conflict, or one of
-    the names, some with a comma, that such a value joins."""
-    licence, name = licence_of(value), f", {value}, "
-    return any(licence == licence_of(one) or name in f", {one}, " for one in recorded)
-
-
-def kept_by(conflicts: Iterable[FieldConflict]) -> str | None:
-    """The value the first of *conflicts* keeps; ``None`` with none."""
-    return next(iter(values_of(conflicts)), None)
+    metadata, list, also as written: the classifiers of a list, joined, are
+    no one licence, whatever LicenseID reads."""
+    written = {str(c["value"]) for c in conflict_candidates(conflicts)}
+    return written | set(map(licence_of, written))

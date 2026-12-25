@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any, Final
 
@@ -53,8 +52,6 @@ _KEYED_DICT_PROPS = frozenset({"ai_hyperparameter", "ai_metric"})
 #: placeholder (:func:`is_no_assertion`).
 COMPLETENESS: Final = "completeness"
 _NO_ASSERTION: Final = str(spdx3.RelationshipCompleteness.noAssertion)
-#: What :func:`_comment_separator` can put between two comment parts.
-_COMMENT_PARTS: Final = re.compile(r"; |\n")
 
 
 def _class_properties(obj: spdx3.SHACLObject) -> Iterable[str]:
@@ -240,26 +237,43 @@ def _comment_separator(first: str, second: str) -> str:
     return "; "
 
 
+def _comment_lines(comment: str) -> list[tuple[str, list[str]]]:
+    """The lines of *comment*, each as the prefix of a provenance line of
+    either form (``""`` for any other line) and its parts after it."""
+    lines: list[tuple[str, list[str]]] = []
+    for line in comment.split("\n"):
+        read = read_provenance_comment_line(line)
+        prefix, parts = ("", line.split("; ")) if read is None else read
+        lines.append((prefix, parts))
+    return lines
+
+
 def _joined(whole: str, more: str) -> str:
-    """*whole* with each part of *more* (what :data:`_COMMENT_PARTS`
-    splits) it does not hold yet appended, in *more*'s order: two parts
-    adjacent in *more* keep the separator between them, another one gets
+    """*whole* with each part of *more* (:func:`_comment_lines`) it does not
+    hold yet appended, in *more*'s order: two parts adjacent in *more* keep
+    the separator between them, another one gets
     :func:`_comment_separator`'s. A ``"; "`` inside one comment separates
-    two parts too."""
-    pieces = _COMMENT_PARTS.split(more)
-    separators = _COMMENT_PARTS.findall(more)
-    present = set(_COMMENT_PARTS.split(whole))
-    joined, adjacent = whole, False
-    for index, part in enumerate(pieces):
-        if part in present:
-            adjacent = False
-            continue
-        if adjacent:
-            joined += separators[index - 1] + part
-        else:
-            joined += _comment_separator(joined, part) + part
-        present.add(part)
-        adjacent = True
+    two parts too. The parts of a provenance line stay on one line, under
+    its prefix, whichever of them *whole* holds."""
+    present = {(pre, part) for pre, parts in _comment_lines(whole) for part in parts}
+    joined = whole
+    adjacent = False  # the part before, in *more*, was appended
+    for prefix, parts in _comment_lines(more):
+        begun = False  # a part of this line was appended
+        for part in parts:
+            if (prefix, part) in present:
+                adjacent = False
+                continue
+            headed = part if begun else prefix + part
+            if begun and (adjacent or prefix):
+                separator = "; "
+            elif adjacent:
+                separator = "\n"
+            else:
+                separator = _comment_separator(joined, headed)
+            joined += separator + headed
+            present.add((prefix, part))
+            begun = adjacent = True
     return joined
 
 

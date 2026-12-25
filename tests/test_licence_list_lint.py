@@ -125,6 +125,7 @@ _FIELDS_OF: dict[str, tuple[str, ...]] = {
 }
 #: The module -> why no row is asked of it.
 _NO_ROW = {
+    "core/_config_parse_scan.py": "reads the setting of a variant, no licence",
     "core/placeholder_merge.py": "merges what a reader recorded",
     "core/stated_licence.py": "the record a reader makes",
     "_loom_dataset_meta.py": "a caller's own word",
@@ -135,7 +136,7 @@ _NO_ROW = {
     "extract/_license_entries.py": "the helpers that record a source",
     "extract/_license_root_read.py": "reads what a reader recorded",
     "extract/_license_text_match.py": "matches one text",
-    "extract/project/_licence_sides.py": "reads what a reader recorded",
+    "extract/project/_sdist_licence.py": "reads what a reader recorded",
 }
 
 

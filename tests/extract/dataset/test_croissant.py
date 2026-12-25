@@ -17,6 +17,7 @@ import io
 import json
 import logging
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -30,10 +31,8 @@ from pitloom.core.provenance import (
 from pitloom.core.source_path import single_file_source
 from pitloom.extract._extract_utils import to_str_list as _to_str_list
 from pitloom.extract.dataset.croissant import (
-    _collect_data_types,
-    _extract_creator_name,
-    _infer_dataset_types,
-    _normalize_sensitivity,
+    _dataset_types,
+    _sensitivity,
     read_croissant,
 )
 from pitloom.messages import code_of
@@ -68,139 +67,60 @@ def test_to_str_list_filters_none_elements() -> None:
     assert _to_str_list([None, "a", None]) == ["a"]
 
 
-# ---------------------------------------------------------------------------
-# _extract_creator_name
-# ---------------------------------------------------------------------------
-
-
-def test_extract_creator_name_none() -> None:
-    assert _extract_creator_name(None) is None
-
-
-def test_extract_creator_name_string() -> None:
-    assert _extract_creator_name("Alice") == "Alice"
-
-
-def test_extract_creator_name_dict() -> None:
-    assert _extract_creator_name({"name": "Bob"}) == "Bob"
-
-
-def test_extract_creator_name_list_of_dicts() -> None:
-    assert _extract_creator_name([{"name": "Carol"}, {"name": "Dave"}]) == "Carol"
-
-
-def test_extract_creator_name_empty_dict() -> None:
-    assert _extract_creator_name({}) is None
-
-
-# ---------------------------------------------------------------------------
-# _normalize_sensitivity
+# _sensitivity
 # ---------------------------------------------------------------------------
 
 
-def test_normalize_sensitivity_none() -> None:
-    assert _normalize_sensitivity(None) is None
-
-
-def test_normalize_sensitivity_empty_string() -> None:
-    assert _normalize_sensitivity("") is None
-
-
-def test_normalize_sensitivity_yes_variants() -> None:
-    for v in ("yes", "YES", "true", "True", "1"):
-        assert _normalize_sensitivity(v) == "yes", f"failed for {v!r}"
-
-
-def test_normalize_sensitivity_no_variants() -> None:
-    for v in ("no", "NO", "false", "False", "0"):
-        assert _normalize_sensitivity(v) == "no", f"failed for {v!r}"
-
-
-def test_normalize_sensitivity_unknown_text() -> None:
-    assert _normalize_sensitivity("maybe") == "noAssertion"
-    assert _normalize_sensitivity("This dataset contains PII.") == "noAssertion"
+@pytest.mark.parametrize(
+    ("value", "word"),
+    [
+        (None, None),
+        ("", None),
+        *((v, "yes") for v in ("yes", "YES", "true", "True", "1", 1, True)),
+        *((v, "no") for v in ("no", "NO", "false", "False", "0", 0, False)),
+        ("maybe", "noAssertion"),
+        ("This dataset contains PII.", "noAssertion"),
+    ],
+    ids=repr,
+)
+def test_sensitivity(value: object, word: str | None) -> None:
+    assert _sensitivity(value) == (word, str(value).lower() in ("yes", "no"))
 
 
 # ---------------------------------------------------------------------------
-# _collect_data_types / _infer_dataset_types
+# _dataset_types
 # ---------------------------------------------------------------------------
 
 
-def test_collect_data_types_flat() -> None:
-    data = {"sc:dataType": "sc:Text"}
-    assert _collect_data_types(data) == ["sc:Text"]
-
-
-def test_collect_data_types_nested() -> None:
-    data = {
-        "cr:recordSet": [
-            {"cr:field": [{"sc:dataType": "sc:Text"}, {"sc:dataType": "sc:Integer"}]}
-        ]
-    }
-    types = _collect_data_types(data)
-    assert "sc:Text" in types
-    assert "sc:Integer" in types
-
-
-def test_collect_data_types_list_value() -> None:
-    # dataType may itself hold a list of type strings (e.g. multiple
-    # sc:dataType references on one field); non-string entries are dropped.
-    data = {"sc:dataType": ["sc:Text", "sc:Integer", 123]}
-    types = _collect_data_types(data)
-    assert types == ["sc:Text", "sc:Integer"]
-
-
-def test_collect_data_types_non_str_non_list_value_skipped() -> None:
-    # A dataType value that is neither a str nor a list (e.g. an int) is
-    # silently skipped, and the loop continues to the next dict key.
-    data = {"sc:dataType": 123, "sc:name": "Widget"}
-    assert not _collect_data_types(data)
-
-
-def test_infer_dataset_types_text_and_numeric() -> None:
-    data = {
-        "cr:recordSet": [
+@pytest.mark.parametrize(
+    ("data", "types"),
+    [
+        ({"sc:dataType": "sc:Text"}, ["text"]),
+        (
             {
-                "cr:field": [
-                    {"sc:dataType": "sc:Text"},
-                    {"sc:dataType": "sc:Integer"},
+                "cr:recordSet": [
+                    {
+                        "cr:field": [
+                            {"sc:dataType": "sc:Text"},
+                            {"sc:dataType": "sc:Integer"},
+                            {"sc:dataType": "sc:Text"},
+                        ]
+                    }
                 ]
-            }
-        ]
-    }
-    types = _infer_dataset_types(data)
-    assert "text" in types
-    assert "numeric" in types
-
-
-def test_infer_dataset_types_deduplicates() -> None:
-    data = {
-        "cr:recordSet": [
-            {
-                "cr:field": [
-                    {"sc:dataType": "sc:Text"},
-                    {"sc:dataType": "sc:Text"},
-                ]
-            }
-        ]
-    }
-    types = _infer_dataset_types(data)
-    assert types.count("text") == 1
-
-
-def test_infer_dataset_types_unknown_falls_back_to_other() -> None:
-    data = {"sc:dataType": "sc:SomeUnknownType"}
-    types = _infer_dataset_types(data)
-    assert "other" in types
-
-
-def test_infer_dataset_types_image() -> None:
-    data = {"sc:dataType": "sc:ImageObject"}
-    assert "image" in _infer_dataset_types(data)
-
-
-def test_infer_dataset_types_empty() -> None:
-    assert not _infer_dataset_types({})
+            },
+            ["text", "numeric"],
+        ),
+        # A dataType may hold a list of types; an item of no text is dropped.
+        ({"sc:dataType": ["sc:Text", "sc:Integer", 123]}, ["text", "numeric"]),
+        ({"sc:dataType": 123, "sc:name": "Widget"}, []),
+        ({"sc:dataType": "sc:SomeUnknownType"}, ["other"]),
+        ({"sc:dataType": "sc:ImageObject"}, ["image"]),
+        ({}, []),
+    ],
+    ids=["flat", "nested", "list", "number", "unknown", "image", "empty"],
+)
+def test_dataset_types(data: dict[str, Any], types: list[str]) -> None:
+    assert list(_dataset_types(data)) == types
 
 
 # ---------------------------------------------------------------------------

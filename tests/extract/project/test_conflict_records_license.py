@@ -5,7 +5,7 @@
 
 """The typed record of a licence that one source of a project states over
 another (step 8 Q14, ruled 2026-12-21, B): the one kept ``selected`` in
-``declared_license`` by ``source-order``, the other ``passed-over``, each
+``license_declared`` by ``source-order``, the other ``passed-over``, each
 the claim its entry was printed from; ``conflict/1`` is written with
 today's entries.
 
@@ -125,7 +125,7 @@ def test_a_licence_stated_over_another_is_a_typed_record(
 ) -> None:
     metadata = _write(tmp_path, files)
     held = metadata.field_conflicts["license"]
-    record = the_record(held)  # selected, declared_license, source-order
+    record = the_record(held)  # selected, license_declared, source-order
     found = []
     for candidate in record.candidates:
         source = candidate.claim.source

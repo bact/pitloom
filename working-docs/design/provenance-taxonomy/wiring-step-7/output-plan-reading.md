@@ -363,6 +363,28 @@ made here.
 
 **Needs:** 7.2c. Can be split in two along D1 and D11.
 
+**Built** (2026-12-24), as planned, with the names `license-variant` and
+`read-dependency-license-files`. The two travel as one `LicenceSettings`
+(`core/licence_settings.py`), from `PitloomConfig.assemble_options` to
+`build()` and `build_deployed()`. What the plan did not say:
+
+- The `INFO:` "variant not stated" is said after the conclusion
+  (`say_open_variants` in `_license_root_variant.py`), not when a text is read:
+  a manifest's text is read before the settings are known. So it names the
+  licence concluded, also when a stated variant decides (`GPL-2.0-or-later`
+  beside the GPL 2.0 text said "using GPL-2.0-only"), and names none when none
+  is concluded.
+- A Hub model's licence does not follow the setting: it is declared, and none
+  is concluded (`variant-default` of `read_license_text`, LicenseID's own
+  guess). Both flags have no effect on a model and on `enrich`.
+- In the run record `license_variant` is written as configured, and
+  `read_dependency_license_files` is an optional step: `off` for a model.
+- h5py (3.16.0) with D11 on still concludes `BSD-3-Clause`, not `differs` as
+  expected above: since 7.2c only its top `LICENSE` counts, not those in its
+  other folders. Measured on 144 installed packages: 142 conclude by default,
+  134 with D11 on (lost: auditwheel, librt, ml-dtypes, mypy, numpy,
+  types-pyyaml, types-setuptools, typing-extensions).
+
 ## 7.2e: what each licence file gave (about 450)
 
 **What.** One `INFO:` line for each licence file read for the root, with what it
@@ -405,20 +427,7 @@ silent; each line once per file.
 **Risks.** The name rule is the part that moves most declared licences; if the
 slice grows, it goes alone. New `INFO:` lines on every run.
 
-**Review rulings built.** A dependency's own text waits for the PyPI record
-(`WeakLicense.own_text`). Only plain UTF-8 text is a custom text. Beside a file
-that names licences without one being read (several texts, a notice, a tie, a
-near miss) no custom text is declared. At most 32 licence files are read.
-Backups and file headers are no licence files.
-
-**Second review, built.** Names: an allow-list of suffixes; a REUSE sidecar
-(`logo.png.license`) is of one other file. A `license.file` table's text is
-always declared and leaves none concluded, on the sdist route too (the member
-is read by its path). Own words beside a file that is read, with no licence
-stated, block the conclusion as a near miss does. A value whose words tell of a
-licence (`GPL`) is not passed over for a custom text. To confirm by the owner:
-`FONT-LICENSE.txt` and `LICENSE-docs` count as the package's, so one of another
-licence costs the conclusion.
+**Built**, with the review rulings: [licence-file-outcomes.md](licence-file-outcomes.md).
 
 **Needs:** 7.2b.
 

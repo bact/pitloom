@@ -172,8 +172,8 @@ def custom_texts(
     licences and is read as none (several texts, a notice): its licence is not
     told, and the text is not all there is."""
     for read in declared:
-        value = read.statement.written if read.is_value else None
-        if read.declares or read.is_broken or (value and tells_a_licence(value)):
+        tells = read.is_value and tells_a_licence(read.statement)
+        if read.declares or read.is_broken or tells:
             return []
     if any(read.statement.outcome in _UNREAD for read in files):
         return []

@@ -353,7 +353,7 @@ Limits of what was run:
     form on `main` still writes hyphens and changes with `fields/2`),
     and the keys of conflict.md's record shape are as that page has
     them. New names these pages introduce: the run-record setting
-    name `read_dependency_license_files` is snake_case; its
+    name `dependency_license_file_read` is snake_case; its
     `pyproject.toml` key is proposed with hyphens, as the existing
     keys of `[tool.pitloom]` are, which rule 3 does not name; the
     `agrees` entry of Q7 uses one-word keys only. No other example

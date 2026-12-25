@@ -125,10 +125,6 @@ def written_provenance(meta: DatasetMetadata) -> dict[str, str]:
     return {k: v for k, v in meta.provenance.items() if k not in unwritten}
 
 
-#: A dataset's licence provenance when its metadata records none.
-DATASET_LICENSE_SOURCE = "Source: Dataset metadata"
-
-
 def _build_dataset_package(
     meta: DatasetMetadata,
     creation_info: spdx3.CreationInfo,
@@ -198,7 +194,7 @@ def add_dataset_license(
     *,
     escapes: StatementEscapes | None = None,
 ) -> list[tuple[str, spdx3.Element]]:
-    """The ``hasDeclaredLicense`` (``hasConcludedLicense`` for a value
+    """The ``hasDeclaredLicense`` (``hasConcludedLicense`` for an entry
     with no source) from *dataset_pkg* to each licence *meta* states,
     in order, with the provenance its reader recorded; the licence
     elements and relationships, labelled for the display-text warning.
@@ -214,7 +210,7 @@ def add_dataset_license(
         for labelled in add_license_relationships(
             licence,
             require_spdx_id(dataset_pkg),
-            meta.provenance.get("license", DATASET_LICENSE_SOURCE),
+            meta.provenance.get("license", ""),
             doc,
             exporter,
             provenance_config,

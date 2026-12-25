@@ -30,6 +30,7 @@ _ALLOWED: Final = {
     ("build-failed", "%(number)s wheels"): "0 or 2 or more: the line says 'not one'",
     ("file-ambiguous", "%(number)s sdists"): _TWO_OR_MORE,
     ("file-ambiguous", "%(number)s wheels"): _TWO_OR_MORE,
+    ("fragment-id-conflict/reference", "%(number)s elements"): _TWO_OR_MORE,
     ("git-url-invalid", "%(limit)s characters"): _CAP,
     ("hf-url-invalid", "%(limit)s characters"): _CAP,
     ("metadata-invalid", "%(number)s digits"): _CAP,

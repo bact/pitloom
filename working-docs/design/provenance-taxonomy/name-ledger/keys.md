@@ -113,8 +113,8 @@ Spelt: snake_case, singular.
 
 | Name | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- |
-| `concluded_license` | `core.claim.conflict` | ruled, to change, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) | becomes `license_concluded` |
-| `declared_license` | `core.claim.conflict` | ruled, to change, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) | becomes `license_declared` |
+| `license_concluded` | `core.claim.conflict` | ruled, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) |  |
+| `license_declared` | `core.claim.conflict` | ruled, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) |  |
 
 ## Schema marker (7)
 

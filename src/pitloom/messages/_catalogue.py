@@ -77,6 +77,7 @@ from pitloom.messages import (
     _usage_unusable,
     _wheel_sboms,
     _wheels,
+    claims,
 )
 from pitloom.messages._summary import Summary
 from pitloom.messages._types import Message
@@ -168,6 +169,7 @@ MESSAGES: Final = _by_code(
         *_sbom_name.ENTRIES,
         *_datasets.ENTRIES,
         *_text_unsafe.ENTRIES,
+        *claims.ENTRIES,
     )
 )
 

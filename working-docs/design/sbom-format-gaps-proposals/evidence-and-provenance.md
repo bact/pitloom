@@ -82,8 +82,7 @@ Today:
 - **Fact**: what became of each source consulted for a value (used,
   refused, a reader not run, over a size limit), and why a property has
   no value, in a class (`fault`, `limit`, `policy`, `denied`,
-  `reference`, `unable`; names ruled, `unable` still spelt `not-able` in the
-  code).
+  `reference`, `unable`; names ruled).
 - **SPDX 3.0.1**: absence states nothing. The nearest terms are narrow:
   [`security_justificationType`][just-301] for a VEX status only;
   [`NoAssertionElement`][noassert-301] and `NoneElement` wherever the

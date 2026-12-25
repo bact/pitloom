@@ -158,6 +158,11 @@ def _v(label: str, expect: str, *args: str) -> Variant:
     return Variant(label, _fixed(*args), expect)
 
 
+def _toggle(name: str, on: str, off: str) -> list[Variant]:
+    """The two spellings of a flag that is on or off."""
+    return [_v(f"--{name}", on, f"--{name}"), _v(f"--no-{name}", off, f"--no-{name}")]
+
+
 _BUILD_FLAGS = (
     "covered by tests/test_build_flag_warnings.py (every flag combination, "
     "every surface, real argv) and checks B1-B7 (real process)"
@@ -241,32 +246,17 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
         for command in ("wheel", "env")
     },
     # An enrichment fragment has no run record, so nothing tells the setting.
-    ("enrich", "--use-lockfile"): [
-        _v("--use-lockfile", "same", "--use-lockfile"),
-        _v("--no-use-lockfile", "same", "--no-use-lockfile"),
-    ],
+    ("enrich", "--use-lockfile"): _toggle("use-lockfile", "same", "same"),
     "<target>": f"exclude:{_TARGET}",
     "<project_dir>": f"exclude:{_TARGET}",
     "<wheel_files>": f"exclude:{_TARGET}",
     "<fragments_dir>": f"exclude:{_TARGET}",
     "<paths>": f"exclude:{_TARGET}",
     "<sbom>": f"exclude:{_TARGET}",
-    "--describe-relationship": [
-        _v("--describe-relationship", "changes", "--describe-relationship"),
-        _v("--no-describe-relationship", "same", "--no-describe-relationship"),
-    ],
-    "--enrich": [
-        _v("--enrich", "any", "--enrich"),
-        _v("--no-enrich", "same", "--no-enrich"),
-    ],
-    "--extract-file-header": [
-        _v("--extract-file-header", "same", "--extract-file-header"),
-        _v("--no-extract-file-header", "changes", "--no-extract-file-header"),
-    ],
-    "--content-type": [
-        _v("--content-type", "changes", "--content-type"),
-        _v("--no-content-type", "same", "--no-content-type"),
-    ],
+    "--describe-relationship": _toggle("describe-relationship", "changes", "same"),
+    "--enrich": _toggle("enrich", "any", "same"),
+    "--extract-file-header": _toggle("extract-file-header", "same", "changes"),
+    "--content-type": _toggle("content-type", "changes", "same"),
     # The matrix runs no Model Provenance Kit: PATH is one empty directory,
     # whatever the machine has installed. A live cell (generate, project,
     # model, enrich, embed-wheel --project-dir) stops: exit 1,
@@ -299,10 +289,7 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
         ),
         _v("0", "exit:2", "--provenance-scan-timeout", "0"),
     ],
-    "--scan-model-usage": [
-        _v("--scan-model-usage", "changes", "--scan-model-usage"),
-        _v("--no-scan-model-usage", "same", "--no-scan-model-usage"),
-    ],
+    "--scan-model-usage": _toggle("scan-model-usage", "changes", "same"),
     # Live on `wheel`, whose fixture wheel holds a GGUF; inert on every other
     # cell (models read from a project directory, or no wheel at all).
     "--trust-model-files": [
@@ -329,6 +316,15 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
         ),
         _v("invalid", "exit:2", "--content-type-detector", "bogus"),
     ],
+    # A model has no concluded licence and no dependencies: both warn there.
+    "--license-variant": [
+        _v("or-later", "changes", "--license-variant", "or-later"),
+        _v("only", "same", "--license-variant", "only"),
+        _v("invalid", "exit:2", "--license-variant", "bogus"),
+    ],
+    "--read-dependency-license-files": _toggle(
+        "read-dependency-license-files", "changes", "same"
+    ),
     "--max-source-metadata-bytes": [
         _v("8", "any", "--max-source-metadata-bytes", "8"),
         _v("1", "exit:2", "--max-source-metadata-bytes", "1"),
@@ -398,10 +394,7 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
         _v("text", "contains:matrix comment", "--creation-comment", "matrix comment")
     ],
     # The matrix's project has no lock file: only the run record changes.
-    "--use-lockfile": [
-        _v("--use-lockfile", "same", "--use-lockfile"),
-        _v("--no-use-lockfile", "changes", "--no-use-lockfile"),
-    ],
+    "--use-lockfile": _toggle("use-lockfile", "same", "changes"),
     "--sbom": [
         Variant(
             "external SBOM",
