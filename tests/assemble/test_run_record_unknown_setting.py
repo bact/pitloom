@@ -31,7 +31,7 @@ from pitloom.assemble.spdx3._run_record import run_statement
 from pitloom.assemble.spdx3.run_record_check import unknown_settings
 from pitloom.core.run_settings import RUN_SETTING_NAMES
 from pitloom.logging_config import CODE_ATTR
-from pitloom.messages.fragments import say_settings_unknown
+from pitloom.messages.fragment_merges import say_settings_unknown
 from tests._assembling import ALL_SETTINGS_RUN
 from tests.assemble.test_run_record_remerge import _wheel
 from tests.extract.conftest import (

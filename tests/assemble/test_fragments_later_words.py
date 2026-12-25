@@ -23,7 +23,7 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_merged_sbom, generate_wheel_sbom
-from pitloom.assemble.spdx3._fragments_later_words import say_later_words
+from pitloom.assemble.spdx3._fragments_later_words import LaterWords
 from pitloom.assemble.spdx3._run_record_check import default_words
 from pitloom.assemble.spdx3._run_record_merge import RunReach
 from pitloom.assemble.spdx3.fragments import merge_fragments
@@ -67,6 +67,13 @@ def _said(caplog: pytest.LogCaptureFixture, code: str = _WORD) -> list[str]:
 
 def _warnings(caplog: pytest.LogCaptureFixture) -> list[str]:
     return [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
+
+
+def _say_words(*held: spdx3.SHACLObject) -> None:
+    """The lines on *held*, a fragment merged as it is."""
+    words = LaterWords()
+    words.open_fragment(held, "f.json", {})
+    words.say(held, lambda obj: str(getattr(obj, "subject", None) or obj.spdxId))
 
 
 def _conflict(status: str, grade: str = "incompatible") -> str:
@@ -398,7 +405,7 @@ def test_a_statement_that_holds_no_word_says_nothing(
     )
     held = [spdx3.Annotation(statement=text) for text in (known, "[1]", "x")]
     with caplog.at_level(logging.INFO):
-        say_later_words(held, "f.json", {})
+        _say_words(*held)
     assert not caplog.records
     assert not default_words({"default": {"a": "x"}})
     assert not default_words({"default": []})

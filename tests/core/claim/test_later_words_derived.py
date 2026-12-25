@@ -37,6 +37,17 @@ pytestmark = [pytest.mark.platform, pytest.mark.handed_in_bad_data]
 _AUTHOR = {**_PASSED, "asserter": "sbom-author"}
 _TOOL = {**_PASSED, "asserter": "sbom-tool", "basis": "measured"}
 _LICENCE = {**_SELECTED, "slot": "license_declared"}
+_MATCHED = {**_PASSED, "method": "matched", "tool": "t", "technique": _LATER}
+_NO_SOURCE = {k: v for k, v in _TOOL.items() if k not in ("kind", "source")}
+
+
+def _licence(candidate: dict[str, Any]) -> dict[str, Any]:
+    """A record of a licence, *candidate* first."""
+    return {
+        **_statement(candidate, _PASSED),
+        "field": "license",
+        "rule": {"license_declared": "source-order"},
+    }
 
 
 def _listed(*candidates: dict[str, Any], rule: str) -> dict[str, Any]:
@@ -60,11 +71,13 @@ _BOTH = (
     [
         (
             "licence-slot-wrong",
-            {
-                **_statement({**_LICENCE, "asserter": _LATER}, _PASSED),
-                "field": "license",
-                "rule": {"license_declared": "source-order"},
-            },
+            _licence({**_LICENCE, "asserter": _LATER}),
+        ),
+        (
+            "technique-without-method",
+            _statement(
+                _SELECTED, {**_PASSED, "asserter": _LATER, "technique": "stated-count"}
+            ),
         ),
         (
             "technique-without-method",
@@ -149,6 +162,88 @@ def test_a_problem_that_follows_from_a_later_word_is_forgiven(
     assert read.usable_record is not None, read.problems
 
 
+@pytest.mark.parametrize(
+    "statement",
+    [
+        # Of an SBOM author, the kind decides whether it may be declared.
+        _licence({**_LICENCE, "asserter": "sbom-author", "kind": _LATER}),
+        # The technique decides whether a match is the originator's.
+        _statement(_SELECTED, _MATCHED),
+        # A method or technique of the tool's own decides on the source.
+        _statement(_SELECTED, {**_NO_SOURCE, "method": "derived", "technique": _LATER}),
+        _statement(
+            _SELECTED,
+            {**_NO_SOURCE, "asserter": _LATER, "method": "synthesized"},
+        ),
+        _statement(
+            _SELECTED,
+            {
+                **_NO_SOURCE,
+                "asserter": _LATER,
+                "method": "derived",
+                "technique": "merkle-root",
+            },
+        ),
+    ],
+    ids=[
+        "licence-slot-of-kind",
+        "asserter-of-technique",
+        "source-of-technique",
+        "source-of-asserter",
+        "source-of-asserter-root",
+    ],
+)
+def test_what_a_later_word_and_the_other_facets_decide_is_forgiven(
+    statement: dict[str, Any],
+) -> None:
+    read = parse_conflict_statement(statement)
+    assert read.unknown
+    assert read.usable_record is not None, read.problems
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        # Known words in place of the later one: a fault as before.
+        _licence({**_LICENCE, "asserter": "sbom-author"}),
+        _licence({**_LICENCE, "asserter": "sbom-author", "kind": _LATER, "slot": "x"}),
+        _licence({**_LICENCE, "asserter": "ai-agent", "kind": _LATER}),
+        _statement(_SELECTED, {**_MATCHED, "technique": "content-type"}),
+        # No technique leaves these the asserter's.
+        _statement(_SELECTED, {**_MATCHED, "asserter": "other-party"}),
+        _statement(_SELECTED, {**_MATCHED, "kind": "linked-document"}),
+        _statement(_SELECTED, {**_MATCHED, "method": "derived"}),
+        _statement(
+            _SELECTED, {**_NO_SOURCE, "method": "derived", "technique": "content-hash"}
+        ),
+        _statement(_SELECTED, {**_NO_SOURCE, "asserter": _LATER, "method": "parsed"}),
+        _statement(
+            _SELECTED,
+            {
+                **_NO_SOURCE,
+                "asserter": "originator",
+                "basis": "declared",
+                "technique": _LATER,
+            },
+        ),
+    ],
+    ids=[
+        "author-of-known-kind",
+        "no-such-slot",
+        "agent",
+        "known-technique",
+        "other-party",
+        "linked-document",
+        "derived",
+        "known-no-source",
+        "later-asserter-parsed",
+        "originator-no-source",
+    ],
+)
+def test_what_no_later_word_decides_stands(statement: dict[str, Any]) -> None:
+    assert parse_conflict_statement(statement).usable_record is None
+
+
 def _run(**changed: Any) -> dict[str, Any]:
     record = {**_DEFAULT, "applies_to": ["file"], **changed}
     return {
@@ -167,8 +262,16 @@ def _run(**changed: Any) -> dict[str, Any]:
         # reason.
         {"basis": _LATER, "reason": "reader-not-run"},
         {"basis": "not-measured", "reason": _LATER},
+        # asserter-not-tool, of an originator's match by a later technique.
+        {
+            "asserter": "originator",
+            "basis": "declared",
+            "method": "matched",
+            "technique": _LATER,
+            "tool": "t",
+        },
     ],
-    ids=["reason-not-allowed", "reason-unknown"],
+    ids=["reason-not-allowed", "reason-unknown", "asserter-not-tool"],
 )
 def test_a_default_is_forgiven_what_follows_from_its_later_word(
     changed: dict[str, str],
