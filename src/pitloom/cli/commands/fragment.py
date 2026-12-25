@@ -87,12 +87,12 @@ def _run_fragment_validate(args: argparse.Namespace) -> int:
 
 def _element_count(data: Any) -> int | None:
     """How many entries the JSON document *data* has: those of its
-    ``@graph``, or 1 when it is one element alone, else 0. ``None`` when it is
+    ``@graph``, or 1 when it is one element alone (it has a type), else 0. ``None`` when it is
     no object, or its ``@graph`` no array."""
     if not isinstance(data, dict):
         return None
     if "@graph" not in data:
-        return int(bool(data.keys() - {"@context"}))
+        return int("type" in data or "@type" in data)
     graph = data["@graph"]
     return len(graph) if isinstance(graph, list) else None
 
