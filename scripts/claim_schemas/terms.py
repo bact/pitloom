@@ -6,9 +6,10 @@
 hold them: a term, its class and its definition where the code has one,
 and whether its name is provisional.
 
-A definition is the technique registry's own sentence, copied; the
-closed lists of :data:`pitloom.core.claim.VOCABULARIES` hold words only,
-so their terms have none, and :func:`undefined` lists each.
+A definition is the technique registry's own sentence, or, for the
+closed lists and the classes of a reason,
+:data:`pitloom.core.claim.definitions.DEFINITIONS`; :func:`undefined`
+lists each term with neither.
 
 See also: ``scripts/generate_claim_schemas.py`` (the pages).
 """
@@ -19,6 +20,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.definitions import DEFINITIONS
 
 __all__ = [
     "REASON_CLASS",
@@ -63,12 +65,16 @@ class Vocabulary:
         return tuple(term.name for term in self.terms if term.definition is None)
 
 
-def _term(name: str) -> Term:
+def _term(vocabulary: str, name: str) -> Term:
     registered = cm.TECHNIQUES_BY_NAME.get(name)
     return Term(
         name=name,
         group=cm.reason_class(name) or cm.technique_class(name),
-        definition=None if registered is None else registered.definition,
+        definition=(
+            DEFINITIONS.get(vocabulary, {}).get(name)
+            if registered is None
+            else registered.definition
+        ),
         provisional=name in cm.PROVISIONAL,
     )
 
@@ -84,7 +90,7 @@ def vocabularies() -> list[Vocabulary]:
     )
     named[REASON_CLASS] = cm.REASON_CLASSES
     return [
-        Vocabulary(name, tuple(_term(word) for word in values))
+        Vocabulary(name, tuple(_term(name, word) for word in values))
         for name, values in sorted(named.items())
     ]
 

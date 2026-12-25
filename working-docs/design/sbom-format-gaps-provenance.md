@@ -338,3 +338,41 @@ ledger's.
 - Evidence: `tests/test_undecodable_name_routes.py`
 - Status: noted
 - Date: 2026-12-24
+
+### FG-49 `publishedBy` is not for a dataset
+
+- Format and version: SPDX 3.0.1 and the 3.1-dev model, Core profile
+- Element or property: `RelationshipType` `publishedBy`
+- Fact to record: who published a `dataset_DatasetPackage`
+- Pitloom today: `publishedBy` from the dataset to an Agent
+  (`add_dataset_creator_agent`, `src/pitloom/assemble/spdx3/dataset.py`); the
+  SBOM does not say it departs from the definition
+- Why imprecise: wrong meaning. The released 3.0.1 prose defines
+  `publishedBy` for a `from` Vulnerability, so this is Pitloom's departure;
+  no shape of 3.0.1 refuses it, the 3.1 draft's rule does
+- Proposal: Pitloom could write the dataset's `originatedBy`, a property of
+  every Artifact, as it does for a model. To SPDX: widen `publishedBy` to any
+  Artifact, or name the property a dataset's publisher goes in (see FG-5)
+- Evidence: [validator-limits.md](../implementation/validator-limits.md),
+  `tests/test_spdx31_relationship_ends.py`
+- Status: noted
+- Date: 2026-12-25
+
+### FG-50 `hasInput` is not from a dataset
+
+- Format and version: SPDX 3.0.1 and the 3.1-dev model, Core profile
+- Element or property: `RelationshipType` `hasInput`
+- Fact to record: a `loom.run` made an output dataset from input datasets
+- Pitloom today: `hasInput` from the output `dataset_DatasetPackage` to the
+  inputs (`_loom_active_run.py`); no Build element is written
+- Why imprecise: wrong meaning. The 3.0.1 prose says the `from` of
+  `hasInput` is a Build. The 3.1 draft's prose says "`from` Element", while
+  its rule still asks for a Build, DefinedProcess or Action
+- Proposal: Pitloom could write `descendantOf` from the output to the inputs,
+  or `generates` from an input to the output: neither needs a Build, and
+  `descendantOf` is what it writes for a model made from a model. To SPDX:
+  make the draft's prose and rule for `hasInput` agree
+- Evidence: [validator-limits.md](../implementation/validator-limits.md),
+  `tests/test_spdx31_relationship_ends.py`
+- Status: noted
+- Date: 2026-12-25
