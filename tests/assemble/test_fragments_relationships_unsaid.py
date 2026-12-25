@@ -346,6 +346,23 @@ def test_many_are_not_compared_each_with_each(
     assert max(passes) in range(39, 2 * len(ids))
 
 
+def test_a_comment_a_fold_rewrites_is_found_as_it_is_now(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The first fold gives the kept comment the form the later two have, so
+    the third is one with the first, not the one the fourth folds into."""
+    apart, joined = "derivation: finetune; derivation: merge", "finetune, merge"
+    fourth = f"{_FRAG}#Relationship-11"
+    edges = [
+        _other(_OTHER, comment=apart),
+        _other(_THIRD, comment=f"derivation: {joined}"),
+        _other(fourth, comment=f"derivation: {joined}", completeness="incomplete"),
+    ]
+    base = _base(_other(_KEPT, comment=apart, completeness="complete"))
+    sbom = _same(_merged(tmp_path, base, fragment_graph(edges, _FRAG), monkeypatch))
+    assert sorted(_ids(sbom)) == sorted([_KEPT, fourth])
+
+
 def test_a_note_on_the_base_s_own_id_adds_to_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

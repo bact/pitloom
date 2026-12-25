@@ -45,7 +45,9 @@ from __future__ import annotations
 
 import logging
 import re
+from bisect import insort
 from functools import partial
+from operator import itemgetter
 from typing import Any, Final, TypeAlias
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -176,20 +178,26 @@ def _amend_group(
     document's annotations say."""
     first = rels[0]
     # Only those that say the same are compared with each other: edges of the
-    # type other that differ take linear time.
-    alike: dict[Any, list[spdx3.Relationship]] = {notes.said_by(first): [first]}
-    for rel in rels[1:]:
+    # type other that differ take linear time. Each with its place in *rels*.
+    alike: dict[Any, list[tuple[int, spdx3.Relationship]]] = {
+        notes.said_by(first): [(0, first)]
+    }
+    for place, rel in enumerate(rels[1:], start=1):
         said = notes.said_by(rel)
         # One nothing is said of is no other's restatement.
         same = [] if notes.unsaid(rel) else alike.setdefault(said, [])
         clash = partial(_first_conflict, other=rel, notes=notes)
-        target = next((k for k in same if clash(k) is None), None)
+        target = next((k for k in same if clash(k[1]) is None), None)
         if target is None:
             apart[require_spdx_id(first), require_spdx_id(rel)] = clash(first) or ""
-            same.append(rel)
+            same.append((place, rel))
             continue
-        _fold(target, rel, merge)
-        id_map[require_spdx_id(rel)] = require_spdx_id(target)
+        _fold(target[1], rel, merge)
+        id_map[require_spdx_id(rel)] = require_spdx_id(target[1])
+        if (now := notes.said_by(target[1])) != said:
+            # The fold wrote its comment in another form: later ones have that.
+            same.remove(target)
+            insort(alike.setdefault(now, []), target, key=itemgetter(0))
 
 
 def _amend_once(
