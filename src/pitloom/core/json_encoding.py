@@ -68,5 +68,5 @@ def failed_as_utf8(exc: BaseException) -> bool:
     decode as that, and the decoder's own text says so."""
     return (
         isinstance(exc, UnicodeDecodeError)
-        and codecs.lookup(exc.encoding).name == "utf-8"
+        and exc.encoding == "utf-8"  # else utf-16-le and so on
     )

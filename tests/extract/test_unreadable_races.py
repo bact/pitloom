@@ -160,6 +160,7 @@ def test_an_error_is_the_archives_only_where_it_is_read(
     with pytest.raises(OSError) as caught:
         _sdist_scan.scan_archive(path)
     if step == "caller":
+        # pylint: disable-next=protected-access
         with pytest.raises(OSError) as own, _sdist_scan._opened(path, None):
             raise failed
         assert own.value is failed

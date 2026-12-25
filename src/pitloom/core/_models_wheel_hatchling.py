@@ -110,12 +110,15 @@ def _confine(builder: WheelBuilder, project_dir: Path) -> None:
 
 def _default_paths(builder: WheelBuilder) -> list[str]:
     """The files of the project's name Hatchling looks for when no setting
-    names a package to ship, absolute."""
-    core = builder.metadata.core
-    names = dict.fromkeys(
-        builder.normalize_file_name_component(name)
-        for name in (core.raw_name, core.name)
-    )
+    names a package to ship, absolute; none for a project with no usable
+    name, which the listing that comes next says."""
+    try:
+        core = builder.metadata.core
+        given = (core.raw_name, core.name)
+    except (TypeError, ValueError) as exc:
+        reraise_internal(exc)
+        return []
+    names = dict.fromkeys(map(builder.normalize_file_name_component, given))
     return [
         os.path.join(builder.root, *above, name, "__init__.py")
         for name in names
