@@ -389,7 +389,6 @@ def test_an_older_fragments_caller_goes_only_for_the_same_caller(
         (LoomCaller("sdist PKG-INFO", "f"), LoomCaller("PKG-INFO", "f"), False),
         (LoomCaller("t.py", "f, function: g"), LoomCaller("t.py", "g"), False),
         (LoomCaller("t.py", "f)"), LoomCaller("t.py", "f)"), True),
-        (None, LoomCaller("unknown", ""), False),
     ],
     ids=[
         "comma-part",
@@ -398,11 +397,10 @@ def test_an_older_fragments_caller_goes_only_for_the_same_caller(
         "archive-label-other",
         "function-in-function",
         "bracket",
-        "no-function",
     ],
 )
 def test_a_callers_script_and_function_are_compared_whole(
-    old: LoomCaller | None, new: LoomCaller, folded: bool, old_first: bool
+    old: LoomCaller, new: LoomCaller, folded: bool, old_first: bool
 ) -> None:
     """The names are user text: no part of one, and no file an archive's
     label stands for, is the same caller."""
@@ -410,6 +408,18 @@ def test_a_callers_script_and_function_are_compared_whole(
     lines = [line, _new(new)] if old_first else [_new(new), line]
     kept = one_comment_form("\n".join(lines)).split("\n")
     assert kept == ([_new(new)] if folded else lines)
+
+
+@pytest.mark.parametrize("old_first", [True, False], ids=["old-first", "new-first"])
+def test_an_older_unknown_caller_is_no_caller_of_that_name(old_first: bool) -> None:
+    """What an earlier release wrote with no caller found names no function."""
+    old = (
+        "Metadata provenance: package: Source: unknown | Method: "
+        "inspect_caller (tool: pitloom.loom)"
+    )
+    lines = [old, _new(LoomCaller("unknown", ""))]
+    lines = lines if old_first else lines[::-1]
+    assert one_comment_form("\n".join(lines)).split("\n") == lines
 
 
 @pytest.mark.parametrize(
@@ -420,13 +430,14 @@ def test_a_callers_script_and_function_are_compared_whole(
             "Source: sub/train.py | Method: inspect_caller "
             "(tool: pitloom.loom, function: fit)",
         ),
-        (None, "Source: unknown | Method: inspect_caller (tool: pitloom.loom)"),
+        (None, ""),
     ],
     ids=["caller", "no-caller"],
 )
 def test_the_start_of_a_declared_licences_entry_is_the_older_text(
     caller: LoomCaller | None, text: str
 ) -> None:
+    """Empty with no caller found."""
     assert licence_caller_text(caller) == text
 
 

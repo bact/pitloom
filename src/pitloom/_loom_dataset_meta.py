@@ -37,12 +37,15 @@ from pitloom.assemble.spdx3.dataset import (
     set_dataset_fields,
     written_provenance,
 )
+from pitloom.core import invocation
+from pitloom.core.claim import ORIGINATOR
 from pitloom.core.dataset_metadata import (
     FOLLOWER_FIELDS,
     DatasetMetadata,
     provenance_key,
 )
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.legacy_entry import NO_FIELD, LegacyForm, legacy_claim_entry
 from pitloom.core.model_name_cap import (
     MODEL_NAME_CAP,
     cap_model_name,
@@ -122,6 +125,34 @@ def _declared_licence(value: str | None) -> str | None:
     return None if licence is None else licence.text
 
 
+def _is_stdlib_file(path: str) -> bool:
+    """Whether *path* is a file of the standard library, not of a package
+    installed below it (``site-packages``, ``dist-packages``). An
+    interpreter whose ``os`` has no file shows none."""
+    library = getattr(os, "__file__", None)
+    if library is None:
+        return False
+    root, file = Path(library).resolve().parent, Path(path).resolve()
+    return invocation.under(file, root) and not (
+        {"site-packages", "dist-packages"} & set(file.parts[len(root.parts) :])
+    )
+
+
+def _script_text() -> str:
+    """The start of a declared licence's entry when the loom caller was not
+    found, printed as every licence entry is: the script that called
+    Pitloom, told from the package's own files by its folder, so a script
+    named as a loom module (``loom.py``) is found; no function is named.
+    Empty, no entry, when only the interpreter's or the standard library's
+    own code called (the import system, a thread's runner), or the
+    interpreter hides its frames."""
+    path = invocation.find_caller_file()
+    if path is None or path.startswith("<frozen ") or _is_stdlib_file(path):
+        return ""
+    claim = invocation.caller_claim("license", asserter=ORIGINATOR)
+    return legacy_claim_entry(claim, LegacyForm(field=NO_FIELD))
+
+
 def read_sources(
     name: str,
     *,
@@ -132,6 +163,9 @@ def read_sources(
     """What the sources of the loom dataset *name* state, unmerged. Each
     file is opened as given; its provenance names it from the current
     directory (:func:`~pitloom._loom_caller.cwd_relative_label`).
+    *caller_info* starts the entry of *license_declared*
+    (:func:`~pitloom._loom_claims.licence_caller_text`); empty, the entry
+    names the calling script alone (:func:`_script_text`).
 
     Raises:
         ValueError: *croissant* is a URL (``option-invalid``), or cannot be
@@ -140,9 +174,11 @@ def read_sources(
     sources = DatasetSources()
     licence = _declared_licence(license_declared)
     if licence is not None:
-        provenance = {
-            "license": provenance_segment(caller_info, "Field", "license_declared")
-        }
+        provenance = {}
+        started = caller_info or _script_text()
+        if started:
+            entry = provenance_segment(started, "Field", "license_declared")
+            provenance["license"] = entry
         sources.declared.append(
             DatasetMetadata(name, license=licence, provenance=provenance)
         )

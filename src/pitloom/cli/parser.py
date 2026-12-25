@@ -14,6 +14,7 @@ from typing import Any, Final, NoReturn
 
 from pitloom.__about__ import __version__
 from pitloom.cli._parser_credentials import add_credential_arguments
+from pitloom.cli._parser_licences import add_licence_arguments
 from pitloom.cli._path_args import non_empty_path
 from pitloom.cli.commands.embed_wheel import add_parser as add_embed_wheel
 from pitloom.cli.commands.enrich import add_parser as add_enrich
@@ -282,6 +283,7 @@ def _build_parent_parser() -> argparse.ArgumentParser:
             "without --provenance-scan."
         ),
     )
+    add_licence_arguments(parent)
     add_credential_arguments(parent)
     parent.add_argument(
         "--max-model-extract-bytes",
