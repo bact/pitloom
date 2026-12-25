@@ -13,7 +13,7 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `technique`: the exact procedure that got a value.
 
-The string assigned to a named attribute of a module, found in its source
-without running it.
+The value a source file assigns to a name, such as a module's __version__, or
+that a project's version pattern picks out of it, found without running it.
 
 Method: [`parsed`](parsed.md).

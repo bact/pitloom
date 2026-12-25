@@ -13,6 +13,7 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `technique`: the exact procedure that got a value.
 
-A header code mapped to its documented meaning.
+A code or word a file holds, mapped to its documented meaning or to the SPDX
+word for it.
 
 Method: [`derived`](derived.md).

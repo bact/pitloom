@@ -13,5 +13,4 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `conclusion-rule`: the rule by which a licence was concluded.
 
-One text that two licence ids share states no variant and nothing names one, so
-the default variant is taken.
+What is stated or matched gives no variant, so the default variant is taken.

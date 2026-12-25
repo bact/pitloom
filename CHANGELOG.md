@@ -454,6 +454,8 @@ and this project adheres to
   wheel of a project with a lock file, to set `use-lockfile = false` ([#914])
 - The error for a registry of another namespace or root says deleting it loses
   its ids ([#914])
+- A validation that could not reach `spdx.org` ends in
+  `[validation-network-failed]`, no longer `[sbom-invalid]` ([#921])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -574,6 +576,7 @@ and this project adheres to
 [#916]: https://github.com/bact/pitloom/pull/916
 [#917]: https://github.com/bact/pitloom/pull/917
 [#918]: https://github.com/bact/pitloom/pull/918
+[#921]: https://github.com/bact/pitloom/pull/921
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

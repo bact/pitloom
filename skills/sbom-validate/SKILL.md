@@ -49,10 +49,12 @@ It does not check the type at either end of a relationship: a
 
 Nor does it read a provenance record, JSON text in an `Annotation`'s
 `statement`. Its `schema` value comes from the SBOM, so it is untrusted: fetch
-only if it starts with `https://bact.github.io/pitloom/provenance/`, then
-validate with `jsonschema` (installed with spdx3-validate) against that value
-plus `/schema.json`. Older markers (`conflict/1`, `fields/1`) and others, such
-as `https://pitloom.dev/...`, have no schema here.
+only if it starts with `https://bact.github.io/pitloom/provenance/` and holds
+no `..`, `?` or `#`, then validate with `jsonschema` (installed with
+spdx3-validate) against that value plus `/schema.json`. No schema here:
+`fields/1` and `https://pitloom.dev/...` of older releases, and `conflict/1`,
+which this version still writes for a library caller's list with provenance
+text it does not recognise.
 
 Part of a trio with `sbom-generate` and `sbom-enrich` (install all three):
 it refers to sections of `sbom-generate`.
@@ -129,10 +131,12 @@ validated ...`) stops the run before any is checked: run the others without it.
 CycloneDX file, say), `has unknown version @context` a version the validator
 does not know: report "not checked, not SPDX 3.0", never "invalid SBOM".
 `Failed to read @context https://spdx.org/... <urlopen error ...>` means the
-validator could not reach `spdx.org`, which it needs on every run. The line
-after it is still coded `[sbom-invalid]` (`could not be validated`), for a valid
-SBOM too, and no file is at fault: leaving one out does not help. Report "not
-checked, no network access to spdx.org", never "invalid SBOM".
+validator could not reach `spdx.org` (it redirects to `spdx.github.io`), which
+it needs on every run. The line
+after it ends `[validation-network-failed]` (exit 1; `validate-wheel` prints
+`STATUS=failed`) and says nothing about the SBOM, and no file is at fault:
+leaving one out does not help. Report "not checked, no network access to
+spdx.org and spdx.github.io", never "invalid SBOM".
 
 To validate several related documents (e.g. a base SBOM plus a fragment
 that declares an `ExternalMap` for the base ids it uses) and additionally
