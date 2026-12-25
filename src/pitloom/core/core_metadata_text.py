@@ -26,6 +26,7 @@ from importlib.metadata import Distribution, PackagePath
 from typing import Final, NamedTuple
 
 from pitloom.core._models_wheel_types import is_dist_info_path
+from pitloom.core.internal_error import reraise_internal
 from pitloom.messages.text import (
     warn_identity_replaced,
     warn_metadata_no_headers,
@@ -240,7 +241,8 @@ def installed_files(dist: Distribution) -> tuple[list[PackagePath], bool]:
     files are still listed."""
     try:
         found = list(dist.files or ())
-    except (OSError, TypeError, ValueError, csv.Error):
+    except (OSError, TypeError, ValueError, csv.Error) as exc:
+        reraise_internal(exc)
         found, partial = _files_by_row(dist)
         if partial:
             return found, True
