@@ -454,8 +454,7 @@ def test_an_older_sboms_conclusion_is_not_the_authors(
 
 
 def _take_the_id_of(sbom: Path, kind: str, fragment: Path) -> None:
-    """Give the conclusion of *fragment* the id of the relationship of the
-    type *kind* of the main package of *sbom*."""
+    """Give the conclusion of *fragment* the id of *sbom*'s of type *kind*."""
     package = _package(sbom)
     (taken,) = (
         e["spdxId"]
@@ -495,8 +494,6 @@ def test_pitlooms_conclusion_that_goes_is_not_said_to_be_kept(
     _take_the_id_of(sbom, "hasConcludedLicense", fragment)
     capfd.readouterr()
     merged = _merge(tmp_path, [sbom, fragment])
-    kinds = [e.get("relationshipType") for e in merged]
-    assert kinds.count("hasConcludedLicense") == 1
+    assert sum("hasConcludedLicense" in e.values() for e in merged) == 1
     said = capfd.readouterr().err
-    assert _CODE in said
-    assert "both kept" not in said
+    assert _CODE in said and "both kept" not in said
