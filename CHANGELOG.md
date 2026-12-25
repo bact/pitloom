@@ -279,8 +279,10 @@ and this project adheres to
   `Annotation-run-1` (was `Annotation-1`, `RunRecord-1`) ([#890])
 - Each hash the `loom` SDK measures has a `verified_using` entry; a stated dataset
   size over 2^53-1 has a `byte_size` one, `Basis: not-measured` ([#891])
+- Metadata and a licence file that state licences that differ: one `WARNING:` per
+  package, `[license-conflict/license-file]`, for dependencies too ([#896])
 - A declared dependency's version from a lock that a library caller describes in
-  its own words names the calling script, not `Version resolved: ...` ([#000])
+  its own words names the calling script, not `Version resolved: ...` ([#897])
 
 ### Fixed
 
@@ -494,7 +496,8 @@ and this project adheres to
 [#891]: https://github.com/bact/pitloom/pull/891
 [#892]: https://github.com/bact/pitloom/pull/892
 [#893]: https://github.com/bact/pitloom/pull/893
-[#000]: https://github.com/bact/pitloom/pull/000
+[#896]: https://github.com/bact/pitloom/pull/896
+[#897]: https://github.com/bact/pitloom/pull/897
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

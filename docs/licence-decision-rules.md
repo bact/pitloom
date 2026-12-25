@@ -45,7 +45,11 @@ difference](#a-licence-field-and-classifiers) is below. Each of the project's
 own files (`CITATION.cff`, `codemeta.json`, a licence file) is another
 statement, read alone; a licence file that a manifest's `file` table or a
 `License` header already holds word for word is not counted twice. The
-`license_concluded` provenance entry names the rule in `Rule`:
+`license_concluded` provenance entry names the rule in `Rule`. Metadata and one
+of those files that state licences that differ are a `conflict` too, with a
+`WARNING:` that names the first such file
+([`license-conflict/license-file`](message-codes-licences.md#license-conflictlicense-file));
+a dependency's line names the package:
 
 | What is stated | Declared | Concluded | `Rule` |
 | --- | --- | --- | --- |
@@ -54,16 +58,16 @@ statement, read alone; a licence file that a manifest's `file` table or a
 | `BSD License`, a [family](metadata-provenance-licences.md#families-of-licences), and a BSD-3-Clause `LICENSE` | both | `BSD-3-Clause` | `narrowed` |
 | `GPL-3.0-or-later`, and the GPL 3.0 text, which states no variant | `GPL-3.0-or-later`, `GPL-3.0` | `GPL-3.0-or-later` | `stated-twin` |
 | `GPLv2`, no variant stated anywhere | `GPL-2.0` | `GPL-2.0-only` | `variant-default` |
-| `Apache-2.0`, and an MIT `LICENSE` | both | none, with a `conflict` | |
+| `Apache-2.0`, and an MIT `LICENSE` | both | none, with a `conflict` and a `WARNING:` | |
 | `MIT`, and a `LICENSE` of several licences' texts | `MIT` | none, with one `INFO:` | |
 | `Commercial`, which names no licence, and an MIT `LICENSE` | `MIT` | `MIT`; one `INFO:` ([`metadata-no-effect/no-license-named`](message-codes-metadata.md#metadata-no-effectno-license-named)) names the value passed over | `sole-statement` |
-| `Proprietary`, alone in its field, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` | |
-| `GPL`, which names licences but no one SPDX licence, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` | |
+| `Proprietary`, alone in its field, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
+| `GPL`, which names licences but no one SPDX licence, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
 | `MIT` as free text, and the `Apache Software License` classifier | `MIT` | none, with a `conflict` and a `WARNING:` | |
 | `MIT` as an SPDX license expression, and that classifier | `MIT` | `MIT`, with a `WARNING:` ([`license-conflict`](message-codes-licences.md#license-conflict)) | `sole-statement` |
 | `Proprietary` alone | it, as licence text | none | |
 | `see LICENSE`, and the `MIT License` classifier | `MIT` | `MIT`; the same `INFO:` | `sole-statement` |
-| `MIT OR Foo-1.0`, a broken expression, and an MIT `LICENSE` | both, the first as licence text with a `WARNING:` | none, with a `conflict` | |
+| `MIT OR Foo-1.0`, a broken expression, and an MIT `LICENSE` | both, the first as licence text with a `WARNING:` | none, with a `conflict` and a `WARNING:` | |
 | The `MIT License` and `BSD License` classifiers, with or without a `LICENSE` | each, and the file's licence | none, with a `WARNING:` ([`license-ambiguous`](message-codes-licences.md#license-ambiguous)) | |
 
 A library caller's `license_concluded=` stands, and Pitloom concludes none.
@@ -185,8 +189,8 @@ from what its installed copy states:
 
 A dependency that states no licence, or only `NOASSERTION`/`UNKNOWN`, and a
 library found bundled in a wheel have no concluded licence. The two lines on a
-stated value (`metadata-conflict`, `metadata-no-effect/no-license-named`) begin
-with `PACKAGE=<name>` for a dependency.
+stated value (`metadata-conflict`, `metadata-no-effect/no-license-named`) and
+the one on a file that differs (`license-conflict/license-file`) begin with `PACKAGE=<name>` for a dependency.
 
 ## How a licence file is read
 
@@ -339,6 +343,13 @@ copyright lines:
   ```text
   INFO: FILE=LICENSE: only a notice or fragment of Apache-2.0; not concluded without a stated licence that agrees [license-ambiguous/notice]
   ```
+
+A project's `LICENSE` holds only a sentence that offers two licences
+("dual-licensed under the Apache License, Version 2.0 and the GNU General
+Public License ..."): `Apache-2.0 OR GPL-2.0-or-later` is declared and
+concluded, when the installed LicenseID reads such a sentence (the lowest
+version Pitloom accepts does not). The same sentence in a README or in a source
+file's header gives the package no licence.
 
 python-dateutil's `LICENSE` is the Apache 2.0 notice, then the
 BSD-3-Clause text:
