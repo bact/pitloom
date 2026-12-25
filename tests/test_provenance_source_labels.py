@@ -154,6 +154,7 @@ def test_a_declared_licence_with_no_loom_caller_names_the_script_or_nothing(
     """The loom search takes a script named as a loom module for loom's own:
     the licence names it all the same, no function; an interpreter that hides
     its frames gives no entry. The licence is written either way."""
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("pitloom._loom_caller.inspect.stack", lambda: [])
     if hidden:
         monkeypatch.setattr(
