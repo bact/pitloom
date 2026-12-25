@@ -105,30 +105,80 @@ def test_a_candidate_s_value_is_masked_once(value: str, written: str) -> None:
 @pytest.mark.parametrize(
     "of, whole",
     [
-        *(("home_page", True), ("download_url", True), ("urls.Docs", True)),
+        *(("home_page", True), ("download_url", True), ("project_url.Docs", True)),
         *(("package_url", True), ("config_source_uri", True), ("locator", True)),
         *(("name", False), ("version", False), ("description", False)),
-        *(("licence", False), ("hyperparameter.x", False), ("metric.accuracy", False)),
+        *(
+            ("licence", False),
+            ("hyperparameter.url", False),
+            ("metric.accuracy", False),
+        ),
     ],
 )
 def test_white_space_is_part_of_a_url_field_s_value_alone(of: str, whole: bool) -> None:
     """A URL ends at white space in text: no word after it is lost, and an
-    address after it is no password."""
-    values = (f"https://h.example/?token={_S} x", f"https://u:{_S} x@h.example/x")
+    address after it is no password, but a password may hold some."""
+    values = (
+        f"https://h.example/?token={_S} x",
+        f"https://u:{_S} x@h.example/x?token={_S} y",
+        "https://h.example: ask me@x.example",
+        "https://h.example:80 or me@x.example",
+    )
     graph = [_conflict(*values, of=of)]
     mask_graph_values(graph)
-    masked = ["https://h.example/?token=***", _MASKED]
-    text = ["https://h.example/?token=*** x", values[1]]
-    assert _values(graph[0]) == (masked if whole else text)
+    if whole:
+        masks = ["https://h.example/?token=***", f"{_MASKED}?token=***"]
+        assert _values(graph[0]) == [*masks, *["https://***:***@x.example"] * 2]
+    else:
+        masks = ["https://h.example/?token=*** x", f"{_MASKED}?token=*** y"]
+        assert _values(graph[0]) == [*masks, *values[2:]]
 
 
 @pytest.mark.parametrize("first", ["home_page", "description"])
-def test_a_value_of_a_url_field_and_of_text_is_read_as_text(first: str) -> None:
+def test_one_value_is_read_as_each_field_that_holds_it(first: str) -> None:
     value = f"https://h.example/?token={_S} x"
     second = {"home_page": "description", "description": "home_page"}[first]
-    graph = [_conflict(value, of=first), _conflict(value, of=second)]
+    package = {"software_homePage": value, "description": value, "summary": value}
+    graph = [_conflict(value, of=first), _conflict(value, of=second), package]
     mask_graph_values(graph)
-    assert [_values(one) for one in graph] == [["https://h.example/?token=*** x"]] * 2
+    masks = {
+        "home_page": "https://h.example/?token=***",
+        "description": "https://h.example/?token=*** x",
+    }
+    assert [_values(one) for one in graph[:2]] == [[masks[first]], [masks[second]]]
+    assert package == {
+        "software_homePage": masks["home_page"],
+        "description": masks["description"],
+        "summary": masks["description"],
+    }
+
+
+@pytest.mark.parametrize(
+    "value, written",
+    [
+        (f"{_URL} b?code={_S}", f"{_MASKED} b?code=***"),
+        (f"{_URL}?code={_S} b", f"{_MASKED}?code=*** b"),
+        (f"https://h.example/?token={_S}\tb", "https://h.example/?token=***\tb"),
+        (f"https://h.example/?token={_S}\fb", "https://h.example/?token=***\fb"),
+        (
+            f"https://h.example/?token={_S}\\u000cb",
+            "https://h.example/?token=***\\u000cb",
+        ),
+        (
+            f"https://h.example/?token={_S}\\u2028b",
+            "https://h.example/?token=***\\u2028b",
+        ),
+        (f"https://h.example/?token={_S}\\u200bb", "https://h.example/?token=***"),
+    ],
+    ids=["code-later", "code", "tab", "feed", "escaped-feed", "2028", "zero-width"],
+)
+def test_a_text_that_starts_with_a_url_keeps_its_words(
+    value: str, written: str
+) -> None:
+    graph = [_conflict(value, of="description"), {"description": value}]
+    mask_graph_values(graph)
+    assert _values(graph[0]) == [written]
+    assert graph[1]["description"] == written
 
 
 def test_values_that_differ_in_the_credential_stay_two_and_ids_stay() -> None:

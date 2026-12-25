@@ -89,3 +89,13 @@ def test_one_url_of_a_given_sbom_is_one_line(
 )
 def test_escapes_are_undone_only_to_mask(text: str, shown: str) -> None:
     assert shown_masked(text) == shown
+
+
+@pytest.mark.parametrize("of", ["home_page", "description"])
+def test_the_words_beside_a_secret_are_looked_for_as_the_field_reads_them(
+    of: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    value = f"https://h.example/?token={_S}9 more"
+    old = _old(value.removeprefix("https://"))  # no URL a line of its own names
+    said = _run([_conflict(value, "x", of=of), _statement(old)], caplog)
+    assert [_STILL in line for line in said if "conflict" in line] == [True]

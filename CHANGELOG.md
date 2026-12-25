@@ -391,6 +391,8 @@ and this project adheres to
   ([#893])
 - `loom merge` keeps the form feed of a relationship description that quotes a
   licence text, as `--describe-relationship` wrote it ([#000])
+- A masked credential (`?token=***`) of an SBOM read again is not warned of, nor
+  refused with `--refuse-url-credentials` ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

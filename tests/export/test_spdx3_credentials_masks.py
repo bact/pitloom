@@ -1,0 +1,118 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A mask Pitloom wrote is no credential: an SBOM that states one can be read
+again, in the ``refuse`` mode too; what stands beside a mask still counts.
+
+See also: tests/export/test_spdx3_credentials_conflicts.py (the masking).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pitloom.assemble import generate_merged_sbom
+from pitloom.core.credential_policy import CredentialPolicy
+from pitloom.export._spdx3_credentials import check_graph_credentials
+
+pytestmark = pytest.mark.platform  # fragments written and read
+
+_REFUSE = CredentialPolicy(refuse=True)
+_AT = "https://h.example/"
+_TOKEN = "ghp_" + "a" * 36
+
+
+def _checked(value: str) -> None:
+    graph: list[dict[str, Any]] = [{"type": "P", "software_homePage": value}]
+    check_graph_credentials(graph, _REFUSE)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "https://***:***@h.example/",
+        "https://***:***@***",
+        "https://h.example/ghp_***",
+        "***:***@h.example:o/r",
+        f"{_AT}?token=***",
+        f"{_AT}?token=***&sig=***&x=1",
+        f"{_AT}?a=1;token=***;b=2",
+        f"{_AT}#token=***",
+        f"{_AT}?token=***.",
+        f"{_AT}?token=*** more text",
+        f"{_AT}?to%6Ben=***",
+        f"{_AT}?q=https%3A%2F%2Fh%2F%3Ftoken%3D***",
+        f"{_AT}?q=https%3A%2F%2Fh%2F%3Ftoken%3D***%26x%3D1",
+        f"{_AT}?q=https%3A%2F%2Fh%2F%3Bsig%3D***%3Bx%3D1",
+        f"foo @ {_AT}?token=***",
+    ],
+)
+def test_a_mask_is_no_credential(value: str, caplog: pytest.LogCaptureFixture) -> None:
+    _checked(value)
+    assert not caplog.messages
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "https://***:pw9x@h.example/",
+        f"https://***:***@h.example/{_TOKEN}",
+        "https://***:***@h.example/?token=S9x",
+        f"{_AT}?token=***S9x",
+        f"{_AT}?token=S9x***",
+        f"{_AT}?token=***;S9x",
+        f"{_AT}?token=***%53x",
+        f"{_AT}?token=***&password=S9x",
+        f"{_AT}?token=*** more?password=S9x",
+        f"{_AT}?token=*** https://u:S9x@h.example/",
+        f"{_AT}?q=https%3A%2F%2Fh%2F%3Ftoken%3D***%26password%3DS9x",
+    ],
+)
+def test_a_credential_beside_a_mask_is_refused(value: str) -> None:
+    with pytest.raises(ValueError, match="credential"):
+        _checked(value)
+
+
+@pytest.mark.parametrize("secret", ["?token=S9xk", "u:S9xk@"])
+@pytest.mark.parametrize("prop", ["software_homePage", "description"])
+def test_a_merged_sbom_that_states_masks_can_be_merged_again(
+    prop: str, secret: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    url = f"{_AT}{secret}" if "?" in secret else _AT.replace("//", f"//{secret}")
+    parts, again = tmp_path / "parts", tmp_path / "again"
+    parts.mkdir()
+    again.mkdir()
+    for name, value in (("a", url), ("b", f"{_AT}other")):
+        graph = [
+            {
+                "@id": "_:c",
+                "type": "CreationInfo",
+                "specVersion": "3.0.1",
+                "created": "2026-01-01T00:00:00Z",
+                "createdBy": [_AT + "p"],
+            },
+            {"type": "Person", "spdxId": _AT + "p", "creationInfo": "_:c"},
+            {
+                "type": "software_Package",
+                "spdxId": _AT + "x",
+                "name": "x",
+                "creationInfo": "_:c",
+                prop: value,
+            },
+        ]
+        context = "https://spdx.org/rdf/3.0.1/spdx-context.jsonld"
+        document = {"@context": context, "@graph": graph}
+        (parts / f"{name}.json").write_bytes(json.dumps(document).encode())
+    once = generate_merged_sbom(parts)
+    assert "S9xk" not in once and "***" in once
+    (again / "once.json").write_bytes(once.encode())
+    caplog.clear()
+    twice = generate_merged_sbom(again, credentials=_REFUSE)
+    assert "***" in twice
+    assert "credential" not in caplog.text

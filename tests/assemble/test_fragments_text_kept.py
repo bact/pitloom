@@ -134,6 +134,38 @@ def test_the_words_after_a_url_stay(  # pylint: disable=too-many-arguments,too-m
     assert _merged(again, monkeypatch)[_AT + "x"][prop] == shown
 
 
+def test_a_merge_of_a_merged_sbom_and_its_fragments_says_each_value_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One text in a URL field and in a description, each read as its own."""
+    text = "https://h.example/?token=Zq7S9 more"
+    folder = tmp_path / "in"
+    folder.mkdir()
+    for name, value in (("a", text), ("b", "https://o.example/")):
+        held = {"software_homePage": value, "description": value, "name": "x"}
+        element = {"type": "software_Package", "spdxId": _AT + "x", **held}
+        _write(folder / f"{name}.json", element)
+    first = _merged(folder, monkeypatch)
+    (folder / "c.json").write_bytes(folder.with_suffix(".json").read_bytes())
+    second = _merged(folder, monkeypatch)
+    masks = {
+        "home_page": "https://h.example/?token=***",
+        "description": "https://h.example/?token=*** more",
+    }
+    for found in (first, second):
+        assert found[_AT + "x"]["software_homePage"] == masks["home_page"]
+        assert found[_AT + "x"]["description"] == masks["description"]
+        records = [
+            json.loads(one["statement"])
+            for one in found.values()
+            if '"kind":"conflict"' in one.get("statement", "")
+        ]
+        assert {
+            one["field"]: sorted(c["value"] for c in one["candidate"])
+            for one in records
+        } == {of: [mask, "https://o.example/"] for of, mask in masks.items()}
+
+
 @pytest.mark.parametrize("control, kept", [("\f", "\f"), ("\u202e", "\\u202e")])
 def test_a_relationship_s_description_keeps_a_form_feed_alone(
     control: str,

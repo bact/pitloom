@@ -183,6 +183,8 @@ _VALUE_KEYS: Final = frozenset(
         *("writing_tool", "writing_tool_version", "format_version"),
     )
 )
+#: A capital inside a name, before which its snake_case has a ``_``.
+_CAPITAL_RE: Final = re.compile(r"(?<=[a-z0-9])([A-Z])")
 #: What parts a key: a dot, an index in brackets.
 _KEY_PARTS_RE: Final = re.compile(r"[.\[\]]+")
 
@@ -198,28 +200,25 @@ def is_value_key(key: str) -> bool:
 
 #: The ``field`` names of a conflict record whose value is a URL: those of
 #: the SPDX fields read as one, less the profile, and Pitloom's own.
-_URL_RECORD_KEYS: Final[frozenset[str]] = frozenset(
-    _plain_key(key)
-    for key in (
+_URL_RECORD_FIELDS: Final[frozenset[str]] = frozenset(
+    {
+        *("download_url", "project_url"),
         *(
-            key.split("_", 1)[-1]
+            _CAPITAL_RE.sub(r"_\1", key.split("_", 1)[-1]).lower()
             for key, reading in URL_FIELDS.items()
             if reading is URL_READING
         ),
-        *("url", "urls", "project_url", "project_urls", "download_url"),
-        *("homepage", "repo_url", "repository", "source_url", "website"),
-    )
+    }
 )
 
 
-def is_url_record_field(name: str | None) -> bool:
-    """Whether a part of *name*, the ``field`` of a conflict record
-    (``home_page``, ``urls.Docs``), names a URL: white space is then part of
-    the value. Any other field's value is text, a URL in it ending at white
-    space."""
-    return any(
-        _plain_key(part) in _URL_RECORD_KEYS for part in _KEY_PARTS_RE.split(name or "")
-    )
+def is_url_record_field(name: str) -> bool:
+    """Whether *name*, the ``field`` of a conflict record or statement
+    (``home_page``, ``project_url.Docs``), holds a URL: white space is then
+    part of the value. Any other field's value is text (a model's own
+    ``hyperparameter.url`` too), a URL in it ending at white space."""
+    head, _, _ = name.partition(".")
+    return name in _URL_RECORD_FIELDS or head == "project_url"
 
 
 #: The ``anyURI`` fields of the SPDX 3.0.1 model not read, each with why.
