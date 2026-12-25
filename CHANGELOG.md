@@ -24,12 +24,6 @@ and this project adheres to
 
 ### Added
 
-- The SBOM of a wheel or sdist file, local or from PyPI, holds the file's SHA-256,
-  a second `verifiedUsing` hash with `verified_using` claims ([#715])
-- `embed-wheel --sbom` warns when the SBOM states a SHA-256 of the wheel file,
-  which the embed changes ([#715])
-- The SBOM of a yanked PyPI file says so and why in `software_sourceInfo`, with a
-  `source_info` claim ([#715])
 - Flax, OpenVINO IR and `rust_model.ot` files are listed as models by file and
   hashes, source outcome `no-reader`; a Core ML `.mlpackage`/`.mlmodelc`,
   TensorFlow SavedModel or Orbax step is one model that `contains` its files
@@ -88,6 +82,12 @@ and this project adheres to
   of a later Pitloom, with an `INFO:` for each fragment ([#917])
 - The docs site has the JSON Schema of each provenance statement at its marker
   and a page for each term, at `provenance/` ([#926])
+- The SBOM of a wheel or sdist file, local or from PyPI, holds the file's SHA-256,
+  a second `verifiedUsing` hash with `verified_using` claims ([#000])
+- `embed-wheel --sbom` warns when the SBOM states a SHA-256 of the wheel file,
+  which the embed changes ([#000])
+- The SBOM of a yanked PyPI file says so and why in `software_sourceInfo`, with a
+  `source_info` claim ([#000])
 
 ### Changed
 
@@ -602,6 +602,7 @@ and this project adheres to
 [#924]: https://github.com/bact/pitloom/pull/924
 [#926]: https://github.com/bact/pitloom/pull/926
 [#931]: https://github.com/bact/pitloom/pull/931
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
