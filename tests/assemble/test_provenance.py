@@ -124,9 +124,9 @@ authors = [{name = "Jane Doe"}]
         comment = main_package["comment"]
 
         # High-signal copyright provenance (a method) is kept ...
-        assert "Metadata provenance:" in comment
+        assert "Metadata provenance/2:" in comment
         assert "copyright_text:" in comment
-        assert "copyright_notice_lines" in comment
+        assert "Technique: copyright-lines" in comment
         # ... but the trivial name/version field-source is dropped in minimal.
         assert "project.name" not in comment
 
@@ -259,10 +259,8 @@ authors = [{name = "Jane Doe"}]
         assert annotations[0]["contentType"] == "application/json"
         statement = json.loads(annotations[0]["statement"])
         # Only the high-signal field (a method) is present in minimal mode.
-        assert set(statement["legacy"]) == {"copyright_text"}
-        assert (
-            statement["legacy"]["copyright_text"]["method"] == "copyright_notice_lines"
-        )
+        assert set(statement["field"]) == {"copyright_text"}
+        assert statement["field"]["copyright_text"]["technique"] == "copyright-lines"
 
         # "both" (the default) writes the comment too.
-        assert "Metadata provenance:" in main_package["comment"]
+        assert "Metadata provenance/2:" in main_package["comment"]

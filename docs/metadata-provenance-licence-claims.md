@@ -116,3 +116,30 @@ Source: LICENSE-FONTS | Kind: pointer | Outcome: refused | Reason: lfs-pointer |
   [`--read-dependency-license-files`](cli-flags.md); without it, only
   one that could not be read for its copyright notices has a record. A wheel's
   own licence files are not read for a licence, so only one refused has one.
+
+## The licence claims of a model, a dataset or a file
+
+An AI model, a dataset and a source file have the same entry, `license`, on
+their own element, with the [same keys](metadata-provenance-licences.md#how-a-licence-value-is-recorded): a claim
+for each licence declared. Pitloom concludes none for them.
+
+| Source | Claim |
+| --- | --- |
+| A model file's own key | `Source: m.safetensors \| Kind: artifact-content \| Location: #/__metadata__/license` |
+| A model card, on the Hub or beside the file (`--enrich`) | `Source: README.md \| Kind: card \| Location: #/license`, and on the Hub the repository's page as `Container` |
+| A Hub model's licence file | `Source: LICENSE \| Kind: package-file \| Container: <the page> \| Method: matched \| Technique: license-text` |
+| A dataset card or a Croissant file | `Kind: card`; `Location` is the key read, a list where `license_name` or `license_link` was read too |
+| `license_declared=` of the [`loom` SDK](python-api-tracking.md) | `Source: train.py \| Kind: caller \| Location: license_declared \| Note: function fit` |
+| A source file's own tag | `Source: src/demo/a.py \| Kind: artifact-content \| Location: SPDX-License-Identifier` |
+
+Each has `Asserter: originator` and `Basis: declared`. A licence a library
+caller gives with no claim is the caller's, as for a package (`Location:
+license`, `Asserter: sbom-author`); its source is the calling script.
+A claim the caller gives with a value goes to the licence of that value, one
+with no value to each licence given; a value that is none of them stops the run
+([`claim-invalid/entry`](message-codes-claims.md#claim-invalidentry)).
+
+A plain claim of a card (nothing changed, read at a commit) is in the Annotation
+at `detail = "full"` only: `minimal` leaves it out, and a `comment` has at any
+detail only what `minimal` keeps, so an SBOM with `format = "comment"` alone
+does not hold it.

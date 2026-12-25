@@ -52,6 +52,8 @@ from tests.extract.remote.hf_patches._hf_patches_base import (
 
 _SHA = "89abcdef0123456789abcdef0123456789abcdef"
 _LINK = "https://example.org/licence"
+_PAGE = "https://huggingface.co/datasets/o/d"
+_SAYS = " | Asserter: originator | Basis: declared"
 _LOGGER = "pitloom.extract.remote.huggingface_dataset"
 
 
@@ -77,15 +79,23 @@ def _warnings(caplog: pytest.LogCaptureFixture) -> list[str]:
 @pytest.mark.parametrize(
     ("card_data", "licence", "fields"),
     [
-        ({"license": "ODC-By-1.0"}, "ODC-By-1.0", "license"),
-        ({"license": " cc-by-4.0 "}, "cc-by-4.0", "license"),
-        ({"license": "other", "license_link": _LINK}, _LINK, "license, license_link"),
+        ({"license": "ODC-By-1.0"}, "ODC-By-1.0", ("license",)),
+        ({"license": " cc-by-4.0 "}, "cc-by-4.0", ("license",)),
+        (
+            {"license": "other", "license_link": _LINK},
+            _LINK,
+            ("license", "license_link"),
+        ),
         (
             {"license": "OTHER", "license_name": "Acme", "license_link": _LINK},
             f"Acme ({_LINK})",
-            "license, license_name, license_link",
+            ("license", "license_name", "license_link"),
         ),
-        ({"license": "other", "license_name": "Acme"}, "Acme", "license, license_name"),
+        (
+            {"license": "other", "license_name": "Acme"},
+            "Acme",
+            ("license", "license_name"),
+        ),
         ({"license": "other"}, None, None),
         ({"license": "unknown"}, None, None),
         ({"license": "NOASSERTION"}, None, None),
@@ -101,7 +111,7 @@ def _warnings(caplog: pytest.LogCaptureFixture) -> list[str]:
 def test_the_card_licence(
     card_data: dict[str, Any],
     licence: str | None,
-    fields: str | None,
+    fields: tuple[str, ...] | None,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     (meta,) = _read({"o/d": {"card_data": card_data}})
@@ -109,7 +119,10 @@ def test_the_card_licence(
     assert meta.provenance.get("license") == (
         None
         if fields is None
-        else f"Source: Hugging Face Hub | Field: dataset card {fields}"
+        # The Hub states no commit here, so the card is the default branch's.
+        else "Source: README.md | Kind: card | Location: "
+        + ", ".join(f"#/{field}" for field in fields)
+        + f" | Container: {_PAGE}{_SAYS} | Rule: default-branch"
     )
     assert not _warnings(caplog)  # absent or weak: silent
 
@@ -134,8 +147,8 @@ def test_every_stated_field_is_read_with_its_provenance() -> None:
     assert meta.provenance == {
         "name": f"{card} | Location: #/datasets/0 | Container: "
         f"https://huggingface.co/acme/model{says} | Basis: declared",
-        # The licence entry is not converted yet.
-        "license": "Source: Hugging Face Hub | Field: dataset card license",
+        "license": f"{card} | Location: #/license | Container: {page}{says}"
+        " | Basis: declared",
         "description": f"{card} | Container: {page}{says} | Method: parsed"
         " | Technique: first-paragraph | Basis: declared",
         "version": f"{api}sha{says} | Basis: declared | Rule: default-branch",
@@ -325,7 +338,8 @@ def test_a_licence_list_is_each_licence(
         FurtherLicences(further, "Hugging Face dataset card") if further else None
     )
     assert meta.provenance["license"] == (
-        "Source: Hugging Face Hub | Field: dataset card license"
+        "Source: README.md | Kind: card | Location: #/license"
+        f" | Container: {_PAGE}{_SAYS} | Rule: default-branch"
     )
     assert not _warnings(caplog)
 

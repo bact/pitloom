@@ -49,21 +49,13 @@ class Excluded:
 _HUB: Final = "pitloom.extract.remote"
 _PARTS: Final = ("shared", "_API_PARTS", "_CARD_PARTS", "_TOKENIZER_PARTS")
 EXCLUDED: Final = (
-    *(
-        Excluded(
-            f"extra_data.{key}",
-            key,
-            (f"{_HUB}._hub_part_claims", f"{_HUB}.huggingface_field", *more),
-            "extra_data_claims",
-            tuple(f"key in {table}" for table in _PARTS),
-            _PARTS,
-        )
-        for key, more in (
-            ("hf.url", ()),
-            ("hf.license_name", ()),
-            # A card in the model's folder: the value kept, with no claim.
-            ("hf.license_raw", ("pitloom.enrich.readme",)),
-        )
+    Excluded(
+        "extra_data.hf.url",
+        "hf.url",
+        (f"{_HUB}._hub_part_claims", f"{_HUB}.huggingface_field"),
+        "extra_data_claims",
+        tuple(f"key in {table}" for table in _PARTS),
+        _PARTS,
     ),
     Excluded(
         "property.keras_version",

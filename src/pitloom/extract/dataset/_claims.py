@@ -27,7 +27,7 @@ from pitloom.core import claim as cm
 from pitloom.core.field_origin import json_pointer, located, split_claim, stated_claim
 from pitloom.core.legacy_entry import claims_entry
 
-__all__ = ["ValuePath", "record_dataset_claim", "record_dataset_word"]
+__all__ = ["ValuePath", "dataset_claim", "record_dataset_claim", "record_dataset_word"]
 
 #: The keys and list places from the top of the document to a value.
 ValuePath = tuple["str | int", ...]
@@ -37,6 +37,12 @@ def _source(label: str, paths: Iterable[ValuePath]) -> cm.SourceRef:
     """The description file *label*, and where in it a value was read."""
     location = located(f"#{json_pointer(*path)}" for path in paths)
     return cm.SourceRef(label=label, kind=cm.KIND_CARD, location=location)
+
+
+def dataset_claim(field: str, label: str, paths: Iterable[ValuePath]) -> cm.Claim:
+    """The claim that the file *label* states *field* at *paths*, the several
+    of one value."""
+    return stated_claim(field, _source(label, paths))
 
 
 def record_dataset_claim(
@@ -54,7 +60,7 @@ def record_dataset_claim(
         pitloom.core.internal_error.InternalError: As
             :func:`~pitloom.core.legacy_entry.claims_entry`.
     """
-    claim = stated_claim(field, _source(label, [path]))
+    claim = dataset_claim(field, label, [path])
     if split:
         claim = dataclasses.replace(
             split_claim(claim), change=cm.ChangeSteps(kinds=(cm.CHANGE_SPLIT,))

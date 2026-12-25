@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
+from pitloom.core.claim import LICENSE_FIELD
 from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_keys import INPUT_KEY, MODEL_FORMAT_VERSION_KEY, OUTPUT_KEY
 from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY, originator_names
@@ -32,7 +33,6 @@ from pitloom.core.source_metadata import model_cap, source_metadata
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     not_measured_count_claim,
-    record_licence_claim,
     record_model_claim,
 )
 from pitloom.extract.ai_model._mapped_file import mapped
@@ -272,7 +272,8 @@ def read_tflite(model_path: Path) -> AiModelMetadata:
         version = stated.metadata("version", meta.version)
         license_text = stated_text(meta.license)
         if license_text:
-            record_licence_claim(provenance, label, metadata_location("license"))
+            location = metadata_location("license")
+            record_model_claim(provenance, LICENSE_FIELD, label, location)
         originators = originator_names(meta.author)
         if originators:
             record_model_claim(

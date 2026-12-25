@@ -60,7 +60,7 @@ from pitloom.extract._extract_utils import pkg_meta_get
 from pitloom.extract._license_entries import LicenceOrigin
 from pitloom.extract._license_outcomes import Unread, tried_files
 from pitloom.extract.authors import is_contributor_group
-from pitloom.extract.copyright_notices import join_copyright_notices
+from pitloom.extract.copyright_notices import copyright_claims, join_copyright_notices
 from pitloom.extract.dependency_authors import dependency_originator_pairs
 from pitloom.extract.remote.pypi_url import PYPI_JSON_API
 
@@ -144,14 +144,15 @@ def _resolve_author_or_maintainer(
 
 def _find_license_copyright(
     dist_name: str, pkg_meta: CoreMetadata, weak: WeakLicense | None = None
-) -> str | None:
+) -> tuple[str, str] | None:
     """The copyright notices in the dependency's installed ``License-File``
     files, found by exact path as the licence reader finds them
     (:func:`~pitloom.assemble.spdx3._deps_license_files.dist_license_files`),
     joined in ``License-File`` order
-    (:func:`~pitloom.extract.copyright_notices.join_copyright_notices`);
-    ``None`` when none holds one, or the package lists no ``License-File``
-    (its root licence files are not searched). *weak* takes the source outcome
+    (:func:`~pitloom.extract.copyright_notices.join_copyright_notices`), and
+    their provenance entry, a claim for each file one is from; ``None``
+    when none holds one, or the package lists no ``License-File`` (its
+    root licence files are not searched). *weak* takes the source outcome
     of each file that was not read."""
     license_files = pkg_meta.get_all("License-File") or []
     if not license_files:
@@ -170,7 +171,10 @@ def _find_license_copyright(
         weak.note(tried_files((), unread).outcomes)
     texts = ((name, text) for name, text in read.items() if isinstance(text, str))
     found = join_copyright_notices(texts)
-    return None if found is None else found[0]
+    if found is None:
+        return None
+    text, names = found
+    return text, claims_entry(*copyright_claims(names, package=dist_name))
 
 
 def _parse_project_urls(pkg_meta: CoreMetadata) -> dict[str, str]:

@@ -259,9 +259,7 @@ Bob; FileType: AUDIO"`.
 It is the file's own statement. There's exactly one candidate at file
 granularity and its role is `declared` by construction, so
 `build_file_declared_license()` (`assemble/spdx3/deps_license.py`) builds
-`hasDeclaredLicense` directly, without the package-level
-declared-vs-concluded rule (`is_license_concluded`: a single value is
-concluded only for a third-party record such as PyPI; PR #276).
+`hasDeclaredLicense` directly.
 
 **Nothing is emitted when a file's header scan finds nothing.** No
 `NOASSERTION` license/copyright per file -- a project can have thousands

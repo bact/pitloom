@@ -123,6 +123,9 @@ and this project adheres to
 - Hugging Face Hub and PyPI URL provenance is written as claims; a PyPI
   package's download location is the file fetched; a Hub run's record states
   `hub_fetch_limit` and `hub_timeout` ([#715])
+- The SBOM of a PyPI file no longer states its release page, SHA-256, tags, the
+  count of other matching wheels or a yanked or pre-release status; a Hub request
+  that fails is a source outcome ([#715])
 - A PyPI, Git or Hugging Face URL over 2,048 characters or holding an invisible
   character is refused ([#715], [#826])
 - Provenance keys are singular: `dataset`, `hyperparameter.*`, `property.*`,
@@ -171,6 +174,8 @@ and this project adheres to
 - A base-model edge's comment is `derivation: <word>`; a card and model file
   naming different bases link both and record a conflict, with a warning; a Hub
   tag's relation is `Basis: inferred`, `hf.base_model` the card's list ([#776])
+- A Hub relation tag on no edge, or two that disagree, is said:
+  `[model-field-conflict/base-relation-tag]` (`-tags`), `INFO:` ([#776])
 - `--provenance-scan` compares only with a base in the local Hugging Face cache,
   offline, else `refused`, `not-cached`; `loom enrich --offline` added ([#780])
 - A kit run counts only if it loaded the file Pitloom read (a folder of several
@@ -318,6 +323,12 @@ and this project adheres to
 - The licences of a project or dependency are claims in one provenance field,
   `license`, on the package; none on the licence element, no `license_concluded`
   ([#918])
+- The licence of a model, a dataset or a source file is a claim on it, and a
+  copyright text one for each licence file, of a dependency too ([#000])
+- A model's or dataset's licence that a library caller gives is declared, not
+  concluded, when its provenance names no source ([#000])
+- A credential in a licence address that a claim of a model, a dataset or a file
+  states is warned of, and refused with `--refuse-url-credentials` ([#000])
 
 ### Fixed
 

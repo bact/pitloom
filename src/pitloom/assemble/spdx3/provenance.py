@@ -53,7 +53,6 @@ from pitloom.assemble.spdx3._provenance_minimal import (
     TRANSPARENT_SOURCES,
     filter_high_signal,
     is_dataset,
-    is_license_concluded,
 )
 from pitloom.core.agrees_left_out import kept_agrees
 from pitloom.core.annotation_id import annotation_id
@@ -130,7 +129,6 @@ __all__ = [
     "build_unification_annotation",
     "emit_provenance",
     "filter_high_signal",
-    "is_license_concluded",
     "parse_provenance_value",
     "provenance_comment_line",
     "provenance_comment_parts",

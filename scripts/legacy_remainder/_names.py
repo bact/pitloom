@@ -50,7 +50,6 @@ ROWS: Final[tuple[Row, ...]] = (
             "Role",
             "Note",
             "Normalized-From",
-            "Narrowed-From",
             "Deprecated-License-Id",
         )
     ),
@@ -63,7 +62,6 @@ ROWS: Final[tuple[Row, ...]] = (
         "provenance_record",
         "provenance_notes",
         "joined_notes",
-        "without_provenance_segment",
     ),
     *_names(
         "L3",
