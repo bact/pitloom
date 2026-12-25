@@ -181,7 +181,10 @@ def _database_error(message: str) -> Callable[[], object]:
         # licence-file second opinion
         ("database: not found: licenses.db", logging.INFO),
         ("database: empty: licenses.db", logging.WARNING),
-        ("database: not found: no home directory; pass --db", logging.WARNING),
+        (
+            "database: not found: no home directory; pass db_path to LicenseDetector",
+            logging.WARNING,
+        ),
     ],
     ids=["missing-info", "empty-warning", "no-home-warning"],
 )

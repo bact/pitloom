@@ -92,8 +92,9 @@ wheel, `loom env`, an sdist, a third-party SBOM) never merges them,
 report the gaps, hand the drafted fragment(s) over unmerged, and say they were
 not merged. To put an enriched SBOM into a wheel, hand off to `sbom-generate` with
 `embed-wheel WHEEL --sbom <merged-sbom>`, both from the same source (else a
-`WARNING:`). With a lock file, a merge in `--project-dir` or the build hook
-fails, and the hook's wheel build with it: "Troubleshooting" below.
+`WARNING:`). With a lock or pin file, unless `use-lockfile = false`, a fragment
+naming the base's elements fails the hook, so the wheel build, and
+`embed-wheel --project-dir` ("Troubleshooting").
 
 **A base from a PyPI URL** (`loom wheel`, `project` or `generate` on a
 `pypi.org/project/` page, Pitloom 0.24.0 or later) is such an "other base": no

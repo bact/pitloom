@@ -16,8 +16,8 @@ The lines, one `WARNING:` per dangling reference in sorted order, then the
 `ERROR:` (the merge writes nothing, exit 1):
 
 ```text
-WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]
-ERROR: loom <command>: <number> reference(s) to elements not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]
+WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document [reference-not-found]
+ERROR: loom <command>: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again; for a wheel's own SBOM (build hook, embed-wheel --project-dir) of a project with a lock or pin file, set use-lockfile = false in [tool.pitloom] first [reference-not-found]
 ```
 
 The merge runs in the same command that generates the base, so with your
@@ -67,11 +67,19 @@ Why each cause makes the ids miss, in the order to check:
 - **A flag mismatch:** `--config` or `--use-lockfile`/`--no-use-lockfile`
   differs between the base run and `loom enrich`.
 - **The merge runs in the Hatchling build hook or `embed-wheel --project-dir`**
-  and the project has a lock file: neither reads a lock, so their ids are not
-  those of a `loom project` base, and with the hook the wheel build itself
-  fails. Embed: `loom embed-wheel WHEEL --sbom <merged-sbom>`. Hook: tell the
-  user, and draft against a base made with `--no-use-lockfile`, or leave the
-  fragments unregistered.
+  and the project has a lock or pin file: a wheel's SBOM reads none, so its ids
+  are not those of a `loom project` base (also when the wheel is built from an
+  sdist that leaves the lock out), and with the hook the wheel build itself
+  fails. The way out is `use-lockfile = false` in `[tool.pitloom]`.
+  Embed: `loom embed-wheel WHEEL --sbom <merged-sbom>` keeps the lock. Hook:
+  tell the user the choice. That setting gives both SBOMs the same ids (not
+  where a build hook makes a file of the wheel: embed instead), but the
+  project's then lists only the direct dependencies, at the version installed
+  where `loom` runs. Or they leave the fragment unregistered in the build and
+  embed the merged SBOM as above: the only way for a fragment about a package
+  only the lock file names.
+  Pinned ids help only a fragment about the project's own package and files:
+  the build does not know a locked dependency's version.
 - **A base built with `--allow-build`** (`../SKILL.md`, step 2; why:
   `deterministic-pass.md`).
 - **One package key held twice** (two bundled libraries of one name and

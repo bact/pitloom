@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-10
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -34,6 +34,14 @@ entries stay in the last section for history.
 
 ### Found in review rounds, not yet prioritised
 
+- [ ] **`loom fragment validate` says nothing of a claim string whose asserter
+  may not have its basis (S).** `Source: README.md | Kind: card | Asserter:
+  ai-agent | Basis: declared` reads, but `ALLOWED_PAIRS`
+  (`core/claim/_check.py`) forbids the pair; the check in
+  `cli/commands/_fragment_claims.py` reports only what does not parse. Fix: run
+  the pair rules (R3, R4) of `claim_problems` there too, with a line of its own
+  in `fragment-invalid/claim-string` ("cannot be read" would be untrue).
+  *Found 2026-12-25, fresh read of the skills.*
 - [ ] **A URL-field value is read for credentials from its first word only
   (S).** In a URL field or a provenance note, a URL, PURL or scp-style
   address after the first white space (`! https://u:S3CRET@h/x`), an access

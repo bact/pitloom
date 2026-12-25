@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -38,6 +38,42 @@ entries stay in the last section for history.
 
 ### Found in review rounds, not yet prioritised
 
+- [ ] **`embed-wheel --project-dir` seeds the document id with the wheel's
+  version, `loom project` with the project's as written (S).** A project of
+  version `2024.01.05`, `1.0.0-rc1`, `v1.0` or `1.0-1` has other ids in the two
+  (the wheel says `2024.1.5`), so a fragment of the project's SBOM fails to
+  merge, `reference-not-found`, with `use-lockfile = false` too. The build hook
+  takes the project's version and merges. Fix: seed both with the PEP 440 normal
+  form; the ids of such projects then change once. A wheel that holds a file
+  `loom project` does not list (made by a build hook; for `embed-wheel` also
+  shared data) has other ids as well, by the file list: that is by design, and
+  the way out is `embed-wheel --sbom`. *Found 2026-12-25, #914.*
+- [ ] **A merge keeps one of two objects of one `spdxId` in a fragment, in
+  silence (S).** The binding's reader, `spdx3.JSONLDDeserializer`, keeps one
+  object per id, so the merge never sees the other. Repro: a fragment with two
+  `software_Package` of `spdxId` `https://e.org/p`, named `one` and `two`; `loom
+  merge DIR` exits 0 with one of them and no line. `loom fragment validate`
+  fails the file. Fix: compare the ids of the raw `@graph` in `parse_fragment`
+  (`_fragments_read.py`) and say one `WARNING:` (`fragment-conflict`) for a
+  repeat with other content. *Found 2026-12-25, fresh read of the skills.*
+- [ ] **Two local models of one name and version share one document id (owner's
+  question; the fix changes the ids of every `loom model` SBOM of a file).**
+  `_document_model.py` calls `compute_doc_uuid(name, version, [],
+  merkle_root=None)` though the file's SHA-256 is known. Repro: copy a
+  `.safetensors` file to `a/m.safetensors` and `b/m.safetensors`, change one
+  byte of the second, run `loom model` on each: both SBOMs have
+  `m-5bbe9b6c-c9e8-5d87-8467-b4b007b5b11f#AIPackage-m-1`. v0.25.2 gives the same
+  id. The owner's ruling D3
+  ([id-registry-v3.md](../../implementation/id-registry-v3.md)), a retrained
+  model is a new model, holds only with a registry.
+  - **A (recommended):** the model file's SHA-256 joins the seed. Only
+    documents of a hashed model change id; project, wheel and hook SBOMs, and a
+    model with no file, keep theirs. 0.26.0 already moves the ids of documents
+    with a lock, so one release carries both. `loom enrich` on a model takes
+    its id from the same function and follows.
+  - B: keep the ids, and say in the docs that a model file's SBOM needs a
+    registry to tell two builds apart.
+  *Found 2026-12-25, fresh read of the skills.*
 - [ ] **A loom fragment's pointer does not unify with the hook's or an
   `--allow-build` run's (S-M).** The fragment's element states the `oid`,
   the archive's the text's digest: the merge keeps two `software_File`
@@ -380,6 +416,21 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **A fragment drafted on a `loom project` SBOM fails the wheel build when
+  the project has a lock file.** Owner ruling, 2026-12-25: the ids stay, and
+  the error names the cause and the way out (0.26.0), in one line for every merge:
+  the build cannot know of a lock an sdist left out. The document id takes the
+  lock ([lock-file-cascade.md](../../implementation/lock-file-cascade.md),
+  "Document UUID seeding"); the Hatchling hook and `embed-wheel --project-dir`
+  read none, so every id under it differs. With `use-lockfile = false` in
+  `[tool.pitloom]` both SBOMs have the same ids; the project's then lists only
+  the direct dependencies, at the version installed where `loom` runs. A base
+  made with `--no-use-lockfile` alone merges in the build, but not in a later
+  plain `loom project`; pinned ids help only a fragment about the project's own
+  package. Rejected: the lock left out of the id (two documents of other content
+  share it, and `Package-<n>` can name another package), and a hook that reads
+  the lock for the id only (a build SBOM states a source-only artefact).
+  *Found 2026-12-25, fresh read of the skills.*
 - [x] **A registry file name within 22 bytes of the name limit cannot be saved
   (S).**
   Fixed by #591: the temporary name beside the target keeps only the first

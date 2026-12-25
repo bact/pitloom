@@ -435,6 +435,10 @@ and this project adheres to
   in place of skipping it; `embed-wheel --sbom` takes the first ([#913])
 - `embed-wheel --sbom` warns when a file hash the SBOM lists is not the wheel's,
   and stores CycloneDX as `.cdx.json`, SPDX 2 as `.spdx.json` ([#913])
+- A merge's dangling-reference error says to take the fragment out; for a
+  wheel of a project with a lock file, to set `use-lockfile = false` ([#914])
+- The error for a registry of another namespace or root says deleting it loses
+  its ids ([#914])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -550,6 +554,7 @@ and this project adheres to
 [#910]: https://github.com/bact/pitloom/pull/910
 [#912]: https://github.com/bact/pitloom/pull/912
 [#913]: https://github.com/bact/pitloom/pull/913
+[#914]: https://github.com/bact/pitloom/pull/914
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
