@@ -15,7 +15,9 @@ See also: [output-plan-form.md](output-plan-form.md) (the plan, 7.3d),
 rules and the worked cases).
 
 **Status:** built, slice 7.3d. The choices below are **taken, owner to
-confirm**. Only `resolution` and `expansion` of a licence claim changed.
+confirm**. What changed is in the licence claim, on the package and as a
+candidate of its `conflict/2` record: `resolution` and `expansion`, and the
+`change` and `written` of items 6 and 8.
 
 `Apache2 OR gpl-2.0+` gives `Resolution-1: Apache2 -> Apache-2.0 (separator,
 version_spelling)` and `Expansion-2: gpl-2.0+ -> GPL-2.0-or-later
@@ -40,13 +42,23 @@ version_spelling)` and `Expansion-2: gpl-2.0+ -> GPL-2.0-or-later
 5. **Several classifiers** are a claim each since 7.3a, so each has the number 1
    in its own claim. "One number per classifier" has no value to number.
 6. **A step between the operands** (`MIT/MIT`: the slash) belongs to none, so
-   the claim has `written`, `change` and `tool` and no `resolution`.
-7. **Today's string form keeps the whole value** (`normalization_notes`): the
-   licence entry of a model, a dataset or a source file until 7.3b, and the
-   `source` of a `conflict/1` record until 8.2c.
+   the claim has `written`, `change` and `tool` and no `resolution`. Also
+   beside a deprecated id kept as written (`GPL-2.0/MIT`), whose category hides
+   the slash in that of the whole.
+7. **A licence candidate of `conflict/2`** (8.2c, built) holds the same claim,
+   so its steps are by operand too. The older string form keeps the whole value
+   (`normalization_notes`): the licence entry of a model, a dataset or a source
+   file, until 7.3b.
+8. **A library caller's claim that names its own `tool`** keeps it, and the
+   change LicenseID made is said beside it (`change`, `written` and the steps)
+   with no tool of its own; a claim of a match has no `written`, by the rule of
+   the claim model. A claim holds one tool, so a reader may take the
+   change for the caller's tool's. Other choice: no `change` and no `written`,
+   which loses the slash of `MIT/Zlib` and what the numbers count.
 
 ## Found, not changed
 
+- `GPL-2.0/MIT` has no `INFO:` line, as before: `_decided` reads the category.
 - `GPL-2.0+ OR StandardML-NJ`: LicenseID's category of the whole is
   `plus_to_or_later`, so `_decided` calls it a change of form and it has no
   `INFO:` line, as before. The claim is right: `change` is `respelled` and

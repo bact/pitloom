@@ -296,7 +296,7 @@ The claim of a package's licence records what changed:
 | Key | Meaning |
 | --- | --- |
 | `written` | The value as the source wrote it, when it was `respelled` or `expanded` (`Apache2`, `GPL-2.0+`, `UNKNOWN`). |
-| `change` | `form` when only case, white space, brackets or order changed; `respelled` for another spelling or name, or an invisible character dropped; `expanded` for a qualifier written out. |
+| `change` | `form` when only case, white space, brackets or order changed; `respelled` for another spelling or name, a sign read as `OR`, or an invisible character dropped; `expanded` for a qualifier written out. |
 | `resolution` | A list, by place in the value as written: each licence read as another spelling or name, what it was read as and the steps (`Apache2 -> Apache-2.0 (separator, version_spelling)`). |
 | `expansion` | The same list for a qualifier written out: `GPL-2.0+ -> GPL-2.0-or-later (plus_to_or_later)`, `MIT or later -> MIT+ (stated_qualifier)`. |
 | `superseded` | A deprecated id kept as written, with the successors it could mean (`GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)`). |
@@ -304,8 +304,8 @@ The claim of a package's licence records what changed:
 
 In both lists a licence with no such step is an empty string, so that the
 others keep their place; in the comment its number is not used. A sign read
-as `OR` (`MIT/Apache-2.0`) belongs to no licence and is in `written` only. An
-SBOM made before has one entry for the whole value. `MIT OR Apache2 OR gpl-2.0+` gives:
+as `OR` (`MIT/Apache-2.0`) belongs to no licence and is in `written` only, with
+`change: ["respelled"]`. An SBOM made before has one entry for the whole value. `MIT OR Apache2 OR gpl-2.0+` gives:
 
 ```text
 "resolution": ["", "Apache2 -> Apache-2.0 (separator, version_spelling)"]
