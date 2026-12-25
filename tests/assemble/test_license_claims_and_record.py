@@ -36,6 +36,13 @@ pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")
 _NOTICE = claim_of("NOTICE.md")
 _PINNED = claim_of("pyproject.toml", "project.license", rule=cm.RULE_SOURCE_ORDER)
 
+_GPL_NOTICE = """\
+This program is free software; you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation; either version 2 of the License, or
+(at your option) any later version.
+"""
+
 
 def _project(tmp: Path, licence: str = 'license = "MIT"') -> Path:
     (tmp / "LICENSE").write_bytes(APACHE_TEXT)
@@ -137,3 +144,30 @@ def test_a_licence_the_caller_took_out_leaves_its_classifiers(
     metadata.license_name = cleared
     graph = project_graph(metadata)
     assert not licence_claims(graph, main_package(graph))
+
+
+@pytest.mark.parametrize("provenance", ["kept", "dropped"])
+def test_the_warning_of_a_changed_licence_names_the_caller(
+    provenance: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Not the file the reader took another licence from."""
+    metadata = read_project(_project(tmp_path))[0]
+    metadata.license_name = "Zlib"
+    if provenance == "dropped":
+        metadata.provenance.pop("license")
+    project_graph(metadata)
+    (line,) = [m for m in caplog.messages if "each is declared" in m]
+    assert "tests/_license_graph.py states 'Zlib'" in line
+    assert "pyproject.toml" not in line
+
+
+def test_a_notice_beside_one_licence_is_why_none_is_concluded(tmp_path: Path) -> None:
+    """Under a copyright line it declares none itself; ``not-combined`` is of
+    several classifiers."""
+    root = _project(tmp_path, 'license = "GPL-2.0-only"')
+    (root / "LICENSE").unlink()
+    notice = "Demo\nCopyright (C) 2020 A\n\n" + _GPL_NOTICE
+    (root / "COPYING").write_bytes(notice.encode())
+    graph = project_graph(read_project(root)[0])
+    ((_, record),) = licence_records(graph, main_package(graph))
+    assert record["no_conclusion"] == cm.NO_CONCLUSION_DIFFERS

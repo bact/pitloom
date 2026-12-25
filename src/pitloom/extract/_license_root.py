@@ -67,6 +67,7 @@ from pitloom.extract._license_root_read import (
 )
 from pitloom.extract._license_root_record import Statements, licence_record
 from pitloom.extract._license_root_statements import (
+    callers_own,
     disputed_texts,
     settled_entry,
     with_metadata,
@@ -441,7 +442,9 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
         disagree=_disagree_beside(heard.listed, declared, caller),
     )
     if said.disagree:
-        _say_differing(declared, heard, files, metadata.name, recorded)
+        _say_differing(
+            callers_own(declared, metadata), heard, files, metadata.name, recorded
+        )
     said = with_metadata(
         said, metadata, _reads_of(main, heard), differ, heard.left_out, passed
     )
