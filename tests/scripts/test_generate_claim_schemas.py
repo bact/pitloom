@@ -140,14 +140,60 @@ def test_main_writes_by_default_and_checks_on_request(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(gen, "OUTPUT", tmp_path / "out")
+    monkeypatch.setattr(gen, "PUBLISHED", tmp_path / "site")
+    every = len(_FILES) + len(gen.published_files())
     assert gen.main(["--check"]) == 1
-    assert len(_lines(capsys)) == len(_FILES)
+    assert len(_lines(capsys)) == every
     assert gen.main([]) == 0 and gen.main(["--write"]) == 0
     assert gen.main(["--check"]) == 0
-    assert len(_lines(capsys)) == len(_FILES)
+    assert len(_lines(capsys)) == every
     with pytest.raises(SystemExit):
         gen.main(["--check", "--write"])
     capsys.readouterr()
+
+
+@pytest.mark.parametrize(
+    ("folder", "name", "label"),
+    [("out", "terms/basis.md", ""), ("site", "index.md", "docs/provenance/")],
+    ids=["internal", "site"],
+)
+def test_main_says_what_is_wrong_in_either_folder(
+    folder: str,
+    name: str,
+    label: str,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One folder alone being stale, or holding a file of any kind the script
+    does not produce, fails the run; a line of the site's names it so."""
+    monkeypatch.setattr(gen, "OUTPUT", tmp_path / "out")
+    monkeypatch.setattr(gen, "PUBLISHED", tmp_path / "site")
+    assert gen.main([]) == 0
+    capsys.readouterr()
+
+    page = tmp_path / folder / name
+    wanted = page.read_bytes()
+    page.write_bytes(b"old\n")
+    assert gen.main(["--check"]) == 1
+    assert _lines(capsys) == [_STALE.format(label + name)]
+    page.write_bytes(wanted)
+
+    left = tmp_path / folder / "old" / "1" / "schema.json"
+    left.parent.mkdir(parents=True)
+    left.write_bytes(b"{}\n")
+    assert gen.main(["--check"]) == 1
+    assert _lines(capsys) == [
+        f"ERROR: {label}old/1/schema.json: the script does not produce it; remove it"
+    ]
+    left.unlink()
+
+    monkeypatch.setattr(gen, "MAX_BYTES", 0)
+    assert gen.main(["--check"]) == 1
+    assert any(
+        line.startswith(f"ERROR: {label}{name}: {len(wanted)} bytes")
+        for line in _lines(capsys)
+    )
 
 
 def _technique(monkeypatch: pytest.MonkeyPatch, definition: str) -> None:
@@ -161,6 +207,7 @@ def test_a_character_outside_ascii_stops_the_script(
 ) -> None:
     _technique(monkeypatch, "caf\u00e9")
     monkeypatch.setattr(gen, "OUTPUT", tmp_path)
+    monkeypatch.setattr(gen, "PUBLISHED", tmp_path)
     assert gen.main([]) == 2
     (line,) = _lines(capsys)
     assert line.startswith("ERROR: terms/technique.md: a character outside ASCII")
@@ -315,19 +362,27 @@ def test_an_outcome_is_refused_only_what_the_check_refuses(
     assert outcome.source_outcome()["not"] == {"anyOf": [{"pattern": "[\\n\\r]"}]}
 
 
-def test_the_terms_with_no_definition_are_counted_on_the_page() -> None:
+def test_no_term_is_left_with_no_definition() -> None:
     terms = cs.part("terms")
+    found = terms.vocabularies()
+    assert terms.undefined() == []
+    total = sum(len(vocabulary.terms) for vocabulary in found)
+    page = _FILES["terms/README.md"].decode("ascii")
+    assert f"{total} terms of {len(found)} vocabularies" in page
+    front = _FILES["README.md"].decode("ascii")
+    assert f"{total} terms; 0 with no definition in the code." in front
+
+
+def test_a_term_with_no_definition_is_counted(monkeypatch: pytest.MonkeyPatch) -> None:
+    terms = cs.part("terms")
+    monkeypatch.setattr(terms, "DEFINITIONS", {})
     missing = terms.undefined()
     found = terms.vocabularies()
     assert len(missing) == sum(len(vocabulary.undefined) for vocabulary in found)
     assert {name for name, _ in missing}.isdisjoint({"technique"})
     assert ("basis", cm.BASES[0]) in missing
-    total = sum(len(vocabulary.terms) for vocabulary in found)
-    page = _FILES["terms/README.md"].decode("ascii")
-    assert f"{total} terms of {len(found)} vocabularies" in page
-    front = _FILES["README.md"].decode("ascii")
-    assert f"{total} terms; {len(missing)} with no definition in the code." in front
-    assert 0 < len(missing) < total
+    page = gen.expected_files()["terms/basis.md"].decode("ascii")
+    assert f"{len(cm.BASES)} with no definition in the code." in " ".join(page.split())
 
 
 def test_the_script_runs_as_a_program(
