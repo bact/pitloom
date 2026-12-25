@@ -162,14 +162,13 @@ the one list.
   can name an unrelated Annotation, not fail with `reference-not-found`.
   *Found 2026-12-24, a fuzz of merges.*
 - [ ] **A merge loses an element written inside another (low).**
-  `"suppliedBy": {"type": "Organization", ...}`: the organisation is not in
-  the output and `suppliedBy` names a missing id, with no line. As a
-  relationship's `to` it fails, `reference-not-found`.
-  *Found 2026-12-25, review of the reference types.*
+  `"suppliedBy": {"type": "Organization", ...}`: the organisation is
+  not written, `suppliedBy` names a missing id, and no line says it.
+  *Found 2026-12-25, a review.*
 - [ ] **Of two elements with one id, the first file's is the one a third file
   names (low).** An organisation first merges; a package first fails with
-  `reference-type-invalid`. `fragment-id-conflict` says the clash.
-  *Found 2026-12-25, as above.*
+  `reference-type-invalid`.
+  *Found 2026-12-25, a review.*
 - [ ] **`loom fragment validate` has an uncoded `ERROR:` for bad JSON (low).**
   `ERROR: loom fragment validate: Invalid JSON in <file>: ...` carries no
   `[code]`; `fragment-invalid` (stage `json`) fits. Also the merge's count
