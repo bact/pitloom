@@ -41,6 +41,11 @@ from pitloom.extract._license_conclude import (
     conclude,
 )
 from pitloom.extract._license_relation import names_no_licence
+from pitloom.extract._license_root_caller import (
+    callers_own,
+    named_for_caller,
+    settled_entry,
+)
 from pitloom.extract._license_root_conclude import conclude_from, is_unsettled
 from pitloom.extract._license_root_file_conflict import (
     say_differing_file,
@@ -71,12 +76,7 @@ from pitloom.extract._license_root_read import (
     same_words,
 )
 from pitloom.extract._license_root_record import Statements, licence_record
-from pitloom.extract._license_root_statements import (
-    callers_own,
-    disputed_texts,
-    settled_entry,
-    with_metadata,
-)
+from pitloom.extract._license_root_statements import disputed_texts, with_metadata
 from pitloom.extract._license_root_values import (
     licence_of,
     licences_recorded,
@@ -368,7 +368,7 @@ def _say_differing(
     record = licences.record
     differ = record is not None and record.no_conclusion == NO_CONCLUSION_DIFFERS
     if differ and not recorded:
-        say_differing_files(said.declared, held, metadata.name, heard.listed)
+        say_differing_files(own, held, metadata.name, heard.listed)
     return licences
 
 
@@ -435,7 +435,7 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
 
     A file or a value that gave no claim has its source outcome in the result
     (:func:`~pitloom.extract._license_root_outcomes.licence_outcomes`)."""
-    main = metadata_read(metadata)
+    main = named_for_caller(metadata_read(metadata), metadata)
     files, apart = _files_of(metadata, main)
     heard, differ = _heard_with_conflicts(main, apart, metadata)
     recorded = licences_recorded(differ)

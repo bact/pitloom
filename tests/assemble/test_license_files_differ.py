@@ -184,8 +184,11 @@ _BOTH = {"LICENSE-APACHE": APACHE_TEXT, "LICENSE-MIT": MIT_TEXT}
         (Sources("", "", {**_GNU, "LICENSE-MIT": MIT_TEXT}), "LICENSE-MIT"),
         (Sources(*_DUAL, _BOTH), None),
         (Sources(*_DUAL, {**_BOTH, "COPYING": b"ISC\n"}), "COPYING"),
+        # after the two, and a file of a listed licence and of another
+        (Sources(*_DUAL, {**_BOTH, "LICENSE-Z": b"ISC\n"}), "LICENSE-Z"),
+        (Sources(*_DUAL, {**_BOTH, "LICENSE-Z": b"MIT AND ISC\n"}), "LICENSE-Z"),
     ],
-    ids=["gnu-pair", "gnu-pair-and-a-third", "listed", "listed-and-a-third"],
+    ids=["gnu", "gnu-and-a-third", "listed", "third-first", "third-last", "part"],
 )
 def test_files_that_belong_together_have_a_record_and_no_line(
     tmp_path: Path,

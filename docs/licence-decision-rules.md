@@ -54,8 +54,8 @@ of those files that state licences that differ are a `conflict` too, with a
 a dependency's line names the package. When the metadata differs from none of
 them, the line names the first two files that differ from each other, but for two
 cases: the `COPYING.LESSER` (LGPL) and `COPYING` (GPL) of one package, as the
-LGPL 3.0 adds to the GPL (still a `conflict`; `project.license` states the
-LGPL), and files that all state licences which a `license-ambiguous` line named:
+LGPL 3.0 adds to the GPL (still a `conflict`: none is concluded), and two files
+whose licences a `license-ambiguous` line named:
 
 | What is stated | Declared | Concluded | `Rule` |
 | --- | --- | --- | --- |

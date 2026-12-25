@@ -21,7 +21,8 @@ from typing import Any, NamedTuple
 import pytest
 
 from pitloom.core.path_confine import UnreadLinkError
-from pitloom.extract._license_link import tar_links
+from pitloom.extract._license_detect import LICENSE_FILE_MAX_BYTES
+from pitloom.extract._license_link import tar_links, zip_links
 from pitloom.extract.project import _sdist_scan
 from pitloom.extract.project._sdist_scan import read_named_member, scan_archive
 from pitloom.extract.project.sdist import read_sdist
@@ -93,6 +94,18 @@ def _sdist(directory: Path, *members: _Member) -> Path:
         ([_hard("LICENSE", "./docs//terms")], {}),
         ([_symlink("LICENSE", "docs/terms")], {}),
         ([_symlink("LICENSE", "docs")], {}),
+        # a name is not a directory by the start of it, nor is a file one
+        ([_symlink("LICENSE", "doc")], {"LICENSE": GONE}),
+        ([_symlink("LICENSE", "docs/terms/../terms")], {"LICENSE": GONE}),
+        (
+            [
+                _symlink("LICENSE", "a"),
+                _symlink("a", "b"),
+                _symlink("b", "c"),
+                _symlink("c", "docs/terms"),
+            ],
+            {},
+        ),
         ([_symlink("LICENSE", "./docs/../docs//terms")], {}),
         ([_symlink("LICENSE", "void"), _Member("void", kind=tarfile.DIRTYPE)], {}),
         ([_symlink("LICENSE", "more/terms"), _symlink("more", "docs")], {}),
@@ -138,6 +151,9 @@ def _sdist(directory: Path, *members: _Member) -> Path:
         "hard",
         "file",
         "directory",
+        "start-of-a-name",
+        "above-a-file",
+        "four-links",
         "spelling",
         "empty-directory",
         "through-a-link",
@@ -265,6 +281,27 @@ def test_a_link_of_a_wheel_that_leads_to_no_member_is_said(
     read_wheel(wheel)
     shown = f"{wheel.name}:demo-1.0.dist-info/{link}"
     assert said(caplog) == ([line(shown, why)] if why else [])
+
+
+def test_a_link_of_a_wheel_with_much_data_is_said_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    much = b"x" * (LICENSE_FILE_MAX_BYTES + 1)
+    wheel = _wheel(tmp_path, {"licenses/LICENSE": much})
+    outcomes = read_wheel(wheel)[0].licence_files_tried.outcomes
+    assert (len(outcomes), len(over_cap(caplog)), said(caplog)) == (1, 1, [])
+    with zipfile.ZipFile(wheel) as zf:
+        (link,) = zip_links(zf).links.values()
+        assert len(link.read()) == 1025
+
+
+def test_the_link_of_each_of_two_wheels_of_one_name_is_said(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    for folder in ("a", "b"):
+        (tmp_path / folder).mkdir()
+        read_wheel(_wheel(tmp_path / folder, {"licenses/LICENSE": b"gone"}))
+    assert len(said(caplog)) == 2
 
 
 def test_the_links_of_a_wheel_count_in_the_cap(

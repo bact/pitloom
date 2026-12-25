@@ -290,8 +290,8 @@ LICENSE_SEVERAL_TEXTS: Final = Message(
     actor="user",
     advice="Tell the user, for a WARNING, which licences the file holds and that "
     "none is concluded: if the package or model is under several, its author "
-    f"states them in {_STATED_IN}. Do not choose one for them. For an INFO "
-    "there is nothing to do.",
+    f"states them in {_STATED_IN}. Do not choose one for them. When the licence "
+    "stated names each of them already, or for an INFO, there is nothing to do.",
     subject_key="FILE",
     since="0.25.2",
 )

@@ -179,7 +179,8 @@ values pages.
   author states them in its metadata as an SPDX license expression
   (project.license, PEP 639, for a project; License-Expression for a
   distribution; the license key of a Hugging Face model card). Do not choose one
-  for them. For an INFO there is nothing to do.
+  for them. When the licence stated names each of them already, or for an INFO,
+  there is nothing to do.
 - **Lines**:
 
   ```text

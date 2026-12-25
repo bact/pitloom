@@ -194,15 +194,13 @@ def say_differing_files(
     files *held*, as :func:`say_differing_file`. For a package whose record
     says that nothing is concluded as its licences differ, and of which no
     line named a statement of the metadata. Nothing of the ``COPYING`` and
-    ``COPYING.LESSER`` of the LGPL, nor when each file states a licence of
-    *listed*, the classifiers that ``license-ambiguous`` names."""
-    files = list(_files_among(declared, held))
-    if listed and all(_is_listed(one, listed) for one in files):
-        return
-    for left, right in combinations(files, 2):
-        if conflict_grade(left.statement, right.statement) is None or _is_gnu_pair(
-            left, right
-        ):
+    ``COPYING.LESSER`` of the LGPL, nor of two that each state a licence
+    of *listed*, the classifiers that ``license-ambiguous`` names."""
+    for left, right in combinations(_files_among(declared, held), 2):
+        if conflict_grade(left.statement, right.statement) is None:
+            continue
+        both = (left, right)
+        if _is_gnu_pair(*both) or (listed and all(_is_listed(r, listed) for r in both)):
             continue
         line = FILES_DIFFER_LINE
         subject: dict[str, Any] = {"file": left.shown}

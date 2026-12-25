@@ -139,6 +139,8 @@ class ArchiveLinks(NamedTuple):
             if part == "..":
                 if not done:
                     raise OutsideRootError
+                if "/".join(done) in files:
+                    raise DanglingLinkError
                 done.pop()
                 continue
             here = "/".join([*done, part])
