@@ -36,10 +36,11 @@ is built from the wheel alone). `embed-wheel` also accepts `--allow-build` (see
 Or embed an already-generated SBOM file directly -- its declared subject
 name/version is cross-checked against the wheel's own METADATA first; a
 mismatch aborts the embed (`[wheel-sbom-conflict]`, exit 1; tell the user,
-`--allow-mismatch` downgrades it to a warning, only when they agree). Only
-name and version are compared, never file hashes: an SBOM of older source passes
-`--verify` and `--validate` too, so generate the SBOM and build the wheel from the
-same source. A file whose `@graph` is not a list of objects is refused, with or without
+`--allow-mismatch` downgrades it to a warning, only when they agree).
+A listed file hash that is not the wheel's is a `WARNING:` with the same code
+(`<number> file(s) have another hash than the SBOM states`), and the SBOM is
+embedded all the same: tell the user it is of other source or of another build;
+they generate it and build the wheel from the same source. A file whose `@graph` is not a list of objects is refused, with or without
 `--validate` (`FILE=<file>: SBOM @graph is not a list [sbom-invalid]`; exit 1,
 no wheel written). The SBOM is embedded verbatim, so one from another tool may
 list files Pitloom's own never do (a UTF-8 byte order mark is dropped with a

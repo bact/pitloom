@@ -14,8 +14,9 @@ See also: :mod:`pitloom.export._spdx3_credentials._find` (the findings) and
 
 from __future__ import annotations
 
+import re
 from bisect import bisect_left, bisect_right
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 from pitloom.core.claim.memory import forget_claim_strings
 from pitloom.core.credential_policy import full_fingerprint
@@ -31,7 +32,7 @@ from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import (
     URL_AS_PATH_RE,
     find_url_credentials,
-    masked_given_path,
+    holds_url_credentials,
 )
 from pitloom.export._spdx3_credentials._find import (
     GraphFinding,
@@ -40,7 +41,6 @@ from pitloom.export._spdx3_credentials._find import (
     graph_strings,
 )
 from pitloom.export._spdx3_credentials._mask import Stated
-from pitloom.export._spdx3_credentials._pieces import is_one_url
 from pitloom.export._spdx3_credentials._statements import as_url
 from pitloom.messages.url_credentials import (
     refused_error,
@@ -59,6 +59,21 @@ if TYPE_CHECKING:
     from pitloom.core.credential_policy import CredentialPolicy
 
 __all__ = ["check_graph_credentials"]
+
+#: A mask as Pitloom writes it: a whole user information, where one starts,
+#: or the whole value of a parameter (its delimiters may be percent-encoded),
+#: with the punctuation and white space (also display-escaped) that end the
+#: value in text. A ``;`` ends the value of a parameter one opened; of another
+#: it is a character. A name is read from a delimiter to the next, so the time
+#: is linear.
+_WRITTEN_MASK_RE: Final = re.compile(
+    r"(?:\A|(?<=/)|(?<=%2[Ff])|(?<=:\\)|(?<=:\\\\))\*\*\*:\*\*\*@"
+    r"|(?:(?P<semi>(?<=;)|(?<=%3[Bb]))|(?<=[?&#])|(?<=%3[Ff])|(?<=%2[36]))"
+    r"(?P<name>(?:[^?&;#=%\s]|%(?!3[BbDdFf]|2[36]))+)(?:=|%3[Dd])\*\*\*"
+    r"[:.,)\]'\"]*"
+    r"(?:(?P<text>(?=\s|\\u(?:000[bc]|001[c-f]|0085|2028|2029)))"
+    r"|(?=[&#]|%2[36]|\Z)|(?(semi)(?=;|%3[Bb])|(?!)))"
+)
 
 
 def check_graph_credentials(
@@ -124,7 +139,8 @@ def _check(
     findings = [
         item
         for item in find_graph_credentials(graph, every_string=every_string)
-        if not _is_minted(item) and not _is_mask(item.value, stated)
+        if not _is_minted(item)
+        and (item.finding.weak or not _holds_masks_alone(item.value))
     ]
     hidden = _masked_in_records(stated, {item.value for item in findings})
     unaccepted: list[GraphFinding] = []
@@ -160,21 +176,30 @@ def _check(
         raise refused_error(len(unaccepted)) from None
 
 
-def _is_mask(value: str, stated: Stated) -> bool:
-    """Whether *value* is one the conflict records' masking wrote, with
-    nothing left in it to mask."""
-    if value not in stated.records.produced:
-        return False
-    return masked_given_path(value, line=not is_one_url(value)) == value
+def _holds_masks_alone(value: str) -> bool:
+    """Whether each credential the detector finds in *value* is a mask
+    Pitloom wrote (``***:***@``, ``token=***``), as in an SBOM merged again:
+    none is left without them, the text after one that white space ends
+    being no value. A credential the masker misses is still one, which a
+    comparison of *value* with its mask would not show; so is one in the name
+    of a parameter, which stays."""
+    plain = _WRITTEN_MASK_RE.sub(
+        lambda m: (m["name"] or "") + ("" if m["text"] is None else "&"), value
+    )
+    return plain != value and not holds_url_credentials(
+        plain, account=True, embedded=True
+    )
 
 
 def _masked_in_records(stated: Stated, written: set[str]) -> list[GraphFinding]:
     """The credentials that masking the conflict records took out of the
-    SBOM: those found before it, not among *written*."""
+    SBOM: those found before it, not among *written* nor a mask already."""
     return [
         item
         for item in stated.records.before
-        if not item.finding.weak and item.value not in written
+        if not item.finding.weak
+        and item.value not in written
+        and not _holds_masks_alone(item.value)
     ]
 
 
@@ -182,9 +207,10 @@ def _say_records(stated: Stated, said: set[str]) -> None:
     """The line of each value of a conflict record masked, once per mask, but
     for one a line of its own names (*said*); of one an earlier release's
     statement still holds, that it does."""
-    masks = stated.records.masks
-    staying = stated.records.staying()
-    for shown in dict.fromkeys(masks[raw] for raw in masks if raw not in said):
+    records = stated.records
+    staying = records.staying()
+    masks = [*records.masks.items(), *records.whole.items()]
+    for shown in dict.fromkeys(mask for raw, mask in masks if raw not in said):
         say_conflict_masked(shown, kept=shown in staying)
 
 

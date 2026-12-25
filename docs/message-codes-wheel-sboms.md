@@ -23,7 +23,7 @@ values pages.
 | [`datetime-not-recordable`](#datetime-not-recordable) | WARNING, INFO | The SBOM's creation time (--creation-datetime, else SOURCE_DATE_EPOCH) is before 1980 (INFO; SOURCE_DATE_EPOCH=0 is the usual case) or after 2107 (WARNING), which a ZIP archive cannot record as a member's date. | 0.25.0 |
 | [`sbom-name-conflict`](#sbom-name-conflict) | ERROR | The build hook's SBOM file name is also, ignoring letter case, the name of an SBOM Hatchling already places under .dist-info/sboms/ (an sbom-files entry, often a 'loom project' output of the same default name): one would overwrite the other, on a case-insensitive file system too. | 0.25.0 |
 | [`wheel-sbom-ambiguous`](#wheel-sbom-ambiguous) | ERROR | A wheel holds several SBOMs under its own .dist-info/sboms/ (PEP 770 allows any number) and the command was not told which one to check. | 0.25.0 |
-| [`wheel-sbom-conflict`](#wheel-sbom-conflict) | ERROR, WARNING | An SBOM embedded in a wheel, or given to embed (embed-wheel --sbom), names a subject whose name or version differs from the wheel's own METADATA, compared as the ecosystem compares them (PEP 503 names, PEP 440 versions): an SBOM of another package or release. One line per part that differs. | 0.25.0 |
+| [`wheel-sbom-conflict`](#wheel-sbom-conflict) | ERROR, WARNING | An SBOM embedded in a wheel, or given to embed (embed-wheel --sbom), names a subject whose name or version differs from the wheel's own METADATA, compared as the ecosystem compares them (PEP 503 names, PEP 440 versions): an SBOM of another package or release. One line per part that differs. Or (embed-wheel --sbom) it states another SHA-256 or SHA-512 for files the wheel holds under the same name: an SBOM of other source, or of another build. | 0.25.0 |
 | [`wheel-sbom-conflict/held`](#wheel-sbom-conflictheld) | WARNING, INFO | An embed found another Pitloom SBOM already under the wheel's .dist-info/sboms/. One of type build or analyzed for the wheel's own name and version is the one the new embed supersedes; any other (a design or source SBOM, or one of another release) was shipped on purpose. | 0.25.0 |
 | [`wheel-sbom-missing`](#wheel-sbom-missing) | ERROR | A wheel to verify or validate has no SBOM under its own .dist-info/sboms/ (PEP 770), or none of the file name given as --sbom-filename. Only a direct child of sboms/ is an embedded SBOM. | 0.25.0 |
 | [`wheel-sbom-unusable`](#wheel-sbom-unusable) | WARNING | A check of an embedded SBOM, or of one given to embed, could not be made: its format is not one Pitloom recognises (only SPDX 3 JSON-LD is; a CycloneDX file is not), so its extension is not checked or no validator runs; or its subject's name and version cannot be compared with the wheel's METADATA (PEP 503 names, PEP 440 versions): a side states none, the wheel's Name is UNKNOWN (the placeholder legacy setuptools writes for a project with no name, never taken as a name), a version is not a PEP 440 version, or the SBOM has no SpdxDocument whose rootElement leads (through a software_Sbom) to a software_Package or ai_AIPackage. Only the first rootElement is followed. | 0.25.0 |
@@ -98,13 +98,16 @@ values pages.
   --sbom), names a subject whose name or version differs from the wheel's own
   METADATA, compared as the ecosystem compares them (PEP 503 names, PEP 440
   versions): an SBOM of another package or release. One line per part that
-  differs.
+  differs. Or (embed-wheel --sbom) it states another SHA-256 or SHA-512 for
+  files the wheel holds under the same name: an SBOM of other source, or of
+  another build.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: As a WARNING (verify-wheel; embed-wheel with
-  --allow-mismatch), went on: the status and exit status do not change. As an
-  ERROR (verify-wheel --fail-on-mismatch: the wheel is reported failed and the
-  command exits 1; embed-wheel --sbom: nothing is written, the command exits 1
-  and the library raises ValueError carrying the code).
+  --allow-mismatch, and for a hash always), went on: the status and exit status
+  do not change. As an ERROR (verify-wheel --fail-on-mismatch: the wheel is
+  reported failed and the command exits 1; embed-wheel --sbom: nothing is
+  written, the command exits 1 and the library raises ValueError carrying the
+  code).
 - **Tell the user**: the SBOM is not of this wheel, as the line says. They
   regenerate the SBOM for this wheel (or embed the right one) and run again; in
   CI, verify-wheel --fail-on-mismatch keeps a mismatch from passing. Do not pass
@@ -115,7 +118,10 @@ values pages.
   ```text
   WARNING: ARCHIVE='<archive>': SBOM <part> <sbom-value> differs from the wheel's METADATA <wheel-value> [wheel-sbom-conflict]
   ERROR: ARCHIVE='<archive>': SBOM <part> <sbom-value> differs from the wheel's METADATA <wheel-value> [wheel-sbom-conflict]
+  WARNING: ARCHIVE='<archive>': <number> file(s) have another hash than the SBOM states, such as '<member>' [wheel-sbom-conflict]
   ```
+
+- **Since**: 0.25.0; line 3: 0.26.0
 
 ### `wheel-sbom-conflict/held`
 

@@ -44,6 +44,7 @@ __all__ = [
     "URL_READING",
     "VALUE_FIELDS",
     "Reading",
+    "is_url_record_field",
     "is_value_key",
 ]
 
@@ -182,6 +183,8 @@ _VALUE_KEYS: Final = frozenset(
         *("writing_tool", "writing_tool_version", "format_version"),
     )
 )
+#: A capital inside a name, before which its snake_case has a ``_``.
+_CAPITAL_RE: Final = re.compile(r"(?<=[a-z0-9])([A-Z])")
 #: What parts a key: a dot, an index in brackets.
 _KEY_PARTS_RE: Final = re.compile(r"[.\[\]]+")
 
@@ -193,6 +196,30 @@ def is_value_key(key: str) -> bool:
     free text."""
     parts = [p for p in _KEY_PARTS_RE.split(key) if p and not p.isdigit()]
     return bool(parts) and _plain_key(parts[-1]) in _VALUE_KEYS
+
+
+#: The ``field`` names of a conflict record whose value is a URL: those of
+#: the SPDX fields read as one, less the profile, and Pitloom's own (a test
+#: compares them with the names a merge writes).
+_URL_RECORD_FIELDS: Final[frozenset[str]] = frozenset(
+    {
+        *("download_url", "home_page_url", "project_url"),
+        *(
+            _CAPITAL_RE.sub(r"_\1", key.split("_", 1)[-1]).lower()
+            for key, reading in URL_FIELDS.items()
+            if reading is URL_READING
+        ),
+    }
+)
+
+
+def is_url_record_field(name: str) -> bool:
+    """Whether *name*, the ``field`` of a conflict record or statement
+    (``home_page_url``, ``project_url.Docs``), holds a URL: white space is then
+    part of the value. Any other field's value is text (a model's own
+    ``hyperparameter.url`` too), a URL in it ending at white space."""
+    head, _, _ = name.partition(".")
+    return name in _URL_RECORD_FIELDS or head == "project_url"
 
 
 #: The ``anyURI`` fields of the SPDX 3.0.1 model not read, each with why.

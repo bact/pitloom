@@ -25,6 +25,8 @@ from pitloom._embed_generate import (
 )
 from pitloom._embed_wheel import embed_sbom_in_wheel
 from pitloom._embed_wheel_checks import RECORD_SIGNATURES, refuse_unembeddable_wheel
+from pitloom._sbom_document import embedded_extension
+from pitloom._sbom_file_hashes import files_with_other_hashes
 from pitloom._sbom_format import (
     RECOMMENDED_EXTENSIONS,
     VALIDATED_FORMATS,
@@ -63,6 +65,7 @@ from pitloom.messages.wheel_sboms import (
     identity_mismatch_error,
     say_identity_mismatches,
     warn_cross_check_gaps,
+    warn_other_hashes,
 )
 
 log = logging.getLogger(__name__)
@@ -84,14 +87,23 @@ __all__ = [
 ]
 
 
-def embed_filename(sbom_basename: str | None) -> str | None:
+def embed_filename(
+    sbom_basename: str | None, extension: str = SPDX3_JSONLD_EXTENSION
+) -> str | None:
     """The file name an SBOM is embedded under for *sbom_basename*
     (``--sbom-basename``/``[tool.pitloom] sbom-basename``, checked by
     :func:`pitloom.core.file_names.sbom_file_name`), or ``None`` for the
-    default name. Shared by ``embed-wheel`` and ``wheel --embed``."""
+    default name. Shared by ``embed-wheel`` and ``wheel --embed``. *extension*
+    is that of the SBOM's format
+    (:func:`~pitloom._sbom_document.embedded_extension`); a base name that ends
+    in it already does not get it twice."""
     if not sbom_basename:
         return None
-    return sbom_file_name(sbom_basename)
+    name = sbom_file_name(sbom_basename)
+    if extension == SPDX3_JSONLD_EXTENSION:
+        return name
+    base = name.removesuffix(SPDX3_JSONLD_EXTENSION)
+    return base if base.lower().endswith(extension) else f"{base}{extension}"
 
 
 def checked_embed_basename(sbom_basename: str | None) -> str | None:
@@ -188,15 +200,15 @@ def embed_wheel_sbom(
 ) -> tuple[Path, str, str, tuple[str, ...], bool]:
     """Generate and embed a PEP 770 SBOM into a built Python wheel.
 
-    When *sbom_path* supplies an externally-generated SBOM, its declared
-    subject name/version is cross-checked against the wheel's own
-    ``.dist-info/METADATA`` before anything is written -- see
-    :func:`_enforce_sbom_name_version`. A genuine mismatch raises
-    ``ValueError`` unless *allow_mismatch*. A signed wheel (``RECORD.jws``/
-    ``RECORD.p7s``) raises ``ValueError`` unless *allow_signed_wheel*, which
-    removes the signature the embed would invalidate. A Pitloom-generated SBOM
-    (*sbom_path* unset) is never checked: it is built from the wheel's own
-    metadata.
+    When *sbom_path* supplies an externally-generated SBOM, its declared subject
+    name/version is cross-checked against the wheel's own ``.dist-info/METADATA`` before
+    anything is written -- see :func:`_enforce_sbom_name_version`. A genuine mismatch
+    raises ``ValueError`` unless *allow_mismatch*. A file it lists with another hash
+    than the wheel's is one ``WARNING:`` and the SBOM is embedded; an SBOM in CycloneDX
+    or SPDX 2 JSON keeps that format's extension. A signed wheel
+    (``RECORD.jws``/``RECORD.p7s``) raises ``ValueError`` unless *allow_signed_wheel*,
+    which removes the signature the embed would invalidate. A Pitloom-generated SBOM
+    (*sbom_path* unset) is never checked: it is built from the wheel's own metadata.
 
     With *project_dir* (the project the wheel was built from) the SBOM is a
     Build SBOM from that directory's rescan and the wheel's own files;
@@ -284,7 +296,7 @@ def embed_wheel_sbom(
     # The wheel's split Author-email is warned about only where its authors
     # are used.
     author_splits: list[AuthorSplit] = []
-    wheel_metadata, _ = read_wheel(wheel_obj, author_splits=author_splits)
+    wheel_metadata, wheel_files = read_wheel(wheel_obj, author_splits=author_splits)
 
     sbom_json, eff_basename = _generate_embed_sbom_json(
         wheel_metadata,
@@ -309,12 +321,19 @@ def embed_wheel_sbom(
             sbom_json,
             allow_mismatch=allow_mismatch,
         )
+        warn_other_hashes(
+            log,
+            wheel_obj.name,
+            files_with_other_hashes(sbom_json.encode("utf-8"), wheel_files),
+        )
     # The identity just read goes down, so the embed does not read (and warn
     # about) the same METADATA again.
     res_path, arcname, removed_arcnames, timestamp_floored = embed_sbom_in_wheel(
         wheel_obj,
         sbom_json,
-        sbom_filename=embed_filename(eff_basename),
+        sbom_filename=embed_filename(
+            eff_basename, embedded_extension(sbom_json.encode("utf-8"))
+        ),
         identity=wheel_identity(wheel_metadata),
         allow_signed_wheel=allow_signed_wheel,
     )

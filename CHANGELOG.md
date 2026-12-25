@@ -376,8 +376,8 @@ and this project adheres to
 - An HDF5 float or complex array attribute is its JSON text, not its bytes read
   as text; over 65536 numbers it is left out (`over-cap`) ([#852])
 - A credential in a value a conflict record holds is written masked
-  (`https://***:***@host/`), and so is that credential elsewhere, ids apart
-  ([#861])
+  (`https://***:***@host/`), and so is that credential elsewhere, ids apart;
+  the words after a URL stay ([#861], [#000])
 - `MIT/Apache-2.0` in `codemeta.json` or `CITATION.cff` is `Apache-2.0 OR MIT`,
   as elsewhere: the first dropped MIT, the second read none ([#867])
 - An address in `codemeta.json` such as `http://www.apache.org/licenses/LICENSE-2.0`
@@ -407,6 +407,16 @@ and this project adheres to
   nothing (`customIdToUri` without `value`) ([#892])
 - A merge in which many elements take the id of a later file is much faster
   ([#893])
+- `loom merge` keeps the form feed of a relationship description that quotes a
+  licence text, as `--describe-relationship` wrote it ([#000])
+- A masked credential (`?token=***`) of an SBOM read again is not warned of, nor
+  refused with `--refuse-url-credentials` ([#000])
+- `verify-wheel` and `validate-wheel` fail a wheel whose `.spdx3.json` is cut short,
+  holds `NaN`, or is no JSON object (`json-malformed`, exit 1); before, exit 0 ([#000])
+- `validate-wheel` validates an SPDX 3 document with no `@graph`, or a broken one,
+  in place of skipping it ([#000])
+- `embed-wheel --sbom` warns when a file hash the SBOM lists is not the wheel's,
+  and stores CycloneDX as `.cdx.json`, SPDX 2 as `.spdx.json` ([#000])
 - A merge's dangling-reference error says to take the fragment out; for a
   wheel of a project with a lock file, to set `use-lockfile = false` ([#000])
 - The error for a registry of another namespace or root says deleting it loses

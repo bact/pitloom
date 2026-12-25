@@ -66,6 +66,7 @@ nav:
       - Metadata provenance, artefact metadata: metadata-provenance-artifact-metadata.md
       - Metadata provenance, licences and copyright: metadata-provenance-licences.md
       - Licence decision rules: licence-decision-rules.md
+      - How a list of licences is read: licence-lists.md
       - Metadata provenance, authors: metadata-provenance-authors.md
       - Metadata provenance, project metadata: metadata-provenance-project.md
       - Metadata provenance, dependencies: metadata-provenance-dependencies.md

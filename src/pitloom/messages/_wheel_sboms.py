@@ -219,17 +219,28 @@ MISMATCH_TEXT: Final = (
 )
 MISMATCH_LINE: Final = Line(level="WARNING", template=MISMATCH_TEXT)
 MISMATCH_ERROR_LINE: Final = Line(level="ERROR", template=MISMATCH_TEXT)
+#: Files an SBOM given to embed lists with a hash the wheel's file does not
+#: have; the first of them, by name, as the example.
+OTHER_HASHES_LINE: Final = Line(
+    level="WARNING",
+    template=f"{_ARCHIVE}: %(number)s file(s) have another hash than the SBOM "
+    "states, such as %(member)s",
+    since="0.26.0",
+)
 
 WHEEL_SBOM_CONFLICT: Final = Message(
     code="wheel-sbom-conflict",
     condition="conflict",
-    lines=(MISMATCH_LINE, MISMATCH_ERROR_LINE),
+    lines=(MISMATCH_LINE, MISMATCH_ERROR_LINE, OTHER_HASHES_LINE),
     summary="An SBOM embedded in a wheel, or given to embed (embed-wheel "
     "--sbom), names a subject whose name or version differs from the "
     "wheel's own METADATA, compared as the ecosystem compares them (PEP 503 "
     "names, PEP 440 versions): an SBOM of another package or release. One "
-    "line per part that differs.",
-    did="As a WARNING (verify-wheel; embed-wheel with --allow-mismatch), "
+    "line per part that differs. Or (embed-wheel --sbom) it states another "
+    "SHA-256 or SHA-512 for files the wheel holds under the same name: an "
+    "SBOM of other source, or of another build.",
+    did="As a WARNING (verify-wheel; embed-wheel with --allow-mismatch, and "
+    "for a hash always), "
     "went on: the status and exit status do not change. As an ERROR "
     "(verify-wheel --fail-on-mismatch: the wheel is reported failed and the "
     "command exits 1; embed-wheel --sbom: nothing is written, the command "
