@@ -427,8 +427,8 @@ and this project adheres to
   got in the same merge ([#876])
 - `loom merge` compares every digest of a package, by what each is of: a lock
   file's wheel is one with an SBOM that states its hash, and a Merkle root no
-  longer conflicts with a file's hash ([#876])
-- A merge keeps what the later of two packages of one id `contains` ([#876])
+  longer conflicts with a file's hash ([#931])
+- A merge keeps what the later of two packages of one id `contains` ([#931])
 - A model file or merged fragment named outside UTF-8 no longer stops `loom`,
   and a model stays linked to its file; such names are written as `\udcXX` with a warning ([#883])
 - A merge of two fragments' comments no longer drops the prefix of a provenance
@@ -593,6 +593,7 @@ and this project adheres to
 [#923]: https://github.com/bact/pitloom/pull/923
 [#924]: https://github.com/bact/pitloom/pull/924
 [#926]: https://github.com/bact/pitloom/pull/926
+[#931]: https://github.com/bact/pitloom/pull/931
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
