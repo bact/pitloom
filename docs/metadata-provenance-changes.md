@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,7 +12,7 @@ See also: [Metadata provenance](metadata-provenance.md) for the statements
 and the claim form, [source outcomes](metadata-provenance-source-outcomes.md)
 and [the run record](metadata-provenance-run-record.md).
 
-The provenance annotations and comment lines of the next release differ from
+The provenance annotations and comment lines of Pitloom 0.26.0 differ from
 those of Pitloom 0.25.2. No backward compatibility is kept: Pitloom writes
 only the new form, and a consumer that reads the 0.25.2 form must change.
 `loom merge` keeps a statement of the old form from an older fragment as it
@@ -77,9 +77,9 @@ record and the `Source` of a dataset file read with no label.
 | AI model | `inputs`, `outputs`, `datasets`, `originators` | `input`, `output`, `dataset`, `author` |
 | AI model | `format_version` | `format_version`: stated in the file (`declared`), looked up from a version it states (a Keras HDF5 generation, `code-lookup`) or implied by its format (`.keras` `v3`, `format-implied`) |
 | AI model | none | `model_format`, how Pitloom told the file's format |
-| AI model | `framework` | none |
+| AI model | `framework`, `framework_version` | none |
 | AI model named from its file | `name: Source: Pitloom generator \| Method: file_name_stem` | `name: Source: wdemo/stories260K.gguf \| Kind: artifact-name \| Container: wdemo-1.0.0-py3-none-any.whl \| Asserter: sbom-tool \| Method: synthesized \| Technique: file-name-stem \| Basis: inferred` |
-| Licence that is one of a family another source names | a conflict record | no record: the licence is concluded, `Rule: narrowed`; between two sources of the metadata, `Narrowed-From` on the licence relationship ([families](metadata-provenance-licences.md#families-of-licences)) |
+| Licence that is one of a family another source names | a conflict record | no record: the licence is concluded, `Rule: narrowed`; between two sources of the metadata, `Narrowed-From` in the package's entry and on the licence relationship ([families](metadata-provenance-licences.md#families-of-licences)) |
 | `loom` run | `package: Source: train.py \| Method: inspect_caller (tool: pitloom.loom, function: fit)` | `package: Source: train.py \| Kind: caller \| Location: fit \| Asserter: sbom-tool \| Method: derived \| Technique: caller-frame \| Tool: pitloom.loom \| Basis: measured`; no entry when no caller is found (was `Source: unknown`) |
 | `loom` run | `hyperparameters.<key>: Source: train.py \| Method: inspect_caller (...) \| Field: <key>` | `hyperparameter.<key>: Source: train.py \| Kind: caller \| Location: <key> \| Asserter: originator \| Basis: declared \| Note: function fit` |
 | File | `copyright_text`, `file_type`, `file_contributors`: `Source: a.py \| Field: SPDX-FileType` (`Field: bare Copyright line` for a notice with no tag) | the same keys, but `file_contributor`: `Source: a.py \| Kind: artifact-content \| Location: SPDX-FileType \| Asserter: originator \| Basis: declared` ([files](metadata-provenance-project.md#files)) |

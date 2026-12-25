@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -123,46 +123,46 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   a fragment with no run record (a `loom` run's, where each hash it measured
   has an entry of its own, another tool's, or a 0.25.x fragment) is in no scope and gets no
   default.
-- A [merge](fragments.md) puts each fragment's record on the merged
-  document, under the id `<document>#Annotation-run-<16 hex>`, the start of the
-  SHA-256 of its statement: two runs of one document id (a wheel read with
-  and without `--trust-model-files`) keep two records, and a merged SBOM can
-  be merged again. The merge's own record (`#Annotation-run-1`) lists the limits
-  and `model_reader` only, none of the settings that shape an SBOM: the runs
-  that wrote the fragments chose those. Records equal scope aside fold into one, whose scope
-  reaches the elements of each run; a record that differs stays, with its
-  scope, so two runs with different settings keep both values. An element is in
-  the scope of one record at most: one that differing records reach (a file or
-  model that two runs with different settings wrote) leaves the scope of each,
-  its hashes get their entry written out as below, and one `INFO:` per merge
-  with `[fragment-conflict/run-record]` says how many. It stays out in a later
-  merge of the merged SBOM, unless it has no hash or its hashes had an entry
-  before (a Git LFS pointer file): a later merge can then put it in one
-  record's scope again. A record reaches
-  only the elements that came in with it: a scope naming an element outside
-  its own fragment reaches none of it. A record that is not well formed (an
-  unknown key, a setting's value of the wrong shape, a forged default, an
-  old plural key such as `settings`, `defaults` or `scope.elements`, no
-  `scope`, or an id in `scope` with a control, invisible or non-ASCII space
-  character or of over 2048 characters) is not adopted: it is left out of the
-  merge, no default reaches its run's elements, and a `WARNING:` with `[fragment-invalid/provenance]`
-  says so. Two of Pitloom's own records are refused so: of a model file or
-  project with a non-ASCII space in its name (U+00A0, U+1680, U+2000 to
-  U+200A, U+202F, which macOS writes in the names of screenshots, U+205F,
-  U+3000), and with a name so long that the document's id is over the 2048.
-  A setting a later Pitloom added does not make a record malformed: a new setting
-  keeps the schema's version, so the record is adopted, the setting kept as
-  written, and an `INFO:` with `[fragment-unsupported/setting]` names it (the
-  first ten, when there are more). Its name is snake_case, of at most 64
-  characters, and its value printable text of 1 to 2048; anything else is
-  malformed. A new or changed key is a new version of the schema.
-  A valid record whose scope reaches none of its fragment's hashed files or
-  models (an empty scope, or one naming only packages) is adopted; when no
-  record of the fragment reaches one, those files have no entry of their
-  hashes and no earlier merge took one out of a scope, each gets a `WARNING:`
-  of the same code (a merged SBOM's own record reaches nothing by design, beside those
-  that do). Each such line names the fragment's file
-  (`FILE=`) before `ELEMENT=`.
+- A [merge](fragments.md) puts each fragment's record on the merged document,
+  under the id `<document>#Annotation-run-<16 hex>`, the start of the SHA-256
+  of its statement as the fragment holds it: two runs of one document id (a
+  wheel read with and without `--trust-model-files`) keep two records, and a
+  merged SBOM can be merged again. The merge's own record (`#Annotation-run-1`)
+  lists the limits and `model_reader` only, none of the settings that shape an
+  SBOM: the runs that wrote the fragments chose those. Records equal scope
+  aside fold into one, whose scope reaches the elements of each run; a record
+  that differs stays, with its scope, so two runs with different settings keep
+  both values. An element is in the scope of one record at most: one that
+  differing records reach (a file or model that two runs with different
+  settings wrote) leaves the scope of each, its hashes get their entry written
+  out as below, and one `INFO:` per merge with `[fragment-conflict/run-record]`
+  says how many. It stays out in a later merge of the merged SBOM, unless it
+  has no hash or its hashes had an entry before (a Git LFS pointer file): a
+  later merge can then put it in one record's scope again. A record reaches
+  only the elements that came in with it: a scope naming an element outside its
+  own fragment reaches none of it. A record that is not well formed (an unknown
+  key, a setting's value of the wrong shape, a forged default, an old plural
+  key such as `settings`, `defaults` or `scope.elements`, no `scope`, or an id
+  in `scope` with a control, invisible or non-ASCII space character or of over
+  2048 characters) is not adopted: it is left out of the merge, no default
+  reaches its run's elements, and a `WARNING:` with
+  `[fragment-invalid/provenance]` says so. Two of Pitloom's own records are
+  refused so: of a model file or project with a non-ASCII space in its name
+  (U+00A0, U+1680, U+2000 to U+200A, U+202F, which macOS writes in the names of
+  screenshots, U+205F, U+3000), and with a name so long that the document's id
+  is over the 2048. A setting a later Pitloom added does not make a record
+  malformed: a new setting keeps the schema's version, so the record is
+  adopted, the setting kept as written, and an `INFO:` with
+  `[fragment-unsupported/setting]` names it (the first ten, when there are
+  more). Its name is snake_case, of at most 64 characters, and its value
+  printable text of 1 to 2048; anything else is malformed. A new or changed key
+  is a new version of the schema. A valid record whose scope reaches none of
+  its fragment's hashed files or models (an empty scope, or one naming only
+  packages) is adopted; when no record of the fragment reaches one, those files
+  have no entry of their hashes and no earlier merge took one out of a scope,
+  each gets a `WARNING:` of the same code (a merged SBOM's own record reaches
+  nothing by design, beside those that do). Each such line names the fragment's
+  file (`FILE=`) before `ELEMENT=`.
 - A default reaches a hash only if the run that wrote the record wrote it.
   When a merge folds two elements into one and the hashes of the result are
   not those either run wrote (another tool adds a SHA-1 to a file, under
@@ -246,7 +246,7 @@ version: Source: PyPI JSON API | Kind: registry | Location: #/info/version | Ass
 - No entry holds a value of its own. The release page, the file's SHA-256
   (measured, and checked against the one PyPI declares: a mismatch is
   refused), a pre-release or yanked status, a wheel's tags and the count of
-  wheels passed over are in no element, so have no entry (gap FG-15). The
+  wheels passed over are in no element, so have no entry. The
   run's `INFO:` lines say which release and wheel were read and a yank
   ([Messages](pypi-urls.md#messages)).
 - When the URL names the project otherwise than PyPI was asked for it

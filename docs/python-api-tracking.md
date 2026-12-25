@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-27
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -102,8 +102,8 @@ model` SBOM's model ([Model name keys](id-registry-keys.md#model-name-keys)):
 file is one `WARNING: loom SDK: model ...: path= ... is not a file at exit; not
 hashed [model-file-missing]`, and no `path=` says nothing. In the context-manager form,
 `run.model` is `None` until the block exits.
-A `path=` that cannot be read (a NUL in it included) gets the usual
-unreadable-model `WARNING:`. Leaving a block, by an exception too, restores
+A `path=` holding a NUL is no file; a file that cannot be read gets the usual
+unreadable-file `WARNING:`. Leaving a block, by an exception too, restores
 the enclosing run, so a recursive `@loom.run` call is safe.
 
 The run also records *which script produced what*: the calling script becomes a
