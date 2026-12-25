@@ -87,8 +87,8 @@ Spelt: snake_case, singular, each part between dots.
 | `hyperparameter.ws` | `extract.ai_model.fasttext` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | keep: fastText's own name; the quote is of all |
 | `input` | `extract.ai_model._pt2_graph`, `extract.ai_model.coreml` and 4 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-2/flip-rulings.md`: ruled as the keys inside the value the field is of; the quote is of all |
 | `known_bias` | `extract.dataset.croissant` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
-| `license` | `_loom_dataset_meta`, `assemble.spdx3._fragments_concluded` and 32 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
-| `license_concluded` | `assemble.spdx3._fragments_concluded`, `assemble.spdx3._license_package_claims` and 1 more | ruled, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) |  |
+| `license` | `_loom_dataset_meta`, `assemble.spdx3._fragments_concluded` and 33 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
+| `license_concluded` | `assemble.spdx3._fragments_concluded`, `assemble.spdx3._license_package_claims` and 2 more | ruled, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) |  |
 | `locked_dependency` | `assemble.spdx3._dep_groups`, `assemble.spdx3._dep_version_record` and 10 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `model_format` | `core.model_format_entry`, `extract.ai_model.hdf5` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `../../implementation/model-claims-replay/format-fact.md`; the quote is of all |
 | `name` | `assemble.spdx3._main_package_provenance`, `assemble.spdx3.deps_phantom` and 24 more | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
