@@ -218,8 +218,9 @@ validate`, `claude plugin details` and `claude plugin eval` (Claude Code
   broken SBOM, a wheel without an SBOM and an unstated licence. The right skill
   and command each time, no input file changed. The licence run could not write
   its files (permissions); its fragment, applied by hand, merged and validated.
-- **Fixed.** `sbom-validate` did not say that a run without network ends
-  in `[sbom-invalid]` for a valid SBOM too. Three references over 300 lines
+- **Fixed.** A run without network ended in `[sbom-invalid]` for a valid SBOM
+  too, and `sbom-validate` did not say so; it has its own code,
+  `[validation-network-failed]`. Three references over 300 lines
   had no contents list.
 
 Run again after a change to a description, from the repository root (needs a
