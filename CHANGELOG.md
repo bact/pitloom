@@ -414,6 +414,8 @@ and this project adheres to
 - An authors file of a `git://` or `ssh://` GitHub or GitLab URL is located by its
   `https` page ([#908])
 - `loom fragment list` counts one element without `@graph` as `ELEMENTS=1` ([#908])
+- A bundled library with an ABI version (named `libz.so.1`) or `.DLL` is a
+  package; an `.abi3.so`, PyPy or GraalPy extension module is not ([#909])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -525,6 +527,7 @@ and this project adheres to
 [#901]: https://github.com/bact/pitloom/pull/901
 [#907]: https://github.com/bact/pitloom/pull/907
 [#908]: https://github.com/bact/pitloom/pull/908
+[#909]: https://github.com/bact/pitloom/pull/909
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
