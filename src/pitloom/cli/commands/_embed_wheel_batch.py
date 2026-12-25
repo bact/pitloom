@@ -47,7 +47,11 @@ from pitloom.embed import RECORD_SIGNATURES, EmbedFileCache
 from pitloom.extract.project import read_project
 from pitloom.id_registry import IdRegistry, registry_base_dir, resolve_registry
 from pitloom.messages.targets import input_exists, say_input_not_found
-from pitloom.messages.wheel_sboms import say_entry_date_floored, say_held_sbom
+from pitloom.messages.wheel_sboms import (
+    REMOVED_LINE,
+    say_entry_date_floored,
+    say_held_sbom,
+)
 from pitloom.messages.wheels import say_signature_removed
 
 log = logging.getLogger(__name__)
@@ -74,7 +78,7 @@ def report_embed_result(
         if stale_arcname.endswith(RECORD_SIGNATURES):
             say_signature_removed(log, wheel_name, stale_arcname)
             continue
-        say_held_sbom(log, wheel_name, stale_arcname, removed=True)
+        say_held_sbom(log, wheel_name, stale_arcname, REMOVED_LINE)
     if timestamp_floored:
         say_entry_date_floored(log, wheel_name)
 

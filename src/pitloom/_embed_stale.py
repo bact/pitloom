@@ -19,7 +19,7 @@ from pitloom._sbom_format import check_spdx3_name_version, detect_sbom_format
 from pitloom._wheel_sbom_location import read_wheel_member, read_wheel_name_version
 from pitloom.core.internal_error import reraise_internal
 from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
-from pitloom.messages.wheel_sboms import say_held_sbom
+from pitloom.messages.wheel_sboms import KEPT_LINE, SAME_NAME_LINE, say_held_sbom
 
 log = logging.getLogger(__name__)
 
@@ -42,6 +42,20 @@ def looks_like_pitloom_sbom(content: bytes) -> bool:
     )
 
 
+#: The extensions an SBOM is embedded under (``embedded_extension``).
+_EXTENSIONS = (SPDX3_JSONLD_EXTENSION, ".cdx.json", ".spdx.json")
+
+
+def _stem(name: str) -> str | None:
+    """*name* in lowercase without the extension of an SBOM's format; ``None``
+    if it has none."""
+    lower = name.lower()
+    for extension in _EXTENSIONS:
+        if lower.endswith(extension):
+            return lower.removesuffix(extension)
+    return None
+
+
 #: ``software_sbomType`` values of an SBOM a re-embed supersedes.
 _REPLACEABLE_SBOM_TYPES = frozenset({"build", "analyzed"})
 
@@ -53,11 +67,16 @@ def _is_replaceable_sbom(content: bytes, name: str | None, version: str | None) 
     or version (or one whose subject cannot be told), is somebody's own,
     shipped on purpose."""
     graph = parsed_sbom(content).value["@graph"]
-    types = {
-        t
+    stated = [
+        node.get("software_sbomType")
         for node in graph
         if isinstance(node, dict) and node.get("type") == "software_Sbom"
-        for t in (node.get("software_sbomType") or [])
+    ]
+    types = {
+        t
+        for value in stated
+        if isinstance(value, list)
+        for t in value
         if isinstance(t, str)
     }
     if not types & _REPLACEABLE_SBOM_TYPES:
@@ -81,7 +100,8 @@ def stale_sboms(
     new embed removes: those :func:`_is_replaceable_sbom` accepts. Any other
     Pitloom SBOM stays, with one ``WARNING:`` each
     (``wheel-sbom-conflict/held``), naming the wheel by *archive*, its file
-    name as the caller was given it."""
+    name as the caller was given it. So does an SBOM of *keep*'s name with
+    another format's extension."""
     candidates = [
         (name, info)
         for name, info in members.items()
@@ -90,6 +110,7 @@ def stale_sboms(
         and name != keep
     ]
     stale: set[str] = set()
+    said: set[str] = set()
     wheel_id = identity
     for name, info in candidates:
         content = read_wheel_member(zf, info)
@@ -102,5 +123,10 @@ def stale_sboms(
         if _is_replaceable_sbom(content, *wheel_id):
             stale.add(name)
         else:
-            say_held_sbom(log, archive, name, removed=False)
+            say_held_sbom(log, archive, name, KEPT_LINE)
+            said.add(name)
+    for name in members:
+        if name in stale | said | {keep} or _stem(name) != _stem(keep):
+            continue
+        say_held_sbom(log, archive, name, SAME_NAME_LINE)
     return frozenset(stale)
