@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2, SCHEMA_BASE
+from pitloom.core.field_origin import URL_RECORD_NAMES
 
 __all__ = [
     "CHECKED_SCHEMA_PREFIXES",
@@ -202,9 +203,10 @@ def is_value_key(key: str) -> bool:
 #: the SPDX fields read as one, less the profile, and Pitloom's own.
 _URL_RECORD_FIELDS: Final[frozenset[str]] = frozenset(
     {
-        *("download_url", "project_url"),
+        "project_url",
         *(
-            _CAPITAL_RE.sub(r"_\1", key.split("_", 1)[-1]).lower()
+            URL_RECORD_NAMES.get(key)
+            or _CAPITAL_RE.sub(r"_\1", key.split("_", 1)[-1]).lower()
             for key, reading in URL_FIELDS.items()
             if reading is URL_READING
         ),
@@ -214,7 +216,7 @@ _URL_RECORD_FIELDS: Final[frozenset[str]] = frozenset(
 
 def is_url_record_field(name: str) -> bool:
     """Whether *name*, the ``field`` of a conflict record or statement
-    (``home_page``, ``project_url.Docs``), holds a URL: white space is then
+    (``home_page_url``, ``project_url.Docs``), holds a URL: white space is then
     part of the value. Any other field's value is text (a model's own
     ``hyperparameter.url`` too), a URL in it ending at white space."""
     head, _, _ = name.partition(".")

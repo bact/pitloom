@@ -157,11 +157,11 @@ def test_a_merge_of_a_merged_sbom_and_its_fragments_says_each_value_once(
     (folder / "c.json").write_bytes(folder.with_suffix(".json").read_bytes())
     second = _merged(folder, monkeypatch)
     masks = {
-        "home_page": "https://h.example/?token=***",
+        "home_page_url": "https://h.example/?token=***",
         "description": "https://h.example/?token=*** more",
     }
     for found in (first, second):
-        assert found[_AT + "x"]["software_homePage"] == masks["home_page"]
+        assert found[_AT + "x"]["software_homePage"] == masks["home_page_url"]
         assert found[_AT + "x"]["description"] == masks["description"]
         records = [
             json.loads(one["statement"])
