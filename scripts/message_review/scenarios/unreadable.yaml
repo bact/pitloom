@@ -230,7 +230,7 @@
 
 - id: licence-link-dangling
   problem: LICENSE is a link to a file that does not exist.
-  docs: [licence-files.md#what-is-said-of-each-file, message-codes-files.md#file-unreadable]
+  docs: [metadata-provenance-licence-claims.md#a-source-that-gave-no-licence, licence-files.md#what-is-said-of-each-file, message-codes-files.md#file-unreadable]
   input:
     demo: {}
     links: {demo/LICENSE: missing.txt}
@@ -240,3 +240,5 @@
     - {code: file-unreadable, level: WARNING, has: [FILE=LICENSE, dangling link]}
   counts: {files: 1, packages: 1}
   package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
+  outcome:
+    - {source: LICENSE, outcome: failed, reason: file-unreadable, class: fault}

@@ -38,7 +38,7 @@
 
 - id: licence-notice
   problem: LICENSE holds the Apache 2.0 notice beside words of its own, and the metadata states no licence.
-  docs: [licence-decision-rules.md#worked-examples, message-codes-licences.md#license-ambiguousnotice]
+  docs: [metadata-provenance-licence-claims.md#a-source-that-gave-no-licence, licence-decision-rules.md#worked-examples, message-codes-licences.md#license-ambiguousnotice]
   input:
     demo: {}
     files:
@@ -62,6 +62,8 @@
     - {code: license-ambiguous/notice, level: INFO, has: [Apache-2.0]}
   counts: {files: 1, packages: 1}
   package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
+  outcome:
+    - {source: LICENSE, outcome: inconclusive, reason: partial-notice, class: inconclusive}
   questions:
     - ask: The LICENSE says Apache, why does the SBOM not?
       given: [lines]
