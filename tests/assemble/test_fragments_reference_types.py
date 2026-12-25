@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import inspect
 import io
+import itertools
 import json
 from pathlib import Path
 from typing import Any
@@ -277,6 +278,34 @@ def test_a_creation_info_the_writer_folds(
     (package,) = [e for e in graph if e.get("spdxId") == f"{_ONE}#P"]
     assert infos[package["creationInfo"]]["createdBy"] == [f"{_ONE}#A"]
     assert len([i for i in infos.values() if i["createdBy"] == [f"{_ONE}#A"]]) == 1
+
+
+@pytest.mark.parametrize("order", list(itertools.permutations(range(3))))
+def test_the_object_of_an_id_that_is_of_the_type_is_the_one_meant(
+    order: tuple[int, ...], tmp_path: Path
+) -> None:
+    """The creation info of that id is folded into its equal, so the SBOM has
+    the hash alone under it."""
+    info = {**_INFO, "@id": "urn:x", "createdBy": [f"{_ONE}#A"]}
+    graphs = [
+        _graph(_ONE, [_element(f"{_ONE}#P", verifiedUsing=["urn:x"])]),
+        _graph(_TWO, [{**_HASH, "@id": "urn:x"}]),
+        _graph("urn:three", [info]),
+    ]
+    text = _merge(tmp_path, *(graphs[number] for number in order))
+    spdx3.JSONLDDeserializer().read(io.BytesIO(text.encode()), spdx3.SHACLObjectSet())
+    assert [e["type"] for e in json.loads(text)["@graph"] if e.get("@id") == "urn:x"]
+
+
+@pytest.mark.parametrize("ident", [{}, {"@id": "_:unused"}])
+def test_a_creation_info_that_is_not_written_is_not_searched(
+    ident: dict[str, str], tmp_path: Path
+) -> None:
+    info = {key: value for key, value in _INFO.items() if key != "@id"}
+    two = _graph(_TWO, [{**info, **ident}, _element(f"{_TWO}#Q")])
+    one = _graph(_ONE, [_element(f"{_ONE}#P")])
+    assert _INFO["createdBy"] == [f"{_ONE}#P"]  # a package
+    assert f'"createdBy": ["{_ONE}#P"]' not in _merge(tmp_path, one, two)
 
 
 def test_a_custom_licence_id_that_maps_to_nothing_is_kept(tmp_path: Path) -> None:
