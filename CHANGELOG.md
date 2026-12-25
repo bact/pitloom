@@ -501,6 +501,8 @@ and this project adheres to
   leads to; the name of its target is no longer declared ([#000])
 - A dependency imported from a ZIP archive that holds a licence file no longer
   stops the SBOM; the file has a `[file-unreadable]` `WARNING:` ([#000])
+- A `license_name` that a script sets on metadata it read, and that is not used, has
+  a `WARNING:`; lines about such a value name the script ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

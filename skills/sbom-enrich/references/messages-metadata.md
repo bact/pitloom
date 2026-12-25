@@ -28,6 +28,7 @@ values pages.
 | [`metadata-invalid/kept`](#metadata-invalidkept) | WARNING | pyproject-metadata warns about a [project] value it still accepts (its words): any warning it gives while reading pyproject.toml, such as a description of several lines, an invalid extra name, or License :: classifiers beside license-files. | 0.26.0 |
 | [`metadata-malformed`](#metadata-malformed) | ERROR, WARNING | A setup.py is not Python the parser of the Python Pitloom runs on can read: a syntax error, a NUL byte, or an expression nested too deeply for it. The failure is the parser's. The nested line is the line of a module that a setup.cfg attr: directive names, too deeply nested to parse alone. | 0.25.0 |
 | [`metadata-no-effect`](#metadata-no-effect) | WARNING | A project declares something its build backend does not read: a [tool.poetry] table or keys Poetry ignores because [project] declares the same, [tool.poetry] keys under another build backend, or pip option lines (-r, --index-url) in a requirements file setuptools reads for tool.setuptools.dynamic. | 0.25.0 |
+| [`metadata-no-effect/caller-license`](#metadata-no-effectcaller-license) | WARNING | A script that uses Pitloom as a library read a project's metadata and set another license_name on it, but kept the provenance of the licence Pitloom had read, which is of several License :: classifiers or of a licence file. The line names the script, its value, the file the provenance is of, and the licence used. | 0.26.0 |
 | [`metadata-no-effect/empty`](#metadata-no-effectempty) | INFO | pyproject.toml states project.license, or its project.license.text, as an empty or blank text, which states nothing, and an installed .dist-info or .egg-info beside the project states a licence. | 0.26.0 |
 | [`metadata-no-effect/no-license-named`](#metadata-no-effectno-license-named) | INFO | The project, or a dependency's metadata, states a licence that is no SPDX licence and no family of licences (Dual, see LICENSE), and another statement of it, such as its LICENSE file or its License :: classifiers, declares one or several. The line names the file that states the value (PACKAGE= for a dependency), the value, and what is declared. | 0.26.0 |
 | [`metadata-no-effect/placeholder`](#metadata-no-effectplaceholder) | INFO | The project states its licence only as a placeholder, UNKNOWN or NOASSERTION (any case), the words legacy setuptools and SPDX write for a licence not given, in setup.py, setup.cfg, pyproject.toml, [tool.poetry], an sdist's PKG-INFO or a .dist-info or .egg-info beside the project, no other source states one, and a licence file at the project root (COPYING, a CITATION.cff, a codemeta.json) or an sdist's pyproject.toml states a licence. The line names the file that states the placeholder and the one that states the licence, or the licence file's own words (LicenseRef-) that are declared. | 0.26.0 |
@@ -269,6 +270,27 @@ values pages.
   WARNING: FILE=<file>: <field> not read: Poetry reads [project] <metadata-fields> instead; ignored [metadata-no-effect]
   WARNING: FILE=<file>: [tool.poetry] <entries> not read: build-backend <backend> does not read them; ignored [metadata-no-effect]
   WARNING: FILE=<file>: <field>: pip option lines <entries>, which setuptools does not accept; skipped [metadata-no-effect]
+  ```
+
+### `metadata-no-effect/caller-license`
+
+- **Level**: WARNING.
+- **Means**: A script that uses Pitloom as a library read a project's metadata
+  and set another license_name on it, but kept the provenance of the licence
+  Pitloom had read, which is of several License :: classifiers or of a licence
+  file. The line names the script, its value, the file the provenance is of, and
+  the licence used.
+- **SBOM effect**: weaker: what the SBOM says is less sure.
+- **Pitloom did**: Declared what that file states, as if license_name were not
+  set. Said once per project and value.
+- **The caller may fix**: Remove the entry of the licence in the metadata's
+  provenance, or replace it with one of the new value, when setting
+  license_name: the value is then declared as the script's. When the licence
+  used is the right one, do not set license_name.
+- **Lines**:
+
+  ```text
+  WARNING: FILE=<file>: <field>: <license>, set on metadata whose provenance still names <source>, is not used; used <expression> [metadata-no-effect/caller-license]
   ```
 
 ### `metadata-no-effect/empty`

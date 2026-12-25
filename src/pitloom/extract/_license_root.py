@@ -41,6 +41,12 @@ from pitloom.extract._license_conclude import (
     conclude,
 )
 from pitloom.extract._license_relation import names_no_licence
+from pitloom.extract._license_root_caller import (
+    callers_own,
+    named_for_caller,
+    say_caller_unused,
+    settled_entry,
+)
 from pitloom.extract._license_root_conclude import conclude_from, is_unsettled
 from pitloom.extract._license_root_file_conflict import (
     say_differing_file,
@@ -71,12 +77,7 @@ from pitloom.extract._license_root_read import (
     same_words,
 )
 from pitloom.extract._license_root_record import Statements, licence_record
-from pitloom.extract._license_root_statements import (
-    callers_own,
-    disputed_texts,
-    settled_entry,
-    with_metadata,
-)
+from pitloom.extract._license_root_statements import disputed_texts, with_metadata
 from pitloom.extract._license_root_values import (
     licence_of,
     licences_recorded,
@@ -422,20 +423,19 @@ def read_root_licences(
     (``license-variant``).
 
     With no licence named by any statement, a licence file's own words are
-    the licence declared (:func:`~pitloom.extract._license_root_files.\
-custom_texts`). *hold_own_text*: another source is to be asked first, so
-    these files are given back (:attr:`RootLicences.held`) with nothing
-    declared, and nothing said of them.
+    the licence declared (:func:`custom_texts`). *hold_own_text*: another
+    source is to be asked first, so these files are given back
+    (:attr:`RootLicences.held`), nothing declared or said of them.
 
     Says one ``INFO:`` for each licence whose variant a text leaves open
-    (:func:`~pitloom.extract._license_root_variant.say_open_variants`), for
-    each stated value or list passed over and for each licence file read
-    (:func:`~pitloom.extract._license_root_files.say_files`), and one
-    ``WARNING:`` for a licence and a classifier that differ, or a file.
+    (:func:`say_open_variants`), for each stated value or list passed over and
+    for each licence file read (:func:`say_files`), and one ``WARNING:`` for a
+    licence and a classifier that differ, or a file, and for a library
+    caller's licence that is not used (:func:`say_caller_unused`).
 
     A file or a value that gave no claim has its source outcome in the result
     (:func:`~pitloom.extract._license_root_outcomes.licence_outcomes`)."""
-    main = metadata_read(metadata)
+    main = named_for_caller(metadata_read(metadata), metadata)
     files, apart = _files_of(metadata, main)
     heard, differ = _heard_with_conflicts(main, apart, metadata)
     recorded = licences_recorded(differ)
@@ -467,13 +467,13 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
             ),
         )
     declared, over = _beside_custom((declared, over), custom, metadata.name)
-    outcomes = _say_and_record(
-        over, files, _outcome(declared, concluded, heard, metadata, told), metadata
-    )
+    given = _outcome(declared, concluded, heard, metadata, told)
+    outcomes = _say_and_record(over, files, given, metadata)
     if not declared and metadata.license_name:
         # said here too, in no record: nothing is declared beside them
         passed_lists(main, heard, metadata, declared, recorded)
         return _only_a_text(metadata, caller)._replace(outcomes=outcomes)
+    say_caller_unused(declared, metadata)
     said = Statements(
         declared,
         heard.stated,

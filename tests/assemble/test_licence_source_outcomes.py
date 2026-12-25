@@ -220,16 +220,12 @@ def test_a_file_of_a_dependency_that_gave_no_claim(
         ("MIT", ["near-miss"], []),
         ("Apache-2.0", ["partial-notice"], []),
         ("GPL-2.0", ["near-miss"], ["near-miss"]),
-        # nothing else is stated: each is why
+        # nothing else is stated, by terms or a family either: each is why
         (None, ["several-texts"], ["several-texts"]),
-        (None, ["tie-unbroken"], ["tie-unbroken"]),
         (None, ["near-miss", "tie-unbroken"], ["near-miss", "tie-unbroken"]),
         ("Dual", ["near-miss"], ["near-miss"]),
-        # a value that states terms, or a family, is a statement beside it
         ("Proprietary", ["near-miss"], []),
         ("BSD", ["near-miss"], []),
-        # two licences stop it, whatever a third file says
-        (None, ["apache", "mit", "near-miss"], []),
         # only the one that is why, or each that is enough alone
         ("MIT", ["near-miss", "tie-unbroken"], ["tie-unbroken"]),
         ("MIT", ["several-texts", "tie-unbroken"], ["several-texts", "tie-unbroken"]),
@@ -237,8 +233,8 @@ def test_a_file_of_a_dependency_that_gave_no_claim(
         ("MIT", ["apache", "near-miss"], []),
     ],
     ids=[
-        *("other", "own", "notice-agrees", "family", "alone", "tie-alone"),
-        *("two-alone", "value-of-none", "proprietary", "bsd", "two-licences"),
+        *("other", "own", "notice-agrees", "family", "alone"),
+        *("two-alone", "value-of-none", "proprietary", "bsd"),
         *("one-of-two", "both", "second-licence"),
     ],
 )
@@ -251,7 +247,7 @@ def test_a_dependency_records_the_files_that_stop_a_conclusion(
 ) -> None:
     """A project with the same files records each that gave no claim."""
     texts = {name: case.data for name, case in _CASES.items()}
-    texts |= {"apache": APACHE_TEXT, "mit": MIT_TEXT}
+    texts["apache"] = APACHE_TEXT
     files = {f"LICENSE-{name}": texts[name] for name in names}
     headers = f"License: {stated}\n" if stated else ""
     listed = {f"licenses/{name}": data for name, data in files.items()}

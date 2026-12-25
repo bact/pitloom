@@ -1,0 +1,135 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The lines about a licence that a library caller set on metadata a reader
+filled, with the provenance of what the reader read kept or not."""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+import pytest
+
+from pitloom.extract.project import read_project
+from pitloom.logging_config import CODE_ATTR
+from tests._license_graph import project_graph
+from tests._root_licence import APACHE_TEXT, MIT_TEXT, main_package
+from tests.provenance_helpers import licence_claims
+
+pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
+
+_SCRIPT = "tests/_license_graph.py"
+_UNUSED = "metadata-no-effect/caller-license"
+_OSI = "License :: OSI Approved :: "
+_MIT = f'classifiers = ["{_OSI}MIT License"]\n'
+_TWO = f'classifiers = ["{_OSI}MIT License", "{_OSI}ISC License (ISCL)"]\n'
+
+
+def _run(
+    tmp_path: Path, table: str, files: dict[str, bytes], name: str, *, kept: bool = True
+) -> list[str]:
+    """The licences declared for a project whose licence a caller set."""
+    for file, data in files.items():
+        (tmp_path / file).write_bytes(data)
+    project = f'[project]\nname = "demo"\nversion = "1.0"\n{table}'
+    (tmp_path / "pyproject.toml").write_text(project, encoding="utf-8")
+    metadata = read_project(tmp_path)[0]
+    metadata.license_name = name
+    if not kept:
+        metadata.provenance.pop("license", None)
+    graph = project_graph(metadata)
+    claims = licence_claims(graph, main_package(graph))
+    return [one["value"] for one in claims if one["basis"] == "declared"]
+
+
+def _of(caplog: pytest.LogCaptureFixture, code: str) -> list[logging.LogRecord]:
+    return [r for r in caplog.records if getattr(r, CODE_ATTR, None) == code]
+
+
+@pytest.mark.parametrize(
+    ("table", "files", "name", "kept_and_used"),
+    [
+        (_TWO, {}, "Zlib", ("pyproject.toml", "ISC, MIT")),
+        # one of them is not both, and a value that names none is not used
+        (_TWO, {}, "MIT", ("pyproject.toml", "ISC, MIT")),
+        (_TWO, {}, "Dual", ("pyproject.toml", "ISC, MIT")),
+        # a licence that two sources state is named once
+        (_TWO, {"LICENSE": MIT_TEXT}, "Zlib", ("pyproject.toml", "ISC, MIT")),
+        ("", {"LICENSE": MIT_TEXT}, "Zlib", ("LICENSE", "MIT")),
+    ],
+    ids=["classifiers", "one-of-them", "no-licence", "and-a-file", "file"],
+)
+def test_a_callers_licence_that_is_not_used_is_said(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    table: str,
+    files: dict[str, bytes],
+    name: str,
+    kept_and_used: tuple[str, str],
+) -> None:
+    source, used = kept_and_used
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        declared = _run(tmp_path, table, files, name)
+    assert set(declared) == set(used.split(", "))
+    (record,) = _of(caplog, _UNUSED)
+    assert record.levelno == logging.WARNING
+    assert record.getMessage() == (
+        f"FILE={_SCRIPT}: license: '{name}', set on metadata whose provenance "
+        f"still names {source}, is not used; used {used}"
+    )
+
+
+@pytest.mark.parametrize(
+    ("table", "files", "name", "kept"),
+    [
+        # a value set over one statement is used
+        (_MIT, {}, "Zlib", True),
+        ('license = "MIT"\n', {"LICENSE": MIT_TEXT}, "Zlib", True),
+        # it is the file's own, or another file's
+        ("", {"LICENSE": MIT_TEXT}, "MIT", True),
+        ("", {"LICENSE": MIT_TEXT, "COPYING": APACHE_TEXT}, "Apache-2.0", True),
+        # with no provenance kept, it is the caller's
+        (_TWO, {}, "Zlib", False),
+        ("", {"LICENSE": MIT_TEXT}, "Zlib", False),
+    ],
+    ids=["classifier", "stated", "same", "other-file", "own-list", "own-file"],
+)
+def test_a_callers_licence_that_is_used_has_no_line(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    table: str,
+    files: dict[str, bytes],
+    name: str,
+    kept: bool,
+) -> None:
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        assert name in _run(tmp_path, table, files, name, kept=kept)
+    assert not _of(caplog, _UNUSED)
+
+
+@pytest.mark.parametrize(
+    ("table", "files", "name", "code"),
+    [
+        (_MIT, {"LICENSE": MIT_TEXT}, "Dual", "metadata-no-effect/no-license-named"),
+        (f'license = "ISC"\n{_MIT}', {}, "Zlib", "license-conflict"),
+        (f'license = {{text = "ISC"}}\n{_MIT}', {}, "Zlib", "metadata-conflict"),
+    ],
+    ids=["passed-over", "expression", "statements"],
+)
+def test_a_line_about_a_callers_licence_names_the_script(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    table: str,
+    files: dict[str, bytes],
+    name: str,
+    code: str,
+) -> None:
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        _run(tmp_path, table, files, name)
+    (record,) = _of(caplog, code)
+    message = record.getMessage()
+    assert message.startswith(f"FILE={_SCRIPT}: ")
+    assert name in message
