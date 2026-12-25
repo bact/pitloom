@@ -49,12 +49,7 @@ from pitloom.messages._dependency import (
 )
 from pitloom.messages._environment import (
     ENVIRONMENT_UNREADABLE,
-    ENVIRONMENT_UNREADABLE_PACKAGE,
     EXITED_LINE,
-    METADATA_ABSENT,
-    METADATA_NO_NAME,
-    METADATA_NOT_UTF8,
-    METADATA_REFUSED,
     NO_DEPENDENCY_KEY,
     NO_OUTPUT,
     NO_PACKAGE_KEY,
@@ -69,7 +64,6 @@ from pitloom.messages._environment_say import (
     pipdeptree_not_json,
     pipdeptree_not_run,
     pipdeptree_shape,
-    warn_package_left_out,
 )
 from pitloom.messages._lock_say import (
     Cause,
@@ -101,7 +95,6 @@ __all__ = [
     "DEPENDENCY_UNLISTED_OPTIONAL_LINE",
     "DIRECT_REFERENCE_LINE",
     "ENVIRONMENT_UNREADABLE",
-    "ENVIRONMENT_UNREADABLE_PACKAGE",
     "EXACT_PIN_KEPT_LINE",
     "EXITED_LINE",
     "EXTRA_CYCLE_LINE",
@@ -117,10 +110,6 @@ __all__ = [
     "LOCKED_OVER_PLACEHOLDER_LINE",
     "LOCKED_PLACEHOLDER_LINE",
     "LOCKED_UNCHECKED_LINE",
-    "METADATA_ABSENT",
-    "METADATA_NOT_UTF8",
-    "METADATA_NO_NAME",
-    "METADATA_REFUSED",
     "NOT_A_LIST",
     "NOT_JSON_LINE",
     "NOT_RUN_LINE",
@@ -145,7 +134,6 @@ __all__ = [
     "say_pin_not_here",
     "warn_extra_gate_ambiguous",
     "warn_extra_gate_unusable",
-    "warn_package_left_out",
     "warn_required_not_pep508",
     "warn_skipped_dependency",
     "warn_skipped_extra_entry",

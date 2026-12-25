@@ -26,7 +26,7 @@ from pitloom.extract.env_left_out import packages_left_out, search_path
 
 pytestmark = pytest.mark.platform
 
-CODE = "environment-unreadable/package"
+CODE = "installed-metadata-unusable/package"
 GOOD = b"Metadata-Version: 2.1\nName: acme\nVersion: 1.0\n"
 
 

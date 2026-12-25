@@ -25,7 +25,6 @@ values pages.
 | [`dependency-pin-conflict/marker`](#dependency-pin-conflictmarker) | INFO | A dependency is pinned to an exact version for another environment (six==1.10; python_version < "3"): its marker is false in the Python interpreter Pitloom runs in, and the project's lock file pins another version. The pin does not apply here, so it does not conflict with the lock. | 0.26.0 |
 | [`dependency-pin-conflict/placeholder`](#dependency-pin-conflictplaceholder) | INFO | A dependency is pinned to the placeholder UNKNOWN (===UNKNOWN, any letter case), which names no release: in a declared requirement that has another clause, a lock's real version or a sibling string pinning a real version beside it (the first three lines), or in requirements.txt or Pipfile.lock (the last). A placeholder never conflicts with a real value. | 0.26.0 |
 | [`environment-unreadable`](#environment-unreadable) | ERROR | 'loom env' (the library: generate_env_sbom) could not read the installed environment: pipdeptree, which lists it, exited with an error (the line shows its last line of output: most often 'No module named pipdeptree' when it is not installed in the interpreter Pitloom runs under), could not be started, or printed what is not its flat --json list (a pipdeptree too old or too new, or a wrapper printing other text). | 0.25.0 |
-| [`environment-unreadable/package`](#environment-unreadablepackage) | WARNING | A package installed in the environment 'loom env' describes has a metadata file (METADATA of its .dist-info, PKG-INFO of its .egg-info) whose headers are not UTF-8 or name no package, that could not be opened, or that is not there. pipdeptree, which lists the environment, passes over such a package and does not say so. | 0.26.0 |
 | [`extra-gate-ambiguous`](#extra-gate-ambiguous) | WARNING | A requirement declared in one extra carries an extra marker of its own, so it is installed only with several extras together. An SBOM relationship states one optional scope, not a set of extras that must all be asked for. | 0.25.0 |
 | [`extra-gate-unusable`](#extra-gate-unusable) | WARNING | A dependency's marker tests an extra in a way Pitloom cannot isolate from its other clauses (it reads the marker's text, never evaluates it), so Pitloom cannot tell which extra installs it. | 0.25.0 |
 | [`requirement-invalid`](#requirement-invalid) | WARNING | A declared dependency, or an entry of an extra, is not a valid declaration: not PEP 508, an extra's marker that does not parse, a Poetry table poetry-core cannot convert, a Poetry optional dependency in no extra or an extra naming one not declared, a self-reference to an extra the project does not declare, or a self-reference closing a cycle of extras. | 0.25.0 |
@@ -154,29 +153,6 @@ values pages.
   ERROR: could not run pipdeptree; <failure> [environment-unreadable]
   ERROR: pipdeptree output is not JSON; <failure> [environment-unreadable]
   ERROR: pipdeptree output is not its --json list: <why> [environment-unreadable]
-  ```
-
-### `environment-unreadable/package`
-
-- **Level**: WARNING.
-- **Means**: A package installed in the environment 'loom env' describes has a
-  metadata file (METADATA of its .dist-info, PKG-INFO of its .egg-info) whose
-  headers are not UTF-8 or name no package, that could not be opened, or that is
-  not there. pipdeptree, which lists the environment, passes over such a package
-  and does not say so.
-- **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Left the package and its dependency relationships out of the
-  SBOM, and went on: a package that only it requires is listed under the root.
-  The root package's provenance has a source outcome (failed) for each such
-  file.
-- **Tell the user**: which installed package is not in the SBOM: the directory
-  in the line names it. They reinstall it, or remove that one if it is left from
-  an uninstall, and run again. Do not reinstall or delete it for them; ask
-  first, and with nobody to ask, report it only.
-- **Lines**:
-
-  ```text
-  WARNING: FILE=<file>: metadata of an installed package: <why>; the package is left out [environment-unreadable/package]
   ```
 
 ### `extra-gate-ambiguous`

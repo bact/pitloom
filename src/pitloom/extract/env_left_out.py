@@ -36,7 +36,7 @@ from packaging.utils import canonicalize_name
 from pitloom.core import claim as cm
 from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
-from pitloom.messages.dependencies import (
+from pitloom.messages.metadata import (
     METADATA_ABSENT,
     METADATA_NO_NAME,
     METADATA_NOT_UTF8,

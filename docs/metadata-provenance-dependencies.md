@@ -200,7 +200,7 @@ A package whose metadata headers are not UTF-8 or name no package, or whose
 metadata file cannot be opened or is not there, is not in the SBOM: pipdeptree
 gives nothing to state of it (tried with 4.2.3 and 4.2.23), so its dependencies
 are not known. A `WARNING:` names the file
-([`environment-unreadable/package`](message-codes-dependencies.md#environment-unreadablepackage)),
+([`installed-metadata-unusable/package`](message-codes-metadata.md#installed-metadata-unusablepackage)),
 and the root package has a source outcome for it:
 
 ```text

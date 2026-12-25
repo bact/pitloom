@@ -9,9 +9,6 @@ when it fails to run, exits with an error, or prints what is not its flat
 ``--json`` list, no SBOM is written. What it printed is third-party text:
 the ``output`` field masks a credential in it, cuts it and escapes it.
 
-``environment-unreadable/package``: one installed package whose own metadata
-cannot be read, which ``pipdeptree`` leaves out of its list without a word.
-
 See also: :mod:`pitloom.messages._environment_say` (the errors),
 :mod:`pitloom.extract.env` (where they are raised) and
 :mod:`pitloom.messages.dependencies` (the public names).
@@ -21,7 +18,7 @@ from __future__ import annotations
 
 from typing import Final
 
-from pitloom.messages._types import ASK_FIRST, Line, Message
+from pitloom.messages._types import Line, Message
 
 #: What ``loom env`` runs, as its lines name it.
 _PIPDEPTREE: Final = "pipdeptree"
@@ -77,47 +74,4 @@ ENVIRONMENT_UNREADABLE: Final = Message(
     since="0.25.0",
 )
 
-#: Why an installed package is not in ``pipdeptree``'s list
-#: (:data:`PACKAGE_LEFT_OUT_LINE`'s ``why``): a closed table.
-METADATA_NOT_UTF8: Final = "not UTF-8"
-METADATA_REFUSED: Final = "could not be opened"
-METADATA_ABSENT: Final = "no such file"
-METADATA_NO_NAME: Final = "names no package"
-PACKAGE_PROBLEMS: Final = (
-    METADATA_NOT_UTF8,
-    METADATA_REFUSED,
-    METADATA_ABSENT,
-    METADATA_NO_NAME,
-)
-
-#: One installed package ``pipdeptree`` left out for its metadata file.
-PACKAGE_LEFT_OUT_LINE: Final = Line(
-    level="WARNING",
-    template="FILE=%(file)s: metadata of an installed package: %(why)s; "
-    "the package is left out",
-)
-
-ENVIRONMENT_UNREADABLE_PACKAGE: Final = Message(
-    code="environment-unreadable/package",
-    condition="unreadable",
-    lines=(PACKAGE_LEFT_OUT_LINE,),
-    summary="A package installed in the environment 'loom env' describes has a "
-    "metadata file (METADATA of its .dist-info, PKG-INFO of its .egg-info) "
-    "whose headers are not UTF-8 or name no package, that could not be opened, "
-    "or that is not there. pipdeptree, which lists the environment, passes over such a "
-    "package and does not say so.",
-    did="Left the package and its dependency relationships out of the SBOM, and "
-    "went on: a package that only it requires is listed under the root. The root "
-    "package's provenance has a source outcome (failed) for each such file.",
-    effect="thinner",
-    actor="user",
-    advice="Tell the user which installed package is not in the SBOM: the "
-    "directory in the line names it. They reinstall it, or remove that one if "
-    "it is left from an uninstall, and run again. Do not reinstall or delete "
-    f"it for them; {ASK_FIRST}",
-    subject_key="FILE",
-    since="0.26.0",
-)
-
-
-ENTRIES: Final = (ENVIRONMENT_UNREADABLE, ENVIRONMENT_UNREADABLE_PACKAGE)
+ENTRIES: Final = (ENVIRONMENT_UNREADABLE,)
