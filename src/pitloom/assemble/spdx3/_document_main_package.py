@@ -24,6 +24,7 @@ from pitloom.assemble.spdx3.creation_info import (
 from pitloom.assemble.spdx3.provenance_git import add_git_state
 from pitloom.core.document import DocumentModel
 from pitloom.core.field_origin import DOWNLOAD_URL_LABELS, HOME_PAGE_LABEL
+from pitloom.core.hash_comments import PAYLOAD_ROOT_COMMENT
 from pitloom.core.models import build_pypi_purl, generate_spdx_id
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.core.value_strength import is_real
@@ -214,13 +215,7 @@ def build_main_package(
         and not any(file.stand_in_pointer for file in metadata.files)
     ):
         main_package.verifiedUsing = [
-            sha256_hash(
-                merkle_root,
-                comment=(
-                    "SHA-256 Merkle root over the payload files; "
-                    "not a hash of a single artifact"
-                ),
-            )
+            sha256_hash(merkle_root, comment=PAYLOAD_ROOT_COMMENT)
         ]
 
     return main_package

@@ -473,14 +473,12 @@ and this project adheres to
   its base models too; before, of the first. One that may be another is
   refused, `[input-not-found/project-model]`; one the project has not is never
   taken for a base model of its name ([#928])
-- A mistyped path such as `weights/x.gguf` is refused when the Hugging Face Hub
-  gives no usable answer, no longer written as a Hub model of that name ([#000])
-- HTTP 401 and 403 are `[access-denied]` (`<route>.access-denied` in the library),
-  no longer `[download-network-failed]` ([#000])
-- A project whose file could not be read gets no package hash (it was over the
-  other files), a source outcome for the file and a document id of its own ([#000])
-- A Hub API answer that could not be read leaves a source outcome ([#000])
-- A Hub file's redirect to its own storage is no longer said (`[url-moved]`) ([#000])
+- `loom merge` compares every digest of a package, by what each is of: a lock
+  file's wheel is one with an SBOM that states its hash, and a Merkle root no
+  longer conflicts with a file's hash ([#931])
+- A merge keeps what the later of two packages of one id `contains` ([#931])
+- A merge keeps two versions of a package under one id apart when their digests
+  differ, whatever a third SBOM lists ([#931])
 - A validation that got a sign-in or proxy page for an SPDX file says "not
   checked" (`validation-network-failed/replaced`), never valid or invalid ([#934])
 - `loom fragment validate` codes a file it cannot read (`file-unreadable`) or that
@@ -491,6 +489,14 @@ and this project adheres to
   no longer `not-combined` ([#935])
 - A merge keeps apart two dependencies, base models or licences that share one
   id but not their ends, or two relationship types; they became one ([#936])
+- A mistyped path such as `weights/x.gguf` is refused when the Hugging Face Hub
+  gives no usable answer, no longer written as a Hub model of that name ([#000])
+- HTTP 401 and 403 are `[access-denied]` (`<route>.access-denied` in the library),
+  no longer `[download-network-failed]` ([#000])
+- A project whose file could not be read gets no package hash (it was over the
+  other files), a source outcome for the file and a document id of its own ([#000])
+- A Hub API answer that could not be read leaves a source outcome ([#000])
+- A Hub file's redirect to its own storage is no longer said (`[url-moved]`) ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -617,11 +623,12 @@ and this project adheres to
 [#926]: https://github.com/bact/pitloom/pull/926
 [#928]: https://github.com/bact/pitloom/pull/928
 [#930]: https://github.com/bact/pitloom/pull/930
+[#931]: https://github.com/bact/pitloom/pull/931
 [#932]: https://github.com/bact/pitloom/pull/932
-[#000]: https://github.com/bact/pitloom/pull/000
 [#934]: https://github.com/bact/pitloom/pull/934
 [#935]: https://github.com/bact/pitloom/pull/935
 [#936]: https://github.com/bact/pitloom/pull/936
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
