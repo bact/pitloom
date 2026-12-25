@@ -284,7 +284,7 @@ one per reference in sorted order, then
 `ERROR: <number> reference(s) to elements not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]`.
 Regenerate the base SBOM and re-run the fragment-producing step before merging
 again. A property that must name an object of one type (`suppliedBy` an agent,
-`createdUsing` a tool) and names one of another type in another fragment fails
+`createdUsing` a tool) and names one of another type fails
 the merge likewise:
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is of the type <actual-type>, not <reference-type>; correct the fragment [reference-type-invalid]`,
 one per reference, then

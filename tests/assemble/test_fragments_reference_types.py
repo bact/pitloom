@@ -21,7 +21,11 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom import __main__
 from pitloom.assemble import FragmentMergeError, generate_merged_sbom
-from pitloom.assemble.spdx3._fragments_reference_types import REFERENCE_TYPES
+from pitloom.assemble.spdx3._fragments_reference_types import (
+    REFERENCE_TYPES,
+    raise_on_reference_types,
+)
+from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._license_graph import fragment_graph, write_fragment
 from tests.assemble.embed_surfaces_shared import demo_project
 
@@ -139,6 +143,111 @@ def test_each_wrong_reference_is_said_in_order(
         f"{_ONE}#2: originatedBy names {_TWO}#Q",
         f"{_ONE}#2: originatedBy names {_TWO}#R",
         f"{_ONE}#2: suppliedBy names {_TWO}#R",
+    ]
+
+
+def _graph(ns: str, objects: list[dict[str, Any]]) -> dict[str, Any]:
+    """The fragment of *objects*, some of which are no elements."""
+    graph = fragment_graph([o for o in objects if "spdxId" in o], ns=ns)
+    graph["@graph"] += [o for o in objects if "spdxId" not in o]
+    return graph
+
+
+_HASH = {"type": "Hash", "algorithm": "sha256", "hashValue": "a" * 64}
+_INFO = {
+    "type": "CreationInfo",
+    "@id": f"{_TWO}#CI",
+    "specVersion": "3.0.1",
+    "created": "2026-01-01T00:00:00Z",
+    "createdBy": [f"{_ONE}#P"],
+}
+_BAD_INFO = "createdBy names https://example.org/one#P, which is of the type "
+
+
+@pytest.mark.parametrize(
+    ("one", "two", "said"),
+    [
+        pytest.param(
+            [_element(f"{_ONE}#P", suppliedBy=f"{_TWO}#H")],
+            [_element(f"{_TWO}#Q", verifiedUsing=[{**_HASH, "@id": f"{_TWO}#H"}])],
+            f"{_ONE}#P: suppliedBy names {_TWO}#H, which is of the type Hash,",
+            id="an-object-held-inline",
+        ),
+        pytest.param(
+            [_element(f"{_ONE}#P", creationInfo=f"{_TWO}#CI")],
+            [_INFO, _element(f"{_TWO}#Q")],
+            f"{_ONE}#P: {_BAD_INFO}software_Package,",
+            id="in-an-object-had-by-id",
+        ),
+        pytest.param(
+            [_element(f"{_ONE}#P")],
+            [_INFO, _element(f"{_TWO}#Q")],
+            f"{_TWO}#CI: {_BAD_INFO}software_Package,",
+            id="in-an-object-of-no-element",
+        ),
+        pytest.param(
+            [_element(f"{_ONE}#P", suppliedBy=f"{_TWO}#V")],
+            [{"type": "https://x.org/T9", "@id": f"{_TWO}#V"}],
+            f"{_ONE}#P: suppliedBy names {_TWO}#V, which is of the type "
+            "https://x.org/T9,",
+            id="a-custom-type",
+        ),
+        pytest.param(
+            [_element(f"{_ONE}#P", originatedBy=[f"{_TWO}#Q", f"{_TWO}#Q"])],
+            [_element(f"{_TWO}#Q")],
+            f"{_ONE}#P: originatedBy names {_TWO}#Q, which",
+            id="twice-in-a-list",
+        ),
+        pytest.param(
+            [
+                _element(f"{_ONE}#{n}", extension=[f"{_ONE}#E"])
+                for n in ("P3", "P1", "P2")
+            ]
+            + [
+                {
+                    "type": "extension_CdxPropertiesExtension",
+                    "@id": f"{_ONE}#E",
+                    "extension_cdxProperty": [f"{_TWO}#Q"],
+                }
+            ],
+            [_element(f"{_TWO}#Q")],
+            f"{_ONE}#P1: extension_cdxProperty names {_TWO}#Q, which",
+            id="in-an-object-of-three-elements",
+        ),
+    ],
+)
+def test_a_wrong_reference_is_found_wherever_it_is_and_said_once(
+    one: list[dict[str, Any]],
+    two: list[dict[str, Any]],
+    said: str,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with pytest.raises(FragmentMergeError, match=r"^1 reference\(s\) "):
+        _merge(tmp_path, _graph(_ONE, one), _graph(_TWO, two))
+    (line,) = _said(caplog)
+    assert f"ELEMENT={said}" in line
+
+
+def test_a_reference_is_that_of_the_element_that_has_it(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Not of one that names the element; a reference to nothing is another
+    check's; and of an element held inline the id is what is written."""
+    exporter = Spdx3JsonExporter()
+    package = spdx3.software_Package
+    for element in (
+        spdx3.Bom(spdxId="urn:t#Q"),
+        package(spdxId="urn:t#P", originatedBy=["urn:t#none"], suppliedBy="urn:t#Q"),
+        spdx3.Relationship(spdxId="urn:t#A", from_="urn:t#P"),
+        package(spdxId="urn:t#B", suppliedBy=spdx3.Organization(spdxId="urn:t#Q")),
+    ):
+        exporter.object_set.add(element)
+    with pytest.raises(FragmentMergeError, match=r"^2 reference\(s\) "):
+        raise_on_reference_types(exporter)
+    assert [line.split(" names ")[0] for line in _said(caplog)] == [
+        "Merge: ELEMENT=urn:t#B: suppliedBy",
+        "Merge: ELEMENT=urn:t#P: suppliedBy",
     ]
 
 

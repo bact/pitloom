@@ -21,7 +21,7 @@ prefix uses.
 | Value | What it is |
 | --- | --- |
 | `<activity>` | what was running when the signal came: `the build`, `the AI model file copy`, `the provenance scan`, `a guarded activity` |
-| `<actual-type>` | the SPDX 3 type of the object a property names (`software_Package`) |
+| `<actual-type>` | the type of the object a property names: an SPDX 3 type (`software_Package`), else the IRI of a custom one |
 | `<answered>` | the project name PyPI answered for, as its answer gives it; in quotes, escaped, when it holds a control character |
 | `'<archive>'` | a wheel or sdist by its file name as given, never its directory; in quotes, a URL's credentials masked, cut to 500 characters with `...` before the closing quote, escaped when it holds a control character |
 | `<arity>` | how many values argparse expected after the option (`one argument`, `2 arguments`, `at least one argument`) |

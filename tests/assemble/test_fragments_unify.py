@@ -15,15 +15,18 @@ from __future__ import annotations
 
 import itertools
 import logging
+from pathlib import Path
 from typing import Any
 
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble import generate_merged_sbom
 from pitloom.assemble.spdx3 import _fragments_hashes as hashes
 from pitloom.assemble.spdx3 import _fragments_props as props
 from pitloom.assemble.spdx3 import _fragments_unify as unify
 from pitloom.export.spdx3_json import Spdx3JsonExporter, sha256_hash
+from tests._license_graph import fragment_graph, write_fragment
 
 _CLAIM = "Source: README.md | Kind: card"
 
@@ -277,8 +280,29 @@ def test_the_smallest_other_digest_of_the_name_is_said(
     names.warn_if_other(_file("a.py", own))
     names.warn_if_other(_file("a.py"))
     names.warn_if_other(_file(None, "3"))
+    names.warn_if_other(_file("None", "4"))
     said = [m.partition("another of that name '")[2][:64] for m in caplog.messages]
     assert said == ([named * 64] if named else [])
+
+
+@pytest.mark.platform  # fragments on disk
+def test_a_digest_gained_in_the_merge_counts(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The first file has none till the second fragment restates it."""
+
+    def node(ident: str, digit: str = "") -> dict[str, Any]:
+        found = {"type": "software_File", "spdxId": ident, "name": "a.py"}
+        digest = {"type": "Hash", "algorithm": "sha256", "hashValue": digit * 64}
+        return {**found, "verifiedUsing": [digest]} if digit else found
+
+    nodes = [node("urn:t#1"), node("urn:t#1", "b"), node("urn:t#2", "c")]
+    for number, one in enumerate(nodes):
+        graph = fragment_graph([one], ns=f"urn:t:{number}")
+        write_fragment(tmp_path / f"{number}.json", graph)
+    generate_merged_sbom(tmp_path)
+    (said,) = [m for m in caplog.messages if "another of that name" in m]
+    assert "b" * 64 in said and "c" * 64 in said
 
 
 def test_merge_dictionary_entries_keyless_duplicate_entry_is_kept() -> None:

@@ -40,7 +40,7 @@ REFERENCE_TYPE_INVALID: Final = Message(
     "of one type names one of another: suppliedBy, originatedBy or createdBy "
     "something that is no agent, createdUsing no tool, verifiedUsing no "
     "integrity method, or any other property likewise. The object is in "
-    "another fragment than the reference; within one fragment it is "
+    "another input than the reference; within one fragment it is "
     "fragment-invalid.",
     did="Said each reference as a WARNING, then wrote nothing: no SBOM is "
     "written, the command exits 1, the build hook fails the build and the "

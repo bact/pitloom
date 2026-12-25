@@ -19,7 +19,7 @@ of a licence relationship) and :mod:`pitloom.assemble.spdx3._fragments_refs`
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from types import MappingProxyType
 from typing import Any, Final, TypeAlias
 
@@ -27,6 +27,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_errors import FragmentMergeError
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
+from pitloom.core.spdx_type import compact_type
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.messages.fragments import (
     REFERENCE_TYPE_INVALID,
@@ -88,8 +89,8 @@ REFERENCE_TYPES: Final[Mapping[str, type[spdx3.SHACLObject]]] = MappingProxyType
     }
 )
 
-#: ``(property, id named, its type, the type it must be of)``.
-_Wrong: TypeAlias = "tuple[str, str, str, str]"
+#: ``(element, property, id named, its type, the type it must be of)``.
+_Wrong: TypeAlias = "tuple[str, str, str, str, str]"
 
 
 class _Search:
@@ -97,41 +98,50 @@ class _Search:
     :meth:`run`."""
 
     def __init__(self, objects: spdx3.SHACLObjectSet) -> None:
-        self._objects = objects
+        #: Every object by id, those an object holds included: the index of
+        #: *objects* itself has not all of them.
+        #: One of its own comes before one held inline under the same id.
+        self._by_id = {_id_of(obj): obj for obj in self._ordered(objects.foreach())}
+        self._by_id.update((_id_of(obj), obj) for obj in objects.objects)
         #: The names of :data:`REFERENCE_TYPES` that each class has.
         self._names: dict[type, tuple[str, ...]] = {}
-        #: Each creation info, with the least id of an element that has it.
-        self._infos: dict[int, tuple[str, spdx3.CreationInfo]] = {}
+        #: The objects of no element of their own that were looked at.
+        self._seen: set[int] = set()
+        self._objects = objects.objects
 
-    def run(self) -> list[tuple[str, _Wrong]]:
-        """Each with the id of the element that has it, sorted. What a
-        ``CreationInfo`` names is said once, of the first element by id."""
-        found: list[tuple[str, _Wrong]] = []
-        for obj in self._objects.objects:
-            owner = str(getattr(obj, "spdxId", None) or "")
-            if owner:
-                found.extend((owner, wrong) for wrong in self._wrong_of(obj, owner))
-        for owner, info in self._infos.values():
-            found.extend((owner, wrong) for wrong in self._wrong_of(info, owner))
+    def run(self) -> list[_Wrong]:
+        """Each once, sorted. One in an object that several elements share is
+        of the first of them by id; one in an object no element has, such as
+        a ``CreationInfo`` nothing uses, is of that object."""
+        found: set[_Wrong] = set()
+        for obj in self._ordered(self._objects):
+            if id(obj) not in self._seen:
+                found.update(self._wrong_of(obj, _id_of(obj)))
         return sorted(found)
 
+    @staticmethod
+    def _ordered(objects: Iterable[spdx3.SHACLObject]) -> list[spdx3.SHACLObject]:
+        """Elements first, by id and type: a document has no order."""
+        return sorted(
+            objects,
+            key=lambda o: (not isinstance(o, spdx3.Element), _id_of(o), _type_of(o)),
+        )
+
     def _wrong_of(self, holder: spdx3.SHACLObject, owner: str) -> Iterator[_Wrong]:
-        """Those of *holder* (the element *owner*, or an object of it) and of
-        the objects it holds."""
+        """Those of *holder* (*owner*, or an object of it) and of the objects
+        it has that are no elements, inline or by id."""
+        self._seen.add(id(holder))
         for name, value in self._values_of(holder):
-            if isinstance(value, spdx3.CreationInfo):
-                first = self._infos.get(id(value))
-                if first is None or owner < first[0]:
-                    self._infos[id(value)] = (owner, value)
-                continue
-            named = self._objects.find_by_id(value) if isinstance(value, str) else value
+            named = value
+            if isinstance(value, (str, spdx3.Element)):  # written as an id
+                named = self._by_id.get(str(_endpoint_id(value)))
             expected = REFERENCE_TYPES[name]
             if named is None:
                 continue
             if not isinstance(named, expected):
-                actual = type(named).__name__
-                yield name, str(_endpoint_id(value)), actual, expected.__name__
-            elif named is value and not isinstance(named, spdx3.Element):
+                actual = _type_of(named)
+                yield owner, name, _id_of(named), actual, expected.__name__
+            elif not isinstance(named, spdx3.Element) and id(named) not in self._seen:
                 yield from self._wrong_of(named, owner)
 
     def _values_of(self, holder: spdx3.SHACLObject) -> Iterator[tuple[str, Any]]:
@@ -148,6 +158,16 @@ class _Search:
                 yield name, value
 
 
+def _id_of(obj: spdx3.SHACLObject) -> str:
+    """The id of *obj*, else its type: an object may have none."""
+    return str(getattr(obj, "_id", None) or _type_of(obj))
+
+
+def _type_of(obj: spdx3.SHACLObject) -> str:
+    """The SPDX 3 type name of *obj*, else the IRI of its custom type."""
+    return compact_type(obj) or obj.get_type()
+
+
 def raise_on_reference_types(exporter: Spdx3JsonExporter) -> None:
     """Say each reference of the merged document to an element of the wrong
     type (:data:`REFERENCE_TYPES`) as a ``WARNING:``, then fail the merge.
@@ -157,7 +177,7 @@ def raise_on_reference_types(exporter: Spdx3JsonExporter) -> None:
             was one or more (``reference-type-invalid``).
     """
     found = _Search(exporter.object_set).run()
-    for owner, (name, target, actual, expected) in found:
+    for owner, name, target, actual, expected in found:
         warn_reference_type(
             log,
             spdx_id=owner,
