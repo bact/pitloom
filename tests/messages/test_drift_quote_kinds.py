@@ -50,10 +50,6 @@ _EXTERNAL: dict[tuple[str, str], str] = {
         "skills/sbom-validate/references/examples.md",
         "ERROR: SHACL Validation failed for <file>:",
     ): "spdx3-validate, run by hand",
-    (
-        "skills/sbom-enrich/references/minimum-elements-workflow.md",
-        "ERROR: Failed to parse the SPDX 3 file.",
-    ): "sbomcheck, run by hand",
 }
 
 _LEVEL_ANYWHERE = re.compile(r"(?:ERROR|WARNING|INFO): ")

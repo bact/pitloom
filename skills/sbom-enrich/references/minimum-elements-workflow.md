@@ -118,7 +118,7 @@ SBOM of Pitloom's test file `gpt2-tiny-decoder.onnx`, checked with checker
 `2355afc`, 2026-12-25); a document-level rule
 (`BOM-BSI2025-DOC-001 requirement`) names no package. No output means nothing
 is missing, but first read the report's `parsingError`: when it is not an empty
-list (`sbomcheck` then says `ERROR: Failed to parse the SPDX 3 file.` and still
+list (`sbomcheck` then says it `Failed to parse the SPDX 3 file` and still
 exits 1), the file was not checked and its rule results mean nothing: validate
 it with `sbom-validate`. No report file at all: read the `ERROR:` (a wrong path
 is exit 1, a wrong option exit 2).
