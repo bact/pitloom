@@ -365,7 +365,7 @@ def say_passed_over(passed: Iterable[RootRead], instead: str, project: str) -> N
             continue
         subject, value = subject_of(read), read.licence.value
         key = f"licence-passed-over|{project}|{subject}|{value}".casefold()
-        named = {**subject, "field": DECLARED_KEY, "license": value}
+        named: dict[str, Any] = {**subject, "field": DECLARED_KEY, "license": value}
         if is_weak_licence(value):
             emit(
                 log,
