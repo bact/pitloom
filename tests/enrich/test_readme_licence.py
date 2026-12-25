@@ -44,4 +44,6 @@ def test_a_value_left_out_is_kept(
     found = ReadmeEnricher().enrich(model, model_dir=tmp_path)
     assert model.license == licence
     assert model.extra_data.get("hf.license_raw") == raw
+    # The value has no claim of its own: the name ledger leaves it out.
+    assert not [name for name in model.provenance if "license_raw" in name]
     assert [one.claim.note for one in found.fields] == [note]

@@ -8,6 +8,7 @@ tests/fixtures/conformance/** -text
 tests/fixtures/lfs-pointers/** -text
 tests/fixtures/message-catalogue/** -text
 tests/fixtures/old-forms/** -text
+docs/licence-lists.md text eol=lf
 docs/message-codes*.md text eol=lf
 working-docs/design/provenance-taxonomy/generated/** text eol=lf
 working-docs/design/provenance-taxonomy/name-ledger/** text eol=lf

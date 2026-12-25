@@ -48,7 +48,7 @@ __all__ = [
 ]
 
 #: The field of a part of a project's URL table: ``project_url.<label>``
-#: (proposed, not ruled: a model has a field ``url``).
+#: (not ``url``, which is a field of a model).
 PROJECT_URL_FIELD: Final = "project_url"
 #: A key TOML writes bare in a dotted key; any other is quoted.
 _BARE_KEY: Final = re.compile(r"[A-Za-z0-9_-]+")
