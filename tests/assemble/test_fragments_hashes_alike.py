@@ -280,7 +280,8 @@ def _package(digests: str, location: str | None = None) -> spdx3.software_Packag
         ("a@1", "https://e.org/x.whl", ["wheel"]),
         ("a@1", "https://e.org/x.WHL?y#z", ["wheel"]),
         ("a@1", "https://e.org/x.zip", ["sdist"]),
-        ("r@2 a@1", "https://e.org/x.tar.gz", ["root", "sdist"]),
+        # What a project states of its source says nothing of the file read.
+        ("r@2 a@1", "https://e.org/x.tar.gz", ["root", "wheel"]),
         ("r@2 a@1", "https://e.org/get", ["root", "wheel"]),
         ("r@2 a@1", None, ["root", "wheel"]),
         ("a@1", None, ["sdist"]),
