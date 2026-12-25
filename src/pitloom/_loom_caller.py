@@ -341,7 +341,7 @@ def warn_registry_miss(
     emit(
         log,
         REGISTRY_ENTRY_MISSING,
-        logging.WARNING,
+        logging.INFO,
         line=NOT_FOUND_LINE,
         element_kind=kind,
         entity=name,

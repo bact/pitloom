@@ -121,8 +121,8 @@ the newest release by PEP 440 order, in this order of preference:
 3. else a yanked release.
 
 A release counts only when it has a wheel or sdist with a SHA-256 digest.
-Each choice beyond the first is said in an `INFO:` (see
-[Messages](#messages)), and the `INFO:` for the first names the release too,
+The second choice is said in an `INFO:`, the third in a `WARNING:` (see
+[Messages](#messages)), and an `INFO:` for the first names the release too,
 so a run is never silent about which version it read. Name the version in the
 URL for a repeatable result.
 
@@ -289,7 +289,7 @@ generate_pypi_sbom(kind='sdist') its sdist`. The
 | :---- | :------ | :--- |
 | `INFO:` | `PYPI=<name> VERSION=<version>: no version given; using the latest release` | the URL has no version ([`release-unpinned`](message-codes-pypi.md#release-unpinned)) |
 | `INFO:` | `PYPI=<name> VERSION=<version>: no version given and no stable release that is not yanked; using the newest pre-release` | no stable, unyanked release ([`release-unpinned/prerelease`](message-codes-pypi.md#release-unpinnedprerelease)) |
-| `INFO:` | `PYPI=<name> VERSION=<version>: no version given and every release is yanked; using the newest (yanked: <reason>)` | only yanked releases ([`release-unpinned/yanked`](message-codes-pypi.md#release-unpinnedyanked)) |
+| `WARNING:` | `PYPI=<name> VERSION=<version>: no version given and every release is yanked; using the newest (yanked: <reason>)` | only yanked releases ([`release-unpinned/yanked`](message-codes-pypi.md#release-unpinnedyanked)) |
 | `INFO:` | `PYPI=<name> VERSION=<version> FILE=<file>: the file is yanked (<reason>); reading it anyway` | the file read is yanked ([`release-unusable`](message-codes-pypi.md#release-unusable)) |
 | `INFO:` | `PYPI=<name> VERSION=<version>: <n> wheels match this environment; using <file>, the best-ranked` | several wheels fit ([`file-ambiguous`](message-codes-pypi.md#file-ambiguous)) |
 | `INFO:` | `PYPI=<name> VERSION=<version>: <n> sdists; using <file>` | several sdists ([`file-ambiguous`](message-codes-pypi.md#file-ambiguous)) |

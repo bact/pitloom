@@ -329,6 +329,8 @@ and this project adheres to
   concluded, when its provenance names no source ([#923])
 - A credential in a licence address that a claim of a model, a dataset or a file
   states is warned of, and refused with `--refuse-url-credentials` ([#923])
+- `git-link-unsafe` and `release-unpinned/yanked` are a `WARNING:`, no longer an
+  `INFO:`; `registry-entry-missing` is an `INFO:`, no longer a `WARNING:`
 
 ### Fixed
 

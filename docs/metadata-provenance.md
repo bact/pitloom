@@ -330,7 +330,9 @@ With the project directory `D:\work\myproj`:
 | `\\server\share\models\m.gguf` | `m.gguf` |
 
 A model file given alone (`loom model m.gguf`, or `generate()` in the
-library) is named by its file name. A file given to a `loom` run, and a
+library) is named by its file name. So is a model file found in a project: the
+claims of two models of one file name (`a/m.safetensors`, `b/m.safetensors`) read
+alike, and only the file elements tell them apart. A file given to a `loom` run, and a
 dataset directory or a Croissant file given to the library's dataset
 readers, has no project directory: the current
 directory stands for it, so a file below the current directory is named by

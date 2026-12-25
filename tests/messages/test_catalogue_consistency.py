@@ -151,16 +151,15 @@ R1_OUTLIERS: Final[Mapping[str, str]] = MappingProxyType(
         "usage-unparseable/mention": "released 0.22.1",
         "release-unpinned": "released 0.24.0",
         "release-unpinned/prerelease": "released 0.24.0",
-        "release-unpinned/yanked": "released 0.24.0",
         "release-unusable": "released 0.24.0",
         "file-ambiguous": "released 0.24.0",
-        "git-link-unsafe": "catalogue PR 13, Q13: the links are removed",
         "dependency-name-ambiguous": "catalogue PRs 10-11, Q6",
         "option-missing/project-dir": "catalogue PR 16, E5",
         "metadata-no-effect/empty": "step 8 Q16 review, 2026-12-21: the "
         "installed licence replaces an empty one",
         "metadata-no-effect/no-license-named": "ruled 2026-12-08: a value "
         "that names no licence is passed over",
+        "no-reader": "ruled 2026-12-25: no fact is taken from the content",
         "license-lfs-pointer": "7.2e: the licence is made without the file, "
         "and the user can pull it",
     }
