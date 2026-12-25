@@ -125,6 +125,25 @@ def _claims_graph(licence: Any, *outcomes: str) -> dict[str, Any]:
     return graph
 
 
+def test_the_claim_pitloom_made_is_the_concluded_one(
+    sweep: dict[str, ModuleType],
+) -> None:
+    stated = {"asserter": "originator", "source": "p", "value": "MIT"}
+    made = {"asserter": "sbom-tool", "method": "synthesized", "value": "ISC"}
+    matched = {"asserter": "sbom-tool", "method": "matched", "value": "BSD"}
+    graph = _claims_graph([stated, made, matched])
+    record = sweep["_sweep_sbom"].element_records("t", graph)[1]
+    own = [p for p in record["provenance"] if (p["on"], p["field"]) == _OWN]
+    assert sorted((p["role"], p["value"]) for p in own) == [
+        ("concluded", "ISC"),
+        ("declared", "BSD"),
+        ("declared", "MIT"),
+    ]
+
+
+_OWN = ("element", "license")
+
+
 def test_claims_and_source_outcomes_of_a_version_2_statement_are_read(
     sweep: dict[str, ModuleType],
 ) -> None:
