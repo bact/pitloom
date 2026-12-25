@@ -90,3 +90,13 @@ def caller_read(value: str, words: str | None = None) -> RootRead:
     read = root_read(LicenseStatement("license", "read", "id", expression=value))
     entry = claims_entry(caller_claim(cm.LICENSE_FIELD, words))
     return RootRead(read.statement, RootLicence(value, entry), "a caller", value)
+
+
+def facets(record: cm.ConflictRecord | None, names: str) -> list[tuple[Any, ...]]:
+    """The facets *names* of each candidate: its own, else its claim's."""
+    assert record is not None
+    assert not cm.conflict_problems(record)
+    return [
+        tuple(getattr(c if hasattr(c, n) else c.claim, n) for n in names.split())
+        for c in record.candidates
+    ]

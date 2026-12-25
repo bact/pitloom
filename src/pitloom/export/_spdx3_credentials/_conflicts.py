@@ -291,22 +291,26 @@ def _record(element: dict[str, Any]) -> tuple[Any, list[str]] | None:
     return None
 
 
+def _records_of(
+    graph: list[dict[str, Any]],
+) -> list[tuple[dict[str, Any], Any, list[str]]]:
+    """Each element of *graph* that is a conflict record, with
+    :func:`_record` of it."""
+    read = ((element, _record(element)) for element in graph)
+    return [(element, *record) for element, record in read if record is not None]
+
+
 def _mask_own(graph: list[dict[str, Any]], limits: Limits, records: Records) -> None:
     """Mask, in place, each string of a record of ``limits.own`` in that
     record alone, unless another record or a text of *limits* holds its
     credential: that one is masked everywhere."""
-    own: list[tuple[dict[str, Any], Any, list[str]]] = []
+    found = _records_of(graph) if limits.own else []
+    own = [one for one in found if one[0].get("spdxId") in limits.own]
     shared = Pieces()
     whole = set(limits.texts)
-    for element in graph if limits.own else ():
-        record = _record(element)
-        if record is None:
-            continue
-        if element.get("spdxId") in limits.own:
-            own.append((element, *record))
-        else:
-            whole.update(record[1])
-    for text in whole if own else ():
+    others = (one for one in found if one[0].get("spdxId") not in limits.own)
+    whole.update(text for one in others for text in one[2])
+    for text in whole:
         shared.learn(text)
     for element, data, strings in own:
         alone = Records()
@@ -333,24 +337,16 @@ def mask_conflict_records(
     in it."""
     records = Records()
     _mask_own(graph, limits, records)
-    found: list[tuple[dict[str, Any], Any, list[str]]] = []
-    values: dict[str, None] = dict.fromkeys(limits.texts)
-    for element in graph:
-        record = _record(element)
-        if record is None:
-            continue
-        data, strings = record
-        found.append((element, data, strings))
-        values.update(dict.fromkeys(strings))
+    found = _records_of(graph)
+    held = {value: None for _, _, strings in found for value in strings}
+    values = {**dict.fromkeys(limits.texts), **held}
     for value in values:
         records.pieces.learn(value)
     for value in values:
         masked = _secret_masked(value, records.pieces)
         if masked != value:
             records.add(value, masked)
-    records.unmet = set(records.masks.values()) - {
-        records.masks.get(one) for _, _, strings in found for one in strings
-    }
+    records.unmet = {*records.masks.values()} - {*map(records.masks.get, held)}
     changed: list[tuple[dict[str, Any], str]] = []
     for element, data, strings in found:
         field_name = data.get("field")

@@ -421,6 +421,26 @@ def _heard(
     return heard._replace(settled=beside or stated[0]), found
 
 
+def _only_a_text(metadata: ProjectMetadata, caller: RootLicence | None) -> RootLicences:
+    """The licences of *metadata* whose name is a file's own text or
+    placeholder, with nothing beside it but what the *caller* concludes."""
+    name, entry = metadata.license_name or "", metadata.provenance.get(DECLARED_KEY)
+    only = (RootLicence(name, entry),) if entry and name.strip() else ()
+    texts = disputed_texts(metadata.field_conflicts.get(DECLARED_KEY, ()))
+    return RootLicences(only, caller, disputed=texts)
+
+
+def _differing(
+    declared: Sequence[RootRead], concluded: RootLicence | None, recorded: set[str]
+) -> list[str]:
+    """The values of the licences *declared*, which disagree, and *concluded*;
+    none when each one declared is a side of a conflict (*recorded*)."""
+    licences = [read.licence for read in declared]
+    if recorded.issuperset(_licence_of(one.value) for one in licences):
+        return []
+    return [one.value for one in (*licences, concluded) if one is not None]
+
+
 def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     """The licences of the main package of *metadata*
     (:class:`RootLicences`), each statement read alone. A file whose text
@@ -448,12 +468,7 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     passed = say_passed_lists(main, metadata, declared, recorded)
     caller = _caller_concluded(metadata)
     if not declared and metadata.license_name:
-        # A file's own text or placeholder, with nothing beside it.
-        name, entry = metadata.license_name, metadata.provenance.get(DECLARED_KEY)
-        only = (RootLicence(name, entry),) if entry and name.strip() else ()
-        texts = disputed_texts(metadata.field_conflicts.get(DECLARED_KEY, ()))
-        return RootLicences(only, caller, disputed=texts)
-    disagree = _disagree_beside(heard.listed, declared, caller)
+        return _only_a_text(metadata, caller)
     said = Statements(
         declared,
         heard.stated,
@@ -461,7 +476,7 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
         kept=heard.settled or next(iter(heard.listed), main),
         nameless=[r for r in heard.stated if r.is_value and r not in declared],
         concluded=caller or concluded,
-        disagree=disagree,
+        disagree=_disagree_beside(heard.listed, declared, caller),
     )
     reads = [r for r in (main, *heard.stated, *heard.others) if r is not None]
     said = with_metadata(said, metadata, reads, conflicts, heard.left_out, passed)
@@ -471,14 +486,6 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     elif heard.left_out:
         licences[0] = noted(licences[0], heard.left_out)
     concluded = caller or concluded
-    differing = [one.value for one in (*licences, concluded) if one is not None]
-    if not disagree or recorded.issuperset(
-        _licence_of(r.licence.value) for r in declared
-    ):
-        differing = []
-    return RootLicences(
-        tuple(licences),
-        concluded,
-        licence_record(said),
-        disputed_texts(conflicts, differing),
-    )
+    differing = _differing(declared, concluded, recorded) if said.disagree else ()
+    texts = disputed_texts(conflicts, differing)
+    return RootLicences(tuple(licences), concluded, licence_record(said), texts)

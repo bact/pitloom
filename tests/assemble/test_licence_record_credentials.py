@@ -194,7 +194,7 @@ def test_a_text_no_licence_states_is_not_told_of(
 
 
 def test_one_licence_is_in_no_dispute() -> None:
-    assert disputed_texts((), [_TEXT, _TEXT]) == ()
+    assert not disputed_texts((), [_TEXT, _TEXT])
     assert disputed_texts((), [_TEXT, "MIT"]) == (_TEXT, "MIT")
 
 
