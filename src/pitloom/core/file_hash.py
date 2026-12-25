@@ -42,7 +42,7 @@ from __future__ import annotations
 import hashlib
 import os
 import stat
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import NamedTuple, TypedDict
 
@@ -88,6 +88,21 @@ class HexDigests(NamedTuple):
 
     sha256: str
     sha512: str | None = None
+
+    def named(self) -> list[tuple[str, str]]:
+        """Each digest known, after its algorithm's name."""
+        found = [("sha256", self.sha256)]
+        if self.sha512 is not None:
+            found.append(("sha512", self.sha512))
+        return found
+
+
+def hashes_text(hashes: Iterable[tuple[str, str]]) -> str:
+    """*hashes*, each an algorithm and a digest, as the ``Value`` of a
+    ``verified_using`` claim that names them, in order:
+    ``sha256:<hex>, sha512:<hex>``. With it, a hash another tool adds to the
+    element in a merge is seen not to be of the claim."""
+    return ", ".join(f"{algorithm}:{digest}" for algorithm, digest in sorted(hashes))
 
 
 @dataclass(frozen=True)

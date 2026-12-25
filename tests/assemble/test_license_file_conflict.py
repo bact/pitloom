@@ -18,12 +18,13 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.extract._license_root import read_root_licences
 from pitloom.extract.project import read_project
 from tests._code_records import coded
 from tests._installed_dependency import ROUTES as DEPENDENCY_ROUTES
 from tests._installed_dependency import install
 from tests._license_graph import project_graph
-from tests._root_licence import MIT_TEXT, ROUTES, Sources, said
+from tests._root_licence import APACHE_TEXT, MIT_TEXT, ROUTES, Sources, said
 
 pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
 
@@ -129,6 +130,12 @@ _ISC = {"COPYING": b"ISC\n"}
         Sources(*_text("Dual"), {"LICENSE": MIT_TEXT}),
         # two files, and nothing in the metadata
         Sources("", "", {"LICENSE": MIT_TEXT, **_ISC}),
+        # the metadata holds the text of one: only the files differ
+        Sources(
+            'license = {file = "LICENSE"}\n',
+            "",
+            {"LICENSE": APACHE_TEXT, "COPYING": MIT_TEXT},
+        ),
         # two sources of the metadata: said by metadata-conflict
         Sources(
             _text("Apache-2.0")[0] + _classified("MIT License")[0],
@@ -162,6 +169,7 @@ _ISC = {"COPYING": b"ISC\n"}
         "list",
         "no-licence",
         "files-only",
+        "files-only-one-held",
         "metadata",
         "metadata-less-precise",
         "metadata-a-family",
@@ -280,3 +288,167 @@ def test_the_name_of_a_file_cannot_forge_the_line(
         DEPENDENCY_ROUTES["library"](tmp_path / "a")
     (line,) = _said(caplog)
     assert f'license: "loomdep-1.0.dist-info/licenses/{name}" states ' in line
+
+
+#: Values that LicenseID reads as no licence.
+_UNREAD = ["BSD", "GPL", "Apache", "Dual", "Foo", "MIT OR", "MIT OR Foo-1.0"]
+
+
+@pytest.mark.parametrize("route", ["directory", "hook", "sdist"])
+@pytest.mark.parametrize("table", ["file", "text"])
+@pytest.mark.parametrize("value", _UNREAD)
+def test_the_same_unread_value_is_one_licence(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    route: str,
+    table: str,
+    value: str,
+) -> None:
+    """No line where the SBOM holds one licence and no conflict."""
+    field, headers = _text(value)
+    if table == "file":
+        field, headers = 'license = {file = "LICENSE"}\n', ""
+    sources = Sources(field, headers, {"LICENSE": f"{value}\n".encode()})
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = said(ROUTES[route](tmp_path, sources))
+    assert (len(found.declared), found.concluded, found.conflicts) == (1, [], [])
+    assert _said(caplog) == []
+
+
+def test_the_same_unread_value_of_a_dependency(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    path = install(tmp_path / "s", "License: BSD\n", {"licenses/LICENSE": b"BSD\n"})
+    monkeypatch.syspath_prepend(str(path))
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        DEPENDENCY_ROUTES["library"](tmp_path / "a")
+    assert _said(caplog) == []
+
+
+@pytest.mark.parametrize(
+    ("route", "sources", "expected"),
+    [
+        # the words of no version, and a file of one
+        (
+            "directory",
+            Sources(
+                _text("GPLv2")[0] + _classified("MIT License")[0],
+                "",
+                {"LICENSE": b"GPL-3.0\n"},
+            ),
+            ["LICENSE: license: the file states 'GPL-3.0'"],
+        ),
+        # a broken expression names more than the conflict does
+        (
+            "directory",
+            Sources(
+                _text("BSD")[0] + _classified("MIT License")[0],
+                "",
+                {"LICENSE": b"Apache or MIT\n"},
+            ),
+            ["LICENSE: license: the file states 'Apache or MIT'"],
+        ),
+        # the conflict names one of two licences the file offers
+        (
+            "directory",
+            Sources(
+                _text("BSD-2-Clause")[0] + _classified("MIT License")[0],
+                "",
+                {"LICENSE": b"MIT OR ISC\n"},
+            ),
+            ["LICENSE: license: the file states 'MIT OR ISC'"],
+        ),
+        # the list names another licence beside the file's
+        (
+            "directory",
+            Sources(
+                _text("Proprietary")[0]
+                + _classified(
+                    "GNU General Public License v3 or later (GPLv3+)",
+                    "Apache Software License",
+                )[0],
+                "",
+                {"COPYING": b"GPLv2\n"},
+            ),
+            ["COPYING: license: the file states 'GPLv2'"],
+        ),
+        # the value that the conflict drops, as it is written
+        (
+            "sdist",
+            Sources(
+                _text("BSD")[0],
+                "License: MIT OR Foo-1.0\n",
+                {"LICENSE": b"BSD\n", "COPYING": b"GPL\n"},
+            ),
+            ["COPYING: license: the file states 'GPL'"],
+        ),
+        # the file's words name the licence that the conflict drops
+        (
+            "sdist",
+            Sources(_text("GPL-3.0")[0], "License: MIT OR\n", {"LICENSE": b"GPL\n"}),
+            [],
+        ),
+    ],
+    ids=["read", "broken", "one-term", "more-names", "as-written", "words-of-it"],
+)
+def test_what_the_conflict_of_the_metadata_says_already(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    route: str,
+    sources: Sources,
+    expected: list[str],
+) -> None:
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        ROUTES[route](tmp_path, sources)
+    lines = _said(caplog)
+    assert len(lines) == len(expected)
+    assert all(one in line for one, line in zip(expected, lines, strict=True))
+
+
+def _project(
+    root: Path,
+    name: str = "demo",
+    stated: str = "Apache-2.0",
+    file: str = "LICENSE",
+    text: str = "ISC",
+) -> Path:
+    root.mkdir()
+    table = f'[project]\nname = "{name}"\nversion = "1.0"\n{_text(stated)[0]}'
+    (root / "pyproject.toml").write_text(table, encoding="utf-8")
+    (root / file).write_text(f"{text}\n", encoding="utf-8")
+    return root
+
+
+@pytest.mark.parametrize(
+    ("other", "count"),
+    [
+        ({}, 1),
+        ({"name": "other"}, 2),
+        ({"stated": "Zlib"}, 2),
+        ({"file": "COPYING"}, 2),
+        ({"text": "MIT"}, 2),
+    ],
+    ids=["same", "name", "stated", "file", "text"],
+)
+def test_once_per_project_and_what_it_states(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, other: dict[str, str], count: int
+) -> None:
+    """Two projects of one name that state the same have one line, as
+    ``metadata-conflict`` does."""
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        for root in (_project(tmp_path / "a"), _project(tmp_path / "b", **other)):
+            read_root_licences(read_project(root)[0])
+    assert len(_said(caplog)) == count
+
+
+def test_the_licence_a_caller_concludes_is_not_the_files_fault(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    root = _project(tmp_path / "a", stated="MIT", text="MIT")
+    (root / "COPYING").write_text("ISC\n", encoding="utf-8")
+    metadata = read_project(root)[0]
+    metadata.license_concluded = "Zlib"
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        assert read_root_licences(metadata).conflict
+    (line,) = _said(caplog)
+    assert line.startswith("FILE=COPYING: license: the file states 'ISC', ")

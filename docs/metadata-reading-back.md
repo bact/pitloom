@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-08
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -117,13 +117,14 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
      statement it reads the same as an escaped U+202E; in a one-line
      provenance string its backslash is written twice (`\\u202e`),
      so there the two read apart. Two keys of one
-     `fields` or `field` object that differ only in a code point and its escape are
-     one entry, and a `fields` or `field` key that held a control differs from the
+     `field` object that differ only in a code point and its escape are
+     one entry, and a `field` key that held a control differs from the
      raw key in the artifact-metadata annotation. In the provenance
-     `comment`, `;`, CR and LF in a field or source, and `:` in a field,
-     are written as `\u003b`, `\u000d`, `\u000a` and `\u003a`, so a key
-     cannot forge an entry. A statement about the project or a dependency
-     is escaped as well, with no line naming it.
+     `comment`, `;`, CR and LF in a field or source, `:` in a field and
+     `|` in a source are written as `\u003b`, `\u000d`, `\u000a`,
+     `\u003a` and `\u007c`, so a key cannot forge an entry. A statement
+     about the project or a dependency is escaped as well, with no line
+     naming it.
    - **Other elements.** Every other `Agent`, `Tool`, `Relationship` and
      licence element (`simplelicensing_LicenseExpression`,
      `simplelicensing_SimpleLicensingText`) of the document is escaped the

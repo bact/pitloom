@@ -240,8 +240,14 @@ def _names_no_one(statement: LicenseStatement) -> bool:
 
 def _disagree(declared: Sequence[RootRead], caller: RootLicence | None) -> bool:
     """Whether the licences *declared*, and the one the *caller* concludes,
-    differ or cannot be compared. A text that declares none is no side, but
-    for a broken expression and for one of several values naming none."""
+    differ or cannot be compared. Several statements of one value are one,
+    in the SBOM too, whatever it names (``BSD``). A text that declares none
+    is no side, but for a broken expression and for one of several values
+    naming none."""
+    values = [r.licence.value for r in declared]
+    values += [] if caller is None else [caller.value]
+    if len(set(map(_licence_of, values))) < 2:
+        return False
     if len(declared) > 1 and any(r.is_broken or r.is_value for r in declared):
         return True
     sides = [read.statement for read in declared if read.declares]
@@ -296,6 +302,15 @@ def _files_of(
     )
     files = [r for r in read if r is not None]
     return files, [r for r in files if same_words(r.text) != words]
+
+
+def _without_held(
+    declared: Sequence[RootRead], held: Sequence[RootRead]
+) -> list[RootRead]:
+    """*declared* without the metadata's statement that is the whole text of
+    a file, one of those *held*: it says what that file does."""
+    texts = {same_words(r.text) for r in held}
+    return [r for r in declared if same_words(r.text) not in texts]
 
 
 def _conclude_from(
@@ -474,6 +489,10 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     apart_by = partial(_disagree_beside, heard.listed)
     conflict = not (recorded and values <= recorded) and apart_by(declared, caller)
     if conflict:
-        differ = partial(apart_by, caller=None)
-        say_differing_file(declared, metadata.name, recorded, differ)
+        say_differing_file(
+            _without_held(declared, [r for r in files if r not in apart]),
+            metadata.name,
+            recorded,
+            partial(apart_by, caller=None),
+        )
     return RootLicences(tuple(licences), caller or concluded, conflict, found)
