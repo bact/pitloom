@@ -14,7 +14,7 @@ digest is of) and :mod:`pitloom.assemble.spdx3._fragments_unify` (the merge).
 from __future__ import annotations
 
 import logging
-from collections.abc import Hashable
+from collections.abc import Hashable, Iterable
 from typing import Final, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -44,10 +44,6 @@ HASHABLE_TYPES: Final[tuple[type, ...]] = (
 )
 
 
-def _sha256s(obj: spdx3.SHACLObject) -> list[Digest]:
-    return [d for d in digests_of(obj) if d.algorithm == "sha256"]
-
-
 class NamedDigests:
     """The SHA-256 digests of the elements of a document, by type and name."""
 
@@ -56,21 +52,21 @@ class NamedDigests:
         #: given one is in them.
         self._held: dict[tuple[type, str], dict[str, list[str]]] = {}
 
-    def note(self, obj: spdx3.Element) -> None:
-        """Add the digests of *obj*, an element of the document."""
+    def note(self, obj: spdx3.Element, digests: Iterable[Digest]) -> None:
+        """Add the *digests* of *obj*, an element of the document."""
         if obj.name:
             held = self._held.setdefault((type(obj), str(obj.name)), {})
-            for digest in _sha256s(obj):
+            for digest in digests:
                 of_it = held.get(digest.of, ())
                 held[digest.of] = sorted({*of_it, digest.value})[:2]
 
-    def warn_if_other(self, obj: spdx3.Element) -> None:
+    def warn_if_other(self, obj: spdx3.Element, digests: Iterable[Digest]) -> None:
         """Log a warning when an element noted shares the type and ``name`` of
-        *obj*, and states another digest of what one of *obj*'s is of: of
+        *obj*, and has another digest of what one of *obj*'s *digests* is of: of
         several, the smallest is named, as the elements of a document have no
         order."""
         held = self._held.get((type(obj), str(obj.name or "")), {})
-        for digest in _sha256s(obj):
+        for digest in digests:
             others = [one for one in held.get(digest.of, ()) if one != digest.value]
             if others:
                 warn_hash_conflict(
@@ -106,18 +102,21 @@ class HashIndex:
     def add(self, obj: spdx3.SHACLObject) -> None:
         """Index *obj*, an element of the document, by what it states now."""
         if isinstance(obj, HASHABLE_TYPES):
-            self._hold(cast(spdx3.Element, obj), self._key(obj))
+            self._hold(cast(spdx3.Element, obj), obj)
 
-    def _hold(self, element: spdx3.Element, key: Hashable | None) -> None:
+    def _hold(self, element: spdx3.Element, stated: spdx3.SHACLObject) -> None:
+        """Index *element* by the content of *stated*, itself or one folded
+        into it."""
+        key = self._key(stated)
         if key is not None:
             self._group_of.setdefault(id(element), key)
             self._held.setdefault(key, element)
-        self._names.note(element)
+        self._names.note(element, self._digests(stated))
 
     def fold(self, survivor: spdx3.SHACLObject, obj: spdx3.SHACLObject) -> None:
         """Index *survivor* again, which *obj* was folded into."""
         if is_grouped(survivor):
-            self._hold(cast(spdx3.Element, survivor), self._key(obj))
+            self._hold(cast(spdx3.Element, survivor), obj)
         else:
             self.add(survivor)
 
@@ -135,5 +134,11 @@ class HashIndex:
         return None if key is None else self._held.get(key)
 
     def warn_if_other(self, obj: spdx3.Element) -> None:
-        """:meth:`NamedDigests.warn_if_other`."""
-        self._names.warn_if_other(obj)
+        """:meth:`NamedDigests.warn_if_other`, of the digests of *obj*'s group:
+        whether it is said does not depend on which of them come first."""
+        self._names.warn_if_other(obj, self._digests(obj))
+
+    def _digests(self, obj: spdx3.SHACLObject) -> list[Digest]:
+        if is_grouped(obj):
+            return self._groups.digests(obj)
+        return [d for d in digests_of(obj) if d.algorithm == "sha256"]
