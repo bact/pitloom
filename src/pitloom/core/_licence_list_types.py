@@ -101,6 +101,8 @@ class ListReading:
     #: the field is not read.
     reader: str | None = None
     status: Status = READ
+    #: For the user's page: when the field is read, and what of it is not.
+    note: str = ""
     #: Who decided, and when, that *applied* is not *reading*.
     ruling: str | None = None
     #: Whether one item may be an SPDX expression.
