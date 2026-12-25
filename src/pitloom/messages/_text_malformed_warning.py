@@ -22,12 +22,15 @@ from pitloom.messages._text_malformed import (
     ELEMENT_LINE,
     FILE_LINE,
     LICENSE_LINE,
+    METADATA_FILE_LINE,
+    METADATA_PACKAGE_LINE,
     MODEL_LINE,
     REGISTRY_FILE_NAME_LINE,
     REGISTRY_NAME_LINE,
     REGISTRY_NAME_SKIPPED_LINE,
     SAME_SPELLING_LINE,
     TEXT_MALFORMED,
+    TEXT_MALFORMED_NOT_UTF8,
     TEXT_MALFORMED_REGISTRY,
 )
 
@@ -87,6 +90,32 @@ def warn_license_surrogates(log: logging.Logger, *, value: str, once: str) -> No
         line=LICENSE_LINE,
         once=once,
         license=value,
+    )
+
+
+def warn_metadata_not_utf8(
+    log: logging.Logger, *, file: str | os.PathLike[str]
+) -> None:
+    """The one ``WARNING:`` on *log* that the Core Metadata *file* (as the
+    line names it) is not UTF-8, ``[text-malformed/not-utf8]``. Each caller
+    says it once per file."""
+    emit(
+        log,
+        TEXT_MALFORMED_NOT_UTF8,
+        logging.WARNING,
+        line=METADATA_FILE_LINE,
+        file=file,
+    )
+
+
+def warn_installed_metadata_not_utf8(log: logging.Logger, *, package: str) -> None:
+    """:func:`warn_metadata_not_utf8` for the installed *package*."""
+    emit(
+        log,
+        TEXT_MALFORMED_NOT_UTF8,
+        logging.WARNING,
+        line=METADATA_PACKAGE_LINE,
+        package=package,
     )
 
 

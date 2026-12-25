@@ -24,11 +24,11 @@ from pitloom.core.placeholder_words import noted_version
 from pitloom.core.project import FilesOrigin, ProjectFile, ProjectMetadata
 from pitloom.core.wheel_dist_info import (
     open_wheel_zip,
-    read_metadata_headers,
     refuse_unreadable,
     resolve_own_dist_info,
     wheel_members,
 )
+from pitloom.core.wheel_metadata import read_metadata_headers
 from pitloom.extract._core_metadata import (
     CoreMetadataSource,
     archive_metadata_source,
@@ -297,7 +297,9 @@ def read_wheel(
             archive,
         )
         msg = (
-            read_metadata_headers(zf, members, choice.prefix, archive)
+            read_metadata_headers(
+                zf, members, choice.prefix, archive, say_replaced=True
+            )
             if choice.prefix
             else None
         )

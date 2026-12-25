@@ -31,6 +31,7 @@ from pitloom.core.config import (
     pyproject_config_applies,
     select_project_config,
 )
+from pitloom.core.core_metadata_text import decode_core_metadata
 from pitloom.core.document import UNKNOWN_NAME, stated_name
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.placeholder_words import noted_version
@@ -87,6 +88,7 @@ from pitloom.messages.files import (
 )
 from pitloom.messages.metadata import METADATA_USE, relay_coded_warning
 from pitloom.messages.targets import input_not_found, is_input_file
+from pitloom.messages.text import warn_metadata_not_utf8
 
 log = logging.getLogger(__name__)
 
@@ -408,8 +410,11 @@ def read_sdist(
     )
     licence = {**members.licence, **named}
     if isinstance(raw_pkg_info, bytes):
+        pkg_info, replaced = decode_core_metadata(raw_pkg_info)
+        if replaced:
+            warn_metadata_not_utf8(log, file=f"{name}:{PKG_INFO}")
         metadata = _parse_pkg_info(
-            raw_pkg_info.decode("utf-8", errors="replace"),
+            pkg_info,
             archive_metadata_source(PKG_INFO, container, _LEGACY_PKG_INFO),
             quiet_authors=authors is not None,
         )

@@ -199,7 +199,7 @@ def _stub_env(monkeypatch: pytest.MonkeyPatch) -> None:
     ``pipdeptree`` and the installed packages cannot be made to say."""
     env = ProjectMetadata(name="envproj", version="1", urls={"Homepage": HOME})
     monkeypatch.setattr(
-        "pitloom.assemble._generators_env.read_environment", lambda: (env, [])
+        "pitloom.assemble._generators_env.read_environment", lambda: (env, [], "")
     )
 
 

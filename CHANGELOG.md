@@ -454,6 +454,11 @@ and this project adheres to
   its ids ([#914])
 - A validation that could not reach `spdx.org` ends in
   `[validation-network-failed]`, no longer `[sbom-invalid]` ([#921])
+- One byte that is not UTF-8 in an installed dependency's `METADATA` or `RECORD`
+  no longer ends the run; `METADATA`, also a wheel's or an sdist's, is read with
+  U+FFFD and a `WARNING:`
+- `loom env` says which installed package pipdeptree passed over, and records it;
+  a package with no version has none, no longer an empty one
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

@@ -44,10 +44,10 @@ from pitloom.core.project import SDIST_EXTENSIONS
 from pitloom.core.wheel_dist_info import (
     HeaderBlockOverCap,
     read_header_block,
-    read_metadata_headers,
     refuse_unreadable,
     top_level_dist_infos,
 )
+from pitloom.core.wheel_metadata import read_metadata_headers
 
 __all__ = [
     "SDIST_KIND",

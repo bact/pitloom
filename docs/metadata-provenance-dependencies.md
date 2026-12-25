@@ -193,7 +193,26 @@ metadata to it: `Method: matched`, `Technique:
 installed-requirement-match`, `Basis: detected`), else required by none, so
 listed under the root (`Method: derived`, `Basis: measured`, no
 technique); the root's `dependency` is that same finding. An `author`
-entry reads `Source: deployed package metadata`.
+entry reads `Source: deployed package metadata`. Metadata that states no
+version, or only `UNKNOWN`, gives the package no version and no `version`
+entry, as for a project; unlike there, no line says so.
+
+A package whose metadata headers are not UTF-8 or name no package, or whose
+metadata file cannot be opened or is not there, is not in the SBOM: pipdeptree
+gives nothing to state of it (tried with 4.2.3 and 4.2.23), so its dependencies
+are not known. A `WARNING:` names the file
+([`environment-unreadable/package`](message-codes-dependencies.md#environment-unreadablepackage)),
+and the root package has a source outcome for it:
+
+```text
+Source outcome/1: Source: acme-1.0.dist-info/METADATA | Kind: environment | Outcome: failed | Reason: source-malformed | Reason-Class: fault | Note: not UTF-8
+```
+
+The reason is `file-unreadable` for a file that cannot be opened or is not
+there. The version of a project's dependency whose installed metadata is not
+UTF-8 is read all the same, what does not decode as U+FFFD, with a `WARNING:`
+([`text-malformed/not-utf8`](message-codes-text.md#text-malformednot-utf8)); a
+wheel's `METADATA` and an sdist's `PKG-INFO` are read so too.
 
 ## A bundled library
 

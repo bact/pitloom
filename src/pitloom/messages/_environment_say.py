@@ -12,13 +12,19 @@ See also: :mod:`pitloom.messages._environment` (the entry).
 
 from __future__ import annotations
 
+import logging
+import os
+
 from pitloom.core.internal_error import InternalError
-from pitloom.messages._emit import CodedRuntimeError
+from pitloom.messages._emit import CodedRuntimeError, emit
 from pitloom.messages._environment import (
     ENVIRONMENT_UNREADABLE,
+    ENVIRONMENT_UNREADABLE_PACKAGE,
     EXITED_LINE,
     NOT_JSON_LINE,
     NOT_RUN_LINE,
+    PACKAGE_LEFT_OUT_LINE,
+    PACKAGE_PROBLEMS,
     SHAPE_LINE,
     SHAPE_PROBLEMS,
 )
@@ -60,3 +66,25 @@ def pipdeptree_shape(problem: str) -> CodedRuntimeError:
     if problem not in SHAPE_PROBLEMS:
         raise InternalError(f"not a pipdeptree shape problem: {problem!r}")
     return CodedRuntimeError(ENVIRONMENT_UNREADABLE, line=SHAPE_LINE, why=problem)
+
+
+def warn_package_left_out(
+    log: logging.Logger, *, file: str | os.PathLike[str], problem: str
+) -> None:
+    """The ``WARNING:`` on *log* that the installed package of the metadata
+    *file* is not in ``pipdeptree``'s list, for *problem*, one of
+    :data:`~pitloom.messages._environment.PACKAGE_PROBLEMS`.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: *problem* is not one.
+    """
+    if problem not in PACKAGE_PROBLEMS:
+        raise InternalError(f"not a package metadata problem: {problem!r}")
+    emit(
+        log,
+        ENVIRONMENT_UNREADABLE_PACKAGE,
+        logging.WARNING,
+        line=PACKAGE_LEFT_OUT_LINE,
+        file=file,
+        why=problem,
+    )

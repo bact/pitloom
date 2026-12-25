@@ -15,10 +15,12 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import os
+import re
 import subprocess  # nosec B404
 import sys
 from importlib.metadata import PackageNotFoundError
-from typing import Any
+from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.technique_names import TECHNIQUE_INSTALLED_REQUIREMENT_MATCH
@@ -49,6 +51,18 @@ _ROOT_VERSION = "0.0.0"
 _ROOT_DESCRIPTION = "Deployed Python environment"
 #: The label of the tree and of each package's claims.
 _PIPDEPTREE = "pipdeptree"
+#: What pipdeptree writes to stderr when it describes the environment of
+#: another interpreter than its own (``VIRTUAL_ENV``, ``CONDA_PREFIX``).
+_RESOLVED = re.compile(rb"^\(resolved python: (.+?)\)\r?$", re.MULTILINE)
+
+
+class Environment(NamedTuple):
+    """The environment ``pipdeptree`` described: the synthetic root's
+    metadata, its package nodes by ``key``, and its interpreter."""
+
+    metadata: ProjectMetadata
+    tree: list[dict[str, Any]]
+    python: str
 
 
 def tree_claim() -> cm.Claim:
@@ -209,16 +223,15 @@ def _canonical_order(data: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
-def read_environment() -> tuple[ProjectMetadata, list[dict[str, Any]]]:
+def read_environment() -> Environment:
     """Extract metadata for the deployed environment using pipdeptree.
 
     Runs ``pipdeptree --json``, which lists every installed package once
     with its direct dependencies; ``--json-tree``'s nested shape is not
     accepted.
 
-    Returns:
-        A tuple of (ProjectMetadata, list of package nodes from pipdeptree,
-        sorted by ``key``).
+    A package with a blank name (pipdeptree lists one whose ``Name:`` is
+    empty) is taken out: nothing can be stated of it.
 
     Raises:
         pitloom.messages.CodedRuntimeError: pipdeptree failed to run, or its
@@ -242,7 +255,10 @@ def read_environment() -> tuple[ProjectMetadata, list[dict[str, Any]]]:
     except ValueError as e:  # JSONDecodeError, UnicodeDecodeError
         reraise_internal(e)
         raise pipdeptree_not_json(e) from e
-    tree = _canonical_order(_validated_node_list(raw))
+    nodes = _validated_node_list(raw)
+    tree = _canonical_order([one for one in nodes if one["package"]["key"].strip()])
+    other = _RESOLVED.search(result.stderr or b"")
+    python = os.fsdecode(other[1]) if other else sys.executable
 
     # Create a synthetic root package representing the environment
     metadata = ProjectMetadata(name=_ROOT_NAME, version=_ROOT_VERSION)
@@ -258,4 +274,4 @@ def read_environment() -> tuple[ProjectMetadata, list[dict[str, Any]]]:
     metadata.provenance = provenance
 
     # The assembler consumes pipdeptree's flat package list directly.
-    return metadata, tree
+    return Environment(metadata, tree, python)
