@@ -310,10 +310,6 @@ Skills](agent-skills.md)).
 > regenerate the base first, or the fragment's element references will not
 > match the base's ids and the merge fails outright.
 >
-> With `--project-dir`, the fragment names the model the project's SBOM lists
-> the file as, also when several models have its name. A file that is none of
-> them, nor a copy of one, is an `ERROR:` where one of them has its name.
->
 > The same applies to `--use-lockfile`/`--no-use-lockfile`: the identity also
 > depends on whether the lock-file cascade ran. `loom enrich --project-dir
 > DIR` matches *DIR*'s own `[tool.pitloom] use-lockfile` when no flag is
