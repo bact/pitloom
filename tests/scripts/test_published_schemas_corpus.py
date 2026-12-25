@@ -23,7 +23,6 @@ import json
 import os
 import shutil
 from collections.abc import Callable
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -94,8 +93,7 @@ def _statements(graph: list[dict[str, Any]]) -> list[Statement]:
     return [
         json.loads(element["statement"])
         for element in graph
-        if element.get("type") == "Annotation"
-        and element["statement"].startswith("{")
+        if element.get("type") == "Annotation" and element["statement"].startswith("{")
     ]
 
 
@@ -117,14 +115,10 @@ def _corpus(tmp_path_factory: pytest.TempPathFactory) -> list[Statement]:
             project = tmp / name
             shutil.copytree(_PROJECTS / name, project)
             sboms.append(
-                generate_project_sbom(
-                    project, creation_metadata=CREATED, offline=True
-                )
+                generate_project_sbom(project, creation_metadata=CREATED, offline=True)
             )
         for name in _MODEL_FILES:
-            sboms.append(
-                generate_model_sbom(_MODELS / name, creation_metadata=CREATED)
-            )
+            sboms.append(generate_model_sbom(_MODELS / name, creation_metadata=CREATED))
         carded = tmp / "carded"
         (carded / "demo").mkdir(parents=True)
         (carded / "demo" / "__init__.py").write_text("", encoding="utf-8")
