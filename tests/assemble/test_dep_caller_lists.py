@@ -92,11 +92,13 @@ def test_a_callers_lock_with_no_provenance_names_the_caller() -> None:
 def test_a_version_of_a_lock_a_caller_describes_names_the_caller(
     words: str, locked: str, rule: str | None
 ) -> None:
-    """No reader wrote the words, so the version is the caller's; they stay
-    on the main package's entry alone, not on each package of the lock. The
-    conflict record of a version over a range keeps both sides."""
+    """No reader wrote the words, so the version is the caller's, without
+    them; a package only the lock lists has them as its ``dependency`` entry
+    and no version claim. The conflict record keeps both sides."""
     found = _statements(
-        [f"idna=={locked}"], dependencies=_LISTED, locked_dependencies=words
+        [f"idna=={locked}", "zope==5"],
+        dependencies=_LISTED,
+        locked_dependencies=words,
     )
     entry = found["idna", "fields"]
     assert "version" not in entry.get("legacy", {})
@@ -111,6 +113,8 @@ def test_a_version_of_a_lock_a_caller_describes_names_the_caller(
     }
     assert words not in json.dumps(entry)
     assert "locked_dependency" in found["main", "fields"]["legacy"]
+    assert list(found["zope", "fields"]["legacy"]) == ["dependency"]
+    assert "field" not in found["zope", "fields"]
     record = found.get(("idna", "conflict"))
     assert (record is None) is (rule is None)
     if record is not None:

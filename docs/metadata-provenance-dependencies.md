@@ -79,7 +79,7 @@ The version claim follows the way the version was chosen
 | --- | --- |
 | an exact pin of the requirement (`six==1.0.0`) | the declared list's claim, `Method: parsed`, located at the list's key (no index of the item) |
 | the lock's version | the lock's claim, `Location: version` (a pin file names no key), `Package: <name>` |
-| the version of a locked list that a library caller gives with a text of its own | the caller's claim (`Kind: caller`, the calling script as `Source`), `Package: <name>`; the text is on the main package's `locked_dependency` only |
+| the lock's version for a declared package, where a library caller describes the lock in a text of its own | the caller's claim (`Kind: caller`, the calling script as `Source`), `Package: <name>`, without the text; a package only that lock lists has the text as its `dependency` entry and no version claim |
 | the environment Pitloom runs in | `Source: installed metadata`, `Kind: environment`, `Asserter: sbom-tool`, `Method: derived`, `Technique: environment-inspection`, `Basis: measured` |
 | none | no entry, and no `software_packageVersion` (an earlier release wrote `unknown`, also for a bundled library) |
 

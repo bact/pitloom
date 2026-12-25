@@ -143,7 +143,7 @@ def lock_version_entry(entry: str, package: str, rule: str | None = None) -> str
     *entry*, with *rule*. The note of the lock's own entry is left to that
     entry. An entry that keeps no claim is a library caller's own words (every
     lock reader writes claims): the version is that caller's, as for a list
-    given with no entry, and the words are left to that entry too.
+    given with no entry, and the words are not repeated in it.
 
     Raises:
         pitloom.messages.CodedValueError: A claim of *entry* breaks a rule

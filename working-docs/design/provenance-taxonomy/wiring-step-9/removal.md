@@ -38,7 +38,8 @@ A data set's fields but its licence are claims since the pull request
 `dataset-field-claims`; the literal for a main package's `name` with no
 `[project]` table went with it (nothing reached it). The note
 `Version resolved: Project lock file` (N3) went with `resolved-version-source`:
-the version names the library caller, whose words stay on `locked_dependency`.
+a declared package's version names the library caller. A package only such a lock
+lists still has no `version` entry (question 1).
 
 | Writer | Where | Whose |
 | --- | --- | --- |

@@ -277,8 +277,8 @@ and this project adheres to
   candidate ([#887])
 - The id of a provenance annotation says its kind: `Annotation-fields-1`,
   `Annotation-run-1` (was `Annotation-1`, `RunRecord-1`) ([#890])
-- A version from a lock that a library caller describes in its own words names
-  the calling script, not `Version resolved: Project lock file` ([#000])
+- A declared dependency's version from a lock that a library caller describes in
+  its own words names the calling script, not `Version resolved: ...` ([#000])
 
 ### Fixed
 
