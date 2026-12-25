@@ -71,6 +71,8 @@ def _said(caplog: pytest.LogCaptureFixture) -> list[str]:
         ("originatedBy", [f"{_TWO}#Q"], "Agent"),
         ("createdBy", [f"{_TWO}#Q"], "Agent"),
         ("createdUsing", [f"{_TWO}#Q"], "Tool"),
+        ("verifiedUsing", [f"{_TWO}#Q"], "IntegrityMethod"),
+        ("software_contentIdentifier", [f"{_TWO}#Q"], "software_ContentIdentifier"),
     ],
 )
 def test_a_reference_to_an_element_of_another_type_fails(
@@ -91,7 +93,7 @@ def test_a_reference_to_an_element_of_another_type_fails(
     assert getattr(failure.value, "pitloom_code", None) == _CODE
     (line,) = _said(caplog)
     assert f"ELEMENT={_ONE}#0: {prop} names {_TWO}#Q, " in line
-    assert f"which is not of the type {wanted};" in line
+    assert f"which is of the type software_Package, not {wanted};" in line
 
 
 @pytest.mark.parametrize(
@@ -113,6 +115,31 @@ def test_a_reference_to_the_right_type_or_to_nothing_merges(
     text = _merge(tmp_path, _one(prop, value), two)
     spdx3.JSONLDDeserializer().read(io.BytesIO(text.encode()), spdx3.SHACLObjectSet())
     assert not _said(caplog)
+
+
+def test_each_wrong_reference_is_said_in_order(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Several of one list, of one element, of two, and one an object of an
+    element holds."""
+    wrong = [f"{_TWO}#R", f"{_TWO}#Q"]
+    energy = {"type": "ai_EnergyConsumption", "ai_trainingEnergyConsumption": wrong[:1]}
+    elements = [
+        _element(f"{_ONE}#2", originatedBy=wrong, suppliedBy=wrong[0]),
+        _element(f"{_ONE}#1", "ai_AIPackage", ai_energyConsumption=energy),
+    ]
+    two = [_element(f"{_TWO}#{n}") for n in "QR"]
+    with pytest.raises(FragmentMergeError, match=r"^4 reference\(s\) "):
+        _merge(
+            tmp_path, fragment_graph(elements, ns=_ONE), fragment_graph(two, ns=_TWO)
+        )
+    said = [line.split(", which")[0].split("ELEMENT=")[1] for line in _said(caplog)]
+    assert said == [
+        f"{_ONE}#1: ai_trainingEnergyConsumption names {_TWO}#R",
+        f"{_ONE}#2: originatedBy names {_TWO}#Q",
+        f"{_ONE}#2: originatedBy names {_TWO}#R",
+        f"{_ONE}#2: suppliedBy names {_TWO}#R",
+    ]
 
 
 @pytest.mark.parametrize("surface", ["merge", "project"])
@@ -142,30 +169,28 @@ def test_each_command_says_it_and_writes_nothing(
 
 
 def test_the_types_are_those_of_the_bindings() -> None:
-    """Each property of the bindings that names an element of one type only, by
-    asking each class which elements it takes: none is missing, none differs."""
+    """Each property of the bindings that names an object, by asking each class
+    which objects it takes: none is missing, none differs."""
     classes = [
         c
         for _, c in inspect.getmembers(spdx3, inspect.isclass)
         if issubclass(c, spdx3.SHACLObject) and not c.IS_ABSTRACT
     ]
-    elements = [c for c in classes if issubclass(c, spdx3.Element)]
     found: dict[str, set[type]] = {}
     for holder in classes:
         for name in {k[0] for k in holder().property_keys() if k[0]}:
-            taken = {e for e in elements if _takes(holder, name, e)}
-            if taken and taken != set(elements):
+            taken = {c for c in classes if _takes(holder, name, c)}
+            if taken:
                 assert found.setdefault(name, taken) == taken, name
     assert found == {
-        name: {e for e in elements if issubclass(e, wanted)}
+        name: {c for c in classes if issubclass(c, wanted)}
         for name, wanted in REFERENCE_TYPES.items()
     }
 
 
-def _takes(holder: type, name: str, element: type) -> bool:
-    """Whether the property *name* of *holder* accepts an *element*."""
-    held = holder()
-    one = element()
+def _takes(holder: type, name: str, kind: type) -> bool:
+    """Whether the property *name* of *holder* accepts an object of *kind*."""
+    held, one = holder(), kind()
     for value in ([one], one):
         try:
             setattr(held, name, value)

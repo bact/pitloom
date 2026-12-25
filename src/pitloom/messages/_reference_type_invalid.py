@@ -22,7 +22,8 @@ from pitloom.messages._types import ASK_FIRST, Line, Message
 REFERENCE_TYPE_LINE: Final = Line(
     level="WARNING",
     template=f"{MERGE_PREFIX}ELEMENT=%(spdx_id)s: %(property)s names "
-    "%(reference)s, which is not of the type %(reference_type)s; correct the fragment",
+    "%(reference)s, which is of the type %(actual_type)s, not "
+    "%(reference_type)s; correct the fragment",
 )
 #: The merge that has one or more of them.
 REFERENCE_TYPES_LINE: Final = Line(
@@ -35,11 +36,12 @@ REFERENCE_TYPE_INVALID: Final = Message(
     code="reference-type-invalid",
     condition="invalid",
     lines=(REFERENCE_TYPE_LINE, REFERENCE_TYPES_LINE),
-    summary="After the fragments merged, a property that may name one type of "
-    "element names an element of another: suppliedBy, originatedBy or "
-    "createdBy something that is no agent, createdUsing no tool, or a licence, "
-    "snippet or security property likewise. The element is in another fragment "
-    "than the reference; within one fragment it is fragment-invalid.",
+    summary="After the fragments merged, a property that must name an object "
+    "of one type names one of another: suppliedBy, originatedBy or createdBy "
+    "something that is no agent, createdUsing no tool, verifiedUsing no "
+    "integrity method, or any other property likewise. The object is in "
+    "another fragment than the reference; within one fragment it is "
+    "fragment-invalid.",
     did="Said each reference as a WARNING, then wrote nothing: no SBOM is "
     "written, the command exits 1, the build hook fails the build and the "
     "library raises pitloom.assemble.FragmentMergeError carrying the code.",

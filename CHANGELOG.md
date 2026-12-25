@@ -345,6 +345,10 @@ and this project adheres to
   got in the same merge ([#876])
 - A model file or merged fragment named outside UTF-8 no longer stops `loom`,
   and a model stays linked to its file; such names are written as `\udcXX` with a warning ([#883])
+- A merge names the same other digest in `[fragment-hash-conflict]` on every
+  run, the smallest of several ([#000])
+- A merge whose `suppliedBy`, `createdBy` or other typed property names an
+  object of the wrong type fails, `[reference-type-invalid]` ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -440,10 +444,6 @@ and this project adheres to
 [#883]: https://github.com/bact/pitloom/pull/883
 [#884]: https://github.com/bact/pitloom/pull/884
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
-- A merge names the same other digest in `[fragment-hash-conflict]` on every
-  run, the smallest of several ([#000])
-- A merge whose `suppliedBy`, `createdBy` or other typed property names an
-  element of the wrong type fails, `[reference-type-invalid]` ([#000])
 
 ## [0.25.2] - 2026-12-03
 

@@ -213,7 +213,8 @@ class PitloomBuildHook(PitloomBuildHookBase):
                 valid timestamp, or a project ``sbom-files`` entry has the
                 staged SBOM's name.
             FragmentMergeError: If a ``required = true`` SBOM fragment
-                (``[tool.pitloom.fragment]``) is missing or unreadable --
+                (``[tool.pitloom.fragment]``) is missing or unreadable, or a
+                merged reference names nothing or the wrong type --
                 a `ValueError` subclass, propagated uncaught like the
                 other config-validation errors above (see
                 :func:`pitloom.assemble.spdx3.fragments.merge_fragments`).

@@ -48,27 +48,33 @@ def hash_conflict(a: spdx3.SHACLObject, b: spdx3.SHACLObject) -> str | None:
     return None
 
 
-def warn_if_same_name_different_hash(
-    obj: spdx3.Element, object_set: spdx3.SHACLObjectSet
-) -> None:
-    """Log a warning when *obj* shares a ``name`` with different SHA-256: of
-    several, the smallest, as the set has no order."""
-    name = getattr(obj, "name", None)
-    obj_hash = sha256_of(obj)
-    if not name or obj_hash is None:
-        return
-    found = {
-        sha256_of(existing)
-        for existing in object_set.objects
-        if type(existing) is type(obj) and getattr(existing, "name", None) == name
-    }
-    others = sorted(digest for digest in found if digest not in (None, obj_hash))
-    if others:
+class NamedDigests:
+    """The SHA-256 digests of the elements of a document, by type and name."""
+
+    def __init__(self) -> None:
+        #: The two smallest: the smallest that is not a given one is in them.
+        self._held: dict[tuple[type, str], list[str]] = {}
+
+    def note(self, obj: spdx3.Element, digest: str) -> None:
+        """Add *digest*, the one of *obj*, an element of the document."""
+        if obj.name:
+            held = self._held.setdefault((type(obj), str(obj.name)), [])
+            held[:] = sorted({*held, digest})[:2]
+
+    def warn_if_other(self, obj: spdx3.Element) -> None:
+        """Log a warning when an element noted shares the type and ``name`` of
+        *obj*, not its SHA-256: of several, the smallest digest is named, as
+        the elements of a document have no order."""
+        digest = sha256_of(obj)
+        held = self._held.get((type(obj), str(obj.name or "")), ())
+        other = next((one for one in held if one != digest), None)
+        if digest is None or other is None:
+            return
         warn_hash_conflict(
             log,
             spdx_id=require_spdx_id(obj),
             element_type=type(obj).__name__,
-            name=name,
-            digest=obj_hash,
-            other_digest=others[0],
+            name=str(obj.name),
+            digest=digest,
+            other_digest=other,
         )

@@ -169,10 +169,17 @@ def warn_reference_not_found(
 
 
 def warn_reference_type(
-    log: logging.Logger, *, spdx_id: str, prop: str, reference: str, expected: str
+    log: logging.Logger,
+    *,
+    spdx_id: str,
+    prop: str,
+    reference: str,
+    actual: str,
+    expected: str,
 ) -> None:
     """The one ``WARNING:`` on *log* for the element *spdx_id* whose property
-    *prop* names *reference*, which is not of the type *expected*."""
+    *prop* names *reference*, which is of the type *actual*, not
+    *expected*."""
     emit(
         log,
         REFERENCE_TYPE_INVALID,
@@ -181,6 +188,7 @@ def warn_reference_type(
         spdx_id=spdx_id,
         property=prop,
         reference=reference,
+        actual_type=actual,
         reference_type=expected,
     )
 

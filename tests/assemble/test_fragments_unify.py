@@ -15,8 +15,7 @@ from __future__ import annotations
 
 import itertools
 import logging
-from types import SimpleNamespace
-from typing import Any, cast
+from typing import Any
 
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -248,58 +247,38 @@ def test_merge_dictionary_entries_noop_when_duplicate_empty() -> None:
     assert len(canonical.ai_hyperparameter) == 1
 
 
-def test_warn_if_same_name_different_hash_skips_different_names(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    obj = spdx3.software_File(name="a.py")
-    obj.verifiedUsing = [
-        spdx3.Hash(algorithm=spdx3.HashAlgorithm.sha256, hashValue="aaa")
-    ]
-    other = spdx3.software_File(name="b.py")
-    other.verifiedUsing = [
-        spdx3.Hash(algorithm=spdx3.HashAlgorithm.sha256, hashValue="bbb")
-    ]
-    object_set = spdx3.SHACLObjectSet()
-    object_set.add(other)
-
-    with caplog.at_level(logging.WARNING, logger="pitloom.assemble.spdx3.fragments"):
-        hashes.warn_if_same_name_different_hash(obj, object_set)
-    assert not caplog.records
-
-
-@pytest.mark.parametrize("order", list(itertools.permutations("bcd")), ids="".join)
-def test_the_peer_named_does_not_depend_on_the_order(
-    order: tuple[str, ...], caplog: pytest.LogCaptureFixture
-) -> None:
-    """The elements of a document are a set: of several of one name, the line
-    names the smallest digest."""
-
-    def file(digit: str) -> spdx3.software_File:
-        found = spdx3.software_File(name="a.py", spdxId=f"urn:t#{digit}")
+def _file(name: str | None, digit: str = "", kind: Any = spdx3.software_File) -> Any:
+    found = kind(spdxId=f"urn:t#{digit}", **({"name": name} if name else {}))
+    if digit:
         sha256 = spdx3.HashAlgorithm.sha256
         found.verifiedUsing = [spdx3.Hash(algorithm=sha256, hashValue=digit * 64)]
-        return found
-
-    held = SimpleNamespace(objects=[file(one) for one in (*order, "e")])
-    hashes.warn_if_same_name_different_hash(file("e"), cast(spdx3.SHACLObjectSet, held))
-    (line,) = caplog.messages
-    assert "b" * 64 in line
+    return found
 
 
-def test_warn_if_same_name_different_hash_skips_missing_existing_hash(
-    caplog: pytest.LogCaptureFixture,
+@pytest.mark.parametrize(
+    ("held", "own", "named"),
+    [
+        *((list(order), "e", "b") for order in itertools.permutations("bcd")),
+        (["b", "c", "d"], "b", "c"),
+        (["b"], "b", None),
+        ([], "b", None),
+    ],
+)
+def test_the_smallest_other_digest_of_the_name_is_said(
+    held: list[str], own: str, named: str | None, caplog: pytest.LogCaptureFixture
 ) -> None:
-    obj = spdx3.software_File(name="a.py")
-    obj.verifiedUsing = [
-        spdx3.Hash(algorithm=spdx3.HashAlgorithm.sha256, hashValue="aaa")
-    ]
-    other = spdx3.software_File(name="a.py")
-    object_set = spdx3.SHACLObjectSet()
-    object_set.add(other)
-
-    with caplog.at_level(logging.WARNING, logger="pitloom.assemble.spdx3.fragments"):
-        hashes.warn_if_same_name_different_hash(obj, object_set)
-    assert not caplog.records
+    """Whatever the order: the elements of a document are a set."""
+    names = hashes.NamedDigests()
+    for digit in held:
+        names.note(_file("a.py", digit), digit * 64)
+    names.note(_file("b.py", "0"), "0" * 64)
+    names.note(_file("a.py", "1", spdx3.software_Package), "1" * 64)
+    names.note(_file(None, "2"), "2" * 64)
+    names.warn_if_other(_file("a.py", own))
+    names.warn_if_other(_file("a.py"))
+    names.warn_if_other(_file(None, "3"))
+    said = [m.partition("another of that name '")[2][:64] for m in caplog.messages]
+    assert said == ([named * 64] if named else [])
 
 
 def test_merge_dictionary_entries_keyless_duplicate_entry_is_kept() -> None:
