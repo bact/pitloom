@@ -8,7 +8,7 @@
 "provenance-*": needs the Model Provenance Kit, a tool of its own that downloads its data
 "base-model-*": needs a report of the Model Provenance Kit
 model-config-conflict: needs a report of the Model Provenance Kit
-"build-*": needs --allow-build, which runs a build in an environment of its own
+build-processes-unsafe: needs a build that leaves a process behind; tests/ holds one
 hook-no-effect: needs --allow-build
 interrupted: needs a signal at a set moment; tests/ holds one
 "temp-dir-*": needs a temporary directory that cannot be used; the container's user may write everywhere

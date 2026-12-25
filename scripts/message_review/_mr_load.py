@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from _mr_stand_in import FAULTS, FILES
 
 from pitloom.messages import MESSAGES
 
@@ -30,6 +31,7 @@ HERE = Path(__file__).resolve().parent
 SURFACES = ("cli", "library", "hook", "action")
 _REQUIRED = ("id", "problem", "docs", "run", "on")
 _LINE_KEYS = {"code", "level", "has", "times", "optional", "any_code", "on"}
+_STAND_INS = {"missing", "broken", "validator", "environment", "unreadable"}
 _INPUT_KEYS = {
     "demo",
     "files",
@@ -83,6 +85,8 @@ class Scenario:  # pylint: disable=too-many-instance-attributes
     never: list[str] = field(default_factory=list)
     stdout: list[str] = field(default_factory=list)
     unchanged: list[str] = field(default_factory=list)
+    embeds: bool | None = None
+    needs: str = ""
     secret: str = ""
     secret_in_sbom: bool = True
     unsettled: list[str] = field(default_factory=list)
@@ -92,6 +96,11 @@ class Scenario:  # pylint: disable=too-many-instance-attributes
     def words(self) -> list[str]:
         """The command, split."""
         return shlex.split(self.run)
+
+    @property
+    def waits(self) -> bool:
+        """Whether the catalogue does not have the code it is about yet."""
+        return bool(self.needs) and self.needs not in MESSAGES
 
     @property
     def writes_sbom(self) -> bool:
@@ -134,6 +143,16 @@ def _check_line(where: str, line: dict[str, Any]) -> None:
         raise ScenarioError(f"{where}: {line['code']} has no {line.get('level')} line")
 
 
+def _check_stand_in(where: str, given: dict[str, str]) -> None:
+    _unknown(where, given, _STAND_INS)
+    state = given.get("validator", "offline-copy")
+    fault, *hit = state.split()
+    if state not in ("offline-copy", "no-network") and (
+        fault not in FAULTS or not hit or set(hit) - set(FILES)
+    ):
+        raise ScenarioError(f"{where}: validator: {state}")
+
+
 def _scenario(kind: str, raw: dict[str, Any]) -> Scenario:
     where = f"{kind}: {raw.get('id', '?')}"
     _unknown(where, raw, {one.name for one in fields(Scenario)} - {"kind"})
@@ -143,8 +162,10 @@ def _scenario(kind: str, raw: dict[str, Any]) -> Scenario:
     made = Scenario(kind=kind, **raw)
     _unknown(f"{where}: on", made.on, set(SURFACES))
     _unknown(f"{where}: input", made.input, _INPUT_KEYS)
+    _check_stand_in(where, made.stand_in)
     for line in made.lines:
-        _check_line(where, line)
+        if not made.waits:
+            _check_line(where, line)
     for question in made.questions:
         _unknown(f"{where}: questions", question, _QUESTION_KEYS)
         _unknown(f"{where}: given", question["given"], {"sbom", "lines"})

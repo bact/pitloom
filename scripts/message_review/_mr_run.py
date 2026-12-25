@@ -50,7 +50,7 @@ __all__ = ["ROOT", "Run", "run_all"]
 
 _DRIVER = HERE / "_mr_driver.py"
 _HOOK_TABLE = "\n[tool.hatch.build.hooks.pitloom]\n"
-_GENERATE = ("project", "wheel", "model")
+_GENERATE = ("project", "wheel", "model", "enrich", "env")
 _TIMEOUT = 300
 _FENCE = re.compile(r"^::stop-commands::(\S+)$", re.M)
 
@@ -59,7 +59,8 @@ _FENCE = re.compile(r"^::stop-commands::(\S+)$", re.M)
 class Run:  # pylint: disable=too-many-instance-attributes
     """What one surface of one scenario did: its exit status, its text on
     both streams, the exception of a library or hook run, the SBOM, the files
-    changed among those that must not be, and the connections refused."""
+    changed among those that must not be, the connections refused, and whether
+    the wheel ``embed-wheel`` was given holds an SBOM."""
 
     scenario: str
     surface: str
@@ -70,6 +71,7 @@ class Run:  # pylint: disable=too-many-instance-attributes
     sbom: str | None
     changed: list[str]
     refused: list[str]
+    embedded: bool | None = None
 
 
 def _command(scenario: Scenario) -> list[str]:
@@ -156,6 +158,13 @@ def _sbom(folder: Path, surface: str) -> str | None:
     return path.read_text(encoding="utf-8") if path.is_file() else None
 
 
+def _embedded(scenario: Scenario, folder: Path) -> bool | None:
+    if scenario.words[0] != "embed-wheel":
+        return None
+    with zipfile.ZipFile(folder / scenario.words[1]) as archive:
+        return any(".dist-info/sboms/" in name for name in archive.namelist())
+
+
 def _one(scenario: Scenario, surface: str, work: Path, servers: Servers | None) -> Run:
     folder = work / scenario.id / surface
     folder.mkdir(parents=True)
@@ -193,6 +202,7 @@ def _one(scenario: Scenario, surface: str, work: Path, servers: Servers | None) 
         refused=sorted(set(netlog.read_text("ascii").splitlines()))
         if netlog.is_file()
         else [],
+        embedded=_embedded(scenario, folder),
     )
 
 
@@ -206,10 +216,16 @@ def run_all(
     scenarios: Iterable[Scenario], work: Path, jobs: int, surfaces: tuple[str, ...]
 ) -> list[Run]:
     """Run each of *scenarios* on each of its surfaces that is one of
-    *surfaces*, *jobs* at once, below *work* (emptied first)."""
+    *surfaces*, *jobs* at once, below *work* (emptied first). One that waits
+    for a code is left out."""
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
-    held = [(one, name) for one in scenarios for name in one.on if name in surfaces]
+    held = [
+        (one, name)
+        for one in scenarios
+        for name in one.on
+        if name in surfaces and not one.waits
+    ]
     with _servers(work, any(one.network for one, _ in held)) as servers:
         with ThreadPoolExecutor(jobs) as pool:
             waiting = [

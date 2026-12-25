@@ -202,6 +202,9 @@ def against_expectation(
     if (facts is not None) != scenario.writes_sbom:
         text = "an SBOM was written" if facts else "no SBOM was written"
         found.append(Difference("sbom", text))
+    if scenario.embeds is not None and run.embedded != scenario.embeds:
+        text = f"expected {scenario.embeds}, is {run.embedded}"
+        found.append(Difference("embedded", text))
     found += [Difference(f"changed:{name}", "was changed") for name in run.changed]
     if facts is not None and scenario.writes_sbom:
         found += _packages(scenario, facts)

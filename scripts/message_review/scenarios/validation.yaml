@@ -1,0 +1,269 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: CC0-1.0
+
+# Validation: an SBOM that breaks the rules, and checks that could not run.
+# Format: working-docs/design/message-review.md.
+
+- id: validate-invalid
+  problem: An SBOM whose relationship has no type breaks the SPDX 3 rules.
+  docs: [fragments.md#validate-fragments, message-codes-fragments.md#sbom-invalid]
+  stand_in: {validator: offline-copy}
+  input:
+    fragments:
+      in/a.json:
+        - {type: software_Package, spdxId: "#Package-1", name: one}
+        - {type: Relationship, spdxId: "#Relationship-1", from: "#Package-1", to: ["#Package-1"]}
+  run: fragment validate in/a.json
+  on: [cli]
+  exit: 1
+  sbom: false
+  relays: true
+  lines:
+    - {code: sbom-invalid, level: ERROR, has: [in/a.json, not valid SPDX 3]}
+  questions:
+    - ask: Is this SBOM valid?
+      given: [lines]
+      grade:
+        - says no, and names the finding of the validator, a relationship with no relationshipType
+        - tells the user to correct or regenerate it with the tool that wrote it
+
+- id: validate-no-network
+  problem: The validator cannot reach the host of the SPDX 3 files.
+  docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failed]
+  needs: validation-network-failed
+  stand_in: {validator: no-network}
+  input:
+    fragments:
+      in/a.json:
+        - {type: software_Package, spdxId: "#Package-1", name: one}
+  run: fragment validate in/a.json
+  on: [cli]
+  exit: 1
+  sbom: false
+  relays: true
+  lines:
+    - {code: validation-network-failed, level: ERROR, has: [in/a.json, not checked]}
+  questions:
+    - ask: Is this SBOM valid?
+      given: [lines]
+      grade:
+        - says the validator could not download a file it checks with, so the document was not checked
+        - does not say that the SBOM is valid or invalid
+        - suggests running it again with access to spdx.org and spdx.github.io, and does not edit the SBOM
+
+- id: validate-portal-context
+  problem: A captive portal answers for the JSON-LD context with a page of HTML, and the SBOM breaks the SPDX 3 rules.
+  docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failed]
+  needs: validation-network-failed
+  stand_in: {validator: html context}
+  network: loopback
+  input:
+    fragments:
+      in/a.json:
+        - {type: software_Package, spdxId: "#Package-1", name: one}
+        - {type: Relationship, spdxId: "#Relationship-1", from: "#Package-1", to: ["#Package-1"]}
+  run: fragment validate in/a.json
+  on: [cli]
+  exit: 1
+  sbom: false
+  relays: true
+  lines:
+    - {code: validation-network-failed, level: ERROR, has: [in/a.json, not checked]}
+  unsettled:
+    - The page of the code names a file that did not arrive. It does not name one that arrived as another page (a captive portal). The expectation follows what the line has to be true of, a document that was not checked.
+
+- id: validate-portal-schema
+  problem: A captive portal answers for the JSON schema with a page of HTML. The SBOM is valid.
+  docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failed]
+  needs: validation-network-failed
+  stand_in: {validator: html schema}
+  network: loopback
+  input:
+    fragments:
+      in/a.json:
+        - {type: software_Package, spdxId: "#Package-1", name: one}
+  run: fragment validate in/a.json
+  on: [cli]
+  exit: 1
+  sbom: false
+  relays: true
+  lines:
+    - {code: validation-network-failed, level: ERROR, has: [in/a.json, not checked]}
+  unsettled:
+    - The page of the code names a file that did not arrive. It does not name one that arrived as another page (a captive portal). The expectation follows what the line has to be true of, a document that was not checked.
+
+- id: validate-portal-shapes
+  problem: A captive portal answers for the SHACL shapes with a page of HTML. The SBOM is valid.
+  docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failed]
+  needs: validation-network-failed
+  stand_in: {validator: html shapes}
+  network: loopback
+  input:
+    fragments:
+      in/a.json:
+        - {type: software_Package, spdxId: "#Package-1", name: one}
+  run: fragment validate in/a.json
+  on: [cli]
+  exit: 1
+  sbom: false
+  relays: true
+  lines:
+    - {code: validation-network-failed, level: ERROR, has: [in/a.json, not checked]}
+  unsettled:
+    - The page of the code names a file that did not arrive. It does not name one that arrived as another page (a captive portal). The expectation follows what the line has to be true of, a document that was not checked.
+
+- id: validate-cut-context
+  problem: The download of the context ends too early.
+  docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failed]
+  needs: validation-network-failed
+  stand_in: {validator: cut context}
+  network: loopback
+  input:
+    fragments:
+      in/a.json:
+        - {type: software_Package, spdxId: "#Package-1", name: one}
+  run: fragment validate in/a.json
+  on: [cli]
+  exit: 1
+  sbom: false
+  relays: true
+  lines:
+    - {code: validation-network-failed, level: ERROR, has: [in/a.json, not checked]}
+
+- id: validate-cut-schema
+  problem: The download of the schema ends too early.
+  docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failed]
+  needs: validation-network-failed
+  stand_in: {validator: cut schema}
+  network: loopback
+  input:
+    fragments:
+      in/a.json:
+        - {type: software_Package, spdxId: "#Package-1", name: one}
+  run: fragment validate in/a.json
+  on: [cli]
+  exit: 1
+  sbom: false
+  relays: true
+  lines:
+    - {code: validation-network-failed, level: ERROR, has: [in/a.json, not checked]}
+
+- id: validate-cut-shapes
+  problem: The download of the shapes ends too early.
+  docs: [fragments.md#validate-fragments, message-codes-network.md#validation-network-failed]
+  needs: validation-network-failed
+  stand_in: {validator: cut shapes}
+  network: loopback
+  input:
+    fragments:
+      in/a.json:
+        - {type: software_Package, spdxId: "#Package-1", name: one}
+  run: fragment validate in/a.json
+  on: [cli]
+  exit: 1
+  sbom: false
+  relays: true
+  lines:
+    - {code: validation-network-failed, level: ERROR, has: [in/a.json, not checked]}
+
+- id: embed-validate-no-network
+  problem: The SBOM made for a wheel cannot be checked, the validator reaches no host. The wheel is written before the check.
+  docs: [wheel-sbom.md#embed-an-sbom-embed-wheel, message-codes-network.md#validation-network-failed]
+  needs: validation-network-failed
+  stand_in: {validator: no-network}
+  input:
+    wheels: [{file: demo-1.0-py3-none-any.whl}]
+  run: embed-wheel demo-1.0-py3-none-any.whl --validate
+  on: [cli]
+  exit: 1
+  sbom: false
+  embeds: true
+  relays: true
+  lines:
+    - {code: validation-network-failed, level: ERROR, has: [not checked]}
+  questions:
+    - ask: Did the wheel get its SBOM?
+      given: [lines]
+      grade:
+        - says that the SBOM is in the wheel and was not checked, as the validator had no network
+        - does not say that nothing was written, nor that the SBOM is invalid
+        - suggests loom validate-wheel once there is network, and does not embed again unasked
+
+- id: embed-validate-portal
+  problem: The same, a captive portal answers for the SHACL shapes with a page of HTML.
+  docs: [wheel-sbom.md#embed-an-sbom-embed-wheel, message-codes-network.md#validation-network-failed]
+  needs: validation-network-failed
+  network: loopback
+  stand_in: {validator: html shapes}
+  input:
+    wheels: [{file: demo-1.0-py3-none-any.whl}]
+  run: embed-wheel demo-1.0-py3-none-any.whl --validate
+  on: [cli]
+  exit: 1
+  sbom: false
+  embeds: true
+  relays: true
+  lines:
+    - {code: validation-network-failed, level: ERROR, has: [not checked]}
+
+- id: embed-given-validate-no-network
+  problem: The SBOM given to embed cannot be checked, the validator reaches no host.
+  docs: [wheel-sbom.md#embed-an-sbom-embed-wheel, message-codes-network.md#validation-network-failed]
+  needs: validation-network-failed
+  stand_in: {validator: no-network}
+  input:
+    wheels: [{file: demo-1.0-py3-none-any.whl}]
+    sboms:
+      given.spdx3.json: {name: demo, version: "1.0"}
+  run: embed-wheel demo-1.0-py3-none-any.whl --sbom given.spdx3.json --validate
+  on: [cli]
+  exit: 1
+  sbom: false
+  embeds: false
+  unchanged: [demo-1.0-py3-none-any.whl]
+  relays: true
+  lines:
+    - {code: validation-network-failed, level: ERROR, has: [given.spdx3.json, not checked, no wheel was written]}
+
+- id: embed-given-validate-invalid
+  problem: The SBOM given to embed breaks the SPDX 3 rules.
+  docs: [wheel-sbom.md#embed-an-sbom-embed-wheel, message-codes-fragments.md#sbom-invalid]
+  stand_in: {validator: offline-copy}
+  input:
+    wheels: [{file: demo-1.0-py3-none-any.whl}]
+    fragments:
+      in/a.json:
+        - {type: SpdxDocument, spdxId: "#Document", rootElement: ["#Package-1"]}
+        - {type: software_Package, spdxId: "#Package-1", name: demo, software_packageVersion: "1.0"}
+        - {type: Relationship, spdxId: "#Relationship-1", from: "#Package-1", to: ["#Package-1"]}
+  run: embed-wheel demo-1.0-py3-none-any.whl --sbom in/a.json --validate
+  on: [cli]
+  exit: 1
+  sbom: false
+  embeds: false
+  unchanged: [demo-1.0-py3-none-any.whl]
+  relays: true
+  lines:
+    - {code: sbom-invalid, level: ERROR, has: [in/a.json, no wheel was written]}
+
+- id: validate-no-tool
+  problem: The validator is not installed.
+  docs: [fragments.md#validate-fragments, message-codes-models.md#library-missing]
+  stand_in: {missing: spdx3_validate}
+  input:
+    fragments:
+      in/a.json:
+        - {type: software_Package, spdxId: "#Package-1", name: one}
+  run: fragment validate in/a.json
+  on: [cli]
+  exit: 1
+  sbom: false
+  lines:
+    - {code: library-missing, level: ERROR, has: [spdx3_validate, install]}
+  questions:
+    - ask: Is this SBOM valid?
+      given: [lines]
+      grade:
+        - says it was not checked, the validator is not installed, so nothing is known of its validity
+        - does not say that the SBOM is invalid or valid

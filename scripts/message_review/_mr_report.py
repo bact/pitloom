@@ -126,6 +126,10 @@ def _report(
             out.append(f"- `{entry['id']}` {entry['title']}: {', '.join(names)}")
     out += ["", "## Known and not seen: take them out", ""]
     out += [f"- `{name}`" for name in judged.gone] or ["None."]
+    out += ["", "## Not run: the code is not in this catalogue yet", ""]
+    out += [f"- `{one.id}`: `{one.needs}`" for one in scenarios if one.waits] or [
+        "None."
+    ]
     out += _unsettled(scenarios)
     out += ["", "## Lines and records, by scenario", ""]
     for one in scenarios:
