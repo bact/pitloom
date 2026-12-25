@@ -17,9 +17,11 @@ from pitloom.extract.binary import find_phantom_dependencies
     [
         # auditwheel, delvewheel and delocate
         ("mypkg.libs/libfoo-abc123.so", "libfoo-abc123"),
-        ("mypkg.libs/libgfortran-0.so.5.0.0", "libgfortran-0"),
-        ("mypkg.libs/libz.so.1", "libz"),
-        ("mypkg.libs/libstdc++.so.6", "libstdc++"),
+        ("mypkg.libs/libgfortran-0.so.5.0.0", "libgfortran-0.so.5.0.0"),
+        ("mypkg.libs/libz.so.1", "libz.so.1"),
+        ("mypkg.libs/libicudata.so.74", "libicudata.so.74"),
+        ("mypkg.libs/libcrypto-1a2b.so.1.0.2k", "libcrypto-1a2b.so.1.0.2k"),
+        ("mypkg.libs/libstdc++.so.6", "libstdc++.so.6"),
         ("mypkg.libs/msvcp140-1a2b.dll", "msvcp140-1a2b"),
         ("mypkg/.dylibs/libbar.5.dylib", "libbar.5"),
         # elsewhere: by the suffix alone
@@ -28,6 +30,9 @@ from pitloom.extract.binary import find_phantom_dependencies
         ("mypkg/abi3.so", "abi3"),
         ("mypkg/foo.abi3.x.so", "foo.abi3.x"),
         ("mypkg/_c.so", "_c"),
+        ("mypkg/x.abi4.so", "x.abi4"),
+        ("mypkg/x.pypyfoo.so", "x.pypyfoo"),
+        ("mypkg/x.cpythonfoo.so", "x.cpythonfoo"),
         ("mypkg/MSVCP140.DLL", "MSVCP140"),
         # extension modules
         ("mypkg/_native.cpython-310-x86_64-linux-gnu.so", None),
@@ -44,6 +49,11 @@ from pitloom.extract.binary import find_phantom_dependencies
         ("mypkg/libz.so.1.debug", None),
         ("mypkg/libz.so.", None),
         ("mypkg/libz.sox", None),
+        ("mypkg/libz.so.1ab", None),
+        ("mypkg/foo_so", None),
+        ("mypkg/foo_dylib", None),
+        ("mypkg/foo.dll.1", None),
+        ("mypkg/LIBFOO.SO", None),
         ("mypkg.so.1/data.txt", None),
     ],
 )

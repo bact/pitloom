@@ -14,12 +14,12 @@ from typing import Final
 from pitloom.core.phantom_dependency import PhantomDependency
 from pitloom.core.project import ProjectFile
 
-
 #: A shared library's file name: what stands before the suffix, which an ELF
-#: library may follow with its ABI version (``libgfortran.so.5.0.0``). A
-#: Windows name is read in any case. A ``.pyd`` is a Windows extension module.
+#: library may follow with its ABI version (``libgfortran.so.5.0.0``,
+#: ``libcrypto.so.1.0.2k``). A Windows name is read in any case. A ``.pyd`` is a
+#: Windows extension module.
 _LIBRARY_RE: Final = re.compile(
-    r"(?P<stem>.+)(?:\.so(?:\.[0-9]+)*|\.dylib|\.(?i:dll))", re.DOTALL
+    r"(?P<stem>.+)(?:\.so(?P<abi>(?:\.[0-9]+[a-z]?)*)|\.dylib|\.(?i:dll))"
 )
 #: How the stem of an extension module ends: the tag of the interpreter or
 #: of the stable ABI (PEP 3149, ``_rust.abi3.so``, ``x.pypy311-pp73-....so``).
@@ -28,15 +28,17 @@ _MODULE_TAG_RE: Final = re.compile(r"\.(?:cpython-|abi3|pypy[0-9]|graalpy)[^.]*\
 
 def _library_name(filename: str) -> str | None:
     """The name of the shared library the file *filename* is by its name: its
-    last part less the suffix and ABI version. ``None`` for any other file and
-    for an extension module, the project's own code.
+    last part less the suffix, but whole (an ELF ``SONAME``, as a rule) when it
+    ends with an ABI version: ``libz.so.1`` and ``libz.so.2`` are two, and the
+    version is no release. ``None`` for any other file and for an extension
+    module, the project's own code.
 
     A library is a candidate in a vendoring tool's directory
     (:func:`in_vendor_directory`) or not."""
     found = _LIBRARY_RE.fullmatch(Path(filename).name)
     if found is None or _MODULE_TAG_RE.search(found["stem"]):
         return None
-    return found["stem"]
+    return found[0] if found["abi"] else found["stem"]
 
 
 def in_vendor_directory(filename: str) -> bool:
