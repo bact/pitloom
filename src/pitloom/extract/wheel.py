@@ -49,6 +49,11 @@ from pitloom.extract._license_detect import (
     within_files_cap,
 )
 from pitloom.extract._license_file_name import pick_license_names
+from pitloom.extract._license_link import (
+    dangling_members,
+    say_dangling_link,
+    zip_links,
+)
 from pitloom.extract._wheel_container import say_name, wheel_container
 from pitloom.extract.authors import AuthorSplit
 from pitloom.extract.copyright_notices import apply_in_package_copyright
@@ -124,7 +129,22 @@ def _license_members(
             warn_archive_member_over_cap(
                 log, LICENSE_FILE_CAP, wheel, f"{folder}{base}"
             )
+    _say_dangling_licences(zf, members, picked, wheel)
     return found
+
+
+def _say_dangling_licences(
+    zf: zipfile.ZipFile,
+    members: list[tuple[str, zipfile.ZipInfo]],
+    picked: dict[str, list[tuple[str, zipfile.ZipInfo]]],
+    wheel: Path,
+) -> None:
+    """The line of each licence file of *wheel* (*picked*, by its basename) that
+    is a link to none of its *members*
+    (:func:`~pitloom.extract._license_link.say_dangling_link`)."""
+    names = [f"{found[0][0]}{base}" for base, found in picked.items()]
+    for name in dangling_members(names, zip_links(zf, members), dict(members)):
+        say_dangling_link(f"{wheel.name}:{name}", f"{wheel}:{name}")
 
 
 def _parse_metadata_urls(msg: email.message.Message) -> dict[str, str]:

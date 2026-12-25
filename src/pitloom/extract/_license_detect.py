@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
@@ -34,6 +35,7 @@ from pitloom.extract._license_entries import (
     file_origin,
 )
 from pitloom.extract._license_file_name import first_license_names, pick_license_names
+from pitloom.extract._license_link import dangling_licences, say_dangling_link
 from pitloom.extract._license_resolve import resolve_value
 from pitloom.messages.files import (
     Cap,
@@ -135,6 +137,14 @@ def within_files_cap(
             package=package,
         )
     return kept
+
+
+def licence_sources_of(names: Iterable[str]) -> list[str]:
+    """The root-level *names* that are licence sources: ``CITATION.cff`` and
+    ``codemeta.json`` by exact name, then :func:`pick_license_names`."""
+    names = list(names)
+    exact = [name for name in (CITATION_CFF, CODEMETA_JSON) if name in names]
+    return [*exact, *pick_license_names(names)]
 
 
 def license_source_names(names: Iterable[str], archive: str) -> list[str]:
@@ -324,14 +334,17 @@ def _read_capped(path: Path, root: Path | None, shown: str | None) -> bytes | No
         with path.open("rb") if root is None else open_inside(path, root) as fh:
             raw = fh.read(LICENSE_FILE_MAX_BYTES + 1)
     except OSError as exc:
+        name = _shown(path, root) if shown is None else shown
         if not is_missing_errno(exc):
             warn_file_unreadable(
                 log,
                 exc,
-                file=_shown(path, root) if shown is None else shown,
+                file=name,
                 use="for license files",
                 once=f"license-unreadable:{path}",
             )
+        elif os.path.islink(path):
+            say_dangling_link(name, str(path))
         return None
     if len(raw) > LICENSE_FILE_MAX_BYTES:
         warn_over_cap(
@@ -353,7 +366,8 @@ def read_license_file(
     say_pointer: bool = False,
 ) -> bytes | None:
     """*path*'s bytes, read no further than one byte past the cap; ``None``
-    when it is absent, cannot be read or is over the cap. With *root*, a
+    when it is absent, cannot be read or is over the cap. A dangling link is
+    a file present but not read. With *root*, a
     file not inside it (a symlink out) is not read
     (:func:`~pitloom.core.path_confine.open_inside`): its content is no
     part of the project. A file present but not read is warned about, once
@@ -381,8 +395,10 @@ def read_license_members(project_dir: Path) -> dict[str, bytes]:
     ``codemeta.json`` and :func:`find_license_files`), name to bytes, as
     :func:`license_candidates_from_members` takes them. A source resolving
     outside *project_dir* (a symlink out) is not read
-    (:func:`read_license_file`). A Git LFS pointer in place of one is said
-    (``license-lfs-pointer``), once per file and process."""
+    (:func:`read_license_file`), nor a dangling link, which is said
+    (:func:`~pitloom.extract._license_link.say_dangling_link`). A Git LFS
+    pointer in place of one is said (``license-lfs-pointer``), once per file
+    and process."""
     members: dict[str, bytes] = {}
     paths = [project_dir / CITATION_CFF, project_dir / CODEMETA_JSON]
     for path in [*paths, *find_license_files(project_dir)]:
@@ -391,6 +407,8 @@ def read_license_members(project_dir: Path) -> dict[str, bytes]:
             say_license_pointer(path.name, once=str(path))
         elif raw is not None:
             members[path.name] = raw
+    for name in dangling_licences(project_dir):
+        say_dangling_link(name, str(project_dir / name))
     return members
 
 

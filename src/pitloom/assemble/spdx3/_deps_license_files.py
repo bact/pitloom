@@ -19,7 +19,8 @@ project's own licence files).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Sequence
+import os
+from collections.abc import Callable, Collection, Iterable, Sequence
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import distribution as get_pkg_distribution
 from pathlib import Path
@@ -36,6 +37,7 @@ from pitloom.extract._license import classify_license
 from pitloom.extract._license_compare import source_licences, unnamed_of
 from pitloom.extract._license_detect import within_files_cap
 from pitloom.extract._license_file_name import is_of_the_package, pick_license_names
+from pitloom.extract._license_link import dangling_licences, say_dangling_link
 from pitloom.extract._license_relation import statement_family
 from pitloom.extract._license_root_read import read_alone
 from pitloom.extract._license_statement import NOT_READ, READ
@@ -93,12 +95,14 @@ def dist_license_files(dist: Any, license_files: list[str]) -> list[Any]:
     ``<dist-info>/licenses/<value>``, else ``<dist-info>/<value>``; with
     none, the licence files at the ``<dist-info>`` root by name
     (:func:`~pitloom.extract._license_file_name.pick_license_names`). Only
-    entries of its ``RECORD`` count; ``[]`` without a ``.dist-info``."""
+    entries of its ``RECORD`` count; ``[]`` without a ``.dist-info``. One that
+    is a dangling link is said (:func:`_say_dangling`)."""
     by_entry = {str(f): f for f in dist.files or () if is_dist_info_path(str(f))}
     tops = sorted({entry.split("/", 1)[0] for entry in by_entry})
     if not tops:
         return []
     dist_info = tops[0]
+    _say_dangling(dist, dist_info, license_files, by_entry)
     if license_files:
         found = [
             path
@@ -113,6 +117,32 @@ def dist_license_files(dist: Any, license_files: list[str]) -> list[Any]:
         }
         found = [root[name] for name in pick_license_names(root)]
     return [by_entry[entry] for entry in dict.fromkeys(found)]
+
+
+def _say_dangling(
+    dist: Any, dist_info: str, license_files: list[str], entries: Collection[str]
+) -> None:
+    """The line of each licence file of *dist* that :func:`dist_license_files`
+    would give and that is a dangling link, which ``dist.files`` leaves out of
+    *entries* from Python 3.12 on
+    (:func:`~pitloom.extract._license_link.say_dangling_link`)."""
+    folder = Path(dist.locate_file(dist_info))
+    if not license_files:
+        here = [f"{dist_info}/{name}" for name in dangling_licences(folder)]
+        groups = [[entry] for entry in here]
+    else:
+        groups = [
+            [f"{dist_info}/licenses/{value}", f"{dist_info}/{value}"]
+            for value in license_files
+        ]
+    for group in groups:
+        if any(entry in entries for entry in group):
+            continue
+        for entry in group:
+            path = folder.parent / entry
+            if os.path.islink(path) and not os.path.exists(path):
+                say_dangling_link(entry, str(path))
+                break
 
 
 def _listed_as(entry: str) -> str:

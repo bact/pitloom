@@ -176,8 +176,8 @@ def test_a_licence_symlink_is_read_only_inside_the_project(
     """A licence source is read through a symlink only when it resolves
     inside the project (by identity too: a case-insensitive file system
     spells the project two ways); one out of it is not read -- its notice
-    is no one's in this project -- with one ``WARNING:``. A dangling one is
-    no file."""
+    is no one's in this project -- with one ``WARNING:``. A dangling one has
+    its own."""
     project = tmp_path / "project"
     (project / "docs").mkdir(parents=True)
     (tmp_path / "outside").mkdir()
@@ -193,7 +193,9 @@ def test_a_licence_symlink_is_read_only_inside_the_project(
         assert read_license_members(project) == members  # warned once
     inside = target != "outside"
     assert list(members) == (["LICENSE"] if inside else [])
-    assert caplog.messages == ([] if inside else [f"FILE=LICENSE: {_OUTSIDE}"])
+    dangling = "could not read for license files; dangling symbolic link"
+    said = [] if inside else [f"FILE=LICENSE: {_OUTSIDE}"]
+    assert caplog.messages == [f"FILE=CITATION.cff: {dangling}", *said]
 
 
 @pytest.mark.parametrize(

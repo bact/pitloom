@@ -460,6 +460,8 @@ and this project adheres to
   its ids ([#914])
 - A validation that could not reach `spdx.org` ends in
   `[validation-network-failed]`, no longer `[sbom-invalid]` ([#921])
+- A licence file that is a dangling symbolic link has a `[file-unreadable]`
+  `WARNING:`, in a project, an sdist, a wheel or a dependency ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

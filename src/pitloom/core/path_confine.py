@@ -49,6 +49,14 @@ class SymlinkLoopError(OSError):
         super().__init__(errno.ELOOP, os.strerror(errno.ELOOP))
 
 
+class DanglingLinkError(OSError):
+    """The path to read is a symbolic link that leads to no file: what every
+    system reports in words of its own, as of a path that is absent."""
+
+    def __init__(self) -> None:
+        super().__init__(None, "dangling symbolic link")
+
+
 class OutsideRootError(OSError):
     """The file to read is outside the directory it must be in, or is not
     the file its path resolved to when it was checked."""

@@ -53,6 +53,7 @@ A dependency's files have these lines with `-v` only.
 | holds other such text beside a licence that the metadata states, is under 100 characters, or holds copyright lines only | `FILE=LICENSE: licence file names no licence; none read from it` | nothing |
 | is no plain UTF-8 text: a PDF, an RTF, an archive, UTF-16 | `FILE=EULA.rtf: licence file is not plain UTF-8 text; no licence read from it` | nothing |
 | is a Git LFS pointer, in a directory, an sdist or an installed dependency | [`license-lfs-pointer`](message-codes-licences.md#license-lfs-pointer) | nothing |
+| cannot be read, or is a dangling link (in an sdist or a wheel: to nothing in the archive) | [`file-unreadable`](message-codes-files.md#file-unreadable), a `WARNING:` | nothing |
 | is blank | none | nothing |
 
 A notice, a tie, a near miss or a file of several licences that leaves the

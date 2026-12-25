@@ -421,7 +421,7 @@ dependency (`Technique: copyright-lines`).
 
 When no file holds a notice, the copyright text is `NOASSERTION`, with no
 provenance: Pitloom does not say the package has none (`NONE`). A licence
-file that exists but cannot be read, is over the 256 KiB cap, or resolves
+file that exists but cannot be read (a dangling link too), is over the 256 KiB cap, or resolves
 outside the project directory (a symlink out of it) or, for a dependency,
 outside its `.dist-info` (a `RECORD` entry with `..`), is skipped with a
 `WARNING:` naming it.
