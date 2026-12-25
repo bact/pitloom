@@ -21,6 +21,7 @@ import email.parser
 import logging
 import os.path
 import re
+from collections.abc import Iterator
 from importlib.metadata import Distribution, PackagePath
 from typing import Final, NamedTuple
 
@@ -47,8 +48,8 @@ _BOM: Final = "\ufeff"
 _LINE: Final = re.compile(r"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+")
 #: How the email parser tells a line of the headers from any other.
 _HEADER: Final = re.compile(r"From |[!-9;-~]*:|[ \t]")
-#: A line that would be one if its name had decoded.
-_LOST_HEADER: Final = re.compile(rf"[^\s:]*{REPLACEMENT}[^\s:]*:")
+#: A line that may be one whose name did not decode.
+_MAYBE_HEADER: Final = re.compile(r"[^\s:]*:")
 #: The headers that say which release it is: no name and no version holds
 #: :data:`REPLACEMENT`, so one that does states neither.
 _IDENTITY: Final = ("name", "version")
@@ -80,19 +81,24 @@ def decode_core_metadata(raw: bytes) -> CoreMetadataText:
 
 def _judged(text: str, *, decoded: bool) -> CoreMetadataText:
     """What there is to say of *text*. When all of it *decoded*, a
-    :data:`REPLACEMENT` is of the file: an earlier tool put it there."""
+    :data:`REPLACEMENT` is of the file: an earlier tool put it there. The
+    first header of a name is the one that states it, as for the parser."""
     bare = text.removeprefix(_BOM)
     fields, rest = _split(bare)
+    first = {_name(field): field for field in reversed(fields)}
+    dropped = [name for name in _IDENTITY if REPLACEMENT in first.get(name, "")]
     kept = [
         field
         for field in fields
-        if _name(field) not in _IDENTITY or REPLACEMENT not in field
+        if (name := _name(field)) not in _IDENTITY
+        or not (name in dropped or REPLACEMENT in field)
     ]
-    dropped = {_name(field) for field in fields} - {_name(field) for field in kept}
+    if rest.startswith("\n") and kept and kept[-1].endswith("\r"):
+        rest = "\n" + rest  # still an empty line, no end of the header before
     return CoreMetadataText(
         "".join(kept) + rest,
         replaced=not decoded and (len(kept) < len(fields) or _touched(kept, rest)),
-        unstated=tuple(name for name in _IDENTITY if name in dropped),
+        unstated=tuple(dropped),
         no_headers=bool(text) and not _headers(bare).keys(),
     )
 
@@ -109,21 +115,24 @@ def _split(text: str) -> tuple[list[str], str]:
     """The headers of *text*, each with the lines it is folded over, and the
     rest, as the email parser has them: a line of white space continues the
     header before it, and an empty line or one that is no header ends them."""
-    fields: list[str] = []
+    fields: list[list[str]] = []
+    rest = ""
     for line in _LINE.finditer(text):
         if not _HEADER.match(line[0]):
-            return fields, text[line.start() :]
+            rest = text[line.start() :]
+            break
         if fields and line[0][0] in " \t":
-            fields[-1] += line[0]
+            fields[-1].append(line[0])
         else:
-            fields.append(line[0])
-    return fields, ""
+            fields.append([line[0]])
+    return ["".join(lines) for lines in fields], rest
 
 
 def _touched(fields: list[str], rest: str) -> bool:
     """Whether one of *fields* an SBOM can hold has a :data:`REPLACEMENT`, or
     a header whose own name has one ended them, at the start of *rest*."""
-    return bool(_LOST_HEADER.match(rest)) or any(
+    lost = _MAYBE_HEADER.match(rest)
+    return bool(lost and REPLACEMENT in lost[0]) or any(
         REPLACEMENT in value
         for name, value in _headers("".join(fields)).items()
         if name.lower() != "description"
@@ -168,22 +177,37 @@ def distribution_metadata_text(dist: Distribution) -> CoreMetadataText:
     return CoreMetadataText("")
 
 
+def _rows(lines: list[str]) -> Iterator[list[str]]:
+    """The rows of a ``RECORD``; the path of one :mod:`csv` cannot read, as
+    it is written."""
+    reader = csv.reader(lines)
+    while True:
+        start = reader.line_num
+        try:
+            yield next(reader)
+        except StopIteration:
+            return
+        except csv.Error:
+            yield [lines[start].partition(",")[0]]
+
+
 def installed_files(dist: Distribution) -> tuple[list[PackagePath], list[str]]:
     """The files *dist* lists that are there
     (:attr:`importlib.metadata.Distribution.files`, ``[]`` for none), and the
     paths of its ``RECORD`` that are not UTF-8, as :data:`REPLACEMENT` shows
-    them: they name no file. One such byte ends that property in an error;
-    here the other files are still listed."""
+    them: they name no file. One such byte, a path longer than a file may
+    have or one over the field limit of :mod:`csv` ends that property in an
+    error; here the other files are still listed."""
     try:
         return list(dist.files or ()), []
-    except UnicodeDecodeError:
+    except (UnicodeDecodeError, OSError, csv.Error):
         try:
             record = dist.read_text("RECORD") or ""
         except UnicodeDecodeError as exc:
             record = bytes(exc.object).decode("utf-8", errors="replace")
     found = []
     lost = []
-    for row in csv.reader(record.splitlines()):
+    for row in _rows(record.splitlines()):
         path = PackagePath(row[0] if row else "")
         path.dist = dist
         if row and os.path.exists(path.locate()):

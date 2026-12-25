@@ -104,18 +104,22 @@ def test_a_folded_version_goes_with_its_line(end: bytes, fold: bytes) -> None:
         (HEAD + b"Description: a\nJos\xe9 wrote it: all\n", False, ()),
         (HEAD + b"Auth\xe9r: x\n", True, ()),
         (HEAD + b"Version: 2.\xe9\n", True, ()),
+        (b"Name: a\nVersion: 1.\xe9\nVersion: 2\n", True, ("version",)),
+        (b"Name: a\rVersion: 1.\xe9\n\nVersion: 2.\xe9\n", True, ("version",)),
         (b"Version: 1.\xe9\nName: \xe9\n", True, ("name", "version")),
         (b"  \xe9\n" + HEAD, False, ()),
         (HEAD.replace(b"1.0", b"1.\xef\xbf\xbd"), False, ("version",)),
         (HEAD + "Summary: \ufffd\n".encode(), False, ()),
     ],
-    ids="after-headers prose lost second both indented-first before own".split(),
+    ids=(
+        "after-headers prose lost second first bare-cr both indented-first before own"
+    ).split(),
 )
 def test_only_what_the_email_parser_reads_is_judged(
     raw: bytes, replaced: bool, unstated: tuple[str, ...]
 ) -> None:
-    """Its headers end at a line that is none, and a part another header
-    states is stated."""
+    """Its headers end at a line that is none, and the first of a name is
+    the one that states it."""
     read = decode_core_metadata(raw)
     assert (read.replaced, read.unstated) == (replaced, unstated)
     headers = email.message_from_string(read.text)
@@ -422,10 +426,11 @@ def test_a_list_of_files_that_does_not_decode_ends_nothing(
         HEAD + b"License-File: LICENSE\n"
     )
     (info / "LICENSE").write_text("Copyright 2020 Ann\n", encoding="utf-8")
-    # As text, the second is longer than a file name may be.
+    # As text, one is longer than a file name may be, one than csv reads.
     lines = [
         b"caf\xe9.py,,",
         b"\xe9" * 100 + b",,",
+        b"\xe9" * 140_000 + b",,",
         b"",
         f"{info.name}/LICENSE,,".encode(),
     ]
@@ -433,7 +438,8 @@ def test_a_list_of_files_that_does_not_decode_ends_nothing(
     monkeypatch.setattr(sys, "path", [str(tmp_path / "site"), *sys.path])
     found, lost = installed_files(distribution("loomdep"))
     assert [str(one) for one in found] == ([f"{info.name}/LICENSE"] if record else [])
-    assert lost == (["caf\ufffd.py", "\ufffd" * 100] if record else [])
+    long = ["\ufffd" * 100, "\ufffd" * 140_000]
+    assert lost == (["caf\ufffd.py", *long] if record else [])
     (tmp_path / "pyproject.toml").write_text(
         '[project]\nname = "demo"\nversion = "1"\ndependencies = ["loomdep"]\n'
     )

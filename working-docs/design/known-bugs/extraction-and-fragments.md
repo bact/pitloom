@@ -79,8 +79,6 @@ the one list.
   (newlines translated): a CRLF `METADATA` gives a licence text without CR,
   unlike a wheel's. No metadata file at all stays silent for a project's
   dependency. The bytes need a public route.
-- [ ] **A `RECORD` field over 131,072 characters: uncoded `_csv.Error` (S).**
-  The limit of `csv` is global to the process.
 - [ ] **`loom env` states Pitloom's own copy of a package's metadata for
   another environment (M, needs a decision).** With `VIRTUAL_ENV` or
   `CONDA_PREFIX` set, pipdeptree describes that environment, and licence,
