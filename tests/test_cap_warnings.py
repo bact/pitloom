@@ -117,6 +117,10 @@ _ALLOWED = {
         "is not adopted with its own fragment-invalid/provenance line; a "
         "longer PyPI address is refused as pypi-url-invalid"
     ),
+    "core/claim/later_words.py:MAX_LATER_WORD": (
+        "validity: a longer word is not taken for a later one, so it is "
+        "treated as any wrong word"
+    ),
     "assemble/spdx3/_license_elements.py:_MAX_NAME_LENGTH": _DISPLAY,
     "assemble/spdx3/deps_pypi.py:_PYPI_LICENSE_FIELD_MAX_LEN": _HEURISTIC,
     "assemble/spdx3/deps_pypi.py:_PYPI_MAX_CONCURRENT_FETCHES": _NOT_INPUT,

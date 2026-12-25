@@ -214,10 +214,11 @@ _PIN = cm.Claim(
         ("version", False, []),
         ("base_model", True, ["base_model"]),
         ("description", True, []),
-        ("license", True, []),
+        ("license", True, ["license"]),
+        ("license", False, []),
     ],
 )
-def test_a_plain_claim_with_agrees_is_kept_of_two_fields_alone(
+def test_a_plain_claim_with_agrees_is_kept_of_some_fields_alone(
     keep: Callable[[dict[str, str]], dict[str, str]],
     field: str,
     agrees: bool,

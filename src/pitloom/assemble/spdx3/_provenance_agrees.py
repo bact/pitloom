@@ -29,7 +29,7 @@ __all__ = ["AGREED_FIELDS", "with_agreed_claims", "with_agreement"]
 
 #: The fields whose entry stays when one of its claims has ``Agrees``: it
 #: alone says that several sources state the one value.
-AGREED_FIELDS = frozenset({"base_model", "version"})
+AGREED_FIELDS = frozenset({"base_model", "license", "version"})
 
 
 def with_agreed_claims(

@@ -144,3 +144,18 @@ def test_the_package_compiled_in_another_folder_is_not_the_caller(
     # pylint: disable-next=exec-used
     exec(compile("found = f()", str(old / "loom.py"), "exec"), space)  # nosec B102
     assert space["found"] == __file__
+
+
+def test_the_standard_library_is_no_script(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A file of the library is no one's script; a package installed below it
+    is, as is any file of an interpreter that shows no library folder."""
+    library = Path(os.__file__).parent
+    inside = str(library / "threading.py")
+    installed = str(library / "site-packages" / "tool" / "run.py")
+    monkeypatch.setattr(invocation, "find_caller_file", lambda: inside)
+    assert not invocation.called_by_script()
+    monkeypatch.setattr(invocation, "find_caller_file", lambda: installed)
+    assert invocation.called_by_script()
+    monkeypatch.setattr(invocation, "find_caller_file", lambda: inside)
+    monkeypatch.setattr(invocation, "os", object())
+    assert invocation.called_by_script()

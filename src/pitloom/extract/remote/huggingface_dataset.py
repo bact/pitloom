@@ -44,6 +44,7 @@ from pitloom.core.dataset_metadata import (
     DatasetReference,
 )
 from pitloom.core.dataset_names import dataset_key
+from pitloom.core.field_origin import json_pointer, located
 from pitloom.core.hub_dataset_id import HUB_DATASETS_PREFIX, is_hub_dataset_id
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_originators import originator_names
@@ -85,8 +86,6 @@ __all__ = ["MAX_HUB_DATASET_LOOKUPS", "add_hub_dataset_metadata"]
 MAX_HUB_DATASET_LOOKUPS = 20
 _LOOKUP_CAP = Cap(MAX_HUB_DATASET_LOOKUPS, "dataset", "Hub-dataset-lookup")
 
-_SOURCE = "Hugging Face Hub"
-_CARD_FIELD = "dataset card "
 _FIELDS_SKIPPED = ("license", "description", "keywords")
 
 #: What a failed ``dataset_info()`` leaves unrecorded: the card is not read
@@ -172,14 +171,18 @@ def _apply_card(
     where = f"Hugging Face dataset {meta.name}"
     licence = dataset_licence(
         card.get(LICENSE_FIELD),
-        source=_SOURCE,
         name=card.get(LICENSE_NAME_FIELD),
         link=card.get(LICENSE_LINK_FIELD),
-        field_prefix=_CARD_FIELD,
         where=where,
         lister=HUB_CARD,
     )
-    apply_dataset_licence(meta, licence)
+    apply_dataset_licence(
+        meta,
+        licence,
+        lambda fields: card_claim(
+            LICENSE_FIELD, located(f"#{json_pointer(field)}" for field in fields), repo
+        ),
+    )
     found: CardParagraph | None = None
     if text:
         found = card_paragraph(text)

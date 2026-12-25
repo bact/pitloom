@@ -20,9 +20,10 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any, Final, cast
 
+from pitloom.core.agrees_left_out import say_bad_reason_class
 from pitloom.core.claim import (
     Claim,
     ClaimText,
@@ -31,12 +32,13 @@ from pitloom.core.claim import (
     claim_string,
     parse_claim_string,
 )
-from pitloom.core.claim.class_problems import blocking
+from pitloom.core.claim.class_problems import blocking, class_problems
 
 __all__ = [
     "ClaimEntry",
     "LegacyEntry",
     "StandInText",
+    "edited_entry",
     "entry_claims",
     "joined_records",
     "stand_in_text",
@@ -67,29 +69,55 @@ class LegacyEntry(str):
     """An entry of today's form (no :class:`ClaimText`: every reader of an
     entry takes it for the plain string it is) that keeps the one *claim*
     it was printed from, for the conflict record of its field
-    (:mod:`pitloom.core.field_conflict`). A ``str`` operation gives a plain
+    (:mod:`pitloom.core.field_conflict`), and the claims *beside* it: what
+    other sources state of the field that *claim* says more than, each with
+    its own value. A ``str`` operation gives a plain
     ``str``, so an entry edited afterwards has no claim. Make one only with
     :meth:`of`."""
 
     claim: Claim
+    beside: tuple[Claim, ...]
 
     @classmethod
-    def of(cls, text: str, claim: Claim) -> LegacyEntry:
-        """*text*, today's entry of *claim*."""
+    def of(cls, text: str, claim: Claim, beside: tuple[Claim, ...] = ()) -> LegacyEntry:
+        """*text*, today's entry of *claim*, with those *beside* it."""
         entry = cls(text)
         entry.claim = claim
+        entry.beside = beside
         return entry
 
 
 def entry_claims(text: ClaimText) -> tuple[Claim, ...] | None:
     """The claims of *text*: a :class:`ClaimEntry`'s own; one parsed from
-    any other claim string, or ``None`` when it does not read whole."""
+    any other claim string, or ``None`` when it does not read whole. A
+    claim written from these has the class of its reason, so a bad class the
+    string holds (a library caller's) is said here, where it goes."""
     if isinstance(text, ClaimEntry):
         return text.claims
     parsed = parse_claim_string(text, field="")
     if blocking(parsed.problems):
         return None
+    bad = class_problems(parsed.problems)
+    if bad:
+        rules = ", ".join(sorted({found.code for found in bad}))
+        say_bad_reason_class(parsed.claim, rules)
     return (parsed.claim,)
+
+
+def edited_entry(
+    entry: str, edit: Callable[[Claim], Claim], today: Callable[[str], str]
+) -> str:
+    """*entry* with *edit* made to the first claim it keeps, the one of its
+    value, and *today* to the text of today's form
+    (:class:`LegacyEntry`). A library caller's plain words, and a claim
+    string that does not read whole, are given back as they are: a ``str``
+    operation on either would make other words of them."""
+    if isinstance(entry, LegacyEntry):
+        return LegacyEntry.of(today(entry), edit(entry.claim), entry.beside)
+    claims = entry_claims(entry) if isinstance(entry, ClaimText) else None
+    if not claims:
+        return entry
+    return ClaimEntry.of((edit(claims[0]), *claims[1:]))
 
 
 class StandInText(str):

@@ -106,24 +106,40 @@ def test_each_surface_writes_the_dataset_metadata(
 
 
 def test_the_provenance_names_the_card_fields_and_no_keywords() -> None:
-    full = ProvenanceConfig(format="comment", detail="full")
+    full = ProvenanceConfig(format="annotation", detail="full")
     with _hub():
         sbom = generate_model_sbom(
             "acme/model", creation_metadata=CREATED, provenance=full
         )
-    comments = [
-        str(e.get("comment"))
+    statements = [
+        json.loads(e["statement"])
         for e in json.loads(sbom)["@graph"]
-        if e["type"] == "dataset_DatasetPackage"
+        if e["type"] == "Annotation" and "Dataset" in e["subject"]
     ]
-    joined = "\n".join(comments)
-    assert "license: Source: Hugging Face Hub | Field: dataset card license" in joined
-    assert "Field: dataset card license, license_link" in joined
-    assert (
-        "creator: Source: Hugging Face Hub API | Kind: registry | Location: #/author"
-        " | Asserter: other-party | Basis: declared"
-    ) in joined
-    assert "keywords" not in joined  # no SPDX 3.0.1 property holds them
+    entries = [s["field"] for s in statements if s["kind"] == "fields"]
+    licences = {
+        field["license"]["container"]: (
+            field["license"]["source"],
+            field["license"]["location"],
+        )
+        for field in entries
+        if "license" in field
+    }
+    page = "https://huggingface.co/datasets/"
+    assert licences == {
+        f"{page}o/d": ("README.md", "#/license"),
+        f"{page}o/e": ("README.md", ["#/license", "#/license_link"]),
+    }
+    (creator,) = (field["creator"] for field in entries if "creator" in field)
+    assert creator == {
+        "source": "Hugging Face Hub API",
+        "kind": "registry",
+        "location": "#/author",
+        "asserter": "other-party",
+        "basis": "declared",
+    }
+    # no SPDX 3.0.1 property holds them
+    assert not any("keywords" in field for field in entries)
 
 
 def test_two_runs_give_the_same_bytes() -> None:

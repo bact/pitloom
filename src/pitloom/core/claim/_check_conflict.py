@@ -119,14 +119,12 @@ def _claim(field: str, claim: Claim) -> list[ClaimProblem]:
     return problems
 
 
-def _is_unclaimed(record: ConflictRecord, candidate: Candidate) -> bool:
-    """Whether *candidate* is a value nobody is known to state, which only a
-    record a merge makes holds (one of its candidates names its fragment):
-    a value and, of a fragment, the fragment as its source, with or without
-    sources that agree (each states its own asserter). No asserter or basis
-    is assumed for one (asserter.md, rule 7), so none is missing."""
-    if all(one.fragment is None for one in record.candidates):
-        return False
+def _is_unclaimed(candidate: Candidate) -> bool:
+    """Whether *candidate*, of a record a merge makes, is a value nobody is
+    known to state: a value and, of a fragment, the fragment as its source,
+    with or without sources that agree (each states its own asserter). No
+    asserter or basis is assumed for one (asserter.md, rule 7), so none is
+    missing."""
     claim, source = candidate.claim, None
     if candidate.fragment is not None and claim.source is not None:
         source = SourceRef(label=claim.source.label, kind=v.KIND_FRAGMENT)
@@ -152,13 +150,14 @@ def _why_passed(candidate: Candidate) -> list[ClaimProblem]:
 
 
 def _candidate(
-    record: ConflictRecord, index: int, candidate: Candidate
+    record: ConflictRecord, index: int, candidate: Candidate, *, merge_made: bool
 ) -> list[ClaimProblem]:
     """The problems of *candidate*, each at its place under
-    ``candidate[<index>]``."""
+    ``candidate[<index>]``. *merge_made*: a merge made *record*, so that it
+    may hold a value nobody is known to state (:func:`_is_unclaimed`)."""
     prefix = f"candidate[{index}]"
     claim = _claim(record.field, candidate.claim)
-    if _is_unclaimed(record, candidate):
+    if merge_made and _is_unclaimed(candidate):
         claim = [found for found in claim if found.place not in _UNCLAIMED_LACKS]
     return [
         replace(found, place=f"{prefix}.{found.place}" if found.place else prefix)
@@ -297,10 +296,12 @@ def conflict_problems(record: ConflictRecord) -> tuple[ClaimProblem, ...]:
     order). A place names a key as the statement spells it
     (``no_conclusion``); ``rule[<n>]`` is
     the *n*-th pair of :attr:`ConflictRecord.rules`."""
+    # One of the candidates of a record a merge makes names its fragment.
+    merge_made = any(one.fragment is not None for one in record.candidates)
     problems = [
         found
         for index, candidate in enumerate(record.candidates)
-        for found in _candidate(record, index, candidate)
+        for found in _candidate(record, index, candidate, merge_made=merge_made)
     ]
     problems.extend(_selected(record))
     problems.extend(_coexisting(record))

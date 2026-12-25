@@ -141,14 +141,14 @@ def _entry(claim: cm.Claim) -> str:
         (_entry(_of("setup.py", kind=cm.KIND_CORE_METADATA)), False),
         (_entry(_claim("setup.py", rule="variant-default")), False),
         (LegacyEntry.of("Note: n", replace(_claim("setup.py"), source=None)), False),
-        (LegacyEntry.of("Source: setup.py | Field: x", _claim("setup.py")), True),
-        (LegacyEntry.of("Source: setup.cfg | Field: x", _claim("setup.cfg")), False),
+        # of a licence, whose claim is written on the package
+        (LegacyEntry.of("Source: setup.py | Field: x", _claim("setup.py")), False),
         ("Source: setup.py | Field: version", False),
     ],
     ids=[
         "claim", "several-locations", "other-source",
         "other-location", "other-container", "other-kind", "own-rule",
-        "no-source", "legacy", "legacy-other-source", "text",
+        "no-source", "legacy", "text",
     ],
 )  # fmt: skip
 def test_only_the_entry_of_the_kept_claim_names_the_rule(

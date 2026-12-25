@@ -35,7 +35,7 @@ pytestmark = [pytest.mark.platform, pytest.mark.handed_in_bad_data]
 
 #: What a fragment may write as ``agrees``: the rule each breaks.
 _UNREADABLE: dict[str, tuple[Any, str]] = {
-    "basis": ([{"source": "z", "basis": "nope"}], "value-not-in-list"),
+    "basis": ([{"source": "z", "basis": "Nope"}], "value-not-in-list"),
     "key": ([{"source": "z", "x": 1}], "unknown-key"),
     "no-source": ([{"asserter": "other-party"}], "key-missing"),
     "no-object": (["z"], "entry-not-object"),

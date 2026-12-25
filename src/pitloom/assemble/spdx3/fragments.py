@@ -452,6 +452,10 @@ def merge_fragments(
         if adopt_fragment_roots:
             main_doc.rootElement = sorted({*roots, *(main_doc.rootElement or [])})
     index.owners.say(exporter.object_set.objects, index.conflicts.ids, roots)
+    index.run_reach.words.say(
+        exporter.object_set.objects,
+        lambda obj: index.owners.about(obj, index.conflicts.ids),
+    )
 
     # Checked even when no fragment loaded (a missing required fragment may
     # be the only one), and before the dangling-references raise below: a

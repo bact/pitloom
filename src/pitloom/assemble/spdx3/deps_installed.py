@@ -61,6 +61,7 @@ from pitloom.extract._core_metadata_license import (
 )
 from pitloom.extract._dependency_licences import DependencyLicence
 from pitloom.extract._extract_utils import pkg_meta_get
+from pitloom.extract.copyright_notices import COPYRIGHT_FIELD
 from pitloom.extract.lock.common import is_same_version
 from pitloom.messages import emit
 from pitloom.messages.dependencies import (
@@ -297,7 +298,8 @@ def _enrich_from_installed(
     last (see :class:`~pitloom.assemble.spdx3.deps_license.WeakLicense`;
     ``None``: it is left out).
     *installed_source* names the record in provenance; *entries*, the
-    package's own provenance entries, takes that of the licence concluded."""
+    package's own provenance entries, takes those of its copyright
+    text and licences."""
     try:
         pkg_meta = get_pkg_metadata(dep_name)
     except PackageNotFoundError:
@@ -358,9 +360,11 @@ def _enrich_from_installed(
     ):
         filled.add("originator")
 
-    copyright_text = _find_license_copyright(dep_name, pkg_meta)
-    if copyright_text:
-        dep_package.software_copyrightText = copyright_text
+    notices = _find_license_copyright(dep_name, pkg_meta)
+    if notices is not None:
+        dep_package.software_copyrightText = notices[0]
+        if entries is not None:
+            entries[COPYRIGHT_FIELD] = notices[1]
         filled.add("copyright")
 
     origin = dependency_licence_origin(installed_source, dep_name)
@@ -383,8 +387,6 @@ def _enrich_from_installed(
         variant=licence_settings.variant,
         weak=weak,
         entries=entries,
-        provenance_config=provenance_config,
-        encoder=encoder,
     ):
         filled.add("license")
 

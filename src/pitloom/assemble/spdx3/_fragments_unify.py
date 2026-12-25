@@ -48,6 +48,7 @@ from pitloom.assemble.spdx3._fragments_package_groups import PackageGroups
 from pitloom.assemble.spdx3._fragments_props import _merge_properties, _signature
 from pitloom.assemble.spdx3._fragments_refs import same_lineage
 from pitloom.assemble.spdx3._fragments_rewrite import (
+    ENVELOPE_TYPES,
     envelope_roots,
     move_id,
     rewrite_references,
@@ -57,9 +58,6 @@ from pitloom.assemble.spdx3._run_record_merge import RunReach, element_hashes
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
 log = logging.getLogger(__name__)
-
-#: The envelope types of a fragment: kept apart from its elements.
-ENVELOPE_TYPES: tuple[type, ...] = (spdx3.SpdxDocument, spdx3.Bom)
 
 _HASHABLE_TYPES = HASHABLE_TYPES
 _STRUCTURAL_TYPES: tuple[type, ...] = (spdx3.Agent, spdx3.Tool)

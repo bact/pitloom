@@ -257,3 +257,6 @@ nohup.out
 .git-credentials
 .netrc
 .pypirc
+
+# Reports of claude plugin eval
+evals/results/
