@@ -132,18 +132,20 @@ INFO: LICENSE='MIT License': read as MIT (listed_name) [license-expression-inval
 INFO: LICENSE='https://opensource.org/licenses/MIT': read as MIT (license_url) [license-expression-invalid/resolved]
 ```
 
-LicenseID is the only reader of a declared value, so every rewrite names
-it (`Tool: licenseid==<version>`), a change of case too. A deprecated id the
+LicenseID is the only reader of a declared value, so every claim whose
+`change` is `respelled` or `expanded` names it (`tool: licenseid <version>`),
+but for a placeholder (`UNKNOWN`), which Pitloom re-spells. A deprecated id the
 author re-spelt (`GPLv3`, `LGPL v3`) is read as that id (`GPL-3.0`), never
 as `-only` or `-or-later`; a bare one (`GPL-2.0`) stays as written. Both get
-`Deprecated-License-Id: <id> (<id>-only or <id>-or-later)`. A licence's prose
+`superseded: <id> (<id>-only or <id>-or-later)`. A licence's prose
 name (`BSD 3-Clause License`) and a classifier's name (`GNU General Public
 License v3 (GPLv3)`) are read as their id too, and so is a licence URL:
 `https://opensource.org/licenses/MIT` as `MIT`,
 `https://www.apache.org/licenses/LICENSE-2.0` as `Apache-2.0`, the page of a
 deprecated id (`https://www.gnu.org/licenses/gpl-3.0.html`) as `GPL-3.0` with
-the successors in the claim's `superseded`. A control or format character at either end of
-a value is dropped; the provenance keeps the original, escaped. Licences
+`superseded` too. A control or format character at either end of a value (a
+zero-width space) is dropped; the claim keeps the original in `written`,
+escaped (`MIT\u200b`). Blank space at either end is dropped and not kept. Licences
 joined by `;` (`MIT; Apache-2.0`) name no operator: they stay text, warned
 only in a field that holds an SPDX expression only (`operator not stated: ;`).
 

@@ -113,8 +113,11 @@ one of two dataset references lists several licences.
 | Two references of a model to one dataset | The member declared, with the same `INFO:`. |
 
 The provenance keeps the value that named only the family. For a package it
-is a claim of its own beside the member's; where the member is concluded, that
-claim says `Rule: narrowed`. For a dataset it is the key `Narrowed-From`,
+is a claim of its own beside the member's. A member concluded says `rule:
+narrowed` where the family is declared too, as beside a licence file; between
+two sources of the metadata, where only the member is declared, its rule is
+that of the member alone (`sole-statement`, `statements-agree`). For a dataset
+it is the key `Narrowed-From`,
 on the dataset's relationship to the member, never on the licence element,
 which others may share.
 
@@ -143,7 +146,8 @@ declared, then one for the licence concluded.
 ```
 
 - **Which licence a claim is of** is its `value`: an SPDX expression, `NONE`,
-  `NOASSERTION`, a short text as written, or the `LicenseRef-loom-text-<hash>`
+  `NOASSERTION`, a short text as written (the `name` of its
+  `SimpleLicensingText`), or the `LicenseRef-loom-text-<hash>`
   of a longer one. A single claim is an object, not a list.
 - **The licence concluded** is the claim with `asserter: sbom-tool` and
   `method: synthesized`; its `rule` says why
@@ -153,8 +157,14 @@ declared, then one for the licence concluded.
   before a file whose text was matched, with the others in `agrees`. Two keys
   of one file are one source.
 - **A licence of a library caller** is the caller's claim (`kind: caller`,
-  `asserter: sbom-author`), declared or concluded, with the provenance text
-  the caller gave as its `note`.
+  `asserter: sbom-author`), declared or concluded; its `location` is the
+  argument that gave it (`license_name`, `license_concluded`), its `note` the
+  provenance text the caller gave. A claim the caller gave is kept as it is,
+  with the licence as recorded in `value`; one of another licence than the
+  argument's stops the run
+  ([`claim-invalid/entry`](message-codes-claims.md#claim-invalidentry)).
+- **A package with no licence** (a blank value, a licence file that is a Git
+  LFS pointer) has no licence entry, and one a library caller gave is dropped.
 - **The licence element and the relationship** hold no licence provenance: one
   element serves every package of that licence.
 
@@ -172,7 +182,7 @@ came from:
 | --- | --- |
 | A valid SPDX expression (`mit`, `Apache-2.0 OR MIT`) | a `LicenseExpression`, in canonical form (listed id case, operators upper-case, terms sorted) |
 | A single-line value [LicenseID](https://pypi.org/project/licenseid/) reads as one licence (`Apache2`, `MIT License`, `GPLv3+`), or several of them joined by `AND`, `OR` or `WITH` (`Apache2 OR MIT`) | a `LicenseExpression` of the licence it names (`Apache-2.0`), see below |
-| Anything else (a licence text, `BSD`, `MIT -`) | a `SimpleLicensingText`, as written less its leading blank space and final line breaks, and a `LicenseExpression` of one `LicenseRef-loom-text-<hash>` whose `customIdToUri` maps it to the text; the relationship targets the expression, as a relationship accepts only an `AnyLicenseInfo` or one of its subclasses; the provenance is recorded on the text, reached from the expression through `customIdToUri` |
+| Anything else (a licence text, `BSD`, `MIT -`) | a `SimpleLicensingText`, as written less its leading blank space and final line breaks, and a `LicenseExpression` of one `LicenseRef-loom-text-<hash>` whose `customIdToUri` maps it to the text; the relationship targets the expression, as a relationship accepts only an `AnyLicenseInfo` or one of its subclasses; the provenance of a model's, a dataset's or a source file's licence is recorded on the text, reached from the expression through `customIdToUri` |
 | `NOASSERTION`, `UNKNOWN` (any case) | no element: the relationship points at the `NoAssertionLicense` individual |
 | `NONE` (any case) | no element: the relationship points at the `NoneLicense` individual |
 | A whole Git LFS pointer (a licence file not pulled, read as its text) | nothing, as for an absent value: a pointer is no licence text |
@@ -191,8 +201,9 @@ its id too: `https://opensource.org/licenses/MIT` as `MIT`,
 `https://spdx.org/licenses/MIT.html` as `MIT`; the page of a deprecated id
 (`https://www.gnu.org/licenses/gpl-3.0.html`) as that id, `GPL-3.0`, with the
 note on its successors. A control or format character at either end of a
-value (a zero-width space after `MIT`) is dropped; the provenance keeps the
-value as written, the character escaped (`\u200b`). Two licences joined by a
+value (a zero-width space after `MIT`) is dropped, which is no matter of form;
+the provenance keeps the value as written, the character escaped
+(`MIT\u200b`). Two licences joined by a
 slash (`MIT/Apache-2.0`) read as `OR` (`Apache-2.0 OR MIT`); the provenance
 keeps the value as written. Licences joined by `;`
 (`MIT; Apache-2.0`) name no operator, so no expression: text, as written.
@@ -273,9 +284,10 @@ The claim of a package's licence records what changed:
 
 | Key | Meaning |
 | --- | --- |
-| `written` | The value as the source wrote it, when another word was read (`Apache2`, `UNKNOWN`). |
-| `change` | `form` when only case, white space, brackets or order changed; `respelled` for another spelling or name; `expanded` for a qualifier written out. |
-| `resolution`, `expansion` | The value, what it was read as and the steps: `Apache2 -> Apache-2.0 (separator, version_spelling)`. |
+| `written` | The value as the source wrote it, when it was `respelled` or `expanded` (`Apache2`, `GPL-2.0+`, `UNKNOWN`). |
+| `change` | `form` when only case, white space, brackets or order changed; `respelled` for another spelling or name, or an invisible character dropped; `expanded` for a qualifier written out. |
+| `resolution` | The value, what it was read as and the steps: `Apache2 -> Apache-2.0 (separator, version_spelling)`. |
+| `expansion` | The kind of qualifier written out: `plus_to_or_later` (`GPL-2.0+`), `stated_qualifier` (`MIT or later`). |
 | `superseded` | A deprecated id kept as written, with the successors it could mean (`GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)`). |
 | `tool` | What read or matched it (`licenseid 0.10.5`; Pitloom for a placeholder). The name alone when its version could not be read, with a `WARNING:` ([`tool-version-unreadable`](message-codes-claims.md#tool-version-unreadable)). |
 

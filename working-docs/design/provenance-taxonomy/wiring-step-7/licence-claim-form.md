@@ -57,16 +57,26 @@ has no licence default.
    (`key-in-both-maps`).
 2. **The value of a text** is its words when they are the whole name of its
    element (one short line, `Proprietary`), else its `LicenseRef-loom-text-`.
+   For a short text (`MIT OR`) no field of the claim names the element or its
+   `LicenseRef-`: a reader finds the `SimpleLicensingText` of that `name`, then
+   the expression whose `customIdToUri` is to it. The claim model has no field
+   for it (`element` is never written). **For the owner:** leave it, or make
+   the value the `LicenseRef-` and put the words in `written` or `note`.
 3. **`UNKNOWN` read as `NOASSERTION`** is `respelled`, with `written: UNKNOWN`
-   and Pitloom as the tool.
+   and Pitloom as the tool. `none` and `noassertion` are a change of form.
 4. **A change of form alone** (`mit`, another order of operands) is
    `change: ["form"]` with no `written`: a rule of the claim model. The value
-   as written was in `Normalized-From` before.
+   as written was in `Normalized-From` before, so the SBOM no longer holds it.
+   An invisible character dropped (`MIT\u200b`, Unicode category `Cf`) is
+   `respelled` with `written`, and no `resolution`: LicenseID calls the step
+   `trim`, as for blank space.
 5. **One `tool` for a claim**: LicenseID's, where it changed the value, before
    that of the build backend that handed the value on.
 6. **A library caller's plain text** is the caller's claim (`kind: caller`,
    `asserter: sbom-author`) with the text as `note`. Its declared and concluded
-   claims have the same asserter, so only the relationship tells the slot. The
+   claims have the same asserter; `location` tells them apart by the argument
+   (`license_name`, `license_concluded`), as a `loom` claim names the key the
+   caller gave. No other caller's claim of the project has a location yet. The
    table of slots puts `sbom-author` under the conclusion alone, which a
    declared licence of a caller does not fit.
 7. **Which claim stands** among sources that agree: the first that is not a
@@ -74,7 +84,8 @@ has no licence default.
    not in `agrees`. A statement of the metadata that was not declared is not
    listed.
 8. **The family's claim beside a member has no relationship** when both are in
-   the metadata, and the rule of the conclusion is not made `narrowed`: no
+   the metadata, and the rule of the conclusion is not made `narrowed`
+   (`setup.py` `BSD License`, `setup.cfg` `BSD-3-Clause`: `sole-statement`): no
    relationship may move in this slice.
 9. **A model, a dataset or a source file that reuses a licence element a
    package made** has its own entry only where it has a note, as before; the
@@ -82,6 +93,26 @@ has no licence default.
 10. **At `minimal`** the declared claim is kept with the conclusion it is
     written with, one entry being kept or left out whole; a project with a
     plain licence and no conclusion has none, as before.
+
+11. **A library caller's own claim** is kept as given: what it says of
+    `change`, `written`, `resolutions`, `expansions`, `superseded` and `tool`
+    stands before what Pitloom finds. A claim of basis `not-measured` or
+    `lower-bound` gets no `value`, which would break its rules, so it is in no
+    `agrees`. A claim holds one tool: where the caller names one and LicenseID
+    re-spelt the value, the caller's stays and the change is said by
+    `resolution` alone, with no `change` and no `written`.
+12. **A caller's claim that states its `value`**: the same licence in another
+    spelling takes the licence as recorded, and its own spelling, else the
+    argument's, is `written` (none for a change of form). Another licence stops
+    the run, `claim-invalid/entry`, naming both. Only the first claim of an
+    entry is compared: another beside it is kept as given.
+13. **A package with no licence element has no licence entry** (step 4, Q8,
+    point 2). A provenance text a caller gave for a licence it does not state
+    is dropped in silence: no message code fits (the `claim-invalid` family is
+    of claims that break a rule). **For the owner:** a code for it, or none.
+14. **`license_name=` in the table of caller arguments** is `sbom-author`, by
+    question 9; the row of 2026-11-23 had `originator`. The SDK's
+    `license_declared=` keeps `originator` until 7.3b.
 
 ## Not done here
 

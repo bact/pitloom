@@ -56,7 +56,7 @@ The provenance reference is split by topic:
 
 ## Provenance examples
 
-An `Annotation` on a dataset whose licence its card states:
+On a dataset whose licence its card states:
 
 ```json
 {
@@ -133,8 +133,8 @@ includes `"comment"`, the default `"both"` does):
 Both one-line forms, this one and the claim string below, write a value
 the same way: a backslash as `\\` first, then a `|` as `\u007c`, a
 line break as `\u000a` or `\u000d`, and white space at either end
-of a value as its `\uXXXX`. So no value adds a segment, the text is
-one line, and two names never read alike: the files `src/a|b.py` and
+of a value as its `\uXXXX`. So no value adds a segment and two names never
+read alike: the files `src/a|b.py` and
 `src/a/b.py` are written `Source: src/a\u007cb.py` and
 `Source: src/a/b.py`. The JSON form (the `legacy` map, a claim record,
 a conflict candidate) holds each value as named (`src/a|b.py`); the
@@ -225,7 +225,7 @@ Both say the same things, in this order of segments:
 | `Agrees` | Another source that states the same value: the label of its claim (a match the weights confirm, pointing at the card's base model; a pin the lock agrees with where another declared range does not, pointing at the lock). |
 | `Reason` | Only with `Basis: not-measured`: why. |
 | `Rule` | The rule that chose the value: `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known), `source-order` ([project metadata](metadata-provenance-project.md#conflicts)), `explicit-pin` ([a dependency's version](metadata-provenance-dependencies.md#version-conflicts)). |
-| `Value` | A fact no SPDX property holds, such as the hashes a merge writes out, or those the `loom` library measured. |
+| `Value` | A fact no SPDX property holds (the hashes a merge or a `loom` run writes), or [which licence](metadata-provenance-licences.md#the-licence-claims-of-a-package) a claim is of. |
 
 `Technique` values of the content facts:
 
