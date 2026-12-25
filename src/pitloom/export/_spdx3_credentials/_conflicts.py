@@ -116,6 +116,9 @@ class Records:
     #: The same, read as the value of a URL field: it differs where the
     #: string holds white space.
     whole: dict[str, str] = field(default_factory=dict)
+    #: What a value that copies such a string is masked to, by whether it is
+    #: the value of a URL field.
+    copies: dict[tuple[str, bool], str] = field(default_factory=dict)
     #: Each credential of them.
     pieces: Pieces = field(default_factory=Pieces)
     #: Each line of them masked, to its mask, both without surrounding space.
@@ -132,6 +135,7 @@ class Records:
     def add(self, raw: str, masked: str, *, url: bool = False) -> None:
         """Hold that *raw*, a string of a record of a URL field (*url*) or
         another, is written *masked*."""
+        self.copies[raw, url] = masked
         if url:
             self.whole[raw] = masked
             if _SPACE_RE.search(raw.strip()):
@@ -148,8 +152,7 @@ class Records:
     def mask_of(self, text: str, *, url: bool) -> str | None:
         """What *text*, a value of a URL field (*url*) or another, is masked
         to as the string of a record it is; ``None`` when it is none."""
-        found = self.whole.get(text) if url else None
-        return self.masks.get(text) if found is None else found
+        return self.copies.get((text, url))
 
     def copied(self, text: str, *, url: bool = False) -> str:
         """*text*, not a string of a conflict record, with each credential of
@@ -302,13 +305,16 @@ def mask_conflict_records(graph: list[dict[str, Any]]) -> Records:
         values.update(dict.fromkeys((value, url) for value in strings))
     for value, url in values:
         records.pieces.learn(value, prose=_is_prose(value, url=url))
-        if _is_prose(value, url=False):  # as a text that copies it holds it
-            records.pieces.learn(value, prose=True)
     for value, url in values:
         prose = _is_prose(value, url=url)
         masked = _secret_masked(value, records.pieces, prose=prose)
         if masked != value:
             records.add(value, masked, url=url)
+            if (value, not url) not in values:  # a copy in a field of the other kind
+                prose = _is_prose(value, url=not url)
+                records.copies[value, not url] = _secret_masked(
+                    value, records.pieces, prose=prose
+                )
     changed: list[tuple[dict[str, Any], str]] = []
     for element, data, strings, url in found:
         field_name = data.get("field")

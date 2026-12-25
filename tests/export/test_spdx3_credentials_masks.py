@@ -18,8 +18,9 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_merged_sbom
-from pitloom.core.credential_policy import CredentialPolicy
-from pitloom.export._spdx3_credentials import check_graph_credentials
+from pitloom.core.credential_policy import CredentialPolicy, fingerprint
+from pitloom.export._spdx3_credentials import check_graph_credentials, mask_graph_values
+from tests.export.test_spdx3_credentials_conflicts import _conflict
 
 pytestmark = pytest.mark.platform  # fragments written and read
 
@@ -51,6 +52,10 @@ def _checked(value: str) -> None:
         f"{_AT}?q=https%3A%2F%2Fh%2F%3Ftoken%3D***%26x%3D1",
         f"{_AT}?q=https%3A%2F%2Fh%2F%3Bsig%3D***%3Bx%3D1",
         f"foo @ {_AT}?token=***",
+        f"{_AT}?q=https%3A%2F%2Fh%2F%3Fa%3D1%26token%3D***",
+        "https%3A%2F%2F***:***@h.example/",
+        f"{_AT}?token=***\\u000cb",
+        f"{_AT}?token=***\\u2028b",
     ],
 )
 def test_a_mask_is_no_credential(value: str, caplog: pytest.LogCaptureFixture) -> None:
@@ -62,6 +67,14 @@ def test_a_mask_is_no_credential(value: str, caplog: pytest.LogCaptureFixture) -
     "value",
     [
         "https://***:pw9x@h.example/",
+        "https://u:S9x***:***@h.example/",
+        "https://S9xk***:***@h.example/",
+        "https://u:S9x ***:***@h.example/",
+        "https://u:S9x=***:***@h.example/",
+        f"{_AT}?https://u:S9x@h2.example/x=***",
+        f"{_AT}?{_TOKEN}=***",
+        f"{_AT}?token=***\\u200bS9x",
+        "https://Zq7S9xkLm2@h.example/?token=***",
         f"https://***:***@h.example/{_TOKEN}",
         "https://***:***@h.example/?token=S9x",
         f"{_AT}?token=***S9x",
@@ -79,7 +92,27 @@ def test_a_credential_beside_a_mask_is_refused(value: str) -> None:
         _checked(value)
 
 
-@pytest.mark.parametrize("secret", ["?token=S9xk", "u:S9xk@"])
+@pytest.mark.parametrize("accepted", [True, False])
+def test_a_mask_beside_a_record_that_held_a_credential_is_none(
+    accepted: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The record's own value alone refuses the SBOM, unless accepted."""
+    value = "https://u:S9xk@h.example/new"
+    accept = (fingerprint(value),) if accepted else ()
+    pages = [f"{_AT}?token=***", value]
+    graph = [_conflict(value, of="home_page")]
+    graph += [{"type": "P", "software_homePage": page} for page in pages]
+    policy = CredentialPolicy(refuse=True, accepted=frozenset(accept))
+    stated = mask_graph_values(graph)
+    if accepted:
+        check_graph_credentials(graph, policy, stated=stated)
+    else:
+        with pytest.raises(ValueError, match="1 URL value"):
+            check_graph_credentials(graph, policy, stated=stated)
+    assert "S9xk" not in json.dumps(graph) and "S9xk" not in caplog.text
+
+
+@pytest.mark.parametrize("secret", ["?token=S9xk", "?token=S9xk\fb", "u:S9xk@"])
 @pytest.mark.parametrize("prop", ["software_homePage", "description"])
 def test_a_merged_sbom_that_states_masks_can_be_merged_again(
     prop: str, secret: str, tmp_path: Path, caplog: pytest.LogCaptureFixture

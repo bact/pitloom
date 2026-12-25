@@ -13,15 +13,19 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from typing import Any
 
 import pytest
 
+from pitloom.core.canonical_json import canonical_json
+from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.credential_policy import CredentialPolicy, full_fingerprint
 from pitloom.export._spdx3_credentials import (
     check_graph_credentials,
     mask_graph_values,
 )
+from pitloom.export._spdx3_credentials._pieces import Pieces
 
 _S = "Zq7SECRET"
 _URL = f"https://u:{_S}@h.example/x"
@@ -105,7 +109,12 @@ def test_a_candidate_s_value_is_masked_once(value: str, written: str) -> None:
 @pytest.mark.parametrize(
     "of, whole",
     [
-        *(("home_page", True), ("download_url", True), ("project_url.Docs", True)),
+        *(
+            ("home_page", True),
+            ("download_url", True),
+            ("project_url.Docs", True),
+            ("home_page.Docs", False),
+        ),
         *(("package_url", True), ("config_source_uri", True), ("locator", True)),
         *(("name", False), ("version", False), ("description", False)),
         *(
@@ -179,6 +188,98 @@ def test_a_text_that_starts_with_a_url_keeps_its_words(
     mask_graph_values(graph)
     assert _values(graph[0]) == [written]
     assert graph[1]["description"] == written
+
+
+_SPACED = [
+    # value, as text, as the value of a URL field
+    (f"?token={_S} S5x word", "?token=*** S5x word", "?token=***"),
+    (f"?token= {_S} word", "?token=*** word", "?token=***"),
+    (f"?token= {_S}", "?token=***", "?token=***"),
+    (f"?token=***{_S} word", "?token=*** word", "?token=***"),
+]
+
+
+@pytest.mark.parametrize("of", ["description", "home_page"])
+@pytest.mark.parametrize(
+    "tail, text, page", _SPACED, ids=["words", "gap", "gap-only", "stars"]
+)
+def test_each_copy_is_masked_as_its_own_field(
+    tail: str, text: str, page: str, of: str
+) -> None:
+    at = "https://h.example/"
+    copy = {"software_homePage": at + tail, "description": at + tail}
+    other = {"software_homePage": f"{at}z{tail}"}
+    graph = [_conflict(at + tail, of=of), copy, other]
+    mask_graph_values(graph)
+    assert _values(graph[0]) == [at + (page if of == "home_page" else text)]
+    assert copy == {"software_homePage": at + page, "description": at + text}
+    assert other == {"software_homePage": f"{at}z{page}"}
+
+
+@pytest.mark.parametrize("own", [True, False], ids=["pitloom", "foreign"])
+@pytest.mark.parametrize("of", ["description", "home_page"])
+def test_a_statement_that_copies_a_value_is_masked_by_its_key(
+    of: str, own: bool
+) -> None:
+    value = f"https://h.example/?token={_S} S5x word"
+    schema = f"{SCHEMA_BASE}unification/2" if own else "https://o.example/1"
+    said = {"home_page": value, "description": [value], "schema": schema}
+    note = {
+        "type": "Annotation",
+        "contentType": "application/json",
+        "statement": canonical_json(said),
+    }
+    mask_graph_values([_conflict(value, of=of), note])
+    assert json.loads(note["statement"]) == {
+        "home_page": "https://h.example/?token=***",
+        "description": ["https://h.example/?token=*** S5x word"],
+        "schema": schema,
+    }
+
+
+@pytest.mark.parametrize(
+    "user",
+    [
+        f"u:1234 {_S}",
+        f"u: {_S}",
+        f"us er:{_S}",
+        f"{_S} Zq6@x",
+        f"first.last:{_S} pw",
+        f"u:{_S} pw",
+    ],
+)
+@pytest.mark.parametrize("of", ["description", "home_page"])
+def test_a_user_information_with_white_space_is_masked(user: str, of: str) -> None:
+    graph = [_conflict(f"https://{user}@h.example/x", of=of)]
+    mask_graph_values(graph)
+    assert _values(graph[0]) == [_MASKED]
+
+
+@pytest.mark.parametrize(
+    "host",
+    ["h.example", "h.example:", "h.example:80", "h.example,", "localhost", "[::1]:80"],
+)
+def test_an_address_after_a_host_is_text(host: str) -> None:
+    value = f"https://{host} ask me@x.example ?token={_S}"
+    graph = [_conflict(value, of="description"), {"summary": value}]
+    mask_graph_values(graph)
+    assert _values(graph[0]) == [value.replace(_S, "***")]
+    assert graph[1]["summary"] == value.replace(_S, "***")
+
+
+def test_a_secret_that_starts_like_a_mask_is_masked_in_a_copy() -> None:
+    value = f"https://h.example/?token=***{_S}"
+    graph = [_conflict(value, of="description"), {"description": f"see {value}"}]
+    mask_graph_values(graph)
+    assert graph[1]["description"] == "see https://h.example/?token=***"
+
+
+def test_many_openings_of_a_text_take_linear_time() -> None:
+    """The start of the text is looked at once, not once per URL in it."""
+    value = " https://a:b" + " c@h.example/ https://u:p q@h/" * 60_000
+    started = time.monotonic()
+    Pieces().learn(value, prose=True)
+    assert time.monotonic() - started < 30
 
 
 def test_values_that_differ_in_the_credential_stay_two_and_ids_stay() -> None:

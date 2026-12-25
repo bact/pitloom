@@ -284,20 +284,23 @@ def _own_statement(text: str, stated: Stated) -> str:
     return stated.passed(_foreign_statement(text, stated))
 
 
-def _copied_node(node: Any, stated: Stated) -> Any:
-    """*node* of a JSON statement, each string and key of it with the
-    credentials of the conflict records masked."""
+def _copied_node(node: Any, stated: Stated, of: str = "") -> Any:
+    """*node* of a JSON statement, at its key *of*, each string and key of it
+    with the credentials of the conflict records masked."""
     if isinstance(node, dict):
         found: dict[str, Any] = {}
         for key, item in node.items():
             shown = stated.records.copied(key)
             while shown in found:  # two keys alike once masked: both kept
                 shown += " "
-            found[shown] = _copied_node(item, stated)
+            found[shown] = _copied_node(item, stated, key)
         return found
     if isinstance(node, list):
-        return [_copied_node(item, stated) for item in node]
-    return stated.records.copied(node) if isinstance(node, str) else node
+        return [_copied_node(item, stated, of) for item in node]
+    if not isinstance(node, str):
+        return node
+    url = of in URL_FIELDS or is_url_record_field(of)
+    return stated.records.copied(node, url=url)
 
 
 def _foreign_statement(text: str, stated: Stated) -> str:

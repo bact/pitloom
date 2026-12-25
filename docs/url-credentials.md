@@ -160,13 +160,13 @@ more that read as no word, name or version) is also masked where it stands
 alone in free text (a description, a comment, a licence text); a name, a
 version or a type is never touched, and a token that reads as a word stays. The
 text around a credential stays, and an id is never changed. A parameter's value
-ends at white space, so the later words of a pass phrase stay; in a field that
-is a URL (`home_page`, `download_url`) the white space is part of the value. A
-credential that no conflict record holds is not masked by this step. The values
-are compared as the sources state them, so two that differ only in the
-credential are still two candidates. A user name alone on an `ssh` or `git` URL
-and a parameter that may be a credential only (`session`) are kept, the
-parameter only where the value holds no credential.
+ends at white space, so the later words of a pass phrase stay (the line speaks
+of its first word); in a field that is a URL (`home_page`, `download_url`) the
+white space is part of the value. A credential that no conflict record holds is
+not masked by this step. The values are compared as the sources state them, so
+two that differ only in the credential are still two candidates. A user name
+alone on an `ssh` or `git` URL and a parameter that may be a credential only
+(`session`) are kept, the parameter only where the value holds no credential.
 
 Each is one `WARNING: ... the SBOM states it masked
 [credentials-unsafe/conflict-masked]`, and the fingerprint of an accepted

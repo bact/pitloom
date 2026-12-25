@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterator
 from functools import partial
 from typing import Final
 from urllib.parse import unquote
@@ -59,9 +59,13 @@ _OPENER_RE: Final = re.compile(r"//|:/|:\\{1,2}")
 _SLASH_END_RE: Final = re.compile(r"[/\n]")
 _BACKSLASH_END_RE: Final = re.compile(r"[/\\\n]")
 _SPACE_RE: Final = re.compile(r"\s")
-#: A user name and a password with white space in it: not a host and what a
-#: sentence goes on with (``h: ask me``, ``h:80 or me``).
-_SPACED_PASSWORD_RE: Final = re.compile(r"[^\s:]+:(?!\s|\d{1,5}\s).+", re.DOTALL)
+#: A host, with a port or not, and white space: a URL a sentence goes on after
+#: (``h.example: ask me``, ``h.example:80 or me``), not a user name.
+_HOST_RE: Final = re.compile(
+    r"(?:[^\s:]*\.[^\s:]*|localhost|\[[^\]\s]*\])(?::\d{0,5})?\s"
+)
+#: A word after white space, or one that starts like a mask.
+_FIRST_WORD_RE: Final = re.compile(r"(?:\s+|\*{3})\S+")
 #: A word that may hold ``user:password@host``.
 _WORD_RE: Final = re.compile(r"[^\s/]+")
 #: What may stand before an scp-style user name in one word, as written or
@@ -259,13 +263,17 @@ class Pieces:
         self.bare: set[str] = set()
 
     def learn(self, text: str, *, prose: bool = False) -> None:
-        """Hold each credential of *text*, a string of a conflict record;
-        *prose*: a URL in it ends at white space, though it starts with one."""
+        """Hold each credential of *text*, a string of a conflict record: of
+        one that starts with a URL as the value of a URL field, which goes on
+        after white space, and as text. *prose*: it is text, so a host it
+        starts with is no user name."""
         for view, _ in _views(text):
-            whole = not prose and is_one_url(view)
-            self._learn_userinfo(view, whole)
+            whole = is_one_url(view)
+            self._learn_userinfo(view, whole, prose)
             self.tokens.update(found[0] for found in TOKEN_RE.finditer(view))
-            self._learn_params(view, whole)
+            if whole:
+                self._learn_params(view, True)
+            self._learn_params(view, False)
             for start, end in header_secret_spans(view):
                 found = view[start:end]
                 if found.strip("*"):
@@ -273,20 +281,12 @@ class Pieces:
                     if is_credential_word(found.rstrip(".")):
                         self.bare.add(_key(found.rstrip(".")))
 
-    def _learn_userinfo(self, view: str, whole: bool) -> None:
+    def _learn_userinfo(self, view: str, whole: bool, prose: bool) -> None:
         for start, at, scheme in _openings(view):
             userinfo = view[start:at]
-            # In prose, white space ends a URL, but for one in a password of
-            # the URL the text starts with.
-            if not scheme or (
-                not whole
-                and _SPACE_RE.search(userinfo)
-                and not (
-                    is_one_url(view)
-                    and view.lstrip().startswith(scheme)
-                    and _SPACED_PASSWORD_RE.fullmatch(userinfo)
-                )
-            ):
+            if not scheme or (not whole and _SPACE_RE.search(userinfo)):
+                continue
+            if prose and _HOST_RE.match(userinfo):
                 continue
             if userinfo.strip("*:") and _strong(f"{scheme}://{userinfo}@h.example/"):
                 self.userinfo.add(_key(userinfo))
@@ -298,8 +298,7 @@ class Pieces:
         for start, end in secret_value_spans(view, prose=not whole):
             self._hold(view[start:end])
         # A ``code`` of a URL that holds a credential goes with it.
-        starts = is_one_url(view)
-        urls = [view] if starts else (f[0] for f in _PROSE_URL_RE.finditer(view))
+        urls = [view] if whole else (f[0] for f in _PROSE_URL_RE.finditer(view))
         for url in urls:
             if _strong(url.strip()):
                 for start, end in secret_value_spans(url, prose=not whole, weak=True):
@@ -334,7 +333,8 @@ class Pieces:
 
     def replaced(self, text: str, *, prose: bool = True) -> str:
         """*text* with each credential held written masked where it stands;
-        not *prose*: a parameter's value may hold white space."""
+        not *prose*: a parameter's value may hold white space, and a host
+        may be a user name."""
         return _written(text, partial(self._spans, prose=prose))
 
     def freed(self, text: str) -> str:
@@ -352,6 +352,8 @@ class Pieces:
     def _spans(self, view: str, *, prose: bool = False) -> Iterator[_Span]:
         for start, at, scheme in _openings(view):
             userinfo = view[start:at]
+            if prose and _HOST_RE.match(userinfo):
+                continue
             if _key(userinfo) in self.userinfo:
                 # A lone ``ssh`` or ``git`` account name is no credential.
                 if not is_account_name(scheme, userinfo):
@@ -367,15 +369,21 @@ class Pieces:
             for start, end in header_secret_spans(view):
                 if _key(view[start:end]) in self.headers:
                     yield start, end, _MASK, _key(view[start:end])
-        yield from self._param_spans(view, (True,) if prose else (False, True))
+        yield from self._param_spans(view, prose)
 
-    def _param_spans(self, view: str, readings: Iterable[bool]) -> Iterator[_Span]:
+    def _param_spans(self, view: str, in_prose: bool) -> Iterator[_Span]:
         if not self.params:
             return
-        for prose in readings:
+        for prose in (False, True):
             for weak in (False, True):
                 for start, end in secret_value_spans(view, prose=prose, weak=weak):
                     value = view[start:end]
+                    if in_prose and not prose and _SPACE_RE.search(value):
+                        # The value is a word, which the prose reading may miss.
+                        word = _FIRST_WORD_RE.match(value)
+                        if word is not None and _key(value) in self.params:
+                            yield start, start + word.end(), _MASK, _key(value)
+                        continue
                     for form in (value, value.rstrip(_TRAIL)):
                         if _key(form) in self.params:
                             yield start, start + len(form), _MASK, _key(form)

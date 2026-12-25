@@ -33,7 +33,6 @@ from pitloom.core.url_masking import (
     URL_AS_PATH_RE,
     find_url_credentials,
     holds_url_credentials,
-    masked_given_path,
 )
 from pitloom.export._spdx3_credentials._find import (
     GraphFinding,
@@ -42,7 +41,6 @@ from pitloom.export._spdx3_credentials._find import (
     graph_strings,
 )
 from pitloom.export._spdx3_credentials._mask import Stated
-from pitloom.export._spdx3_credentials._pieces import is_one_url
 from pitloom.export._spdx3_credentials._statements import as_url
 from pitloom.messages.url_credentials import (
     refused_error,
@@ -62,17 +60,19 @@ if TYPE_CHECKING:
 
 __all__ = ["check_graph_credentials"]
 
-#: A mask as Pitloom writes it: a user information, or the whole value of a
-#: parameter (its delimiters may be percent-encoded), with the
-#: punctuation and white space that end the value in text. A ``;`` ends the value of a parameter one
-#: opened; of another it is a character. A name is read from a delimiter to
-#: the next, so the time is linear.
+#: A mask as Pitloom writes it: a whole user information, where one starts,
+#: or the whole value of a parameter (its delimiters may be percent-encoded),
+#: with the punctuation and white space (also display-escaped) that end the
+#: value in text. A ``;`` ends the value of a parameter one opened; of another
+#: it is a character. A name is read from a delimiter to the next, so the time
+#: is linear.
 _WRITTEN_MASK_RE: Final = re.compile(
-    r"\*\*\*:\*\*\*@"
+    r"(?:\A|(?<=/)|(?<=%2[Ff])|(?<=:\\)|(?<=:\\\\))\*\*\*:\*\*\*@"
     r"|(?:(?P<semi>(?<=;)|(?<=%3[Bb]))|(?<=[?&#])|(?<=%3[Ff])|(?<=%2[36]))"
-    r"(?:[^?&;#=%\s]|%(?!3[BbDdFf]|2[36]))+(?:=|%3[Dd])\*\*\*"
+    r"(?P<name>(?:[^?&;#=%\s]|%(?!3[BbDdFf]|2[36]))+)(?:=|%3[Dd])\*\*\*"
     r"[:.,)\]'\"]*"
-    r"(?:(?P<text>(?=\s))|(?=[&#]|%2[36]|\Z)|(?(semi)(?=;|%3[Bb])|(?!)))"
+    r"(?:(?P<text>(?=\s|\\u(?:000[bc]|001[c-f]|0085|2028|2029)))"
+    r"|(?=[&#]|%2[36]|\Z)|(?(semi)(?=;|%3[Bb])|(?!)))"
 )
 
 
@@ -181,8 +181,11 @@ def _holds_masks_alone(value: str) -> bool:
     Pitloom wrote (``***:***@``, ``token=***``), as in an SBOM merged again:
     none is left without them, the text after one that white space ends
     being no value. A credential the masker misses is still one, which a
-    comparison of *value* with its mask would not show."""
-    plain = _WRITTEN_MASK_RE.sub(lambda m: "" if m["text"] is None else "&", value)
+    comparison of *value* with its mask would not show; so is one in the name
+    of a parameter, which stays."""
+    plain = _WRITTEN_MASK_RE.sub(
+        lambda m: (m["name"] or "") + ("" if m["text"] is None else "&"), value
+    )
     return plain != value and not holds_url_credentials(
         plain, account=True, embedded=True
     )
@@ -190,11 +193,13 @@ def _holds_masks_alone(value: str) -> bool:
 
 def _masked_in_records(stated: Stated, written: set[str]) -> list[GraphFinding]:
     """The credentials that masking the conflict records took out of the
-    SBOM: those found before it, not among *written*."""
+    SBOM: those found before it, not among *written* nor a mask already."""
     return [
         item
         for item in stated.records.before
-        if not item.finding.weak and item.value not in written
+        if not item.finding.weak
+        and item.value not in written
+        and not _holds_masks_alone(item.value)
     ]
 
 
