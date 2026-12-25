@@ -224,6 +224,7 @@ Both say the same things, in this order of segments:
 | `Basis` | What the value rests on: see below. |
 | `Agrees` | Another source that states the same value: the label of its claim (a match the weights confirm, pointing at the card's base model; a pin the lock agrees with where another declared range does not, pointing at the lock). |
 | `Reason` | Only with `Basis: not-measured`: why. |
+| `Reason-Class` | With `Reason`: its [class](metadata-provenance-reasons.md#reason-classes). |
 | `Rule` | The rule that chose the value: `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known), `source-order` ([project metadata](metadata-provenance-project.md#conflicts)), `explicit-pin` ([a dependency's version](metadata-provenance-dependencies.md#version-conflicts)). |
 | `Value` | A fact no SPDX property holds (the hashes a merge or a `loom` run writes), or [which licence](metadata-provenance-licences.md#the-licence-claims-of-a-package) a claim is of. |
 
@@ -261,50 +262,8 @@ Basis: detected`.
 [table of reasons](metadata-provenance-reasons.md) lists each one this
 version can write, with the run-record setting that caused it.
 
-For a dataset in `loom` (a file or a directory; the
-[Python API](python-api-tracking.md)), a fact is written as follows. The
-fragment of a run has no run record, so each hash it measured has an entry:
-
-- A file over `max-dataset-hash-bytes` has no hash, and its `verified_using`
-  entry reads `Source: data.csv | Kind: artifact-content | Asserter:
-  sbom-tool | Method: derived | Technique: content-hash | Basis:
-  not-measured | Reason: over-dataset-hash-size`. Its size is recorded from
-  `stat()`, and `byte_size` reads `... | Technique: file-stat | Basis:
-  measured`.
-- A dataset file hashed in full: its `verified_using` entry reads `Source:
-  data.csv | Kind: artifact-content | Asserter: sbom-tool | Method: derived |
-  Technique: content-hash | Tool: pitloom.loom | Basis: measured | Value:
-  sha256:<hex>, sha512:<hex>` (a hash another tool adds in a merge is not
-  among them), and so do those of its `software_File`, the run's script and a
-  model's `path=`. Its size is counted from the bytes read, with `Technique:
-  byte-count`.
-- A directory hashed in full: the same with `Technique: merkle-root`, and
-  no size. With a Git LFS pointer among its files the root rests on a hash
-  Pitloom did not check: `Basis: declared`.
-- A directory over the cap has no hash and no size, and the
-  `verified_using` entry of a file over the cap (`Technique: content-hash`).
-- An over-cap file under 1,024 bytes (it might be a Git LFS pointer, and
-  Pitloom never reads past the cap to tell) gets no size, and `byte_size`
-  reads `Technique: file-stat | Basis: not-measured | Reason:
-  over-dataset-hash-size`. A size above 2^53-1 gets none either, with
-  `Reason: over-size-number-limit`.
-- A Git LFS pointer gets no size (its own is not the content's), and its hash
-  reads `Source: data.bin | Kind: pointer | Location: oid | Asserter:
-  originator | Technique: pointer-oid | Basis: declared`. That entry is on
-  the dataset, not on its `software_File`.
-- A file the system refuses to read has no hash, and its `verified_using`
-  entry reads `... | Technique: content-hash | Basis: not-measured | Reason:
-  file-unreadable`; its size is from `stat()`, or, under 1,024 bytes,
-  `byte_size` reads the same `not-measured` entry. A path whose `stat()` is
-  refused gets the `verified_using` entry only.
-- A directory holding a file it cannot read, or a subdirectory it cannot
-  list: the `verified_using` entry with `file-unreadable` or
-  `dir-unlistable`, and no size.
-- A file or directory gone while it was read is absent: no entry.
-
-A `byte_size` above 2^53-1 that a library caller states is not written; its
-entry names the caller (or the source a typed claim gives) and reads `Basis:
-not-measured | Reason: over-size-number-limit`, with the caller's own provenance text as `Note`.
+For the hash and size of a dataset in `loom`, see
+[hashes and sizes of a dataset](python-api-tracking.md#hashes-and-sizes-of-a-dataset).
 
 `detail = "minimal"` (the default) filters both forms of an entry. It leaves
 out an entry only when it is a plain statement of a transparent source (a

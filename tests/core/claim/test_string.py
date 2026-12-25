@@ -172,7 +172,7 @@ def test_every_key_is_written_in_key_order() -> None:
         reference="ref",
         basis="declared",
         agrees=(Agreeing(source="a"),),
-        reason="r",
+        reason="no-reader",
         budget="b",
         count="n",
         change=ChangeSteps(written="w", kinds=("cut",)),
@@ -184,7 +184,7 @@ def test_every_key_is_written_in_key_order() -> None:
         expansions=("e1",),
     )
     keys = [seg.partition(":")[0] for seg in claim_string(everything).split(" | ")]
-    stems = [key.partition("-")[0] for key in keys]
+    stems = [k if k in KEY_ORDER else k.partition("-")[0] for k in keys]
     assert stems == sorted(stems, key=KEY_ORDER.index)
     assert set(stems) == set(KEY_ORDER)
     assert keys.count("Resolution-1") == keys.count("Resolution-2") == 1

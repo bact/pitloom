@@ -35,6 +35,7 @@ __all__ = [
     "COMMAND_LINE",
     "TARGET_ARGUMENT",
     "caller_claim",
+    "find_caller_file",
     "invocation_claim",
     "under",
 ]
@@ -74,20 +75,37 @@ def _inside(filename: str, root: Path) -> bool:
     return under(_resolved(path), root)
 
 
-def caller_file(root: Path = _PACKAGE_DIR) -> str:
+def find_caller_file(root: Path = _PACKAGE_DIR) -> str | None:
     """The file of the nearest frame whose code lies outside *root* (the
-    package): the code that called Pitloom.
+    package): the code that called Pitloom. ``None`` when every frame is
+    inside it, or the interpreter shows none. Compiled code that was moved
+    without its source names the folder it was compiled in: that one is the
+    package's too."""
+    frame = inspect.currentframe()
+    if frame is None:
+        return None
+    own = os.path.dirname(os.path.dirname(frame.f_code.co_filename))
+    compiled_in = os.path.join(own, "") if own else None
+    while frame is not None:
+        file = frame.f_code.co_filename
+        moved = compiled_in is not None and file.startswith(compiled_in)
+        if not (root == _PACKAGE_DIR and moved) and not _inside(file, root):
+            return file
+        frame = frame.f_back
+    return None
+
+
+def caller_file(root: Path = _PACKAGE_DIR) -> str:
+    """:func:`find_caller_file`, where there must be one.
 
     Raises:
         pitloom.core.internal_error.InternalError: Every frame is inside
             *root*: no caller outside it, which a library call always has.
     """
-    frame = inspect.currentframe()
-    while frame is not None:
-        if not _inside(frame.f_code.co_filename, root):
-            return frame.f_code.co_filename
-        frame = frame.f_back
-    raise InternalError("no caller outside the package")
+    found = find_caller_file(root)
+    if found is None:
+        raise InternalError("no caller outside the package")
+    return found
 
 
 def caller_claim(

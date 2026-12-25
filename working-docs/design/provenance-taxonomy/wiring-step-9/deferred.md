@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -51,7 +51,7 @@ date from that page, "taken" and "proposed" are that page's own words.
 | --- | --- | --- | --- | --- |
 | D16 | three names that "only shared a word" with the vocabulary get their own: `DatasetReference.role` to `relationship_type`; the fragment key `role` (`ROLE=`) to `describes`; `--content-type-method` to `--content-type-detector` | [renames-and-migration.md](../renames-and-migration.md), "Names that only shared a word" (lines 36-50) | ruled 2026-11-23: "the three words stand"; "the project keeps no backward compatibility yet"; no step page takes them (`grep`) | 9.2c; inventory X1 to X3; Q10 (ruled 2026-12-09: in this release) |
 | D17 | every schema marker and comment-line kind restarts at version 1, in one mechanical step 9 PR | owner, 2026-12-09, quoted in [questions.md](questions.md), Q1: "we can even restart every schema version to 1" | ruled, the timing too (owner, 2026-12-09: "restart timing A"; Q16); in-flight PRs keep their numbers until then | 9.4c; inventory M8; gates RG-S5, RG-S6; Q16 (ruled) |
-| D18 | the reason class is written beside every reason (`reason_class`, `Reason-Class`) | owner, 2026-12-09, Q12 (C), reversing [reason.md](../reason.md) of 2026-12-05 | ruled, with the names (Q17) and three classes (Q18); not built | 9.2d; inventory X6; gate RG-C7; Q12 (ruled), Q17, Q18 |
+| D18 | the reason class is written beside every reason (`reason_class`, `Reason-Class`) | owner, 2026-12-09, Q12 (C), reversing [reason.md](../reason.md) of 2026-12-05 | ruled, with the names (Q17) and three classes (Q18); built (slice 12b) | 9.2d; inventory X6; gate RG-C7; Q12 (ruled), Q17, Q18 |
 
 ## Rulings of 2026-12-09 on step 8 that reach this step
 
@@ -171,8 +171,13 @@ Taken, owner to confirm:
 
 ## Proposed names still not ruled, as found
 
-A sample, not a list: the release gate on names
-([release-gates.md](release-gates.md#names)) makes the list.
+As found before the owner's pass of 2026-12-25, which accepted every name
+[the ledger](../name-ledger/README.md#rulings-of-2026-12-25) had as taken or
+proposed. Of those below it had no row of three, which stay proposed: no
+code writes `hub_file_timeout`; `package_url` and `file_kind` are the field
+of a merge's conflict record only ([not
+listed](../name-ledger/README.md#what-the-ledger-does-not-say)). The
+handling of a run record is no name.
 
 - `source_outcome`, the map of a `fields/2` statement: "proposed to
   the owner, not ruled" (flip-rulings.md, "singular names").

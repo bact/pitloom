@@ -131,3 +131,14 @@ def test_the_terms_are_forgotten_with_the_resolutions(
         assert len(_license_relation.each_term(statement)) == 2
         counts.append(len(asked))
     assert counts[1] < counts[0] == counts[2]
+
+
+@pytest.mark.parametrize(
+    ("declared", "another"), [("GPL", False), ("GPL-3.0-only", True)]
+)
+def test_an_exception_is_more_than_an_expression_only(
+    declared: str, another: bool
+) -> None:
+    """``GPL`` has no expression, so nothing to say that it lacks one."""
+    words = _read("GPL with a linking exception")
+    assert _license_words.tells_another_licence(words, [_read(declared)]) is another

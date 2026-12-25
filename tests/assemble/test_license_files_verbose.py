@@ -88,3 +88,16 @@ def test_verbose_says_what_a_dependency_file_gave(
     err = capsys.readouterr().err
     assert err.splitlines().count(_LINE) == int(verbose)
     assert _NO_EFFECT not in err
+
+
+def test_verbose_for_a_model_names_the_command_that_prints(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    model = Path(__file__).parents[1] / "fixtures/aimodels/gguf"
+    file = str(model / "ggml-vocab-phi-3.gguf")
+    argv = ["generate", file, "--offline", "-o", str(tmp_path / "o.json")]
+    _run([*argv, "-v"], monkeypatch)
+    err = capsys.readouterr().err
+    assert f"{_NO_EFFECT} for a model under 'generate' ('loom model -v' " in err
+    _run(argv, monkeypatch)
+    assert _NO_EFFECT not in capsys.readouterr().err

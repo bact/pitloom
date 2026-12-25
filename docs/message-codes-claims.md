@@ -22,6 +22,7 @@ values pages.
 | --- | --- | --- | --- |
 | [`claim-invalid/agreeing-source`](#claim-invalidagreeing-source) | WARNING | A claim from a library caller or an SBOM fragment has, or would give, a source listed as agreeing that breaks a rule of a claim: an AI agent that declares the value (asserter-basis-pair), or a source with no name (source-missing), say. | 0.26.0 |
 | [`claim-invalid/entry`](#claim-invalidentry) | ERROR | A provenance entry set by a library caller, which Pitloom writes other claims from (a list of dependencies, a locked version, a project URL, a licence, a base model), breaks a rule of a claim: an AI agent that declares the value (asserter-basis-pair), a claim with no source (source-missing), or text where a claim is needed (no-claim). Or the claim of a licence states another licence than the one the caller gave. | 0.26.0 |
+| [`claim-invalid/reason-class`](#claim-invalidreason-class) | WARNING | A claim, source outcome or conflict record of an SBOM fragment, or a claim of a library caller, has a reason with no class or another one (reason-class-missing, reason-class-wrong), a class with no reason (reason-class-without-reason), or a class that cannot be read, being no text or given twice (reason-class-malformed). | 0.26.0 |
 | [`claim-invalid/source-outcome`](#claim-invalidsource-outcome) | WARNING | A source outcome of a model or dataset, set by a library caller, breaks a rule of a source outcome: a reason that is not one of the outcome's (reason-not-of-outcome), say. Pitloom writes none that does. | 0.26.0 |
 | [`tool-version-unreadable`](#tool-version-unreadable) | WARNING | The library that matched a value (licenseid, for a licence text) is installed without package metadata that states its version: a broken or repackaged install. | 0.26.0 |
 
@@ -67,6 +68,26 @@ values pages.
   ```text
   ERROR: FILE=<file>: <claim-field>: a provenance entry breaks a rule (<broken-rules>); no SBOM is written [claim-invalid/entry]
   ERROR: FILE=<file>: <claim-field>: the provenance entry states <claimed-license>, the licence given is <license>; no SBOM is written [claim-invalid/entry]
+  ```
+
+### `claim-invalid/reason-class`
+
+- **Level**: WARNING.
+- **Means**: A claim, source outcome or conflict record of an SBOM fragment, or
+  a claim of a library caller, has a reason with no class or another one
+  (reason-class-missing, reason-class-wrong), a class with no reason
+  (reason-class-without-reason), or a class that cannot be read, being no text
+  or given twice (reason-class-malformed).
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Ignored the class; it costs nothing else of what holds it. A
+  claim or record Pitloom writes anew takes the class of its reason.
+- **Tell the user**: which file the line names. The tool that writes the
+  fragment, or the code that sets the claim, gives each reason its class. Do not
+  change the file for them; ask first, and with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: FILE=<file>: a reason class breaks a rule (<broken-rules>); the class is ignored [claim-invalid/reason-class]
   ```
 
 ### `claim-invalid/source-outcome`

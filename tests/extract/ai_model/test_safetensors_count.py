@@ -136,7 +136,9 @@ def test_a_rejected_shape_gives_one_warning_and_no_count(
     assert text in warnings[0].getMessage()
     assert meta.parameter_count is None  # never a partial sum
     entry = meta.provenance.get(_KEY, "")
-    not_measured = "Basis: not-measured | Reason: over-reader-field-limit"
+    not_measured = (
+        "Basis: not-measured | Reason: over-reader-field-limit | Reason-Class: limit"
+    )
     assert entry.endswith(not_measured) == ("cap" in text)
     assert bool(entry) == ("cap" in text)
     assert not meta.inputs  # tensor keys are not model inputs

@@ -249,7 +249,8 @@ BAD_STATEMENTS: dict[str, object] = {
         source_outcome=[
             1,
             "Source: m | Kind: artifact-content | Outcome: refused | Basis: x",
-            "Kind: artifact-content | Reason: over-model-extract-size",
+            "Kind: artifact-content | Reason: over-model-extract-size | "
+            "Reason-Class: limit",
             "",
         ]
     ),
@@ -294,9 +295,9 @@ def test_the_source_outcomes_are_read_in_order() -> None:
     that names no source or no outcome reads as no outcome."""
     texts = [
         "Source: b.pth | Kind: artifact-content | Outcome: refused | "
-        "Reason: reader-not-run",
+        "Reason: reader-not-run | Reason-Class: policy",
         "Source: a.gguf | Kind: artifact-content | Outcome: refused | "
-        "Reason: over-model-extract-size | Note: n",
+        "Reason: over-model-extract-size | Reason-Class: limit | Note: n",
     ]
     parsed = parse_fields_statement_v2(_statement(source_outcome=texts))
     assert not parsed.problems

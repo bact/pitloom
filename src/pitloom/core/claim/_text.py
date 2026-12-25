@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from pitloom.core.claim._records import Claim, SourceRef
 from pitloom.core.claim._string import claim_string, parse_claim_string
+from pitloom.core.claim.class_problems import blocking
 
 __all__ = ["ClaimText", "claim_text", "relabel_claim_text"]
 
@@ -73,7 +74,9 @@ def relabel_claim_text(
     would escape its backslash a second time."""
     parsed = parse_claim_string(text, field="")
     copied = _source_segment(old)
-    if parsed.problems or not (text == copied or text.startswith(copied + " | ")):
+    if blocking(parsed.problems) or not (
+        text == copied or text.startswith(copied + " | ")
+    ):
         return text
     named = Claim(field="", source=SourceRef(label=new, listed=listed))
     head = _source_segment(new)
