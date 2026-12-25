@@ -153,12 +153,13 @@ the table of prefixes.
 - [SBOM fragments](message-codes-fragments.md): `datetime-missing`,
   `fragment-digest-invalid`, `fragment-invalid`,
   `fragment-invalid/claim-string`, `fragment-invalid/provenance`,
-  `fragment-missing`, `fragment-unreadable`, `fragment-unsupported/setting`,
-  `fragment-unusable`, `reference-not-found`, `reference-not-found/dataset`,
+  `fragment-missing`, `fragment-unreadable`, `fragment-unusable`,
+  `reference-not-found`, `reference-not-found/dataset`,
   `reference-type-invalid`, `sbom-invalid`, `sbom-wrong-format`
 - [SBOM fragment merges](message-codes-fragment-merges.md): `fragment-conflict`,
   `fragment-conflict/run-record`, `fragment-hash-conflict`,
   `fragment-id-conflict`, `fragment-id-conflict/reference`,
+  `fragment-unsupported/setting`, `fragment-unsupported/word`,
   `generated-value-conflict`, `relationship-conflict`
 - [Wheels](message-codes-wheels.md): `archive-member-conflict`,
   `archive-member-invalid`, `archive-member-unsafe`, `dist-info-ambiguous`,

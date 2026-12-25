@@ -8,12 +8,10 @@ by the schema and refused by Pitloom's own check, a misspelt one is
 refused by both, and a registered one is accepted or refused as the check
 says. No rule of a schema refuses a sound record for a later word in it.
 
-See also: ``scripts/claim_schemas/parts.py`` (the word),
-``tests/scripts/test_claim_schemas_later_outcome.py`` (an outcome string),
-``tests/scripts/test_claim_schemas_open_lists.py`` (no list is closed),
-``tests/scripts/test_claim_schemas_rules.py`` (the grids of registered
-words) and ``tests/scripts/test_claim_schemas_records.py`` (whole
-statements).
+See also: ``scripts/claim_schemas/parts.py`` (the word) and, in this
+folder, ``test_claim_schemas_later_outcome.py`` (an outcome string),
+``..._open_lists.py`` (no list is closed), ``..._rules.py`` (the grids of
+registered words) and ``..._records.py`` (whole statements).
 """
 
 # pylint: disable=missing-function-docstring
@@ -143,8 +141,10 @@ def _conflict() -> _Json:
 
 def _sound(name: str, statement: _Json) -> bool:
     """Whether Pitloom's own checks find no problem in *statement*."""
-    if name == cs.RUN:  # a merge reads one whose class is bad
-        return run_record_is_valid(statement) and not cs.bad_default_class(statement)
+    if name == cs.RUN:  # a merge reads one whose class is bad, and a later word
+        return run_record_is_valid(statement) and not (
+            cs.bad_default_class(statement) or cs.later_in_default(statement)
+        )
     if name == cs.CONFLICT:
         read = parse_conflict_statement(statement)  # a bad class is usable
         return read.record is not None and not read.problems

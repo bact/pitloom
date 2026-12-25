@@ -8,7 +8,8 @@
 A ``fields/2`` statement's list ``source_outcome`` is taken as it is only
 when it is a non-empty list of distinct strings, each an outcome string
 with no problem of its grammar or its rules
-(:func:`pitloom.core.claim.outcome_text_problems`). Any other value is
+(:func:`pitloom.core.claim.outcome_text_problems`), a word a later Pitloom
+added aside (:mod:`pitloom.core.claim.later_words`). Any other value is
 dropped from its statement, the rest of the statement kept (the merge
 checks no claim entry of ``field``, so nothing else of the statement goes),
 with one ``WARNING:`` per fragment (``fragment-invalid/provenance``). No
@@ -31,9 +32,9 @@ from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import (
     FIELDS_SCHEMA_V2,
     SOURCE_OUTCOME_KEY,
-    outcome_text_problems,
 )
 from pitloom.core.claim.class_problems import blocking
+from pitloom.core.claim.later_words import later_outcome
 from pitloom.core.internal_error import reraise_internal
 from pitloom.messages.fragments import warn_source_outcome_dropped
 
@@ -51,7 +52,7 @@ def outcomes_are_valid(value: object) -> bool:
     for item in value:
         if not isinstance(item, str) or item in seen:
             return False
-        if blocking(outcome_text_problems(item)):
+        if blocking(later_outcome(item)):
             return False
         seen.add(item)
     return True

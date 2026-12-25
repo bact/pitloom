@@ -54,7 +54,7 @@ from pitloom.assemble.spdx3._provenance_minimal import (
     filter_high_signal,
     is_dataset,
 )
-from pitloom.core.agrees_left_out import kept_agrees
+from pitloom.core.agrees_left_out import kept_agrees, say_bad_reason_class
 from pitloom.core.annotation_id import annotation_id
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import (
@@ -84,7 +84,6 @@ from pitloom.core.untrusted_text import (
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.messages import emit
 from pitloom.messages.claims import (
-    CLAIM_INVALID_REASON_CLASS,
     CLAIM_INVALID_SOURCE_OUTCOME,
 )
 
@@ -334,16 +333,7 @@ def _sound_entry(entry: str) -> str:
     if isinstance(entry, ClaimText) and not isinstance(entry, ClaimEntry):
         classed, rules = classed_claim_text(entry)
         if rules:
-            source = parse_claim_string(classed, field="").claim.source
-            named = (source.label if source else "") or "-"
-            emit(
-                log,
-                CLAIM_INVALID_REASON_CLASS,
-                logging.WARNING,
-                once=f"reason-class|{named}|{rules}",
-                file=named,
-                broken_rules=rules,
-            )
+            say_bad_reason_class(parse_claim_string(classed, field="").claim, rules)
         return classed
     if not isinstance(entry, ClaimEntry):
         return entry
