@@ -180,20 +180,24 @@ FILE_UNREADABLE_NOT_UTF8: Final = Message(
     "(a WARNING:), or an SBOM "
     "given to embed or to import into an ID registry, an ID registry file "
     f"(an ERROR:, which prints since {_SINCE_SBOM}), or a configuration file "
-    f"(an ERROR:); since {_SINCE_SBOM_ENCODING}, also an SBOM embedded in a "
-    "wheel under a name that says SPDX 3 (.spdx3.json), which 'loom "
+    f"(an ERROR:); since {_SINCE_SBOM_ENCODING}, also a local Croissant "
+    "document (an ERROR:), a config or tokenizer file beside a model (a "
+    "WARNING:; a config file in UTF-16 or UTF-32 is read), and an SBOM "
+    "embedded in a wheel under a name that says SPDX 3 (.spdx3.json), which 'loom "
     "verify-wheel' and 'loom validate-wheel' check. The line of an SBOM names "
     "the encoding, UTF-16 or UTF-32, when its first bytes prove it, and "
     "guesses none.",
     did="Went on without what the file holds: the field is not set from it, "
     "the usage scan records no model reference from it, or no copyright, "
-    "contributor, file type or licence is read from its header; an sdist's "
+    "contributor, file type or licence is read from its header; a file beside "
+    "a model sets none of the fields it states; an sdist's "
     "pyproject.toml read only for its declared authors gives them from "
     "PKG-INFO, without their declared order. For an SBOM, "
     "wrote nothing: to embed, no wheel is changed; to import, the ID "
     "registry is not written; for one embedded in a wheel, the wheel is "
     "reported failed (STATUS=failed) and the next one is checked. For an "
-    "ID registry file or a configuration file, wrote nothing: no registry and no SBOM.",
+    "ID registry file or a configuration file, wrote nothing: no registry "
+    "and no SBOM. For a Croissant document, the dataset declaration fails.",
     effect="thinner",
     actor="user",
     advice="Tell the user which file is not UTF-8 and what the line says of "

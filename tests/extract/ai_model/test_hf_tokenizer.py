@@ -114,8 +114,8 @@ def test_the_count_is_of_what_the_file_stores(raw: bytes, size: int | None) -> N
         (b'{"model": {"vocab": ["\\u12"]}}', "an escape or a control character"),
         (b'{"model": {"vocab": ["a\tb"]}}', "an escape or a control character"),
         (b'{"model": {"vocab": [#]}}', "a byte outside a string"),
-        (b'{"model": {"vocab": ["\xff"]}}', "not UTF-8"),
-        (b'{"model": {"vocab": ["\xc3"]}}', "not UTF-8"),
+        (b'{"model": {"vocab": ["\xff"]}}', "^invalid "),
+        (b'{"model": {"vocab": ["\xc3"]}}', "^invalid "),
         (b"[" * (MAX_DEPTH + 1) + b"]" * (MAX_DEPTH + 1), "nested too deeply"),
     ],
     ids=[
@@ -165,7 +165,7 @@ def test_a_file_in_another_encoding_a_parser_reads_is_not_walked(
     text = '{"model": {"vocab": {"a": 0, "b": 1}}}'
     raw = (("\ufeff" if bom else "") + text).encode(encoding)
     assert len(json.loads(raw)["model"]["vocab"]) == 2  # a parser reads it
-    with pytest.raises(TokenizerMalformed, match="must be UTF-8"):
+    with pytest.raises(TokenizerMalformed, match="^encoded as utf-"):
         count_vocabulary(raw)
 
 

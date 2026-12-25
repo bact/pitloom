@@ -31,7 +31,12 @@ from pitloom.extract._extract_utils import (
 )
 from pitloom.messages import Message as Entry
 from pitloom.messages import code_of
-from pitloom.messages.files import FILE_UNREADABLE, OVER_CAP, Cap
+from pitloom.messages.files import (
+    FILE_UNREADABLE,
+    FILE_UNREADABLE_NOT_UTF8,
+    OVER_CAP,
+    Cap,
+)
 from pitloom.messages.network import DOWNLOAD_FAILED, DOWNLOAD_TIMEOUT
 from pitloom.messages.targets import INPUT_NOT_FOUND
 from pitloom.messages.text import JSON_MALFORMED
@@ -193,7 +198,7 @@ def _local_source(tmp_path: Path, kind: str) -> Path:
             "directory",
             ": could not read for the Croissant document; not a regular file",
         ),
-        ("not-utf8", f": not valid JSON {_USE}; "),
+        ("not-utf8", f": could not read {_USE}; not UTF-8: 'utf-8' codec can't"),
     ],
     ids=["fifo", "directory", "not-utf8"],
 )
@@ -201,7 +206,7 @@ def test_fetch_json_refuses_a_local_source_naming_it(
     tmp_path: Path, kind: str, match: str
 ) -> None:
     """A FIFO or directory is refused before the blocking open; bytes that
-    are not UTF-8 are invalid JSON. Each error names the source."""
+    are not UTF-8 are said to be so. Each error names the source."""
     path = _local_source(tmp_path, kind)
     raised: list[BaseException] = []
 
@@ -217,7 +222,7 @@ def test_fetch_json_refuses_a_local_source_naming_it(
     assert not worker.is_alive(), "fetch_json blocked"
     assert len(raised) == 1
     assert str(raised[0]).startswith(f"FILE={path}{match}")
-    entry = JSON_MALFORMED if kind == "not-utf8" else FILE_UNREADABLE
+    entry = FILE_UNREADABLE_NOT_UTF8 if kind == "not-utf8" else FILE_UNREADABLE
     assert raised_as(raised[0], entry)
 
 

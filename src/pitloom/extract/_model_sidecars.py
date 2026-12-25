@@ -66,6 +66,7 @@ from pitloom.core import claim as cm
 from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
 from pitloom.core.file_hash import CHUNK_BYTES, DigestHasher, HexDigests
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.json_encoding import failed_as_utf8
 from pitloom.core.lfs_pointer import LFS_POINTER_MAX_BYTES, parse_lfs_pointer
 from pitloom.core.model_member import LINK_OUT_OF_FOLDER
 from pitloom.core.path_confine import OutsideRootError
@@ -100,12 +101,14 @@ from pitloom.extract.ai_model.hf_tokenizer import (
     TOKENIZER_JSON_TOKENS_CAP,
     NotAnObject,
     TokenizerMalformed,
+    TokenizerNotUtf8,
     TokensOverCap,
     count_vocabulary,
 )
 from pitloom.messages import emit
 from pitloom.messages.files import (
     COMPANION_NOT_READ,
+    FILE_UNREADABLE_NOT_UTF8,
     FILE_UNREADABLE_OUTSIDE_MODEL,
     FILE_UNREADABLE_OUTSIDE_REPOSITORY,
     OUTSIDE_MODEL_LINE,
@@ -310,7 +313,8 @@ def _counted(raw: bytes, shown: str, use: str) -> SidecarRead:
     """The size of the vocabulary of ``tokenizer.json`` (named *shown*),
     whose bytes are *raw*, counted by a walk of them: never parsed. A
     :class:`Problem` with one ``WARNING:`` when the walk cannot follow it
-    or its top level is no object (``json-malformed``), or it holds more
+    or its top level is no object (``json-malformed``), it is not UTF-8
+    (``file-unreadable/not-utf8``), or it holds more
     tokens than the walk takes (``over-cap/reader-model-limit``)."""
     try:
         return SidecarRead(count_vocabulary(raw))
@@ -318,6 +322,15 @@ def _counted(raw: bytes, shown: str, use: str) -> SidecarRead:
         return SidecarRead(problem=_over(TOKENIZER_JSON_TOKENS_CAP, shown))
     except NotAnObject:
         emit(log, JSON_MALFORMED, logging.WARNING, file=shown, use=use)
+    except TokenizerNotUtf8 as exc:
+        emit(
+            log,
+            FILE_UNREADABLE_NOT_UTF8,
+            logging.WARNING,
+            file=shown,
+            use=use,
+            failure=exc,
+        )
     except TokenizerMalformed as exc:
         emit(log, JSON_MALFORMED, logging.WARNING, file=shown, use=use, failure=exc)
     return _malformed()
@@ -328,7 +341,8 @@ def _parsed(raw: bytes, name: str, shown: str) -> SidecarRead:
     JSON object *raw*, its bytes, holds: the object itself is dropped
     here (``tokenizer.json`` is walked instead: :func:`_counted`). A
     :class:`Problem` with one ``WARNING:`` when the file is over its limit
-    of arrays and objects (``over-cap/reader-model-limit``), does not parse
+    of arrays and objects (``over-cap/reader-model-limit``), is not UTF-8
+    (``file-unreadable/not-utf8``; UTF-16 and UTF-32 are read), does not parse
     (``json-malformed``; a UTF-8 byte order mark is allowed, as the
     parsers of the format accept it) or holds no object."""
     _, use, parse = LIMITS[name]
@@ -344,6 +358,9 @@ def _parsed(raw: bytes, name: str, shown: str) -> SidecarRead:
     # over Python's digit limit; a RecursionError: nesting too deep to parse.
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
+        if failed_as_utf8(exc):
+            warn_file_unreadable(log, exc, file=shown, use=use)
+            return _malformed()
         emit(
             log,
             JSON_MALFORMED,

@@ -469,6 +469,9 @@ and this project adheres to
 - `loom verify-wheel` fails a `.spdx3.json` entry saved as UTF-16 or UTF-32, as
   `validate-wheel` does; both and `embed-wheel --sbom` say it is not UTF-8
   (`file-unreadable/not-utf8`) and to save it as UTF-8 ([#000])
+- A local Croissant file, or a `config.json` or `tokenizer.json` beside a model,
+  that is not UTF-8 is `file-unreadable/not-utf8`, no longer `json-malformed`
+  ([#000])
 - A line about a model card or a Croissant file is said once, not once per model
   that reads it ([#000])
 

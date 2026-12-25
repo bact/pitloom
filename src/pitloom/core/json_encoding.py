@@ -60,3 +60,13 @@ def encoded_as_utf8(data: bytes) -> bool:
     except UnicodeDecodeError:
         return False
     return True
+
+
+def failed_as_utf8(exc: BaseException) -> bool:
+    """Whether *exc*, what :func:`json.loads` raised for bytes, says they are
+    not UTF-8: read as UTF-16 or UTF-32, which it detects, they did not
+    decode as that, and the decoder's own text says so."""
+    return (
+        isinstance(exc, UnicodeDecodeError)
+        and codecs.lookup(exc.encoding).name == "utf-8"
+    )

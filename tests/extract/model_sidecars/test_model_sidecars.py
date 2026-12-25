@@ -152,13 +152,12 @@ def test_what_is_kept_of_each_file_is_its_facts_never_its_object() -> None:
         (
             "tokenizer.json",
             b'{"a": "\xff"}',
-            "not valid JSON for the tokenizer; not UTF-8: invalid start byte",
+            "could not read for the tokenizer; not UTF-8: invalid start byte",
         ),
         (
             "tokenizer.json",
             b"\xff\xfe{\x00}\x00",
-            "not valid JSON for the tokenizer; encoded as utf-16; JSON text "
-            "exchanged must be UTF-8",
+            "could not read for the tokenizer; not UTF-8: encoded as utf-16",
         ),
         (
             "config.json",
@@ -206,7 +205,9 @@ def test_a_file_that_is_no_json_object_fails_with_a_warning_at_each_read(
     assert read.listed is not None
     assert read.listed.sha256 == hashlib.sha256(content).hexdigest()
     # each read says it: a second run in one process is not silent
-    assert _said(caplog) == [("WARNING", "json-malformed")] * 2
+    not_utf8 = "; not UTF-8: " in detail
+    code = "file-unreadable/not-utf8" if not_utf8 else "json-malformed"
+    assert _said(caplog) == [("WARNING", code)] * 2
     line = caplog.records[0].getMessage()
     assert line == caplog.records[1].getMessage()
     assert line.startswith(f"FILE=shown/{name}: {detail}")

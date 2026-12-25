@@ -29,7 +29,6 @@ See also: :mod:`pitloom.id_registry._registry` (``IdRegistry.load`` and
 
 from __future__ import annotations
 
-import codecs
 import json
 import os
 from os.path import relpath
@@ -41,6 +40,7 @@ from pitloom.core.canonical_json import canonical_json_indented
 from pitloom.core.given_file import read_given_bytes
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.iri import is_iri_segment, namespace_problem
+from pitloom.core.json_encoding import failed_as_utf8
 from pitloom.core.quote_source import quote_source
 from pitloom.id_registry._counters import MAX_ID_NUMBER, Counters
 from pitloom.id_registry._types import (
@@ -144,16 +144,10 @@ def _read_json(path: Path) -> Any:
         return json.loads(raw, object_pairs_hook=_unique_keys)
     except _DuplicateKeyError as exc:
         raise _malformed(path, DUPLICATE_KEY_LINE, name=exc.shown) from exc
-    except UnicodeDecodeError as exc:
-        if codecs.lookup(exc.encoding).name == "utf-8":
-            raise file_unreadable_error(exc, file=path, use=REGISTRY_USE) from exc
-        # Read as UTF-16 or UTF-32: "not UTF-8" would be untrue; the decoder's
-        # own text names the encoding.
-        raise CodedValueError(
-            JSON_MALFORMED, file=path, use=REGISTRY_USE, failure=exc
-        ) from exc
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
+        if failed_as_utf8(exc):
+            raise file_unreadable_error(exc, file=path, use=REGISTRY_USE) from exc
         raise CodedValueError(
             JSON_MALFORMED, file=path, use=REGISTRY_USE, failure=exc
         ) from exc

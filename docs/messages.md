@@ -221,7 +221,7 @@ except Exception as exc:
 - A Croissant file a dataset declaration names (`croissant=`, or
   `read_croissant()`) that cannot be read, is over a cap, is not valid JSON
   or is not a JSON object raises a `ValueError` whose `pitloom_code` is
-  `file-unreadable`, `over-cap` or `json-malformed` (its text: `FILE=<file>:
+  `file-unreadable` (`file-unreadable/not-utf8`), `over-cap` or `json-malformed` (its text: `FILE=<file>:
   not valid JSON for the Croissant document; <failure>`); a document with no
   name, `dataset-name-missing`; a file that is absent, `input-not-found`; a URL
   that cannot be fetched, `download-network-failed` or `download-timeout`.
