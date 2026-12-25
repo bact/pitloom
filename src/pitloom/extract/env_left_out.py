@@ -98,15 +98,16 @@ def _headers(path: Path) -> tuple[bytes, str | None] | None:
     try:
         with path.open("rb") as stream:
             block = read_header_block(stream)
-        block.decode("utf-8")
-    except UnicodeDecodeError:
-        return block, METADATA_NOT_UTF8
     except FileNotFoundError:
         return b"", METADATA_ABSENT
     except OSError:
         return b"", METADATA_REFUSED
     except HeaderBlockOverCap:
         return None
+    try:
+        block.decode("utf-8")
+    except UnicodeDecodeError:
+        return block, METADATA_NOT_UTF8
     return block, None
 
 
