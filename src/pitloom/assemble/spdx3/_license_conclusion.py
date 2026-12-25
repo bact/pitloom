@@ -22,7 +22,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._license_elements import (
     LicenseElement,
-    package_license_element,
+    license_element,
 )
 from pitloom.assemble.spdx3._license_relationship import build_license_relationship
 from pitloom.assemble.spdx3.provenance import build_conflict_annotation
@@ -99,7 +99,7 @@ def attach_package_licenses(
     sides: dict[str, LicenceSide] = {}
 
     def add(licence: RootLicence, kind: str, role: str) -> None:
-        element = package_license_element(licence.value, licence.entry, doc, exporter)
+        element = license_element(licence.value, licence.entry, doc, exporter)
         if element is None:
             return
         side = LicenceSide(element, licence.entry, role)
@@ -107,7 +107,7 @@ def attach_package_licenses(
         if (kind, element.spdx_id) in related:
             return
         related.add((kind, element.spdx_id))
-        rel = build_license_relationship(package_id, element, kind, *doc, exporter)
+        rel = build_license_relationship(package_id, element, kind, doc)
         exporter.add_relationship(rel)
 
     for licence in licences.declared:

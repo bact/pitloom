@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -37,8 +37,9 @@ entries come first; fixed entries stay in the last section for history.
   stated one (S).** Found in the #287 review, same on `main`: a file
   tagged `MIT` and `Apache-2.0` with `stated="MIT"` concludes `MIT` and
   drops `Apache-2.0`.
-- [ ] **A reused licence element's comment names the first source only
-  (S).** A file tag that reuses the package's element records no provenance
+- [x] **A reused licence element's comment names the first source only
+  (S).** Fixed by step 7.3b: the claim is on the file, whoever made the
+  element. A file tag that reuses the package's element records no provenance
   of its own unless it was normalised. Folded into the licence rules
   ([license-pr276-followups.md](../license-pr276-followups.md), group B).
 
@@ -93,7 +94,9 @@ entries come first; fixed entries stay in the last section for history.
   verbatim value and the reading's method have no SPDX property either: FG-6
   and FG-7 in [sbom-format-gaps.md](../sbom-format-gaps.md).
   *Found 2026-10-27, combined review of #352 to #357.*
-- [ ] **A shared licence element keeps the first source's provenance (S).** A
+- [x] **A shared licence element keeps the first source's provenance (S).**
+  Fixed by step 7.3b: no licence element holds provenance, and each
+  element with a licence holds its own claim. A
   `MIT License` classifier and a file tagged `MIT` are one `LicenseExpression`;
   its notes (`Method: licenseid_resolution`) describe the first source only and
   the second source's annotation is not written. First-wins is old; the
@@ -176,7 +179,9 @@ entries come first; fixed entries stay in the last section for history.
   ruling (2026-11-28): a separate follow-up. Ended for the main package by
   step 7.2b (a caller's licence is declared), and for a model or dataset
   licence with no entry at all, which is declared; left for an entry that
-  names no source.
+  names no source, still so after 7.3b, which gives it the caller's claim and
+  moves no relationship
+  ([licence-claim-form-models.md](../provenance-taxonomy/wiring-step-7/licence-claim-form-models.md#two-deletions-that-had-to-wait)).
   *Found 2026-11-28, #569 dependency licences declared.*
 - [ ] **An `SPDX-License-Identifier` line in a licence file is read as
   text (S).** A licence file holding only `SPDX-License-Identifier: MIT OR

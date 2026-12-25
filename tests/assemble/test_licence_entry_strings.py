@@ -28,7 +28,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.__about__ import __version__
 from pitloom.assemble.spdx3 import _deps_license_files as files_mod
 from pitloom.assemble.spdx3 import deps_installed
-from pitloom.assemble.spdx3._license_elements import get_or_create_license_element
+from pitloom.assemble.spdx3._license_elements import license_element
 from pitloom.assemble.spdx3.deps import _enrich_from_installed
 from pitloom.assemble.spdx3.deps_license import WeakLicense, emit_weak_license
 from pitloom.assemble.spdx3.provenance import (
@@ -106,23 +106,6 @@ def test_a_project_file(
     assert [licence.entry for licence in declared][-1] == expected
     assert len(declared) == (2 if stated else 1)
     assert metadata.license_concluded is None
-
-
-def test_copyright_notices() -> None:
-    members = {
-        "LICENSE": b"Copyright 2026 A Person\n",
-        "COPYING": b"Copyright 2025 B\n",
-    }
-    metadata = ProjectMetadata(name="p")
-    apply_in_package_license_files(metadata, members, "p.whl", project="p.whl")
-    assert metadata.provenance["copyright_text"] == (
-        "Source: LICENSE, COPYING | File: p.whl | Method: copyright_notice_lines"
-    )
-    alone = ProjectMetadata(name="p")
-    apply_in_package_license_files(alone, {"LICENSE": members["LICENSE"]}, project="p")
-    assert alone.provenance["copyright_text"] == (
-        "Source: LICENSE | Method: copyright_notice_lines"
-    )
 
 
 @pytest.mark.parametrize(
@@ -229,9 +212,8 @@ def test_the_element_builder_names_what_was_rewritten(
 ) -> None:
     doc_uuid = compute_doc_uuid("demo", "1.0", [])
     _clear_doc_counters(doc_uuid)
-    element = get_or_create_license_element(
-        written, _KEY, _make_ci(), "demo", doc_uuid, Spdx3JsonExporter()
-    )
+    doc = (_make_ci(), "demo", doc_uuid)
+    element = license_element(written, _KEY, doc, Spdx3JsonExporter())
     assert element is not None
     assert (element.value, element.provenance) == (value, _KEY + notes)
 

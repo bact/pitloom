@@ -108,6 +108,9 @@ nothing there.
 
 ## 7.3b: the other licence writers (about 450)
 
+**Built** 2026-12-25, but for the two deletions `conflict/1` and a caller's
+string still need: [licence-claim-form-models.md](licence-claim-form-models.md).
+
 **What.** The same for a model file's licence key, a Hub card, `--enrich`, a
 dataset, a source file's `SPDX-License-Identifier` tag (the claim on the file),
 a PyPI record, and one claim for each file of the copyright notices. Today's

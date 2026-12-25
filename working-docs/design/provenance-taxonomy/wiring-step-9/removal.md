@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-24
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -43,11 +43,10 @@ lists still has no `version` entry (question 1).
 
 | Writer | Where | Whose |
 | --- | --- | --- |
-| licences, every route | `core/legacy_licence_entry.py`, `extract/_license*.py`, `_core_metadata_license.py`, `extract/project/*`, `huggingface_fetch.py`, `_content_claims.py` (`record_licence_claim`), `with_rule` in `A3/_conflict_written.py`, `A3/_document_files.py`, `deps_pypi.py`, `enrich/readme.py`, the default labels in `ai.py`, `_document_model.py`, `dataset.py` | step 7, 7.3a to 7.3d |
+| a package's licence strings, built beside each claim for `conflict/1` to copy; no other licence writer is left | `core/legacy_licence_entry.py`, `extract/_license*.py`, `_core_metadata_license.py`, `extract/project/*`, `with_rule` in `A3/_conflict_written.py`, `deps_pypi.py` | step 8, slice 10 |
 | `conflict/1` of a licence | `A3/_license_conclusion.py`, `_document_conflicts.py`; a full-text licence in `core/field_conflict.py` | step 8, slice 10 |
 | `conflict/1` of a dependency's version | `_as_conflict_1` in `A3/_dep_version_record.py`: two locks, a caller's string, a record that breaks a rule. A declared list that two files state (`setup.cfg` and `setup.py` against a lock) is typed (14.1b, built), so only a library caller reaches it | after question 1 |
 | the other untyped fallbacks of `core/field_conflict.py` (`UntypedConflict`) | a candidate with no typed entry, or a typed record that breaks a rule | after slice 10 and question 1: checked at the start of 14.2 |
-| the main package's copyright text; the loom data set's licence; `hf.license_name` and `hf.license_raw` of the Hub's `extra_data` | `extract/copyright_notices.py`, `_loom_claims.py`, `_loom_dataset_meta.py`, `extract/remote/_hub_claims.py` | step 7, 7.3b |
 | the rest of the Hub's `extra_data` entry | `extract/remote/_hub_part_claims.py`: kept for `hf.url`, whose run-record default is ruled and not built | 14.1b, after 7.3b and 9.5b |
 | a model's name cut from an entry that is no claim | `cut_name_entry` in `core/model_name_entry.py` | question 1: only a caller's string reaches it |
 | a library caller's own string | anything that is no typed claim falls into `legacy` (`A3/_provenance_encoders.py`, `fields_statement`) | open: question 1 below |
@@ -57,7 +56,7 @@ lists still has no `version` entry (question 1).
 - **Writers**: the old-form half of `core/legacy_entry.py` (named in 85
   files of `src`; `claim_entry`, `claims_entry`, `record_claim` and
   `stand_in_mark` stay, under the new name of 14.3),
-  `core/legacy_licence_entry.py` (7.3b, which removes it, goes first), `core/claim/_legacy*.py`, the builders in
+  `core/legacy_licence_entry.py` (it goes with `conflict/1` of a licence, slice 10), `core/claim/_legacy*.py`, the builders in
   `core/provenance.py`, the old words of `core/evidence.py`, the `legacy`
   branch, the old comment line, `UntypedConflict`, `ConflictCandidate`,
   `legacy_role`. `sanitize_provenance_text` and `unescape_provenance_value`
@@ -80,11 +79,9 @@ lists still has no `version` entry (question 1).
 
 | Use | Decides | Whose |
 | --- | --- | --- |
-| `is_license_concluded` | declared or concluded | 7.3b |
+| `is_license_concluded` | declared or concluded, for a model's or a dataset's licence whose caller's string names no source | open: [why](../wiring-step-7/licence-claim-form-models.md#two-deletions-that-had-to-wait) |
 | `_entry_rank` in `core/evidence.py` | whether a new fact replaces the one held | 14.1 |
 | `_is_high_signal` | what `detail = "minimal"` keeps | 14.1 |
-| `A3/_license_elements.py` `_is_noted` | whether a licence note is repeated | 7.3 |
-| `extract/_license_family.py` | the `Narrowed-From` tag | 7.3 |
 | `extract/_license.py` `stating_file` | the file a message names | 7.3 |
 | `extract/lock/cascade.py` | the name of the lock passed over, from a caller's string only | 14.1, after question 1 |
 | `extract/project/_optional_dependencies.py` | a claim from a caller's string | 14.1, after question 1 |

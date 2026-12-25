@@ -171,19 +171,17 @@ _KEPT_RULES = (RULE_SOURCE_ORDER, RULE_BASIS_ORDER, RULE_STRENGTH)
 _HIGH_SIGNAL_KEYS = (
     "method",
     "normalized-from",
-    "narrowed-from",
     "deprecated-license-id",
 )
 
 
 def _is_high_signal(entry: dict[str, str]) -> bool:
     """Return whether a parsed field-provenance entry carries high signal: a
-    method, a normalisation, a family narrowed to a licence, a non-manifest
-    source, or a value read from a field other than its own (a licence from
-    the ``classifiers``), a value kept over another source's
-    (:data:`_KEPT_RULES`), or an
-    ``Evidence:`` segment (a fact that was not measured or only declared, which
-    must survive even from a transparent source). A source naming several
+    method, a normalisation, a non-manifest source, or a value read
+    from a field other than its own (a licence from the ``classifiers``), a
+    value kept over another source's (:data:`_KEPT_RULES`), or an
+    ``Evidence:`` segment (a fact that was not measured or only declared, which must
+    survive even from a transparent source). A source naming several
     manifests (``setup.py, setup.cfg``) is a manifest read."""
     if (
         any(entry.get(key) for key in _HIGH_SIGNAL_KEYS)

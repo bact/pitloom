@@ -19,16 +19,10 @@ from dataclasses import dataclass
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._display_text import (
-    LICENSE,
-    LICENSE_RELATIONSHIP,
-)
+from pitloom.assemble.spdx3._display_text import LICENSE, LICENSE_RELATIONSHIP
 from pitloom.assemble.spdx3._document_conflicts import attach_field_conflicts
 from pitloom.assemble.spdx3._license_conclusion import attach_package_licenses
-from pitloom.assemble.spdx3._license_elements import (
-    LicenceDoc,
-    package_license_element,
-)
+from pitloom.assemble.spdx3._license_elements import LicenceDoc, license_element
 from pitloom.assemble.spdx3._license_package_claims import with_licence_claims
 from pitloom.assemble.spdx3._license_relationship import build_license_relationship
 from pitloom.assemble.spdx3.provenance import (
@@ -87,13 +81,13 @@ with_stated_licences`).
     only a library caller gives. The licences of the main package and of a
     dependency are built by
     :mod:`pitloom.assemble.spdx3._license_conclusion`."""
-    found = package_license_element(license_id, "", doc, exporter)
+    found = license_element(license_id, "", doc, exporter)
     if found is None:
         return []
     kind = spdx3.RelationshipType.hasDeclaredLicense
     if entry and is_license_concluded(parse_provenance_value(entry)):
         kind = spdx3.RelationshipType.hasConcludedLicense
-    rel = build_license_relationship(package_spdx_id, found, kind, *doc, exporter)
+    rel = build_license_relationship(package_spdx_id, found, kind, doc)
     exporter.add_relationship(rel)
     element = exporter.object_set.find_by_id(found.spdx_id)
     licenses = _mapped_elements(element, exporter)
@@ -119,11 +113,11 @@ def build_file_declared_license(
     file granularity, nothing to disambiguate against. The claim is on the
     file.
     """
-    element = package_license_element(license_id, "", doc, exporter)
+    element = license_element(license_id, "", doc, exporter)
     if element is None:
         return None
     kind = spdx3.RelationshipType.hasDeclaredLicense
-    return build_license_relationship(file_spdx_id, element, kind, *doc, exporter)
+    return build_license_relationship(file_spdx_id, element, kind, doc)
 
 
 @dataclass
@@ -167,7 +161,7 @@ def apply_dependency_license(
     metadata: DependencyLicence,
     files: Sequence[StatedLicence],
     dep_package: spdx3.software_Package,
-    doc: tuple[spdx3.CreationInfo, str, str],
+    doc: LicenceDoc,
     exporter: Spdx3JsonExporter,
     *,
     variant: LicenseVariant = DEFAULT_LICENSE_VARIANT,
@@ -216,7 +210,7 @@ def apply_dependency_license(
 def emit_weak_license(
     weak: WeakLicense,
     dep_package: spdx3.software_Package,
-    doc: tuple[spdx3.CreationInfo, str, str],
+    doc: LicenceDoc,
     exporter: Spdx3JsonExporter,
     entries: dict[str, str] | None,
 ) -> None:

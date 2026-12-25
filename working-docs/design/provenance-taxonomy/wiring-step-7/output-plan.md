@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -211,7 +211,7 @@ Second reading. What each slice owes beyond the CLI:
 | step 5, what is left (tree, hash entries, the run-record default for packages) | `deps.py`, `deps_installed.py`, `_run_record.py` | 7.2c and 7.3a each touch the first two. The run-record default is the same mechanism as question 3: one builder does both, or in turn |
 | `setup.py` and `setup.cfg` ([setuptools-config-followups.md](../../setuptools-config-followups.md); step 8 Q14, ruled B, not built) | `_setuptools_build.py`, `_setuptools_conflicts.py`, `core/project.py` (500 lines) | 7.2b sets a new field where these set `license_name`; 7.2a adds the field first, so the rest is one line |
 | step 8, 8.1c and 8.2c | `deps_license.py` or its successor | start after 7.2c and after 7.3d. Until then `conflict/1` stays |
-| step 9, the switch that removes today's strings | `core/legacy_licence_entry.py`, `is_license_concluded` | 7.3b deletes both; `scripts/legacy_remainder` counts them |
+| step 9, the switch that removes today's strings | `core/legacy_licence_entry.py`, `is_license_concluded` | neither could go in 7.3b ([why](licence-claim-form-models.md#two-deletions-that-had-to-wait)); `scripts/legacy_remainder` counts them |
 | companion files of a model (#809, rulings) | `_model_sidecar_folder.py` | 7.2f uses its folder check; no licence is read there today |
 
 ## Questions for the owner

@@ -24,10 +24,10 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._license_elements import (
     LicenseElement,
-    get_or_create_license_element,
+    license_element,
 )
 from pitloom.assemble.spdx3._license_relationship import build_license_relationship
-from pitloom.assemble.spdx3.deps_license import build_license_elements
+from pitloom.assemble.spdx3.deps_license import add_stated_license
 from pitloom.assemble.spdx3.provenance import (
     is_license_concluded,
     parse_provenance_value,
@@ -35,7 +35,7 @@ from pitloom.assemble.spdx3.provenance import (
 from pitloom.core.license_text_ref import text_ref
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.export.spdx3_json import Spdx3JsonExporter
-from tests._license_graph import two_packages
+from tests._license_graph import graph_of, new_document, two_packages
 
 from .conftest import _make_ci
 
@@ -54,14 +54,13 @@ from .conftest import _make_ci
     ],
     ids=["60", "61", "80", "multi-line"],
 )
-def test_get_or_create_license_element_names_it_short(value: str, name: str) -> None:
+def test_a_licence_element_has_a_short_name(value: str, name: str) -> None:
     doc_uuid = compute_doc_uuid("longlicense", "1.0", [])
     _clear_doc_counters(doc_uuid)
     exporter = Spdx3JsonExporter()
 
-    element = get_or_create_license_element(
-        value, "Source: test", _make_ci(), "longlicense", doc_uuid, exporter
-    )
+    doc = (_make_ci(), "longlicense", doc_uuid)
+    element = license_element(value, "Source: test", doc, exporter)
 
     assert element is not None
     wrapper = exporter.object_set.obj_by_id[element.spdx_id]
@@ -104,32 +103,28 @@ def test_is_license_concluded_only_without_a_source(
     assert is_license_concluded(parse_provenance_value(provenance)) is concluded
 
 
-def test_build_license_elements_single_candidate_transparent_source_is_declared() -> (
-    None
-):
-    """build_license_elements() in single-candidate mode, given a
-    transparent/method-less provenance, must return (rel_declared,
-    None) -- not silently return None for both halves, which would leave
-    the caller with no relationship to add at all for a value it does
-    have."""
-    doc_uuid = compute_doc_uuid("single-candidate", "1.0", [])
-    _clear_doc_counters(doc_uuid)
-    exporter = Spdx3JsonExporter()
-    ci = _make_ci()
-
-    rel_declared, rel_concluded = build_license_elements(
-        license_id="MIT",
-        package_spdx_id="https://example.com/Package-1",
-        license_provenance="Source: pyproject.toml | Field: project.license_concluded",
-        creation_info=ci,
-        doc_name="single-candidate",
-        doc_uuid=doc_uuid,
-        exporter=exporter,
-    )
-
-    assert rel_concluded is None
-    assert rel_declared is not None
-    assert rel_declared.relationshipType == spdx3.RelationshipType.hasDeclaredLicense
+@pytest.mark.parametrize(
+    ("entry", "kind"),
+    [
+        ("Source: pyproject.toml | Field: x", "hasDeclaredLicense"),
+        ("", "hasDeclaredLicense"),
+        # A library caller's words that name no source.
+        ("Field: license", "hasConcludedLicense"),
+    ],
+    ids=["source", "no-entry", "no-source"],
+)
+def test_a_stated_licence_is_one_relationship(entry: str, kind: str) -> None:
+    """The licence of a model or a dataset: its element and one relationship,
+    neither with provenance; nothing for a blank value."""
+    exporter, ci, doc_uuid = new_document("one")
+    doc = (ci, "one", doc_uuid)
+    assert not add_stated_license(" ", "https://x/1#P", entry, doc, exporter)
+    found = add_stated_license("MIT", "https://x/1#P", entry, doc, exporter)
+    (_, element), (_, relationship) = found
+    assert isinstance(element, spdx3.simplelicensing_LicenseExpression)
+    assert isinstance(relationship, spdx3.Relationship)
+    assert relationship.relationshipType == getattr(spdx3.RelationshipType, kind)
+    assert not [e for e in graph_of(exporter) if e["type"] == "Annotation"]
 
 
 def test_build_license_relationship_raises_when_relationship_build_fails() -> None:
@@ -140,14 +135,9 @@ def test_build_license_relationship_raises_when_relationship_build_fails() -> No
     with pytest.raises(ValueError, match="Failed to build relationship"):
         build_license_relationship(
             None,  # type: ignore[arg-type]
-            LicenseElement(
-                "http://spdx.org/spdxdocs/license-1", "MIT", "", True, False
-            ),
+            LicenseElement("http://spdx.org/spdxdocs/license-1", "MIT", ""),
             spdx3.RelationshipType.hasDeclaredLicense,
-            ci,
-            "doc",
-            "uuid",
-            Spdx3JsonExporter(),
+            (ci, "doc", "uuid"),
         )
 
 

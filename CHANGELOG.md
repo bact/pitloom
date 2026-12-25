@@ -311,6 +311,8 @@ and this project adheres to
 - The licences of a project or dependency are claims in one provenance field,
   `license`, on the package; none on the licence element, no `license_concluded`
   ([#000])
+- The licence of a model, a dataset or a source file is a claim on it, and a
+  copyright text one for each licence file, of a dependency too ([#000])
 
 ### Fixed
 

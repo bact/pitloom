@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -137,7 +137,7 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
 | `File` | `Container`, or the label itself |
 | `Normalized-From` | `Written` |
 | `Deprecated-License-Id` | `Superseded` |
-| `Narrowed-From` (2026-12-23, the 16th key) | `Rule: narrowed` on the conclusion, the family a claim of its own |
+| `Narrowed-From` (2026-12-23; removed in 7.3b, never released) | `Rule: narrowed` on the conclusion, the family a claim of its own |
 | `Method` | `Method` (class) and `Technique` |
 | `Role` | `Asserter` and `Basis` |
 | `Evidence` | `Basis` |

@@ -34,7 +34,7 @@ record and the `Source` of a dataset file read with no label.
 | --- | --- | --- |
 | Schema address | `https://pitloom.dev/provenance/fields/1` | `https://bact.github.io/pitloom/provenance/fields/2` (`conflict/1` and `conflict/2` at the new address too) |
 | `[tool.pitloom.provenance] schema` | `"pitloom/1"` | `"pitloom/2"`; `"pitloom/1"` stops the run with `ERROR: ... [config-invalid]` |
-| `fields` statement | one map, `fields`, of entries `source`, `location`, `method`, `note`, `package`, `rule`, `tool` | `field` (claim records: `source`, `kind`, `location`, `container`, `asserter`, `method`, `technique`, `basis`, ...), `legacy` (entries of the 0.25.2 form, such as a model's licence), `stand_in`, `source_outcome` |
+| `fields` statement | one map, `fields`, of entries `source`, `location`, `method`, `note`, `package`, `rule`, `tool` | `field` (claim records: `source`, `kind`, `location`, `container`, `asserter`, `method`, `technique`, `basis`, ...), `legacy` (entries of the 0.25.2 form, such as a text a library caller gave), `stand_in`, `source_outcome` |
 | Source part `Listed` (`listed` in a claim record) | none | a file's name as its directory lists it, only when it differs from the NFC `Source`: written for a model file read from disk, for the project file a version was read from and for a project file's header and content type, whose `Source` is now NFC (a name stored decomposed was written as listed); a name already NFC is unchanged |
 | Name of an element for a file on disk | as its directory lists it | NFC: the `name` of a project file's and directory's `software_File`, and the file name in a model file's `pkg:generic` PURL (`caf%C3%A9.gguf`, was `cafe%CC%81.gguf`); ids and registry keys do not change; a name already NFC and an archive member's name are unchanged |
 | Ids of an SBOM for a file whose name is stored decomposed | made from the name as listed | change once: a model named by its file's stem, a dataset named by its card's directory or by a path given to `loom`, and a `loom` file outside the registry root are named in NFC before the document namespace and ids are made, so one file gives the same ids on every OS; a name already NFC, and a name a file states (`[project] name`, a GGUF `general.name`), are unchanged |
@@ -64,7 +64,7 @@ record and the `Source` of a dataset file read with no label.
 | Main package | `urls` | `project_url.<label>`, one per URL label |
 | Main package | `dependencies`, `locked_dependencies` | `dependency`, `locked_dependency` |
 | Dataset read from a Croissant file through the library | `dataset_types` | `dataset_type` |
-| Dataset, from a Croissant file or a dataset card, but its licence | `Source: c.json \| Field: version` | a claim: `Source: c.json \| Kind: card \| Location: #/version \| ...`; none for `keywords` |
+| Dataset, from a Croissant file or a dataset card | `Source: c.json \| Field: version` | a claim: `Source: c.json \| Kind: card \| Location: #/version \| ...`; none for `keywords` |
 | Dataset a local model card lists | `Method: yaml_frontmatter` or `hub_dataset_id` | a claim: `Kind: card`, `Location: #/datasets/<n>`; `Technique: url-path` for a name picked out of a page's address |
 | Main package fetched from PyPI | `download_location` | `download_url` |
 | Dependency | `originatedBy` | `author` |
@@ -72,6 +72,8 @@ record and the `Source` of a dataset file read with no label.
 | Dependency | `dependencies` | `dependency` |
 | Dependency | `declared_constraint` | none: no element holds the requirement text |
 | Main package, dependency | `license`, of the first licence declared, on the package or the licence element; nothing for the one concluded | `license`, on the package alone: a claim for each licence declared and one for the licence concluded, with the `Rule` that decided it ([the licence claims](metadata-provenance-licences.md#the-licence-claims-of-a-package)) |
+| AI model, dataset, source file | `license`, on the element or on the licence element or the relationship to it: `Source: README.md \| Method: yaml_frontmatter`, `Source: a.py \| Field: SPDX-License-Identifier` | `license`, on the element alone, a claim for each licence declared ([the licence claims](metadata-provenance-licences.md#the-licence-claims-of-a-model-a-dataset-or-a-file)) |
+| Main package, dependency | `copyright_text`: `Source: LICENSE, COPYING \| Method: copyright_notice_lines`; none of a dependency | `copyright_text`, a claim for each file: `Source: LICENSE \| Kind: package-file \| Asserter: originator \| Method: parsed \| Technique: copyright-lines \| Basis: declared` |
 | Dependency | `version` (a `note`) | `version`, a claim (`Kind: environment`, `lock-file` or `pin-file`; `caller` for a list a library caller gives) |
 | AI model | `hyperparameters.<key>`, `properties.<key>` | `hyperparameter.<key>`, `property.<key>` |
 | AI model | `inputs`, `outputs`, `datasets`, `originators` | `input`, `output`, `dataset`, `author` |
@@ -135,7 +137,7 @@ Metadata provenance/2: author: Source: installed metadata | Kind: environment | 
 
 | What | 0.25.2 | Now |
 | --- | --- | --- |
-| `loom` SDK argument of the four `add_*dataset` functions | `declared_license=` | `license_declared=`; the old one raises `TypeError`. The licence entry's `Field:` (`legacy.license.location` in the Annotation) names the new one |
+| `loom` SDK argument of the four `add_*dataset` functions | `declared_license=` | `license_declared=`; the old one raises `TypeError`. The licence claim's `Location` names the new one |
 | Flag | `--content-type-method` | `--content-type-detector`; the old flag exits 2 (`unrecognized arguments`) |
 | Config key | `[tool.pitloom.content-type] method` | `detector`; the old key is not read, and its `[config-unknown-key]` warning names the new one |
 | Fragment entry key | `role` | `describes`; as for `method` |

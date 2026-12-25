@@ -1,6 +1,6 @@
 ---
 Created: 2026-05-10
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -75,7 +75,7 @@ document.py build()              document.py build_model()
       └──────────────────┬────────────────────┘
                          │
                  ai.py add_ai_models()
-                 deps_license.py build_license_elements()
+                 deps_license.py add_stated_license()
                    └─ _license_elements.py (the one builder)
                         classify_license(): expression │ text │
                                             NOASSERTION │ NONE │ absent
@@ -284,16 +284,17 @@ records a human-readable source description, for example:
 
 ```text
 Source: pyproject.toml | Field: project.license
-Source: Hugging Face Hub | File: LICENSE | Method: licenseid_detection
-Source: model.pt2 | Field: extra/license
+Source: LICENSE | Kind: package-file | Container: https://huggingface.co/o/m | Method: matched | Technique: license-text
+Source: model.pt2 | Kind: artifact-content | Location: m/extra/license
 ```
 
 ## Stage 3: assemble and export
 
-### `build_license_elements()` -- `assemble/spdx3/deps_license.py`
+### `add_stated_license()` -- `assemble/spdx3/deps_license.py`
 
-This shared helper is called by every code path that needs to emit
-licence relationships. It asks `get_or_create_license_element()`
+This helper writes the licence of a model or a dataset; a package's goes
+through `_license_conclusion.py` and a file's through
+`build_file_declared_license()`. Each asks `license_element()`
 (`assemble/spdx3/_license_elements.py`, the one builder; see
 [license-typing.md](license-typing.md)) for the element, then builds the
 relationship(s):
@@ -310,12 +311,8 @@ relationship(s):
    text as written less leading blank space and final line breaks, first
    seen; deduplicated on the stripped text) is created, with `name` (first
    line, at most 60 characters). Several `License ::` classifiers give one
-   element each. Its
-   provenance (`comment`, `"Metadata provenance: license: <provenance>"`,
-   and an Annotation) is written only when high-signal at the
-   default `detail = "minimal"` -- a non-manifest source, a `Method`, a
-   `Normalized-From`/`Deprecated-License-Id` note -- and always at
-   `detail = "full"` (`filter_high_signal()`).
+   element each. It holds no
+   provenance, as others share it.
    `NOASSERTION`/`UNKNOWN`/`NONE` create no element: the relationship's `to`
    is the named individual.
 4. A `hasDeclaredLicense` or `hasConcludedLicense` relationship is built
@@ -323,12 +320,12 @@ relationship(s):
    dependency's statements also give one concluded licence, see
    [root-licence-conclusion.md](root-licence-conclusion.md)).
 
-A note about how the value changed (`Normalized-From`, `Tool`,
-`Deprecated-License-Id`) goes on the new element, or, when the element
-already existed, on this source's relationship; for an individual always
-on the relationship.
+The claim of the licence, and how its value was changed, is on the element
+that has the licence (`_license_package_claims.py`; see
+[licence-claim-form-models.md](../design/provenance-taxonomy/wiring-step-7/licence-claim-form-models.md)).
 
-The caller is responsible for adding the relationships to the exporter.
+The caller of `build_file_declared_license()` adds the relationship to the
+exporter.
 
 ### Call sites
 
@@ -466,7 +463,7 @@ file, so the surviving header path is proven untouched.
 | `src/pitloom/extract/ai_model/pytorch_pt2.py` | PT2 archive `extra/license` entry |
 | `src/pitloom/core/project.py` | `ProjectMetadata.license_name` field |
 | `src/pitloom/core/ai_metadata.py` | `AiModelMetadata.license` field |
-| `src/pitloom/assemble/spdx3/deps_license.py` | `build_license_elements()`, `build_file_declared_license()`, `WeakLicense`/`emit_weak_license()` |
+| `src/pitloom/assemble/spdx3/deps_license.py` | `add_stated_license()`, `build_file_declared_license()`, `WeakLicense`/`emit_weak_license()` |
 | `src/pitloom/assemble/spdx3/_license_elements.py` | the one licence element builder |
 | `src/pitloom/assemble/spdx3/_licensing_profiles.py` | licensing profiles from the graph |
 | `src/pitloom/core/license_individuals.py` | the named licence individuals table |
@@ -480,4 +477,4 @@ file, so the surviving header path is proven untouched.
 | `tests/assemble/test_license_detection.py`, `tests/assemble/test_license_normalization.py` | Unit tests for `_license.py` utilities (split from the former `tests/test_license.py`; see `cli-test-coverage-roadmap.md`) |
 | `tests/core/generator/test_generator_project_enrichment.py`, `tests/core/generator/test_generator_project_structure.py` | End-to-end licence export tests with fixture files (split from the former `tests/test_generator.py`; see `cli-test-coverage-roadmap.md`) |
 | `tests/assemble/test_license_files_not_listed.py` | Declared `[project.license-files]` yield no SBOM element (library, Hatchling hook, vendored real-world fixtures) |
-| `tests/assemble/test_deps_license.py` | Unit tests for `build_license_elements()`/`is_license_concluded()`/`get_or_create_license_element()`, split out of `test_deps_enrichment_pypi_fallback.py` to stay under the file-size soft limit |
+| `tests/assemble/test_deps_license.py` | Unit tests for `add_stated_license()`/`is_license_concluded()`/`license_element()`, split out of `test_deps_enrichment_pypi_fallback.py` to stay under the file-size soft limit |
