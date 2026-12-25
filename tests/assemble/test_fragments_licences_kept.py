@@ -336,6 +336,13 @@ def test_a_reference_to_the_same_text_is_one_licence(
         assert [e["type"] for e in graph].count(_EXPRESSION) == 1
 
 
+def test_a_reference_the_expression_does_not_use_tells_nothing(tmp_path: Path) -> None:
+    files = [_mapping(tmp_path, n, f"Text {n}.", "MIT", True) for n in ("one", "two")]
+    for order in itertools.permutations(files):
+        graph = merge_files(tmp_path, order)
+        assert [e["type"] for e in graph].count(_EXPRESSION) == 1
+
+
 def _as(whose: str, tmp: Path) -> Path:
     """An SBOM of the project that concludes MIT, one document for each
     *whose* its provenance says the conclusion is."""
