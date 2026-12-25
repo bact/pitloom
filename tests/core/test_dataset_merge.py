@@ -389,6 +389,9 @@ def test_a_family_with_no_entry_gives_way_too(
     refs = [_ref("trainedOn", license=v) for v in ("BSD License", "BSD-3-Clause")]
     metadata = _one(refs).metadata
     assert (metadata.license, metadata.provenance) == ("BSD-3-Clause", {})
+    entry = {"license": "Source: a.json | Field: license"}
+    refs[1] = _ref("trainedOn", license="BSD-3-Clause", provenance=entry)
+    assert _one(refs).metadata.provenance == entry
     assert not caplog.records
     assert _one([refs[0], _ref("testedOn", license="MIT")]).metadata.license == (
         "BSD License"
