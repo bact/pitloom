@@ -106,7 +106,7 @@ def test_verbose_for_a_model_prints_what_loom_model_prints(
     assert f"INFO: MODEL_FILE={file}" in said["generate"]
 
 
-def test_verbose_for_a_model_folder_leaves_the_file_to_its_own_line(
+def test_verbose_for_a_model_folder_names_the_file_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     folder = tmp_path / "m"
@@ -117,5 +117,5 @@ def test_verbose_for_a_model_folder_leaves_the_file_to_its_own_line(
     _run(["generate", str(folder), "--offline", "-o", out, "-v"], monkeypatch)
     err = capsys.readouterr().err
     assert f"INFO: OUTPUT_PATH={out}" in err
-    assert "MODEL_FILE" not in err and _NO_EFFECT not in err
+    assert err.count("MODEL_FILE") == 1 and _NO_EFFECT not in err
     assert err.count("reading this AI model file") == 1

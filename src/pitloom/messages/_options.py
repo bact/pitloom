@@ -98,7 +98,8 @@ OPTION_NO_EFFECT: Final = Message(
     "is not applied. The FILE= line is a --config file (loom.run's "
     "pitloom_config) with no [tool.pitloom] table: a wrong file, most often. A "
     "creation-tool beside no-creation-tool = true in one configuration is "
-    "the setting not used.",
+    "the setting not used, said by the run that writes no creation tool for "
+    "it: neither flag of the two was given.",
     did="Ran as if it were not given; the run goes on.",
     effect="none",
     actor="caller",

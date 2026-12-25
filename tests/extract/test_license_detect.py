@@ -38,6 +38,7 @@ from pitloom.extract._license_file_name import (
     first_license_names,
     pick_license_names,
 )
+from pitloom.logging_config import configure_logging
 from tests._symlink import CAN_SYMLINK, case_sensitive
 from tests._unreadable import deny
 
@@ -149,29 +150,52 @@ def test_directory_adapter_matches_the_bytes_core(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "codemeta",
+    ("codemeta", "said"),
     [
-        b"[]",
-        b'"MIT"',
-        b"3",
-        b"null",
-        b"{",
-        b'{"license": "\xff"}',
-        b'{"license": "MIT", "n": ' + b"9" * 5000 + b"}",
-        b"[" * 100_000 + b"]" * 100_000,
+        (b"[]", "not a JSON object for license files [json-malformed]"),
+        (b'"MIT"', "not a JSON object for license files [json-malformed]"),
+        (b"3", "not a JSON object for license files [json-malformed]"),
+        (b"null", "not a JSON object for license files [json-malformed]"),
+        (b"{", "not valid JSON for license files; "),
+        (b'{"license": "\xff"}', "could not read for license files; not UTF-8"),
+        (
+            b'{"license": "MIT", "n": ' + b"9" * 5000 + b"}",
+            "JSON not parsed for license files; an integer of too many digits "
+            "[json-malformed]",
+        ),
+        (
+            b"[" * 250_000,
+            "JSON not parsed for license files; arrays and objects nested too "
+            "deeply [json-malformed]",
+        ),
     ],
     ids=["list", "text", "number", "null", "syntax", "latin-1", "digits", "deep"],
 )
 def test_a_codemeta_json_that_gives_no_object_states_nothing(
-    tmp_path: Path, codemeta: bytes
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], codemeta: bytes, said: str
 ) -> None:
-    """A JSON array does not crash detection (``list.get``)."""
+    """Skipped with one ``WARNING:``, however often it is read; the other
+    sources are read."""
+    configure_logging()
     files = {"codemeta.json": codemeta, "LICENSE": b"MIT\n"}
     for name, raw in files.items():
         (tmp_path / name).write_bytes(raw)
     expected = [("MIT\n", "Source: LICENSE", "LICENSE")]
     assert _rows(collect_license_candidates(tmp_path)) == expected
     assert _rows(license_candidates_from_members(files)) == expected
+    (line,) = capsys.readouterr().err.splitlines()
+    assert line.startswith(f"WARNING: FILE=codemeta.json: {said}")
+    license_candidates_from_members(files, "p-1.0.tar.gz")
+    assert "FILE=p-1.0.tar.gz:codemeta.json: " in capsys.readouterr().err
+
+
+def test_an_absent_codemeta_json_is_silent(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    configure_logging()
+    (tmp_path / "LICENSE").write_bytes(b"MIT\n")
+    assert len(collect_license_candidates(tmp_path)) == 1
+    assert not capsys.readouterr().err
 
 
 _OUTSIDE = "could not read for license files; outside the project directory"

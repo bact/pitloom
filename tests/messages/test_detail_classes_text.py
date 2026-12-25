@@ -49,7 +49,7 @@ from tests.messages.test_detail_classes import (
 pytestmark = pytest.mark.platform  # projects, lock files, the entry point
 
 _OVERLONG = "1" * (MAX_VERSION_NUMBER_DIGITS + 1)
-_PARSER = "src/pitloom/cli/parser.py"
+_PARSER = "src/pitloom/cli/_parser_creation.py"
 _OPTIONS = "src/pitloom/cli/options.py"
 _ID_ARGS = "src/pitloom/cli/_id_args.py"
 _GATE = "src/pitloom/core/extra_gate.py"
@@ -68,7 +68,7 @@ _POETRY = (
 
 
 def _option(
-    function: str, file: str, *argv: str, name: str = "TypeError", tag: str = ""
+    function: str, file: str, *argv: str, name: str = "TypeError", **more: str
 ) -> Case:
     """``loom *argv``, refused by ``argparse.Argument<name>`` raised in
     *function*."""
@@ -78,8 +78,7 @@ def _option(
         (file, function),
         "detail",
         lambda env: cli(env, *argv),
-        code="option-invalid",
-        tag=tag,
+        **{"code": "option-invalid", **more},  # type: ignore[arg-type]
     )
 
 
@@ -349,6 +348,21 @@ _ARGPARSE_CASES = [
         for action, flag, value in (
             ("_CreatorTypeAction", "--creator-type", "person"),
             ("_CreatorEmailAction", "--creator-email", "a@example.com"),
+        )
+    ),
+    *(
+        _option(
+            f"{action}.__call__",
+            _PARSER,
+            "project",
+            *argv,
+            name="Error",
+            tag=action,
+            code="option-conflict",
+        )
+        for action, argv in (
+            ("_CreationToolAction", ["--no-creation-tool", "--creation-tool", "x"]),
+            ("_NoCreationToolAction", ["--creation-tool", "x", "--no-creation-tool"]),
         )
     ),
 ]

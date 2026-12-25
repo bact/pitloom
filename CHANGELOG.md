@@ -488,9 +488,9 @@ and this project adheres to
 - An option with nothing to act on is said: `--allow-mismatch` without `--sbom`,
   `--update-id-registry` without a registry ([#000])
 - JSON, TOML or card YAML over a nesting or integer digit limit is "not parsed",
-  no longer "not valid"; no such file ends a run uncoded ([#000])
-- `embed-wheel --sbom` with several wheels: a refused SBOM is one `ERROR:` and
-  changes no wheel ([#000])
+  no longer "not valid"; a `codemeta.json` not read is said ([#000])
+- `embed-wheel --sbom` with several wheels: a refused SBOM is refused once, not
+  once per wheel, and changes no wheel ([#000])
 - `loom generate -v` on a model prints what `loom model -v` prints; a card or
   `sbom-basename` `WARNING:` is said once ([#000])
 

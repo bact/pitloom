@@ -106,7 +106,7 @@ def generate_env_sbom(
 
     doc = DocumentModel(
         project=project_metadata,
-        creation_metadata=creation_metadata or cfg.creation_metadata,
+        creation_metadata=creation_metadata or cfg.used_creation_metadata(),
         ai_models=[],
     )
     exporter = build_deployed(

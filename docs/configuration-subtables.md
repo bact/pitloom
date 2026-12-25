@@ -119,7 +119,7 @@ files = [
 | :-- | :--- | :------ | :------- | :------ |
 | `creation-datetime` | string (ISO 8601) | *(current time)* | `--creation-datetime` | Overrides the SBOM's recorded creation timestamp. |
 | `creation-comment` | string | `null` | `--creation-comment` | Free-text comment on `CreationInfo`. |
-| `no-creation-tool` | bool | `false` | `--no-creation-tool` | Omit the default `"Pitloom"` creation-tool entry. `true` wins over a `creation-tool` also set, with a `WARNING:`. |
+| `no-creation-tool` | bool | `false` | `--no-creation-tool` | Omit the default `"Pitloom"` creation-tool entry. `true` wins over a `creation-tool` also set, with a `WARNING:` unless `--creation-tool` or `--no-creation-tool` decides. |
 
 **`creation-datetime` resolution order:** an explicit pin here (or
 `--creation-datetime`) always wins when set -- it is a deliberate,

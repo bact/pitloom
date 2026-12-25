@@ -262,7 +262,7 @@ def enrich_model(
     exporter = build_enrichment_fragment(
         model,
         results,
-        creation_metadata or cfg.creation_metadata,
+        creation_metadata or cfg.used_creation_metadata(),
         entity_spdx_id=entity_spdx_id,
         base_doc_identity=base_doc_identity,
         registry=resolved_registry,

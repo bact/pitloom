@@ -44,7 +44,11 @@ from pitloom.core._config_read import (
     _require_choice,
     checked_basename_setting,
 )
-from pitloom.core._config_types import _DEFAULT_PROVENANCE_SCHEMA, PitloomConfig
+from pitloom.core._config_types import (
+    _DEFAULT_PROVENANCE_SCHEMA,
+    ConfigSource,
+    PitloomConfig,
+)
 from pitloom.core._project_toml import load_project_toml
 from pitloom.core.creation import (
     Creator,
@@ -53,7 +57,6 @@ from pitloom.core.creation import (
     iso_datetime_or_none,
 )
 from pitloom.core.credential_policy import read_accept_key, read_mode_key
-from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.provenance import (
     KNOWN_PROVENANCE_SCHEMAS,
     VALID_PRESERVE_SOURCE_METADATA,
@@ -205,28 +208,16 @@ def _read_use_lockfile_setting(pitloom_data: dict[str, Any]) -> bool:
     return _read_bool_setting(pitloom_data, "use-lockfile", True)
 
 
-#: What loses to ``no-creation-tool = true``, and why it does nothing.
-_CREATION_TOOL = "tool.pitloom.creation-tool"
-_NO_TOOL_WINS = (
-    "with tool.pitloom.creation.no-creation-tool = true, which wins: no "
-    "creation tool is recorded"
-)
-
-
 def _apply_no_creation_tool(
-    creation_data: dict[str, Any], tools: list[Tool] | None, source: str | None
-) -> list[Tool] | None:
-    """Apply ``[tool.pitloom.creation] no-creation-tool``: it wins over a
-    ``creation-tool`` also set, with one ``WARNING:`` a run for *source*, the
-    file read (``None``: no file)."""
+    creation_data: dict[str, Any], tools: list[Tool] | None
+) -> tuple[list[Tool] | None, bool]:
+    """The tools ``[tool.pitloom.creation] no-creation-tool`` leaves, and
+    whether it wins over a ``creation-tool`` also set."""
     key = _present_key(creation_data, ("no-creation-tool", "no_creation_tool"))
     no_creation_tool = creation_data.get(key)
     if no_creation_tool is not None and not isinstance(no_creation_tool, bool):
         raise config_invalid(_CREATION.at(key), "boolean", got=no_creation_tool)
-    if no_creation_tool and tools:
-        subject = source or _PITLOOM.text
-        warn_no_effect(subject, (_CREATION_TOOL,), _NO_TOOL_WINS, once=subject)
-    return [] if no_creation_tool else tools
+    return ([], bool(tools)) if no_creation_tool else (tools, False)
 
 
 def _pick_str(
@@ -367,7 +358,9 @@ def _parse_pitloom_config(
     use_lockfile = _read_use_lockfile_setting(pitloom_data)
 
     creators = _read_creators(pitloom_data)
-    tools = _apply_no_creation_tool(creation_data, _read_tools(pitloom_data), source)
+    tools, tools_unused = _apply_no_creation_tool(
+        creation_data, _read_tools(pitloom_data)
+    )
 
     creation_datetime = _read_creation_datetime(creation_data, pitloom_data)
     creation_comment = _picked(
@@ -389,6 +382,9 @@ def _parse_pitloom_config(
         sbom_basename_given=sbom_basename_given,
         creators=creators,
         tools=tools,
+        tools_unused=(
+            ConfigSource.of(source or _PITLOOM.text, path) if tools_unused else None
+        ),
         creation_datetime=creation_datetime,
         creation_comment=creation_comment,
         id_registry=id_registry,

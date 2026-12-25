@@ -314,7 +314,7 @@ def _generate_embed_sbom_json(
             wheel_path,
             wheel_metadata,
             cfg,
-            creation_metadata or cfg.creation_metadata,
+            creation_metadata or cfg.used_creation_metadata(),
             resolve_registry(
                 id_registry,
                 cfg.id_registry,
@@ -368,7 +368,7 @@ def _generate_embed_sbom_json(
             registry_base_dir(proj_root),
             refuse_credentials=cfg.credential_policy.refuse,
         ),
-        creation_metadata or cfg.creation_metadata,
+        creation_metadata or cfg.used_creation_metadata(),
         wheel_path=wheel_path,
         build_options=settled_build_options,
         file_cache=file_cache,

@@ -158,10 +158,11 @@ def _resolve_creators(
 
 def _resolve_tools(
     args: argparse.Namespace,
-    config_tools: list[Tool] | None,
+    config: PitloomConfig,
     config_source: str,
 ) -> _ResolvedTools:
-    """Resolve the tool list."""
+    """Resolve the tool list, *config*'s only when no flag decides
+    (:meth:`~pitloom.core.config.PitloomConfig.used_tools`)."""
     if args.no_creation_tool:
         return _ResolvedTools(value=[], source="command-line")
     cli_tools: list[str] | None = args.creation_tools
@@ -170,6 +171,7 @@ def _resolve_tools(
             value=[Tool(name=name) for name in cli_tools],
             source="command-line",
         )
+    config_tools = config.used_tools()
     if config_tools is not None:
         return _ResolvedTools(value=config_tools, source=config_source)
     return _ResolvedTools(value=None, source="default")
@@ -185,7 +187,7 @@ def _resolve_creation_metadata(
     default_creation = CreationMetadata()
     return _ResolvedCreationMetadata(
         creators=_resolve_creators(args, pitloom_config.creators, config_source),
-        tools=_resolve_tools(args, pitloom_config.tools, config_source),
+        tools=_resolve_tools(args, pitloom_config, config_source),
         creation_datetime=_resolve_creation_field(
             args.creation_datetime,
             pitloom_config.creation_datetime,

@@ -228,6 +228,21 @@ def test_what_only_the_fragment_holds_is_escaped_and_said_per_fragment(
     ]
 
 
+@pytest.mark.parametrize(
+    "over", ["1", "[" * 600 + "]" * 600, "9" * 5000], ids=["read", "deep", "digits"]
+)
+def test_a_control_written_as_a_json_escape_is_escaped_past_a_parser_limit(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, over: str
+) -> None:
+    text = r'{"a":"\u001b[31m \\u001b \u202E","n":' + over + "}"
+    held = _model(ai_informationAboutApplication=text)
+    graph, lines = _merge(tmp_path, caplog, _base(), [held])
+    shown = _one(graph)["ai_informationAboutApplication"]
+    assert shown.startswith(r'{"a":"\\u001b[31m \\u001b \\u202e","n":')
+    said = [line for line in lines if _ESCAPED in line]
+    assert said == [_said(0, _MODEL, "ai_informationAboutApplication")]
+
+
 @pytest.mark.parametrize("raw_first", [True, False], ids=["raw-first", "raw-last"])
 def test_one_name_raw_and_escaped_is_one_name_in_either_order(
     raw_first: bool, tmp_path: Path, caplog: pytest.LogCaptureFixture

@@ -429,7 +429,7 @@ def generate_project_sbom(
             cleanup_discovery()
 
     doc = DocumentModel(
-        creation_metadata=creation_metadata or cfg.creation_metadata,
+        creation_metadata=creation_metadata or cfg.used_creation_metadata(),
         ai_models=ai_models,
         acquisition=acquisition,
         git_state=git_state,

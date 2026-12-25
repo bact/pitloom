@@ -112,6 +112,7 @@ pitloom/
 │       │   ├── options_config.py  # args -> library kwargs/ConfigOverrides map; --config loading
 │       │   ├── options_resolve.py  # CLI > --config > pyproject.toml > default resolution
 │       │   ├── parser.py  # argparse tree: parent parser + every subcommand
+│       │   ├── _parser_creation.py  # --creator-*, --creation-* and --no-creation-tool
 │       │   ├── _parser_credentials.py  # --accept-url-credential, --refuse-url-credentials -> CredentialPolicy
 │       │   └── verbose.py  # --verbose effective-options report (project targets only)
 │       ├── core/                   # Format-neutral data models (no SBOM lib deps)

@@ -96,7 +96,7 @@ _GOOD = json.dumps(_fragment()).encode()
         (b"", "json", json.JSONDecodeError),
         (b'{"a": "\xc3("}', "json", UnicodeDecodeError),
         ("{}".encode("utf-16")[:-1], "json", UnicodeDecodeError),
-        (b"[" * 100_000 + b"]" * 100_000, "json", RecursionError),
+        (b"[" * 100_000 + b"]" * 100_000, "json", ValueError),
         (b'{"a": 1}', "spdx", TypeError),
         (b"3", "spdx", TypeError),
         (b"null", "spdx", TypeError),

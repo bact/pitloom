@@ -41,6 +41,7 @@ from pitloom.core.inert_options import (
     EMBED_STANDALONE,
     INERT,
     overridden_by_flags,
+    settle_configured,
     settle_inert,
 )
 from pitloom.core.internal_error import InternalError
@@ -56,6 +57,9 @@ from pitloom.messages.wheel_sboms import (
 from pitloom.messages.wheels import say_signature_removed
 
 log = logging.getLogger(__name__)
+
+#: What a line about a batch with no project and no SBOM names.
+EMBED_SUBJECT = "embed-wheel"
 
 
 def report_embed_result(
@@ -145,7 +149,7 @@ def settle_batch_options(
     elif project_dir is not None:
         kind, subject = EMBED_PROJECT, project_dir
     else:
-        kind, subject = EMBED_STANDALONE, "embed-wheel"
+        kind, subject = EMBED_STANDALONE, EMBED_SUBJECT
     if kind == EMBED_SBOM:
         warn_verbose_no_effect(args, subject, "with --sbom (no licence file is read)")
     given = dict(options)
@@ -183,7 +187,12 @@ def batch_options(
     config = explicit_config or project_config
     if config is not None:
         # A flag that was warned about wins over the file's key: no INFO too.
-        config = overridden_by_flags(config, settled)
+        if project_dir is None:
+            # A key holds for every wheel: against the command, as the flags
+            # are, not the first wheel.
+            config = settle_configured(EMBED_STANDALONE, EMBED_SUBJECT, config, settled)
+        else:
+            config = overridden_by_flags(config, settled)
     return options, config
 
 

@@ -9,7 +9,8 @@ ID registry file) does not parse, or its top level is no object. The read
 raises; an ID registry file re-read to save a run's ids says the same as a
 ``WARNING`` (:func:`~pitloom.messages._registry_save_say.say_save_failure`),
 and so does a Hugging Face config or tokenizer file beside a local model
-(:mod:`pitloom.extract._model_sidecars`).
+(:mod:`pitloom.extract._model_sidecars`) and a project's ``codemeta.json``
+(:mod:`pitloom.extract._license_detect`).
 An SBOM given to read that starts with a byte order mark, which JSON text
 must not have, is read without it, with a ``WARNING``
 (``json-malformed/bom``).
@@ -85,7 +86,8 @@ JSON_MALFORMED: Final = Message(
     "'for the tokenizer', which is not parsed but walked for the count of "
     "its vocabulary: the line names what the walk could not follow (a "
     "string never closed, an escape JSON does not have, a "
-    "bracket that closes nothing). A local file that is not UTF-8 is "
+    "bracket that closes nothing); and a project's codemeta.json, read for "
+    "its licence. A local file that is not UTF-8 is "
     "file-unreadable/not-utf8. The 'JSON not parsed' line is for a document "
     "over a limit of the parser (arrays and objects nested too deeply, an "
     "integer of too many digits), which may be valid JSON. "
@@ -107,7 +109,9 @@ JSON_MALFORMED: Final = Message(
     "config file sets none of the fields it states, and a tokenizer.json "
     "gives no vocabulary size (the model is still listed, with what its own "
     "file and the other files beside it state, and the file with its hash; "
-    "the SBOM records the file: Outcome failed, Reason source-malformed).",
+    "the SBOM records the file: Outcome failed, Reason source-malformed); a "
+    "codemeta.json gives no licence, and the project's other licence sources "
+    "are read.",
     effect="not-written",
     actor="user",
     advice="Tell the user which document is not valid JSON, was not parsed, "

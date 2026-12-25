@@ -274,7 +274,7 @@ def generate_model_sbom(
 
     exporter = build_model(
         model,
-        creation_metadata or cfg.creation_metadata,
+        creation_metadata or cfg.used_creation_metadata(),
         entity_spdx_id=held.package,
         member_spdx_ids=held.members,
         registry=resolved_registry,

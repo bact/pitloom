@@ -76,7 +76,7 @@ def build_creation_metadata(pitloom_config: PitloomConfig) -> CreationMetadata:
     """
     comment = pitloom_config.creation_comment
     return dataclasses.replace(
-        pitloom_config.creation_metadata,
+        pitloom_config.used_creation_metadata(),
         creation_comment=(
             comment
             if comment is not None

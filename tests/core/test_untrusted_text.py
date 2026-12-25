@@ -18,10 +18,12 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import NamedTuple
+from unittest.mock import Mock
 
 import pytest
 import rfc8785
 
+from pitloom.core import untrusted_text
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.file_names import escape_file_name_part
 from pitloom.core.iri import iri_segment
@@ -38,6 +40,8 @@ from pitloom.core.untrusted_text import (
     unescape_display_controls_in_iri,
 )
 from pitloom.logging_config import loggable
+
+_LIMIT = RecursionError("deep")
 
 _ESCAPED = [
     *range(0x00, 0x09),
@@ -244,6 +248,48 @@ def test_only_what_the_iri_escape_writes_is_written_back() -> None:
     assert unescape_display_controls_in_iri(escape_display_controls_in_iri(every)) == (
         every
     )
+
+
+#: JSON strings as written, each with what a reader of the result decodes.
+_WRITTEN = {
+    r"\u001b[31m": r"\u001b[31m",
+    r"\\u001b": r"\u001b",  # an escaped backslash: text already
+    r"\\\u001b": r"\\u001b",
+    r"\u202E": r"\u202e",
+    r"\uDB40\udc01": r"\udb40\udc01",  # U+E0001, a tag character
+    r"\ud83d\ude00\b\f": "\U0001f600" + r"\u0008\u000c",
+    r"\n\t\/\"\\": '\n\t/"\\',
+    "\u202e": r"\u202e",
+    r"\\" + "\u202e": "\\" + r"\u202e",
+}
+_OVER = {"deep": "[" * 600 + "]" * 600, "digits": "9" * 5000}
+
+
+@pytest.mark.parametrize("over", [None, "limit"])
+@pytest.mark.parametrize("written", _WRITTEN)
+def test_the_json_form_escapes_a_written_escape_over_a_limit_too(
+    written: str, over: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    text = f'{{"{written}":["{written}"]}}'
+    if over is not None:
+        monkeypatch.setattr(untrusted_text, "_escape_strings", Mock(side_effect=_LIMIT))
+    shown = escape_display_controls_in_json(text)
+    assert json.loads(shown) == {_WRITTEN[written]: [_WRITTEN[written]]}
+    assert escape_display_controls_in_json(shown) == shown
+
+
+@pytest.mark.parametrize("over", _OVER)
+@pytest.mark.parametrize("written", _WRITTEN)
+def test_the_json_form_over_a_real_limit(written: str, over: str) -> None:
+    """The rest of the text stays byte for byte."""
+    rest = f',"n":{_OVER[over]}}}'
+    shown = escape_display_controls_in_json(f'{{"a":"{written}"{rest}')
+    assert shown.endswith(rest)
+    assert json.loads(shown.removesuffix(rest) + "}") == {"a": _WRITTEN[written]}
+
+
+def test_an_escape_in_text_that_is_not_json_is_text() -> None:
+    assert escape_display_controls_in_json(r"a \u001b b") == r"a \u001b b"
 
 
 def test_jcs_writes_the_controls_raw_and_the_escape_backslash_escaped() -> None:

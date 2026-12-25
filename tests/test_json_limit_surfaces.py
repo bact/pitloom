@@ -145,8 +145,8 @@ def test_a_statement_nested_too_deeply_is_text_to_the_exporter() -> None:
     assert _conflict_statement(element) is None
     walked = '{"a":' * 2500 + "1" + "}" * 2500
     for text in (_DEEP, walked):
-        shown = escape_display_controls_in_json(text + "\u202e")
-        assert shown == text + "\\u202e"
+        shown = escape_display_controls_in_json(f'{{"\u202e":{text}}}')
+        assert shown == f'{{"\\\\u202e":{text}}}'
         assert escape_display_controls_in_json(text) == text
 
 

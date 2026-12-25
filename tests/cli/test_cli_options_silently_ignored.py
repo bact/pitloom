@@ -6,11 +6,12 @@
 """An option or a configuration key a run cannot act on is said, once, and one
 it does act on is not: ``--allow-mismatch`` without ``--sbom``,
 ``--update-id-registry`` without a registry, ``--max-dataset-hash-bytes``
-without a dataset, a key no wheel or model route reads, a base name no output
-uses, and a creation tool given with no creation tool.
+without a dataset, a key no wheel or model route reads, and a base name no
+output uses.
 
-See also: :mod:`tests.test_sbom_basename_surfaces` (the base name where it is
-used) and :mod:`tests.cli.test_cli_embed_consistency`.
+See also: :mod:`tests.cli.test_cli_creation_tool_conflict` (a creation tool given
+with no creation tool), :mod:`tests.test_sbom_basename_surfaces` (the base name
+where it is used) and :mod:`tests.cli.test_cli_embed_consistency`.
 """
 
 from __future__ import annotations
@@ -33,9 +34,7 @@ from pitloom.core.config import PitloomConfig
 from pitloom.core.config_cascade import ConfigOverrides
 from pitloom.core.project import ProjectMetadata
 from pitloom.embed import EmbedFileCache, embed_wheel_sbom
-from pitloom.extract.project import read_project
 from tests.assemble.conftest import _make_dummy_wheel
-from tests.extract.conftest import make_hook
 from tests.warning_helpers import count_naming
 
 pytestmark = pytest.mark.platform
@@ -128,74 +127,6 @@ def test_a_base_name_no_output_uses_is_not_said(
 ) -> None:
     _pyproject(here, f'sbom-basename = "{base}"\n')
     assert not [line for line in loom(*argv) if "basename" in line]
-
-
-# --- --creation-tool with --no-creation-tool ---
-
-
-@pytest.mark.parametrize("flipped", [False, True])
-@pytest.mark.parametrize("command", [["project", "p"], ["model", "m.gguf"], ["env"]])
-def test_a_creation_tool_with_no_creation_tool_is_refused(
-    here: Path, loom: _Loom, command: list[str], flipped: bool
-) -> None:
-    pair = [["--creation-tool", "foo"], ["--no-creation-tool"]]
-    first, second = pair[::-1] if flipped else pair
-    line = loom(*command, *first, *second, "-o", "o.json", status=2)[-1]
-    assert line == (
-        f"ERROR: loom {command[0]}: argument {second[0]}: not allowed with "
-        f"argument {first[0]} [option-conflict]"
-    )
-    assert not (here / "o.json").exists()
-
-
-_NO_TOOL = "[tool.pitloom.creation]\nno-creation-tool = {none}\n"
-_TOOL = '[[tool.pitloom.creation-tool]]\nname = "foo"\n'
-_NONE_WINS = (
-    "tool.pitloom.creation-tool has no effect with tool.pitloom.creation."
-    "no-creation-tool = true, which wins: no creation tool is recorded "
-    "[option-no-effect]"
-)
-
-
-@pytest.mark.parametrize(
-    ("config", "tools", "said"),
-    [
-        (_NO_TOOL.format(none="true") + _TOOL, [], 1),
-        (_NO_TOOL.format(none="true") + _TOOL * 2, [], 1),
-        (_NO_TOOL.format(none="false") + _TOOL, ["foo"], 0),
-        (_NO_TOOL.format(none="true"), [], 0),
-        ("creation-tool = []\n" + _NO_TOOL.format(none="true"), [], 0),
-    ],
-    ids=["both", "two-tools", "false", "no-tool", "empty-list"],
-)
-def test_no_creation_tool_wins_in_a_configuration_and_says_so(
-    here: Path, loom: _Loom, config: str, tools: list[str], said: int
-) -> None:
-    """The command, the library and the hook (the two flags are an error)."""
-    _pyproject(here, config)
-    lines = loom("project", "p", "--offline", "-o", "o.json")
-    warned = [line for line in lines if line.endswith(_NONE_WINS)]
-    assert len(warned) == len([x for x in lines if "creation-tool" in x]) == said
-    for line in warned:
-        assert line.startswith(_WARNED) and "pyproject.toml: " in line
-    read = read_project(here / "p")[1]
-    assert [tool.name for tool in read.tools or []] == tools
-    make_hook(str(here / "p"), {}).initialize("standard", {})
-    # the hook's run alone: a library read sets no log up
-    assert sum("creation-tool has no" in line for line in loom.err()) == said
-
-
-def test_no_creation_tool_wins_in_setup_cfg(here: Path, loom: _Loom) -> None:
-    (here / "p" / "pyproject.toml").unlink()
-    (here / "p" / "setup.cfg").write_text(
-        "[metadata]\nname = p\nversion = 1\n[tool:pitloom:creation]\n"
-        "no-creation-tool = true\ncreation-tool = foo\n",
-        encoding="utf-8",
-    )
-    (line,) = [
-        x for x in loom("project", "p", "--offline", "-o", "o.json") if "-tool" in x
-    ]
-    assert line.endswith(f"setup.cfg: {_NONE_WINS}")
 
 
 # --- --allow-mismatch without --sbom ---
@@ -347,6 +278,13 @@ def test_a_flag_over_the_key_has_its_own_warning_alone(loom: _Loom, route: str) 
     assert count_naming(lines, _BOTH_KEYS[0]) == (_BOTH_KEYS[0] in keys)
 
 
+def test_a_key_of_a_batch_names_the_command_not_its_first_wheel(loom: _Loom) -> None:
+    lines = loom("embed-wheel", *_WHEELS, "--config", "c.toml", "--pretty")
+    noted = [line for line in lines if "has no effect" in line]
+    assert len(noted) == 1 + len(_BOTH_KEYS)
+    assert {line.split(": ")[2] for line in noted} == {"embed-wheel"}
+
+
 def test_a_parameter_of_an_embed_over_the_key_has_its_own_warning_alone(
     here: Path, loom: _Loom
 ) -> None:
@@ -431,7 +369,8 @@ def test_verbose_names_the_model_file_as_loom_model_does(
     assert said[at : at + 2] == named
     assert set(named) <= set(loom("model", *argv[:-1]))
     assert len(said) == len(set(said))
-    assert count_naming(said, "--use-lockfile") == 1
+    (unused,) = [line for line in said if count_naming([line], "--use-lockfile")]
+    assert unused.startswith(f"{_WARNED}{target}: ")
 
 
 def test_verbose_names_a_hub_model_and_nothing_for_a_path_that_is_not_there(

@@ -11,14 +11,16 @@ See also: :mod:`pitloom.extract._license` for the public facade and
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.json_encoding import failed_as_utf8
 from pitloom.core.lfs_pointer import (
     log_pointer_not_read,
     parse_lfs_pointer,
@@ -36,11 +38,14 @@ from pitloom.extract._license_entries import (
 )
 from pitloom.extract._license_file_name import first_license_names, pick_license_names
 from pitloom.extract._license_resolve import resolve_value
+from pitloom.messages import emit
 from pitloom.messages.files import (
+    LICENSE_USE,
     Cap,
     warn_file_unreadable,
     warn_over_cap,
 )
+from pitloom.messages.text import JSON_MALFORMED, json_failure
 
 log = logging.getLogger(__name__)
 
@@ -207,17 +212,48 @@ def _license_from_citation_cff(raw: bytes) -> str | None:
     return read_list("citation-cff", stated).joined
 
 
-def _license_from_codemeta_json(raw: bytes) -> str | None:
-    """The ``license`` field of ``codemeta.json``; ``None`` for a text the
-    parser cannot read: not JSON, not UTF-8, or over a limit of it."""
+def _codemeta_object(raw: bytes, shown: str) -> dict[str, Any] | None:
+    """The JSON object *raw*, a ``codemeta.json`` named *shown*; ``None``
+    with one ``WARNING:`` a process for the same bytes when the parser cannot
+    read it (``json-malformed``: a syntax error or a limit of it;
+    ``file-unreadable/not-utf8``) or it holds no object."""
+    once = f"codemeta:{shown}:{hashlib.sha256(raw).hexdigest()}"
     try:
         # json.loads(bytes) strips a leading UTF-8 BOM; a decoded str would not.
         data = json.loads(raw)
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
+        if failed_as_utf8(exc):
+            warn_file_unreadable(log, exc, file=shown, use=LICENSE_USE, once=once)
+            return None
+        emit(
+            log,
+            JSON_MALFORMED,
+            logging.WARNING,
+            once=once,
+            file=shown,
+            use=LICENSE_USE,
+            **json_failure(exc, "WARNING"),
+        )
         return None
-
     if not isinstance(data, dict):
+        emit(
+            log,
+            JSON_MALFORMED,
+            logging.WARNING,
+            once=once,
+            file=shown,
+            use=LICENSE_USE,
+        )
+        return None
+    return data
+
+
+def _license_from_codemeta_json(raw: bytes, shown: str) -> str | None:
+    """The ``license`` field of the ``codemeta.json`` *raw*, named *shown*
+    (:func:`_codemeta_object`)."""
+    data = _codemeta_object(raw, shown)
+    if data is None:
         return None
     value = data.get("license", "")
     if not isinstance(value, str) or not value:
@@ -287,15 +323,18 @@ def license_candidates_from_members(
         )
 
     codemeta = members.get(CODEMETA_JSON)
+    codemeta_file = member_file(CODEMETA_JSON, archive)
     codemeta_id = (
-        _license_from_codemeta_json(codemeta) if codemeta is not None else None
+        _license_from_codemeta_json(codemeta, codemeta_file)
+        if codemeta is not None
+        else None
     )
     if codemeta_id:
         candidates.append(
             LicenseCandidate(
                 codemeta_id,
                 file_origin(CODEMETA_JSON, archive, field="license"),
-                member_file(CODEMETA_JSON, archive),
+                codemeta_file,
             )
         )
 
@@ -332,7 +371,7 @@ def _read_capped(path: Path, root: Path | None, shown: str | None) -> bytes | No
                 log,
                 exc,
                 file=_shown(path, root) if shown is None else shown,
-                use="for license files",
+                use=LICENSE_USE,
                 once=f"license-unreadable:{path}",
             )
         return None

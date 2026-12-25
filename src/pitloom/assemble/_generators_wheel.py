@@ -351,7 +351,7 @@ def generate_wheel_sbom_with_metadata(
 
     doc = DocumentModel(
         project=project_metadata,
-        creation_metadata=creation_metadata or cfg.creation_metadata,
+        creation_metadata=creation_metadata or cfg.used_creation_metadata(),
         ai_models=ai_models,
         phantom_dependencies=phantom_deps,
         acquisition=acquisition,

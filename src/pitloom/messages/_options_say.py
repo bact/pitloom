@@ -51,6 +51,13 @@ def usage_code(text: str) -> str | None:
     )
 
 
+def not_with(option: str) -> str:
+    """What an :class:`argparse.ArgumentError` says of an option given with
+    *option*, in ``argparse``'s own words for a mutually exclusive group
+    (``option-conflict``, by :func:`usage_code`)."""
+    return f"not allowed with argument {option}"
+
+
 # pylint: disable-next=too-many-arguments
 def warn_option_no_effect(
     log: logging.Logger,

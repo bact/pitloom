@@ -93,6 +93,9 @@ CAP_WORD: Final = r"[.A-Za-z][-.A-Za-z0-9]*"
 #: What an SBOM given to read (to embed, to import into an ID registry) is
 #: read for, as its lines say it: one of :data:`READ_USES`.
 SBOM_USE: Final = "for the SBOM"
+#: What a licence file (``LICENSE``, ``CITATION.cff``, ``codemeta.json``) is
+#: read for: one of :data:`READ_USES`.
+LICENSE_USE: Final = "for license files"
 #: What an ID registry file is read for, as its ``file-unreadable`` and
 #: ``json-malformed`` lines say it: one of :data:`READ_USES`.
 REGISTRY_USE: Final = "for the ID registry"
@@ -137,7 +140,7 @@ READ_USES: Final = (
     "for its file header",
     "for ID registry indexing",
     INPUT_USE,
-    "for license files",
+    LICENSE_USE,
     CONFIG_USE,
     METADATA_USE,
     "for the Croissant document",
