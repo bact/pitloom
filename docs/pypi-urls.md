@@ -232,8 +232,8 @@ version: Source: PyPI JSON API | Kind: registry | Location: #/info/version | Ass
 The SBOM does not record the release page, the file's SHA-256 (it is
 measured and checked against PyPI's, and a mismatch is refused), a
 pre-release or yanked status, the wheel's tags or how many compatible wheels
-were passed over: the run's `INFO:`
-lines say which release was read when the URL named none, that a file read
+were passed over: the run's lines
+on stderr say which release was read when the URL named none, that a file read
 is yanked, and which wheel was picked among several (see
 [Messages](#messages)). When the URL spelled the version differently from
 PyPI (`1.0` for `1.0.0`), the run record keeps the URL asked for, without

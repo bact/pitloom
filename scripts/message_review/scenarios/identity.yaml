@@ -1,0 +1,121 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: CC0-1.0
+
+# Names, versions and ids that say nothing, or say two things.
+# Format: working-docs/design/message-review.md.
+
+- id: version-missing
+  problem: setup.cfg states the version as the placeholder UNKNOWN and nothing else does.
+  docs: [message-codes-metadata.md#project-version-missing, metadata-provenance-project.md#conflicts]
+  input:
+    files:
+      demo/setup.py: |
+        from setuptools import setup
+
+        setup()
+      demo/setup.cfg: |
+        [metadata]
+        name = demo
+        version = UNKNOWN
+      demo/demo/__init__.py: "X = 1\n"
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: project-version-missing, level: INFO, has: [UNKNOWN, the SBOM states no version]}
+  counts: {files: 1, packages: 1}
+  package: {version: null, declared: [], concluded: [], licence_from: [], hashed: true}
+  never: ["demo@UNKNOWN"]
+
+- id: lock-placeholder
+  problem: A dependency is pinned to UNKNOWN and locked at a version.
+  docs: [message-codes-dependencies.md#dependency-pin-conflictplaceholder]
+  input:
+    demo: {project: 'dependencies = ["six===UNKNOWN"]'}
+    files:
+      demo/pylock.toml: "lock-version = \"1.0\"\ncreated-by = \"test\"\n\n[[packages]]\nname = \"six\"\nversion = \"1.17.0\"\n"
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: dependency-pin-conflict/placeholder, level: INFO, has: [PACKAGE=six, "1.17.0"]}
+  counts: {files: 1, packages: 2}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
+  packages: {six: {version: "1.17.0"}}
+
+- id: licence-placeholder
+  problem: The declared licence is UNKNOWN and the LICENSE is the MIT text.
+  docs: [message-codes-metadata.md#metadata-no-effectplaceholder, metadata-provenance-licences.md]
+  input:
+    demo: {project: 'license = {text = "UNKNOWN"}'}
+    copies: {demo/LICENSE: license-texts/iniconfig-2.3.0-LICENSE}
+  run: project demo
+  on: [cli, library, hook]
+  lines:
+    - {code: metadata-no-effect/placeholder, level: INFO, has: [UNKNOWN, MIT]}
+  says:
+    - "FILE=LICENSE: licence file read as MIT"
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [MIT], concluded: [MIT], licence_from: [LICENSE], hashed: true}
+
+- id: base-model-placeholder
+  problem: A model card states its base model as UNKNOWN.
+  docs: [ai-model-formats-base-models.md, message-codes-model-fields.md#model-field-invalidbase-placeholder]
+  input:
+    copies: {model/m.safetensors: aimodels/safetensors/phi-tiny-random.safetensors}
+    files: {model/README.md: "---\nbase_model: UNKNOWN\n---\n\n# Demo\n"}
+  run: model model/m.safetensors --enrich
+  on: [cli, library]
+  library: {enrich: true}
+  lines:
+    - {code: model-field-invalid/base-placeholder, level: INFO, has: [UNKNOWN, left out]}
+  counts: {models: 1}
+
+- id: models-same-name
+  problem: Two different models have one file name in two folders.
+  docs: [id-registry-keys.md, metadata-provenance.md]
+  input:
+    demo: {}
+    safetensors:
+      demo/demo/a/m.safetensors: {metadata: {note: one}}
+      demo/demo/b/m.safetensors: {metadata: {note: two}}
+  run: project demo
+  on: [cli, library]
+  says:
+    - Found 2 AI model file(s)
+  counts: {files: 3, packages: 1, models: 2}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
+
+- id: merge-same-id
+  problem: One id is a package in one fragment and a file in another.
+  docs: [fragments.md, message-codes-fragment-merges.md#fragment-id-conflict]
+  input:
+    fragments:
+      in/a.json:
+        - {type: software_Package, spdxId: "#Thing-1", name: one}
+      in/b.json:
+        - {type: software_File, spdxId: "#Thing-1", name: one.txt}
+  run: merge in
+  on: [cli, library]
+  lines:
+    - {code: fragment-id-conflict, level: WARNING, has: [Merge, both kept]}
+  says:
+    - {text: "merge: merged 2 fragment(s)", on: [cli]}
+  counts: {files: 1, packages: 1}
+  holds: ["one.txt"]
+
+- id: merge-other-hash
+  problem: Two fragments hold a file of one name with two hashes.
+  docs: [fragments.md, message-codes-fragment-merges.md#fragment-hash-conflict]
+  input:
+    fragments:
+      in/a.json:
+        - {type: software_File, spdxId: "#File-1", name: data.txt, verifiedUsing: [{type: Hash, algorithm: sha256, hashValue: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}
+      in/b.json:
+        - {type: software_File, spdxId: "#File-2", name: data.txt, verifiedUsing: [{type: Hash, algorithm: sha256, hashValue: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}]}
+  run: merge in
+  on: [cli, library]
+  lines:
+    - {code: fragment-hash-conflict, level: WARNING, has: [data.txt, both kept]}
+  says:
+    - {text: "merge: merged 2 fragment(s)", on: [cli]}
+  counts: {files: 2}

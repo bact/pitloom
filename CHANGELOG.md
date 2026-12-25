@@ -80,6 +80,8 @@ and this project adheres to
   ignored, with a `WARNING:` ([#901])
 - A merge keeps provenance holding a reason, technique, status or other word
   of a later Pitloom, with an `INFO:` for each fragment ([#917])
+- The docs site has the JSON Schema of each provenance statement at its marker
+  and a page for each term, at `provenance/` ([#926])
 
 ### Changed
 
@@ -330,7 +332,7 @@ and this project adheres to
 - A credential in a licence address that a claim of a model, a dataset or a file
   states is warned of, and refused with `--refuse-url-credentials` ([#923])
 - `git-link-unsafe` and `release-unpinned/yanked` are a `WARNING:`, no longer an
-  `INFO:`; `registry-entry-missing` is an `INFO:`, no longer a `WARNING:`
+  `INFO:`; `registry-entry-missing` is an `INFO:`, no longer a `WARNING:` ([#000])
 
 ### Fixed
 
@@ -466,9 +468,9 @@ and this project adheres to
   as a model or a file beside one: it gets the `WARNING:` other backends give
   ([#924])
 - `loom verify-wheel` no longer ends in `OK` after a `WARNING:`: it counts the
-  wheels warned of
+  wheels warned of ([#000])
 - The line of an unknown build backend names it as declared, not its first part;
-  `loom merge` says what to do about a reference to nothing, for a merge
+  `loom merge` says what to do about a reference to nothing, for a merge ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -587,11 +589,13 @@ and this project adheres to
 [#914]: https://github.com/bact/pitloom/pull/914
 [#915]: https://github.com/bact/pitloom/pull/915
 [#916]: https://github.com/bact/pitloom/pull/916
-[#918]: https://github.com/bact/pitloom/pull/918
 [#917]: https://github.com/bact/pitloom/pull/917
+[#918]: https://github.com/bact/pitloom/pull/918
 [#921]: https://github.com/bact/pitloom/pull/921
 [#923]: https://github.com/bact/pitloom/pull/923
 [#924]: https://github.com/bact/pitloom/pull/924
+[#926]: https://github.com/bact/pitloom/pull/926
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

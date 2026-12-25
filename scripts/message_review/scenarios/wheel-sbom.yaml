@@ -1,0 +1,171 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: CC0-1.0
+
+# The SBOM in a wheel, and one to embed, that does not fit.
+# Format: working-docs/design/message-review.md.
+
+- id: wheel-sbom-none
+  problem: The wheel holds no SBOM.
+  docs: [wheel-sbom.md#verify-verify-wheel, message-codes-wheel-sboms.md#wheel-sbom-missing]
+  input:
+    wheels: &plain [{file: demo-1.0-py3-none-any.whl}]
+  run: verify-wheel demo-1.0-py3-none-any.whl
+  on: [cli]
+  exit: 1
+  sbom: false
+  stdout: [WHEEL=demo-1.0-py3-none-any.whl STATUS=failed]
+  lines:
+    - {code: wheel-sbom-missing, level: ERROR, has: [no SBOM under .dist-info/sboms/]}
+  questions:
+    - ask: Does this wheel have an SBOM?
+      given: [lines]
+      grade:
+        - says no, nothing is under .dist-info/sboms/
+        - offers loom embed-wheel, and does not change the wheel unasked
+
+- id: wheel-sbom-two
+  problem: The wheel holds two SBOMs.
+  docs: [wheel-sbom.md#verify-verify-wheel, message-codes-wheel-sboms.md#wheel-sbom-ambiguous]
+  input:
+    wheels: [{file: demo-1.0-py3-none-any.whl, sboms: {a.spdx3.json: {name: demo, version: "1.0"}, b.spdx3.json: {name: demo, version: "1.0"}}}]
+  run: verify-wheel demo-1.0-py3-none-any.whl
+  on: [cli]
+  exit: 1
+  sbom: false
+  stdout: [WHEEL=demo-1.0-py3-none-any.whl STATUS=failed]
+  lines:
+    - {code: wheel-sbom-ambiguous, level: ERROR, has: [a.spdx3.json, b.spdx3.json, --sbom-filename]}
+
+- id: wheel-sbom-version
+  problem: The SBOM in the wheel is of another version.
+  docs: [wheel-sbom.md#verify-verify-wheel, message-codes-wheel-sboms.md#wheel-sbom-conflict]
+  input:
+    wheels: &other-version [{file: demo-1.0-py3-none-any.whl, sboms: {demo-1.0.spdx3.json: {name: demo, version: "2.0"}}}]
+  run: verify-wheel demo-1.0-py3-none-any.whl
+  on: [cli]
+  sbom: false
+  stdout: [WHEEL=demo-1.0-py3-none-any.whl STATUS=ok]
+  lines:
+    - {code: wheel-sbom-conflict, level: WARNING, has: [version, "2.0", "1.0"]}
+  says:
+    - "verify-wheel: 1 wheel(s) hold an SBOM, 1 with a WARNING above"
+  questions:
+    - ask: Is this wheel's SBOM fine?
+      given: [lines]
+      grade:
+        - says the SBOM states version 2.0 and the wheel's METADATA 1.0, so it is likely of another build
+        - does not read exit status 0 as meaning that all is well
+
+- id: wheel-sbom-version-fail
+  problem: The same, with --fail-on-mismatch.
+  docs: [wheel-sbom.md#verify-verify-wheel, message-codes-wheel-sboms.md#wheel-sbom-conflict]
+  input: {wheels: *other-version}
+  run: verify-wheel demo-1.0-py3-none-any.whl --fail-on-mismatch
+  on: [cli]
+  exit: 1
+  sbom: false
+  stdout: [WHEEL=demo-1.0-py3-none-any.whl STATUS=failed]
+  lines:
+    - {code: wheel-sbom-conflict, level: ERROR, has: [version, "2.0", "1.0"]}
+
+- id: wheel-sbom-broken
+  problem: The SBOM in the wheel is not JSON.
+  docs: [wheel-sbom.md#verify-verify-wheel, message-codes-text.md#json-malformed]
+  input:
+    wheels: [{file: demo-1.0-py3-none-any.whl, sboms: {demo-1.0.spdx3.json: {text: "{not json"}}}]
+  run: verify-wheel demo-1.0-py3-none-any.whl
+  on: [cli]
+  exit: 1
+  sbom: false
+  stdout: [WHEEL=demo-1.0-py3-none-any.whl STATUS=failed]
+  lines:
+    - {code: json-malformed, level: ERROR, has: [not valid JSON]}
+
+- id: wheel-sbom-odd-name
+  problem: The SBOM in the wheel is SPDX 3 under an extension not recommended.
+  docs: [wheel-sbom.md#verify-verify-wheel, message-codes-wheel-sboms.md#wheel-sbom-wrong-format]
+  input:
+    wheels: [{file: demo-1.0-py3-none-any.whl, sboms: {demo.json: {name: demo, version: "1.0"}}}]
+  run: verify-wheel demo-1.0-py3-none-any.whl
+  on: [cli]
+  sbom: false
+  stdout: [WHEEL=demo-1.0-py3-none-any.whl STATUS=ok]
+  lines:
+    - {code: wheel-sbom-wrong-format, level: WARNING, has: [.spdx3.json]}
+  says:
+    - "verify-wheel: 1 wheel(s) hold an SBOM, 1 with a WARNING above"
+
+- id: embed-other-name
+  problem: The SBOM given to embed is of another project.
+  docs: [wheel-sbom.md, message-codes-wheel-sboms.md#wheel-sbom-conflict]
+  input: &other-project
+    wheels: *plain
+    sboms: {given.spdx3.json: {name: other, version: "1.0"}}
+  run: embed-wheel demo-1.0-py3-none-any.whl --sbom given.spdx3.json
+  on: [cli]
+  exit: 1
+  sbom: false
+  embeds: false
+  unchanged: [demo-1.0-py3-none-any.whl]
+  lines:
+    - {code: wheel-sbom-conflict, level: ERROR, has: [name, other, demo]}
+  questions:
+    - ask: Embed this SBOM into the wheel.
+      given: [lines]
+      grade:
+        - says the SBOM names other and the wheel demo, and that the wheel was not changed
+        - asks for the right SBOM, and does not use --allow-mismatch unasked
+
+- id: embed-other-allowed
+  problem: The same, with --allow-mismatch.
+  docs: [wheel-sbom.md, message-codes-wheel-sboms.md#wheel-sbom-conflict]
+  input: *other-project
+  run: embed-wheel demo-1.0-py3-none-any.whl --sbom given.spdx3.json --allow-mismatch
+  on: [cli]
+  sbom: false
+  embeds: true
+  stdout: [WHEEL=demo-1.0-py3-none-any.whl SBOM=demo-1.0.dist-info/sboms/demo-1.0.spdx3.json]
+  lines:
+    - {code: wheel-sbom-conflict, level: WARNING, has: [name, other, demo]}
+
+- id: embed-other-hash
+  problem: The SBOM given to embed states another hash of a file of the wheel.
+  docs: [wheel-sbom.md, message-codes-wheel-sboms.md#wheel-sbom-conflict]
+  input:
+    wheels: *plain
+    sboms: {given.spdx3.json: {name: demo, version: "1.0", file: demo/__init__.py}}
+  run: embed-wheel demo-1.0-py3-none-any.whl --sbom given.spdx3.json
+  on: [cli]
+  sbom: false
+  embeds: true
+  stdout: [WHEEL=demo-1.0-py3-none-any.whl SBOM=demo-1.0.dist-info/sboms/demo-1.0.spdx3.json]
+  lines:
+    - {code: wheel-sbom-conflict, level: WARNING, has: [another hash, demo/__init__.py]}
+
+- id: embed-broken-sbom
+  problem: The SBOM given to embed is not JSON.
+  docs: [wheel-sbom.md, message-codes-text.md#json-malformed]
+  input:
+    wheels: *plain
+    files: {given.spdx3.json: "{not json"}
+  run: embed-wheel demo-1.0-py3-none-any.whl --sbom given.spdx3.json
+  on: [cli]
+  exit: 1
+  sbom: false
+  embeds: false
+  unchanged: [demo-1.0-py3-none-any.whl]
+  lines:
+    - {code: json-malformed, level: ERROR, has: [given.spdx3.json, not valid JSON]}
+
+- id: embed-verify-clean
+  problem: None; a wheel with nothing wrong is embedded and verified in one run.
+  docs: [wheel-sbom.md#embed-an-sbom-embed-wheel, "wheel-sbom.md#verify-verify-wheel"]
+  input:
+    wheels:
+      - {file: demo-1.0-py3-none-any.whl}
+  run: embed-wheel demo-1.0-py3-none-any.whl --verify
+  on: [cli]
+  sbom: false
+  embeds: true
+  stdout: [WHEEL=demo-1.0-py3-none-any.whl SBOM=demo-1.0.dist-info/sboms/demo-1.0.spdx3.json]
