@@ -78,7 +78,7 @@
   run: project demo
   on: [cli, library, hook]
   lines:
-    - {code: license-lfs-pointer, level: INFO, has: [FILE=LICENSE, no licence read from it]}
+    - {code: license-lfs-pointer, level: WARNING, has: [FILE=LICENSE, no licence read from it, git lfs pull]}
   counts: {files: 1, packages: 1}
   package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
 
@@ -228,15 +228,13 @@
 
 - id: licence-link-dangling
   problem: LICENSE is a link to a file that does not exist.
-  docs: [metadata-provenance-licences.md, message-codes-files.md#file-unreadable]
+  docs: [licence-files.md#what-is-said-of-each-file, message-codes-files.md#file-unreadable]
   input:
     demo: {}
     links: {demo/LICENSE: missing.txt}
   run: project demo
   on: [cli, library]
   lines:
-    - {code: file-unreadable, level: WARNING, has: [LICENSE]}
+    - {code: file-unreadable, level: WARNING, has: [FILE=LICENSE, dangling link]}
   counts: {files: 1, packages: 1}
   package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
-  unsettled:
-    - licence-files.md has no row for a licence file that cannot be read; metadata-provenance-licences.md says such a file is skipped with a WARNING that names it, and the expectation follows it.

@@ -41,7 +41,7 @@
 
 - id: licence-classifier-differs
   problem: An SPDX licence expression sits beside a classifier of another licence.
-  docs: [licence-decision-rules.md#what-pitloom-concludes-for-a-project, message-codes-licences.md#license-conflict]
+  docs: [licence-decision-rules.md#what-pitloom-concludes-for-a-project, message-codes-licence-conflicts.md#license-conflict]
   input:
     demo:
       project: |
@@ -50,7 +50,7 @@
   run: project demo
   on: [cli, library, hook, action]
   lines:
-    - {code: license-conflict, level: WARNING, has: [kept the expression, dropped the classifiers]}
+    - {code: license-conflict, level: WARNING, has: ["the SPDX license expression MIT does not name the licence of the classifiers", Apache Software License, kept the expression, dropped the classifiers]}
   counts: {files: 1, packages: 1}
   package: {version: "0.1", declared: [MIT], concluded: [MIT], licence_from: [pyproject.toml], hashed: true}
   conflict:
@@ -70,7 +70,7 @@
 
 - id: licence-classifier-agrees
   problem: None but a deprecated classifier. An SPDX licence expression sits beside a classifier of the same licence.
-  docs: [licence-decision-rules.md#a-licence-field-and-classifiers, message-codes-licences.md#license-conflict]
+  docs: [licence-decision-rules.md#a-licence-field-and-classifiers, message-codes-licence-conflicts.md#license-conflict]
   input:
     demo:
       project: |
@@ -79,11 +79,9 @@
   run: project demo
   on: [cli, library, hook]
   lines:
-    - {code: license-conflict, level: WARNING, has: [kept the expression, dropped the classifiers]}
+    - {code: license-conflict, level: WARNING, has: [both state a licence, kept the expression, dropped the classifiers]}
   counts: {files: 1, packages: 1}
   package: {version: "0.1", declared: [MIT], concluded: [MIT], licence_from: [pyproject.toml], hashed: true}
-  unsettled:
-    - The page of the code says the line for any classifier beside an expression in pyproject.toml, licence-decision-rules.md only for one that names another licence. The expectation follows the first.
 
 - id: licence-text-field-classifier
   problem: Free-text MIT sits beside an Apache classifier.
@@ -117,7 +115,6 @@
   run: project demo
   on: [cli, library, hook]
   lines:
-    - {code: license-expression-invalid/resolved, level: INFO, times: 2, has: [read as MIT, read as ISC]}
     - {code: license-ambiguous, level: WARNING, has: [several licence classifiers, each declared, none concluded]}
   counts: {files: 1, packages: 1}
   package: {version: "0.1", declared: [ISC, MIT], concluded: [], licence_from: [pyproject.toml, pyproject.toml], hashed: true}
@@ -140,7 +137,7 @@
   run: project demo
   on: [cli, library]
   lines:
-    - {code: license-ambiguous/several-texts, level: INFO, has: [FILE=LICENSE, none concluded from it]}
+    - {code: license-ambiguous/several-texts, level: WARNING, has: [FILE=LICENSE, none concluded from it]}
   counts: {files: 1, packages: 1}
   package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
   questions:
@@ -159,7 +156,7 @@
   run: project demo
   on: [cli, library, hook]
   lines:
-    - {code: license-ambiguous/several-texts, level: INFO, has: [FILE=LICENSE, nor beside MIT]}
+    - {code: license-ambiguous/several-texts, level: WARNING, has: [FILE=LICENSE, nor beside MIT]}
   counts: {files: 1, packages: 1}
   package: {version: "0.1", declared: [MIT], concluded: [], licence_from: [], hashed: true}
   conflict:
@@ -171,7 +168,7 @@
 
 - id: licence-files-two
   problem: Two licence files hold two licences, nothing else states one.
-  docs: [licence-files.md, licence-decision-rules.md#what-pitloom-concludes-for-a-project]
+  docs: [message-codes-licence-conflicts.md#license-conflictlicense-file, licence-decision-rules.md#what-pitloom-concludes-for-a-project]
   input:
     demo: {}
     copies:
@@ -180,7 +177,7 @@
   run: project demo
   on: [cli, library, hook]
   lines:
-    - {code: license-conflict/license-file, level: WARNING}
+    - {code: license-conflict/license-file, level: WARNING, has: [FILE=LICENSE-GPL, GPL-2.0, LICENSE-MIT, MIT, each is declared]}
   says:
     - "FILE=LICENSE-GPL: licence file read as GPL-2.0"
     - "FILE=LICENSE-MIT: licence file read as MIT"
@@ -194,8 +191,6 @@
       candidates:
         - [GPL-2.0, coexisting, LICENSE-GPL, declared, originator]
         - [MIT, coexisting, LICENSE-MIT, declared, originator]
-  unsettled:
-    - The rules table has no row for two licence files that differ with no metadata licence; the texts say each file is a statement read alone and that two declared licences that differ are a conflict, so a line and a record are expected.
 
 - id: licence-family
   problem: BSD License is stated and the LICENSE is a BSD 3-Clause text, which narrows it.

@@ -109,38 +109,6 @@
     validated". None of the documents was checked. For the shapes, rdflib also prints a
     line of its own with no level.
 
-- id: F3
-  title: A part of the Apache 2.0 notice is read as the licence
-  kind: wrong-record
-  seen:
-    - scenario: licence-notice
-      on: [cli, hook, library]
-      key: "line-missing:INFO:license-ambiguous/notice"
-      text: "expected 1 time(s), said 0"
-    - scenario: licence-notice
-      on: [cli, hook, library]
-      key: "says-unexpected"
-      text: "INFO: FILE=LICENSE: licence file read as Apache-2.0"
-    - scenario: licence-notice
-      on: [cli, hook, library]
-      key: "value:root:concluded"
-      text: "expected [], states ['Apache-2.0']"
-    - scenario: licence-notice
-      on: [cli, hook, library]
-      key: "value:root:declared"
-      text: "expected [], states ['Apache-2.0']"
-    - scenario: licence-notice
-      on: [cli, hook, library]
-      key: "value:root:licence_from"
-      text: "expected [], states ['LICENSE']"
-  repro: a LICENSE of the notice's first sentence alone, no licence stated
-  detail: >-
-    licence-decision-rules.md says that a file that holds only a part of the notice
-    declares nothing, with license-ambiguous/notice. The SBOM declares and concludes
-    Apache-2.0 and the line says "licence file read as Apache-2.0". Other parts of the
-    notice get other answers: its first line alone names no text, its last sentences
-    are declared as a custom licence.
-
 - id: F4
   title: loom env leaves out a package whose METADATA cannot be read, without a line
   kind: missing-line
@@ -193,37 +161,6 @@
     software_packageVersion "" with a version claim of basis measured. The package URL
     leaves the version out.
 
-- id: F8
-  title: Two licence files that differ are recorded as a conflict without a line
-  kind: silent
-  seen:
-    - scenario: licence-files-two
-      on: [cli, hook, library]
-      key: "line-missing:WARNING:license-conflict/license-file"
-      text: "expected 1 time(s), said 0"
-    - scenario: licence-files-two
-      on: [cli, hook, library]
-      key: "rule-conflict-silent"
-      text: "a record of license and no line"
-  repro: loom project with LICENSE-GPL (GPL 2.0), LICENSE-MIT (MIT) and no licence stated
-  detail: >-
-    The SBOM concludes no licence and holds a conflict record with no_conclusion
-    differs. The run says only that each file was read. The same conflict between a
-    file and the metadata is a WARNING.
-
-- id: F9
-  title: A licence file that is a dangling link is passed over without a line
-  kind: silent
-  seen:
-    - scenario: licence-link-dangling
-      on: [cli, library]
-      key: "line-missing:WARNING:file-unreadable"
-      text: "expected 1 time(s), said 0"
-  repro: ln -s missing.txt LICENSE, then loom project
-  detail: >-
-    metadata-provenance-licences.md says that a licence file that exists but cannot
-    be read is skipped with a WARNING that names it.
-
 - id: F10
   title: An access refusal (401, 403) has the code download-network-failed
   kind: category
@@ -251,35 +188,6 @@
     SBOM of both runs holds a conflict record with the dropped value as passed-over,
     as fragments.md says.
 
-- id: F13
-  title: license-conflict is one same line for licences that agree and licences that differ
-  kind: category
-  seen:
-    - scenario: licence-classifier-agrees
-      on: [all]
-      key: "rule-surface:hook:license-conflict"
-      text: "cli says WARNING license-conflict, hook does not"
-    - scenario: licence-classifier-agrees
-      on: [hook]
-      key: "line-missing:WARNING:license-conflict"
-      text: "expected 1 time(s), said 0"
-  repro: scenarios licence-classifier-agrees and licence-classifier-differs
-  detail: >-
-    The build hook says nothing for the licences that agree, the command line and the
-    library do.
-    MIT beside the MIT classifier and MIT beside the Apache classifier print the same
-    WARNING, "both state a licence". It names neither licence. Only the second is a
-    conflict, and only the second has a conflict record. The page of the code
-    describes both cases; licence-decision-rules.md speaks of a WARNING for the second.
-
-- id: F14
-  title: A valid classifier or alias is said under license-expression-invalid
-  kind: category
-  repro: scenarios licence-classifiers-two and licence-alias
-  detail: >-
-    "MIT License" is read as MIT from a valid trove classifier, with the family
-    license-expression-invalid (variant resolved). Nothing was invalid.
-
 - id: F15
   title: Effects and deeds that a line does not bear out
   kind: catalogue
@@ -294,11 +202,8 @@
 - id: F16
   title: The level of like events differs
   kind: level
-  repro: scenarios lfs-licence, lfs-model-project, licence-several-texts, wheel-unsafe-reader
+  repro: scenario wheel-unsafe-reader
   detail: >-
-    A Git LFS pointer is a WARNING for a model and an INFO for the LICENSE, whose
-    loss leaves the SBOM with no licence and no record. A LICENSE of several texts,
-    which leaves the project with none concluded, is an INFO with the effect "none".
     A model not read for its unsafe reader is an INFO with the effect "thinner", one
     not read for a cap a WARNING. The coverage page lists every such entry.
 
@@ -389,9 +294,7 @@
   kind: docs
   repro: the section "Not settled by the docs" of the report
   detail: >-
-    The page of license-ambiguous/notice says that the Apache 2.0 notice names no
-    licence by itself; licence-decision-rules.md says that the whole notice does, as
-    Pitloom reads it. The two pages of the metadata provenance that introduce the
+    The two pages of the metadata provenance that introduce the
     project and the dependencies say that licence fields keep the legacy form; they
     are claims now.
 
