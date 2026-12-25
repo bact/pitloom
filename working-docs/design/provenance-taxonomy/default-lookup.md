@@ -97,7 +97,7 @@ with neither, the scope is
 - A merged SBOM may hold several records: the merging run's, and one
   for each fragment record that differs; equal ones, scope aside, fold
   into one (RR-3, O-11, ruled). Built: `_run_record_merge.py`, each
-  fragment record under `<document>#RunRecord-<16 hex>`.
+  fragment record under `<document>#Annotation-run-<16 hex>`.
 - An element from a fragment with no run record (another tool's, one
   of 0.25.x) is in no scope and gets no default (O-18, ruled; built:
   no record, no reach). A `loom` library fragment is such a case (this

@@ -79,7 +79,7 @@ the dependency packages, must be byte-identical or is unexplained.
 | `locked-versions-record` | the new record of a package a lock pins at several versions |
 | `entry-added` | a head entry with no base counterpart (a field kept at `minimal`; the wheel route's new fields) |
 | `filled-from-manifest` | a property absent on the base that an sdist run now holds |
-| `annotation-renumbered` | an Annotation whose number moved while the main package's fields or conflict Annotation was added or dropped, or a conflict record got an id of its own (`Annotation-conflict-<n>`) |
+| `annotation-renumbered` | an Annotation whose number moved while the main package's fields or conflict Annotation was added or dropped, or a record got an id of its kind's own count (`Annotation-<kind>-<n>`); the kinds and contents still compare one by one |
 | `archive-container-canonical` | on a wheel or sdist input, an entry or element whose only change is an archive's `File:` or `Container:` value: the head names the file name the archive's metadata gives, or the kind word (`wheel`, `sdist`) where it gives none |
 
 Unexplained, besides anything no class takes: an entry changed in place;
