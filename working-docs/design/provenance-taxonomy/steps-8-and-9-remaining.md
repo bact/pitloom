@@ -68,7 +68,7 @@ ruling pages: corrections are made in place; what it added is marked
 | 9.2a labels of no area | N2, N3, N5 (the skill writes claim strings; `loom fragment validate` warns, Q3 d), T1 built; N6 to N8 gone (ruled 2026-12-24) | N1 gone with U4 ([as built](wiring-step-9/loom-entries-as-built.md)); N2 `document.py:305`, `_dep_groups.py:169`, `:275`; N4 has no writer left |
 | 9.2b a `\|` kept | done, #736 | one leftover, question 8 |
 | 9.2c three renames | done, #712 | |
-| 9.2d reason class | left | `reason_class()` (`core/claim/_reasons.py:150`) has no writer; the class is spelt `unable` (slice 12b, part A) |
+| 9.2d reason class | built (slice 12b, part B) | [as ruled](reason.md#ruled-2026-12-24-a-no-claim-reason-has-the-class-inconclusive) |
 | 9.3a, 9.3b removal | left | 104 files of `src` hold the word `legacy` (`grep`) |
 | 9.4a id seed from typed facts | built, branch `document-id-lock-facts` | [ids-once.md](wiring-step-9/ids-once.md) |
 | 9.4b record ids | built, branch `annotation-ids-by-kind` | [ids-once.md](wiring-step-9/ids-once.md) |

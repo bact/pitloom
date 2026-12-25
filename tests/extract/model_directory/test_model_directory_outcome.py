@@ -53,7 +53,7 @@ from tests._wheel_models import write_model_wheel
 pytestmark = pytest.mark.platform
 
 _F = AiModelFormat
-_TAIL = " | Outcome: failed | Reason: no-reader"
+_TAIL = " | Outcome: failed | Reason: no-reader | Reason-Class: unable"
 
 
 def _model(text: str) -> tuple[dict[str, Any], dict[str, Any]]:

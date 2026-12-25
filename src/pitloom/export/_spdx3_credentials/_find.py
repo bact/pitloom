@@ -24,6 +24,7 @@ from pitloom.core.claim import (
     claim_record,
     parse_claim_string,
 )
+from pitloom.core.claim.class_problems import is_class_segment
 from pitloom.core.credential_policy import fingerprint
 from pitloom.core.provenance import (
     parse_provenance_value,
@@ -117,7 +118,11 @@ def _entry_values(source: str, claims: bool) -> list[_Read]:
     if claims:
         record = claim_record(parse_claim_string(text, field="").claim)
         found: list[_Read] = []
-        for key in sorted(record):
+        classes = _written_classes(text)
+        for key in sorted({*record, "reason_class"} if classes else record):
+            if key == "reason_class":  # as written: the record derives it
+                found += classes
+                continue
             value = record[key]
             items = value if isinstance(value, list) else [value]
             for item in items:
@@ -127,6 +132,19 @@ def _entry_values(source: str, claims: bool) -> list[_Read]:
                 found += [(key, part, None) for part in item.values()]
         return found
     return _today_values(text)
+
+
+def _written_classes(text: str) -> list[_Read]:
+    """The value of each ``Reason-Class`` segment of the claim string
+    *text*, however badly it is written."""
+    found: list[_Read] = []
+    for part in text.split(" | "):
+        if not is_class_segment(part):
+            continue
+        written = part.partition("Reason-Class")[2].removeprefix(":").strip()
+        value = unescape_provenance_value(written)
+        found.append(("reason_class", value, None if value == written else written))
+    return found
 
 
 def _today_values(text: str) -> list[_Read]:
