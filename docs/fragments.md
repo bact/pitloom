@@ -284,9 +284,9 @@ references an id absent from the merge and not imported by the merged
 document (a fragment's own `import` is not carried over) -- most
 commonly a fragment merged against a stale base SBOM (see the note in
 [Enrich an SBOM](cli.md#enrich-an-sbom)):
-`WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]`,
+`WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again [reference-not-found]`,
 one per reference in sorted order, then
-`ERROR: <number> reference(s) to elements not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]`.
+`ERROR: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again [reference-not-found]`.
 Regenerate the base SBOM and re-run the fragment-producing step before merging
 again. A property that must name an object of one type (`suppliedBy` an agent,
 `createdUsing` a tool) and names one of another type fails

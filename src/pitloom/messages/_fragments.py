@@ -208,25 +208,40 @@ FRAGMENT_DIGEST_INVALID: Final = Message(
 #: (:mod:`pitloom.messages._fragments_merge`).
 MERGE_PREFIX: Final = "Merge: "
 #: What a reader does about a reference to nothing.
-_REGENERATE: Final = "regenerate the base SBOM, then run the enrichment again"
+_REGENERATE: Final = (
+    "take the fragment out, regenerate the base SBOM, then run the enrichment again"
+)
 
 #: One reference to an element the merged document does not hold.
 REFERENCE_LINE: Final = Line(
     level="WARNING",
     template=f"{MERGE_PREFIX}ELEMENT=%(spdx_id)s: %(property)s names "
     f"%(reference)s, which is not in the merged document; {_REGENERATE}",
+    since="0.26.0",
 )
 #: The merge that left one or more of them.
 REFERENCES_LINE: Final = Line(
     level="ERROR",
     template="%(number)s reference(s) to elements not in the merged "
     f"document; {_REGENERATE}",
+    since="0.26.0",
+)
+#: The same, where the build hook merged and the project has a lock file: its
+#: ids are not those of a base SBOM that ``loom project`` made with the lock.
+LOCK_REFERENCES_LINE: Final = Line(
+    level="ERROR",
+    template="%(number)s reference(s) to elements not in the merged "
+    "document: a wheel build does not read %(file)s, so its ids are not "
+    "those of a base SBOM that did; enrich a base made with "
+    "--no-use-lockfile, or pin the base's ids with loom id import and set "
+    "id-registry",
+    since="0.26.0",
 )
 
 REFERENCE_NOT_FOUND: Final = Message(
     code="reference-not-found",
     condition="not-found",
-    lines=(REFERENCE_LINE, REFERENCES_LINE),
+    lines=(REFERENCE_LINE, REFERENCES_LINE, LOCK_REFERENCES_LINE),
     summary="After the fragments merged, an element of the merged document "
     "names an element that is neither in it nor declared external (an "
     "import of its SpdxDocument): a relationship's from or to, an "
@@ -235,16 +250,22 @@ REFERENCE_NOT_FOUND: Final = Message(
     "fragment written against an older SBOM of the project, whose element "
     "ids have changed since (a Pitloom upgrade, a change to the project's "
     "files or name), or one naming an element a fragment left out was to "
-    "supply.",
+    "supply. In a wheel build of a project with a lock file, usually a "
+    "fragment written against a 'loom project' SBOM, whose ids take the lock "
+    "in; the build reads no lock.",
     did="Said each reference as a WARNING, then wrote nothing: no SBOM is "
     "written, the command exits 1, the build hook fails the build and the "
     "library raises pitloom.assemble.FragmentMergeError carrying the code.",
     effect="not-written",
     actor="user",
     advice="Tell the user which references name nothing, as the WARNING "
-    "lines say. They regenerate the base SBOM, run the enrichment again "
-    "against it, and merge again; the same merge run again fails the same "
-    "way. Do not write or change an ID registry to make the ids match, and "
+    "lines say. They take the fragment out of [tool.pitloom.fragment] "
+    "(the base cannot be generated with it), regenerate the base SBOM, run "
+    "the enrichment again against it, and merge again; the same merge run "
+    "again fails the same way. When the line names a lock file, a base made "
+    "with 'loom project --no-use-lockfile' has the ids of the wheel build; or "
+    "they pin the base's ids with 'loom id import' and [tool.pitloom] "
+    "id-registry. Do not write or change an ID registry to make the ids match, and "
     f"do not edit the fragments for them; {ASK_FIRST}",
     subject_key="ELEMENT",
     since=_SINCE,

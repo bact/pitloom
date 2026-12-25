@@ -16,8 +16,8 @@ The lines, one `WARNING:` per dangling reference in sorted order, then the
 `ERROR:` (the merge writes nothing, exit 1):
 
 ```text
-WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]
-ERROR: loom <command>: <number> reference(s) to elements not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]
+WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again [reference-not-found]
+ERROR: loom <command>: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again [reference-not-found]
 ```
 
 The merge runs in the same command that generates the base, so with your
@@ -69,9 +69,11 @@ Why each cause makes the ids miss, in the order to check:
 - **The merge runs in the Hatchling build hook or `embed-wheel --project-dir`**
   and the project has a lock file: neither reads a lock, so their ids are not
   those of a `loom project` base, and with the hook the wheel build itself
-  fails. Embed: `loom embed-wheel WHEEL --sbom <merged-sbom>`. Hook: tell the
-  user, and draft against a base made with `--no-use-lockfile`, or leave the
-  fragments unregistered.
+  fails (its `ERROR:` names the lock file). Embed: `loom embed-wheel WHEEL
+  --sbom <merged-sbom>`. Hook: tell the user the two ways: draft against a base
+  made with `--no-use-lockfile`, or pin the base's ids (`loom id import` and
+  `id-registry`, which is `sbom-generate`'s and needs the user's yes). Else
+  leave the fragments unregistered.
 - **A base built with `--allow-build`** (`../SKILL.md`, step 2; why:
   `deterministic-pass.md`).
 - **One package key held twice** (two bundled libraries of one name and

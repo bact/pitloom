@@ -94,6 +94,7 @@ from pitloom.logging_config import configure_logging
 from pitloom.messages import emit
 from pitloom.messages.fragments import (
     FRAGMENT_MISSING,
+    LOCK_REFERENCES_LINE,
     REFERENCE_NOT_FOUND,
     REFERENCES_LINE,
     REQUIRED_MISSING_LINE,
@@ -177,17 +178,27 @@ def _amend_relationships(exporter: Spdx3JsonExporter, index: _MergeIndex) -> lis
     return [folded.get(root, root) for root in index.roots]
 
 
-def _raise_on_dangling_references(exporter: Spdx3JsonExporter) -> None:
+def _raise_on_dangling_references(
+    exporter: Spdx3JsonExporter, unread_lock: str | None = None
+) -> None:
     """Log one ``reference-not-found`` ``WARNING:`` per dangling reference
     found by :func:`_find_dangling_references`, in its order, then raise
     :class:`FragmentMergeError` (``reference-not-found``) if any were found
     -- a merge that leaves the graph referentially
     broken must not silently succeed (see the ``sbom-enrich`` skill's
     "Troubleshooting: dangling references" section for the causes this
-    guards against, e.g. a stale ``doc_uuid``)."""
+    guards against, e.g. a stale ``doc_uuid``). *unread_lock* is a lock file
+    that the ids of a base SBOM can hold and this document's do not."""
     dangling = _find_dangling_references(exporter)
     for obj_id, prop, target_id in dangling:
         warn_reference_not_found(log, spdx_id=obj_id, prop=prop, reference=target_id)
+    if dangling and unread_lock is not None:
+        raise FragmentMergeError(
+            REFERENCE_NOT_FOUND,
+            line=LOCK_REFERENCES_LINE,
+            number=len(dangling),
+            file=unread_lock,
+        )
     if dangling:
         raise FragmentMergeError(
             REFERENCE_NOT_FOUND, line=REFERENCES_LINE, number=len(dangling)
@@ -380,6 +391,7 @@ def merge_fragments(
     exporter: Spdx3JsonExporter,
     *,
     adopt_fragment_roots: bool = False,
+    unread_lock: str | None = None,
 ) -> int:
     """Load SPDX 3 JSON-LD fragment files and merge them into the exporter;
     return how many were merged (a missing or unreadable one is not).
@@ -400,6 +412,10 @@ def merge_fragments(
     :mod:`pitloom.assemble.spdx3._fragments_evidence`). A relationship
     stated twice is amended, not dropped
     (:func:`~pitloom.assemble.spdx3._fragments_relationships.amend_relationships`).
+
+    *unread_lock* names the project's lock file when the caller builds a
+    wheel, which reads none: the error of a dangling reference then gives
+    that cause.
 
     A fragment left out is said in one ``WARNING:`` naming it as
     configured (with *adopt_fragment_roots*, the directory *project_dir* as
@@ -485,7 +501,7 @@ def merge_fragments(
         )
 
     if loaded_fragments:
-        _raise_on_dangling_references(exporter)
+        _raise_on_dangling_references(exporter, unread_lock)
         _raise_on_license_range_violations(exporter)
         raise_on_reference_types(exporter)
     return len(loaded_fragments)

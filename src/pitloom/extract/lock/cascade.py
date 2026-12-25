@@ -26,6 +26,7 @@ this cascade preserves that result without redundant re-extraction.
 from __future__ import annotations
 
 import logging
+import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
@@ -168,6 +169,15 @@ _LOCK_SOURCES: list[_LockSource] = [
         "pinned_requirements",
     ),
 ]
+
+
+def present_lock_file(project_dir: Path) -> str | None:
+    """The name of the first lock file in *project_dir*, in the cascade's
+    order, or ``None``: whether a ``loom project`` run would have one to
+    read. Not read here; ``requirements.txt``, which may pin nothing, is not
+    one."""
+    names = [s.name for s in _LOCK_SOURCES if s.method == "resolved_lockfile"]
+    return next((n for n in names if os.path.isfile(project_dir / n)), None)
 
 
 def _apply_source_extra_pins(

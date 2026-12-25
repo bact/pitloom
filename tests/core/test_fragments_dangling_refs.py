@@ -206,7 +206,8 @@ def test_raise_on_dangling_references_logs_and_raises(
     assert [r.getMessage() for r in caplog.records] == [
         "Merge: ELEMENT=https://spdx.org/spdxdocs/x-1#Relationship-1: to names "
         "https://spdx.org/spdxdocs/x-0#Package-1, which is not in the merged "
-        "document; regenerate the base SBOM, then run the enrichment again"
+        "document; take the fragment out, regenerate the base SBOM, then "
+        "run the enrichment again"
     ]
 
 

@@ -255,8 +255,8 @@ KEY_MODEL_PIN: Final = "used only by a model with no file"
 #: ``id import``: a dataset name found neither below the root nor from the
 #: current directory (a loom script declared it relative to its own one).
 KEY_IMPORT_NOT_FOUND: Final = (
-    "not found: declare paths relative to the registry root "
-    "(id import --project-dir) or run id import from the directory the "
+    "not found: if the name is a path, declare it relative to the registry "
+    "root (id import --project-dir) or run id import from the directory the "
     "script ran in"
 )
 KEY_PROJECT_OUTSIDE: Final = "the project is outside the registry's root"

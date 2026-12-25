@@ -154,8 +154,8 @@ registry", "run `loom id generate`/`import`"): do it, without asking again.
    non-interactive: change nothing and report the `ERROR:` and the commands.
    An invalid file, or one of a newer version, is not to be deleted: the user
    restores it from version control, or upgrades Pitloom. An `ERROR:` ending
-   `; delete it to change the namespace` (or `the project root`)
-   `[option-conflict]` means the option does not fit the file: keep the file,
+   `; delete it, and the ids it pins, to change the namespace` (or `the project
+   root`) `[option-conflict]` means the option does not fit the file: keep the file,
    drop `--namespace` or give the project directory it was made for.
 
 An unasked run (a plain generate request) never creates, edits or passes a
