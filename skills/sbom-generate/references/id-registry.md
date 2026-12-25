@@ -138,14 +138,17 @@ registry", "run `loom id generate`/`import`"): do it, without asking again.
    project root (the default; any other file only if the user names it).
 2. With an up-to-date SBOM of the project (an enriched one above all), run
    `loom id import <sbom> -o <registry> --project-dir <project>`: it keeps the
-   ids the SBOM has, so its registered fragments still merge. Without one, run
+   ids the SBOM has, so its registered fragments still merge until an element
+   they name changes (a new project version, an edited file, another release of
+   a dependency). Without one, run
    `loom id generate <PATH...> -o <registry>` (files and AI models; add
    `-e NAME:TYPE` for a package or dataset the user wants pinned). Run it from
    the project directory (see "Create one").
 3. Report the exact command, the `PITLOOM_ID_REGISTRY_PATH=` line and every
    `INFO:`/`WARNING:`/`ERROR:` it printed. An `INFO: ID registry: to use this
    registry, ...` line is the declaration the user still has to add: relay it
-   verbatim, and do not edit their config yourself.
+   verbatim, and do not edit their config yourself. A `--config FILE` run reads
+   no `pyproject.toml`: there it goes into FILE, relative to its directory.
 4. A registry file the command rejects: relay the `ERROR:`. A version 3 or 2
    file: delete it and re-run only if the user agrees (its pins are lost);
    non-interactive: change nothing and report the `ERROR:` and the commands.

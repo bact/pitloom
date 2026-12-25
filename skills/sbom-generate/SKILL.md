@@ -169,10 +169,10 @@ registry, silently. Declared but missing, invalid or an old version 3 or 2 file:
 one `ERROR:`, exit 1. No run ever creates one.
 
 **When the user asks to pin ids** ("pin the ids", "keep ids stable", "create or
-update an ID registry"), do it yourself, without asking again: with an
-up-to-date SBOM, `loom id import SBOM -o FILE --project-dir PROJECT` (keeps its
-ids and any merged fragment); else `loom id generate PATH... -o FILE` (new ids:
-a registered fragment stops merging). Report the exact command and every
+update an ID registry") do it, without asking again: with an up-to-date SBOM,
+`loom id import SBOM -o FILE --project-dir PROJECT` (keeps the ids of what does
+not change, so merged fragments hold); else `loom id generate PATH... -o FILE`
+(new ids: registered fragments break). Report the exact command and every
 `INFO:`/`WARNING:`/`ERROR:` it printed. FILE is the one the user names, else the
 config's, else `loom-id-registry.json` in the project root. A rejected version 3
 or 2 file: ask before deleting it (its pins are lost; non-interactive: stop and

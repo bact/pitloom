@@ -186,8 +186,8 @@ COMP-002 for a single-model SBOM, COMP-006 for a model whose source states no
 licence, COMP-008 for a model
 file that states no version, COMP-003/-004 for a Hugging Face model or any
 dataset outside `loom.run` (no hash); beyond that table, COMP-001, -003, -004,
--006 and -008 for a dependency that is neither locked nor installed on an
-`--offline` run, and COMP-003 to -005 for a model that is a directory.
+-006 (and -008 unless pinned with `==`) for a dependency that is neither locked
+nor installed on an `--offline` run, and COMP-003 to -005 for a model that is a directory.
 
 ## G7 SBOM for AI 2026 (additive -- apply only when an `ai_AIPackage` is present)
 

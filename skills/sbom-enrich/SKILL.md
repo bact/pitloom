@@ -91,9 +91,9 @@ wheel, `loom env`, an sdist, a third-party SBOM) never merges them,
 **silently** (exit 0, no `WARNING:`). For such a base, do steps 1-7, then stop:
 report the gaps, hand the drafted fragment(s) over unmerged, and say they were
 not merged. To put an enriched SBOM into a wheel, hand off to `sbom-generate` with
-`embed-wheel WHEEL --sbom <merged-sbom>` (`--project-dir` reads no lock file, so
-its ids can differ and the merge fail; a signed wheel needs the user's
-`--allow-signed-wheel`).
+`embed-wheel WHEEL --sbom <merged-sbom>`, both from the same source (hashes are
+not compared). With a lock file, a merge in `--project-dir` or the build hook
+fails, and the hook's wheel build with it: "Troubleshooting" below.
 
 **A base from a PyPI URL** (`loom wheel`, `project` or `generate` on a
 `pypi.org/project/` page, Pitloom 0.24.0 or later) is such an "other base": no
@@ -226,12 +226,11 @@ Steps:
 
 A fragment whose ids the base SBOM lacks gives a `WARNING:` per dangling
 reference, then the run fails (`ERROR:`, exit 1; both end
-`[reference-not-found]`). Take your fragments out of `files` first (else
+`[reference-not-found]`). Take the stale fragments out of `files` first (else
 regenerating fails too), regenerate the base, re-run enrichment and merge
 again; never retry the same merge. Never create or write an ID registry or pin
 ids from this skill: if the user asks to pin ids or create a registry, hand off
-to `sbom-generate` ("Pinning element ids"); non-interactive: change nothing and
-report the `loom id import` command. Before regenerating, read
+to `sbom-generate` ("Pinning element ids"). Before regenerating, read
 `references/dangling-references.md`: the steps, each cause with its fix.
 
 ## Complete a standard's minimum elements
