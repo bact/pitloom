@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import replace
+from typing import cast
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
@@ -38,7 +39,11 @@ from pitloom.extract._license_root_read import (
     settled_licence,
 )
 from pitloom.extract._license_root_record import Group, Statements
-from pitloom.extract._license_statement import StatementSource, read_statement
+from pitloom.extract._license_statement import (
+    LicenseStatement,
+    StatementSource,
+    read_statement,
+)
 
 __all__ = ["disputed_texts", "with_metadata"]
 
@@ -83,9 +88,9 @@ def _side_alone(side: ConflictCandidate, claim: cm.Claim | None) -> list[RootRea
     """What *side*, which no statement carried is, says itself."""
     value, entry = str(side["value"]), side.get("source", "")
     source = None if claim is None else claim.source
-    statement = read_statement(value, StatementSource(DECLARED_KEY))
-    if statement is None:
-        return []
+    # there is a value, so it is a statement
+    read = read_statement(value, StatementSource(DECLARED_KEY))
+    statement = cast(LicenseStatement, read)
     if claim is not None:
         entry = ClaimEntry.of((claim,))
     return [RootRead(statement, RootLicence(value, entry), entry, value, source)]

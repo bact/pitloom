@@ -22,6 +22,8 @@ from typing import Any
 import pytest
 
 from pitloom.core import claim as cm
+from pitloom.core.field_conflict import ConflictCandidate, UntypedConflict
+from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
 from tests import _installed_dependency as dep
 from tests._license_graph import project_graph
@@ -245,6 +247,26 @@ def test_what_a_caller_declares_has_no_rule(
     )
     lacks = lacking(case, tmp_path)
     assert not lacks, "\n".join(lacks)
+
+
+def test_the_sides_a_caller_records_are_each_told_once() -> None:
+    """Of two conflicts, one side in both; its words on a source are the note."""
+    sides: list[ConflictCandidate] = [
+        {"value": value, "role": "declared", "source": words}
+        for value, words in (("MIT", "ours"), ("ISC", "my notes"), ("Zlib", "a mail"))
+    ]
+    conflicts = tuple(UntypedConflict((sides[0], other)) for other in sides[1:])
+    held = ProjectMetadata("demo", "1", license_name="MIT")
+    graph = project_graph(replace(held, field_conflicts={"license": conflicts}))
+    ((_, record),) = licence_records(graph, main_package(graph))
+    assert [
+        (one["value"], one["status"], one["kind"], one.get("note"))
+        for one in record["candidate"]
+    ] == [
+        ("MIT", cm.COEXISTING, cm.KIND_CALLER, None),
+        ("ISC", cm.PASSED_OVER, cm.KIND_CALLER, "my notes"),
+        ("Zlib", cm.PASSED_OVER, cm.KIND_CALLER, "a mail"),
+    ]
 
 
 def test_a_licence_passed_over_has_no_ref(tmp_path: Path) -> None:
