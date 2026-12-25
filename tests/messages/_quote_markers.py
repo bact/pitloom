@@ -119,6 +119,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
     ),
     "model-field-invalid": ("release time is not ISO 8601",),
     "text-unsafe": ("invisible or bidi control characters written as",),
+    "tool-version-unreadable": ("version could not be read; provenance names",),
     "claim-invalid": ("a source listed as agreeing breaks a rule",),
     "project-unreadable": ("project metadata not read; authors from",),
     "sbom-name-invalid": ("is not a bare file name",),

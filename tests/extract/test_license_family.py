@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import pytest
 
+from pitloom.core import claim as cm
+from pitloom.core.claim.entry import LegacyEntry
 from pitloom.core.provenance import parse_provenance_value
 from pitloom.extract import _license_family
 from pitloom.extract._license_family import (
@@ -116,3 +118,10 @@ def test_the_familys_name_is_a_key_of_the_entry() -> None:
     mixed = "Source: x | narrowed-from : BSD License | Tool: t"
     assert split_narrowed_from(mixed) == ("Source: x | Tool: t", "BSD License")
     assert split_narrowed_from("Source: LICENSE") == ("Source: LICENSE", None)
+
+
+def test_the_key_keeps_the_claim_of_the_entry() -> None:
+    claim = cm.Claim(field="license", source=cm.SourceRef(label="a"))
+    noted = tag_narrowed_from(LegacyEntry.of("Source: a", claim), "BSD")
+    assert isinstance(noted, LegacyEntry)
+    assert (str(noted), noted.claim) == ("Source: a | Narrowed-From: BSD", claim)

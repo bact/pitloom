@@ -318,6 +318,9 @@ and this project adheres to
   whose `Annotation`s differ ([#912])
 - The ids of a model file's own SBOM (`loom model`, `loom generate`, `loom
   enrich`) take in its SHA-256: ids change once ([#915])
+- The licences of a project or dependency are claims in one provenance field,
+  `license`, on the package; none on the licence element, no `license_concluded`
+  ([#918])
 
 ### Fixed
 
@@ -565,6 +568,7 @@ and this project adheres to
 [#914]: https://github.com/bact/pitloom/pull/914
 [#915]: https://github.com/bact/pitloom/pull/915
 [#916]: https://github.com/bact/pitloom/pull/916
+[#918]: https://github.com/bact/pitloom/pull/918
 [#921]: https://github.com/bact/pitloom/pull/921
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 - A validation that could not reach `spdx.org` ends in

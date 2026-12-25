@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import ast
 import glob
+import http.client
 import os
 from collections.abc import Callable, Mapping
 from functools import wraps
@@ -437,12 +438,13 @@ def _validate_spdx3_documents(
 
     try:
         result = spdx3_validate.validate(paths, check_merged=check_merged)
-    except spdx3_validate.SpdxValidateError as exc:
+    except (spdx3_validate.SpdxValidateError, http.client.HTTPException) as exc:
         # A document can't even be loaded/parsed (bad JSON, unrecognised
         # @context, incompatible versions across paths) -- distinct from a
         # ValidationResult carrying schema/SHACL findings below, but still
         # a validation failure the caller should report cleanly, not an
-        # unhandled exception.
+        # unhandled exception. A download cut short is an HTTPException the
+        # validator lets through.
         if per_document:
             say_validator_failure(
                 exc,

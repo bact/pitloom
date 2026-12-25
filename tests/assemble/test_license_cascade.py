@@ -17,6 +17,7 @@ See also: :mod:`tests.assemble.test_license_elements_surfaces`.
 
 from __future__ import annotations
 
+import json
 from typing import Any
 from unittest.mock import patch
 
@@ -31,6 +32,7 @@ from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._dependency_licences import DependencyLicence
 from tests._license_graph import dependency_graph, graph_of, license_targets
 from tests.assemble.conftest import _FakeMetadata, _make_ci
+from tests.provenance_helpers import licence_claims
 
 _MIT_CLASSIFIER = ["License :: OSI Approved :: MIT"]
 
@@ -56,13 +58,11 @@ def _dependency(
 
 
 def _license_notes(graph: list[dict[str, Any]]) -> str:
-    """The provenance comment of every licence relationship and element, as
-    one string."""
+    """The licence claims of every package, as one string."""
     return " ".join(
-        e.get("comment", "")
+        json.dumps(licence_claims(graph, e["spdxId"]))
         for e in graph
-        if e.get("relationshipType") in ("hasDeclaredLicense", "hasConcludedLicense")
-        or e["type"].startswith("simplelicensing_")
+        if e["type"] == "software_Package"
     )
 
 
@@ -92,7 +92,7 @@ _FROM_INSTALLED = ("installed metadata", "PyPI")  # this note, never that
         # settled locally: PyPI is not asked
         pytest.param(
             {**_UNKNOWN, "classifiers": _MIT_CLASSIFIER, "pypi": {}}, "MIT", 0,
-            ("Field: Classifier", None),
+            ('"location": "Classifier"', None),
             id="installed-classifier",
         ),
         # nothing later knows better (an empty record, another placeholder,

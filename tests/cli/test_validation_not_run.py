@@ -23,7 +23,8 @@ from tests.assemble.conftest import _make_dummy_wheel, _spdx3_json_with_subject
 
 _CONTEXT = "https://spdx.org/rdf/3.0.1/spdx-context.jsonld"
 _ABOVE = "spdx3-validate says why above [validation-network-failed]"
-_CAUSE = "not checked, an SPDX file the check needs was not downloaded"
+_CAUSE = "not checked, a file the check needs was not downloaded"
+#: Each module that imports the validator by that name.
 _IMPORTS = ("utils", "fragment", "embed_wheel")
 
 
@@ -95,20 +96,26 @@ def test_a_chain_that_returns_to_itself_ends() -> None:
     assert was_not_downloaded(first) is False
 
 
+@pytest.mark.parametrize(
+    "failure",
+    [_failure(urllib.error.URLError("refused")), http.client.IncompleteRead(b"x")],
+    ids=["the-validators-own", "let-through"],
+)
 @pytest.mark.parametrize("several", [False, True], ids=["one", "several"])
 def test_fragment_validate_says_the_sbom_was_not_checked(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     several: bool,
+    failure: Exception,
 ) -> None:
-    _use(monkeypatch, _failure(urllib.error.URLError("refused")))
+    _use(monkeypatch, failure)
     names = ["a.spdx3.json", "b.spdx3.json"][: 1 + several]
     files = [_sbom(tmp_path, name) for name in names]
     code, err = _run(monkeypatch, capsys, "fragment", "validate", *files)
     subject = "the SBOMs were " if several else f"FILE={files[0]}: "
     assert code == 1
-    assert err[0].startswith("ERROR: loom fragment validate: spdx3-validate: Failed")
+    assert err[0].startswith("ERROR: loom fragment validate: spdx3-validate: ")
     assert err[1:] == [f"ERROR: loom fragment validate: {subject}{_CAUSE}; {_ABOVE}"]
 
 
@@ -141,3 +148,30 @@ def test_a_given_sbom_not_checked_is_not_embedded(
     assert code == 1
     assert err[-1] == f"ERROR: loom embed-wheel: FILE={given}: {said}"
     assert wheel.read_bytes() == before
+
+
+def test_several_sboms_not_loadable_are_not_a_failed_download(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _use(monkeypatch, _failure(ValueError("x")))
+    files = [_sbom(tmp_path, name) for name in ("a.spdx3.json", "b.spdx3.json")]
+    _, err = _run(monkeypatch, capsys, "fragment", "validate", *files)
+    assert "could not be validated" in err[-1]
+    assert err[-1].endswith("[sbom-invalid]")
+
+
+def test_a_wheel_not_checked_fails_and_the_next_is_still_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``embed-wheel --validate`` keeps the wheel it wrote and exits 1;
+    ``validate-wheel`` goes on after it."""
+    _use(monkeypatch, http.client.IncompleteRead(b"x"))
+    wheels = [str(_make_dummy_wheel(tmp_path, name, "1.0.0")) for name in ("p", "q")]
+    code, err = _run(monkeypatch, capsys, "embed-wheel", *wheels, "--validate")
+    assert code == 1
+    assert sum(line.endswith(f"{_CAUSE}; {_ABOVE}") for line in err) == 2
+    monkeypatch.setattr("sys.argv", ["loom", "validate-wheel", *wheels])
+    assert __main__.main() == 1
+    done = capsys.readouterr()
+    assert done.out.count("STATUS=failed") == 2
+    assert done.err.count("[validation-network-failed]") == 2

@@ -1,0 +1,267 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The provenance of a package's licences, on the package: one entry,
+``license``, that holds a claim for each licence declared, in the order of
+the relationships, then one for the licence concluded.
+
+Sources that declare one licence are one claim: the one that states it
+stands, before one whose text was matched, and the others are in its
+``agrees``. Each claim holds the licence as the SBOM records it and how that
+differs from what was written. The licence element, which packages share, and
+the relationship hold no entry.
+
+See also: :mod:`pitloom.assemble.spdx3._license_conclusion` (the elements and
+relationships of the same licences) and :mod:`pitloom.extract._license_root`
+(which licences those are).
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Iterable, Sequence
+from dataclasses import replace
+from typing import Final
+
+from pitloom.__about__ import __version__
+from pitloom.assemble.spdx3._conflict_written import with_rule
+from pitloom.assemble.spdx3._license_elements import element_name, recorded_licence
+from pitloom.core import claim as cm
+from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
+from pitloom.core.field_conflict import agreeing_of
+from pitloom.core.installed_tool import versioned_tool
+from pitloom.core.invalid_claim import caller_entry, contradicting_entry
+from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.legacy_licence_entry import ChangeFacets
+from pitloom.core.licence_claims import licence_claims
+from pitloom.core.license_text_ref import text_ref
+from pitloom.extract._license_change import value_change
+from pitloom.extract._license_classify import ClassifiedLicense, same_licence
+from pitloom.extract._license_compare import same_place
+from pitloom.extract._license_resolve import resolve_value
+from pitloom.extract._license_root import (
+    CONCLUDED_KEY,
+    DECLARED_KEY,
+    LICENCE_ARGUMENTS,
+    RootLicence,
+    RootLicences,
+)
+from pitloom.extract._licenseid_tool import licenseid_version, names_version
+from pitloom.messages import emit
+from pitloom.messages.claims import TOOL_VERSION_UNREADABLE
+
+__all__ = ["package_licence_entry", "with_licence_claims"]
+
+log: Final = logging.getLogger(__name__)
+
+
+def _change(written: str, licence: ClassifiedLicense) -> ChangeFacets:
+    """How *licence*, as the SBOM records it, differs from *written*; a
+    placeholder (``UNKNOWN``) is re-spelt by Pitloom, as the format's term,
+    and ``none`` is ``NONE`` in another case."""
+    if licence.kind == "text":
+        return ChangeFacets()
+    if licence.resolution is not None:
+        found = value_change(written, licence.value, licence.resolution)
+    elif written == licence.value:
+        found = ChangeFacets()
+    elif written.casefold() == licence.value.casefold():
+        return ChangeFacets(cm.ChangeSteps(kinds=(cm.CHANGE_FORM,)))
+    else:
+        kinds: tuple[cm.ChangeKind, ...] = (cm.CHANGE_RESPELLED,)
+        tool = versioned_tool("pitloom", __version__)
+        return ChangeFacets(cm.ChangeSteps(written=written, kinds=kinds, tool=tool))
+    read = resolve_value(licence.value)
+    if read is None:
+        return found
+    # the deprecated ids of the value recorded, not of the one written
+    recorded = value_change(licence.value, licence.value, read)
+    return found._replace(superseded=recorded.superseded)
+
+
+def _shown(licence: ClassifiedLicense) -> str:
+    """The value of a claim of *licence*: the expression, ``NONE`` or
+    ``NOASSERTION``; a text by its words when they are the whole name of its
+    element, else by the ``LicenseRef-`` the relationship is to."""
+    value = licence.value
+    if licence.kind != "text" or element_name(value) == value:
+        return value
+    return text_ref(value)
+
+
+def _spelling(
+    claim: cm.Claim, written: str, licence: ClassifiedLicense, key: str
+) -> tuple[str, ClassifiedLicense]:
+    """What was written for *licence*, with its reading: the value of
+    *claim*, which a library caller gave under *key*, where it is another
+    spelling, else *written*.
+
+    Raises:
+        pitloom.messages.CodedValueError: The value of *claim* is another
+            licence (``claim-invalid/entry``).
+    """
+    given = claim.value
+    if given is None or given == _shown(licence):
+        return written, licence
+    read = recorded_licence(given)
+    if read is None or not same_licence(given, licence.value):
+        raise contradicting_entry(key, claim, licence.value)
+    return given.strip(), read
+
+
+def _facets(claim: cm.Claim, found: ChangeFacets, *, ours: bool) -> ChangeFacets:
+    """What *claim* says of how its value was changed, and what was *found*
+    where it says nothing. A claim holds one ``Tool``: that of the change,
+    before the build backend that handed the value on, but not before the one
+    a library caller names (*ours*: Pitloom made the claim), beside which the
+    change is its ``Resolution`` alone."""
+    own = ChangeFacets(
+        claim.change, claim.superseded, claim.resolutions, claim.expansions
+    )
+    superseded = own.superseded or found.superseded
+    if own != ChangeFacets(superseded=own.superseded):
+        return own._replace(superseded=superseded)
+    if found.change is not None and found.change.tool and claim.tool and not ours:
+        found = found._replace(change=None)
+    return found._replace(superseded=superseded)
+
+
+def _with_value(
+    claim: cm.Claim, licence: ClassifiedLicense, found: ChangeFacets, *, ours: bool
+) -> cm.Claim:
+    """*claim* with the value of *licence* and how it was changed
+    (:func:`_facets`). A claim that its value was not read, or only in part,
+    has none."""
+    if claim.basis in (cm.NOT_MEASURED, cm.LOWER_BOUND):
+        return replace(claim, field=cm.LICENSE_FIELD)
+    facets = _facets(claim, found, ours=ours)
+    changed_by = facets.change.tool if facets.change else None
+    return replace(
+        claim,
+        field=cm.LICENSE_FIELD,
+        value=_shown(licence),
+        tool=claim.tool if changed_by is None else None,
+        **facets._asdict(),
+    )
+
+
+def _claims_of(licence: RootLicence, key: str) -> tuple[cm.Claim, ...]:
+    """The claims of *licence*, given under *key*, its own first; none when
+    its value states no licence, which no element holds.
+
+    Raises:
+        pitloom.messages.CodedValueError: A claim a library caller gave
+            breaks a rule, or is of another licence (``claim-invalid/entry``).
+    """
+    read = recorded_licence(licence.value)
+    if read is None:
+        return ()
+    own, *beside = licence_claims(licence.entry, LICENCE_ARGUMENTS[key], key)
+    written, spelt = _spelling(own, licence.value.strip(), read, key)
+    ours = isinstance(licence.entry, LegacyEntry)
+    own = _with_value(own, read, _change(written, spelt), ours=ours)
+    return caller_entry(own, *beside, of=key).claims
+
+
+def _one_statement(first: cm.Claim, second: cm.Claim) -> bool:
+    """Whether two claims are of one file or record, which agrees with
+    itself: two keys of it are one source."""
+    if first.source is None or second.source is None:
+        return False
+    return same_place(first.source, second.source)
+
+
+def _agreed(claims: Sequence[cm.Claim]) -> cm.Claim:
+    """The one claim of *claims*, of one licence: the first that states it,
+    else the first, with each other source in ``agrees``. The rule by which
+    any of them was chosen over another licence is said by it."""
+    stands = next((c for c in claims if c.method != cm.MATCHED), claims[0])
+    agrees = list(stands.agrees)
+    met = [stands]
+    for claim in claims:
+        if any(_one_statement(claim, one) for one in met):
+            continue
+        met.append(claim)
+        agrees += (one for one in agreeing_of(claim) if one not in agrees)
+    rule = next((c.rule for c in (stands, *claims) if c.rule is not None), None)
+    return replace(stands, agrees=tuple(agrees), rule=rule)
+
+
+def _ruled(
+    claims: tuple[cm.Claim, ...], record: cm.ConflictRecord | None
+) -> tuple[cm.Claim, ...]:
+    """*claims*, of a licence declared, one that stands in the declared slot
+    of *record*, the package's conflict record, with the rule it was chosen
+    by: that of the licence concluded is no rule of theirs."""
+    if record is None or not claims:
+        return claims
+    slot = cm.LICENSE_DECLARED_SLOT
+    stands = tuple(one for one in record.candidates if one.slot == slot)
+    entry = with_rule(claims_entry(held=claims), replace(record, candidates=stands))
+    return entry.claims if isinstance(entry, ClaimEntry) else claims
+
+
+def _declared(
+    licences: Iterable[RootLicence], record: cm.ConflictRecord | None
+) -> list[cm.Claim]:
+    """The claims of the *licences* declared, one for each value, then what
+    was stated beside each that says less (``BSD License``) or has no value."""
+    by_value: dict[str, list[cm.Claim]] = {}
+    beside: list[cm.Claim] = []
+    for licence in licences:
+        for place, claim in enumerate(
+            _ruled(_claims_of(licence, DECLARED_KEY), record)
+        ):
+            if place == 0 and claim.value is not None:
+                by_value.setdefault(claim.value, []).append(claim)
+            elif claim not in beside:
+                beside.append(claim)
+    return [*map(_agreed, by_value.values()), *beside]
+
+
+def _say_unversioned(claims: Iterable[cm.Claim]) -> None:
+    """One ``WARNING:`` when one of *claims* names LicenseID with no version,
+    and its version cannot be read: not for a library caller who names the
+    tool alone."""
+    if licenseid_version() is not None:
+        return
+    for claim in claims:
+        for tool in (claim.tool, *(one.tool for one in claim.agrees)):
+            if tool is not None and not names_version(tool):
+                once = f"tool-version|{tool}"
+                found = TOOL_VERSION_UNREADABLE
+                emit(log, found, logging.WARNING, once=once, module=tool)
+
+
+def package_licence_entry(licences: RootLicences) -> ClaimEntry | None:
+    """The ``license`` entry of the package of *licences* (see the module),
+    one that its conflict record says was chosen with that rule; ``None``
+    when it has none.
+
+    Raises:
+        pitloom.messages.CodedValueError: A claim a library caller gave for a
+            licence breaks a rule, or is of another (``claim-invalid/entry``).
+    """
+    claims = _declared(licences.declared, licences.record)
+    if licences.concluded is not None:
+        claims += _claims_of(licences.concluded, CONCLUDED_KEY)
+    if not claims:
+        return None
+    _say_unversioned(claims)
+    return claims_entry(*claims)
+
+
+def with_licence_claims(
+    entries: dict[str, str], licences: RootLicences
+) -> dict[str, str]:
+    """*entries*, a package's, with that of its *licences* as the field
+    ``license``; no other entry of a licence, which the SBOM then does not
+    hold (``Source: LICENSE`` of a file that states none)."""
+    given = (DECLARED_KEY, CONCLUDED_KEY)
+    held = {key: text for key, text in entries.items() if key not in given}
+    entry = package_licence_entry(licences)
+    if entry is not None:
+        held[DECLARED_KEY] = entry
+    return held

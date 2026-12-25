@@ -21,7 +21,8 @@ See also: :mod:`pitloom.assemble.spdx3.deps_license` (relationships).
 
 from __future__ import annotations
 
-from typing import NamedTuple
+from collections.abc import Callable
+from typing import NamedTuple, TypeAlias
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -43,6 +44,7 @@ from pitloom.extract._license import (
     tag_deprecated_license_ids,
     tag_license_normalization,
 )
+from pitloom.extract._license_classify import ClassifiedLicense
 from pitloom.extract._license_family import split_narrowed_from
 
 
@@ -58,6 +60,13 @@ def _without_blank_ends(text: str) -> str:
     return empty_blank_lines(text).lstrip(start).rstrip("\r\n")
 
 
+def recorded_licence(value: str, *, warn: bool = False) -> ClassifiedLicense | None:
+    """The licence *value* states, as the SBOM records it; ``None`` for none
+    (:func:`~pitloom.extract._license_classify.classify_license`, which
+    takes *warn*)."""
+    return classify_license(_without_blank_ends(value), warn=warn)
+
+
 #: Index kind of a ``SimpleLicensingText`` element. A relationship never
 #: targets it (``hasDeclaredLicense``/``hasConcludedLicense`` accept only an
 #: ``AnyLicenseInfo``): the ``LicenseExpression`` wrapping it, indexed as an
@@ -70,6 +79,14 @@ TEXT_WRAPPER_KIND = "text-ref"
 
 #: Longest ``name`` kept as is; longer is cut to fit with ``...``.
 _MAX_NAME_LENGTH = 60
+
+
+#: Writes the provenance entry of a licence on the element made for it.
+_WriteEntry: TypeAlias = Callable[[spdx3.Element, str], None]
+
+
+def _write_nothing(_element: spdx3.Element, _entry: str) -> None:
+    """No entry on the element (:data:`_WriteEntry`)."""
 
 
 class LicenseElement(NamedTuple):
@@ -90,12 +107,6 @@ class LicenseElement(NamedTuple):
     #: The family's name of the source provenance's ``Narrowed-From``, which
     #: neither *provenance* nor the element holds; ``None`` for none.
     narrowed: str | None = None
-
-    @property
-    def is_noassertion(self) -> bool:
-        """Whether this is the ``NoAssertionLicense`` individual: "the source
-        does not know", which never conflicts with a real licence."""
-        return self.spdx_id == INDIVIDUAL_BY_KIND["noassertion"].iri
 
 
 #: The licence element types of the simpleLicensing profile.
@@ -137,7 +148,9 @@ def license_key(
     return "expression", value
 
 
-def _element_name(value: str) -> str:
+def element_name(value: str) -> str:
+    """The ``name`` of the element of the licence *value*: its first line,
+    cut when long."""
     name = value.strip()
     if "\n" in name:
         name = name.split("\n")[0]
@@ -155,10 +168,7 @@ def _get_or_create_expression(
     doc_name: str,
     doc_uuid: str,
     exporter: Spdx3JsonExporter,
-    provenance_config: ProvenanceConfig | None,
-    encoder: ProvenanceEncoder | None,
-    *,
-    escapes: StatementEscapes | None = None,
+    write_entry: _WriteEntry,
 ) -> LicenseElement:
     """The ``LicenseExpression`` of *value*, made unless one exists."""
     existing = exporter.find_license("expression", value)
@@ -169,19 +179,9 @@ def _get_or_create_expression(
         creationInfo=creation_info,
     )
     element.simplelicensing_licenseExpression = value
-    element.name = _element_name(value)
+    element.name = element_name(value)
     exporter.add_license(element)
-    emit_provenance(
-        subject=element,
-        provenance={"license": provenance} if provenance else {},
-        creation_info=creation_info,
-        doc_name=doc_name,
-        doc_uuid=doc_uuid,
-        exporter=exporter,
-        provenance_config=provenance_config,
-        encoder=encoder,
-        escapes=escapes,
-    )
+    write_entry(element, provenance)
     return LicenseElement(require_spdx_id(element), value, provenance, True, noted)
 
 
@@ -194,10 +194,7 @@ def _create_text_body(
     doc_name: str,
     doc_uuid: str,
     exporter: Spdx3JsonExporter,
-    provenance_config: ProvenanceConfig | None,
-    encoder: ProvenanceEncoder | None,
-    *,
-    escapes: StatementEscapes | None = None,
+    write_entry: _WriteEntry,
 ) -> str:
     """The id of the ``SimpleLicensingText`` of *value* (as *verbatim*, else
     *value*), made with its name and provenance: a text already in the
@@ -207,19 +204,9 @@ def _create_text_body(
         creationInfo=creation_info,
     )
     text.simplelicensing_licenseText = value if verbatim is None else verbatim
-    text.name = _element_name(value)
+    text.name = element_name(value)
     exporter.add_license(text)
-    emit_provenance(
-        subject=text,
-        provenance={"license": provenance} if provenance else {},
-        creation_info=creation_info,
-        doc_name=doc_name,
-        doc_uuid=doc_uuid,
-        exporter=exporter,
-        provenance_config=provenance_config,
-        encoder=encoder,
-        escapes=escapes,
-    )
+    write_entry(text, provenance)
     return require_spdx_id(text)
 
 
@@ -233,10 +220,7 @@ def _get_or_create_text(
     doc_name: str,
     doc_uuid: str,
     exporter: Spdx3JsonExporter,
-    provenance_config: ProvenanceConfig | None,
-    encoder: ProvenanceEncoder | None,
-    *,
-    escapes: StatementEscapes | None = None,
+    write_entry: _WriteEntry,
 ) -> LicenseElement:
     """The ``LicenseExpression`` a relationship targets for a licence text
     (an ``AnyLicenseInfo``; a ``SimpleLicensingText`` is not one): one
@@ -256,9 +240,7 @@ def _get_or_create_text(
         doc_name,
         doc_uuid,
         exporter,
-        provenance_config,
-        encoder,
-        escapes=escapes,
+        write_entry,
     )
     wrapper = spdx3.simplelicensing_LicenseExpression(
         spdxId=generate_spdx_id("License", doc_name=doc_name, doc_uuid=doc_uuid),
@@ -283,7 +265,7 @@ def _is_noted(provenance: str, source_provenance: str) -> bool:
     )
 
 
-# pylint: disable-next=too-many-arguments
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def _resolved_element(
     license_id: str,
     license_provenance: str,
@@ -291,14 +273,11 @@ def _resolved_element(
     doc_name: str,
     doc_uuid: str,
     exporter: Spdx3JsonExporter,
-    *,
-    provenance_config: ProvenanceConfig | None = None,
-    encoder: ProvenanceEncoder | None = None,
-    escapes: StatementEscapes | None = None,
+    write_entry: _WriteEntry,
 ) -> LicenseElement | None:
     """The element of :func:`get_or_create_license_element`."""
     license_id = _without_blank_ends(license_id)
-    classified = classify_license(license_id)
+    classified = recorded_licence(license_id, warn=True)
     if classified is None:
         return None
     provenance = license_provenance
@@ -328,9 +307,7 @@ def _resolved_element(
             doc_name,
             doc_uuid,
             exporter,
-            provenance_config,
-            encoder,
-            escapes=escapes,
+            write_entry,
         )
     return _get_or_create_text(
         classified.value,
@@ -341,9 +318,7 @@ def _resolved_element(
         doc_name,
         doc_uuid,
         exporter,
-        provenance_config,
-        encoder,
-        escapes=escapes,
+        write_entry,
     )
 
 
@@ -379,15 +354,44 @@ def get_or_create_license_element(
     (:attr:`LicenseElement.narrowed`).
     """
     provenance, narrowed = split_narrowed_from(license_provenance)
-    element = _resolved_element(
+
+    def write_entry(element: spdx3.Element, entry: str) -> None:
+        emit_provenance(
+            subject=element,
+            provenance={"license": entry} if entry else {},
+            creation_info=creation_info,
+            doc_name=doc_name,
+            doc_uuid=doc_uuid,
+            exporter=exporter,
+            provenance_config=provenance_config,
+            encoder=encoder,
+            escapes=escapes,
+        )
+
+    found = _resolved_element(
         license_id,
         provenance,
         creation_info,
         doc_name,
         doc_uuid,
         exporter,
-        provenance_config=provenance_config,
-        encoder=encoder,
-        escapes=escapes,
+        write_entry,
     )
-    return None if element is None else element._replace(narrowed=narrowed)
+    return None if found is None else found._replace(narrowed=narrowed)
+
+
+def package_license_element(
+    value: str,
+    entry: str,
+    doc: tuple[spdx3.CreationInfo, str, str],
+    exporter: Spdx3JsonExporter,
+) -> LicenseElement | None:
+    """The element of the licence *value* of a package, made when there is
+    none (:func:`get_or_create_license_element`), with no provenance: the
+    package holds it
+    (:mod:`pitloom.assemble.spdx3._license_package_claims`), so neither the
+    element nor the relationship does. :attr:`LicenseElement.provenance` is
+    *entry* as today's string, for the conflict record. *doc* is the creation
+    info, document name and uuid."""
+    found = _resolved_element(value, entry, *doc, exporter, _write_nothing)
+    return None if found is None else found._replace(noted=False)

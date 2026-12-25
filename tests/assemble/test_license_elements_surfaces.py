@@ -290,7 +290,7 @@ def test_single_candidate_value_is_normalised_and_the_raw_kept(
     (element,) = [e for e in license_elements(graph) if e["type"] == kind]
     assert license_value(element) == value
     statements = " ".join(e["statement"] for e in graph if e["type"] == "Annotation")
-    assert ("normalized-from" in statements) is tagged
+    assert ('"change"' in statements) is tagged
 
 
 _DEPRECATED_NOTE = "GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)"
@@ -378,8 +378,12 @@ def test_a_bare_deprecated_id_stays_as_written_with_a_note(raw: str) -> None:
     (element,) = license_elements(both)
     assert license_value(element) == "GPL-2.0"
     assert any(
-        _DEPRECATED_NOTE in f for f in provenance_fields(both, element["spdxId"])
+        _DEPRECATED_NOTE in f
+        for e in both
+        if e["type"] == "software_Package"
+        for f in provenance_fields(both, e["spdxId"])
     )
+    assert not provenance_fields(both, element["spdxId"])
     assert not [
         e for e in both if e["type"] == "Annotation" and "candidates" in e["statement"]
     ]

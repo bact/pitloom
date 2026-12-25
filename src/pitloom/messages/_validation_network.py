@@ -18,9 +18,7 @@ from pitloom.messages._sbom_input import VALIDATOR_ABOVE
 from pitloom.messages._types import Line, Message
 
 #: What every line of ``validation-network-failed`` states as the cause.
-_NOT_DOWNLOADED: Final = (
-    "not checked, an SPDX file the check needs was not downloaded"
-)
+_NOT_DOWNLOADED: Final = "not checked, a file the check needs was not downloaded"
 
 #: A document ``spdx3-validate`` had no schema, shapes or context for.
 VALIDATION_NOT_RUN_LINE: Final = Line(
@@ -47,9 +45,11 @@ VALIDATION_NETWORK_FAILED: Final = Message(
         GIVEN_SBOM_NOT_RUN_LINE,
     ),
     summary="An SBOM was not checked: spdx3-validate downloads the SPDX 3 "
-    "context, schema and shapes from spdx.org on every run, and one of them "
-    "did not arrive (no network, a proxy that refuses, a server error). Says "
-    "nothing about the SBOM, which may be valid; one that fails the check is "
+    "context, schema and shapes on every run, from spdx.org, which redirects "
+    "to spdx.github.io, and one of them did not arrive (no network, a proxy "
+    "that refuses, a server error), or the SBOM names a further @context that "
+    "did not. Says nothing about the rest of the SBOM, which may be valid; "
+    "one that fails the check is "
     "sbom-invalid. The validator's text comes before, each line after "
     "spdx3-validate: .",
     did="Did not check the SBOM. 'loom fragment validate' and 'loom "
@@ -59,8 +59,8 @@ VALIDATION_NETWORK_FAILED: Final = Message(
     effect="not-written",
     actor="user",
     advice="Tell the user that the SBOM was not checked, never that it is "
-    "invalid, and which address the validator could not reach. They run again "
-    "with access to spdx.org. Do not edit the SBOM, and do not drop "
+    "invalid, and what the validator reported. They run again with access to "
+    "spdx.org and spdx.github.io. Do not edit the SBOM, and do not drop "
     "--validate to get past it.",
     subject_key="FILE",
     since="0.26.0",
