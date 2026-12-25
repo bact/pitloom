@@ -17,6 +17,7 @@ from __future__ import annotations
 import logging
 import os
 
+from pitloom.logging_config import once_path
 from pitloom.messages._emit import CodedValueError, emit
 from pitloom.messages._text_malformed import (
     ELEMENT_LINE,
@@ -54,7 +55,7 @@ def warn_lone_surrogates(
             TEXT_MALFORMED,
             logging.WARNING,
             line=FILE_LINE,
-            once=f"text-malformed:{os.fspath(file)}" if once else None,
+            once=f"text-malformed:{once_path(file)}" if once else None,
             file=file,
         )
     else:

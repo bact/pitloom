@@ -30,6 +30,7 @@ from pitloom.extract._license_classify import (
     is_weak_licence,
 )
 from pitloom.extract.dataset.values import text_of
+from pitloom.logging_config import once_path
 from pitloom.messages import emit
 from pitloom.messages.metadata import METADATA_NO_EFFECT_NO_LICENSE_NAMED
 from pitloom.messages.text import (
@@ -76,7 +77,7 @@ def _texts(value: object, card: str) -> list[str]:
                 CARD_MALFORMED,
                 logging.WARNING,
                 line=CARD_LICENSE_SHAPE_LINE,
-                once=f"card-license-shape:{card}",
+                once=f"card-license-shape:{once_path(card)}",
                 file=card,
             )
         return [] if text is None else [text]
@@ -90,7 +91,7 @@ def _texts(value: object, card: str) -> list[str]:
             CARD_MALFORMED,
             logging.WARNING,
             line=CARD_LICENSE_ITEMS_LINE,
-            once=f"card-license-items:{card}",
+            once=f"card-license-items:{once_path(card)}",
             file=card,
             number=refused,
         )
@@ -130,7 +131,7 @@ def card_licences(value: object, card: str) -> CardLicences:
         log,
         METADATA_NO_EFFECT_NO_LICENSE_NAMED,
         logging.INFO,
-        once=f"card-license-left-out:{card}:{left_out}",
+        once=f"card-license-left-out:{once_path(card)}:{left_out}",
         file=card,
         field="license",
         license=left_out,

@@ -450,6 +450,16 @@ def log_once(
     log.log(level if first_occurrence else logging.DEBUG, msg, *args, extra=extra)
 
 
+def once_path(path: str | os.PathLike[str]) -> str:
+    """*path*, a file as a line names it, as the part of a :func:`log_once`
+    key that tells files apart: absolute, so a process that changes its
+    directory does not take another file of the same relative path for it."""
+    try:
+        return os.path.abspath(path)
+    except OSError:  # the current directory is gone
+        return os.fspath(path)
+
+
 def field_loss_suffix(status: str, *fields: str) -> str:
     """Build the `` | Field(s) affected (<status>): <fields>`` suffix for
     a WARNING logged when a failure drops or degrades SBOM/AIBOM data.

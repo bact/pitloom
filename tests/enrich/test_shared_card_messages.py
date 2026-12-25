@@ -90,3 +90,26 @@ def test_a_croissant_document_read_twice_says_its_bad_text_once(
         for _ in range(2):
             read_croissant(tmp_path / name)
     assert [code for code, _ in coded(caplog)].count("text-malformed") == 2
+
+
+def test_a_file_of_the_same_relative_path_elsewhere_is_said_too(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A process that changes its directory names two files alike."""
+    monkeypatch.setattr(base_model_card, "cap_model_name", lambda text: text[:9])
+    said = []
+    for folder in _cards(tmp_path, _CARD):
+        (folder / "d.json").write_text(
+            '{"@type": "sc:Dataset", "name": "d\\ud800"}', encoding="utf-8"
+        )
+        monkeypatch.chdir(folder)
+        caplog.clear()
+        for _ in range(2):
+            read_croissant(Path("d.json"))
+            _enrich_twice(Path())
+        with refused(folder / "README.md", monkeypatch):
+            _enrich_twice(Path())
+        said.append(coded(caplog))
+    assert said[0] == said[1]
+    codes = sorted(code for code, _ in said[0])
+    assert codes == ["file-unreadable", "over-cap", "text-malformed", "text-malformed"]

@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from pitloom.core.internal_error import InternalError
+from pitloom.logging_config import once_path
 from pitloom.messages._emit import emit
 from pitloom.messages._over_cap import (
     BUDGET_NO_FIT_LINE,
@@ -130,8 +131,8 @@ def warn_over_cap(
     format (:attr:`Cap.model_format`); *outcome* says what was read and
     what was not. *once*: once per cap and input in this process (a repeat
     is ``DEBUG``), the input known by *key* (default *package* and
-    *where*) when two spellings name one input. The record carries *cap*
-    and *outcome* for :func:`over_cap_of`.
+    *where*, a path made absolute) when two spellings name one input. The
+    record carries *cap* and *outcome* for :func:`over_cap_of`.
 
     Raises:
         pitloom.core.internal_error.InternalError: *package* is given for a
@@ -152,7 +153,7 @@ def warn_over_cap(
         values["cap_name"] = values.pop("purpose")
         del values["unit"]  # written out in the variant's line
     if key is None:
-        key = where if package is None else f"{package}\n{where}"
+        key = once_path(where) if package is None else f"{package}\n{where}"
     seen = f"over-cap:{cap.purpose}:{key}" if once else None
     emit(
         log,
