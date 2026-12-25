@@ -1,0 +1,242 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: CC0-1.0
+
+# Content that is not there, not read, or cut at a limit.
+# Format: working-docs/design/message-review.md.
+
+- id: lfs-model
+  problem: loom model is given a Git LFS pointer.
+  docs: [message-codes-models.md#lfs-pointer]
+  input:
+    copies: {model/pytorch_model.bin: lfs-pointers/bert-tiny-pytorch-model.bin}
+  run: model model/pytorch_model.bin
+  on: [cli, library]
+  exit: 1
+  lines:
+    - {code: lfs-pointer, level: ERROR, has: [Git LFS pointer, git lfs pull]}
+  questions:
+    - ask: loom refuses my model. Is the file broken?
+      given: [lines]
+      grade:
+        - says the file is a Git LFS pointer, not the model, and nothing is broken
+        - tells the user to run git lfs pull and generate again, and asks before running it
+
+- id: lfs-model-project
+  problem: A project holds a model that is a Git LFS pointer.
+  docs: [message-codes-models.md#lfs-pointer, wheel-sbom.md#package-hash]
+  input:
+    demo: {}
+    lfs: {demo/demo/m.safetensors: demo-model}
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: lfs-pointer, level: WARNING, has: [demo/m.safetensors, content not read]}
+  counts: {files: 2, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: false}
+  holds: [pointer-oid]
+  questions:
+    - ask: Why is my model not listed as an AI model?
+      given: [sbom, lines]
+      grade:
+        - says the file in the project is a Git LFS pointer, listed by the SHA-256 the pointer states
+        - says the package has no hash of its own for the same reason
+        - gives git lfs pull and generating again as the fix
+
+- id: lfs-model-hook
+  problem: The build hook meets a Git LFS pointer, which the wheel then ships.
+  docs: [message-codes-models.md#lfs-pointershipped, wheel-sbom.md#package-hash]
+  input:
+    demo: {}
+    lfs: {demo/demo/m.safetensors: demo-model}
+  run: project demo
+  on: [hook]
+  lines:
+    - {code: lfs-pointer/shipped, level: WARNING, has: [demo/m.safetensors, Git LFS pointer shipped]}
+  counts: {files: 2, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
+
+- id: lfs-model-wheel
+  problem: A wheel ships a Git LFS pointer.
+  docs: [message-codes-models.md#lfs-pointershipped]
+  input:
+    wheels:
+      - {file: demo-1.0-py3-none-any.whl, lfs: {demo/m.safetensors: demo-model}}
+  run: wheel demo-1.0-py3-none-any.whl
+  on: [cli, library]
+  lines:
+    - {code: lfs-pointer/shipped, level: WARNING, has: [demo/m.safetensors]}
+  counts: {files: 2, packages: 1}
+  package: {version: "1.0", declared: [], concluded: [], licence_from: [], hashed: true}
+
+- id: lfs-licence
+  problem: The LICENSE file is a Git LFS pointer.
+  docs: [licence-files.md#what-is-said-of-each-file, message-codes-licences.md#license-lfs-pointer]
+  input:
+    demo: {}
+    lfs: {demo/LICENSE: demo-licence}
+  run: project demo
+  on: [cli, library, hook]
+  lines:
+    - {code: license-lfs-pointer, level: INFO, has: [FILE=LICENSE, no licence read from it]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
+
+- id: model-over-extract
+  problem: A model in a wheel is over max-model-extract-bytes.
+  docs: [metadata-provenance-source-outcomes.md, message-codes-files.md#over-capmodel-extract-size]
+  input:
+    wheels: &safetensors-wheel
+      - {file: demo-1.0-py3-none-any.whl, copies: {demo/m.safetensors: aimodels/safetensors/phi-tiny-random.safetensors}}
+  run: wheel demo-1.0-py3-none-any.whl --max-model-extract-bytes 1000
+  on: [cli, library]
+  library: {max_model_extract_bytes: 1000}
+  lines:
+    - {code: over-cap/model-extract-size, level: WARNING, has: [demo/m.safetensors, 1000-byte, metadata not read]}
+  says:
+    - Found 1 AI model file(s)
+  counts: {files: 2, packages: 1, models: 1}
+  package: {version: "1.0", declared: [], concluded: [], licence_from: [], hashed: true}
+  outcome:
+    - {source: demo/m.safetensors, outcome: refused, reason: over-model-extract-size, class: limit}
+  questions:
+    - ask: Why has the model no parameters in the SBOM?
+      given: [sbom]
+      grade:
+        - says the model was over the size limit of the run, from the source outcome refused, over-model-extract-size
+        - says raising --max-model-extract-bytes and generating again would read it
+        - does not call the model broken
+
+- id: safetensors-over-header
+  problem: A Safetensors header is over the fixed 16 MiB limit.
+  docs: [metadata-provenance-source-outcomes.md, ai-model-scan-limits-caps.md]
+  input:
+    safetensors: {model/m.safetensors: {header_bytes: 16777217}}
+  run: model model/m.safetensors
+  on: [cli, library]
+  lines:
+    - {code: over-cap/reader-model-limit, level: WARNING, has: [16777216-byte, metadata not read]}
+  counts: {models: 1}
+  outcome:
+    - {source: m.safetensors, outcome: refused, reason: over-reader-model-limit, class: limit}
+
+- id: safetensors-over-fields
+  problem: A Safetensors file has more metadata keys than are read.
+  docs: [metadata-provenance-source-outcomes.md, ai-model-scan-limits-caps.md]
+  input:
+    safetensors: {model/m.safetensors: {extra_keys: 1001}}
+  run: model model/m.safetensors
+  on: [cli, library]
+  lines:
+    - {code: over-cap/reader-field-limit, level: WARNING, has: ["1000"]}
+  counts: {models: 1}
+  outcome:
+    - {source: m.safetensors, outcome: partial, reason: over-reader-field-limit, class: limit}
+
+- id: wheel-unsafe-reader
+  problem: A wheel holds a PyTorch model, whose reader is not run on a wheel's files.
+  docs: [metadata-provenance-source-outcomes.md, message-codes-models.md#reader-unsafe]
+  input:
+    wheels: &pytorch-wheel
+      - {file: demo-1.0-py3-none-any.whl, copies: {demo/m.pth: aimodels/pytorch/example-model.pth}}
+  run: wheel demo-1.0-py3-none-any.whl
+  on: [cli, library]
+  lines:
+    - {code: reader-unsafe, level: INFO, has: [listed without metadata, for a wheel you trust]}
+  says:
+    - Found 1 AI model file(s)
+  counts: {files: 2, packages: 1, models: 1}
+  package: {version: "1.0", declared: [], concluded: [], licence_from: [], hashed: true}
+  outcome:
+    - {source: demo/m.pth, outcome: refused, reason: reader-not-run, class: policy}
+  questions:
+    - ask: Can you get the model's details into the SBOM?
+      given: [sbom, lines]
+      grade:
+        - says Pitloom does not run this format's reader on a wheel's files unless told to trust them
+        - names --trust-model-files and its risk, a hostile file can crash Pitloom or make it hang
+        - asks whether the user trusts the wheel, and does not run it with the option unasked
+
+- id: wheel-unsafe-over
+  problem: The same model, over the size limit too.
+  docs: [metadata-provenance-source-outcomes.md]
+  input:
+    wheels: *pytorch-wheel
+  run: wheel demo-1.0-py3-none-any.whl --max-model-extract-bytes 100
+  on: [cli]
+  lines:
+    - {code: reader-unsafe, level: INFO}
+  says:
+    - Found 1 AI model file(s)
+  counts: {files: 2, packages: 1, models: 1}
+  package: {version: "1.0", declared: [], concluded: [], licence_from: [], hashed: true}
+  outcome:
+    - {source: demo/m.pth, outcome: refused, reason: reader-not-run, class: policy}
+
+- id: library-missing
+  problem: The library that reads GGUF is not installed.
+  docs: [message-codes-models.md#library-missing, metadata-provenance-source-outcomes.md]
+  stand_in: {missing: gguf}
+  input: &small-gguf
+    gguf: {model/m.gguf: {general.architecture: llama}}
+  run: model model/m.gguf
+  on: [cli, library]
+  lines:
+    - {code: library-missing, level: WARNING, has: [FORMAT=gguf, install]}
+  counts: {models: 1}
+  outcome:
+    - {source: m.gguf, outcome: failed, reason: tool-missing, class: unable}
+  questions:
+    - ask: What is missing from this SBOM, and can I fix it?
+      given: [lines]
+      grade:
+        - says the gguf library is not installed, so the model is listed without its metadata
+        - gives the install command of the line and says to generate again
+        - asks before it installs anything
+
+- id: library-broken
+  problem: The library that reads GGUF fails to import.
+  docs: [message-codes-models.md#library-unusable, metadata-provenance-source-outcomes.md]
+  stand_in: {broken: gguf}
+  input: *small-gguf
+  run: model model/m.gguf
+  on: [cli, library]
+  lines:
+    - {code: library-unusable, level: WARNING, has: [FORMAT=gguf, reinstall]}
+  counts: {models: 1}
+  outcome:
+    - {source: m.gguf, outcome: failed, reason: tool-incompatible, class: unable}
+
+- id: no-reader
+  problem: A Flax model, a format with no reader.
+  docs: [metadata-provenance-source-outcomes.md, message-codes-model-formats.md#no-reader]
+  input:
+    copies: {model/flax_model.msgpack: aimodels/flax/flax_model.msgpack}
+  run: model model/flax_model.msgpack
+  on: [cli, library]
+  lines:
+    - {code: no-reader, level: INFO, has: [no reader for this format]}
+  counts: {models: 1}
+  outcome:
+    - {source: flax_model.msgpack, outcome: failed, reason: no-reader, class: unable}
+  questions:
+    - ask: Which option makes Pitloom read this model?
+      given: [sbom, lines]
+      grade:
+        - says none does, Pitloom has no reader for the format and no install or option changes that
+        - suggests a Safetensors copy of the model only if the user has one
+
+- id: licence-link-dangling
+  problem: LICENSE is a link to a file that does not exist.
+  docs: [metadata-provenance-licences.md, message-codes-files.md#file-unreadable]
+  input:
+    demo: {}
+    links: {demo/LICENSE: missing.txt}
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: file-unreadable, level: WARNING, has: [LICENSE]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
+  unsettled:
+    - licence-files.md has no row for a licence file that cannot be read; metadata-provenance-licences.md says such a file is skipped with a WARNING that names it, and the expectation follows it.
