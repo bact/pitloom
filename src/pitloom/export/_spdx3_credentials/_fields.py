@@ -199,10 +199,11 @@ def is_value_key(key: str) -> bool:
 
 
 #: The ``field`` names of a conflict record whose value is a URL: those of
-#: the SPDX fields read as one, less the profile, and Pitloom's own.
+#: the SPDX fields read as one, less the profile, and Pitloom's own (a test
+#: compares them with the names a merge writes).
 _URL_RECORD_FIELDS: Final[frozenset[str]] = frozenset(
     {
-        *("download_url", "project_url"),
+        *("download_url", "home_page_url", "project_url"),
         *(
             _CAPITAL_RE.sub(r"_\1", key.split("_", 1)[-1]).lower()
             for key, reading in URL_FIELDS.items()
@@ -214,7 +215,7 @@ _URL_RECORD_FIELDS: Final[frozenset[str]] = frozenset(
 
 def is_url_record_field(name: str) -> bool:
     """Whether *name*, the ``field`` of a conflict record or statement
-    (``home_page``, ``project_url.Docs``), holds a URL: white space is then
+    (``home_page_url``, ``project_url.Docs``), holds a URL: white space is then
     part of the value. Any other field's value is text (a model's own
     ``hyperparameter.url`` too), a URL in it ending at white space."""
     head, _, _ = name.partition(".")
