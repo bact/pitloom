@@ -34,7 +34,10 @@ _CARD_DATA: Final = (
     "https://github.com/huggingface/huggingface_hub/blob/main/src/"
     "huggingface_hub/repocard_data.py"
 )
-_NAME_WORDS: Final = "If license = other"
+_NAME_WORDS: Final = (
+    "If license = other (license not in "
+    "https://hf.co/docs/hub/repositories-licenses), specify an id for it here ..."
+)
 
 MODEL_ROWS: Final = (
     ListReading(
@@ -43,6 +46,9 @@ MODEL_ROWS: Final = (
         field="license",
         reading=UNSTATED,
         applied=UNSTATED,
+        note="read on the Hub; in a local folder with `--enrich`, when the "
+        "model file states no licence. An item that names none (`other`, "
+        "`unknown`) is left out beside one that does",
         spec=Spec(
             title="Model cards",
             url="https://huggingface.co/docs/hub/model-cards#specifying-a-license",
@@ -57,6 +63,9 @@ MODEL_ROWS: Final = (
         field="license",
         reading=UNSTATED,
         applied=UNSTATED,
+        note="read for a dataset that a Hub model lists, and for a dataset "
+        "directory that a `loom` library call such as `loom.add_dataset()` "
+        "names; `loom project` reads no dataset card",
         spec=Spec(
             title="huggingface_hub, DatasetCardData",
             url=_CARD_DATA,
@@ -71,6 +80,7 @@ MODEL_ROWS: Final = (
         field="license_name, license_link",
         reading=ONE,
         applied=ONE,
+        note="read when the licence is `other` alone, in a card read as above",
         spec=Spec(
             title="Dataset card metadata",
             url=_DATASET_CARD_FIELDS,
@@ -125,15 +135,29 @@ MODEL_ROWS: Final = (
         reading=ONE,
         applied=ONE,
         item_expression=True,
+        note="the name when the first field is absent or a placeholder such as `other`",
         spec=Spec(
             title="GGUF",
             url="https://github.com/ggml-org/ggml/blob/master/docs/gguf.md",
             read=_READ_ON,
-            words="Do not include any other information, such as the license text or "
-            "the URL to the license.",
+            words="License of the model, expressed as a SPDX license expression ...",
             version="3",
         ),
         reader="pitloom.extract.ai_model._gguf_licence.read_gguf_license",
+    ),
+    ListReading(
+        kind="gguf-license-link",
+        source="GGUF",
+        field="general.license.link",
+        reading=ONE,
+        spec=Spec(
+            title="GGUF",
+            url="https://github.com/ggml-org/ggml/blob/master/docs/gguf.md",
+            read=_READ_ON,
+            words="general.license.link: string: URL to the license.",
+            version="3",
+        ),
+        status=NOT_READ,
     ),
     ListReading(
         kind="safetensors-modelspec",
@@ -157,6 +181,7 @@ MODEL_ROWS: Final = (
         field="license",
         reading=ONE,
         applied=ONE,
+        note="read when there is no `modelspec.license`",
         spec=Spec(
             title="Safetensors metadata",
             url=None,
@@ -182,8 +207,8 @@ MODEL_ROWS: Final = (
     ),
     ListReading(
         kind="coreml",
-        source="Core ML",
-        field="metadata license",
+        source="Core ML, in the model's metadata",
+        field="license",
         reading=ONE,
         applied=ONE,
         spec=Spec(
@@ -191,14 +216,16 @@ MODEL_ROWS: Final = (
             url="https://github.com/apple/coremltools/blob/main/mlmodel/format/"
             "Model.proto",
             read=_READ_ON,
-            words="an author, a license, and any other user defined",
+            words="Model metadata, consisting of a short description, a version "
+            "string, an author, a license, and any other user defined key/value "
+            "meta data.",
         ),
         reader="pitloom.extract.ai_model.coreml.read_coreml",
     ),
     ListReading(
         kind="tflite",
-        source="TensorFlow Lite",
-        field="metadata license",
+        source="TensorFlow Lite, in the model's metadata",
+        field="license",
         reading=ONE,
         applied=ONE,
         spec=Spec(
@@ -230,6 +257,8 @@ MODEL_ROWS: Final = (
         field="license",
         reading=UNSTATED,
         applied=UNSTATED,
+        note="read only when a `loom` library call passes `croissant=` with a "
+        "local file; `loom project` reads no Croissant file",
         spec=Spec(
             title="Croissant format specification",
             url="https://docs.mlcommons.org/croissant/docs/croissant-spec.html",
