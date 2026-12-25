@@ -36,7 +36,7 @@ from pitloom.extract._license_statement import (
 )
 from pitloom.extract._license_words import names_another_licence, names_licence_of
 from pitloom.messages import emit
-from pitloom.messages.licences import (
+from pitloom.messages.licence_conflicts import (
     FILE_DIFFERS_LINE,
     FILES_DIFFER_LINE,
     LICENSE_FILE_CONFLICT,

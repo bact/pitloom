@@ -50,7 +50,7 @@ statement, read alone; a licence file that a manifest's `file` table or a
 licence concluded names the rule in `Rule`. Metadata and one
 of those files that state licences that differ are a `conflict` too, with a
 `WARNING:` that names the first such file
-([`license-conflict/license-file`](message-codes-licences.md#license-conflictlicense-file));
+([`license-conflict/license-file`](message-codes-licence-conflicts.md#license-conflictlicense-file));
 a dependency's line names the package. When the metadata differs from none of
 them, the line names the first two files that differ from each other:
 
@@ -67,7 +67,7 @@ them, the line names the first two files that differ from each other:
 | `Proprietary`, alone in its field, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
 | `GPL`, which names licences but no one SPDX licence, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
 | `MIT` as free text, and the `Apache Software License` classifier | `MIT` | none, with a `conflict` and a `WARNING:` | |
-| `MIT` as an SPDX license expression, and that classifier | `MIT` | `MIT`, with a `conflict` and a `WARNING:` ([`license-conflict`](message-codes-licences.md#license-conflict)) | `sole-statement` |
+| `MIT` as an SPDX license expression, and that classifier | `MIT` | `MIT`, with a `conflict` and a `WARNING:` ([`license-conflict`](message-codes-licence-conflicts.md#license-conflict)) | `sole-statement` |
 | `Proprietary` alone | it, as licence text | none | |
 | `see LICENSE`, and the `MIT License` classifier | `MIT` | `MIT`; the same `INFO:` | `sole-statement` |
 | `MIT OR Foo-1.0`, a broken expression, and an MIT `LICENSE` | both, the first as licence text with a `WARNING:` | none, with a `conflict` and a `WARNING:` | |
@@ -160,7 +160,7 @@ licence name read as its id, `MIT License`, too). The
 expression is declared and concluded. When classifiers name a licence that it
 does not, or that Pitloom cannot tell is the same (`LicenseRef-Acme` beside
 `Apache Software License`), a `WARNING:`
-([`license-conflict`](message-codes-licences.md#license-conflict)) names the
+([`license-conflict`](message-codes-licence-conflicts.md#license-conflict)) names the
 expression and those classifiers, and
 the claim of the licence concluded names them in `Note`. An expression
 that differs from a licence file, or from another source's licence field, is a

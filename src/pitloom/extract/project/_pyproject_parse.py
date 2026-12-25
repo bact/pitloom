@@ -56,7 +56,7 @@ from pitloom.extract._license_compare import (
     unnamed_of,
 )
 from pitloom.messages import CodedValueError, emit
-from pitloom.messages.licences import CONFLICT_LINE, LICENSE_CONFLICT
+from pitloom.messages.licence_conflicts import CONFLICT_LINE, LICENSE_CONFLICT
 from pitloom.messages.metadata import (
     METADATA_INVALID,
     METADATA_INVALID_KEPT,

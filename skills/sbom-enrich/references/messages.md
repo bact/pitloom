@@ -166,9 +166,10 @@ the table of prefixes.
   `license-ambiguous/custom-text`, `license-ambiguous/family`,
   `license-ambiguous/near-miss`, `license-ambiguous/notice`,
   `license-ambiguous/several-texts`, `license-ambiguous/tie`,
-  `license-conflict`, `license-conflict/license-file`, `license-db-missing`,
-  `license-db-unusable`, `license-lfs-pointer`, `license-record-invalid`,
-  `license-relationship-invalid`
+  `license-db-missing`, `license-db-unusable`, `license-lfs-pointer`,
+  `license-record-invalid`, `license-relationship-invalid`
+- [Licence conflicts](messages-licence-conflicts.md): `license-conflict`,
+  `license-conflict/license-file`
 - [Licence expressions](messages-licence-expressions.md):
   `license-expression-invalid`, `license-expression-invalid/resolved`,
   `license-expression-malformed`

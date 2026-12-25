@@ -108,6 +108,7 @@ nav:
           - ID registry: message-codes-id-registry.md
           - ID registry ids and keys: message-codes-id-registry-ids.md
           - Licences: message-codes-licences.md
+          - Licence conflicts: message-codes-licence-conflicts.md
           - Licence expressions: message-codes-licence-expressions.md
           - SBOM fragments: message-codes-fragments.md
           - SBOM fragment merges: message-codes-fragment-merges.md

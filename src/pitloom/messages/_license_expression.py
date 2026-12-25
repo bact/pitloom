@@ -7,13 +7,12 @@
 written: ``license-expression-malformed`` (LicenseID cannot parse it),
 ``license-expression-invalid`` (it names no licence LicenseID knows) and
 ``license-expression-invalid/resolved`` (LicenseID reads one in it); and
-the licence the classifiers state: ``license-ambiguous`` (several
-classifiers) and ``license-conflict`` (classifiers beside an SPDX
-``license``); and a licence file that is only a notice of a licence
-nothing stated agrees with, ``license-ambiguous/notice``, or that holds
-several licences, ``license-ambiguous/several-texts``.
+several classifiers, ``license-ambiguous``; and a licence file that is only
+a notice of a licence nothing stated agrees with, ``license-ambiguous/notice``,
+or that holds several licences, ``license-ambiguous/several-texts``.
 
-See also: :mod:`pitloom.messages._license_say` (the helpers),
+See also: :mod:`pitloom.messages._license_conflict` (classifiers beside an
+expression), :mod:`pitloom.messages._license_say` (the helpers),
 :mod:`pitloom.extract._license_classify` and
 :mod:`pitloom.extract._license_resolve` (the reading).
 """
@@ -284,53 +283,6 @@ LICENSE_SEVERAL_TEXTS: Final = Message(
     since="0.25.2",
 )
 
-#: The pyproject.toml declaring both, of the same licence.
-CONFLICT_LINE: Final = Line(
-    level="WARNING",
-    template="FILE=%(file)s: an SPDX license expression and License :: "
-    "classifiers both state a licence; kept the expression, dropped the "
-    "classifiers (PEP 639 transitional state)",
-)
-
-_DIFFERS: Final = (
-    "the SPDX license expression %(expression)s does not name the licence of "
-    "the classifiers %(classifiers)s; kept the expression, dropped the classifiers"
-)
-#: The same, where *classifiers* name a licence that *expression* does not, or
-#: that Pitloom cannot tell it does.
-CONFLICT_DIFFERS_LINE: Final = Line(
-    level="WARNING", template=f"FILE=%(file)s: {_DIFFERS}", since="0.26.0"
-)
-#: The same for a dependency, *package*, by its metadata.
-PACKAGE_CONFLICT_DIFFERS_LINE: Final = Line(
-    level="WARNING", template=f"PACKAGE=%(package)s: {_DIFFERS}", since="0.26.0"
-)
-
-LICENSE_CONFLICT: Final = Message(
-    code="license-conflict",
-    condition="conflict",
-    lines=(CONFLICT_LINE, CONFLICT_DIFFERS_LINE, PACKAGE_CONFLICT_DIFFERS_LINE),
-    summary="A pyproject.toml declares project.license as an SPDX license "
-    "expression (PEP 639) and also License :: trove classifiers that state "
-    "the same licence, which PEP 639 forbids and pyproject-metadata refuses. A "
-    "project moving to PEP 639 often declares both. The line that names the "
-    "classifiers: beside such an expression (License-Expression in core "
-    "metadata too) they name a licence that it does not, or that may be "
-    "another (LicenseRef-Acme beside BSD); PACKAGE= for a dependency.",
-    did="Left the License :: classifiers out; the SBOM states the "
-    "expression, and the provenance of the licence names the classifiers "
-    "of another licence (Note).",
-    effect="none",
-    actor="user",
-    advice="Tell the user that the SBOM states project.license and leaves "
-    "out the License :: classifiers, as PEP 639 asks; the line goes once "
-    "they remove the classifiers from pyproject.toml. Where the line names the "
-    "classifiers, ask first which licence is right: one is out of date. For a "
-    f"dependency, its maintainers correct it. {_NO_EDIT}",
-    subject_key="FILE",
-    since=_SINCE,
-)
-
 ENTRIES: Final = (
     LICENSE_EXPRESSION_MALFORMED,
     LICENSE_EXPRESSION_INVALID,
@@ -338,5 +290,4 @@ ENTRIES: Final = (
     LICENSE_AMBIGUOUS,
     LICENSE_NOTICE,
     LICENSE_SEVERAL_TEXTS,
-    LICENSE_CONFLICT,
 )

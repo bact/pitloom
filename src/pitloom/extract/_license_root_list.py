@@ -49,14 +49,16 @@ from pitloom.extract._license_root_read import (
 )
 from pitloom.extract._license_words import joins_licences
 from pitloom.messages import emit
+from pitloom.messages.licence_conflicts import (
+    CONFLICT_DIFFERS_LINE,
+    LICENSE_CONFLICT,
+    PACKAGE_CONFLICT_DIFFERS_LINE,
+)
 from pitloom.messages.licences import (
     AMBIGUOUS_FIELD_LINE,
     AMBIGUOUS_LINE,
     AMBIGUOUS_PASSED_LINE,
-    CONFLICT_DIFFERS_LINE,
     LICENSE_AMBIGUOUS,
-    LICENSE_CONFLICT,
-    PACKAGE_CONFLICT_DIFFERS_LINE,
 )
 
 __all__ = [

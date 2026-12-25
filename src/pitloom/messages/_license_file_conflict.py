@@ -6,7 +6,7 @@
 """The lines for a package whose metadata and licence file, or two of whose
 licence files, state licences that differ (``license-conflict/license-file``).
 
-See also: :mod:`pitloom.messages.licences` (the public names) and
+See also: :mod:`pitloom.messages.licence_conflicts` (the public names) and
 :mod:`pitloom.extract._license_root_file_conflict` (what says it).
 """
 

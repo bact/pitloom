@@ -27,8 +27,6 @@ values pages.
 | [`license-ambiguous/notice`](#license-ambiguousnotice) | INFO | A licence file holds only a notice or a fragment of the licence LicenseID ranks first (under 0.8 of that licence's text): a header that points to the licence (the Apache 2.0 notice) or a sentence of it, beside other words (a project's or a dependency's file that holds nothing more, but for copyright lines, declares the licence). Such a file names that licence only when the package states it or a licence with the same text; here it states none, or another. | 0.25.2 |
 | [`license-ambiguous/several-texts`](#license-ambiguousseveral-texts) | INFO | A licence file holds the whole texts of several licences (the project's own, then a bundled library's), or a notice of the licence LicenseID ranks first beside the whole text of another (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its closest match is only one of them, and the texts do not say whether they combine with AND or OR. | 0.25.2 |
 | [`license-ambiguous/tie`](#license-ambiguoustie) | INFO | The text of a licence file matches several licences equally well, and no licence that the package states tells which. | 0.26.0 |
-| [`license-conflict`](#license-conflict) | WARNING | A pyproject.toml declares project.license as an SPDX license expression (PEP 639) and also License :: trove classifiers that state the same licence, which PEP 639 forbids and pyproject-metadata refuses. A project moving to PEP 639 often declares both. The line that names the classifiers: beside such an expression (License-Expression in core metadata too) they name a licence that it does not, or that may be another (LicenseRef-Acme beside BSD); PACKAGE= for a dependency. | 0.25.0 |
-| [`license-conflict/license-file`](#license-conflictlicense-file) | WARNING | The metadata of a project, or of a dependency (the PACKAGE= line), states one licence and a file of the package (LICENSE, COPYING, CITATION.cff, codemeta.json) another, neither a more precise form of the other: Proprietary beside the MIT text; for a project also Apache-2.0 beside it. The line names the first such file. When the metadata differs from none, it names the first two files that differ from each other (LICENSE-GPL, LICENSE-MIT). The files of a dependency are read only when its metadata names no SPDX licence, or a list of which one name is only a family's. | 0.26.0 |
 | [`license-db-missing`](#license-db-missing) | WARNING, INFO | LicenseID's licence database is not built at the path it looks in (~/.local/share/licenseid/licenses.db). Matching a licence text to an SPDX id needs it; reading a declared expression does not. INFO when the package states a licence (only the licence-file second opinion is lost), WARNING when it states none or states a licence text, which only the database can read. | 0.25.0 |
 | [`license-db-unusable`](#license-db-unusable) | WARNING | LicenseID's licence database cannot be used: it is empty, invalid or unreadable, an older LicenseID built it (build vN outdated), a newer one built it and this one cannot read it (build vN newer), or LicenseID finds no home directory to look in (HOME, or USERPROFILE on Windows, set to nothing, or no home for the account). The detail is LicenseID's; its 'pass db_path to LicenseDetector' is for a program that calls LicenseID, not for loom. | 0.25.0 |
 | [`license-lfs-pointer`](#license-lfs-pointer) | INFO | A licence file at the root of the project (LICENSE, CITATION.cff) is a Git LFS pointer, so its text is not in the checkout. Or an sdist, or an installed dependency (said with -v only), was shipped with one: the line then ends at "no licence read from it". | 0.26.0 |
@@ -205,69 +203,6 @@ values pages.
   ```text
   INFO: FILE=<file>: matches several licences alike (<licences>); none read from it [license-ambiguous/tie]
   INFO: FILE=<file>: matches several licences alike (<licences>); none read from it, and none concluded beside <expression> [license-ambiguous/tie]
-  ```
-
-### `license-conflict`
-
-- **Level**: WARNING.
-- **Means**: A pyproject.toml declares project.license as an SPDX license
-  expression (PEP 639) and also License :: trove classifiers that state the same
-  licence, which PEP 639 forbids and pyproject-metadata refuses. A project
-  moving to PEP 639 often declares both. The line that names the classifiers:
-  beside such an expression (License-Expression in core metadata too) they name
-  a licence that it does not, or that may be another (LicenseRef-Acme beside
-  BSD); PACKAGE= for a dependency.
-- **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Left the License :: classifiers out; the SBOM states the
-  expression, and the provenance of the licence names the classifiers of another
-  licence (Note).
-- **Tell the user**: that the SBOM states project.license and leaves out the
-  License :: classifiers, as PEP 639 asks; the line goes once they remove the
-  classifiers from pyproject.toml. Where the line names the classifiers, ask
-  first which licence is right: one is out of date. For a dependency, its
-  maintainers correct it. Do not edit the project for them; ask first, and with
-  nobody to ask, report it only.
-- **Lines**:
-
-  ```text
-  WARNING: FILE=<file>: an SPDX license expression and License :: classifiers both state a licence; kept the expression, dropped the classifiers (PEP 639 transitional state) [license-conflict]
-  WARNING: FILE=<file>: the SPDX license expression <expression> does not name the licence of the classifiers <classifiers>; kept the expression, dropped the classifiers [license-conflict]
-  WARNING: PACKAGE=<package>: the SPDX license expression <expression> does not name the licence of the classifiers <classifiers>; kept the expression, dropped the classifiers [license-conflict]
-  ```
-
-- **Since**: 0.25.0; lines 2-3: 0.26.0
-
-### `license-conflict/license-file`
-
-- **Level**: WARNING.
-- **Means**: The metadata of a project, or of a dependency (the PACKAGE= line),
-  states one licence and a file of the package (LICENSE, COPYING, CITATION.cff,
-  codemeta.json) another, neither a more precise form of the other: Proprietary
-  beside the MIT text; for a project also Apache-2.0 beside it. The line names
-  the first such file. When the metadata differs from none, it names the first
-  two files that differ from each other (LICENSE-GPL, LICENSE-MIT). The files of
-  a dependency are read only when its metadata names no SPDX licence, or a list
-  of which one name is only a family's.
-- **SBOM effect**: weaker: what the SBOM says is less sure.
-- **Pitloom did**: Declared each licence and recorded a conflict in the
-  provenance; concluded none, unless a library caller concludes one. Two sources
-  of the metadata that differ have a line of their own (metadata-conflict). Said
-  once per package.
-- **Tell the user**: which licence each of the two named states: one is out of
-  date, the package has parts under each, or the file holds the text the licence
-  builds on (the GPL's beside the LGPL, the plain text beside an exception, the
-  GPL-3.0 text beside GPL-2.0-or-later), which needs no change. In the other
-  cases they make the two agree, or state the licence of the whole project in
-  project.license as an SPDX license expression of all that apply, and generate
-  again. Do not choose one or edit the SBOM. For a dependency they can only
-  check its licence and tell its maintainers.
-- **Lines**:
-
-  ```text
-  WARNING: FILE=<file>: <field>: the file states <file-license>, <source> states <license>; each is declared [license-conflict/license-file]
-  WARNING: PACKAGE=<package>: <field>: '<path>' states <file-license>, the metadata states <license>; each is declared [license-conflict/license-file]
-  WARNING: FILE=<file>: <field>: the file states <file-license>, '<other-path>' states <license>; each is declared [license-conflict/license-file]
-  WARNING: PACKAGE=<package>: <field>: '<path>' states <file-license>, '<other-path>' states <license>; each is declared [license-conflict/license-file]
   ```
 
 ### `license-db-missing`
