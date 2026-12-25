@@ -75,6 +75,7 @@ _TOO_BIG = (
     f"{LICENSE_FILE_MAX_BYTES}"
 )
 _TOML = "Source: pyproject.toml | Kind: manifest | Location: project"
+_HATCH = "Source: Hatchling build backend | Kind: build-backend | Location: project"
 _KEY = "| Kind: package-file | Location: license |"
 
 
@@ -138,16 +139,47 @@ def _table(text: str, *classifiers: str) -> str:
                 f"Source: codemeta.json {_KEY} {_NONE}",
             ],
         ),
+        # a placeholder a key of a file holds is no statement either
+        (
+            _table("MIT"),
+            {
+                "CITATION.cff": b"license: UNKNOWN\n",
+                "codemeta.json": b'{"license": "UNKNOWN"}',
+            },
+            [],
+        ),
+        # a blank file that a table names, as one found by its name
+        ('license = {file = "LICENSE"}\n', {"LICENSE": b" \n\n"}, []),
+        (
+            'license = {file = "LICENSE"}\n',
+            {"LICENSE": b" \n\n", "COPYING": MIT_TEXT},
+            [],
+        ),
+        ('license = {file = "TERMS"}\n', {"TERMS": b" \n\n"}, []),
+        # one file, however its path is spelled
+        (
+            'license = {file = "demo/../LICENSE"}\n',
+            {"LICENSE": _POINTER_FILE, "demo/__init__.py": b""},
+            [f"Source: LICENSE | {_POINTER}"],
+        ),
     ],
     ids=[
         *("two-values", "unknown", "placeholder", "twice", "value"),
-        *("order", "order-refused"),
+        *("order", "order-refused", "unknown-keys"),
+        *("blank", "blank-beside", "blank-terms", "parent-step"),
     ],
 )
+@pytest.mark.parametrize("route", ["directory", "hook"])
 def test_the_outcomes_of_a_project(
-    tmp_path: Path, table: str, files: Mapping[str, bytes], expected: list[str]
+    tmp_path: Path,
+    table: str,
+    files: Mapping[str, bytes],
+    expected: list[str],
+    route: str,
 ) -> None:
-    graph = ROUTES["directory"](tmp_path, Sources(table, files=files))
+    graph = ROUTES[route](tmp_path, Sources(table, files=files))
+    if route == "hook":
+        expected = [one.replace(_TOML, _HATCH) for one in expected]
     assert outcomes_of(graph, main_package(graph)) == expected
 
 

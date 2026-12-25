@@ -37,9 +37,9 @@ def _files(count: int, others: dict[int, bytes]) -> dict[str, bytes]:
     return {f"LICENSE-{n:02}": others.get(n, MIT_TEXT) for n in range(count)}
 
 
-def _past(left: int | None, count: int) -> str:
+def _past(left: int, count: int) -> str:
     note = f"{_OVER} | Note: license files, file limit {LICENSE_FILES_MAX}"
-    return note if left is None else f"{note}; {left} of {count} not read for a licence"
+    return f"{note}; {left} of {count} not read for a licence"
 
 
 def _warned(caplog: pytest.LogCaptureFixture) -> bool:
@@ -52,11 +52,12 @@ def _warned(caplog: pytest.LogCaptureFixture) -> bool:
         # read by its name, it is what the package states: a claim
         (_FIRST + 8, MIT_TEXT, (_FIRST + 1, 7)),
         (_FIRST + 8, lfs_pointer_bytes(MIT_TEXT), (_FIRST + 1, 7)),
-        # no other is past the cap: the record keeps to it, with no number
-        (_FIRST + 1, MIT_TEXT, (_FIRST, None)),
-        (_FIRST + 1, lfs_pointer_bytes(MIT_TEXT), (_FIRST, None)),
+        # no other is past the cap: a file that was read is not refused
+        (_FIRST + 1, MIT_TEXT, None),
+        (_FIRST + 1, lfs_pointer_bytes(MIT_TEXT), None),
+        (_FIRST + 1, b" \n\n", None),
     ],
-    ids=["read", "pointer", "read-alone", "pointer-alone"],
+    ids=["read", "pointer", "read-alone", "pointer-alone", "blank-alone"],
 )
 @pytest.mark.parametrize("route", ROUTES)
 def test_a_file_past_the_cap_that_a_table_names(
@@ -65,7 +66,7 @@ def test_a_file_past_the_cap_that_a_table_names(
     route: str,
     count: int,
     data: bytes,
-    past: tuple[int, int | None],
+    past: tuple[int, int] | None,
 ) -> None:
     named = f"LICENSE-{_FIRST}"
     sources = Sources(
@@ -76,12 +77,13 @@ def test_a_file_past_the_cap_that_a_table_names(
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         graph = ROUTES[route](tmp_path, sources)
     container = " | Container: demo-1.0.tar.gz" if route == "sdist" else ""
-    first, left = past
-    own = data != MIT_TEXT
+    own = data.startswith(b"version")
     if route == "embed-wheel":  # the wheel's metadata names no file
-        own, first, left = False, _FIRST, count - _FIRST
-    record = f"Source: LICENSE-{first} | Kind: package-file{container}"
-    expected = [f"{record} | {_past(left, count)}"]
+        own, past = False, (_FIRST, count - _FIRST)
+    expected = []
+    if past is not None:
+        record = f"Source: LICENSE-{past[0]} | Kind: package-file{container}"
+        expected.append(f"{record} | {_past(past[1], count)}")
     if own:
         expected.insert(0, f"Source: {named} | Kind: pointer{container} | {_POINTER}")
     assert outcomes_of(graph, main_package(graph)) == expected
@@ -93,7 +95,7 @@ def test_a_file_past_the_cap_that_a_table_names(
     [
         (_FIRST + 8, {_FIRST: _BIG}, (_FIRST + 1, 7)),
         (_FIRST + 8, {_FIRST + 1: _BIG}, (_FIRST, 7)),
-        (_FIRST + 1, {_FIRST: _BIG}, (_FIRST, None)),
+        (_FIRST + 1, {_FIRST: _BIG}, None),
     ],
     ids=["first", "second", "only"],
 )
@@ -103,7 +105,7 @@ def test_a_file_of_a_dependency_past_the_cap_and_too_big(
     caplog: pytest.LogCaptureFixture,
     count: int,
     others: dict[int, bytes],
-    past: tuple[int, int | None],
+    past: tuple[int, int] | None,
 ) -> None:
     """Each is opened for its copyright notices, whatever the cap leaves out."""
     files = {
@@ -114,9 +116,10 @@ def test_a_file_of_a_dependency_past_the_cap_and_too_big(
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         graph = library_graph(tmp_path)
     source = f"Source: {INFO}/licenses/LICENSE-{{}} | Kind: package-file | "
-    first, left = past
     (big,) = others
-    records = [(big, _TOO_BIG), (first, _past(left, count))]
+    records = [(big, _TOO_BIG)]
+    if past is not None:
+        records.append((past[0], _past(past[1], count)))
     records.sort(key=lambda record: record[0])
     assert outcomes_of(graph, package_id(graph)) == [
         source.format(n) + record for n, record in records

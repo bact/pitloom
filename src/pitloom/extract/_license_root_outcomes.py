@@ -67,6 +67,8 @@ def file_outcome(
     found, source = read.statement, read.source
     if source is None or read.declares or same_words(read.text) in held.written:
         return None
+    if not read.text.strip():
+        return None
     if not is_plain_text(read.text):
         return cm.SourceOutcome(
             source=source,
@@ -131,13 +133,12 @@ def _past_cap(
 ) -> tuple[cm.SourceOutcome, ...]:
     """The one record of the files *tried* past the cap on their count, as one
     ``WARNING:`` says it: under the first that has no record or claim of its
-    *own*, with how many such there are in its ``Note``. When each has, under
-    the first, with no number."""
+    *own*, with how many such there are in its ``Note``; none when each has."""
     if tried is None:
         return ()
     left = [one for one in tried.past if _place(one.source) not in own]
     if not left:
-        return tried.past[:1]
+        return ()
     note = f"{left[0].note}; {len(left)} of {tried.listed} not read for a licence"
     return (replace(left[0], note=note),)
 
