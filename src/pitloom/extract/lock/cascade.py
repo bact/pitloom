@@ -26,7 +26,6 @@ this cascade preserves that result without redundant re-extraction.
 from __future__ import annotations
 
 import logging
-import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
@@ -169,12 +168,6 @@ _LOCK_SOURCES: list[_LockSource] = [
         "pinned_requirements",
     ),
 ]
-
-
-def has_lock_file(project_dir: Path) -> bool:
-    """Whether *project_dir* holds a file of the cascade's (none is read
-    here): whether the ids of a ``loom project`` SBOM can take one in."""
-    return any(os.path.isfile(project_dir / source.name) for source in _LOCK_SOURCES)
 
 
 def _apply_source_extra_pins(

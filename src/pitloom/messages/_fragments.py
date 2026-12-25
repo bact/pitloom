@@ -209,7 +209,9 @@ FRAGMENT_DIGEST_INVALID: Final = Message(
 MERGE_PREFIX: Final = "Merge: "
 #: What a reader does about a reference to nothing.
 _REGENERATE: Final = (
-    "take the fragment out, regenerate the base SBOM, then run the enrichment again"
+    "take the fragment out, regenerate the base SBOM, then run the enrichment "
+    "again; for a wheel of a project with a lock or pin file, set use-lockfile = "
+    "false in [tool.pitloom] first (a wheel's SBOM does not read that file)"
 )
 
 #: One reference to an element the merged document does not hold.
@@ -226,21 +228,11 @@ REFERENCES_LINE: Final = Line(
     f"document; {_REGENERATE}",
     since="0.26.0",
 )
-#: The same for a wheel's SBOM of a project with a lock or pin file, which
-#: ``loom project`` reads and a wheel's SBOM does not: their ids differ.
-LOCK_REFERENCES_LINE: Final = Line(
-    level="ERROR",
-    template="%(number)s reference(s) to elements not in the merged document; "
-    "take the fragment out, set use-lockfile = false in [tool.pitloom] (a "
-    "wheel's SBOM reads no lock file), regenerate the base SBOM, then run the "
-    "enrichment again",
-    since="0.26.0",
-)
 
 REFERENCE_NOT_FOUND: Final = Message(
     code="reference-not-found",
     condition="not-found",
-    lines=(REFERENCE_LINE, REFERENCES_LINE, LOCK_REFERENCES_LINE),
+    lines=(REFERENCE_LINE, REFERENCES_LINE),
     summary="After the fragments merged, an element of the merged document "
     "names an element that is neither in it nor declared external (an "
     "import of its SpdxDocument): a relationship's from or to, an "
@@ -261,8 +253,10 @@ REFERENCE_NOT_FOUND: Final = Message(
     "lines say. They take the fragment out of [tool.pitloom.fragment] "
     "(the base cannot be generated with it), regenerate the base SBOM, run "
     "the enrichment again against it, and merge again; the same merge run "
-    "again fails the same way. When the line names use-lockfile, "
-    "that setting gives 'loom project' and the wheel the same ids; its cost: the "
+    "again fails the same way. For a wheel, also one "
+    "built from an sdist that leaves the lock file out, use-lockfile = false "
+    "gives 'loom project' and the wheel the same ids ('embed-wheel': where the "
+    "project states its version as the wheel does, 1.0 not v1.0); its cost: the "
     "project's SBOM then lists only the direct dependencies, at the version "
     "installed where loom runs, not the locked ones. Do not write or "
     "change an ID registry to make the ids match, and "

@@ -20,7 +20,6 @@ import pytest
 
 from pitloom.assemble import FragmentMergeError, generate_project_sbom
 from pitloom.embed import embed_wheel_sbom
-from pitloom.extract.lock.cascade import has_lock_file
 from tests._wheel_fixtures import make_wheel
 
 from ..conftest import make_hook
@@ -36,13 +35,12 @@ _LOCK = (
 )
 
 
-def _project(root: Path, *, lock: bool = True, settings: str = "") -> Path:
+def _project(root: Path, *, settings: str = "") -> Path:
     project = root / "p"
     (project / "demo").mkdir(parents=True)
     (project / "demo" / "__init__.py").write_bytes(b"x = 1\n")
     _configure(project, settings)
-    if lock:
-        (project / "uv.lock").write_bytes(_LOCK.encode())
+    (project / "uv.lock").write_bytes(_LOCK.encode())
     return project
 
 
@@ -93,34 +91,25 @@ def _build(project: Path) -> None:
     hook.finalize("standard", data, "")
 
 
-_SETTING = "set use-lockfile = false in [tool.pitloom] (a wheel's SBOM reads no lock"
-_PLAIN = "take the fragment out, regenerate the base SBOM"
-
-
-@pytest.mark.parametrize(
-    ("lock", "settings", "said"),
-    [
-        (True, "", _SETTING),
-        (False, "", _PLAIN),
-        (True, "use-lockfile = false", _PLAIN),
-    ],
-    ids=["lock", "no-lock", "lock-not-used"],
-)
+@pytest.mark.parametrize("lock", [True, False], ids=["lock", "lock-left-out"])
 @pytest.mark.parametrize("embed", [False, True], ids=["hook", "embed-wheel"])
 def test_a_dangling_reference_in_a_wheel_names_the_setting(
-    tmp_path: Path, lock: bool, settings: str, said: str, embed: bool
+    tmp_path: Path, lock: bool, embed: bool
 ) -> None:
-    project = _project(tmp_path, lock=lock, settings=settings)
+    """Also where the lock is not there to see: an sdist that leaves it out."""
+    project = _project(tmp_path)
     _fragment(project, _base(project))
-    if said == _PLAIN:  # Its ids are those of the build, until a file changes.
-        (project / "demo" / "__init__.py").write_bytes(b"x = 2\n")
-    wheel = make_wheel(tmp_path, extra={"demo/__init__.py": b"x = 2\n"})
+    if not lock:
+        (project / "uv.lock").unlink()
+    wheel = make_wheel(tmp_path, extra={"demo/__init__.py": b"x = 1\n"})
     with pytest.raises(FragmentMergeError) as raised:
         if embed:
             embed_wheel_sbom(wheel, project_dir=project)
         else:
             _build(project)
-    assert said in str(raised.value)
+    text = str(raised.value)
+    assert "for a wheel of a project with a lock or pin file" in text
+    assert "set use-lockfile = false in [tool.pitloom] first" in text
 
 
 @pytest.mark.parametrize("about", ["demo", "attrs"])
@@ -130,21 +119,16 @@ def test_with_the_setting_the_build_and_the_project_merge(
     project = _project(tmp_path, settings="use-lockfile = false")
     _fragment(project, _base(project), about)
     _build(project)
+    metadata = (
+        b"Metadata-Version: 2.4\nName: demo\nVersion: 1.0\nRequires-Dist: attrs\n"
+    )
+    wheel = make_wheel(
+        tmp_path,
+        extra={
+            "demo/__init__.py": b"x = 1\n",
+            "demo-1.0.dist-info/METADATA": metadata,
+        },
+    )
+    embed_wheel_sbom(wheel, project_dir=project)
     merged = json.loads(generate_project_sbom(project))["@graph"]
     assert [e for e in merged if e.get("statement") == "reviewed"]
-
-
-@pytest.mark.parametrize(
-    "name",
-    [
-        *("pylock.toml", "uv.lock", "poetry.lock", "pdm.lock", "Pipfile.lock"),
-        "requirements.txt",
-    ],
-)
-def test_has_lock_file_of_each_source(tmp_path: Path, name: str) -> None:
-    assert not has_lock_file(tmp_path)
-    (tmp_path / name).mkdir()
-    assert not has_lock_file(tmp_path)
-    (tmp_path / name).rmdir()
-    (tmp_path / name).write_bytes(b"")
-    assert has_lock_file(tmp_path)

@@ -222,7 +222,9 @@ def test_a_reference_to_nothing_stops_the_merge(tmp_path: Path) -> None:
     assert lines[-1] == (
         "ERROR: loom project: 1 reference(s) to elements not in the merged "
         "document; take the fragment out, regenerate the base SBOM, then run "
-        "the enrichment again [reference-not-found]"
+        "the enrichment again; for a wheel of a project with a lock or pin file, set "
+        "use-lockfile = false in [tool.pitloom] first (a wheel's SBOM does not read "
+        "that file) [reference-not-found]"
     )
 
 
