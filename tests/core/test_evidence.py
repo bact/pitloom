@@ -22,6 +22,7 @@ from typing import Any
 import pytest
 
 from pitloom.core.canonical_json import MAX_SAFE_INTEGER
+from pitloom.core.claim import Basis, Claim, SourceRef
 from pitloom.core.evidence import (
     DECLARED,
     EVIDENCE_KEY,
@@ -39,6 +40,9 @@ from pitloom.core.evidence import (
     record_fact,
     record_stated,
 )
+from pitloom.core.field_origin import stated_claim
+from pitloom.core.internal_error import InternalError
+from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.provenance import parse_provenance_value
 
 
@@ -112,35 +116,31 @@ def test_reason_codes_are_the_starting_set() -> None:
     }
 
 
-_STATED = "Source: card.md"
-_UNREAD = "Source: f | Evidence: not_measured | Reason: over-dataset-hash-size"
-_STAT = "Source: f | Evidence: measured_stat"
+def _entry(basis: Basis, label: str = "f", reason: str | None = None) -> str:
+    """The entry of a size of *basis*, from the source *label*."""
+    source = SourceRef(label=label, kind="artifact-content")
+    if basis == "declared":
+        return claim_entry(stated_claim("byte_size", source))
+    return claim_entry(
+        Claim(
+            field="byte_size",
+            source=source,
+            asserter="sbom-tool",
+            method="derived",
+            technique="file-stat",
+            basis=basis,
+            reason=reason,
+        )
+    )
 
 
-@pytest.mark.parametrize(
-    ("fact", "entry", "parsed"),
-    [
-        (Fact.measured_read(7), None, None),
-        (Fact.measured_stat(7, "f"), _STAT, {"evidence": MEASURED_STAT}),
-        (
-            Fact.declared("x", "f"),
-            "Source: f | Evidence: declared",
-            {"evidence": DECLARED},
-        ),
-        (
-            Fact.not_measured("f", OVER_DATASET_HASH_SIZE),
-            _UNREAD,
-            {"evidence": NOT_MEASURED, "reason": OVER_DATASET_HASH_SIZE},
-        ),
-    ],
-    ids=["read", "stat", "declared", "not-measured"],
-)
-def test_a_fact_writes_its_entry_and_it_parses_back(
-    fact: Fact[Any], entry: str | None, parsed: dict[str, str] | None
-) -> None:
-    assert fact.provenance() == entry
-    if entry is not None:
-        assert parse_provenance_value(entry) == {"source": "f", **(parsed or {})}
+_STATED = _entry("declared", "card.md")
+_DECLARED = _entry("declared", "p")
+_UNREAD = _entry("not-measured", reason=OVER_DATASET_HASH_SIZE)
+_STAT = _entry("measured")
+_TEXT = "Source: card.md"
+#: What the old form's ``Evidence:`` said is a statement's own words.
+_OLD_UNREAD = "Source: f | Evidence: not_measured | Reason: over-dataset-hash-size"
 
 
 @pytest.mark.parametrize(
@@ -175,24 +175,6 @@ def test_a_fact_writes_its_entry_and_it_parses_back(
 def test_a_fact_refuses_a_misfit(args: tuple[Any, ...]) -> None:
     with pytest.raises(ValueError):
         Fact(*args)
-
-
-@pytest.mark.parametrize(
-    "make",
-    [
-        lambda s: Fact.measured_stat(1, s),
-        lambda s: Fact.declared(1, s),
-        lambda s: Fact.not_measured(s, OVER_DATASET_HASH_SIZE),
-    ],
-    ids=["stat", "declared", "not-measured"],
-)
-def test_an_injected_source_cannot_forge_a_segment(make: Any) -> None:
-    """``|`` cannot add a segment; ``;``, a line break and a bidi control
-    stay text, the control escaped."""
-    fact = make("a|Evidence: measured_read;b\nc\u202e")
-    parsed = parse_provenance_value(fact.provenance())
-    assert parsed["source"] == "a|Evidence: measured_read;b\nc\\u202e"
-    assert parsed["evidence"] == fact.level
 
 
 @pytest.mark.parametrize(
@@ -240,65 +222,68 @@ def test_a_count_refuses_what_is_not_one(value: Any, level: str) -> None:
         count_fact(value, level, "f", "byte_size")
 
 
-#: (held entry, fact, the entry after, the value set): each pair of levels.
-_PRECEDENCE: list[tuple[str | None, Fact[int] | None, str | None, int | None]] = [
-    (_STATED, Fact.measured_stat(7, "f"), _STAT, 7),
-    (_STATED, Fact.measured_read(7), None, 7),
-    (_UNREAD, Fact.declared(7, "p"), "Source: p | Evidence: declared", 7),
-    (_UNREAD, Fact.measured_stat(7, "f"), _STAT, 7),
-    (_STATED, Fact.not_measured("f", OVER_DATASET_HASH_SIZE), _STATED, None),
-    (None, Fact.not_measured("f", OVER_DATASET_HASH_SIZE), _UNREAD, None),
-    (_STATED, Fact.declared(7, "p"), _STATED, None),
-    (_STAT, Fact.measured_stat(8, "g"), _STAT, None),
-    (_STAT, Fact.declared(7, "p"), _STAT, None),
-    (_STATED, None, _STATED, None),
-]
-
-
 @pytest.mark.parametrize(
-    ("held", "fact", "after", "value"),
-    _PRECEDENCE,
+    ("held", "fact", "entry", "wins"),
+    [
+        (_STATED, Fact.measured_stat(7, "f"), _STAT, True),
+        (_STATED, Fact.measured_read(7), _STAT, True),
+        (_UNREAD, Fact.declared(7, "p"), _DECLARED, True),
+        (_UNREAD, Fact.measured_stat(7, "f"), _STAT, True),
+        (None, Fact.not_measured("f", OVER_DATASET_HASH_SIZE), _UNREAD, True),
+        (_STATED, Fact.not_measured("f", OVER_DATASET_HASH_SIZE), _UNREAD, False),
+        (_STATED, Fact.declared(7, "p"), _DECLARED, False),
+        (_STAT, Fact.measured_stat(8, "g"), _entry("measured", "g"), False),
+        (_STAT, Fact.declared(7, "p"), _DECLARED, False),
+        (_TEXT, Fact.measured_stat(7, "f"), _STAT, True),
+        (_TEXT, Fact.declared(7, "p"), _DECLARED, False),
+        (_OLD_UNREAD, Fact.declared(7, "p"), _DECLARED, False),
+        (_STATED, None, None, False),
+    ],
     ids=[
         "measured-stat-over-stated",
         "measured-read-over-stated",
         "declared-over-not-measured",
         "measured-over-not-measured",
-        "not-measured-never-replaces-a-value",
         "not-measured-on-an-open-field",
+        "not-measured-never-replaces-a-value",
         "first-declared-stays",
         "first-measured-stays",
         "declared-under-measured",
+        "measured-over-text",
+        "declared-under-text",
+        "text-is-declared-whatever-it-says",
         "no-fact",
     ],
 )
 def test_record_fact_keeps_the_better_level(
-    held: str | None, fact: Fact[int] | None, after: str | None, value: int | None
+    held: str | None, fact: Fact[int] | None, entry: str | None, wins: bool
 ) -> None:
-    """The winner's entry goes last; a measured_read one writes none."""
+    """The winner's entry goes last and its value is set; else nothing."""
     provenance = {"package": "Source: s.py"}
     if held is not None:
         provenance["byte_size"] = held
     provenance["version"] = _STATED
+    before = list(provenance.items())
     values: list[int] = []
-    record_fact(provenance, "byte_size", fact, values.append)
-    assert values == ([] if value is None else [value])
-    entry = [("byte_size", after)] if after is not None else []
-    package, version = ("package", "Source: s.py"), ("version", _STATED)
-    if after == held:  # not replaced: in place
-        assert list(provenance.items()) == [package, *entry, version]
-    else:
-        assert list(provenance.items()) == [package, version, *entry]
+    record_fact(provenance, "byte_size", fact, values.append, entry=entry)
+    if not wins:
+        assert (list(provenance.items()), values) == (before, [])
+        return
+    assert fact is not None
+    assert values == ([] if fact.value is None else [fact.value])
+    others = [(field, held) for field, held in before if field != "byte_size"]
+    assert list(provenance.items()) == [*others, ("byte_size", entry)]
 
 
-def test_record_fact_writes_a_given_entry_for_a_winning_fact() -> None:
-    """A Git LFS pointer's hash keeps its own form; precedence still holds."""
-    pointer = "Source: p | Method: lfs_pointer"
-    provenance: dict[str, str] = {}
-    record_fact(provenance, "verified_using", Fact.declared("ab", "p"), entry=pointer)
-    record_fact(
-        provenance, "verified_using", Fact.not_measured("p", OVER_DATASET_HASH_SIZE)
-    )
-    assert provenance == {"verified_using": pointer}
+@pytest.mark.parametrize("entry", [None, _TEXT], ids=["none", "text"])
+def test_a_fact_needs_its_claim(entry: str | None) -> None:
+    provenance = {"byte_size": _UNREAD}
+    values: list[int] = []
+    with pytest.raises(InternalError, match="'byte_size' is recorded with no claim"):
+        record_fact(
+            provenance, "byte_size", Fact.declared(7, "p"), values.append, entry=entry
+        )
+    assert (provenance, values) == ({"byte_size": _UNREAD}, [])
 
 
 def test_a_statement_never_replaces_a_recorded_entry() -> None:

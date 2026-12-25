@@ -63,7 +63,7 @@ in places** -- re-checked against the current assembly code
 **Already covered, checklist says "gap" -- fix the doc, not the code:**
 Model version, Model description, Model external references
 (doi/arxiv/url via `_add_external_identifiers_and_refs`), Model licence
-(via `build_license_elements`, same mechanism as the main package).
+(via `add_model_license`, from the same element builder as the main package).
 
 **Genuinely absent -- and mostly pure wiring, not new extraction:**
 

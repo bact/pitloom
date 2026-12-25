@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import ast
 import glob
+import http.client
 import os
 from collections.abc import Callable, Mapping
 from functools import wraps
@@ -47,6 +48,7 @@ from pitloom.messages.fragments import (
     relay_validator_text,
     say_validation_findings,
     say_validator_failure,
+    was_not_downloaded,
 )
 from pitloom.messages.models import (
     LIBRARY_MISSING,
@@ -372,6 +374,12 @@ def _import_spdx3_validate() -> Any | None:
     return spdx3_validate
 
 
+class ValidationNotRunError(Exception):
+    """The validator had no schema to check with
+    (:func:`~pitloom.messages.fragments.was_not_downloaded`): the caller says
+    the outcome, which is not "invalid"."""
+
+
 _NOT_IN_LIST = "not in list "
 #: A list rendered by ``str()`` is searched for up to this many closing brackets.
 _MAX_LIST_ENDS = 50
@@ -421,8 +429,8 @@ def _validate_spdx3_documents(
     success -- callers print their own success message. *names* maps a path
     to the name shown in its place in the messages (a temporary copy of a
     wheel's member is shown as that member), both raw. With *per_document*
-    off the ``sbom-invalid`` lines are left to the caller, which says the
-    document's own outcome.
+    off the coded lines are left to the caller, which says the document's own
+    outcome; a check that could not run raises :exc:`ValidationNotRunError`.
     """
     spdx3_validate = _import_spdx3_validate()
     if spdx3_validate is None:
@@ -430,12 +438,13 @@ def _validate_spdx3_documents(
 
     try:
         result = spdx3_validate.validate(paths, check_merged=check_merged)
-    except spdx3_validate.SpdxValidateError as exc:
+    except (spdx3_validate.SpdxValidateError, http.client.HTTPException) as exc:
         # A document can't even be loaded/parsed (bad JSON, unrecognised
         # @context, incompatible versions across paths) -- distinct from a
         # ValidationResult carrying schema/SHACL findings below, but still
         # a validation failure the caller should report cleanly, not an
-        # unhandled exception.
+        # unhandled exception. A download cut short is an HTTPException the
+        # validator lets through.
         if per_document:
             say_validator_failure(
                 exc,
@@ -447,6 +456,8 @@ def _validate_spdx3_documents(
             relay_validator_text(
                 str(exc) or type(exc).__name__, names=names, paths=paths
             )
+            if was_not_downloaded(exc):
+                raise ValidationNotRunError from exc
         return 1
 
     if not result:

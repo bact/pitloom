@@ -48,6 +48,9 @@ def _read(value: str) -> DeclaredResolution:
         # Form alone: no written value, no tool, no step.
         ("mit", (cm.CHANGE_FORM,), (), (), None),
         ("Apache2", (cm.CHANGE_RESPELLED,), 1, (), None),
+        # An invisible character is no matter of form; blank space is.
+        ("MIT\u200b", (cm.CHANGE_RESPELLED,), 0, (), None),
+        ("MIT\u00a0", (cm.CHANGE_FORM,), (), (), None),
         ("GPL-2.0+", (cm.CHANGE_EXPANDED,), (), ("plus_to_or_later",), None),
         (
             "Apache2 OR GPL-3.0+",
@@ -67,7 +70,17 @@ def _read(value: str) -> DeclaredResolution:
             " LGPL-2.1 (LGPL-2.1-only or LGPL-2.1-or-later)",
         ),
     ],
-    ids=["as-written", "form", "respelled", "expanded", "both", "deprecated", "two"],
+    ids=[
+        "as-written",
+        "form",
+        "respelled",
+        "invisible",
+        "blank",
+        "expanded",
+        "both",
+        "deprecated",
+        "two",
+    ],
 )
 def test_value_change(
     written: str,

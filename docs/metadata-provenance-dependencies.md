@@ -21,9 +21,8 @@ The provenance of a project's dependency list, of its lock or pin file and
 of each dependency package is recorded in the claim form: a claim record
 under `field` in the [`fields/2` statement](metadata-provenance.md#provenance-examples),
 and a claim string on the `Metadata provenance/2:` comment line when the
-`minimal` detail keeps it. A dependency's declared licence keeps today's
-form under `legacy` until its own change, on the licence's element or its
-relationship; its copyright text has no entry. Every key is singular, also
+`minimal` detail keeps it. So are its
+[licences and copyright text](metadata-provenance-licences.md). Every key is singular, also
 where it holds a list.
 
 ## Fields
@@ -42,7 +41,7 @@ On each dependency package:
 | `dependency` | how the package came to be listed: the main package's claim of its declared list, or, for a package only the lock lists, the lock's claim with `Package: <name>` |
 | `version` | where `software_packageVersion` came from (below) |
 | `verified_using` | where the package's SHA-256 came from ([below](#a-packages-hash)) |
-| `license_concluded` | the licence Pitloom concludes and the `Rule` that decided it: `Asserter: sbom-tool`, `Method: synthesized`, `Basis: inferred` ([what is concluded](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)); none when the dependency states none or its statements differ |
+| `license` | a claim for each licence declared, with the source that states it, and one for the licence Pitloom concludes ([the licence claims](metadata-provenance-licence-claims.md)); none is concluded when the dependency states none or its statements differ ([what is concluded](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)) |
 | `author` | the installed metadata (`installed metadata`, kind `environment`) or the PyPI JSON API (kind `registry`) that named the authors, `Package: <name>`; `Method: parsed`, `Technique: list-split` when the fields name several people |
 | `attribution_text` | the authors file the text was read from, for an `Organization` originator (`see AUTHORS`, `et al.`) with a repository URL on `github.com` or `gitlab.com`: `Source: AUTHORS` (the file the author field names), `Kind: repository`, `Container: <repository URL>`, `Rule: default-branch` (read at `HEAD`); `Change: cut` when only its first 64 KiB are kept |
 

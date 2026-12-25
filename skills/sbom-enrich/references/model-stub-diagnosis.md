@@ -30,8 +30,8 @@ model after the per-wheel budget (`[over-cap]` on the wheel, below). A stub with
 the outcome `Reason: lfs-pointer`, can have
 `ai_*` properties all the same: what `config.json` and
 `generation_config.json` beside it state, whose entries name that file. Keep
-them; the cause below still stands for the rest. A `comment` citing the README (`Source: README.md | Method:
-yaml_frontmatter`, from `--enrich`) does not make it read.
+them; the cause below still stands for the rest. A `comment` citing the README (`Source: README.md | Kind: card`,
+from `--enrich`) does not make it read.
 
 The outcome also says why, in the SBOM itself: a
 `Source outcome/1:` line of the comment and a string of the list

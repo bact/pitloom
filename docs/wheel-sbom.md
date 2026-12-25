@@ -78,7 +78,9 @@ or whose `@graph` is not a list of objects
 `--validate`) is an `ERROR:` and exit 1, and no wheel is written. So is one
 that `spdx3-validate` refuses: each of its findings is one
 `ERROR: loom embed-wheel: spdx3-validate: <line>` line, then one coded line ends the run
-(`FILE=<file>: SBOM is not valid; no wheel was written [sbom-invalid]`). A JSON
+(`FILE=<file>: SBOM is not valid; no wheel was written [sbom-invalid]`), or
+[`[validation-network-failed]`](message-codes-network.md#validation-network-failed) when
+`spdx.org` could not be reached and the check did not run. A JSON
 object in another format under another name is embedded, with a `WARNING:`
 that its name and version cannot be cross-checked
 ([`wheel-sbom-unusable`](message-codes-wheel-sboms.md#wheel-sbom-unusable)).
@@ -314,7 +316,7 @@ loom verify-wheel dist/*.whl --fail-on-mismatch
 
 Validate the embedded SBOM's content against its format's schema and SHACL
 rules (SPDX 3 JSON-LD only, via the `spdx3-validate` library also behind
-[`loom fragment validate`](fragments.md#validate-fragments); needs `pip
+[`loom fragment validate`](fragments-validate.md); needs `pip
 install "pitloom[validate]"`):
 
 ```bash
@@ -330,7 +332,9 @@ SBOM prints each finding of `spdx3-validate` once, as
 `ERROR: loom validate-wheel: spdx3-validate: <line>`, then one coded
 `ERROR: FILE=<file>: not valid SPDX 3 (<number> finding(s) above) [sbom-invalid]`
 line (`FILE=` names the SBOM as `<wheel>/<member>`), and the wheel is reported
-`STATUS=failed`; there is no empty `ERROR:` line.
+`STATUS=failed`; there is no empty `ERROR:` line. Without access to `spdx.org`
+and `spdx.github.io` the SBOM is not checked: also `STATUS=failed`, with
+[`[validation-network-failed]`](message-codes-network.md#validation-network-failed).
 
 ## Package hash
 

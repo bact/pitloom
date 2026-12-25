@@ -26,12 +26,11 @@ from dataclasses import replace
 from pitloom.core import claim as cm
 from pitloom.core.agrees_left_out import kept_record
 from pitloom.core.claim.conflict import ordered_conflict
-from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
+from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.field_conflict import FieldConflict, record_of
 from pitloom.core.invalid_claim import caller_entry
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
-from pitloom.core.provenance import provenance_segment
 
 __all__ = ["as_written", "with_agrees", "with_note", "with_rule", "written_record"]
 
@@ -123,9 +122,6 @@ def with_rule(entry: str, record: cm.ConflictRecord) -> str:
                     for claim in entry.claims
                 )
             )
-        elif isinstance(entry, LegacyEntry) and _same_source(entry.claim, stands):
-            # A licence, whose entry is still today's string: one claim.
-            return provenance_segment(entry, "Rule", stands.rule)
     return entry
 
 

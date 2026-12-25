@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -27,6 +27,8 @@ surface, determinism, validation, a run with no database, a merge across the
 two trees). No slice of 7.3 moves a relationship: the sweep fails on one.
 
 ## 7.3a: the claim form on the package (about 500)
+
+**Built** 2026-12-25: [licence-claim-form.md](licence-claim-form.md).
 
 **What.** The licence entries of the root and of each dependency leave `legacy`:
 one field, `license`, on the package, holding its declared claims and the
@@ -105,6 +107,9 @@ nothing there.
 **Needs:** 7.2b, 7.2c; questions 3 and 10.
 
 ## 7.3b: the other licence writers (about 450)
+
+**Built** 2026-12-25, but for the deletion of the strings `conflict/1`
+still copies: [licence-claim-form-models.md](licence-claim-form-models.md).
 
 **What.** The same for a model file's licence key, a Hub card, `--enrich`, a
 dataset, a source file's `SPDX-License-Identifier` tag (the claim on the file),

@@ -22,6 +22,15 @@ from typing import Any
 import pytest
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.field_conflict import (
+    ConflictCandidate,
+    ConflictSide,
+    UntypedConflict,
+    source_order_conflict,
+)
+from pitloom.core.field_origin import stated_claim
+from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
 from tests import _installed_dependency as dep
 from tests._license_graph import project_graph
@@ -245,6 +254,57 @@ def test_what_a_caller_declares_has_no_rule(
     )
     lacks = lacking(case, tmp_path)
     assert not lacks, "\n".join(lacks)
+
+
+def _manifest(label: str) -> cm.SourceRef:
+    return cm.SourceRef(label=label, kind=cm.KIND_MANIFEST, location="license")
+
+
+def _in_both(first: ConflictCandidate) -> tuple[UntypedConflict, ...]:
+    """Two conflicts a library caller records, *first* kept in each."""
+    others: list[ConflictCandidate] = [
+        {"value": value, "role": "declared", "source": words}
+        for value, words in (("ISC", "my notes"), ("Zlib", "a mail"))
+    ]
+    return tuple(UntypedConflict((first, other)) for other in others)
+
+
+@pytest.mark.parametrize("value", ["MIT", "0BSD"], ids=["as-read", "another"])
+def test_a_side_of_two_conflicts_is_told_once(value: str, tmp_path: Path) -> None:
+    """The one kept in both is no source that agrees, and gave way to none."""
+    held = read_project(write_project(tmp_path, Sources(expression("MIT"))))[0]
+    entry = str(held.provenance["license"]) if value == "MIT" else "my tool"
+    conflicts = _in_both({"value": value, "role": "declared", "source": entry})
+    graph = project_graph(replace(held, field_conflicts={"license": conflicts}))
+    ((_, record),) = licence_records(graph, main_package(graph))
+    assert [
+        (one["value"], one["status"], one["kind"], one.get("note"), "agrees" in one)
+        for one in record["candidate"]
+    ] == [
+        ("MIT", cm.SELECTED, cm.KIND_MANIFEST, None, False),
+        ("ISC", cm.PASSED_OVER, cm.KIND_CALLER, "my notes", False),
+        ("Zlib", cm.PASSED_OVER, cm.KIND_CALLER, "a mail", False),
+    ]
+
+
+def test_a_typed_side_no_statement_carries_keeps_its_claim() -> None:
+    """Its source is the one its claim names, not a library caller."""
+    mit, isc = (
+        ConflictSide(value, ClaimEntry.of((stated_claim("license", _manifest(label)),)))
+        for value, label in (("MIT", "a.toml"), ("ISC", "b.toml"))
+    )
+    held = ProjectMetadata("demo", "1", license_name="MIT")
+    held.provenance["license"] = mit.entry
+    held.field_conflicts["license"] = (source_order_conflict("license", mit, isc),)
+    graph = project_graph(held)
+    ((_, record),) = licence_records(graph, main_package(graph))
+    assert [
+        (one["value"], one["source"], one["kind"], "agrees" in one)
+        for one in record["candidate"]
+    ] == [
+        ("MIT", "a.toml", cm.KIND_MANIFEST, False),
+        ("ISC", "b.toml", cm.KIND_MANIFEST, False),
+    ]
 
 
 def test_a_licence_passed_over_has_no_ref(tmp_path: Path) -> None:

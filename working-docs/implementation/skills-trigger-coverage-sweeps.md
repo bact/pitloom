@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -198,3 +198,41 @@ list for size.
   reference (rotate, offer `refuse` for CI, fingerprint only once the value
   is confirmed no secret); `sbom-enrich`'s hand-off names both codes; the
   reference's last step is "never suggest turning `refuse` off".
+
+## Check with Anthropic's own tools (2026-12-25)
+
+Tools: `quick_validate.py` of the `skill-creator` skill, `claude plugin
+validate`, `claude plugin details` and `claude plugin eval` (Claude Code
+2.1.358).
+
+- **Form.** All three skills and the plugin are valid. The descriptions cost
+  about 1,324 tokens in every session; a skill costs 5,200 to 6,500 when it
+  starts.
+- **Facts.** Every `loom` command and option the skills name exists; no dead
+  link; every reference is reachable.
+- **Which skill starts.** `evals/` holds 20 requests (8 for `sbom-generate`,
+  4 for `sbom-enrich`, 4 for `sbom-validate`, 4 that shall start none), worded
+  as users word them, near misses included. One run each: Sonnet 20 of 20
+  (twice), Haiku 20 of 20. One run is a smoke check, not a rate.
+- **Real tasks** (Sonnet, one run each, not stored): an SBOM for a project, a
+  broken SBOM, a wheel without an SBOM and an unstated licence. The right skill
+  and command each time, no input file changed. The licence run could not write
+  its files (permissions); its fragment, applied by hand, merged and validated.
+- **Fixed.** A run without network ended in `[sbom-invalid]` for a valid SBOM
+  too, and `sbom-validate` did not say so; it has its own code,
+  `[validation-network-failed]`. Three references over 300 lines
+  had no contents list.
+
+Run again after a change to a description, from the repository root (needs a
+signed-in Claude Code; each run is billed, about 1.40 USD on Sonnet and 0.10 USD
+on Haiku):
+
+```shell
+claude plugin eval . --runs 1 --ablation none --trust-plugin --no-publish \
+  --model haiku --max-cost-usd 3
+```
+
+A task case that runs `loom` needs `--allow-tools Bash` and the `bubblewrap`
+and `socat` packages; its sandbox had no network and, as root, no write access
+from the shell. `tests/test_skill_evals.py` checks the stored cases without
+calling a model.

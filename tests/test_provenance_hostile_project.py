@@ -92,6 +92,8 @@ _ID = {_PIPE: "pipe", _SEMI: "semicolon", _LINE_BREAK: "newline", _RLO: "rlo"}
 #: A file name; a setup.cfg value cannot hold a line break.
 _NAMES = _rows(_PIPE, _SEMI, _LINE_BREAK, _RLO, file_name=True)
 _CFG_NAMES = _rows(_PIPE, _SEMI, _RLO)
+#: A name with a line break is no licence file's.
+_FILE_NAMES = _rows(_PIPE, _SEMI, _RLO, file_name=True)
 
 
 def _zip(path: Path, members: dict[str, bytes]) -> Path:
@@ -185,15 +187,9 @@ def _dist_info(root: Path, token: str) -> str:
 
 
 def _license_file(root: Path, token: str) -> str:
-    # A file with text is read by pyproject-metadata into ``license.text``;
-    # an empty one is the file Pitloom names as the source.
-    name = f"LIC-{token}.txt"
+    # The claim of the licence matched names the file as its source.
     _project(
-        root,
-        {
-            "pyproject.toml": f"{_PYPROJECT}license = {{file = {_toml(name)}}}\n",
-            name: "",
-        },
+        root, {"pyproject.toml": _PYPROJECT, f"LICENSE-{token}.txt": _MIT.decode()}
     )
     return _from_project(root)
 
@@ -243,7 +239,6 @@ def _hatch_version(root: Path, token: str) -> str:
 #: surface -> (builder, a field whose provenance names the token).
 _NAME_SURFACES: dict[str, tuple[Callable[[Path, str], str], str]] = {
     "dist-info-dir": (_dist_info, "description"),
-    "license-file": (_license_file, "license"),
     "hatch-version-path": (_hatch_version, "version"),
 }
 _CFG_SURFACES: dict[str, tuple[Callable[[Path, str], str], str]] = {
@@ -273,6 +268,11 @@ def test_hostile_file_name_keeps_the_keys(
     _check(tmp_path, build, field, hostile)
 
 
+@pytest.mark.parametrize("hostile", _FILE_NAMES)
+def test_hostile_licence_file_name_keeps_the_keys(tmp_path: Path, hostile: str) -> None:
+    _check(tmp_path, _license_file, "license", hostile)
+
+
 #: An archive's file name: its provenance names the file name its metadata
 #: gives, so the given one reaches no provenance text.
 _ARCHIVE_SURFACES: dict[str, Callable[[Path, str], str]] = {
@@ -290,7 +290,7 @@ def test_hostile_archive_file_name_reaches_no_provenance(
     build = _ARCHIVE_SURFACES[surface]
     benign = provenance_texts(build(tmp_path / "benign", "ok"))
     texts = provenance_texts(build(tmp_path / "hostile", hostile))
-    assert any("copyright_notice_lines" in text for text in benign), benign
+    assert any("copyright-lines" in text for text in benign), benign
     assert texts == benign
     assert not any(sanitize_provenance_text(hostile) in text for text in texts)
 
@@ -368,10 +368,14 @@ def test_hostile_licence_text_in_resolution_keys(hostile: str) -> None:
 def test_hostile_pyproject_licence_string(tmp_path: Path, hostile: str) -> None:
     def build(root: Path, text: str) -> str:
         _project(root, {"pyproject.toml": f"{_PYPROJECT}license = {_toml(text)}\n"})
-        return _from_project(root)
+        config = ProvenanceConfig(format="both", detail="full")
+        return generate_project_sbom(root, offline=True, provenance=config)
 
     sbom = build(tmp_path / "hostile", f"MIT {hostile}")
     # A benign value that is no expression either, so it is concluded from
     # neither.
     assert provenance_shape(sbom) == provenance_shape(build(tmp_path / "ok", "MIT x"))
-    assert not any("not_measured" in text for text in provenance_texts(sbom))
+    # The claim's value is the licence as written, a value of its own in the
+    # JSON; the line of the comment, which is split on ``|``, has it escaped.
+    texts = [text for text in provenance_texts(sbom) if text != f"MIT {hostile}"]
+    assert not any("| Evidence: not_measured" in text for text in texts)

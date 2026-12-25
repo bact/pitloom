@@ -39,6 +39,7 @@ _NOT_QUOTED: frozenset[str] = frozenset(
         "license-lfs-pointer",
         "caller-info-unreadable",
         "claim-invalid",
+        "tool-version-unreadable",
         "dataset-conflict",
         "dataset-field-invalid",
         "dataset-name-missing",

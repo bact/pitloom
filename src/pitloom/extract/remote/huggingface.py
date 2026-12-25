@@ -243,7 +243,7 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
     # target as the user gave it (name_entry).
     provenance["name"] = name_entry(model_id, hub_info)
     description = _extract_description(hf_data, provenance, repo)
-    licence = _resolve_license(hub, hf_data, repo_id, provenance)
+    licence = _resolve_license(hub, hf_data, repo_id, provenance, repo)
     type_of_model, architecture, hyperparameters = parse_config_data(
         hf_data, provenance, repo
     )

@@ -36,6 +36,7 @@ prefix uses.
 | `<card>` | the kind of card: `model card`, `dataset card`, `Hugging Face dataset card` |
 | `<claim-field>` | the field a claim is about, as the claim names it (`base_model`, `hyperparameter.lr`); escaped when it holds a control character |
 | `<claimant>` | the other element, key or spelling that wants the same id or holds it (a path, a name, `name@version`), as given, a URL's credentials masked; in quotes, escaped, when it holds a control character |
+| `<claimed-license>` | the licence a library caller's claim states, on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character |
 | `<classifiers>` | the `License ::` classifiers, sorted, comma-separated, each on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character |
 | `<command>` | the git command that was stopped or failed (`clone`, `fetch`, `ls-remote`, `checkout`) |
 | `<config-key>` | where the value sits: its table as the file spells it (`[tool.pitloom]`, `[tool:pitloom]` in setup.cfg, `[[tool.pitloom.creator]]`), then its key, the entry of an array counted from 0 and the entry's key, each when there is one (`[tool.pitloom.fragment] files entry 2 describes`) |
@@ -61,7 +62,7 @@ prefix uses.
 | `<elements>` | G7 elements, comma-separated, each with where its value is written (`model-architecture (written in ai_typeOfModel)`) or `(not recorded)` |
 | `<entities>` | names or keys, comma-separated, each as given, a URL's credentials masked; in quotes, escaped, when it holds a control character |
 | `<entity>` | an element's name or ID registry key (a path, a dataset or model name, `name@version`), as given, a URL's credentials masked; in quotes, escaped, when it holds a control character, cut to 500 characters (`...` after it when cut) |
-| `<entries>` | the unknown keys or settings, comma-separated, as the file names them; one in quotes, escaped, holds a control character |
+| `<entries>` | the unknown keys, settings or words, comma-separated, as the file names them; one in quotes, escaped, holds a control character |
 | `<entry>` | an archive member, a metadata key, a path in a wheel or an installed-metadata directory (`demo-1.0.dist-info`), as the file names it; in quotes, escaped, when it holds a control character |
 | `<entry-count>` | how many entries, `1 entry` or `N entries` |
 | `<entry-key>` | the key of a dictionary entry (`DictionaryEntry`), on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character |

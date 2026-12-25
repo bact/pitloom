@@ -213,8 +213,7 @@ _STAT_FACT = Fact.measured_stat(5, "d.csv")
 def test_evidence_built_by_hand_must_carry_its_entries(
     changes: dict[str, object],
 ) -> None:
-    """An entry is given exactly for a fact, so no hand-built
-    evidence falls back to the fact's own form in ``record_fact``."""
+    """An entry is given exactly for a fact."""
     with pytest.raises(InternalError, match="entries disagree"):
         DigestEvidence(**changes)  # type: ignore[arg-type]
 

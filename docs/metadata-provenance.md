@@ -74,6 +74,7 @@ The provenance reference is split by topic:
   licence source is chosen, how a licence value is recorded, and how the
   copyright text is found; the rules that decide a licence from a licence
   file are in [Licence decision rules](licence-decision-rules.md).
+- [The licence claims of a package](metadata-provenance-licence-claims.md).
 - [Authors](metadata-provenance-authors.md) -- how authors and a
   dependency's originators are read.
 - [Project metadata](metadata-provenance-project.md) -- the claims of the
@@ -88,16 +89,15 @@ The provenance reference is split by topic:
 
 ## Provenance examples
 
-An `Annotation` on a package whose licence was detected (not
-author-declared), its `field` map left out:
+On a dataset of the Hugging Face Hub whose licence its card states:
 
 ```json
 {
   "type": "Annotation",
   "annotationType": "other",
   "contentType": "application/json",
-  "subject": "https://spdx.org/spdxdocs/mypackage-.../#Package-1",
-  "statement": "{\"kind\":\"fields\",\"legacy\":{\"license\":{\"method\":\"licenseid_detection\",\"source\":\"LICENSE\",\"tool\":\"licenseid==0.10.5\"}},\"schema\":\"https://bact.github.io/pitloom/provenance/fields/2\"}"
+  "subject": "https://spdx.org/spdxdocs/acme-model-...#DatasetPackage-1",
+  "statement": "{\"field\":{\"license\":{\"asserter\":\"originator\",\"basis\":\"declared\",\"change\":[\"form\"],\"container\":\"https://huggingface.co/datasets/acme/data\",\"kind\":\"card\",\"location\":\"#/license\",\"rule\":\"default-branch\",\"source\":\"README.md\",\"value\":\"Apache-2.0\"}},\"kind\":\"fields\",\"schema\":\"https://bact.github.io/pitloom/provenance/fields/2\"}"
 }
 ```
 
@@ -116,12 +116,12 @@ parameter count, an array length, an archive's member count, a hash or
 size of a dataset), of [a file's header and content
 type](metadata-provenance-project.md#files), of the main package's
 [project metadata](metadata-provenance-project.md) (name, version,
-description, authors, URLs), of the dependencies, of the Hub and PyPI URL
+description, authors, URLs) and [licences](metadata-provenance-licence-claims.md)
+and copyright text, of the dependencies, of the Hub and PyPI URL
 routes' entries and of
-[a dataset](python-api-tracking.md#where-a-datasets-values-come-from) but its
-licence; a field two files state has a list of two records. `legacy` holds
-the entries that have no claim record yet (a licence, a copyright text) in
-the form above.
+[a dataset](python-api-tracking.md#where-a-datasets-values-come-from); a field of several claims has a list of them. `legacy` holds the
+entries with no claim record yet (a text a library caller gave, a model's
+value read at several keys), each with its `source` and `location`.
 `stand_in` marks a value Pitloom made up where the format wants one
 ([stand-ins](metadata-provenance-project.md#stand-ins)). A source that
 gave nothing adds a list, `source_outcome`
@@ -150,7 +150,7 @@ for example:
 }
 ```
 
-The legacy `comment` form of the same information (present when `format`
+The `comment` form of the same information (present when `format`
 includes `"comment"`, the default `"both"` does):
 
 ```json
@@ -158,15 +158,15 @@ includes `"comment"`, the default `"both"` does):
   "type": "software_Package",
   "name": "mypackage",
   "software_packageVersion": "1.2.3",
-  "comment": "Metadata provenance: license: Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.10.5"
+  "comment": "Metadata provenance/2: copyright_text: Source: LICENSE | Kind: package-file | Asserter: originator | Method: parsed | Technique: copyright-lines | Basis: declared"
 }
 ```
 
 Both one-line forms, this one and the claim string below, write a value
 the same way: a backslash as `\\` first, then a `|` as `\u007c`, a
 line break as `\u000a` or `\u000d`, and white space at either end
-of a value as its `\uXXXX`. So no value adds a segment, the text is
-one line, and two names never read alike: the files `src/a|b.py` and
+of a value as its `\uXXXX`. So no value adds a segment and two names never
+read alike: the files `src/a|b.py` and
 `src/a/b.py` are written `Source: src/a\u007cb.py` and
 `Source: src/a/b.py`. The JSON form (the `legacy` map, a claim record,
 a conflict candidate) holds each value as named (`src/a|b.py`); the
@@ -208,11 +208,11 @@ value, not just where it read it from:
 | `flit_dynamic_metadata` | Written by an earlier release for a Flit dynamic `version` or `description`; now `Technique: module-attribute` or `module-docstring` ([project metadata](metadata-provenance-project.md#techniques)). |
 | `licenseid_detection` | Licence text matched against a known SPDX licence using the [LicenseID](https://pypi.org/project/licenseid/) library -- detected, not author-declared. |
 | `licenseid_resolution` | A declared licence value read as one SPDX id by LicenseID (`Apache2` as `Apache-2.0`) -- the resolver's reading of what the author wrote, not the author's own words; the value as written stays in `Normalized-From`. |
-| `copyright_notice_lines` | The main package's copyright text: the copyright notice lines of the named licence files, as written (see [How the copyright text is found](metadata-provenance-licences.md#how-the-copyright-text-is-found)). |
-| `inspect_caller` | The licence a script gave a `loom` dataset (`license_declared=`), with the script and function that called the SDK, found by Python stack inspection. The SDK's other entries are [claims](python-api-tracking.md#provenance-of-a-run). |
+| `copyright_notice_lines` | Written by an earlier release for the main package's copyright text; now `Technique: copyright-lines` ([How the copyright text is found](metadata-provenance-licences.md#how-the-copyright-text-is-found)). |
+| `inspect_caller` | Written by an earlier release for what a script gave the `loom` SDK; now `Technique: caller-frame` or a claim of `Kind: caller` ([the SDK](python-api-tracking.md#provenance-of-a-run)). |
 | `resolved_lockfile` | Written by an earlier release for a dependency list or version from a lock file; now `Kind: lock-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
 | `pinned_requirements` | Written by an earlier release for a dependency list or version from a pinned `requirements.txt`; now `Kind: pin-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
-| `yaml_frontmatter` | A licence read from a local README/model card's YAML frontmatter block during enrichment. |
+| `yaml_frontmatter` | Written by an earlier release for a licence read from a local model card during enrichment; now `Kind: card`. |
 
 A field with **no** `method` -- just a `source` -- was read verbatim from
 the named file with no interpretation involved. In `detail = "minimal"`
@@ -258,7 +258,7 @@ Both say the same things, in this order of segments:
 | `Reason` | Only with `Basis: not-measured`: why. |
 | `Reason-Class` | With `Reason`: its [class](metadata-provenance-reasons.md#reason-classes). |
 | `Rule` | The rule that chose the value: `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known), `source-order` ([project metadata](metadata-provenance-project.md#conflicts)), `explicit-pin` ([a dependency's version](metadata-provenance-dependencies.md#version-conflicts)). |
-| `Value` | The value itself, where the claim has to say it: a fact no SPDX property holds, such as the hashes a merge writes out, or those the `loom` library measured. |
+| `Value` | The value itself, where the claim has to say it: a fact no SPDX property holds, such as the hashes a merge writes out or the `loom` library measured, or [which licence](metadata-provenance-licence-claims.md) a claim is of. |
 
 `Technique` values of the content facts:
 
@@ -297,8 +297,8 @@ manifest such as `pyproject.toml`, a Hub card or file, a file beside a model):
 in a claim string, an `originator` claim, `declared`, with no method,
 technique, change or superseded value, no `Rule` that kept it over another
 source's, not read from the `classifiers`; in an old-form string, one with no
-`Method`, `Evidence`, `Normalized-From`, `Narrowed-From`,
-`Deprecated-License-Id`, such a `Rule` or `classifiers` location. Anything else is kept, so a
+`Method`, `Evidence`, `Normalized-From`, `Deprecated-License-Id`, such a
+`Rule` or `classifiers` location. Anything else is kept, so a
 claim from a manifest that says how its value was got or changed stays, and so
 does a string that cannot be read whole. An entry holding a claim that a kept
 claim names in `Agrees` is kept too, so `Agrees` names a claim in the statement

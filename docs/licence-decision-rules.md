@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -46,7 +46,8 @@ difference](#a-licence-field-and-classifiers) is below. Each of the project's
 own files (`CITATION.cff`, `codemeta.json`, a licence file) is another
 statement, read alone; a licence file that a manifest's `file` table or a
 `License` header already holds word for word is not counted twice. The
-`license_concluded` provenance entry names the rule in `Rule`. Metadata and one
+[claim](metadata-provenance-licence-claims.md) of the
+licence concluded names the rule in `Rule`. Metadata and one
 of those files that state licences that differ are a `conflict` too, with a
 `WARNING:` that names the first such file
 ([`license-conflict/license-file`](message-codes-licences.md#license-conflictlicense-file));
@@ -159,7 +160,7 @@ expression is declared and concluded. When classifiers name a licence that it
 does not, or that Pitloom cannot tell is the same (`LicenseRef-Acme` beside
 `Apache Software License`), a `WARNING:`
 ([`license-conflict`](message-codes-licences.md#license-conflict)) says so and
-the `license_concluded` provenance entry names them in `Note`. An expression
+the claim of the licence concluded names them in `Note`. An expression
 that differs from a licence file, or from another source's licence field, is a
 conflict as any other. A `License` text that holds a licence of its own
 (`MIT OR LicenseRef-Acme`) is declared and concluded with the same `WARNING:`
@@ -288,9 +289,7 @@ licences a file matches. It is compared with the licence the file gives.
 
 ## The rules
 
-Each licence a Hub model's licence file decides names its rule in its
-provenance
-(`Rule: single-text`; `rule` in a provenance Annotation).
+How the text of a licence file decides its licence, the first that fits:
 
 | # | Rule | When | Gives |
 | --- | --- | --- | --- |

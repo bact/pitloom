@@ -17,7 +17,7 @@ from pathlib import Path
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._fragments_unify import ENVELOPE_TYPES
+from pitloom.assemble.spdx3._fragments_rewrite import ENVELOPE_TYPES
 from pitloom.core.config import FragmentConfig
 from pitloom.core.given_path import given_spelling
 

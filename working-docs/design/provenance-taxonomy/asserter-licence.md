@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-23
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -68,7 +68,7 @@ questions 13 and 14; replaces `is_license_concluded` and
 | --- | --- | --- |
 | `originator` | `hasDeclaredLicense` | includes PyPI and a version-matched installed copy (ruled 2026-11-14: a change from the `hasConcludedLicense` of that day; built for dependencies in #569) |
 | `sbom-tool` | `hasConcludedLicense` | Pitloom is the SBOM creator's tool, named in `CreationInfo` (agreed 2026-11-14). Only for a value Pitloom picked from, or combined out of, what the originator stated, with the rationale recorded (ruled 2026-11-16). No rule picks or combines yet (ruled 2026-11-23), so Pitloom alone writes no `hasConcludedLicense`. A match on a text that is not the element's own (a `linked-document`, also one the originator's `license_link` names) is `sbom-tool`, `detected`, and makes no relationship (ruled 2026-11-23): it is recorded as a provenance entry, as the `other-party` row is. The originator's declaration stays what the card states. The text is another party's file and can change after the card was written, and no state of a URL is pinned; ST-1 of the examples matched a vendor's own licence to `APSL-1.0` at 0.6754. To look at again when Pitloom fetches a linked text and records its digest |
-| `sbom-author` | `hasConcludedLicense` | includes a library caller's `license_concluded` |
+| `sbom-author` | `hasConcludedLicense` | includes a library caller's `license_concluded`; the licence a caller only states (`license_name=`, a model's or a dataset's `license`) is `hasDeclaredLicense` (question 9 B of step 7, built in 7.3b) |
 | `other-party` | no relationship | ruled 2026-11-14; recorded as a provenance entry for `license` on the element, value in `Value`, and as a candidate when there is a conflict |
 | `ai-agent` | no relationship | recorded the same way, until the SBOM author confirms it (then `sbom-author`, with the agent kept: rule 8) |
 
@@ -83,10 +83,7 @@ questions 13 and 14; replaces `is_license_concluded` and
   pinned by `test_an_sdist_concludes_its_own_licence`
   (`tests/assemble/test_license_detection_corpus.py`);
 - `embed-wheel --project-dir`: `_embed_overlay.py`
-  (`add_concluded_license`);
-- a value whose provenance has no `Source:` segment
-  (`assemble/spdx3/_provenance_encoders.py`, `is_license_concluded`,
-  used in `deps_license.py`, `build_license_elements`): reached only from library input (PIT-9).
+  (`add_concluded_license`).
 
 A fragment's own `hasConcludedLicense` passes `loom merge` unchanged; the
 merge decides no relationship type (read in part:
@@ -112,7 +109,8 @@ the element's comment, with no conflict record
 | Hub repository licence file matched | matched | `originator` | declared | no |
 | a file's `SPDX-License-Identifier` tag | read | `originator` | declared | no |
 | library `license_concluded=` | - | `sbom-author` | concluded | no |
-| library `license_name=`, SDK `license_declared=` | - | `originator` (ruled 2026-11-23: [asserter.md](asserter.md), the argument table) | declared | no |
+| library `license_name=` | - | `sbom-author` (question 9 of [wiring-step-7/output-plan.md](wiring-step-7/output-plan.md)) | declared | no |
+| SDK `license_declared=` | - | `originator` (ruled 2026-11-23: [asserter.md](asserter.md), the argument table) | declared | no |
 | a value with no source at all | - | none | a bug at the reader; not emitted as concluded | yes: today concluded |
 
 Four rows of this table still change today's result; the fifth, the

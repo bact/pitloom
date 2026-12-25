@@ -156,7 +156,8 @@ declined or fixed entry with its outcome.
 - Fact to record: the author wrote `Apache2`; the SBOM's `Apache-2.0` is a
   resolver's reading of it, not the author's spelling
 - Pitloom today: the expression, with the value as written in the
-  provenance `comment` and `Annotation` (`Normalized-From`)
+  provenance: `written` in a package's claim (not for a change of form, `mit`),
+  `Normalized-From` for a model's, a dataset's or a file's licence
 - Why imprecise: no property; declared-as-text plus concluded-as-expression
   would stretch "concluded" and lose the declared id
 - Proposal: an optional "as written" string on a declared licence (or on the
@@ -173,10 +174,9 @@ declined or fixed entry with its outcome.
 - Fact to record: the method (exact, alias, name, text detection), the tool
   and data version, and whether an `-or-later`/`-only` qualifier was stated
   or inferred
-- Pitloom today: `Method: licenseid_resolution`, `Resolution-1` and
-  `Expansion-1` (the whole value; per operand in
-  [licence-resolution-provenance.md](licence-resolution-provenance.md)),
-  `Tool` in the provenance `comment` and `Annotation`
+- Pitloom today: `method`, `change`, `resolution`, `expansion` and `tool` in a
+  package's claim, else `Method`, `Resolution-1`, `Expansion-1` and `Tool` (per
+  operand: [licence-resolution-provenance.md](licence-resolution-provenance.md))
 - Why imprecise: no property; the List version alone does not say how
 - Proposal: identification method and confidence on the licence
   relationship, from a small vocabulary

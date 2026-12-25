@@ -5,8 +5,8 @@
 
 """The families of the message reference page "SBOM fragment merges"
 (``fragment-merges`` in :data:`~pitloom.messages.TOPIC_TITLES`): what
-folding fragments into one document says, their lines and the helpers that
-say them.
+folding fragments into one document says (what a later Pitloom wrote among
+it), their lines and the helpers that say them.
 
 See also: :mod:`pitloom.messages.fragments` (a fragment that is not merged,
 a reference to nothing) and :mod:`pitloom.messages._topics` (which family
@@ -55,6 +55,22 @@ from pitloom.messages._fragments_merge import (
     RELATIONSHIP_NOTES,
     RELATIONSHIP_UNSAID,
     RUN_RECORDS_DIFFER_LINE,
+    RUN_RECORDS_UNWRITTEN_LINE,
+)
+from pitloom.messages._fragments_provenance import (
+    FRAGMENT_UNSUPPORTED_SETTING,
+    FRAGMENT_UNSUPPORTED_WORD,
+    SETTINGS_UNKNOWN_LINE,
+    SETTINGS_UNKNOWN_MANY_LINE,
+    WORDS_SUPERSEDED_LINE,
+    WORDS_SUPERSEDED_MANY_LINE,
+    WORDS_UNKNOWN_LINE,
+    WORDS_UNKNOWN_MANY_LINE,
+)
+from pitloom.messages._fragments_say import (
+    say_settings_unknown,
+    say_words_superseded,
+    say_words_unknown,
 )
 
 __all__ = [
@@ -67,6 +83,8 @@ __all__ = [
     "FRAGMENT_HASH_CONFLICT",
     "FRAGMENT_ID_CONFLICT",
     "FRAGMENT_ID_CONFLICT_REFERENCE",
+    "FRAGMENT_UNSUPPORTED_SETTING",
+    "FRAGMENT_UNSUPPORTED_WORD",
     "GENERATED_REPLACED_LINE",
     "GENERATED_VALUE_CONFLICT",
     "HASH_CONFLICT_LINE",
@@ -83,6 +101,13 @@ __all__ = [
     "RELATIONSHIP_NOTES",
     "RELATIONSHIP_UNSAID",
     "RUN_RECORDS_DIFFER_LINE",
+    "RUN_RECORDS_UNWRITTEN_LINE",
+    "SETTINGS_UNKNOWN_LINE",
+    "SETTINGS_UNKNOWN_MANY_LINE",
+    "WORDS_SUPERSEDED_LINE",
+    "WORDS_SUPERSEDED_MANY_LINE",
+    "WORDS_UNKNOWN_LINE",
+    "WORDS_UNKNOWN_MANY_LINE",
     "DescribedValue",
     "say_conclusion_replaced",
     "say_generated_value_replaced",
@@ -91,6 +116,9 @@ __all__ = [
     "say_relationship_both_kept",
     "say_relationship_comments_joined",
     "say_run_records_differ",
+    "say_settings_unknown",
+    "say_words_superseded",
+    "say_words_unknown",
     "warn_ambiguous_reference",
     "warn_hash_conflict",
     "warn_id_conflict",
