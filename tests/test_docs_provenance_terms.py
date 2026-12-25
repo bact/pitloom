@@ -26,6 +26,7 @@ from tests._docs_scan import REPO_ROOT
 _DOCS = REPO_ROOT / "docs"
 _NAME = "metadata-provenance-terms.md"
 _KEYS = "Keys of a claim"
+_UNWRITTEN = "*Not written by Pitloom"
 #: The words of each table of the page, by its heading.
 _TABLES: dict[str, tuple[str, ...]] = {
     _KEYS: cm.KEY_ORDER,
@@ -60,12 +61,14 @@ def test_the_page_has_these_tables_and_no_other() -> None:
 @pytest.mark.parametrize("heading", _TABLES, ids=lambda h: h.strip("`"))
 def test_every_registered_word_has_one_row(heading: str) -> None:
     """The first cells are the registered words, in the code's order; each
-    row says something and links the page that says more."""
+    row says something and links the page that says more, but for a word
+    Pitloom does not write, which may have none (``-``)."""
     rows = _rows(_sections()[heading])
     assert [row[0] for row in rows] == [f"`{word}`" for word in _TABLES[heading]]
     for word, meaning, more in rows:
         assert meaning, word
-        assert re.search(r"\]\([^)]+\)", more), word
+        linked = re.search(r"\]\([^)]+\)", more) is not None
+        assert linked or (more == "-" and _UNWRITTEN in meaning), word
 
 
 def test_reserved_basis_is_named() -> None:

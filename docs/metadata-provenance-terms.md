@@ -13,7 +13,12 @@ says what provenance, a claim, a source and an asserter are, with an example.
 
 This page is the word list: one line for each key of a claim and for each
 word a key can hold, with a link to the page that says more. The words of a
-table are a closed list: Pitloom writes no other word there.
+table are a closed list: Pitloom writes no other word there in a claim.
+
+A licence entry still has an older form, with other keys (`Field`, which is
+where in the source, `Normalized-From`, `Narrowed-From`,
+`Deprecated-License-Id`): see [how a licence value is
+recorded](metadata-provenance-licences.md#how-a-licence-value-is-recorded).
 
 Some words are marked *not written by Pitloom*. Pitloom knows them, and
 another tool, such as an AI agent that writes an [SBOM
@@ -21,8 +26,8 @@ fragment](fragments.md), can use them.
 
 ## Keys of a claim
 
-The keys are in the order a comment line writes them. The key of the JSON
-record is the same word in lower case, with `_` for `-`: `Reason-Class` is
+The keys are in the order a claim in an element's comment has them. The key
+of the claim's JSON record is the same word in lower case, with `_` for `-`: `Reason-Class` is
 `reason_class`. A key with nothing to say is left out.
 
 | Key | What it says | More |
@@ -35,15 +40,15 @@ record is the same word in lower case, with `_` for `-`: `Reason-Class` is
 | `Package` | The package the value was read for, when the source tells of several. | [dependencies](metadata-provenance-dependencies.md#fields) |
 | `Asserter` | Who says the value: whose statement or finding it is. | [words](#asserter) |
 | `Method` | What Pitloom did to get the value from the source. | [words](#method) |
-| `Technique` | The name of the exact procedure, one step finer than `Method`. | [project metadata](metadata-provenance-project.md#techniques), [content facts](metadata-provenance.md#content-facts-the-claim-form), [AI model readers](metadata-provenance-model-claims.md) |
+| `Technique` | The name of the exact procedure, one step finer than `Method`. | [project metadata](metadata-provenance-project.md#techniques), [content facts](metadata-provenance.md#content-facts-the-claim-form), [AI model readers](metadata-provenance-model-claims.md#techniques) |
 | `Tool` | The program or library that did it, with its version. | [content facts](metadata-provenance.md#content-facts-the-claim-form) |
 | `Reference` | The set of known things a value was matched against. | [Model Provenance Kit](model-provenance-kit.md#the-reference-set) |
 | `Basis` | What the value rests on: a statement, a measurement, a conclusion. | [words](#basis) |
 | `Agrees` | Another source that gives the same value. | [dependencies](metadata-provenance-dependencies.md#version-conflicts) |
 | `Reason` | Why there is no value, or why a source gave less than it holds. | [all reasons](metadata-provenance-reasons.md) |
 | `Reason-Class` | The group the reason belongs to. | [words](#reason-class) |
-| `Budget` | The limit that stopped a read. *Not written by Pitloom.* | [`lower-bound`](#basis) |
-| `Count` | How many things a read met. *Not written by Pitloom.* | [`lower-bound`](#basis) |
+| `Budget` | The limit that stopped a read. *Not written by Pitloom.* | - |
+| `Count` | How many things a read met. *Not written by Pitloom.* | - |
 | `Written` | The value as the source wrote it. *Not written by Pitloom*: a licence entry has `Normalized-From`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
 | `Change` | How the recorded value differs from the one in the source. | [words](#change) |
 | `Resolution` | What a licence value was read as, and the steps; written `Resolution-1`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
@@ -69,19 +74,19 @@ What kind of thing the source is.
 | `core-metadata` | The metadata file of a built package: `METADATA`, `PKG-INFO`. | [project metadata](metadata-provenance-project.md#claims) |
 | `lock-file` | A file of exact versions that a package manager wrote, such as `uv.lock`. | [dependencies](metadata-provenance-dependencies.md#fields) |
 | `pin-file` | A `requirements.txt` with an exact version for each package. | [dependencies](metadata-provenance-dependencies.md#fields) |
-| `package-file` | Another file of the project or package, such as the one that holds its version. | [project metadata](metadata-provenance-project.md#claims) |
+| `package-file` | Any other file of the project or package, such as the one that holds its version. | [project metadata](metadata-provenance-project.md#claims) |
 | `artifact-content` | The content of the very file or model the claim is about. | [AI model readers](metadata-provenance-model-claims.md) |
 | `artifact-name` | The name of that file, not its content. | [files](metadata-provenance-project.md#files) |
-| `pointer` | A small file that stands in for content stored elsewhere (Git LFS). | [Git URLs](git-urls-behaviour.md) |
-| `card` | A model card, a dataset card or a Croissant file. | [what an enrichment run added](metadata-provenance-model-claims.md#what-an-enrichment-run-added) |
-| `repository` | The repository that hosts the thing: another file in it, or a tag or branch. | [dependencies](metadata-provenance-dependencies.md#fields) |
+| `pointer` | A small file that stands in for content stored elsewhere (Git LFS). | [Git URLs](git-urls-behaviour.md#what-it-does-and-does-not-do) |
+| `card` | A model card, a dataset card or a Croissant file (a description of a dataset). | [content facts](metadata-provenance.md#content-facts-the-claim-form) |
+| `repository` | The repository that hosts the thing: another file in it, or a tag or branch. | [content facts](metadata-provenance.md#content-facts-the-claim-form) |
 | `companion-file` | A file beside a local model, not part of it. | [files beside a model](metadata-provenance-model-claims.md#files-beside-a-model) |
-| `linked-document` | A document elsewhere that a source links to. *Not written by Pitloom.* | [enrichment by an AI agent](agent-skills.md#enrich-an-existing-sbom) |
+| `linked-document` | A document elsewhere that a source links to. *Not written by Pitloom.* | - |
 | `registry` | A package index or model hub, asked through its API: PyPI, Hugging Face Hub. | [a package's hash](metadata-provenance-dependencies.md#a-packages-hash) |
 | `environment` | An installed Python environment. | [a package of an environment](metadata-provenance-dependencies.md#a-package-of-an-environment) |
 | `config` | What the user told Pitloom: a setting or a command-line argument. | [files](metadata-provenance-project.md#files) |
 | `caller` | The script that called Pitloom's Python library. | [the `loom` SDK](python-api-tracking.md#provenance-of-a-run) |
-| `session` | An answer the user gave in a conversation. *Not written by Pitloom.* | [enrichment by an AI agent](agent-skills.md#enrich-an-existing-sbom) |
+| `session` | An answer the user gave in a conversation. *Not written by Pitloom.* | - |
 | `fragment` | An SBOM file that was merged into this one. | [fragments](fragments.md#a-field-two-files-state-differently) |
 
 ## `Asserter`
@@ -92,7 +97,7 @@ version a project states for itself, so that version is the `originator`'s.
 | Word | Meaning | More |
 | --- | --- | --- |
 | `originator` | Whoever made the package, model or file the claim is about. | [project metadata](metadata-provenance-project.md#claims) |
-| `sbom-tool` | Pitloom: it counted, matched, computed or concluded the value. | [measured or declared](metadata-provenance-model-claims.md#measured-or-declared) |
+| `sbom-tool` | Pitloom: it counted, matched, computed or concluded the value. | [content facts](metadata-provenance.md#content-facts-the-claim-form) |
 | `other-party` | Someone else, such as a registry that computed the value itself. | [a package's hash](metadata-provenance-dependencies.md#a-packages-hash) |
 | `ai-agent` | An AI agent that worked the value out from text. *Not written by Pitloom.* | [enrichment by an AI agent](agent-skills.md#enrich-an-existing-sbom) |
 | `sbom-author` | The user who runs Pitloom and states the value. | [files](metadata-provenance-project.md#files) |
@@ -107,22 +112,22 @@ What Pitloom did to get the value from the source.
 | `parsed` | The source states the value inside a longer text, and Pitloom picked it out. | [project metadata](metadata-provenance-project.md#techniques) |
 | `matched` | Pitloom compared the content with known examples and took the best match. | [files](metadata-provenance-project.md#files) |
 | `derived` | Pitloom counted, measured or computed the value; there is one right answer. | [measured or declared](metadata-provenance-model-claims.md#measured-or-declared) |
-| `synthesized` | Pitloom concluded or composed the value; another tool could give another one. | [AI model readers](metadata-provenance-model-claims.md) |
+| `synthesized` | Pitloom concluded or composed the value; another tool could give another one. | [techniques of the AI model readers](metadata-provenance-model-claims.md#techniques) |
 
 A licence entry in the older form has other words after `Method`: see [what
 the `method` values mean](metadata-provenance.md#what-the-method-values-mean).
 
 ## `Basis`
 
-What the value rests on, so how far it can be trusted.
+What the value rests on. It helps you judge how far to trust the value.
 
 | Word | Meaning | More |
 | --- | --- | --- |
 | `declared` | Somebody states it, and nobody checked it; or Pitloom computed it from such a statement. | [measured or declared](metadata-provenance-model-claims.md#measured-or-declared) |
 | `measured` | Pitloom read or counted the thing itself: its bytes, its entries, its size on disk. | [measured or declared](metadata-provenance-model-claims.md#measured-or-declared) |
-| `detected` | A procedure found it, and the result can depend on the tool: a best match, or a value another party's service computed. | [content facts](metadata-provenance.md#content-facts-the-claim-form) |
+| `detected` | A procedure found it, and the result can depend on the tool: a best match, or a value another party's service computed. | [files](metadata-provenance-project.md#files), [a package's hash](metadata-provenance-dependencies.md#a-packages-hash) |
 | `inferred` | It was concluded from something else, such as a file's type from its name. | [files](metadata-provenance-project.md#files) |
-| `lower-bound` | A read stopped at its limit: "at least this many". *Not written by Pitloom.* | [limits](ai-model-scan-limits-caps.md) |
+| `lower-bound` | A read stopped at its limit: "at least this many". *Not written by Pitloom.* | - |
 | `not-measured` | There is no value, and `Reason` says why. | [all reasons](metadata-provenance-reasons.md) |
 
 The word `withheld` is reserved, for a value left out on purpose. No claim
@@ -138,7 +143,7 @@ recorded.
 | `used` | The source gave its values. Not recorded: the claims show it. | [source outcomes](metadata-provenance-source-outcomes.md) |
 | `unavailable` | There is no such source. Not recorded: that is no problem. | [source outcomes](metadata-provenance-source-outcomes.md) |
 | `refused` | Pitloom chose not to read it, by a limit or a rule. | [source outcomes](metadata-provenance-source-outcomes.md) |
-| `failed` | Pitloom tried to read it and could not. | [source outcomes](metadata-provenance-source-outcomes.md) |
+| `failed` | Pitloom went to it and could not read it. | [source outcomes](metadata-provenance-source-outcomes.md) |
 | `inconclusive` | Pitloom read it, and no value came of it. | [source outcomes](metadata-provenance-source-outcomes.md) |
 | `partial` | Pitloom used it, but not all of it. | [source outcomes](metadata-provenance-source-outcomes.md) |
 
@@ -151,10 +156,10 @@ say which reason is in which class.
 | Word | Meaning | More |
 | --- | --- | --- |
 | `fault` | The read was tried and broke. | [classes](metadata-provenance-reasons.md#reason-classes) |
-| `limit` | A size or time limit of Pitloom stopped it. | [classes](metadata-provenance-reasons.md#reason-classes) |
+| `limit` | A limit of Pitloom on size, number or time stopped it. | [classes](metadata-provenance-reasons.md#reason-classes) |
 | `policy` | A rule of Pitloom did not allow it. | [classes](metadata-provenance-reasons.md#reason-classes) |
-| `denied` | The other side refused access. | [classes](metadata-provenance-reasons.md#reason-classes) |
-| `reference` | What was read only points to the content. | [classes](metadata-provenance-reasons.md#reason-classes) |
+| `denied` | The server did not give access (HTTP 401 or 403). | [classes](metadata-provenance-reasons.md#reason-classes) |
+| `reference` | What was read only points to the content (a Git LFS pointer). | [classes](metadata-provenance-reasons.md#reason-classes) |
 | `unable` | Pitloom lacks the means: a tool, or support for this input. | [classes](metadata-provenance-reasons.md#reason-classes) |
 | `inconclusive` | The source was read and gave no value. | [classes](metadata-provenance-reasons.md#reason-classes) |
 
@@ -164,9 +169,9 @@ How the recorded value differs from the one in the source.
 
 | Word | Meaning | More |
 | --- | --- | --- |
-| `form` | Another spelling of the same value, such as `PyYAML` as `pyyaml`. | [a package of an environment](metadata-provenance-dependencies.md#a-package-of-an-environment) |
+| `form` | The same value by the format's own rules, only written another way, such as `PyYAML` as `pyyaml`. | [a package of an environment](metadata-provenance-dependencies.md#a-package-of-an-environment) |
 | `respelled` | An unusual spelling read as the one value it can mean. *Not written by Pitloom*: a licence entry has `Resolution-1`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
 | `expanded` | Something the value left out was added. *Not written by Pitloom*: a licence entry has `Expansion-1`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
-| `cut` | Only the start of a long value is recorded. | [AI model readers](metadata-provenance-model-claims.md) |
-| `escaped` | Characters the output cannot hold were replaced. *Not written by Pitloom.* | [reading values back](metadata-reading-back.md) |
-| `split` | One value of the source became several, such as a list of authors. | [AI model readers](metadata-provenance-model-claims.md) |
+| `cut` | Only the start of a long value is recorded. | [techniques of the AI model readers](metadata-provenance-model-claims.md#techniques) |
+| `escaped` | Characters the output cannot hold were replaced. *Not written by Pitloom.* | [reading values back](metadata-reading-back.md#layers-in-write-order) |
+| `split` | One value of the source became several, such as a list of authors. | [techniques of the AI model readers](metadata-provenance-model-claims.md#techniques) |

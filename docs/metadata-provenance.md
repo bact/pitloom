@@ -23,25 +23,27 @@ It is not a proof that the value is right.
 - A *claim* is one record of provenance: it is about one value of the SBOM,
   such as a package's version.
 - The *source* is the file or service Pitloom read the value from.
-- The *asserter* is who says the value. That is often not the source: when
-  PyPI passes on the version a project states, the source is PyPI and the
-  asserter is the project.
+- The *asserter* is who says the value. The asserter is often not the source:
+  when PyPI passes on the version a project states, the source is PyPI and the
+  asserter is the project's makers.
 
 For a project whose `setup.py` has `version="1.2.3"`, Pitloom writes this
-claim:
+claim in the comment of the package (and as JSON in an annotation):
 
 ```text
 version: Source: setup.py | Kind: manifest | Location: version | Asserter: originator | Method: parsed | Technique: call-keyword | Basis: declared
 ```
 
 It reads: the version comes from the file `setup.py`, which describes the
-package (`manifest`), at its keyword `version`. The makers of the package say
-it (`originator`). Pitloom picked it out of the file's text (`parsed`) and did
-not check it (`declared`). Every such word is in the
-[list of terms](metadata-provenance-terms.md).
+package (`manifest`), at its keyword `version`. The project's makers say it
+(`originator`). Pitloom picked it out of the file's text (`parsed`) and did
+not check it (`declared`). `call-keyword` names the exact
+[technique](metadata-provenance-project.md#techniques); the other words are in
+the [list of terms](metadata-provenance-terms.md).
 
 ## What Pitloom records
 
+An *entry* is what the SBOM records for one field: its claim, or its claims.
 Provenance is recorded as SPDX 3 Core `Annotation` elements -- structured,
 machine-readable JSON keyed by field name -- with the original human-readable
 `comment` form kept alongside for back-compat. The `format`, `detail`,
@@ -245,7 +247,7 @@ Both say the same things, in this order of segments:
 | `Location` | Where in the source: `tensor_infos`, `tokenizer.ggml.scores`, `oid`; a JSON pointer into an API answer, a card's YAML or a JSON file (`#/author`, `#/urls/0/url`). Absent when the field says it. |
 | `Container` | What holds the source: the Hub repository's page for a card or a file of it. |
 | `Listed` | Only when it differs from `Source`: a file's name as its directory lists it ([paths](#paths-in-source)). |
-| `Asserter` | Who brought the value in: `sbom-tool` (Pitloom), `originator` (the file's own claim), `other-party` (a service), `sbom-author` (the user, who typed it: a Hub model's id kept as its name, `Source: command line \| Kind: config \| Location: target`, or through the library the calling script, `Kind: caller`; a notebook cell's file name changes per kernel, so that label can differ between runs, as for `loom`). |
+| `Asserter` | Who says the value ([words](metadata-provenance-terms.md#asserter)): `sbom-tool` (Pitloom), `originator` (the file's own claim), `other-party` (a service), `sbom-author` (the user, who typed it: a Hub model's id kept as its name, `Source: command line \| Kind: config \| Location: target`, or through the library the calling script, `Kind: caller`; a notebook cell's file name changes per kernel, so that label can differ between runs, as for `loom`). |
 | `Method`, `Technique` | What Pitloom did to get it (`derived`, `parsed`, `matched`) and the named technique. |
 | `Tool` | The tool Pitloom got it with, and its version (`fickling <version>`, `cisco-ai-provenance-kit 1.2.0`). |
 | `Reference` | Only with `Method: matched`: what identifies the reference set the value was matched against, when the tool's version alone does not ([Model Provenance Kit](model-provenance-kit.md#the-reference-set)). |
