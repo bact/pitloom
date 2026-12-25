@@ -11,19 +11,20 @@ See also: :mod:`pitloom._sbom_format` (the name and version cross-check).
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
-from typing import Any
-
-from packaging.utils import canonicalize_name
+from typing import Any, Final
 
 from pitloom._sbom_document import sbom_graph
+from pitloom._sbom_format import extract_spdx3_subject_identity
 from pitloom.core.hash_comments import (
     ARCHIVE_HASH_COMMENT,
     PAYLOAD_ROOT_COMMENT,
 )
 from pitloom.core.path_below import nfc
-from pitloom.core.pep440 import parse_version
 from pitloom.core.project import ProjectFile
+
+_SHA256: Final = re.compile("[0-9a-fA-F]{64}")
 
 
 def _stated_hashes(element: dict[str, Any]) -> list[tuple[str, str]]:
@@ -40,54 +41,27 @@ def _stated_hashes(element: dict[str, Any]) -> list[tuple[str, str]]:
     return found
 
 
-def _one_release(stated: object, version: str | None) -> bool:
-    """Whether *stated* is *version*, as PEP 440 compares them."""
-    parsed = parse_version(stated)
-    return stated == version or (
-        parsed is not None and parsed == parse_version(version)
-    )
-
-
-def _wheel_hashes(element: Any, name: str, version: str | None) -> list[str]:
-    """The SHA-256 of the wheel file that *element* states, if it is the package
-    Pitloom writes for the wheel *name* *version*: the hash is then beside the
-    wheel's Merkle root, which an sdist's is not."""
-    if not isinstance(element, dict) or element.get("type") != "software_Package":
-        return []
-    if canonicalize_name(str(element.get("name"))) != canonicalize_name(name):
-        return []
-    used = element.get("verifiedUsing")
-    if not isinstance(used, list) or not _one_release(
-        element.get("software_packageVersion"), version
-    ):
-        return []
-    stated = {
-        str(item.get("comment")): str(item.get("hashValue"))
-        for item in used
-        if isinstance(item, dict)
-    }
-    if PAYLOAD_ROOT_COMMENT not in stated or ARCHIVE_HASH_COMMENT not in stated:
-        return []
-    return [stated[ARCHIVE_HASH_COMMENT]]
-
-
-def wheel_hash_before_embed(
-    sbom: bytes, digest: str, name: str | None, version: str | None
-) -> str | None:
-    """The SHA-256 of the wheel *name* *version* that *sbom*, about to be
-    embedded in it, states: *digest*, the file's own, anywhere in an SBOM of any
-    format, else the one the wheel's package has (of an earlier embed, or of
-    another build; not looked for when *name* is ``None``). ``None`` for
-    neither. The embed changes the file, so no such hash is the wheel's
+def wheel_hash_before_embed(sbom: bytes, digest: str) -> str | None:
+    """The SHA-256 of the wheel file that *sbom*, about to be embedded in it,
+    states: *digest*, the file's own, anywhere in an SBOM of any format, else
+    the archive hash of the one package the SBOM is about, as Pitloom writes it
+    (of an earlier embed, or of another build). ``None`` for neither, and for an
+    sdist's, which has no Merkle root before it (nor has that of a wheel with no
+    payload file). The embed changes the file, so no such hash is the wheel's
     afterwards."""
     if digest.encode("ascii") in sbom.lower():
         return digest
-    if name is None:
+    subject = extract_spdx3_subject_identity(sbom)
+    used = (subject.element or {}).get("verifiedUsing") if subject else None
+    stated = {
+        str(item.get("comment")): item.get("hashValue")
+        for item in (used if isinstance(used, list) else [])
+        if isinstance(item, dict) and item.get("algorithm") == "sha256"
+    }
+    found = stated.get(ARCHIVE_HASH_COMMENT)
+    if PAYLOAD_ROOT_COMMENT not in stated or not isinstance(found, str):
         return None
-    for element in sbom_graph(sbom) or []:
-        for stated in _wheel_hashes(element, name, version):
-            return stated
-    return None
+    return found if _SHA256.fullmatch(found) else None
 
 
 def _file_hashes(file: ProjectFile) -> dict[str, set[str | None]]:

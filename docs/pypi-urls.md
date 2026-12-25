@@ -208,13 +208,14 @@ effect](cli.md#options-with-no-effect).
 
 The SBOM is what `loom wheel` or `loom project` writes for the same file on
 disk, the file's SHA-256 included (in `verifiedUsing`, comment `SHA-256 of the
-archive file`; a wheel's Merkle root is before it), except that the main
-package's `software_downloadLocation` is the exact URL of the file fetched and,
-for a yanked file, its `software_sourceInfo` says so
-(`PyPI lists <file name> as yanked: <reason>`), plus **one provenance annotation on the main package** that says where these
-values came from: an `Annotation` whose JSON `statement` holds the claims of each field below, and, with the default
-`format = "both"`, the same claims in the package's `comment`, on a line
-`Metadata provenance/2:`. Both survive `detail = "minimal"`. How provenance
+archive file`; the Merkle root of a wheel's payload files is before it), except
+that the main package's `software_downloadLocation` is the exact URL of the
+file fetched and, for a yanked file, its `software_sourceInfo` says so
+(`PyPI lists <file name> as yanked: <reason>`, or `..., with no reason given`),
+plus **one provenance annotation on the main package** that says where these
+values came from: an `Annotation` whose JSON `statement` holds the claims of
+each field below, and, with the default `format = "both"`, the same claims in
+the package's `comment`, on a line `Metadata provenance/2:`. Both survive `detail = "minimal"`. How provenance
 is written and what `Source`, `Location` and `Rule` mean:
 [Metadata provenance](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url).
 The fields of that record:
@@ -237,8 +238,8 @@ verified_using: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/dige
 
 The SBOM does not record the release page, a pre-release status (its version
 says that), the wheel's tags or how many compatible wheels were passed over:
-the run's `INFO:` lines say which release was read when the URL named none, and which wheel was picked among several (see
-[Messages](#messages)). When the URL spelled the version differently from
+the run's `INFO:` lines say which release was read when the URL named none, and
+which wheel was picked among several (see [Messages](#messages)). When the URL spelled the version differently from
 PyPI (`1.0` for `1.0.0`), the run record keeps the URL asked for, without
 its query and fragment, and that spelling (`"asked"`).
 

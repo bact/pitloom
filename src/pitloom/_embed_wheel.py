@@ -344,10 +344,7 @@ def embed_sbom_in_wheel(
             archive=named.name,
         )
         # Asked before the embed changes the file; said once that has succeeded.
-        name, version = identity or (None, None)
-        wheel_hash = wheel_hash_before_embed(
-            sbom_bytes, sha256_digest(wheel_obj).hex(), name, version
-        )
+        wheel_hash = wheel_hash_before_embed(sbom_bytes, sha256_digest(wheel_obj).hex())
         with coded_write(named.name):
             temp_path = _rewrite_wheel_archive(
                 wheel_obj,

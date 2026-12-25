@@ -153,7 +153,7 @@ FREE_TEXT_FIELDS: Final = frozenset(
 )
 #: The ``field`` of a conflict record whose values are free text.
 FREE_TEXT_RECORD_FIELDS: Final = frozenset(
-    {"comment", "copyright_text", "description", "license", "summary"}
+    {"comment", "copyright_text", "description", "license", "source_info", "summary"}
 )
 
 #: The keys of Pitloom's statements that hold an id of the SBOM.

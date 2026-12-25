@@ -77,7 +77,7 @@ is in [deferred-state.md](deferred-state.md).
 | # | State |
 |---|---|
 | ~~R1~~ | settled by the owner's ruling "D" (2026-12-09): a value from the invocation is an ordinary claim, `Source: command line \| Kind: config \| Location: target \| Asserter: sbom-author \| Basis: declared` (library: `Kind: caller`); built, `tests/core/test_invocation.py`, `tests/extract/remote/test_hub_route_sbom.py` (`test_a_name_typed_by_the_user_says_where_on_each_surface`) |
-| ~~R2~~ | settled: A1, A6, A7 and A8 are dropped (step 4, Q8 point 2, 2026-12-08), so their facets need no ruling; the record is two claims, `test_the_record_is_three_entries_in_a_fixed_order` |
+| ~~R2~~ | settled: A1, A6, A7 and A8 are dropped (step 4, Q8 point 2, 2026-12-08), so their facets need no ruling; the record is of three fields (four for a yanked file), `test_the_entries_are_in_a_fixed_order` |
 | ~~R3~~ | settled as picked: `chosen_by` is a registered rule where it is set (`pypi.py`), the branch comparing it is gone, and another word is refused: `test_a_pick_word_that_is_no_rule_is_a_programming_error` |
 | ~~R4~~ | settled: ruled (owner, 2026-12-09, "drop for now. but note that we cloud map this to field like description or comment if we like"); the Hub dataset reader no longer writes `keywords`; no SBOM byte changes (assembly dropped it; measured: a full-detail SBOM with dataset tags is identical before and after); the local card and Croissant readers still write it, so the assembler's drop stays |
 | R5 | ruled (owner, 2026-12-09, "Step 6 Q-a A": the word `identifier-composition`, one run-record default for the composed Hub URL); not built: the second default-lookup source, with the checks P5 to P8, in a follow-up pull request |

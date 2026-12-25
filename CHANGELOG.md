@@ -25,8 +25,9 @@ and this project adheres to
 ### Added
 
 - The SBOM of a wheel or sdist file, local or from PyPI, holds the file's SHA-256,
-  a second `verifiedUsing` hash with `verified_using` claims; `embed-wheel --sbom`
-  warns when its SBOM states one of the wheel ([#715])
+  a second `verifiedUsing` hash with `verified_using` claims ([#715])
+- `embed-wheel --sbom` warns when the SBOM states a SHA-256 of the wheel file,
+  which the embed changes ([#715])
 - The SBOM of a yanked PyPI file says so and why in `software_sourceInfo`, with a
   `source_info` claim ([#715])
 - Flax, OpenVINO IR and `rust_model.ot` files are listed as models by file and

@@ -33,8 +33,13 @@ pytestmark = pytest.mark.platform
 
 _A = "a" * 64
 _B = "b" * 64
-_ROOT = {"comment": PAYLOAD_ROOT_COMMENT, "hashValue": _A}
-_ARCHIVE = {"comment": ARCHIVE_HASH_COMMENT, "hashValue": _B}
+_C = "c" * 64
+_ROOT = {"algorithm": "sha256", "comment": PAYLOAD_ROOT_COMMENT, "hashValue": _A}
+_ARCHIVE = {
+    "algorithm": "sha256",
+    "comment": ARCHIVE_HASH_COMMENT,
+    "hashValue": _B,
+}
 
 
 def _line(wheel: Path, digest: str) -> str:
@@ -89,8 +94,9 @@ def test_the_library_says_it_of_an_sbom_made_and_embedded(
         before = _sha256(wheel)
         sbom = generate_wheel_sbom(wheel, offline=True)
         capsys.readouterr()
-        embed_sbom_in_wheel(wheel, encode(sbom))
-        assert capsys.readouterr().err.splitlines() == [_line(wheel, before)]
+        for _ in range(2):
+            embed_sbom_in_wheel(wheel, encode(sbom))
+            assert capsys.readouterr().err.splitlines() == [_line(wheel, before)]
 
 
 def test_a_failed_embed_says_nothing_of_it(
@@ -113,11 +119,18 @@ def test_a_failed_embed_says_nothing_of_it(
 def _package(*hashes: Any, **changed: Any) -> dict[str, Any]:
     return {
         "type": "software_Package",
-        "name": "Demo_Pkg",
-        "software_packageVersion": "1.0",
+        "spdxId": "urn:p",
+        "name": "demo",
         "verifiedUsing": list(hashes),
         **changed,
     }
+
+
+def _about(root: str, *elements: Any) -> bytes:
+    """An SPDX 3 document of *elements* that is about *root*."""
+    context = "https://spdx.org/rdf/3.0.1/spdx-context.jsonld"
+    document = {"type": "SpdxDocument", "rootElement": [root]}
+    return json.dumps({"@context": context, "@graph": [document, *elements]}).encode()
 
 
 @pytest.mark.parametrize(
@@ -125,29 +138,50 @@ def _package(*hashes: Any, **changed: Any) -> dict[str, Any]:
     [
         (_package(_ROOT, _ARCHIVE), _B),
         (_package(_ROOT, "odd", _ARCHIVE), _B),
-        (_package(_ROOT, _ARCHIVE, software_packageVersion="1.0.0"), _B),
         # An sdist's package has no root; a hash with no comment says nothing.
         (_package(_ARCHIVE), None),
-        (_package(_ROOT, {"hashValue": _B}), None),
+        (_package(_ROOT, {**_ARCHIVE, "comment": None}), None),
         (_package(_ROOT), None),
-        # A dependency's or another release's.
-        (_package(_ROOT, _ARCHIVE, name="other"), None),
-        (_package(_ROOT, _ARCHIVE, software_packageVersion="2.0"), None),
+        # Of another package than the SBOM is about: a dependency, or another
+        # build in a fragment.
+        (_package(_ROOT, _ARCHIVE, spdxId="urn:other"), None),
         (_package(_ROOT, _ARCHIVE, type="software_File"), None),
         (_package(verifiedUsing="odd"), None),
+        # No SHA-256.
+        (_package(_ROOT, {**_ARCHIVE, "hashValue": None}), None),
+        (_package(_ROOT, {**_ARCHIVE, "hashValue": "x" * 64}), None),
+        (_package(_ROOT, {**_ARCHIVE, "algorithm": "sha512"}), None),
         ("odd", None),
     ],
-    ids=[f"case{n}" for n in range(11)],
+    ids=[f"case{n}" for n in range(12)],
 )
 def test_which_hash_is_the_wheels(element: Any, stated: str | None) -> None:
-    context = "https://spdx.org/rdf/3.0.1/spdx-context.jsonld"
-    sbom = json.dumps({"@context": context, "@graph": [element]})
-    given = sbom.encode("utf-8")
-    assert wheel_hash_before_embed(given, "c" * 64, "demo-pkg", "1.0") == stated
-    assert wheel_hash_before_embed(given, "c" * 64, None, None) is None
+    given = _about("urn:p", element)
+    assert wheel_hash_before_embed(given, "c" * 64) == stated
     # The file's own hash is found wherever it is, first.
-    assert wheel_hash_before_embed(given + _A.encode(), _A, None, None) == _A
+    assert wheel_hash_before_embed(given + _C.encode(), _C) == _C
 
 
 def test_an_sbom_of_another_format_states_no_package_hash() -> None:
-    assert wheel_hash_before_embed(b'{"x": 1}', _A, "demo", "1.0") is None
+    assert wheel_hash_before_embed(b'{"x": 1}', _A) is None
+
+
+def test_the_sbom_of_an_earlier_build_as_a_fragment_is_not_the_wheels(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The SBOM Pitloom makes is about this wheel, which it states no hash of."""
+    project = tmp_path / "p"
+    project.mkdir()
+    old = make_wheel(tmp_path / "old", extra={"demo/old.py": b""})
+    run_cli(monkeypatch, capsys, "wheel", old, "--offline", "-o", project / "w.json")
+    (project / "pyproject.toml").write_text(
+        '[project]\nname = "demo"\nversion = "1.0"\n'
+        '[tool.pitloom.fragment]\nfiles = ["w.json"]\n',
+        encoding="utf-8",
+    )
+    wheel, out = make_wheel(tmp_path / "new"), tmp_path / "out.json"
+    flags = ("--project-dir", project, "--offline", "-o", out)
+    ran = run_cli(monkeypatch, capsys, "embed-wheel", wheel, *flags)
+    assert ran.status == 0
+    assert _sha256(old) in out.read_text(encoding="utf-8")
+    assert not [line for line in ran.err if "SHA-256 of the wheel" in line]

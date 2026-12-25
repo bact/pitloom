@@ -359,3 +359,22 @@ def test_the_lines_of_a_masked_value(
     assert len(masked) == (1 if refuse and not accept else 2)
     assert "as written" not in said
     assert "matches no" not in said
+
+
+@pytest.mark.parametrize(
+    ("field", "key"),
+    [("description", "description"), ("source_info", "software_sourceInfo")],
+)
+def test_a_bare_secret_of_free_text_is_masked_beside_its_header(
+    field: str, key: str
+) -> None:
+    """In the other candidate, and in the element's own text."""
+    secret = "dXNlcjpodW50ZXIyc2VjcmV0"
+    bare = f"the value {secret} leaked"
+    graph = [
+        _conflict(f"why: Authorization: Basic {secret}", bare, of=field),
+        {"type": "software_Package", key: bare},
+    ]
+    mask_graph_values(graph)
+    assert graph[1][key] == "the value *** leaked"
+    assert _values(graph[0])[1] == "the value *** leaked"
