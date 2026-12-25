@@ -12,10 +12,40 @@ SPDX-License-Identifier: CC0-1.0
 > generated SBOM -- not needed to just generate one. The schema described
 > below is still in beta and can change without notice between releases.
 
-Pitloom tracks the source of each metadata field in the SBOM, so questions
-like "why does the SBOM say the concluded licence is MIT?" or "where did
-the version number come from?" have a traceable answer.
+## What provenance means
 
+*Provenance* is where a value comes from. An SBOM says that a package has the
+version `1.2.3`; its provenance says who states that, where Pitloom found it,
+and how. So questions like "why does the SBOM say the concluded licence is
+MIT?" or "where did the version number come from?" have a traceable answer.
+It is not a proof that the value is right.
+
+- A *claim* is one record of provenance: it is about one value of the SBOM,
+  such as a package's version.
+- The *source* is what Pitloom read the value from, such as a file or a
+  service.
+- The *asserter* is who says the value. The asserter is often not the source:
+  when PyPI passes on the version a project states, the source is PyPI and the
+  asserter is the project's makers.
+
+For a project whose `setup.py` has `version="1.2.3"`, Pitloom writes this
+claim in the comment of the package (and as JSON in an annotation):
+
+```text
+version: Source: setup.py | Kind: manifest | Location: version | Asserter: originator | Method: parsed | Technique: call-keyword | Basis: declared
+```
+
+It reads: the version comes from the file `setup.py`, which describes the
+package (`manifest`), at its keyword `version`. The project's makers say it
+(`originator`). Pitloom picked it out of the file's text (`parsed`) and did
+not check it (`declared`). `call-keyword` names the exact
+[technique](metadata-provenance-project.md#techniques); the other words are in
+the [list of terms](metadata-provenance-terms.md).
+
+## What Pitloom records
+
+An *entry* is what the SBOM records for one field: its claim or claims (for a
+stated licence, an older form).
 Provenance is recorded as SPDX 3 Core `Annotation` elements -- structured,
 machine-readable JSON keyed by field name -- with the original human-readable
 `comment` form kept alongside for back-compat. The `format`, `detail`,
@@ -35,6 +65,8 @@ metadata](metadata-provenance-project.md)).
 
 The provenance reference is split by topic:
 
+- [Terms](metadata-provenance-terms.md) -- one line for each key of a claim
+  and for each word a key can hold.
 - [Preserved artefact metadata](metadata-provenance-artifact-metadata.md)
   -- an artefact's own metadata kept in one annotation, and its size
   bound.
@@ -217,16 +249,16 @@ Both say the same things, in this order of segments:
 | `Location` | Where in the source: `tensor_infos`, `tokenizer.ggml.scores`, `oid`; a JSON pointer into an API answer, a card's YAML or a JSON file (`#/author`, `#/urls/0/url`). Absent when the field says it. |
 | `Container` | What holds the source: the Hub repository's page for a card or a file of it. |
 | `Listed` | Only when it differs from `Source`: a file's name as its directory lists it ([paths](#paths-in-source)). |
-| `Asserter` | Who brought the value in: `sbom-tool` (Pitloom), `originator` (the file's own claim), `other-party` (a service), `sbom-author` (the user, who typed it: a Hub model's id kept as its name, `Source: command line \| Kind: config \| Location: target`, or through the library the calling script, `Kind: caller`; a notebook cell's file name changes per kernel, so that label can differ between runs, as for `loom`). |
+| `Asserter` | Who says the value ([words](metadata-provenance-terms.md#asserter)): `sbom-tool` (Pitloom), `originator` (the file's own claim), `other-party` (a service), `sbom-author` (the user, who typed it: a Hub model's id kept as its name, `Source: command line \| Kind: config \| Location: target`, or through the library the calling script, `Kind: caller`; a notebook cell's file name changes per kernel, so that label can differ between runs, as for `loom`). |
 | `Method`, `Technique` | What Pitloom did to get it (`derived`, `parsed`, `matched`) and the named technique. |
 | `Tool` | The tool Pitloom got it with, and its version (`fickling <version>`, `cisco-ai-provenance-kit 1.2.0`). |
 | `Reference` | Only with `Method: matched`: what identifies the reference set the value was matched against, when the tool's version alone does not ([Model Provenance Kit](model-provenance-kit.md#the-reference-set)). |
-| `Basis` | What the value rests on: see below. |
+| `Basis` | What the value rests on ([words](metadata-provenance-terms.md#basis)). |
 | `Agrees` | Another source that states the same value: the label of its claim (a match the weights confirm, pointing at the card's base model; a pin the lock agrees with where another declared range does not, pointing at the lock). |
 | `Reason` | Only with `Basis: not-measured`: why. |
 | `Reason-Class` | With `Reason`: its [class](metadata-provenance-reasons.md#reason-classes). |
 | `Rule` | The rule that chose the value: `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known), `source-order` ([project metadata](metadata-provenance-project.md#conflicts)), `explicit-pin` ([a dependency's version](metadata-provenance-dependencies.md#version-conflicts)). |
-| `Value` | A fact no SPDX property holds, such as the hashes a merge writes out, or those the `loom` library measured. |
+| `Value` | The value itself, where the claim has to say it: a fact no SPDX property holds, such as the hashes a merge writes out, or those the `loom` library measured. |
 
 `Technique` values of the content facts:
 
@@ -249,14 +281,8 @@ reads `Source: Hugging Face Hub API | Kind: registry | Location:` then
 `#/safetensors/total` (or `#/gguf/total`) and `| Asserter: other-party |
 Basis: detected`.
 
-| `Basis` | Meaning |
-| --- | --- |
-| `measured` | Pitloom read or counted the thing itself: content (`byte-count`, `content-hash`, entries counted) or the file system (`file-stat`). |
-| `declared` | Stated by the source and not checked (a file's own metadata, an archive header, a Git LFS pointer, a Hub card, a registry's record), or [derived by Pitloom from one](metadata-provenance-model-claims.md#measured-or-declared). |
-| `detected` | Found by another party's service (the Hub's parameter count, a tag the Hub adds). |
-| `inferred` | Worked out from other facts, such as a concluded licence or a relation told by a Hub tag. |
-| `lower-bound` | A read stopped at its limit: "at least N". |
-| `not-measured` | Not read, and nothing declared; always with a `Reason`. |
+What each `Basis` means is in the
+[list of terms](metadata-provenance-terms.md#basis).
 
 `Reason` is a short code, never free text: the
 [table of reasons](metadata-provenance-reasons.md) lists each one this
