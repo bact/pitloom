@@ -83,8 +83,8 @@ Such a word is kebab-case, at most 64 characters and in no list this version
 has. Any other wrong word, and any second fault, is treated as before. A
 [reason class](metadata-provenance-reasons.md#reason-classes) beside an
 unknown reason is not checked. A conflict record with such a word is not
-rewritten, and no entry of hashes is written out from a run record whose
-default holds one.
+rewritten. No entry is written out for hashes that only a run record whose
+default holds one stood for.
 
 `loom fragment validate` has no such leniency: it warns about a claim string
 with an unknown asserter, basis, method or source kind, so that a misspelt

@@ -17,8 +17,9 @@ the merge (:class:`RunReach`):
   is resolved to the elements of its own fragment its scope names, of the
   kinds its defaults apply to; a scope naming anything else says so and
   reaches it not. A default holding a word this version does not know is
-  adopted and reaches its elements, but no entry is written out for them: it
-  would not say what the default says. The record is then put on the merged
+  adopted and reaches its elements, but no entry is written out for the hashes
+  it alone stood for: it would not say what the default says (those a default
+  read whole covers are written out as ever). The record is then put on the merged
   document under
   ``<document>#Annotation-run-<16 hex of its statement's SHA-256>``, so
   two records of one document id that differ never meet as one element,
@@ -38,7 +39,8 @@ the merge (:class:`RunReach`):
   written-out entry tells: merging in two steps ends as merging in one
   (but for an element with no hash, or whose hashes had an entry before:
   no entry is written out, so nothing tells).
-  One ``fragment-conflict/run-record`` line says so.
+  One ``fragment-conflict/run-record`` line says so, and one for those of
+  them whose hashes get no entry.
 - Then records equal scope aside fold into one (the merged
   document's own when it is among them, else the first by id) reaching
   each one's elements, and each scope is written from its set: its
@@ -190,25 +192,25 @@ class RunReach:
         self.root_id = root_id
         #: Record id -> the elements it reaches, by object id.
         self.members: dict[str, dict[int, spdx3.Element]] = {}
-        #: The elements whose values came from a run reaching them.
+        #: The elements whose values came from a run reaching them with a
+        #: default read whole.
         self.covered: set[int] = set()
         #: The elements a fold mixed hashes into, by object id.
         self.touched: dict[int, Touched] = {}
         #: Of the fragment being merged: element -> the records reaching it.
         self.scoped: dict[int, set[str]] = {}
+        #: Of the fragment being merged: those a default read whole reaches.
+        self.readable: set[int] = set()
         #: Of the fragment being merged: the elements an earlier merge took
         #: out of every scope.
         self.left_before: set[int] = set()
         #: The elements of the document that hold such a one, by object id.
         self.out: dict[int, spdx3.Element] = {}
-        #: The elements reached by a default this version cannot read whole.
-        self.unread: set[int] = set()
         for annotation, statement in _records(objects):
             reached, _ = _reach(statement, objects)
-            if default_words(statement):
-                self.unread |= {id(e) for e in reached}
             self.members[str(annotation.spdxId)] = {id(e): e for e in reached}
-            self.covered |= {id(e) for e in reached}
+            if not default_words(statement):
+                self.covered |= {id(e) for e in reached}
         #: The records of the merged document itself, by id.
         self.own: frozenset[str] = frozenset(self.members)
 
@@ -224,6 +226,8 @@ class RunReach:
         say once which words of a closed list are not known."""
         objects = list(fragment_set.objects)
         self.scoped = {}
+        self.readable = set()
+        given = {id(a): str(a.spdxId) for a, _ in _records(objects)}
         stated, written = own_entries(objects)
         dropped = []
         adopted = False
@@ -251,7 +255,7 @@ class RunReach:
         drop_malformed_outcomes(objects, file)
         _warn_unreadable_statements(objects, file)
         warn_bad_reason_class(objects, file)
-        say_later_words(fragment_set.objects, file)
+        say_later_words(fragment_set.objects, file, given)
 
     def _adopt(
         self,
@@ -289,13 +293,13 @@ class RunReach:
         for element in reached:
             members[id(element)] = element
             self.scoped.setdefault(id(element), set()).add(str(annotation.spdxId))
-        if default_words(statement):
-            self.unread |= {id(e) for e in reached}
+        if not default_words(statement):
+            self.readable |= {id(e) for e in reached}
         return len(hashed - stated), len(hashed & {id(e) for e in reached})
 
     def kept(self, obj: spdx3.SHACLObject) -> None:
         """*obj* joins the document: its values are its run's."""
-        if id(obj) in self.scoped:
+        if id(obj) in self.readable:
             self.covered.add(id(obj))
         if id(obj) in self.left_before and isinstance(obj, spdx3.Element):
             self.out[id(obj)] = obj
@@ -312,12 +316,11 @@ class RunReach:
         held, else mark it touched (see the module)."""
         if id(obj) in self.left_before:
             self.out[id(survivor)] = survivor
-        if id(obj) in self.unread:
-            self.unread.add(id(survivor))
         after = element_hashes(survivor)
         if after in (before, incoming) and before == incoming:
             for record in self.scoped.get(id(obj), ()):
                 self.members[record][id(survivor)] = survivor
+            if id(obj) in self.readable:
                 self.covered.add(id(survivor))
                 if id(survivor) in self.touched:
                     self.touched[id(survivor)].covered |= incoming
@@ -326,7 +329,7 @@ class RunReach:
             id(survivor),
             Touched(survivor, before if id(survivor) in self.covered else frozenset()),
         )
-        if id(obj) in self.scoped:
+        if id(obj) in self.readable:
             found.covered |= incoming
 
     def finish(self, exporter: Spdx3JsonExporter) -> None:
@@ -340,6 +343,7 @@ class RunReach:
             for annotation, statement in _records(exporter.object_set.objects)
         ]
         apart = self._reached_by_differing(records, present)
+        _say_differing(apart, self.covered, exporter.object_set.objects)
         left = {
             **{key: touched.element for key, touched in self.touched.items()},
             **{id(element): element for element in apart},
@@ -351,9 +355,9 @@ class RunReach:
             [
                 (t.element, set(t.covered) | t.before)
                 for key, t in self.touched.items()
-                if key in present and key not in self.unread
+                if key in present
             ]
-            + [(e, set(element_hashes(e))) for e in apart if id(e) not in self.unread],
+            + [(e, set(element_hashes(e))) for e in apart if id(e) in self.covered],
         )
         groups: dict[str, list[tuple[spdx3.Annotation, dict[str, Any]]]] = {}
         for annotation, statement, unscoped in sorted(
@@ -388,7 +392,7 @@ class RunReach:
     ) -> list[spdx3.Element]:
         """The elements that records not equal (their scopes aside) reach, and
         those a record reaches that an earlier merge took out of a scope, by
-        id, less the touched ones; say so once when there are any."""
+        id, less the touched ones."""
         reaching: dict[int, set[str]] = {}
         elements: dict[int, spdx3.Element] = {}
         for annotation, _statement, unscoped in records:
@@ -396,7 +400,7 @@ class RunReach:
                 if key in present and key not in self.touched:
                     elements[key] = element
                     reaching.setdefault(key, set()).add(unscoped)
-        apart = sorted(
+        return sorted(
             (
                 elements[key]
                 for key, found in reaching.items()
@@ -404,9 +408,6 @@ class RunReach:
             ),
             key=lambda e: str(e.spdxId),
         )
-        if apart:
-            say_run_records_differ(log, str(apart[0].spdxId), len(apart))
-        return apart
 
     def _write_scope(
         self,
@@ -428,6 +429,22 @@ class RunReach:
         # Always written (O-18): an empty scope reaches nothing.
         statement[SCOPE_KEY] = scope_of(namespace, ids, of_kinds)
         survivor.statement = canonical_json(statement)
+
+
+def _say_differing(
+    apart: list[spdx3.Element],
+    covered: set[int],
+    objects: Iterable[spdx3.SHACLObject],
+) -> None:
+    """Say which of the elements *apart*, taken out of their scopes, have
+    their hashes in an entry, and which get none: no default read whole
+    covers them (*covered*) and they had no entry."""
+    stated = own_entries(objects)[0] if apart else set()
+    none = [e for e in apart if id(e) not in covered | stated and element_hashes(e)]
+    entered = [e for e in apart if e not in none]
+    for found, written in ((entered, True), (none, False)):
+        if found:
+            say_run_records_differ(log, str(found[0].spdxId), len(found), written)
 
 
 def _warn_unreadable_statements(

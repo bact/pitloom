@@ -26,10 +26,14 @@ from pitloom.assemble import generate_merged_sbom, generate_wheel_sbom
 from pitloom.assemble.spdx3._fragments_later_words import say_later_words
 from pitloom.assemble.spdx3._run_record_check import default_words
 from pitloom.assemble.spdx3._run_record_merge import RunReach
+from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core import claim as cm
 from pitloom.core.canonical_json import canonical_json
+from pitloom.core.config import FragmentConfig
 from pitloom.logging_config import CODE_ATTR
+from tests._license_graph import fragment_graph, write_fragment
 from tests._merge_conflicts import (
+    ELEMENT,
     annotation,
     claim_line,
     claims_statement,
@@ -232,43 +236,154 @@ def _write(folder: Path, *graphs: list[Any]) -> Path:
     return folder
 
 
+def _written_out(merged: str) -> list[str]:
+    return [
+        e["statement"]
+        for e in json.loads(merged)["@graph"]
+        if '"field":{"verified_using"' in e.get("statement", "")
+    ]
+
+
+def _sbom(tmp_path: Path) -> list[Any]:
+    out = tmp_path / "sbom.json"
+    generate_wheel_sbom(_wheel(tmp_path / "d-1.0-py3-none-any.whl"), output_path=out)
+    graph: list[Any] = json.loads(out.read_text(encoding="utf-8"))["@graph"]
+    return graph
+
+
+_UNWRITTEN = "no entry written for their hashes"
+_HAS_ENTRY = "any hash has an entry of its own"
+
+
 @pytest.mark.parametrize(
-    ("changed", "word", "written_out"),
+    ("changed", "word"),
     [
-        ({"technique": "new-technique"}, "technique=new-technique", False),
-        ({"basis": "new-basis"}, "basis=new-basis", False),
-        ({"applies_to": ["file", "model", "new-kind"]}, "applies_to=new-kind", True),
+        ({"technique": "new-technique"}, "technique=new-technique"),
+        ({"basis": "new-basis"}, "basis=new-basis"),
+        ({"applies_to": ["file", "model", "new-kind"]}, "applies_to=new-kind"),
     ],
     ids=["technique", "basis", "applies-to"],
 )
-def test_a_default_with_a_later_word_is_adopted_and_never_restated(
+def test_a_default_with_a_later_word_leaves_what_a_readable_one_covers(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
     changed: dict[str, Any],
     word: str,
-    written_out: bool,
 ) -> None:
     """Two records of one run differ, so the elements leave both scopes and
-    their hashes are written out: not those a default this version cannot
-    read stood for."""
-    out = tmp_path / "sbom.json"
-    generate_wheel_sbom(_wheel(tmp_path / "d-1.0-py3-none-any.whl"), output_path=out)
-    graph = json.loads(out.read_text(encoding="utf-8"))["@graph"]
-    other = _with_default(graph, **changed)
-    folder = _write(tmp_path / "in", graph, other)
+    the hashes the readable default stood for are written out."""
+    graph = _sbom(tmp_path)
+    folder = _write(tmp_path / "in", graph, _with_default(graph, **changed))
     with caplog.at_level(logging.INFO):
         merged = generate_merged_sbom(folder)
     assert not _said(caplog, "fragment-invalid/provenance")
     (line,) = _said(caplog)
     assert line.endswith(f"does not know: {word}")
+    # The line names the record by the id the fragment gives it.
+    (given,) = [e["spdxId"] for e in graph if '"kind":"run"' in e.get("statement", "")]
+    assert f"ELEMENT={given}:" in line
     assert next(iter(changed)) in merged
-    records = [
-        e["statement"]
-        for e in json.loads(merged)["@graph"]
-        if '"field":{"verified_using"' in e.get("statement", "")
-    ]
-    assert bool(records) is written_out
+    (differ,) = _said(caplog, "fragment-conflict/run-record")
+    assert _HAS_ENTRY in differ
+    records = _written_out(merged)
+    assert records
+    assert all("content-hash" in one for one in records)
     assert generate_merged_sbom(folder) == merged
+
+
+def test_hashes_only_unread_defaults_stood_for_are_not_restated(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    graph = _with_default(_sbom(tmp_path), technique="new-technique")
+    other = _with_default(graph, technique="other-technique")
+    folder = _write(tmp_path / "in", graph, other)
+    with caplog.at_level(logging.INFO):
+        merged = generate_merged_sbom(folder)
+    assert not _written_out(merged)
+    # One line for the element that has an entry of its own, one for the rest.
+    entered, unwritten = _said(caplog, "fragment-conflict/run-record")
+    assert _HAS_ENTRY in entered and "#File-" in entered
+    assert _UNWRITTEN in unwritten and _HAS_ENTRY not in unwritten
+
+
+def _run_of(technique: str) -> dict[str, Any]:
+    statement = {
+        "schema": cm.RUN_SCHEMA,
+        "kind": "run",
+        "setting": {},
+        "scope": {"element": [ELEMENT]},
+        "default": {
+            "verified_using": {
+                "applies_to": ["package"],
+                "asserter": "sbom-tool",
+                "basis": "measured",
+                "method": "derived",
+                "technique": technique,
+            }
+        },
+    }
+    return annotation(canonical_json(statement), name=f"R-{technique}")
+
+
+@pytest.mark.parametrize("first", ["content-hash", "new-technique"])
+def test_a_fold_writes_out_the_hash_the_readable_default_stood_for(
+    tmp_path: Path, first: str
+) -> None:
+    held = {
+        "content-hash": ("sha256", "a" * 64),
+        "new-technique": ("sha512", "b" * 128),
+    }
+    order = [first, *(set(held) - {first})]
+    fragments = []
+    for technique in order:
+        algorithm, value = held[technique]
+        digest = {"type": "Hash", "algorithm": algorithm, "hashValue": value}
+        package = element(verifiedUsing=[digest])
+        fragments.append((f"{technique}.json", [package, _run_of(technique)]))
+    merged = merge(tmp_path, document("base"), fragments)
+    (written,) = _written_out(merged.text)
+    assert "a" * 64 in written
+    assert "b" * 128 not in written
+
+
+@pytest.mark.parametrize("key", ["asserter", "basis", "kind", "method"])
+def test_a_record_with_a_later_word_in_agrees_is_not_written_anew(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, key: str
+) -> None:
+    first = {
+        "asserter": "originator",
+        "basis": "declared",
+        "fragment": "x.json",
+        "kind": "card",
+        "slot": "version",
+        "source": "a.txt",
+        "status": "selected",
+        "value": "1",
+    }
+    second = {**first, "source": "b.txt", "status": "passed-over", "value": "2"}
+    del second["slot"]
+    first["agrees"] = [{"source": "z", key: "new-word"}]  # type: ignore[assignment]
+    statement = canonical_json(
+        {
+            "candidate": [first, second],
+            "field": "version",
+            "kind": cm.CONFLICT_KIND,
+            "rule": {"version": "source-order"},
+            "schema": cm.CONFLICT_SCHEMA,
+        }
+    )
+    held = [element(software_packageVersion="1"), annotation(statement)]
+    write_fragment(tmp_path / "f.json", fragment_graph(held))
+    held = [element(software_packageVersion="3")]
+    write_fragment(tmp_path / "g.json", fragment_graph(held))
+    base = document("base")
+    with caplog.at_level(logging.INFO):
+        configs = [FragmentConfig(path=name) for name in ("f.json", "g.json")]
+        merge_fragments(tmp_path, configs, base)
+    # Kept as it is, beside the record of this merge.
+    graph = json.loads(base.to_json())["@graph"]
+    assert statement in [e.get("statement") for e in graph]
+    assert not _said(caplog, "claim-invalid/agreeing-source")
 
 
 def test_a_statement_that_holds_no_word_says_nothing(
@@ -283,7 +398,7 @@ def test_a_statement_that_holds_no_word_says_nothing(
     )
     held = [spdx3.Annotation(statement=text) for text in (known, "[1]", "x")]
     with caplog.at_level(logging.INFO):
-        say_later_words(held, "f.json")
+        say_later_words(held, "f.json", {})
     assert not caplog.records
     assert not default_words({"default": {"a": "x"}})
     assert not default_words({"default": []})
@@ -303,4 +418,4 @@ def test_a_default_the_merged_document_already_holds_is_marked(
     objects = spdx3.SHACLObjectSet()
     spdx3.JSONLDDeserializer().read(io.BytesIO(text), objects)
     reach = RunReach(objects.objects, None)
-    assert bool(reach.unread) is unread
+    assert bool(reach.covered) is not unread

@@ -411,12 +411,16 @@ strict checkers and writers are unchanged. No leading underscore on the
 name, as `assemble` imports it.
 
 - A later word is kebab-case, at most 64 characters and in no closed list
-  at all (`applies_to`: not in its own). A known word under the wrong key is
+  at all, `applies_to`'s among them. A known word under the wrong key is
   today's fault.
+- Only what reading the word as none makes is forgiven: a second fault of
+  the same source, or two candidates written alike, stays a fault.
 - Run setting values are not words: a value of the wrong shape stays
   malformed (slice 4a).
-- A conflict record read past a word is left as it is, and a run default
-  with one is adopted but never restated: a strict writer would lose words.
+- A conflict record read past a word (in `agrees` too) is left as it is,
+  and a run default with one is adopted but never restated: a strict writer
+  would lose words. Hashes a default read whole also covers are written out;
+  those only an unread one stood for are not, with a line of their own.
 - `loom fragment validate` stays strict, to catch a misspelt word; its
   `WARNING:` changes no result.
 

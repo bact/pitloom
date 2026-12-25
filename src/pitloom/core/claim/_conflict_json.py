@@ -68,7 +68,9 @@ from pitloom.core.claim.later_words import (
     LaterWord,
     conflict_words,
     is_later_word,
+    made_by_reading,
     standing,
+    unread_agreeing,
 )
 from pitloom.core.provenance import provenance_json_text
 
@@ -285,7 +287,7 @@ def _candidate(
         problems.append(problem("key-missing", reader.at("value")))
     if status is None:
         written = entry.get("status")
-        if not is_later_word("status", written):
+        if not is_later_word(written):
             return None
         status = cast(CandidateStatus, written)  # kept: a grade counts places
     return Candidate(
@@ -361,7 +363,7 @@ def _grade(entry: object, place: str, problems: list[ClaimProblem]) -> Grade | N
         return None
     if grade is None:
         written = entry.get("grade")
-        if not is_later_word("grade", written):
+        if not is_later_word(written):
             return None
         grade = cast(ConflictGrade, written)
     return Grade(pair, grade)
@@ -451,7 +453,15 @@ def parse_conflict_statement(
     )
     return ParsedConflict(
         record=record,
-        problems=(*problems, *conflict_problems(record)),
+        problems=(
+            *problems,
+            *made_by_reading(
+                conflict_problems(record),
+                record.candidates,
+                cast("list[Mapping[str, object]]", statement["candidate"]),
+                unknown,
+            ),
+        ),
         unknown=unknown,
-        skipped=bool(blocking(problems)),
+        skipped=bool(blocking(problems)) or unread_agreeing(unknown),
     )

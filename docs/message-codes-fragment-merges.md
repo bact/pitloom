@@ -65,7 +65,8 @@ values pages.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Took the element out of the scope of each record. The
   provenance entry of its hashes, which the records' defaults stood for, is
-  written on it unless it had one. Every run record is kept.
+  written on it unless it had one, or only a default holding a word this version
+  does not know stood for them. Every run record is kept.
 - **Nothing to do**: Nothing to fix. Where settings differ, one run record
   reaches the element once the SBOMs are generated with the same settings and
   merged again.
@@ -73,6 +74,7 @@ values pages.
 
   ```text
   INFO: Merge: ELEMENT=<spdx-id>: one of <number> element(s) in the scopes of run records that differ, or taken out of a scope by an earlier merge; now in no scope, any hash has an entry of its own [fragment-conflict/run-record]
+  INFO: Merge: ELEMENT=<spdx-id>: one of <number> element(s) in the scopes of run records that differ; now in no scope, no entry written for their hashes: their defaults hold words this version does not know [fragment-conflict/run-record]
   ```
 
 ### `fragment-hash-conflict`

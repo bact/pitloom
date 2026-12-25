@@ -19,6 +19,7 @@ import pytest
 
 from pitloom.assemble.spdx3._run_record_check import run_record_is_valid
 from pitloom.core import claim as cm
+from pitloom.core.claim import later_words
 from pitloom.core.claim._problems import problem
 from pitloom.core.claim.conflict import parse_conflict_statement
 from pitloom.core.claim.later_words import (
@@ -39,6 +40,12 @@ from tests.scripts.test_claim_schemas_later_words import _PLACES, _with
 pytestmark = [pytest.mark.platform, pytest.mark.handed_in_bad_data]
 
 _LATER = "word-of-later"
+_DEFAULT = {
+    "asserter": "sbom-tool",
+    "basis": "measured",
+    "method": "derived",
+    "technique": "content-hash",
+}
 _SRC = Path(__file__).resolve().parents[3] / "src" / "pitloom"
 
 #: The only modules that may let a later word through: the merge's readers
@@ -61,29 +68,45 @@ def test_only_merge_readers_and_the_conflict_parser_skip_a_word() -> None:
 
 
 @pytest.mark.parametrize(
-    ("key", "word", "later"),
+    ("word", "later"),
     [
-        ("reason", _LATER, True),
-        ("reason", "a" * 64, True),
-        ("reason", "a" * 65, False),
-        ("reason", "Word-Of-Later", False),
-        ("reason", "word_of_later", False),
-        ("reason", "word-of-later\n", False),
-        ("reason", "", False),
-        ("reason", 3, False),
-        # Known under its key, or under another: not new, so not skipped.
-        ("reason", "near-miss", False),
-        ("reason", "measured", False),
-        ("technique", "content-hash", False),
-        ("basis", "withheld", False),
-        ("applies_to", "file", False),
-        ("applies_to", _LATER, True),
+        (_LATER, True),
+        ("a" * 64, True),
+        ("a" * 65, False),
+        ("Word-Of-Later", False),
+        ("word_of_later", False),
+        ("word-of-later\n", False),
+        ("", False),
+        (3, False),
+        # In a closed list, of any key: not new, so not skipped.
+        ("near-miss", False),
+        ("measured", False),
+        ("content-hash", False),
+        ("withheld", False),
+        ("file", False),
     ],
 )
-def test_which_word_is_taken_for_a_later_one(
-    key: str, word: object, later: bool
-) -> None:
-    assert is_later_word(key, word) is later
+def test_which_word_is_taken_for_a_later_one(word: object, later: bool) -> None:
+    assert is_later_word(word) is later
+
+
+@pytest.mark.parametrize(
+    ("key", "word"),
+    [("applies_to", "measured"), ("reason", "file"), ("reason", "package")],
+)
+def test_a_known_word_in_a_wrong_place_is_no_later_one(key: str, word: str) -> None:
+    value = [word] if key == "applies_to" else word
+    record = {**_DEFAULT, "applies_to": ["file"], key: value}
+    if key == "reason":
+        record["basis"] = "not-measured"
+    statement = {
+        "schema": cm.RUN_SCHEMA,
+        "kind": "run",
+        "setting": {},
+        "scope": {},
+        "default": {"verified_using": record},
+    }
+    assert not run_record_is_valid(statement)
 
 
 @pytest.mark.parametrize(
@@ -220,8 +243,6 @@ def test_an_unknown_outcome_with_no_source_still_needs_one() -> None:
     ("code", "place", "word", "stands"),
     [
         ("coexisting-rule-wrong", "", ("rule[0]", "rule"), False),
-        ("candidate-repeated", "candidate[1]", ("candidate[1]", "basis"), False),
-        ("candidate-repeated", "candidate[1]", ("candidate[0]", "basis"), True),
     ],
 )
 def test_a_rule_over_several_parts_is_forgiven_with_its_word(
@@ -234,3 +255,114 @@ def test_a_rule_over_several_parts_is_forgiven_with_its_word(
 def test_each_later_word_of_a_change_list_is_one() -> None:
     found = claim_string_words(f"Source: a | Change: {_LATER}, other-later")
     assert [word.word for word in found] == [_LATER, "other-later"]
+
+
+def test_each_problem_is_placed_once_however_many_words(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Not once for each word: a record of many candidates with later words
+    took a time that grew with the square of their number."""
+    placed: list[str] = []
+    # pylint: disable-next=protected-access
+    real = later_words._placed
+
+    def counted(place: str) -> tuple[str, str]:
+        placed.append(place)
+        return real(place)
+
+    monkeypatch.setattr(later_words, "_placed", counted)
+    entry = {**_SELECTED, "asserter": "new-party", "status": "new-status"}
+    statement = _statement(*({**entry, "value": str(i)} for i in range(50)))
+    read = parse_conflict_statement(statement)
+    placed.clear()
+    assert read.usable_record is not None
+    assert len(placed) <= len(read.problems)
+
+
+_SELECTED = {
+    "asserter": "originator",
+    "basis": "declared",
+    "kind": "card",
+    "slot": "version",
+    "source": "a.txt",
+    "status": "selected",
+    "value": "1",
+}
+_PASSED = {
+    "asserter": "originator",
+    "basis": "declared",
+    "kind": "card",
+    "source": "a.txt",
+    "status": "passed-over",
+    "value": "2",
+}
+_TOOL = {
+    "asserter": "sbom-tool",
+    "basis": "measured",
+    "method": "new-method",
+    "status": "passed-over",
+    "value": "2",
+}
+
+
+def _statement(*candidates: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "candidate": list(candidates),
+        "field": "version",
+        "kind": cm.CONFLICT_KIND,
+        "rule": {"version": "source-order"},
+        "schema": cm.CONFLICT_SCHEMA,
+    }
+
+
+_LATER_KIND = {**_PASSED, "kind": "new-kind"}
+_LATER_METHOD = {**_PASSED, "method": "new-method"}
+
+
+@pytest.mark.parametrize(
+    ("candidates", "usable"),
+    [
+        ((_SELECTED, _LATER_KIND), True),
+        ((_SELECTED, {**_LATER_KIND, "location": ["x"]}), False),
+        ((_SELECTED, {**_LATER_KIND, "listed": "a.txt"}), False),
+        # Alike but for a later word, whichever of the two holds it.
+        ((_SELECTED, _PASSED, _LATER_METHOD), True),
+        ((_SELECTED, _LATER_METHOD, _PASSED), True),
+        ((_SELECTED, _LATER_METHOD, {**_PASSED, "method": "other-new"}), True),
+        ((_SELECTED, _PASSED, _PASSED), False),
+        ((_SELECTED, _LATER_METHOD, _LATER_METHOD), False),
+        # A later method may be one that needs no source.
+        ((_SELECTED, _TOOL), True),
+        ((_SELECTED, {**_TOOL, "asserter": "new-party"}), True),
+        ((_SELECTED, {**_TOOL, "asserter": "originator"}), False),
+        ((_SELECTED, {**_TOOL, "method": "parsed"}), False),
+    ],
+    ids=[
+        "later-kind",
+        "kind-and-location",
+        "kind-and-listed",
+        "word-second",
+        "word-first",
+        "two-words",
+        "repeated",
+        "repeated-with-word",
+        "no-source",
+        "no-source-later-asserter",
+        "no-source-originator",
+        "no-source-known-method",
+    ],
+)
+def test_a_later_word_neither_hides_nor_makes_a_fault(
+    candidates: tuple[dict[str, Any], ...], usable: bool
+) -> None:
+    read = parse_conflict_statement(_statement(*candidates))
+    assert (read.usable_record is not None) is usable, read.problems
+
+
+@pytest.mark.parametrize("key", ["asserter", "basis", "kind", "method"])
+def test_a_record_with_an_unread_agreeing_source_is_one_read_past_a_word(
+    key: str,
+) -> None:
+    entry = {"source": "z", key: "new-word"}
+    statement = _statement({**_SELECTED, "agrees": [entry]}, _PASSED)
+    assert parse_conflict_statement(statement, keep_unread=True).skipped

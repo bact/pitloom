@@ -13,10 +13,12 @@ word Pitloom itself writes wrongly is still refused.
 
 A word is taken for a later one (:func:`is_later_word`) when it is
 kebab-case, of at most :data:`MAX_LATER_WORD` characters and in no closed
-list of the claim model: a word known under another key is misplaced, not
-new (rule R2 gives a word one vocabulary), and so is a misspelt one that is
-not kebab-case. :func:`standing` removes from a reader's problems those that
-come from such a word alone; any other problem stands.
+list of the claim model, ``applies_to`` among them: a word known under
+another key is misplaced, not new (rule R2 gives a word one vocabulary), and
+so is a misspelt one that is not kebab-case. :func:`standing` removes from a
+reader's problems those that come from such a word alone, and
+:func:`made_by_reading` those of a conflict record that only reading such a
+word as none made; any other problem stands.
 
 See also: :mod:`pitloom.core.claim.class_problems` (the other problems a
 reader passes over) and
@@ -25,16 +27,18 @@ reader passes over) and
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any, Final
 
 from pitloom.core.claim import _vocab as v
+from pitloom.core.claim._candidate_json import candidate_text
 from pitloom.core.claim._check import source_part_problems
 from pitloom.core.claim._check_vocabulary import is_kebab_case
 from pitloom.core.claim._outcome import OUTCOME_KEY_ORDER, outcome_text_problems
 from pitloom.core.claim._problems import ClaimProblem, problem
+from pitloom.core.claim._records import Candidate
 from pitloom.core.claim._string import SegmentReader
 from pitloom.core.claim._techniques import TECHNIQUES
 from pitloom.core.run_settings import APPLIES_TO_WORDS
@@ -47,17 +51,22 @@ __all__ = [
     "conflict_words",
     "is_later_word",
     "later_outcome",
+    "made_by_reading",
     "outcome_words",
     "standing",
+    "unread_agreeing",
 ]
 
 #: The longest word taken for a later one.
 MAX_LATER_WORD: Final = 64
 
-#: Every word of every closed list, the technique registry's too.
-_KNOWN: Final[frozenset[str]] = frozenset(
-    word for words in v.VOCABULARIES.values() for word in words
-) | frozenset(one.name for one in TECHNIQUES)
+#: Every word of every closed list, the technique registry's and
+#: ``applies_to``'s too.
+_KNOWN: Final[frozenset[str]] = (
+    frozenset(word for words in v.VOCABULARIES.values() for word in words)
+    | frozenset(one.name for one in TECHNIQUES)
+    | frozenset(APPLIES_TO_WORDS)
+)
 
 #: The keys of a claim whose value is one word of a closed list, as a record
 #: spells them, and as a claim string does.
@@ -121,20 +130,19 @@ class LaterWord:
     word: str
 
 
-def is_later_word(key: str, value: object) -> bool:
-    """Whether *value*, of the key *key*, is taken for a word a later
-    Pitloom added (see the module)."""
-    known = APPLIES_TO_WORDS if key == "applies_to" else _KNOWN
+def is_later_word(value: object) -> bool:
+    """Whether *value* is taken for a word a later Pitloom added (see the
+    module)."""
     return (
         isinstance(value, str)
         and len(value) <= MAX_LATER_WORD
         and is_kebab_case(value)
-        and value not in known
+        and value not in _KNOWN
     )
 
 
 def _one(scope: str, key: str, value: object) -> list[LaterWord]:
-    if isinstance(value, str) and is_later_word(key, value):
+    if isinstance(value, str) and is_later_word(value):
         return [LaterWord(scope, key, value)]
     return []
 
@@ -143,9 +151,7 @@ def _changes(scope: str, items: list[str]) -> list[LaterWord]:
     """The later kinds of the list ``change``: none when a bad item of it
     is no later word, or an item is given twice."""
     bad = [item for item in items if item not in v.CHANGE_KINDS]
-    if len(set(items)) != len(items) or not all(
-        is_later_word("change", item) for item in bad
-    ):
+    if len(set(items)) != len(items) or not all(map(is_later_word, bad)):
         return []
     return [LaterWord(scope, "change", item) for item in bad]
 
@@ -233,27 +239,75 @@ def _placed(place: str) -> tuple[str, str]:
     return ".".join(parts[:-1]), last
 
 
-def _comes_of(found: ClaimProblem, word: LaterWord) -> bool:
-    """Whether *found* comes of *word* being unknown."""
+def _comes_of(found: ClaimProblem, held: Mapping[str, set[str]]) -> bool:
+    """Whether *found* comes of an unknown word, *held* being the keys that
+    have one, by scope."""
     scope, key = _placed(found.place)
-    if found.code in _OF_RECORD and found.code in _DERIVED.get(word.key, ()):
-        return True
-    if found.code == "candidate-repeated":
-        # Two candidates that differ only in words read as none are one.
-        return word.scope == scope
-    if word.scope != scope:
-        return False
+    keys = held.get(scope, set())
     if found.code in ("value-not-in-list", "facet-missing"):
-        return key.lower() == word.key
-    return found.code in _DERIVED.get(word.key, ())
+        return key.lower() in keys
+    return any(found.code in _DERIVED.get(one, ()) for one in keys)
 
 
 def standing(
     problems: Iterable[ClaimProblem], words: Iterable[LaterWord]
 ) -> tuple[ClaimProblem, ...]:
     """The problems of *problems* that no word of *words* accounts for."""
-    known = tuple(words)
-    return tuple(p for p in problems if not any(_comes_of(p, w) for w in known))
+    held: dict[str, set[str]] = {}
+    of_record: set[str] = set()
+    for word in words:
+        held.setdefault(word.scope, set()).add(word.key)
+        of_record |= _OF_RECORD & _DERIVED.get(word.key, frozenset())
+    return tuple(
+        p for p in problems if p.code not in of_record and not _comes_of(p, held)
+    )
+
+
+def _of_candidates(
+    words: Iterable[LaterWord],
+) -> dict[str, set[tuple[str, str, str]]]:
+    """The words of each candidate, by its place, the scope of each relative
+    to it."""
+    found: dict[str, set[tuple[str, str, str]]] = {}
+    for word in words:
+        place, _, within = word.scope.partition(".")
+        found.setdefault(place, set()).add((within, word.key, word.word))
+    return found
+
+
+def made_by_reading(
+    problems: Iterable[ClaimProblem],
+    candidates: Sequence[Candidate],
+    entries: Sequence[Mapping[str, object]],
+    words: Iterable[LaterWord],
+) -> tuple[ClaimProblem, ...]:
+    """The problems of *problems*, those of a conflict record read from
+    *entries*, less the ones that reading a later word of *words* as none
+    made: ``candidate-repeated`` of a candidate that no earlier one with the
+    same later words reads as, and ``source-missing`` where the method, which
+    may be one that needs no source, is a later word."""
+    held = _of_candidates(words)
+    seen: set[tuple[str, frozenset[tuple[str, str, str]]]] = set()
+    made: set[tuple[str, str]] = set()
+    for index, (candidate, entry) in enumerate(zip(candidates, entries, strict=True)):
+        place = f"candidate[{index}]"
+        own = frozenset(held.get(place, ()))
+        written = (candidate_text(candidate), own)
+        if written not in seen:
+            made.add(("candidate-repeated", place))
+        seen.add(written)
+        keys = {key for within, key, _ in own if not within}
+        tool = entry.get("asserter") == v.SBOM_TOOL or "asserter" in keys
+        if tool and "method" in keys:
+            made.add(("source-missing", f"{place}.source"))
+    return tuple(p for p in problems if (p.code, p.place) not in made)
+
+
+def unread_agreeing(words: Iterable[LaterWord]) -> bool:
+    """Whether a word of *words* keeps an entry of ``agrees`` from being
+    read: one of a closed type, so a writer of the record would lose the
+    entry. A technique is kept as written."""
+    return any("agrees[" in w.scope and w.key != "technique" for w in words)
 
 
 def later_outcome(text: str) -> tuple[ClaimProblem, ...]:

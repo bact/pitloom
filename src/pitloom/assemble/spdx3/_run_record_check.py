@@ -136,7 +136,7 @@ def _default_valid(name: object, record: object) -> bool:
         and words
         and all(isinstance(w, str) for w in words)
         and words == sorted(set(words))
-        and all(w in APPLIES_TO_WORDS or is_later_word("applies_to", w) for w in words)
+        and all(w in APPLIES_TO_WORDS or is_later_word(w) for w in words)
     ):
         return False
     rest = _claim_part(record)

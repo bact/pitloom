@@ -53,6 +53,7 @@ from pitloom.messages._fragments_merge import (
     RELATIONSHIP_COMMENTS_JOINED_LINE,
     RELATIONSHIP_CONFLICT,
     RUN_RECORDS_DIFFER_LINE,
+    RUN_RECORDS_UNWRITTEN_LINE,
 )
 
 __all__ = [
@@ -79,6 +80,7 @@ __all__ = [
     "RELATIONSHIP_COMMENTS_JOINED_LINE",
     "RELATIONSHIP_CONFLICT",
     "RUN_RECORDS_DIFFER_LINE",
+    "RUN_RECORDS_UNWRITTEN_LINE",
     "DescribedValue",
     "say_conclusion_replaced",
     "say_generated_value_replaced",
