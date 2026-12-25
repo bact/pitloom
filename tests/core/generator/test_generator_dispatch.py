@@ -61,6 +61,8 @@ _SENTINELS: dict[str, Any] = {
     "provenance": ProvenanceConfig(max_source_metadata_bytes=4321),
     "offline": True,
     "content_type_detector": "extension",
+    "license_variant": "or-later",
+    "read_dependency_license_files": True,
     "update_id_registry": False,
     "max_source_metadata_bytes": 4321,
     "pitloom_config": PitloomConfig(creation_comment="sentinel-config"),

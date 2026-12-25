@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """An installed dependency's licence files, read when its Core Metadata
-names no licence.
+names no licence, or, with ``read-dependency-license-files``, always.
 
 The files are those its ``License-File`` headers list, by exact path (PEP
 639: under ``.dist-info/licenses/``, else at the ``.dist-info`` root, where
@@ -201,8 +201,27 @@ def _adds_family(stated: str, classifiers: Sequence[str]) -> bool:
     return len(held.classifiers) > 1 and any(statement_family(o.read) for o in apart)
 
 
+def _names_all(stated: str | None, pkg_meta: CoreMetadata) -> bool:
+    """Whether the Core Metadata *pkg_meta*, whose licence is *stated*, names
+    each of its licences as an SPDX one, so that no file is needed to."""
+    classified = classify_license(stated, warn=False)
+    classifiers = pkg_meta.get_all("Classifier") or []
+    if classified is not None and classified.kind not in _UNNAMED_KINDS:
+        header = pkg_meta.get_all("License-Expression") or []
+        reads = (classify_license(one, warn=False) for one in header)
+        is_expression = any(r and r.kind not in _UNNAMED_KINDS for r in reads)
+        if is_expression or not _adds_family(str(stated), classifiers):
+            return True
+    return _each_named(classifiers)
+
+
 def dist_licences(
-    dist_name: str, pkg_meta: CoreMetadata, stated: str | None, source: str
+    dist_name: str,
+    pkg_meta: CoreMetadata,
+    stated: str | None,
+    source: str,
+    *,
+    beside_stated: bool = False,
 ) -> tuple[StatedLicence, ...]:
     """What each installed licence file of *dist_name*
     (:func:`dist_license_files`, those of its own licence) holds, when its
@@ -215,16 +234,10 @@ def dist_licences(
     Not read: a file of code the package bundles (``_vendor/x/LICENSE``,
     ``LICENSE-3RD-PARTY``) or one that speaks of others (``NOTICE``). Nor any,
     beside several classifiers that each name an SPDX licence; one that names
-    a family (``BSD License``) needs them."""
-    classified = classify_license(stated, warn=False)
-    listed_licences = pkg_meta.get_all("Classifier") or []
-    if classified is not None and classified.kind not in _UNNAMED_KINDS:
-        header = pkg_meta.get_all("License-Expression") or []
-        reads = (classify_license(one, warn=False) for one in header)
-        is_expression = any(r and r.kind not in _UNNAMED_KINDS for r in reads)
-        if is_expression or not _adds_family(str(stated), listed_licences):
-            return ()
-    if _each_named(listed_licences):
+    a family (``BSD License``) needs them. With *beside_stated*
+    (``read-dependency-license-files``) the files are read whatever the
+    metadata names; which of them count is the same."""
+    if not beside_stated and _names_all(stated, pkg_meta):
         return ()
     try:
         dist = get_pkg_distribution(dist_name)
@@ -243,8 +256,10 @@ def dist_licences(
             text, origin, is_file=True, package=dist_name, record=source
         )
 
-    is_text = classified is not None and classified.kind == "text"
-    return _own_licences(list(dict.fromkeys(headers or files)), read, is_text)
+    classified = classify_license(stated, warn=False)
+    kind = None if classified is None else classified.kind
+    is_stated = kind == "text" or (beside_stated and kind not in (None, "noassertion"))
+    return _own_licences(list(dict.fromkeys(headers or files)), read, is_stated)
 
 
 __all__ = ["dist_licences", "dist_license_files", "read_dist_info_text"]

@@ -92,6 +92,17 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
 - `--extract-file-header` / `--no-extract-file-header` -- scan each source
   file's leading comment header for `SPDX-File*` tags and a per-file
   `SPDX-License-Identifier` (on by default).
+- `--license-variant {none,only,or-later}` -- the variant to conclude for a
+  GNU-style licence when nothing states one: for a stated `GPL-2.0`, `only`
+  (the default) concludes `GPL-2.0-only`, `or-later` `GPL-2.0-or-later`, and
+  `none` keeps `GPL-2.0`. For the main package and each dependency; a declared
+  licence never changes, and a stated variant wins. See [Licence decision
+  rules](licence-decision-rules.md#the-variant-nothing-states).
+- `--read-dependency-license-files` / `--no-read-dependency-license-files` --
+  read an installed dependency's own licence files also when its metadata
+  states an SPDX licence, declare what each names and compare them (off by
+  default; no network access). A file that differs, such as that of a bundled
+  library, leaves the dependency with no concluded licence.
 - `--content-type` / `--no-content-type` -- detect each file's real content
   type via magika/mimetypes (off by default: real per-file cost; an HDF5
   model file found by a model scan has its registered type either way).

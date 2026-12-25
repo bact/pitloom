@@ -36,6 +36,7 @@ from pitloom.assemble.spdx3.provenance import (
     resolve_encoder,
 )
 from pitloom.core.document import DocumentModel
+from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.models import (
     _clear_doc_counters,
     build_relationship,
@@ -127,7 +128,7 @@ def _resolve_deployed_package_hits(
 
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def _build_deployed_package(
-    node: dict[str, Any],
+    pkg_info: dict[str, Any],
     metadata_name: str,
     doc_uuid: str,
     spdx_ci: spdx3.CreationInfo,
@@ -138,6 +139,7 @@ def _build_deployed_package(
     encoder: ProvenanceEncoder,
     offline: bool,
     content_type_detector: str,
+    licence_settings: LicenceSettings,
     required: bool,
 ) -> str:
     """Create, enrich, and register a software_Package element for a deployed dep.
@@ -146,8 +148,7 @@ def _build_deployed_package(
     looked up for this dependency's lookup key (or ``None`` on a miss) --
     this function never queries the registry itself, so it always builds
     on the exact same hit :func:`build_deployed`'s caller reserved,
-    instead of deriving its own lookup key from *node* a second time."""
-    pkg_info = node.get("package", {})
+    instead of deriving its own lookup key from *pkg_info* a second time."""
     dep_name = _deployed_name(pkg_info)
     dep_version = _deployed_version(pkg_info)
 
@@ -179,6 +180,7 @@ def _build_deployed_package(
         provenance_config=prov_cfg,
         encoder=encoder,
         content_type_detector=content_type_detector,
+        licence_settings=licence_settings,
         installed_source=DEPLOYED_PACKAGE_SOURCE,
         entries=entries,
     )
@@ -321,6 +323,7 @@ def build_deployed(
     provenance: ProvenanceConfig | None = None,
     offline: bool = False,
     content_type_detector: str = "auto",
+    licence_settings: LicenceSettings = DEFAULT_LICENCE_SETTINGS,
     run_settings: RunSettings,
 ) -> Spdx3JsonExporter:
     """Assemble SPDX 3 elements for a deployed environment, with the run
@@ -328,7 +331,9 @@ def build_deployed(
 
     *content_type_detector* reaches each installed package's originator
     enrichment, which may fetch a remote authors file -- the same
-    decision it drives on every other surface.
+    decision it drives on every other surface. *licence_settings* steers
+    the licence concluded for each package, and which of its licence files
+    are read.
     """
     metadata = doc.project
     prov_cfg = provenance or ProvenanceConfig()
@@ -383,7 +388,7 @@ def build_deployed(
             dep_name = _deployed_name(pkg_info)
             lookup_key = _deployed_lookup_key(pkg_info, dep_name)
             spdx_id = _build_deployed_package(
-                node,
+                node.get("package", {}),
                 metadata.name,
                 doc_uuid,
                 spdx_ci,
@@ -394,6 +399,7 @@ def build_deployed(
                 encoder,
                 offline,
                 content_type_detector,
+                licence_settings,
                 pkg_info.get("key") in required,
             )
             package_spdx_ids[lookup_key] = spdx_id
