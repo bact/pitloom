@@ -378,7 +378,7 @@ def test_a_fragment_that_cannot_be_looked_at_is_left_out_as_unreadable(
     (tmp_path / "f.json").write_text("{}", encoding="utf-8")
     with (
         mock.patch(
-            "pitloom.assemble.spdx3.fragments.is_regular_file",
+            "pitloom.assemble.spdx3._fragments_read.is_regular_file",
             autospec=True,
             side_effect=PermissionError(errno.EACCES, _DENIED),
         ),
