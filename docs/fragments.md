@@ -203,10 +203,10 @@ and a plain `Relationship`). The type `other` does not say what the
 relationship is, so two `other` relationships are one statement only when their
 `comment`, `name`, `description`, `summary`, `extension`, `externalIdentifier`,
 `externalRef` and `verifiedUsing` are also equal (a list in any order); one that
-states a value and one that does not are two. Two that state none of these are
-two, as nothing says that they are the same. So are two whose `Annotation`s do
+states a value and one that does not are two. So are two whose `Annotation`s do
 not say the same, or of which one alone has some; one that only records where a
-fact comes from (a Pitloom provenance statement) does not count. One is kept:
+fact comes from (a Pitloom provenance statement) does not count. Two that have
+none of all these are two, as nothing says that they are the same. One is kept:
 the project's own, else the lowest
 `spdxId` (a trailing number compared as a number: `Relationship-9` before
 `Relationship-10`), whatever the order of the fragments. It takes the other's

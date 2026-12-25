@@ -175,7 +175,9 @@ def _amend_group(
     document's annotations say."""
     kept: list[spdx3.Relationship] = [rels[0]]
     for rel in rels[1:]:
-        clashes = [(k, _first_conflict(k, rel, notes)) for k in kept]
+        # One nothing is said of is no other's restatement: not compared with each.
+        others = kept[:1] if notes.unsaid(rel) else kept
+        clashes = [(k, _first_conflict(k, rel, notes)) for k in others]
         target = next((k for k, prop in clashes if prop is None), None)
         if target is None:
             first, prop = clashes[0]  # rel clashes with every kept one

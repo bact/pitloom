@@ -36,7 +36,11 @@ project, model, deployed, enrichment fragment), not only at a merge?
 
 Ruling: keep as built, with care for the type `other`: two of them between the
 same elements can be different others, so other metadata may have to be looked
-at too (owner, 2026-12-23). What is compared:
+at too (owner, 2026-12-23). Stricter (owner, 2026-12-25): two `other`
+relationships "can't be say the same. because 'other' tells nothing": one only
+when text, comment and everything are the same; two when a text or an
+annotation differs, or neither says anything. Annotations that differ only in
+where the fact came from do not count. What is compared:
 [fragment-relationship-amend.md](../../fragment-relationship-amend.md).
 
 ### R-83 Conflicting completeness or time (#777 b)

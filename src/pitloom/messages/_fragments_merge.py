@@ -304,8 +304,8 @@ RELATIONSHIP_CONFLICT: Final = Message(
     "type other, a comment, name, description, summary, extension or list "
     "of external references, identifiers or integrity methods that differs, "
     "or is stated by one only, is such a property; two that state none of "
-    "these, and two whose Annotations differ (where a fact "
-    "comes from apart), are two as well. Or a fragment relates "
+    "these nor have an Annotation of their own, and two whose Annotations "
+    "differ (where a fact comes from apart), are two as well. Or a fragment relates "
     "a model to a base model that two of the model's own base models are, "
     "or that a model the document describes is while the fragment states "
     "another value of a property of it, or gives another relationship to "
@@ -315,7 +315,8 @@ RELATIONSHIP_CONFLICT: Final = Message(
     "the other's comment joined to its own (a part already there not again) "
     "and every reference to the other id pointing at it; the other's "
     "creationInfo (who stated it, and when) is not kept. When another "
-    "property differs, or for the type other the comment, kept both "
+    "property differs, or for the type other the comment or an Annotation, "
+    "or nothing says what the two are, kept both "
     "relationships as two statements; the comments of two relationships of "
     "the type other under two ids are never joined. No statement either "
     "source made is dropped.",
@@ -323,9 +324,10 @@ RELATIONSHIP_CONFLICT: Final = Message(
     actor="none",
     advice="Nothing to fix: a fragment amends a relationship of the base "
     "SBOM by stating the same relationship with its own comment, and the line "
-    "reports the amendment; two relationships of the type other that say "
-    "different things are two, and stay. Mention it only when the user asks "
-    "why a relationship holds two comments or is stated twice.",
+    "reports the amendment; two relationships of the type other are "
+    "one only when both say what they are, and say the same. Mention it only "
+    "when the user asks why a relationship holds two comments or is stated "
+    "twice.",
     subject_key="ELEMENT",
     since="0.26.0",
 )

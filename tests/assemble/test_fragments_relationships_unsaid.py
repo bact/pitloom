@@ -5,8 +5,7 @@
 
 """Two relationships of the type ``other`` whose texts and lists are equal:
 two statements when neither says what it is, or when the notes on them
-(``Annotation``) do not say the
-same; merged in both file orders.
+(``Annotation``) do not say the same; merged in both file orders.
 
 See also: tests/assemble/test_fragments_relationships_other.py (the texts
 and lists) and :mod:`pitloom.assemble.spdx3._fragments_relationships_other`.
@@ -22,6 +21,11 @@ from typing import Any
 import pytest
 
 from pitloom.core.claim import SCHEMA_BASE
+from pitloom.messages.fragment_merges import (
+    RELATIONSHIP_NOTES,
+    RELATIONSHIP_UNSAID,
+    say_relationship_both_kept,
+)
 from tests._license_graph import fragment_graph
 from tests.assemble.test_fragments_relationships import (
     _FRAG,
@@ -55,6 +59,10 @@ def _on(subject: str, number: int, **said: Any) -> dict[str, Any]:
 
 def _record(schema: str, **data: Any) -> dict[str, Any]:
     return _JSON | {"statement": json.dumps({"schema": schema} | data)}
+
+
+def _ref(number: int) -> dict[str, Any]:
+    return {"type": "ExternalRef", "locator": [f"https://h.example/{number}"]}
 
 
 def _ids(sbom: str) -> list[str]:
@@ -136,6 +144,16 @@ _WHERE = _record(f"{SCHEMA_BASE}fields/2", fields={"a": 1})
         (_WHERE, _SAID, True),
         (_WHERE, None, False),
         ({}, None, False),
+        (_WHERE | {"comment": "a"}, _WHERE | {"comment": "b"}, True),
+        (_SAID, _SAID | {"annotationType": "review"}, True),
+        (_SAID, _SAID | {"contentType": "text/plain"}, True),
+        (_SAID | {"externalRef": [_ref(1), _ref(2)]}, _SAID, True),
+        (
+            _SAID | {"externalRef": [_ref(1), _ref(2)]},
+            _SAID | {"externalRef": [_ref(2), _ref(1)]},
+            False,
+        ),
+        (_SAID | {"comment": ""}, _SAID, False),
         ({"statement": f'["{SCHEMA_BASE}"]'}, _SAID, True),
         ({"statement": '{"schema": 1}'}, _SAID, True),
         ({"statement": f"see {SCHEMA_BASE}"}, _SAID, True),
@@ -155,6 +173,12 @@ _WHERE = _record(f"{SCHEMA_BASE}fields/2", fields={"a": 1})
         "provenance-and-note",
         "provenance-alone",
         "empty-alone",
+        "provenance-comments",
+        "kind",
+        "content-type",
+        "references",
+        "order-of-references",
+        "empty-comment",
         "array",
         "schema-no-text",
         "text-with-the-address",
@@ -178,6 +202,71 @@ def test_two_that_say_the_same_are_two_when_their_notes_differ(
     assert [_NOTES in text for text in _coded(caplog)] == [True] * (2 * apart)
     moved = {note["spdxId"]: _OTHER if apart else _KEPT for note in given}
     assert _subjects(sbom) == {note["spdxId"]: _KEPT for note in held} | moved
+
+
+@pytest.mark.parametrize(
+    ("mine", "theirs", "why"),
+    [
+        ([_SAID], [_SAID], None),
+        ([_SAID, {"statement": "b"}], [{"statement": "b"}, _SAID], None),
+        ([_SAID, {"statement": "b"}], [_SAID], _NOTES),
+        ([{"statement": "b"}, _SAID], [_SAID], _NOTES),
+        ([_SAID], [], _NOTES),
+        ([_WHERE], [_WHERE], _UNSAID),
+    ],
+    ids=["same", "same-two", "first-more", "last-more", "one-side", "provenance"],
+)
+def test_notes_alone_say_what_two_are(
+    mine: list[dict[str, Any]],
+    theirs: list[dict[str, Any]],
+    why: str | None,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The two have no text of their own."""
+    held = [_on(_KEPT, i, **note) for i, note in enumerate(mine)]
+    given = [_on(_OTHER, i, **note) for i, note in enumerate(theirs)]
+    fragment = fragment_graph([_other(_OTHER), *given], _FRAG)
+    with caplog.at_level(logging.INFO):
+        sbom = _same(
+            _merged(tmp_path, _base(_other(_KEPT), *held), fragment, monkeypatch)
+        )
+    assert _ids(sbom) == ([_KEPT, _OTHER] if why else [_KEPT])
+    assert [str(why) in text for text in _coded(caplog)] == [True] * (2 * bool(why))
+
+
+def test_an_edge_nothing_is_said_of_takes_no_part_in_a_fold(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Between two that say the same: those are one, it stays."""
+    base = _base(_other(_KEPT, comment="a"))
+    edges = [_other(_THIRD), _other(_OTHER, comment="a")]
+    fragment = fragment_graph(edges, _FRAG)
+    assert _ids(_same(_merged(tmp_path, base, fragment, monkeypatch))) == [
+        _KEPT,
+        _THIRD,
+    ]
+
+
+@pytest.mark.parametrize("merge", [True, False])
+@pytest.mark.parametrize("why", [RELATIONSHIP_NOTES, RELATIONSHIP_UNSAID])
+def test_the_line_of_a_build_names_no_merge(
+    why: str, merge: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.INFO):
+        say_relationship_both_kept(
+            logging.getLogger("pitloom.x"),
+            spdx_id=_KEPT,
+            other_id=_OTHER,
+            prop=why,
+            merge=merge,
+        )
+    prefix = "Merge: " if merge else ""
+    assert caplog.messages == [
+        f"{prefix}ELEMENT={_KEPT}: relationship of the type other also stated as "
+        f"{_OTHER}; {why}; both kept"
+    ]
 
 
 def test_three_with_two_notes_are_two_whatever_the_order(

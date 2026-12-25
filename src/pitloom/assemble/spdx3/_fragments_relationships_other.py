@@ -8,14 +8,14 @@
 The type says nothing about what the relationship is, so two of the same
 ends are one statement only when they say what they are, and say the same:
 
-- neither has a text (``comment``, ``name``, ``description``, ``summary``)
-  or a list (``extension``, ``externalIdentifier``, ``externalRef``,
-  ``verifiedUsing``): two;
+- neither has a text (``comment``, ``name``, ``description``, ``summary``),
+  a list (``extension``, ``externalIdentifier``, ``externalRef``,
+  ``verifiedUsing``) or an ``Annotation`` of its own: two;
 - one of these differs, or one side alone has it: two;
-- their ``Annotation``\\ s do not say the same, or one side alone has some:
-  two. One that only records where a fact comes from (a Pitloom provenance
-  statement) says nothing of the relationship, and does not count;
 - else: one.
+
+An ``Annotation`` that only records where a fact comes from (a Pitloom
+provenance statement) says nothing of the relationship, and does not count.
 
 See also: :mod:`pitloom.assemble.spdx3._fragments_relationships`, the rule
 of every type and the fold.
@@ -30,7 +30,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_equal import json_key
 from pitloom.assemble.spdx3._fragments_flip import one_comment_form
-from pitloom.assemble.spdx3._fragments_props import _normalize_value, _signature
+from pitloom.assemble.spdx3._fragments_props import _normalize_value
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
 from pitloom.core.claim import SCHEMA_BASE
 from pitloom.messages.fragment_merges import RELATIONSHIP_NOTES, RELATIONSHIP_UNSAID
@@ -41,8 +41,6 @@ OTHER_TEXTS: Final = frozenset({"comment", "description", "name", "summary"})
 OTHER_LISTS: Final = frozenset(
     {"extension", "externalIdentifier", "externalRef", "verifiedUsing"}
 )
-#: The properties of an annotation compared apart from the others, or not.
-_NOT_SAID: Final = frozenset({"statement", "subject"})
 
 
 def said_value(prop: str, value: Any) -> str | frozenset[Any]:
@@ -75,13 +73,20 @@ def _is_provenance(key: tuple[type, Any] | None) -> bool:
 
 def _note(annotation: spdx3.Annotation) -> tuple[Any, ...] | None:
     """What *annotation* says of its subject, equal for two that say the
-    same; ``None`` for a provenance record, and one that says nothing."""
+    same: its statement, but for a provenance record, its texts and lists and
+    its kinds; ``None`` for one that says nothing."""
     statement = str(annotation.statement or "")
     key = json_key(statement)
-    if _is_provenance(key) or (not statement and says_nothing(annotation)):
+    if _is_provenance(key):
+        key, statement = None, ""
+    if not statement and says_nothing(annotation):
         return None
-    parts = [part for part in _signature(annotation) if part[0] not in _NOT_SAID]
-    return (key or statement, *parts)
+    said = [
+        said_value(prop, getattr(annotation, prop, None))
+        for prop in sorted(OTHER_TEXTS | OTHER_LISTS)
+    ]
+    kinds = str(annotation.annotationType or ""), str(annotation.contentType or "")
+    return (key or statement, *kinds, *said)
 
 
 class Notes:
@@ -96,10 +101,14 @@ class Notes:
                     subject = _endpoint_id(obj.subject) or ""
                     self._said.setdefault(subject, set()).add(said)
 
-    def differ(self, first: str, second: str) -> bool:
-        """Whether the notes on the elements *first* and *second* do not say
-        the same, one with none included."""
-        return self._said.get(first) != self._said.get(second)
+    def of(self, rel: spdx3.Relationship) -> set[Any]:
+        """What those on *rel* say."""
+        return self._said.get(str(rel.spdxId), set())
+
+    def unsaid(self, rel: spdx3.Relationship) -> bool:
+        """Whether nothing says what *rel*, of the type ``other``, is."""
+        is_other = rel.relationshipType == spdx3.RelationshipType.other
+        return is_other and says_nothing(rel) and not self.of(rel)
 
 
 def other_differs(
@@ -108,8 +117,6 @@ def other_differs(
     """What besides a value makes *kept* and *other*, two ``other``
     relationships of one identity whose texts and lists are equal, two
     statements, as the merge line names it; ``None``: nothing."""
-    if says_nothing(kept):
-        return RELATIONSHIP_UNSAID
-    if notes.differ(str(kept.spdxId), str(other.spdxId)):
+    if notes.of(kept) != notes.of(other):
         return RELATIONSHIP_NOTES
-    return None
+    return RELATIONSHIP_UNSAID if notes.unsaid(kept) else None

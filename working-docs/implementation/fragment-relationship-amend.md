@@ -49,14 +49,16 @@ add elements, so the relation had no way onto that edge.
 - Type `other`, stricter (owner ruling, 2026-12-25: two of them "can't be say
   the same. because 'other' tells nothing"), in
   `_fragments_relationships_other.py`:
-  - neither states a text or list above: two, whatever else is equal
-    (`completeness`, times and notes do not say what the relationship is);
-  - both state the same: one, as before;
-  - the `Annotation`s do not say the same, or one side alone has some
-    (`_note`: all but the subject; JSON by content): two. A statement whose
-    `schema` is Pitloom's provenance says where a fact comes from only, and
-    does not count. A fragment adds a note to such an edge under the base's own
-    `spdxId`.
+  - nothing says what either is, no text, list or `Annotation`: two, whatever
+    else is equal (`completeness`, times). Such an edge is compared with the
+    first kept one only, so many of them stay linear;
+  - the texts, the lists and the `Annotation`s are the same: one, also when the
+    `Annotation`s are all that is said;
+  - one of these differs, or one side alone has it: two. `_note` compares an
+    `Annotation`: its statement (JSON by content), kinds, texts and lists (in no
+    order). A statement whose `schema` is Pitloom's provenance says where a fact
+    comes from only, and does not count; a comment beside it does. A fragment
+    adds a note to such an edge under the base's own `spdxId`.
   - Taken, owner to confirm: a comment that holds only a provenance line counts
     as a text. No builder writes one on an `other` edge.
   - Pitloom's own `other` edges always have a comment that names the role or
