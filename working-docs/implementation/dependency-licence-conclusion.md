@@ -92,9 +92,8 @@ relationship that a second licence gave.
   SBOM does not say which file or header text gave this one's licence; for a
   header text the `Normalized-From` note on the relationship used to. A value
   passed over has no record (7.3c).
-- `license_from_candidates()` has no caller in `src/` now. It goes with 7.2e,
-  which changes how a file is read; the licence sweep still compares itself to
-  it.
+- `license_from_candidates()` has no caller in `src/` now. The licence
+  sweep and four tests still compare themselves to it; it goes with 7.3a.
 
 ## The sweep's check
 

@@ -3,18 +3,16 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""What a licence file is by its name, and a licence notice by its words.
+"""What a licence notice is by its words.
 
-Three tests the reading of one statement needs and LicenseID does not
+Two tests the reading of one statement needs and LicenseID does not
 give: the text of a file without its plain copyright notice lines (a
-notice that is the whole file is judged on the rest), which of several licences
-ranked first alike a text names, and whether a file's name is a licence
-file's.
-
-Nothing Pitloom writes reads this module yet.
+notice that is the whole file is judged on the rest), and which of several
+licences ranked first alike a text names.
 
 See also: :mod:`pitloom.extract._license_statement` (the reading that
-uses these) and :mod:`pitloom.extract.copyright_notices` (the notice
+uses these), :mod:`pitloom.extract._license_file_name` (a licence file by its
+name) and :mod:`pitloom.extract.copyright_notices` (the notice
 lines).
 """
 
@@ -22,7 +20,6 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from pathlib import PurePosixPath
 from typing import Final
 
 from licenseid import Detection, LicenseDetector
@@ -122,20 +119,6 @@ def _holds_licence_token(tokens: Sequence[str]) -> bool:
     return False
 
 
-#: A licence file's name: a licence word alone or set off by ``-``, ``_``
-#: or ``.``. ``NOTICE`` is none: it holds attribution, not terms.
-_LICENCE_NAME: Final = re.compile(
-    r"^(?:.*[-_.])?(?:licen[sc]es?|copying|copyright)(?:[-_.].*)?$",
-    re.IGNORECASE,
-)
-#: Suffixes of code and data that carry a licence word in their name
-#: (``licenses.json``, ``license.py``) and are no licence file.
-_NOT_TEXT: Final = frozenset(
-    ".py .pyc .pyi .json .toml .yaml .yml .html .js .css .cfg .ini .xml "
-    ".csv .tsv .typed .png .svg".split()
-)
-
-
 def is_plain_notice(line: str) -> bool:
     """Whether the copyright notice *line* holds a notice and nothing
     else. An e-mail address (``x@y.z``) and a URL of a host alone are not
@@ -217,18 +200,7 @@ def named_among(
     return named[0] if len(named) == 1 else None
 
 
-def is_licence_file_name(path: str) -> bool:
-    """Whether the last part of *path* is a licence file's name:
-    ``LICENSE``, ``LICENCE``, ``COPYING`` or ``COPYRIGHT``, any case, alone
-    or set off by ``-``, ``_`` or ``.`` (``LICENSE-MIT``, ``COPYING.txt``),
-    and no code or data suffix. ``NOTICE`` and ``AUTHORS`` are none."""
-    name = PurePosixPath(path.replace("\\", "/")).name
-    suffix = PurePosixPath(name).suffix.casefold()
-    return suffix not in _NOT_TEXT and bool(_LICENCE_NAME.match(name))
-
-
 __all__ = [
-    "is_licence_file_name",
     "is_plain_notice",
     "named_among",
     "names_licence",

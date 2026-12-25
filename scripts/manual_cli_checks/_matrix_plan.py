@@ -247,8 +247,6 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
     },
     # An enrichment fragment has no run record, so nothing tells the setting.
     ("enrich", "--use-lockfile"): _toggle("use-lockfile", "same", "same"),
-    # embed-wheel prints no verbose details, and says so.
-    ("embed-wheel", "-v"): [_v("-v", "warns:-v", "-v")],
     "<target>": f"exclude:{_TARGET}",
     "<project_dir>": f"exclude:{_TARGET}",
     "<wheel_files>": f"exclude:{_TARGET}",

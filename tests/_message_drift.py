@@ -123,6 +123,7 @@ SAMPLES: dict[str, object] = {
     "limit": 1024,
     "fields": ("type_of_model", "properties.tags (kept as raw string)"),
     "folders": "'svc', 'lib' and 1 more",
+    "nearest": "BSD-3-Clause",
     "measured": "a" * 64,
     "member": "demo-1.0.dist-info/METADATA",
     "members": (

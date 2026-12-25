@@ -28,6 +28,7 @@ from pitloom.core.licence_settings import LicenceSettings, LicenseVariant
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.remote._hub_files import HubFiles
 from pitloom.extract.remote.huggingface_fetch import _detect_license_from_hf_files
+from pitloom.logging_config import detail_lines
 from tests._assembling import build
 from tests._installed_dependency import demo_project, header_text, install
 from tests._license_graph import graph_of
@@ -209,10 +210,14 @@ def test_several_licences_are_named_as_the_texts_do(
         table = 'license = {file = "LICENSE"}\n' if source == "table" else ""
         sources = Sources(table, files={"LICENSE": _BOTH_TEXTS})
         project = write_project(tmp_path / "p", sources)
-    with caplog.at_level(logging.INFO):
-        sbom = generate_project_sbom(project, offline=True, license_variant=variant)
-    assert said(graph_of_sbom(sbom)).concluded == []
-    assert _lines(caplog) == [_SEVERAL(shown)]
+    # a dependency's files are said with -v only
+    for verbose in (False, True):
+        caplog.clear()
+        with caplog.at_level(logging.INFO), detail_lines(verbose):
+            sbom = generate_project_sbom(project, offline=True, license_variant=variant)
+        assert said(graph_of_sbom(sbom)).concluded == []
+        is_said = verbose == (source == "dependency")
+        assert _lines(caplog) == ([_SEVERAL(shown)] if is_said else [])
 
 
 @pytest.mark.parametrize(

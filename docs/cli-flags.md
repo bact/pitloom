@@ -68,8 +68,12 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   `demo-1.0.0.tar.gz:pyproject.toml`). `wheel`/`env`/`model`/
   `enrich` log `PITLOOM_VERSION`, the target, `OUTPUT_PATH` (`-`: standard
   output; none for `wheel --embed` without `-o`, which writes no copy) and,
-  when given, the `PROJECT_DIR` of `enrich` and `wheel`. `generate` on any
-  other target and `embed-wheel` warn that `-v` has no effect.
+  when given, the `PROJECT_DIR` of `enrich` and `wheel`. On every command that
+  reads dependencies, `embed-wheel` and `generate` on a wheel or `env` too, it
+  also says what each
+  [licence file of a dependency](licence-decision-rules.md#how-a-licence-file-is-read)
+  that was read gave. `generate` on a model and `embed-wheel --sbom` warn that
+  `-v` has no effect.
 - `--project-dir DIR` -- on `wheel`, and `project`/`generate` with an sdist or
   wheel target: the project directory the archive was built from. With a Loom
   ID registry rooted above the project (a monorepo), the archive's files are
