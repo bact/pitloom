@@ -19,7 +19,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import NamedTuple, cast
+from typing import Any, NamedTuple, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -451,11 +451,9 @@ def lineage_edges(
         )
         if _holds_edge(ctx, start, edge.rel_type, end):
             continue
-        scoped: dict[str, str] = {}
-        rel_class: type[spdx3.Relationship] = spdx3.Relationship
+        scoped: dict[str, Any] = {}
         if edge.scope is not None:
             scoped = {"scope": edge.scope}
-            rel_class = spdx3.LifecycleScopedRelationship
         rel = build_relationship(
             from_id=start,
             to_ids=[end],
@@ -463,7 +461,6 @@ def lineage_edges(
             doc_name=ctx.doc_name,
             doc_uuid=ctx.doc_uuid,
             creation_info=ctx.creation_info,
-            rel_class=rel_class,
             id_suffix=lineage_prefix(start, edge.rel_type, edge.scope, end, ctx),
             id_width=LINEAGE_ID_WIDTH,
             **scoped,

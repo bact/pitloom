@@ -56,7 +56,8 @@ no licence relationship -- Pitloom never asserts a licence it was not told
   `runtime`; one only under extras is `hasOptionalDependency`, **no** scope,
   comment `extras: a, b`, even when a lock resolved it. Never read a
   lifecycle from an extra's name (`dev`, `test`): say it is optional,
-  nothing more. `loom env` edges are plain `dependsOn`.
+  nothing more. `loom env` edges are `dependsOn` with no scope. All are of
+  type `LifecycleScopedRelationship`: search for that, not `Relationship`.
 - A bundled native library is `dependsOn` only in a vendoring directory
   (`<package>.libs/`, `.dylibs/`); one told by its suffix alone may be the
   project's own, so the project `contains` it.

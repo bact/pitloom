@@ -425,7 +425,7 @@ def test_sbom_pins_extra_package_with_optional_edge(tmp_path: Path) -> None:
     assert opt["software_packageUrl"] == "pkg:pypi/opt@2.0"
     assert [h["hashValue"] for h in opt["verifiedUsing"]] == [_HASH]
     assert (edge["type"], edge["relationshipType"], edge["comment"]) == (
-        "Relationship",
+        "LifecycleScopedRelationship",
         "hasOptionalDependency",
         "extras: x",
     )
