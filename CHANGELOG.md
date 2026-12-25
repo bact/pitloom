@@ -411,7 +411,6 @@ and this project adheres to
   licence text, as `--describe-relationship` wrote it ([#907])
 - A masked credential (`?token=***`) of an SBOM read again is not warned of, nor
   refused with `--refuse-url-credentials` ([#907])
-  refused with `--refuse-url-credentials` ([#000])
 - `verify-wheel` and `validate-wheel` fail a wheel whose `.spdx3.json` is cut short,
   holds `NaN` or is no JSON object (`json-malformed`, exit 1); before, exit 0 ([#000])
 - `validate-wheel` validates an SPDX 3 document with no `@graph`, or a broken one,
