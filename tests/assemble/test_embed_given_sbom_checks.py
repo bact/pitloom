@@ -136,20 +136,24 @@ def test_embedding_an_sbom_of_other_source_warns_once_and_embeds(
     capsys: pytest.CaptureFixture[str],
     option: tuple[str, ...],
 ) -> None:
-    """The SBOM ``loom wheel`` makes of one build, embedded in it (no line) and
-    in another of the same name and version (one ``WARNING:``)."""
+    """The SBOM ``loom wheel`` makes of one build, embedded in it and in
+    another of the same name and version: one ``WARNING:`` of the files that
+    differ, before the one of the wheel's own hash, which each embed changes."""
     first = make_wheel(tmp_path / "1", extra={"demo/b.py": b"1", "demo/c.py": b"1"})
     second = make_wheel(tmp_path / "2", extra={"demo/b.py": b"2", "demo/c.py": b"2"})
     sbom = tmp_path / "s.spdx3.json"
     run_cli(monkeypatch, capsys, "wheel", first, "--offline", "-o", sbom)
 
     same = run_cli(monkeypatch, capsys, "embed-wheel", first, "--sbom", sbom, *option)
-    assert (same.status, same.err) == (0, [])
+    assert same.status == 0
+    (stale,) = same.err
+    assert "a SHA-256 of the wheel" in stale
     other = run_cli(monkeypatch, capsys, "embed-wheel", second, "--sbom", sbom, *option)
     assert other.status == 0
     assert other.err == [
         f"WARNING: ARCHIVE='{second.name}': 2 file(s) have another hash than the SBOM "
-        "states, such as 'demo/b.py' [wheel-sbom-conflict]"
+        "states, such as 'demo/b.py' [wheel-sbom-conflict]",
+        stale,
     ]
     assert other.out[-1].endswith("/sboms/demo-1.0.spdx3.json")
 

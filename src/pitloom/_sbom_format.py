@@ -126,11 +126,12 @@ def detect_sbom_format(data: bytes) -> str | None:
 @dataclasses.dataclass(frozen=True)
 class _SbomSubjectIdentity:
     """An SBOM's declared subject name/version, or why it couldn't be
-    extracted (*gap*)."""
+    extracted (*gap*); and the *element* it is."""
 
     name: str | None
     version: str | None
     gap: CrossCheckGap | None = None
+    element: dict[str, Any] | None = None
 
 
 #: Node types this extractor accepts as an SBOM's actual subject, once the
@@ -228,6 +229,7 @@ def extract_spdx3_subject_identity(data: bytes) -> _SbomSubjectIdentity | None:
     return _SbomSubjectIdentity(
         name if isinstance(name, str) else None,
         version if isinstance(version, str) else None,
+        element=subject,
     )
 
 
