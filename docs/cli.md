@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -29,7 +29,7 @@ pip install pitloom
 loom project .     # SBOM for the Python project in the current dir
 ```
 
-`loom -h` shows the full option list.
+`loom -h` lists the subcommands; `loom <command> -h` lists its options.
 
 ## Installation
 
@@ -432,7 +432,7 @@ Without `-o`, an SBOM is written to the current directory:
 
 | Command | File name |
 | --- | --- |
-| `project` (also a Git or PyPI URL) | `<name>-<version>.spdx3.json`; `<name>.spdx3.json` when the project has no version; `sbom.spdx3.json` when it has no name or the name is not a safe file name (`con`). A character no file name may hold (a path separator, `:`, `"<>\|?*`, a control character, whitespace) becomes `_`. `[tool.pitloom] sbom-basename` replaces the base name. |
+| `project` (also a Git or PyPI URL) | `<name>-<version>.spdx3.json`; `<name>.spdx3.json` when the project has no version; `sbom.spdx3.json` when that is not a safe file name (`con`). A character no file name may hold (a path separator, `:`, `"<>\|?*`, a control character, whitespace) becomes `_`. `[tool.pitloom] sbom-basename` replaces the base name. |
 | `wheel` (also a PyPI URL) | `<wheel file name>.spdx3.json`, e.g. `demo-1.0-py3-none-any.whl.spdx3.json`; with `--embed`, no file unless `-o` is given |
 | `model` | `<model file name>.spdx3.json`; for a Hugging Face model, the last segment of its ID plus `.spdx3.json` |
 | `enrich` | `<model file name>.enrich.spdx3.json` |
@@ -464,9 +464,9 @@ calling the library API repeatedly in one long-lived process should not rely
 on `--no-debug`/`apply_debug_override(False)` to reset between calls; see
 `apply_debug_override()`'s docstring in `pitloom/logging_config.py`.
 
-Ctrl-C ends any command with one `ERROR: loom <command>: interrupted` line and exit status
-130. With `--debug` (or `PITLOOM_DEBUG`) the Python traceback follows, showing
-where the command was interrupted: useful for a run that seems stuck.
+Ctrl-C ends any command with one `ERROR: loom <command>: interrupted
+[interrupted]` line and exit status 130. With `--debug` (or `PITLOOM_DEBUG`) the
+traceback follows, showing where it was interrupted: useful for a stuck run.
 
 ## Configuration
 
