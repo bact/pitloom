@@ -16,9 +16,9 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
 from pitloom.core.field_conflict import agreeing_of
 from pitloom.core.invocation import caller_claim
+from pitloom.core.licence_claims import licence_claims
 from pitloom.extract import _license_statement as typed
 from pitloom.extract._license_claims import (
     licenseid_tool,
@@ -33,7 +33,7 @@ from pitloom.extract._license_relation import (
     names_no_licence,
     relate,
 )
-from pitloom.extract._license_root_read import RootRead
+from pitloom.extract._license_root_read import DECLARED_KEY, LICENCE_ARGUMENTS, RootRead
 from pitloom.extract._license_words import is_name_of, names_another_licence
 
 __all__ = [
@@ -65,19 +65,20 @@ def licence_key(value: str) -> tuple[str, str] | None:
     return None if found is None else (found.kind, found.value)
 
 
-def claim_of_entry(entry: str) -> cm.Claim | None:
-    """The one claim the provenance *entry* keeps; ``None`` for words."""
-    if isinstance(entry, LegacyEntry):
-        return entry.claim
-    if isinstance(entry, ClaimEntry) and len(entry.claims) == 1:
-        return entry.claims[0]
-    return None
+def claim_of_entry(entry: str, key: str = DECLARED_KEY) -> cm.Claim | None:
+    """The claim of its licence the provenance *entry*, given under *key*,
+    keeps, a library caller's when it is words
+    (:func:`~pitloom.core.licence_claims.licence_claims`); ``None`` when there
+    is no entry."""
+    if not entry.strip():
+        return None
+    return licence_claims(entry, LICENCE_ARGUMENTS[key], key)[0]
 
 
 def side_of(read: RootRead) -> Side:
     """*read* with its claim: that of its entry, else one of its source.
-    With neither it is a library caller's, its words the note: what a reader
-    of Pitloom states has a source. A value read has what changed it from
+    With neither it is a library caller's: what a reader of Pitloom states
+    has a source. A value read has what changed it from
     the form written."""
     statement, entry = read.statement, read.licence.entry
     claim = claim_of_entry(entry)
@@ -85,7 +86,7 @@ def side_of(read: RootRead) -> Side:
     if claim is None and source is not None:
         claim = statement_facets(statement, source, "", licenseid_tool())
     elif claim is None:
-        claim = caller_claim(cm.LICENSE_FIELD, entry.strip() or None)
+        claim = caller_claim(cm.LICENSE_FIELD, argument=LICENCE_ARGUMENTS[DECLARED_KEY])
     key = licence_key(read.licence.value)
     value = read.licence.value if key is None else key[1]
     if statement.written is not None and statement.expression is not None:

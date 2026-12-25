@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-24
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -87,13 +87,11 @@ relationship that a second licence gave.
 - A `License-File` spelt with `\` finds no file.
 - `LGPL with exceptions` beside the LGPL classifier, a family, is passed over
   with an `INFO:` (psycopg2-binary); nothing is concluded.
-- A dependency's declared claims are still on the shared licence element, not
-  on its package (7.3a). So where an earlier package made the element, the
-  SBOM does not say which file or header text gave this one's licence; for a
-  header text the `Normalized-From` note on the relationship used to. A value
-  passed over has no record (7.3c).
-- `license_from_candidates()` has no caller in `src/` now. The licence
-  sweep and four tests still compare themselves to it; it goes with 7.3a.
+- A value passed over has no record (7.3c). A dependency's claims were on the
+  shared licence element; they are on its package since 7.3a
+  ([licence-claim-form.md](../design/provenance-taxonomy/wiring-step-7/licence-claim-form.md)).
+- `license_from_candidates()` has no caller in `src/` now. Tests
+  still compare the readers with it.
 
 ## The sweep's check
 

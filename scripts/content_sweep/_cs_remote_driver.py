@@ -31,9 +31,12 @@ See also: ``_cs_remote_corpus.py`` (the cases), ``_cs_project_hook_driver.py``.
 
 from __future__ import annotations
 
+import importlib
+import importlib.util
 import os
 import sys
 from pathlib import Path
+from types import ModuleType
 from urllib.parse import urlsplit
 
 #: The variables the sweep gives a run: the server's base URL, and a Hub
@@ -51,7 +54,6 @@ def point_at(base: str, timeout: str) -> None:
     *base* for the index; with *timeout* (seconds, ``""``: none) every
     module of the remote readers gets that socket time limit."""
     # pylint: disable=import-outside-toplevel
-    from pitloom.core import run_settings
     from pitloom.extract.remote import (
         _http_fetch,
         huggingface_dataset,
@@ -66,7 +68,13 @@ def point_at(base: str, timeout: str) -> None:
     if timeout:
         # Where a tree holds the limit: the remote modules, or the one value
         # of the run settings that every request reads.
-        modules = (_http_fetch, huggingface_fetch, huggingface_dataset, run_settings)
+        modules: list[ModuleType] = [
+            _http_fetch,
+            huggingface_fetch,
+            huggingface_dataset,
+        ]
+        if importlib.util.find_spec("pitloom.core.run_settings"):  # not in 0.25.2
+            modules.append(importlib.import_module("pitloom.core.run_settings"))
         for module in modules:
             if hasattr(module, _TIMEOUT_NAME):
                 setattr(module, _TIMEOUT_NAME, float(timeout))

@@ -7,6 +7,8 @@
 in :data:`~pitloom.messages.TOPIC_TITLES`): what a library caller or a
 fragment states of a claim that breaks a rule of one.
 
+Also a claim whose tool has no version to name.
+
 See also: :mod:`pitloom.messages` (the mechanism) and
 :mod:`pitloom.messages._topics` (which family is on which page).
 """
@@ -25,8 +27,11 @@ __all__ = [
     "CLAIM_INVALID_SOURCE_OUTCOME",
     "ENTRIES",
     "ENTRY_BROKEN_LINE",
+    "ENTRY_CONTRADICTS_LINE",
     "REASON_CLASS_BROKEN_LINE",
     "SOURCE_OUTCOME_BROKEN_LINE",
+    "TOOL_VERSION_UNREADABLE",
+    "TOOL_VERSION_UNREADABLE_LINE",
 ]
 
 #: A source listed as agreeing with a claim Pitloom did not write.
@@ -85,22 +90,53 @@ ENTRY_BROKEN_LINE: Final = Line(
     template="FILE=%(file)s: %(claim_field)s: a provenance entry breaks a rule "
     "(%(broken_rules)s); no SBOM is written",
 )
+#: A claim of a licence whose value is another licence.
+ENTRY_CONTRADICTS_LINE: Final = Line(
+    level="ERROR",
+    template="FILE=%(file)s: %(claim_field)s: the provenance entry states "
+    "%(claimed_license)s, the licence given is %(license)s; no SBOM is written",
+)
 CLAIM_INVALID_ENTRY: Final = Message(
     code="claim-invalid/entry",
     condition="invalid",
-    lines=(ENTRY_BROKEN_LINE,),
+    lines=(ENTRY_BROKEN_LINE, ENTRY_CONTRADICTS_LINE),
     summary="A provenance entry set by a library caller, which Pitloom writes "
     "other claims from (a list of dependencies, a locked version, a project "
-    "URL, a base model), breaks a rule of a claim: an AI agent that declares "
-    "the value (asserter-basis-pair), a claim with no source "
-    "(source-missing), or text where a claim is needed (no-claim).",
+    "URL, a licence, a base model), breaks a rule of a claim: an AI agent that "
+    "declares the value (asserter-basis-pair), a claim with no source "
+    "(source-missing), or text where a claim is needed (no-claim). Or the "
+    "claim of a licence states another licence than the one the caller gave.",
     did="Stopped without writing the SBOM.",
     effect="not-written",
     actor="user",
     advice="Tell the user which field and rule the line names. The code that "
-    "sets `provenance` gives a claim that keeps the rule, or no entry. "
+    "sets `provenance` gives a claim that keeps the rule and is of the value "
+    "given, or no entry. "
     f"Do not edit the SBOM for them; {ASK_FIRST}",
     subject_key="FILE",
+    since="0.26.0",
+)
+
+#: A tool that made a claim, installed with no version to read.
+TOOL_VERSION_UNREADABLE_LINE: Final = Line(
+    level="WARNING",
+    template="%(module)s version could not be read; provenance names the tool "
+    "without it",
+)
+TOOL_VERSION_UNREADABLE: Final = Message(
+    code="tool-version-unreadable",
+    condition="unreadable",
+    lines=(TOOL_VERSION_UNREADABLE_LINE,),
+    summary="The library that matched a value (licenseid, for a licence text) "
+    "is installed without package metadata that states its version: a broken "
+    "or repackaged install.",
+    did="Recorded the value, with the library's name alone as the Tool of its "
+    "provenance. Said once for each library.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user which library has no readable version, so the SBOM "
+    "does not say which release matched the value. They reinstall it where "
+    f"Pitloom runs and generate again. Do not install anything for them; {ASK_FIRST}",
     since="0.26.0",
 )
 
@@ -135,4 +171,5 @@ ENTRIES: Final = (
     CLAIM_INVALID_ENTRY,
     CLAIM_INVALID_SOURCE_OUTCOME,
     CLAIM_INVALID_REASON_CLASS,
+    TOOL_VERSION_UNREADABLE,
 )

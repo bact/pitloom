@@ -30,6 +30,7 @@ from tests._license_graph import (
     text_behind,
 )
 from tests._raw_archive import write_raw_tar, write_raw_zip
+from tests.provenance_helpers import conclusion_rules, licence_claims
 
 _TEXTS = Path(__file__).resolve().parent / "fixtures" / "license-texts"
 #: Whole licence texts, as released packages hold them.
@@ -61,8 +62,8 @@ _OWN_CONCLUSION = ("sbom-tool", "license_concluded")
 
 class Said(NamedTuple):
     """The main package's licences in an SBOM: each one declared, sorted;
-    each one concluded; the ``Rule`` of the ``license_concluded`` entry;
-    the values of each conflict record, sorted, but for Pitloom's conclusion."""
+    each one concluded; the ``Rule`` of the claim of Pitloom's conclusion;
+    the values of each conflict record, sorted, but for that conclusion."""
 
     declared: list[str]
     concluded: list[str]
@@ -161,7 +162,8 @@ def said(graph: list[dict[str, Any]], package: str | None = None) -> Said:
     package)."""
     subject = package or main_package(graph)
     linked = _linked(graph, subject)
-    rule, conflicts = None, []
+    rules = conclusion_rules(licence_claims(graph, subject))
+    conflicts = []
     for note in graph:
         if note["type"] == "Annotation" and note["subject"] == subject:
             if not note["statement"].startswith("{"):
@@ -175,11 +177,9 @@ def said(graph: list[dict[str, Any]], package: str | None = None) -> Said:
                         if (side["asserter"], side.get("slot")) != _OWN_CONCLUSION
                     )
                 )
-            elif "license_concluded" in statement.get("field", {}):
-                rule = statement["field"]["license_concluded"].get("rule")
     return Said(
         sorted(linked.get("hasDeclaredLicense", [])),
         sorted(linked.get("hasConcludedLicense", [])),
-        rule,
+        rules[0] if rules else None,
         conflicts,
     )

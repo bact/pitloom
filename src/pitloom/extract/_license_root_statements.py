@@ -31,6 +31,7 @@ from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_reading import licence_text
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
+    LICENCE_ARGUMENTS,
     RootLicence,
     RootRead,
     is_project_file,
@@ -40,7 +41,7 @@ from pitloom.extract._license_root_read import (
 from pitloom.extract._license_root_record import Group, Statements
 from pitloom.extract._license_statement import StatementSource, read_statement
 
-__all__ = ["disputed_texts", "with_metadata"]
+__all__ = ["disputed_texts", "settled_entry", "with_metadata"]
 
 
 def disputed_texts(
@@ -83,12 +84,11 @@ def _side_alone(side: ConflictCandidate, claim: cm.Claim | None) -> list[RootRea
     """What *side*, which no statement carried is, says itself."""
     value, entry = str(side["value"]), side.get("source", "")
     source = None if claim is None else claim.source
-    statement = read_statement(value, StatementSource(DECLARED_KEY))
-    if statement is None:
-        return []
     if claim is not None:
         entry = ClaimEntry.of((claim,))
-    return [RootRead(statement, RootLicence(value, entry), entry, value, source)]
+    reads = (read_statement(value, StatementSource(DECLARED_KEY)),)
+    licence = RootLicence(value, entry)
+    return [RootRead(r, licence, entry, value, source) for r in reads if r is not None]
 
 
 def _sides_of(
@@ -117,6 +117,19 @@ def _is_changed(name: str, carried: StatedLicence, entry: str | None) -> bool:
     return name not in told
 
 
+def settled_entry(metadata: ProjectMetadata) -> str | None:
+    """The provenance entry of the settled licence of *metadata*: a library
+    caller's when one set it after the reader (:func:`_is_changed`), whose
+    entry is of another value. An entry the caller gave names no statement
+    carried, so it is as it is."""
+    name, carried = metadata.license_name, settled_licence(metadata)
+    entry = metadata.provenance.get(DECLARED_KEY)
+    if name is None or carried is None or not _is_changed(name, carried, entry):
+        return entry
+    argument = LICENCE_ARGUMENTS[DECLARED_KEY]
+    return claims_entry(caller_claim(DECLARED_KEY, argument=argument))
+
+
 def _callers_own(
     reads: Sequence[RootRead], metadata: ProjectMetadata
 ) -> list[RootRead]:
@@ -126,7 +139,7 @@ def _callers_own(
     entry = metadata.provenance.get(DECLARED_KEY)
     if name is None or carried is None or not _is_changed(name, carried, entry):
         return list(reads)
-    own = claims_entry(caller_claim(DECLARED_KEY))
+    own = settled_entry(metadata) or ""
     return [
         replace(one, licence=RootLicence(one.licence.value, own), source=None)
         if one.source == carried.source and one.licence.value == name
@@ -189,6 +202,7 @@ def with_metadata(
     return found._replace(
         declared=_callers_own(found.declared, metadata),
         kept=kept,
+        nameless=_callers_own(found.nameless, metadata),
         metadata=_groups(metadata, own, dropped, left_out, passed),
         conflict=bool(conflicts or left_out),
     )
