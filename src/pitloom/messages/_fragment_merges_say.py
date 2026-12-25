@@ -36,6 +36,7 @@ from pitloom.messages._fragments_merge import (
     GENERATED_REPLACED_LINE,
     GENERATED_VALUE_CONFLICT,
     HASH_CONFLICT_LINE,
+    ID_NO_COMMON_DIGEST_LINE,
     ID_OTHER_CONTENT_LINE,
     ID_OTHER_LICENCE_LINE,
     ID_OTHER_TYPE_LINE,
@@ -123,14 +124,15 @@ def warn_id_conflict(
     wants the id *spdx_id*, held by an element of *holder_type*, and is
     given *new_id* (``fragment-id-conflict``): another type, or, with
     *hash_algorithm*, the same type with digests of that algorithm that
-    share no value, or two elements of one licence type: two licences."""
-    of_licences = element_type.startswith("simplelicensing_")
-    if hash_algorithm is None and holder_type == element_type and of_licences:
+    share no value, or, with neither, two licences (elements of one licence
+    type) or two packages with no algorithm in common."""
+    if hash_algorithm is None and holder_type == element_type:
+        of_licences = element_type.startswith("simplelicensing_")
         emit(
             log,
             FRAGMENT_ID_CONFLICT,
             logging.WARNING,
-            line=ID_OTHER_LICENCE_LINE,
+            line=ID_OTHER_LICENCE_LINE if of_licences else ID_NO_COMMON_DIGEST_LINE,
             spdx_id=spdx_id,
             element_type=element_type,
             new_id=new_id,

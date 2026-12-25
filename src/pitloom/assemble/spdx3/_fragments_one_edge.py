@@ -163,6 +163,10 @@ def differs_in(
     return None if held_scope == scope else moves_to_scope(held, obj)
 
 
+def _from(rel: spdx3.SHACLObject) -> str | None:
+    return _endpoint_id(rel.from_) if isinstance(rel, spdx3.Relationship) else None
+
+
 class HeldEdges:
     """The relationships of the merged document, for one of a fragment whose
     id another one holds (:func:`differs_in`). *held_id*: as for
@@ -176,7 +180,7 @@ class HeldEdges:
     ) -> None:
         self._held_id = held_id
         self._is_ours = is_ours
-        self._renamed: list[tuple[str, str]] = []
+        self._renamed: list[tuple[str, str, bool]] = []
         self.open_fragment((), (), {})
 
     def open_fragment(
@@ -226,14 +230,22 @@ class HeldEdges:
                 and self._is_ours(held) == self._is_ours(obj)
                 and self._is_free(held)
             ):
-                self._restated.add(id(held))
-                return held
+                return self.take(held)
         return None
 
-    def renamed(self, old_id: str, new_id: str) -> None:
+    def take(self, held: spdx3.Relationship | None) -> spdx3.Relationship | None:
+        """*held*, for one relationship of the fragment to be folded into; None
+        for a second one: the two can conflict."""
+        if held is None or id(held) in self._restated:
+            return None
+        self._restated.add(id(held))
+        return held
+
+    def renamed(self, old_id: str, new_id: str, *, of_two: bool = False) -> None:
         """Note that a relationship of *old_id*, another than the one that
-        holds it, is kept as *new_id*."""
-        self._renamed.append((old_id, new_id))
+        holds it, is kept as *new_id*; *of_two*: as the two are from two elements
+        that had one id (:mod:`pitloom.assemble.spdx3._fragments_sources`)."""
+        self._renamed.append((old_id, new_id, of_two))
 
     def said(
         self, folded: Mapping[str, str], document: Mapping[str, spdx3.SHACLObject]
@@ -243,10 +255,13 @@ class HeldEdges:
         elements by id). *folded*: the ids folded since, each with the kept
         one's. Two that now differ in no more than a value are left to the
         fold that kept them apart, which says so."""
-        for old_id, new_id in self._renamed:
+        for old_id, new_id, of_two in self._renamed:
             kept_id = folded.get(old_id, old_id)
             pair = document.get(kept_id), document.get(new_id)
             if pair[0] is None or pair[1] is None:
                 continue
-            if prop := differs_in(pair[0], pair[1], {}, str):
+            prop = differs_in(pair[0], pair[1], {}, str)
+            if prop is None and of_two and _from(pair[0]) != _from(pair[1]):
+                prop = "from"
+            if prop:
                 yield kept_id, new_id, prop
