@@ -395,7 +395,12 @@ def test_many_names_of_one_file_are_told_apart_by_their_paths() -> None:
     "why",
     [
         {"eligibility_rule": "not-comparable"},
-        {"asserter": "originator", "basis": "declared", "reason": NEAR_MISS},
+        {
+            "asserter": "originator",
+            "basis": "declared",
+            "reason": NEAR_MISS,
+            "reason_class": "inconclusive",
+        },
     ],
     ids=["rule", "reason"],
 )

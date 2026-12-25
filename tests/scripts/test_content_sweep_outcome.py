@@ -93,6 +93,44 @@ _CLASSIFIED: list[tuple[str, str, str, str | None, str | None, str]] = [
     ),
     ("failed", "E", _OUTCOME, None, _FAILED, "outcome-failed"),
     ("failed-other", "other", _OUTCOME, None, _ZIPFILE, "outcome-failed"),
+    (
+        "refused-classed",
+        "M",
+        _OUTCOME,
+        None,
+        _REFUSED.replace(
+            "over-reader-model-limit", "over-reader-model-limit | Reason-Class: limit"
+        ),
+        "outcome-refused",
+    ),
+    (
+        "partial-classed",
+        "F",
+        _OUTCOME,
+        None,
+        _PARTIAL.replace(
+            "over-reader-field-limit", "over-reader-field-limit | Reason-Class: limit"
+        ),
+        "outcome-partial",
+    ),
+    (
+        "failed-classed",
+        "E",
+        _OUTCOME,
+        None,
+        _FAILED.replace("source-malformed", "source-malformed | Reason-Class: fault"),
+        "outcome-failed",
+    ),
+    (
+        "failed-zipfile-classed",
+        "other",
+        _OUTCOME,
+        None,
+        _ZIPFILE.replace(
+            "tool-incompatible", "tool-incompatible | Reason-Class: unable"
+        ),
+        "outcome-failed",
+    ),
     ("failed-reason", "E", _OUTCOME, None, _FAILED + "-x", "unexplained"),
     ("failed-bare-tool", "E", _OUTCOME, None, _ZIPFILE[:-17], "unexplained"),
     ("failed-on-F", "F", _OUTCOME, None, _FAILED, "unexplained"),

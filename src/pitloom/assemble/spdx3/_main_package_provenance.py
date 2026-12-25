@@ -15,7 +15,7 @@ called by :func:`pitloom.assemble.spdx3.document.build` and
 those out, writes the URL table per part for the labels the package uses
 (:func:`~pitloom.assemble.spdx3._document_main_package.used_url_labels`),
 names each field as the SBOM does (singular: ``author``, ``dependency``,
-``locked_dependency``, ``project_url``, the last proposed), and marks a
+``locked_dependency``, ``project_url``), and marks a
 name Pitloom made up as a stand-in. A value kept over another's says by
 which rule, as its conflict record does (:func:`with_conflict_rules`).
 

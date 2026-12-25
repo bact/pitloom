@@ -58,6 +58,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_model_names import remove_annotations
 from pitloom.assemble.spdx3._fragments_outcomes import drop_malformed_outcomes
+from pitloom.assemble.spdx3._fragments_reason_class import warn_bad_reason_class
 from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
 from pitloom.assemble.spdx3._run_record import (
     SCOPE_KEY,
@@ -210,7 +211,7 @@ class RunReach:
         of its scopes (a merged SBOM's own record reaches nothing, by
         design: its fragments' records do); drop a malformed list of source
         outcomes (:mod:`pitloom.assemble.spdx3._fragments_outcomes`); warn
-        of a statement this schema cannot read."""
+        of a statement this schema cannot read, and of a bad reason class."""
         objects = list(fragment_set.objects)
         self.scoped = {}
         stated, written = own_entries(objects)
@@ -239,6 +240,7 @@ class RunReach:
             fragment_set.create_index()
         drop_malformed_outcomes(objects, file)
         _warn_unreadable_statements(objects, file)
+        warn_bad_reason_class(objects, file)
 
     def _adopt(
         self,

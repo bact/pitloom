@@ -20,8 +20,8 @@ from __future__ import annotations
 from typing import Final
 
 from pitloom.core import claim as cm
-from scripts.claim_schemas.claim import reason_words
-from scripts.claim_schemas.parts import KEBAB, Schema, same_keys
+from scripts.claim_schemas.claim import reason_words, reasons_by_class
+from scripts.claim_schemas.parts import KEBAB, Schema, same_keys, without
 
 __all__ = ["source_outcome"]
 
@@ -43,6 +43,7 @@ def _pattern() -> str:
         "Listed": f"(?:{_JOIN}Listed: {_VALUE})?",
         "Outcome": f"{_JOIN}Outcome: {KEBAB}",
         "Reason": f"(?:{_JOIN}Reason: {KEBAB})?",
+        "Reason-Class": f"(?:{_JOIN}Reason-Class: {KEBAB})?",
         "Note": f"(?:{_JOIN}Note: {_VALUE})?",
     }
     same_keys("source outcome", segments, cm.OUTCOME_KEY_ORDER)
@@ -71,12 +72,26 @@ def _wrong(outcome: cm.Outcome) -> list[str]:
     return found
 
 
+def _wrong_class() -> list[str]:
+    """The patterns of a ``Reason-Class`` that is not as
+    :func:`pitloom.core.claim.reason_class_problem` asks: a known reason
+    with no class or another known one, a class with no reason."""
+    found = [f"{_JOIN}Outcome: {KEBAB}{_JOIN}Reason-Class: "]
+    for name, reasons in reasons_by_class(reason_words()).items():
+        start = f"{_JOIN}Reason: (?:{'|'.join(reasons)})"
+        others = "|".join(without(cm.REASON_CLASSES, [name]))
+        found.append(f"{start}(?:{_JOIN}Note: |$)")
+        found.append(f"{start}{_JOIN}Reason-Class: (?:{others})(?: |$)")
+    return found
+
+
 def source_outcome() -> Schema:
     """A source outcome. A line break has a pattern of its own: ``$``
     matches before a final line feed too in Python."""
     wrong = [r"[\n\r]"]
     for outcome in cm.OUTCOMES:
         wrong += _wrong(outcome)
+    wrong += _wrong_class()
     return {
         "type": "string",
         "pattern": _pattern(),

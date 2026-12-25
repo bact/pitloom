@@ -40,6 +40,7 @@ from pitloom.assemble.spdx3.provenance_acquisition import DOWNLOAD_URL_FIELD
 from pitloom.core import claim as cm
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim.agrees import sound_agrees
+from pitloom.core.claim.class_problems import blocking
 from pitloom.core.claim.conflict import LIST_FIELDS, parse_conflict_statement
 from pitloom.core.evidence import BYTE_SIZE_FIELD
 from pitloom.core.internal_error import reraise_internal
@@ -66,6 +67,7 @@ __all__ = [
 _FIELDS: Final[dict[str, str]] = {
     "software_packageVersion": "version",
     "software_downloadLocation": DOWNLOAD_URL_FIELD,
+    "software_homePage": "home_page_url",
     "dataset_datasetSize": BYTE_SIZE_FIELD,
 }
 #: A property of ``key``/``value`` entries -> the stem of the field of one.
@@ -181,8 +183,10 @@ def _sound(record: cm.ConflictRecord) -> cm.ConflictRecord:
 
 
 def field_of(pyname: str, key: str | None) -> str:
-    """The field of a conflict record of the property *pyname*, or
-    of its entry *key*: the one a provenance entry of it has."""
+    """The field of a conflict record of the property *pyname*, or of its
+    entry *key*: the one a provenance entry of it has, but for the home page
+    and the download location of a project, whose entries are of a label of
+    its URL table (``project_url.<label>``)."""
     if key is not None:
         return f"{_KEYED_FIELDS[pyname]}.{key}"
     if pyname in _FIELDS:
@@ -272,7 +276,7 @@ def _comment_claims(comment: str | None) -> Iterator[tuple[str, cm.ParsedClaim]]
 def _claims(stated: Stated, field: str) -> list[cm.Claim]:
     """The claims *stated* has of *field*, read whole, each once."""
     held = stated.claims.get(field, ())
-    return list(dict.fromkeys(one.claim for one in held if not one.problems))
+    return list(dict.fromkeys(one.claim for one in held if not blocking(one.problems)))
 
 
 def _unclaimed(fragment: str | None, field: str, text: str) -> cm.Claim:

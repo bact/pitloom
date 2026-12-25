@@ -45,15 +45,21 @@ CLASSES = (*RULINGS, UNEXPLAINED)
 
 _NOTE = r" \| Note: [^|]+, [A-Za-z]+ limit [0-9]+(; [^|]+, [A-Za-z]+ limit [0-9]+)*"
 _HEAD = r"Source: [^|]+ \| Kind: artifact-content"
+#: ``Reason-Class``, which a tree before it does not write.
+_CLASS = r"( \| Reason-Class: [a-z]+)?"
 _REFUSED = re.compile(
-    _HEAD + r" \| Outcome: refused \| Reason: over-reader-model-limit" + _NOTE
+    _HEAD + r" \| Outcome: refused \| Reason: over-reader-model-limit" + _CLASS + _NOTE
 )
 _PARTIAL = re.compile(
-    _HEAD + r" \| Outcome: partial \| Reason: over-reader-field-limit" + _NOTE
+    _HEAD + r" \| Outcome: partial \| Reason: over-reader-field-limit" + _CLASS + _NOTE
 )
 _FAILED = re.compile(
     _HEAD + r" \| Outcome: failed \| Reason: "
-    r"(source-malformed|format-unsupported|tool-incompatible \| Note: zipfile)"
+    r"((source-malformed|format-unsupported)"
+    + _CLASS
+    + r"|tool-incompatible"
+    + _CLASS
+    + r" \| Note: zipfile)"
 )
 _OUTCOMES = {
     "M": ("outcome-refused", _REFUSED),

@@ -26,7 +26,7 @@ from types import ModuleType
 
 import pytest
 
-from pitloom.core.claim import outcome_string
+from pitloom.core.claim import outcome_string, reason_class
 from pitloom.extract._model_named import read_model_file
 from pitloom.extract.ai_model import detect_ai_model_format_from_name
 from pitloom.extract.ai_model.reader_requirements import REQUIREMENTS
@@ -43,20 +43,22 @@ _UNREAD = "model-unreadable"
 def _refused(name: str, note: str) -> str:
     return (
         f"Source: {name} | Kind: artifact-content | Outcome: refused | "
-        f"Reason: over-reader-model-limit | Note: {note}"
+        f"Reason: over-reader-model-limit | Reason-Class: limit | Note: {note}"
     )
 
 
 def _partial(name: str, note: str) -> str:
     return (
         f"Source: {name} | Kind: artifact-content | Outcome: partial | "
-        f"Reason: over-reader-field-limit | Note: {note}"
+        f"Reason: over-reader-field-limit | Reason-Class: limit | Note: {note}"
     )
 
 
 def _failed(name: str, reason: str) -> str:
+    word, note, rest = reason.partition(" | ")
     return (
-        f"Source: {name} | Kind: artifact-content | Outcome: failed | Reason: {reason}"
+        f"Source: {name} | Kind: artifact-content | Outcome: failed | "
+        f"Reason: {word} | Reason-Class: {reason_class(word)}{note}{rest}"
     )
 
 
