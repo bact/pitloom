@@ -18,15 +18,15 @@ from typing import Any
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._fragments_later_words import say_later_words
 from pitloom.assemble.spdx3.provenance import ENRICHMENT_SCHEMA_URL
 from pitloom.core import claim as cm
 from pitloom.core.canonical_json import canonical_json
-from tests._merge_conflicts import annotation, document, element, merge
+from tests._merge_conflicts import ELEMENT, annotation, document, element, merge
 from tests.assemble.test_fragments_later_words import (
     _RECORD,
     _run_of,
     _said,
+    _say_words,
     _written_out,
 )
 
@@ -34,12 +34,14 @@ pytestmark = [pytest.mark.platform, pytest.mark.handed_in_bad_data]
 
 
 def _note(statement: dict[str, Any], spdx_id: str = "x:a") -> spdx3.Annotation:
-    return spdx3.Annotation(_id=spdx_id, statement=canonical_json(statement))
+    return spdx3.Annotation(
+        _id=spdx_id, subject=ELEMENT, statement=canonical_json(statement)
+    )
 
 
 def _say(caplog: pytest.LogCaptureFixture, *held: spdx3.SHACLObject) -> str:
     with caplog.at_level(logging.INFO):
-        say_later_words(held, "f.json", {})
+        _say_words(*held)
     (line,) = _said(caplog)
     return line
 

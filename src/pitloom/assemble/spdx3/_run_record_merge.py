@@ -37,8 +37,11 @@ the merge (:class:`RunReach`):
   the same way: an element lies in at most one scope. So does one that a
   merged SBOM among the fragments brought out of every scope, which its
   written-out entry tells: merging in two steps ends as merging in one
-  (but for an element with no hash, or whose hashes had an entry before:
-  no entry is written out, so nothing tells).
+  (but for an element with no hash, whose hashes had an entry before, or
+  whose hashes only defaults with a word not known stood for: no entry is
+  written out, so nothing tells. Records of two such defaults and then the
+  first again, merged in two steps, put the element back in the scope of
+  the first; in one step it is in none).
   One ``fragment-conflict/run-record`` line says so, and one for those of
   them whose hashes get no entry.
 - Then records equal scope aside fold into one (the merged
@@ -61,7 +64,7 @@ from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._fragments_later_words import say_later_words
+from pitloom.assemble.spdx3._fragments_later_words import LaterWords
 from pitloom.assemble.spdx3._fragments_model_names import remove_annotations
 from pitloom.assemble.spdx3._fragments_outcomes import drop_malformed_outcomes
 from pitloom.assemble.spdx3._fragments_reason_class import warn_bad_reason_class
@@ -88,9 +91,11 @@ from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import FIELDS_SCHEMA_V2, RUN_KIND
 from pitloom.core.internal_error import reraise_internal
 from pitloom.export.spdx3_json import Spdx3JsonExporter
-from pitloom.messages.fragment_merges import say_run_records_differ
-from pitloom.messages.fragments import (
+from pitloom.messages.fragment_merges import (
+    say_run_records_differ,
     say_settings_unknown,
+)
+from pitloom.messages.fragments import (
     warn_run_record,
     warn_statement_key_unknown,
 )
@@ -190,6 +195,8 @@ class RunReach:
     ) -> None:
         objects = list(objects)
         self.root_id = root_id
+        #: The words of a closed list each fragment holds that are not known.
+        self.words = LaterWords()
         #: Record id -> the elements it reaches, by object id.
         self.members: dict[str, dict[int, spdx3.Element]] = {}
         #: The elements whose values came from a run reaching them with a
@@ -223,7 +230,8 @@ class RunReach:
         design: its fragments' records do); drop a malformed list of source
         outcomes (:mod:`pitloom.assemble.spdx3._fragments_outcomes`); warn
         of a statement this schema cannot read, and of a bad reason class;
-        say once which words of a closed list are not known."""
+        note which words of a closed list are not known, for
+        :meth:`~pitloom.assemble.spdx3._fragments_later_words.LaterWords.say`."""
         objects = list(fragment_set.objects)
         self.scoped = {}
         self.readable = set()
@@ -255,7 +263,7 @@ class RunReach:
         drop_malformed_outcomes(objects, file)
         _warn_unreadable_statements(objects, file)
         warn_bad_reason_class(objects, file)
-        say_later_words(fragment_set.objects, file, given)
+        self.words.open_fragment(fragment_set.objects, file, given)
 
     def _adopt(
         self,

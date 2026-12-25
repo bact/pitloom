@@ -17,8 +17,8 @@ list of the claim model, ``applies_to`` among them: a word known under
 another key is misplaced, not new (rule R2 gives a word one vocabulary), and
 so is a misspelt one that is not kebab-case. :func:`standing` removes from a
 reader's problems those that come from such a word alone, and
-:func:`made_by_reading` those of a conflict record that only reading such a
-word as none made; any other problem stands.
+:func:`made_in_claim` and :func:`made_by_reading` those that hang on the
+other facets of the claim or candidate too; any other problem stands.
 
 See also: :mod:`pitloom.core.claim.class_problems` (the other problems a
 reader passes over) and
@@ -40,7 +40,7 @@ from pitloom.core.claim._outcome import OUTCOME_KEY_ORDER, outcome_text_problems
 from pitloom.core.claim._problems import ClaimProblem, problem
 from pitloom.core.claim._records import Candidate
 from pitloom.core.claim._string import SegmentReader
-from pitloom.core.claim._techniques import TECHNIQUES
+from pitloom.core.claim._techniques import TECHNIQUE_MERKLE_ROOT, TECHNIQUES
 from pitloom.core.run_settings import APPLIES_TO_WORDS
 
 __all__ = [
@@ -52,6 +52,7 @@ __all__ = [
     "is_later_word",
     "later_outcome",
     "made_by_reading",
+    "made_in_claim",
     "outcome_words",
     "standing",
     "unread_agreeing",
@@ -90,7 +91,7 @@ _OUTCOME_KEYS: Final[Mapping[str, str]] = MappingProxyType(
 #: ``value-not-in-list`` and ``facet-missing`` at the key itself.
 _DERIVED: Final[Mapping[str, frozenset[str]]] = MappingProxyType(
     {
-        "asserter": frozenset({"licence-slot-wrong"}),
+        "asserter": frozenset({"licence-slot-wrong", "technique-without-method"}),
         "basis": frozenset({"reason-not-allowed"}),
         "method": frozenset(
             {
@@ -274,6 +275,45 @@ def _of_candidates(
     return found
 
 
+def _made(record: Mapping[str, object], keys: set[str]) -> set[tuple[str, str]]:
+    """The ``(code, key)`` of each problem of *record*, a claim record or a
+    candidate, that the later words at its *keys* account for with what it
+    has at others."""
+    asserter, method = record.get("asserter"), record.get("method")
+    made: set[tuple[str, str]] = set()
+    # The originator's licence text matched is still the originator's: the
+    # technique says which match is of that sort.
+    if "technique" in keys and (asserter, method) == (v.ORIGINATOR, v.MATCHED):
+        if record.get("kind") != v.KIND_LINKED_DOCUMENT:
+            made.add(("asserter-not-tool", "asserter"))
+    # A value of the tool's own needs no source by one method or technique.
+    if (asserter == v.SBOM_TOOL or "asserter" in keys) and (
+        method == v.SYNTHESIZED
+        or record.get("technique") == TECHNIQUE_MERKLE_ROOT
+        or keys & {"method", "technique"}
+    ):
+        made.add(("source-missing", "source"))
+    # Of an SBOM author, one kind of source alone may state a declared licence.
+    if "kind" in keys and asserter == v.SBOM_AUTHOR:
+        if record.get("slot") == v.LICENSE_DECLARED_SLOT:
+            made.add(("licence-slot-wrong", "slot"))
+    return made
+
+
+def made_in_claim(
+    problems: Iterable[ClaimProblem],
+    record: Mapping[str, object],
+    words: Iterable[LaterWord],
+) -> tuple[ClaimProblem, ...]:
+    """The problems of *problems*, those of the claim read from *record*, less
+    the ones that a later word of *words* accounts for with the other facets:
+    ``asserter-not-tool`` where a later technique may be one that leaves a
+    matched value the originator's, and ``source-missing`` where the method or
+    technique may be one that needs no source."""
+    made = _made(record, {word.key for word in words if not word.scope})
+    return tuple(p for p in problems if (p.code, p.place) not in made)
+
+
 def made_by_reading(
     problems: Iterable[ClaimProblem],
     candidates: Sequence[Candidate],
@@ -283,8 +323,9 @@ def made_by_reading(
     """The problems of *problems*, those of a conflict record read from
     *entries*, less the ones that reading a later word of *words* as none
     made: ``candidate-repeated`` of a candidate that no earlier one with the
-    same later words reads as, and ``source-missing`` where the method, which
-    may be one that needs no source, is a later word."""
+    same later words reads as, those of a claim (:func:`made_in_claim`), and
+    ``licence-slot-wrong`` of an SBOM author's declared licence of a later
+    kind."""
     held = _of_candidates(words)
     seen: set[tuple[str, frozenset[tuple[str, str, str]]]] = set()
     made: set[tuple[str, str]] = set()
@@ -296,9 +337,7 @@ def made_by_reading(
             made.add(("candidate-repeated", place))
         seen.add(written)
         keys = {key for within, key, _ in own if not within}
-        tool = entry.get("asserter") == v.SBOM_TOOL or "asserter" in keys
-        if tool and "method" in keys:
-            made.add(("source-missing", f"{place}.source"))
+        made |= {(code, f"{place}.{key}") for code, key in _made(entry, keys)}
     return tuple(p for p in problems if (p.code, p.place) not in made)
 
 

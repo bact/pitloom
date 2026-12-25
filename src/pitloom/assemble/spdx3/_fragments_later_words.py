@@ -4,11 +4,14 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Say, once for a fragment, which words of a closed list its provenance
-holds that this version does not know
-(``fragment-unsupported/word``). Each is kept as written.
+holds that this version does not know (``fragment-unsupported/word``).
 
-Call it on what the merge keeps: a record left out, or a list of source
-outcomes dropped, is not kept.
+The words are noted when the fragment is opened
+(:meth:`LaterWords.open_fragment`), of what the merge takes in: a record
+left out, or a list of source outcomes dropped, is not. They are said once
+the merged document is settled (:meth:`LaterWords.say`): each is kept as
+written, or went with provenance that the merge superseded, as one of a
+known word does (the reason for no conclusion, beside a conclusion).
 
 See also: :mod:`pitloom.core.claim.later_words` (which word is one) and
 :mod:`pitloom.assemble.spdx3._run_record_merge` (the checks of a
@@ -19,12 +22,14 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Iterable, Iterator, Mapping
-from typing import Any
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from typing import Any, NamedTuple
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_reason_class import comment_strings
+from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
+from pitloom.assemble.spdx3._fragments_rewrite import ENVELOPE_TYPES
 from pitloom.assemble.spdx3.provenance import ENRICHMENT_SCHEMA_URL
 from pitloom.core import claim as cm
 from pitloom.core.claim.later_words import (
@@ -36,9 +41,9 @@ from pitloom.core.claim.later_words import (
     outcome_words,
 )
 from pitloom.core.internal_error import reraise_internal
-from pitloom.messages.fragments import say_words_unknown
+from pitloom.messages.fragment_merges import say_words_superseded, say_words_unknown
 
-__all__ = ["say_later_words"]
+__all__ = ["LaterWords"]
 
 log = logging.getLogger(__name__)
 
@@ -103,21 +108,88 @@ def _words(obj: spdx3.SHACLObject) -> Iterator[LaterWord]:
         yield from _statement_words(statement)
 
 
-def say_later_words(
-    objects: Iterable[spdx3.SHACLObject], file: str, given: Mapping[int, str]
-) -> None:
-    """One ``INFO:`` for the fragment *file* when its *objects* hold words
-    of a closed list that this version does not know: each word once, as
-    ``<key>=<word>``, sorted, and the first element (by id) holding one. An
-    element the merge renamed is named by the id in *given* (by object id),
-    the fragment's own."""
-    found: set[str] = set()
-    holders: list[str] = []
+class _Holder(NamedTuple):
+    """An object of the fragment *file*, *spdx_id* there, that holds
+    *words*, each as ``<key>=<word>``."""
+
+    file: str
+    spdx_id: str
+    obj: spdx3.SHACLObject
+    words: frozenset[str]
+
+
+def _shown_words(obj: spdx3.SHACLObject) -> frozenset[str]:
+    return frozenset(f"{one.key}={one.word}" for one in _words(obj))
+
+
+def _words_by_element(
+    objects: Iterable[spdx3.SHACLObject],
+) -> dict[str, set[str]]:
+    """The words *objects*, of the merged document, hold, by the id of the
+    element they tell of: an Annotation's is its subject."""
+    found: dict[str, set[str]] = {}
     for obj in objects:
-        words = {f"{one.key}={one.word}" for one in _words(obj)}
+        words = _shown_words(obj)
         if words:
-            found |= words
-            own = given.get(id(obj)) or getattr(obj, "spdxId", None)
-            holders.append(str(own or "-"))
-    if found:
-        say_words_unknown(log, file, min(holders), tuple(sorted(found)))
+            of = getattr(obj, "spdxId", None)
+            if isinstance(obj, spdx3.Annotation):
+                of = _endpoint_id(obj.subject)
+            found.setdefault(str(of), set()).update(words)
+    return found
+
+
+def _parted(
+    holders: Iterable[tuple[_Holder, set[str]]],
+) -> dict[str, tuple[dict[str, str], dict[str, str]]]:
+    """By file, the words of *holders*, each with those its element holds in
+    the merged document: the ones it still has, and the ones it has not, each
+    word with the first id that held it."""
+    found: dict[str, tuple[dict[str, str], dict[str, str]]] = {}
+    for one, held in holders:
+        kept, gone = found.setdefault(one.file, ({}, {}))
+        for word in one.words:
+            into = kept if word in held else gone
+            into[word] = min(one.spdx_id, into.get(word, one.spdx_id))
+    return found
+
+
+class LaterWords:
+    """The words of a closed list that the fragments of a merge hold and
+    this version does not know."""
+
+    def __init__(self) -> None:
+        self._holders: list[_Holder] = []
+
+    def open_fragment(
+        self, objects: Iterable[spdx3.SHACLObject], file: str, given: Mapping[int, str]
+    ) -> None:
+        """Note the words of *objects*, the fragment *file*'s, its envelopes,
+        which are not merged, aside. An element the merge renamed is named by
+        the id in *given* (by object id), the fragment's own."""
+        for obj in objects:
+            words = _shown_words(obj)
+            if words and not isinstance(obj, ENVELOPE_TYPES):
+                own = given.get(id(obj)) or getattr(obj, "spdxId", None)
+                self._holders.append(_Holder(file, str(own or "-"), obj, words))
+
+    def say(
+        self,
+        objects: Iterable[spdx3.SHACLObject],
+        about: Callable[[spdx3.SHACLObject], str],
+    ) -> None:
+        """One ``INFO:`` for each fragment with such words that *objects*, the
+        merged document, hold of the same element, and one for each with
+        words they do not: each word once, sorted, and the first element (by
+        id) that held one. *about*: the id in the merged document of what an
+        object of a fragment tells of."""
+        if not self._holders:
+            return
+        held = _words_by_element(objects)
+        parted = _parted(
+            (one, held.get(about(one.obj), set())) for one in self._holders
+        )
+        for file, (kept, gone) in parted.items():
+            if kept:
+                say_words_unknown(log, file, min(kept.values()), tuple(sorted(kept)))
+            if gone:
+                say_words_superseded(log, file, min(gone.values()), tuple(sorted(gone)))

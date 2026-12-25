@@ -101,7 +101,7 @@ class LicenceRecords:
     def settle(
         self, objects: Iterable[spdx3.SHACLObject], concluded: Iterable[str]
     ) -> set[spdx3.SHACLObject]:
-        """Take ``no_conclusion`` out of the record of each element of
+        """Take ``no_conclusion``, and its class, out of the record of each element of
         *concluded*, the ids of those with a concluded licence in the merged
         *objects*. Returns the records that then say what another of the same
         element does, for the caller to remove; two that differ, of builds of
@@ -116,6 +116,7 @@ class LicenceRecords:
             if said is None:
                 continue
             if subject in subjects and said.pop("no_conclusion", None) is not None:
+                said.pop("reason_class", None)
                 note.statement = canonical_json(said)
             key = subject, str(note.statement)
             if key in met:

@@ -416,8 +416,11 @@ name, as `assemble` imports it.
   the same source, or two candidates written alike, stays a fault.
 - Run setting values are not words: a value of the wrong shape stays
   malformed (slice 4a).
-- A conflict record read past a word (in `agrees` too) is left as it is,
-  and a run default with one is adopted but never restated: a strict writer
+- A merge-made conflict record read past a word (in `agrees` too) is left
+  as it is. A licence's record is settled as one with known words is: a
+  reason for no conclusion beside one would be false. The words are said
+  once the merge is settled, per element: kept, or gone with what held them.
+- A run default with one is adopted but never restated: a strict writer
   would lose words. Hashes a default read whole also covers are written out;
   those only an unread one stood for are not, with a line of their own.
 - `loom fragment validate` stays strict, to catch a misspelt word; its

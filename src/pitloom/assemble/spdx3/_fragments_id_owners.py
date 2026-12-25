@@ -19,6 +19,7 @@ from typing import Final, NamedTuple, TypeAlias
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
 from pitloom.assemble.spdx3._fragments_renamed import RenamedIds
 from pitloom.assemble.spdx3._fragments_rewrite import references_of, rewrite_references
 from pitloom.messages.fragment_merges import warn_ambiguous_reference
@@ -53,6 +54,14 @@ def _references(objects: Iterable[spdx3.SHACLObject]) -> list[tuple[str, _Place]
         if isinstance(obj, spdx3.Element)
         for field, spdx_id in sorted(references_of(obj))
     ]
+
+
+def _final(kept: _Kept, ids: RenamedIds) -> str:
+    """The id in the finished document of *kept*, by *ids*, what those of the
+    relationships and records folded since became."""
+    spdx_id = kept if isinstance(kept, str) else str(getattr(kept, _ID))
+    spdx_id = ids.relationships.get(spdx_id, spdx_id)
+    return ids.replaced.get(spdx_id, spdx_id)
 
 
 class IdOwners:
@@ -162,6 +171,15 @@ class IdOwners:
         """What *holder* is in the document: itself, or what it is folded into."""
         return self._into[id(holder)][1] if id(holder) in self._into else holder
 
+    def about(self, obj: spdx3.SHACLObject, ids: RenamedIds) -> str:
+        """The id in the finished document of what *obj*, of an input, tells
+        of: the subject of an Annotation, else the element itself. *ids*: as
+        for :meth:`say`."""
+        kept = self._into[id(obj)][1] if id(obj) in self._into else obj
+        if isinstance(kept, spdx3.Annotation):
+            return _final(str(_endpoint_id(kept.subject)), ids)
+        return _final(kept, ids)
+
     def _take(self, spdx_id: str, kept: _Kept, places: Iterable[_Place]) -> None:
         taken = self._taken.setdefault(spdx_id, [])
         taken.extend((kept, place) for place in places)
@@ -186,9 +204,7 @@ class IdOwners:
         }
 
         def final(kept: _Kept) -> str:
-            spdx_id = kept if isinstance(kept, str) else str(getattr(kept, _ID))
-            spdx_id = ids.relationships.get(spdx_id, spdx_id)
-            return ids.replaced.get(spdx_id, spdx_id)
+            return _final(kept, ids)
 
         def stands(kept_id: str, place: _Place) -> bool:
             holder = self._in_document(place.holder)
