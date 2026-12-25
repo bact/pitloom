@@ -9,7 +9,8 @@ both kept and no comment joined; in a merge (library and CLI, both file orders),
 project build with a fragment and in one build.
 
 See also: tests/assemble/test_fragments_relationships.py (the rule for
-every type) and :mod:`pitloom.assemble.spdx3._fragments_relationships`.
+every type), tests/assemble/test_fragments_relationships_unsaid.py (what
+says nothing, and notes) and :mod:`pitloom.assemble.spdx3._fragments_relationships`.
 """
 
 from __future__ import annotations
@@ -33,12 +34,10 @@ from tests.assemble.test_fragments_relationships import (
     _MERGES,
     _OTHER,
     _PROJECT_SURFACES,
-    _annotation,
     _base,
     _coded,
     _edge,
     _merged,
-    _note,
     _relationships,
     _same,
 )
@@ -170,8 +169,9 @@ def test_two_comments_of_other_are_two_statements(
             id="values-in-another-order",
         ),
         pytest.param({"comment": _A}, {"comment": _A}, None, id="equal-comment"),
-        pytest.param({}, {}, None, id="nothing-said"),
-        pytest.param({"comment": ""}, {}, None, id="empty-is-absent"),
+        pytest.param(
+            {"comment": _A, "name": ""}, {"comment": _A}, None, id="empty-is-absent"
+        ),
         pytest.param(
             {"comment": _A, "completeness": "noAssertion"},
             {"comment": _A, "completeness": "complete"},
@@ -302,16 +302,6 @@ def test_one_build_keeps_two_other_statements_apart(
         f"{doc}Relationship-{n} with another comment; both kept"
         for n in (2, 4)
     ]
-
-
-def test_an_annotation_keeps_no_two_apart_and_moves(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    fragment = fragment_graph([_other(_OTHER, comment=_A), _note(_OTHER)], _FRAG)
-    base = _base(_other(_KEPT, comment=_A))
-    sbom = _same(_merged(tmp_path, base, fragment, monkeypatch))
-    assert _statements(sbom) == [(_KEPT, {"comment": _A})]
-    assert _annotation(sbom)["subject"] == _KEPT
 
 
 def test_a_union_keeps_both_extensions_of_an_unknown_type(
