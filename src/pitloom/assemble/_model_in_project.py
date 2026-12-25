@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import functools
 import os
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple, TypeAlias
 
@@ -102,9 +102,7 @@ def _is_copy(
     reads (``None``: not there), holds the bytes of each file of one of
     *listed*."""
     folders = [
-        name.removesuffix(marker)
-        for name in listed.files
-        if PurePosixPath(name).name == marker
+        name.removesuffix(marker) for name in listed.files if _base(name) == marker
     ]
     return any(
         all(
@@ -117,6 +115,10 @@ def _is_copy(
     )
 
 
+def _base(name: str) -> str:
+    return PurePosixPath(name).name
+
+
 def _named(models: Sequence[_Listed], name: str, test: _Test) -> list[int]:
     """The *models* that pass *test*: those of the *name*, else all."""
     found = [index for index, listed in enumerate(models) if test(listed)]
@@ -125,26 +127,30 @@ def _named(models: Sequence[_Listed], name: str, test: _Test) -> list[int]:
 
 def _index_of(
     models: Sequence[_Listed],
+    project_files: Iterable[str],
     model_path: Path,
     name: str,
     sha256: Callable[[], str | None],
 ) -> int | None:
     """Which of *models* the file or directory at *model_path* is: the one
     with a file of that path, else of that identity (a link, another letter
-    case), else with the same bytes (a copy outside the project). A directory
+    case), else, for one that is none of the *project_files*, with the same
+    bytes (a copy). A directory
     is the model that lists its marker file, not one of a model file beside
     that in it. Where several are, the one of the *name*, then the one listed
     by that path, then the first: they are one file on disk. ``None``: none,
     or a copy of several, which is not said to be of one."""
     marker = _marker_of(model_path)
-    wanted = str(model_path if marker is None else model_path / marker)
+
+    def places(listed: _Listed) -> list[str]:
+        if marker is None:
+            return [file.path for file in listed.files.values()]
+        markers = [f.path for n, f in listed.files.items() if _base(n) == marker]
+        return [os.path.dirname(path) for path in markers]
 
     def there(key: Callable[[str], object]) -> _Test:
-        place = key(wanted)
-        return lambda listed: (
-            place is not None
-            and any(key(file.path) == place for file in listed.files.values())
-        )
+        place = key(str(model_path))
+        return lambda listed: place is not None and place in map(key, places(listed))
 
     for key in (_as_written, _in_real_folder, file_id):
         found = _named(models, name, there(key))
@@ -152,6 +158,10 @@ def _index_of(
             spelt = _as_written(str(model_path))
             listed_so = [i for i in found if _as_written(models[i].listed) == spelt]
             return (listed_so or found)[0]
+
+    itself = _in_real_folder(str(model_path / (marker or "")))
+    if itself in map(_in_real_folder, project_files):
+        return None  # the project's SBOM lists it, under no model
 
     @functools.cache
     def inner(file: str) -> str | None:
@@ -201,7 +211,8 @@ def model_id_in_project(
             project_dir, doc.project.files, scan_usage=False, usage_hint=lambda: False
         )
     # Said: the given file could not be read.
-    index = _index_of(_listed(doc, project_dir), model_path, name, sha256)
+    paths = [os.path.join(project_dir, f.physical_path) for f in doc.project.files]
+    index = _index_of(_listed(doc, project_dir), paths, model_path, name, sha256)
     if index is not None:
         with unsaid_lines():
             return project_model_ids(doc, doc_uuid, registry)[index]
