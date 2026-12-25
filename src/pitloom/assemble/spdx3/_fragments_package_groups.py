@@ -6,7 +6,9 @@
 """Which packages of the inputs of a merge are one, by id and by digest.
 
 Decided for all the inputs before the first merges, from what they state alone,
-so the order they merge in does not matter. Two packages are never one when
+so the order they merge in does not matter to it. (The merge keeps two of one
+group that one input lists apart when no earlier input has the group, as it
+does two files of one digest.) Two packages are never one when
 
 - each states the digest of a payload, or of an sdist, and none is shared, or
 - one is of a wheel and the other of an sdist, unless they have one id (of an
@@ -34,6 +36,7 @@ from pitloom.assemble.spdx3._fragments_hashes import (
     ROOT,
     SDIST,
     WHEEL,
+    Digest,
     digests_of,
     hash_conflict,
 )
@@ -43,6 +46,9 @@ __all__ = ["PackageGroups", "is_grouped"]
 #: How many groups that share a digest, but cannot be one, a further one is
 #: compared with: a bound on the time a hostile input takes.
 _MAX_APART: Final = 64
+
+#: What a digest is of, the surest last.
+_KINDS: Final = (CONTENT, SDIST, WHEEL, ROOT)
 
 
 def is_grouped(obj: spdx3.SHACLObject) -> TypeGuard[spdx3.software_Package]:
@@ -61,6 +67,7 @@ class _Group:
     inputs: set[int]
     values: dict[str, set[str]]
     into: _Group | None = field(default=None, repr=False)
+    _told: tuple[dict[str, str], list[str]] | None = field(default=None, repr=False)
 
     def last(self) -> _Group:
         """The group this one is part of now."""
@@ -70,6 +77,17 @@ class _Group:
         if group is not self:
             self.into = group
         return group
+
+    def told(self) -> tuple[dict[str, str], list[str]]:
+        """What each digest is of, once nothing more joins, and the two smallest
+        of each kind."""
+        if self._told is None:
+            kinds = {v: kind for kind in _KINDS for v in self.values[kind]}
+            some: list[str] = []
+            for kind in reversed(_KINDS):
+                some += sorted(v for v, of in kinds.items() if of == kind)[:2]
+            self._told = kinds, some
+        return self._told
 
     def shares(self, other: _Group, kind: str) -> bool:
         """Whether both state one digest of *kind*."""
@@ -81,17 +99,22 @@ class _Group:
 
     def may_join(self, other: _Group) -> bool:
         """Whether the two, which share a digest, can be one (see the module)."""
-        if self.shares(other, WHEEL) or self.shares(other, SDIST):
+        if not self.archives().isdisjoint(other.archives()):
             return True
         if self._differs(other, ROOT) or self._differs(other, SDIST):
             return False
         if self._differs(other, WHEEL) and not self.shares(other, ROOT):
             return False
-        archives = [
+        kinds = [
             {kind for kind in (WHEEL, SDIST) if group.values[kind]}
             for group in (self, other)
         ]
-        return not all(archives) or not archives[0].isdisjoint(archives[1])
+        return not all(kinds) or not kinds[0].isdisjoint(kinds[1])
+
+    def archives(self) -> set[str]:
+        """The digests of archives: one is of one file, whichever of the two
+        its package says it is."""
+        return self.values[WHEEL] | self.values[SDIST]
 
     def join(self, other: _Group) -> None:
         """Make *other* part of this one."""
@@ -103,8 +126,7 @@ class _Group:
 
 
 def _new_group(package: spdx3.software_Package, number: int) -> _Group:
-    values: dict[str, set[str]] = {kind: set() for kind in (ROOT, WHEEL, SDIST)}
-    values[CONTENT] = set()
+    values: dict[str, set[str]] = {kind: set() for kind in _KINDS}
     digests = digests_of(package)
     for digest in digests:
         if digest.algorithm == "sha256":
@@ -145,6 +167,18 @@ class PackageGroups:
         found = self._of.get(id(obj))
         return None if found is None else found[1].last()
 
+    def digests(self, obj: spdx3.SHACLObject) -> list[Digest]:
+        """The SHA-256 digests *obj*, a package, states, then the two smallest
+        of each kind its group has: one is of what any of the group says."""
+        found = self._of.get(id(obj))
+        if found is None:
+            return []
+        group = found[1].last()
+        kinds, some = group.told()
+        own = [d.value for d in digests_of(obj) if d.value in kinds]
+        ordered = dict.fromkeys([*own, *some])
+        return [Digest("sha256", value, kinds[value]) for value in ordered]
+
     def _join_one_id(self, packages: list[spdx3.software_Package]) -> None:
         """Join the *packages* of one id, but for those whose digests conflict
         with one joined."""
@@ -170,8 +204,11 @@ class PackageGroups:
             same.setdefault(tuple(values), []).append(top)
             for value in values:
                 shared.setdefault((value,), []).append(top)
-            for kind in (WHEEL, SDIST, ROOT):
-                for value in group.values[kind]:
+            for kind, of_kind in (
+                ("archive", group.archives()),
+                (ROOT, group.values[ROOT]),
+            ):
+                for value in of_kind:
                     alike.setdefault((kind, value), []).append(top)
         for buckets in (alike, same, shared):
             for bucket in sorted(buckets):

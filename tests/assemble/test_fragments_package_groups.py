@@ -79,6 +79,8 @@ def _partition(inputs: list[list[str]]) -> list[list[str]]:
         ([["a:r1 w2"], ["b:r1 w3"]], [["a:r1 w2", "b:r1 w3"]]),
         ([["a:w2 9"], ["b:w3 9"]], [["a:w2 9"], ["b:w3 9"]]),
         ([["a:r1 w2"], ["b:r4 w2"]], [["a:r1 w2", "b:r4 w2"]]),
+        # A merged SBOM's package of a wheel and an sdist, and the sdist.
+        ([["a:r1 w2 w6"], ["b:s6"]], [["a:r1 w2 w6", "b:s6"]]),
         ([["a:"], ["a:"]], [["a:", "a:"]]),
     ],
     ids=[
@@ -92,6 +94,7 @@ def _partition(inputs: list[list[str]]) -> list[list[str]]:
         "one-payload",
         "two-wheels-no-root",
         "root-made-otherwise",
+        "merged-again",
         "no-digest",
     ],
 )

@@ -198,7 +198,9 @@ sdist's with an sdist's, and one with no such comment (a lock file's, another
 tool's) with another of its sort. Two packages that share a digest, or that a
 third SBOM's digests join, are one; two that state only digests of different
 things both stay, with no line. Which packages are one is decided from all the
-files before the first merges, so their order does not matter to it. A wheel
+files before the first merges, so their order does not matter to it, but for a
+file that lists one content twice: it keeps both if it is the first with that
+content, else they are one. A wheel
 and an sdist of one release are two packages, unless an ID registry gives them
 one id, and so are two wheels of different files: a package of another tool
 that lists the hashes of both is unified with one of them.

@@ -201,8 +201,10 @@ def test_two_sboms_of_one_release(
         (("wheel", "sdist", "foreign-list"), 2),
         (("wheel", "other-wheel", "foreign-wheels"), 2),
         (("lock-wheel", "lock-sdist", "foreign-list"), 1),
+        (("lock-wheel", "lock-sdist", "wheel"), 2),
     ],
-    ids=["bridge", "long-bridge", "wheel-and-sdist", "two-payloads", "unlabelled"],
+    ids=["bridge", "long-bridge", "wheel-and-sdist", "two-payloads", "unlabelled"]
+    + ["lock-entries"],
 )
 def test_the_order_of_several_does_not_matter(
     names: tuple[str, ...],
@@ -212,12 +214,15 @@ def test_the_order_of_several_does_not_matter(
 ) -> None:
     """A digest one SBOM states beside another joins the packages of both; a
     list of a release's files does not join its wheels, or a wheel and an
-    sdist."""
+    sdist. Which join, and whether two are said to differ, is of no order."""
+    found = []
     for number, order in enumerate(itertools.permutations(names)):
         merged = _Merged(tmp_path / str(number), caplog, *map(_sbom, order))
         assert len(merged.packages) == packages, order
         assert sorted(sum(merged.contained, [])) == sorted(names)
         assert merged.lines == [] or "foreign-wheels" in names
+        found.append((merged.contained, merged.codes()))
+    assert all(one == found[0] for one in found)
 
 
 @pytest.mark.parametrize(
@@ -242,7 +247,7 @@ def test_packages_of_one_id(
         sboms = [_sbom(name, spdx_id, "urn:t:registry") for name in order]
         merged = _Merged(tmp_path / str(number), caplog, *sboms)
         assert len(merged.packages) == (1 if one else 2)
-        assert sum(merged.contained, []) == sorted(set(names)) or one
+        assert sorted(sum(merged.contained, [])) == sorted(set(names))
         codes = merged.codes()
         assert ("fragment-id-conflict" in codes) is not one
         assert "fragment-hash-conflict" not in codes

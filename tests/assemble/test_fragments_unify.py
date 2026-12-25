@@ -27,6 +27,7 @@ from pitloom.assemble.spdx3 import _fragments_hash_index as hash_index
 from pitloom.assemble.spdx3 import _fragments_props as props
 from pitloom.assemble.spdx3 import _fragments_rewrite as rewrite
 from pitloom.assemble.spdx3 import _fragments_unify as unify
+from pitloom.assemble.spdx3._fragments_hashes import digests_of
 from pitloom.export.spdx3_json import Spdx3JsonExporter, sha256_hash
 from tests._license_graph import fragment_graph, write_fragment
 
@@ -274,15 +275,23 @@ def test_the_smallest_other_digest_of_the_name_is_said(
 ) -> None:
     """Whatever the order: the elements of a document are a set."""
     names = hash_index.NamedDigests()
+
+    def note(name: str | None, digit: str, kind: Any = spdx3.software_File) -> None:
+        element = _file(name, digit, kind)
+        names.note(element, digests_of(element))
+
     for digit in held:
-        names.note(_file("a.py", digit))
-    names.note(_file("b.py", "0"))
-    names.note(_file("a.py", "1", spdx3.software_Package))
-    names.note(_file(None, "2"))
-    names.warn_if_other(_file("a.py", own))
-    names.warn_if_other(_file("a.py"))
-    names.warn_if_other(_file(None, "3"))
-    names.warn_if_other(_file("None", "4"))
+        note("a.py", digit)
+    note("b.py", "0")
+    note("a.py", "1", spdx3.software_Package)
+    note(None, "2")
+    for element in (
+        _file("a.py", own),
+        _file("a.py"),
+        _file(None, "3"),
+        _file("None", "4"),
+    ):
+        names.warn_if_other(element, digests_of(element))
     said = [m.partition("another of that name '")[2][:64] for m in caplog.messages]
     assert said == ([named * 64] if named else [])
 
