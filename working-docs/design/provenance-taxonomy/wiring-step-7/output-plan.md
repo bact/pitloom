@@ -39,18 +39,18 @@ merge of the `licence-families` branch.
 | 7.2c (built) | a dependency concludes, by the same rules | the same, for packages |
 | 7.2d (built) | the settings: the variant (D1), a dependency's licence files (D11) | only when set |
 | 7.2e | the outcome of each root licence file: the `INFO:` line, a custom text, a Git LFS pointer; one rule for file names | stderr; a declared text |
-| 7.2f | a wheel's own licence files, a model folder's | new declared and concluded licences |
-| 7.2g | a Hub model's licence files beside its card | the same, and more requests |
+| 7.2f (after 0.26.0) | a wheel's own licence files, a model folder's | new declared and concluded licences |
+| 7.2g (after 0.26.0) | a Hub model's licence files beside its card | the same, and more requests |
 | 7.3a | claims with `Agrees` on the package, none on the licence element or the relationship | provenance entries |
 | 7.3b | the same for models, datasets, file tags, copyright notices; today's printer deleted | provenance entries |
 | 7.3c | source outcomes of a licence reading | records added |
 | 7.3d | `Resolution-<n>` and `Expansion-<n>` per operand | change steps |
 
-Order: 7.2a, 7.2b, 7.2c, then 7.2d and 7.2e in either order, then
-7.2f and 7.2g (both need 7.2e), then 7.3a to 7.3d (7.3c, 7.3d in either order).
-7.3a needs 7.2b and 7.2c only, so the form need not wait for the Hub; 7.3c needs
-7.2e. `main` is consistent after each: a slice moves whole routes,
-never half of one record. No release leaves `main` before step 9
+Order: 7.2a, 7.2b, 7.2c, then 7.2d and 7.2e in either order, then 7.3a to 7.3d
+(7.3c, 7.3d in either order). 7.2f and 7.2g (both need 7.2e) come after 0.26.0
+(decided 2026-12-25). 7.3a needs 7.2b and 7.2c only, so the form need not wait
+for the Hub; 7.3c needs 7.2e. `main` is consistent after each: a slice moves
+whole routes, never half of one record. No release leaves `main` before step 9
 ([content-facts.md](../wiring-step-2/content-facts.md)), so the forms between
 two slices reach no user.
 

@@ -8,8 +8,9 @@ Read from the SPDX 3 JSON-LD graph alone, with no Pitloom import: the
 declared and concluded licences (``hasDeclaredLicense``,
 ``hasConcludedLicense``), the conflict Annotations of the field
 ``license`` and the provenance of each licence: the keys of the
-``fields`` Annotation on the element itself (``license``,
-``license_concluded``), on the relationship, or on the licence element,
+``fields`` Annotation on the element itself (``license``: a package's
+claims, declared and concluded; ``license_concluded`` in an older SBOM), on
+the relationship, or on the licence element,
 which several packages may share (``shared`` says how many). A record
 also lists the source outcomes on the same three, of any field: an
 outcome names none.
@@ -231,12 +232,16 @@ def _licence_entries(
 
 def _own_entries(fields: Entries) -> list[Any]:
     """The provenance an element's own Annotation gives its licence
-    fields: ``license_concluded`` is the concluded one's."""
+    fields: the concluded one's is ``license_concluded`` in the form before
+    the claim, else the claim of the ``license`` field that Pitloom made."""
     entries = []
     for field, claims in fields.items():
-        role = "concluded" if field.endswith("concluded") else "declared"
-        found = _claims(role, "", "element", field, claims)
-        entries += [{**entry, "shared": 1} for entry in found]
+        for entry in _claims("declared", "", "element", field, claims):
+            keys = entry["keys"]
+            made = (keys.get("asserter"), keys.get("method"))
+            if field.endswith("concluded") or made == ("sbom-tool", "synthesized"):
+                entry["role"] = "concluded"
+            entries.append({**entry, "value": keys.get("value", ""), "shared": 1})
     return entries
 
 

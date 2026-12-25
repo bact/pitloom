@@ -114,18 +114,15 @@ def _merkle_root_entry() -> str:
 
 
 def with_conflict_rules(
-    entries: dict[str, str],
-    metadata: ProjectMetadata,
-    licence: cm.ConflictRecord | None = None,
+    entries: dict[str, str], metadata: ProjectMetadata
 ) -> dict[str, str]:
     """*entries*, the main package's by the SBOM's field name, each of a
     field *metadata* has a conflict of with the rule its value was kept by
     (:func:`~pitloom.assemble.spdx3._conflict_written.with_rule`), as its
-    conflict record says it. That of its *licence* is made of all that the
-    package's sources say, not of a conflict *metadata* holds."""
+    conflict record says it. Not that of its licence, whose record is of all
+    that the package's sources say
+    (:func:`~pitloom.assemble.spdx3._license_package_claims.with_licence_claims`)."""
     ruled = dict(entries)
-    if licence is not None and cm.LICENSE_FIELD in ruled:
-        ruled[cm.LICENSE_FIELD] = with_rule(ruled[cm.LICENSE_FIELD], licence)
     for name, conflicts in metadata.field_conflicts.items():
         if name == cm.LICENSE_FIELD:
             continue
