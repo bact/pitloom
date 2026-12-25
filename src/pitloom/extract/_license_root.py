@@ -338,25 +338,27 @@ def _only_a_text(metadata: ProjectMetadata, caller: RootLicence | None) -> RootL
 
 def _say_differing(
     said: Statements,
-    record: ConflictRecord | None,
+    licences: RootLicences,
     heard: Heard,
     files: Sequence[RootRead],
     project: str,
     recorded: set[str],
-) -> None:
-    """The one line of a licence file of *project* that differs: from its
-    metadata (:func:`say_differing_file`), else, where the *record* says that
-    the licences differ and no conflict within the metadata is *recorded*,
-    from another file (:func:`say_differing_files`)."""
+) -> RootLicences:
+    """The *licences* of *project*, once the one line of a licence file that
+    differs is said: from its metadata (:func:`say_differing_file`), else,
+    where their record says that the licences differ and no conflict within the
+    metadata is *recorded*, from another file (:func:`say_differing_files`)."""
     if not said.disagree:
-        return
+        return licences
     held = [r for r in files if r.source not in [one.source for one in heard.stated]]
     apart_by = partial(_disagree_beside, heard.listed, caller=None)
     if say_differing_file(said.declared, held, project, recorded, apart_by):
-        return
+        return licences
+    record = licences.record
     differ = record is not None and record.no_conclusion == NO_CONCLUSION_DIFFERS
     if differ and not recorded:
         say_differing_files(said.declared, held, project)
+    return licences
 
 
 def _reads_of(main: RootRead | None, heard: Heard) -> list[RootRead]:
@@ -455,6 +457,11 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
     said = with_metadata(
         said, metadata, _reads_of(main, heard), differ, heard.left_out, passed
     )
-    found = _with_record(said, heard.left_out, metadata, differ)
-    _say_differing(said, found.record, heard, files, metadata.name, recorded)
-    return found
+    return _say_differing(
+        said,
+        _with_record(said, heard.left_out, metadata, differ),
+        heard,
+        files,
+        metadata.name,
+        recorded,
+    )
