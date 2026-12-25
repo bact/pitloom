@@ -45,13 +45,6 @@ def _in_default(statement: Statement) -> None:
     next(iter(statement["default"].values()))["note"] = f"seen {_LONE}"
 
 
-def _nested(statement: Statement) -> None:
-    deep: object = _LONE
-    for _ in range(520):  # past what a copy of the value recurses into
-        deep = [deep]
-    next(iter(statement["field"].values()))["note"] = deep
-
-
 def _in_scope(statement: Statement) -> None:
     statement["scope"].setdefault("element", []).append(f"urn:{_LONE}")
 
@@ -79,7 +72,6 @@ def _model(tmp_path: Path) -> dict[str, Any]:
         pytest.param("run", _in_default, id="run-default"),
         pytest.param("run", _in_scope, id="run-scope"),
         pytest.param("fields", _in_claim, id="claim"),
-        pytest.param("fields", _nested, id="nested-claim"),
         pytest.param("fields", _in_key, id="field-name"),
     ],
 )
@@ -181,3 +173,10 @@ def test_only_the_escape_changes(written: str, shown: str | None) -> None:
     assert found == (None if shown is None else form % (schema, shown))
     if found is not None:
         json.dumps(json.loads(found), ensure_ascii=False).encode("utf-8")
+
+
+def test_a_nested_statement_is_changed_too() -> None:
+    """Past the depth a copy of the value recurses to; the merge reads it."""
+    form = '{"schema": "' + SCHEMA_BASE + 'run/1", "n": ' + "[" * 600 + '"%s"'
+    form += "]" * 600 + "}"
+    assert _escape_statement(form % r"\ud800") == form % r"\\ud800"
