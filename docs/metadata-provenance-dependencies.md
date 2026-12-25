@@ -124,11 +124,18 @@ It is read as [any `conflict/2` record](metadata-provenance-project.md#conflicts
 - Where a pin and the lock agree, and another requirement of the package is a
   range that version does not meet (`idna==3.6` and `idna[x]>=4`), the pin is
   `selected` and names the lock in `agrees`.
-- A dependency list read from two files (`setup.py` and `setup.cfg`), or
-  set by a library caller with no claim, does not say which file holds the
-  requirement, and a lock set by one with no claim cannot be named in
-  `agrees`: that conflict is a `conflict/1` record of `dependency_version`,
-  each candidate with a
+- For a dependency list read from two files (`setup.py` and `setup.cfg`, or
+  `pyproject.toml` and either, where the list or the extras are dynamic),
+  the `version` entry and the candidate name the file that states the
+  requirement, and `dependency` each file that states the package. A
+  requirement both state alike, marker and extra included, names the other
+  file in `agrees`.
+- A dependency list, or a locked one, that a library caller gives with no
+  provenance is a claim of the caller: `kind: caller`, the calling script as
+  `source`. One given with a text of the caller's own that is no claim does
+  not say where the requirement is stated, and cannot be named in `agrees`:
+  that conflict is a `conflict/1` record of
+  `dependency_version`, each candidate with a
   [`role`](metadata-provenance.md#conflict-candidate-roles).
 
 A package the lock pins at several versions is left out of the lock's

@@ -42,13 +42,11 @@ A data set's fields but its licence are claims since the pull request
 | --- | --- | --- |
 | licences, every route | `core/legacy_licence_entry.py`, `extract/_license*.py`, `_core_metadata_license.py`, `extract/project/*`, `huggingface_fetch.py`, `_content_claims.py` (`record_licence_claim`), `with_rule` in `A3/_conflict_written.py`, `A3/_document_files.py`, `deps_pypi.py`, `enrich/readme.py`, the default labels in `ai.py`, `_document_model.py`, `dataset.py` | step 7, 7.3a to 7.3d |
 | `conflict/1` of a licence | `A3/_license_conclusion.py`, `_document_conflicts.py`; a full-text licence in `core/field_conflict.py` | step 8, slice 10 |
-| `conflict/1` of a dependency's version | `_as_conflict_1` in `A3/_dep_version_record.py`: a declared list that two files state (`setup.cfg` and `setup.py` against a lock), two locks, a caller's string, a record that breaks a rule; an ordinary project reaches it | no plan names it: typed in 14.1b, before 14.2 |
+| `conflict/1` of a dependency's version | `_as_conflict_1` in `A3/_dep_version_record.py`: two locks, a caller's string, a record that breaks a rule. A declared list that two files state (`setup.cfg` and `setup.py` against a lock) is typed (14.1b, built), so only a library caller reaches it | after question 1 |
 | the other untyped fallbacks of `core/field_conflict.py` (`UntypedConflict`) | a candidate with no typed entry, or a typed record that breaks a rule | after slice 10 and question 1: checked at the start of 14.2 |
-| the note `Version resolved: Project lock file` (item N3) | `_LOCK_NOTE` in `A3/_dep_version_record.py`, for a lock whose entry holds no claim | slice 11. It has no key, so the count cannot see it |
-| `Source: lock file \| Method: resolved_lockfile` | `_DEFAULT_LOCKED_PROVENANCE` in `A3/deps_installed.py`: a caller's locked dependencies with no provenance | no plan names it: typed in 14.1b |
+| the note `Version resolved: Project lock file` (item N3) | `_LOCK_NOTE` in `A3/_dep_version_record.py`, for a lock whose entry holds no claim: a caller's string since 14.1b | slice 11. It has no key, so the count cannot see it |
 | the main package's copyright text; the loom data set's licence; `hf.license_name` and `hf.license_raw` of the Hub's `extra_data` | `extract/copyright_notices.py`, `_loom_claims.py`, `_loom_dataset_meta.py`, `extract/remote/_hub_claims.py` | step 7, 7.3b |
-| the rest of the Hub's `extra_data` entry | `extract/remote/_hub_part_claims.py`: kept for `hf.url`, whose run-record default is ruled and not built | no plan names it: 14.1b |
-| `dependencies`, replaced before it is written | `extract/project/poetry.py`, `_pyproject_fields.py`, by `field_origin.field_provenance` | no output; they call a printer 14.5 deletes: 14.1b |
+| the rest of the Hub's `extra_data` entry | `extract/remote/_hub_part_claims.py`: kept for `hf.url`, whose run-record default is ruled and not built | 14.1b, after 7.3b and 9.5b |
 | a model's name cut from an entry that is no claim | `cut_name_entry` in `core/model_name_entry.py` | question 1: only a caller's string reaches it |
 | a library caller's own string | anything that is no typed claim falls into `legacy` (`A3/_provenance_encoders.py`, `fields_statement`) | open: question 1 below |
 
@@ -150,7 +148,7 @@ one element can hold both comment forms.
 | --- | --- | --- | --- |
 | 14.0 | the count sees the hand-written strings and the `conflict/1` names; unused functions go | none | nothing |
 | 14.1 | each use of the parser that decides something gets a typed replacement (the table above) | none | 7.3; question 1 for two of them |
-| 14.1b | the writers no plan named get a claim, or go: the version conflict with no typed candidate, the default entry of a caller's locked dependencies, the `hf.url` entry, the two replaced `dependencies` entries | those records | question 1 for a caller's string |
+| 14.1b | the writers no plan named get a claim, or go. Built: a version in a list of two files, a caller's declared or locked dependencies with no provenance (`caller`, `originator`), the two replaced `dependencies` entries. Left: the `hf.url` entry, blocked by 7.3b (the licence parts of `_hub_part_claims.py`) and 9.5b (`_run_record*.py`, where its default goes) | those records | question 1 for a caller's string |
 | 14.2 | the writer sinks: the `legacy` branch, the old comment line, the builder and model of `conflict/1` | none: byte-identical | slices 10 and 11, 7.3, 14.1b, question 1 |
 | 14.3 | the entry module renamed (85 files of `src`, 141 with tests and scripts), alone | none | 14.2 |
 | 14.4 | the merge readers; the string parser moves into the credential check | for old input only | 14.3 |
