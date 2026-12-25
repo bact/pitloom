@@ -129,8 +129,6 @@ _NO_ROW = {
     "core/stated_licence.py": "the record a reader makes",
     "_loom_dataset_meta.py": "a caller's own word",
     "assemble/spdx3/_license_package_claims.py": "writes what a reader recorded",
-    "assemble/spdx3/ai.py": "writes what a reader recorded",
-    "assemble/spdx3/dataset.py": "writes what a reader recorded",
     "assemble/spdx3/deps_originator.py": "the origin of a dependency's record",
     "extract/_license.py": "reads what a reader recorded",
     "extract/_license_entries.py": "the helpers that record a source",

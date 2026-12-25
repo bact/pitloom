@@ -25,10 +25,6 @@ from pitloom.assemble.spdx3._license_conclusion import attach_package_licenses
 from pitloom.assemble.spdx3._license_elements import LicenceDoc, license_element
 from pitloom.assemble.spdx3._license_package_claims import with_licence_claims
 from pitloom.assemble.spdx3._license_relationship import build_license_relationship
-from pitloom.assemble.spdx3.provenance import (
-    is_license_concluded,
-    parse_provenance_value,
-)
 from pitloom.core.licence_settings import DEFAULT_LICENSE_VARIANT, LicenseVariant
 from pitloom.core.stated_licence import StatedLicence, joined_licences
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
@@ -58,15 +54,13 @@ def _mapped_elements(
 def add_stated_license(
     license_id: str,
     package_spdx_id: str,
-    entry: str,
     doc: LicenceDoc,
     exporter: Spdx3JsonExporter,
 ) -> list[tuple[str, spdx3.Element]]:
     """Build the element of the licence *license_id* of a model or a dataset
-    and its relationship from *package_spdx_id*, declared or concluded by
-    *entry*, add the relationship to *exporter* and return the licence
-    elements, sorted by id, then the relationship, each labelled for the display-text
-    warning
+    and its ``hasDeclaredLicense`` from *package_spdx_id*, add the
+    relationship to *exporter* and return the licence elements, sorted by id,
+    then the relationship, each labelled for the display-text warning
     (:data:`~pitloom.assemble.spdx3._display_text.LICENSE`,
     :data:`~pitloom.assemble.spdx3._display_text.LICENSE_RELATIONSHIP`);
     none when it states no licence. Neither holds provenance: the claim of
@@ -74,19 +68,14 @@ def add_stated_license(
     (:func:`~pitloom.assemble.spdx3._license_package_claims.\
 with_stated_licences`).
 
-    ``hasDeclaredLicense``: a source is the element's own statement, and with
-    no *entry* (``""``) the metadata states it and does not say where.
-    ``hasConcludedLicense`` for an *entry* that names no source
-    (:func:`~pitloom.assemble.spdx3.provenance.is_license_concluded`), which
-    only a library caller gives. The licences of the main package and of a
-    dependency are built by
+    Whoever states it, it is stated: by the element's own metadata, or by a
+    library caller. The licences of the main package and of a dependency, of
+    which one may be concluded, are built by
     :mod:`pitloom.assemble.spdx3._license_conclusion`."""
     found = license_element(license_id, "", doc, exporter)
     if found is None:
         return []
     kind = spdx3.RelationshipType.hasDeclaredLicense
-    if entry and is_license_concluded(parse_provenance_value(entry)):
-        kind = spdx3.RelationshipType.hasConcludedLicense
     rel = build_license_relationship(package_spdx_id, found, kind, doc)
     exporter.add_relationship(rel)
     element = exporter.object_set.find_by_id(found.spdx_id)

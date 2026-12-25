@@ -254,15 +254,11 @@ _KINDS = pytest.mark.parametrize("kind", ["ai_AIPackage", "dataset_DatasetPackag
 
 @_KINDS
 @pytest.mark.parametrize(
-    ("words", "relationship"),
-    [("Source: my notes", "hasDeclaredLicense"), ("I asked", "hasConcludedLicense")],
-    ids=["source", "no-source"],
+    "words", ["Source: my notes", "I asked"], ids=["source", "no-source"]
 )
-def test_a_library_callers_words_are_the_callers_claim(
-    kind: str, words: str, relationship: str
-) -> None:
-    """Nothing is read out of the words; what is declared or concluded is as
-    it was."""
+def test_a_library_callers_words_are_the_callers_claim(kind: str, words: str) -> None:
+    """Nothing is read out of the words: a licence is declared whether or
+    not they name a source."""
     graph = _one(kind, words)
     assert _claims(graph, kind) == [
         {
@@ -276,7 +272,7 @@ def test_a_library_callers_words_are_the_callers_claim(
             "value": "MIT",
         }
     ]
-    assert _relationships(graph) == [relationship]
+    assert _relationships(graph) == ["hasDeclaredLicense"]
 
 
 @_KINDS
@@ -293,13 +289,9 @@ def test_a_library_callers_own_claim_is_kept(kind: str) -> None:
 
 
 @_KINDS
-@pytest.mark.parametrize(
-    ("entry", "relationship"),
-    [(None, "hasDeclaredLicense"), (" ", "hasConcludedLicense")],
-    ids=["absent", "blank"],
-)
+@pytest.mark.parametrize("entry", [None, " "], ids=["absent", "blank"])
 def test_a_licence_given_with_no_entry_is_the_callers(
-    kind: str, entry: str | None, relationship: str
+    kind: str, entry: str | None
 ) -> None:
     """Every reader records its source, so only a caller leaves it out."""
     graph = _one(kind, entry, "MIT License")
@@ -312,7 +304,7 @@ def test_a_licence_given_with_no_entry_is_the_callers(
         "value": "MIT",
     }.items()  # fmt: skip
     assert "note" not in claim
-    assert _relationships(graph) == [relationship]
+    assert _relationships(graph) == ["hasDeclaredLicense"]
 
 
 @_KINDS

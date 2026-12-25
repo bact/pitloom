@@ -14,7 +14,7 @@ package, 7.3a), [output-plan-form.md](output-plan-form.md) (the plan, 7.3b),
 
 **Status:** built, slice 7.3b. The choices below are **taken, owner to
 confirm**. No licence, relationship, conflict record or stderr line of the
-fixtures changed.
+fixtures changed; one relationship of a library caller did (below).
 
 ## What was built
 
@@ -32,18 +32,17 @@ fixtures changed.
   claim and no mark (step 4, Q5).
 - The key `Narrowed-From`, never released, is gone: a family is a claim of its
   own beside its member's.
+- A model's or a dataset's licence is always `hasDeclaredLicense`. One a library
+  caller gave with a provenance text that names no source was concluded; question
+  9 B makes a caller's licence declared, so `is_license_concluded` is gone. A
+  caller's `license_concluded=` of a project, and what a fragment concludes, stay
+  concluded.
 
-## Two deletions that had to wait
+## A deletion that had to wait
 
-1. **`core/legacy_licence_entry.py` and `LicenceForm` stay.** The plan deletes
-   them here, but `conflict/1` copies their strings for a package, and its form
-   is slice 10 of step 8.
-2. **`is_license_concluded` stays, with one caller.** A model's or a dataset's
-   licence whose caller gave a provenance text that names no `Source:` is written
-   as `hasConcludedLicense`. Question 9 B makes a caller's licence declared; this
-   slice may move no relationship. Its claim is the caller's (`sbom-author`),
-   and the relationship is as before. **For the owner:** declare it, and
-   delete the function.
+`core/legacy_licence_entry.py` and `LicenceForm` stay. The plan deletes them here,
+but `conflict/1` copies their strings for a package, and its form is slice 10 of
+step 8.
 
 ## Taken, owner to confirm
 

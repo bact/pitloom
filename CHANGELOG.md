@@ -313,6 +313,8 @@ and this project adheres to
   ([#000])
 - The licence of a model, a dataset or a source file is a claim on it, and a
   copyright text one for each licence file, of a dependency too ([#000])
+- A model's or dataset's licence that a library caller gives is declared, not
+  concluded, when its provenance names no source ([#000])
 
 ### Fixed
 

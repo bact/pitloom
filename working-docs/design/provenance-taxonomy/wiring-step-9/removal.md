@@ -79,7 +79,6 @@ lists still has no `version` entry (question 1).
 
 | Use | Decides | Whose |
 | --- | --- | --- |
-| `is_license_concluded` | declared or concluded, for a model's or a dataset's licence whose caller's string names no source | open: [why](../wiring-step-7/licence-claim-form-models.md#two-deletions-that-had-to-wait) |
 | `_entry_rank` in `core/evidence.py` | whether a new fact replaces the one held | 14.1 |
 | `_is_high_signal` | what `detail = "minimal"` keeps | 14.1 |
 | `extract/_license.py` `stating_file` | the file a message names | 7.3 |

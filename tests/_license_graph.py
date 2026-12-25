@@ -205,7 +205,6 @@ def two_packages(
         add_stated_license(
             value,
             require_spdx_id(package),
-            entry,
             (ci, "pkgs", doc_uuid),
             exporter,
         )

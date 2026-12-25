@@ -241,9 +241,8 @@ def add_dataset_license(
     doc: LicenceDoc,
     exporter: Spdx3JsonExporter,
 ) -> list[tuple[str, spdx3.Element]]:
-    """The ``hasDeclaredLicense`` (``hasConcludedLicense`` for an entry
-    with no source) from *dataset_pkg* to each licence *meta* states,
-    in order; the licence elements and relationships, labelled for the
+    """The ``hasDeclaredLicense`` from *dataset_pkg* to each licence
+    *meta* states, in order; the licence elements and relationships, labelled for the
     display-text warning. Their claims are the dataset's
     (:func:`written_provenance`). Nothing when *meta* states no licence.
     *doc* is the creation info, document name and uuid."""
@@ -251,11 +250,10 @@ def add_dataset_license(
         return []
     further = meta.further_licenses.texts if meta.further_licenses else ()
     dataset_id = require_spdx_id(dataset_pkg)
-    entry = meta.provenance.get(cm.LICENSE_FIELD, "")
     return [
         labelled
         for licence in (meta.license, *further)
-        for labelled in add_stated_license(licence, dataset_id, entry, doc, exporter)
+        for labelled in add_stated_license(licence, dataset_id, doc, exporter)
     ]
 
 

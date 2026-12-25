@@ -477,4 +477,4 @@ file, so the surviving header path is proven untouched.
 | `tests/assemble/test_license_detection.py`, `tests/assemble/test_license_normalization.py` | Unit tests for `_license.py` utilities (split from the former `tests/test_license.py`; see `cli-test-coverage-roadmap.md`) |
 | `tests/core/generator/test_generator_project_enrichment.py`, `tests/core/generator/test_generator_project_structure.py` | End-to-end licence export tests with fixture files (split from the former `tests/test_generator.py`; see `cli-test-coverage-roadmap.md`) |
 | `tests/assemble/test_license_files_not_listed.py` | Declared `[project.license-files]` yield no SBOM element (library, Hatchling hook, vendored real-world fixtures) |
-| `tests/assemble/test_deps_license.py` | Unit tests for `add_stated_license()`/`is_license_concluded()`/`license_element()`, split out of `test_deps_enrichment_pypi_fallback.py` to stay under the file-size soft limit |
+| `tests/assemble/test_deps_license.py` | Unit tests for `add_stated_license()`/`license_element()`, split out of `test_deps_enrichment_pypi_fallback.py` to stay under the file-size soft limit |

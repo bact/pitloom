@@ -258,7 +258,6 @@ def test_license_key_matches_what_a_build_indexes() -> None:
         add_stated_license(
             value,
             f"https://x/1#Package-{i}",
-            "Source: x",
             (ci, "drift", doc_uuid),
             exporter,
         )

@@ -4,9 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Unit tests for ``pitloom.assemble.spdx3.deps_license`` -- license-element
-creation/truncation, declared-vs-concluded classification, the two-candidate
-conflict rules (``NOASSERTION`` never conflicts, ``NONE`` does against a real
-licence), and the defensive relationship-build raise.
+creation/truncation, the two-candidate conflict rules (``NOASSERTION`` never
+conflicts, ``NONE`` does against a real licence), and the defensive
+relationship-build raise.
 
 See also: test_deps_enrichment_originator_license.py for the
 higher-level, pipeline-integration license tests.
@@ -28,10 +28,6 @@ from pitloom.assemble.spdx3._license_elements import (
 )
 from pitloom.assemble.spdx3._license_relationship import build_license_relationship
 from pitloom.assemble.spdx3.deps_license import add_stated_license
-from pitloom.assemble.spdx3.provenance import (
-    is_license_concluded,
-    parse_provenance_value,
-)
 from pitloom.core.license_text_ref import text_ref
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.export.spdx3_json import Spdx3JsonExporter
@@ -73,57 +69,17 @@ def test_a_licence_element_has_a_short_name(value: str, name: str) -> None:
     assert license_text.simplelicensing_licenseText == value
 
 
-@pytest.mark.parametrize(
-    ("provenance", "concluded"),
-    [
-        ("Source: pyproject.toml | Field: project.license", False),
-        # How a value was read does not change whose statement it is.
-        ("Source: pyproject.toml | Field: x | Method: licenseid_detection", False),
-        ("Source: LICENSE | Method: licenseid_detection | Tool: licenseid==1", False),
-        ("Source: CITATION.cff | Field: license", False),
-        ("Source: codemeta.json | Field: license", False),
-        ("Source: README.md | Method: yaml_frontmatter", False),
-        ("Source: model.pt2 | Field: extra/license", False),
-        (
-            "Source: Hugging Face Hub | File: LICENSE | Method: licenseid_detection",
-            False,
-        ),
-        ("Source: demo-1.0.dist-info | File: METADATA", False),
-        ("Source: deployed package metadata | Package: dep", False),
-        ("Source: installed metadata | Package: dep", False),
-        ("Source: installed metadata | Package: dep | Field: Classifier", False),
-        ("Source: PyPI JSON API | Package: dep", False),
-        ("Source: PyPI JSON API (cached) | Package: dep", False),
-        ("Field: license", True),  # no source: nobody's statement
-    ],
-)
-def test_is_license_concluded_only_without_a_source(
-    provenance: str, concluded: bool
-) -> None:
-    assert is_license_concluded(parse_provenance_value(provenance)) is concluded
-
-
-@pytest.mark.parametrize(
-    ("entry", "kind"),
-    [
-        ("Source: pyproject.toml | Field: x", "hasDeclaredLicense"),
-        ("", "hasDeclaredLicense"),
-        # A library caller's words that name no source.
-        ("Field: license", "hasConcludedLicense"),
-    ],
-    ids=["source", "no-entry", "no-source"],
-)
-def test_a_stated_licence_is_one_relationship(entry: str, kind: str) -> None:
+def test_a_stated_licence_is_one_relationship() -> None:
     """The licence of a model or a dataset: its element and one relationship,
-    neither with provenance; nothing for a blank value."""
+    declared, neither with provenance; nothing for a blank value."""
     exporter, ci, doc_uuid = new_document("one")
     doc = (ci, "one", doc_uuid)
-    assert not add_stated_license(" ", "https://x/1#P", entry, doc, exporter)
-    found = add_stated_license("MIT", "https://x/1#P", entry, doc, exporter)
+    assert not add_stated_license(" ", "https://x/1#P", doc, exporter)
+    found = add_stated_license("MIT", "https://x/1#P", doc, exporter)
     (_, element), (_, relationship) = found
     assert isinstance(element, spdx3.simplelicensing_LicenseExpression)
     assert isinstance(relationship, spdx3.Relationship)
-    assert relationship.relationshipType == getattr(spdx3.RelationshipType, kind)
+    assert relationship.relationshipType == spdx3.RelationshipType.hasDeclaredLicense
     assert not [e for e in graph_of(exporter) if e["type"] == "Annotation"]
 
 

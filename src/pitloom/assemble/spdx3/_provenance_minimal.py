@@ -193,19 +193,6 @@ def _is_high_signal(entry: dict[str, str]) -> bool:
     return not _names_transparent(_source_name(entry))
 
 
-def is_license_concluded(entry: dict[str, str]) -> bool:
-    """Whether a licence from the parsed provenance *entry* is concluded,
-    not declared: only when the entry names no source (a licence with no
-    entry at all is declared, which the caller tells). Every source -- a
-    manifest, an in-package file (``LICENSE``, ``CITATION.cff``, a model
-    card), an AI model file's own metadata, a dependency's PyPI record or
-    installed metadata -- is the package's own statement, so declared,
-    however it was read (a ``Method``, such as LicenseID detection of a
-    ``LICENSE`` file, does not change whose statement it is).
-    """
-    return not _source_name(entry)
-
-
 def filter_high_signal(
     provenance: dict[str, str], *, of_dataset: bool = False
 ) -> dict[str, str]:

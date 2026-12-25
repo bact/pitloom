@@ -194,3 +194,15 @@ def test_a_dependencys_copyright_has_a_claim_for_each_file(
         " | Basis: declared"
         for name in (names[0], names[2])
     ]
+    # The package takes the claims where its entries are collected, and the
+    # text with or without them.
+    monkeypatch.setattr(deps_mod, "get_pkg_metadata", lambda _name: meta)
+    entries: dict[str, str] = {}
+    for given in (entries, None):
+        package, ci, doc_uuid, exporter = _package()
+        _enrich_from_installed(
+            "mypkg", package, ci, "claimtest", doc_uuid, exporter,
+            offline=True, entries=given,
+        )  # fmt: skip
+        assert package.software_copyrightText == found[0]
+    assert entries["copyright_text"] == found[1]

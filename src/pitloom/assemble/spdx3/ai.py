@@ -54,7 +54,6 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.annotation_id import annotation_id
-from pitloom.core.claim import LICENSE_FIELD
 from pitloom.core.models import build_relationship
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.enrich.base import EnrichmentResult
@@ -87,8 +86,8 @@ def add_model_license(
     doc: LicenceDoc,
     exporter: Spdx3JsonExporter,
 ) -> list[tuple[str, spdx3.Element]]:
-    """Build the element of each licence *ai_model* states and its declared
-    or concluded relationship; return them, labelled for
+    """Build the element of each licence *ai_model* states and its
+    ``hasDeclaredLicense`` relationship; return them, labelled for
     :func:`finish_ai_package`
     (:func:`~pitloom.assemble.spdx3.deps_license.add_stated_license`).
     *doc* is the creation info, document name and uuid. Their claims are the
@@ -97,13 +96,10 @@ package_provenance`)."""
     if not ai_model.license:
         return []
     further = ai_model.further_licenses.texts if ai_model.further_licenses else ()
-    entry = ai_model.provenance.get(LICENSE_FIELD, "")
     return [
         labelled
         for licence in (ai_model.license, *further)
-        for labelled in add_stated_license(
-            licence, package_spdx_id, entry, doc, exporter
-        )
+        for labelled in add_stated_license(licence, package_spdx_id, doc, exporter)
     ]
 
 

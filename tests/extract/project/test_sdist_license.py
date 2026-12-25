@@ -24,7 +24,6 @@ from pathlib import Path
 import pytest
 
 from pitloom.assemble.spdx3.provenance import (
-    is_license_concluded,
     parse_provenance_value,
 )
 from pitloom.core.project import ProjectMetadata
@@ -198,7 +197,6 @@ def test_licence_sources_as_a_directory_reads_them(
     assert provenance is not None
     entry = parse_provenance_value(provenance)
     assert entry["source"] == source and entry["file"] == f"{_TOP}.tar.gz"
-    assert not is_license_concluded(entry)
 
 
 def test_a_stated_licence_and_a_differing_file_are_both_declared(
