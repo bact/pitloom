@@ -364,10 +364,7 @@ def _declared_of(
     main, listed, stated = heard.main, heard.listed, heard.stated
     # a licence before a family (``BSD License``), which is none
     names = [r.statement.expression for r in stated if r.statement.expression]
-    others = sorted(
-        (r for r in stated if r.declares), key=lambda r: states_proprietary(r.statement)
-    )
-    names += [r.licence.value for r in others]
+    names += [r.licence.value for r in stated if r.declares]
     named = next(iter(names), None)
     if listed:
         named = ", ".join(r.licence.value for r in listed)
