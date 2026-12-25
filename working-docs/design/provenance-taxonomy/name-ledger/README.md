@@ -67,7 +67,8 @@ Later the same day, some in place of an earlier ruling:
 
 Accepted by the owner on 2026-12-25, as the ledger then stood:
 
-- each of the 291 names taken, those that break the naming rule too;
+- each of the 291 names taken, those that break the naming rule too
+  (`extra_data.hf.license_raw`, listed by mistake then, is none);
 - each of the 7 names proposed (`property.type_members` as
   `property.type_member` is one).
 
@@ -137,7 +138,7 @@ then run it by hand.
 
 ## Names that break the naming rule
 
-None is open: each that breaks it is kept, or is to change, by a ruling.
+None is open: a ruling keeps each that breaks it, or is to change it.
 
 ## What the ledger does not say
 
@@ -163,6 +164,10 @@ None is open: each that breaks it is kept, or is to change, by a ruling.
   `extra_data.hf.license_name`, `extra_data.hf.license_raw`,
   `property.keras_version`. The check fails when the code no longer leaves one
   out.
+- The field of a conflict record a merge writes is the name of the SPDX property
+  in snake_case, but for the few the code names (`version`, `download_url`). So
+  it can be the name of any property, such as `package_url`, `file_kind` or
+  `supplied_by`, and is not listed.
 - Known limit: a map of entries written through a function held as a value or
   through `__setitem__` is neither read nor said under the places not read.
 - Not listed, as no name of a record: the words of a value's strength (never

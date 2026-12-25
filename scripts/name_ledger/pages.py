@@ -157,7 +157,8 @@ def _breaks(names: tuple[Name, ...], rows: _Rows) -> list[list[str]]:
             title = kind_of(name.kind).title
             body.append([f"`{name.name}`", title, problem, row.note])
     if not body:
-        return [_wrap("None is open: each that breaks it is kept, or is to change, by a ruling.")]
+        said = "None is open: a ruling keeps each that breaks it, or is to change it."
+        return [_wrap(said)]
     head = ["Name", "What it is", "Breaks the rule", "Recommended"]
     return [_wrap("Open: the owner has yet to rule on each."), _table(head, body)]
 
@@ -227,7 +228,8 @@ _ACCEPTED: Final = (
     (
         "Accepted by the owner on 2026-12-25, as the ledger then stood:",
         (
-            "each of the 291 names taken, those that break the naming rule too;",
+            "each of the 291 names taken, those that break the naming rule too "
+            "(`extra_data.hf.license_raw`, listed by mistake then, is none);",
             "each of the 7 names proposed (`property.type_members` as "
             "`property.type_member` is one).",
         ),
@@ -283,6 +285,10 @@ _LIMITS: Final = (
     "Left out, as the reading finds it and no code writes it: "
     + ", ".join(f"`{one.name}`" for one in EXCLUDED)
     + ". The check fails when the code no longer leaves one out.",
+    "The field of a conflict record a merge writes is the name of the SPDX "
+    "property in snake_case, but for the few the code names (`version`, "
+    "`download_url`). So it can be the name of any property, such as "
+    "`package_url`, `file_kind` or `supplied_by`, and is not listed.",
     "Known limit: a map of entries written through a function held as a value "
     "or through `__setitem__` is neither read nor said under the places not "
     "read.",
