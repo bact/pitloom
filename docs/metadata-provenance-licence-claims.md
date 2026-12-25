@@ -49,8 +49,8 @@ declared, then one for the licence concluded.
   claim that stands for the one kept says the `rule` (`source-order`).
 - **A licence of a library caller** is the caller's claim (`kind: caller`,
   `asserter: sbom-author`), declared or concluded; its `location` is the
-  argument that gave it (`license_name`, `license_concluded`), its `note` the
-  provenance text the caller gave. A claim the caller gave is kept as it is,
+  argument that gave it (`license_name`, `license_concluded`).
+  A claim the caller gave is kept as it is,
   with the licence as recorded in `value`, and how a whole licence text was
   matched when it says nothing of it; one that cannot be read, that breaks a
   rule or is of another licence than the argument's stops the run
