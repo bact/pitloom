@@ -21,6 +21,8 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_merged_sbom, generate_project_sbom
+from pitloom.assemble.spdx3.provenance import ENRICHMENT_SCHEMA_URL
+from pitloom.core.annotation_id import statement_kind
 from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2
 from tests._lfs import lfs_pointer_bytes
 from tests._license_graph import fragment_graph, write_fragment
@@ -67,9 +69,10 @@ def _document(*said: _Said, ns: str = _NS) -> dict[str, Any]:
         }
     )
     for number, subject, statement, *digest in said:
+        kind = filter(None, [statement_kind(statement)])
         annotation = {
             "type": "Annotation",
-            "spdxId": f"{ns}#Annotation-{number}",
+            "spdxId": f"{ns}#{'-'.join(['Annotation', *kind, str(number)])}",
             "annotationType": "other",
             "contentType": "application/json",
             "subject": f"{ns}#{subject}",
@@ -100,7 +103,7 @@ def _statements(sbom: str) -> list[tuple[str, str, str]]:
             e["statement"],
         )
         for e in json.loads(sbom)["@graph"]
-        if e["type"] == "Annotation" and "#RunRecord-" not in e["spdxId"]
+        if e["type"] == "Annotation" and "#Annotation-run-" not in e["spdxId"]
     )
 
 
@@ -145,10 +148,10 @@ _BOTH_ORDERS = pytest.mark.parametrize("swap", [False, True], ids=["AB", "BA"])
                 ("Q", _fields(a=_CLAIM, b=_OTHER)),
             ],
         ),
-        # Two kinds of statement about one element.
+        # Two kinds of statement about one element, each with its count.
         (
             [(1, "P", _note("p"))],
-            [(1, "P", _fields(a=_CLAIM)), (2, "P", _note("p"))],
+            [(1, "P", _fields(a=_CLAIM)), (1, "P", _note("p"))],
             [("P", _note("p")), ("P", _fields(a=_CLAIM))],
         ),
         # Another numbering, and a statement no other one is.
@@ -241,6 +244,40 @@ def test_a_renamed_annotation_stays_in_its_namespace(tmp_path: Path) -> None:
         ("Annotation-3", "Q", _note("q")),
     ]
     assert f'"{_NS}#Annotation-3"' in merged
+
+
+@pytest.mark.parametrize(
+    ("schema", "kind", "renamed"),
+    [
+        (FIELDS_SCHEMA_V2, "fields", "Annotation-fields-1"),
+        (ENRICHMENT_SCHEMA_URL, "enrichment", "Annotation-enrichment-1"),
+        # Neither is a record of Pitloom's.
+        (ENRICHMENT_SCHEMA_URL, "fields", "Annotation-1"),
+        ("https://example.org/note/1", "fields", "Annotation-1"),
+    ],
+    ids=["fields", "enrichment", "other-kind", "other-tool"],
+)
+def test_a_renamed_annotation_has_the_id_of_its_kind(
+    tmp_path: Path, schema: str, kind: str, renamed: str
+) -> None:
+    """Also where the inputs give it an id of another form."""
+    documents = []
+    for subject in "PQ":
+        said = {"schema": schema, "kind": kind, "field": {"a": subject}}
+        documents.append(_document((0, subject, json.dumps(said))))
+        documents[-1]["@graph"][-1]["spdxId"] = f"{_NS}#Annotation-held"
+    ids = [spdx_id for spdx_id, _, _ in _statements(_merged(tmp_path, *documents))]
+    assert ids == sorted(["Annotation-held", renamed])
+
+
+def test_a_record_whose_id_a_package_holds_keeps_its_kind(tmp_path: Path) -> None:
+    said = {"schema": FIELDS_SCHEMA_V2, "kind": "fields", "field": {"a": "x"}}
+    first, second = _document(), _document((1, "P", json.dumps(said)))
+    package = next(e for e in first["@graph"] if e["type"] == "software_Package")
+    held = {**package, "spdxId": f"{_NS}#Annotation-fields-1", "name": "held"}
+    first["@graph"].append(held)
+    ids = [spdx_id for spdx_id, _, _ in _statements(_merged(tmp_path, first, second))]
+    assert ids == ["Annotation-fields-2"]
 
 
 @_BOTH_ORDERS

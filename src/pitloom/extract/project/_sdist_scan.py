@@ -15,14 +15,17 @@ from __future__ import annotations
 
 import functools
 import logging
+import posixpath
 import tarfile
 import zipfile
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import IO, NamedTuple
 
 from pitloom.core.archive_member_names import file_members, zip_file_members
 from pitloom.core.file_hash import DigestHasher, FileDigests, digest_fields
+from pitloom.core.lfs_pointer import say_license_pointer
 from pitloom.core.project import ProjectFile
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
 from pitloom.extract._license_detect import (
@@ -147,15 +150,16 @@ def _top_directory(names: list[str], members: tuple[str, ...]) -> str | None:
     return next((t for m in members for t, base in roots if base == m), None)
 
 
-def _licence_member_names(names: list[str]) -> set[str]:
+def _licence_member_names(names: list[str], archive: str) -> set[str]:
     """The licence sources (:func:`~pitloom.extract._license_detect.\
 license_source_names`) among the root-level members of the project's top
     directory: the one holding the first root-level ``PKG-INFO``, else
     ``pyproject.toml``, else ``setup.cfg``, in archive order, as
-    :func:`_scan` picks those."""
+    :func:`_scan` picks those. *archive* names the sdist, for the warning of
+    too many."""
     top = _top_directory(names, ROOT_MEMBERS)
     basenames = [base for t, base in filter(None, map(_root_parts, names)) if t == top]
-    return {f"{top}/{base}" for base in license_source_names(basenames)}
+    return {f"{top}/{base}" for base in license_source_names(basenames, archive)}
 
 
 def _project_path(name: str, strip_top: str | None) -> str:
@@ -190,6 +194,22 @@ def _wanted_root(name: str, basename: str, members: ArchiveMembers) -> bool:
     )
 
 
+def _keep_licence(
+    content: bytes | Cap, digest: FileDigests, name: str, archive: str
+) -> dict[str, bytes]:
+    """The bytes of the licence source *name* of *archive*, by its basename;
+    none of one over the cap, warned about, nor of a Git LFS pointer, said."""
+    basename = name.rsplit("/", 1)[-1]
+    if isinstance(content, Cap):
+        warn_archive_member_over_cap(log, content, archive, name)
+        return {}
+    if digest.lfs_pointer is not None:
+        shown = f"{Path(archive).name}:{basename}"
+        say_license_pointer(shown, once=f"{archive}:{name}", shipped=True)
+        return {}
+    return {basename: content}
+
+
 def _scan(
     entries: Iterator[_Entry],
     *,
@@ -200,9 +220,9 @@ def _scan(
     :data:`ROOT_MEMBERS` basename, archive order deciding a tie between
     two top-level directories, and the licence sources of
     :func:`_licence_member_names` (one over the cap warned about, as
-    *archive*'s file name:name, and left out; a Git LFS pointer left out
-    quietly). A file keeps its own digests, a pointer's too, as the archive
-    holds it, flagged (``lfs_pointer``). Repeats of one name never get here:
+    *archive*'s file name:name, and left out; so is a Git LFS
+    pointer, said). A file keeps its own digests, a pointer's too, as the
+    archive holds it, flagged (``lfs_pointer``). Repeats of one name never get here:
     :func:`~pitloom.core.archive_member_names.file_members` keeps the
     last, as unpacking leaves it. With *root_only*, open only the root
     members and list no files or licence sources. Files come in archive
@@ -212,26 +232,21 @@ def _scan(
     (none: no strip); a member outside it keeps its name."""
     entries_list = list(entries)
     strip_top = _top_directory([e[0] for e in entries_list], (PKG_INFO,))
-    licence_names = (
-        set() if root_only else _licence_member_names([e[0] for e in entries_list])
-    )
+    names = [] if root_only else [e[0] for e in entries_list]
+    licence_names = _licence_member_names(names, archive)
     members = ArchiveMembers({}, [], {})
     for name, open_member in entries_list:
         basename = name.rsplit("/", 1)[-1]
         wanted = _wanted_root(name, basename, members)
-        if root_only and not wanted:
-            continue
-        stream = open_member()
+        stream = open_member() if wanted or not root_only else None
         if stream is None:
             continue
         keep = wanted or name in licence_names
         content, digest = _read_member(stream, _keep_for(basename) if keep else None)
         if wanted and content is not None:
             members.root[basename] = content
-        elif isinstance(content, Cap):
-            warn_archive_member_over_cap(log, content, archive, name)
-        elif content is not None and digest.lfs_pointer is None:
-            members.licence[basename] = content
+        elif content is not None:
+            members.licence.update(_keep_licence(content, digest, name, archive))
         if not root_only:
             members.files.append(
                 ProjectFile(
@@ -260,15 +275,41 @@ def _zip_entries(
         yield name, functools.partial(zf.open, info)
 
 
+@contextmanager
+def _opened(
+    sdist_path: Path, logger: logging.Logger | None
+) -> Iterator[Iterator[_Entry]]:
+    """The files of the archive *sdist_path*, open while in the context."""
+    if sdist_path.name.lower().endswith(".zip"):
+        with zipfile.ZipFile(sdist_path, "r") as zf:
+            yield _zip_entries(zf, logger, sdist_path.name)
+        return
+    with tarfile.open(sdist_path, "r:*") as tf:
+        yield _tar_entries(tf, logger, sdist_path.name)
+
+
 def scan_archive(sdist_path: Path, *, root_only: bool = False) -> ArchiveMembers:
     """Scan the archive's members under their normalised names. Member-name
     warnings come from the full scan only: a *root_only* read serves
     ``--verbose`` source reporting, whose run reads the archive in full."""
-    logger = None if root_only else log
-    if sdist_path.name.lower().endswith(".zip"):
-        with zipfile.ZipFile(sdist_path, "r") as zf:
-            entries = _zip_entries(zf, logger, sdist_path.name)
-            return _scan(entries, root_only=root_only, archive=str(sdist_path))
-    with tarfile.open(sdist_path, "r:*") as tf:
-        entries = _tar_entries(tf, logger, sdist_path.name)
+    with _opened(sdist_path, None if root_only else log) as entries:
         return _scan(entries, root_only=root_only, archive=str(sdist_path))
+
+
+def read_named_member(sdist_path: Path, file: str) -> bytes | None:
+    """The bytes of *file*, a path in the project the archive *sdist_path*
+    holds, that its metadata names as the licence; ``None`` when it has no such
+    file or one over the cap, warned about."""
+    path = posixpath.normpath(file)
+    with _opened(sdist_path, None) as found:
+        entries = dict(found)
+        name = f"{_top_directory(list(entries), ROOT_MEMBERS)}/{path}"
+        stream = entries[name]() if name in entries else None
+        if stream is None:
+            return None
+        keep = functools.partial(_read_capped, cap=LICENSE_FILE_CAP)
+        content, _ = _read_member(stream, keep)
+    if isinstance(content, Cap):
+        warn_archive_member_over_cap(log, content, str(sdist_path), name)
+        return None
+    return content

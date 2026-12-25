@@ -33,6 +33,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path, PurePath
 
 from pitloom.core.lfs_pointer import is_pointer_text
+from pitloom.core.license_text_ref import is_plain_text
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import parse_provenance_value
 from pitloom.core.stated_licence import joined_licences
@@ -81,6 +82,7 @@ __all__ = [
     "detect_independent_license",
     "detect_license_for_project",
     "empty_blank_lines",
+    "licence_file_text",
     "is_weak_licence",
     "resolve_declared_value",
     "stated_license",
@@ -90,6 +92,17 @@ __all__ = [
     "tag_license_normalization",
     "warn_unless_expression",
 ]
+
+
+def licence_file_text(text: str | None) -> str | None:
+    """*text*, of the file a ``[project]`` table's ``license.file`` names, as
+    the package's licence: ``None`` when the file is no text (a PDF, RTF),
+    as when it cannot be read, unless a known licence's words are in it."""
+    if text is None or is_plain_text(text):
+        return text
+    found = read_statement(text, StatementSource("license"))
+    named = found is not None and (found.expression or found.candidates)
+    return text if named else None
 
 
 def license_from_candidates(

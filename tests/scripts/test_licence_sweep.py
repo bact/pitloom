@@ -23,11 +23,8 @@ from types import ModuleType
 
 import pytest
 
-from pitloom.extract._license_detect import (
-    _LICENSE_STEMS,
-    _LICENSE_SUFFIXES,
-    LICENSE_FILE_MAX_BYTES,
-)
+from pitloom.extract._license_detect import LICENSE_FILE_MAX_BYTES
+from pitloom.extract._license_file_name import _LICENSE_STEMS, _LICENSE_SUFFIXES
 from pitloom.extract._license_text_match import (
     _FRAGMENT_COVERAGE,
     _MIN_LICENSE_TEXT_LENGTH,

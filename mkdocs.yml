@@ -65,6 +65,7 @@ nav:
       - Metadata provenance, artefact metadata: metadata-provenance-artifact-metadata.md
       - Metadata provenance, licences and copyright: metadata-provenance-licences.md
       - Licence decision rules: licence-decision-rules.md
+      - Licence files: licence-files.md
       - How a list of licences is read: licence-lists.md
       - Metadata provenance, authors: metadata-provenance-authors.md
       - Metadata provenance, project metadata: metadata-provenance-project.md
@@ -77,6 +78,7 @@ nav:
           - AI models: message-codes-models.md
           - Model fields: message-codes-model-fields.md
           - Fields not recordable: message-codes-model-fields-unrecordable.md
+          - Provenance claims: message-codes-claims.md
           - Model formats not read: message-codes-model-formats.md
           - Model Provenance Kit: message-codes-provenance-kit.md
           - Model Provenance Kit findings: message-codes-provenance-match.md
@@ -98,6 +100,7 @@ nav:
           - ID registry: message-codes-id-registry.md
           - ID registry ids and keys: message-codes-id-registry-ids.md
           - Licences: message-codes-licences.md
+          - Licence expressions: message-codes-licence-expressions.md
           - SBOM fragments: message-codes-fragments.md
           - SBOM fragment merges: message-codes-fragment-merges.md
           - Wheels: message-codes-wheels.md

@@ -49,12 +49,14 @@ prefix uses.
 | `<name>` | the input as Pitloom names it (a path, a field, a dataset, the start of a requirement), a `setup()` keyword or a name a file declares; in quotes, escaped, when it holds a control character |
 | `<namespace>` | a document namespace IRI, as an ID registry file or an SBOM states it, a URL's credentials masked; in quotes, escaped, when it holds a control character |
 | `<why>` | why a text cannot be a document namespace: `must not contain '#'`, `is not an absolute IRI (a scheme is needed, as in https://example.org/ns)`, `has a character an IRI cannot hold`, `holds user information, a secret query value or an access token, or a query nested or encoded too deeply to read` |
+| `<nearest>` | the SPDX id of the licence a file's text is closest to (`MIT`); escaped when it holds a control character |
 | `<new-id>` | the spdxId the element is given instead, a URL's credentials masked; in quotes, escaped, when it holds a control character |
 | `<number>` | a whole number: a count, or a length in characters |
 | `<oid>` | the SHA-256 the pointer states, in hex |
 | `<option>` | a command-line option as the command names it (`--allow-build`, `-o/--output`, `--pretty/--no-pretty`), a positional argument as argparse names it (`command`), a library parameter (`project_metadata`, `BuildOptions.timeout`, or with the value to give it, `allow_signed_wheel=True`), or a `[tool.pitloom]` setting by its TOML key (`tool.pitloom.describe-relationship`) |
 | `<other>` | the option given before, which the one named first cannot be given with, as argparse names it (`--pretty`) |
 | `<other-digest>` | the SHA-256 the other element of that name states, in hex, on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character |
+| `<other-id>` | the spdxId of an element another input gives the same id as the one named before it, a URL's credentials masked; in quotes, escaped, when it holds a control character |
 | `<outcome>` | what Pitloom kept, and what it did not read or record |
 | `<output>` | the last line the program run (the build or pipdeptree) printed that is not blank, each control character a space, a URL credential or a known token masked, cut to 200 characters (then `...`); escaped when it holds a character a terminal would act on; `(no output)` when it printed none |
 | `<package>` | a package as the lock file or the declaration names it (a valid distribution name), a URL's credentials masked, cut to 500 characters (`...` after it when cut); escaped when it holds a control character |

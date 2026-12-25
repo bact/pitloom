@@ -35,6 +35,7 @@ TOPIC_TITLES: Final[Mapping[str, str]] = MappingProxyType(
         "models": "AI models",
         "model-fields": "Model fields",
         "model-fields-unrecordable": "Fields not recordable",
+        "claims": "Provenance claims",
         "model-formats": "Model formats not read",
         "provenance-kit": "Model Provenance Kit",
         "provenance-match": "Model Provenance Kit findings",
@@ -56,6 +57,7 @@ TOPIC_TITLES: Final[Mapping[str, str]] = MappingProxyType(
         "id-registry": "ID registry",
         "id-registry-ids": "ID registry ids and keys",
         "licences": "Licences",
+        "licence-expressions": "Licence expressions",
         "fragments": "SBOM fragments",
         "fragment-merges": "SBOM fragment merges",
         "wheels": "Wheels",
@@ -86,6 +88,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "parameter-count-invalid",
         ),
         "model-fields-unrecordable": ("field-not-recordable",),
+        "claims": ("claim-invalid",),
         "model-formats": (
             "no-reader",
             "serialization-ambiguous",
@@ -244,10 +247,12 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "license-conflict",
             "license-db-missing",
             "license-db-unusable",
-            "license-expression-invalid",
-            "license-expression-malformed",
             "license-lfs-pointer",
             "license-relationship-invalid",
+        ),
+        "licence-expressions": (
+            "license-expression-invalid",
+            "license-expression-malformed",
         ),
         "fragments": (
             "datetime-missing",

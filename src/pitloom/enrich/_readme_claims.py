@@ -28,8 +28,8 @@ __all__ = ["CARD_ENTRY", "CARD_LICENSE_POINTER", "card_claim"]
 
 #: The JSON Pointer of a card's licence.
 CARD_LICENSE_POINTER: Final = "#/license"
-#: How a card's licence, and a dataset it lists, are written on their
-#: element: ``Source: <card file> | Method: yaml_frontmatter``.
+#: How a card's licence is written on its element:
+#: ``Source: <card file> | Method: yaml_frontmatter``.
 CARD_ENTRY: Final = LegacyForm(method="yaml_frontmatter", field=NO_FIELD)
 
 

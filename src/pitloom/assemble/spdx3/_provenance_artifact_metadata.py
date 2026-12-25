@@ -25,12 +25,12 @@ from pitloom.assemble.spdx3.provenance import (
     ARTIFACT_METADATA_SCHEMA_URL,
     build_json_annotation,
 )
+from pitloom.core.annotation_id import annotation_id
 from pitloom.core.canonical_json import (
     canonical_json,
     canonical_json_bytes,
     json_safe,
 )
-from pitloom.core.models import generate_spdx_id
 from pitloom.core.provenance import require_max_source_metadata_bytes
 from pitloom.messages.config import Parameter
 from pitloom.messages.files import Cap, warn_metadata_budget
@@ -196,9 +196,7 @@ def build_source_metadata_annotation(
         types,
         left_out,
     )
-    annotation_spdx_id = generate_spdx_id(
-        "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
-    )
+    annotation_spdx_id = annotation_id("artifact-metadata", doc_name, doc_uuid)
     return build_json_annotation(
         subject_spdx_id, canonical_json(statement), creation_info, annotation_spdx_id
     )

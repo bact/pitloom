@@ -52,7 +52,8 @@ from pitloom.assemble.spdx3.provenance import (
     emit_provenance,
 )
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.models import build_relationship, generate_spdx_id
+from pitloom.core.annotation_id import annotation_id
+from pitloom.core.models import build_relationship
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.hashes import file_digests_of
@@ -261,8 +262,8 @@ def _add_single_ai_model(
                 subject_spdx_id=ai_pkg_id,
                 added=added,
                 creation_info=enrich_ci,
-                annotation_spdx_id=generate_spdx_id(
-                    "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
+                annotation_spdx_id=annotation_id(
+                    "enrichment", doc_name=doc_name, doc_uuid=doc_uuid
                 ),
                 escapes=escapes,
             )

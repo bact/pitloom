@@ -81,7 +81,7 @@ def _left(
     return merged, [
         sorted(statement_entries(json.loads(e["statement"])))
         for e in graph
-        if e["type"] == "Annotation" and "RunRecord" not in e["spdxId"]
+        if e["type"] == "Annotation" and "#Annotation-run-" not in e["spdxId"]
     ]
 
 
@@ -209,7 +209,7 @@ def _merged(
         e
         for e in json.loads(base.to_json())["@graph"]
         if e["type"] == "Annotation"
-        and "RunRecord" not in e["spdxId"]
+        and "#Annotation-run-" not in e["spdxId"]
         and json.loads(e["statement"])["kind"] == "fields"
     ]
 

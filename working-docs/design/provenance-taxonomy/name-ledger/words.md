@@ -153,11 +153,11 @@ Spelt: kebab-case.
 | `dir-unlistable` | `fault` | `core.claim._vocab_outcome` | ruled, 2026-12-05 | [reason.md](../reason.md) |  |
 | `download-network-failed` | `fault` | `core.claim._vocab_outcome` | ruled, 2026-12-05 | [reason.md](../reason.md) |  |
 | `download-timeout` | `limit` | `core.claim._vocab_outcome` | ruled, to change, 2026-12-09 | [reason.md](../reason.md) | to be retired; a time limit is `over-` and its setting |
-| `entry-unsupported` | `not-able` | `core.claim._vocab_outcome` | ruled, 2026-12-16 | [reason.md](../reason.md) |  |
+| `entry-unsupported` | `unable` | `core.claim._vocab_outcome` | ruled, 2026-12-16 | [reason.md](../reason.md) |  |
 | `file-unreadable` | `fault` | `core.claim._vocab_outcome` | ruled, 2026-12-05 | [reason.md](../reason.md) |  |
-| `format-unsupported` | `not-able` | `core.claim._vocab_outcome` | ruled, 2026-12-23 | [reason.md](../reason.md) | the quote points to the ruling of 2026-12-08 on the page, which names the two |
+| `format-unsupported` | `unable` | `core.claim._vocab_outcome` | ruled, 2026-12-23 | [reason.md](../reason.md) | the quote points to the ruling of 2026-12-08 on the page, which names the two |
 | `lfs-pointer` | `reference` | `core.claim._vocab_outcome` | ruled, 2026-12-05 | [reason.md](../reason.md) |  |
-| `no-reader` | `not-able` | `core.claim._vocab_outcome` | ruled, 2026-12-17 | [reason-model-provenance.md](../reason-model-provenance.md) | the quote is of the two words the heading above it names |
+| `no-reader` | `unable` | `core.claim._vocab_outcome` | ruled, 2026-12-17 | [reason-model-provenance.md](../reason-model-provenance.md) | the quote is of the two words the heading above it names |
 | `not-cached` | `policy` | `core.claim._vocab_outcome` | ruled, 2026-12-21 | [model-claims-replay/slice-8-owner-points.md](../../../implementation/model-claims-replay/slice-8-owner-points.md) |  |
 | `over-dataset-hash-size` | `limit` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) |  |
 | `over-hub-fetch-limit` | `limit` | `core.claim._vocab_outcome` | ruled, 2026-12-09 | [wiring-step-6/questions.md](../wiring-step-6/questions.md) |  |
@@ -169,10 +169,10 @@ Spelt: kebab-case.
 | `reader-not-run` | `policy` | `core.claim._vocab_outcome` | ruled, 2026-12-23 | [reason.md](../reason.md) |  |
 | `source-malformed` | `fault` | `core.claim._vocab_outcome` | ruled, 2026-12-23 | [reason.md](../reason.md) | the quote points to the ruling of 2026-12-08 on the page, which names the two |
 | `tool-failed` | `fault` | `core.claim._vocab_outcome` | ruled, 2026-12-21 | [model-claims-replay/slice-8-owner-points.md](../../../implementation/model-claims-replay/slice-8-owner-points.md) |  |
-| `tool-incompatible` | `not-able` | `core.claim._vocab_outcome` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
-| `tool-missing` | `not-able` | `core.claim._vocab_outcome` | ruled, 2026-12-23 | [reason.md](../reason.md) |  |
-| `tool-not-applicable` | `not-able` | `core.claim._vocab_outcome` | ruled, 2026-12-24 | [model-claims-replay/open-rulings/kit.md](../../../implementation/model-claims-replay/open-rulings/kit.md) |  |
-| `weights-undecoded` | `not-able` | `core.claim._vocab_outcome` | ruled, 2026-12-17 | [reason-model-provenance.md](../reason-model-provenance.md) | the quote is of the two words the heading above it names |
+| `tool-incompatible` | `unable` | `core.claim._vocab_outcome` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
+| `tool-missing` | `unable` | `core.claim._vocab_outcome` | ruled, 2026-12-23 | [reason.md](../reason.md) |  |
+| `tool-not-applicable` | `unable` | `core.claim._vocab_outcome` | ruled, 2026-12-24 | [model-claims-replay/open-rulings/kit.md](../../../implementation/model-claims-replay/open-rulings/kit.md) |  |
+| `weights-undecoded` | `unable` | `core.claim._vocab_outcome` | ruled, 2026-12-17 | [reason-model-provenance.md](../reason-model-provenance.md) | the quote is of the two words the heading above it names |
 
 ## Word of `reason-class` (6)
 
@@ -183,9 +183,9 @@ Spelt: kebab-case.
 | `denied` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
 | `fault` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
 | `limit` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
-| `not-able` | `core.claim` | ruled, to change, 2026-12-09 | [reason.md](../reason.md) | becomes `unable` in PR 9.2d; the quote gives the new name |
 | `policy` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
 | `reference` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
+| `unable` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
 
 ## Word of `selection-rule` (10)
 

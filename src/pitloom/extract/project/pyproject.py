@@ -60,6 +60,7 @@ from pitloom.extract.project._pyproject_fields import (
 )
 from pitloom.extract.project._pyproject_license import (
     confine_license_file,
+    license_table_file,
     project_classifiers,
     pyproject_licences,
     stated_pyproject_license,
@@ -84,7 +85,6 @@ log = logging.getLogger(__name__)
 def _read_pyproject_fallback(
     data: dict[str, Any],
     pyproject_path: Path,
-    name: str,
     pitloom_config: PitloomConfig,
     *,
     include_locked_dependencies: bool,
@@ -99,10 +99,7 @@ def _read_pyproject_fallback(
     )
     if poetry_meta is not None:
         return poetry_meta, pitloom_config
-    prov: dict[str, str] = {}
-    if name:
-        prov["name"] = "Source: pyproject.toml | Field: project.name"
-    return ProjectMetadata(name=name, provenance=prov), pitloom_config
+    return ProjectMetadata(name=""), pitloom_config
 
 
 def _project_name(project_data: object, pyproject_path: Path) -> str:
@@ -182,7 +179,6 @@ def read_pyproject(
         return _read_pyproject_fallback(
             data,
             pyproject_path,
-            name,
             pitloom_config,
             include_locked_dependencies=include_locked_dependencies,
             quiet=quiet,
@@ -229,6 +225,11 @@ def read_pyproject(
         requires_python=str(std.requires_python) if std.requires_python else None,
         license_name=license_name,
         stated_licences=pyproject_licences(std.license, classifiers),
+        license_table_file=license_table_file(
+            getattr(std.license, "text", None),
+            getattr(std.license, "file", None),
+            pyproject_path.parent,
+        ),
         keywords=std.keywords or [],
         authors=authors,
         urls=std.urls or {},

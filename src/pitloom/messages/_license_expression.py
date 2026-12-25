@@ -164,10 +164,19 @@ AMBIGUOUS_FIELD_LINE: Final = Line(
     since="0.26.0",
 )
 
+#: The classifiers of a source that another goes before, and the licence
+#: declared, *expression*.
+AMBIGUOUS_PASSED_LINE: Final = Line(
+    level="INFO",
+    template="CLASSIFIERS=%(classifiers)s: several licence classifiers, left out "
+    "beside %(expression)s, which does not name all of them",
+    since="0.26.0",
+)
+
 LICENSE_AMBIGUOUS: Final = Message(
     code="license-ambiguous",
     condition="ambiguous",
-    lines=(AMBIGUOUS_LINE, AMBIGUOUS_FIELD_LINE),
+    lines=(AMBIGUOUS_LINE, AMBIGUOUS_FIELD_LINE, AMBIGUOUS_PASSED_LINE),
     summary="A package's licence comes from its License :: trove classifiers "
     "(no licence field states one), and they name several licences, or its "
     "free-text licence field (License: in core metadata, project.license.text) "
@@ -176,7 +185,8 @@ LICENSE_AMBIGUOUS: Final = Message(
     "or the licences offer a choice (OR).",
     did="Declared each licence on its own, a name LicenseID reads as one id "
     "as that id, and concluded none; said once per set of classifiers per "
-    "process.",
+    "process. The INFO line: another statement gives the licence, which "
+    "stays declared and can be concluded.",
     effect="weaker",
     actor="user",
     advice="Tell the user that the SBOM lists each licence and does not say "
@@ -201,18 +211,28 @@ NOTICE_LINE: Final = Line(
     "concluded without a stated licence that agrees",
 )
 
+#: The same, a notice that says other details than the licence stated (a
+#: later version): the SBOM then concludes none.
+NOTICE_BLOCKS_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: only a notice or fragment of %(nearest)s; not "
+    "concluded, and none concluded beside %(expression)s",
+    since="0.26.0",
+)
+
 LICENSE_NOTICE: Final = Message(
     code="license-ambiguous/notice",
     condition="ambiguous",
-    lines=(NOTICE_LINE,),
+    lines=(NOTICE_LINE, NOTICE_BLOCKS_LINE),
     summary="A licence file holds only a notice or a fragment of the licence "
     "LicenseID ranks first (under 0.8 of that licence's text): a header "
     "that points to the licence (the Apache 2.0 notice) or a sentence of "
     "it. Such a file names that licence only when the package states it "
     "or a licence with the same text; here it states none, or another.",
     did="Concluded no licence from the file and reported no conflict with "
-    "the stated licence; read the next licence file. Said once per file "
-    "and text per process.",
+    "the stated licence; read the next licence file. A line that says so "
+    "concluded none beside the stated licence either: the notice names "
+    "another. Said once per file, text and outcome per process.",
     effect="none",
     actor="none",
     advice="Nothing to do: a notice points to a licence and is not its "
@@ -230,10 +250,18 @@ SEVERAL_TEXTS_LINE: Final = Line(
     "concluded from it",
 )
 
+#: The same beside a licence stated: the SBOM then concludes none.
+SEVERAL_TEXTS_BLOCKS_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: holds several licences (%(licences)s); none "
+    "concluded from it, nor beside %(expression)s",
+    since="0.26.0",
+)
+
 LICENSE_SEVERAL_TEXTS: Final = Message(
     code="license-ambiguous/several-texts",
     condition="ambiguous",
-    lines=(SEVERAL_TEXTS_LINE,),
+    lines=(SEVERAL_TEXTS_LINE, SEVERAL_TEXTS_BLOCKS_LINE),
     summary="A licence file holds the whole texts of several licences (the "
     "project's own, then a bundled library's), or a notice of the licence "
     "LicenseID ranks first beside the whole text of another "
@@ -241,7 +269,8 @@ LICENSE_SEVERAL_TEXTS: Final = Message(
     "closest match is only one of them, "
     "and the texts do not say whether they combine with AND or OR.",
     did="Concluded no licence from the file, stated or not, and read no "
-    "licence file after it; said once per file and text per process.",
+    "licence file after it. A line that says so concluded none beside the "
+    "stated licence either. Said once per file, text and outcome per process.",
     effect="none",
     actor="none",
     advice="Nothing to do: the SBOM keeps the licence the package states "
@@ -277,7 +306,7 @@ LICENSE_CONFLICT: Final = Message(
     "a licence, which PEP 639 forbids and pyproject-metadata refuses. A "
     "project moving to PEP 639 often declares both. Or classifiers "
     "beside such an expression (License-Expression in core metadata too), of "
-    "the same or another source, name a licence that it does not, or that may "
+    "the same source, name a licence that it does not, or that may "
     "be another (LicenseRef-Acme beside BSD); PACKAGE= for "
     "a dependency.",
     did="Left the License :: classifiers out; the SBOM states the "

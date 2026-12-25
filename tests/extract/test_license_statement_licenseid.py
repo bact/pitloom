@@ -107,7 +107,7 @@ def test_a_real_text_declares_no_variant(
     [
         (
             "numpy-2.5.5-LICENSE",
-            ("BSD-3-Clause", "BSD-3-Clause-Open-MPI", "GPL-3.0-only"),
+            ("BSD-3-Clause", "BSD-3-Clause-Open-MPI", "GPL-3.0"),
         ),
         ("types-setuptools-84.2.0.20261122-LICENSE", ("Apache-2.0", "MIT")),
         ("python-dateutil-4.0.0-LICENSE", ("Apache-2.0", "BSD-3-Clause")),

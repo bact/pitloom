@@ -195,17 +195,26 @@ _NOTICE_LINE = (
     "INFO: FILE=LICENSE: only a notice or fragment of Apache-2.0; not concluded "
     "without a stated licence that agrees [license-ambiguous/notice]"
 )
+#: The same beside a licence stated, which it leaves unconcluded.
+_NOTICE_BESIDE_MIT = (
+    "INFO: FILE=LICENSE: only a notice or fragment of Apache-2.0; not concluded, "
+    "and none concluded beside MIT [license-ambiguous/notice]"
+)
 _NOTICE_CODE = "license-ambiguous/notice"
 
 
 @pytest.mark.parametrize(
     ("table", "said"),
-    [("", True), ('license = "MIT"', True), ('license = "Apache-2.0"', False)],
+    [
+        ("", [_NOTICE_LINE]),
+        ('license = "MIT"', [_NOTICE_BESIDE_MIT]),
+        ('license = "Apache-2.0"', []),
+    ],
     ids=["unstated", "stated-other", "stated-agrees"],
 )
 def test_loom_project_says_a_notice_once_when_nothing_stated_agrees(
     table: str,
-    said: bool,
+    said: list[str],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -220,7 +229,7 @@ def test_loom_project_says_a_notice_once_when_nothing_stated_agrees(
     )
     assert main() == 0
     err = capsys.readouterr().err.splitlines()
-    assert [ln for ln in err if _NOTICE_CODE in ln] == ([_NOTICE_LINE] if said else [])
+    assert [ln for ln in err if _NOTICE_CODE in ln] == said
     assert not [ln for ln in err if "conflict" in ln]
     graph = out.read_text(encoding="utf-8")
     assert ("Apache-2.0" in graph) is (not said)
@@ -239,7 +248,7 @@ def test_the_library_says_a_notice_once(
                 offline=True,
             )
     said = [message for code, message in coded(caplog) if code == _NOTICE_CODE]
-    assert said == [_NOTICE_LINE.removeprefix("INFO: ").rpartition(" [")[0]]
+    assert said == [_NOTICE_BESIDE_MIT.removeprefix("INFO: ").rpartition(" [")[0]]
 
 
 def test_the_hook_says_a_notice_once(

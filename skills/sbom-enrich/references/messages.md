@@ -71,6 +71,8 @@ the table of prefixes.
   `field-not-recordable`, `field-not-recordable/fragment`,
   `field-not-recordable/fragment-base-model`,
   `field-not-recordable/fragment-merge`
+- [Provenance claims](messages-claims.md): `claim-invalid/agreeing-source`,
+  `claim-invalid/entry`, `claim-invalid/source-outcome`
 - [Model formats not read](messages-model-formats.md): `no-reader`,
   `serialization-ambiguous`, `serialization-ambiguous/in-directory`,
   `serialization-ambiguous/marker`, `serialization-ambiguous/nested`
@@ -163,9 +165,10 @@ the table of prefixes.
   `license-ambiguous/near-miss`, `license-ambiguous/notice`,
   `license-ambiguous/several-texts`, `license-ambiguous/tie`,
   `license-conflict`, `license-conflict/license-file`, `license-db-missing`,
-  `license-db-unusable`, `license-expression-invalid`,
-  `license-expression-invalid/resolved`, `license-expression-malformed`,
-  `license-lfs-pointer`, `license-relationship-invalid`
+  `license-db-unusable`, `license-lfs-pointer`, `license-relationship-invalid`
+- [Licence expressions](messages-licence-expressions.md):
+  `license-expression-invalid`, `license-expression-invalid/resolved`,
+  `license-expression-malformed`
 - [SBOM fragments](messages-fragments.md): `datetime-missing`,
   `fragment-digest-invalid`, `fragment-invalid`,
   `fragment-invalid/claim-string`, `fragment-invalid/provenance`,
@@ -174,7 +177,8 @@ the table of prefixes.
   `sbom-invalid`, `sbom-wrong-format`
 - [SBOM fragment merges](messages-fragment-merges.md): `fragment-conflict`,
   `fragment-conflict/run-record`, `fragment-hash-conflict`,
-  `fragment-id-conflict`, `generated-value-conflict`, `relationship-conflict`
+  `fragment-id-conflict`, `fragment-id-conflict/reference`,
+  `generated-value-conflict`, `relationship-conflict`
 - [Wheels](messages-wheels.md): `archive-member-conflict`,
   `archive-member-invalid`, `archive-member-unsafe`, `dist-info-ambiguous`,
   `dist-info-conflict`, `dist-info-missing`, `wheel-invalid`,

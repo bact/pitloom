@@ -1,0 +1,74 @@
+---
+Created: 2026-12-25
+Last-Modified: 2026-12-25
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Licence files
+
+See also: [Licence decision rules](licence-decision-rules.md) (which licence a
+file gives, and which is declared and concluded) and the
+[licence message codes](message-codes-licences.md).
+
+This page is where to look up which files of a package Pitloom reads as its
+licence, and what it says of each.
+
+## Names of licence files
+
+A licence file's name is `LICENSE`, `LICENCE`, `COPYING` or `COPYRIGHT` (or
+`LICENSES`, `LICENCES`), in any case, alone or set off by `-`, `_` or `.`:
+`LICENSE-MIT`, `LICENSE.APACHE`, `COPYING.LESSER`, `MIT-LICENSE.txt`. The bare
+names and those with `.txt`, `.rst` or `.md` come first, then the others in
+alphabetical order. No other suffix counts but a licence (`LICENSE.MIT`) or a
+version (`LICENSE-2.0`): not code, data, a signature, a PDF or a copy
+(`license.py`, `LICENSE.asc`, `LICENSE.old`). These are none either:
+
+- the licence of one other file (REUSE: `logo.png.license`), a hidden file;
+- a file header, a report or a list (`LICENSE-HEADER`, `license_report.md`);
+- the licence of bundled code (`LICENSE-third-party.txt`, `LICENSE_vendor`).
+
+At most 32 licence files of a package are read, the bare names first; the rest
+are counted in one `WARNING:` ([`over-cap`](message-codes-files.md#over-cap)).
+
+## What is said of each file
+
+Each licence file read for a project has one `INFO:` line with what it gave.
+A dependency's files have these lines with `-v` only.
+
+| The file | Line | Declared from it |
+| --- | --- | --- |
+| states a licence, as its text or as a line (`MIT License`) | `FILE=LICENSE: licence file read as MIT` | that licence |
+| is a notice, or a text several licences share, of the licence concluded | `FILE=LICENSE.txt: licence file names Apache-2.0, as stated`; `..., as another file does` when no metadata states it | nothing |
+| is such a notice, and nothing agrees with it | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | nothing |
+| holds several licences | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | nothing |
+| matches several licences alike | [`license-ambiguous/tie`](message-codes-licences.md#license-ambiguoustie) | nothing |
+| is close to a licence, but not its text, also beside that licence stated | [`license-ambiguous/near-miss`](message-codes-licences.md#license-ambiguousnear-miss) | nothing |
+| is one line that names no SPDX licence (`Dual`, `MIT OR Foo`), and nothing passes it over | `FILE=LICENSE: licence file holds 'Dual', no SPDX licence; declared as written` | that line, as licence text |
+| holds only `UNKNOWN` or `NOASSERTION` | `FILE=LICENSE: licence file holds the placeholder 'UNKNOWN'; NOASSERTION unless another source states a licence` | `NOASSERTION`, if nothing states a licence |
+| holds a text no known licence has (a company's own terms), and nothing else names a licence | [`license-ambiguous/custom-text`](message-codes-licences.md#license-ambiguouscustom-text) | the text, as a custom licence `LicenseRef-loom-text-...`; none is concluded |
+| holds such a text, in a licence file, beside another file that is read, and no metadata states a licence | the same code: `..., and none concluded beside Apache-2.0` | nothing: the package's licence may be either |
+| names licences in its own words (`Licensed under either of ...`) and is no licence's text | `FILE=LICENSE: licence file names licences but holds the text of none; none read from it`, with `, and none concluded` when none is | nothing |
+| holds other such text beside a licence that the metadata states, is under 100 characters, or holds copyright lines only | `FILE=LICENSE: licence file names no licence; none read from it` | nothing |
+| is no plain UTF-8 text: a PDF, an RTF, an archive, UTF-16 | `FILE=EULA.rtf: licence file is not plain UTF-8 text; no licence read from it` | nothing |
+| is a Git LFS pointer, in a directory, an sdist or an installed dependency | [`license-lfs-pointer`](message-codes-licences.md#license-lfs-pointer) | nothing |
+| is blank | none | nothing |
+
+A notice, a tie, a near miss or a file of several licences that leaves the
+conclusion open beside a stated licence says so at the end of its line
+(`, and none concluded beside MIT`).
+
+A file is the project's own terms only when its name is a licence file's
+(`LICENSE`, `COPYING`, `LICENSE-MIT`), never `NOTICE` or `AUTHORS`, and no other
+file names licences without one being read from it (several texts, a notice, a
+tie, a near miss): what applies is then open, and none is declared.
+A stated value that names no licence (`Dual`, `See LICENSE`, `UNKNOWN`) gives
+way to such a text, with an `INFO:`; one that tells of a licence (`GPL`, `BSD`,
+`GPL or commercial`) stays declared, and the text is not. For a dependency, the
+PyPI record is asked first: a licence it states is the one declared.
+
+The file that `license = {file = "..."}` names has its line whatever its name,
+and its text is declared, also beside a licence file that states another. In
+words of its own, it leaves none concluded. Only a licence that a classifier or
+another source of the metadata names is taken instead of it.

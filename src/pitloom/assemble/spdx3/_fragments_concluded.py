@@ -79,8 +79,8 @@ def _by_pitloom(entry: object) -> str | None:
 
 def _split_comment(comment: str) -> Iterator[tuple[str, list[str]]]:
     """Each line of *comment*: its provenance prefix (empty for another
-    line) and its parts. A merge can leave an entry on a line of its own,
-    without the prefix."""
+    line) and its parts. A merge of an earlier release can have left an entry
+    on a line of its own, without the prefix."""
     for line in comment.split("\n"):
         found = read_provenance_comment_line(line)
         if found is not None:

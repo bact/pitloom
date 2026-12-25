@@ -19,16 +19,17 @@ from collections.abc import Iterable, Iterator
 from dataclasses import replace
 
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract._license_compare import as_classified, each_statement
-from pitloom.extract._license_conclude import ONLY, with_variant
+from pitloom.extract._license_compare import as_classified, each_statement, same_place
+from pitloom.extract._license_conclude import ONLY, Convention, with_variant
+from pitloom.extract._license_reading import is_classifier_list
 from pitloom.extract._license_relation import RIGHT, VARIANT, each_term, relate
 from pitloom.extract._license_root_read import (
     RootRead,
-    is_project_file,
     other_metadata,
+    settled_licence,
 )
 from pitloom.extract._license_statement import LicenseStatement
-from pitloom.extract._license_variant import variant_candidates
+from pitloom.extract._license_variant import variant_candidates, variant_twins
 from pitloom.extract._licenseid_relay import say_open_variant
 
 __all__ = ["say_open_variants", "variant_beside"]
@@ -52,10 +53,19 @@ def _adds_variant(open_one: LicenseStatement, other: LicenseStatement) -> bool:
 
 
 def _beside(main: RootRead, metadata: ProjectMetadata) -> Iterator[LicenseStatement]:
-    """Each other statement of the project's *metadata*, each classifier of
-    a list one, as it reads beside *main*."""
+    """Each other statement of the source of *main*, each classifier of a
+    list one, as it reads beside *main*. A list of a source that gives way
+    to another (:func:`~pitloom.extract._license_root_read.settled_licence`) says
+    nothing of it."""
+    first = settled_licence(metadata)
     for carried in metadata.stated_licences:
-        if carried.source == main.source or is_project_file(carried):
+        if main.source is None or carried.source == main.source:
+            continue
+        if not same_place(carried.source, main.source):
+            continue
+        if is_classifier_list(carried) and (
+            first is None or not same_place(first.source, main.source)
+        ):
             continue
         for one in each_statement(carried):
             if isinstance(carried.text, str):
@@ -96,19 +106,40 @@ def variant_beside(
     return result
 
 
+def _open_in(
+    names: tuple[str, ...], ids: set[str], convention: Convention
+) -> Iterator[tuple[str, str | None]]:
+    """Each licence the first of *names* with an open variant leaves open: its
+    bare id and the variant used, one of *ids*, those concluded. Where no name
+    has a bare id (the texts of the GFDL families), the name concluded, else
+    the first, without its suffix."""
+    for name in names:
+        for bare, variants in variant_candidates(name).items():
+            chosen = f"{bare}-{convention}"
+            held = [one for one in variants if one in ids and bare not in ids]
+            yield bare, chosen if chosen in held else next(iter(held), None)
+        if variant_candidates(name):
+            return
+    guessed = [name for name in names if variant_twins(name)]
+    used = next((name for name in guessed if name in ids), None)
+    for name in guessed[:1] if used is None else [used]:
+        yield variant_twins(name)[0].removesuffix("-only"), used
+
+
 def say_open_variants(
-    statements: Iterable[LicenseStatement], concluded: str | None
+    statements: Iterable[LicenseStatement],
+    concluded: str | None,
+    convention: Convention,
 ) -> None:
     """One ``INFO:`` for each licence that a text of *statements* names
-    without its variant, with the variant the licence *concluded* holds;
-    none is named when nothing, another licence or the bare id is
-    concluded. A stated value (``GPL-2.0``), which is no text, is not said."""
+    without its variant, with the variant the licence *concluded* holds, of
+    two (``GPL-2.0-only OR GPL-2.0-or-later``) that of the *convention*; none
+    is named when nothing, another licence or the bare id is concluded. A
+    stated value (``GPL-2.0``), which is no text, is not said."""
     ids = set(_ID.findall(concluded or ""))
     for statement in statements:
         if statement.written is not None or statement.variant_stated is not False:
             continue
         named = (statement.expression,) if statement.expression else ()
-        for expression in named or statement.candidates[:1]:
-            for bare, variants in variant_candidates(expression).items():
-                used = next((one for one in variants if one in ids), None)
-                say_open_variant(bare, used)
+        for bare, used in _open_in(named or statement.candidates, ids, convention):
+            say_open_variant(bare, used)

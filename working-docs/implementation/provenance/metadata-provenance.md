@@ -53,7 +53,7 @@ value), `subject` pointing at the element's `spdxId`, and a JSON `statement`
 ```json
 {
   "type": "Annotation",
-  "spdxId": "https://spdx.org/spdxdocs/mypackage-.../#Annotation-1",
+  "spdxId": "https://spdx.org/spdxdocs/mypackage-.../#Annotation-fields-1",
   "annotationType": "other",
   "contentType": "application/json",
   "subject": "https://spdx.org/spdxdocs/mypackage-.../#Package-1",

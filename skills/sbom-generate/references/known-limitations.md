@@ -62,7 +62,7 @@ no licence relationship -- Pitloom never asserts a licence it was not told
   project's own, so the project `contains` it.
 - Every `[project].authors` entry is `originatedBy` of the main package;
   maintainers are not. The authors never make the copyright text: it is the
-  notice lines found in the project's own `LICENSE`/`COPYING` files, else
+  notice lines found in the project's own `LICENSE*`/`COPYING*` files, else
   `NOASSERTION`. A name field (`Author`, `setup.cfg`/`setup.py` `author`)
   is one author: `Jane, Bob` or `Ann and Bob` there is one author
   (backends write a name-only author so; a free-text list of names is one

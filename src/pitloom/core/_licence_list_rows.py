@@ -177,8 +177,9 @@ _FILE_ROWS: Final = (
         applied=SEPARATE,
         ruling="decision 7 of the main package's licence reading",
         note="read in a project directory and an sdist, not in a wheel; also "
-        "with a suffix or a licence's name (`LICENSE.txt`, `LICENSE-MIT`). A file "
-        "that holds the texts of several licences gives none",
+        "with more in the name (`LICENSE.txt`, `LICENSE-MIT`): see "
+        "[its names](licence-files.md#names-of-licence-files). A file that "
+        "holds the texts of several licences gives none",
         spec=Spec(
             title="Licence files",
             url=None,
@@ -197,7 +198,8 @@ _FILE_ROWS: Final = (
         note="read when its metadata gives no SPDX licence or expression, or "
         "one of several classifiers names only a "
         "[family](metadata-provenance-licences.md#families-of-licences) "
-        "(`BSD License`); "
+        "(`BSD License`), and always with [`read-dependency-license-files`]"
+        "(licence-decision-rules.md#what-pitloom-concludes-for-a-dependency); "
         "without the header, files named as those of a project; a "
         "`NOTICE` and the licences of bundled code are left out",
         spec=Spec(

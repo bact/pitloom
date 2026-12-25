@@ -156,7 +156,7 @@ def field_provenance(source: str, field: str) -> str:
     """``"Source: <source> | Field: <field>"``, *source* (a label read from
     the caller or a file) and *field* through
     :func:`~pitloom.core.provenance.sanitize_provenance_text`: the
-    provenance of one dataset field, for every dataset reader."""
+    provenance of a dataset licence, for every dataset reader."""
     return provenance_segment(provenance_source(source), "Field", field)
 
 

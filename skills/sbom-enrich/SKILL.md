@@ -46,11 +46,11 @@ information. If that base needs `--allow-build` and the user asked for it,
 always pass `--build-timeout` (`sbom-generate`'s "Choosing `--build-timeout`").
 
 **Limitation:** enrichment only adds evidence to elements the base SBOM
-already has. Non-Python dependencies of a mixed-ecosystem project get none
-(`sbom-generate`'s "Known limitations"): say so, don't imply it closes the gap.
+has: non-Python dependencies of a mixed-ecosystem project get none
+(`sbom-generate`'s "Known limitations"). Say so.
 
 Part of a trio with `sbom-generate` and `sbom-validate` (install all three).
-Triggers on natural-language requests, or explicitly
+Also runs explicitly
 with `/sbom-enrich [sbom-file]` (`/pitloom:sbom-enrich` via the Claude Code
 plugin; `$sbom-enrich` in Codex). For a worked example, read
 `references/examples.md`.
@@ -58,9 +58,9 @@ plugin; `$sbom-enrich` in Codex). For a worked example, read
 ## Requirements
 
 Python >= 3.10 and **pitloom >= 0.25.2** (with the LicenseID it requires, which
-reads `Apache Software License 2.0` and similar names as `Apache-2.0`, and
-does not warn about a missing licence database for a declared licence name;
-the message codes and licence readings below are those of 0.25.2):
+reads `Apache Software License 2.0` as `Apache-2.0` and does not warn of a
+missing licence database for a declared name; codes and licence readings below
+are 0.25.2's):
 `pip install "pitloom>=0.25.2"`;
 an AI model file needs `"pitloom[ai]>=0.25.2"`,
 the post-merge check `"pitloom[validate]>=0.25.2"`.
@@ -70,8 +70,8 @@ PowerShell equivalents (5.1 has no `&&`).
 
 ## Contribute enrichment as a fragment, never by hand-editing
 
-Do not edit the generated SBOM JSON directly. Write inferred facts as a
-small, standalone SPDX 3 JSON **fragment** that Pitloom merges on the next run.
+Write inferred facts as a small, standalone SPDX 3 JSON **fragment** that
+Pitloom merges on the next run.
 
 Every inferred field's `comment` (or the fragment's `CreationInfo.comment`)
 must carry a claim string, so it is never confused with extracted metadata.
@@ -133,8 +133,8 @@ Steps:
      `--project-dir` every reference dangles. Omit it for a `loom model` base.
    - The fragment attaches only if the base has an `ai_AIPackage` for that
      model; if not, say so instead of merging.
-   - A base built with `--allow-build` cannot be reproduced by `loom enrich`:
-     where the file lists differ the merge fails; say so, do not merge.
+   - `loom enrich` cannot reproduce a base built with `--allow-build`:
+     if file lists differ, the merge fails; say so, do not merge.
 
    If `loom enrich` prints a `WARNING:` or `ERROR:`, the model is a stub, or
    the frontmatter has a `license`, read `references/deterministic-pass.md`.
@@ -148,14 +148,14 @@ Steps:
    inferring what the file itself would give. Never add `--trust-model-files` or
    raise a model-scan cap yourself; never write a cut name, dropped label or
    unescaped control back into a fragment.
-4. **Interactive session only -- ask the SBOM author about remaining gaps
+4. **Interactive only -- ask the SBOM author about remaining gaps
    they're plausibly positioned to know** (intended use, training-data
    provenance/consent, deployment restrictions; not facts derivable from
    files), with targeted questions for *specific* gaps. **Skip this step in a
    non-interactive run** -- do not block waiting for input. **The answer
    decides the asserter:** a fact the author states is `sbom-author`, never
    `ai-agent`; if the author points at a source, go look, and the asserter is
-   *never* `sbom-author` (`references/provenance-roles.md`).
+   not `sbom-author`, bar step 6 (`references/provenance-roles.md`).
 5. **Before using any source outside this project** -- one the SBOM author
    pointed you at (step 4), or one you noticed **on your own initiative** (in
    your context window, another readable file, or a remote location such as
@@ -168,7 +168,7 @@ Steps:
    in the final report as "not used -- needs consent".
 6. Draft your own fragment (`*.spdx3.json`) containing only the elements or
    relationships you infer from prose (e.g. a `dataset_DatasetPackage` plus a
-   `trainedOn` relationship, or a `comment` refining a licence guess), each
+   `trainedOn` relationship), each
    marked with the provenance string above and file paths POSIX-style on every
    OS. A `Relationship` must point at real ids: copy the model's `ai_AIPackage`
    `spdxId` from the base SBOM (as they are, even across namespaces),
@@ -176,10 +176,14 @@ Steps:
    stale id silently adds a second, still valid `ai_AIPackage`. A `hasDeclaredLicense`/`hasConcludedLicense` `to`
    must be an `AnyLicenseInfo` or one of its subclasses (a `LicenseExpression`,
    never a bare `SimpleLicensingText`) and its `from` a package, file or
-   snippet: read `references/examples.md` to write one or add to a base
-   relationship. **The
-   deterministic result wins by default:** do not re-propose another value for
-   a field step 2 set. First read the element's `conflict/2` Annotations in the
+   snippet. **A licence you infer is no relationship until the SBOM author
+   confirms it:** show the licence and its evidence, and ask. On a yes:
+   `hasConcludedLicense`, `Asserter: sbom-author`, keeping your `Tool` and
+   `Basis: inferred`. Without one, or with no one to ask: only the claim, no
+   licence element or relationship. Before writing either, or adding to a base
+   relationship, read `references/examples.md`. **The
+   deterministic result wins by default:** propose no other value for a field
+   step 2 set. First read the element's `conflict/2` Annotations in the
    base SBOM (`references/provenance-roles.md`) and report any on that field.
    **Override** only when prose clearly contradicts it (e.g. a stale
    frontmatter `license:`): record *both* values and your reason in the
@@ -208,7 +212,7 @@ Steps:
    ```
 
 9. Re-run **the exact command that produced the base SBOM** (step 1) so the
-   merged SBOM is written (`loom generate` without `-o` exits 1). If either
+   merged SBOM is written. If either
    run reads licences, prepare the licence database before both, as
    `sbom-generate`'s Requirements say: a run without it has other licence ids.
 10. **Post-merge check (mandatory):** use the `sbom-validate` skill on
@@ -218,8 +222,8 @@ Steps:
     `loom fragment validate <merged-sbom-file>`.
 11. Tell the user what was found deterministically (step 2), inferred from
     prose (step 6) and supplied by the SBOM author (step 4), and call out any
-    override or `conflict/2` record: provenance-tracked, agent-relayed data, not
-    ground truth.
+    unconfirmed licence, override or `conflict/2` record: agent-relayed data,
+    not ground truth.
 
 ### Troubleshooting: dangling references
 
@@ -235,9 +239,8 @@ the causes in order and the fix for each (a repeat run can fail the same way).
 
 ## Complete a standard's minimum elements
 
-A separate entry point into the same fragment/provenance/merge mechanism,
-driven by a **checklist** (a named standard's required elements) instead of
-open-ended prose reading. Use it when the request names a standard or asks
+The same fragment/merge mechanism, driven by a **checklist** (a named
+standard's required elements). Use it when the request names a standard or asks
 what's missing for compliance. Steps a and b work on any SPDX 3 SBOM; the merge
 (step f) needs a project-directory base: for any other SBOM stop after b and
 report the gaps, or hand over a drafted fragment unmerged and say so.

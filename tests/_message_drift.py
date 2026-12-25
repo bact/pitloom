@@ -123,6 +123,7 @@ SAMPLES: dict[str, object] = {
     "limit": 1024,
     "fields": ("type_of_model", "properties.tags (kept as raw string)"),
     "folders": "'svc', 'lib' and 1 more",
+    "nearest": "BSD-3-Clause",
     "measured": "a" * 64,
     "member": "demo-1.0.dist-info/METADATA",
     "members": (
@@ -141,6 +142,7 @@ SAMPLES: dict[str, object] = {
     "number": 2,
     "oid": "0f" * 32,
     "other_digest": "c" * 64,
+    "other_id": "https://e.org/a#File-3",
     "option": "--allow-build",
     "other": "--pretty",
     "outcome": "skipped",
@@ -152,6 +154,7 @@ SAMPLES: dict[str, object] = {
     "project_paths": ("src/a.py",),
     "property": "from_",
     "provenance_field": "byte_size",
+    "claim_field": "hyperparameter.lr",
     "broken_rules": "candidate-repeated, source-missing",
     "root": "proj",
     "sbom_filename": "demo.spdx3.json",

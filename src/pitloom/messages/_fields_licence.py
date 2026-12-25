@@ -88,6 +88,14 @@ LICENCE_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "character",
             free=True,
         ),
+        "nearest": Field(
+            r".+",
+            masked_free_text,
+            "<nearest>",
+            "the SPDX id of the licence a file's text is closest to (`MIT`); "
+            "escaped when it holds a control character",
+            free=True,
+        ),
         "steps": Field(
             r".+",
             masked_free_text,

@@ -26,7 +26,6 @@ repository's licence files), the callers, and
 from __future__ import annotations
 
 import functools
-import hashlib
 import logging
 import re
 from collections.abc import Callable, Collection, Sequence
@@ -35,6 +34,7 @@ from typing import NamedTuple, TypeVar
 from licenseid import DatabaseNotReadyError, Detection, LicenseDetector
 
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.license_text_ref import reading_key
 from pitloom.core.provenance import provenance_segment
 from pitloom.extract._license_classify import classify_license
 from pitloom.extract._license_detect import (
@@ -49,7 +49,8 @@ from pitloom.extract._license_rules import (
     TEXT_VARIANT,
     VARIANT_DEFAULT,
 )
-from pitloom.extract._licenseid_relay import relay_licenseid_warnings
+from pitloom.extract._license_variant import open_name
+from pitloom.extract._licenseid_relay import relay_licenseid_warnings, say_guesses
 from pitloom.messages.licences import (
     say_license_db_missing,
     say_license_notice,
@@ -362,11 +363,14 @@ def _several_licences(
     threshold: float,
 ) -> tuple[str, ...]:
     """The licences *text* holds when it holds several, sorted; ``()``
-    otherwise. Two or more List texts (:func:`_held_texts`): such a file
-    has no one licence, its top match only one of them (numpy's
-    ``LICENSE.txt`` holds BSD-3-Clause, BSD-3-Clause-Open-MPI and the
-    GPL-3.0 text of a bundled library), and the texts alone cannot say
-    whether they combine with ``AND`` or ``OR`` (Highway's are a choice).
+    otherwise. One whose variant LicenseID guesses has its bare id
+    (``GPL-3.0``): each List text, also where a notice beside it states one,
+    which LicenseID does not tell. Two or more List texts
+    (:func:`_held_texts`): such a file has no one licence, its top match only
+    one of them (numpy's ``LICENSE.txt`` holds BSD-3-Clause,
+    BSD-3-Clause-Open-MPI and the GPL-3.0 text of a bundled library), and the
+    texts alone cannot say whether they combine with ``AND`` or ``OR``
+    (Highway's are a choice).
     A notice or fragment of the licence ranked first (:func:`_fragment`)
     beside the whole text of a licence outside its text
     (:func:`_same_text`) is two licences too: python-dateutil's
@@ -375,12 +379,15 @@ def _several_licences(
     with the whole text left out (:func:`_beside_held`)."""
     held = {str(i) for i in _held_texts(detector, text, results) or ()}
     if len(held) > 1:
-        return tuple(sorted(held))
+        return tuple(sorted(map(open_name, held)))
     if held and not results:
         results = _beside_held(detector, text, held)
     first = _first_ranked(results, threshold)
     if first and _fragment(first[0]) and held - _same_text(first[0]):
-        return tuple(sorted({str(first[0]["expression"]), *held}))
+        notice = str(first[0]["expression"])
+        if first[0].get("variant_stated") is False:
+            notice = open_name(notice)
+        return tuple(sorted({notice, *map(open_name, held)}))
     return ()
 
 
@@ -447,11 +454,12 @@ def read_license_text(
         return _NO_READING
 
     def read(detector: LicenseDetector) -> LicenseTextReading:
-        with relay_licenseid_warnings():
+        with relay_licenseid_warnings(guesses=False) as guesses:
             results = detector.detect(text)
         several = _several_licences(detector, text, results, threshold)
         if several:
             return LicenseTextReading(None, several=several)
+        say_guesses(guesses)
         decision = _decide(results, threshold, stated)
         return LicenseTextReading(
             decision.expression, notice=decision.notice, rule=decision.rule
@@ -480,8 +488,7 @@ def say_reading(reading: LicenseTextReading, text: str, file: str) -> None:
     Nothing otherwise."""
     if not (reading.several or reading.notice):
         return
-    digest = hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()
-    once = f"licence reading {file}\x00{digest}"
+    once = reading_key(file, text)
     if reading.several:
         say_license_several_texts(
             _logger, once=once, file=file, licences=", ".join(reading.several)

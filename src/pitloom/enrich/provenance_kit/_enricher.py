@@ -63,6 +63,7 @@ from pathlib import Path
 from typing import ClassVar, Final
 
 from pitloom.core import claim as cm
+from pitloom.core.agrees_left_out import kept_agrees
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_caller import settle_caller_bases
 from pitloom.core.base_model_display import statement_hub_id
@@ -224,7 +225,7 @@ class ProvenanceKitEnricher:
         sole = len(declared_bases(model)) == 1
         named = bool(agrees and agreed) and (compared or not sole)
         value = agreed if named else candidate.model_id.strip()
-        return cm.Claim(
+        claim = cm.Claim(
             field=MATCH_FIELD,
             source=cm.SourceRef(
                 label=model.source_name,
@@ -242,6 +243,8 @@ class ProvenanceKitEnricher:
             value=value,
             note=_note(candidate, technique, self._runner.unsupported, value),
         )
+        # The card's claim may be a library caller's own.
+        return kept_agrees(claim, model.shown_source)
 
     def _compared(
         self, model: AiModelMetadata, candidate: KitCandidate, found: _Found

@@ -30,7 +30,7 @@ ledger's.
   method `derived`, technique `content-hash`, basis `measured`, for the
   element types in `applies_to`: `file`, `model`)
 - Pitloom today: one `Annotation` on the `SpdxDocument` in every SBOM built
-  (id `<namespace>#RunRecord-1`), statement kind `run`, schema
+  (id `<namespace>#Annotation-run-1`), statement kind `run`, schema
   `https://bact.github.io/pitloom/provenance/run/1`; a merge folds a run
   record equal to the merged document's and keeps a differing one with a
   `scope` (`namespace`, `element`); the loom library's fragment has no
@@ -162,8 +162,7 @@ ledger's.
 - Fact to record: why a field has no value or no source (a file over a
   size cap, a library missing, a file outside the project, a host
   refused), and the class of that reason (`fault`, `limit`, `policy`,
-  `denied`, `reference`, `unable`; names ruled, `unable` still spelt
-  `not-able` in the code)
+  `denied`, `reference`, `unable`; names ruled)
 - Pitloom today: the reason is recorded in the claim and source-outcome
   records of an Annotation; the class is ruled to be written beside it
   (owner, 2026-12-09, Q12 of step 9), not built
@@ -317,5 +316,25 @@ ledger's.
   rejected, to SPDX [maintainer to add link and wording]
 - Evidence:
   [metadata-conflicts-as-built.md](provenance-taxonomy/wiring-step-8/metadata-conflicts-as-built.md)
+- Status: noted
+- Date: 2026-12-24
+
+### FG-48 No string can hold a file name that is not UTF-8
+
+- Format and version: SPDX 3.0.1 (JSON-LD), and CycloneDX 1.x (JSON)
+- Element or property: `software_File` `name`, and every string that
+  repeats it (a model's name, its PURL, provenance, an `spdxId`)
+- Fact to record: a file's name is a sequence of bytes on POSIX and in a
+  tar archive, and these bytes are not UTF-8
+- Pitloom today: each undecodable byte is written as the six characters
+  `\udcXX` (`XX` the byte in hex), with a `WARNING:` (`text-malformed`);
+  digests are of the content, and an ID registry file does not take the name
+- Why imprecise: no property holds bytes, and nothing marks the text as an
+  escape, so a file literally named with those six characters has the same
+  `name`; the two stay separate elements, and the export says so when both
+  are in one graph
+- Proposal: to SPDX, an optional byte form of a file name (percent-encoded
+  or base64), beside `name`
+- Evidence: `tests/test_undecodable_name_routes.py`
 - Status: noted
 - Date: 2026-12-24

@@ -8,14 +8,15 @@ when nothing states one) and ``read-dependency-license-files`` (an installed
 dependency's licence files beside a licence it states), for the project and
 its dependency, on each surface and in their order of precedence.
 
-See also: tests/extract/test_license_conclude.py (the rule of a variant),
+See also: tests/assemble/test_licence_settings_line.py (the line on a text
+that states no variant), tests/extract/test_license_conclude.py (the rule of a
+variant),
 tests/assemble/test_dependency_licences.py (a dependency by default) and
 tests/assemble/test_run_record_settings.py (the run record).
 """
 
 from __future__ import annotations
 
-import logging
 import re
 import sys
 from pathlib import Path
@@ -28,10 +29,15 @@ from pitloom.assemble import generate_env_sbom, generate_project_sbom
 from pitloom.assemble.spdx3 import deps_pypi
 from pitloom.core.config import PitloomConfig
 from pitloom.core.config_cascade import load_config_file
+from pitloom.core.creation import CreationMetadata
+from pitloom.core.document import DocumentModel
+from pitloom.core.licence_settings import LicenceSettings
 from pitloom.core.project import ProjectMetadata
 from pitloom.embed import ConfigOverrides, embed_wheel_sbom
 from pitloom.messages import CodedValueError, code_of
+from tests._assembling import build
 from tests._installed_dependency import DEP, INFO, install, package_id
+from tests._license_graph import graph_of
 from tests._root_licence import (
     APACHE_TEXT,
     MIT_TEXT,
@@ -108,23 +114,61 @@ def test_the_variant_concluded_for_a_project_and_its_dependency(
     assert output_settings(sbom)["license_variant"] == variant
 
 
+#: What both settings give a dependency that states ``GPL-2.0`` and holds its
+#: text: the bare id by ``license-variant = "none"``, the rule by the file.
+_BOTH_SETTINGS = LicenceSettings("none", read_dependency_files=True)
+_BOTH_REACHED = Said(["GPL-2.0"], ["GPL-2.0"], "statements-agree", [])
+
+
 def test_the_settings_reach_an_environment(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _installed(tmp_path, monkeypatch, _MIT, LICENSE=APACHE_TEXT)
+    _installed(tmp_path, monkeypatch, _GPL, LICENSE=_GPL2_TEXT)
     tree = [{"package": {"key": DEP, "package_name": DEP, "installed_version": "1.0"}}]
     monkeypatch.setattr(
         "pitloom.assemble._generators_env.read_environment",
         lambda: (ProjectMetadata(name="env", version="0"), tree),
     )
     graph = graph_of_sbom(
-        generate_env_sbom(offline=True, read_dependency_license_files=True)
+        generate_env_sbom(
+            offline=True, license_variant="none", read_dependency_license_files=True
+        )
     )
-    assert said(graph, package_id(graph)).declared == ["Apache-2.0", "MIT"]
+    assert said(graph, package_id(graph)) == _BOTH_REACHED
+
+
+def test_the_settings_reach_a_locked_transitive_dependency(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _installed(tmp_path, monkeypatch, _GPL, LICENSE=_GPL2_TEXT)
+    project = ProjectMetadata(
+        name="demo",
+        version="1.0",
+        dependencies=["other==1.0"],
+        locked_dependencies=["other==1.0", f"{DEP}==1.0"],
+        provenance={"locked_dependencies": "Source: poetry.lock"},
+    )
+    doc = DocumentModel(project=project, creation_metadata=CreationMetadata())
+    graph = graph_of(build(doc, offline=True, licence_settings=_BOTH_SETTINGS))
+    assert said(graph, package_id(graph)) == _BOTH_REACHED
 
 
 @pytest.mark.parametrize("variant", _VARIANTS)
-def test_a_stated_variant_and_a_callers_conclusion_stand(
+def test_the_variant_reaches_a_dependency_read_from_pypi(
+    variant: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Not installed, so its PyPI record states the licence."""
+    release = {"info": {"license_expression": "GPL-2.0"}}
+    monkeypatch.setattr(deps_pypi, "_fetch_pypi_release_info", lambda *_a: release)
+    sbom = generate_project_sbom(
+        _project(tmp_path), offline=False, license_variant=variant
+    )
+    concluded, rule = _VARIANTS[variant]
+    assert _both(sbom)[1] == Said(["GPL-2.0"], [concluded], rule, [])
+
+
+@pytest.mark.parametrize("variant", _VARIANTS)
+def test_a_stated_variant_stands(
     variant: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _installed(tmp_path, monkeypatch, "License-Expression: GPL-3.0-or-later\n")
@@ -134,36 +178,6 @@ def test_a_stated_variant_and_a_callers_conclusion_stand(
         ["GPL-2.0-only"],
         ["GPL-3.0-or-later"],
     ]
-
-
-@pytest.mark.parametrize(
-    ("stated", "variant", "used"),
-    [
-        ("", "only", "; using GPL-2.0-only"),
-        ("", "or-later", "; using GPL-2.0-or-later"),
-        ("", "none", ""),
-        # the stated variant is concluded, whatever the setting
-        ('license = "GPL-2.0-or-later"\n', "only", "; using GPL-2.0-or-later"),
-        # nothing is concluded, so none is used
-        ('license = "MIT"\n', "only", ""),
-        # the text in the manifest, read before the settings are known
-        ('license = {file = "COPYING"}\n', "or-later", "; using GPL-2.0-or-later"),
-    ],
-    ids=["only", "or-later", "none", "stated", "conflict", "manifest-file"],
-)
-def test_the_line_on_an_open_variant_names_the_one_concluded(
-    stated: str,
-    variant: str,
-    used: str,
-    tmp_path: Path,
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    project = _project(tmp_path, stated=stated)
-    (project / "COPYING").write_bytes(_GPL2_TEXT)
-    with caplog.at_level(logging.INFO):
-        generate_project_sbom(project, license_variant=variant)
-    lines = [m for m in caplog.messages if "variant not stated" in m]
-    assert lines == [f"licenseid: input: variant not stated: GPL-2.0{used}"]
 
 
 # -- A dependency's files ---------------------------------------------------
@@ -264,7 +278,7 @@ def _seen(sbom: str) -> tuple[str, bool]:
     seen = (variants[root.concluded[0]], len(dependency.declared) == 2)
     written = output_settings(sbom)
     assert written["license_variant"] == seen[0]
-    assert (written["read_dependency_license_files"] == "on") == seen[1]
+    assert (written["dependency_license_file_read"] == "on") == seen[1]
     return seen
 
 

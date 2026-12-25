@@ -63,6 +63,7 @@ OUTPUT_SETTING_SHAPES: Final[Mapping[str, str]] = MappingProxyType(
     {
         "content_type_detection": _ON_OFF,
         "content_type_detector": "auto|magika|extension",
+        "dependency_license_file_read": _ON_OFF,
         "download_size": SIZE_PATTERN,
         "file_header_read": _ON_OFF,
         "id_registry": _ON_OFF,
@@ -78,7 +79,6 @@ OUTPUT_SETTING_SHAPES: Final[Mapping[str, str]] = MappingProxyType(
         "provenance_format": "annotation|comment|both",
         "provenance_scan": _ON_OFF,
         "provenance_scan_timeout": SECONDS_PATTERN,
-        "read_dependency_license_files": _ON_OFF,
         "relationship_description": _ON_OFF,
         "source_metadata": "auto|always|never",
         "source_metadata_size": f"{SETTING_UNBOUNDED}|{SIZE_PATTERN}",
@@ -105,6 +105,7 @@ class OutputSettings:
         content_type_detector: ``content-type.detector``, the word asked
             for; also with no detection, as it steers whether and how a
             dependency's authors file is fetched and typed.
+        dependency_license_file_read: ``read-dependency-license-files``.
         download_size: ``max-download-bytes``, in bytes.
         file_header_read: ``extract-file-header``.
         id_registry: Whether the run has an ID registry (never its path).
@@ -120,7 +121,6 @@ class OutputSettings:
         provenance_scan_seconds: The time limit of the Model Provenance
             Kit's runs, in seconds; ``None`` when it is not run (the limit
             is then not written).
-        read_dependency_license_files: ``read-dependency-license-files``.
         relationship_description: ``describe-relationship``.
         source_metadata: ``provenance.preserve-source-metadata``.
         source_metadata_size: ``provenance.max-source-metadata-bytes``, in
@@ -129,6 +129,7 @@ class OutputSettings:
 
     content_type_detection: bool
     content_type_detector: str
+    dependency_license_file_read: bool
     download_size: int
     file_header_read: bool
     id_registry: bool
@@ -141,7 +142,6 @@ class OutputSettings:
     provenance_detail: str
     provenance_format: str
     provenance_scan_seconds: int | None
-    read_dependency_license_files: bool
     relationship_description: bool
     source_metadata: str
     source_metadata_size: int
@@ -153,6 +153,7 @@ class OutputSettings:
         written = {
             "content_type_detection": on_off(self.content_type_detection),
             "content_type_detector": self.content_type_detector,
+            "dependency_license_file_read": on_off(self.dependency_license_file_read),
             "download_size": size_text(self.download_size),
             "file_header_read": on_off(self.file_header_read),
             "id_registry": on_off(self.id_registry),
@@ -165,7 +166,6 @@ class OutputSettings:
             "provenance_detail": self.provenance_detail,
             "provenance_format": self.provenance_format,
             "provenance_scan": on_off(scan is not None),
-            "read_dependency_license_files": on_off(self.read_dependency_license_files),
             "relationship_description": on_off(self.relationship_description),
             "source_metadata": self.source_metadata,
             "source_metadata_size": (

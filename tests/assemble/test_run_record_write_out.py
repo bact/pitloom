@@ -23,7 +23,10 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_wheel_sbom
-from pitloom.assemble.spdx3._run_record_write_out import fold_written_out
+from pitloom.assemble.spdx3._run_record_write_out import (
+    _add_annotation,
+    fold_written_out,
+)
 from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter
@@ -233,3 +236,17 @@ def test_only_entries_that_stand_alone_and_name_the_same_hashes_fold() -> None:
     gone = fold_written_out(exporter, [element])
     assert {str(a.spdxId) for a in gone} == {"urn:x#File-1-2"}
     assert element.comment == "\n".join([lines[0], *lines[2:]])
+
+
+def test_equal_entries_of_two_elements_have_two_ids() -> None:
+    """The statement does not name the element, so the id is made from its."""
+    exporter = Spdx3JsonExporter()
+    for name in ("a", "b"):
+        element = spdx3.software_File(
+            spdxId=f"urn:x#File-{name}", creationInfo=spdx3.CreationInfo()
+        )
+        _add_annotation(exporter, "urn:x", element, {"value": "sha256:a"})
+    held = exporter.object_set.objects
+    ids = [str(o.spdxId) for o in held if isinstance(o, spdx3.Annotation)]
+    assert len(set(ids)) == 2
+    assert all(i.startswith("urn:x#Annotation-fields-") for i in ids)

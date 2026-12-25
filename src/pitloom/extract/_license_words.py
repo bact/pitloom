@@ -23,7 +23,6 @@ from collections.abc import Iterable
 from itertools import accumulate
 from typing import TYPE_CHECKING, Final, NamedTuple
 
-from pitloom.extract._license_classify import is_broken_expression
 from pitloom.extract._license_relation import (
     DIFFERS,
     UNKNOWN,
@@ -42,12 +41,13 @@ if TYPE_CHECKING:
 
 __all__ = [
     "joins_licences",
+    "names_a_licence",
     "names_another_licence",
     "names_licence_of",
     "operands_of",
     "plain_words",
     "respelled",
-    "same_name",
+    "tells_a_licence",
     "tells_another_licence",
 ]
 
@@ -99,25 +99,6 @@ def _words(text: str) -> list[str]:
     """The words of *text* in lower case, each spelling of "licence" one."""
     found = (word.casefold() for word in _WORD.findall(text))
     return ["license" if word in _LICENCE_WORDS else word for word in found]
-
-
-def _name_words(text: str) -> list[str]:
-    found = (word.casefold() for word in _WORD_OF_A_NAME.findall(text))
-    return [one for one in found if one not in _COMMON_WORDS | _LICENCE_WORDS]
-
-
-def same_name(first: LicenseStatement, second: LicenseStatement) -> bool:
-    """Whether two that are read as no licence are one name but for its
-    letter case, punctuation and a word such as "License" (``GPL``, ``gpl``,
-    ``GPL License``). Never of a license expression, broken or not: there a
-    bracket or a hyphen makes another."""
-    texts = [first.written or "", second.written or ""]
-    if first.expression is not None or second.expression is not None:
-        return False
-    if any(is_broken_expression(text) for text in texts):
-        return False
-    words, others = map(_name_words, texts)
-    return bool(words) and words == others
 
 
 def plain_words(words: Iterable[str]) -> list[str]:
@@ -268,6 +249,20 @@ def _states_more(text: str, declared: Iterable[LicenseStatement]) -> bool:
     return bool(versions) and not stated <= versions
 
 
+def names_a_licence(text: str) -> bool:
+    """Whether *text*, a file's, names a licence of the SPDX list: by its name
+    (``MIT license``) or its id (``Apache-2.0``), not by one word that is also
+    another's name (``Python``). ``False`` with no LicenseID database."""
+    names = ask_detector(_names, declared=True)
+    if names is None:
+        return False
+    whole = f" {' '.join(_words(text))} "
+    if any(f" {name} " in whole for name in names.phrases):
+        return True
+    ids = {one for one in names.listed if one.isupper() or "-" in one}
+    return not ids.isdisjoint(one.strip(".,;:()'\"") for one in text.split())
+
+
 def tells_another_licence(
     statement: LicenseStatement, declared: Iterable[LicenseStatement]
 ) -> bool:
@@ -285,6 +280,16 @@ def tells_another_licence(
     if any(not parts & known for parts in told) or _parts_tell_another(text, held):
         return True
     return bool(told) and _states_more(text, held)
+
+
+def tells_a_licence(statement: LicenseStatement) -> bool:
+    """Whether the words of *statement* name any licence (``GPL``, not
+    ``Dual``); ``False`` with no LicenseID database."""
+    if statement.expression is not None or respelled(statement) is not None:
+        return True
+    names = ask_detector(_names, declared=True)
+    text = statement.written or ""
+    return names is not None and bool(_own_words(text, names))
 
 
 def joins_licences(

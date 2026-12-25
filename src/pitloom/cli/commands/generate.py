@@ -14,6 +14,7 @@ from typing import Any
 from pitloom.assemble import (
     generate,
     refuse_malformed_hf_target,
+    target_is_environment_or_wheel,
     target_is_git_url,
     target_is_pypi_url,
     target_resolves_to_project,
@@ -127,12 +128,12 @@ def _run_generate_command(args: argparse.Namespace) -> int:
     build_options = build_options_from_args(args).settle_not_applicable(
         target, NON_PROJECT_TARGET_REASON
     )
-    warn_verbose_no_effect(
-        args,
-        target,
-        "for this target under 'generate' (the target's own command, e.g. "
-        "'loom wheel -v', prints them)",
-    )
+    if not target_is_environment_or_wheel(target):
+        warn_verbose_no_effect(
+            args,
+            target,
+            "for a model under 'generate' ('loom model -v' prints details)",
+        )
     pitloom_config, options = explicit_config_and_options(args)
     generate(
         args.target,

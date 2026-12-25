@@ -84,7 +84,11 @@ import re
 from pathlib import Path
 from typing import Any
 
-from pitloom.core.field_origin import FieldOrigin, field_provenance
+from pitloom.core.field_origin import (
+    FieldOrigin,
+    origin_source,
+    stated_claim_entry,
+)
 from pitloom.core.internal_error import InternalError
 from pitloom.core.placeholder_words import stated_version
 from pitloom.core.project import ProjectMetadata
@@ -331,7 +335,7 @@ def _build_poetry_provenance(
     if origin is not None:
         # In place, so the provenance keeps its order; the origin is
         # recorded with it by `record_dependencies_origin` in the caller.
-        prov["dependencies"] = field_provenance(origin, "dependencies")
+        prov["dependencies"] = stated_claim_entry("dependencies", origin_source(origin))
     # Presence-gated like the container fields above, not truthy-gated --
     # see AGENTS.md's "``None``/absent vs ``[]``/``{}``" rule.
     if python_declared:
