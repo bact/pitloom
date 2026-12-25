@@ -387,6 +387,8 @@ and this project adheres to
   object of the wrong type fails, `[reference-type-invalid]` ([#892])
 - A merge no longer stops with a `TypeError` at a custom licence id mapped to
   nothing (`customIdToUri` without `value`) ([#892])
+- A merge in which many elements take the id of a later file is much faster
+  ([#893])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -489,6 +491,7 @@ and this project adheres to
 [#890]: https://github.com/bact/pitloom/pull/890
 [#891]: https://github.com/bact/pitloom/pull/891
 [#892]: https://github.com/bact/pitloom/pull/892
+[#893]: https://github.com/bact/pitloom/pull/893
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

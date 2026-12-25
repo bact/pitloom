@@ -166,8 +166,8 @@ the one list.
   not written, `suppliedBy` names a missing id, and no line says it.
   *Found 2026-12-25, a review.*
 - [ ] **A merge may keep an element and an object that is none under one id
-  (low).** A package, then a `Hash` with its id: `keep_apart` looks at
-  `spdxId` only. A reference to the package cannot be read back.
+  (low).** A package, then a `Hash` with its id, or one held inline:
+  `keep_apart` looks at `spdxId` only. A reference to the package cannot be read back.
   *Found 2026-12-25, a review.*
 - [ ] **An extension of a custom type held inline with an `@id` makes the
   SBOM unreadable (low).** One valid fragment is enough: it is written at the
@@ -261,8 +261,8 @@ the one list.
   `s#P` (SHA-1), `b#P` (SHA-256), then `s#P` (both): `s#P` gains the digest
   `b#P` has, and both stay. *Found 2026-12-24, review of #876.*
 - [ ] **A merge is quadratic in the elements that take a later id (S-M, on
-  `main`).** Each `_MergeIndex.promote` rewrites the whole document: 1,000
-  files of 3 inputs take 128 s. Fix idea: one rewrite per fragment.
+  `main`).** 1,000 files of 3 inputs take 13 s (124 s before the index fix):
+  [performance-optimizations.md](../performance-optimizations.md).
   *Found 2026-12-24, review of #876.*
 - [ ] **The merged model SBOM may be rooted at a base-model stub (S, on
   `main`).** `_add_model_sbom` (`assemble/spdx3/fragments.py`) roots the

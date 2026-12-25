@@ -20,7 +20,21 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._fragments_props import _class_properties
 from pitloom.export._spdx3_credentials import REFERENCE_FIELDS
 
-__all__ = ["envelope_roots", "references_of", "rewrite_references"]
+__all__ = ["envelope_roots", "move_id", "references_of", "rewrite_references"]
+
+
+def move_id(
+    object_set: spdx3.SHACLObjectSet, element: spdx3.Element, new_id: str
+) -> None:
+    """Give *element* of *object_set* the id *new_id*, which no object
+    of the index has (one held inline is not in it).
+    Its one entry of the index is moved: ``create_index`` reads every object,
+    and a merge does this for each element that takes a later id."""
+    by_id = object_set.obj_by_id
+    if by_id.get(str(element.spdxId)) is element:
+        del by_id[str(element.spdxId)]
+    element.spdxId = new_id
+    by_id[new_id] = element
 
 
 class _Rewrite(NamedTuple):
