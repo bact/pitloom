@@ -55,7 +55,9 @@ cross-checked against the wheel's own `.dist-info/METADATA` *before*
 anything is written: a mismatch raises `ValueError` and nothing is
 written (a name and a version both differing log the first as an `ERROR:`
 and raise the last), unless `allow_mismatch=True` downgrades it to a
-`WARNING:` log and lets the embed proceed. Form 1 (a Pitloom-generated SBOM)
+`WARNING:` log and lets the embed proceed. A listed file hash that is not the
+wheel's is a `WARNING:` too, and CycloneDX JSON is stored as `.cdx.json`, SPDX 2
+JSON as `.spdx.json` (also in form 3 with no `sbom_filename`). Form 1 (a Pitloom-generated SBOM)
 is never checked -- it's built from the same wheel metadata, so it can't
 diverge.
 A Pitloom-generated SBOM lists the wheel's payload only (see

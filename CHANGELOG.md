@@ -431,6 +431,12 @@ and this project adheres to
 - `loom fragment list` counts one element without `@graph` as `ELEMENTS=1` ([#908])
 - A bundled library with an ABI version (named `libz.so.1`) or `.DLL` is a
   package; an `.abi3.so`, PyPy or GraalPy extension module is not ([#909])
+- `verify-wheel` and `validate-wheel` fail a wheel whose `.spdx3.json` is cut short,
+  holds `NaN` or is no JSON object (`json-malformed`, exit 1); before, exit 0 ([#913])
+- `validate-wheel` validates an SPDX 3 document with no `@graph`, or a broken one,
+  in place of skipping it; `embed-wheel --sbom` takes the first ([#913])
+- `embed-wheel --sbom` warns when a file hash the SBOM lists is not the wheel's,
+  and stores CycloneDX as `.cdx.json`, SPDX 2 as `.spdx.json` ([#913])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -545,6 +551,7 @@ and this project adheres to
 [#909]: https://github.com/bact/pitloom/pull/909
 [#910]: https://github.com/bact/pitloom/pull/910
 [#912]: https://github.com/bact/pitloom/pull/912
+[#913]: https://github.com/bact/pitloom/pull/913
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
