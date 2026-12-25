@@ -350,9 +350,30 @@ def test_the_fakes_status_is_the_clients(monkeypatch: pytest.MonkeyPatch) -> Non
         ("ssh://github.com/o/r", "https://github.com/o/r/blob/HEAD/AUTHORS"),
         ("SSH://gitlab.com/g/s/r", "https://gitlab.com/g/s/r/-/blob/HEAD/AUTHORS"),
         ("http://github.com/o/r", "http://github.com/o/r/blob/HEAD/AUTHORS"),
+        ("ssh://git@github.com/o/r.git", "https://github.com/o/r/blob/HEAD/AUTHORS"),
+        ("ssh://git@GitLab.com:22/g/r", "https://gitlab.com/g/r/-/blob/HEAD/AUTHORS"),
         ("ssh://h.example/o/r", "ssh://h.example/o/r"),
+        ("ssh://github.com@h.example/o/r", "ssh://github.com@h.example/o/r"),
+        ("ssh:///o/r", "ssh:///o/r"),
     ],
 )
 def test_the_locator_is_a_web_page_of_a_known_host(repo: str, page: str) -> None:
     found = resolve_remote_authors_file(repo, "AUTHORS", True, "auto")
     assert (found.locator, found.text) == (page, None)
+
+
+@pytest.mark.parametrize(
+    "repo",
+    ["ssh://git@github.com/o/r", "ssh://github.com:22/o/r", "ssh://gitlab.com/g/r"],
+)
+def test_a_repository_named_for_ssh_is_not_fetched(
+    repo: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(*_args: object) -> None:
+        raise AssertionError("fetched")
+
+    name = resolve_remote_authors_file.__module__ + ".fetch_authors_text"
+    monkeypatch.setattr(name, refuse)
+    found = resolve_remote_authors_file(repo, "AUTHORS", False, "auto")
+    assert found.locator.startswith("https://")
+    assert found.text is None

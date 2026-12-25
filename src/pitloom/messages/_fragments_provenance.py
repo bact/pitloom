@@ -122,8 +122,9 @@ FRAGMENT_INVALID_CLAIM: Final = Message(
     lines=(CLAIM_UNREAD_LINE,),
     summary="'loom fragment validate' found a comment line starting 'Source: ', "
     "with a Kind, Asserter, Basis or Role segment, that Pitloom "
-    "cannot read as a claim string: another segment with an unknown key, a value outside its list, a '|' not between two segments, or a "
-    "repeated key.",
+    "cannot read as a claim string: another segment with an unknown key, a "
+    "value outside its list, a '|' not between two segments, or a repeated "
+    "key.",
     did="Checked the document as usual: this line changes neither the result "
     "nor the exit status. The comment is kept as written.",
     effect="none",

@@ -512,7 +512,9 @@ def test_resolve_remote_authors_file_disallowed_scheme_falls_back() -> None:
         False,
         "auto",
     )
-    assert loc == "ftp://gitlab.com/group/disallowed-scheme-project/-/blob/HEAD/AUTHORS"
+    assert (
+        loc == "https://gitlab.com/group/disallowed-scheme-project/-/blob/HEAD/AUTHORS"
+    )
     assert text is None
     # No real network call is made -- guess_content_type falls back to
     # extension-based sniffing, which returns None for an extensionless
