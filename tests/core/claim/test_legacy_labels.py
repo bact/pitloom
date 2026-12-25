@@ -53,7 +53,8 @@ _FROM_SKILLS = {"SBOM author"}
 #: Labels an earlier release wrote and no code writes now (a model's
 #: name from its file's name is a claim of that file; pipdeptree's
 #: package, a bundled library and a version a lock gave are claims): the
-#: rows stay, to read that release's text. The same for a label an earlier skill wrote.
+#: rows stay, to read that release's text. The same for a label
+#: an earlier skill wrote.
 _READ_ONLY = {
     "AI agent",
     "<agent> (<vendor>)",
