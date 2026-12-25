@@ -25,7 +25,8 @@ The grammar:
 - ``Change`` holds the step kinds in order, joined by ``", "``, each
   once; the parser reads an empty or a repeated kind as a bad value.
 - ``Resolution-<n>`` and ``Expansion-<n>`` (``n`` from 1) stand after
-  ``Change``, all resolutions first.
+  ``Change``, all resolutions first; a number not used has no segment
+  (:mod:`pitloom.core.claim.numbered_keys`).
 - One ``Tool``: :attr:`Claim.tool` if set, else the change's tool; the
   parser fills :attr:`Claim.tool` only.
 - ``None`` and an empty tuple are not written; ``field`` and ``element``
@@ -88,6 +89,7 @@ from pitloom.core.claim._vocab import (
     SOURCE_KINDS,
 )
 from pitloom.core.claim.class_problems import is_class_segment
+from pitloom.core.claim.numbered_keys import by_place, key_number, numbered
 from pitloom.core.provenance import (
     provenance_json_text,
     sanitize_provenance_text,
@@ -150,8 +152,6 @@ _SEPARATOR: Final = " | "
 _REMEMBERED_STRINGS: Final = 256
 _REMEMBERED_CHARACTERS: Final = 1024
 _CHANGE_SEPARATOR: Final = ", "
-#: The longest ``n`` of a numbered key the parser reads, in digits.
-_MAX_NUMBER_DIGITS: Final = 6
 #: Keys whose record value is always a list.
 _LISTED_KEYS: Final[frozenset[str]] = frozenset({"Change", *NUMBERED_KEYS})
 #: Keys that hold a part of :class:`SourceRef` other than its label.
@@ -165,7 +165,8 @@ _SOURCE_PARTS: Final[frozenset[str]] = frozenset(SOURCE_KEYS) - {"Source"}
 # - `value-not-in-list`: outside the closed vocabulary of its key (place
 #   `segment[<n>].<key>`); dropped.
 # - `no-source` (dropped): Kind, Location, Container or Listed with no Source.
-# - `numbering-gap`: the n do not run 1, 2, ...; read in order of n.
+# - `numbering-gap`: a number not used, and one past the limit of
+#   :mod:`pitloom.core.claim.numbered_keys`; read in order of n.
 # Any of these on the class segment is `reason-class-malformed` (rule R12).
 
 
@@ -260,7 +261,7 @@ def keyed_string(written: Mapping[str, tuple[str, ...]]) -> str:
     for key, values in written.items():
         escaped = [sanitize_provenance_text(value) for value in values]
         if key in NUMBERED_KEYS:
-            segments += [f"{key}-{n}: {v}" for n, v in enumerate(escaped, start=1)]
+            segments += [f"{name}: {v}" for name, v in numbered(key, escaped)]
         else:
             segments.append(f"{key}: {_CHANGE_SEPARATOR.join(escaped)}")
     return _SEPARATOR.join(segments)
@@ -288,19 +289,6 @@ def claim_record(claim: Claim) -> dict[str, str | list[str] | list[dict[str, str
         else:
             record[record_key(key)] = shown[0]
     return record
-
-
-def _number(text: str) -> int | None:
-    """The ``n`` of a numbered key: ASCII digits, no leading zero, at most
-    :data:`_MAX_NUMBER_DIGITS` of them; else ``None``."""
-    if (
-        not text
-        or len(text) > _MAX_NUMBER_DIGITS
-        or not (text.isascii() and text.isdigit())
-        or text[0] == "0"
-    ):
-        return None
-    return int(text)
 
 
 class SegmentReader:
@@ -351,7 +339,7 @@ class SegmentReader:
         if key in self.keys:  # first: a plain key may hold a ``-``
             self._keep(self.plain, key, value, index)
         elif dash:
-            number = _number(digits)
+            number = key_number(digits)
             if stem not in self.numbered or number is None:
                 self.problem("unknown-key", index)
             else:
@@ -387,14 +375,13 @@ class SegmentReader:
         return member
 
     def series(self, stem: str) -> tuple[str, ...]:
-        """The values of the numbered key *stem*, in the order of ``n``."""
-        by_number = self.numbered[stem]
-        numbers = sorted(by_number)
-        for expected, number in enumerate(numbers, start=1):
-            if number != expected:
-                self.problem("numbering-gap", by_number[number][0])
-                break
-        return tuple(by_number[number][1] for number in numbers)
+        """The values of the numbered key *stem*, each at its place
+        (:func:`~pitloom.core.claim.numbered_keys.by_place`)."""
+        found = self.numbered[stem]
+        values, gap = by_place({n: value for n, (_, value) in found.items()})
+        if gap is not None:
+            self.problem("numbering-gap", found[gap][0])
+        return values
 
     def check_reason_class(self) -> None:
         """:func:`~pitloom.core.claim._reasons.reason_class_problem`."""

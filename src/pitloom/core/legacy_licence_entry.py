@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from typing import Final, NamedTuple
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.numbered_keys import numbered
 from pitloom.core.legacy_entry import LegacyForm, NoField, legacy_claim_source
 from pitloom.core.provenance import provenance_segment, provenance_source
 
@@ -98,7 +99,8 @@ class ChangeFacets(NamedTuple):
     """The facets of a claim that say how its value was rewritten: the
     *change* steps (``None`` for a value recorded as written), the
     *superseded* ids, and the values of ``Resolution-<n>`` and
-    ``Expansion-<n>`` (*resolutions*, *expansions*), in the order of *n*.
+    ``Expansion-<n>`` (*resolutions*, *expansions*), each at its place *n*,
+    empty for a number not used.
     A :class:`pitloom.core.claim.Claim` holds the same four."""
 
     change: cm.ChangeSteps | None = None
@@ -108,9 +110,9 @@ class ChangeFacets(NamedTuple):
 
 
 def _numbered(notes: str, key: str, values: tuple[str, ...]) -> str:
-    """*notes* with ``<key>-<n>`` for each of *values*, *n* from 1."""
-    for number, value in enumerate(values, start=1):
-        notes = provenance_segment(notes, f"{key}-{number}", value)
+    """*notes* with ``<key>-<n>`` for each of *values* that is not empty."""
+    for name, value in numbered(key, values):
+        notes = provenance_segment(notes, name, value)
     return notes
 
 

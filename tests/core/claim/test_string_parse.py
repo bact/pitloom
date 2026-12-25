@@ -19,9 +19,10 @@ from collections.abc import Callable
 
 import pytest
 
+from pitloom.core.claim._fields import parse_claim_record
 from pitloom.core.claim._problems import ClaimProblem
 from pitloom.core.claim._records import ChangeSteps, SourceRef
-from pitloom.core.claim._string import parse_claim_string
+from pitloom.core.claim._string import claim_record, claim_string, parse_claim_string
 from tests._linear_time import assert_linear_time
 
 # The closed-list check the parser shares with the checks (R1).
@@ -69,8 +70,10 @@ def _problems(text: str) -> list[tuple[str, str]]:
             "Container: c | Kind: card",
             [("no-source", "segment[1]"), ("no-source", "segment[2]")],
         ),
-        ("Resolution-2: b", [("numbering-gap", "segment[1]")]),
-        ("Resolution-1: a | Resolution-3: c", [("numbering-gap", "segment[2]")]),
+        ("Resolution-2: b", []),
+        ("Resolution-1: a | Resolution-100: c", []),
+        ("Resolution-101: b", [("numbering-gap", "segment[1]")]),
+        ("Resolution-1: a | Resolution-101: c", [("numbering-gap", "segment[2]")]),
     ],
     ids=[
         "empty",
@@ -104,6 +107,8 @@ def _problems(text: str) -> list[tuple[str, str]]:
         "change-empty-item",
         "location",
         "container-kind",
+        "unused-start",
+        "unused-middle",
         "gap-start",
         "gap-middle",
     ],
@@ -138,7 +143,7 @@ def test_what_a_problem_leaves_out_and_what_it_keeps() -> None:
     assert claim.basis == "declared"
     assert claim.change == ChangeSteps(kinds=("cut", "escaped"))
     assert claim.note == "kept"
-    assert claim.resolutions == ("one", "two", "four")
+    assert claim.resolutions == ("one", "two", "", "four")
 
 
 def test_a_value_holding_a_colon_reads_from_the_first_one() -> None:
@@ -191,6 +196,31 @@ def test_parse_time_is_linear_on_a_long_input(name: str) -> None:
     make, short = _LONG_INPUTS[name]
     assert len(make(100_000)) >= 70_000
     assert_linear_time(lambda text: parse_claim_string(text, field="f"), make, short)
+
+
+def test_a_number_not_used_keeps_the_place_of_the_others() -> None:
+    """An operand with no step has no segment, and an empty item in the
+    claim and the JSON list, which read back to the same string."""
+    text = "Change: respelled | Resolution-2: b | Expansion-1: a | Expansion-3: c"
+    parsed = parse_claim_string(text, field="f")
+    assert parsed.problems == ()
+    assert parsed.claim.resolutions == ("", "b")
+    assert parsed.claim.expansions == ("a", "", "c")
+    assert claim_string(parsed.claim) == text
+    record = claim_record(parsed.claim)
+    assert (record["resolution"], record["expansion"]) == (["", "b"], ["a", "", "c"])
+    assert parse_claim_record(record, field="f") == parsed
+
+
+def test_a_long_run_of_numbers_has_no_gap() -> None:
+    """The limit is of numbers not used, not of numbers."""
+    text = " | ".join(f"Resolution-{n}: r{n}" for n in range(1, 151))
+    parsed = parse_claim_string(text, field="f")
+    assert parsed.problems == ()
+    assert (len(parsed.claim.resolutions), parsed.claim.resolutions[-1]) == (
+        150,
+        "r150",
+    )
 
 
 def test_a_six_digit_number_is_read() -> None:

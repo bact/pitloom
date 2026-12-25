@@ -90,8 +90,14 @@ def test_the_change_of_a_callers_value_is_whole() -> None:
     declared = _claims("Apache2 OR GPL-2.0+ OR GPL-2.0")[0]
     assert declared["change"] == ["respelled", "expanded"]
     assert declared["written"] == "Apache2 OR GPL-2.0+ OR GPL-2.0"
-    assert (declared["tool"], declared["expansion"]) == (TOOL, ["plus_to_or_later"])
-    assert len(declared["resolution"]) == 1
+    assert declared["tool"] == TOOL
+    assert declared["resolution"] == [
+        "Apache2 -> Apache-2.0 (separator, version_spelling)"
+    ]
+    assert declared["expansion"] == [
+        "",
+        "GPL-2.0+ -> GPL-2.0-or-later (plus_to_or_later)",
+    ]
     assert declared["superseded"].startswith("GPL-2.0 (")
 
 

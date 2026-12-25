@@ -33,6 +33,7 @@ from pitloom.extract._licenseid_tool import licenseid_tool
 #: The claim's ``Tool`` (space form) and the one today's entry prints.
 _TOOL = f"licenseid {version('licenseid')}"
 _PRINTED_TOOL = f"licenseid=={version('licenseid')}"
+_APACHE = "Apache2 -> Apache-2.0 (separator, version_spelling)"
 
 
 def _read(value: str) -> DeclaredResolution:
@@ -47,16 +48,22 @@ def _read(value: str) -> DeclaredResolution:
         ("MIT", None, (), (), None),
         # Form alone: no written value, no tool, no step.
         ("mit", (cm.CHANGE_FORM,), (), (), None),
-        ("Apache2", (cm.CHANGE_RESPELLED,), 1, (), None),
+        ("Apache2", (cm.CHANGE_RESPELLED,), (_APACHE,), (), None),
         # An invisible character is no matter of form; blank space is.
-        ("MIT\u200b", (cm.CHANGE_RESPELLED,), 0, (), None),
+        ("MIT\u200b", (cm.CHANGE_RESPELLED,), (), (), None),
         ("MIT\u00a0", (cm.CHANGE_FORM,), (), (), None),
-        ("GPL-2.0+", (cm.CHANGE_EXPANDED,), (), ("plus_to_or_later",), None),
+        (
+            "GPL-2.0+",
+            (cm.CHANGE_EXPANDED,),
+            (),
+            ("GPL-2.0+ -> GPL-2.0-or-later (plus_to_or_later)",),
+            None,
+        ),
         (
             "Apache2 OR GPL-3.0+",
             (cm.CHANGE_RESPELLED, cm.CHANGE_EXPANDED),
-            1,
-            ("plus_to_or_later",),
+            (_APACHE,),
+            ("", "GPL-3.0+ -> GPL-3.0-or-later (plus_to_or_later)"),
             None,
         ),
         # A deprecated id is recorded as written: superseded, no change.
@@ -85,14 +92,14 @@ def _read(value: str) -> DeclaredResolution:
 def test_value_change(
     written: str,
     kinds: tuple[str, ...] | None,
-    resolutions: object,
+    resolutions: tuple[str, ...],
     expansions: tuple[str, ...],
     superseded: str | None,
 ) -> None:
     resolved = _read(written)
     found = value_change(written, resolved.expression, resolved)
     assert found.superseded == superseded
-    assert found.expansions == expansions
+    assert (found.resolutions, found.expansions) == (resolutions, expansions)
     if kinds is None:
         assert found.change is None
     else:
@@ -101,11 +108,6 @@ def test_value_change(
         decided = kinds != (cm.CHANGE_FORM,)
         assert found.change.written == (written if decided else None)
         assert found.change.tool == (_TOOL if decided else None)
-    if resolutions == 1:
-        (text,) = found.resolutions
-        assert text.startswith(f"{written} -> {resolved.expression} (")
-    else:
-        assert found.resolutions == ()
 
 
 def test_the_tool_of_a_change_is_the_callers_when_given() -> None:
@@ -117,10 +119,17 @@ def test_the_tool_of_a_change_is_the_callers_when_given() -> None:
 
 
 def test_a_resolution_with_no_step_names_its_category() -> None:
-    """LicenseID may decide with no step it names: the category stands in."""
-    resolved = replace(_read("Apache2"), steps=())
-    (text,) = value_change("Apache2", "Apache-2.0", resolved).resolutions
-    assert text == f"Apache2 -> Apache-2.0 ({resolved.category})"
+    """LicenseID may decide with no step it names, or one of form alone: the
+    category stands in, in the claim and in today's entry."""
+    resolved = _read("Apache2")
+    entry = f"Apache2 -> Apache-2.0 ({resolved.category})"
+    for steps in ((), ("id_case",)):
+        operand = replace(resolved.operands[0], steps=steps)
+        given = replace(resolved, steps=(), operands=(operand,))
+        change = value_change("Apache2", "Apache-2.0", given)
+        assert change.resolutions == (entry,)
+        notes = normalization_notes("Apache2", "Apache-2.0", given)
+        assert f" | Resolution-1: {entry} | " in notes
 
 
 @pytest.mark.parametrize(
