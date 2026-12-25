@@ -215,55 +215,27 @@ def build_license_elements(
     return relate(element, spdx3.RelationshipType.hasDeclaredLicense), None
 
 
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def build_file_declared_license(
     license_id: str,
     file_spdx_id: str,
-    license_provenance: str,
-    creation_info: spdx3.CreationInfo,
-    doc_name: str,
-    doc_uuid: str,
+    doc: LicenceDoc,
     exporter: Spdx3JsonExporter,
-    *,
-    provenance_config: ProvenanceConfig | None = None,
-    encoder: ProvenanceEncoder | None = None,
 ) -> spdx3.Relationship | None:
-    """Get-or-create the licence element for *license_id* and return a
-    ``hasDeclaredLicense`` Relationship from *file_spdx_id* to it (``None``
-    when *license_id* states no licence).
+    """The ``hasDeclaredLicense`` relationship from *file_spdx_id* to the
+    element of *license_id*, which is got or made (a file whose licence is
+    the project's or another file's shares its element); ``None`` when that
+    states no licence.
 
     A file's own ``SPDX-License-Identifier`` tag is always its own
     ``declared`` claim by construction -- there is exactly one candidate at
-    file granularity, nothing to disambiguate against -- so this does not
-    consult the source at all.
-
-    Dedup is by ``(kind, value)`` via :func:`get_or_create_license_element`
-    -- a file whose licence matches the project's or another file's reuses
-    the same element.
+    file granularity, nothing to disambiguate against. The claim is on the
+    file.
     """
-    element = get_or_create_license_element(
-        license_id,
-        license_provenance,
-        creation_info,
-        doc_name,
-        doc_uuid,
-        exporter,
-        provenance_config=provenance_config,
-        encoder=encoder,
-    )
+    element = package_license_element(license_id, "", doc, exporter)
     if element is None:
         return None
-    return build_license_relationship(
-        file_spdx_id,
-        element,
-        spdx3.RelationshipType.hasDeclaredLicense,
-        creation_info,
-        doc_name,
-        doc_uuid,
-        exporter,
-        provenance_config=provenance_config,
-        encoder=encoder,
-    )
+    kind = spdx3.RelationshipType.hasDeclaredLicense
+    return build_license_relationship(file_spdx_id, element, kind, *doc, exporter)
 
 
 @dataclass

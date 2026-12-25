@@ -27,7 +27,9 @@ from pitloom.assemble.spdx3._file_content_type import (
     file_content_type,
     model_media_types,
 )
-from pitloom.assemble.spdx3._file_header_claims import file_header_entries
+from pitloom.assemble.spdx3._file_header_claims import LICENSE_TAG, file_header_entries
+from pitloom.assemble.spdx3._license_elements import LicenceDoc
+from pitloom.assemble.spdx3._license_package_claims import with_stated_licences
 from pitloom.assemble.spdx3.deps_license import build_file_declared_license
 from pitloom.assemble.spdx3.provenance import ProvenanceEncoder, emit_provenance
 from pitloom.core.document import DocumentModel
@@ -46,7 +48,6 @@ from pitloom.export.spdx3_json import (
     require_spdx_id,
 )
 from pitloom.extract._license import warn_unless_expression
-from pitloom.extract._license_entries import file_origin, stated_licence_entry
 
 # SPDX 2.x FileType -> SPDX 3 SoftwarePurpose: only the categories with a
 # clean, identity-shaped equivalent. BINARY/AUDIO/IMAGE/TEXT/VIDEO
@@ -64,10 +65,6 @@ _FILE_TYPE_TO_SOFTWARE_PURPOSE: dict[str, str] = {
     "OTHER": spdx3.software_SoftwarePurpose.other,
     "SPDX": spdx3.software_SoftwarePurpose.bom,
 }
-
-#: The header tag a file states its own licence with, and the location of
-#: that claim.
-_LICENSE_TAG = "SPDX-License-Identifier"
 
 
 def _verified_using(package_file: ProjectFile) -> list[spdx3.Hash]:
@@ -130,7 +127,9 @@ def _emit_file_header_metadata(
     label = project_relative_or_fallback(
         package_file.physical_path, package_file.distribution_path
     )
-    field_provenance = file_header_entries(package_file, label)
+    field_provenance = with_stated_licences(
+        file_header_entries(package_file, label), package_file.spdx_license_identifier
+    )
     summary_entries: list[tuple[str, str]] = []
 
     if package_file.copyright_text:
@@ -174,52 +173,26 @@ def _emit_file_header_metadata(
         )
 
     _emit_file_license_relationship(
-        package_entry,
-        package_file,
-        label,
-        spdx_ci,
-        doc_name,
-        doc_uuid,
-        exporter,
-        provenance_config=provenance_config,
-        encoder=encoder,
+        package_entry, package_file, (spdx_ci, doc_name, doc_uuid), exporter
     )
 
 
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def _emit_file_license_relationship(
     package_entry: spdx3.software_File,
     package_file: ProjectFile,
-    label: str,
-    spdx_ci: spdx3.CreationInfo,
-    doc_name: str,
-    doc_uuid: str,
+    doc: LicenceDoc,
     exporter: Spdx3JsonExporter,
-    *,
-    provenance_config: ProvenanceConfig | None,
-    encoder: ProvenanceEncoder | None,
 ) -> None:
     """Build *package_entry*'s ``hasDeclaredLicense`` relationship from the
     file's own ``SPDX-License-Identifier:`` header tag, if it has one; its
-    provenance is the entry of the claim that the file, named *label*,
-    states the licence at that tag."""
+    claim is one of the file's
+    (:func:`~pitloom.assemble.spdx3._file_header_claims.file_header_entries`)."""
     license_id = package_file.spdx_license_identifier
     if not license_id:
         return
-    warn_unless_expression(license_id, _LICENSE_TAG)
-    license_provenance = stated_licence_entry(file_origin(label, field=_LICENSE_TAG))
-
-    relationship = build_file_declared_license(
-        license_id,
-        require_spdx_id(package_entry),
-        license_provenance,
-        spdx_ci,
-        doc_name,
-        doc_uuid,
-        exporter,
-        provenance_config=provenance_config,
-        encoder=encoder,
-    )
+    warn_unless_expression(license_id, LICENSE_TAG)
+    file_id = require_spdx_id(package_entry)
+    relationship = build_file_declared_license(license_id, file_id, doc, exporter)
     if relationship:
         exporter.add_relationship(relationship)
 
