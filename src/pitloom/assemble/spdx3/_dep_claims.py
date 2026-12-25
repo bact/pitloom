@@ -26,8 +26,9 @@ entry.
 
 No entry for the requirement text: no element holds it (ruled 2026-12-08:
 an entry is about a value the SBOM holds). An entry of today's form, set
-by a library caller (no claims), is copied as given, and a version a lock
-of that form gave keeps today's note.
+by a library caller (no claims), is copied as given; a declared package's
+version from a lock of that form names the caller, and a package only such a
+lock lists has no ``version`` entry.
 
 See also: :func:`pitloom.assemble.spdx3.deps.add_dependencies` (the
 writer), :mod:`pitloom.assemble.spdx3._dep_version_record` (the ``version``

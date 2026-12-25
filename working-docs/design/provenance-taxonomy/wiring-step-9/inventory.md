@@ -158,7 +158,7 @@ that page lists beside them, read again at 75c83e99:
 | --- | --- | --- | --- |
 | N1 | `unknown` (`Source: unknown \| Method: inspect_caller ...`) | **gone** ([loom-entries-as-built.md](loom-entries-as-built.md)); W19 still writes it for a dataset's `license_declared=` | none; with U4 |
 | N2 | `Unknown source` | `assemble/spdx3/_dep_groups.py:110`, `:176`; `document.py:297` | step 4, claims.md:139: "a fault to fix at the reader"; no PR named |
-| N3 | `Version resolved: Project lock file`, `... Build-time environment (importlib.metadata)` | `assemble/spdx3/deps_installed.py:367`, `:371` | step 5 (versions.md:42-44), PR 5.2 |
+| N3 | `Version resolved: Project lock file`, `... Build-time environment (importlib.metadata)` | **gone**: the environment one with PR 5.2, the lock one with `resolved-version-source` | step 5 (versions.md:42-44), PR 5.2 |
 | N4 | `Phantom dependency bundled in distribution artifact` | `assemble/spdx3/deps_phantom.py:92` | step 5 (stand-ins-and-silent-fields.md:42); the PR not read |
 | N5 | `SBOM author`, `AI agent`, the agent-with-vendor label | no code; `skills/sbom-enrich/SKILL.md:83-87`, `references/provenance-roles.md`, `references/examples.md` (18 lines with `Role: ` in 4 skill files) | step 9 (conflicts.md of step 8, "Not in step 8"); Q3 |
 | N6 | `Source: AI model metadata` | `assemble/spdx3/_document_model.py:416` (the default label of `add_model_license`) | no step page names it (`grep`); inferred: step 7 (a licence label) |
