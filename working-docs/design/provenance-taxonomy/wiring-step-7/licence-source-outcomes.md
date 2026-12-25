@@ -56,7 +56,8 @@ Two files that each stop it alone are both in it.
    read for a licence`: a dependency's are read for their copyright notices).
    One that `license.file` names, or that is over the byte cap, has its own and
    is not counted, so the number may be below that of the `WARNING:`. When each
-   has its own, the record is under the first, with no number.
+   has its own record or claim, or is blank and was read by its name, there is no
+   record of the cap: a file that gives the licence is not `refused`.
 2. **One reason for both caps**, `over-license-file-limit`; the `Note` tells
    which. stderr keeps the bare `[over-cap]`: no line may change here.
 3. **`tool-missing` is `failed`** with `Note: LicenseID database`, also for a
@@ -112,6 +113,12 @@ Two files that each stop it alone are both in it.
     file the SBOM did not name before.
 19. **A Git LFS pointer past the cap that `license.file` names** has its record
     and no line of its own: the `WARNING:` of the cap is the only one, as before.
+
+## Found, not changed
+
+- Without the LicenseID database, a file that says "Licensed under either of
+  Apache-2.0 or MIT" is `names-no-license` (with it, `no-match`), as its line
+  says "names no licence": what a word names is asked of the database.
 
 ## Not done here
 

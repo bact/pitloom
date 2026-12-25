@@ -24,7 +24,7 @@ See also: [../README.md](../README.md) (every generated file) and
 | `file-unreadable` | `fault` | A file was not read: the system gave an error, or it is a link Pitloom does not follow, or it is not among the files listed for its package. |
 | `dir-unlistable` | `fault` | The system refused to list the directory. |
 | `reader-not-run` | `policy` | A model reader did not run, by the `model_reader` setting. |
-| `tool-missing` | `unable` | A library or tool Pitloom needs is not installed. |
+| `tool-missing` | `unable` | A library, tool or database Pitloom needs is missing or cannot be used. |
 | `access-denied` | `denied` | The other side refused the request (HTTP 401 or 403). |
 | `tool-incompatible` | `unable` | A library or tool Pitloom needs is present and does not behave as Pitloom requires. |
 | `over-hub-timeout` | `limit` | A request to the Hugging Face Hub passed the time limit for one request. |

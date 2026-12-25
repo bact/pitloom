@@ -93,7 +93,7 @@ Source: LICENSE-FONTS | Kind: pointer | Outcome: refused | Reason: lfs-pointer |
 | `inconclusive` | `tie-unbroken` | matches several licences alike |
 | `inconclusive` | `no-match` | is no known licence's text, or names licences and holds the text of none |
 | `inconclusive` | `names-no-license` | names no licence; also a stated value passed over |
-| `refused` | `over-license-file-limit` | is over the 262144-byte cap, or past the 32 files read of one package: one record for all of those, under the first that has no record or claim of its own, their number in its `Note` (`license files, file limit 32; 8 of 40 not read for a licence`) |
+| `refused` | `over-license-file-limit` | is over the 262144-byte cap, or past the 32 files read of one package: one record for all of those, under the first that has no record or claim of its own, their number in its `Note` (`license files, file limit 32; 8 of 40 not read for a licence`); none when `license.file` names the only one |
 | `refused` | `outside-project` | is a link to, or is named by `license = {file = "..."}` at, a place outside the project (or the installed package). `Source` is its path with `/` and `..` collapsed; for an absolute path, or one on a drive, the key that names it. Never in an sdist, which holds no such file |
 | `refused` | `lfs-pointer` | is a Git LFS pointer; its `Kind` is `pointer` |
 | `failed` | `tool-missing` | had to be matched and could not be: the LicenseID database is missing or cannot be used |

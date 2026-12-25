@@ -221,7 +221,7 @@ def license_table_file(
     if not isinstance(text, str) or not isinstance(file, (str, Path)) or not text:
         return None
     path = _as_written(Path(file), project_dir)
-    label = project_relative_or_fallback(path.as_posix(), path.name)
+    label = project_relative_or_fallback(posixpath.normpath(path.as_posix()), path.name)
     source = SourceRef(label=label, kind=KIND_PACKAGE_FILE, container=container)
     return StatedLicence(text, source, is_file=True)
 
