@@ -440,8 +440,6 @@ def test_a_claim_with_no_source_is_an_internal_error() -> None:
         legacy_claim_entry(synthesized, LegacyForm())
 
 
-
-
 @pytest.mark.parametrize(
     ("old", "expected"),
     [
