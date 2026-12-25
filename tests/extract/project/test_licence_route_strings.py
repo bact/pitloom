@@ -85,7 +85,9 @@ def _assert_read(
             f" | Rule: {rule} | Value: {value}",
         )
     assert (None if root.concluded is None else tuple(root.concluded)) == expected
-    assert root.conflict is (file is not None)
+    # a file of several texts names a licence that is not the one stated
+    several = name == "Apache-2.0" and concluded is None
+    assert (root.record is not None) == (file is not None or several)
 
 
 #: ``[project]`` cases: the table's lines, the files beside it, the

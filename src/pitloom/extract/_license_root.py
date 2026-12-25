@@ -25,7 +25,8 @@ from collections.abc import Iterable, Sequence
 from functools import partial
 from typing import NamedTuple
 
-from pitloom.core.field_conflict import FieldConflict, none_selected
+from pitloom.core.claim import ConflictRecord
+from pitloom.core.field_conflict import FieldConflict
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.license_text_ref import text_ref
@@ -63,8 +64,9 @@ from pitloom.extract._license_root_read import (
     read_alone,
     same_words,
 )
+from pitloom.extract._license_root_record import Statements, licence_record
+from pitloom.extract._license_root_statements import disputed_texts, with_metadata
 from pitloom.extract._license_root_values import (
-    keeps_one_of,
     licence_of,
     licences_recorded,
     value_of,
@@ -76,7 +78,6 @@ from pitloom.extract._license_statement import (
     StatementSource,
     read_statement,
 )
-from pitloom.extract.project._field_agreement import add_conflict
 
 __all__ = ["CONCLUDED_KEY", "DECLARED_KEY", "RootLicence", "RootLicences"]
 __all__ += ["read_root_licences"]
@@ -85,33 +86,19 @@ __all__ += ["read_root_licences"]
 class RootLicences(NamedTuple):
     """The licences of the main package: each one *declared*, the metadata's
     first, then the files' in their order; the one *concluded*, or ``None``;
-    *conflict*, whether they are several and disagree; *metadata_conflict*,
-    two statements of the metadata that differ and no reader compared; *held*,
+    *record*, the conflict record of all that its sources say
+    (:func:`~pitloom.extract._license_root_record.licence_record`); *held*,
     the files whose own words are the licence unless a later source names one
     (:func:`read_root_licences`)."""
 
     declared: tuple[RootLicence, ...] = ()
     concluded: RootLicence | None = None
-    conflict: bool = False
-    metadata_conflict: FieldConflict | None = None
+    record: ConflictRecord | None = None
+    #: The texts whose credentials are masked wherever the SBOM states them
+    #: (:func:`~pitloom.extract._license_root_statements.disputed_texts`), not
+    #: in *record* alone.
+    disputed: tuple[str, ...] = ()
     held: tuple[StatedLicence, ...] = ()
-
-    def conflicts_in(self, metadata: ProjectMetadata) -> ProjectMetadata:
-        """*metadata* with :attr:`metadata_conflict`, if there is one; a
-        conflict whose kept value is none of :attr:`declared` (``Dual``,
-        passed over beside a licence file) keeps neither."""
-        found = self.metadata_conflict
-        if found is None and not metadata.field_conflicts.get(DECLARED_KEY):
-            return metadata
-        held = metadata.replace_with_fresh_containers()
-        if found is not None:
-            add_conflict(held, DECLARED_KEY, found)
-        declared = {licence_of(licence.value) for licence in self.declared}
-        held.field_conflicts[DECLARED_KEY] = tuple(
-            one if keeps_one_of(one, declared) else none_selected(one)
-            for one in held.field_conflicts[DECLARED_KEY]
-        )
-        return held
 
     def recorded_in(self, provenance: dict[str, str]) -> dict[str, str]:
         """*provenance*, the main package's, with the entry of the first
@@ -253,12 +240,14 @@ def _declared_of(
 
 
 def _beside_custom(
-    declared: Iterable[RootRead], custom: Sequence[RootRead], project: str
+    declared: list[RootRead], custom: Sequence[RootRead], project: str
 ) -> list[RootRead]:
     """What *project* declares when *custom*, its files' own texts, are its
     licence: the ones of *declared* that hold one of these texts or that of a
     ``license.file`` table, then the other texts. The rest give way to the
     first text."""
+    if not custom:
+        return declared
     refs = {text_ref(read.licence.value) for read in custom}
     same: dict[str, RootRead] = {}
     other: list[RootRead] = []
@@ -294,13 +283,34 @@ def _outcome(
     settled: RootLicence | None,
     heard: Heard,
     metadata: ProjectMetadata,
+    convention: Convention | None,
 ) -> Outcome:
     """What the SBOM holds, for the lines of the files: what is *declared* as
-    it is written, and the licence *settled* (concluded, or a caller's)."""
+    it is written, and the licence *settled* (concluded, or a caller's). With
+    none, the files that are why, by *convention*; ``None`` when no file is
+    (a conflict within the metadata, several classifiers)."""
     held = [r.text for r in declared if not r.declares]
     if not declared:
         held = [one.value for one in _alone(metadata)]
-    return outcome_of(held, value_of(settled), (*heard.stated, *heard.others))
+    given = outcome_of(held, value_of(settled), (*heard.stated, *heard.others))
+    if settled is not None or convention is None:
+        return given
+    return with_blocking(
+        given,
+        heard.stated,
+        lambda r: conclude_from(r, heard.settled, metadata, convention),
+    )
+
+
+def _heard_with_conflicts(
+    main: RootRead | None, apart: Sequence[RootRead], metadata: ProjectMetadata
+) -> tuple[Heard, Sequence[FieldConflict]]:
+    """:func:`~pitloom.extract._license_root_heard.heard_of`, with the
+    conflicts of the metadata its reader found, else the one of two of its
+    statements, if any."""
+    conflicts = metadata.field_conflicts.get(DECLARED_KEY, ())
+    heard, found = heard_of(main, apart, metadata, conflicts)
+    return heard, conflicts if found is None else (found,)
 
 
 def _noted(
@@ -319,36 +329,47 @@ def _noted(
     return tuple(licences), settled
 
 
-def _without_held(
-    declared: Sequence[RootRead], held: Iterable[RootRead]
-) -> list[RootRead]:
-    """*declared* without the metadata's statement that is the whole text of
-    a file, one of those *held*: it says what that file does."""
-    texts = {same_words(r.text) for r in held}
-    return [r for r in declared if same_words(r.text) not in texts]
+def _only_a_text(metadata: ProjectMetadata, caller: RootLicence | None) -> RootLicences:
+    """The licences of *metadata* whose name is a file's own text or
+    placeholder, with nothing beside it but what the *caller* concludes."""
+    texts = disputed_texts(metadata.field_conflicts.get(DECLARED_KEY, ()))
+    return RootLicences(_alone(metadata), caller, disputed=texts)
 
 
-# pylint: disable-next=too-many-arguments
-def _in_conflict(
+def _say_differing(
     declared: Sequence[RootRead],
-    caller: RootLicence | None,
-    listed: Sequence[RootRead],
-    recorded: set[str],
+    heard: Heard,
+    files: Iterable[RootRead],
     project: str,
-    *,
-    held: Iterable[RootRead],
-) -> bool:
-    """Whether the licences *declared* for *project*, *listed* the classifiers
-    among them, and the *caller*'s disagree in more than a conflict already
-    *recorded* says; a file that differs from the metadata is said, but for
-    those whose whole text the metadata holds (*held*)."""
-    values = {licence_of(r.licence.value) for r in declared}
-    apart_by = partial(_disagree_beside, listed)
-    if (recorded and values <= recorded) or not apart_by(declared, caller):
-        return False
-    own = _without_held(declared, held)
-    say_differing_file(own, project, recorded, partial(apart_by, caller=None))
-    return True
+    recorded: set[str],
+) -> None:
+    """The line of the first of the *files* of *project* that is *declared*
+    and differs from its metadata (:func:`say_differing_file`)."""
+    held = [r for r in files if r.source not in [one.source for one in heard.stated]]
+    apart_by = partial(_disagree_beside, heard.listed, caller=None)
+    say_differing_file(declared, held, project, recorded, apart_by)
+
+
+def _reads_of(main: RootRead | None, heard: Heard) -> list[RootRead]:
+    """Each statement *heard*, after *main*, the settled one if any."""
+    return [r for r in (main, *heard.stated, *heard.others) if r is not None]
+
+
+def _with_record(
+    declared: Sequence[RootRead],
+    said: Statements,
+    left_out: tuple[str, ...],
+    metadata: ProjectMetadata,
+    differ: Sequence[FieldConflict],
+) -> RootLicences:
+    """The licences *declared* for *metadata*, with the conflict record of
+    all *said* of them; the classifiers *left_out* named, and what is of its
+    conflicts (*differ*) or in dispute masked wherever it is stated."""
+    caller = _caller_concluded(metadata)
+    licences, concluded = _noted(declared, said.concluded, left_out, caller)
+    texts = [one.value for one in (*licences, concluded) if one is not None]
+    disputed = disputed_texts(differ, texts if said.disagree else ())
+    return RootLicences(licences, concluded, licence_record(said), disputed)
 
 
 def read_root_licences(
@@ -379,12 +400,13 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
     ``WARNING:`` for a licence and a classifier that differ, or a file."""
     main = metadata_read(metadata)
     files, apart = _files_of(metadata, main)
-    conflicts = metadata.field_conflicts.get(DECLARED_KEY, ())
-    heard, found = heard_of(main, apart, metadata, conflicts)
-    recorded = licences_recorded(conflicts if found is None else (found,))
-    concluded, is_open = None, bool(recorded or heard.listed)
-    if not is_open:
-        concluded = conclude_from(heard.stated, heard.settled, metadata, convention)
+    heard, differ = _heard_with_conflicts(main, apart, metadata)
+    recorded = licences_recorded(differ)
+    # no variant is told, and nothing concluded, of a conflict or a list
+    told = None if recorded or heard.listed else convention
+    concluded = None
+    if told is not None:
+        concluded = conclude_from(heard.stated, heard.settled, metadata, told)
     caller = _caller_concluded(metadata)
     say_open_variants(
         (r.statement for r in (*heard.stated, *heard.others)),
@@ -394,37 +416,37 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
     declared = _declared_of(
         heard, metadata.name, concluded=concluded is not None, recorded=recorded
     )
-    custom = custom_texts(apart, declared) if caller is None and not is_open else []
+    custom = (
+        custom_texts(apart, declared) if caller is None and told is not None else []
+    )
     if custom and hold_own_text:
         say_files([r for r in files if r not in custom], Outcome())
         return RootLicences(held=_carried(custom, metadata))
-    if custom:
-        declared = _beside_custom(declared, custom, metadata.name)
-    given = _outcome(declared, caller or concluded, heard, metadata)
-    if caller is None and concluded is None and not is_open:
-        given = with_blocking(
-            given,
-            heard.stated,
-            lambda r: conclude_from(r, heard.settled, metadata, convention),
-        )
-    say_files(files, given, metadata.license_table_file)
+    declared = _beside_custom(declared, custom, metadata.name)
+    settled = caller or concluded
+    say_files(
+        files,
+        _outcome(declared, settled, heard, metadata, told),
+        metadata.license_table_file,
+    )
     # beside a conflict that a reader found, a source's own list is not compared
-    say_passed_lists(
-        None if conflicts and not heard.left_out else main, metadata, declared, recorded
-    )
+    if metadata.field_conflicts.get(DECLARED_KEY) and not heard.left_out:
+        passed = say_passed_lists(None, metadata, declared, recorded)
+    else:
+        passed = say_passed_lists(main, metadata, declared, recorded)
     if not declared and metadata.license_name:
-        return RootLicences(_alone(metadata), caller)
-    licences, concluded = _noted(declared, caller or concluded, heard.left_out, caller)
-    return RootLicences(
-        licences,
-        concluded,
-        _in_conflict(
-            declared,
-            caller,
-            heard.listed,
-            recorded,
-            metadata.name,
-            held=(r for r in files if r not in apart),
-        ),
-        found,
+        return _only_a_text(metadata, caller)
+    said = Statements(
+        declared,
+        heard.stated,
+        kept=heard.settled or main,
+        nameless=[r for r in heard.stated if r.is_value and r not in declared],
+        concluded=settled,
+        disagree=_disagree_beside(heard.listed, declared, caller),
     )
+    if said.disagree:
+        _say_differing(declared, heard, files, metadata.name, recorded)
+    said = with_metadata(
+        said, metadata, _reads_of(main, heard), differ, heard.left_out, passed
+    )
+    return _with_record(declared, said, heard.left_out, metadata, differ)

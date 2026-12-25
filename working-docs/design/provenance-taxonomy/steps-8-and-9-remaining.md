@@ -39,8 +39,8 @@ ruling pages: corrections are made in place; what it added is marked
 | 8.0b display escape of `conflict/1` | done, #702 | |
 | 8.1a project metadata, typed | partly, #725 | name and version typed; a licence is an `UntypedConflict` on `main` (measured on `setuptools-installed-conflict`); typed by slice 1 |
 | 8.1b dependency version, typed | done, #731 | the several-versions record (`core/locked_conflict.py`) is written since 7a |
-| 8.1c licences, typed | left | waits for 7.2; `conclusion_claims` (`extract/_license_claims_conflict.py:273`) has no caller in `src` |
-| 8.2a, 8.2b, 8.2c write `conflict/2` | 8.2a (slice 3b) and 8.2b (7a) built, 8.2c left | as built: [8.2a](wiring-step-8/metadata-conflicts-as-built.md), [8.2b](wiring-step-8/dependency-conflicts-as-built.md); the other areas write `conflict/1` |
+| 8.1c licences, typed | done (slice 10) | `extract/_license_root_record.py` |
+| 8.2a, 8.2b, 8.2c write `conflict/2` | built (slices 3b, 7a, 10) | as built: [8.2a](wiring-step-8/metadata-conflicts-as-built.md), [8.2b](wiring-step-8/dependency-conflicts-as-built.md), [8.2c](wiring-step-8/licence-conflicts-as-built.md) |
 | 8.3a `unification/2` | done, #703 | `provenance.py:66` |
 | 8.3b `artifact-metadata/3` | built | [as built](wiring-step-8/artifact-metadata-as-built.md) |
 | 8.3c `enrichment/2` | built | [as built](wiring-step-8/enrichment-record-as-built.md); the card's licence and dataset keep their old entries on the element (7.3) |
@@ -106,7 +106,7 @@ letter marks a slice the review cut in two, each its own pull request.
 | 7b | a record at each tie | 8.4 | 3b for `fragment-conflict`; else each site's area; question 14 |
 | 8 | probe corpus of old-form input | 9.0b | now |
 | 9 | file-header and loom entries | 9.1a, 9.1b | built |
-| 10 | `conflict/2` for licences | 8.1c, 8.2c | 7.2, 7.3, 3b; question 13 ruled A |
+| 10 | `conflict/2` for licences | 8.1c, 8.2c | built, branch `conflict-record-2-licences` ([as built](wiring-step-8/licence-conflicts-as-built.md)); question 13 ruled A |
 | 11 | labels of no area | 9.2a | 9, rest of 5.2, 7.3 |
 | 12a | schema lists opened | Q19 B | built |
 | 12b | reason class; an unknown word skipped; pairs in `agrees` | 9.2d, Q5 C, P13 | every area's reasons; question 7 taken |
@@ -170,11 +170,10 @@ candidate printed equals its claim printed for a claim with `written` and
 `change`, and `eligibility_rule` with a `reason` is refused (question 5).
 
 Slice 2 is built ([as built](wiring-step-8/candidate-holds-claim-as-built.md)), with the lock as an
-agreeing source of the pin's candidate (Q18). The licence candidates of
-`_license_claims_conflict.py` hold their claims whole too.
+agreeing source of the pin's candidate (Q18).
 
 Left by slice 1 for output-changing slices: the entry's `Rule` in the Q18
-case and the group's version spelling (7a); one licence record (10).
+case and the group's version spelling (7a).
 
 ### Slice 3a: base-model conflicts typed (review)
 
@@ -375,7 +374,7 @@ the [file half](wiring-step-9/file-headers-as-built.md). W19 in
 
 ### Slice 10: conflict/2 for licences
 
-After 7.2 (statements, `conclude`) and 7.3 (steps per operand), and as
+[The plan](wiring-step-8/licence-conflicts-plan.md). After 7.2 (statements, `conclude`) and 7.3 (steps per operand), and as
 question 13 is ruled (owner, 2026-12-24): A. Slice 1 holds a licence
 `selected` in the project's record that step 7's record of the same field may
 hold as `coexisting`; one record says it: step 7's, with the rule

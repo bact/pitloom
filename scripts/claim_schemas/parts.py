@@ -98,10 +98,9 @@ def holds(**values: str | Sequence[str]) -> Schema:
     one of those values (a list)."""
     properties: Schema = {}
     for key, value in values.items():
-        if isinstance(value, str):
-            properties[key] = {"const": value}
-        else:
-            properties[key] = {"enum": list(value)}
+        words = [value] if isinstance(value, str) else list(value)
+        single = len(words) == 1
+        properties[key] = {"const": words[0]} if single else {"enum": words}
     return {"properties": properties, "required": list(values)}
 
 

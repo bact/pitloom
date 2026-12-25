@@ -280,7 +280,7 @@ def test_a_free_text_field_beside_classifiers(
     with caplog.at_level(logging.INFO, logger="pitloom"):
         found = _FREE[surface](field, listed, tmp_path)
     assert Answer(found.declared, found.concluded, _codes(caplog)) == answer
-    assert bool(found.conflicts) == (_CONFLICT in answer.codes)
+    assert bool(found.conflicts) == bool({_CONFLICT, _REPLACED} & set(answer.codes))
 
 
 @pytest.mark.parametrize(
@@ -337,7 +337,8 @@ def test_an_expression_field_beside_classifiers(
         found = _SPDX[surface](field, listed, tmp_path)
     # pyproject-metadata refuses the two keys whatever they say
     codes = [_REPLACED] if surface == "pyproject-string" else answer.codes
-    assert found.conflicts == []
+    # a record exactly when the expression does not say all the list does
+    assert bool(found.conflicts) == (_REPLACED in answer.codes)
     assert Answer(found.declared, found.concluded, _codes(caplog)) == answer._replace(
         codes=codes
     )
@@ -351,10 +352,12 @@ def test_the_provenance_names_the_classifiers_left_out(
 ) -> None:
     field, listed, _, left_out = _WITH_SPDX[case]
     graph = project_graph(EXPRESSION_READERS[surface](field, listed, tmp_path))
+    statements = [json.loads(e["statement"]) for e in graph if "statement" in e]
+    entries = [one.get("field", {}) for one in statements if one["kind"] == "fields"]
     noted = [
-        json.loads(e["statement"])["field"]["license_concluded"].get("note")
-        for e in graph
-        if '"license_concluded":' in e.get("statement", "")
+        one["license_concluded"].get("note")
+        for one in entries
+        if "license_concluded" in one
     ]
     assert noted == [left_out and f"classifiers left out: {left_out}"]
 

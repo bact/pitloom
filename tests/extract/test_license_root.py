@@ -206,7 +206,7 @@ def test_no_database_leaves_a_text_out(
         stated = _root(tmp_path / "a", 'license = "Apache-2.0"\n', LICENSE=MIT_TEXT)
         silent = _root(tmp_path / "b", "", LICENSE=MIT_TEXT)
     assert _values(stated) == (["Apache-2.0"], "Apache-2.0")
-    assert stated.concluded is not None and not stated.conflict
+    assert stated.concluded is not None and stated.record is None
     assert "| Rule: sole-statement |" in stated.concluded.entry
     assert silent == RootLicences()
 
@@ -386,7 +386,9 @@ def test_what_a_classifier_can_say(
     table = f'license = {{text = "{licence}"}}\nclassifiers = ["{classifier}"]\n'
     found = read_root_licences(_metadata(tmp_path, table))
     assert (found.concluded and found.concluded.value) == concluded
-    assert (not found.metadata_conflict) == (concluded is not None)
+    # another family than that of an id not on the SPDX list is passed over
+    unlisted = licence == "LicenseRef-Foo"
+    assert (found.record is None) == (concluded is not None and not unlisted)
 
 
 def test_a_value_several_classifiers_cover_gives_way(tmp_path: Path) -> None:
@@ -397,8 +399,7 @@ def test_a_value_several_classifiers_cover_gives_way(tmp_path: Path) -> None:
     found = read_root_licences(_metadata(tmp_path, table))
     declared = [licence.value for licence in found.declared]
     assert declared == ["MIT License", "Mozilla Public License 2.0 (MPL 2.0)"]
-    assert found.concluded is None and not found.metadata_conflict
-    assert not found.conflict
+    assert found.concluded is None and found.record is None
 
 
 def test_a_value_of_another_source_that_names_none_is_said(
@@ -420,7 +421,7 @@ def test_a_value_of_another_source_that_names_none_is_said(
 def test_a_callers_conclusion_that_is_no_one_licence_conflicts(caller: str) -> None:
     metadata = ProjectMetadata(name="p", license_name="MIT", license_concluded=caller)
     found = read_root_licences(metadata)
-    assert found.conflict
+    assert found.record is not None
     assert found.concluded is not None and found.concluded.value == caller
 
 

@@ -164,7 +164,7 @@ def _check(
             unaccepted.append(item)
     for text in (*stated.masked, *stated.as_written):
         _say_weak(text, as_written, weak_said, cut=True)
-    _say_records(stated, {i.value for i in (*findings, *unaccepted)})
+    _say_records(graph, stated, {i.value for i in (*findings, *unaccepted)})
     _warn_stale(policy, [*findings, *hidden], _document_name(graph))
     if not policy.refuse:
         for item in unaccepted:
@@ -203,15 +203,24 @@ def _masked_in_records(stated: Stated, written: set[str]) -> list[GraphFinding]:
     ]
 
 
-def _say_records(stated: Stated, said: set[str]) -> None:
+def _say_records(graph: list[dict[str, Any]], stated: Stated, said: set[str]) -> None:
     """The line of each value of a conflict record masked, once per mask, but
     for one a line of its own names (*said*); of one an earlier release's
-    statement still holds, that it does."""
+    statement still holds, that it does; of one no record holds, only when
+    the SBOM had it; of one masked in its record alone, whether a string of
+    *graph* states it as written."""
     records = stated.records
+    own = records.own
+    written = records.own_written(graph_strings(graph)) if own else set()
     staying = records.staying()
     masks = [*records.masks.items(), *records.whole.items()]
-    for shown in dict.fromkeys(mask for raw, mask in masks if raw not in said):
+    told = dict.fromkeys(mask for raw, mask in masks if raw not in said)
+    told = {one: None for one in told if one not in records.unmet}
+    for shown in told:
         say_conflict_masked(shown, kept=shown in staying)
+    for shown in dict.fromkeys(own[raw] for raw in own if raw not in said):
+        if shown in written or shown not in told:
+            say_conflict_masked(shown, written=shown in written)
 
 
 def _masked(item: GraphFinding) -> bool:

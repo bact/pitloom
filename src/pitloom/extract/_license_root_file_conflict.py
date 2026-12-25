@@ -24,7 +24,8 @@ from pitloom.extract._license_relation import (
     each_term,
     relate,
 )
-from pitloom.extract._license_root_read import DECLARED_KEY, RootRead
+from pitloom.extract._license_root_read import DECLARED_KEY, RootRead, same_words
+from pitloom.extract._license_root_values import licence_of
 from pitloom.extract._license_statement import (
     LicenseStatement,
     StatementSource,
@@ -101,6 +102,7 @@ def _say(stated: Sequence[RootRead], file: RootRead, project: str) -> None:
 
 def say_differing_file(
     declared: Sequence[RootRead],
+    held: Sequence[RootRead],
     project: str,
     recorded: Collection[str],
     differ: Callable[[Sequence[RootRead]], bool],
@@ -108,7 +110,14 @@ def say_differing_file(
     """Say that the first file of *declared* whose licence differs from the
     metadata's, by *differ*, does; nothing when only files differ from each
     other, nor of a licence that a conflict within the metadata names
-    (*recorded*), in a more or a less precise form."""
+    (*recorded*), in a more or a less precise form, nor when it names each.
+    A statement of the metadata that is the whole text of a file, one of
+    those *held*, says what that file does."""
+    values = {licence_of(r.licence.value) for r in declared}
+    if recorded and values <= set(recorded):
+        return
+    texts = {same_words(r.text) for r in held}
+    declared = [r for r in declared if same_words(r.text) not in texts]
     stated = [r for r in declared if not r.is_of_file]
     files = [r for r in declared if r.is_of_file] if stated else []
     for read in files:

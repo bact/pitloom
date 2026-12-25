@@ -169,6 +169,18 @@ candidates. A user name alone on an `ssh` or `git` URL and a parameter that may
 be a credential only (`session`) are kept, the parameter only where the value
 holds no credential.
 
+A licence is the exception. Where the sources of a licence do not state it
+differently, and the declared licences do not disagree (a text beside a part of
+the MIT text, say), the conflict record is only a report: a credential in the
+licence text is masked in that record alone, and the licence states it as
+its source does. The line then says `the record states it masked, another field
+of the SBOM as written`.
+
+A record lists every licence a source states, one that was passed over too, so
+it can be the only place of the SBOM that holds a credential of a form not
+masked: a bare `password=...` or `api_key=...` in a licence text, not in a URL,
+or a `session` parameter. Keep credentials out of licence fields.
+
 Each is one `WARNING: ... the SBOM states it masked
 [credentials-unsafe/conflict-masked]`, and the fingerprint of an accepted
 value does not bring the credential back. The `refuse` mode still refuses a
