@@ -204,7 +204,8 @@ def embed_wheel_sbom(
     name/version is cross-checked against the wheel's own ``.dist-info/METADATA`` before
     anything is written -- see :func:`_enforce_sbom_name_version`. A genuine mismatch
     raises ``ValueError`` unless *allow_mismatch*. A file it lists with another hash
-    than the wheel's is one ``WARNING:`` and the SBOM is embedded; an SBOM in CycloneDX
+    than the wheel's is one ``WARNING:`` and the SBOM is embedded, as is the wheel's own
+    SHA-256, which the embed changes; an SBOM in CycloneDX
     or SPDX 2 JSON keeps that format's extension. A signed wheel
     (``RECORD.jws``/``RECORD.p7s``) raises ``ValueError`` unless *allow_signed_wheel*,
     which removes the signature the embed would invalidate. A Pitloom-generated SBOM

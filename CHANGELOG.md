@@ -84,6 +84,12 @@ and this project adheres to
   and a page for each term, at `provenance/` ([#926])
 - A licence file that gave no licence and a stated value passed over leave a source
   outcome; a dependency's file read, only if it stops a conclusion ([#932])
+- The SBOM of a wheel or sdist file, local or from PyPI, holds the file's SHA-256,
+  a second `verifiedUsing` hash with `verified_using` claims ([#937])
+- `embed-wheel --sbom` warns when the SBOM states a SHA-256 of the wheel file,
+  which the embed changes ([#937])
+- The SBOM of a yanked PyPI file says so and why in `software_sourceInfo`, with a
+  `source_info` claim ([#937])
 
 ### Changed
 
@@ -127,8 +133,8 @@ and this project adheres to
 - Hugging Face Hub and PyPI URL provenance is written as claims; a PyPI
   package's download location is the file fetched; a Hub run's record states
   `hub_fetch_limit` and `hub_timeout` ([#715])
-- The SBOM of a PyPI file no longer states its release page, SHA-256, tags, the
-  count of other matching wheels or a yanked or pre-release status; a Hub request
+- The SBOM of a PyPI file no longer states its release page, tags, the
+  count of other matching wheels or a pre-release status; a Hub request
   that fails is a source outcome ([#715])
 - A PyPI, Git or Hugging Face URL over 2,048 characters or holding an invisible
   character is refused ([#715], [#826])
@@ -620,6 +626,7 @@ and this project adheres to
 [#934]: https://github.com/bact/pitloom/pull/934
 [#935]: https://github.com/bact/pitloom/pull/935
 [#936]: https://github.com/bact/pitloom/pull/936
+[#937]: https://github.com/bact/pitloom/pull/937
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
