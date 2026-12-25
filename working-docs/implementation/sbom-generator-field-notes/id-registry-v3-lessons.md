@@ -96,7 +96,7 @@ problems found on the way are in the follow-ups doc, not here.
 
 - **Defer resolution but keep the bytes identical.** Loom resolves models at
   run exit (D13) so the sha256 and the registry are known first. Ids are
-  counters per document (`#Annotation-N` is shared with datasets), so
+  counters per document (`#Annotation-fields-N` is shared with datasets), so
   replaying the calls in another order changes the ids. The working shape:
   build the provenance at the call, bind only the subject (the model) later,
   and replace a provisional `urn` id at exit. Check with a pinned UUID and a

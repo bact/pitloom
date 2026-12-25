@@ -217,3 +217,27 @@ def test_the_sweep_classes_the_note_of_a_base_model_not_linked(
         found = {c for c, _ in classes(remote_sweep, {key: one}, {key: two})}
         assert ("unlinked-base-note" in found) is cls
         assert ("UNEXPLAINED" in found) is not cls
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("Annotation-1", "Annotation-fields-1"),
+        ("Annotation-2", "Annotation-artifact-metadata-1"),
+        ("RunRecord-1", "Annotation-run-1"),
+    ],
+)
+def test_an_id_of_either_form_is_no_difference(
+    remote_sweep: dict[str, ModuleType], old: str, new: str
+) -> None:
+    """The id where another element names it, too."""
+    records = remote_sweep["_cs_remote_records"].document_records
+
+    def said(ident: str) -> dict[str, Any]:
+        spdx_id = f"https://spdx.org/spdxdocs/d#{ident}"
+        document = {"type": "SpdxDocument", "spdxId": "d", "element": [spdx_id]}
+        note = {"type": "Annotation", "spdxId": spdx_id, "subject": "d"}
+        return {"@graph": [document, note]}
+
+    assert records(said(old)) == records(said(new))
+    assert records(said(old)) != records(said("Package-1"))

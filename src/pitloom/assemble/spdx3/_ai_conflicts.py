@@ -25,12 +25,12 @@ from pitloom.assemble.spdx3._conflict_written import (
 )
 from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3.provenance import (
-    CONFLICT_ID_PREFIX,
     build_conflict_record_annotation,
 )
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.annotation_id import annotation_id
 from pitloom.core.base_model_conflict import base_model_conflicts
-from pitloom.core.models import generate_spdx_id
+from pitloom.core.claim import CONFLICT_KIND
 
 __all__ = ["add_base_model_conflicts"]
 
@@ -65,9 +65,7 @@ def add_base_model_conflicts(
                 from_id,
                 record,
                 ctx.creation_info,
-                generate_spdx_id(
-                    CONFLICT_ID_PREFIX, doc_name=ctx.doc_name, doc_uuid=ctx.doc_uuid
-                ),
+                annotation_id(CONFLICT_KIND, ctx.doc_name, ctx.doc_uuid),
                 escapes=escapes,
             )
         )

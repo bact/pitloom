@@ -20,6 +20,7 @@ from itertools import count
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_hashes import hash_conflict
+from pitloom.core.annotation_id import annotation_id_prefix, statement_kind
 from pitloom.export.spdx3_json import require_spdx_id
 from pitloom.id_registry import type_id_prefix
 from pitloom.messages.fragment_merges import (
@@ -55,13 +56,16 @@ def rename_id_clash(
     return the new id. A relationship held by another of other ends
     (:func:`~pitloom.assemble.spdx3._fragments_refs.same_lineage`) is two
     statements, not a clash of elements: one ``INFO:``. Two Annotations are
-    two statements a build numbered alike, both kept: a ``DEBUG`` line.
+    two statements a build numbered alike, both kept: a ``DEBUG`` line. A record
+    of Pitloom's keeps its kind in the new id.
 
     Call before *obj* is indexed or its references are rewritten: a
     reference to it is a linked object and follows the new id."""
     old_id = require_spdx_id(obj)
     type_name = type(obj).__name__
-    new_id = mint_extra_id(namespace, type_id_prefix(type_name), *taken)
+    kind = statement_kind(obj.statement) if isinstance(obj, spdx3.Annotation) else None
+    prefix = annotation_id_prefix(kind) if kind else type_id_prefix(type_name)
+    new_id = mint_extra_id(namespace, prefix, *taken)
     algorithm = hash_conflict(obj, holder) if type(holder) is type(obj) else None
     two_statements = algorithm is None and type(holder) is type(obj)
     if two_statements and isinstance(obj, spdx3.Annotation):

@@ -28,9 +28,10 @@ from pitloom.assemble.spdx3._run_record import (
 )
 from pitloom.assemble.spdx3._run_record_check import run_record_is_valid
 from pitloom.core import claim as cm
+from pitloom.core.annotation_id import annotation_id
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.internal_error import InternalError
-from pitloom.core.models import _clear_doc_counters, generate_spdx_id
+from pitloom.core.models import _clear_doc_counters
 from pitloom.core.run_settings import (
     APPLIES_TO_WORDS,
     RUN_SETTING_NAMES,
@@ -218,12 +219,12 @@ def _document(uuid: str = "u-1") -> tuple[Spdx3JsonExporter, spdx3.CreationInfo]
     return exporter, info
 
 
-def test_its_id_moves_no_annotation_counter() -> None:
+def test_its_id_moves_no_other_count() -> None:
     exporter, info = _document()
-    before = generate_spdx_id("Annotation", "d", "u-1")
+    before = annotation_id("fields", "d", "u-1")
     record = add_run_record(exporter, _DOC, info, "d", "u-1", DEFAULT_RUN)
-    after = generate_spdx_id("Annotation", "d", "u-1")
-    assert str(record.spdxId).endswith("#RunRecord-1")
+    after = annotation_id("fields", "d", "u-1")
+    assert str(record.spdxId).endswith("#Annotation-run-1")
     assert (before[-2:], after[-2:]) == ("-1", "-2")
     assert record.subject == _DOC
 
