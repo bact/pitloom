@@ -39,6 +39,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.extract.project._optional_dependencies import (
     OPTIONAL_DEPENDENCIES_FIELD,
+    ExtrasClaim,
     add_optional_dependencies,
     extras_table,
 )
@@ -92,8 +93,9 @@ class SetuptoolsDynamic:
     names it: *dependencies_source* and *optional_source* (the file and
     field), and, when ``setup.py`` or ``setup.cfg`` gave the field, its
     option's claim (*dependencies_claim*, *optional_claim*: a ``setup.py``
-    keyword is ``parsed``). *files*: the requirements files read, as
-    listed.
+    keyword is ``parsed``). *moved*: how many of the last *dependencies*
+    are ``extras_require``'s, stated with no extra. *files*: the
+    requirements files read, as listed.
     """
 
     dependencies: list[str] | None = None
@@ -107,16 +109,21 @@ class SetuptoolsDynamic:
     )
     dependencies_claim: cm.Claim | None = None
     optional_claim: cm.Claim | None = None
+    moved: int = 0
 
     def add_dependencies(self, metadata: ProjectMetadata) -> None:
         """Append the base requirements to *metadata*, crediting their
-        source, and record the files read as its ``dependency_files``."""
+        source (not over that of a list ``[project]`` states), and record
+        the files read as its ``dependency_files``."""
         metadata.dependency_files = list(self.files)
         if self.dependencies is None:
             return
         metadata.dependencies += [
             normalize_dependency_specifier(d) for d in self.dependencies
         ]
+        static = metadata.dependencies_claims
+        if static and self.moved == len(self.dependencies) > 0:
+            return  # a static list, that `add_extras` credits beside the extras
         claims: tuple[cm.Claim, ...] = ()
         if self.dependencies_claim is not None:
             claims = (self.dependencies_claim,)
@@ -133,9 +140,9 @@ class SetuptoolsDynamic:
         """:func:`add_optional_dependencies` with the extras read here, else
         with *static* (``[project.optional-dependencies]``, *declared*)."""
         dynamic = self.optional is not None
-        claim = None
-        if dynamic:
-            claim = self.optional_claim
+        read = None
+        if dynamic and self.optional_claim is not None:
+            read = ExtrasClaim(self.optional_claim, self.moved)
         own, field = (
             self.optional_source
             if dynamic
@@ -146,7 +153,7 @@ class SetuptoolsDynamic:
             self.optional if dynamic else static,
             declared=dynamic or declared,
             own=extras_table(own, field),
-            claim=claim,
+            read=read,
             quiet=quiet,
         )
 
@@ -302,6 +309,7 @@ def _from_setup_files(
     deps, deps_source = found.dependencies, found.dependencies_source
     optional, optional_source = found.optional, found.optional_source
     deps_claim, optional_claim = found.dependencies_claim, found.optional_claim
+    unconditional: list[str] = []
     if "extras_require" in merged:
         unconditional, optional = split_extras(merged, quiet)
         optional_source = option_origin(merged["extras_require"])
@@ -322,4 +330,5 @@ def _from_setup_files(
         optional_source,
         deps_claim,
         optional_claim,
+        len(unconditional),
     )

@@ -8,11 +8,8 @@ and the provenance entry made from them.
 
 A project-metadata writer builds a typed :class:`~pitloom.core.claim.Claim`
 (:func:`stated_claim`) and writes it in the claim form
-(:func:`stated_claim_entry`, :func:`table_entry`); the ``dependencies``
-entry, which the dependencies step converts, is still written as today's
-string (:func:`field_provenance`, :func:`stated_entry`). A reader that
-needs the file or the field again reads them here, never back out of the
-string.
+(:func:`stated_claim_entry`, :func:`table_entry`). A reader that needs the
+file or the field again reads them here, never back out of the string.
 
 See also: :mod:`pitloom.core.lock_origin` (the same for a lock source) and
 :mod:`pitloom.core.legacy_entry`.
@@ -30,12 +27,7 @@ from typing import Final, NamedTuple
 from pitloom.core import claim as cm
 from pitloom.core.claim import entry as ce
 from pitloom.core.installed_tool import versioned_tool
-from pitloom.core.legacy_entry import (
-    PLAIN_FORM,
-    LegacyForm,
-    claims_entry,
-    legacy_claim_entry,
-)
+from pitloom.core.legacy_entry import claims_entry
 
 __all__ = [
     "DOWNLOAD_URL_LABELS",
@@ -44,7 +36,6 @@ __all__ = [
     "FieldOrigin",
     "backend_tool",
     "dotted_key",
-    "field_provenance",
     "json_pointer",
     "located",
     "origin_source",
@@ -52,7 +43,6 @@ __all__ = [
     "split_claim",
     "stated_claim",
     "stated_claim_entry",
-    "stated_entry",
     "table_entry",
     "toml_path",
 ]
@@ -198,24 +188,3 @@ def table_entry(
         for label, claim in parts
     ]
     return claims_entry(*(claims or [table]))
-
-
-def stated_entry(
-    field: str, source: cm.SourceRef, form: LegacyForm = PLAIN_FORM
-) -> str:
-    """:func:`stated_claim` written as today's entry, in *form*
-    (``Source``, ``File`` for the container, ``Field`` for the location).
-
-    Raises:
-        pitloom.core.internal_error.InternalError: As
-            :func:`~pitloom.core.legacy_entry.legacy_claim_entry`.
-    """
-    return legacy_claim_entry(stated_claim(field, source), form)
-
-
-def field_provenance(
-    origin: FieldOrigin, field: str, kind: cm.SourceKind = cm.KIND_MANIFEST
-) -> str:
-    """The entry of *field* as *origin*, a file of the kind *kind*, states
-    it: ``Source: <file> | Field: <field>``."""
-    return stated_entry(field, origin_source(origin, kind))
