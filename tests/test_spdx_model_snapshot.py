@@ -41,8 +41,9 @@ def test_json_files_parse(name: str) -> None:
     assert isinstance(json.loads((SNAPSHOT / name).read_bytes()), dict)
 
 
-def test_licence_is_community_spec() -> None:
-    text = (SNAPSHOT / "LICENSE").read_text(encoding="utf-8")
+@pytest.mark.parametrize("version", ("v3.0.1", "v3.1-dev"))
+def test_licence_is_community_spec(version: str) -> None:
+    text = (SNAPSHOT.parent / version / "LICENSE").read_text(encoding="utf-8")
     assert text.startswith("Community Specification License 1.0")
     readme = (SNAPSHOT.parent / "README.md").read_text(encoding="utf-8")
     assert "SPDX-License-Identifier: Community-Spec-1.0" in readme
