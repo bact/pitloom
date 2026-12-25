@@ -50,6 +50,7 @@ from pitloom.export.spdx3_json import Spdx3JsonExporter
 
 __all__ = [
     "HASH_DEFAULT_APPLIES_TO",
+    "HASH_DEFAULT_KINDS",
     "APPLIES_TO_TYPES",
     "SCOPE_KEY",
     "add_run_record",
@@ -75,6 +76,10 @@ APPLIES_TO_TYPES: Final[Mapping[str, str]] = {
     "model": "ai_AIPackage",
     "package": "software_Package",
 }
+#: The SPDX 3 class names of :data:`HASH_DEFAULT_APPLIES_TO`.
+HASH_DEFAULT_KINDS: Final = frozenset(
+    APPLIES_TO_TYPES[word] for word in HASH_DEFAULT_APPLIES_TO
+)
 #: The key of a run record's scope.
 SCOPE_KEY: Final = "scope"
 
@@ -143,11 +148,12 @@ def add_run_record(
     defaults over another run's elements. Only elements of the kinds a
     default applies to are named (no default reaches any other). *asked*:
     as :func:`run_statement`."""
-    kinds = {APPLIES_TO_TYPES[word] for word in HASH_DEFAULT_APPLIES_TO}
     run_ids = {
         str(o.spdxId)
         for o in exporter.object_set.objects
-        if isinstance(o, spdx3.Element) and o.spdxId and type(o).__name__ in kinds
+        if isinstance(o, spdx3.Element)
+        and o.spdxId
+        and type(o).__name__ in HASH_DEFAULT_KINDS
     }
     scope = scope_of(document_id, run_ids, run_ids)
     annotation = spdx3.Annotation(

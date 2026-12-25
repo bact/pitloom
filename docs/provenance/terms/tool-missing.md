@@ -14,6 +14,6 @@ terms](../../metadata-provenance-terms.md).
 A word of `reason`: why there is no value, or why a source gave less than it
 holds.
 
-A library or tool Pitloom needs is not installed.
+A library, tool or database Pitloom needs is missing or cannot be used.
 
 Reason class: [`unable`](unable.md).

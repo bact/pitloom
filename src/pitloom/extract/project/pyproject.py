@@ -189,7 +189,7 @@ def read_pyproject(
     )
     data, readme_override = strip_missing_readme(project_data, pyproject_path, data)
     data = confine_readme_file(data, pyproject_path.parent, quiet=quiet)
-    data = confine_license_file(data, pyproject_path.parent, quiet=quiet)
+    data, outside = confine_license_file(data, pyproject_path.parent, quiet=quiet)
     data, held = hold_deep_requirements(data, quiet=quiet)
 
     # with the ones the retry drops beside a PEP 639 string
@@ -230,6 +230,7 @@ def read_pyproject(
             getattr(std.license, "file", None),
             pyproject_path.parent,
         ),
+        licence_files_tried=outside,
         keywords=std.keywords or [],
         authors=authors,
         urls=std.urls or {},

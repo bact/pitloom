@@ -108,6 +108,12 @@ _ALLOWED = {
         "a comparison: deeper JSON is not read as the same, and the plain merge "
         "reports a differing value"
     ),
+    "assemble/spdx3/_fragments_package_groups.py:_MAX_APART": (
+        "a comparison bound: packages past it stay apart, and nothing is lost"
+    ),
+    "assemble/spdx3/_fragments_package_groups.py:_MAX_RELEASES": (
+        "a comparison bound: packages past it stay apart, and nothing is lost"
+    ),
     "extract/remote/_card_description.py:MAX_DESCRIPTION_CHARS": _SUMMARY,
     "core/run_settings.py:RUN_RECORD_TEXT_MAX": (
         "validity: a scope naming a longer id is malformed, and the record "
@@ -141,7 +147,10 @@ _ALLOWED = {
     "core/_models_wheel_types.py:_ECHO_LIMIT": _DISPLAY,
     "core/_models_wheel_types.py:_MAX_SIGNIFICANT_DIGITS": "over it: ERROR",
     "core/source_metadata.py:SOURCE_METADATA_MAX_DEPTH": _SHOWN,
-    "core/claim/_string.py:_MAX_NUMBER_DIGITS": "over it: the parser gives a problem",
+    "core/claim/numbered_keys.py:_MAX_NUMBER_DIGITS": (
+        "over it: the parser gives a problem"
+    ),
+    "core/claim/numbered_keys.py:_MAX_PLACE": "over it: the parser gives a problem",
     "core/canonical_json.py:MAX_SAFE_INTEGER": _NOT_INPUT,
     "core/given_file.py:FETCH_MAX_BYTES": "over it: the reader's own warning",
     "extract/ai_model/coreml_package.py:_MAX_PARTS": (
@@ -149,6 +158,9 @@ _ALLOWED = {
     ),
     "core/lfs_pointer.py:LFS_POINTER_MAX_BYTES": "a format rule: longer is content",
     "assemble/spdx3/_run_record_check.py:UNKNOWN_SETTING_MAX": (
+        "over it: the record is malformed, which the merge warns of"
+    ),
+    "assemble/spdx3/_run_record_check.py:DEFAULT_FIELD_MAX": (
         "over it: the record is malformed, which the merge warns of"
     ),
     "core/run_settings.py:LIMIT_SETTINGS": "the limits' names, no cap",

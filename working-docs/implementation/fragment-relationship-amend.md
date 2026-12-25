@@ -37,6 +37,33 @@ add elements, so the relation had no way onto that edge.
 ## The rule now (`amend_relationships`)
 
 - Identity: class, `from`, `relationshipType`, set of `to`, `scope`.
+- Class (owner ruling, 2026-12-25): a type SPDX 3.0.1 defines "during a
+  LifecycleScopeType period" (16 of them, `core/relationship_class.py`, tested
+  against the model) is written as a `LifecycleScopedRelationship`, with no
+  `scope` where no source states it. A merge reads a plain one as that class
+  (`_fragments_lifecycle.py`), before any id is compared: an older SBOM of one
+  project holds the edge under the same id. Once edges of
+  equal scope are folded, an edge of such a type with no `scope` and one with a
+  `scope` fold when they are the only two of their `from`, type and `to` and do
+  not conflict: the fold adds no scope that the inputs did not state for that
+  pair. With two scopes stated, or two edges without one, nothing says which, so
+  all stay (merging the files one at a time can then differ from merging them
+  at once). First built as one group in id order, which could give `complete`
+  and `runtime` to one edge that no input stated so; for the same reason a
+  `completeness`, `startTime` or `endTime` that only the edge with no `scope`
+  states keeps the two apart. Under one `spdxId`, two relationships of another
+  type are two, and so are two of a lifecycle type, `descendantOf` or a licence
+  with other ends or scopes (`_fragments_one_edge.py`): two runs number theirs
+  differently, and one class for all would else join a `dependsOn` to `b` and
+  one to `c`. The later one is first looked for under another id (`HeldEdges`),
+  so merging a result with one of its parts adds nothing; not under one that
+  another edge of the same fragment restates (the two can conflict), nor is a
+  person's conclusion found in Pitloom's of another id, or the other way round
+  (under one id they are one, see
+  [fragment-merges.md](../design/known-bugs/fragment-merges.md)). The line is said
+  once all is folded, for the pairs still two. For the other types
+  (`contains`) other ends stay a conflict of one relationship.
+  Taken 2026-12-25, owner to confirm.
 - Type `other` (owner ruling R-82, 2026-12-23: the fold stays in every
   builder, but two `other` relationships can be different ones, so other
   metadata is looked at): the type says nothing, so its texts (`comment`,
@@ -284,35 +311,52 @@ of the base model and the stub, and the noted object was gone. Rejected.)
   under a counter, `finetune` of one base and `adapter` of another had one id,
   and a fold said both of both.
 - For a fragment written otherwise: two `descendantOf` under one id whose ends
-  differ are never folded; the later one gets a new id (`same_lineage`, one
+  differ are never folded; the later one gets a new id (`differs_in`, one
   `INFO:`).
-- A fragment names its model by the first id of the model's name, so
+- A fragment names its model by the id its name gets in build order, so
   `settled_model_ids` (`_ai_batches.py`) settles the ids of every described
   model, those of both batches, before any base model is drawn: a stub of that
   name drawn earlier took the enrichment.
-- Several described models of one name (`_fragments_same_name.py`): with no
-  registry, every one's fragment names the first. Such a fragment is known by
-  its enrichment annotation and its subject, a minted `AIPackage-<name>-1`
-  beside another number of that name; its lineage is taken out before the
-  join, one `WARNING:` (`field-not-recordable/fragment-merge`). A statement
-  written by hand has no such annotation and is drawn.
+- Several described models of one name: `loom enrich --project-dir` reads the
+  project's models as its SBOM does and takes the number that SBOM gives the
+  file (`_model_in_project.py`), so each fragment names its own model. The
+  rule is small on purpose: the file or directory listed at that path (of one
+  file packaged at several places, the one listed by its path in the
+  project (without a leading `src/`), else the first, said in an `INFO:`; two hard
+  links are two files, told apart only by their own path); else, for a
+  file, the only model with its bytes, said in an `INFO:`, as is a hard or
+  symbolic link from elsewhere (the card beside it is another); else refused
+  where one has its bytes or its name (`input-not-found/project-model`). "Its
+  bytes" is also of these other files of weights (`_model_weight_files.py`): the
+  OpenVINO `.bin`, the external data an ONNX model states
+  (`onnx_external.py`), the other shards by their names
+  (`-00001-of-00002`); one that differs or is missing on either side is no
+  evidence, and a file of a model directory never shows the directory. A model
+  that is none of them gets number 0 (`AIPackage-<name>-0`, `unlisted_model_id`):
+  a project numbers from 1, so the id is of no element of its SBOM, a base model
+  of that name above all, and the merge fails. A registry's id is used for such
+  a file only by its path and SHA-256, never by its name. Tried and
+  taken back: a directory as a copy by its files, a name preferred among equal
+  bytes, the end of a path, the listed path of the model's main file for another of its files, any file of one inode; each gave a wrong model in silence in some case. Built first: every
+  fragment named the first model, and the merge left its base models out with a `WARNING:`; no
+  release wrote a fragment with base models then, so that is gone.
 
 Known gaps:
 
-- The enrichment annotation (and a dataset the card adds) of one of several
-  models of a name still lands on the first of them, as before.
-- A registry that a run filled itself can pin `AIPackage-<name>-1`; the merge
-  cannot tell that settled id from a minted one, so the first model's lineage
-  is left out as well. Ids from `loom id generate` have another form.
 - One base SBOM edge to `Llama` 2, one fragment naming `Llama` and another
   `Llama` 3: the first merge joins `Llama` to 2. Merged again with both
   fragments, `Llama` can be either, and gets a package of its own. Fragments
   that describe one stub in several ways (a version or an organisation in only
   some) can add packages on a second merge in the same way.
-- "One of several of its name" is told by the ids. A base SBOM made with a
-  registry that holds only the first of two models named `m`, and that model
-  enriched without the registry: its base models are drawn on the second, with
-  no line.
+- A copy whose other weights differ is still taken as the project's model, with
+  the `INFO:`, where nothing Pitloom reads names those files: HDF5 external
+  storage, an ONNX Runtime `EPContext` cache, shards with no total in their
+  names (`consolidated.00.pth`).
+- A registry on one side only: with one that holds only the first of two
+  models named `m`, the second is `AIPackage-m-1`, which without it is the
+  first. A base SBOM made with it and a fragment without, or the reverse: what
+  the fragment states is drawn on the other model, with no line. The merge has
+  no record of the registry each side used.
 - A described base model with an author, and a file that names the same author
   and an organisation, are kept apart, as are the versions `v2` and `2`; the
   `INFO:` says so. `loom project --enrich` keeps one.

@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import inspect
 import logging
-from collections.abc import Callable, Mapping
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -59,34 +58,6 @@ def _endpoint_id(value: str | spdx3.Element | None) -> str | None:
     return str(value.spdxId) if value.spdxId else None
 
 
-def same_lineage(
-    held: spdx3.SHACLObject,
-    obj: spdx3.SHACLObject,
-    id_map: Mapping[str, str],
-    held_id: Callable[[str], str],
-) -> bool:
-    """Whether *held* and *obj*, two elements of one id, can be one: always,
-    but for two relationships of which either is a ``descendantOf`` and
-    whose type or ends (*obj*'s through *id_map*, *held*'s through
-    *held_id*, as it may name an id dropped since) differ. Folded, their
-    ``to`` would be a union: a derivation stated of one base model would be
-    stated of both."""
-    if not (
-        isinstance(held, spdx3.Relationship) and isinstance(obj, spdx3.Relationship)
-    ):
-        return True
-    types = {held.relationshipType, obj.relationshipType}
-    if spdx3.RelationshipType.descendantOf not in types:
-        return True
-
-    def ends(rel: spdx3.Relationship) -> list[frozenset[str]]:
-        ids = [str(_endpoint_id(end)) for end in (rel.from_, *rel.to)]
-        kept = [id_map.get(i, i) if rel is obj else held_id(i) for i in ids]
-        return [frozenset(kept[:1]), frozenset(kept[1:])]
-
-    return len(types) == 1 and ends(held) == ends(obj)
-
-
 def _find_dangling_references(
     exporter: Spdx3JsonExporter,
 ) -> list[tuple[str, str, str]]:
@@ -103,7 +74,7 @@ def _find_dangling_references(
     Catches, among other causes, a fragment merged against a stale base
     SBOM -- e.g. one generated before a Pitloom upgrade changed file
     discovery for this project's backend (see
-    :func:`pitloom.assemble._model_enrich.doc_identity_of`'s
+    :func:`pitloom.assemble._model_enrich.project_document`'s
     docstring): the fragment's element references were minted against a
     ``doc_uuid`` the current base document no longer uses, so they land
     in the merged graph pointing at nothing.

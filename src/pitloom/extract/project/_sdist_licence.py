@@ -19,7 +19,8 @@ import logging
 import posixpath
 from collections.abc import Collection, Mapping
 from pathlib import Path
-from typing import Any
+from types import MappingProxyType
+from typing import Any, NamedTuple
 
 from pitloom.core.claim.entry import LegacyEntry
 from pitloom.core.field_conflict import ConflictSide, source_order_conflict
@@ -34,6 +35,7 @@ from pitloom.extract._license import (
 )
 from pitloom.extract._license_detect import decode_text
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
+from pitloom.extract._license_outcomes import Unread
 from pitloom.extract._license_root_conflict import statements_differ
 from pitloom.extract.project._field_agreement import add_conflict, disagree
 from pitloom.extract.project._licence_family import settle_family
@@ -71,23 +73,34 @@ def _side(licence: StatedLicence) -> ConflictSide | None:
     return ConflictSide(value, entry or stated_licence_entry(origin)) if value else None
 
 
+class NamedFile(NamedTuple):
+    """The file a ``license.file`` table names: its bytes by the path as the
+    table spells it, what it *holds*, and why it was not read, by its path."""
+
+    members: Mapping[str, bytes] = MappingProxyType({})
+    holds: StatedLicence | None = None
+    unread: Mapping[str, Unread] = MappingProxyType({})
+
+
 def named_licence_file(
     pyproject: object, sdist_path: Path, container: str, picked: Collection[str]
-) -> tuple[dict[str, bytes], StatedLicence | None]:
+) -> NamedFile:
     """The file that the ``license.file`` table of the archive's *pyproject*
     names, when it is not one of the *picked* licence files, read with the
-    others: its bytes by the path as the table spells it, and what it holds."""
+    others (:class:`NamedFile`)."""
     project = pyproject.get("project") if isinstance(pyproject, dict) else None
     table = project.get("license") if isinstance(project, dict) else None
     file = table.get("file") if isinstance(table, dict) else None
     if not isinstance(file, str) or posixpath.normpath(file) in picked:
-        return {}, None
+        return NamedFile()
+    path = posixpath.normpath(file)
     raw = read_named_member(sdist_path, file)
     if raw is None:
-        return {}, None
-    text = decode_text(raw, "replace")
-    path = posixpath.normpath(file)
-    return {file: raw}, license_table_file(text, path, Path(), container)
+        return NamedFile()
+    if isinstance(raw, Unread):
+        return NamedFile(unread={path: raw})
+    held = license_table_file(decode_text(raw, "replace"), path, Path(), container)
+    return NamedFile({file: raw}, held)
 
 
 def apply_manifest_licence(

@@ -105,7 +105,6 @@ def _library_edge(dep: PhantomDependency) -> dict[str, Any]:
         return {"rel_type": spdx3.RelationshipType.contains}
     return {
         "rel_type": REQUIRED_EDGE.rel_type,
-        "rel_class": spdx3.LifecycleScopedRelationship,
         "scope": REQUIRED_EDGE.scope,
     }
 

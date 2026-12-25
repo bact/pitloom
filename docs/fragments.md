@@ -44,14 +44,14 @@ namespace the most inputs (the project and fragments) use, since a minted
 id's namespace belongs to its one fragment. A tie keeps the earlier. An
 `Annotation` records each unification: a JSON statement of schema `https://bact.github.io/pitloom/provenance/unification/2` on the kept element, with `criterion` (why they are one), `unified` (the ids dropped) and `fragment` (the paths, as configured, of the fragments they came from), both lists sorted. The run records fold as [the run record](metadata-provenance-run-record.md#the-run-record) says: records equal, their scope aside, become one, a differing one stays with its scope, an element that differing ones reach leaves the scope of each (`INFO:` with `[fragment-conflict/run-record]`), and an element from a fragment with no record gets no default. A run record is checked when its fragment is opened, and
 it reaches only the elements of that fragment. A record that is not well
-formed (an unknown key, a wrong value, a forged default, an old
+formed (an unknown key, a wrong value, a known default that breaks its rules, an old
 plural key, no `scope`) is not adopted, and a `fields/2` statement with a key
 its schema lacks is unreadable (no entry is read from it); each gives a
 `WARNING:` with `[fragment-invalid/provenance]`. A setting this version does
 not know is kept as written when its name is snake_case (at most 64
 characters) and its value printable text (at most 2048), with
 `INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: run record adopted; kept as written <number> setting(s) this version does not know: <entries> [fragment-unsupported/setting]`.
-So is [a word this version does not know](#a-word-of-a-later-pitloom). A valid record whose scope
+So is [a word this version does not know](#from-a-later-pitloom). A valid record whose scope
 reaches none of its fragment's hashed files or models, those with no entry of their hashes (an empty scope, or one
 naming only packages) is adopted, but warned the same way when no record of
 the fragment reaches one. Every such line
@@ -70,32 +70,10 @@ A [conflict record](#a-field-two-files-state-differently) on the element lists
 each value whole. A placeholder such as `UNKNOWN` is not listed, and one other value
 alone has no record: only the `WARNING:` line names it if it was dropped.
 
-### A word of a later Pitloom
+### From a later Pitloom
 
-A later Pitloom may add a word to a closed list: a reason, a technique, a
-candidate status, an asserter, a basis or another. A merge keeps the word as
-written, and says once for each fragment:
-
-```text
-INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: provenance merged; kept as written <number> word(s) this version does not know: <key>=<word>, ... [fragment-unsupported/word]
-```
-
-What the merged document supersedes goes, whatever its words: once a fragment
-concludes a licence, a reason for having no conclusion, or Pitloom's own
-conclusion with its rule. If such a word went with it, a line of the same code
-says `provenance superseded in the merge` and names it.
-
-Such a word is kebab-case, at most 64 characters and in no list this version
-has. Any other wrong word, and any second fault, is treated as before. A
-[reason class](metadata-provenance-reasons.md#reason-classes) beside an
-unknown reason is not checked. A record of
-[a difference](#a-field-two-files-state-differently) that an earlier merge wrote
-stays as it is if this version cannot write its words back. No entry is written
-out for hashes that only a run record whose default holds one stood for.
-
-`loom fragment validate` is not so lenient: it warns about a claim string
-with an unknown asserter, basis, method or source kind, so that a misspelt
-word in a hand-written fragment is seen. Its exit status is unchanged.
+A merge keeps [a word it does not know](fragments-later-pitloom.md#a-word-of-a-later-pitloom)
+and leaves out [a default it does not know](fragments-later-pitloom.md#a-default-of-a-later-pitloom).
 
 ### A field two files state differently
 
@@ -207,20 +185,64 @@ earlier fragment's name is kept.
 A `loom enrich` fragment names a base model of its model by a package of its
 own; the merge joins it to the one the SBOM already links that model to, if
 exactly one is it ([Enrichment fragments](ai-model-formats-base-models.md#enrichment-fragments)).
-Of a model that is one of several of its name, this needs an ID registry.
+With `--project-dir`, the fragment names the model the project's SBOM lists the
+file or directory under, also when several have its name. A file that is none of
+them but has the bytes of just one is taken as that one, with an `INFO:`; so is
+a file the project packages at several places, as the first of them, unless its
+path in the project (without a leading `src/`) is one of those packaged.
+Any other is an `ERROR:` where one of them has its bytes or its name, a hard link
+of two model files included. Give both the same [ID registry](id-registry.md),
+or none: with one on one side only, a fragment can name another of the models,
+and the merge cannot tell.
 
 A fragment element whose `spdxId` an element of another type
 already holds is not unified with it: both are kept, and the fragment's
 element gets a new id in the merged document's namespace, with
 `WARNING: Merge: ELEMENT=<spdx-id>: id held by a '<holder-type>', also wanted by a '<type>'; both kept, the later is now <new-id> [fragment-id-conflict]`.
 The same holds for the same `spdxId` and type with a different digest of the
-same algorithm (disjoint digest sets: the content differs): the earlier
+same algorithm and kind (disjoint digest sets: the content differs): the earlier
 element keeps the id, the later gets a new one, and the line says
 `id held by two '<type>' elements of different <algorithm> digests`. A digest
 differing only in case, in another algorithm, or absent is not a conflict.
 Two elements of one type that share a name but state different SHA-256 digests
 both stay, with
 `WARNING: Merge: ELEMENT=<spdx-id>: a '<type>' named <name> has SHA-256 <digest>, another of that name <other-digest>; both kept [fragment-hash-conflict]`.
+
+Digests are compared by what each is of, told by its `comment`: the Merkle
+root of a package's files with another root, a wheel's hash with a wheel's, an
+sdist's with an sdist's, and one with no such comment (a lock file's, another
+tool's) with another of its sort; two packages of one file are not compared,
+nor is one whose id is taken: `fragment-id-conflict` is said of it instead.
+
+Two packages that share a digest, or that a third SBOM's digests join, are
+one; two that state only digests of different things both stay, with no line,
+or are one if they have one id. Two of one id that state other versions (`1.0`
+and `1.0.0` are one), or package URLs of another type, namespace, name or
+version, stay two when each states a digest and they share none: no third SBOM
+joins them, and the later gets a new id, with the `fragment-id-conflict` line
+(`with no digest algorithm in common` when that is so).
+When one of the two states no digest, they are one, with a `fragment-conflict`
+line for the version.
+
+When an id is of several packages, a further one of that id is the one it
+shares a digest of any algorithm with, else the one of its version, else of
+its package URL, else the first by digest: a package with no digest and no
+version of its own is a guess, so give it one.
+
+A package is found under another id by its SHA-256 only. Which packages are
+one is decided from all the files before the first merges, so their order does
+not matter to it, but for a file that lists one content twice: it keeps both
+if it is the first with that content, else they are one.
+
+An id that a merge dropped or replaced is not in its result: merge the inputs
+again, not the result with one of them, or a package that states no SHA-256,
+or that its file lists beside another of the same digest, can come back as a
+second one.
+
+A wheel and an sdist of one release are two packages, unless an ID registry
+gives them one id, and so are two wheels of different files: a package of
+another tool that lists the hashes of both is unified with one of them.
+
 All fragments are loaded before the first merge, so a load warning can precede
 a merge warning.
 To make independent runs agree on ids in the first place, see [Loom ID
@@ -232,8 +254,14 @@ one file with two accesses; an environment naming one requirement twice), is
 one statement when the two share the class, `from`, `relationshipType`, the
 set of `to` and, for a
 `LifecycleScopedRelationship`, the `scope` (a build-time and a runtime
-`dependsOn` stay two; so do a `LifecycleScopedRelationship` with no `scope`
-and a plain `Relationship`). The type `other` does not say what the
+`dependsOn` stay two). A `dependsOn`, or another type that SPDX 3.0.1 defines
+"during a LifecycleScopeType period", is read as a
+`LifecycleScopedRelationship` also when a fragment (of an older version, say)
+holds a plain `Relationship`; one with no `scope` is the same
+statement as the one with a `scope`, and has it, when these two are the only
+ones and do not conflict; else all stay, with no line for it. A `completeness`,
+`startTime` or `endTime` that the one with no `scope` alone states is a conflict
+here: nobody states it of that `scope`. The type `other` does not say what the
 relationship is, so two `other` relationships are one statement only when their
 `comment`, `name`, `description`, `summary`, `extension`, `externalIdentifier`,
 `externalRef` and `verifiedUsing` are also equal (a list in any order); one that
@@ -275,7 +303,15 @@ the base's own `spdxId` states one element, not two: its comment joins and
 `noAssertion` gives way as above, but a second `completeness`, `startTime` or
 `endTime` cannot be kept beside the first, so the base's stays, with the
 `fragment-conflict` `WARNING:` (`<property> differs`, as above). Use an id of
-the fragment's own to keep both.
+the fragment's own to keep both. Two SBOMs can number their relationships
+differently, so two of one `spdxId` can be two: those of another
+`relationshipType`, and dependencies (the types above with a lifecycle),
+`descendantOf` and licences (`hasDeclaredLicense`, `hasConcludedLicense`) of
+another `from`, `to` or `scope`. So are two of any type, `contains` too, whose
+`from` had one `spdxId` in two SBOMs and is two packages or files. Both stay,
+the later under a new id that its `Annotation`s and references follow, with the
+`both kept` line. A `scope` that one lacks is filled in, unless they conflict as
+above.
 
 In a project build, fragment envelopes are dropped. The document's
 `profileConformance` gains `ai`/`dataset` as

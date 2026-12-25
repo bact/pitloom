@@ -82,6 +82,8 @@ and this project adheres to
   of a later Pitloom, with an `INFO:` for each fragment ([#917])
 - The docs site has the JSON Schema of each provenance statement at its marker
   and a page for each term, at `provenance/` ([#926])
+- A licence file that gave no licence and a stated value passed over leave a source
+  outcome; a dependency's file read, only if it stops a conclusion ([#932])
 
 ### Changed
 
@@ -212,8 +214,8 @@ and this project adheres to
   file entry; the main package's is `Technique: merkle-root` ([#823])
 - `loom project` writes no Merkle root for a project with a Git LFS pointer
   among its files: that pointer's hash was not measured ([#823])
-- `loom merge` keeps a run record setting it does not know, with one `INFO:`
-  `[fragment-unsupported/setting]`, instead of dropping the record ([#825])
+- `loom merge` no longer drops a run record for a setting or default it does not
+  know: it keeps the setting, leaves out the default, with `INFO:` ([#825], [#930])
 - A `loom` run's caller and `hyperparameter.<key>` provenance is written as
   claims, none when no caller is found, but for `license_declared=`, which then
   names the script, not `unknown` ([#836], [#900])
@@ -331,6 +333,10 @@ and this project adheres to
   concluded, when its provenance names no source ([#923])
 - A credential in a licence address that a claim of a model, a dataset or a file
   states is warned of, and refused with `--refuse-url-credentials` ([#923])
+- Its `resolution` and `expansion` say what LicenseID changed in each licence of
+  an expression, by its place as written, not in the whole value ([#935])
+- `dependsOn`, `hasOptionalDependency` and `hasInput` are always
+  `LifecycleScopedRelationship`; a merge joins one of an older SBOM ([#936])
 - `git-link-unsafe` and `release-unpinned/yanked` are a `WARNING:`, no longer an
   `INFO:`; `registry-entry-missing` is an `INFO:`, no longer a `WARNING:` ([#000])
 
@@ -395,8 +401,6 @@ and this project adheres to
   distill`), the Hub's four in any letter case, beside a Hub tag's ([#820])
 - A base model or file format a library caller states has an `sbom-author`
   claim; base models that differ from the source's give a conflict ([#820])
-- A fragment's base models are left out, with a `WARNING:`, when several models
-  share the model's name and no ID registry tells them apart ([#820])
 - Credential masking keeps a `;` after `***`, and hides a `u:p@` that was shown
   when a secret parameter after it held a `/` ([#822])
 - The credential check of a build or a merge reads each value of a key given
@@ -467,6 +471,26 @@ and this project adheres to
 - A setuptools project's link out of the project is no longer read into the SBOM
   as a model or a file beside one: it gets the `WARNING:` other backends give
   ([#924])
+- `loom enrich --project-dir` of one of several models of one name is of that one,
+  its base models too; before, of the first. One that may be another is
+  refused, `[input-not-found/project-model]`; one the project has not is never
+  taken for a base model of its name ([#928])
+- `loom merge` compares every digest of a package, by what each is of: a lock
+  file's wheel is one with an SBOM that states its hash, and a Merkle root no
+  longer conflicts with a file's hash ([#931])
+- A merge keeps what the later of two packages of one id `contains` ([#931])
+- A merge keeps two versions of a package under one id apart when their digests
+  differ, whatever a third SBOM lists ([#931])
+- A validation that got a sign-in or proxy page for an SPDX file says "not
+  checked" (`validation-network-failed/replaced`), never valid or invalid ([#934])
+- `loom fragment validate` codes a file it cannot read (`file-unreadable`) or that
+  holds no JSON object (`json-malformed`), and names every such file ([#934])
+- The `WARNING:` of a licence file that differs names the calling script, not
+  `pyproject.toml`, when a library caller changed the licence ([#935])
+- One licence beside a file's notice of another is `differs` in `no_conclusion`,
+  no longer `not-combined` ([#935])
+- A merge keeps apart two dependencies, base models or licences that share one
+  id but not their ends, or two relationship types; they became one ([#936])
 - `loom verify-wheel` no longer ends in `OK` after a `WARNING:`: it counts the
   wheels warned of ([#000])
 - The line of an unknown build backend names it as declared, not its first part;
@@ -595,6 +619,13 @@ and this project adheres to
 [#923]: https://github.com/bact/pitloom/pull/923
 [#924]: https://github.com/bact/pitloom/pull/924
 [#926]: https://github.com/bact/pitloom/pull/926
+[#928]: https://github.com/bact/pitloom/pull/928
+[#930]: https://github.com/bact/pitloom/pull/930
+[#931]: https://github.com/bact/pitloom/pull/931
+[#932]: https://github.com/bact/pitloom/pull/932
+[#934]: https://github.com/bact/pitloom/pull/934
+[#935]: https://github.com/bact/pitloom/pull/935
+[#936]: https://github.com/bact/pitloom/pull/936
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

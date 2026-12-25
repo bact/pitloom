@@ -32,6 +32,7 @@ from pitloom.extract._license_detect import (
     LICENSE_FILE_CAP,
     license_source_names,
 )
+from pitloom.extract._license_outcomes import POINTER, PastCap, Unread, over_cap
 from pitloom.messages.files import (
     Cap,
     warn_archive_member_over_cap,
@@ -64,12 +65,15 @@ class ArchiveMembers(NamedTuple):
     *licence* holds the project's licence sources by basename (see
     :func:`_licence_member_names`); one over the cap is left out.
     *licence_names* are the basenames of all of those, each read or warned
-    about."""
+    about, in the order they are read; *unread* says why each one not read
+    was not, and *past* which are past the cap on their count."""
 
     root: dict[str, bytes | Cap]
     files: list[ProjectFile]
     licence: dict[str, bytes]
-    licence_names: frozenset[str]
+    licence_names: tuple[str, ...]
+    unread: dict[str, Unread]
+    past: PastCap | None
 
 
 class _HashingReader:
@@ -153,16 +157,19 @@ def _top_directory(names: list[str], members: tuple[str, ...]) -> str | None:
     return next((t for m in members for t, base in roots if base == m), None)
 
 
-def _licence_member_names(names: list[str], archive: str) -> set[str]:
+def _licence_member_names(
+    names: list[str], archive: str
+) -> tuple[list[str], PastCap | None]:
     """The licence sources (:func:`~pitloom.extract._license_detect.\
 license_source_names`) among the root-level members of the project's top
     directory: the one holding the first root-level ``PKG-INFO``, else
     ``pyproject.toml``, else ``setup.cfg``, in archive order, as
-    :func:`_scan` picks those. *archive* names the sdist, for the warning of
-    too many."""
+    :func:`_scan` picks those; and the basenames of those past the cap.
+    *archive* names the sdist, for the warning of too many."""
     top = _top_directory(names, ROOT_MEMBERS)
     basenames = [base for t, base in filter(None, map(_root_parts, names)) if t == top]
-    return {f"{top}/{base}" for base in license_source_names(basenames, archive)}
+    kept, past = license_source_names(basenames, archive)
+    return [f"{top}/{base}" for base in kept], past
 
 
 def _project_path(name: str, strip_top: str | None) -> str:
@@ -198,19 +205,25 @@ def _wanted_root(name: str, basename: str, members: ArchiveMembers) -> bool:
 
 
 def _keep_licence(
-    content: bytes | Cap, digest: FileDigests, name: str, archive: str
-) -> dict[str, bytes]:
-    """The bytes of the licence source *name* of *archive*, by its basename;
-    none of one over the cap, warned about, nor of a Git LFS pointer, said."""
+    members: ArchiveMembers,
+    content: bytes | Cap,
+    digest: FileDigests,
+    name: str,
+    archive: str,
+) -> None:
+    """Add to *members* the bytes of the licence source *name* of *archive*,
+    by its basename, or why it is not read: over the cap, warned about, or a
+    Git LFS pointer, said."""
     basename = name.rsplit("/", 1)[-1]
     if isinstance(content, Cap):
         warn_archive_member_over_cap(log, content, archive, name)
-        return {}
-    if digest.lfs_pointer is not None:
+        members.unread[basename] = over_cap(content)
+    elif digest.lfs_pointer is not None:
         shown = f"{Path(archive).name}:{basename}"
         say_license_pointer(shown, once=f"{archive}:{name}", shipped=True)
-        return {}
-    return {basename: content}
+        members.unread[basename] = POINTER
+    else:
+        members.licence[basename] = content
 
 
 def _scan(
@@ -235,10 +248,11 @@ def _scan(
     (none: no strip); a member outside it keeps its name."""
     entries_list = list(entries)
     strip_top = _top_directory([e[0] for e in entries_list], (PKG_INFO,))
-    names = [] if root_only else [e[0] for e in entries_list]
-    licence_names = _licence_member_names(names, archive)
-    basenames = frozenset(name.rsplit("/", 1)[-1] for name in licence_names)
-    members = ArchiveMembers({}, [], {}, basenames)
+    licence_names, past = _licence_member_names(
+        [] if root_only else [e[0] for e in entries_list], archive
+    )
+    basenames = tuple(name.rsplit("/", 1)[-1] for name in licence_names)
+    members = ArchiveMembers({}, [], {}, basenames, {}, past)
     for name, open_member in entries_list:
         basename = name.rsplit("/", 1)[-1]
         wanted = _wanted_root(name, basename, members)
@@ -250,7 +264,7 @@ def _scan(
         if wanted and content is not None:
             members.root[basename] = content
         elif content is not None:
-            members.licence.update(_keep_licence(content, digest, name, archive))
+            _keep_licence(members, content, digest, name, archive)
         if not root_only:
             members.files.append(
                 ProjectFile(
@@ -300,10 +314,10 @@ def scan_archive(sdist_path: Path, *, root_only: bool = False) -> ArchiveMembers
         return _scan(entries, root_only=root_only, archive=str(sdist_path))
 
 
-def read_named_member(sdist_path: Path, file: str) -> bytes | None:
+def read_named_member(sdist_path: Path, file: str) -> bytes | Unread | None:
     """The bytes of *file*, a path in the project the archive *sdist_path*
     holds, that its metadata names as the licence; ``None`` when it has no such
-    file or one over the cap, warned about."""
+    file, and why it is not read when it is over the cap, warned about."""
     path = posixpath.normpath(file)
     with _opened(sdist_path, None) as found:
         entries = dict(found)
@@ -315,5 +329,5 @@ def read_named_member(sdist_path: Path, file: str) -> bytes | None:
         content, _ = _read_member(stream, keep)
     if isinstance(content, Cap):
         warn_archive_member_over_cap(log, content, str(sdist_path), name)
-        return None
+        return over_cap(content)
     return content

@@ -286,7 +286,8 @@ def test_a_value_cannot_forge_a_segment(key: str, value: str, kept: str) -> None
         "resolution": Claim(field="f", resolutions=(value, "x"), basis="declared"),
     }[key]
     text = claim_string(claim)
-    assert text.count(" | ") == (2 if key == "resolution" else 1)
+    # A number with an empty value is not used: no segment.
+    assert text.count(" | ") == (2 if key == "resolution" and value else 1)
     parsed = parse_claim_string(text, field="f")
     assert not parsed.problems
     read = parsed.claim
