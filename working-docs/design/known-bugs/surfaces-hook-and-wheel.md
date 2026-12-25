@@ -234,7 +234,7 @@ release ships.
 
 - [x] **`embed-wheel --sbom FILE` stores another format under a `.spdx3.json`
   name (S).** Fixed in 0.26.0: CycloneDX JSON is stored as `.cdx.json`, SPDX 2
-  JSON as `.spdx.json` (`pitloom._sbom_format.embedded_extension`); any other
+  JSON as `.spdx.json` (`pitloom._sbom_document.embedded_extension`); any other
   JSON object keeps `.spdx3.json`. *Found 2026-10-28, 0.21.0 release review.*
 - [x] **A broken SBOM in a wheel passes both checks (S).** Fixed in 0.26.0:
   `verify-wheel` and `validate-wheel` fail a `.spdx3.json` that is not a JSON

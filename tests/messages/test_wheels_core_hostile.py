@@ -110,7 +110,7 @@ def test_a_member_line_names_hostile_names_safely(
         lambda: w.warn_dist_info(_LOG, "a.whl", w.DIST_INFO_OTHER, chosen=value),
         lambda: w.warn_metadata_missing(_LOG, "a.whl", value),
         lambda: s.warn_wrong_extension(_LOG, "a.whl", value, ".spdx3.json"),
-        lambda: s.say_held_sbom(_LOG, value, value, removed=False),
+        lambda: s.say_held_sbom(_LOG, value, value, s.KEPT_LINE),
     ]
     for say in sayers:
         say()

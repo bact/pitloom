@@ -63,7 +63,9 @@ rewrites `RECORD` (the SBOM's row added or updated, rows of an earlier
 Pitloom SBOM it replaces dropped) and writes the SBOM under
 `.dist-info/sboms/`. A Pitloom SBOM already there under another name that is
 not a build or analyzed SBOM of this wheel is kept beside the new one
-(`WARNING:`, `[wheel-sbom-conflict/held]`): report it; `verify-wheel` and `validate-wheel`
+(`WARNING:`, `[wheel-sbom-conflict/held]`), and so is one of the same name in
+another format (CycloneDX is stored as `.cdx.json`, SPDX 2 as `.spdx.json`):
+report it; `verify-wheel` and `validate-wheel`
 then need `--sbom-filename`. Pitloom's wheel SBOMs
 list the payload only (nothing under the wheel's own `.dist-info`), so every
 listed hash matches the final wheel. Full flags, including `--output FILE`

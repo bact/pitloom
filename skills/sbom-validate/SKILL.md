@@ -172,7 +172,7 @@ is only a `WARNING:` (exit 0, still `STATUS=ok`) unless `--fail-on-mismatch` is
 given: report any `WARNING:`, and add `--fail-on-mismatch` in CI.
 `validate-wheel` on an SBOM in a format it has no validator for prints
 `STATUS=skipped` and exits 0: report it as "not validated". A
-`.spdx3.json` entry that is damaged (cut short, not a JSON object) is
+`.spdx3.json` entry that is damaged (cut short, `NaN`, no JSON object) is
 `STATUS=failed`, exit 1, on both commands (`[json-malformed]`): the user embeds
 the SBOM again. When a `.spdx3.json` entry is still skipped (JSON of another
 format), extract it to a temporary file (recipe: `references/examples.md`) and

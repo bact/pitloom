@@ -140,6 +140,16 @@ class _SbomSubjectIdentity:
 _SUBJECT_TYPES: frozenset[str] = frozenset({"software_Package", "ai_AIPackage"})
 
 
+def _root_element(node: Any, by_id: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
+    """The first ``rootElement`` of *node*: an id of *by_id*, or the element
+    itself, as a document with no ``@graph`` holds it. ``None`` if neither."""
+    roots = node.get("rootElement")
+    first = roots[0] if isinstance(roots, list) and roots else None
+    if isinstance(first, dict):
+        return first
+    return by_id.get(first) if isinstance(first, str) else None
+
+
 def extract_spdx3_subject_identity(data: bytes) -> _SbomSubjectIdentity | None:
     """Extract the subject package's ``name``/``software_packageVersion``
     from an SPDX 3 JSON-LD SBOM's ``@graph``.
@@ -196,22 +206,17 @@ def extract_spdx3_subject_identity(data: bytes) -> _SbomSubjectIdentity | None:
     )
     if spdx_doc is None:
         return _SbomSubjectIdentity(None, None, CrossCheckGap(GAP_NO_DOCUMENT))
-    root = spdx_doc.get("rootElement")
-    if not isinstance(root, list) or not root or root[0] not in by_id:
+    subject = _root_element(spdx_doc, by_id)
+    if subject is None:
         return _SbomSubjectIdentity(None, None, CrossCheckGap(GAP_NO_DOCUMENT_ROOT))
-
-    subject = by_id[root[0]]
     if subject.get("type") == "software_Sbom":
-        sbom_root = subject.get("rootElement")
-        if (
-            not isinstance(sbom_root, list)
-            or not sbom_root
-            or sbom_root[0] not in by_id
-        ):
+        subject = _root_element(subject, by_id)
+        if subject is None:
             return _SbomSubjectIdentity(None, None, CrossCheckGap(GAP_NO_SBOM_ROOT))
-        subject = by_id[sbom_root[0]]
 
     subject_type = subject.get("type")
+    if not isinstance(subject_type, str):
+        subject_type = None
     if subject_type not in _SUBJECT_TYPES:
         return _SbomSubjectIdentity(
             None, None, CrossCheckGap(GAP_SUBJECT_NOT_PACKAGE, value=subject_type)
