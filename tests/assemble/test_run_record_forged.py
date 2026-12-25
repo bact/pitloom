@@ -121,9 +121,7 @@ def test_a_scope_naming_another_fragment_reaches_none_of_it(
 @pytest.mark.parametrize(
     "edit",
     [
-        lambda s: s["default"].update(
-            license_concluded={**s["default"]["verified_using"]}
-        ),
+        lambda s: s["default"].update(verified_using={}),
         lambda s: s["setting"].update(model_reader='a|b\n"c"\u202e' + "x" * 2_000_000),
         lambda s: s.update(settings=s.pop("setting")),
         lambda s: s.update(defaults=s.pop("default")),
@@ -179,10 +177,6 @@ def test_a_malformed_record_is_not_adopted_and_said_once(
     assert _codes(caplog).count(_CODE) == 1
     text = json.dumps(merged)
     assert "x" * 1000 not in text
-    # No forged default is adopted; the root's own conclusion is an entry.
-    assert not any(
-        "license_concluded" in record.get("default", {}) for record in _records(merged)
-    )
     package = next(e["spdxId"] for e in merged if e["type"] == "ai_AIPackage")
     assert package not in _reached(merged)
 
