@@ -275,6 +275,7 @@ setting	file_header_read	ruled	name-ledger/README.md	2026-12-25	each of the 291 
 setting	hub_fetch_limit	ruled	wiring-step-6/questions.md	2026-12-09	go under a new setting, `hub_fetch_limit: fixed`		
 setting	hub_timeout	ruled	wiring-step-2/flip-rulings.md	2026-12-09	setting like a size limit (`hub_timeout`)		
 setting	id_registry	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
+setting	license_file_limit	proposed	wiring-step-7/output-plan.md	2026-12-23	*Recommended:* setting name `license_file_limit`		
 setting	license_variant	ruled	name-ledger/README.md	2026-12-25	the settings `dependency_license_file_read` and `license_variant`		
 setting	local_enrichment	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
 setting	lock_file_use	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
@@ -388,9 +389,11 @@ word-reason	format-unsupported	ruled	reason.md	2026-12-23	The names of 2026-12-0
 word-reason	lfs-pointer	ruled	reason.md	2026-12-05	`lfs-pointer`, `download-network-failed`, `file-unreadable` and `dir-unlistable` keep their spelling		
 word-reason	no-reader	ruled	reason-model-provenance.md	2026-12-17	ruled both names final on 2026-12-17		the quote is of the two words the heading above it names
 word-reason	not-cached	ruled	../../implementation/model-claims-replay/slice-8-owner-points.md	2026-12-21	reason `not-cached` (new: no existing reason fits; the nearest, `reader-not-run`, is tied to the `model_reader` setting; the name ruled final 2026-12-21		
+word-reason	outside-project	ruled	reason.md	2026-12-08	rule 2 of [README.md](README.md): `reader-not-run`, `outside-project`		
 word-reason	over-dataset-hash-size	ruled	wiring-step-2/flip-rulings.md	2026-12-08	(flag `--max-dataset-hash-bytes`, reason `over-dataset-hash-size`)		
 word-reason	over-hub-fetch-limit	ruled	wiring-step-6/questions.md	2026-12-09	reason `over-hub-fetch-limit`, the exact limit in `Note`		
 word-reason	over-hub-timeout	ruled	wiring-step-2/flip-rulings.md	2026-12-09	its reason follows O-14: `over-hub-timeout`		
+word-reason	over-license-file-limit	proposed	wiring-step-7/output-plan.md	2026-12-23	`over-license-file-limit`, written in the run record as the other fixed limits are		
 word-reason	over-model-extract-size	ruled	wiring-step-2/flip-rulings.md	2026-12-08	(`--max-model-extract-bytes`, `over-model-extract-size`)		
 word-reason	over-reader-field-limit	ruled	wiring-step-3/limits.md	2026-12-08	Reasons `over-reader-field-limit` and `over-reader-model-limit`		
 word-reason	over-reader-model-limit	ruled	wiring-step-3/limits.md	2026-12-08	Reasons `over-reader-field-limit` and `over-reader-model-limit`		

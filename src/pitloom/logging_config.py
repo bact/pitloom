@@ -165,11 +165,12 @@ class _MaskRecord(logging.Filter):
     :func:`configure_logging` handles, for that handler and the handlers
     after it: a record
     :class:`~pitloom.log_masking.MaskingRecordFactory` did not make. A
-    record it made is masked again, which changes nothing."""
+    record it made is masked again, which changes nothing. None is written
+    within :func:`unsaid_lines`."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         mask_record(record)
-        return True
+        return not _UNSAID.get()
 
 
 if TYPE_CHECKING:
@@ -249,6 +250,23 @@ def set_error_frame(prefix: str) -> None:
 
 #: Whether the run asked for details (``-v``); off for the library and hook.
 _DETAILS: ContextVar[bool] = ContextVar("pitloom_details", default=False)
+
+
+#: Whether the lines logged are kept off stderr (:func:`unsaid_lines`).
+_UNSAID: ContextVar[bool] = ContextVar("pitloom_unsaid", default=False)
+
+
+@contextmanager
+def unsaid_lines() -> Iterator[None]:
+    """Within the block, the handler of :func:`configure_logging` writes no
+    record: for work another run says all there is to say of. A handler of the
+    program that uses Pitloom gets the records. It is per context: what a
+    worker thread logs is written."""
+    token = _UNSAID.set(True)
+    try:
+        yield
+    finally:
+        _UNSAID.reset(token)
 
 
 @contextmanager
@@ -420,7 +438,11 @@ def log_once(
 ) -> None:
     """Log *msg* at *level* the first time *key* fires on *log* in this
     process, at DEBUG on every later occurrence (see :func:`warn_once`, which
-    shares the keys: a value said once at one level is not said at another)."""
+    shares the keys: a value said once at one level is not said at another).
+    Within :func:`unsaid_lines` it is logged at DEBUG and stays unsaid."""
+    if _UNSAID.get():
+        log.log(logging.DEBUG, msg, *args, extra=extra)
+        return
     dedup_key = (log.name, key)
     with _CONFIG_LOCK:
         first_occurrence = dedup_key not in _WARNED_ONCE

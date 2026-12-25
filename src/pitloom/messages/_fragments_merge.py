@@ -42,10 +42,10 @@ _KEPT_DROPPED: Final = "kept %(kept)s, dropped %(dropped)s"
 _BOTH_KEPT_RENAMED: Final = "both kept, the later is now %(new_id)s"
 
 
-def _merge_line(level: str, text: str) -> Line:
+def _merge_line(level: str, text: str, since: str | None = None) -> Line:
     """A line at *level* about one merged element: the prefix, the
     element, then *text*."""
-    return Line(level=level, template=f"{_ELEMENT}{text}")
+    return Line(level=level, template=f"{_ELEMENT}{text}", since=since)
 
 
 #: Two values of a single-valued property.
@@ -101,6 +101,7 @@ ID_OTHER_RELEASE_LINE: Final = _merge_line(
     "WARNING",
     "id held by two %(element_type)s elements of different releases; "
     f"{_BOTH_KEPT_RENAMED}",
+    since="0.26.0",
 )
 
 #: Another input refers to an id two inputs give two elements.

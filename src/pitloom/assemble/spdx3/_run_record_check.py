@@ -12,6 +12,12 @@ closed list, a scope (always: a record without one is malformed, O-18) of
 a namespace and a list of ids, and, when given, what was asked for and not
 written (``asked``): an address, with the version or revision asked for.
 
+A default of a field that no default is known for is taken for one a later
+Pitloom added too: it does not make the record malformed when its name is
+of the shape of a field's (:data:`DEFAULT_FIELD_PATTERN`) and it is a map,
+whatever that map holds. :func:`known_defaults` leaves it out, so a merge
+neither adopts nor checks it.
+
 A word of a closed list that a later Pitloom added
 (:mod:`pitloom.core.claim.later_words`) does not make a default malformed.
 
@@ -50,6 +56,7 @@ from pitloom.core.run_settings import (
     SETTING_FIXED,
     SETTING_HUB_FETCH_LIMIT,
     SETTING_HUB_TIMEOUT,
+    SETTING_LICENSE_FILE_LIMIT,
     SETTING_MODEL_EXTRACT_SIZE,
     SETTING_MODEL_READER,
     SETTING_READER_FIELD_LIMIT,
@@ -64,11 +71,14 @@ __all__ = [
     "ASKED_KEY",
     "ASKED_KEYS",
     "DEFAULT_FIELDS",
+    "DEFAULT_FIELD_MAX",
+    "DEFAULT_FIELD_PATTERN",
     "RUN_RECORD_KEYS",
     "SCOPE_KEYS",
     "SETTING_VALUE_SHAPES",
     "UNKNOWN_SETTING_MAX",
     "UNKNOWN_SETTING_PATTERN",
+    "known_defaults",
     "run_record_is_valid",
     "unknown_settings",
 ]
@@ -88,6 +98,7 @@ SETTING_VALUE_SHAPES: Final[Mapping[str, re.Pattern[str]]] = {
     SETTING_DATASET_HASH_SIZE: _SIZE,
     SETTING_HUB_FETCH_LIMIT: _FIXED,
     SETTING_HUB_TIMEOUT: re.compile(SECONDS_PATTERN),
+    SETTING_LICENSE_FILE_LIMIT: _FIXED,
     SETTING_MODEL_EXTRACT_SIZE: _SIZE,
     SETTING_MODEL_READER: re.compile(f"{MODEL_READERS_ALL}|{MODEL_READERS_SAFE_ONLY}"),
     SETTING_READER_FIELD_LIMIT: _FIXED,
@@ -102,6 +113,12 @@ UNKNOWN_SETTING_MAX: Final = 64
 _UNKNOWN_SETTING: Final = re.compile(UNKNOWN_SETTING_PATTERN)
 #: The fields a default may be written for.
 DEFAULT_FIELDS: Final = frozenset({VERIFIED_USING_FIELD})
+#: The name of a field a later Pitloom may write a default for: snake_case,
+#: with dots between the parts of a nested one (``extra_data.hf.url``), of at
+#: most :data:`DEFAULT_FIELD_MAX` characters.
+DEFAULT_FIELD_PATTERN: Final = r"[a-z][a-z0-9]*(?:[_.][a-z0-9]+)*"
+DEFAULT_FIELD_MAX: Final = 64
+_DEFAULT_FIELD: Final = re.compile(DEFAULT_FIELD_PATTERN)
 
 
 def _setting_valid(name: str, value: object) -> bool:
@@ -128,9 +145,25 @@ def unknown_settings(statement: Mapping[str, Any]) -> tuple[str, ...]:
     return tuple(sorted(set(statement["setting"]) - set(SETTING_VALUE_SHAPES)))
 
 
-def _default_valid(name: object, record: object) -> bool:
-    if name not in DEFAULT_FIELDS or not isinstance(record, dict):
+def known_defaults(
+    statement: Mapping[str, Any],
+) -> tuple[dict[str, Any], tuple[str, ...]]:
+    """*statement*, a valid run record (:func:`run_record_is_valid`), less
+    the defaults of fields this version does not know, and the names of
+    those, sorted."""
+    defaults = statement["default"]
+    kept = {name: defaults[name] for name in defaults if name in DEFAULT_FIELDS}
+    return {**statement, "default": kept}, tuple(sorted(set(defaults) - set(kept)))
+
+
+def _default_valid(name: str, record: object) -> bool:
+    if not isinstance(record, dict):
         return False
+    if name not in DEFAULT_FIELDS:
+        return (
+            len(name) <= DEFAULT_FIELD_MAX
+            and _DEFAULT_FIELD.fullmatch(name) is not None
+        )
     words = record.get("applies_to")
     if not (
         isinstance(words, list)
@@ -141,7 +174,7 @@ def _default_valid(name: object, record: object) -> bool:
     ):
         return False
     rest = _claim_part(record)
-    parsed = cm.parse_claim_record(rest, field=str(name))
+    parsed = cm.parse_claim_record(rest, field=name)
     words = claim_record_words(rest)
     found = made_in_claim(cm.default_problems(parsed.claim), rest, words)
     return not blocking(standing((*parsed.problems, *found), words))

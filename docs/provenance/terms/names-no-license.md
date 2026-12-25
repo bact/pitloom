@@ -13,6 +13,6 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `no-claim-reason`: why a source that was read gave no claim.
 
-The stated value names no licence.
+The stated value, or the text of the file, names no licence.
 
 Method: [`inconclusive`](inconclusive.md).

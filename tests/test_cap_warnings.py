@@ -111,6 +111,9 @@ _ALLOWED = {
     "assemble/spdx3/_fragments_package_groups.py:_MAX_APART": (
         "a comparison bound: packages past it stay apart, and nothing is lost"
     ),
+    "assemble/spdx3/_fragments_package_groups.py:_MAX_RELEASES": (
+        "a comparison bound: packages past it stay apart, and nothing is lost"
+    ),
     "extract/remote/_card_description.py:MAX_DESCRIPTION_CHARS": _SUMMARY,
     "core/run_settings.py:RUN_RECORD_TEXT_MAX": (
         "validity: a scope naming a longer id is malformed, and the record "
@@ -152,6 +155,9 @@ _ALLOWED = {
     ),
     "core/lfs_pointer.py:LFS_POINTER_MAX_BYTES": "a format rule: longer is content",
     "assemble/spdx3/_run_record_check.py:UNKNOWN_SETTING_MAX": (
+        "over it: the record is malformed, which the merge warns of"
+    ),
+    "assemble/spdx3/_run_record_check.py:DEFAULT_FIELD_MAX": (
         "over it: the record is malformed, which the merge warns of"
     ),
     "core/run_settings.py:LIMIT_SETTINGS": "the limits' names, no cap",
