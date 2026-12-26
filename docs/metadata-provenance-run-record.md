@@ -304,7 +304,7 @@ verified_using: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/dige
   #/urls/0/yanked | Asserter: originator | Basis: declared`.
 - The release page, a pre-release status, a wheel's tags and the
   count of wheels passed over are in no element, so have no entry. The
-  run's `INFO:` lines say which release and wheel were read
+  run's lines on stderr say which release and wheel were read, and a yank
   ([Messages](pypi-urls.md#messages)).
 - When the URL names the project otherwise than PyPI was asked for it
   (`Flask_SQLAlchemy` or `DEMO` for `demo`), or spells the version

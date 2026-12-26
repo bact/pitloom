@@ -109,7 +109,7 @@ class TestRegistryUnification:
             )
         model_id = registry.elements[("ai_AIPackage", "demo-model")].spdx_id
         assert any(
-            r["relationshipType"] == "hasInput"
+            r["relationshipType"] == "descendantOf"
             and r["from"] == train_id
             and raw_id in r["to"]
             for r in rels

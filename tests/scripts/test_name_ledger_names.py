@@ -167,6 +167,11 @@ def test_a_field_is_listed_as_the_writers_name_it() -> None:
     assert sorted(listed) == [("author", ("a", "b")), ("license", ("c",))]
 
 
+def test_a_dataset_field_is_listed_under_its_own_provenance_key() -> None:
+    found = nl.part("fields").Fields({"creator": {"a"}})
+    assert [name.name for name in names.field_names(found)] == ["originated_by"]
+
+
 def test_the_words_a_function_returns(tmp_path: Path) -> None:
     text = 'def f(x):\n    if x:\n        return 1, "a" if x else ""\n    return None\n'
     nl.tree(tmp_path, {"p/m.py": text})

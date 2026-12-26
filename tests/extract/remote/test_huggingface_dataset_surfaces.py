@@ -130,7 +130,9 @@ def test_the_provenance_names_the_card_fields_and_no_keywords() -> None:
         f"{page}o/d": ("README.md", "#/license"),
         f"{page}o/e": ("README.md", ["#/license", "#/license_link"]),
     }
-    (creator,) = (field["creator"] for field in entries if "creator" in field)
+    (creator,) = (
+        field["originated_by"] for field in entries if "originated_by" in field
+    )
     assert creator == {
         "source": "Hugging Face Hub API",
         "kind": "registry",

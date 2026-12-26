@@ -7,13 +7,13 @@
 ``provenancekit`` on ``PATH``, or what ``--provenance-kit-command`` names: a
 file by its path (one with a directory separator, ``./kit``), or a program
 by its bare name, looked up on ``PATH`` as ``provenancekit`` is. The lookup
-is this module's own (:func:`path_lookup`), over the directories ``PATH``
-names and no other: never the current directory because a model's project
-is there (Windows' own lookup, and ``shutil.which`` on Windows, try it
-first). A batch file (``.bat``, ``.cmd``) is never run, and on Windows nor is any
-file whose name does not end in ``.exe``; elsewhere a named file without
-execute permission is not either. A scan asked for with no kit to run stops
-the run: none is found, or the one found is refused.
+is Pitloom's own (:func:`~pitloom.core.program_lookup.path_lookup`), over the
+directories ``PATH`` names and no other: never the current directory because
+a model's project is there (Windows' own lookup, and ``shutil.which`` on
+Windows, try it first). A batch file (``.bat``, ``.cmd``) is never run, and on
+Windows nor is any file whose name does not end in ``.exe``; elsewhere a named
+file without execute permission is not either. A scan asked for with no kit to
+run stops the run: none is found, or the one found is refused.
 
 See also: :mod:`pitloom.enrich.provenance_kit._runner` (its caller).
 """
@@ -26,6 +26,7 @@ import posixpath
 from typing import Final
 
 from pitloom.core.given_path import given_spelling
+from pitloom.core.program_lookup import path_lookup
 from pitloom.messages.provenance_kit import (
     kit_command_refused,
     kit_missing,
@@ -33,7 +34,7 @@ from pitloom.messages.provenance_kit import (
 )
 from pitloom.messages.targets import input_not_found
 
-__all__ = ["KIT_PROGRAM", "executable_refusal", "find_kit", "path_lookup"]
+__all__ = ["KIT_PROGRAM", "executable_refusal", "find_kit"]
 
 #: The kit's executable, as ``PATH`` names it.
 KIT_PROGRAM: Final = "provenancekit"
@@ -56,44 +57,6 @@ _NOT_ON_PATH: Final = (
     "a name with no directory is looked up on PATH, which holds none (a file "
     "of the current directory is named with its directory, as ./NAME)"
 )
-#: The suffixes Windows adds to a program's name when ``PATHEXT`` is unset.
-_PATHEXT: Final = (".COM", ".EXE", ".BAT", ".CMD")
-
-
-def _spellings(name: str, *, windows: bool) -> list[str]:
-    """The file names a lookup of the program *name* tries in a directory:
-    the name itself, or with *windows* and a name ending in none of
-    ``PATHEXT``'s suffixes, the name with each of them."""
-    if not windows:
-        return [name]
-    stated = os.environ.get("PATHEXT")
-    suffixes = [
-        suffix
-        for suffix in (_PATHEXT if stated is None else stated.split(os.pathsep))
-        if suffix
-    ]
-    if any(name.lower().endswith(suffix.lower()) for suffix in suffixes):
-        return [name]
-    return [name + suffix for suffix in suffixes]
-
-
-def path_lookup(name: str, *, windows: bool = os.name == "nt") -> str | None:
-    """The program *name* (no directory) in the first directory of ``PATH``
-    that holds it as a file this process may run; ``None`` when none does.
-    Only the directories ``PATH`` names are looked in, in its order: an
-    empty entry (the current directory, to a POSIX shell) is none, and the
-    current directory is looked in only where ``PATH`` names it."""
-    spellings = _spellings(name, windows=windows)
-    # Unset is no directory: os.defpath names the current one on Windows.
-    for entry in os.environ.get("PATH", "").split(os.pathsep):
-        if not entry:
-            continue
-        for spelling in spellings:
-            candidate = os.path.join(entry, spelling)
-            # isfile never raises; Windows keeps no execute permission.
-            if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
-                return candidate
-    return None
 
 
 def _is_bare_name(command: str) -> bool:

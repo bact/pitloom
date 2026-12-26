@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-11-22
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -340,12 +340,12 @@ lineage (`descendantOf`) and the Skill stay. File formats keep
 
 - `general.quantized_by` as an originator of a post-training or quantisation
   step (the G7 definition of producer names fine-tuning companies).
-- Dataset creators map to `publishedBy`, while model producers map to
-  `originatedBy`: a divergence that predates this item; a follow-up.
+- Dataset creators mapped to `publishedBy`, unlike model producers; since
+  2026-12-26 they are the dataset's `originatedBy` too.
 - The G7 mapping also names `context_length`; Pitloom emits source-native
   names (`llama.context_length`).
 
-All three are follow-ups (below).
+The other two are follow-ups (below).
 
 **SPDX 3.1-dev, forward notes.** `Agent` is still concrete;
 `originatedBy` and `ai_hyperparameter` are unchanged; 3.1 has no
@@ -377,10 +377,9 @@ says "SPDX 3.0.1" and must be bumped when output moves to 3.1.
 
 Open items live in the design docs, not here:
 [g7-ai-sbom-coverage.md](../design/g7-ai-sbom-coverage.md#follow-ups-from-6)
-lists them (the `loom` SDK under G7 #7, Hub identifier and PURL, the
-`publishedBy` versus `originatedBy` divergence, `general.quantized_by`,
-`context_length`, counts for the silent formats, the `Person` or
-`Organization` upgrade path, ONNX
+lists them (the `loom` SDK under G7 #7, Hub identifier and PURL,
+`general.quantized_by`, `context_length`, counts for the silent formats,
+the `Person` or `Organization` upgrade path, ONNX
 subgraph and `training_info` gaps, a non-UTF-8 `model_author`, the display
 escape), and
 [model-metadata-readers.md](../design/model-metadata-readers.md#parameter-count)
