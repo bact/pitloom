@@ -381,7 +381,16 @@ SBOM_NAME_CONFLICT: Final = Message(
 VERIFY_WHEEL_OK: Final = Summary(
     template="verify-wheel: %(number)s wheel(s) OK",
     meaning="loom verify-wheel found every wheel's SBOM where PEP 770 puts "
-    "it; the WARNING lines before it, if any, say what else it found.",
+    "it, and nothing to warn of.",
+    topic=_TOPIC,
+)
+#: ``loom verify-wheel``: every wheel passed, some with a ``WARNING:``.
+VERIFY_WHEEL_WARNED: Final = Summary(
+    template="verify-wheel: %(number)s wheel(s) hold an SBOM, %(warned)s with a "
+    "WARNING above",
+    meaning="loom verify-wheel found every wheel's SBOM where PEP 770 puts "
+    "it, and something else in some of them that a WARNING before it says, "
+    "such as an SBOM of another version. The exit status is 0.",
     topic=_TOPIC,
 )
 #: ``loom validate-wheel``: every wheel's SBOM valid.
@@ -412,4 +421,9 @@ ENTRIES: Final = (
     SBOM_NAME_CONFLICT,
 )
 
-SUMMARIES: Final = (VERIFY_WHEEL_OK, VALIDATE_WHEEL_VALID, VALIDATE_WHEEL_SKIPPED)
+SUMMARIES: Final = (
+    VERIFY_WHEEL_OK,
+    VERIFY_WHEEL_WARNED,
+    VALIDATE_WHEEL_VALID,
+    VALIDATE_WHEEL_SKIPPED,
+)

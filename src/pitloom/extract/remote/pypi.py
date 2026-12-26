@@ -266,16 +266,17 @@ _UNPINNED: Final = {
 
 
 def _say_decisions(target: PypiTarget, release: Release, pick: _Pick) -> None:
-    """One ``INFO:`` per decision: the release when the URL named none, a
-    yanked file, and the file when several were candidates. A pre-release the
-    URL names is what was asked for: it is said in the SBOM only."""
+    """One line per decision: the release when the URL named none (a
+    ``WARNING:`` when every release is yanked), a yanked file, and the file
+    when several were candidates (each an ``INFO:``). A pre-release the URL
+    names is what was asked for: it is said in the SBOM only."""
     name, version = target.canonical, loggable(release.version)
     why = loggable(_yank_reason(release, pick.file) or _NO_REASON)
     if release.choice == YANKED:
         emit(
             log,
             RELEASE_UNPINNED_YANKED,
-            logging.INFO,
+            logging.WARNING,
             line=LATEST_YANKED_LINE,
             name=name,
             version=version,
@@ -399,7 +400,7 @@ def _fetch_verified(
         RemoteSourceError: ``pypi.digest-mismatch``, or as
             :func:`~pitloom.extract.remote._http_fetch.fetch_to_file`
             (``pypi.too-large``, ``pypi.save-failed``,
-            ``pypi.download-failed``, a 404 too).
+            ``pypi.access-denied``, ``pypi.download-failed``, a 404 too).
     """
 
     policy = Policy(pypi_url.FILE_HOSTS, check_url)

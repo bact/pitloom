@@ -110,8 +110,10 @@ Source: LICENSE-FONTS | Kind: pointer | Outcome: refused | Reason: lfs-pointer |
   each once, at every `provenance.detail`. A credential in the path of a file is
   masked (`***`), as in its line.
 - **A dependency's file that was read** has one only when it is why no licence is
-  concluded (its line says so: `none concluded beside MIT`); a file of the project
-  always. One that is `refused` or `failed` has one for both, and so has a stated
+  concluded: beside a stated licence its line says so (`none concluded beside
+  MIT`); with none stated, by its files or its PyPI record either, each file
+  that names licences, or is in words of its own, and declares none has one. A file of the project always
+  has. One that is `refused` or `failed` has one for both, and so has a stated
   value passed over. A file in `LICENSES/` that was not needed, as one at the
   top is the licence, is not matched and has none.
 - The licence files of a dependency that states its licence are read only with

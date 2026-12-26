@@ -127,7 +127,7 @@ def test_verify_of_a_wheel_without_metadata_says_one_line(
     assert done.err == [
         f"WARNING: ARCHIVE='{_NAME}' ENTRY='{DIST_INFO}/METADATA': not in the wheel; "
         "identity unknown [dist-info-missing]",
-        "INFO: verify-wheel: 1 wheel(s) OK",
+        "INFO: verify-wheel: 1 wheel(s) hold an SBOM, 1 with a WARNING above",
     ]
 
 

@@ -26,7 +26,7 @@
   on: [cli]
   lines: &hub-failed
     - *endpoint
-    - {code: download-network-failed, level: WARNING, has: [sweep/]}
+    - {code: access-denied, level: WARNING, has: [sweep/]}
     - {code: hub-revision-unpinned, level: WARNING}
   counts: {models: 1}
   outcome: &denied
@@ -91,8 +91,8 @@
     - {code: hub-response-invalid, level: WARNING, has: [could not be read]}
     - {code: hub-revision-unpinned, level: WARNING}
   counts: {models: 1}
-  unsettled:
-    - The source outcome page names three reasons for a failed Hub API request and none for an answer that could not be read, so whether this has an outcome is open.
+  outcome:
+    - {source: Hugging Face Hub API, outcome: failed, reason: source-malformed, class: fault}
 
 - id: hub-offline
   problem: A Hugging Face model with --offline.

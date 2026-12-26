@@ -211,6 +211,15 @@ entries come first; fixed entries stay in the last section for history.
   a byte that is not UTF-8, or a 300-character name, in the `SOURCES.txt` of an
   `.egg-info` gives no files on Python 3.13; a line without a colon, or
   `\r\r\n`, ends the headers and those after it are lost.
+- [ ] **A damaged `METADATA` in a ZIP on `PYTHONPATH` ends `python -m pitloom`
+  at the import (V).** `rdflib` asks for entry points when it is imported:
+  `BadZipFile`, no `ERROR:` line. An archive added to `sys.path` later is read.
+- [ ] **A `RECORD` or `METADATA` the system refuses is not said for a project's
+  dependency (V).** Also a directory, a dangling link or an empty file, and a
+  `RECORD` behind a byte-order mark: the licence or version is lost, no line.
+  `importlib.metadata` hides the error.
+- [ ] **A `.dist-info` or `.egg-info` that is a link to itself gives two lines
+  (V)**: no header, and a `RECORD` not read in full.
 - [ ] **`loom env` can say one damaged name twice (V).** When the headers have
   a `\n\r` line before the name, or the name ends in a capital sigma, and it
   also holds a control character: Pitloom's key then differs from pipdeptree's.

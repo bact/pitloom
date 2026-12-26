@@ -8,7 +8,8 @@
 other source gives a version; a licence stated as a placeholder that gave
 way to the project's own licence file (``metadata-no-effect/placeholder``);
 one that names no licence, passed over for another statement that does
-(``metadata-no-effect/no-license-named``).
+(``metadata-no-effect/no-license-named``), and the one a library caller set and
+Pitloom did not use (``metadata-no-effect/caller-license``).
 
 See also: :mod:`pitloom.messages.metadata` (the public names),
 :mod:`pitloom.core.placeholder_words` (the placeholder words).
@@ -133,8 +134,39 @@ METADATA_NO_EFFECT_NO_LICENSE_NAMED: Final = Message(
     since="0.26.0",
 )
 
+#: The licence *license* a library caller in *file* set on metadata it read,
+#: whose provenance is still of what *source* states, the licences *expression*.
+CALLER_LICENCE_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: %(field)s: %(license)s, set on metadata whose "
+    "provenance still names %(source)s, does not replace the licence read; "
+    "used %(expression)s",
+)
+
+METADATA_NO_EFFECT_CALLER_LICENSE: Final = Message(
+    code="metadata-no-effect/caller-license",
+    condition="no-effect",
+    lines=(CALLER_LICENCE_LINE,),
+    summary="A script that uses Pitloom as a library read a project's metadata "
+    "and set another license_name on it, but kept the provenance of the "
+    "licence Pitloom had read: that of several License :: classifiers, of a "
+    "licence file, or of a value that names no licence (Dual). The line names "
+    "the script, its value, the file the provenance is of, and the licence used.",
+    did="Declared what that file states, as if license_name were not set. "
+    "Said once per project and value.",
+    effect="weaker",
+    actor="caller",
+    advice="Remove the entry of the licence in the metadata's provenance, or "
+    "replace it with one of the new value, when setting license_name: the "
+    "value is then declared as the script's. When the licence used is the "
+    "right one, do not set license_name.",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
 ENTRIES: Final = (
     PROJECT_VERSION_MISSING,
     METADATA_NO_EFFECT_PLACEHOLDER,
     METADATA_NO_EFFECT_NO_LICENSE_NAMED,
+    METADATA_NO_EFFECT_CALLER_LICENSE,
 )

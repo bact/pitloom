@@ -219,7 +219,9 @@ def test_a_hostile_member_name_under_sboms_is_one_safe_line_in_each_family(
     assert done.status == 0
     (said, summary) = done.err
     _one_safe_line(said, "wheel-sbom-wrong-format", cut=cut)
-    assert summary == "INFO: verify-wheel: 1 wheel(s) OK"
+    assert summary == (
+        "INFO: verify-wheel: 1 wheel(s) hold an SBOM, 1 with a WARNING above"
+    )
     several = make_wheel(
         tmp_path / "s",
         sboms={f"{name}.spdx3.json": spdx3_sbom(), "b.spdx3.json": b"{}"},

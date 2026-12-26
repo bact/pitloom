@@ -307,7 +307,11 @@ def test_a_loader_passes_an_internal_error_on_as_it_is(
 @pytest.mark.parametrize(
     ("make", "expected", "reason"),
     [
-        (lambda: RuntimeError("answer is no mapping"), HUB_RESPONSE_INVALID, None),
+        (
+            lambda: RuntimeError("answer is no mapping"),
+            HUB_RESPONSE_INVALID,
+            "source-malformed",
+        ),
         (lambda: OfflineModeIsEnabled("off"), OFFLINE_UNUSABLE, None),
         (lambda: TimeoutError("t"), DOWNLOAD_TIMEOUT, "over-hub-timeout"),
     ],
@@ -324,8 +328,8 @@ def test_a_loader_says_any_other_failure_once_and_gives_its_result(
     expected: Any,
     reason: str | None,
 ) -> None:
-    """An answer of the wrong shape and offline mode give the empty
-    result (no request failed); a timeout gives the failed outcome."""
+    """Offline mode gives the empty result (no request failed); an answer
+    of the wrong shape and a timeout give the failed outcome."""
     configure_logging()
     want = failed
     if reason:

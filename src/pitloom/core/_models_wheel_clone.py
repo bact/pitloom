@@ -31,8 +31,8 @@ from pitloom.core.clone_mark import in_remote_clone, remote_clone_root
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_confine import inside_clone_but_not_git
 from pitloom.messages import emit
+from pitloom.messages.config import CONFIG_UNSAFE_BUILD_CODE
 from pitloom.messages.files import FILE_UNREADABLE_OUTSIDE_REPOSITORY
-from pitloom.messages.targets import CONFIG_UNSAFE_BUILD_CODE
 
 log = logging.getLogger(__name__)
 

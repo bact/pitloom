@@ -155,8 +155,8 @@ through one helper, `apply_in_package_license(metadata, candidates)`
 The sdist scan (`_sdist_scan.py`) reads the candidate names
 (`license_source_names()`) among the root-level members of the top
 directory holding the first root-level `PKG-INFO` (else `pyproject.toml`,
-else `setup.cfg`), in its single pass; regular members only (tar links
-are not read), names normalised as for the file list. Its provenance adds
+else `setup.cfg`), in its single pass; a member that is a link is read as the one it
+leads to, names normalised as for the file list. Its provenance adds
 the archive: `Source: LICENSE | File: x.tar.gz | Method:
 licenseid_detection | Tool: licenseid==v`. With no `PKG-INFO`, the
 sdist's `pyproject.toml` gives `project.license` and its classifiers
@@ -183,7 +183,7 @@ through the directory's rule (`license_from_project_table()`); a
   accepted; one that is not a JSON object states nothing.
 
 The directory side follows a symlinked licence file, as a plain read does;
-an sdist's link member is not read.
+an sdist's link is read as the member it leads to, never one outside.
 
 ### AI model file sources
 

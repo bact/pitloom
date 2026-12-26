@@ -45,11 +45,8 @@ from pitloom.extract.project._pyproject_license import (
 )
 from pitloom.extract.project._sdist_scan import read_named_member
 from pitloom.messages import emit
-from pitloom.messages.metadata import (
-    METADATA_CONFLICT,
-    METADATA_NO_EFFECT_PLACEHOLDER,
-    SDIST_MANIFEST_LINE,
-)
+from pitloom.messages.metadata import METADATA_CONFLICT, SDIST_MANIFEST_LINE
+from pitloom.messages.metadata_no_effect import METADATA_NO_EFFECT_PLACEHOLDER
 
 __all__ = ["apply_manifest_licence", "named_licence_file"]
 

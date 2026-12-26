@@ -27,7 +27,7 @@ every message the Git route prints.
   repository, not shown>`.
 - **The repository's own build-time code is not run** while its files are
   listed. In a clone, these settings are ignored, with one `WARNING:` naming
-  the file and the settings ([`config-unsafe/build-code`](message-codes-targets.md#config-unsafebuild-code)):
+  the file and the settings ([`config-unsafe/build-code`](message-codes-config.md#config-unsafebuild-code)):
   Hatchling metadata hooks (`pyproject.toml` and `hatch.toml`), setuptools
   `cmdclass` and an `attr:` version Pitloom cannot read statically, and PDM
   hooks (`pdm_build.py`, `custom-hook`, `run-setuptools`). The `[global]`
@@ -240,7 +240,7 @@ Every URL that is changed, refused or not followed is said, never silently:
 | `INFO:` | `Git source: URL=<url>: could not be checked for a redirect (<why>); git asked directly [git-redirect-unusable]` | the redirect probe failed |
 | `INFO:` | `Git source: $ git ...` | each `git` call (a summary: no code); a URL's credentials are not among its arguments |
 | `WARNING:` | `Git source: URL=<url>: redirects to <target>; not followed (<why>); the URL itself asked of git [url-unsafe]` | a redirect to another scheme, or to a page that is not a repository: git is run on the URL as given and follows no redirect |
-| `INFO:` | `Git source: URL=<url>: <n> symbolic link(s) leading out of the repository, into its .git directory or to a directory; removed, not followed [git-link-unsafe]` | such links were removed |
+| `WARNING:` | `Git source: URL=<url>: <n> symbolic link(s) leading out of the repository, into its .git directory or to a directory; removed, not followed [git-link-unsafe]` | such links were removed |
 | `ERROR:` | `URL=<url>: only http and https URLs are fetched (not ssh, git, file or scp-style addresses); nothing fetched [git-url-invalid]` | an ssh, git, file or scp-style address |
 | `ERROR:` | `URL=<url>: the port is not a number; nothing fetched [git-url-invalid]` | a malformed port |
 | `ERROR:` | `URL=<url>: a path part decodes to ., .., an empty part, a backslash, a NUL or .git; nothing fetched [git-url-invalid]` | a branch or path part that would leave the checkout or reach git's own files |

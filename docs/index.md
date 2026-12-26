@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -91,8 +91,10 @@ generate one:
   a URL field is warned of or refused, and how to accept one value.
 - [Creation metadata](creation-metadata.md) -- who/what/when/how each element
   records about its own creation.
-- [Metadata provenance](metadata-provenance.md) -- how Pitloom tracks the
-  source of each metadata field.
+- [Metadata provenance](metadata-provenance.md) -- where a value comes from,
+  who states it and how Pitloom got it; the
+  [list of terms](metadata-provenance-terms.md) and the
+  [schemas](provenance/index.md) of its vocabulary.
 - [Messages and codes](messages.md) -- the stderr line grammar and the stable
   code a catalogued message ends in.
 - [Resources](resources.md) -- SBOM, AIBOM, SPDX and related standards reading

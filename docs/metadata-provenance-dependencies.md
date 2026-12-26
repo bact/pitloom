@@ -60,7 +60,8 @@ is not read either). A redirect that leaves the file, as the sign-in page of a
 private GitLab project does, is not followed: `Outcome: refused` with `Reason:
 address-refused`; one to the same file of a renamed project is. Each says one
 `WARNING:` that ends in `no attribution text read from it`
-(`[download-network-failed]`, `[download-timeout]` or `[url-unsafe]`). An HTTP
+(`[access-denied]`, `[download-network-failed]`, `[download-timeout]` or
+`[url-unsafe]`). An HTTP
 404 (the repository has no such file, or does not show it, as a private GitHub
 one does) or 410, and an empty file, add no outcome and no line. A file cut at
 64 KiB says so once, `WARNING: PACKAGE=<name> FILE=AUTHORS: larger than the
@@ -138,7 +139,8 @@ It is read as [any `conflict/2` record](metadata-provenance-project.md#conflicts
   [`role`](metadata-provenance.md#conflict-candidate-roles).
 
 A package the lock pins at several versions is left out of the lock's
-versions, with a `WARNING:` (`lock-entry-conflict`). The main package has a
+versions, with a `WARNING:` (`lock-entry-conflict`). Its package then has the
+version installed where Pitloom runs, or none. The main package has a
 `conflict/2` record of it, field `locked_dependency`: each version is a
 `passed-over` candidate with `value_type: version` and the package's name in
 `package`, no candidate is `selected`, and the `rule` is `no-rule`. A
@@ -180,7 +182,12 @@ refusing mode writes the SBOM.
 ## A package of an environment
 
 `loom env` names each package and its version by pipdeptree, which reads
-the installed environment: `name` (`Source: pipdeptree`, `Kind:
+the installed environment: the active one (`VIRTUAL_ENV`, else `CONDA_PREFIX`),
+else the one Pitloom runs in. The licence, author and files of each package are
+read there too. When the active one is not Pitloom's own, an `INFO:` line names
+its Python
+([`environment-ambiguous`](message-codes-dependencies.md#environment-ambiguous)).
+The entries are `name` (`Source: pipdeptree`, `Kind:
 environment`, `Asserter: originator`, `Basis: declared`) and `version`
 (`Asserter: sbom-tool`, `Method: derived`, `Technique:
 environment-inspection`, `Basis: measured`), each with `Package: <name>`

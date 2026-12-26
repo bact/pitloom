@@ -27,15 +27,19 @@ class RemoteSourceError(Exception):
     ``pypi.no-compatible-wheel``, ``pypi.no-sdist``,
     ``pypi.response-invalid``, ``pypi.digest-mismatch``, ``pypi.too-large``,
     ``pypi.save-failed``,
-    ``pypi.download-failed``, ``pypi.download-timeout``; for a Hugging Face
+    ``pypi.access-denied``, ``pypi.download-failed``,
+    ``pypi.download-timeout``; for a Hugging Face
     model ``huggingface.offline``, ``huggingface.repository-not-found``
-    (``input-not-found/hub``: the Hub knows no such model) and, for one of
-    its files,
-    ``huggingface.download-failed``, ``huggingface.download-timeout``,
+    (``input-not-found/hub``: the Hub knows no such model),
+    ``huggingface.target-unconfirmed`` (the same code: the target reads as a
+    path, and the Hub gave no usable answer) and, for one of its files,
+    ``huggingface.access-denied``, ``huggingface.download-failed``,
+    ``huggingface.download-timeout``,
     ``huggingface.too-large``, ``huggingface.url-refused``,
     ``huggingface.too-many-redirects``, ``huggingface.save-failed``; for a
     dependency's authors file, never raised to a caller,
-    ``authors-file.download-failed``, ``authors-file.download-timeout``,
+    ``authors-file.access-denied``, ``authors-file.download-failed``,
+    ``authors-file.download-timeout``,
     ``authors-file.url-refused``, ``authors-file.too-many-redirects``; and any
     code a caller's own URL check raises through :class:`RemoteSourceError`);
     the message is for the user. *pitloom_code* is the catalogued code of

@@ -284,6 +284,10 @@ def test_the_hook_name_clash_is_coded() -> None:
     ("summary", "text"),
     [
         (s.VERIFY_WHEEL_OK, "verify-wheel: 2 wheel(s) OK"),
+        (
+            s.VERIFY_WHEEL_WARNED,
+            "verify-wheel: 2 wheel(s) hold an SBOM, 1 with a WARNING above",
+        ),
         (s.VALIDATE_WHEEL_VALID, "validate-wheel: 2 wheel(s) valid"),
         (
             s.VALIDATE_WHEEL_SKIPPED,
