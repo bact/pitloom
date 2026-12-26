@@ -40,8 +40,9 @@ FOLLOWER_FIELDS: dict[str, str] = {"license": "further_licenses"}
 #: The provenance key of :attr:`DatasetMetadata.dataset_types`, singular as
 #: every key Pitloom writes.
 DATASET_TYPE_KEY: Final = "dataset_type"
-#: The provenance key of :attr:`DatasetMetadata.creator`.
-DATASET_CREATOR_KEY: Final = "creator"
+#: The provenance key of :attr:`DatasetMetadata.creator`: the SPDX property it
+#: is written to, ``originatedBy``.
+DATASET_CREATOR_KEY: Final = "originated_by"
 #: The :class:`DatasetMetadata` fields whose provenance key is spelt here.
 _PROVENANCE_KEYS: Final[dict[str, str]] = {
     "dataset_types": DATASET_TYPE_KEY,
@@ -94,6 +95,8 @@ class DatasetMetadata:
             :attr:`license`; set and copied only together with it.
         keywords: Topic keywords.
         creator: Name of the individual or organisation that created the dataset.
+            Maps to SPDX 3: ``originatedBy``; its :attr:`provenance` key is
+            ``originated_by``.
         dataset_types: Dataset modality/type strings matching SPDX
             ``dataset_DatasetType`` enum names (e.g. ``["text", "numeric"]``).
             Valid values: ``audio``, ``categorical``, ``graph``, ``image``,

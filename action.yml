@@ -366,7 +366,7 @@ runs:
         if [ "${is_embed}" = true ]; then
           require_python
           wheel_count=$(
-            python_text -c 'import glob, sys; print(len(glob.glob(sys.argv[1])))' \
+            python_code 'import glob, sys; print(len(glob.glob(sys.argv[1])))' \
               "${PL_EMBED_WHEEL}"
           )
           if [ "${wheel_count}" -ne 1 ]; then
@@ -512,7 +512,7 @@ runs:
           # readarray, which macOS's bash 3.2 lacks.
           require_python
           if ! extra_args_text=$(
-            python_text -c 'import shlex, sys; print("".join(a + "\x1e" for a in shlex.split(sys.argv[1])))' \
+            python_code 'import shlex, sys; print("".join(a + "\x1e" for a in shlex.split(sys.argv[1])))' \
               "${PL_ARGS}"
           ); then
             echo "::error::Cannot parse args; check its quoting"
@@ -610,7 +610,7 @@ runs:
             # action can still surface a sbom-path and upload it (name from
             # loom's "WHEEL=<wheel> SBOM=<arcname>" stdout line).
             embed_wheel_path=$(
-              python_text -c 'import glob, sys; print(glob.glob(sys.argv[1])[0])' \
+              python_code 'import glob, sys; print(glob.glob(sys.argv[1])[0])' \
                 "${PL_EMBED_WHEEL}"
             )
             arcname=$(
@@ -622,7 +622,7 @@ runs:
               exit 1
             fi
             sbom_path=$(basename "${arcname}")
-            "${python_bin}" -c 'import sys, zipfile; wp, an, op = sys.argv[1:4]; zf = zipfile.ZipFile(wp); data = zf.read(an); zf.close(); out = open(op, "wb"); out.write(data); out.close()' \
+            python_code 'import sys, zipfile; wp, an, op = sys.argv[1:4]; zf = zipfile.ZipFile(wp); data = zf.read(an); zf.close(); out = open(op, "wb"); out.write(data); out.close()' \
               "${embed_wheel_path}" "${arcname}" "${sbom_path}"
           else
             # "loom project"/"loom model" print their resolved default path

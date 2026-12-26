@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -66,6 +66,7 @@ record and the `Source` of a dataset file read with no label.
 | Main package | `urls` | `project_url.<label>`, one per URL label |
 | Main package | `dependencies`, `locked_dependencies` | `dependency`, `locked_dependency` |
 | Dataset read from a Croissant file through the library | `dataset_types` | `dataset_type` |
+| Dataset | `creator` | `originated_by`: the creator is the dataset's `originatedBy`, no longer a `publishedBy` relationship |
 | Dataset, from a Croissant file or a dataset card | `Source: c.json \| Field: version` | a claim: `Source: c.json \| Kind: card \| Location: #/version \| ...`; none for `keywords` |
 | Dataset a local model card lists | `Method: yaml_frontmatter` or `hub_dataset_id` | a claim: `Kind: card`, `Location: #/datasets/<n>`; `Technique: url-path` for a name picked out of a page's address |
 | Main package fetched from PyPI | `download_location` | `download_url` |
