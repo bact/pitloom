@@ -113,11 +113,12 @@ def test_a_record_reaching_nothing_beside_one_that_does_is_quiet(
 def test_a_fragment_with_no_hashed_element_is_quiet(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """An installed environment lists no file: nothing for a default to miss."""
+    """An installed environment lists no file: nothing for a hash default to
+    miss (its scope reaches packages, which hold no hash)."""
     found = Environment(ProjectMetadata(name="env"), [], sys.executable)
     monkeypatch.setattr(_generators_env, "read_environment", lambda: found)
     sbom = generate_env_sbom()
-    assert run_records(sbom)[0]["scope"] == {}
+    assert set(run_records(sbom)[0]["scope"]) == {"namespace"}
     generate_merged_sbom(_fragments(tmp_path / "f", sbom))
     assert "run record" not in caplog.text
 

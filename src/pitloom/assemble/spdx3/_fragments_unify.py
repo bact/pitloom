@@ -12,9 +12,8 @@ merging), :mod:`pitloom.assemble.spdx3._fragments_hashes` (digest conflicts),
 :mod:`pitloom.assemble.spdx3._fragments_licenses` (licence unification),
 :mod:`pitloom.assemble.spdx3._fragments_ids` (ids minted during a merge),
 :mod:`pitloom.assemble.spdx3._fragments_model_names` (a base model's name),
-:mod:`pitloom.assemble.spdx3._fragments_generated` (the values Pitloom
-generated for it) and :mod:`pitloom.assemble.spdx3._fragments_evidence` (a
-``not_measured`` entry a merged value supersedes).
+:mod:`pitloom.assemble.spdx3._fragments_generated` (values Pitloom generated)
+and :mod:`pitloom.assemble.spdx3._fragments_evidence` (superseded absences).
 """
 
 from __future__ import annotations
@@ -55,7 +54,8 @@ from pitloom.assemble.spdx3._fragments_rewrite import (
     rewrite_references,
 )
 from pitloom.assemble.spdx3._fragments_sources import RelationshipSources
-from pitloom.assemble.spdx3._run_record_merge import RunReach, element_hashes
+from pitloom.assemble.spdx3._run_record_merge import RunReach
+from pitloom.assemble.spdx3._run_record_values import held_values
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
 log = logging.getLogger(__name__)
@@ -167,7 +167,7 @@ class _MergeIndex:
         fold = self.conflicts.fold(_as_element(survivor), _as_element(obj))
         for pyname in self.generated.replace(survivor, obj):
             fold.filled(pyname)
-        before, incoming = element_hashes(survivor), element_hashes(obj)
+        before, incoming = held_values(survivor), held_values(obj)
         _merge_properties(_as_element(survivor), _as_element(obj), skip, fold)
         self.hashes.add(survivor)
         self.run_reach.fold(_as_element(survivor), _as_element(obj), before, incoming)

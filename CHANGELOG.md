@@ -354,6 +354,8 @@ and this project adheres to
   LGPL's `COPYING.LESSER` beside `COPYING` ([#939])
 - No `[license-expression-invalid/resolved]` line for the licence that a `License ::`
   classifier names ([#939])
+- A run record says once how the package URLs and Hub model pages of an SBOM are
+  composed; a Hub model always has an `hf.model_id` claim ([#945])
 
 ### Fixed
 
@@ -662,6 +664,7 @@ and this project adheres to
 [#939]: https://github.com/bact/pitloom/pull/939
 [#000]: https://github.com/bact/pitloom/pull/000
 [#941]: https://github.com/bact/pitloom/pull/941
+[#945]: https://github.com/bact/pitloom/pull/945
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
