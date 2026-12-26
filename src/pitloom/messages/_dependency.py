@@ -82,10 +82,25 @@ EXTRA_CYCLE_LINE: Final = _extra_entry("closes a cycle of self-references")
 EXTRA_UNDECLARED_DEPENDENCY_LINE: Final = _extra_entry(
     "not a declared Poetry dependency"
 )
-#: A dependency that is not PEP 508, met while assembling the document.
+#: A dependency that is not PEP 508 but starts with a package name, met while
+#: assembling the document.
 REQUIRED_LINE: Final = Line(
     level="WARNING",
     template=f"dependency %(dependency)s: {_NOT_PEP_508}; recorded as required",
+)
+#: A dependency that is not PEP 508 and names no package (a bare URL), met
+#: while assembling the document.
+NAMELESS_LINE: Final = Line(
+    level="WARNING",
+    template=f"dependency %(dependency)s: {_NOT_PEP_508} and names no package; "
+    "not in the SBOM",
+)
+#: A dependency whose version or marker holds a URL with a credential, met
+#: while assembling the document.
+WITH_CREDENTIAL_LINE: Final = Line(
+    level="WARNING",
+    template="dependency %(dependency)s: its version or marker holds a URL with a "
+    "credential; recorded as required, by its name alone",
 )
 #: A dependency that is not PEP 508, given a locked version.
 LOCKED_UNCHECKED_LINE: Final = Line(
@@ -107,6 +122,8 @@ REQUIREMENT_INVALID: Final = Message(
         EXTRA_CYCLE_LINE,
         EXTRA_UNDECLARED_DEPENDENCY_LINE,
         REQUIRED_LINE,
+        NAMELESS_LINE,
+        WITH_CREDENTIAL_LINE,
         LOCKED_UNCHECKED_LINE,
     ),
     summary="A declared dependency, or an entry of an extra, is not a valid "
@@ -119,7 +136,10 @@ REQUIREMENT_INVALID: Final = Message(
     did=f"Said by {DECLARATION_SURFACES}. Left the entry out of the SBOM's "
     "dependencies (a cycle: dropped where it closes, the rest of the "
     "extras kept); one that is not PEP 508 met while assembling the "
-    "document is recorded as a required dependency; one a lock file pins is "
+    "document is recorded as a required dependency by the name it starts "
+    "with, or left out when it names no package (a bare URL): nothing of "
+    "its text is written; one whose version or marker holds a URL with a "
+    "credential is recorded as required, by its name alone; one a lock file pins is "
     "recorded at the locked version, unchecked against it. The SBOM is "
     "written.",
     effect="thinner",

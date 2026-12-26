@@ -94,7 +94,12 @@ _ALPHABET = "ab :/@." + _BS + "u0027hpst"
 
 def _holds(text: str) -> bool:
     """Whether *text*, read alone as a note is, holds a credential."""
-    return bool(find_url_credentials(text, scp=True, account=True))
+    whole = find_url_credentials(text, scp=True, account=True)
+    return bool(whole) or any(
+        hit.kind == "secret"
+        for word in text.split()
+        for hit in find_url_credentials(word, account=True, embedded=True)
+    )
 
 
 def _alone(notes: list[str]) -> list[str]:
@@ -288,8 +293,7 @@ _CRED = "foo @ https://u:PW@h/x"
     [
         (["a " + _P, _CRED], _CRED),
         ([_CRED + " " + _P, "next"], _CRED + " |"),
-        # A note's text after its first word is prose, a URL there too.
-        ([_P + " " + _CRED], None),
+        ([_P + " " + _CRED], "| " + _CRED),
         ([_CRED + " " + _P], _CRED + " |"),
         ([_P, _CRED], _CRED),
         ([_P + _P, _CRED, _P], _CRED),
@@ -297,13 +301,12 @@ _CRED = "foo @ https://u:PW@h/x"
     ids=["pipe-before", "pipe-after", "at-start", "at-end", "alone", "doubled"],
 )
 def test_an_escaped_pipe_at_a_note_edge_is_no_separator(
-    notes: list[str], value: str | None
+    notes: list[str], value: str
 ) -> None:
     """An escaped ``|`` at the edge of a note stays in that note: the next
     note is read whole; one finding, of the note it is in."""
     found = find_graph_credentials(_graph(*notes))
-    expected = [] if value is None else [(value, fingerprint(value))]
-    assert [(f.value, f.fingerprint) for f in found] == expected
+    assert [(f.value, f.fingerprint) for f in found] == [(value, fingerprint(value))]
     assert [f.value for f in found] == _alone(notes)
 
 

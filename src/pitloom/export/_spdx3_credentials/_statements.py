@@ -31,14 +31,18 @@ from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import masked_given_path, normalised
 from pitloom.export._spdx3_credentials._fields import (
     CHECKED_SCHEMA_PREFIXES,
+    COPYING_SCHEMA_PREFIXES,
     EARLIER_SCHEMA_PREFIX,
     IDENTIFIER_READING,
     KEY_READING,
     NOTE_MAPS,
     NOTE_READING,
     NOTE_SEPARATOR,
+    PROSE_READING,
     STATEMENT_TEXT_READING,
+    TEXT_READING,
     Reading,
+    is_value_key,
 )
 from pitloom.export._spdx3_credentials._hit import read_hit
 
@@ -279,10 +283,11 @@ def _read_values(
     find. What a repeated key hides (*hidden*; Pitloom writes none) is read
     so in any SBOM, at the statement: no pointer names it."""
     yield from _key_values(data, at, "", every_string)
-    reading = IDENTIFIER_READING if every_string else NOTE_READING
+    copying = data["schema"].startswith(COPYING_SCHEMA_PREFIXES)
     for top in sorted(data):
         for place, node in json_nodes(data[top], At(at, top)):
             if isinstance(node, str):
+                reading = _string_reading(place, copying, every_string)
                 parts = _string_parts(place, node, top, data["schema"], every_string)
                 yield from ((part, one, reading, ()) for part, one in parts)
             elif isinstance(node, dict):
@@ -290,6 +295,19 @@ def _read_values(
                 yield from _key_values(node, place, named, every_string)
     for value in hidden:
         yield from _hidden_values(value, at)
+
+
+def _string_reading(at: At, copying: bool, every_string: bool) -> Reading:
+    """How a string at *at* of a statement is read: in one *copying* text of
+    a source, as prose but where the nearest key, an index of a list passed
+    over, holds a name, a version or a link
+    (:func:`~pitloom.export._spdx3_credentials._fields.is_value_key`)."""
+    if every_string:
+        return IDENTIFIER_READING
+    keys = (key for key in reversed(at.keys()) if not key.isdigit())
+    if copying and not is_value_key(next(keys, "")):
+        return PROSE_READING
+    return NOTE_READING
 
 
 def _unread_values(statement: str, at: At) -> Iterator[Value]:
@@ -360,9 +378,9 @@ def _hidden_parts(text: str) -> list[tuple[str, Reading]]:
             found.append((part, IDENTIFIER_READING))
             continue
         found.append((value, IDENTIFIER_READING))
-        whole, alone = (part, NOTE_READING), (key, IDENTIFIER_READING)
+        whole, alone = (part, PROSE_READING), (key, IDENTIFIER_READING)
         found.append(whole if _strength(*whole) >= _strength(*alone) else alone)
-    whole = (text, NOTE_READING)
+    whole = (text, PROSE_READING)
     if _strength(*whole) > max(_strength(*one) for one in found):
         found.append(whole)
     return found
@@ -387,8 +405,9 @@ def _key_values(
             name = key.removeprefix(ENRICHED_DATASET_PREFIX)
             reading = IDENTIFIER_READING if every_string else NOTE_READING
             yield At(at, key), name, reading, _forms(name)
-        elif every_string:
-            yield At(at, key), key, KEY_READING, ()
+        else:
+            reading = KEY_READING if every_string else TEXT_READING
+            yield At(at, key), key, reading, ()
 
 
 def _string_parts(
@@ -404,7 +423,7 @@ def _string_parts(
         return [(at, one) for one in text.split(NOTE_SEPARATOR)]
     if schema == FIELDS_SCHEMA_V2 and top == SOURCE_OUTCOME_KEY:
         values = outcome_values(text)
-        rest = _unread_segments(text, values) if every_string else []
+        rest = _unread_segments(text, values)
         return [*keyed(at, values), *((at, one) for one in rest)]
     return [(at, text)]
 

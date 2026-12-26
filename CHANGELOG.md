@@ -524,6 +524,9 @@ and this project adheres to
   stops the SBOM; the file has a `[file-unreadable]` `WARNING:` ([#939])
 - A merge keeps apart two licences of one id; a package got the licence of
   another SBOM ([#941])
+- A requirement that is a URL with no package name no longer puts its password
+  in a package's name, PURL and comment; it is left out, with a warning
+  ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -659,6 +662,7 @@ and this project adheres to
 [#937]: https://github.com/bact/pitloom/pull/937
 [#939]: https://github.com/bact/pitloom/pull/939
 [#941]: https://github.com/bact/pitloom/pull/941
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

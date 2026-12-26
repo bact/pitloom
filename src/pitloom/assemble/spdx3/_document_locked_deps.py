@@ -29,7 +29,7 @@ from packaging.utils import canonicalize_name
 
 from pitloom.assemble.spdx3._dep_declared_pin import _extract_exact_pin
 from pitloom.assemble.spdx3._dep_groups import ProjectDependencies
-from pitloom.assemble.spdx3.deps import _parse_dep_name
+from pitloom.assemble.spdx3._dep_name import dependency_name
 from pitloom.assemble.spdx3.deps_pypi import _prefetch_pypi_release_infos
 from pitloom.core.locked_conflict import SeveralVersions
 from pitloom.core.project import ProjectMetadata
@@ -43,25 +43,32 @@ from pitloom.messages.lock_files import LOCKED_VERSIONS_LINE, say_lock_entry
 log = logging.getLogger(__name__)
 
 
+def _canonical_name(dep: str) -> str:
+    """The PEP 503 name of the package *dep* names, ``""`` for none
+    (:func:`~pitloom.assemble.spdx3._dep_name.dependency_name`): no
+    package's name, so such text matches nothing."""
+    return canonicalize_name(dependency_name(dep) or "")
+
+
 def _canon_names_and_pins(
     locked_dependencies: list[str] | None,
 ) -> tuple[dict[str, str], list[tuple[str, str, str]]]:
     """Parse every entry in *locked_dependencies* via ``Requirement()``
     at most once each (twice only for a dep string ``Requirement()``
-    itself can't parse, where :func:`_parse_dep_name`'s own fallback
-    re-attempts it before falling back further), returning each dep
-    string's PEP 503-canonicalized name (``canon_by_dep``, keyed by the
-    original dep string) alongside the ``(name, dep, pinned)`` triples
-    for entries that carry an exact pin.
+    itself can't parse, where
+    :func:`~pitloom.assemble.spdx3._dep_name.dependency_name` re-attempts
+    it), returning each dep string's PEP 503-canonicalized name
+    (``canon_by_dep``, keyed by the original dep string) alongside the
+    ``(name, dep, pinned)`` triples for entries that carry an exact pin.
     """
     canon_by_dep: dict[str, str] = {}
     pinned_triples: list[tuple[str, str, str]] = []
     for dep in locked_dependencies or []:
         req, pinned = _extract_exact_pin(dep)
         # req.name is already resolved by _extract_exact_pin's own parse --
-        # only fall back to re-parsing via _parse_dep_name for a dep string
+        # only fall back to dependency_name for a dep string
         # that Requirement() itself couldn't parse (req is None).
-        name = req.name if req is not None else _parse_dep_name(dep)
+        name = req.name if req is not None else dependency_name(dep) or ""
         canon_by_dep[dep] = canonicalize_name(name)
         if pinned is not None:
             pinned_triples.append((name, dep, pinned))
@@ -186,19 +193,13 @@ def _locked_transitive_only_dependencies(
     its ``lock-entry-conflict`` warning once per document, not once
     per caller.
     """
-    direct_names = {
-        canonicalize_name(_parse_dep_name(dep)) for dep in metadata.dependencies
-    }
+    direct_names = {_canonical_name(dep) for dep in metadata.dependencies}
     locked = (
         deduplicated_locked
         if deduplicated_locked is not None
         else _deduplicated_locked_dependencies(metadata.locked_dependencies)
     )
-    return [
-        dep
-        for dep in locked
-        if canonicalize_name(_parse_dep_name(dep)) not in direct_names
-    ]
+    return [dep for dep in locked if _canonical_name(dep) not in direct_names]
 
 
 # pylint: disable-next=useless-return

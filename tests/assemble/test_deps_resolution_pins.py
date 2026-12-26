@@ -377,13 +377,6 @@ def test_resolve_version_warn_true_logs_unsatisfied_warning(
     assert "locked version does not satisfy the declared constraint" in caplog.text
 
 
-def test_parse_dep_name_unparseable_without_operators() -> None:
-    """_parse_dep_name returns stripped string when no operator is present."""
-    assert deps_installed_mod._parse_dep_name("  invalid package name  ") == (
-        "invalid package name"
-    )
-
-
 def test_extract_pin_from_unparseable_no_exact_operators() -> None:
     """_extract_pin_from_unparseable returns None when neither == nor === is present."""
     assert _extract_pin_from_unparseable("invalid pkg >= 1.0") is None

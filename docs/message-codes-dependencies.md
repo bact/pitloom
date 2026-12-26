@@ -230,9 +230,11 @@ values pages.
   dependencies (loom project, loom generate, loom enrich --project-dir, the
   build hook, the library). Left the entry out of the SBOM's dependencies (a
   cycle: dropped where it closes, the rest of the extras kept); one that is not
-  PEP 508 met while assembling the document is recorded as a required
-  dependency; one a lock file pins is recorded at the locked version, unchecked
-  against it. The SBOM is written.
+  PEP 508 met while assembling the document is recorded as a required dependency
+  by the name it starts with, or left out when it names no package (a bare URL):
+  nothing of its text is written; one whose version or marker holds a URL with a
+  credential is recorded as required, by its name alone; one a lock file pins is
+  recorded at the locked version, unchecked against it. The SBOM is written.
 - **Tell the user**: which declaration is invalid and why, as the line says, and
   that it is not in the SBOM as declared. They fix the declaration in
   pyproject.toml, setup.cfg or setup.py (a build would refuse most of these
@@ -250,6 +252,8 @@ values pages.
   WARNING: extra <extra> entry <dependency> (<declared-in>): closes a cycle of self-references; skipped [requirement-invalid]
   WARNING: extra <extra> entry <dependency> (<declared-in>): not a declared Poetry dependency; skipped [requirement-invalid]
   WARNING: dependency <dependency>: not a PEP 508 requirement; recorded as required [requirement-invalid]
+  WARNING: dependency <dependency>: not a PEP 508 requirement and names no package; not in the SBOM [requirement-invalid]
+  WARNING: dependency <dependency>: its version or marker holds a URL with a credential; recorded as required, by its name alone [requirement-invalid]
   WARNING: dependency <dependency>: not a PEP 508 requirement; locked version <version> used unchecked [requirement-invalid]
   ```
 

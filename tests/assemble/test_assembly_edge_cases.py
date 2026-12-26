@@ -25,6 +25,7 @@ import pytest
 from packaging.requirements import InvalidRequirement, Requirement
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._dep_name import dependency_name
 from pitloom.assemble.spdx3._deps_authors_file import (
     Attribution,
     AuthorsFile,
@@ -35,7 +36,6 @@ from pitloom.assemble.spdx3.ai import _add_ai_model_file_relationships
 from pitloom.assemble.spdx3.deps import _enrich_from_pypi
 from pitloom.assemble.spdx3.deps_installed import (
     _enrich_from_installed,
-    _parse_dep_name,
     _resolve_version,
 )
 from pitloom.assemble.spdx3.deps_originator import (
@@ -76,16 +76,16 @@ def test_provenance_encoder_protocol_raises_not_implemented() -> None:
         ProvenanceEncoder.encode(None, {})  # type: ignore[arg-type]
 
 
-def test_parse_dep_name_invalid_requirement_fallbacks() -> None:
-    """_parse_dep_name falls back to the leading name, or strip, on a string
+def test_dependency_name_invalid_requirement_fallbacks() -> None:
+    """dependency_name falls back to the leading name, or none, on a string
     that is no PEP 508 requirement."""
     for dep, name in (
         ("pkg-name>=1.0.0; no_such_marker", "pkg-name"),
-        ("  no simple name  ", "no simple name"),
+        ("  no simple name  ", None),
     ):
         with pytest.raises(InvalidRequirement):
             Requirement(dep)
-        assert _parse_dep_name(dep) == name
+        assert dependency_name(dep) == name
 
 
 def test_resolve_version_invalid_requirement_fallbacks() -> None:

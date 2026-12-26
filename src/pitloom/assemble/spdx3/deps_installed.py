@@ -3,22 +3,21 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Local installed metadata enrichment and PEP 508 parsing for dependencies.
+"""Local installed metadata enrichment and version resolution for dependencies.
 
-See also: :mod:`pitloom.assemble.spdx3.deps` for the public facade and PyPI enrichment.
+See also: :mod:`pitloom.assemble.spdx3.deps` for the public facade and PyPI
+enrichment, :mod:`pitloom.assemble.spdx3._dep_name` for a dependency's name.
 """
 
 from __future__ import annotations
 
 import email
 import logging
-import re
 from collections.abc import Collection
 from importlib.metadata import PackageNotFoundError, distribution
 from importlib.metadata import version as get_package_version
 from typing import Final, Literal
 
-from packaging.requirements import InvalidRequirement
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._dep_declared_pin import (
@@ -55,7 +54,6 @@ from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.models import build_pypi_purl
-from pitloom.core.pep508 import parse_requirement
 from pitloom.core.placeholder_words import stated_version
 from pitloom.core.provenance import (
     ProvenanceConfig,
@@ -145,26 +143,6 @@ def _environment_version(dep_name: str) -> str | None:
         found = email.message_from_string(read.text).get("Version")
     version = stated_version(found)
     return version if isinstance(version, str) and version.strip() else None
-
-
-#: A PEP 508 name: letters, digits, ``.``, ``_`` and ``-``, starting and ending
-#: with a letter or digit, then the end or a character that opens a specifier,
-#: extras, marker or URL (so ``invalid package name`` has no name).
-_NAME_AT_START = re.compile(
-    r"\s*([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)(?=\s*(?:[<>=!~;@(\[,]|$))"
-)
-
-
-def _parse_dep_name(dep: str) -> str:
-    """Return the bare package name from a PEP 508 dependency specifier."""
-    try:
-        return parse_requirement(dep).name
-    except InvalidRequirement:
-        pass
-    # Unparseable (an over-long number in a marker, a stray operator): the
-    # name is the run of name characters PEP 508 allows at the start.
-    named = _NAME_AT_START.match(dep)
-    return named.group(1) if named else dep.strip()
 
 
 def _check_locked(

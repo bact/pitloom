@@ -22,6 +22,7 @@ from typing import NamedTuple
 from packaging.utils import canonicalize_name
 
 from pitloom.assemble.spdx3._dep_declared_pin import _declared_pin
+from pitloom.assemble.spdx3._dep_name import dependency_name
 from pitloom.assemble.spdx3._deps_pin_checks import (
     is_exact_pin_conflict,
     is_real_version,
@@ -29,9 +30,9 @@ from pitloom.assemble.spdx3._deps_pin_checks import (
 )
 from pitloom.assemble.spdx3.deps_installed import (
     VersionFrom,
-    _parse_dep_name,
     _resolve_version,
 )
+from pitloom.core.internal_error import InternalError
 
 __all__ = [
     "VersionConflict",
@@ -93,8 +94,16 @@ def resolve_dependency_with_conflict(
     conflict with the lock's version when they disagree
     (:func:`build_dependency_version_conflict`). *said*: the memo of the
     placeholder pins said, as ``_resolve_version`` of
-    :mod:`pitloom.assemble.spdx3.deps_installed` keeps it."""
-    dep_name = _parse_dep_name(dep)
+    :mod:`pitloom.assemble.spdx3.deps_installed` keeps it.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: *dep* names no package
+            (:func:`~pitloom.assemble.spdx3._dep_name.named_dependencies`
+            leaves such text out first).
+    """
+    dep_name = dependency_name(dep)
+    if dep_name is None:
+        raise InternalError("a dependency with no name reached its version")
     locked_ver = (
         locked_versions.get(canonicalize_name(dep_name))
         if locked_versions is not None

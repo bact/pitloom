@@ -101,8 +101,10 @@ def test_a_reference_naming_a_credentialed_iri_is_refused(
 
 def test_an_inline_object_of_a_reference_field_is_walked_not_read() -> None:
     """``creationInfo`` inline: its own fields are read as they are."""
-    element = {"spdxId": "urn:p", "creationInfo": {"comment": _URL}}
+    element = {"spdxId": "urn:p", "creationInfo": {"description": _URL}}
     assert not find_graph_credentials([element])
+    element = {"spdxId": "urn:p", "creationInfo": {"comment": _URL}}
+    assert _one([element]).pointer == "/creationInfo/comment"
 
 
 #: A dataset named by a URL, the id ``loom`` builds from it.
@@ -307,8 +309,10 @@ def test_a_format_character_the_display_escape_wrote_hides_no_credential(
             as_read = (
                 json.dumps(value, ensure_ascii=False) if escape == "json" else value
             )
-            # written back for the line unless found as written
-            assert [f.read for f in found] in ([as_read], [""])
+            # written back for the line unless found as written, or the URL
+            # alone, masked, where one word of the value shows it
+            alone = "https://h.example/x?token=***"
+            assert [f.read for f in found] in ([as_read], [""], [alone])
             policy = CredentialPolicy(refuse=True)
             with caplog.at_level(logging.ERROR), pytest.raises(ValueError):
                 check_graph_credentials(graph, policy, every_string=every_string)
@@ -356,8 +360,9 @@ def test_a_key_that_is_a_url_shows_no_credential_in_a_pointer(
     graph = [
         {"spdxId": "urn:a", "contentType": "application/json", "statement": statement}
     ]
-    found = _one(graph)
-    assert found.pointer == "/statement/fields/https:~1~1***:***@h.example~1f/note"
+    of_key, found = find_graph_credentials(graph)
+    assert of_key.pointer == "/statement/fields/https:~1~1***:***@h.example~1f"
+    assert found.pointer == f"{of_key.pointer}/note"
     with caplog.at_level(logging.ERROR), pytest.raises(ValueError):
         check_graph_credentials(graph, CredentialPolicy(refuse=True))
     assert "KEYSECRET9" not in caplog.text

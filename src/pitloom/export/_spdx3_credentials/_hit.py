@@ -15,17 +15,24 @@ from typing import TYPE_CHECKING, Final
 
 from pitloom.core.unkept_params import shown_masked
 from pitloom.core.untrusted_text import unescape_display_controls_any
-from pitloom.core.url_masking import TOKEN_RE, find_url_credentials
+from pitloom.core.url_masking import (
+    TOKEN_RE,
+    find_url_credentials,
+    holds_url_credentials,
+)
+from pitloom.export._spdx3_credentials._fields import IDENTIFIER_READING
 from pitloom.messages import cut_name
 
 if TYPE_CHECKING:
     from pitloom.core.url_masking import Finding
     from pitloom.export._spdx3_credentials._fields import Reading
 
-__all__ = ["hit_alone", "read_hit"]
+__all__ = ["hit_alone", "holds_masks_alone", "read_hit"]
 
-#: What a line says in place of a credential that cannot be shown alone.
-_UNSHOWN: Final = "(not shown, in a statement of an earlier release)"
+#: What a line says in place of a credential that cannot be shown alone; of
+#: one in a statement of an earlier release (``hit_only``), which it names.
+_UNSHOWN: Final = "(not shown)"
+_UNSHOWN_EARLIER: Final = "(not shown, in a statement of an earlier release)"
 #: What ends a URL standing in JSON, prose or a list.
 _DELIMITER_RE: Final = re.compile(r"""[\s"'`<>\\,;(){}\[\]|]+""")
 _URL_START_RE: Final = re.compile(r"(?:[A-Za-z][A-Za-z0-9+.-]{0,19}:)?//")
@@ -35,18 +42,87 @@ _RELATIVE_RE: Final = re.compile(r"[\w.~/-]*\?[^=]*=.*")
 _CUT_RE: Final = re.compile(r"//[^/?#@\[]*:(?!\d*(?:[/?#]|$))[^/?#@]*(?:[/?#]|$)")
 
 
-def _first_hit(read: str, reading: Reading) -> Finding | None:
-    """The first strong credential in *read*, else the first weak one, read
-    as *reading* says; ``None`` for none."""
-    hits = find_url_credentials(
-        read, scp=reading.scp, account=reading.account, embedded=reading.embedded
+#: A mask as Pitloom writes it: a whole user information, where one starts,
+#: or the whole value of a parameter (its delimiters may be percent-encoded),
+#: with the punctuation and white space (also display-escaped) that end the
+#: value in text. A ``;`` ends the value of a parameter one opened; of another
+#: it is a character. A name is read from a delimiter to the next, so the time
+#: is linear.
+_WRITTEN_MASK_RE: Final = re.compile(
+    r"(?:\A|(?<=/)|(?<=%2[Ff])|(?<=:\\)|(?<=:\\\\))\*\*\*:\*\*\*@"
+    r"|(?:(?P<semi>(?<=;)|(?<=%3[Bb]))|(?<=[?&#])|(?<=%3[Ff])|(?<=%2[36]))"
+    r"(?P<name>(?:[^?&;#=%\s]|%(?!3[BbDdFf]|2[36]))+)(?:=|%3[Dd])\*\*\*"
+    r"[:.,)\]'\"]*"
+    r"(?:(?P<text>(?=\s|\\u(?:000[bc]|001[c-f]|0085|2028|2029)))"
+    r"|(?=[&#]|%2[36]|\Z)|(?(semi)(?=;|%3[Bb])|(?!)))"
+)
+#: What a word of a text ends at.
+_WORD_END_RE: Final = re.compile(r"""[\s"'`<>]+""")
+
+
+def holds_masks_alone(value: str) -> bool:
+    """Whether each credential the detector finds in *value* is a mask
+    Pitloom wrote (``***:***@``, ``token=***``), as in an SBOM merged again:
+    none is left without them, the text after one that white space ends
+    being no value. A credential the masker misses is still one, which a
+    comparison of *value* with its mask would not show; so is one in the name
+    of a parameter, which stays."""
+    plain = _WRITTEN_MASK_RE.sub(
+        lambda m: (m["name"] or "") + ("" if m["text"] is None else "&"), value
     )
-    return next((hit for hit in hits if not hit.weak), hits[0] if hits else None)
+    return plain != value and not holds_url_credentials(
+        plain, account=True, embedded=True
+    )
+
+
+def _may_hold(text: str) -> bool:
+    """Whether *text* may hold a URL's user information or a parameter: all
+    but a few strings of an SBOM hold none of these."""
+    return "@" in text or "=" in text or "%" in text
+
+
+def _word_hit(read: str) -> tuple[str, Finding] | None:
+    """The first word of *read* with a URL's user information or a parameter
+    named like a secret in it, at any percent-decode depth, that is no mask
+    Pitloom wrote, alone (:func:`hit_alone`: the masker reads a URL where one
+    starts, not inside a PURL), and what is found; ``None`` for none."""
+    if not _may_hold(read):
+        return None
+    for word in _WORD_END_RE.split(read):
+        if not _may_hold(word):
+            continue
+        for hit in find_url_credentials(word, scp=False, account=True, embedded=True):
+            if hit.kind == "secret" and not holds_masks_alone(word):
+                return hit_alone(word, hit.weak, IDENTIFIER_READING), hit
+    return None
+
+
+def _first_hit(read: str, reading: Reading) -> tuple[str, Finding] | None:
+    """The first strong credential in *read*, else the first weak one, read
+    as *reading* says, and the text a line shows, unmasked: *read*, or the
+    URL alone of a word of it; ``None`` for none."""
+    if reading.urls_only and not _may_hold(read):
+        return None
+    hits: tuple[Finding, ...] = ()
+    if reading.whole:
+        hits = find_url_credentials(
+            read, scp=reading.scp, account=reading.account, embedded=reading.embedded
+        )
+    if reading.urls_only:
+        hits = tuple(hit for hit in hits if hit.kind == "secret")
+    strong = next((hit for hit in hits if not hit.weak), None)
+    if strong is not None:
+        return read, strong
+    found = _word_hit(read) if reading.words else None
+    if found is not None:
+        return found
+    return (read, hits[0]) if hits else None
 
 
 def read_hit(value: str, reading: Reading) -> tuple[str, Finding] | None:
-    """*value* as read and the first strong credential in it, else the first
-    weak one; ``None`` for none. Read as written, then with every
+    """*value* as read (the URL alone, for a credential only a word of it
+    shows) and the first strong credential in it, else the first weak one;
+    ``None`` for none. Read as written, then with every
     display escape written back, whichever field holds it
     (:func:`~pitloom.core.untrusted_text.unescape_display_controls_any`):
     the display escape of a build or a merge runs before this check, as
@@ -54,11 +130,10 @@ def read_hit(value: str, reading: Reading) -> tuple[str, Finding] | None:
     in front of a scheme or inside a parameter name hides nothing."""
     weak = None
     for read in dict.fromkeys((value, unescape_display_controls_any(value))):
-        hit = _first_hit(read, reading)
-        if hit is not None and not hit.weak:
-            return read, hit
-        if weak is None and hit is not None:
-            weak = (read, hit)
+        found = _first_hit(read, reading)
+        if found is not None and not found[1].weak:
+            return found
+        weak = weak or found
     return weak
 
 
@@ -77,7 +152,7 @@ def _candidate(word: str) -> str:
 def hit_alone(value: str, weak: bool, reading: Reading) -> str:
     """The first URL or access token of *value* that holds a credential of
     that strength, masked and cut, with nothing around it: what a line shows
-    of text whose neighbours may be secrets too; else :data:`_UNSHOWN`."""
+    of text whose neighbours may be secrets too; else that it is not shown."""
     for word in _DELIMITER_RE.split(value):
         url = _candidate(word)
         if not url:
@@ -86,4 +161,4 @@ def hit_alone(value: str, weak: bool, reading: Reading) -> str:
         shown = shown_masked(url if hit is None else hit[0])
         if "***" in shown and (weak or (hit is not None and not hit[1].weak)):
             return cut_name(shown)
-    return _UNSHOWN
+    return _UNSHOWN_EARLIER if reading.hit_only else _UNSHOWN

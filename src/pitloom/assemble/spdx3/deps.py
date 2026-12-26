@@ -39,7 +39,6 @@ from pitloom.assemble.spdx3._package_ids import DependencyIdHits, dependency_pac
 from pitloom.assemble.spdx3.deps_installed import (
     _HOMEPAGE_LABELS,
     _enrich_from_installed,
-    _parse_dep_name,
     _resolve_version,
     list_entry,
 )
@@ -85,7 +84,6 @@ __all__ = [
     "_enrich_from_installed",
     "_enrich_from_pypi",
     "_finish_dependency_enrichment",
-    "_parse_dep_name",
     "_resolve_version",
     "add_dependencies",
 ]

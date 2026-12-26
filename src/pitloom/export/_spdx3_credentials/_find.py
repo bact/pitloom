@@ -38,12 +38,18 @@ from pitloom.export._spdx3_credentials._fields import (
     ENTRY_SEPARATOR,
     FIELD_SEPARATOR,
     JSON_CONTENT_TYPE,
+    NAME_READING,
     NOTE_READING,
+    PROSE_FIELDS,
+    PROSE_READING,
     PROVENANCE_COMMENT_PREFIX,
     SOURCE_OUTCOME_COMMENT_PREFIX,
+    TEXT_READING,
     URL_FIELDS,
     URL_READING,
+    VALUE_FIELDS,
     Reading,
+    is_text_name,
 )
 from pitloom.export._spdx3_credentials._hit import hit_alone, read_hit
 from pitloom.export._spdx3_credentials._statements import (
@@ -187,8 +193,8 @@ def _comment_values(comment: str, root: At) -> Iterator[Value]:
     string is read (:func:`outcome_values`), the pointer
     ``/source_outcome/<n>/<key>``, *n* its place among the comment's
     outcome lines from 0, as in the statement's list
-    (``/source_outcome/<n>`` for a segment with no key). Any other line is
-    prose, not read. A value cannot
+    (``/source_outcome/<n>`` for a segment with no key). The other lines are
+    read as one text, at the comment. A value cannot
     forge an entry or a segment: the builders write its ``|`` as
     ``\\u007c`` and a backslash as two
     (:func:`~pitloom.core.provenance.sanitize_provenance_text`), the
@@ -199,6 +205,7 @@ def _comment_values(comment: str, root: At) -> Iterator[Value]:
     today's form comes with its text as written (:func:`_entry_values`),
     read too."""
     outcomes = 0
+    rest: list[str] = []
     for line in comment.split("\n"):
         if line.startswith(SOURCE_OUTCOME_COMMENT_PREFIX):
             text = line[len(SOURCE_OUTCOME_COMMENT_PREFIX) :]
@@ -210,9 +217,12 @@ def _comment_values(comment: str, root: At) -> Iterator[Value]:
         claims = line.startswith(CLAIM_COMMENT_PREFIX)
         prefix = CLAIM_COMMENT_PREFIX if claims else PROVENANCE_COMMENT_PREFIX
         if not line.startswith(prefix):
+            rest.append(line)
             continue
         for entry in line[len(prefix) :].split(ENTRY_SEPARATOR):
             yield from _entry_paths(entry, claims, root)
+    if rest:
+        yield root, "\n".join(rest), TEXT_READING, ()
 
 
 def _entry_paths(entry: str, claims: bool, root: At) -> Iterator[Value]:
@@ -220,6 +230,7 @@ def _entry_paths(entry: str, claims: bool, root: At) -> Iterator[Value]:
     strings (*claims*) or of today's form."""
     name, sep, source = entry.partition(FIELD_SEPARATOR)
     if not sep:
+        yield root, entry, TEXT_READING, ()
         return
     at = At(root, unescape_provenance_comment_part(name, field=True))
     for key, value, written in _entry_values(source, claims):
@@ -233,10 +244,10 @@ def _entry_paths(entry: str, claims: bool, root: At) -> Iterator[Value]:
 
 def _values(element: dict[str, Any], every_string: bool) -> Iterator[Value]:
     """Each value of *element* read (its other form is the value as written:
-    :func:`_entry_values`), in key order (as the output writes it); with
-    *every_string*, each other string of it too, as a URL field
-    (:func:`check_graph_credentials`). Iterative: a merged document's
-    nesting cannot exhaust the stack."""
+    :func:`_entry_values`), in key order (as the output writes it): each
+    string but those of :data:`PROSE_FIELDS`; with *every_string*, these too,
+    and each as a URL field (:func:`check_graph_credentials`). Iterative: a
+    merged document's nesting cannot exhaust the stack."""
     stack: list[tuple[At | None, str, Any, dict[str, Any]]] = [(None, "", element, {})]
     while stack:
         at, key, node, parent = stack.pop()
@@ -263,6 +274,11 @@ def _string_values(
     if key in URL_FIELDS:
         yield at, node, URL_FIELDS[key], ()
         return
+    prose = key in PROSE_FIELDS or is_text_name(parent, key)
+    if every_string and prose:
+        yield at, node, PROSE_READING, ()
+    if prose:
+        return
     own = False
     if key == "statement" and parent.get("contentType") == JSON_CONTENT_TYPE:
         for found in statement_values(node, at, every_string=every_string):
@@ -272,6 +288,10 @@ def _string_values(
         yield from _comment_values(node, at)
     if every_string and not own:
         yield at, node, URL_READING, ()
+    elif key in VALUE_FIELDS:
+        yield at, node, NAME_READING, ()
+    elif key != "comment" and not own:
+        yield at, node, TEXT_READING, ()
 
 
 def graph_strings(graph: list[dict[str, Any]]) -> Iterator[str]:
@@ -316,10 +336,11 @@ def _value_hit(
 def find_graph_credentials(
     graph: list[dict[str, Any]], *, every_string: bool = False
 ) -> list[GraphFinding]:
-    """Each distinct value of a read field of *graph* that holds a
+    """Each distinct string of *graph* (but prose:
+    :data:`~pitloom.export._spdx3_credentials._fields.PROSE_FIELDS`) that holds a
     credential (a weak one included), at the first place it stands, in
     graph order: a value stated in two fields is one finding. With
-    *every_string*, every string is read (:func:`check_graph_credentials`).
+    *every_string*, prose is read too (:func:`check_graph_credentials`).
     A finding is of the text the credential is in, as read back or as
     written: its fingerprint is what an acceptance names."""
     found: dict[str, GraphFinding] = {}

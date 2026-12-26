@@ -31,6 +31,7 @@ from pitloom.assemble.spdx3._dep_declared_pin import (
     _declared_pin,
     _extract_exact_pin,
 )
+from pitloom.assemble.spdx3._dep_name import named_dependencies
 from pitloom.assemble.spdx3._dep_scope import DependencyScopes
 from pitloom.assemble.spdx3._dep_version_conflict import (
     VersionConflict,
@@ -234,7 +235,9 @@ def group_dependencies(
     """Resolve *dependencies* once (``resolve_dependency_with_conflict``,
     :mod:`pitloom.assemble.spdx3._dep_version_conflict`, which logs its
     ``WARNING:`` lines) and group them by PEP 503 name and
-    PEP 440 version; a string naming *project_name* itself adds no package
+    PEP 440 version; text that names no package is left out, with a
+    ``WARNING:`` (:func:`~pitloom.assemble.spdx3._dep_name.named_dependencies`);
+    a string naming *project_name* itself adds no package
     (:class:`~pitloom.assemble.spdx3._dep_scope.DependencyScopes`). A
     string whose only version is a held placeholder pin (``===UNKNOWN``,
     no lock) joins the package of the first sibling string that pins a
@@ -243,6 +246,7 @@ def group_dependencies(
     that applies here, when that pin stands over the lock
     (:func:`_version_in_group`). *claims_of*: the claims of a string, none
     when its list's entry has them."""
+    dependencies = named_dependencies(dependencies)
     scopes = DependencyScopes(dependencies, project_name)
     said: set[str] = set()  # a pin that gives way is said once per package
     resolved = tuple(

@@ -16,24 +16,28 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Final
+from typing import Any, Final
 
 from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2, SCHEMA_BASE
 from pitloom.core.field_origin import URL_RECORD_NAMES
 
 __all__ = [
     "CHECKED_SCHEMA_PREFIXES",
+    "COPYING_SCHEMA_PREFIXES",
     "EARLIER_SCHEMA_PREFIX",
     "ENTRY_SEPARATOR",
     "FIELD_SEPARATOR",
     "IDENTIFIER_READING",
     "JSON_CONTENT_TYPE",
     "KEY_READING",
+    "NAME_READING",
     "NOTE_READING",
     "NOTE_SEPARATOR",
     "NOT_READ",
     "OF_FIELD_KEYS",
     "PITLOOM_SCHEMA_PREFIX",
+    "PROSE_FIELDS",
+    "PROSE_READING",
     "PROVENANCE_COMMENT_PREFIX",
     "NOTE_MAPS",
     "CLAIM_COMMENT_PREFIX",
@@ -41,10 +45,12 @@ __all__ = [
     "SOURCE_OUTCOME_COMMENT_PREFIX",
     "STATEMENT_ID_KEYS",
     "STATEMENT_TEXT_READING",
+    "TEXT_READING",
     "URL_FIELDS",
     "URL_READING",
     "VALUE_FIELDS",
     "Reading",
+    "is_text_name",
     "is_url_record_field",
     "is_value_key",
 ]
@@ -58,6 +64,16 @@ class Reading:
     scp: bool = True
     account: bool = True
     embedded: bool = False
+    #: Read as one value, in which white space ends nothing.
+    whole: bool = True
+    #: Each word is read too, for a URL's user information or secret
+    #: parameter anywhere in it, at each percent-decode depth
+    #: (:func:`~pitloom.export._spdx3_credentials._hit.read_hit`): the PURL
+    #: ``pkg:pypi/https://u:p@h/x``, ``-e git+https://u:p@h/x``.
+    words: bool = False
+    #: Only a URL's credential is told: no access token's shape and nothing
+    #: weak, in a field whose type is no URL.
+    urls_only: bool = False
     #: A line names the credential alone, never the text around it
     #: (:func:`~pitloom.export._spdx3_credentials._hit.hit_alone`).
     hit_only: bool = False
@@ -73,7 +89,16 @@ IDENTIFIER_READING: Final = Reading(embedded=True)
 #: Text of an earlier release's statement, read as free text.
 STATEMENT_TEXT_READING: Final = Reading(embedded=True, hit_only=True)
 #: A URL field of an SBOM.
-URL_READING: Final = Reading()
+URL_READING: Final = Reading(words=True)
+#: A name or a version, which a source may make a URL: as one value and by
+#: its words. No scp-style address: ``meet-10:30@ab:c.json`` names a file.
+NAME_READING: Final = Reading(scp=False, words=True, urls_only=True)
+#: Any other string: by its words only, as ``see https://h.example, or mail
+#: a@h.example`` read as one value has a user information.
+TEXT_READING: Final = Reading(scp=False, whole=False, words=True, urls_only=True)
+#: Prose, in a statement or an SBOM that is read in every string: only as one
+#: value.
+PROSE_READING: Final = Reading()
 
 #: Each reference field of the SPDX 3.0.1 model (an ``ObjectProp``: an
 #: element, agent, tool, creation information or other object), read as an
@@ -113,7 +138,7 @@ URL_FIELDS: Final[dict[str, Reading]] = {
     "externalSpdxId": IDENTIFIER_READING,
     "namespace": IDENTIFIER_READING,
     # A location hint may be a file path such as ``meet-10:30@ab:c.json``.
-    "locationHint": Reading(scp=False),
+    "locationHint": Reading(scp=False, words=True),
     "software_downloadLocation": URL_READING,
     "software_homePage": URL_READING,
     "software_packageUrl": URL_READING,
@@ -151,6 +176,17 @@ FREE_TEXT_FIELDS: Final = frozenset(
         *("dataset_dataPreprocessing", "dataset_intendedUse"),
     }
 )
+#: The fields not read, whose text is prose of the project, a model or a
+#: licence: a README's example URL in one must not stop a build. Every other
+#: string of an element is read (a test puts a credential in each string
+#: property the SPDX bindings have). Those of :data:`FREE_TEXT_FIELDS` but
+#: ``comment`` and ``statement``, which Pitloom writes too.
+PROSE_FIELDS: Final = FREE_TEXT_FIELDS - {"comment", "statement"}
+#: How the ``schema`` of a statement starts that copies text of a source: a
+#: string in it is prose but at a key of :func:`is_value_key`.
+COPYING_SCHEMA_PREFIXES: Final = tuple(
+    f"{SCHEMA_BASE}{kind}/" for kind in ("artifact-metadata", "conflict", "enrichment")
+)
 #: The ``field`` of a conflict record whose values are free text.
 FREE_TEXT_RECORD_FIELDS: Final = frozenset(
     {"comment", "copyright_text", "description", "license", "source_info", "summary"}
@@ -166,6 +202,12 @@ OF_FIELD_KEYS: Final = frozenset({"after", "before", "value", "written"})
 def _plain_key(key: str) -> str:
     """*key* in lower case, without its ``_`` and ``-``."""
     return key.lower().replace("_", "").replace("-", "")
+
+
+def is_text_name(parent: dict[str, Any], key: str) -> bool:
+    """Whether *key* of *parent* is the name of a licence text: its first
+    words."""
+    return key == "name" and parent.get("type") == "simplelicensing_SimpleLicensingText"
 
 
 #: The keys that hold a name, a version or a link: Pitloom's own fields, the
@@ -252,7 +294,7 @@ NOTE_MAPS: Final[dict[str, str]] = {
 #: A string of Pitloom's statement or provenance comment is read as a URL
 #: field: a dependency's direct reference (``foo @ https://h/x``) is stated
 #: whole in a note, a model's ``source_url`` in its artifact metadata.
-NOTE_READING: Final = Reading()
+NOTE_READING: Final = Reading(words=True)
 #: A key of such a statement in a given SBOM: a file's name may look like an
 #: scp-style address.
 KEY_READING: Final = Reading(scp=False, embedded=True)
@@ -262,7 +304,7 @@ NOTE_SEPARATOR: Final = " | "
 #: How Pitloom's provenance comment line starts
 #: (:data:`pitloom.assemble.spdx3.provenance.PROVENANCE_COMMENT_PREFIX`; not
 #: imported, since ``assemble`` imports this package; a test keeps the two
-#: equal). A comment line that does not start with it is prose, never read.
+#: equal). Any other comment line is read as text (:data:`TEXT_READING`).
 PROVENANCE_COMMENT_PREFIX: Final = "Metadata provenance: "
 #: How its line of claim strings starts
 #: (:data:`pitloom.assemble.spdx3._provenance_comment.CLAIM_COMMENT_PREFIX`;

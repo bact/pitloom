@@ -25,8 +25,10 @@ from pitloom.messages import MESSAGES, trusted_message
 from pitloom.messages.dependencies import (
     CAUSE_LINES,
     Cause,
+    warn_dependency_credential,
     warn_extra_gate_ambiguous,
     warn_extra_gate_unusable,
+    warn_nameless_dependency,
     warn_required_not_pep508,
     warn_skipped_dependency,
     warn_skipped_extra_entry,
@@ -186,6 +188,8 @@ def test_a_url_credential_in_a_dependency_is_masked(
 def test_the_gate_helpers_say_their_codes(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.WARNING)
     warn_required_not_pep508(_LOG, "not a requirement")
+    warn_nameless_dependency(_LOG, _SECRET)
+    warn_dependency_credential(_LOG, f"a==={_SECRET}")
     warn_extra_gate_unusable(
         _LOG, package="demo", dependency='demo[x]; extra != "y"', self_reference=True
     )
@@ -195,14 +199,17 @@ def test_the_gate_helpers_say_their_codes(caplog: pytest.LogCaptureFixture) -> N
     warn_extra_gate_ambiguous(_LOG, dependency="b", extras=["y", "x"])
     lines = _printed(caplog)
     assert [getattr(trusted_message(line), "code", None) for line in lines] == [
-        "requirement-invalid",
+        *["requirement-invalid"] * 3,
         "extra-gate-unusable",
         "extra-gate-unusable",
         "extra-gate-ambiguous",
     ]
     assert lines[0].endswith("; recorded as required [requirement-invalid]")
-    assert "self-reference" in lines[1] and "self-reference" not in lines[2]
-    assert "needs extras 'x', 'y' together" in lines[3]
+    assert lines[1].endswith("names no package; not in the SBOM [requirement-invalid]")
+    assert "by its name alone" in lines[2]
+    assert "user:pass" not in lines[1] + lines[2]
+    assert "self-reference" in lines[3] and "self-reference" not in lines[4]
+    assert "needs extras 'x', 'y' together" in lines[5]
 
 
 _LONG = "x" * 3000

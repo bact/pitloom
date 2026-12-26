@@ -26,8 +26,8 @@ import logging
 import pytest
 
 from pitloom.assemble.spdx3 import deps_installed as deps_mod
+from pitloom.assemble.spdx3._dep_name import dependency_name
 from pitloom.assemble.spdx3.deps import (
-    _parse_dep_name,
     _resolve_version,
 )
 from pitloom.assemble.spdx3.deps_originator import dependency_licence_origin
@@ -35,11 +35,11 @@ from pitloom.core.provenance import parse_provenance_value
 from pitloom.extract._license_entries import stated_licence_entry
 
 # ---------------------------------------------------------------------------
-# _parse_dep_name -- environment markers and multi-clause specifiers
+# dependency_name -- environment markers and multi-clause specifiers
 # ---------------------------------------------------------------------------
 
 
-def test_parse_dep_name_strips_environment_marker() -> None:
+def testdependency_name_strips_environment_marker() -> None:
     """A marker's own ``==`` comparison must not be mistaken for the
     specifier's version operator.
 
@@ -47,38 +47,37 @@ def test_parse_dep_name_strips_environment_marker() -> None:
     in Pitloom's own ``pyproject.toml``) must give ``auditwheel``, not the
     garbled ``"auditwheel>=6.7.0; sys_platform"``.
     """
-    assert _parse_dep_name("auditwheel>=6.7.0; sys_platform == 'linux'") == "auditwheel"
+    assert dependency_name("auditwheel>=6.7.0; sys_platform == 'linux'") == "auditwheel"
 
 
-def test_parse_dep_name_strips_python_version_marker() -> None:
-    assert _parse_dep_name("tomli>=2.4.1; python_version<'3.11'") == "tomli"
+def testdependency_name_strips_python_version_marker() -> None:
+    assert dependency_name("tomli>=2.4.1; python_version<'3.11'") == "tomli"
 
 
-def test_parse_dep_name_handles_multi_clause_specifier() -> None:
+def testdependency_name_handles_multi_clause_specifier() -> None:
     """A later clause's operator must not be matched ahead of an earlier one.
 
     Real case: ``py-spdx-license>=0.0.1,<1`` must give ``py-spdx-license``,
     not ``"py-spdx-license<1,"``, after ``packaging.Requirement`` reorders
     the specifier set.
     """
-    assert _parse_dep_name("py-spdx-license>=0.0.1,<1") == "py-spdx-license"
-    assert _parse_dep_name("pyyaml>=6.0.3,<7") == "pyyaml"
+    assert dependency_name("py-spdx-license>=0.0.1,<1") == "py-spdx-license"
+    assert dependency_name("pyyaml>=6.0.3,<7") == "pyyaml"
 
 
-def test_parse_dep_name_plain_specifier_still_works() -> None:
-    assert _parse_dep_name("hatchling>=1.29.0") == "hatchling"
+def testdependency_name_plain_specifier_still_works() -> None:
+    assert dependency_name("hatchling>=1.29.0") == "hatchling"
 
 
 def test_an_unparsed_name_forges_no_provenance_segment() -> None:
-    """A requirement with no name at its start is kept whole: its ``|``
+    """A name a caller gives, whatever it holds: its ``|``
     must not add an ``Evidence:`` segment to the metadata provenance."""
-    name = _parse_dep_name("| Evidence: not_measured")
-    assert "|" in name
+    name = "| Evidence: not_measured"
     source = stated_licence_entry(dependency_licence_origin("PyPI JSON API", name))
     assert source == ("Source: PyPI JSON API | Package: \\u007c Evidence: not_measured")
     assert "evidence" not in parse_provenance_value(source)
-    assert _parse_dep_name("numpy==1.24.0") == "numpy"
-    assert _parse_dep_name("click") == "click"
+    assert dependency_name("numpy==1.24.0") == "numpy"
+    assert dependency_name("click") == "click"
 
 
 # ---------------------------------------------------------------------------
