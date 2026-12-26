@@ -51,8 +51,6 @@ against the commit it left `main` at:
 | --- | --- | --- |
 | `licence-steps-by-number` | none | none; `resolution` differs (37 runs) under a kind that is as before |
 | `composed-identifier-defaults` | none must; name its pull request in the rule on Hub provenance, and say there that the table entry `extra_data` is gone (23 runs): each `hf.*` value has its own, `hf.url` a run-record default | `extra_data` gone, `extra_data.hf.model_id` added, `run.default`, `run.scope`; the ids of `cli-enrich-merge` |
-| `licence-messages` (#939) | the rule with `[license-ambiguous/several-texts]`: `message INFO` to `message WARNING`; the rule on `[license-expression-invalid/resolved]`: reword it (the line is only gone, in 21 runs, never said anew) and give it the change log line and #939 | the lines of both codes |
-| `merge-keeps-licences` | none: no run differs | none |
 | `dataset-relationships` | not measured: the branch was not pushed | |
 
 ## How to read it
@@ -117,11 +115,10 @@ one known code is said; no option or value of the SBOM.
 
 <!-- release-sweep: begin (written by scripts/release_sweep) -->
 
-Base: `v0.25.2` (`814b534cf`). Head: `c0fd20ca6`. Inputs: 190, runs: 352 on each side, kinds of difference: 390 in 79 changes; kinds of no rule: 0.
+Base: `v0.25.2` (`814b534cf`). Head: `f9bb18736`. Inputs: 190, runs: 352 on each side, kinds of difference: 388 in 79 changes; kinds of no rule: 0.
 
 ## Changes no change log line tells
 
-- `[license-expression-invalid/resolved]` lines: no `FIELD=classifiers` any more; said for a classifier not read before, and no more for one of several (#864, #867; 5 runs).
 - Reworded: `[option-no-effect]` of `--offline` on a local model file, `[generated-value-conflict]` (`not-measured`), the place `[credentials-unsafe/written]` names (#694, #758, #837, #869; 6 runs).
 - The id of a merged document, made from its inputs, changes as they do (#694, #890; 1 runs).
 - The number in the id of a licence (`#License-20`) shifts where a document holds other licences than before (#846, #864; 7 runs).
@@ -160,7 +157,7 @@ Gone, and not a loss:
 - The licences of a project or dependency are claims in one field, `license`, on the package (the concluded one names its rule); none on the licence element, no `license_concluded` (#846, #864, #918): the claims on the package (of a model or dataset, on it) name the other sources, a file that agrees too; the file `license.file` names is told by that key of `pyproject.toml`.
 - The licence of a model, a dataset or a source file is a claim on it, at each level of detail; a copyright text has one for each licence file (#923): the source is the card's file in its repository, not `Hugging Face Hub`, and names the sdist a licence file is in.
 - A stated family (`BSD License`), or words that name no licence, is no conflict with a licence (#819, #858, #864): the two statements agree, or one names no licence.
-- `LICENSE-MIT` and the like are read: a licence, `software_copyrightText` (was `NOASSERTION`), `[license-ambiguous/several-texts]` (#910): `NOASSERTION` gives way to the text.
+- `LICENSE-MIT` and the like are read: a licence, `software_copyrightText` (was `NOASSERTION`), `[license-ambiguous/several-texts]` (#910, #939): `NOASSERTION` gives way to the text.
 - `ai_typeOfModel` only when observed (#726): the entry went with the value; of a Hub model, only from the comment.
 - JSON keys `input`, `output` in `ai_informationAboutApplication` (#717): the same values under the new keys.
 - CRFsuite and fastText names: `attribute_count`, `feature_count`, `loss_name` (#879): the entries under the new names.
@@ -198,7 +195,7 @@ Gone, and not a loss:
 | A merge keeps both of two annotations of one id: no `[fragment-conflict]` | #834 | 1 | 1 | "A merge keeps both of two annotations of one id" |
 | A validation that could not reach `spdx.org`: `[validation-network-failed]`, no longer `[sbom-invalid]` | #921 | 1 | 2 | "ends in `[validation-network-failed]`" |
 | New `INFO:` lines `[model-field-conflict/base-relation-tag]` and `/-tags`: a Hub relation tag that is on no edge, or of two relations | #776 | 10 | 2 | "A Hub relation tag on no edge, or two that disagree" |
-| `[license-expression-invalid/resolved]` lines: no `FIELD=classifiers` any more; said for a classifier not read before, and no more for one of several | #864, #867 | 5 | 3 | **none** |
+| No `[license-expression-invalid/resolved]` line for a licence that a classifier names | #939 | 23 | 1 | "No `[license-expression-invalid/resolved]` line for the licence" |
 | Reworded: `[option-no-effect]` of `--offline` on a local model file, `[generated-value-conflict]` (`not-measured`), the place `[credentials-unsafe/written]` names | #694, #758, #837, #869 | 6 | 3 | **none** |
 
 ### Remote sources
@@ -239,7 +236,7 @@ Gone, and not a loss:
 | A stated family (`BSD License`), or words that name no licence, is no conflict with a licence | #819, #858, #864 | 30 | 2 | "A stated family (`BSD License`) is no conflict" |
 | Which licences and texts a package declares: `Expat license` or `Public domain` beside a licence is passed over; classifiers are each declared; more licence files are read | #864, #867, #910 | 16 | 6 | "`Expat license` or `Public domain` beside a licence is passed over" |
 | Licence files of several licences are a `conflict/2` record that lists each file | #916 | 1 | 2 | "that of a licence lists every source, its files' too" |
-| `LICENSE-MIT` and the like are read: a licence, `software_copyrightText` (was `NOASSERTION`), `[license-ambiguous/several-texts]` | #910 | 4 | 3 | "`LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files" |
+| `LICENSE-MIT` and the like are read: a licence, `software_copyrightText` (was `NOASSERTION`), `[license-ambiguous/several-texts]` | #910, #939 | 4 | 3 | "`LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files" |
 
 ### Projects and dependencies
 
@@ -293,8 +290,8 @@ Gone, and not a loss:
 
 ## Change log lines the sweep does not show
 
-136 of 200: no rule cites them, for no input of the corpus reaches them, the sweep does not read what they change, or the difference is counted under another line above. By pull request with the number of lines if several (they are in `unshown.txt` of `OUT`):
+143 of 208: no rule cites them, for no input of the corpus reaches them, the sweep does not read what they change, or the difference is counted under another line above. By pull request with the number of lines if several (they are in `unshown.txt` of `OUT`):
 
-#683, #702, #705, #707 (2), #721, #732, #733, #734, #736, #740, #741, #744, #755, #756, #758, #759, #760, #761, #762 (2), #763, #764 (2), #765 (3), #775, #776 (3), #780 (2), #781 (2), #784, #788, #790, #792, #795, #796, #799, #800 (2), #801, #806, #809 (5), #810, #815, #817 (2), #819, #820 (4), #822, #825, #833, #835, #836, #837, #842, #846 (5), #850, #851, #852 (4), #855, #856, #857, #861, #866, #867 (9), #869 (2), #871, #875 (2), #876, #881, #882, #883, #886 (2), #887 (3), #888, #889 (2), #892 (3), #893, #897, #898, #899 (2), #900, #901, #907 (3), #908 (2), #910 (3), #913 (3), #914 (2), #917, #923 (2), #924, #926, #928, #930, #931 (3), #934 (2), #935 (3), #937.
+#683, #702, #705, #707 (2), #721, #732, #733, #734, #736, #740, #741, #744, #755, #756, #758, #759, #760, #761, #762 (2), #763, #764 (2), #765 (3), #775, #776 (3), #780 (2), #781 (2), #784, #788, #790, #792, #795, #796, #799, #800 (2), #801, #806, #809 (5), #810, #815, #817 (2), #819, #820 (4), #822, #825, #833, #835, #836, #837, #842, #846 (5), #850, #851, #852 (4), #855, #856, #857, #861, #866, #867 (9), #869 (2), #871, #875 (2), #876, #881, #882, #883, #886 (2), #887 (3), #888, #889 (2), #892 (3), #893, #897, #898, #899 (2), #900, #901, #907 (3), #908 (2), #910 (3), #913 (3), #914 (2), #917, #923 (2), #924, #926, #928, #930, #931 (3), #934 (2), #935 (3), #937, #939 (7), #941.
 
 <!-- release-sweep: end -->

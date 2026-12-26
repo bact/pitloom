@@ -186,12 +186,11 @@ SURFACE: tuple[Rule, ...] = (
     ),
     Rule(
         MESSAGE,
-        "`[license-expression-invalid/resolved]` lines: no "
-        "`FIELD=classifiers` any more; said for a classifier not read "
-        "before, and no more for one of several",
-        (864, 867),
-        "",
-        ("message INFO [[]license-expression-invalid/resolved] *",),
+        "No `[license-expression-invalid/resolved]` line for a licence that a "
+        "classifier names",
+        (939,),
+        "No `[license-expression-invalid/resolved]` line for the licence",
+        ("message INFO [[]license-expression-invalid/resolved] gone",),
     ),
     Rule(
         MESSAGE,

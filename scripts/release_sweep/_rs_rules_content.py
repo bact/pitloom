@@ -341,12 +341,11 @@ CONTENT: tuple[Rule, ...] = (
         "`LICENSE-MIT` and the like are read: a licence, "
         "`software_copyrightText` (was `NOASSERTION`), "
         "`[license-ambiguous/several-texts]`",
-        (910,),
+        (910, 939),
         "`LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files",
         (
             "property Package software_copyrightText changed",
             "property SpdxDocument profileConformance changed",
-            "message INFO [[]license-ambiguous/several-texts] added",
             "message WARNING [[]license-ambiguous/several-texts] added",
         ),
         instead="`NOASSERTION` gives way to the text",
