@@ -162,6 +162,7 @@ def test_any_other_statement_stays_as_written(
         pytest.param(r"\ud83d\ude00\ud83d", r"\ud83d\ude00\\ud83d", id="after-a-pair"),
         pytest.param(r"\\\ud800", r"\\\\ud800", id="after-a-backslash"),
         pytest.param(r"\\ud800", None, id="text"),
+        pytest.param(r"\uD83D\uDE00", None, id="upper-case-pair"),
         pytest.param(r"\ud7ff\ue000", None, id="no-surrogate"),
     ],
 )
@@ -180,3 +181,26 @@ def test_a_nested_statement_is_changed_too() -> None:
     form = '{"schema": "' + SCHEMA_BASE + 'run/1", "n": ' + "[" * 600 + '"%s"'
     form += "]" * 600 + "}"
     assert _escape_statement(form % r"\ud800") == form % r"\\ud800"
+
+
+def test_one_in_the_fragment_and_one_in_a_statement(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Both are written as text, and said once."""
+    plain = _model(tmp_path)
+    note = next(
+        e
+        for e in plain["@graph"]
+        if e["type"] == "Annotation" and '"kind":"run"' in e["statement"]
+    )
+    statement = json.loads(note["statement"])
+    _in_default(statement)
+    note["statement"] = json.dumps(statement)
+    note["comment"] = _LONE
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        objects = parse_fragment(json.dumps(plain).encode(), file="f.json").objects
+    found = objects.find_by_id(note["spdxId"])
+    assert isinstance(found, spdx3.Annotation)
+    assert found.comment == _AS_TEXT
+    assert _AS_TEXT in _strings(json.loads(str(found.statement)))
+    assert caplog.text.count("lone surrogates written") == 1
