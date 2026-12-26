@@ -66,10 +66,7 @@ from pitloom.messages import emit
 from pitloom.messages.fragments import (
     SBOM_INVALID,
     SBOM_NOT_VALID_LINE,
-)
-from pitloom.messages.network import (
-    GIVEN_SBOM_NOT_RUN_LINE,
-    VALIDATION_NETWORK_FAILED,
+    say_given_sbom_not_run,
 )
 from pitloom.messages.options import (
     CANNOT_BE_USED_LINE,
@@ -153,9 +150,8 @@ def _given_sbom_is_valid(args: argparse.Namespace) -> bool:
     try:
         if validate_sbom_data(data, args.sbom.name, per_document=False):
             return True
-    except ValidationNotRunError:
-        text = GIVEN_SBOM_NOT_RUN_LINE.render(shown)
-        print_error(text, code=VALIDATION_NETWORK_FAILED.code)
+    except ValidationNotRunError as exc:
+        say_given_sbom_not_run(exc, args.sbom)
     else:
         print_error(SBOM_NOT_VALID_LINE.render(shown), code=SBOM_INVALID.code)
     return False

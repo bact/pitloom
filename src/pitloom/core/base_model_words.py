@@ -24,6 +24,7 @@ from typing import NamedTuple
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_model_key import hub_model_of
 from pitloom.core.value_strength import Strength, strength_of
+from pitloom.logging_config import once_path
 from pitloom.messages import emit
 from pitloom.messages.model_fields import (
     BASE_NONE_LINE,
@@ -120,7 +121,7 @@ def say_no_base(
             MODEL_FIELD_INVALID_BASE_PLACEHOLDER,
             logging.INFO,
             line=BASE_NONE_LINE if none else BASE_PLACEHOLDER_LINE,
-            once=f"base-placeholder:{where}:{word}" if once else None,
+            once=f"base-placeholder:{once_path(where)}:{word}" if once else None,
             file=where,
             base=text.strip(),
         )

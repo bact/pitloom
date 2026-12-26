@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, NamedTuple, Protocol, TypedDict
 from pitloom.core.claim import KIND_CONFIG, SourceRef
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.content_type_config import ConfigOrigin, ContentTypeOverride
+from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.source_path import source_names
 from pitloom.logging_config import one_line
 from pitloom.messages import SURFACE_LIBRARY, CodedValueError
@@ -60,10 +61,14 @@ class BackendPieceMissingError(Exception):
 
 def discovery_failure_text(exc: BaseException) -> str:
     """What a ``WARNING:`` says of *exc*, a file discovery's failure: its
-    text, on one line; in a Git URL's clone its type alone, as a backend's
-    text can quote a file it read (a ``.git/config``, a host file a setting
-    names), unless Pitloom wrote it (a :class:`BackendPieceMissingError`)."""
+    text, on one line; a refusal of the system's is its cause alone, as the
+    line of the place it refused names that; in a Git URL's clone its type
+    alone, as a backend's text can quote a file it read (a ``.git/config``, a
+    host file a setting names), unless Pitloom wrote it (a
+    :class:`BackendPieceMissingError`)."""
     if not in_remote_clone() or isinstance(exc, BackendPieceMissingError):
+        if isinstance(exc, OSError) and not is_missing_errno(exc):
+            return one_line(exc.strerror or exc)
         return one_line(exc)
     return f"{type(exc).__name__} (text not shown for a downloaded repository)"
 

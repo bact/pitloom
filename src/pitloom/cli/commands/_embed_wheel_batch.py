@@ -47,6 +47,7 @@ from pitloom.core.inert_options import (
 from pitloom.core.internal_error import InternalError
 from pitloom.embed import RECORD_SIGNATURES, EmbedFileCache
 from pitloom.extract.project import read_project
+from pitloom.extract.project._readable import refuse_unreadable_project
 from pitloom.id_registry import IdRegistry, registry_base_dir, resolve_registry
 from pitloom.messages.targets import input_exists, say_input_not_found
 from pitloom.messages.wheel_sboms import (
@@ -116,6 +117,8 @@ def resolve_project_dir_and_config(
         return None
     if not read_config:
         return proj_path, None
+    # Named as typed: the read below names the resolved path.
+    refuse_unreadable_project(proj_path, shown=project_dir)
     try:
         _, pitloom_config, _ = read_project(
             proj_path,

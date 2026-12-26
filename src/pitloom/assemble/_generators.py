@@ -35,6 +35,7 @@ from pitloom.assemble._generators_project_options import (
 from pitloom.assemble._generators_pypi import generate_pypi_sbom
 from pitloom.assemble._generators_shared import (
     _sync_registry,
+    archive_file_of,
     archive_project_dir,
     settle_registry_update,
 )
@@ -432,6 +433,7 @@ def generate_project_sbom(
         creation_metadata=creation_metadata or cfg.used_creation_metadata(),
         ai_models=ai_models,
         acquisition=acquisition,
+        archive_file=archive_file_of(target_path, acquisition),
         git_state=git_state,
         files_origin=(
             FilesOrigin(project_dir=sdist_project_dir, archive=True, sdist=True)

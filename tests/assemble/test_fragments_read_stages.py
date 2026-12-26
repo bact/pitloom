@@ -94,8 +94,8 @@ _GOOD = json.dumps(_fragment()).encode()
     [
         (b"{not json", "json", json.JSONDecodeError),
         (b"", "json", json.JSONDecodeError),
-        (b'{"a": "\xc3("}', "json", UnicodeDecodeError),
-        ("{}".encode("utf-16")[:-1], "json", UnicodeDecodeError),
+        (b'{"a": "\xc3("}', "json", ValueError),
+        ("{}".encode("utf-16")[:-1], "json", ValueError),
         (b"[" * 100_000 + b"]" * 100_000, "json", ValueError),
         (b'{"a": 1}', "spdx", TypeError),
         (b"3", "spdx", TypeError),
@@ -158,31 +158,34 @@ def test_a_top_level_array_is_an_empty_fragment_not_an_error() -> None:
     assert _stage_of(b'{"a": 1}').stage == "spdx"
 
 
-# -- encodings the merge reads -------------------------------------------------
+# -- encodings ----------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
-    "encode",
+    ("encoding", "known"),
     [
-        lambda text: _BOM8 + text.encode("utf-8"),
-        lambda text: text.encode("utf-16"),
-        lambda text: text.encode("utf-16-le"),
-        lambda text: text.encode("utf-32"),
+        ("utf-16", "UTF-16, not UTF-8"),
+        ("utf-16-le", "UTF-16, not UTF-8"),
+        ("utf-32", "UTF-32, not UTF-8"),
+        ("latin-1", "not UTF-8"),
     ],
-    ids=["utf8-bom", "utf16-bom", "utf16-le", "utf32-bom"],
 )
-def test_the_unicode_encodings_json_allows_merge(encode: Any, tmp_path: Path) -> None:
-    """``json.loads(bytes)`` detects each of them and strips a UTF-8 BOM,
-    which a decoded ``str`` would fail on."""
-    raw = encode(json.dumps(_fragment()))
-    path = tmp_path / "f.json"
-    path.write_bytes(raw)
-    assert len(read_fragment_set(path).objects) == 2
-    assert len(parse_fragment(raw, file="f.json").objects.objects) == 2
+def test_a_fragment_not_utf8_is_refused_as_any_sbom(encoding: str, known: str) -> None:
+    """``json.loads(bytes)`` alone would read all but the last."""
+    text = json.dumps(_fragment(), ensure_ascii=False).replace('"x"', '"caf\u00e9"')
+    error = _stage_of(text.encode(encoding))
+    assert error.stage == "json"
+    assert str(error) == (
+        f"SBOM is {known} as JSON requires; save it as UTF-8 and merge it again"
+    )
 
 
-def test_a_utf8_bom_is_not_an_error_where_a_decoded_str_would_be() -> None:
+def test_a_utf8_bom_is_not_an_error_where_a_decoded_str_would_be(
+    tmp_path: Path,
+) -> None:
     raw = _BOM8 + _GOOD
+    (tmp_path / "f.json").write_bytes(raw)
+    assert len(read_fragment_set(tmp_path / "f.json").objects) == 2
     with pytest.raises(json.JSONDecodeError):
         json.loads(raw.decode("utf-8"))  # the trap the reader avoids
     assert parse_fragment(raw, file="f.json").data["@graph"]

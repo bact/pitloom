@@ -12,6 +12,7 @@ that re-exports :func:`build_deployed`.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -35,6 +36,7 @@ from pitloom.assemble.spdx3.provenance import (
     emit_provenance,
     resolve_encoder,
 )
+from pitloom.core.claim import SourceOutcome
 from pitloom.core.document import DocumentModel
 from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.models import (
@@ -43,6 +45,7 @@ from pitloom.core.models import (
     compute_doc_uuid,
     generate_spdx_id,
 )
+from pitloom.core.placeholder_words import stated_version
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.core.run_settings import RunSettings
@@ -80,9 +83,12 @@ def _written_name(pkg_info: dict[str, Any]) -> str:
 
 def _deployed_version(pkg_info: dict[str, Any]) -> str:
     """The version a deployed package states and is looked up by: its
-    ``installed_version``, ``unknown`` when absent or not a string."""
-    version = pkg_info.get("installed_version")
-    return version if isinstance(version, str) else UNKNOWN_VERSION
+    ``installed_version``, ``unknown`` when it states none (pipdeptree
+    gives ``""`` for metadata with no ``Version``) or a placeholder."""
+    version = stated_version(pkg_info.get("installed_version"))
+    if isinstance(version, str) and version.strip():
+        return version
+    return UNKNOWN_VERSION
 
 
 def _deployed_lookup_key(pkg_info: dict[str, Any], dep_name: str) -> str:
@@ -150,7 +156,6 @@ def _build_deployed_package(
     on the exact same hit :func:`build_deployed`'s caller reserved,
     instead of deriving its own lookup key from *pkg_info* a second time."""
     dep_name = _deployed_name(pkg_info)
-    dep_version = _deployed_version(pkg_info)
 
     dep_package = spdx3.software_Package(
         spdxId=resolved_id
@@ -158,18 +163,18 @@ def _build_deployed_package(
         name=dep_name,
         creationInfo=spdx_ci,
     )
-    set_package_version(dep_package, dep_version)
+    set_package_version(dep_package, _deployed_version(pkg_info))
     dep_package.software_primaryPurpose = spdx3.software_SoftwarePurpose.library
 
     entries = package_entries(
         _written_name(pkg_info),
         dep_name,
-        dep_version,
+        _deployed_version(pkg_info),
         required=required,
     )
-    _finish_dependency_enrichment(
+    outcomes = _finish_dependency_enrichment(
         dep_name,
-        dep_version,
+        _deployed_version(pkg_info),
         dep_package,
         spdx_ci,
         metadata_name,
@@ -189,6 +194,7 @@ def _build_deployed_package(
     emit_provenance(
         subject=dep_package,
         provenance=entries,
+        source_outcome=outcomes,
         creation_info=spdx_ci,
         doc_name=metadata_name,
         doc_uuid=doc_uuid,
@@ -218,7 +224,7 @@ def _build_deployed_inter_relationships(
             child_key = dep.get("key")
             child_spdx_id = package_spdx_ids.get(child_key)
             if child_spdx_id:
-                # Plain edge: an installed package is no evidence of runtime use.
+                # No scope: an installed package is no evidence of runtime use.
                 dep_rel = build_relationship(
                     from_id=parent_spdx_id,
                     to_ids=[child_spdx_id],
@@ -319,6 +325,7 @@ def build_deployed(
     doc: DocumentModel,
     env_tree: list[dict[str, Any]],
     *,
+    left_out: Sequence[SourceOutcome] = (),
     registry: IdRegistry | None = None,
     provenance: ProvenanceConfig | None = None,
     offline: bool = False,
@@ -329,6 +336,9 @@ def build_deployed(
     """Assemble SPDX 3 elements for a deployed environment, with the run
     record of *run_settings* last.
 
+    *left_out*: the outcome of each installed package that is not in
+    *env_tree* (:func:`~pitloom.extract.env_left_out.packages_left_out`),
+    recorded on the root package.
     *content_type_detector* reaches each installed package's originator
     enrichment, which may fetch a remote authors file -- the same
     decision it drives on every other surface. *licence_settings* steers
@@ -365,6 +375,7 @@ def build_deployed(
         exporter=exporter,
         provenance_config=prov_cfg,
         encoder=encoder,
+        source_outcome=left_out,
     )
 
     release_info_cache = (

@@ -6,7 +6,8 @@
 """The reasons of a model reader's limits and failures, the two of
 model provenance (weights not decoded, no writer yet; a format with no
 reader), the four of a tool run (held to a local cache; one that did not
-finish; one that does not apply; a report of no weight signals), and the
+finish; one that does not apply; a report of no weight signals), the two
+of a licence file not read (past a limit, outside its project), and the
 two outcomes no caller records, from the one vocabulary
 (:mod:`pitloom.core.claim._vocab_outcome`),
 for a caller outside :mod:`pitloom.core.claim` (the other outcomes are public there).
@@ -24,6 +25,8 @@ from pitloom.core.claim._vocab_outcome import (
     REASON_FORMAT_UNSUPPORTED,
     REASON_NO_READER,
     REASON_NOT_CACHED,
+    REASON_OUTSIDE_PROJECT,
+    REASON_OVER_LICENSE_FILE_LIMIT,
     REASON_OVER_READER_FIELD_LIMIT,
     REASON_OVER_READER_MODEL_LIMIT,
     REASON_SOURCE_MALFORMED,
@@ -39,6 +42,8 @@ __all__ = [
     "REASON_FORMAT_UNSUPPORTED",
     "REASON_NO_READER",
     "REASON_NOT_CACHED",
+    "REASON_OUTSIDE_PROJECT",
+    "REASON_OVER_LICENSE_FILE_LIMIT",
     "REASON_OVER_READER_FIELD_LIMIT",
     "REASON_OVER_READER_MODEL_LIMIT",
     "REASON_SOURCE_MALFORMED",

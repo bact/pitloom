@@ -48,14 +48,6 @@ entries stay in the last section for history.
   `loom project` does not list (made by a build hook; for `embed-wheel` also
   shared data) has other ids as well, by the file list: that is by design, and
   the way out is `embed-wheel --sbom`. *Found 2026-12-25, #914.*
-- [ ] **A merge keeps one of two objects of one `spdxId` in a fragment, in
-  silence (S).** The binding's reader, `spdx3.JSONLDDeserializer`, keeps one
-  object per id, so the merge never sees the other. Repro: a fragment with two
-  `software_Package` of `spdxId` `https://e.org/p`, named `one` and `two`; `loom
-  merge DIR` exits 0 with one of them and no line. `loom fragment validate`
-  fails the file. Fix: compare the ids of the raw `@graph` in `parse_fragment`
-  (`_fragments_read.py`) and say one `WARNING:` (`fragment-conflict`) for a
-  repeat with other content. *Found 2026-12-25, fresh read of the skills.*
 - [ ] **Two models whose weights are in a second file share one id (S-M).**
   The id of a model file's own SBOM takes the SHA-256 of the file named only.
   Repro: two folders with one `m.onnx` (external data) and other `m.onnx.data`:
@@ -253,6 +245,14 @@ entries stay in the last section for history.
   callers only; the two readers that merge give both or neither. Plan: the
   list, its hashes, origin and entry move as one.
 
+- [ ] **A merge can keep one release under one id as two packages (S).** `P`
+  version 1 with a purl and a SHA-256, `P` version 2 with the same SHA-256 and
+  no purl, `P` version 1 with a SHA-512 alone and no purl: the last stays its
+  own, in every order, as the digests of a release are gathered by its version
+  and purl together (`_Group.one_release`). It needs two versions that share a
+  digest. Nothing is lost, and `fragment-id-conflict` is said.
+  *Found 2026-12-25, review of #931.*
+
 ### Leads to verify
 
 Seen in a review, not reproduced on current `main`:
@@ -417,6 +417,13 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **`loom enrich --project-dir` of the second of two models of one stem named
+  the first (M).** `demo/b/m.safetensors` gave a fragment about
+  `AIPackage-m-1`, the model of `demo/a`, so b's facts landed on a, in silence.
+  Fixed in 0.26.0: the project's models are read as for its SBOM, and the
+  fragment takes the id that SBOM gives the file (`_model_in_project.py`); a
+  file that may be another of them is refused.
+  *Found 2026-12-25, second review of #915.*
 - [x] **Two local models of one name and version share one document id (S).**
   Fixed in 0.26.0 (owner ruling, 2026-12-25): the file's SHA-256 joins the seed
   (`_ai_model_identity`), so a fragment of one no longer merges onto the other

@@ -482,7 +482,7 @@ def test_a_file_that_speaks_of_others_is_no_licence_of_the_package(
 ) -> None:
     files = {f"licenses/{name}": APACHE_TEXT}
     monkeypatch.syspath_prepend(str(install(tmp_path / "site", "", files)))
-    assert not dist_licences(DEP, metadata(DEP), None, "s")
+    assert not dist_licences(DEP, metadata(DEP), None, "s").files
 
 
 def test_a_top_file_that_is_missing_may_be_the_licence(
@@ -491,4 +491,4 @@ def test_a_top_file_that_is_missing_may_be_the_licence(
     files = {"licenses/LICENSES/MIT.txt": MIT_TEXT}
     site = install(tmp_path / "site", "License-File: LICENSE\n", files)
     monkeypatch.syspath_prepend(str(site))
-    assert not dist_licences(DEP, metadata(DEP), None, "s")
+    assert not dist_licences(DEP, metadata(DEP), None, "s").files

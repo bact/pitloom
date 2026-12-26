@@ -169,6 +169,50 @@ Taken, owner to confirm:
 4. The label of a path that is `..` alone is `..`, not the name of the
    directory it leads to, which only says where the project lies.
 
+### What is open, read against the code (2026-12-25)
+
+For gate RG-N5. All twelve picks are ruled (Q8); "open" below is work
+not done, and each recommendation is this page's, not ruled. Read at
+42c91687d; no row was run.
+
+| Id | In the code | State | Recommendation |
+| --- | --- | --- | --- |
+| P1 | the loom library writes a hash's own entry (`_loom_caller.py`, `HASH_PROVENANCE_FIELD`; `tests/core/test_loom_hash_entries.py`) | built | close; the owner confirms "taken" points 1 and 2 above |
+| P2 | a merge's record lists the default settings | open on purpose by the pick (keep, O-5) | date it "open on purpose" |
+| P3 | a scope's `element` list has no bound | open on purpose by the pick (no cap on what is written; a `WARNING:` over a size "not now") | the same |
+| P4 | `core/evidence.py`, `count_fact`: `not_measured` (`over-size-number-limit`) with an entry | built | close; the owner confirms point 3 above |
+| P5 | `_run_record_merge.py`, `_reach` takes `default_kinds`, the union of every default's `applies_to` | open, harmless with one default | fix in the pull request of the second default (RG-N6) |
+| P6 | `_run_record.py`, `add_run_record` names elements of `HASH_DEFAULT_APPLIES_TO` only | open, the same | the same |
+| P7 | `_run_record_check.py`, a default of an unknown field is skipped (`known_defaults`); `run/1` schema's `default` is open | built (ruled 2026-12-25) | see below |
+| P8 | `_default_valid` accepts any word of `applies_to`'s closed list, and one that looks like a later word (`is_later_word`) | open | with the second default |
+| P9 | `RunReach.fold` compares hashes only | open, harmless with one default | with the second default |
+| P10 | per field, except the hash (the pick) | no code | one sentence on the user page |
+| P11 | the comment line carries no default | not on a user page | the user page (RG-D2) |
+| P12 | no page under `docs/` states the three-step lookup; `metadata-provenance-run-record.md` says only what `default` holds | open | the user page (RG-D2) |
+
+P5, P6, P8 and P9 wait for the second default (`hf.url`, after slice
+7.3b).
+
+P7, ruled (owner, 2026-12-25): a 0.26.0 reader skips only the run-record
+default it does not know, with one `INFO:`
+(`fragment-unsupported/default`, once per fragment), and keeps the rest of
+the record. A default whose known field holds a wrong value is still
+refused. A new default is therefore an addition to `run/1`, not `run/2`.
+
+Taken, owner to confirm:
+
+1. The merge leaves the unknown default out of the merged record. Reason:
+   it rewrites each scope by element kind, folds elements and records, and
+   writes out what a default stood for, each only for a field it knows. A
+   default copied over could reach an element whose value its run never
+   wrote (a fold compares hashes only, P9) or widen the kinds of the hash
+   default (P5), and would pass on a map nothing checked. The cost: in the
+   merged SBOM such a value with no entry is not explained; the line says
+   so and the fragment is unchanged. A later word of a known field's
+   default is still kept, since the merge can follow that field.
+2. A field name is `[a-z][a-z0-9]*(?:[_.][a-z0-9]+)*`, at most 64
+   characters, and its default an object, its content unchecked.
+
 ## Proposed names still not ruled, as found
 
 As found before the owner's pass of 2026-12-25, which accepted every name

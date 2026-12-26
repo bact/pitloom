@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-10
-Last-Modified: 2026-11-10
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -35,11 +35,11 @@ tree. Each item has a "Do:" rule.
   evidence level; never write one as the other.
 - **The package hash is not the archive hash.** The SBOM of a wheel puts a
   Merkle root over its payload files in the package's `verifiedUsing`; an
-  sdist's package has none. The archive's digest has no SPDX 3.0.1 home beside
-  `downloadLocation`, which holds a URL only. It went into a provenance
-  record (gap FG-15). Do: tell checkers' users that a "component hash" element
-  is satisfied by the Merkle root, not by the digest of the file that was
-  downloaded.
+  sdist's package has none. The archive's digest went into a provenance record
+  only (gap FG-15). Corrected 2026-12-25: it does fit SPDX 3.0.1, as a second
+  `Hash` of the package, but only the `comment` of each tells the two apart.
+  Do: write both, the digest of the file downloaded with a claim that names
+  the file; a "component hash" element is satisfied by that one.
 - **The version a URL spells is not always the version PyPI lists.** `1.0` and
   `1.0.0` are one PEP 440 release; the JSON API may list the second. The
   record keeps the listed spelling as the value and the URL's as

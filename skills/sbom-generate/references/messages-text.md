@@ -20,9 +20,11 @@ values pages.
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`card-malformed`](#card-malformed) | WARNING | The YAML frontmatter at the top of a card (the block between two --- lines) does not parse: a model card beside a local model, a dataset's own card, a Hugging Face model's card, or a Hugging Face dataset card a Hub model lists. The line gives what the parser reported. Or a model card (beside a local model, or a Hugging Face model's) states base_model in a shape no reader takes: a mapping, a number or true/false, or a list holding such items (or null); or a base_model_relation that is no text; or a license that is no text (a number, true/false or a mapping), or a list holding such items; or, beside a local model, a datasets that is no list (a Hugging Face model's: dataset-field-invalid); or, a Hugging Face model's, a tags that is a number, a date or true/false. Each line is said once per card. | 0.23.0 |
-| [`json-malformed`](#json-malformed) | ERROR, WARNING | A JSON document Pitloom was given to read does not parse, or its top level is not an object; the line says which document by what it was read for: a Croissant document, PyPI's release metadata, or an SBOM given to embed or to import into an ID registry, or an ID registry file; since 0.26.0, also an SBOM embedded in a wheel under a name that says SPDX 3 (.spdx3.json), which 'loom verify-wheel' and 'loom validate-wheel' check; as a WARNING (since 0.26.0), also a Hugging Face config file (config.json, generation_config.json, tokenizer_config.json) beside a local model, said 'for the model config', or its tokenizer.json, said 'for the tokenizer', which is not parsed but walked for the count of its vocabulary: the line names what the walk could not follow (a string never closed, an escape JSON does not have, a bracket that closes nothing); and a project's codemeta.json, read for its licence. A local file that is not UTF-8 is file-unreadable/not-utf8. The 'JSON not parsed' line is for a document over a limit of the parser (arrays and objects nested too deeply, an integer of too many digits), which may be valid JSON. The lines print since 0.23.0 for a Croissant document, 0.24.0 for PyPI's release metadata and 0.25.0 for an SBOM and an ID registry file. | 0.23.0 |
+| [`json-malformed`](#json-malformed) | ERROR, WARNING | A JSON document Pitloom was given to read does not parse, or its top level is not an object; the line says which document by what it was read for: a Croissant document, PyPI's release metadata, or an SBOM given to embed or to import into an ID registry, or an ID registry file; since 0.26.0, also an SBOM embedded in a wheel under a name that says SPDX 3 (.spdx3.json), which 'loom verify-wheel' and 'loom validate-wheel' check, and a file given to 'loom fragment validate'; as a WARNING (since 0.26.0), also a Hugging Face config file (config.json, generation_config.json, tokenizer_config.json) beside a local model, said 'for the model config', or its tokenizer.json, said 'for the tokenizer', which is not parsed but walked for the count of its vocabulary: the line names what the walk could not follow (a string never closed, an escape JSON does not have, a bracket that closes nothing); and a project's codemeta.json, read for its licence. A local file that is not UTF-8 is file-unreadable/not-utf8. The 'JSON not parsed' line is for a document over a limit of the parser (arrays and objects nested too deeply, an integer of too many digits), which may be valid JSON. The lines print since 0.23.0 for a Croissant document, 0.24.0 for PyPI's release metadata and 0.25.0 for an SBOM and an ID registry file. | 0.23.0 |
 | [`json-malformed/bom`](#json-malformedbom) | WARNING | An SBOM given to read ('embed-wheel --sbom', 'loom id import') starts with a UTF-8 byte order mark (U+FEFF): RFC 8259 section 8.1 says JSON text must not, and a reader that does not drop it fails. | 0.25.0 |
 | [`text-malformed`](#text-malformed) | WARNING | Text Pitloom read holds lone surrogates (U+D800 to U+DFFF), which UTF-8 cannot hold: a JSON or YAML \ud800 escape in a file (a model's metadata, a model or dataset card, a Croissant document, an SBOM fragment, a licence value), or a file name that is not UTF-8. For the SBOM itself, the line names the first element holding one: a file by its name (FILE=), any other element by its spdxId (ELEMENT=; a blank node by its @id as read, else its type); for a licence value, the value (LICENSE=). A second line says that a name written so is also the name of another element of the SBOM (a file literally named \udcXX). | 0.23.0 |
+| [`text-malformed/no-headers`](#text-malformedno-headers) | WARNING | The Core Metadata Pitloom read is not empty, and its first line is no header (Name: value), so none can be read in it: a wheel's METADATA or an sdist's PKG-INFO (FILE=), or the installed metadata of a dependency (PACKAGE=). It is damaged, in another encoding (UTF-16), or not Core Metadata. A UTF-8 byte-order mark alone does not cause it. | 0.26.0 |
+| [`text-malformed/not-utf8`](#text-malformednot-utf8) | WARNING | The Core Metadata Pitloom read is not UTF-8, the encoding it must be in: a wheel's METADATA, an sdist's PKG-INFO or that of a .dist-info or .egg-info beside the project (FILE=), or the installed metadata of a dependency (PACKAGE=). Most often an old build wrote it as Latin-1. The long description is not counted: no SBOM holds it. Or the RECORD of a dependency has such a path in its .dist-info, where its licence files are. A line that says U+FFFD is held is of a file that is UTF-8: an earlier tool replaced a byte of the name or version that was not. | 0.26.0 |
 | [`text-malformed/registry`](#text-malformedregistry) | ERROR, WARNING | A name the ID registry is to hold holds lone surrogates (U+D800 to U+DFFF), which its UTF-8 file cannot hold: a file name that is not UTF-8 (loom id generate), the name or spdxId of an SBOM element (a \ud800 escape; loom id import, or the registry update of a run), or a name given to IdRegistry.register (a -e NAME). The value is shown escaped. | 0.25.0 |
 | [`text-unsafe`](#text-unsafe) | WARNING | The display text of a model's elements (its package, base model, datasets and their creators, licence, originators and the relationships between them), of a model's provenance or enrichment Annotation statements and provenance comment (a field, key or file name it records; for enrichment, text read from a README or model card), of a loom dataset's (when it has a Croissant document or dataset card), or of any other agent, tool, licence, relationship or creation information of the document (an author's name, a licence text, a relationship description quoting a file name), or of an element of those kinds that a fragment being merged states held invisible or bidi control characters (U+202E can make txt.exe read exe.txt), or a control character. Said once per model, dataset or element; a statement written outside the model routes (the project, a dependency, a file, a `loom fragment`) is escaped with no line. A file or key name that holds the six characters of such an escape as its own text is named too: the statement reads the same. | 0.25.0 |
 
@@ -83,18 +85,19 @@ values pages.
   for: a Croissant document, PyPI's release metadata, or an SBOM given to embed
   or to import into an ID registry, or an ID registry file; since 0.26.0, also
   an SBOM embedded in a wheel under a name that says SPDX 3 (.spdx3.json), which
-  'loom verify-wheel' and 'loom validate-wheel' check; as a WARNING (since
-  0.26.0), also a Hugging Face config file (config.json, generation_config.json,
-  tokenizer_config.json) beside a local model, said 'for the model config', or
-  its tokenizer.json, said 'for the tokenizer', which is not parsed but walked
-  for the count of its vocabulary: the line names what the walk could not follow
-  (a string never closed, an escape JSON does not have, a bracket that closes
-  nothing); and a project's codemeta.json, read for its licence. A local file
-  that is not UTF-8 is file-unreadable/not-utf8. The 'JSON not parsed' line is
-  for a document over a limit of the parser (arrays and objects nested too
-  deeply, an integer of too many digits), which may be valid JSON. The lines
-  print since 0.23.0 for a Croissant document, 0.24.0 for PyPI's release
-  metadata and 0.25.0 for an SBOM and an ID registry file.
+  'loom verify-wheel' and 'loom validate-wheel' check, and a file given to 'loom
+  fragment validate'; as a WARNING (since 0.26.0), also a Hugging Face config
+  file (config.json, generation_config.json, tokenizer_config.json) beside a
+  local model, said 'for the model config', or its tokenizer.json, said 'for the
+  tokenizer', which is not parsed but walked for the count of its vocabulary:
+  the line names what the walk could not follow (a string never closed, an
+  escape JSON does not have, a bracket that closes nothing); and a project's
+  codemeta.json, read for its licence. A local file that is not UTF-8 is
+  file-unreadable/not-utf8. The 'JSON not parsed' line is for a document over a
+  limit of the parser (arrays and objects nested too deeply, an integer of too
+  many digits), which may be valid JSON. The lines print since 0.23.0 for a
+  Croissant document, 0.24.0 for PyPI's release metadata and 0.25.0 for an SBOM
+  and an ID registry file.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Read nothing of it: the call raises ValueError carrying the
   code (for PyPI's release metadata, RemoteSourceError, code
@@ -103,15 +106,16 @@ values pages.
   fails; for PyPI's release metadata of a PyPI URL, no SBOM is written; for an
   SBOM to embed, no wheel is changed; for one to import, the ID registry is not
   written; for one embedded in a wheel, the wheel is reported failed
-  (STATUS=failed) and the next one is checked; for an ID registry file, no
-  registry and no SBOM is written, and the file is left as it is. As a WARNING
-  (an ID registry file read again to save the ids a run added, after its SBOM is
-  built), nothing is saved and the SBOM stands; a model config file sets none of
-  the fields it states, and a tokenizer.json gives no vocabulary size (the model
-  is still listed, with what its own file and the other files beside it state,
-  and the file with its hash; the SBOM records the file: Outcome failed, Reason
-  source-malformed); a codemeta.json gives no licence, and the project's other
-  licence sources are read.
+  (STATUS=failed) and the next one is checked; for files given to 'loom fragment
+  validate', each such file is named and none is checked; for an ID registry
+  file, no registry and no SBOM is written, and the file is left as it is. As a
+  WARNING (an ID registry file read again to save the ids a run added, after its
+  SBOM is built), nothing is saved and the SBOM stands; a model config file sets
+  none of the fields it states, and a tokenizer.json gives no vocabulary size
+  (the model is still listed, with what its own file and the other files beside
+  it state, and the file with its hash; the SBOM records the file: Outcome
+  failed, Reason source-malformed); a codemeta.json gives no licence, and the
+  project's other licence sources are read.
 - **Tell the user**: which document is not valid JSON, was not parsed, or is not
   a JSON object, and what the parser reported, as the line says. They fix or
   replace a local file (for an SBOM, generate it again; for an ID registry,
@@ -189,6 +193,67 @@ values pages.
   ```
 
 - **Since**: 0.23.0; lines 2, 5: 0.25.0; line 4: 0.26.0
+
+### `text-malformed/no-headers`
+
+- **Level**: WARNING.
+- **Means**: The Core Metadata Pitloom read is not empty, and its first line is
+  no header (Name: value), so none can be read in it: a wheel's METADATA or an
+  sdist's PKG-INFO (FILE=), or the installed metadata of a dependency
+  (PACKAGE=). It is damaged, in another encoding (UTF-16), or not Core Metadata.
+  A UTF-8 byte-order mark alone does not cause it.
+- **SBOM effect**: weaker: what the SBOM says is less sure.
+- **Pitloom did**: Took no value from it and went on: a wheel is 'unknown' in
+  the SBOM, without a version or package URL, and so is an sdist whose
+  pyproject.toml states neither; a dependency has what the project declares of
+  it, and the licence files it installed.
+- **Tell the user**: which file or package it is, and that the SBOM states
+  nothing from its metadata. The project that built it builds it again, or they
+  install the package again. Do not edit it for them; ask first, and with nobody
+  to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: FILE=<file>: no header can be read; taken as stating nothing [text-malformed/no-headers]
+  WARNING: PACKAGE=<package>: installed metadata: no header can be read; taken as stating nothing [text-malformed/no-headers]
+  ```
+
+### `text-malformed/not-utf8`
+
+- **Level**: WARNING.
+- **Means**: The Core Metadata Pitloom read is not UTF-8, the encoding it must
+  be in: a wheel's METADATA, an sdist's PKG-INFO or that of a .dist-info or
+  .egg-info beside the project (FILE=), or the installed metadata of a
+  dependency (PACKAGE=). Most often an old build wrote it as Latin-1. The long
+  description is not counted: no SBOM holds it. Or the RECORD of a dependency
+  has such a path in its .dist-info, where its licence files are. A line that
+  says U+FFFD is held is of a file that is UTF-8: an earlier tool replaced a
+  byte of the name or version that was not.
+- **SBOM effect**: weaker: what the SBOM says is less sure.
+- **Pitloom did**: Read what is not UTF-8 as U+FFFD, the replacement character,
+  and went on: a value that held it (a summary, an author's name) is in the SBOM
+  with U+FFFD in its place, and its claim does not say so. A name or a version
+  that held it is taken as not stated, and the line says which: a wheel without
+  a name is 'unknown' in the SBOM and has no package URL, and so is an sdist
+  whose pyproject.toml states none; a dependency keeps the name the project
+  declares. The other values are as the file states them. For a RECORD, read the
+  licence files whose paths decode, and no other.
+- **Tell the user**: which file or package it is, and that a U+FFFD in its
+  values stands for a character Pitloom could not read. If the exact text
+  matters, the project that built it builds it again with UTF-8 metadata, or
+  they install a release that is. Do not edit it for them; ask first, and with
+  nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: FILE=<file>: not UTF-8; what does not decode was read as U+FFFD [text-malformed/not-utf8]
+  WARNING: PACKAGE=<package>: installed metadata: not UTF-8; what does not decode was read as U+FFFD [text-malformed/not-utf8]
+  WARNING: FILE=<file>: not UTF-8; what does not decode was read as U+FFFD; <identity> taken as not stated [text-malformed/not-utf8]
+  WARNING: PACKAGE=<package>: installed metadata: not UTF-8; what does not decode was read as U+FFFD; <identity> taken as not stated [text-malformed/not-utf8]
+  WARNING: FILE=<file>: <identity> holds U+FFFD; taken as not stated [text-malformed/not-utf8]
+  WARNING: PACKAGE=<package>: installed metadata: <identity> holds U+FFFD; taken as not stated [text-malformed/not-utf8]
+  WARNING: PACKAGE=<package>: installed RECORD: not UTF-8; a licence file whose path does not decode is not read [text-malformed/not-utf8]
+  ```
 
 ### `text-malformed/registry`
 

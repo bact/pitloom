@@ -23,6 +23,7 @@ from types import MappingProxyType
 from typing import Final
 
 from pitloom.core.internal_error import InternalError
+from pitloom.logging_config import once_path
 from pitloom.messages._emit import emit
 from pitloom.messages._field_writers import failure_text, file_text
 from pitloom.messages._fragments import (
@@ -44,8 +45,11 @@ from pitloom.messages._fragments import (
 )
 from pitloom.messages._fragments_provenance import (
     CLAIM_UNREAD_LINE,
+    DEFAULTS_UNKNOWN_LINE,
+    DEFAULTS_UNKNOWN_MANY_LINE,
     FRAGMENT_INVALID_CLAIM,
     FRAGMENT_INVALID_PROVENANCE,
+    FRAGMENT_UNSUPPORTED_DEFAULT,
     FRAGMENT_UNSUPPORTED_SETTING,
     FRAGMENT_UNSUPPORTED_WORD,
     RUN_RECORD_EMPTY_LINE,
@@ -282,6 +286,27 @@ def say_settings_unknown(
     )
 
 
+def say_defaults_unknown(
+    log: logging.Logger, file: str, spdx_id: str, fields: tuple[str, ...]
+) -> None:
+    """The one ``INFO:`` for the fragment *file* whose run records hold
+    defaults for *fields* this version does not know, sorted, left out of the
+    merged record, the first on the record *spdx_id*
+    (``fragment-unsupported/default``): how many, and the first
+    :data:`SHOWN_SETTINGS` by name."""
+    many = len(fields) > SHOWN_SETTINGS
+    emit(
+        log,
+        FRAGMENT_UNSUPPORTED_DEFAULT,
+        logging.INFO,
+        line=DEFAULTS_UNKNOWN_MANY_LINE if many else DEFAULTS_UNKNOWN_LINE,
+        file=file,
+        spdx_id=spdx_id,
+        number=len(fields),
+        entries=fields[:SHOWN_SETTINGS],
+    )
+
+
 def say_words_unknown(
     log: logging.Logger, file: str, spdx_id: str, words: tuple[str, ...]
 ) -> None:
@@ -295,7 +320,7 @@ def say_words_unknown(
         FRAGMENT_UNSUPPORTED_WORD,
         logging.INFO,
         line=WORDS_UNKNOWN_MANY_LINE if many else WORDS_UNKNOWN_LINE,
-        once=f"words-unknown|{file}|{words}",
+        once=f"words-unknown|{once_path(file)}|{words}",
         file=file,
         spdx_id=spdx_id,
         number=len(words),
@@ -314,7 +339,7 @@ def say_words_superseded(
         FRAGMENT_UNSUPPORTED_WORD,
         logging.INFO,
         line=WORDS_SUPERSEDED_MANY_LINE if many else WORDS_SUPERSEDED_LINE,
-        once=f"words-superseded|{file}|{words}",
+        once=f"words-superseded|{once_path(file)}|{words}",
         file=file,
         spdx_id=spdx_id,
         number=len(words),

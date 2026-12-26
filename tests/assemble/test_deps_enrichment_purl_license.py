@@ -143,7 +143,7 @@ def test_add_dependencies_dedupes_same_resolved_name_and_version() -> None:
         if r.relationshipType == spdx3.RelationshipType.hasOptionalDependency
     ] == [
         (
-            spdx3.Relationship,
+            spdx3.LifecycleScopedRelationship,
             spdx3.RelationshipType.hasOptionalDependency,
             "extras: ai, numpy",
         )

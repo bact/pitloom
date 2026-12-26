@@ -8,8 +8,9 @@ URL.
 
 The file is downloaded and verified
 (:func:`~pitloom.extract.remote.pypi.fetch_pypi_file`), then read by the local
-generator of its kind, so its SBOM is the local file's plus one provenance
-record of how it was obtained (:class:`~pitloom.core.acquisition.Acquisition`).
+generator of its kind, so its SBOM is the local file's plus the provenance
+record of how it was obtained (:class:`~pitloom.core.acquisition.Acquisition`)
+and, for a yanked file, the sentence that says so.
 
 See also:
 - :mod:`pitloom.assemble._generators_wheel` and
@@ -219,10 +220,9 @@ def generate_pypi_sbom_with_download(
     file is (:func:`~pitloom.assemble.generate_wheel_sbom`,
     :func:`~pitloom.assemble.generate_project_sbom`): every option means
     what it means there. The SBOM adds one provenance record on the main
-    package: the project page, the file's URL and name, the SHA-256
-    measured from the bytes and the one PyPI declared, the release (and
-    whether the URL named it), its status when a pre-release or yanked, and
-    for a wheel its tags and how many other compatible wheels were skipped.
+    package: the file's URL, the release (and whether the URL named it), the
+    SHA-256 measured from the bytes and the one PyPI declared, and that a
+    yanked file is so, which ``software_sourceInfo`` says and why.
     No message or SBOM names the temporary path.
 
     *check_url* is called with every URL of the release lookup and the

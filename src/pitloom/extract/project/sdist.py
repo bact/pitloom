@@ -31,6 +31,7 @@ from pitloom.core.config import (
     pyproject_config_applies,
     select_project_config,
 )
+from pitloom.core.core_metadata_text import decode_core_metadata, say_core_metadata
 from pitloom.core.document import UNKNOWN_NAME, stated_name
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.placeholder_words import noted_version
@@ -52,6 +53,7 @@ from pitloom.extract._core_metadata_license import (
     core_metadata_license_with_source,
 )
 from pitloom.extract._license import apply_in_package_license_files
+from pitloom.extract._license_outcomes import tried_files
 from pitloom.extract._sdist_container import sdist_container
 from pitloom.extract.project._pyproject_fields import (
     project_urls_keys,
@@ -359,6 +361,14 @@ def _config(
     return dataclasses.replace(config, id_registry=None, fragments=[]), member
 
 
+def _pkg_info_text(raw: bytes, file: str) -> str:
+    """The text of the ``PKG-INFO`` *raw*; *file* names it when something
+    is wrong with it, which is said."""
+    read = decode_core_metadata(raw)
+    say_core_metadata(log, read, file=file)
+    return read.text
+
+
 def read_sdist(
     sdist_path: Path, *, read_config: bool = True, include_license_files: bool = True
 ) -> SdistContents:
@@ -403,13 +413,11 @@ def read_sdist(
 
     container = sdist_container(raw_pkg_info, pyproject, sdist_path.name)
     authors = declared_authors(pyproject, container)
-    named, table_file = named_licence_file(
-        pyproject, sdist_path, container, members.licence_names
-    )
-    licence = {**members.licence, **named}
+    named = named_licence_file(pyproject, sdist_path, container, members.licence_names)
+    licence = {**members.licence, **named.members}
     if isinstance(raw_pkg_info, bytes):
         metadata = _parse_pkg_info(
-            raw_pkg_info.decode("utf-8", errors="replace"),
+            _pkg_info_text(raw_pkg_info, f"{name}:{PKG_INFO}"),
             archive_metadata_source(PKG_INFO, container, _LEGACY_PKG_INFO),
             quiet_authors=authors is not None,
         )
@@ -418,7 +426,7 @@ def read_sdist(
         metadata = metadata_from_pyproject(pyproject, licence, name, container)
     else:
         metadata = ProjectMetadata(name=UNKNOWN_NAME)
-    metadata.license_table_file = table_file
+    metadata.license_table_file = named.holds
     apply_declared_authors(metadata, authors)
     metadata.version_placeholder_files = tuple(
         f"{name}:{member}" for member in metadata.version_placeholder_files
@@ -427,7 +435,16 @@ def read_sdist(
         _warn_pkg_info_over_cap(name, raw_pkg_info, fallback=pyproject is not None)
     if include_license_files:
         apply_in_package_license_files(
-            metadata, members.licence, container, project=sdist_path
+            metadata,
+            members.licence,
+            container,
+            project=sdist_path,
+            tried=tried_files(
+                members.licence_names,
+                {**members.unread, **named.unread},
+                container,
+                past=members.past,
+            ),
         )
 
     config, member = (

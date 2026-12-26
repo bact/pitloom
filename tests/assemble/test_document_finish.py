@@ -250,7 +250,7 @@ def _env_cli(tmp: Path, mp: pytest.MonkeyPatch) -> dict[str, Any]:
     metadata = ProjectMetadata(name="deployed-environment", version="0")
     mp.setattr(
         "pitloom.assemble._generators_env.read_environment",
-        lambda: (metadata, _TREE),
+        lambda: (metadata, _TREE, ""),
     )
     out = tmp / "env.spdx3.json"
     run_cli(["env", "--offline", "-o", str(out)], mp)

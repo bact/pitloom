@@ -21,6 +21,7 @@ from pathlib import Path
 from pitloom.core.given_file import require_readable
 from pitloom.core.given_path import given_spelling
 from pitloom.core.path_probe import stat_if_present
+from pitloom.core.project import is_sdist_archive
 from pitloom.core.project_markers import PROJECT_MARKERS
 from pitloom.messages import CodedOSError, CodedValueError, recoded
 from pitloom.messages.files import (
@@ -38,9 +39,10 @@ __all__ = ["refuse_unreadable_project"]
 def refuse_unreadable_project(
     project_path: Path, *, shown: str | os.PathLike[str] | None = None
 ) -> None:
-    """Refuse the project directory or file *project_path* (named *shown*,
-    default itself) when the system will not let Pitloom read it: a file
-    that does not open, a directory whose project files cannot be looked at,
+    """Refuse the project directory or sdist *project_path* (named *shown*,
+    default itself) when the system will not let Pitloom read it: an sdist
+    (any other file is no project, whether or not it opens) that does not
+    open, a directory whose project files cannot be looked at,
     said as the directory where it cannot be listed either, or whose first
     project file does not open.
 
@@ -52,7 +54,8 @@ def refuse_unreadable_project(
     """
     named = given_spelling(project_path if shown is None else shown)
     if not os.path.isdir(project_path):
-        require_readable(project_path, use=SBOM_USE, shown=named)
+        if is_sdist_archive(project_path):
+            require_readable(project_path, use=SBOM_USE, shown=named)
         return
     for marker in PROJECT_MARKERS:
         try:

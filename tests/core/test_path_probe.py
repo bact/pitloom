@@ -11,11 +11,12 @@ See also: tests/_unreadable.py, tests/core/models_wheel/test_models_wheel_unread
 from __future__ import annotations
 
 import errno
+import os
 from pathlib import Path
 
 import pytest
 
-from pitloom.core.path_probe import is_missing_errno, is_regular_file
+from pitloom.core.path_probe import entry_is, is_missing_errno, is_regular_file
 from tests._unreadable import ALL_MODES, STAT_MODES, deny
 
 
@@ -104,3 +105,23 @@ def test_deny_is_undone_when_its_block_exits(
         path.read_bytes()
     assert is_regular_file(path)
     assert path.read_bytes() == b"a"
+
+
+@pytest.mark.parametrize(
+    ("number", "answer"),
+    [(errno.ELOOP, False), (errno.ENOENT, False), (errno.EIO, None)],
+)
+def test_an_entry_that_leads_nowhere_is_no_file(
+    number: int, answer: bool | None
+) -> None:
+    """A loop is as a dangling link; a refusal (``None`` here) raises."""
+
+    def ask(*, follow_symlinks: bool) -> bool:
+        assert follow_symlinks
+        raise OSError(number, os.strerror(number))
+
+    if answer is None:
+        with pytest.raises(OSError):
+            entry_is(ask, follow_symlinks=True)
+    else:
+        assert entry_is(ask, follow_symlinks=True) is answer

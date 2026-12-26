@@ -20,6 +20,7 @@ from typing import Any
 
 import pytest
 
+from pitloom.core.hash_comments import ARCHIVE_HASH_COMMENT, PAYLOAD_ROOT_COMMENT
 from tests.assemble.conftest import _make_dummy_wheel
 from tests.assemble.embed_surfaces_shared import run_cli
 
@@ -72,7 +73,9 @@ def _surfaces(tmp_path: Path, mp: pytest.MonkeyPatch, wheel: Path) -> dict[str, 
 
 def _package_root(sbom: str) -> str:
     (package,) = [e for e in _graph(sbom) if e["type"] == "software_Package"]
-    (root,) = package["verifiedUsing"]
+    root, *archive = package["verifiedUsing"]
+    assert root["comment"] == PAYLOAD_ROOT_COMMENT
+    assert [one["comment"] for one in archive] in ([], [ARCHIVE_HASH_COMMENT])
     return str(root["hashValue"])
 
 
@@ -149,4 +152,5 @@ def test_wheel_without_payload_has_no_root(
     graph = _graph(sbom)
     assert not [e for e in graph if e["type"] == "software_File"]
     (package,) = [e for e in graph if e["type"] == "software_Package"]
-    assert not package.get("verifiedUsing")
+    stated = [one["comment"] for one in package.get("verifiedUsing", [])]
+    assert stated == ([ARCHIVE_HASH_COMMENT] if command == "wheel" else [])

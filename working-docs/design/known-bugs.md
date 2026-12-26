@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-03
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -61,13 +61,14 @@ lists its open entries first, ranked as described under
 | [AI model readers and metadata](known-bugs/ai-models-readers-and-metadata.md) | - | - | - | 32 | 9 | - | 41 | - |
 | [AI model readers and metadata, fixed](known-bugs/ai-models-readers-and-metadata-fixed.md) | - | - | - | - | - | - | - | 28 |
 | [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 4 | 3 | 10 | - | 17 | 21 |
-| [ID registry and identity](known-bugs/id-registry-and-identity.md) | - | 1 | - | - | 28 | 1 | 30 | 17 |
+| [ID registry and identity](known-bugs/id-registry-and-identity.md) | - | 1 | - | - | 27 | 1 | 29 | 18 |
 | [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 2 | 30 | - | 32 | 20 |
 | [Remote sources, Git LFS and datasets](known-bugs/remote-sources-lfs-and-datasets.md) | - | - | - | - | 26 | - | 26 | 12 |
-| [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 8 | 28 | - | 40 | 18 |
-| [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 22 | 2 | 30 | 9 |
+| [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 8 | 29 | - | 41 | 18 |
+| [Merging SBOMs](known-bugs/fragment-merges.md) | - | - | - | - | 6 | - | 6 | - |
+| [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 24 | 2 | 32 | 9 |
 | [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 10 | - | 12 | 12 |
-| **Total** | **-** | **1** | **8** | **53** | **163** | **3** | **228** | **137** |
+| **Total** | **-** | **1** | **8** | **53** | **171** | **3** | **236** | **138** |
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.
@@ -98,6 +99,8 @@ Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.
   Reading project, environment, lock-file and installed-package metadata;
   dependency versions and direct references; fragments and `loom merge`; the
   model-usage scan.
+- [Merging SBOMs](known-bugs/fragment-merges.md): Two elements of one id in
+  `loom merge` or a build with fragments.
 - [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md): The
   surfaces (CLI, GitHub Action, library, Hatchling hook) and wheel handling:
   options, output paths, signals and platform differences.

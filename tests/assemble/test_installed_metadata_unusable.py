@@ -3,22 +3,20 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""An installed package whose metadata file gives nothing
-(:mod:`pitloom.extract._installed_metadata`): a project's dependency stays
-without a version, an environment's package is left out, and one
-``installed-metadata-unusable`` line names the file on each route.
+"""An installed dependency of a project whose metadata file cannot be read:
+it stays in the SBOM, and one ``installed-metadata-unusable/package`` line names
+the file and what the package lacks.
 
-See also: tests/extract/test_installed_metadata.py (the look through the path)
-and tests/assemble/test_deps_resolution_pins.py (the version cascade).
+See also: tests/extract/test_env_left_out.py (``loom env``) and
+tests/core/test_core_metadata_text.py (a text that is not UTF-8).
 """
 
 from __future__ import annotations
 
 import errno
 import json
-import os
-import subprocess
-from contextlib import nullcontext
+import logging
+from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -26,21 +24,29 @@ from unittest import mock
 import pytest
 
 from pitloom import generate_project_sbom
-from pitloom.extract.env import read_environment
+from pitloom.core.internal_error import InternalError
+from pitloom.messages.metadata import (
+    METADATA_NO_NAME,
+    METADATA_NOT_UTF8,
+    warn_dependency_metadata_unread,
+)
 from tests._code_records import coded
 from tests._unreadable import refused
 
 pytestmark = pytest.mark.platform
 
-_CODE = "installed-metadata-unusable"
-_WHOLE = b"Metadata-Version: 2.1\nName: Loom.Dep\nVersion: 1.0\n"
-_DENIED = os.strerror(errno.EACCES)
-_MISSING = os.strerror(errno.ENOENT)
+_CODE = "installed-metadata-unusable/package"
+_WHOLE = b"""Metadata-Version: 2.1
+Name: Loom.Dep
+Version: 1.0
+License-Expression: MIT
+"""
+_REFUSED = "could not be opened"
+_NO_VERSION = "without a version"
+_VERSION_ONLY = "without a licence and authors from it"
 
 
-def _install(
-    site: Path, content: bytes | None, info: str = "loom_dep-1.0.dist-info"
-) -> Path:
+def _install(site: Path, content: bytes | None, info: str) -> Path:
     """The metadata file of an installed ``loom-dep`` holding *content*
     (``None``: not there)."""
     file = site / info / ("METADATA" if info.endswith("dist-info") else "PKG-INFO")
@@ -66,70 +72,80 @@ def _graph(tmp_path: Path, *dependencies: str) -> list[dict[str, Any]]:
     return [e for e in graph if e["type"] == "software_Package"]
 
 
-#: What the file holds, whether the system refuses it, and why it gives
-#: nothing: ``None`` for a whole one.
-_FILES: dict[str, tuple[bytes | None, bool, str | None]] = {
-    "refused": (_WHOLE, True, f"could not read ({_DENIED})"),
-    "missing": (None, False, f"could not read ({_MISSING})"),
-    "not-utf8": (_WHOLE + b"Summary: caf\xe9\n", False, "could not read ('utf-8' "),
-    "empty": (b"", False, "declares no "),
-    "whole": (_WHOLE, False, None),
+def _failing(file: Path, code: int) -> AbstractContextManager[Any]:
+    """Each read of *file* ends in the errno *code*, as a looped link
+    (``ELOOP``) or a bad disk (``EIO``) does; ``importlib.metadata`` lets
+    these through."""
+    real = Path.open
+
+    def opened(self: Path, *args: Any, **kwargs: Any) -> Any:
+        if self == file:
+            raise OSError(code, "no", str(self))
+        return real(self, *args, **kwargs)
+
+    return mock.patch.object(Path, "open", opened)
+
+
+#: What the file holds, how the read of it ends, and what the line says is
+#: wrong with it: ``None`` for no line.
+_FILES: dict[str, tuple[bytes | None, int | None, str | None]] = {
+    "refused": (_WHOLE, errno.EACCES, _REFUSED),
+    "looped": (_WHOLE, errno.ELOOP, _REFUSED),
+    "bad-disk": (_WHOLE, errno.EIO, _REFUSED),
+    "missing": (None, None, "no such file"),
+    "empty": (b"", None, METADATA_NO_NAME),
+    "no-name": (_WHOLE.replace(b"Name: Loom.Dep", b"Summary: x"), None, None),
+    "no-version": (_WHOLE.replace(b"Version: 1.0", b"Summary: x"), None, None),
+    "blank-version": (_WHOLE.replace(b"Version: 1.0", b"Version: "), None, None),
+    "whole": (_WHOLE, None, None),
 }
 
 
-@pytest.mark.parametrize("dependency", ["loom-dep", "Loom_Dep>=1", "loom-dep==1.0"])
+@pytest.mark.parametrize("info", ["loom_dep-1.0.dist-info", "loom_dep.egg-info"])
+@pytest.mark.parametrize("dependency", ["Loom_Dep>=1", "loom-dep==1.0"])
 @pytest.mark.parametrize("case", _FILES)
-def test_a_dependency_is_kept_without_a_version(
+def test_a_dependency_is_kept_and_what_it_lacks_is_said(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     case: str,
     dependency: str,
-) -> None:
-    """Named twice, said once; its version is not asked for when pinned."""
-    content, deny, why = _FILES[case]
-    file = _install(tmp_path / "site", content)
-    monkeypatch.syspath_prepend(str(tmp_path / "site"))
-    with refused(file, monkeypatch) if deny else nullcontext():
-        packages = _graph(tmp_path, dependency, f"{dependency}; python_version > '3'")
-    (found,) = [p for p in packages if p["name"].lower().startswith("loom")]
-    known = why is None or "==" in dependency
-    assert found.get("software_packageVersion") == ("1.0" if known else None)
-    said = [text for code, text in coded(caplog) if code == _CODE]
-    if known:
-        assert not said
-        return
-    (line,) = said
-    assert line.startswith(f"FILE={file}: {why}")
-    assert line.endswith("kept without a version")
-
-
-@pytest.mark.parametrize("case", _FILES)
-@pytest.mark.parametrize("info", ["loom_dep-1.0.dist-info", "loom_dep.egg-info"])
-def test_an_environments_package_is_left_out(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
-    case: str,
     info: str,
 ) -> None:
-    """pipdeptree lists no package without a name; one it lists (another
-    copy on the path) is not said to be left out."""
-    content, deny, why = _FILES[case]
+    """Named twice, said once, whether or not a pin gives the version."""
+    content, code, why = _FILES[case]
     file = _install(tmp_path / "site", content, info)
-    _install(tmp_path / "again", None, info)
-    monkeypatch.setattr("sys.path", [str(tmp_path / "site"), str(tmp_path / "again")])
-    listed = {"package": {"key": "loom-dep", "package_name": "loom-dep"}}
-    for tree in ([], [listed]):
-        result = subprocess.CompletedProcess([], 0, json.dumps(tree), "")
-        with (
-            refused(file, monkeypatch) if deny else nullcontext(),
-            mock.patch("subprocess.run", autospec=True, return_value=result),
-        ):
-            assert read_environment()[1] == tree
-    ((code, line),) = coded(caplog)  # none for the listed one
-    assert code == _CODE
-    # A whole copy's name is pipdeptree's to list: only the broken one is said.
-    named = tmp_path / "again" / info / file.name if why is None else file
-    assert line.startswith(f"FILE={named}: {why or 'could not read ('}")
-    assert line.endswith("package loom-dep left out of the SBOM")
+    monkeypatch.syspath_prepend(str(tmp_path / "site"))
+    ends: AbstractContextManager[Any] = nullcontext()
+    if code == errno.EACCES:
+        ends = refused(file, monkeypatch)
+    elif code is not None:
+        ends = _failing(file, code)
+    with ends:
+        packages = _graph(tmp_path, dependency, f"{dependency}; python_version > '3'")
+    (found,) = [p for p in packages if p["name"].lower().startswith("loom")]
+    pinned = "==" in dependency
+    known = pinned or case in ("whole", "no-name")
+    assert found.get("software_packageVersion") == ("1.0" if known else None)
+    lacks = _VERSION_ONLY if pinned else _NO_VERSION
+    assert coded(caplog) == (
+        []
+        if why is None
+        else [
+            (
+                _CODE,
+                f"FILE={file}: metadata of an installed package: {why}; "
+                f"the package is kept {lacks}",
+            )
+        ]
+    )
+
+
+def test_a_problem_that_is_not_an_unread_file_is_a_programming_error() -> None:
+    with pytest.raises(InternalError):
+        warn_dependency_metadata_unread(
+            logging.getLogger("x"),
+            file="f",
+            problem=METADATA_NOT_UTF8,
+            version_known=True,
+        )

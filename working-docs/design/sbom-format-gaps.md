@@ -139,8 +139,8 @@ declined or fixed entry with its outcome.
 - Format and version: mapping (G7 DP-006.1) to SPDX 3.0.1
 - Element or property: `dataset_DatasetPackage` `originatedBy`, `suppliedBy`
 - Fact to record: who published a dataset, which a Hub dataset owner is
-- Pitloom today: `publishedBy`; the rule reads `originatedBy`, so it stays
-  missing (an owner is not shown to be the originator)
+- Pitloom today: `publishedBy` (see FG-49); the rule reads `originatedBy`, so
+  it stays missing (an owner is not shown to be the originator)
 - Why imprecise: the mapping treats the two roles as one
 - Proposal: decide with the mapping's owner whether `publishedBy` counts, or
   add a way to state "publisher, originator unknown"
@@ -326,29 +326,29 @@ declined or fixed entry with its outcome.
 - Format and version: SPDX 3.0.1, Core and Software profiles
 - Element or property: the main `software_Package`; nearest are
   `software_downloadLocation` (a URL, with no digest or how it was chosen)
-  and `verifiedUsing` (here the Merkle root over the package's files, not a
-  hash of the archive)
-- Fact to record: for a wheel or sdist downloaded from a PyPI URL: the
-  release page and the file URL it was obtained from, the archive's file
-  name, its SHA-256 measured from the bytes and the SHA-256 the index
-  declared that it was verified against, why this file was chosen (the
-  wheel best matching the running environment, with how many other
-  compatible wheels were skipped; the latest release when the URL named
-  none), and the release's status (a pre-release, yanked and why)
-- Pitloom today: the file URL is the package's
-  `software_downloadLocation`, with the index's claim of it and of the
-  version on the main package (`download_url`, `version`; `Rule:
-  latest` when the URL named no version, `Rule: running-environment` for a
-  wheel picked among several); a version the URL spelled otherwise is the
-  run record's `asked`. Not recorded, as no element holds the value: the
-  release page, the archive's file name, its two SHA-256 values (the
-  download is still verified against the declared one), the wheel's tags,
-  the count of wheels passed over, and the release's status and yank
-  reason (said on stderr only, where a line exists)
-- Why imprecise: no property for a digest's evidence level (see FG-10,
-  FG-13), the reason a distribution was selected or a release's status.
-  The archive itself fits SPDX 3.0.1 `hasDistributionArtifact` to an
-  element of its own, not used yet (corrected 2026-12-21)
+  and `verifiedUsing` (the files' Merkle root and the archive's hash: two
+  `Hash` objects only their `comment` tells apart)
+- Fact to record: for a wheel or sdist downloaded from a PyPI URL: the release
+  page and the file URL it was obtained from, the archive's file name, its
+  SHA-256 measured from the bytes and the SHA-256 the index declared that it was
+  verified against, why this file was chosen (the wheel best matching the
+  running environment, of how many compatible; the latest release when the URL
+  named none), and the release's status (a pre-release, yanked and why)
+- Pitloom today: a yanked file's status and reason are a sentence in
+  `software_sourceInfo` (free text), with a `source_info` claim; the file URL is
+  `software_downloadLocation` and the archive's SHA-256 a second `Hash`, with
+  claims of both and of the version (`Rule: latest`, `Rule:
+  running-environment`); a version the URL spelled otherwise is the run
+  record's `asked`. Not recorded (no element holds it): the release page, the
+  wheel's tags, the wheels passed over, a pre-release status
+- Why imprecise: no property for a digest's evidence level (FG-10, FG-13), why a
+  file was selected or a release's status. Looked at for "yanked" and
+  "pre-release" (2026-12-25), none fits: `supportLevel` (`development`,
+  `noSupport`) and `validUntilTime` are the supplier's statements, which the
+  index does not make; `withdrawnTime` is of a vulnerability;
+  `LifecycleScopeType` scopes a relationship; `software_sourceInfo` and
+  `comment` are free text. `hasDistributionArtifact` fits the archive, not used
+  ([pypi-url-targets.md](../implementation/pypi-url-targets.md))
 - Proposal: a selection-reason or acquisition property and a release
   status, to SPDX [maintainer to add link and wording]
 - Evidence: `tests/assemble/test_generate_pypi_provenance.py`
@@ -485,7 +485,7 @@ name has no one spelling), FG-26 (nothing says why a field is absent) and
 FG-27 to FG-29 (a package's Python requirement, keywords and readme, which
 no property holds) are there too, FG-30 (a model file's framework),
 FG-31 (a dependency's declared requirement), FG-46 (a licence family),
-FG-47 (a rival value) and FG-48 (a file name that is not UTF-8).
+FG-47 (a rival value), FG-48 (a non-UTF-8 name), FG-49, FG-50 (datasets).
 
 FG-32 (no relationship marks a file as another serialisation of a model),
 FG-33 (no element says a directory is the model), FG-34 (no relationship

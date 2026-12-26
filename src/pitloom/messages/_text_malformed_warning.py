@@ -16,18 +16,33 @@ from __future__ import annotations
 
 import logging
 import os
+from collections.abc import Sequence
+from typing import Any
 
+from pitloom.core.internal_error import InternalError
+from pitloom.logging_config import once_path
 from pitloom.messages._emit import CodedValueError, emit
 from pitloom.messages._text_malformed import (
     ELEMENT_LINE,
     FILE_LINE,
+    IDENTITY_FILE_LINE,
+    IDENTITY_PACKAGE_LINE,
     LICENSE_LINE,
+    METADATA_FILE_LINE,
+    METADATA_FILE_UNSTATED_LINE,
+    METADATA_PACKAGE_LINE,
+    METADATA_PACKAGE_UNSTATED_LINE,
     MODEL_LINE,
+    NO_HEADERS_FILE_LINE,
+    NO_HEADERS_PACKAGE_LINE,
+    RECORD_LINE,
     REGISTRY_FILE_NAME_LINE,
     REGISTRY_NAME_LINE,
     REGISTRY_NAME_SKIPPED_LINE,
     SAME_SPELLING_LINE,
     TEXT_MALFORMED,
+    TEXT_MALFORMED_NO_HEADERS,
+    TEXT_MALFORMED_NOT_UTF8,
     TEXT_MALFORMED_REGISTRY,
 )
 
@@ -51,7 +66,7 @@ def warn_lone_surrogates(
             TEXT_MALFORMED,
             logging.WARNING,
             line=FILE_LINE,
-            once=f"text-malformed:{os.fspath(file)}" if once else None,
+            once=f"text-malformed:{once_path(file)}" if once else None,
             file=file,
         )
     else:
@@ -97,6 +112,95 @@ def warn_license_surrogates(log: logging.Logger, *, value: str, once: str) -> No
         line=LICENSE_LINE,
         once=once,
         license=value,
+    )
+
+
+def _subject(
+    file: str | os.PathLike[str] | None, package: str | None
+) -> dict[str, Any]:
+    """The one that is given: the Core Metadata *file*, or the installed
+    *package* it is of."""
+    if (file is None) is (package is None):
+        raise InternalError("Core Metadata is of a file or of a package")
+    return {"file": file} if package is None else {"package": package}
+
+
+def warn_metadata_not_utf8(
+    log: logging.Logger,
+    *,
+    file: str | os.PathLike[str] | None = None,
+    package: str | None = None,
+    unstated: Sequence[str] = (),
+) -> None:
+    """The one ``WARNING:`` on *log* that the Core Metadata *file* (as the
+    line names it), or that of the installed *package*, is not UTF-8,
+    ``[text-malformed/not-utf8]``; *unstated*: which of ``name`` and
+    ``version`` did not decode. Each caller says it once per file.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: Not one of *file* and
+            *package* is given.
+    """
+    values = _subject(file, package)
+    if unstated:
+        values["identity"] = " and ".join(unstated)
+        lines = (METADATA_FILE_UNSTATED_LINE, METADATA_PACKAGE_UNSTATED_LINE)
+    else:
+        lines = (METADATA_FILE_LINE, METADATA_PACKAGE_LINE)
+    line = lines[0 if package is None else 1]
+    emit(log, TEXT_MALFORMED_NOT_UTF8, logging.WARNING, line=line, **values)
+
+
+def warn_identity_replaced(
+    log: logging.Logger,
+    unstated: Sequence[str],
+    *,
+    file: str | os.PathLike[str] | None = None,
+    package: str | None = None,
+) -> None:
+    """The one ``WARNING:`` on *log* that *unstated* (``name``, ``version``)
+    of the Core Metadata *file*, or that of the installed *package*, holds
+    U+FFFD in a file that is UTF-8, ``[text-malformed/not-utf8]``.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: Not one of *file* and
+            *package* is given.
+    """
+    line = IDENTITY_FILE_LINE if package is None else IDENTITY_PACKAGE_LINE
+    values = _subject(file, package)
+    values["identity"] = " and ".join(unstated)
+    emit(log, TEXT_MALFORMED_NOT_UTF8, logging.WARNING, line=line, **values)
+
+
+def warn_metadata_no_headers(
+    log: logging.Logger,
+    *,
+    file: str | os.PathLike[str] | None = None,
+    package: str | None = None,
+) -> None:
+    """The one ``WARNING:`` on *log* that no header can be read in the Core
+    Metadata *file*, or that of the installed *package*,
+    ``[text-malformed/no-headers]``.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: Not one of *file* and
+            *package* is given.
+    """
+    line = NO_HEADERS_FILE_LINE if package is None else NO_HEADERS_PACKAGE_LINE
+    values = _subject(file, package)
+    emit(log, TEXT_MALFORMED_NO_HEADERS, logging.WARNING, line=line, **values)
+
+
+def warn_record_not_utf8(log: logging.Logger, *, package: str) -> None:
+    """The one ``WARNING:`` on *log* that the ``RECORD`` of the installed
+    *package* has a path in its ``.dist-info`` that is not UTF-8,
+    ``[text-malformed/not-utf8]``."""
+    emit(
+        log,
+        TEXT_MALFORMED_NOT_UTF8,
+        logging.WARNING,
+        line=RECORD_LINE,
+        package=package,
     )
 
 

@@ -19,11 +19,15 @@ from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3_bindings
 
+from pitloom.core.acquisition import Acquisition, ArchiveFile
 from pitloom.core.config import PitloomConfig
+from pitloom.core.file_hash import sha256_digest
 from pitloom.core.given_path import TypedPath
 from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.option_names import option_name
 from pitloom.core.spdx_type import compact_type
+from pitloom.core.wheel_canonical_name import SDIST_KIND, WHEEL_KIND
+from pitloom.core.wheel_dist_info import is_wheel_path
 from pitloom.export.hashes import sha256_of
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.id_registry import (
@@ -72,6 +76,16 @@ def archive_project_dir(
         warn_no_effect(subject, (option_name("project_dir"),), _PROJECT_DIR_NO_REGISTRY)
         return None
     return path
+
+
+def archive_file_of(path: Path, acquisition: Acquisition | None) -> ArchiveFile | None:
+    """The kind and SHA-256 of the wheel or sdist at *path*, read in chunks;
+    ``None`` for a project directory, and for a download, whose *acquisition*
+    holds them."""
+    if acquisition is not None or not path.is_file():
+        return None
+    kind = WHEEL_KIND if is_wheel_path(path) else SDIST_KIND
+    return ArchiveFile(kind=kind, sha256=sha256_digest(path).hex())
 
 
 def names_registry(

@@ -185,15 +185,16 @@ def _sdist(path: Path) -> Path:
 def test_a_renamed_sdist_gives_the_same_sbom(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
+    sdist = _sdist(tmp_path / "demo-1.0.tar.gz")
     first = generate_project_sbom(
-        _sdist(tmp_path / "demo-1.0.tar.gz"),
+        sdist,
         offline=True,
         provenance=_FULL,
         creation_metadata=_PINNED,
     )
     with caplog.at_level(logging.INFO):
         renamed = generate_project_sbom(
-            _sdist(tmp_path / "other.tar.gz"),
+            sdist.rename(tmp_path / "other.tar.gz"),
             offline=True,
             provenance=_FULL,
             creation_metadata=_PINNED,

@@ -36,10 +36,12 @@ from pitloom.assemble.spdx3._fragments_errors import (
     FragmentLicenseRangeError,
     FragmentMergeError,
 )
+from pitloom.assemble.spdx3._fragments_events import UnificationEvents
 from pitloom.assemble.spdx3._fragments_ids import mint_extra_id
 from pitloom.assemble.spdx3._fragments_license_ranges import (
     find_license_range_violations,
 )
+from pitloom.assemble.spdx3._fragments_lifecycle import read_lifecycle_class
 from pitloom.assemble.spdx3._fragments_load import (
     declared_profiles,
     fragment_file,
@@ -59,7 +61,11 @@ from pitloom.assemble.spdx3._fragments_props import (
     _paths_suffix_match,
     _signature,
 )
-from pitloom.assemble.spdx3._fragments_read import escaped_fragment, read_fragment_set
+from pitloom.assemble.spdx3._fragments_read import (
+    escaped_fragment,
+    fragment_files,
+    read_fragment_set,
+)
 from pitloom.assemble.spdx3._fragments_reference_types import raise_on_reference_types
 from pitloom.assemble.spdx3._fragments_refs import (
     _dangling_refs_for_object,
@@ -78,8 +84,6 @@ from pitloom.assemble.spdx3._fragments_unify import (
     _canonical_merge_key,
     _merge_fragment_set,
     _MergeIndex,
-    _record_unification,
-    _UnificationEvents,
 )
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
 from pitloom.assemble.spdx3._run_record_merge import fold_run_records
@@ -87,12 +91,12 @@ from pitloom.assemble.spdx3.provenance import build_unification_annotation
 from pitloom.core.annotation_id import annotation_id_prefix
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.config import FragmentConfig
-from pitloom.core.path_probe import is_missing_errno, is_regular_file
+from pitloom.core.path_probe import is_missing_errno
 from pitloom.export._spdx3_credentials import mask_object_values
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.logging_config import configure_logging
 from pitloom.messages import emit
-from pitloom.messages.files import DISCOVERY_USE, dir_unlistable_os_error
+from pitloom.messages.fragment_merges import say_relationship_both_kept
 from pitloom.messages.fragments import (
     FRAGMENT_MISSING,
     REQUIRED_MISSING_LINE,
@@ -116,7 +120,6 @@ __all__ = [
     "_SKIP_MERGE_PROPS",
     "_STRUCTURAL_TYPES",
     "_MergeIndex",
-    "_UnificationEvents",
     "_add_fragment_imports",
     "_add_model_sbom",
     "_as_element",
@@ -140,7 +143,6 @@ __all__ = [
     "_normalize_value",
     "_paths_suffix_match",
     "_raise_on_dangling_references",
-    "_record_unification",
     "_signature",
     "_canonical_merge_key",
     "_update_profile_conformance",
@@ -170,6 +172,12 @@ def _amend_relationships(exporter: Spdx3JsonExporter, index: _MergeIndex) -> lis
     own first; return the roots of *index* with a folded id as the one kept."""
     index.finish()
     folded = amend_relationships(exporter, merge=True, own_ids=index.own_relationships)
+    for one_id, other_id, prop in index.edges.said(
+        folded, exporter.object_set.obj_by_id
+    ):
+        say_relationship_both_kept(
+            log, spdx_id=one_id, other_id=other_id, prop=prop, merge=True
+        )
     index.conflicts.ids.relationships = folded
     return [folded.get(root, root) for root in index.roots]
 
@@ -254,7 +262,7 @@ def _add_fragment_imports(
 
 
 def _emit_unification_annotations(
-    events: _UnificationEvents,
+    events: UnificationEvents,
     main_doc: spdx3.SpdxDocument,
     exporter: Spdx3JsonExporter,
 ) -> None:
@@ -313,41 +321,6 @@ def _add_model_sbom(main_doc: spdx3.SpdxDocument, exporter: Spdx3JsonExporter) -
     main_doc.rootElement = root_elements
 
 
-def _is_fragment_file(path: Path) -> bool:
-    """Whether *path* is a regular file; so is one the system will not say:
-    its read then says why it is left out."""
-    try:
-        return is_regular_file(path)
-    except OSError:
-        return True
-
-
-def fragment_files(
-    fragments_dir: Path, *, shown: str | os.PathLike[str] | None = None
-) -> list[str]:
-    """The ``*.json`` files directly in *fragments_dir* (``loom merge``'s
-    input), as names relative to it, sorted by name: the order they merge
-    in, so an earlier name wins a unification.
-
-    Raises:
-        pitloom.messages.CodedOSError: The system refuses the listing
-            (``dir-unlistable``, naming *shown*, default *fragments_dir*),
-            which :meth:`pathlib.Path.glob` would take for an empty one.
-    """
-    try:
-        os.scandir(fragments_dir).close()
-    except OSError as exc:
-        if not is_missing_errno(exc):
-            named = fragments_dir if shown is None else shown
-            error = dir_unlistable_os_error(exc, directory=named, use=DISCOVERY_USE)
-            raise error from exc
-    return sorted(
-        f.relative_to(fragments_dir).as_posix()
-        for f in fragments_dir.glob("*.json")
-        if _is_fragment_file(f)
-    )
-
-
 def _load_fragment(
     fragment_path: Path,
     shown: str | os.PathLike[str],
@@ -374,6 +347,7 @@ def _load_fragment(
         return None
     escaped = escaped_fragment(fragment_set, shown)
     mask_object_values(escaped)
+    read_lifecycle_class(escaped)
     return escaped, frag_doc_id
 
 
@@ -428,8 +402,7 @@ def merge_fragments(
     main_doc_id = str(main_doc.spdxId) if main_doc and main_doc.spdxId else None
     if fragments:
         mask_object_values(exporter.object_set)
-    index = _MergeIndex(exporter, main_doc_id, ties=adopt_fragment_roots)
-    events: _UnificationEvents = {}
+    events: UnificationEvents = {}
     fragment_imports: list[spdx3.ExternalMap] = []
     unmet_required: list[str] = []
     profiles: set[str] = set()
@@ -446,10 +419,16 @@ def merge_fragments(
             if frag.required:
                 unmet_required.append(frag.path)
             continue
-        # Noted for every fragment before the first merge: which id is
-        # registry-pinned must not depend on the order.
-        index.note_source(str(fragment_file(project_dir, frag)), loaded[0].objects)
         loaded_fragments.append((frag, *loaded))
+    index = _MergeIndex(
+        exporter,
+        main_doc_id,
+        ties=adopt_fragment_roots,
+        fragments=[
+            (str(fragment_file(project_dir, frag)), part.objects)
+            for frag, part, _ in loaded_fragments
+        ],
+    )
     # Before an id folds: a merged SBOM may hold a fragment's id, joined.
     join_base_stubs(exporter.object_set, [part for _, part, _ in loaded_fragments])
 

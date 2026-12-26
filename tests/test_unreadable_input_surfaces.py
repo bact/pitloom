@@ -17,6 +17,7 @@ from __future__ import annotations
 import errno
 import io
 import os
+import pickle
 import sys
 import tarfile
 import zipfile
@@ -135,6 +136,14 @@ _CASES = [
     ("wheel --embed", "wheel", _FILE, _SBOM),
     ("generate", "wheel", _FILE, _SBOM),
     ("merge", "fragments", _DIR, _LIST),
+    *(
+        ("embed-wheel w.whl --project-dir", kind, code, why)
+        for kind, code, why in (
+            ("project-folder", _DIR, _LIST),
+            ("setup.py", _FILE, _META),
+            ("sdist", _FILE, _SBOM),
+        )
+    ),
 ]
 
 
@@ -154,7 +163,9 @@ def test_the_cli_says_one_coded_error_naming_the_input_as_typed(
     named, target = _put(tmp_path, kind)
     monkeypatch.chdir(tmp_path)
     argv = [*command.split(), named]
-    if command != "wheel --embed":
+    if command.startswith("embed-wheel"):
+        argv[1] = make_wheel(tmp_path / "w").relative_to(tmp_path).as_posix()
+    elif command != "wheel --embed":
         argv += ["-o", "o.json"]
     with refused(tmp_path / target, monkeypatch):
         run = run_cli(monkeypatch, capsys, *argv)
@@ -198,12 +209,58 @@ def test_the_library_raises_the_coded_error(
     code: str,
     kept: type[Exception],
 ) -> None:
-    """Still of the class the entry point documents, *kept*."""
+    """Still of the class the entry point documents, *kept*; an
+    :class:`OSError` is the one the system raised, and says so when copied."""
     named, target = _put(tmp_path, kind)
     with refused(tmp_path / target, monkeypatch), pytest.raises(kept) as caught:
         call(tmp_path / named)
     assert (code_of(caught.value), caplog.records) == (code, [])
     assert _DENIED in str(caught.value)
+    for error in (caught.value, pickle.loads(pickle.dumps(caught.value))):
+        assert (code_of(error), str(error)) == (code, str(caught.value))
+        if kept is OSError:
+            assert isinstance(error, PermissionError)
+            assert (error.errno, error.strerror) == (errno.EACCES, _DENIED)
+            assert os.path.abspath(error.filename) == str(tmp_path / target)
+
+
+def test_a_file_that_is_no_project_is_one_whether_or_not_it_opens(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Read access would not help: only an sdist's name is asked to open."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "pyproject.toml").write_text(_PYPROJECT, encoding="utf-8")
+    for name in ("pyproject.toml", make_wheel(tmp_path).name):
+        with refused(tmp_path / name, monkeypatch):
+            run = run_cli(monkeypatch, capsys, "project", name, "-o", "o.json")
+            assert (run.status, run.codes) == (1, ["project-not-found"])
+            with pytest.raises(FileNotFoundError) as caught:
+                read_project(tmp_path / name)
+        assert code_of(caught.value) == "project-not-found"
+
+
+def test_a_link_that_loops_is_as_one_that_dangles(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Nothing is at either: the listing of a directory raises for a loop
+    alone."""
+    if not CAN_SYMLINK:
+        pytest.skip("no symlink privilege")
+    monkeypatch.chdir(tmp_path)
+    runs = []
+    for target in ("gone", None):
+        for name in ("m.gguf", "pyproject.toml", "config.json"):
+            folder = tmp_path / f"{target}-{name}"
+            folder.mkdir()
+            (folder / name).symlink_to(target or name)
+            for command in ("model", "generate", "project"):
+                run = run_cli(monkeypatch, capsys, command, folder.name, "-o", "o.json")
+                assert run.status == 1 and len(run.codes) == 1
+                runs.append((name, command, run.codes))
+    assert runs[: len(runs) // 2] == runs[len(runs) // 2 :]
+    put_read(_F.SAFETENSORS, tmp_path / "None-m.gguf", "b.safetensors")
+    run = run_cli(monkeypatch, capsys, "model", "None-m.gguf", "-o", "o.json")
+    assert run.status == 0
 
 
 def test_an_odd_name_is_one_line(
@@ -321,7 +378,7 @@ def test_a_fragment_that_cannot_be_looked_at_is_left_out_as_unreadable(
     (tmp_path / "f.json").write_text("{}", encoding="utf-8")
     with (
         mock.patch(
-            "pitloom.assemble.spdx3.fragments.is_regular_file",
+            "pitloom.assemble.spdx3._fragments_read.is_regular_file",
             autospec=True,
             side_effect=PermissionError(errno.EACCES, _DENIED),
         ),

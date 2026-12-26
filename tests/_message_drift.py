@@ -112,6 +112,7 @@ SAMPLES: dict[str, object] = {
     "holder_type": "software_Package",
     "hosts": "files.pythonhosted.org",
     "again": "embed",
+    "identity": "name and version",
     "identity_part": "name",
     "text_encoding": "UTF-16",
     "install_name": "demo/a.py",

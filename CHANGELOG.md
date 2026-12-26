@@ -80,6 +80,16 @@ and this project adheres to
   ignored, with a `WARNING:` ([#901])
 - A merge keeps provenance holding a reason, technique, status or other word
   of a later Pitloom, with an `INFO:` for each fragment ([#917])
+- The docs site has the JSON Schema of each provenance statement at its marker
+  and a page for each term, at `provenance/` ([#926])
+- A licence file that gave no licence and a stated value passed over leave a source
+  outcome; a dependency's file read, only if it stops a conclusion ([#932])
+- The SBOM of a wheel or sdist file, local or from PyPI, holds the file's SHA-256,
+  a second `verifiedUsing` hash with `verified_using` claims ([#937])
+- `embed-wheel --sbom` warns when the SBOM states a SHA-256 of the wheel file,
+  which the embed changes ([#937])
+- The SBOM of a yanked PyPI file says so and why in `software_sourceInfo`, with a
+  `source_info` claim ([#937])
 
 ### Changed
 
@@ -123,8 +133,8 @@ and this project adheres to
 - Hugging Face Hub and PyPI URL provenance is written as claims; a PyPI
   package's download location is the file fetched; a Hub run's record states
   `hub_fetch_limit` and `hub_timeout` ([#715])
-- The SBOM of a PyPI file no longer states its release page, SHA-256, tags, the
-  count of other matching wheels or a yanked or pre-release status; a Hub request
+- The SBOM of a PyPI file no longer states its release page, tags, the
+  count of other matching wheels or a pre-release status; a Hub request
   that fails is a source outcome ([#715])
 - A PyPI, Git or Hugging Face URL over 2,048 characters or holding an invisible
   character is refused ([#715], [#826])
@@ -210,8 +220,8 @@ and this project adheres to
   file entry; the main package's is `Technique: merkle-root` ([#823])
 - `loom project` writes no Merkle root for a project with a Git LFS pointer
   among its files: that pointer's hash was not measured ([#823])
-- `loom merge` keeps a run record setting it does not know, with one `INFO:`
-  `[fragment-unsupported/setting]`, instead of dropping the record ([#825])
+- `loom merge` no longer drops a run record for a setting or default it does not
+  know: it keeps the setting, leaves out the default, with `INFO:` ([#825], [#930])
 - A `loom` run's caller and `hyperparameter.<key>` provenance is written as
   claims, none when no caller is found, but for `license_declared=`, which then
   names the script, not `unknown` ([#836], [#900])
@@ -329,6 +339,10 @@ and this project adheres to
   concluded, when its provenance names no source ([#923])
 - A credential in a licence address that a claim of a model, a dataset or a file
   states is warned of, and refused with `--refuse-url-credentials` ([#923])
+- Its `resolution` and `expansion` say what LicenseID changed in each licence of
+  an expression, by its place as written, not in the whole value ([#935])
+- `dependsOn`, `hasOptionalDependency` and `hasInput` are always
+  `LifecycleScopedRelationship`; a merge joins one of an older SBOM ([#936])
 
 ### Fixed
 
@@ -391,8 +405,6 @@ and this project adheres to
   distill`), the Hub's four in any letter case, beside a Hub tag's ([#820])
 - A base model or file format a library caller states has an `sbom-author`
   claim; base models that differ from the source's give a conflict ([#820])
-- A fragment's base models are left out, with a `WARNING:`, when several models
-  share the model's name and no ID registry tells them apart ([#820])
 - Credential masking keeps a `;` after `***`, and hides a `u:p@` that was shown
   when a secret parameter after it held a `/` ([#822])
 - The credential check of a build or a merge reads each value of a key given
@@ -415,8 +427,8 @@ and this project adheres to
 - An address in `codemeta.json` such as `http://www.apache.org/licenses/LICENSE-2.0`
   gives `Apache-2.0`, not the text `LICENSE-2.0` ([#867])
 - A URL or token credential in a statement written by 0.25.2 or older, also in
-  its prose or a key, or one that cannot be read, is warned about or refused
-  ([#869])
+  its prose or a key, or one of any release that cannot be read, is warned of or
+  refused ([#869], [#000])
 - A password hidden by escapes in a URL is masked in printed lines ([#869])
 - `loom merge` no longer fails with `[reference-not-found]`, depending on file
   order, when an input names, or is rooted at, an id that another input drops;
@@ -463,26 +475,43 @@ and this project adheres to
 - A setuptools project's link out of the project is no longer read into the SBOM
   as a model or a file beside one: it gets the `WARNING:` other backends give
   ([#924])
-- A project, sdist, wheel, model file or directory named for Pitloom that the
-  system refuses is `[file-unreadable]` or `[dir-unlistable]`, exit 1, no longer
-  an uncoded errno or a Hugging Face request ([#000])
-- A folder whose only model is refused or a link out of it ends with that cause,
-  not "not a model" ([#000])
-- An installed package whose `METADATA` is missing or unreadable no longer stops
-  `loom project`: kept without a version, or left out by `loom env`, with an
-  `[installed-metadata-unusable]` `WARNING:` ([#000])
-- A directory above a Hatchling `packages` path that cannot be listed is said
-  (`dir-unlistable`), no longer silence ([#000])
-- A dependency over a size or nesting cap is no longer also called an invalid
-  requirement ([#000])
-- `loom verify-wheel` fails a `.spdx3.json` entry saved as UTF-16 or UTF-32, as
-  `validate-wheel` does; both and `embed-wheel --sbom` say it is not UTF-8
-  (`file-unreadable/not-utf8`) and to save it as UTF-8 ([#000])
-- A local Croissant file, or a `config.json` or `tokenizer.json` beside a model,
-  that is not UTF-8 is `file-unreadable/not-utf8`, no longer `json-malformed`
-  ([#000])
-- A line about a model card or a Croissant file is said once, not once per model
-  that reads it ([#000])
+- `loom enrich --project-dir` of one of several models of one name is of that one,
+  its base models too; before, of the first. One that may be another is
+  refused, `[input-not-found/project-model]`; one the project has not is never
+  taken for a base model of its name ([#928])
+- `loom merge` compares every digest of a package, by what each is of: a lock
+  file's wheel is one with an SBOM that states its hash, and a Merkle root no
+  longer conflicts with a file's hash ([#931])
+- A merge keeps what the later of two packages of one id `contains` ([#931])
+- A merge keeps two versions of a package under one id apart when their digests
+  differ, whatever a third SBOM lists ([#931])
+- One byte that is not UTF-8 in an installed dependency's `METADATA` or `RECORD`
+  no longer ends the run; `METADATA`, also a wheel's or an sdist's, is read with
+  U+FFFD and a `WARNING:` ([#933])
+- Core Metadata behind a UTF-8 byte-order mark is read; text without any header
+  gives a `WARNING:`, `[text-malformed/no-headers]` ([#933])
+- `loom env` says which installed package pipdeptree passed over, and records it;
+  a package with no version has none, no longer an empty one ([#933])
+- A validation that got a sign-in or proxy page for an SPDX file says "not
+  checked" (`validation-network-failed/replaced`), never valid or invalid ([#934])
+- `loom fragment validate` codes a file it cannot read (`file-unreadable`) or that
+  holds no JSON object (`json-malformed`), and names every such file ([#934])
+- The `WARNING:` of a licence file that differs names the calling script, not
+  `pyproject.toml`, when a library caller changed the licence ([#935])
+- One licence beside a file's notice of another is `differs` in `no_conclusion`,
+  no longer `not-combined` ([#935])
+- A merge keeps apart two dependencies, base models or licences that share one
+  id but not their ends, or two relationship types; they became one ([#936])
+- A named file or folder that is refused, a Hatchling project's `src` too, is
+  `[file-unreadable]` or `[dir-unlistable]`, not an errno ([#000])
+- An installed dependency with a file or folder that is refused no longer stops
+  `loom project` or `loom env`; a `WARNING:` says what is lost ([#000])
+- An SBOM fragment in UTF-16 or UTF-32 is no longer merged: like any SBOM, it must
+  be UTF-8 ([#000])
+- JSON not in UTF-8 is `[file-unreadable/not-utf8]`: an SBOM in a wheel, which
+  `loom verify-wheel` fails, Croissant, `config.json` ([#000])
+- A line about a dependency over a cap, or a model card or Croissant file several
+  models share, is said once ([#000])
 - `--creation-tool` with `--no-creation-tool` is an error (exit 2); in a
   configuration `no-creation-tool` wins, with a `WARNING:` ([#000])
 - An option with nothing to act on is said: `--allow-mismatch` without `--sbom`,
@@ -491,7 +520,7 @@ and this project adheres to
   no longer "not valid"; a `codemeta.json` not read is said ([#000])
 - `embed-wheel --sbom` with several wheels: a refused SBOM is refused once, not
   once per wheel, and changes no wheel ([#000])
-- `loom generate -v` on a model prints what `loom model -v` prints; a card or
+- `loom generate -v` on a model prints what `loom model -v` prints; an
   `sbom-basename` `WARNING:` is said once ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
@@ -611,11 +640,21 @@ and this project adheres to
 [#914]: https://github.com/bact/pitloom/pull/914
 [#915]: https://github.com/bact/pitloom/pull/915
 [#916]: https://github.com/bact/pitloom/pull/916
-[#918]: https://github.com/bact/pitloom/pull/918
 [#917]: https://github.com/bact/pitloom/pull/917
+[#918]: https://github.com/bact/pitloom/pull/918
 [#921]: https://github.com/bact/pitloom/pull/921
 [#923]: https://github.com/bact/pitloom/pull/923
 [#924]: https://github.com/bact/pitloom/pull/924
+[#926]: https://github.com/bact/pitloom/pull/926
+[#928]: https://github.com/bact/pitloom/pull/928
+[#930]: https://github.com/bact/pitloom/pull/930
+[#931]: https://github.com/bact/pitloom/pull/931
+[#932]: https://github.com/bact/pitloom/pull/932
+[#933]: https://github.com/bact/pitloom/pull/933
+[#934]: https://github.com/bact/pitloom/pull/934
+[#935]: https://github.com/bact/pitloom/pull/935
+[#936]: https://github.com/bact/pitloom/pull/936
+[#937]: https://github.com/bact/pitloom/pull/937
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

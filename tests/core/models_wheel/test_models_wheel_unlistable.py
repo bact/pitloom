@@ -23,6 +23,7 @@ import os
 import sys
 import threading
 from collections.abc import Iterator
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -154,14 +155,62 @@ def test_a_directory_above_a_named_path_is_said_once(
 
 
 @pytest.mark.platform
-def test_a_forced_include_the_system_refuses_says_its_directory(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize("refuse", ["src", None])
+def test_a_forced_include_the_system_refuses_is_not_said_to_be_missing(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    refuse: str | None,
 ) -> None:
-    """Hatchling stops as if it were not there."""
-    root = _hatch_project(tmp_path, 'force-include = {"src/demo" = "demo"}')
-    with caplog.at_level(logging.WARNING), refused(root / "src", monkeypatch):
+    """Hatchling stops as if it were not there. The line gives the cause
+    alone, as another names the directory; one that is missing keeps
+    Hatchling's words, which name it."""
+    source = "src/demo" if refuse else "src/gone"
+    root = _hatch_project(tmp_path, f'force-include = {{"{source}" = "demo"}}')
+    held = refused(root / "src", monkeypatch) if refuse else nullcontext()
+    with caplog.at_level(logging.WARNING), held:
         _discovered(root)
-    assert [m.partition(":")[0] for m in _dir_warnings(caplog)] == ["DIR=src"]
+    assert [m.partition(":")[0] for m in _dir_warnings(caplog)] == (
+        ["DIR=src"] if refuse else []
+    )
+    (failed,) = [m for m in caplog.messages if "Hatchling file discovery failed" in m]
+    cause = failed.partition("discovery failed; ")[2]
+    if refuse:
+        assert cause == os.strerror(errno.EACCES)
+    else:
+        assert "not found" in cause and "gone" in cause
+
+
+@pytest.mark.platform
+@pytest.mark.parametrize(
+    ("name", "refuse"),
+    [("demo", "src"), ("Demo", "src/demo"), ("other", "src/demo"), ("two", "src/demo")],
+    ids=["above", "itself-by-pep-503", "not-there", "another"],
+)
+def test_the_default_package_the_system_refuses_is_why_none_is_found(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    name: str,
+    refuse: str,
+) -> None:
+    """With no ``packages``, Hatchling looks for the project's name in the
+    root and in ``src``, and says a refused one is not there."""
+    root = _hatch_project(tmp_path, "")
+    config = root / "pyproject.toml"
+    text = config.read_text(encoding="utf-8")
+    config.write_text(text.replace('"pkg"', f'"{name}"'), encoding="utf-8")
+    with caplog.at_level(logging.WARNING), refused(root / refuse, monkeypatch):
+        _discovered(root)
+    failed = [m for m in caplog.messages if "Hatchling file discovery failed" in m]
+    hidden = name.lower() == "demo"
+    assert [m.partition(":")[0] for m in _dir_warnings(caplog)] == (
+        [f"{_PREFIX}{refuse}"] if hidden else []
+    )
+    causes = [m.partition("discovery failed; ")[2] for m in failed]
+    assert [cause == os.strerror(errno.EACCES) for cause in causes] == (
+        [] if name == "two" else [hidden]
+    )
 
 
 @pytest.mark.platform
@@ -169,19 +218,22 @@ def test_a_path_that_only_its_own_look_refuses_is_named_itself(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A directory that lists but is not searchable names the path in it; a
-    file, which has no listing, none. Outside the block nothing is kept."""
-    (tmp_path / "src" / "a").mkdir(parents=True)
-    (tmp_path / "f").write_bytes(b"")
-    named = [str(tmp_path / "src" / "a"), str(tmp_path / "f")]
+    file, which has no listing, none. Nor is one above the project (``/home``
+    lists for few) the one that refused. Outside the block nothing is kept."""
+    root = tmp_path / "p"
+    (root / "src" / "a").mkdir(parents=True)
+    (root / "f").write_bytes(b"")
+    named = [str(root / "src" / "a"), str(root / "f")]
     denied = mock.Mock(side_effect=PermissionError(errno.EACCES, "denied"))
     monkeypatch.setattr(_models_wheel_unlistable, "stat_if_present", denied)
-    note_refused(named, tmp_path)
+    note_refused(named, root)
     with (
         caplog.at_level(logging.WARNING),
-        unlistable_with(tmp_path / "src" / "a", errno.EACCES, monkeypatch),
-        warn_unlistable_dirs(tmp_path),
+        unlistable_with(tmp_path, errno.EACCES, monkeypatch),
+        unlistable_with(root / "src" / "a", errno.EACCES, monkeypatch),
+        warn_unlistable_dirs(root),
     ):
-        note_refused(named, tmp_path)
+        note_refused(named, root)
     assert [m.partition(":")[0] for m in _dir_warnings(caplog)] == ["DIR=src/a"]
 
 

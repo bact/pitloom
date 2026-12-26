@@ -36,7 +36,6 @@ from tests.id_registry.package_ids_base import MAIN, build_doc, make_doc
 from tests.id_registry.package_ids_base import phantom as phantom_dep
 
 _SCOPED = "LifecycleScopedRelationship"
-_PLAIN = "Relationship"
 
 #: Hatchling's wheel of a project whose ``full`` extra lists ``demo[dev]``:
 #: the self-reference expanded into dev's requirements.
@@ -79,7 +78,7 @@ def test_edge_kind_per_dependency_and_no_self_package() -> None:
 
     sbom_json = build_doc(doc, None).to_json()
 
-    optional = (_PLAIN, "hasOptionalDependency", None)
+    optional = (_SCOPED, "hasOptionalDependency", None)
     required = (_SCOPED, "dependsOn", "runtime", None)
     assert _edges(sbom_json) == {
         "alpha": required,
@@ -111,7 +110,7 @@ def test_extra_only_direct_dependency_stays_optional(locked: list[str]) -> None:
     sbom_json = build_doc(doc, None).to_json()
 
     assert _edges(sbom_json)["urllib3"] == (
-        _PLAIN,
+        _SCOPED,
         "hasOptionalDependency",
         None,
         "extras: socks",
@@ -158,7 +157,7 @@ def test_self_reference_matches_expanded_wheel_on_every_route(
     }
 
     expected: dict[str, tuple[str, str, str | None, str | None]] = {
-        "eps": (_PLAIN, "hasOptionalDependency", None, "extras: dev, full")
+        "eps": (_SCOPED, "hasOptionalDependency", None, "extras: dev, full")
     }
     assert {route: _edges(run) for route, run in runs.items()} == dict.fromkeys(
         runs, expected
@@ -221,9 +220,9 @@ def test_only_required_edge_carries_scope(dep: str, scoped: bool) -> None:
     sbom_json = build_doc(make_doc(dependencies=[dep]), None).to_json()
 
     edge_type, _rel, scope, _comment = _edges(sbom_json)["foo"]
-    assert (edge_type, scope) == ((_SCOPED, "runtime") if scoped else (_PLAIN, None))
+    assert (edge_type, scope) == (_SCOPED, "runtime" if scoped else None)
     raw = [n for n in json.loads(sbom_json)["@graph"] if n.get("type") == edge_type]
-    assert any("scope" in n for n in raw) == scoped
+    assert ["scope" in n for n in raw] == [scoped]
 
 
 def test_completeness_kwarg_kept_on_optional_edge() -> None:
@@ -249,7 +248,7 @@ def test_completeness_kwarg_kept_on_optional_edge() -> None:
         if isinstance(o, spdx3.Relationship)
         and o.relationshipType == spdx3.RelationshipType.hasOptionalDependency
     ]
-    assert not isinstance(edge, spdx3.LifecycleScopedRelationship)
+    assert isinstance(edge, spdx3.LifecycleScopedRelationship) and not edge.scope
     assert (edge.relationshipType, edge.completeness, edge.comment) == (
         spdx3.RelationshipType.hasOptionalDependency,
         spdx3.RelationshipCompleteness.complete,
@@ -296,7 +295,7 @@ def test_dependency_ids_and_bytes_are_stable() -> None:
 
 def test_every_depends_on_edge_is_runtime_scoped_except_in_loom_env() -> None:
     """Required, locked and phantom edges from the main package are all
-    ``runtime``-scoped; ``loom env`` edges are plain: installed is not
+    ``runtime``-scoped; ``loom env`` edges state no scope: installed is not
     evidence of runtime use."""
     doc = make_doc(
         dependencies=["alpha==1.0"],
@@ -324,4 +323,4 @@ def test_every_depends_on_edge_is_runtime_scoped_except_in_loom_env() -> None:
         if e.get("relationshipType") == "dependsOn"
     ]
     assert len(env_edges) == 2  # root -> a, a -> b
-    assert {(e["type"], e.get("scope")) for e in env_edges} == {(_PLAIN, None)}
+    assert {(e["type"], e.get("scope")) for e in env_edges} == {(_SCOPED, None)}

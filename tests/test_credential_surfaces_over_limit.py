@@ -13,6 +13,7 @@ shows) and tests/export/test_spdx3_credentials_earlier.py.
 
 from __future__ import annotations
 
+import itertools
 import json
 from pathlib import Path
 
@@ -45,6 +46,7 @@ _ROUTES = ["merge", "embed-wheel-sbom"]
 
 
 def _text(schema: str, over: str, url: str) -> str:
+    """*url* in a statement of *schema*, *over* a limit."""
     return f'{{"n":{_OVER[over]},"schema":"{_SCHEMAS[schema]}","u":"{url}"}}'
 
 
@@ -86,21 +88,25 @@ def test_a_conflict_credential_is_masked_in_a_current_statement_only(
     assert (_S in graph[1]["statement"]) == (schema == "earlier")
 
 
+@pytest.fixture(
+    name="statement",
+    params=list(itertools.product(_SCHEMAS, _OVER, _SPELT)),
+    ids="-".join,
+)
+def _statement_text(request: pytest.FixtureRequest) -> str:
+    schema, over, spelling = request.param
+    return _text(schema, over, _SPELT[spelling])
+
+
 @pytest.mark.parametrize("route", _ROUTES)
-@pytest.mark.parametrize("spelling", sorted(_SPELT))
-@pytest.mark.parametrize("over", sorted(_OVER))
-@pytest.mark.parametrize("schema", sorted(_SCHEMAS))
 def test_each_mode_judges_a_statement_over_a_limit(
-    schema: str,
-    over: str,
-    spelling: str,
+    statement: str,
     route: str,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Warned of; refused, with the fingerprint that then accepts it."""
-    statement = _text(schema, over, _SPELT[spelling])
     isolate(tmp_path, monkeypatch)
     if route == "merge":
         (tmp_path / "fragments").mkdir()

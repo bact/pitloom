@@ -31,6 +31,11 @@ from pathlib import Path
 
 from packaging.utils import canonicalize_name
 
+from pitloom.core.core_metadata_text import (
+    CoreMetadataText,
+    decode_core_metadata,
+    say_core_metadata,
+)
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.core.project import ProjectMetadata
@@ -85,16 +90,15 @@ def _marker_filename(candidate_dir: Path) -> str:
     return "PKG-INFO" if candidate_dir.name.endswith(".egg-info") else "METADATA"
 
 
-def _read_marker_text(marker_path: Path) -> str | OSError:
-    """Read *marker_path* leniently, decoding with ``errors="replace"``
-    (as :mod:`pitloom.extract.wheel` decodes) so a
-    malformed/binary marker file never raises. Returns the ``OSError`` on a
-    genuine access failure."""
+def _read_marker_text(marker_path: Path) -> CoreMetadataText | OSError:
+    """*marker_path* as :func:`~pitloom.core.core_metadata_text
+    .decode_core_metadata` reads it, so a malformed/binary marker file never
+    raises. Returns the ``OSError`` on a genuine access failure."""
     try:
         raw = marker_path.read_bytes()
     except OSError as exc:
         return exc
-    return raw.decode("utf-8", errors="replace")
+    return decode_core_metadata(raw)
 
 
 def _warn_name(project_dir: Path, label: str, name: str | None) -> None:
@@ -182,12 +186,12 @@ def _evaluate_candidate_dir(
                 file=marker_name,
             )
         return None
-    text = _read_marker_text(marker_path)
-    if isinstance(text, OSError):
+    read = _read_marker_text(marker_path)
+    if isinstance(read, OSError):
         if not quiet:
-            _warn_unread(text, marker_path, project_dir)
+            _warn_unread(read, marker_path, project_dir)
         return None
-    msg = email.message_from_string(text)
+    msg = email.message_from_string(read.text)
     candidate_name = msg.get("Name") if field_declared(msg, "Name") else None
     if not candidate_name or (
         canonicalize_name(candidate_name) != canonicalize_name(resolved_name)
@@ -195,6 +199,8 @@ def _evaluate_candidate_dir(
         if not quiet:
             _warn_name(project_dir, label, candidate_name)
         return None
+    if not quiet:
+        say_core_metadata(log, read, file=str(marker_path))
     return _Candidate(marker_path=marker_path, label=label, message=msg)
 
 
@@ -372,12 +378,12 @@ def read_installed_metadata(
     not an expected absence; logged as a ``WARNING:`` unless *quiet*, never
     raised (installed metadata is always optional enrichment).
     """
-    text = _read_marker_text(marker_path)
-    if isinstance(text, OSError):
+    read = _read_marker_text(marker_path)
+    if isinstance(read, OSError):
         if not quiet:
-            _warn_unread(text, marker_path, marker_path.parent.parent)
+            _warn_unread(read, marker_path, marker_path.parent.parent)
         return None
-    return parse_marker_file(email.message_from_string(text), source, marker_path)
+    return parse_marker_file(email.message_from_string(read[0]), source, marker_path)
 
 
 def parse_marker_file(

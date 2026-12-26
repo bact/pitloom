@@ -23,8 +23,6 @@ from typing import Final
 from pitloom.messages._types import ASK_FIRST, Line, Message
 
 _SINCE: Final = "0.25.0"
-#: The release that first says an installed package's own metadata file.
-_SINCE_INSTALLED: Final = "0.26.0"
 #: What the user does not let an agent do.
 _NO_EDIT: Final = f"Do not edit the project for them; {ASK_FIRST}"
 #: What a build-only field leaves.
@@ -112,66 +110,21 @@ INSTALLED_NO_NAME_LINE: Final = Line(
     level="WARNING", template="DIR=%(dir)s: %(entry)s declares no name; ignored"
 )
 
-#: The metadata file of an installed dependency that gives no version, so
-#: the package has none: not read, or read and stating none.
-DEPENDENCY_UNREAD_LINE: Final = Line(
-    level="WARNING",
-    template="FILE=%(file)s: could not read (%(failure)s); package %(package)s "
-    "kept without a version",
-    since=_SINCE_INSTALLED,
-)
-DEPENDENCY_NO_VERSION_LINE: Final = Line(
-    level="WARNING",
-    template="FILE=%(file)s: declares no version; package %(package)s kept "
-    "without a version",
-    since=_SINCE_INSTALLED,
-)
-#: The metadata file of a package of a scanned environment that does not
-#: name it, so nothing lists it: not read, or read and stating no name.
-ENV_UNREAD_LINE: Final = Line(
-    level="WARNING",
-    template="FILE=%(file)s: could not read (%(failure)s); package %(package)s "
-    "left out of the SBOM",
-    since=_SINCE_INSTALLED,
-)
-ENV_NO_NAME_LINE: Final = Line(
-    level="WARNING",
-    template="FILE=%(file)s: declares no name; package %(package)s left out of "
-    "the SBOM",
-    since=_SINCE_INSTALLED,
-)
-
 INSTALLED_METADATA_UNUSABLE: Final = Message(
     code="installed-metadata-unusable",
     condition="unusable",
-    lines=(
-        NO_MARKER_LINE,
-        OTHER_NAME_LINE,
-        INSTALLED_NO_NAME_LINE,
-        DEPENDENCY_UNREAD_LINE,
-        DEPENDENCY_NO_VERSION_LINE,
-        ENV_UNREAD_LINE,
-        ENV_NO_NAME_LINE,
-    ),
+    lines=(NO_MARKER_LINE, OTHER_NAME_LINE, INSTALLED_NO_NAME_LINE),
     summary="A .dist-info or .egg-info directory in the project directory, "
     "read to complete the declared metadata, is not this project's: it has "
     "no METADATA (or PKG-INFO), or names no project or another one (a "
     "renamed project, a stale install). One whose file cannot be read says "
-    "file-unreadable, for the project metadata. Or the METADATA (or "
-    "PKG-INFO) of a package installed where Pitloom runs, asked for a "
-    "dependency's version or listed by 'loom env', is missing, not readable "
-    "or not UTF-8, or states no version (for 'loom env', no name).",
-    did="Ignored that directory: the SBOM takes nothing from it. An installed "
-    "dependency stays in the SBOM without a version, as one that is not "
-    "installed; 'loom env' leaves the package out, since pipdeptree lists no "
-    "package without a name. The line says which.",
+    "file-unreadable, for the project metadata.",
+    did="Ignored that directory: the SBOM takes nothing from it.",
     effect="thinner",
     actor="user",
     advice="Tell the user which directory was ignored and why, as the line "
     "says. A stale one is removed, or the project reinstalled (pip install "
-    "-e .), and the SBOM generated again; a package whose metadata file is "
-    "named is given read access or reinstalled (pip install "
-    "--force-reinstall). Do not delete or install anything "
+    "-e .), and the SBOM generated again. Do not delete or install anything "
     f"for them; {ASK_FIRST}",
     subject_key="DIR",
     since=_SINCE,

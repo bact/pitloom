@@ -195,8 +195,8 @@ beats the no-guess rule at an acceptable error rate.
 ## 6. What the installed environment can and cannot prove
 
 - **Installed is not used.** A package in `site-packages` gives a version, not
-  evidence that the project needs it at run time, so `loom env` edges stay
-  plain `Relationship` and list no extras or root authors.
+  evidence that the project needs it at run time, so `loom env` edges state
+  no `scope` and list no extras or root authors.
 - **Reaching an installed file by `RECORD`** can walk outside the dist-info
   (`..`); confined, but the read size grew from 500 characters to 256 KiB
   before it was.

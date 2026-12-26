@@ -18,9 +18,9 @@ value with no constant is never dropped silently nor forced into one: it
 is listed in :data:`UNMAPPED` and reported, each time it is met, in
 :attr:`ClaimRecords.unmapped`.
 
-The policy of where an outcome is recorded (always for a file of the
-root, for a dependency only when the file acted) is the caller's: these
-functions give one for every statement. :func:`conclusion_claims` gives the
+Where an outcome is recorded is the caller's to say: these functions give one
+for every statement; what the SBOM holds is the choice of
+:mod:`pitloom.extract._license_root_outcomes`. :func:`conclusion_claims` gives the
 records of the statements of one element with the ``sbom-tool`` claim of the
 licence concluded from them.
 

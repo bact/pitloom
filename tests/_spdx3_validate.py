@@ -39,13 +39,18 @@ def assert_spdx3_valid(*sbom_files: Path) -> None:
 
 
 def use_offline_model(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Make ``spdx3_validate.validate`` read the vendored model snapshot.
-
-    Covers code that calls ``spdx3_validate.validate(...)`` itself (the
-    ``fragment validate`` and ``validate-wheel`` commands).
+    """Make ``spdx3_validate`` read the vendored model snapshot: its
+    ``validate``, and the functions ``fragment validate`` and
+    ``validate-wheel`` call themselves
+    (:mod:`pitloom.cli.commands._spdx3_validation`).
     """
-    monkeypatch.setattr(
-        spdx3_validate,
-        "validate",
-        functools.partial(spdx3_validate.validate, model_dir=str(SPDX_MODEL_DIR)),
-    )
+    model = {"model_dir": str(SPDX_MODEL_DIR)}
+    core = spdx3_validate.core
+    for owner, name in (
+        (spdx3_validate, "validate"),
+        (core, "load_validation_data"),
+        (core.Document, "load"),
+        (core.Document, "from_text"),
+    ):
+        whole = getattr(owner, name)
+        monkeypatch.setattr(owner, name, functools.partial(whole, **model))

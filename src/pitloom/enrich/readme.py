@@ -65,7 +65,7 @@ from pitloom.extract.card_licence import (
     CardLicences,
     card_licences,
 )
-from pitloom.logging_config import field_loss_suffix
+from pitloom.logging_config import field_loss_suffix, once_path
 from pitloom.messages import Line, emit
 from pitloom.messages.files import (
     FILE_UNREADABLE_OUTSIDE_MODEL,
@@ -214,7 +214,7 @@ def _parse_frontmatter(
             CARD_MALFORMED,
             logging.WARNING,
             line=CARD_LINE if parser_limit(exc) is None else CARD_LIMIT_LINE,
-            once=f"card-malformed:{kind.label}:{shown}",
+            once=f"card-malformed:{kind.label}:{once_path(shown)}",
             file=shown,
             card=kind.label,
             failure=frontmatter_failure(text, exc),
@@ -254,7 +254,7 @@ def _read_card(
     except OSError as exc:
         if not is_missing_errno(exc):
             # Once: several models may share the card.
-            key = f"card-unreadable:{shown}"
+            key = f"card-unreadable:{once_path(shown)}"
             warn_file_unreadable(log, exc, file=shown, use=kind.use, once=key)
         return None
     text = raw[:MODEL_CARD_MAX_BYTES].decode("utf-8-sig", errors="replace")
@@ -297,7 +297,7 @@ def _say_outside(shown: str) -> None:
         FILE_UNREADABLE_OUTSIDE_MODEL,
         logging.WARNING,
         line=OUTSIDE_MODEL_LINE,
-        once=f"outside-model:{shown}",
+        once=f"outside-model:{once_path(shown)}",
         file=shown,
     )
 

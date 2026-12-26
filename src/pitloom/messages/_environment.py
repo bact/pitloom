@@ -80,5 +80,4 @@ ENVIRONMENT_UNREADABLE: Final = Message(
     since="0.25.0",
 )
 
-
 ENTRIES: Final = (ENVIRONMENT_UNREADABLE,)

@@ -85,6 +85,66 @@ def test_an_embedded_sbom_not_utf8_fails_its_wheel(
     assert not [line for line in done.err if wheel.name in line and line != errors[0]]
 
 
+_CYCLONEDX = '{"bomFormat": "CycloneDX", "specVersion": "1.5", "x": "d\u00e9mo"}'
+_SPDX_2 = '{"spdxVersion": "SPDX-2.3", "name": "d\u00e9mo"}'
+_XML = '<bom xmlns="http://cyclonedx.org/schema/bom/1.5">d\u00e9mo</bom>'
+_TAG_VALUE = "SPDXVersion: SPDX-2.3\nDocumentName: d\u00e9mo\n"
+
+
+@pytest.mark.usefixtures("offline_spdx3_validate")
+@pytest.mark.parametrize("command", ["verify-wheel", "validate-wheel"])
+@pytest.mark.parametrize(
+    "encoded",
+    [
+        ("utf-8", None),
+        ("utf-8-sig", None),
+        ("utf-16", _UTF_16),
+        ("utf-16-be", _UTF_16),
+        ("utf-32-le", _UTF_32),
+        ("latin-1", _UNKNOWN),
+    ],
+    ids=["utf8", "mark", "utf16", "utf16be", "utf32le", "latin1"],
+)
+@pytest.mark.parametrize(
+    "document",
+    [
+        ("s.json", _TEXT, True),
+        ("s.sbom", f"\r\n\t {_TEXT}", True),
+        # Its name alone says it is JSON.
+        ("s.spdx3.json", '["demo"]', None),
+        ("s.cdx.json", _CYCLONEDX, True),
+        ("s.spdx.json", _SPDX_2, True),
+        ("s.cdx.xml", _XML, False),
+        ("s.spdx", _TAG_VALUE, False),
+        ("s.bin", " ", False),
+    ],
+    ids=["spdx3", "blank-first", "named", "cdx", "spdx2", "xml", "tag-value", "blank"],
+)
+def test_json_not_utf8_is_refused_under_any_name(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    document: tuple[str, str, bool | None],
+    encoded: tuple[str, str | None],
+    command: str,
+) -> None:
+    """JSON's rule, so its formats alone: no XML and no tag-value document."""
+    member, text, judged = document
+    encoding, known = encoded
+    data = text.replace("demo", "d\u00e9mo").encode(encoding)
+    wheel = make_wheel(tmp_path, sboms={member: data})
+    done = run_cli(monkeypatch, capsys, command, wheel)
+    errors = [line for line in done.err if line.startswith("ERROR: ")]
+    if judged is not False and known:
+        shown = f"{wheel.name}/demo-1.0.dist-info/sboms/{member}"
+        assert (done.status, errors) == (
+            1,
+            [f"ERROR: loom {command}: FILE={shown}: {known}"],
+        )
+    else:
+        assert "file-unreadable/not-utf8" not in done.codes
+
+
 @pytest.mark.parametrize("kind", _BYTES)
 def test_an_sbom_to_embed_not_utf8_changes_no_wheel(
     tmp_path: Path,

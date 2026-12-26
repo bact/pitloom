@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 from pitloom import __main__
-from pitloom._sbom_document import refuse_broken_spdx3_member
+from pitloom._sbom_document import refuse_broken_member
 from pitloom._sbom_format import refuse_unusable_given_sbom
 from pitloom.assemble.spdx3._fragments_read import parse_fragment
 from pitloom.core.config_cascade import load_config_file
@@ -51,7 +51,7 @@ def _given(path: Path) -> None:
 
 
 def _embedded(path: Path) -> None:
-    refuse_broken_spdx3_member("a.spdx3.json", path.read_bytes(), "x.json")
+    refuse_broken_member("a.spdx3.json", path.read_bytes(), "x.json")
 
 
 #: Each reader and the documents it takes: a Croissant one has its own cap
@@ -81,6 +81,29 @@ def test_a_limit_of_the_parser_is_not_called_invalid_json(
             continue
         why = _FAR if text == _DIGITS else _NESTED
         assert said.endswith(f"x.json: JSON not parsed {use}; {why}")
+
+
+def test_fragment_validate_names_every_file_over_a_limit(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    said = {
+        "digits.json": (_DIGITS, f"JSON not parsed for the SBOM; {_FAR}"),
+        "deep.json": (_DEEP, f"JSON not parsed for the SBOM; {_NESTED}"),
+        "cut.json": ('{"n": ', "not valid JSON for the SBOM; "),
+    }
+    for name, (text, _) in said.items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["loom", "fragment", "validate", *said])
+    assert __main__.main() == 1
+    captured = capsys.readouterr()
+    assert not captured.out
+    lines = captured.err.splitlines()
+    for line, (name, (_, why)) in zip(lines, said.items(), strict=True):
+        assert line.startswith(f"ERROR: loom fragment validate: FILE={name}: {why}")
+        assert line.endswith(" [json-malformed]")
 
 
 @pytest.mark.parametrize(

@@ -1,0 +1,95 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: CC0-1.0
+
+# Which line goes with which record, from docs/metadata-provenance-reasons.md,
+# docs/metadata-provenance-source-outcomes.md and the conflict record pages.
+
+# A source outcome's reason -> its class and the codes that say it (one of).
+# No codes: silent by design, as the source outcome page says.
+reasons:
+  access-denied: {class: denied, codes: [download-network-failed]}
+  address-refused: {class: policy, codes: [url-unsafe, url-unsafe/hf-endpoint]}
+  download-network-failed: {class: fault, codes: [download-network-failed]}
+  download-timeout: {class: limit, codes: [download-timeout]}
+  entry-unsupported: {class: unable, codes: [lock-entry-unsupported]}
+  file-unreadable: {class: fault, codes: [file-unreadable, model-unreadable, installed-metadata-unusable/package]}
+  format-unsupported: {class: unable, codes: [model-unreadable]}
+  lfs-pointer: {class: reference, codes: [license-lfs-pointer]}
+  names-no-license: {class: inconclusive, codes: []}
+  near-miss: {class: inconclusive, codes: [license-ambiguous/near-miss]}
+  no-match: {class: inconclusive, codes: []}
+  no-reader: {class: unable, codes: [no-reader]}
+  outside-project: {class: policy, codes: [file-unreadable/outside-project, file-unreadable]}
+  over-hub-fetch-limit: {class: limit, codes: [over-cap]}
+  over-hub-timeout: {class: limit, codes: [download-timeout]}
+  over-license-file-limit: {class: limit, codes: [over-cap]}
+  over-model-extract-size: {class: limit, codes: [over-cap/model-extract-size]}
+  over-reader-field-limit: {class: limit, codes: [over-cap/reader-field-limit, installed-metadata-unusable/package]}
+  over-reader-model-limit: {class: limit, codes: [over-cap/reader-model-limit]}
+  partial-notice: {class: inconclusive, codes: [license-ambiguous/notice]}
+  reader-not-run: {class: policy, codes: [reader-unsafe, reader-unsafe/remote]}
+  several-texts: {class: inconclusive, codes: [license-ambiguous/several-texts]}
+  source-malformed: {class: fault, codes: [model-unreadable, json-malformed, installed-metadata-unusable/package]}
+  tie-unbroken: {class: inconclusive, codes: [license-ambiguous/tie]}
+  tool-incompatible: {class: unable, codes: [library-unusable]}
+  tool-missing: {class: unable, codes: [library-missing, license-db-missing]}
+  weights-undecoded: {class: unable, codes: []}
+
+# Codes whose line, in a run that writes an SBOM, always has a source outcome.
+always_outcome:
+  - over-cap/model-extract-size
+  - over-cap/reader-field-limit
+  - over-cap/reader-model-limit
+  - reader-unsafe
+  - model-unreadable
+  - no-reader
+  - lock-entry-unsupported
+  - installed-metadata-unusable/package
+
+# Codes whose line, in a run that writes an SBOM, has a conflict record.
+always_conflict:
+  - metadata-conflict
+  - dependency-pin-conflict
+  - fragment-conflict
+  - license-conflict/license-file
+  - lock-entry-conflict
+  - model-field-conflict/card-base-models
+
+# Further codes that may go with a conflict record.
+may_conflict:
+  - license-conflict
+  - license-ambiguous
+  - license-ambiguous/several-texts
+  - license-ambiguous/notice
+  - license-ambiguous/near-miss
+  - license-ambiguous/tie
+  - license-ambiguous/custom-text
+  - model-field-conflict/base-relation-tags
+  - credentials-unsafe/conflict-masked
+
+# A claim's kind of source -> the basis and the asserter it can have
+# (docs/metadata-provenance-terms.md). `none`: Pitloom's own determination.
+claims:
+  artifact-content: [[declared, originator], [declared, sbom-tool], [measured, sbom-tool]]
+  artifact-name: [[inferred, sbom-tool]]
+  build-backend: [[declared, originator]]
+  caller: [[declared, sbom-author]]
+  card: [[declared, originator]]
+  config: [[declared, sbom-author]]
+  core-metadata: [[declared, originator]]
+  environment: [[declared, originator], [measured, sbom-tool], [detected, sbom-tool]]
+  lock-file: [[declared, originator]]
+  manifest: [[declared, originator]]
+  package-file: [[declared, originator]]
+  pointer: [[declared, originator]]
+  registry: [[declared, originator], [declared, other-party], [detected, other-party], [inferred, other-party]]
+  none: [[inferred, sbom-tool], [measured, sbom-tool]]
+
+# The lines of a SHACL report that only frame what is wrong.
+relay_details:
+  - 'spdx3-validate: Severity: sh:Violation$'
+  - 'spdx3-validate: Source Shape:$'
+  - 'spdx3-validate: @prefix (sh|xsd): <http://www\.w3\.org/[\w/#]+> \.$'
+  - 'spdx3-validate: (\[\] )?sh:\w+ [\w:/<>.\[\] ]+ [;.]$'
+  - 'spdx3-validate: (Focus Node|Value Node|Result path): (-|<https://[\w./#-]+>)$'

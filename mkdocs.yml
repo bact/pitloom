@@ -12,6 +12,10 @@ edit_uri: edit/main/docs/
 copyright: Copyright &copy; 2026-present Arthit Suriyawongkul
 
 docs_dir: docs
+# The generated page of each schema marker and term, reached from
+# provenance/index.md and by its address.
+not_in_nav: |
+  /provenance/
 watch:
   - src/pitloom
 
@@ -25,6 +29,7 @@ nav:
   - Wheel SBOMs (PEP 770): wheel-sbom.md
   - Wheel SBOMs from Python: wheel-sbom-from-python.md
   - SBOM fragments: fragments.md
+  - Fragments of a later Pitloom: fragments-later-pitloom.md
   - Validate an SPDX 3 document: fragments-validate.md
   - Loom ID registry: id-registry.md
   - Loom ID registry, creating one: id-registry-create.md
@@ -60,6 +65,7 @@ nav:
       - How Pitloom reads a stated value: stated-values.md
       - Metadata provenance: metadata-provenance.md
       - Metadata provenance, terms: metadata-provenance-terms.md
+      - Metadata provenance, schemas: provenance/index.md
       - Metadata provenance, reasons: metadata-provenance-reasons.md
       - Metadata provenance, source outcomes: metadata-provenance-source-outcomes.md
       - Metadata provenance, run record: metadata-provenance-run-record.md

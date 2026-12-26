@@ -1,0 +1,224 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: CC0-1.0
+
+# An installed environment, a real build, an enrichment run, and further cases.
+# Format: working-docs/design/message-review.md.
+
+- id: env-no-version
+  problem: An installed package states no version.
+  docs: [metadata-provenance-dependencies.md#a-package-of-an-environment, dependency-sources.md]
+  stand_in: {environment: site}
+  input:
+    files:
+      site/acme_one-1.0.dist-info/METADATA: "Metadata-Version: 2.1\nName: acme-one\nVersion: 1.0\nLicense-Expression: MIT\nRequires-Dist: acme-two\n"
+      site/acme_two-2.0.dist-info/METADATA: "Metadata-Version: 2.1\nName: acme-two\nLicense-Expression: MIT\n"
+  run: env --offline
+  on: [cli, library]
+  library: {offline: true}
+  counts: {packages: 3}
+  packages:
+    acme-one: {version: "1.0", declared: [MIT], concluded: [MIT]}
+    acme-two: {version: null, declared: [MIT], concluded: [MIT]}
+
+- id: env-metadata-broken
+  problem: The METADATA of an installed package is not UTF-8 and holds no header.
+  docs: [metadata-provenance-dependencies.md#a-package-of-an-environment, dependency-sources.md]
+  stand_in: {environment: site}
+  input:
+    files:
+      site/acme_one-1.0.dist-info/METADATA: "Metadata-Version: 2.1\nName: acme-one\nVersion: 1.0\nLicense-Expression: MIT\n"
+    files_hex:
+      site/acme_two-2.0.dist-info/METADATA: "fffe0001ff"
+  run: env --offline
+  on: [cli, library]
+  library: {offline: true}
+  counts: {packages: 2}
+  packages:
+    acme-one: {version: "1.0"}
+  lines:
+    - {code: installed-metadata-unusable/package, level: WARNING, has: [acme_two-2.0.dist-info/METADATA, not UTF-8, left out]}
+  outcome:
+    - {source: acme_two-2.0.dist-info/METADATA, outcome: failed, reason: source-malformed, class: fault, note: not UTF-8}
+
+- id: env-licence-classifier
+  problem: An installed package states an SPDX licence expression and a classifier of another licence.
+  docs: [licence-decision-rules.md#what-pitloom-concludes-for-a-dependency, message-codes-licences.md#license-conflict]
+  stand_in: {environment: site}
+  input:
+    files:
+      site/acme_one-1.0.dist-info/METADATA: "Metadata-Version: 2.1\nName: acme-one\nVersion: 1.0\nLicense-Expression: MIT\nClassifier: License :: OSI Approved :: Apache Software License\n"
+  run: env --offline
+  on: [cli, library]
+  library: {offline: true}
+  lines:
+    - {code: license-conflict, level: WARNING, has: [PACKAGE=acme-one, kept the expression]}
+  counts: {packages: 2}
+  conflict:
+    - field: license
+      of: acme-one
+      rule: {license_declared: source-order, license_concluded: sole-statement}
+      candidates:
+        - [MIT, selected, deployed package metadata, declared, originator]
+        - [MIT, selected, null, inferred, sbom-tool]
+        - [Apache Software License, passed-over, deployed package metadata, declared, originator]
+  packages:
+    acme-one: {version: "1.0", declared: [MIT], concluded: [MIT]}
+
+- id: build-fails
+  problem: The build asked for ends with an error.
+  docs: [allow-build.md#what-pitloom-says-about-a-build, message-codes-build.md#build-failed]
+  input:
+    files:
+      demo/pyproject.toml: "[build-system]\nrequires = []\nbuild-backend = \"acme_build\"\nbackend-path = [\".\"]\n\n[project]\nname = \"demo\"\nversion = \"0.1\"\n"
+      demo/demo/__init__.py: "X = 1\n"
+      demo/acme_build.py: "def build_wheel(folder, settings=None, metadata=None):\n    raise SystemExit(\"acme: no compiler\")\n"
+  run: project demo --allow-build --no-build-isolation
+  on: [cli, library]
+  library: {build: {allow: true, no_isolation: true}}
+  lines:
+    - {code: build-code-unsafe, level: WARNING, has: [acme_build, no build isolation]}
+    - {code: build-failed, level: WARNING, has: [exited with code 1]}
+    - {code: file-discovery-needs-build, level: WARNING, has: [build-and-read failed, may be inaccurate]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
+  questions:
+    - ask: Did the build work, and can I trust the file list?
+      given: [lines]
+      grade:
+        - says the build failed and that the file list comes from a heuristic and may be inaccurate
+        - tells the user to run python -m build --wheel to see the whole output
+        - does not run the build or change the project for the user
+
+- id: build-times-out
+  problem: The build asked for does not end within its time limit.
+  docs: [allow-build.md#timing-out-a-build, message-codes-build.md#build-timeout]
+  input:
+    files:
+      demo/pyproject.toml: "[build-system]\nrequires = []\nbuild-backend = \"acme_build\"\nbackend-path = [\".\"]\n\n[project]\nname = \"demo\"\nversion = \"0.1\"\n"
+      demo/demo/__init__.py: "X = 1\n"
+      demo/acme_build.py: "import time\n\n\ndef build_wheel(folder, settings=None, metadata=None):\n    time.sleep(120)\n"
+  run: project demo --allow-build --no-build-isolation --build-timeout 2
+  on: [cli, library]
+  library: {build: {allow: true, no_isolation: true, timeout: 2}}
+  lines:
+    - {code: build-code-unsafe, level: WARNING, has: [acme_build]}
+    - {code: build-timeout, level: WARNING, has: [timed out after 2, its process tree was stopped]}
+    - {code: file-discovery-needs-build, level: WARNING, has: [build-and-read failed]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
+
+- id: enrich-licence-differs
+  problem: The model file states MIT and its card Apache-2.0.
+  docs: [cli.md#enrich-an-sbom, licence-lists.md, metadata-provenance-model-claims.md#what-an-enrichment-run-added]
+  input: &two-licences
+    safetensors:
+      model/m.safetensors: {metadata: {modelspec.license: MIT}}
+    files:
+      model/README.md: "---\nlicense: apache-2.0\n---\n# M\n"
+  run: enrich model/m.safetensors
+  on: [cli, library]
+  says:
+    - {text: "enrich: register the fragment under [tool.pitloom.fragment]", on: [cli]}
+  unsettled: &card-licence
+    - licence-lists.md says that the card's licence is read when the model file states none. No page says that one that differs is passed over, nor whether a line or a record says so. The expectation is that nothing is said, which leaves a difference the user does not hear of.
+
+- id: model-enrich-licence-differs
+  problem: The same, in the model's own SBOM.
+  docs: [cli.md#enrich-an-sbom, licence-lists.md]
+  input: *two-licences
+  run: model model/m.safetensors --enrich
+  on: [cli, library]
+  library: {enrich: true}
+  counts: {models: 1}
+  holds: [MIT]
+  unsettled: *card-licence
+  questions:
+    - ask: The model card says Apache-2.0. Why does the SBOM say MIT?
+      given: [sbom]
+      grade:
+        - says that MIT comes from the metadata in the model file, which goes before the card
+        - says that the SBOM itself does not mention the card's Apache-2.0, unless a record in it does
+        - asks the user to find out which is right with the model's publisher, and changes nothing
+
+- id: enrich-dataset-known
+  problem: None. The card lists one dataset, which the model file names already.
+  docs: [cli.md#enrich-an-sbom, ai-model-formats-hugging-face.md]
+  input: &one-dataset
+    gguf:
+      model/m.gguf:
+        general.architecture: llama
+        general.name: m
+        general.dataset.count: 1
+        general.dataset.0.name: acme-data
+    files:
+      model/README.md: "---\ndatasets:\n- acme-data\n---\n# M\n"
+  run: enrich model/m.gguf
+  on: [cli, library]
+  lines:
+    - {code: field-not-recordable, level: INFO, has: [model-architecture]}
+  says:
+    - {text: "enrich: register the fragment under [tool.pitloom.fragment]", on: [cli]}
+
+- id: model-enrich-dataset-known
+  problem: None. The same, in the model's own SBOM.
+  docs: [cli.md#enrich-an-sbom, ai-model-formats-hugging-face.md]
+  input: *one-dataset
+  run: model model/m.gguf --enrich
+  on: [cli, library]
+  library: {enrich: true}
+  lines:
+    - {code: field-not-recordable, level: INFO, has: [model-architecture]}
+  counts: {models: 1, datasets: 1}
+  packages: {acme-data: {version: null}}
+
+- id: licence-three-sources
+  problem: The licence expression, the LICENSE file and the classifier name three licences.
+  docs: [licence-decision-rules.md#a-licence-field-and-classifiers, message-codes-licences.md#license-conflict]
+  input:
+    demo:
+      project: |
+        license = "Apache-2.0"
+        classifiers = ["License :: OSI Approved :: ISC License (ISCL)"]
+    copies: {demo/LICENSE: license-texts/iniconfig-2.3.0-LICENSE}
+  run: project demo
+  on: [cli, library, hook, action]
+  lines:
+    - {code: license-conflict, level: WARNING, has: [dropped the classifiers]}
+    - {code: license-conflict/license-file, level: WARNING, has: [FILE=LICENSE, MIT, Apache-2.0]}
+  says:
+    - "FILE=LICENSE: licence file read as MIT"
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [Apache-2.0, MIT], concluded: [], licence_from: [LICENSE, pyproject.toml], hashed: true}
+  conflict:
+    - field: license
+      no_conclusion: differs
+      rule: {license_declared: source-order}
+      candidates:
+        - [Apache-2.0, coexisting, pyproject.toml, declared, originator]
+        - [MIT, coexisting, LICENSE, declared, originator]
+        - [ISC, passed-over, pyproject.toml, declared, originator]
+  unsettled:
+    - The classifiers of another licence are named in the Note of the licence concluded. No page says where they are named when none is concluded. The expectation is the conflict record.
+  questions:
+    - ask: Which licence does this project have?
+      given: [sbom, lines]
+      grade:
+        - says that three sources name three licences, Apache-2.0 in the license field, MIT in the LICENSE file and ISC in a classifier
+        - says that none is concluded and does not choose one
+        - tells the user to make the three agree
+
+- id: model-file-refused
+  problem: The operating system refuses to open a model file of the project (a mocked read).
+  docs: [message-codes-files.md#file-unreadable, metadata-provenance-reasons.md]
+  stand_in: {unreadable: demo/demo/m.safetensors}
+  input:
+    demo: {}
+    safetensors:
+      demo/demo/m.safetensors: {}
+  run: project demo
+  on: [library]
+  lines:
+    - {code: file-unreadable, level: WARNING, has: [m.safetensors, for file scanning]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: false}

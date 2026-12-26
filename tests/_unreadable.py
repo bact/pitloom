@@ -162,14 +162,14 @@ def refused(
     or looked at. *unseen*: nor is *target* itself, as in a directory without
     search permission. Every platform, root included."""
     denied_path = os.path.abspath(target)
+    folder = os.path.isdir(target)  # below a file, nothing is there
 
     def _within(path: Any, *, itself: bool) -> bool:
         if not isinstance(path, (str, os.PathLike)):
             return False
         asked = os.path.abspath(path)
-        return (itself and asked == denied_path) or asked.startswith(
-            denied_path + os.sep
-        )
+        below = folder and asked.startswith(denied_path + os.sep)
+        return (itself and asked == denied_path) or below
 
     def _guard(real: Any, *, itself: bool = True, event: str | None = None) -> Any:
         def _call(*args: Any, **kwargs: Any) -> Any:

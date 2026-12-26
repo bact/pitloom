@@ -108,15 +108,45 @@ def _confine(builder: WheelBuilder, project_dir: Path) -> None:
     metadata.hatch.config = hatch
 
 
-def _named_paths(builder: WheelBuilder) -> tuple[str, ...]:
-    """The paths *builder*'s settings name, absolute; none for settings
-    Hatchling refuses (it finds no package to ship), as the listing that
-    comes next raises the same."""
+def _default_paths(builder: WheelBuilder) -> list[str]:
+    """The files of the project's name Hatchling looks for when no setting
+    names a package to ship, absolute; none for a project with no usable
+    name, which the listing that comes next says."""
     try:
-        return (*builder.config.only_include, *builder.config.force_include)
+        core = builder.metadata.core
+        given = (core.raw_name, core.name)
     except (TypeError, ValueError) as exc:
         reraise_internal(exc)
-        return ()
+        return []
+    names = dict.fromkeys(map(builder.normalize_file_name_component, given))
+    return [
+        os.path.join(builder.root, *above, name, "__init__.py")
+        for name in names
+        for above in ((), ("src",))
+    ]
+
+
+def _note_refused_paths(builder: WheelBuilder, project_dir: Path) -> None:
+    """Have the directory said that hides a path *builder* looks for, which
+    Hatchling skips, or says it does not find
+    (:func:`~pitloom.core._models_wheel_unlistable.note_refused`).
+
+    Raises:
+        OSError: The system refuses a ``force-include`` source, or, when
+            Hatchling finds no package to ship, a place it looks for one:
+            that is why, not what Hatchling says.
+    """
+    try:
+        listed = (*builder.config.only_include,)
+        forced = (*builder.config.force_include,)
+    except (TypeError, ValueError) as exc:
+        reraise_internal(exc)
+        listed, forced = (), (*_default_paths(builder),)
+    note_refused(listed, project_dir)
+    refused = note_refused(forced, project_dir)
+    if refused is not None:
+        raise refused
+    # Else the listing that comes next raises what the settings did.
 
 
 def discover(
@@ -153,8 +183,7 @@ def discover(
             builder = WheelBuilder(str(project_dir))
             if in_remote_clone():
                 _confine(builder, project_dir)
-            # Hatchling skips, or says it does not find, one it may not see.
-            note_refused(_named_paths(builder), project_dir)
+            _note_refused_paths(builder, project_dir)
             return [
                 IncludedFile(
                     path=included_file.path,

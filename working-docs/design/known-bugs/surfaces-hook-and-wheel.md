@@ -45,6 +45,15 @@ entries come first; fixed entries stay in the last section for history.
 
 ### Found in review rounds, not yet prioritised
 
+- [ ] **A `site-packages` folder that cannot be listed is not said (S).** The
+  dependencies installed in it have no version, licence or author in the SBOM,
+  as if not installed (`importlib.metadata` skips the folder), and no line says
+  why. Fix: list each folder of `sys.path` once and say a refusal
+  (`dir-unlistable`). *Found 2026-12-25, review of #000.*
+- [ ] **A PDM project's package folder that cannot be listed under `src` gives
+  an empty file list without a line (S).** pdm-backend finds no package there
+  and lists nothing. Fix: as for Hatchling, give the places it looks in to
+  `note_refused` (`_models_wheel_pdm.py`). *Found 2026-12-25, review of #000.*
 - [ ] **`verify-wheel` compares no file hash (S).** `embed-wheel --sbom` warns
   when the SBOM lists a file of the wheel with another SHA-256 or SHA-512
   (`wheel-sbom-conflict`); `verify-wheel` on the same wheel later prints

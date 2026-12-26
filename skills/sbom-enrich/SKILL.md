@@ -67,13 +67,13 @@ PowerShell equivalents (5.1 has no `&&`).
 
 ## Contribute enrichment as a fragment, never by hand-editing
 
-Write inferred facts as a small, standalone SPDX 3 JSON **fragment** that
-Pitloom merges on the next run.
+Write inferred facts as a small SPDX 3 JSON **fragment** that Pitloom merges
+next run.
 
 Every inferred field's `comment` (or the fragment's `CreationInfo.comment`)
-must carry a claim string, so it is never confused with extracted metadata.
-`Source` is what you read; `Tool` is your own name and version, never another
-agent's (no date: the fragment's `created` holds it):
+must carry a claim string, to tell it from extracted metadata.
+`Source` is what you read; `Tool` is your name and version, never another
+agent's (no date: `created` has it):
 
 ```text
 Source: README.md | Kind: card | Asserter: ai-agent | Tool: <agent> <version> | Basis: inferred
@@ -92,7 +92,8 @@ wheel, `loom env`, an sdist, a third-party SBOM) never merges them,
 report the gaps, hand the drafted fragment(s) over unmerged, and say they were
 not merged. To put an enriched SBOM into a wheel, hand off to `sbom-generate` with
 `embed-wheel WHEEL --sbom <merged-sbom>`, both from the same source (else a
-`WARNING:`). With a lock or pin file, unless `use-lockfile = false`, a fragment
+`WARNING:`; the one on a pre-embed SHA-256 is expected). With a lock or pin
+file, unless `use-lockfile = false`, a fragment
 naming the base's elements fails the hook, so the wheel build, and
 `embed-wheel --project-dir` ("Troubleshooting").
 
@@ -135,8 +136,8 @@ Steps:
    - `loom enrich` cannot reproduce a base built with `--allow-build`:
      if file lists differ, the merge fails; say so, do not merge.
 
-   If `loom enrich` prints a `WARNING:` or `ERROR:`, the model is a stub, or
-   the frontmatter has a `license`, read `references/deterministic-pass.md`.
+   If `loom enrich` prints `WARNING:`, `ERROR:` or `FILE=`, the model is a stub or
+   the card has a `license`, read `references/deterministic-pass.md`.
 3. Read the project's `README.md` / model card **prose** and other local docs.
    Propose only fields for gaps step 2 left untouched. If the model's
    `ai_AIPackage` is a **stub** (its file's `Source outcome` is `refused` or

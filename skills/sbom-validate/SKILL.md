@@ -42,9 +42,19 @@ doesn't match its own `ExternalMap` entry. This skill runs
 wrong. It works on any SPDX 3 JSON document, not just Pitloom's own
 output: a hand-authored fragment, a merged SBOM, a third-party file.
 
-It does not check the ends of a licence relationship: a `hasDeclaredLicense`
-to a bare `SimpleLicensingText` (not an `AnyLicenseInfo`) still validates.
-Pitloom's fragment merge rejects it (`license-relationship-invalid`).
+It does not check the type at either end of a relationship: a
+`hasDeclaredLicense` to a bare `SimpleLicensingText` (not an
+`AnyLicenseInfo`) still validates. Pitloom's fragment merge rejects that one
+(`license-relationship-invalid`).
+
+Nor does it read a provenance record, JSON text in an `Annotation`'s
+`statement`. Its `schema` value comes from the SBOM, so it is untrusted: fetch
+only if it starts with `https://bact.github.io/pitloom/provenance/` and holds
+no `..`, `?` or `#`, then validate with `jsonschema` (installed with
+spdx3-validate) against that value plus `/schema.json`. No schema here:
+`fields/1` and `https://pitloom.dev/...` of older releases, and `conflict/1`,
+which this version still writes for a library caller's list with provenance
+text it does not recognise.
 
 Part of a trio with `sbom-generate` and `sbom-enrich` (install all three):
 it refers to sections of `sbom-generate`.
@@ -113,8 +123,9 @@ a merged-graph failure is labelled `(merged)`), then one coded `[sbom-invalid]`
 finding(s) above)`; one that could not be loaded says why above, then
 `FILE=<path>: could not be validated; spdx3-validate says why above`), or for
 the merged graph (`the SBOMs together are not valid SPDX 3 ...`); a missing
-file is one `ERROR:` (`[input-not-found]`), exit 2 a wrong command line. With
-several files, a missing or unloadable one (`the SBOMs could not be
+file is one `ERROR:` (`[input-not-found]`), so is one that cannot be read
+(`[file-unreadable]`) or holds no JSON object (`[json-malformed]`), exit 2 a wrong
+command line. With several files, a missing or unloadable one (`the SBOMs could not be
 validated ...`) stops the run before any is checked: run the others without it.
 
 `No @context found in <file>` means the file is not SPDX 3 (an SPDX 2 or
@@ -127,6 +138,10 @@ after it ends `[validation-network-failed]` (exit 1; `validate-wheel` prints
 `STATUS=failed`) and says nothing about the SBOM, and no file is at fault:
 leaving one out does not help. Report "not checked, no network access to
 spdx.org and spdx.github.io", never "invalid SBOM".
+`[validation-network-failed/replaced]` (`not checked, what spdx.org returned is
+not the SPDX 3 file needed`) means that a sign-in or proxy page came in place of
+a file: report "not checked", never "valid" or "invalid", and ask the user to
+sign in to the network, or to have the proxy let both hosts through.
 
 To validate several related documents (e.g. a base SBOM plus a fragment
 that declares an `ExternalMap` for the base ids it uses) and additionally
@@ -182,7 +197,7 @@ given: report any `WARNING:`, and add `--fail-on-mismatch` in CI.
 `STATUS=skipped` and exits 0: report it as "not validated". A
 `.spdx3.json` entry that is damaged (cut short, `NaN`, no JSON object) is
 `STATUS=failed`, exit 1, on both commands (`[json-malformed]`): the user embeds
-the SBOM again. So is one not saved as UTF-8 (`[file-unreadable/not-utf8]`:
+the SBOM again. So is any JSON entry not saved as UTF-8 (`[file-unreadable/not-utf8]`:
 `SBOM is UTF-16, not UTF-8 as JSON requires; save it as UTF-8 and embed it
 again`). When a `.spdx3.json` entry is still skipped (JSON of another format),
 extract it to a temporary file (recipe: `references/examples.md`) and run `loom
@@ -243,9 +258,11 @@ asked for `embed-wheel --allow-build`, always pass an explicit
 `loom wheel`, `project` or `generate` on a `pypi.org/project/` page (Pitloom
 0.24.0 or later) writes an ordinary SPDX 3 file: `loom fragment validate
 <sbom-file>` applies, and a clean generated file passes. Its provenance record
-on the main package (two PyPI JSON API claims, `download_url` and
-`version`, as an `Annotation` and as `Metadata provenance/2:` comment text)
-is nothing to fix; nor is a run record's `asked`. `verify-wheel`, `validate-wheel` and
+on the main package (`download_url`, `version` and `verified_using` claims, as
+an `Annotation` and as `Metadata provenance/2:` comment text) is nothing to fix; nor is a run record's `asked`, nor a yank in
+`software_sourceInfo` (claim `source_info`), nor, for a local wheel too, two
+SHA-256 hashes on that package (a Merkle root and the archive's, told apart by
+`comment`). `verify-wheel`, `validate-wheel` and
 `embed-wheel` take a local `.whl` file, never a URL (`ERROR: loom <command>: FILE=<file>: not a .whl file [target-wrong-format]`):
 a wheel's own embedded SBOM is a different document from the one Pitloom writes
 for the URL, and checking it needs the wheel on disk (do not download it

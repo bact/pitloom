@@ -121,8 +121,18 @@ def _nav_files(node: object) -> Iterator[str]:
 def test_nav_and_docs_pages_agree() -> None:
     config = yaml.safe_load((REPO_ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
     in_nav = set(_nav_files(config["nav"]))
-    on_disk = {p.name for p in (REPO_ROOT / "docs").glob("*.md")}
-    assert in_nav == on_disk
+    docs = REPO_ROOT / "docs"
+    on_disk = {p.name for p in docs.glob("*.md")}
+    # The generated pages of docs/provenance/ are reached from their index
+    # (``not_in_nav``); tests/scripts/test_published_claim_schemas.py holds
+    # them.
+    assert in_nav == on_disk | {"provenance/index.md"}
+    folders = {
+        page.relative_to(docs).parts[0]
+        for page in docs.rglob("*.md")
+        if page.parent != docs
+    }
+    assert folders == {"provenance"}
 
 
 @pytest.mark.parametrize(

@@ -22,7 +22,7 @@ values pages.
 | --- | --- | --- | --- |
 | [`file-discovery-conflict`](#file-discovery-conflict) | WARNING | Two different source files of a setuptools project map to the same path in the wheel (overlapping package_dir entries, for instance), so a build would keep only one of them; or two files of any project's list map to one path under a model directory (a force-include onto a file the package holds), a list no build writes. | 0.25.0 |
 | [`file-discovery-needs-build`](#file-discovery-needs-build) | WARNING | The project's wheel file list cannot be read from static configuration; only a build gives it: no static config the backend's discoverer reads, a build-backend no discoverer reads (the line names it as declared), uv_build overrides the heuristic does not read, a setup.py passing file-selection keywords as code, or Flit external-data with a version only importing the module gives. | 0.25.0 |
-| [`file-discovery-unusable`](#file-discovery-unusable) | WARNING | A build backend's file discoverer failed on the project's static configuration: its own error (in a downloaded repository its type only), static config it could not introspect, or setuptools finding several top-level packages or modules where it expects one. The lines after the failure say which fallback followed. | 0.25.0 |
+| [`file-discovery-unusable`](#file-discovery-unusable) | WARNING | A build backend's file discoverer failed on the project's static configuration: its own error (a refusal's cause alone; in a downloaded repository its type only), static config it could not introspect, or setuptools finding several top-level packages or modules where it expects one. The lines after the failure say which fallback followed. | 0.25.0 |
 
 ### `file-discovery-conflict`
 
@@ -86,10 +86,10 @@ values pages.
 
 - **Level**: WARNING.
 - **Means**: A build backend's file discoverer failed on the project's static
-  configuration: its own error (in a downloaded repository its type only),
-  static config it could not introspect, or setuptools finding several top-level
-  packages or modules where it expects one. The lines after the failure say
-  which fallback followed.
+  configuration: its own error (a refusal's cause alone; in a downloaded
+  repository its type only), static config it could not introspect, or
+  setuptools finding several top-level packages or modules where it expects one.
+  The lines after the failure say which fallback followed.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: With a fallback, listed the files the Hatchling heuristic
   finds, which may miss or add some; with none (no [project] table), listed no

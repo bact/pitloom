@@ -59,7 +59,7 @@ DETAIL_EXC = frozenset(
         "MarkerShapeError",
         "ParameterCountRejected",
         "HeaderBlockOverCap",
-        "_OverCap",
+        "ExpansionOverCap",
         "InvalidRequirement",
         "InvalidMarker",
         "InvalidSpecifier",
@@ -78,6 +78,7 @@ DETAIL_EXC = frozenset(
         "NotStopped",
         "ReportShapeError",
         "NotJsonNumber",
+        "DocumentsNotLoadedError",
     }
 )
 #: Exception classes that are programming errors or process control.

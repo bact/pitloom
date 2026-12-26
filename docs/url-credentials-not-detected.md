@@ -68,8 +68,8 @@ are not detected, so keep such credentials out of URLs:
 - A JSON statement's or a model's metadata *key* that is a credentialed URL
   (its values are read), but for a dataset's name in a claim key and, in a
   file given to `embed-wheel --sbom`, any key of a statement Pitloom writes
-  that is no scp-style address; and a JSON statement nested too deeply for
-  `json.loads` (a merged fragment can hold one).
+  that is no scp-style address; and a JSON statement that is not
+  Pitloom's own.
 - An `ssh` user name that looks like a value (`ssh://abcdeftokenvalue@host`) is
   only warned of, as a weak value.
 - A file name in a URL field that is scp-shaped (`meet-10:30@ab:c.txt`) is

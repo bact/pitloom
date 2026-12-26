@@ -11,15 +11,13 @@ See also: :mod:`pitloom.assemble.spdx3.deps` for the public facade and PyPI enri
 from __future__ import annotations
 
 import email
-import itertools
 import logging
 import re
 from collections.abc import Collection
 from importlib.metadata import PackageNotFoundError, distribution
-from typing import Final, Literal, cast
+from typing import Final, Literal
 
 from packaging.requirements import InvalidRequirement
-from packaging.utils import canonicalize_name
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._dep_declared_pin import (
@@ -46,15 +44,21 @@ from pitloom.assemble.spdx3.provenance import (
     ProvenanceEncoder,
 )
 from pitloom.core import claim as cm
+from pitloom.core.core_metadata_text import (
+    distribution_metadata_text,
+    say_core_metadata,
+)
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.models import build_pypi_purl
 from pitloom.core.pep508 import is_over_cap, parse_requirement
+from pitloom.core.placeholder_words import stated_version
 from pitloom.core.provenance import (
     ProvenanceConfig,
 )
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
+from pitloom.core.stated_licence import joined_tried
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._core_metadata_license import (
     core_metadata_licences,
@@ -62,8 +66,8 @@ from pitloom.extract._core_metadata_license import (
 )
 from pitloom.extract._dependency_licences import DependencyLicence
 from pitloom.extract._extract_utils import pkg_meta_get
-from pitloom.extract._installed_metadata import unusable_metadata
 from pitloom.extract.copyright_notices import COPYRIGHT_FIELD
+from pitloom.extract.env_left_out import unread_metadata
 from pitloom.extract.lock.common import is_same_version
 from pitloom.messages import emit
 from pitloom.messages.dependencies import (
@@ -75,7 +79,7 @@ from pitloom.messages.dependencies import (
     REQUIREMENT_INVALID,
     say_declared_placeholder,
 )
-from pitloom.messages.metadata import warn_installed_unusable
+from pitloom.messages.metadata import warn_dependency_metadata_unread
 
 #: Where a dependency's version came from (:func:`_resolve_version`): an
 #: exact pin of its requirement, the project's lock, or the environment
@@ -105,14 +109,6 @@ def list_entry(given: str | None, field: str, items: Collection[object] | None) 
     return given or (caller_list_entry(field) if items else "")
 
 
-def get_package_version(dep_name: str) -> str | None:
-    """*dep_name*'s installed version; ``None`` when its metadata file is
-    missing, refused or states none, for which
-    :func:`importlib.metadata.version` warns of a ``KeyError`` to come."""
-    metadata = distribution(dep_name).metadata
-    return cast("email.message.Message[str, str]", metadata).get("Version")
-
-
 def get_pkg_metadata(dep_name: str) -> email.message.Message[str, str]:
     """*dep_name*'s installed Core Metadata, parsed from its raw ``METADATA``
     (else ``PKG-INFO``, else an old single-file ``.egg-info``) text as the
@@ -120,14 +116,49 @@ def get_pkg_metadata(dep_name: str) -> email.message.Message[str, str]:
     :attr:`importlib.metadata.Distribution.metadata` dedents every
     multi-line value, which also strips a licence text's own indent when
     it starts with a blank line (the Apache ``LICENSE``)."""
-    dist = distribution(dep_name)
-    text = (
-        dist.read_text("METADATA")
-        or dist.read_text("PKG-INFO")
-        or dist.read_text("")
-        or ""
-    )
-    return email.message_from_string(text)
+    read = distribution_metadata_text(distribution(dep_name))
+    say_core_metadata(log, read, package=dep_name)
+    return email.message_from_string(read.text)
+
+
+def get_package_version(dep_name: str) -> str | None:
+    """The version the installed *dep_name*'s metadata states, as written;
+    ``None`` for none.
+
+    Raises:
+        importlib.metadata.PackageNotFoundError: It is not installed.
+    """
+    # A text that is not UTF-8 is not said here: get_pkg_metadata() reads the
+    # same file, and says it.
+    read = distribution_metadata_text(distribution(dep_name))
+    return email.message_from_string(read.text).get("Version")
+
+
+def _environment_version(dep_name: str) -> str | None:
+    """The version of the installed *dep_name*; ``None`` when it is not
+    installed, or its metadata states none or a placeholder."""
+    try:
+        version = stated_version(get_package_version(dep_name))
+    except PackageNotFoundError:
+        return None
+    return version if isinstance(version, str) and version.strip() else None
+
+
+def _say_unread(
+    pkg_meta: email.message.Message[str, str], dep_name: str, version: str | None
+) -> None:
+    """The ``WARNING:`` that the metadata file of the installed *dep_name*,
+    to be recorded with *version*, cannot be opened, if that is why
+    *pkg_meta* states nothing, not even a name."""
+    unread = None if pkg_meta_get(pkg_meta, "Name") else unread_metadata(dep_name)
+    if unread is not None:
+        file, problem = unread
+        warn_dependency_metadata_unread(
+            log,
+            file=file,
+            problem=problem,
+            version_known=version not in (None, UNKNOWN_VERSION),
+        )
 
 
 #: A PEP 508 name: letters, digits, ``.``, ``_`` and ``-``, starting and ending
@@ -277,37 +308,10 @@ def _resolve_version(
 
     if warn and declared.dropped is not None:
         say_declared_placeholder(log, dep_name, declared.dropped, said=memo)
-    installed = _installed_version(dep_name, said=memo if warn else None)
-    if installed is None:
-        return UNKNOWN_VERSION, None
-    return installed, VERSION_FROM_ENVIRONMENT
-
-
-def _installed_version(dep_name: str, *, said: set[str] | None) -> str | None:
-    """The version of *dep_name* in the environment Pitloom runs in;
-    ``None`` when it is not installed, or its metadata file does not give
-    one: that is said once per package in the memo *said* (``None``: not
-    said)."""
-    try:
-        found = get_package_version(dep_name)
-    except PackageNotFoundError:
-        return None
-    except UnicodeDecodeError:
-        found = None
-    if found is not None:
-        return found
-    key = f"installed-metadata:{canonicalize_name(dep_name)}"
-    if said is not None and key not in said:
-        said.add(key)
-        for unusable in itertools.islice(unusable_metadata("Version", dep_name), 1):
-            warn_installed_unusable(
-                log,
-                dep_name,
-                file=unusable.file,
-                failure=unusable.failure,
-                left_out=False,
-            )
-    return None
+    installed = _environment_version(dep_name)
+    if installed is not None:
+        return installed, VERSION_FROM_ENVIRONMENT
+    return UNKNOWN_VERSION, None
 
 
 # pylint: disable-next=too-many-arguments,too-many-locals
@@ -339,11 +343,12 @@ def _enrich_from_installed(
     text and licences."""
     try:
         pkg_meta = get_pkg_metadata(dep_name)
-    except (PackageNotFoundError, UnicodeDecodeError):
-        return set()  # not installed, or said where its version was asked for
+    except PackageNotFoundError:
+        return set()
 
-    installed_version = pkg_meta_get(pkg_meta, "Version")
     target_version = expected_version or dep_package.software_packageVersion
+    _say_unread(pkg_meta, dep_name, target_version)
+    installed_version = pkg_meta_get(pkg_meta, "Version")
     if (
         installed_version
         and target_version
@@ -398,10 +403,10 @@ def _enrich_from_installed(
         filled.add("originator")
 
     notices = _find_license_copyright(dep_name, pkg_meta)
-    if notices is not None:
-        dep_package.software_copyrightText = notices[0]
+    if notices.text is not None:
+        dep_package.software_copyrightText = notices.text
         if entries is not None:
-            entries[COPYRIGHT_FIELD] = notices[1]
+            entries[COPYRIGHT_FIELD] = notices.entry
         filled.add("copyright")
 
     origin = dependency_licence_origin(installed_source, dep_name)
@@ -409,21 +414,23 @@ def _enrich_from_installed(
         *core_metadata_license_with_source(pkg_meta, origin),
         core_metadata_licences(pkg_meta, origin),
     )
+    own = dist_licences(
+        dep_name,
+        pkg_meta,
+        metadata.value,
+        installed_source,
+        beside_stated=licence_settings.read_dependency_files,
+    )
     if apply_dependency_license(
         metadata,
-        dist_licences(
-            dep_name,
-            pkg_meta,
-            metadata.value,
-            installed_source,
-            beside_stated=licence_settings.read_dependency_files,
-        ),
+        own.files,
         dep_package,
         (creation_info, doc_name, doc_uuid),
         exporter,
         variant=licence_settings.variant,
         weak=weak,
         entries=entries,
+        tried=joined_tried(own.tried, notices.tried),
     ):
         filled.add("license")
 

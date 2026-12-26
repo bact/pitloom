@@ -46,6 +46,7 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
     "download_size": "536870912 B",
     "file_header_read": "on",
     "id_registry": "off",
+    "license_file_limit": "fixed",
     "license_variant": "only",
     "local_enrichment": "off",
     "lock_file_use": "on",
@@ -75,11 +76,16 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   `max-model-extract-bytes`; `model_reader` is `all` or `safe-only` (a wheel
   or Git route without `--trust-model-files`); `size_number_limit` is `fixed`
   (2^53-1, not a setting a user can change). `reader_field_limit` and
-  `reader_model_limit` are `fixed` too: each stands for the model readers'
-  built-in limits on one field or part of a model file, and on a whole
+  `reader_model_limit` are `fixed` too: they stand for the readers'
+  built-in limits, the first on one field or part of a file (a model file, or
+  the metadata headers of an [installed
+  package](metadata-provenance-dependencies.md)), the second on a whole
   model file ([the caps](ai-model-scan-limits-caps.md)); a
   [source outcome](metadata-provenance-source-outcomes.md) that gives one
-  as its reason names the limit reached in its `Note`. A run that reads a
+  as its reason names the limit reached in its `Note`. So is
+  `license_file_limit`, for the size of a licence file and the number read of
+  one package ([its records](metadata-provenance-licence-claims.md#a-source-that-gave-no-licence)).
+  A run that reads a
   Hugging Face Hub model adds the Hub route's two: `hub_fetch_limit`
   (`fixed`) and `hub_timeout`, the time one socket operation of each
   request Pitloom makes to the Hub may take, as in force (`30 s`; not the
@@ -143,7 +149,8 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   later merge can then put it in one record's scope again. A record reaches
   only the elements that came in with it: a scope naming an element outside its
   own fragment reaches none of it. A record that is not well formed (an unknown
-  key, a setting's value of the wrong shape, a forged default, an old plural
+  key, a setting's value of the wrong shape, a known default that breaks its
+  rules, an old plural
   key such as `settings`, `defaults` or `scope.elements`, no `scope`, or an id
   in `scope` with a control, invisible or non-ASCII space character or of over
   2048 characters) is not adopted: it is left out of the merge, no default
@@ -157,7 +164,12 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   adopted, the setting kept as written, and an `INFO:` with
   `[fragment-unsupported/setting]` names it (the first ten, when there are
   more). Its name is snake_case, of at most 64 characters, and its value
-  printable text of 1 to 2048; anything else is malformed. A new or changed key
+  printable text of 1 to 2048; anything else is malformed. A default of a
+  field this version knows no default of does not either: it is
+  [left out](fragments-later-pitloom.md#a-default-of-a-later-pitloom) of the merged record,
+  with an `INFO:` `[fragment-unsupported/default]`; if that leaves no default
+  for the hashes of files and models (its name was misspelt, say), the
+  `WARNING:` below says so too. A new or changed key
   is a new version of the schema. A valid record whose scope reaches none of
   its fragment's hashed files or models (an empty scope, or one naming only
   packages) is adopted; when no record of the fragment reaches one, those files
@@ -233,25 +245,31 @@ GitHub Action) and on every machine:
 
 A wheel or sdist that Pitloom downloaded from a PyPI URL
 ([SBOM from a PyPI URL](pypi-urls.md)) carries one more provenance record, on
-the main package, written last so that no other id changes. It holds two
-[claims](metadata-provenance.md#content-facts-the-claim-form) about two values
+the main package, written last so that no other id changes. It holds the
+[claims](metadata-provenance.md#content-facts-the-claim-form) about three values
 the main package holds because the file was downloaded: its
-`software_downloadLocation`, the exact URL of the file fetched, and its
-version as PyPI lists the release. They read, for example:
+`software_downloadLocation`, the exact URL of the file fetched, its
+version as PyPI lists the release, and the file's SHA-256 in `verifiedUsing`.
+They read, for example:
 
 ```text
 download_url: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/url | Asserter: other-party | Basis: declared
 version: Source: PyPI JSON API | Kind: registry | Location: #/info/version | Asserter: originator | Basis: declared | Rule: latest
+verified_using: Source: demo-1.0.0-py3-none-any.whl | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: content-hash | Basis: measured | Agrees: PyPI JSON API | Value: sha256:<hex> | Note: SHA-256 of the archive file
+verified_using: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/digests/sha256 | Asserter: other-party | Basis: detected | Value: sha256:<hex>
 ```
 
 - `Rule: running-environment`: the wheel was picked for the running
   environment over at least one other compatible wheel; `Rule: latest`: the
   URL named no version.
-- No entry holds a value of its own. The release page, the file's SHA-256
-  (measured, and checked against the one PyPI declares: a mismatch is
-  refused), a pre-release or yanked status, a wheel's tags and the count of
-  wheels passed over are in no element, so have no entry. The
-  run's `INFO:` lines say which release and wheel were read and a yank
+- `Note` and `Value` tell the file's hash from a wheel's Merkle root, which is
+  in `verifiedUsing` too. PyPI's is always the same: a mismatch is refused.
+- A yanked file: `software_sourceInfo` says so and why, with the entry
+  `source_info: Source: PyPI JSON API | Kind: registry | Location:
+  #/urls/0/yanked | Asserter: originator | Basis: declared`.
+- The release page, a pre-release status, a wheel's tags and the
+  count of wheels passed over are in no element, so have no entry. The
+  run's `INFO:` lines say which release and wheel were read
   ([Messages](pypi-urls.md#messages)).
 - When the URL names the project otherwise than PyPI was asked for it
   (`Flask_SQLAlchemy` or `DEMO` for `demo`), or spells the version
@@ -259,4 +277,4 @@ version: Source: PyPI JSON API | Kind: registry | Location: #/info/version | Ass
   for: `"asked": {"target": "<the URL without query and fragment>"}`, with
   `"version": "1.0"` when the version differs. Each is compared as text, as
   typed and as read.
-- `detail = "minimal"` keeps both.
+- `detail = "minimal"` keeps them all.

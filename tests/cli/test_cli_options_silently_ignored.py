@@ -57,7 +57,7 @@ def _here(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     _pyproject(tmp_path, "")
     empty = ProjectMetadata(name="env", version=None)
     monkeypatch.setattr(
-        "pitloom.assemble._generators_env.read_environment", lambda: (empty, [])
+        "pitloom.assemble._generators_env.read_environment", lambda: (empty, [], "")
     )
     (tmp_path / "p" / "d.csv").write_text("1\n", encoding="utf-8")
     for name in ("one", "two"):

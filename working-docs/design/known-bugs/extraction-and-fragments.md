@@ -74,23 +74,19 @@ the one list.
   it: merged elements get `creationInfo: ""` and a CreationInfo with no
   `@id`, so `loom fragment validate` fails, with or without annotations.
   Related to, but not the same as, the `_:CreationInfo0` entry above.
-- [ ] **Installed-dependency `METADATA` is read unlike a wheel's (S-M, needs
-  a decision).**
+- [ ] **Installed-dependency `METADATA` is read unlike a wheel's (S).**
   `deps_installed.get_pkg_metadata` reads text through `importlib.metadata`
-  (newlines translated, strict UTF-8): a CRLF `METADATA` gives a licence
-  text without CR where the wheel reader keeps it, and a non-UTF-8 one
-  raises `UnicodeDecodeError` and aborts the run (`ERROR: SBOM generation
-  failed: 'utf-8' codec can't decode ...`, exit 1; reproduced 2026-11-02). A
-  dist-info with no metadata file stays silent. Use the wheel's
-  `read_header_block` + `HeaderParser` (#286 review); that needs the bytes
-  through a public route to the dist-info (not its private `_path`), so it is
-  its own PR. Decide: abort as now, or read with replacement and one
-  `WARNING:`. Suggested for 0.23.0; not done in it.
+  (newlines translated): a CRLF `METADATA` gives a licence text without CR,
+  unlike a wheel's. The bytes need a public route.
+- [ ] **`loom env` states Pitloom's own copy of a package's metadata for
+  another environment (M, needs a decision).** With `VIRTUAL_ENV` or
+  `CONDA_PREFIX` set, pipdeptree describes that environment, and licence,
+  authors and description still come from the interpreter that runs Pitloom:
+  none, or another release's. Decide: read the described environment, or
+  describe Pitloom's own (`--python`).
 - [ ] **numpy licence text keeps one extra leading space per line (S).**
   meson-python folds `License:` with 9 spaces; `_unfolded` strips 8.
-  Whitespace-only lines are blank on every surface since #286; the extra
-  space stays (as
-  0.19.0). Stripping a writer's whole fold width needs telling it from the
+  Whitespace-only lines are blank on every surface since #286. Stripping a writer's whole fold width needs telling it from the
   text's own indent.
 - [ ] **`loom fragment validate A B` fails on two Pitloom documents whose
   `created` differ (S).** Two `loom.run` fragments, or two `loom model` SBOMs,
@@ -176,13 +172,9 @@ the one list.
   names (low).** An organisation first merges; a package first fails with
   `reference-type-invalid`.
   *Found 2026-12-25, a review.*
-- [ ] **`loom fragment validate` has an uncoded `ERROR:` for bad JSON (low).**
-  `ERROR: loom fragment validate: Invalid JSON in <file>: ...` carries no
-  `[code]`; `fragment-invalid` (stage `json`) fits. It
-  relays `sys.` advice. Also the merge's count
-  line is `INFO: merge: merged N fragment(s)` while its other lines say
-  `Merge: `: align in PR 16 or 17.
-  *Found 2026-11-23, stderr sweep of catalogue PR 15 (both pre-existing).*
+- [ ] **The merge's count line is `INFO: merge: ...` (low)**, while its other
+  lines say `Merge: `.
+  *Found 2026-11-23, stderr sweep of catalogue PR 15.*
 - [ ] **The Hatchling hook does not check `requires-python` for an overlong
   number (S).** `loom project` refuses it with an `ERROR:`; in a build,
   Hatchling itself reads the value first and ends with its own `ValueError:

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-07
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -82,7 +82,9 @@ that `spdx3-validate` refuses: each of its findings is one
 `ERROR: loom embed-wheel: spdx3-validate: <line>` line, then one coded line ends the run
 (`FILE=<file>: SBOM is not valid; no wheel was written [sbom-invalid]`), or
 [`[validation-network-failed]`](message-codes-network.md#validation-network-failed) when
-`spdx.org` could not be reached and the check did not run. A JSON
+`spdx.org` could not be reached and the check did not run
+([`/replaced`](message-codes-network.md#validation-network-failedreplaced) when
+a sign-in or proxy page came in place of a file). A JSON
 object in another format under another name is embedded, with a `WARNING:`
 that its name and version cannot be cross-checked
 ([`wheel-sbom-unusable`](message-codes-wheel-sboms.md#wheel-sbom-unusable)).
@@ -297,9 +299,11 @@ loom verify-wheel dist/*.whl --fail-on-mismatch
 - A `.spdx3.json` entry that is broken (cut short, empty, not JSON, holding
   `NaN`, or JSON that is not an object) is an `ERROR:` and `STATUS=failed` (exit 1,
   [`json-malformed`](message-codes-text.md#json-malformed)), with or without
-  `--fail-on-mismatch`; the other wheels are still checked. So is one that is
-  not UTF-8 (UTF-16, UTF-32, Latin-1), in the words `embed-wheel --sbom` uses
+  `--fail-on-mismatch`; the other wheels are still checked. So is any JSON entry
+  (SPDX 3, SPDX 2 or CycloneDX, whatever its name) that is not UTF-8 (UTF-16,
+  UTF-32, Latin-1), in the words `embed-wheel --sbom` uses
   ([`file-unreadable/not-utf8`](message-codes-files.md#file-unreadablenot-utf8)).
+  An XML or tag-value entry is not held to JSON's rule.
 - A non-conventional extension is a `WARNING:` only (exit 0,
   [`wheel-sbom-wrong-format`](message-codes-wheel-sboms.md#wheel-sbom-wrong-format)).
 - Several `sboms/` entries need `--sbom-filename` to pick one, else `ERROR:`
@@ -331,21 +335,23 @@ An embedded file in an unrecognised format prints a `WARNING:` and skips
 validation (exit 0, `STATUS=skipped`): unsupported is not invalid. A
 `.spdx3.json` entry that is not a JSON object is broken, not unsupported: an
 `ERROR:` (exit 1, `STATUS=failed`,
-[`json-malformed`](message-codes-text.md#json-malformed), or
-[`file-unreadable/not-utf8`](message-codes-files.md#file-unreadablenot-utf8) for
-one that is not UTF-8, as in `verify-wheel`). An invalid
+[`json-malformed`](message-codes-text.md#json-malformed)); so is a JSON entry of
+any name and format that is not UTF-8
+([`file-unreadable/not-utf8`](message-codes-files.md#file-unreadablenot-utf8)),
+as in `verify-wheel`. An invalid
 SBOM prints each finding of `spdx3-validate` once, as
 `ERROR: loom validate-wheel: spdx3-validate: <line>`, then one coded
 `ERROR: FILE=<file>: not valid SPDX 3 (<number> finding(s) above) [sbom-invalid]`
 line (`FILE=` names the SBOM as `<wheel>/<member>`), and the wheel is reported
 `STATUS=failed`; there is no empty `ERROR:` line. Without access to `spdx.org`
 and `spdx.github.io` the SBOM is not checked: also `STATUS=failed`, with
-[`[validation-network-failed]`](message-codes-network.md#validation-network-failed).
+[`[validation-network-failed]`](message-codes-network.md#validation-network-failed),
+or `[validation-network-failed/replaced]` when a sign-in or proxy page answered.
 
 ## Package hash
 
 The package element's `verifiedUsing` holds a SHA-256 Merkle root over the
-wheel's payload. What it covers follows the SBOM type:
+wheel's payload, with a comment that says so. What it covers follows the SBOM type:
 
 - **Analyzed** (`loom wheel`, `generate <whl>`, `embed-wheel` without a
   project directory, `wheel --embed`): the wheel as built.
@@ -356,10 +362,23 @@ wheel's payload. What it covers follows the SBOM type:
   different things.
 - **Build** with `embed-wheel --project-dir`: the wheel as built, so it can
   differ from the hook's root for the same wheel.
-- An **sdist** (`loom project <sdist>`): none. The package element has no
-  `verifiedUsing`; each file of the archive keeps its own hashes.
+- An **sdist** (`loom project <sdist>`): no root. Each file of the archive
+  keeps its own hashes.
 
-Its provenance entry says that Pitloom computed it: `verified_using`,
+The SBOM of a wheel or sdist file, local or from a [PyPI
+URL](pypi-urls.md#what-the-sbom-records), also has the SHA-256 of the file
+itself, after the root, with the comment `SHA-256 of the archive file`: the one
+to compare with `sha256sum`. Its provenance entry names a local file by its
+kind (`Source: wheel` or `sdist`), as a renamed file gives the same SBOM.
+Embedding changes the wheel, so:
+
+- the SBOM `embed-wheel` (without `--sbom`) or `wheel --embed` makes, and its
+  `-o` copy, have no such hash;
+- an SBOM given with `embed-wheel --sbom`, or to `embed_sbom_in_wheel()`, that
+  states a SHA-256 of the wheel file is embedded as it is, with one `WARNING:`
+  ([`wheel-sbom-conflict`](message-codes-wheel-sboms.md#wheel-sbom-conflict)).
+
+The root's provenance entry says that Pitloom computed it: `verified_using`,
 `Asserter: sbom-tool | Method: derived | Technique: merkle-root | Basis:
 measured`, with no `Source` (it is made from the files' hashes).
 

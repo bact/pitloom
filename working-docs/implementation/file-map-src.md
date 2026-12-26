@@ -54,13 +54,13 @@ pitloom/
 │       │   │   ├── _fragments_props.py  # Property compare and merge helpers
 │       │   │   ├── _fragments_read.py  # Read one SPDX 3 JSON-LD fragment file into an object set
 │       │   │   ├── _fragments_refs.py  # Referential-integrity check of a merged graph
-│       │   │   ├── _fragments_same_name.py  # Lineage of an enrichment of one of several models of a name, left out
 │       │   │   ├── _fragments_unify.py  # Fragment entity unification and deduplication
 │       │   │   ├── _license_record.py  # Its Annotation, and a fragment's conclusion in it
 │       │   │   ├── _license_elements.py  # The one place a licence value becomes a licence element
 │       │   │   ├── _licensing_profiles.py  # Licensing profiles a graph needs in profileConformance
 │       │   │   ├── _main_authors.py  # Main package authors as originatedBy Agents
 │       │   │   ├── _package_ids.py  # Registry pre-resolution of packages
+│       │   │   ├── _project_model_ids.py  # The id of each model in a project's SBOM, found without building it
 │       │   │   ├── _reserved_ids.py  # Registry-held ids a document's mints skip
 │       │   │   ├── _provenance_encoders.py  # Provenance encoder and payload builders
 │       │   │   ├── ai.py  # AI model element assembly facade
@@ -85,6 +85,7 @@ pitloom/
 │       │   ├── _generators_wheel.py # Built-wheel (Analyzed) SBOM generator
 │       │   ├── _model_enrich.py # Model enrichment fragment generator (enrich_model), project document id
 │       │   ├── _model_generator.py # Model SBOM generator (generate_model_sbom)
+│       │   ├── _model_in_project.py # Which model of a project a file is, and its id there
 │       │   ├── _model_local.py # Local model file read, hash and registry lookup both model generators share
 │       │   └── __init__.py  # Public assemble facade and generate() entrypoint
 │       ├── cli/                    # CLI: argparse, options, dispatch
@@ -146,6 +147,7 @@ pitloom/
 │       │   ├── config.py  # PitloomConfig facade and re-exports
 │       │   ├── config_cascade.py  # ConfigOverrides + the one [tool.pitloom] cascade every surface resolves through; resolve_fetch_policy()
 │       │   ├── content_type_config.py # [tool.pitloom.content-type] settings
+│       │   ├── core_metadata_text.py  # METADATA/PKG-INFO that is not UTF-8: decode_core_metadata(), installed_files()
 │       │   ├── creation.py  # CreationMetadata (creator / timestamp)
 │       │   ├── credential_policy.py  # URL credential fingerprint; CredentialPolicy: which values a run accepts
 │       │   ├── dataset_hash.py  # Hash a dataset path: file SHA-256 or directory Merkle root
@@ -182,6 +184,7 @@ pitloom/
 │       │   ├── pep508.py  # Every PEP 508 requirement and marker Pitloom parses
 │       │   ├── no_effect.py  # warn_no_effect(): the one "has no effect" WARNING: shape
 │       │   ├── requirements.py  # Requires-Dist strings of a built wheel: names canonicalised, extras tagged
+│       │   ├── _extra_expansion.py  # An extra naming the project's own extras, expanded: Expansion
 │       │   ├── project.py  # ProjectMetadata, ProjectFile
 │       │   ├── provenance.py  # ProvenanceConfig, provenance-string parser, builders and sanitiser
 │       │   ├── scalar_text.py  # The one spelling of a scalar as text
@@ -192,7 +195,8 @@ pitloom/
 │       │   ├── url_masking/  # URL credentials: masking, the detector, the temporary Git checkout (__init__.py: public functions; _detect.py: detector; _hits.py: what it reads; _mask.py: masker; _tokens.py: token shapes; _userinfo.py: user information rule; _params.py: secret parameters; _scan.py: masker's scanner; _urls.py: detector's URL scanner)
 │       │   ├── walk_rules.py  # Rules shared by every project file walk
 │       │   ├── warning_capture.py  # The one lock on Python's warning state; per-thread warning recorder
-│       │   └── wheel_dist_info.py  # A wheel's own .dist-info: resolve_own_dist_info(), wheel_members(), open_wheel_zip(), WheelRefused
+│       │   ├── wheel_dist_info.py  # A wheel's own .dist-info: resolve_own_dist_info(), wheel_members(), open_wheel_zip(), WheelRefused
+│       │   └── wheel_metadata.py  # read_metadata_headers(): the headers of a wheel's METADATA
 │       ├── enrich/                 # Local README/model-card frontmatter enrichment
 │       │   ├── base.py  # Enricher protocol + run_enrichers_for_models()
 │       │   └── readme.py  # README.md/MODEL_CARD.md YAML frontmatter enricher
@@ -233,6 +237,7 @@ pitloom/
 │       │   ├── dependency_authors.py  # A dependency's originators from its author/maintainer fields
 │       │   ├── binary.py  # Bundled third-party binary ("phantom dependency") detection
 │       │   ├── env.py  # Deployed SBOM: installed-environment dependency tree
+│       │   ├── env_left_out.py  # Deployed SBOM: the installed packages pipdeptree passes over
 │       │   ├── _license_root_list.py  # Several License:: classifiers, each a declared licence
 │       │   ├── _license_root_record.py, _license_root_sides.py, _license_root_statements.py  # The one conflict record of a package's licences
 │       │   ├── card_licence.py  # The license of a model card, one or a list

@@ -21,9 +21,11 @@ from pitloom.assemble.spdx3.creation_info import (
     parse_iso_datetime,
     to_spdx3_datetime,
 )
+from pitloom.assemble.spdx3.provenance_acquisition import yanked_text
 from pitloom.assemble.spdx3.provenance_git import add_git_state
 from pitloom.core.document import DocumentModel
 from pitloom.core.field_origin import DOWNLOAD_URL_LABELS, HOME_PAGE_LABEL
+from pitloom.core.hash_comments import PAYLOAD_ROOT_COMMENT
 from pitloom.core.models import build_pypi_purl, generate_spdx_id
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.core.value_strength import is_real
@@ -171,6 +173,9 @@ def build_main_package(
         # A downloaded archive: the exact file fetched is what the package
         # describes, not the project's own statement of where its source is.
         main_package.software_downloadLocation = doc.acquisition.file_url
+        yanked = yanked_text(doc.acquisition)
+        if yanked is not None:
+            main_package.software_sourceInfo = yanked
     elif doc.git_state is not None:
         add_git_state(main_package, doc.git_state)
     elif download_label is not None:
@@ -211,13 +216,7 @@ def build_main_package(
         file.stand_in_pointer for file in metadata.files
     ):
         main_package.verifiedUsing = [
-            sha256_hash(
-                merkle_root,
-                comment=(
-                    "SHA-256 Merkle root over the payload files; "
-                    "not a hash of a single artifact"
-                ),
-            )
+            sha256_hash(merkle_root, comment=PAYLOAD_ROOT_COMMENT)
         ]
 
     return main_package

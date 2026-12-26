@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Mapping
-from typing import TypeVar, cast
+from typing import Any, TypeVar, cast
 
 from pitloom.core.internal_error import InternalError
 from pitloom.logging_config import CODE_ATTR, escape_controls, log_once
@@ -231,13 +231,39 @@ class CodedOSError(_CodedError, OSError):
     """An :class:`OSError` that says a catalogued *message*: a file the
     system would not let Pitloom write (``file-unwritable``) or read
     (``file-unreadable``, where an ``OSError`` was documented). Its
-    ``errno``, ``strerror`` and ``filename`` are ``None``: the text says
-    them.
+    ``errno``, ``strerror`` and ``filename`` are those of the refused read
+    (:func:`system_error`), else ``None``; the text is the message's.
 
     Raises:
         ValueError: (a plain one) No ``ERROR`` line of *message* names
             *values*, or a value does not have its field's shape.
     """
+
+    def __str__(self) -> str:
+        return str(self.args[0])
+
+    def __reduce__(self) -> tuple[Any, ...]:
+        system = {name: getattr(self, name) for name in _SYSTEM_VALUES}
+        return (*super().__reduce__(), system)
+
+
+class CodedPermissionError(CodedOSError, PermissionError):
+    """A :class:`CodedOSError` for a read the system refused with a
+    :class:`PermissionError`: still one, so a caller that catches it does."""
+
+
+#: What an :class:`OSError` says of the system's answer.
+_SYSTEM_VALUES = ("errno", "strerror", "filename")
+
+
+def system_error(coded: BaseException, exc: OSError) -> CodedOSError:
+    """The coded *coded* as the error of the class of *exc*, what the system
+    raised, with its ``errno``, ``strerror`` and ``filename``."""
+    refused = isinstance(exc, PermissionError)
+    error = recoded(CodedPermissionError if refused else CodedOSError, coded)
+    for name in _SYSTEM_VALUES:
+        setattr(error, name, getattr(exc, name))
+    return error
 
 
 class CodedRuntimeError(_CodedError, RuntimeError):

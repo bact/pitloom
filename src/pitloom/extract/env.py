@@ -15,16 +15,16 @@ from __future__ import annotations
 
 import dataclasses
 import json
-import logging
+import os
+import re
 import subprocess  # nosec B404
 import sys
 from importlib.metadata import PackageNotFoundError
-from typing import Any
-
-from packaging.utils import canonicalize_name
+from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.technique_names import TECHNIQUE_INSTALLED_REQUIREMENT_MATCH
+from pitloom.core.core_metadata_text import REPLACEMENT
 from pitloom.core.dependency_claims import DEPENDENCY, environment_version_claim
 from pitloom.core.field_origin import backend_tool
 from pitloom.core.internal_error import reraise_internal
@@ -34,7 +34,6 @@ from pitloom.core.legacy_entry import (
 )
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
-from pitloom.extract._installed_metadata import unusable_metadata
 from pitloom.log_masking import masked_lines
 from pitloom.messages.dependencies import (
     NO_DEPENDENCY_KEY,
@@ -46,9 +45,6 @@ from pitloom.messages.dependencies import (
     pipdeptree_not_run,
     pipdeptree_shape,
 )
-from pitloom.messages.metadata import warn_installed_unusable
-
-log = logging.getLogger(__name__)
 
 #: The root package standing for the environment: no source gives it.
 _ROOT_NAME = "deployed-environment"
@@ -56,6 +52,18 @@ _ROOT_VERSION = "0.0.0"
 _ROOT_DESCRIPTION = "Deployed Python environment"
 #: The label of the tree and of each package's claims.
 _PIPDEPTREE = "pipdeptree"
+#: What pipdeptree writes to stderr when it describes the environment of
+#: another interpreter than its own (``VIRTUAL_ENV``, ``CONDA_PREFIX``).
+_RESOLVED = re.compile(rb"^\(resolved python: (.+?)\)\r?$", re.MULTILINE)
+
+
+class Environment(NamedTuple):
+    """The environment ``pipdeptree`` described: the synthetic root's
+    metadata, its package nodes by ``key``, and its interpreter."""
+
+    metadata: ProjectMetadata
+    tree: list[dict[str, Any]]
+    python: str
 
 
 def tree_claim() -> cm.Claim:
@@ -193,6 +201,19 @@ def _validated_node_list(data: Any) -> list[dict[str, Any]]:
     return data
 
 
+def _names_one(node: dict[str, Any]) -> bool:
+    """Whether the ``key`` of *node* names a package: no name holds U+FFFD."""
+    key = node["package"]["key"]
+    return bool(key.strip()) and REPLACEMENT not in key
+
+
+def _stated(node: dict[str, Any]) -> dict[str, Any]:
+    """*node*, with no version for one that holds U+FFFD."""
+    if REPLACEMENT not in str(node["package"].get("installed_version")):
+        return node
+    return {**node, "package": {**node["package"], "installed_version": ""}}
+
+
 def _canonical_order(data: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Return packages and their dependencies sorted by pipdeptree ``key``.
 
@@ -216,32 +237,16 @@ def _canonical_order(data: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
-def _say_left_out(tree: list[dict[str, Any]]) -> None:
-    """Say each installed package pipdeptree leaves out of *tree* because
-    its metadata file does not name it, once per package."""
-    listed = {canonicalize_name(node["package"]["key"]) for node in tree}
-    for unusable in unusable_metadata("Name"):
-        if unusable.name not in listed:
-            listed.add(unusable.name)
-            warn_installed_unusable(
-                log,
-                unusable.name,
-                file=unusable.file,
-                failure=unusable.failure,
-                left_out=True,
-            )
-
-
-def read_environment() -> tuple[ProjectMetadata, list[dict[str, Any]]]:
+def read_environment() -> Environment:
     """Extract metadata for the deployed environment using pipdeptree.
 
     Runs ``pipdeptree --json``, which lists every installed package once
     with its direct dependencies; ``--json-tree``'s nested shape is not
     accepted.
 
-    Returns:
-        A tuple of (ProjectMetadata, list of package nodes from pipdeptree,
-        sorted by ``key``).
+    A package with a blank name (pipdeptree lists one whose ``Name:`` is
+    empty), or one that holds U+FFFD, is taken out: nothing can be stated of
+    it. A version that holds one is not stated.
 
     Raises:
         pitloom.messages.CodedRuntimeError: pipdeptree failed to run, or its
@@ -267,8 +272,10 @@ def read_environment() -> tuple[ProjectMetadata, list[dict[str, Any]]]:
     except (ValueError, RecursionError) as e:
         reraise_internal(e)
         raise pipdeptree_not_json(e) from e
-    tree = _canonical_order(_validated_node_list(raw))
-    _say_left_out(tree)
+    nodes = _validated_node_list(raw)
+    tree = _canonical_order([_stated(one) for one in nodes if _names_one(one)])
+    other = _RESOLVED.search(result.stderr or b"")
+    python = os.fsdecode(other[1]) if other else sys.executable
 
     # Create a synthetic root package representing the environment
     metadata = ProjectMetadata(name=_ROOT_NAME, version=_ROOT_VERSION)
@@ -284,4 +291,4 @@ def read_environment() -> tuple[ProjectMetadata, list[dict[str, Any]]]:
     metadata.provenance = provenance
 
     # The assembler consumes pipdeptree's flat package list directly.
-    return metadata, tree
+    return Environment(metadata, tree, python)

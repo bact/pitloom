@@ -22,13 +22,20 @@ import pytest
 
 from pitloom import __main__
 from pitloom.assemble import generate_model_sbom
+from pitloom.core.internal_error import InternalError
 from pitloom.core.untrusted_text import (
     ChangedElement,
     escape_lone_surrogates_in_elements,
 )
 from pitloom.logging_config import CODE_ATTR, loggable
 from pitloom.messages import trusted_message
-from pitloom.messages.text import TEXT_MALFORMED, warn_lone_surrogates
+from pitloom.messages.text import (
+    TEXT_MALFORMED,
+    warn_identity_replaced,
+    warn_lone_surrogates,
+    warn_metadata_no_headers,
+    warn_metadata_not_utf8,
+)
 
 #: A logger the record check of ``tests/conftest.py`` watches.
 _LOG = logging.getLogger("pitloom.text_malformed_check")
@@ -129,3 +136,18 @@ def test_the_library_record_carries_the_code(
         generate_model_sbom(model)
     (record,) = _records(caplog)
     assert getattr(record, CODE_ATTR) == "text-malformed"
+
+
+@pytest.mark.parametrize(
+    "names", [{}, {"file": "PKG-INFO", "package": "acme"}], ids=["none", "both"]
+)
+def test_core_metadata_is_of_a_file_or_of_a_package(
+    caplog: pytest.LogCaptureFixture, names: dict[str, str]
+) -> None:
+    """Neither or both is a programming error, not a line of no subject."""
+    for warn in (warn_metadata_no_headers, warn_metadata_not_utf8):
+        with pytest.raises(InternalError, match="of a file or of a package"):
+            warn(_LOG, **names)
+    with pytest.raises(InternalError, match="of a file or of a package"):
+        warn_identity_replaced(_LOG, ["version"], **names)
+    assert not caplog.records

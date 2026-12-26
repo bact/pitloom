@@ -202,19 +202,20 @@ token or an scp-style address anywhere. An example credential in such prose is
 therefore warned of, or refused. A current statement's strings are each read
 as one value, and prose in them is not searched.
 
-An old statement that cannot be read as JSON (cut short, a stray quote or a
-wrong escape, say) is taken for an earlier release's when a `schema` key in it
-is followed by a `pitloom.dev/` address, however it is quoted or escaped. All
-of it is read as free text, as written and with its escapes undone. Beside
-one, every conflict record's line says `a statement of an earlier release
+A statement that cannot be read as JSON (cut short, a stray quote or a wrong
+escape, nested too deeply, an integer of too many digits) is taken for one of
+Pitloom's when a `schema` key in it is followed by the address of a current
+schema or, for an earlier release's, of `pitloom.dev/`, however it is quoted or
+escaped. All of it is read as free text, as written and with its escapes
+undone. Beside one of an earlier release, every conflict record's line says `a statement of an earlier release
 still states it`, whether or not that statement holds its credential: Pitloom
 cannot be sure it does not.
 
-A line about an old statement shows the URL or access token alone, masked and
+A line about a statement read as text shows the URL or access token alone, masked and
 cut. Where it cannot be told apart from the text around it (a password with a
 space in it, an scp-style address among other text), the line says `(not
-shown, in a statement of an earlier release)`: the element and the pointer say
-where it is.
+shown, in a statement read as text)`: the element and the pointer say where it
+is.
 
 ## Fields read
 

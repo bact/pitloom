@@ -31,10 +31,7 @@ SBOM already links, the fragment holds the same `descendantOf` with the
 relation in its comment, to a package of its own for the base model; the merge
 joins both to the base SBOM's when that model's own base models hold exactly
 one it is, and changes no other package or edge. Merging the fragment again
-adds nothing. When several models of the SBOM have the model's name, the merge
-leaves the base models out with a `WARNING:`
-(`field-not-recordable/fragment-merge`) unless both were made with an ID
-registry. A card naming only the model
+adds nothing. A card naming only the model
 itself names none. When each of the file's bases already has a relation (a GGUF
 `converted` source), or the card states `base_model: []`, the relation's claim
 is recorded on no edge, its `Note` saying so, and the dataset role still
@@ -147,8 +144,30 @@ the same `--config`, `--id-registry` and `--use-lockfile`/
 `--no-use-lockfile` the base run used; omit them to auto-match the
 project's own config. With `--project-dir`, `loom enrich` picks up the
 project's own declared `id-registry` and never writes to it (see
-`sbom-generate`'s "Pinning element ids"). A `loom model` base is never
-merged into, and its ids are the model document's, not a project's, hence
+`sbom-generate`'s "Pinning element ids"). Give the project's own model file or
+directory, not a copy. For another it can say one of these, all
+`[input-not-found/project-model]` (paths as packaged: on disk the file can be
+under `src/`, or elsewhere by a build setting):
+
+- `INFO: ... taken as the one there with the same bytes, FILE=<path>`: a copy,
+  or a hard or symbolic link; the fragment is of the project's model `<path>`,
+  with what the card beside the *copy or link* states.
+- `INFO: ... taken as the first of them, FILE=<path>`: the project packages the
+  file at several places; the fragment is of the first only.
+- `ERROR: ... it may be one of the models there (<paths>)`: a changed file, a
+  copy or hard link of several, one whose weights in other files (an OpenVINO
+  `.bin`, ONNX external data, the other shards) differ or are missing beside it,
+  or a copied directory or a file of one; nothing is written. Tell the user the
+  paths; do not pick one.
+
+After an `INFO`, tell the user, and merge only if `FILE=` is the model they
+mean; else run again with that model's own path on disk. After `the first of
+them` there may be no other path: do not merge if they mean another one. A file
+that shares no name and no bytes with the project's models gives no line: its
+fragment names no model of the base, a base model of that name included, and
+the merge fails (`reference-not-found`).
+
+A `loom model` base is never merged into, and its ids are the model document's, not a project's, hence
 no `--project-dir` for it.
 
 ## `--allow-build`: why the ids differ

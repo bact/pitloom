@@ -252,6 +252,10 @@ A dependency's authors file fetched for its attribution text (see
 `download-network-failed`; one whose address redirects away from the file
 is `refused`, with `address-refused`. One `WARNING:` says each.
 
+The root package of `loom env` has an outcome for each installed package that
+[is not in the SBOM](metadata-provenance-dependencies.md) because its metadata
+could not be read.
+
 A source outcome
 is written at every `detail` (`minimal` keeps it) and in either form; a merge
 keeps it with the model's provenance. A merge drops a fragment's
@@ -269,6 +273,11 @@ package, `Outcome: partial`, `Reason: entry-unsupported`, the package in
 ```text
 Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unsupported | Reason-Class: unable | Note: click
 ```
+
+A licence file that was read or refused and gave no licence, and a stated
+licence value passed over, record one on their package; a dependency's file that
+was read, only when it is why no licence is concluded ([the reasons, with real
+output](metadata-provenance-licence-claims.md#a-source-that-gave-no-licence)).
 
 Nothing else writes one yet: a model after a wheel's scan budget is
 spent, a Hugging Face model whose name was cut at its limit or whose

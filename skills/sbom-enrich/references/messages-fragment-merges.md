@@ -21,13 +21,14 @@ values pages.
 | --- | --- | --- | --- |
 | [`fragment-conflict`](#fragment-conflict) | WARNING | Two sources of one merged element state different values for a property that holds one value, or for one key of a dictionary property: the project's own element in a project build, or an earlier fragment in the merge order, against a later fragment. Neither value is a respelling of the other (the same JSON, or a path ending in the other). A relationship restated under its own id is one element: two stated completeness values or two times conflict here (a completeness of no assertion gives way to a stated one). | 0.25.0 |
 | [`fragment-conflict/run-record`](#fragment-conflictrun-record) | INFO | Two runs of Pitloom with different settings, defaults or requests wrote one element of the merged document (one file in two fragments, or in a project and a fragment), so the run record of neither says how the element was made. Or an earlier merge found that, or found other hashes for it, or none, in another fragment, and a run record of this merge reaches the element again. | 0.26.0 |
-| [`fragment-hash-conflict`](#fragment-hash-conflict) | WARNING | Two elements of one type in the merged document share a name but state different SHA-256 digests: two files of one name with different content, or one artefact whose digest in one source is stale. | 0.25.0 |
-| [`fragment-id-conflict`](#fragment-id-conflict) | WARNING | An element a fragment brings has the spdxId of an element already merged but is not that element: one of another type holds the id, or one of the same type whose digests of one algorithm share no value (two artefacts). | 0.25.0 |
+| [`fragment-hash-conflict`](#fragment-hash-conflict) | WARNING | Two elements of one type in the merged document share a name but state different SHA-256 digests of one kind: two files of one name with different content, or one artefact whose digest in one source is stale. A package's digest is of its payload files, of its archive or of no stated kind; two of different kinds are not compared. | 0.25.0 |
+| [`fragment-id-conflict`](#fragment-id-conflict) | WARNING | An element a fragment brings has the spdxId of an element already merged but is not that element: one of another type holds the id, or one of the same type whose digests of one algorithm and kind (see fragment-hash-conflict) share no value (two artefacts), or a package of another version or package URL, or one with packages that are, both with digests and none shared (two releases). | 0.25.0 |
 | [`fragment-id-conflict/reference`](#fragment-id-conflictreference) | WARNING | Two inputs of a merge (the project's SBOM, or a fragment) give one spdxId to two different elements, and another input, which holds neither, refers to that id: which of the two it means cannot be told. Not said when nothing refers to the id, or when the two ended as one element. | 0.26.0 |
+| [`fragment-unsupported/default`](#fragment-unsupporteddefault) | INFO | A run record of an SBOM fragment holds a default for a field that this version of Pitloom knows no default of: usually a later version wrote the fragment. | 0.26.0 |
 | [`fragment-unsupported/setting`](#fragment-unsupportedsetting) | INFO | The run record of an SBOM fragment holds a setting this version of Pitloom does not know: usually a later version wrote the fragment. | 0.26.0 |
 | [`fragment-unsupported/word`](#fragment-unsupportedword) | INFO | A claim, source outcome or conflict record of an SBOM fragment holds a word of a closed list (a reason, a technique, a candidate status or another) that this version of Pitloom does not know: usually a later version wrote the fragment. | 0.26.0 |
 | [`generated-value-conflict`](#generated-value-conflict) | INFO | A fragment states a value Pitloom generated itself, and the fragment's statement wins, by design: in a project build, a base model's value generated from the model file, or its name, replaced by the one the fragments agree on; a merged element now holds a value its not-measured provenance entry says was not measured; or a fragment concludes another licence for a package than Pitloom did. | 0.25.0 |
-| [`relationship-conflict`](#relationship-conflict) | INFO | Two sources state one relationship (the same class, from, type, to and scope) under two ids: the project's own and a fragment's, two fragments', or two parts of one build (a library caller's model listing one member file under two roles, or using one file with two accesses). Their comments differ, or another property (such as completeness, startTime or endTime) holds two values. For the type other, a comment, name, description, summary, extension or list of external references, identifiers or integrity methods that differs, or is stated by one only, is such a property; two that state none of these nor have an Annotation of their own, and two whose Annotations differ (where a fact comes from apart), are two as well. Or a fragment relates a model to a base model that two of the model's own base models are, or that a model the document describes is while the fragment states another value of a property of it, or gives another relationship to a base model the same id, so it gets a new one (the property to). | 0.26.0 |
+| [`relationship-conflict`](#relationship-conflict) | INFO | Two sources state one relationship (the same class, from, type, to and scope; for a dependency, a scope that only one states too) under two ids: the project's own and a fragment's, two fragments', or two parts of one build (a library caller's model listing one member file under two roles, or using one file with two accesses). Their comments differ, or another property (such as completeness, startTime or endTime) holds two values. For the type other, a comment, name, description, summary, extension or list of external references, identifiers or integrity methods that differs, or is stated by one only, is such a property; two that state none of these nor have an Annotation of their own, and two whose Annotations differ (where a fact comes from apart), are two as well. Or a fragment relates a model to a base model that two of the model's own base models are, or that a model the document describes is while the fragment states another value of a property of it. Or a fragment gives another relationship (another type; for a dependency, a base model or a licence also another end or scope) the same id, so it gets a new one. Or two sources give one id to two elements (packages, files), and one id to a relationship of each: the later one gets a new id, as its element does (the property from). | 0.26.0 |
 
 ### `fragment-conflict`
 
@@ -82,8 +83,10 @@ values pages.
 
 - **Level**: WARNING.
 - **Means**: Two elements of one type in the merged document share a name but
-  state different SHA-256 digests: two files of one name with different content,
-  or one artefact whose digest in one source is stale.
+  state different SHA-256 digests of one kind: two files of one name with
+  different content, or one artefact whose digest in one source is stale. A
+  package's digest is of its payload files, of its archive or of no stated kind;
+  two of different kinds are not compared.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Kept both as separate elements, each with its own digest.
 - **Tell the user**: two elements share a name with different SHA-256 digests,
@@ -101,7 +104,10 @@ values pages.
 - **Level**: WARNING.
 - **Means**: An element a fragment brings has the spdxId of an element already
   merged but is not that element: one of another type holds the id, or one of
-  the same type whose digests of one algorithm share no value (two artefacts).
+  the same type whose digests of one algorithm and kind (see
+  fragment-hash-conflict) share no value (two artefacts), or a package of
+  another version or package URL, or one with packages that are, both with
+  digests and none shared (two releases).
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Kept both: the later element gets a new id in the document's
   namespace (the line names it), and every reference to it follows. The SBOM
@@ -115,7 +121,10 @@ values pages.
   ```text
   WARNING: Merge: ELEMENT=<spdx-id>: id held by a '<holder-type>', also wanted by a '<type>'; both kept, the later is now <new-id> [fragment-id-conflict]
   WARNING: Merge: ELEMENT=<spdx-id>: id held by two '<type>' elements of different <algorithm> digests; both kept, the later is now <new-id> [fragment-id-conflict]
+  WARNING: Merge: ELEMENT=<spdx-id>: id held by two '<type>' elements with no digest algorithm in common; both kept, the later is now <new-id> [fragment-id-conflict]
   ```
+
+- **Since**: 0.25.0; line 3: 0.26.0
 
 ### `fragment-id-conflict/reference`
 
@@ -141,6 +150,27 @@ values pages.
   ```text
   WARNING: Merge: ELEMENT=<spdx-id>: id of <number> elements; a reference to it from another input now names <reference>, not <other-id>; check it is the right one [fragment-id-conflict/reference]
   WARNING: Merge: ELEMENT=<spdx-id>: id of <number> elements; references to it from other inputs now name <reference> or <other-id>, by file order; check each is the right one [fragment-id-conflict/reference]
+  ```
+
+### `fragment-unsupported/default`
+
+- **Level**: INFO.
+- **Means**: A run record of an SBOM fragment holds a default for a field that
+  this version of Pitloom knows no default of: usually a later version wrote the
+  fragment.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Adopted the record without that default; its settings and
+  other defaults are read as usual. In the merged SBOM, a value of such a field
+  with no entry of its own has no default, so the SBOM does not say where it
+  came from. When no default is left for the hashes of files and models,
+  [fragment-invalid/provenance] says so too. The fragment's file is not changed.
+- **Nothing to do**: Nothing to do. To keep such a default, merge the fragments
+  with a Pitloom as new as the one that wrote them.
+- **Lines**:
+
+  ```text
+  INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: run record adopted; left out <number> default(s) this version does not know: <entries> [fragment-unsupported/default]
+  INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: run record adopted; left out <number> default(s) this version does not know, among them: <entries> [fragment-unsupported/default]
   ```
 
 ### `fragment-unsupported/setting`
@@ -215,28 +245,32 @@ values pages.
 
 - **Level**: INFO.
 - **Means**: Two sources state one relationship (the same class, from, type, to
-  and scope) under two ids: the project's own and a fragment's, two fragments',
-  or two parts of one build (a library caller's model listing one member file
-  under two roles, or using one file with two accesses). Their comments differ,
-  or another property (such as completeness, startTime or endTime) holds two
-  values. For the type other, a comment, name, description, summary, extension
-  or list of external references, identifiers or integrity methods that differs,
-  or is stated by one only, is such a property; two that state none of these nor
-  have an Annotation of their own, and two whose Annotations differ (where a
-  fact comes from apart), are two as well. Or a fragment relates a model to a
-  base model that two of the model's own base models are, or that a model the
-  document describes is while the fragment states another value of a property of
-  it, or gives another relationship to a base model the same id, so it gets a
-  new one (the property to).
+  and scope; for a dependency, a scope that only one states too) under two ids:
+  the project's own and a fragment's, two fragments', or two parts of one build
+  (a library caller's model listing one member file under two roles, or using
+  one file with two accesses). Their comments differ, or another property (such
+  as completeness, startTime or endTime) holds two values. For the type other, a
+  comment, name, description, summary, extension or list of external references,
+  identifiers or integrity methods that differs, or is stated by one only, is
+  such a property; two that state none of these nor have an Annotation of their
+  own, and two whose Annotations differ (where a fact comes from apart), are two
+  as well. Or a fragment relates a model to a base model that two of the model's
+  own base models are, or that a model the document describes is while the
+  fragment states another value of a property of it. Or a fragment gives another
+  relationship (another type; for a dependency, a base model or a licence also
+  another end or scope) the same id, so it gets a new one. Or two sources give
+  one id to two elements (packages, files), and one id to a relationship of
+  each: the later one gets a new id, as its element does (the property from).
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Kept one relationship, the project's own, else the lowest id
-  (a trailing number compared as a number), with the other's comment joined to
-  its own (a part already there not again) and every reference to the other id
-  pointing at it; the other's creationInfo (who stated it, and when) is not
-  kept. When another property differs, or for the type other the comment or an
-  Annotation, or nothing says what the two are, kept both relationships as two
-  statements; the comments of two relationships of the type other under two ids
-  are never joined. No statement either source made is dropped.
+  (a trailing number compared as a number), with the scope stated and the
+  other's comment joined to its own (a part already there not again) and every
+  reference to the other id pointing at it; the other's creationInfo (who stated
+  it, and when) is not kept. When another property differs, or for the type
+  other the comment or an Annotation, or nothing says what the two are, kept
+  both relationships as two statements; the comments of two relationships of the
+  type other under two ids are never joined. No statement either source made is
+  dropped.
 - **Nothing to do**: Nothing to fix: a fragment amends a relationship of the
   base SBOM by stating the same relationship with its own comment, and the line
   reports the amendment; two relationships of the type other are one only when

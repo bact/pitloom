@@ -22,8 +22,6 @@ See also: :mod:`pitloom.extract.wheel` (``read_wheel``),
 from __future__ import annotations
 
 import contextlib
-import email.message
-import email.parser
 import importlib
 import logging
 import lzma
@@ -42,12 +40,11 @@ from pitloom.core.given_path import TypedPath
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_probe import is_directory_error, is_missing_errno
 from pitloom.core.pep440 import parse_version
-from pitloom.messages import CodedOSError, code_of, recoded
+from pitloom.messages import code_of
 from pitloom.messages.files import (
     SBOM_USE,
     Cap,
-    file_unreadable_error,
-    warn_over_cap,
+    file_unreadable_os_error,
 )
 from pitloom.messages.targets import (
     NOT_A_WHEEL_LINE,
@@ -66,7 +63,6 @@ from pitloom.messages.wheels import (
     refuse_nul_name,
     refuse_unopenable,
     refuse_unreadable_member,
-    warn_metadata_missing,
 )
 
 # Re-exported (``as``): every wheel reader's caller imports it from here.
@@ -267,9 +263,7 @@ def refuse_unreadable(archive: str, entry: str) -> Iterator[None]:
             raise
         if is_missing_errno(exc):
             raise input_not_found("wheel file", archive) from exc
-        raise recoded(
-            CodedOSError, file_unreadable_error(exc, file=archive, use=SBOM_USE)
-        ) from exc
+        raise file_unreadable_os_error(exc, file=archive, use=SBOM_USE) from exc
 
 
 # pylint: disable-next=too-few-public-methods
@@ -412,11 +406,13 @@ def resolve_own_dist_info(
 
 
 class HeaderBlockOverCap(Exception):
-    """A header block over *cap*."""
+    """A header block over *cap*; :attr:`read` is its whole lines before
+    that."""
 
     def __init__(self, cap: Cap) -> None:
         super().__init__(cap.reason)
         self.cap = cap
+        self.read = b""
 
 
 def _bytes_cap() -> Cap:
@@ -463,17 +459,31 @@ def read_header_block(stream: ByteReader) -> bytes:
     """The bytes of *stream* up to the blank line that ends its headers.
 
     Reading stops there: a ``METADATA`` description follows, and may be any
-    size.
+    size. A stream that opens with a blank line gives that line, which tells
+    it from an empty one.
 
     Raises:
         HeaderBlockOverCap: The block is over :data:`MAX_METADATA_BYTES` or
             :data:`MAX_METADATA_HEADERS`.
     """
     kept: list[bytes] = []
+    try:
+        for line in _header_lines(stream):
+            kept.append(line)
+    except HeaderBlockOverCap as over:
+        over.read = b"".join(kept)
+        raise
+    return b"".join(kept)
+
+
+def _header_lines(stream: ByteReader) -> Iterator[bytes]:
+    """The lines :func:`read_header_block` returns, raising as it does."""
     total = headers = 0
     for line in _lines(stream):
         if line in _BLANK_LINES:
-            break
+            if not total:
+                yield line
+            return
         total += len(line)
         if total > MAX_METADATA_BYTES:
             raise HeaderBlockOverCap(_bytes_cap())
@@ -482,43 +492,4 @@ def read_header_block(stream: ByteReader) -> bytes:
             if headers > MAX_METADATA_HEADERS:
                 cap = Cap(MAX_METADATA_HEADERS, "header", "header-block")
                 raise HeaderBlockOverCap(cap)
-        kept.append(line)
-    return b"".join(kept)
-
-
-def read_metadata_headers(
-    zf: zipfile.ZipFile,
-    members: Iterable[tuple[str, zipfile.ZipInfo]],
-    prefix: str,
-    archive: str,
-    *,
-    report: bool = True,
-) -> email.message.Message | None:
-    """The headers of the ``METADATA`` in the ``.dist-info`` *prefix*
-    (``"<dir>/"``), parsed, or ``None``: the wheel's identity is unknown.
-
-    The one place every reader of a wheel's ``METADATA`` goes through, so
-    that none can parse more than the headers or read more than the caps
-    allow, and each says why it found nothing in the same words. One
-    ``WARNING:`` where the member is absent, or its header block is over
-    :data:`MAX_METADATA_BYTES` or :data:`MAX_METADATA_HEADERS`; none with
-    *report* false, for a caller whose own message says so.
-
-    Raises:
-        WheelRefused: The member cannot be read.
-    """
-    target = f"{prefix}METADATA"
-    info = next((i for name, i in members if name == target), None)
-    if info is None:
-        if report:
-            warn_metadata_missing(log, archive, target)
-        return None
-    try:
-        with refuse_unreadable(archive, info.orig_filename), zf.open(info) as member:
-            block = read_header_block(member)
-    except HeaderBlockOverCap as over:
-        if report:
-            where = f"{archive}:{info.orig_filename}"
-            warn_over_cap(log, over.cap, where, "identity unknown")
-        return None
-    return email.parser.HeaderParser().parsestr(block.decode("utf-8", "replace"))
+        yield line

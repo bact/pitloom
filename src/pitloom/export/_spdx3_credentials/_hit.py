@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 __all__ = ["hit_alone", "read_hit"]
 
 #: What a line says in place of a credential that cannot be shown alone.
-_UNSHOWN: Final = "(not shown, in a statement of an earlier release)"
+_UNSHOWN: Final = "(not shown, in a statement read as text)"
 #: What ends a URL standing in JSON, prose or a list.
 _DELIMITER_RE: Final = re.compile(r"""[\s"'`<>\\,;(){}\[\]|]+""")
 _URL_START_RE: Final = re.compile(r"(?:[A-Za-z][A-Za-z0-9+.-]{0,19}:)?//")

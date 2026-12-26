@@ -64,7 +64,8 @@ the table of prefixes.
   `provenance-report-malformed`
 - [Targets](message-codes-targets.md): `config-unsafe`,
   `config-unsafe/build-code`, `hf-url-invalid`, `input-not-found`,
-  `input-not-found/fragment`, `input-not-found/hub`, `project-not-found`,
+  `input-not-found/fragment`, `input-not-found/hub`,
+  `input-not-found/project-model`, `project-not-found`,
   `project-not-found/model-files`, `project-or-model-not-found`,
   `target-ambiguous`, `target-ambiguous/git-page`, `target-ambiguous/hf-url`,
   `target-ambiguous/hf-url-path`, `target-wrong-format`
@@ -76,11 +77,11 @@ the table of prefixes.
   `source-date-epoch-invalid`
 - [Project metadata](message-codes-metadata.md): `dynamic-field-needs-build`,
   `dynamic-field-unusable`, `installed-metadata-ambiguous`,
-  `installed-metadata-unusable`, `metadata-conflict`, `metadata-invalid`,
-  `metadata-invalid/kept`, `metadata-malformed`, `metadata-no-effect`,
-  `metadata-no-effect/empty`, `metadata-no-effect/no-license-named`,
-  `metadata-no-effect/placeholder`, `project-name-missing`,
-  `project-version-missing`
+  `installed-metadata-unusable`, `installed-metadata-unusable/package`,
+  `metadata-conflict`, `metadata-invalid`, `metadata-invalid/kept`,
+  `metadata-malformed`, `metadata-no-effect`, `metadata-no-effect/empty`,
+  `metadata-no-effect/no-license-named`, `metadata-no-effect/placeholder`,
+  `project-name-missing`, `project-version-missing`
 - [Authors](message-codes-authors.md): `author-ambiguous`, `author-invalid`,
   `project-unreadable`
 - [File discovery](message-codes-file-discovery.md): `file-discovery-conflict`,
@@ -99,6 +100,7 @@ the table of prefixes.
   `over-cap/size-number-limit`
 - [Text and documents](message-codes-text.md): `card-malformed`,
   `json-malformed`, `json-malformed/bom`, `text-malformed`,
+  `text-malformed/no-headers`, `text-malformed/not-utf8`,
   `text-malformed/registry`, `text-unsafe`
 - [Lock files](message-codes-lock-files.md): `lock-entry-conflict`,
   `lock-entry-malformed`, `lock-entry-unsupported`, `lock-file-conflict`,
@@ -118,7 +120,8 @@ the table of prefixes.
   `hub-revision-unpinned/url`, `offline-unusable`, `query-no-effect`,
   `url-moved`, `url-moved/hf-endpoint`, `url-moved/hub-id`,
   `url-moved/hub-id-case`, `url-unsafe`, `url-unsafe/hf-endpoint`,
-  `url-unsafe/host-spelling`, `validation-network-failed`
+  `url-unsafe/host-spelling`, `validation-network-failed`,
+  `validation-network-failed/replaced`
 - [Git URLs](message-codes-git.md): `git-filter-unusable`, `git-link-unsafe`,
   `git-missing`, `git-redirect-unusable`, `git-ref-not-found`,
   `git-repository-unusable`, `git-repository-unusable/empty`,
@@ -159,8 +162,9 @@ the table of prefixes.
 - [SBOM fragment merges](message-codes-fragment-merges.md): `fragment-conflict`,
   `fragment-conflict/run-record`, `fragment-hash-conflict`,
   `fragment-id-conflict`, `fragment-id-conflict/reference`,
-  `fragment-unsupported/setting`, `fragment-unsupported/word`,
-  `generated-value-conflict`, `relationship-conflict`
+  `fragment-unsupported/default`, `fragment-unsupported/setting`,
+  `fragment-unsupported/word`, `generated-value-conflict`,
+  `relationship-conflict`
 - [Wheels](message-codes-wheels.md): `archive-member-conflict`,
   `archive-member-invalid`, `archive-member-unsafe`, `dist-info-ambiguous`,
   `dist-info-conflict`, `dist-info-missing`, `wheel-invalid`,
