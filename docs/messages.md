@@ -224,7 +224,8 @@ except Exception as exc:
   `file-unreadable` (`file-unreadable/not-utf8`), `over-cap` or `json-malformed` (its text: `FILE=<file>:
   not valid JSON for the Croissant document; <failure>`); a document with no
   name, `dataset-name-missing`; a file that is absent, `input-not-found`; a URL
-  that cannot be fetched, `download-network-failed` or `download-timeout`.
+  that cannot be fetched, `access-denied`, `download-network-failed` or
+  `download-timeout`.
 
 The command line prints the code of the exception it reports at the end of its
 `ERROR:` line.

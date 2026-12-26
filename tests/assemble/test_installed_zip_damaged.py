@@ -19,10 +19,17 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.assemble import generate_project_sbom
 from tests._code_records import coded
-from tests._installed_dependency import INFO, ROUTES, install, package_id
-from tests._license_links import GONE, line, said
-from tests._root_licence import MIT_TEXT
+from tests._installed_dependency import (
+    INFO,
+    ROUTES,
+    demo_project,
+    install,
+    package_id,
+)
+from tests._license_links import CAP, GONE, line, over_cap, said
+from tests._root_licence import MIT_TEXT, graph_of_sbom
 from tests._symlink import CAN_SYMLINK
 from tests._zip_on_path import zip_on_path
 
@@ -91,3 +98,87 @@ def test_a_licence_link_to_nothing_beside_metadata_that_is_not_utf8(
     assert said(caplog) == [line(f"{INFO}/LICENSE", GONE)]
     codes = sorted(code or "" for code, _ in coded(caplog))
     assert codes == ["file-unreadable", "text-malformed/not-utf8"]
+
+
+def _codes(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return sorted(code or "" for code, _ in coded(caplog))
+
+
+@pytest.mark.parametrize("cut", [0, 100], ids=["zlib", "seek"])
+@pytest.mark.parametrize("name", ["RECORD", "METADATA"])
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_a_damaged_member_of_a_dependency_without_a_pin(
+    name: str,
+    cut: int,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Its version is asked of the installed metadata: none can be read."""
+    site = install(tmp_path / "s", "", {})
+    member = f"{INFO}/{name}"
+    packed = _damaged(site, tmp_path / "z.zip", member, zipfile.ZIP_DEFLATED)
+    Path(packed).write_bytes(Path(packed).read_bytes()[cut:])
+    project = demo_project(tmp_path)
+    manifest = project / "pyproject.toml"
+    manifest.write_bytes(manifest.read_bytes().replace(b"loomdep==1.0", b"loomdep"))
+    with zip_on_path(monkeypatch, packed):
+        graph = graph_of_sbom(generate_project_sbom(project, offline=True))
+    own = package_id(graph)
+    (package,) = [e for e in graph if e.get("spdxId") == own]
+    version = package.get("software_packageVersion")
+    assert version == ("1.0" if name == "RECORD" and not cut else None)
+    assert _codes(caplog)
+
+
+@pytest.mark.parametrize("route", ROUTES)
+@pytest.mark.parametrize("cut", [1, 40, 100])
+def test_a_zip_archive_whose_start_is_cut_off(
+    route: str,
+    cut: int,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Its members are where no data is: a seek fails with an ``OSError``, or
+    the checksum does not match."""
+    site = install(tmp_path / "s", "", {})
+    archive = Path(_damaged(site, tmp_path / "z.zip", f"{INFO}/RECORD", 0))
+    archive.write_bytes(archive.read_bytes()[cut:])
+    with zip_on_path(monkeypatch, str(archive)):
+        assert package_id(ROUTES[route](tmp_path))
+    assert set(_codes(caplog)) <= {"text-malformed/record", "text-malformed/no-headers"}
+    assert len(_codes(caplog)) == len(set(_codes(caplog))) > 0
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="needs a symlink")
+@pytest.mark.parametrize("route", ROUTES)
+@pytest.mark.parametrize("name", ["RECORD", "METADATA"])
+def test_a_file_that_is_a_link_to_itself_is_said_once(
+    route: str,
+    name: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    site = install(tmp_path / "s", "", {})
+    (site / INFO / name).unlink()
+    os.symlink(name, site / INFO / name)
+    monkeypatch.syspath_prepend(str(site))
+    assert package_id(ROUTES[route](tmp_path))
+    assert _codes(caplog) == ["installed-metadata-unusable/package"]
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="needs a symlink")
+def test_links_past_the_cap_name_a_package_whose_name_is_not_utf8(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    site = install(tmp_path / "s", "", {})
+    metadata = site / INFO / "METADATA"
+    metadata.write_bytes(b"Name: loomd\xe9p\nVersion: 1.0\n")
+    for number in range(CAP + 1):
+        os.symlink("gone", site / INFO / f"LICENSE-{number:02}")
+    monkeypatch.syspath_prepend(str(site))
+    ROUTES["library"](tmp_path)
+    (told,) = over_cap(caplog)
+    assert told.startswith("PACKAGE=loomdep ")

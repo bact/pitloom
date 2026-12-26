@@ -191,7 +191,7 @@ The rule was: use the registered words, never invent one.
 | A card with malformed front matter, a JSON file that does not parse, an API answer of the wrong shape, a field cut under a reader limit | `WARNING:` only | needs `source-malformed`, `partial`, `over-reader-field-limit`, `reader_field_limit`: not registered |
 | A file past a time limit | `WARNING:` only | the error does not tell the 30 s socket limit from the whole-download one; `hub_file_timeout` is not ruled |
 | A file over the cap of `max-download-bytes`, too many redirects, a copy not saved | `WARNING:` only | no setting or reason registered (`download_size`) |
-| A file's HTTP 401 or 403 | `download-network-failed` | the download's error does not keep the status |
+| A file's HTTP 401 or 403 | `download-network-failed` | the download's error does not keep the status (since 0.26.0: `access-denied`) |
 | A moved repository's new id as `asked.target` | not built | conflicts with the rule that the ID registry key never depends on the Hub's answer |
 | Message catalogue changes (`download-timeout` for the Hub, a 403 variant) | not built | the catalogue is the skills' contract; the two Hub limits have a reason and no `over-cap/<setting>` variant yet (`tests/messages/test_over_cap_variants.py` pins it) |
 | A location list kept in the JSON record | lost | the record is parsed from the claim string until `ClaimEntry` of pull request 707 lands |

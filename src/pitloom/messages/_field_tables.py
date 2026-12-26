@@ -99,6 +99,9 @@ REGISTRY_USE: Final = "for the ID registry"
 #: What a directory is listed for, where its files are looked for: one of
 #: :data:`READ_USES`.
 DISCOVERY_USE: Final = "for file discovery"
+#: What the files of a project's package are read for: one of
+#: :data:`READ_USES`.
+SCAN_USE: Final = "for file scanning"
 #: The use of a path named for Pitloom to read that the system will not let
 #: it look at (:func:`~pitloom.messages.targets.input_exists`): one of
 #: :data:`READ_USES`.
@@ -135,7 +138,7 @@ READ_USES: Final = (
     "for dataset hashing",
     "for dependency pins",
     DISCOVERY_USE,
-    "for file scanning",
+    SCAN_USE,
     "for its file header",
     "for ID registry indexing",
     INPUT_USE,

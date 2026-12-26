@@ -247,7 +247,8 @@ def _unread_links(
         return {}
     own = [name for name in found if is_of_the_package(name)]
     metadata = message_from_string(distribution_metadata_text(dist).text)
-    where, package = directory.name, metadata["Name"]
+    where = directory.name
+    package = metadata["Name"] or where.partition("-")[0]
     kept = within_files_cap(own, where, subject="DIR", package=package, links=names)
     return {
         path: say_unread(failures[name], path, str(directory / name))

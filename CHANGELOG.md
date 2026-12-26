@@ -526,6 +526,14 @@ and this project adheres to
   stops the SBOM; the file has a `[file-unreadable]` `WARNING:` ([#939])
 - A merge keeps apart two licences of one id; a package got the licence of
   another SBOM ([#941])
+- A mistyped path such as `weights/x.gguf` is refused when the Hugging Face Hub
+  gives no usable answer, no longer written as a Hub model of that name ([#950])
+- HTTP 401 and 403 are `[access-denied]` (`<route>.access-denied` in the library),
+  no longer `[download-network-failed]` ([#950])
+- A project whose file could not be read gets no package hash (it was over the
+  other files), a source outcome for the file and a document id of its own ([#950])
+- A Hub API answer that could not be read leaves a source outcome ([#950])
+- A Hub file's redirect to its own storage is no longer said (`[url-moved]`) ([#950])
 - A named file or folder that is refused, a Hatchling project's `src` too, is
   `[file-unreadable]` or `[dir-unlistable]`, not an errno ([#000])
 - An installed dependency with a file or folder that is refused no longer stops
@@ -672,6 +680,7 @@ and this project adheres to
 [#939]: https://github.com/bact/pitloom/pull/939
 [#941]: https://github.com/bact/pitloom/pull/941
 [#945]: https://github.com/bact/pitloom/pull/945
+[#950]: https://github.com/bact/pitloom/pull/950
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

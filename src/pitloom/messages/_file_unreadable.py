@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from typing import Final
 
+from pitloom.messages._field_tables import SCAN_USE
 from pitloom.messages._types import ASK_FIRST, Line, Message
 
 #: The release that first prints an ``ERROR`` line for an SBOM given to read
@@ -38,6 +39,13 @@ _OUTSIDE: Final = "outside the project directory"
 #: A file read for a purpose of the closed table.
 FILE_LINE: Final = Line(
     level="WARNING", template="FILE=%(file)s: could not read %(use)s; %(failure)s"
+)
+#: A file of a package whose hash is over all its files.
+PAYLOAD_LINE: Final = Line(
+    level="WARNING",
+    template=f"FILE=%(file)s: could not read {SCAN_USE}; %(failure)s; "
+    "the package gets no hash",
+    since="0.26.0",
 )
 #: A file read for a purpose of the closed table, where the read raises (a
 #: Croissant document a dataset declaration names, an SBOM to import into an
@@ -74,6 +82,7 @@ FILE_UNREADABLE: Final = Message(
     condition="unreadable",
     lines=(
         FILE_LINE,
+        PAYLOAD_LINE,
         FIELD_LINE,
         HEADER_LINE,
         DIR_READ_LINE,
@@ -97,7 +106,9 @@ FILE_UNREADABLE: Final = Message(
     "readable.",
     did="Read nothing more of it and went on without what it holds, as the "
     "line says what it was read for: a file scan leaves the file out of the "
-    "SBOM (loom embed-wheel keeps it, with the wheel's own hash); a hash "
+    "SBOM (loom embed-wheel keeps it, with the wheel's own hash), and a "
+    "project's package, whose hash is over all its files, then has none and "
+    "records the file as a source outcome; a hash "
     "leaves no verifiedUsing (a model's ID registry lookup is then not gated, "
     "and the ids of its own SBOM come from its name and version alone; "
     "a dataset's provenance says Basis: not-measured | Reason: "
@@ -115,8 +126,7 @@ FILE_UNREADABLE: Final = Message(
     "fails), an SBOM to import or embed, an ID registry file, a 'loom id "
     "generate' PATH, a configuration or project metadata file, a wheel, an "
     "sdist or a model file named for its SBOM, the only possible model file, "
-    "or the marker of a model directory, of a directory named for a model "
-    "SBOM, the input check, the current directory. A wheel of verify-wheel, "
+    "or model directory's marker, of a directory named for a model SBOM, the input check, the current directory. A wheel of verify-wheel, "
     "validate-wheel or embed-wheel fails alone; the others go on.",
     effect="thinner",
     actor="user",
@@ -186,24 +196,23 @@ FILE_UNREADABLE_NOT_UTF8: Final = Message(
     f"(an ERROR:); since {_SINCE_SBOM_ENCODING}, also a local Croissant "
     "document (an ERROR:), a config or tokenizer file beside a model (a "
     "WARNING:; a config file in UTF-16 or UTF-32 is read), and a JSON "
-    "SBOM embedded in a wheel. The line of an SBOM names UTF-16 or UTF-32 "
-    "when its first bytes prove it.",
+    "SBOM embedded in a wheel. An SBOM's line names UTF-16 or UTF-32 when "
+    "its first bytes prove it.",
     did="Went on without what the file holds: the field is not set from it, "
     "the usage scan records no model reference from it, or no copyright, "
     "contributor, file type or licence is read from its header; a file beside "
     "a model sets none of the fields it states; an sdist's "
     "pyproject.toml read only for its declared authors gives them from "
     "PKG-INFO, without their declared order. For an SBOM, "
-    "wrote nothing: to embed, no wheel is changed; to import, the ID "
-    "registry is not written; for one embedded in a wheel, the wheel is "
-    "reported failed (STATUS=failed) and the next one is checked. For an "
-    "ID registry file or a configuration file, wrote nothing: no registry "
-    "and no SBOM. For a Croissant document, the dataset declaration fails.",
+    "wrote nothing: to embed, no wheel; to import, no ID registry; for one "
+    "embedded in a wheel, the wheel is reported STATUS=failed and the next is "
+    "checked. For an ID registry or configuration file, wrote neither registry "
+    "nor SBOM. For a Croissant document, the dataset declaration fails.",
     effect="thinner",
     actor="user",
     advice="Tell the user which file is not UTF-8 and what the line says of "
     "its encoding. They save it as UTF-8 (an SBOM: then embed or import it "
-    "again, as the line says) and run again. Do not convert, "
+    "again) and run again. Do not convert, "
     f"edit or replace the file for them; {ASK_FIRST}",
     subject_key="FILE",
 )
@@ -349,8 +358,8 @@ FILE_UNREADABLE_OUTSIDE_MODEL: Final = Message(
     "the digest its build reads (the build ships those bytes). A model file "
     "or directory scanned is not read as a model, nor a directory "
     "recognised by such a marker. A link named as the model is read. As an "
-    "ERROR, that link is all a directory named for a model SBOM holds of a "
-    "model: no SBOM is written.",
+    "ERROR, a directory named for a model SBOM holds no other model: no SBOM is "
+    "written.",
     effect="thinner",
     actor="user",
     advice="Tell the user which link leads out, as the line says. To have it "
@@ -420,11 +429,10 @@ DIR_UNLISTABLE: Final = Message(
     "would leave out anyway); a dataset directory gets no hash (Basis: "
     "not-measured | Reason: dir-unlistable); ID registry indexing leaves them "
     "out of the index; a model or dataset card in it is not found. As an "
-    "ERROR (a directory named as a PATH to index), 'loom id generate' writes "
-    "no registry and exits 1, and the library raises ValueError carrying the "
-    "code; for a project, a directory named for its model or 'loom merge', no "
-    "SBOM is written, and the library raises OSError or ValueError carrying "
-    "the code.",
+    "ERROR, 'loom id generate' (a PATH to index) writes no registry and exits "
+    "1, and the library raises ValueError with the code; for the others, no "
+    "SBOM is written, and the library raises OSError or ValueError with the "
+    "code.",
     effect="thinner",
     actor="user",
     advice="Tell the user which directory could not be listed and what the "

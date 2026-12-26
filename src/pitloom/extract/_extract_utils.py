@@ -21,6 +21,7 @@ from urllib.error import HTTPError
 from urllib.parse import urlparse
 
 from pitloom.core.given_file import FETCH_MAX_BYTES
+from pitloom.core.http_status import is_denied
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.json_encoding import failed_as_utf8
 from pitloom.core.path_confine import NotRegularFileError
@@ -28,6 +29,8 @@ from pitloom.core.path_probe import is_missing_errno
 from pitloom.messages import CodedValueError, recoded, url_text, whole_seconds
 from pitloom.messages.files import OVER_CAP, SOURCE_LINE, Cap, file_unreadable_error
 from pitloom.messages.network import (
+    ACCESS_DENIED,
+    ACCESS_DENIED_LINE,
     DOWNLOAD_FAILED,
     DOWNLOAD_FAILED_LINE,
     DOWNLOAD_TIMEOUT,
@@ -153,8 +156,9 @@ def json_nests_over(raw: bytes, limit: int) -> bool:
 
 def _download_error(url: str, exc: BaseException, timeout: float) -> CodedValueError:
     """The error for *exc*, which stopped the fetch of *url*: ``download-
-    timeout`` when a socket operation timed out, else ``download-network-
-    failed``. *url* is attacker text: masked in the line."""
+    timeout`` when a socket operation timed out, ``access-denied`` for an
+    HTTP 401 or 403, else ``download-network-failed``. *url* is attacker
+    text: masked in the line."""
     reason = getattr(exc, "reason", exc)
     if isinstance(reason, TimeoutError):
         return CodedValueError(
@@ -162,6 +166,10 @@ def _download_error(url: str, exc: BaseException, timeout: float) -> CodedValueE
             line=DOWNLOAD_TIMEOUT_LINE,
             url=url_text(url),
             duration=whole_seconds(timeout),
+        )
+    if is_denied(exc):
+        return CodedValueError(
+            ACCESS_DENIED, line=ACCESS_DENIED_LINE, url=url_text(url), failure=exc
         )
     return CodedValueError(
         DOWNLOAD_FAILED,

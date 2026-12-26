@@ -207,23 +207,24 @@ def distribution_metadata_text(dist: Distribution) -> CoreMetadataText:
 def _rows(text: str) -> tuple[list[list[str]], bool]:
     """The rows of the ``RECORD`` *text*, the path of one :mod:`csv` cannot
     read as it is written, and whether one under a ``.dist-info`` is lost: a
-    quote that is never closed takes the rows after it in, up to the field
+    quote never closed, or closed late, takes the rows after it in, up to the field
     limit of :mod:`csv` or the end, and its own path is not known."""
     lines = text.splitlines()
-    reader = csv.reader(lines, strict=True)
+    reader = csv.reader((f"{line}\n" for line in lines), strict=True)
     rows: list[list[str]] = []
     lost = False
     while True:
         start = reader.line_num
         try:
-            rows.append(next(reader))
+            row, own = next(reader), 1
         except StopIteration:
             return rows, lost
         except csv.Error:
-            rows.append([lines[start].partition(",")[0]])
+            row = [lines[start].partition(",")[0]]
             own = 0 if lines[start].startswith('"') else 1
-            taken = lines[start + own : reader.line_num]
-            lost = lost or any(".dist-info" in line for line in taken)
+        rows.append(row)
+        taken = lines[start + own : reader.line_num]
+        lost = lost or any(".dist-info" in line for line in taken)
 
 
 def _names_dist_info(paths: Iterable[object]) -> bool:
@@ -290,7 +291,7 @@ def _files_by_row(dist: Distribution, record: str) -> tuple[list[PackagePath], b
         path.dist = dist
         if _is_there(dist, path):
             found.append(path)
-        elif REPLACEMENT in row[0]:
+        elif REPLACEMENT in row[0] or "\n" in row[0]:
             unread.append(path)
         if len(row) > _COLUMNS:  # where its path ends is not known
             unread.append(path)

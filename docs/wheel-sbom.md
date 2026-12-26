@@ -387,6 +387,18 @@ entry: the pointer only states its content's hash. Run `git lfs pull` first to
 get one. A wheel or the hook ships the pointer text itself, so that text is
 measured and the root stays.
 
+When a file the backend selects cannot be read, `loom project` and the hook write
+no root and no entry either: it would cover the other files only. The file is
+left out with a `WARNING:`
+(`FILE=<path>: could not read for file scanning; <failure>; the package gets no hash`,
+[`file-unreadable`](message-codes-files.md#file-unreadable)), and the package has
+a [source outcome](metadata-provenance-source-outcomes.md) for it. The document id is
+taken from the files read and the names of those not read, so it is not the id of
+the project without the file, and is the same at each run. A directory that
+could not be listed (`[dir-unlistable]`), and a file a Git URL's project lists from
+outside its repository (`[file-unreadable/outside-repository]`), are not in the
+root, and the package keeps it.
+
 A wheel's `<name>-<version>.data/` directory (PEP 427: files installed outside
 `site-packages`, such as `scripts/`, `data/` and `headers/`) is payload, not
 packaging metadata. It is listed and hashed under its path in the wheel, e.g.

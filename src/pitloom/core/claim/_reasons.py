@@ -144,6 +144,7 @@ CATALOGUE_TO_REASON: Final[Mapping[str, str]] = MappingProxyType(
         "over-cap/reader-field-limit": REASON_OVER_READER_FIELD_LIMIT,
         "over-cap/reader-model-limit": REASON_OVER_READER_MODEL_LIMIT,
         "over-cap/size-number-limit": REASON_OVER_SIZE_NUMBER_LIMIT,
+        "access-denied": REASON_ACCESS_DENIED,
         "download-timeout": REASON_DOWNLOAD_TIMEOUT,
         "download-network-failed": REASON_DOWNLOAD_NETWORK_FAILED,
         "lfs-pointer": REASON_LFS_POINTER,
