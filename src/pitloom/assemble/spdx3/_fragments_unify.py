@@ -12,9 +12,8 @@ merging), :mod:`pitloom.assemble.spdx3._fragments_hashes` (digest conflicts),
 :mod:`pitloom.assemble.spdx3._fragments_licenses` (licence unification),
 :mod:`pitloom.assemble.spdx3._fragments_ids` (ids minted during a merge),
 :mod:`pitloom.assemble.spdx3._fragments_model_names` (a base model's name),
-:mod:`pitloom.assemble.spdx3._fragments_generated` (the values Pitloom
-generated for it) and :mod:`pitloom.assemble.spdx3._fragments_evidence` (a
-``not_measured`` entry a merged value supersedes).
+:mod:`pitloom.assemble.spdx3._fragments_generated` (values Pitloom generated)
+and :mod:`pitloom.assemble.spdx3._fragments_evidence` (superseded absences).
 """
 
 from __future__ import annotations
