@@ -166,8 +166,8 @@ the five schemas of that day: none has a lookahead.
 ## Checks the schemas cannot express
 
 [generated/checks.md](../design/provenance-taxonomy/generated/checks.md)
-is the list, regenerated with the code. At this commit, of 84 problem
-codes: 52 said, 18 in part, 14 not. `change-empty` counts as said:
+is the list, regenerated with the code. At this commit, of 89 problem
+codes: 55 said, 21 in part, 13 not. `change-empty` counts as said:
 `minItems` 1 refuses `change: []`, the one way a record holds an empty
 change (the reader's code for it is `value-not-in-list`).
 
@@ -179,7 +179,6 @@ Not said:
 - `key-in-both-maps`: compares the keys of two maps.
 - `key-not-string`, `rule-repeated`: cannot occur in parsed JSON.
 - `listed-not-of-source`, `listed-same-as-source`: compare two keys.
-- `numbering-gap`: the one-line string of a claim has no schema.
 - `slot-not-of-field`: compares a candidate's `slot` with the `field`.
 - `tool-differs`: a record writes one `tool`.
 - `value-in-two-lists`, `value-is-word-of-other`, `vocabulary-not-kebab`:
@@ -203,7 +202,8 @@ In part:
 - `no-conclusion-with-selected`: a licence `selected` in a later slot
   passes.
 - `bad-separator`, `empty-string`, `no-key`, `repeated-key`: said for a
-  source outcome by its `pattern`; the claim string has no schema.
+  source outcome by its `pattern`; the claim string has no schema. An empty
+  value of `resolution` or `expansion` is refused too (`minLength`).
 - `grade-pair-invalid`: a place past the last candidate is not said.
 - `selected-repeated`: for a licence one `selected` in each known slot, for
   another field one in the record; two in a later slot pass.
@@ -223,8 +223,7 @@ With no code:
   name of a setting, a licence slot and a source outcome refuse it in both.
 - Stricter than the merge: `run_record_is_valid` accepts a run record
   with no `schema` key (measured); the schema refuses it.
-- Narrower than the reader: an empty `resolution` or `expansion` list
-  is refused; `1.0` is an integer to JSON Schema.
+- Narrower than the reader: `1.0` is an integer to JSON Schema.
 
 ## Term definitions (gates G6, RG-N3)
 

@@ -22,11 +22,14 @@ from __future__ import annotations
 
 import json
 from dataclasses import fields
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from pitloom.core.claim._records import Candidate
 from pitloom.core.claim._string import claim_record
 from pitloom.core.provenance import provenance_json_text
+
+if TYPE_CHECKING:
+    from pitloom.core.claim._string import ClaimRecord
 
 __all__ = ["CANDIDATE_OWN_KEYS", "candidate_record", "candidate_text"]
 
@@ -38,9 +41,7 @@ CANDIDATE_OWN_KEYS: Final[frozenset[str]] = frozenset(
 )
 
 
-def candidate_record(
-    candidate: Candidate,
-) -> dict[str, str | list[str] | list[dict[str, str]]]:
+def candidate_record(candidate: Candidate) -> ClaimRecord:
     """*candidate* as an object, its keys in the order of RFC 8785: the
     record of its claim (:func:`~pitloom.core.claim._string.claim_record`)
     and its own keys, sanitised alike; ``None`` writes no key."""

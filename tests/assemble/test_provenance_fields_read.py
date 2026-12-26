@@ -208,7 +208,7 @@ def _legacy_only() -> dict[str, Any]:
 def _numbered() -> dict[str, Any]:
     statement = _v2()
     record = statement["field"]["parameter_count"]
-    record["resolution"] = ["r1", "r2"]
+    record["resolution"] = {"1": "r1", "12": "r2"}
     statement["field"]["hyphen"] = {**record, "resolution-1": "r1"}
     return statement
 

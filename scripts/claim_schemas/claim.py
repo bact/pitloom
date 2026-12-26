@@ -40,6 +40,7 @@ from scripts.claim_schemas.parts import (
     lacks,
     never,
     none_of,
+    numbered_texts,
     same_keys,
     texts,
     when,
@@ -172,7 +173,7 @@ def claim_properties() -> Schema:
         }
     )
     for stem in sorted(cm.NUMBERED_KEYS):
-        typed[stem.lower()] = texts()
+        typed[stem.lower()] = numbered_texts()
     keys = [key.lower().replace("-", "_") for key in cm.KEY_ORDER]
     same_keys("claim record", typed, keys)
     return {key: typed[key] for key in keys}
