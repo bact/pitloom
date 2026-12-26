@@ -16,6 +16,7 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import functools
+import logging
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
@@ -49,6 +50,8 @@ from pitloom.core.inert_options import (
     settle_inert,
 )
 from pitloom.core.models import generate_spdx_id, get_wheel_files
+from pitloom.core.no_effect import warn_no_effect
+from pitloom.core.option_names import option_name
 from pitloom.core.project import FilesOrigin, ProjectMetadata, is_sdist_archive
 from pitloom.core.provenance_scan_options import (
     ScanArgument,
@@ -139,6 +142,19 @@ def project_document_id(project_dir: Path) -> str:
         )
 
 
+def _note_enrich_off(subject: str, config: PitloomConfig, enrich: bool | None) -> None:
+    """One ``INFO:`` for ``enrich = false`` in *config*: enriching is what
+    the caller asked for, so the key does not turn it off. None when the
+    argument *enrich* is given: it decides."""
+    if enrich is None and "enrich" in config.table_keys and not config.enrich_local:
+        warn_no_effect(
+            subject,
+            (option_name("enrich", configured=True),),
+            "for an enrichment fragment (enriching is what was asked for)",
+            level=logging.INFO,
+        )
+
+
 @checked_bools
 # pylint: disable-next=too-many-arguments,too-many-locals
 def enrich_model(
@@ -179,7 +195,8 @@ def enrich_model(
     (``describe-relationship``, ``update-id-registry``) gets one ``INFO:``,
     from *pitloom_config* or, without one, the project's own table; not one
     named in *settled_options* (parameter names), whose option the caller
-    was given and has warned about.
+    was given and has warned about. ``enrich = false`` in *pitloom_config*
+    gets one too, unless *enrich* is given: the call is itself the opt-in.
 
     Raises:
         pitloom.messages.CodedTypeError: An argument is of the wrong type
@@ -218,6 +235,7 @@ def enrich_model(
         settle_configured(
             ENRICH_STANDALONE, source_str, pitloom_config, settled_options
         )
+        _note_enrich_off(source_str, pitloom_config, enrich)
     cfg = resolve_standalone_config(
         pitloom_config,
         ConfigOverrides(

@@ -179,7 +179,8 @@ def add_parser(subparsers: Any, parent_parser: argparse.ArgumentParser) -> None:
         "exists). "
         "project dir / .whl: skip PyPI lookup, no error (local metadata "
         "already covers what it can). "
-        "local model file: no-op (no network path exists).",
+        "local model file: only keeps the Model Provenance Kit's runs "
+        "(--provenance-scan) off the network, else no-op.",
     )
     add_use_lockfile_argument(
         gen_parser,

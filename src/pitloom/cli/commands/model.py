@@ -214,6 +214,7 @@ def add_parser(subparsers: Any, parent_parser: argparse.ArgumentParser) -> None:
         "; effect depends on the resolved target -- "
         "HF URL/ID or Git URL: error, no fetch attempted (no local fallback "
         "exists). "
-        "local model file or folder: no-op (no network path exists).",
+        "local model file or folder: only keeps the Model Provenance Kit's runs "
+        "(--provenance-scan) off the network, else no-op.",
     )
     model_parser.set_defaults(func=_run_model_command)

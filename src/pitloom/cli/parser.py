@@ -116,7 +116,7 @@ def _build_parent_parser() -> argparse.ArgumentParser:
         help=(
             "Run local README/model-card enrichment for discovered AI "
             "models. Defers to [tool.pitloom] enrich (off by default) "
-            "when omitted."
+            "when omitted; 'loom enrich' runs it unless --no-enrich is given."
         ),
     )
     parent.add_argument(

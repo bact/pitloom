@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """``[tool.pitloom]`` keys an embed or an enrichment fragment with
-``--project-dir`` never acts on get one ``INFO:`` each (the flags of the same names warn).
+``--project-dir`` never acts on get one ``INFO:`` each (the flags of the same
+names warn).
 
 See also: tests/core/test_inert_options.py (the table) and
 tests/extract/project/test_hatch_hook_real_build.py (the Hatchling hook,
@@ -167,3 +168,37 @@ def test_enrich_notes_the_projects_keys_once(
     assert len(noted) == info
     assert all((str(project) in n) is not by_config for n in noted)
     assert len(_notes(caplog, logging.WARNING)) == warn
+
+
+@pytest.mark.parametrize(
+    ("keys", "argv", "said"),
+    [
+        ("enrich = false\n", [], 1),
+        ("enrich = false\n", ["--no-enrich"], 0),
+        ("enrich = false\n", ["--enrich"], 0),
+        ("enrich = true\n", [], 0),
+        ("", [], 0),
+    ],
+    ids=["false", "no-flag", "flag", "true", "unset"],
+)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_enrich_notes_enrich_off_in_the_config(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    keys: str,
+    argv: list[str],
+    said: int,
+) -> None:
+    """``loom enrich`` is the request to enrich: ``enrich = false`` in
+    ``--config`` does not stop it, and is said."""
+    config = _project(tmp_path / "proj", keys) / "pyproject.toml"
+    out = ["-o", str(tmp_path / "o.json")]
+    monkeypatch.setattr(
+        "sys.argv", ["loom", "enrich", str(_GGUF), "--config", str(config), *argv, *out]
+    )
+    with caplog.at_level(logging.INFO):
+        assert __main__.main() == 0
+    noted = _notes(caplog, logging.INFO)
+    assert len(noted) == said
+    assert all("tool.pitloom.enrich has no effect" in line for line in noted)
