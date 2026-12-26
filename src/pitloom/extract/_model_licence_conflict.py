@@ -53,7 +53,7 @@ def _read(text: str) -> LicenseStatement:
     return cast(LicenseStatement, read_statement(text, source, beside_stated=True))
 
 
-_LAST_WORD = re.compile(r"\W+licen[cs]e\W*$")
+_LAST_WORD = re.compile(r"[^\w+]+licen[cs]e\W*$")
 #: What two spellings of one name may differ in: all but a letter, a digit,
 #: a ``+`` and the point inside a version.
 _FILLER = re.compile(r"[^\w+.]|_|(?<!\d)\.|\.(?!\d)")
