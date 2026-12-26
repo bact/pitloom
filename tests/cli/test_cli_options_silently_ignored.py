@@ -34,6 +34,7 @@ from pitloom.core.config import PitloomConfig
 from pitloom.core.config_cascade import ConfigOverrides
 from pitloom.core.project import ProjectMetadata
 from pitloom.embed import EmbedFileCache, embed_wheel_sbom
+from pitloom.extract.env import Environment
 from tests.assemble.conftest import _make_dummy_wheel
 from tests.warning_helpers import count_naming
 
@@ -57,7 +58,8 @@ def _here(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     _pyproject(tmp_path, "")
     empty = ProjectMetadata(name="env", version=None)
     monkeypatch.setattr(
-        "pitloom.assemble._generators_env.read_environment", lambda: (empty, [], "")
+        "pitloom.assemble._generators_env.read_environment",
+        lambda: Environment(empty, [], ""),
     )
     (tmp_path / "p" / "d.csv").write_text("1\n", encoding="utf-8")
     for name in ("one", "two"):
