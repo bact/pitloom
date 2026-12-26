@@ -135,6 +135,7 @@ class SetuptoolsDynamic:
         static: dict[str, list[str]],
         *,
         declared: bool,
+        base_source: str | None = "dependencies",
         quiet: bool = False,
     ) -> None:
         """:func:`add_optional_dependencies` with the extras read here, else
@@ -154,6 +155,7 @@ class SetuptoolsDynamic:
             declared=dynamic or declared,
             own=extras_table(own, field),
             read=read,
+            base_source=base_source,
             quiet=quiet,
         )
 

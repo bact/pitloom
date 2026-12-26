@@ -6,9 +6,13 @@
 """PEP 508 dependency strings as a built wheel's ``Requires-Dist`` lists
 them: names canonicalized, extras tagged ``extra == "x"``.
 
-No Pitloom imports but :mod:`pitloom.logging_config` and
-:mod:`pitloom.core.pep508`, so any extractor can use it without an import
-cycle through :mod:`pitloom.core.models`.
+No Pitloom imports but :mod:`pitloom.logging_config`,
+:mod:`pitloom.core.pep508` and :mod:`pitloom.core._self_extras`, so any
+extractor can use it without an import cycle through
+:mod:`pitloom.core.models`.
+
+See also: :mod:`pitloom.core._self_extras` (a self-reference to an extra not
+declared).
 """
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ from packaging.markers import InvalidMarker
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.utils import canonicalize_name
 
+from pitloom.core._self_extras import warn_base_self_extras, warn_self_extras
 from pitloom.core.pep508 import MAX_MARKER_NESTING, parse_marker, parse_requirement
 from pitloom.messages.dependencies import (
     Cause,
@@ -144,12 +149,14 @@ def normalize_dependency_specifier(dep: str, *, quiet: bool = False) -> str:
     return str(req)
 
 
+# pylint: disable-next=too-many-locals
 def flatten_optional_dependencies(
     base: Iterable[str],
     optional: Mapping[str, Iterable[str]] | None,
     project_name: str | None = None,
     *,
     source: str,
+    base_source: str | None = None,
     quiet: bool = False,
 ) -> list[str]:
     """*base* followed by each extra's requirements, tagged ``extra == "x"``.
@@ -169,7 +176,10 @@ def flatten_optional_dependencies(
     is expanded Pitloom's own way: replaced by the requirements of the
     extras it names, transitively, in canonical extra-name order, its own
     marker joined to theirs. It names no extra: it adds nothing. It names
-    an extra not declared: that extra is skipped with a ``WARNING:``. A
+    an extra not declared: that extra is skipped with a ``WARNING:``, one
+    line for all an entry names. The same is said of a requirement in
+    *base* when *base_source* names its table (``None``: *base* is not
+    checked, being checked elsewhere or its extras not all known). A
     cycle of self-references is dropped where it closes (an extra already
     being expanded adds nothing again), with one ``WARNING:`` per cycle.
     An expansion over :data:`MAX_EXPANSION_ENTRIES` or
@@ -187,11 +197,13 @@ def flatten_optional_dependencies(
     *source* names the table in each ``WARNING:`` (e.g. ``extras_require``,
     see :func:`warn_skipped_extra_entry`); *quiet* silences them.
     """
+    flat = list(base)
     by_extra = _parse_extras(optional, source, quiet)
     texts = {extra: [str(req) for req in reqs] for extra, reqs in by_extra.items()}
     own = canonicalize_name(project_name) if project_name else None
     if own is not None:
-        _warn_undeclared_self_extras(by_extra, own, source, quiet)
+        warn_self_extras(by_extra, own, source, quiet)
+        warn_base_self_extras(flat, by_extra, own, base_source, quiet)
         expansion = _Expansion(by_extra, own)
         try:
             texts = expansion.texts()
@@ -200,7 +212,6 @@ def flatten_optional_dependencies(
                 warn_over_cap(log, over.cap, source, "self-references kept as declared")
         else:
             _warn_cycles(expansion, source, quiet)
-    flat = list(base)
     for extra in sorted(texts):
         tag = f'extra == "{extra}"'
         seen: set[str] = set()
@@ -243,26 +254,6 @@ def _parse_extras(
                     quiet=quiet,
                 )
     return by_extra
-
-
-def _warn_undeclared_self_extras(
-    by_extra: dict[str, list[Requirement]], own: str, source: str, quiet: bool
-) -> None:
-    """Warn of each extra a requirement on the project *own* names but
-    *by_extra* does not declare, once, in the extra listing it."""
-    for extra in sorted(by_extra):
-        for req in by_extra[extra]:
-            if canonicalize_name(req.name) != own:
-                continue
-            for missing in sorted({canonicalize_name(e) for e in req.extras}):
-                if missing not in by_extra:
-                    warn_skipped_extra_entry(
-                        source,
-                        extra,
-                        str(req),
-                        "undeclared-extra",
-                        quiet=quiet,
-                    )
 
 
 def _warn_cycles(expansion: _Expansion, source: str, quiet: bool) -> None:

@@ -55,6 +55,19 @@ _SHOWN_CHARS = 200
 _LOCAL_SOURCES = ("path", "file")
 #: Keys of a dependency table that are not part of its base requirement.
 _NOT_BASE = ("markers", "python", "platform", "optional")
+#: Keys of a dependency table that take a string.
+_TEXT_KEYS = (
+    "version",
+    "python",
+    "platform",
+    "git",
+    "url",
+    "branch",
+    "tag",
+    "rev",
+    "subdirectory",
+    "source",
+)
 
 
 class _MarkersTypeError(TypeError):
@@ -113,7 +126,11 @@ def _poetry_core() -> _PoetryCore | None:
 
 
 def poetry_requirement(
-    name: str, constraint: Any, *, quiet: bool = False
+    name: str,
+    constraint: Any,
+    *,
+    quiet: bool = False,
+    tables_said: set[tuple[str, str]] | None = None,
 ) -> str | None:
     """*constraint*, one Poetry dependency table (or version string) of
     *name*, as a PEP 508 requirement, its name canonicalised.
@@ -122,13 +139,21 @@ def poetry_requirement(
     (or ``file``) source, which is not portable, and for a table
     poetry-core cannot read or that is not valid PEP 508; and ``None``
     when poetry-core's functions are not found (:func:`_poetry_core`).
+
+    *tables_said* is given for one table of a list form: the line then says
+    that only this table is skipped, once per distinct cause in the set.
     """
     if isinstance(constraint, dict):
         local = next((key for key in _LOCAL_SOURCES if key in constraint), None)
         if local is not None:
-            warn_skipped_dependency(
-                "Poetry", name, "local-source", source_kind=local, quiet=quiet
-            )
+            if _first_time(tables_said, "local-source", local):
+                warn_skipped_dependency(
+                    "Poetry",
+                    name,
+                    "local-source" if tables_said is None else "table-local-source",
+                    source_kind=local,
+                    quiet=quiet,
+                )
             return None
     core = _poetry_core()
     if core is None:
@@ -140,11 +165,51 @@ def poetry_requirement(
             add_marker(req, marker)
     except (ValueError, TypeError, AttributeError) as exc:
         reraise_internal(exc)
-        warn_skipped_dependency(
-            "Poetry", name, "not-convertible", failure=exc, quiet=quiet
-        )
+        failure = _plain_cause(constraint, exc)
+        if _first_time(tables_said, "not-convertible", str(failure)):
+            warn_skipped_dependency(
+                "Poetry",
+                name,
+                "not-convertible" if tables_said is None else "table-not-convertible",
+                failure=failure,
+                quiet=quiet,
+            )
         return None
     return normalize_dependency_specifier(str(req))
+
+
+def _first_time(said: set[tuple[str, str]] | None, cause: str, detail: str) -> bool:
+    """Whether *cause* with *detail* is not in *said* yet; adds it. ``True``
+    without a set."""
+    if said is None:
+        return True
+    if (cause, detail) in said:
+        return False
+    said.add((cause, detail))
+    return True
+
+
+def _plain_cause(constraint: Any, exc: Exception) -> Exception:
+    """*exc*, or for Python's own text of a value of a wrong type
+    (``'int' object has no attribute 'strip'``), which key of *constraint*
+    holds it."""
+    if isinstance(exc, _MarkersTypeError) or not isinstance(
+        exc, (TypeError, AttributeError)
+    ):
+        return exc
+    if not isinstance(constraint, (str, dict)):
+        return ValueError(
+            f"it is {type(constraint).__name__}, expected a string or a table"
+        )
+    table = constraint if isinstance(constraint, dict) else {}
+    for key in _TEXT_KEYS:
+        value = table.get(key, "")
+        if not isinstance(value, str):
+            return ValueError(f"'{key}' is {type(value).__name__}, expected a string")
+    extras = table.get("extras", [])
+    if not isinstance(extras, list) or not all(isinstance(e, str) for e in extras):
+        return ValueError("'extras' is not a list of strings")
+    return ValueError("one of its values has a type Poetry does not accept")
 
 
 def _base_requirement(core: _PoetryCore, name: str, constraint: Any) -> str:

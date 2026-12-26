@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-04
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -77,7 +77,7 @@ constraint (`^1.0` is `>=1.0,<2.0`), `extras` (`name[a,b]`), a `git` or
 `platform` keys as one marker. Where two or more of those keys combine,
 poetry-core simplifies the joined marker and Pitloom keeps each term: the
 same environments match. A `path` dependency is skipped with a `WARNING:`
-(a local path is not portable).
+(a local path is not portable); in the list form, only that table.
 
 `[tool.poetry]` fills what `[project]` leaves out only when the
 `build-backend` is Poetry's or none is declared; for another backend, one
@@ -140,7 +140,8 @@ if only an extra's requirement needs it.
 A self-referencing extra (`demo[dev]` inside `full`) adds no package of its
 own: its requirements are listed with both extras (`extras: dev, full`).
 Hatchling expands it when it writes a wheel and other backends keep it, so
-every route gives the same packages and comments.
+every route gives the same packages and comments. An extra you name but do
+not declare is skipped with a `WARNING:`.
 
 ### Naming your extras
 
@@ -422,7 +423,7 @@ and says so once per value, masked: `holds a code, session, ticket, sid, otp or
 other _key parameter or an ssh user name; the SBOM states it as written`.
 
 Only URL-typed fields and Pitloom's own provenance statements and comment
-lines (such as the direct reference a dependency is declared with) are read; a README, a
+lines are read; a README, a
 description or a comment is prose and never read. What is found, the
 fields read, the other surfaces (library, build hook, Action, `embed-wheel
 --sbom`), the ID registry and what is not detected are in [Credentials in
@@ -472,13 +473,12 @@ checksums across both online and offline builds, taking priority over
 PyPI JSON API lookups and eliminating the need for network access.
 
 A direct reference (`name @ URL`: a Git repository, an archive, a local
-`file:` path) is never looked up on PyPI, online or offline: PyPI knows a
-package by name alone, and its project of that name may be a different
-package. Its package is listed with its declared constraint; its licence,
-supplier and hash come from its installed copy, if any, or stay unset. Pitloom
-says so once per such package, as an `INFO:` line
-(`dependency-name-ambiguous`), when it assembles dependencies online; an
-offline run, which looks nothing up, says nothing.
+`file:` path) is never looked up on PyPI: PyPI knows a package by name
+alone, and its project of that name may be a different package. The package
+is listed by name; the SBOM holds its URL nowhere. Version, licence and
+supplier come from its installed copy, if any. Each such package gets one
+`INFO:` line (`dependency-name-ambiguous`) when dependencies are assembled
+online.
 
 ## See also
 

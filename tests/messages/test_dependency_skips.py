@@ -30,6 +30,7 @@ from pitloom.messages.dependencies import (
     warn_required_not_pep508,
     warn_skipped_dependency,
     warn_skipped_extra_entry,
+    warn_undeclared_self_extras,
 )
 
 _LOG = logging.getLogger("pitloom.dependency_messages")
@@ -53,6 +54,8 @@ def test_the_cause_type_is_the_cause_table() -> None:
         ("not-pep-508", {}, "requirement-invalid"),
         ("not-convertible", {"failure": _FAILURE}, "requirement-invalid"),
         ("local-source", {"source_kind": "path"}, "requirement-unusable"),
+        ("table-local-source", {"source_kind": "path"}, "requirement-unusable"),
+        ("table-not-convertible", {"failure": _FAILURE}, "requirement-invalid"),
         ("unlisted-optional", {}, "requirement-invalid"),
     ],
 )
@@ -69,7 +72,7 @@ def test_a_dependency_cause_picks_its_code(
     )
     (line,) = _printed(caplog)
     assert line.startswith("WARNING: dependency 'a @ x' (Poetry): ")
-    assert line.endswith(f"; skipped [{code}]")
+    assert line.endswith(f"skipped [{code}]")
     assert trusted_message(line) is MESSAGES[code]
 
 
@@ -78,7 +81,6 @@ def test_a_dependency_cause_picks_its_code(
     [
         ("not-pep-508", {}),
         ("marker", {"failure": _FAILURE}),
-        ("undeclared-extra", {}),
         ("cycle", {}),
         ("undeclared-dependency", {}),
     ],
@@ -107,7 +109,6 @@ def test_an_extra_entry_cause_is_requirement_invalid(
     [
         ("cycle", False),
         ("marker", False),
-        ("undeclared-extra", False),
         ("undeclared-dependency", False),
         ("not-convertible", True),
         ("local-source", True),
@@ -151,6 +152,34 @@ def test_a_cause_value_is_given_exactly_when_named(
             declared_in="x",
             **extra,
         )
+
+
+@pytest.mark.parametrize("extra", [None, "all"], ids=["base", "extra"])
+@pytest.mark.parametrize(
+    ("missing", "tail"),
+    [
+        (["x"], "names an extra the project does not declare: 'x'; that extra"),
+        (["y", "x"], "names extras the project does not declare: 'x', 'y'; those"),
+    ],
+    ids=["one", "several"],
+)
+def test_undeclared_self_extras_are_named(
+    extra: str | None,
+    missing: list[str],
+    tail: str,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.WARNING)
+    warn_undeclared_self_extras(
+        _LOG, missing, dependency="demo[x]", declared_in="t", extra=extra
+    )
+    warn_undeclared_self_extras(
+        _LOG, missing, dependency="d", declared_in="t", quiet=True
+    )
+    (line,) = _printed(caplog)
+    start = "extra 'all' entry " if extra else "dependency "
+    assert line.startswith(f"WARNING: {start}'demo[x]' (t): {tail}")
+    assert trusted_message(line) is MESSAGES["requirement-invalid"]
 
 
 def test_quiet_says_nothing_but_still_checks(caplog: pytest.LogCaptureFixture) -> None:

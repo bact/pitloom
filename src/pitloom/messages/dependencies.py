@@ -24,6 +24,8 @@ from pitloom.messages._dependency import (
     DEPENDENCY_PIN_CONFLICT,
     DEPENDENCY_PIN_NOT_HERE,
     DEPENDENCY_PIN_PLACEHOLDER,
+    DEPENDENCY_UNDECLARED_EXTRA_LINE,
+    DEPENDENCY_UNDECLARED_EXTRAS_LINE,
     DEPENDENCY_UNLISTED_OPTIONAL_LINE,
     DIRECT_REFERENCE_LINE,
     EXACT_PIN_KEPT_LINE,
@@ -34,6 +36,7 @@ from pitloom.messages._dependency import (
     EXTRA_NOT_PEP_508_LINE,
     EXTRA_UNDECLARED_DEPENDENCY_LINE,
     EXTRA_UNDECLARED_EXTRA_LINE,
+    EXTRA_UNDECLARED_EXTRAS_LINE,
     GATE_LINE,
     JOINED_LINE,
     LOCKED_KEPT_LINE,
@@ -46,6 +49,8 @@ from pitloom.messages._dependency import (
     REQUIREMENT_INVALID,
     REQUIREMENT_UNUSABLE,
     SELF_GATE_LINE,
+    TABLE_LOCAL_SOURCE_LINE,
+    TABLE_NOT_CONVERTIBLE_LINE,
 )
 from pitloom.messages._environment import (
     ENVIRONMENT_AMBIGUOUS,
@@ -57,6 +62,7 @@ from pitloom.messages._environment import (
     NO_OUTPUT,
     NO_PACKAGE_KEY,
     NOT_A_LIST,
+    NOT_INSTALLED_LINE,
     NOT_JSON_LINE,
     NOT_RUN_LINE,
     SHAPE_LINE,
@@ -64,6 +70,7 @@ from pitloom.messages._environment import (
 )
 from pitloom.messages._environment_say import (
     pipdeptree_exited,
+    pipdeptree_not_installed,
     pipdeptree_not_json,
     pipdeptree_not_run,
     pipdeptree_shape,
@@ -80,6 +87,7 @@ from pitloom.messages._lock_say import (
     warn_required_not_pep508,
     warn_skipped_dependency,
     warn_skipped_extra_entry,
+    warn_undeclared_self_extras,
 )
 from pitloom.messages._pin_say import (
     say_declared_placeholder,
@@ -99,6 +107,8 @@ __all__ = [
     "DEPENDENCY_PIN_CONFLICT",
     "DEPENDENCY_PIN_NOT_HERE",
     "DEPENDENCY_PIN_PLACEHOLDER",
+    "DEPENDENCY_UNDECLARED_EXTRA_LINE",
+    "DEPENDENCY_UNDECLARED_EXTRAS_LINE",
     "DEPENDENCY_UNLISTED_OPTIONAL_LINE",
     "DIRECT_REFERENCE_LINE",
     "ENVIRONMENT_AMBIGUOUS",
@@ -114,6 +124,7 @@ __all__ = [
     "EXTRA_NOT_PEP_508_LINE",
     "EXTRA_UNDECLARED_DEPENDENCY_LINE",
     "EXTRA_UNDECLARED_EXTRA_LINE",
+    "EXTRA_UNDECLARED_EXTRAS_LINE",
     "GATE_LINE",
     "JOINED_LINE",
     "LOCKED_KEPT_LINE",
@@ -121,6 +132,7 @@ __all__ = [
     "LOCKED_PLACEHOLDER_LINE",
     "LOCKED_UNCHECKED_LINE",
     "NOT_A_LIST",
+    "NOT_INSTALLED_LINE",
     "NOT_JSON_LINE",
     "NOT_RUN_LINE",
     "NO_DEPENDENCY_KEY",
@@ -134,7 +146,10 @@ __all__ = [
     "SELF_GATE_LINE",
     "SHAPE_LINE",
     "SHAPE_PROBLEMS",
+    "TABLE_LOCAL_SOURCE_LINE",
+    "TABLE_NOT_CONVERTIBLE_LINE",
     "pipdeptree_exited",
+    "pipdeptree_not_installed",
     "pipdeptree_not_json",
     "pipdeptree_not_run",
     "pipdeptree_shape",
@@ -151,4 +166,5 @@ __all__ = [
     "warn_required_not_pep508",
     "warn_skipped_dependency",
     "warn_skipped_extra_entry",
+    "warn_undeclared_self_extras",
 ]

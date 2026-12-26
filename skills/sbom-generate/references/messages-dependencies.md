@@ -24,12 +24,12 @@ values pages.
 | [`dependency-pin-conflict/marker`](#dependency-pin-conflictmarker) | INFO | A dependency is pinned to an exact version for another environment (six==1.10; python_version < "3"): its marker is false in the Python interpreter Pitloom runs in, and the project's lock file pins another version. The pin does not apply here, so it does not conflict with the lock. | 0.26.0 |
 | [`dependency-pin-conflict/placeholder`](#dependency-pin-conflictplaceholder) | INFO | A dependency is pinned to the placeholder UNKNOWN (===UNKNOWN, any letter case), which names no release: in a declared requirement that has another clause, a lock's real version or a sibling string pinning a real version beside it (the first three lines), or in requirements.txt or Pipfile.lock (the last). A placeholder never conflicts with a real value. | 0.26.0 |
 | [`environment-ambiguous`](#environment-ambiguous) | INFO | A virtual or conda environment is active (VIRTUAL_ENV, else CONDA_PREFIX) and Pitloom runs in another one, so 'loom env' could describe either. pipdeptree, which lists the packages, takes the active one. | 0.26.0 |
-| [`environment-unreadable`](#environment-unreadable) | ERROR | 'loom env' (the library: generate_env_sbom) could not read the installed environment: pipdeptree, which lists it, exited with an error (the line shows its last line of output: most often 'No module named pipdeptree' when it is not installed in the interpreter Pitloom runs under), could not be started, or printed what is not its flat --json list (a pipdeptree too old or too new, or a wrapper printing other text). | 0.25.0 |
+| [`environment-unreadable`](#environment-unreadable) | ERROR | 'loom env' (the library: generate_env_sbom) could not read the installed environment: pipdeptree, which lists it, is not installed in the interpreter Pitloom runs under, exited with an error (the line shows its last line of output), could not be started, or printed what is not its flat --json list (a pipdeptree too old or too new, or a wrapper printing other text). | 0.25.0 |
 | [`environment-unreadable/package`](#environment-unreadablepackage) | WARNING | pipdeptree lists a package of the environment 'loom env' describes with a blank name, or with U+FFFD, the replacement character, in its name or version, which none can hold. It writes a NUL or another control character so. Said when no other line names the cause. | 0.26.0 |
 | [`environment-unreadable/search-path`](#environment-unreadablesearch-path) | WARNING | pipdeptree listed the packages of the active environment, but its Python, asked for sys.path, failed or answered with something else. | 0.26.0 |
 | [`extra-gate-ambiguous`](#extra-gate-ambiguous) | WARNING | A requirement declared in one extra carries an extra marker of its own, so it is installed only with several extras together. An SBOM relationship states one optional scope, not a set of extras that must all be asked for. | 0.25.0 |
 | [`extra-gate-unusable`](#extra-gate-unusable) | WARNING | A dependency's marker tests an extra in a way Pitloom cannot isolate from its other clauses (it reads the marker's text, never evaluates it), so Pitloom cannot tell which extra installs it. | 0.25.0 |
-| [`requirement-invalid`](#requirement-invalid) | WARNING | A declared dependency, or an entry of an extra, is not a valid declaration: not PEP 508, an extra's marker that does not parse, a Poetry table poetry-core cannot convert, a Poetry optional dependency in no extra or an extra naming one not declared, a self-reference to an extra the project does not declare, or a self-reference closing a cycle of extras. | 0.25.0 |
+| [`requirement-invalid`](#requirement-invalid) | WARNING | A declared dependency, or an entry of an extra, is not a valid declaration: not PEP 508, an extra's marker that does not parse, a Poetry table poetry-core cannot convert, a Poetry optional dependency in no extra or an extra naming one not declared, a self-reference to an extra the project does not declare (in an extra or in the base dependencies), or a self-reference closing a cycle of extras. | 0.25.0 |
 | [`requirement-unusable`](#requirement-unusable) | WARNING | A Poetry dependency comes from a local path or file: valid, but it names this machine's files, so it has no portable requirement to record. | 0.25.0 |
 
 ### `dependency-name-ambiguous`
@@ -42,8 +42,8 @@ values pages.
 - **Pitloom did**: Did not look the dependency up on PyPI, so nothing PyPI
   states about the name is recorded for it. Said once per package and document,
   never offline. The SBOM is written.
-- **Nothing to do**: Nothing to do: the SBOM lists the dependency from its
-  declaration; its URL is its source.
+- **Nothing to do**: Nothing to do: the SBOM lists the dependency by name,
+  without its URL, which stays in the project's declaration.
 - **Lines**:
 
   ```text
@@ -155,26 +155,27 @@ values pages.
 - **Level**: ERROR. As an ERROR, the command stops for that input and writes
   nothing for it (exit 1).
 - **Means**: 'loom env' (the library: generate_env_sbom) could not read the
-  installed environment: pipdeptree, which lists it, exited with an error (the
-  line shows its last line of output: most often 'No module named pipdeptree'
-  when it is not installed in the interpreter Pitloom runs under), could not be
-  started, or printed what is not its flat --json list (a pipdeptree too old or
-  too new, or a wrapper printing other text).
+  installed environment: pipdeptree, which lists it, is not installed in the
+  interpreter Pitloom runs under, exited with an error (the line shows its last
+  line of output), could not be started, or printed what is not its flat --json
+  list (a pipdeptree too old or too new, or a wrapper printing other text).
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Wrote no SBOM: the command exits 1; the library raises
   RuntimeError carrying the code.
-- **Tell the user**: what pipdeptree reported. Most often it is not installed
-  where Pitloom runs: they install it there (pip install pipdeptree) and run
-  again. Do not install it for them; ask first, and with nobody to ask, report
-  it only.
+- **Tell the user**: what the line says. Where pipdeptree is not installed where
+  Pitloom runs, they install it there (pip install pipdeptree) and run again. Do
+  not install it for them; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
   ERROR: pipdeptree exited with code <exit-code>; last output: <output> [environment-unreadable]
+  ERROR: pipdeptree is not installed in the Python that runs Pitloom; install it there (pip install pipdeptree) [environment-unreadable]
   ERROR: could not run pipdeptree; <failure> [environment-unreadable]
   ERROR: pipdeptree output is not JSON; <failure> [environment-unreadable]
   ERROR: pipdeptree output is not its --json list: <why> [environment-unreadable]
   ```
+
+- **Since**: 0.25.0; line 2: 0.26.0
 
 ### `environment-unreadable/package`
 
@@ -263,15 +264,17 @@ values pages.
   declaration: not PEP 508, an extra's marker that does not parse, a Poetry
   table poetry-core cannot convert, a Poetry optional dependency in no extra or
   an extra naming one not declared, a self-reference to an extra the project
-  does not declare, or a self-reference closing a cycle of extras.
+  does not declare (in an extra or in the base dependencies), or a
+  self-reference closing a cycle of extras.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Said by every run that reads a project's declared
   dependencies (loom project, loom generate, loom enrich --project-dir, the
   build hook, the library). Left the entry out of the SBOM's dependencies (a
-  cycle: dropped where it closes, the rest of the extras kept); one that is not
-  PEP 508 met while assembling the document is recorded as a required
-  dependency; one a lock file pins is recorded at the locked version, unchecked
-  against it. The SBOM is written.
+  cycle: dropped where it closes, the rest of the extras kept; a self-reference:
+  only the extras not declared; a Poetry dependency's list form: only that
+  table, the others recorded); one that is not PEP 508 met while assembling the
+  document is recorded as a required dependency; one a lock file pins is
+  recorded at the locked version, unchecked against it. The SBOM is written.
 - **Tell the user**: which declaration is invalid and why, as the line says, and
   that it is not in the SBOM as declared. They fix the declaration in
   pyproject.toml, setup.cfg or setup.py (a build would refuse most of these
@@ -285,12 +288,18 @@ values pages.
   WARNING: dependency <dependency> (<declared-in>): optional and in no extra; skipped [requirement-invalid]
   WARNING: extra <extra> entry <dependency> (<declared-in>): not a PEP 508 requirement; skipped [requirement-invalid]
   WARNING: extra <extra> entry <dependency> (<declared-in>): its marker does not parse: <failure>; skipped [requirement-invalid]
-  WARNING: extra <extra> entry <dependency> (<declared-in>): names an extra the project does not declare; skipped [requirement-invalid]
+  WARNING: extra <extra> entry <dependency> (<declared-in>): names an extra the project does not declare: <missing-extras>; that extra skipped [requirement-invalid]
+  WARNING: extra <extra> entry <dependency> (<declared-in>): names extras the project does not declare: <missing-extras>; those extras skipped [requirement-invalid]
+  WARNING: dependency <dependency> (<declared-in>): names an extra the project does not declare: <missing-extras>; that extra skipped [requirement-invalid]
+  WARNING: dependency <dependency> (<declared-in>): names extras the project does not declare: <missing-extras>; those extras skipped [requirement-invalid]
+  WARNING: dependency <dependency> (<declared-in>): one of its tables is not convertible to PEP 508: <failure>; that table skipped [requirement-invalid]
   WARNING: extra <extra> entry <dependency> (<declared-in>): closes a cycle of self-references; skipped [requirement-invalid]
   WARNING: extra <extra> entry <dependency> (<declared-in>): not a declared Poetry dependency; skipped [requirement-invalid]
   WARNING: dependency <dependency>: not a PEP 508 requirement; recorded as required [requirement-invalid]
   WARNING: dependency <dependency>: not a PEP 508 requirement; locked version <version> used unchecked [requirement-invalid]
   ```
+
+- **Since**: 0.25.0; lines 6-10: 0.26.0
 
 ### `requirement-unusable`
 
@@ -300,8 +309,9 @@ values pages.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Said by every run that reads a project's declared
   dependencies (loom project, loom generate, loom enrich --project-dir, the
-  build hook, the library). Left the dependency out of the SBOM's dependencies.
-  The SBOM is written.
+  build hook, the library). Left the dependency out of the SBOM's dependencies;
+  for one table of the list form, only that table (the others are recorded). The
+  SBOM is written.
 - **Tell the user**: which dependency is not in the SBOM and why, as the line
   says. Nothing is wrong with the project; a dependency published to a registry,
   or declared by version, is recorded. Do not edit the project for them; ask
@@ -310,4 +320,7 @@ values pages.
 
   ```text
   WARNING: dependency <dependency> (<declared-in>): a local <source-kind> source, not portable; skipped [requirement-unusable]
+  WARNING: dependency <dependency> (<declared-in>): one of its tables is a local <source-kind> source, not portable; that table skipped [requirement-unusable]
   ```
+
+- **Since**: 0.25.0; line 2: 0.26.0

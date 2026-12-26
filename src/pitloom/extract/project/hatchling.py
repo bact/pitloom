@@ -402,6 +402,7 @@ def metadata_from_hatchling(
             _SOURCE_NAME, OPTIONAL_DEPENDENCIES_FIELD, cm.KIND_BUILD_BACKEND
         ),
         read=ExtrasClaim(_hatch_claim("dependencies", OPTIONAL_DEPENDENCIES_FIELD)),
+        base_source=None if from_poetry else "dependencies",
     )
 
     return metadata

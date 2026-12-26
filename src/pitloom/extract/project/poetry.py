@@ -103,6 +103,7 @@ from pitloom.extract.project._poetry_deps import parse_poetry_deps
 from pitloom.extract.project._poetry_extras import (
     drop_ignored_dependencies,
     drop_ignored_extras,
+    project_lists_used,
 )
 from pitloom.extract.project._poetry_fields import (
     drop_wrong_typed_fields,
@@ -234,6 +235,7 @@ def extract_poetry_metadata(
         project_name=name,
         quiet=quiet,
         warn_unlisted=not extras_ignored,
+        check_base=not project_lists_used(data),
     )
     if is_table(poetry.get("group")):
         log.debug("[tool.poetry.group.*] dependencies are not listed")

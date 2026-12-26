@@ -218,17 +218,20 @@ def warn_ignored_poetry_table(
 
 
 def requirements_per_table(
-    constraint: Any, convert: Callable[[Any], str | None]
+    constraint: Any, convert: Callable[..., str | None]
 ) -> tuple[list[str], list[str]]:
     """``(every, required)`` PEP 508 strings of one Poetry dependency, each
     once: *convert* of each table of the list form (one per environment,
     each ``optional = true`` or not), else of *constraint*; *required*
-    leaves out the optional ones. *convert* returns ``None`` to skip one."""
+    leaves out the optional ones. *convert* returns ``None`` to skip one; for
+    a list of several it gets ``tables_said``, the set it says each skip
+    once in."""
     tables = constraint if isinstance(constraint, list) else [constraint]
+    said: set[tuple[str, str]] | None = set() if len(tables) > 1 else None
     every: dict[str, None] = {}
     required: dict[str, None] = {}
     for table in tables:
-        dep = convert(table)
+        dep = convert(table, tables_said=said)
         if dep is not None:
             every[dep] = None
             if not (isinstance(table, dict) and table.get("optional") is True):

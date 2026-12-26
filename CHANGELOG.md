@@ -542,6 +542,11 @@ and this project adheres to
   a `WARNING:`; lines about such a value name the script ([#952])
 - A `LICENSE` of a tar sdist that is a link is read as the member it leads to; it
   was left out, and no line said so ([#952])
+- An extra or base requirement on the project itself naming undeclared extras is
+  said in one line naming them; a skipped table of a Poetry list says so
+  ([#000])
+- `loom env` says plainly that pipdeptree is not installed or its output is not
+  UTF-8; a bad Poetry value's cause names the key, not Python text ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -681,6 +686,7 @@ and this project adheres to
 [#950]: https://github.com/bact/pitloom/pull/950
 [#951]: https://github.com/bact/pitloom/pull/951
 [#952]: https://github.com/bact/pitloom/pull/952
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

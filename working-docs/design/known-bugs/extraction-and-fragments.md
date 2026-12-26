@@ -333,6 +333,9 @@ the one list.
   absolute temp paths" for deterministic output. Run on the branch of #703,
   which changes none of this code.
   *Found 2026-12-09, building #703.*
+- [ ] **"names no package" is said for a `Name` that holds U+FFFD or a
+  control character (low).** `_left_out` (`extract/env_left_out.py`) gives it
+  the line of a blank name.
 
 ## Fixed
 

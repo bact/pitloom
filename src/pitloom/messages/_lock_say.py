@@ -36,9 +36,13 @@ from pitloom.logging_config import EXCERPT_CHARS, collapsed, one_line
 from pitloom.messages._dependency import (
     CAUSE_LINES,
     DEPENDENCY_NAME_AMBIGUOUS,
+    DEPENDENCY_UNDECLARED_EXTRA_LINE,
+    DEPENDENCY_UNDECLARED_EXTRAS_LINE,
     DIRECT_REFERENCE_LINE,
     EXTRA_GATE_AMBIGUOUS,
     EXTRA_GATE_UNUSABLE,
+    EXTRA_UNDECLARED_EXTRA_LINE,
+    EXTRA_UNDECLARED_EXTRAS_LINE,
     GATE_LINE,
     JOINED_LINE,
     REQUIRED_LINE,
@@ -78,8 +82,9 @@ Cause = Literal[
     "not-pep-508",
     "marker",
     "not-convertible",
+    "table-not-convertible",
     "local-source",
-    "undeclared-extra",
+    "table-local-source",
     "cycle",
     "undeclared-dependency",
     "unlisted-optional",
@@ -283,7 +288,8 @@ def warn_skipped_dependency(
     setting) is not listed, its line and code picked by *cause*:
     ``not-pep-508``, ``not-convertible`` (with
     *failure*; Poetry), ``local-source`` (with *source_kind*, ``path`` or
-    ``file``; Poetry, ``requirement-unusable``) or ``unlisted-optional``
+    ``file``; Poetry, ``requirement-unusable``), either prefixed ``table-``
+    for one table of a Poetry list form, or ``unlisted-optional``
     (Poetry). Silent when *quiet* (a read whose value is discarded).
 
     Raises:
@@ -320,7 +326,6 @@ def warn_skipped_extra_entry(
     declared in *declared_in* (``optional-dependencies``,
     ``extras_require``, ``Poetry``), is not used, its line picked by
     *cause*: ``not-pep-508``, ``marker`` (with *failure*),
-    ``undeclared-extra`` (a self-reference naming an extra not declared),
     ``cycle`` (a self-reference closing a cycle) or
     ``undeclared-dependency`` (Poetry: a name not in
     ``[tool.poetry.dependencies]``). Silent when *quiet*.
@@ -343,6 +348,43 @@ def warn_skipped_extra_entry(
             declared_in=declared_in,
             **values,
         )
+
+
+# pylint: disable-next=too-many-arguments
+def warn_undeclared_self_extras(
+    log: logging.Logger,
+    missing: Collection[str],
+    *,
+    dependency: str,
+    declared_in: str,
+    extra: str | None = None,
+    quiet: bool = False,
+) -> None:
+    """The one ``WARNING:`` on *log* that the self-reference *dependency*,
+    in *extra* (``None``: the base list) of *declared_in*, names the extras
+    *missing*, which the project does not declare (``requirement-invalid``).
+    Silent when *quiet*."""
+    if quiet:
+        return
+    one = len(missing) == 1
+    values: dict[str, Any] = {}
+    if extra is None:
+        line = DEPENDENCY_UNDECLARED_EXTRAS_LINE
+        if one:
+            line = DEPENDENCY_UNDECLARED_EXTRA_LINE
+    else:
+        line = EXTRA_UNDECLARED_EXTRA_LINE if one else EXTRA_UNDECLARED_EXTRAS_LINE
+        values["extra_name"] = extra
+    emit(
+        log,
+        REQUIREMENT_INVALID,
+        logging.WARNING,
+        line=line,
+        dependency=dependency,
+        declared_in=declared_in,
+        missing_extras=frozenset(missing),
+        **values,
+    )
 
 
 def warn_required_not_pep508(log: logging.Logger, dependency: object) -> None:

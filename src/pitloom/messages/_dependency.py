@@ -72,9 +72,37 @@ DEPENDENCY_NOT_CONVERTIBLE_LINE: Final = _dependency(
 DEPENDENCY_UNLISTED_OPTIONAL_LINE: Final = _dependency("optional and in no extra")
 EXTRA_NOT_PEP_508_LINE: Final = _extra_entry(_NOT_PEP_508)
 EXTRA_MARKER_LINE: Final = _extra_entry(_MARKER)
-#: A self-reference naming an extra the project does not declare.
-EXTRA_UNDECLARED_EXTRA_LINE: Final = _extra_entry(
-    "names an extra the project does not declare"
+
+
+def _undeclared(subject: str, count: str, outcome: str) -> Line:
+    """A ``WARNING`` line on a self-reference of *subject* naming *count*
+    (``an extra``, ``extras``) the project does not declare."""
+    return Line(
+        level="WARNING",
+        template=f"{subject} (%(declared_in)s): names {count} the project does "
+        f"not declare: %(missing_extras)s; {outcome} skipped",
+        since="0.26.0",
+    )
+
+
+_IN_EXTRA: Final = "extra %(extra_name)s entry %(dependency)s"
+_IN_BASE: Final = "dependency %(dependency)s"
+#: A self-reference in an extra naming one, or several, not declared.
+EXTRA_UNDECLARED_EXTRA_LINE: Final = _undeclared(_IN_EXTRA, "an extra", "that extra")
+EXTRA_UNDECLARED_EXTRAS_LINE: Final = _undeclared(_IN_EXTRA, "extras", "those extras")
+#: The same, of a self-reference in the base dependency list.
+DEPENDENCY_UNDECLARED_EXTRA_LINE: Final = _undeclared(
+    _IN_BASE, "an extra", "that extra"
+)
+DEPENDENCY_UNDECLARED_EXTRAS_LINE: Final = _undeclared(
+    _IN_BASE, "extras", "those extras"
+)
+#: One table of a Poetry dependency's list form that cannot be converted.
+TABLE_NOT_CONVERTIBLE_LINE: Final = Line(
+    level="WARNING",
+    template="dependency %(dependency)s (%(declared_in)s): one of its tables is "
+    "not convertible to PEP 508: %(failure)s; that table skipped",
+    since="0.26.0",
 )
 #: A self-reference closing a cycle of extras.
 EXTRA_CYCLE_LINE: Final = _extra_entry("closes a cycle of self-references")
@@ -104,6 +132,10 @@ REQUIREMENT_INVALID: Final = Message(
         EXTRA_NOT_PEP_508_LINE,
         EXTRA_MARKER_LINE,
         EXTRA_UNDECLARED_EXTRA_LINE,
+        EXTRA_UNDECLARED_EXTRAS_LINE,
+        DEPENDENCY_UNDECLARED_EXTRA_LINE,
+        DEPENDENCY_UNDECLARED_EXTRAS_LINE,
+        TABLE_NOT_CONVERTIBLE_LINE,
         EXTRA_CYCLE_LINE,
         EXTRA_UNDECLARED_DEPENDENCY_LINE,
         REQUIRED_LINE,
@@ -114,11 +146,13 @@ REQUIREMENT_INVALID: Final = Message(
     "Poetry table "
     "poetry-core cannot convert, a Poetry optional dependency in no extra "
     "or an extra naming one not declared, a self-reference to an extra the "
-    "project does not declare, or a self-reference closing a cycle of "
-    "extras.",
+    "project does not declare (in an extra or in the base dependencies), "
+    "or a self-reference closing a cycle of extras.",
     did=f"Said by {DECLARATION_SURFACES}. Left the entry out of the SBOM's "
     "dependencies (a cycle: dropped where it closes, the rest of the "
-    "extras kept); one that is not PEP 508 met while assembling the "
+    "extras kept; a self-reference: only the extras not declared; a Poetry "
+    "dependency's list form: only that table, the others recorded); one that "
+    "is not PEP 508 met while assembling the "
     "document is recorded as a required dependency; one a lock file pins is "
     "recorded at the locked version, unchecked against it. The SBOM is "
     "written.",
@@ -136,15 +170,24 @@ DEPENDENCY_LOCAL_SOURCE_LINE: Final = _dependency(
     "a local %(source_kind)s source, not portable"
 )
 
+#: One table of a Poetry dependency's list form on a local path or file.
+TABLE_LOCAL_SOURCE_LINE: Final = Line(
+    level="WARNING",
+    template="dependency %(dependency)s (%(declared_in)s): one of its tables is "
+    "a local %(source_kind)s source, not portable; that table skipped",
+    since="0.26.0",
+)
+
 REQUIREMENT_UNUSABLE: Final = Message(
     code="requirement-unusable",
     condition="unusable",
-    lines=(DEPENDENCY_LOCAL_SOURCE_LINE,),
+    lines=(DEPENDENCY_LOCAL_SOURCE_LINE, TABLE_LOCAL_SOURCE_LINE),
     summary="A Poetry dependency comes from a local path or file: valid, "
     "but it names this machine's files, so it has no portable requirement "
     "to record.",
     did=f"Said by {DECLARATION_SURFACES}. Left the dependency out of the "
-    "SBOM's dependencies. The SBOM is written.",
+    "SBOM's dependencies; for one table of the list form, only that table "
+    "(the others are recorded). The SBOM is written.",
     effect="thinner",
     actor="user",
     advice="Tell the user which dependency is not in the SBOM and why, as "
@@ -230,8 +273,8 @@ DEPENDENCY_NAME_AMBIGUOUS: Final = Message(
     "document, never offline. The SBOM is written.",
     effect="thinner",
     actor="none",
-    advice="Nothing to do: the SBOM lists the dependency from its "
-    "declaration; its URL is its source.",
+    advice="Nothing to do: the SBOM lists the dependency by name, without "
+    "its URL, which stays in the project's declaration.",
     subject_key="PACKAGE",
     since=_SINCE,
 )
@@ -391,8 +434,9 @@ CAUSE_LINES: Final[Mapping[str, tuple[Line | None, Line | None]]] = MappingProxy
         "not-pep-508": (DEPENDENCY_NOT_PEP_508_LINE, EXTRA_NOT_PEP_508_LINE),
         "marker": (None, EXTRA_MARKER_LINE),
         "not-convertible": (DEPENDENCY_NOT_CONVERTIBLE_LINE, None),
+        "table-not-convertible": (TABLE_NOT_CONVERTIBLE_LINE, None),
         "local-source": (DEPENDENCY_LOCAL_SOURCE_LINE, None),
-        "undeclared-extra": (None, EXTRA_UNDECLARED_EXTRA_LINE),
+        "table-local-source": (TABLE_LOCAL_SOURCE_LINE, None),
         "cycle": (None, EXTRA_CYCLE_LINE),
         "undeclared-dependency": (None, EXTRA_UNDECLARED_DEPENDENCY_LINE),
         "unlisted-optional": (DEPENDENCY_UNLISTED_OPTIONAL_LINE, None),

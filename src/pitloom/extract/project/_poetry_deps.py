@@ -27,6 +27,7 @@ from pitloom.extract.project._poetry_extras import (
 from pitloom.extract.project._poetry_requirements import poetry_requirement
 
 
+# pylint: disable-next=too-many-locals
 def parse_poetry_deps(
     deps: Any,
     *,
@@ -34,6 +35,7 @@ def parse_poetry_deps(
     project_name: str | None = None,
     quiet: bool = False,
     warn_unlisted: bool = True,
+    check_base: bool = True,
 ) -> tuple[list[str], str | None, bool]:
     """Convert ``[tool.poetry.dependencies]`` to a PEP 508 list plus requires-python.
 
@@ -50,7 +52,10 @@ def parse_poetry_deps(
     ignored). A list with required tables gives those as base
     requirements, its optional tables only to an extra that names it. A
     requirement on *project_name* in an extra is expanded
-    (:func:`~pitloom.core.requirements.flatten_optional_dependencies`).
+    (:func:`~pitloom.core.requirements.flatten_optional_dependencies`), and
+    one in the base list naming an extra not declared is said unless
+    *check_base* is false (``[project]``'s lists are used, so these are
+    checked with its extras).
 
     Returns:
         ``(dependencies, requires_python, python_declared)`` --
@@ -99,6 +104,7 @@ def parse_poetry_deps(
             by_extra,
             project_name,
             source="Poetry",
+            base_source="Poetry" if check_base else None,
             quiet=quiet,
         ),
         requires_python,

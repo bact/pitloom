@@ -37,7 +37,7 @@ from poetry.core.packages.utils.utils import create_nested_marker
 from poetry.core.version.markers import parse_marker
 
 from pitloom.core.requirements import normalize_dependency_specifier
-from pitloom.extract.project import read_project
+from pitloom.extract.project import _poetry_requirements, read_project
 from pitloom.extract.project._poetry_requirements import (
     _poetry_core,
     poetry_requirement,
@@ -45,6 +45,8 @@ from pitloom.extract.project._poetry_requirements import (
 from pitloom.extract.project.sdist import read_sdist
 from pitloom.extract.wheel import read_wheel
 from tests._code_records import coded
+
+from ..conftest import write_pyproject
 
 FIXTURES = Path(__file__).parent.parent.parent / "fixtures" / "real-world-extras"
 _HEAD = (
@@ -247,6 +249,101 @@ def test_unconvertible_skipped_with_warning(
     )
     assert message.startswith("dependency 'a' (Poetry): ")
     assert reason in message
+
+
+@pytest.mark.parametrize(
+    ("constraint", "cause"),
+    [
+        (3, "it is int, expected a string or a table"),
+        ({"version": 3}, "'version' is int, expected a string"),
+        ({"version": "1", "python": ["a"]}, "'python' is list, expected a string"),
+        ({"url": 3}, "'url' is int, expected a string"),
+        ({"version": "1", "extras": 3}, "'extras' is not a list of strings"),
+        ({"version": "1", "extras": [3]}, "'extras' is not a list of strings"),
+        (
+            {"git": "x", "develop": 1, "extras": []},
+            "not convertible to PEP 508: Invalid git url",
+        ),
+    ],
+    ids=["no-table", "version", "python", "url", "extras", "extra", "poetry-text"],
+)
+def test_the_cause_is_said_in_plain_words(
+    constraint: Any, cause: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.WARNING):
+        assert poetry_requirement("a", constraint) is None
+    ((_, message),) = coded(caplog)
+    assert cause in message
+    assert "object" not in message and "unhashable" not in message
+
+
+def test_a_value_of_no_known_key_has_a_plain_cause(
+    caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(*_: object) -> str:
+        raise TypeError("'int' object is not iterable")
+
+    monkeypatch.setattr(_poetry_requirements, "_base_requirement", fail)
+    with caplog.at_level(logging.WARNING):
+        assert poetry_requirement("a", {"version": "1"}) is None
+    ((_, message),) = coded(caplog)
+    assert "one of its values has a type Poetry does not accept" in message
+
+
+@pytest.mark.parametrize(
+    ("tables", "kept", "lines"),
+    [
+        (
+            '[{path="../a", python="<3.11"}, {path="../b", python=">=3.11"},'
+            ' {version="^1", python=">=3.11"}]',
+            ['a<2,>=1; python_version >= "3.11"'],
+            [
+                "dependency 'a' (Poetry): one of its tables is a local path "
+                "source, not portable; that table skipped"
+            ],
+        ),
+        (
+            '[{path="../a"}, {file="b.whl"}]',
+            [],
+            [
+                "dependency 'a' (Poetry): one of its tables is a local path "
+                "source, not portable; that table skipped",
+                "dependency 'a' (Poetry): one of its tables is a local file "
+                "source, not portable; that table skipped",
+            ],
+        ),
+        (
+            '[{version=3}, {version=3, python=">=3.11"}, {version="1"}]',
+            ["a==1"],
+            [
+                "dependency 'a' (Poetry): one of its tables is not convertible "
+                "to PEP 508: 'version' is int, expected a string; that table "
+                "skipped"
+            ],
+        ),
+        (
+            '[{path="../a"}]',
+            [],
+            ["dependency 'a' (Poetry): a local path source, not portable; skipped"],
+        ),
+    ],
+    ids=["local-and-kept", "two-kinds", "unconvertible", "one-table"],
+)
+def test_a_table_of_a_list_form_is_said_as_one_table(
+    tables: str,
+    kept: list[str],
+    lines: list[str],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    write_pyproject(
+        tmp_path,
+        '[tool.poetry]\nname="demo"\nversion="1"\n'
+        f"[tool.poetry.dependencies]\na={tables}\n",
+    )
+    with caplog.at_level(logging.WARNING):
+        assert read_project(tmp_path)[0].dependencies == kept
+    assert [message for _, message in coded(caplog)] == lines
 
 
 def test_unconvertible_quiet(caplog: pytest.LogCaptureFixture) -> None:

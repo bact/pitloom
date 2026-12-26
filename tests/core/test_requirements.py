@@ -216,6 +216,21 @@ def test_self_reference_to_an_undeclared_extra_warns_once(
     )
 
 
+def test_a_self_reference_names_all_its_undeclared_extras_in_one_line(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """One line per entry, however often it is listed, naming every extra;
+    the declared ones it names still apply."""
+    optional = {"a": ["demo[nope,zip,b]", "demo[b,zip,nope]"], "b": ["y"]}
+    with caplog.at_level(logging.WARNING):
+        flat = flatten_optional_dependencies([], optional, "demo", source="Poetry")
+    assert flat == ['y; extra == "a"', 'y; extra == "b"']
+    assert [message for _, message in coded(caplog)] == [
+        "extra 'a' entry 'demo[b,nope,zip]' (Poetry): names extras the project "
+        "does not declare: 'nope', 'zip'; those extras skipped"
+    ]
+
+
 @pytest.mark.parametrize(
     ("optional", "warnings"),
     [

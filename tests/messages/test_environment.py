@@ -72,6 +72,20 @@ _CASES = {
         _exits(b"  \n"),
         f"pipdeptree exited with code 3; last output: {NO_OUTPUT}",
     ),
+    "not-installed": (
+        _exits(b"/usr/bin/python: No module named pipdeptree\n"),
+        "pipdeptree is not installed in the Python that runs Pitloom; install "
+        "it there (pip install pipdeptree)",
+    ),
+    "broken-install": (
+        _exits(b"/usr/bin/python: No module named pipdeptree.__main__; no\n"),
+        "pipdeptree exited with code 3; last output: /usr/bin/python: No module "
+        "named pipdeptree.__main__; no",
+    ),
+    "not-utf-8": (
+        _prints(b"\xff\xfe[\x00]"),
+        "pipdeptree output is not JSON; not UTF-8 text",
+    ),
     "not-run": (
         _raises(PermissionError(13, "Permission denied", "/usr/bin/python")),
         "could not run pipdeptree; Permission denied",

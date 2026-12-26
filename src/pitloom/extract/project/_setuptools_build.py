@@ -99,6 +99,7 @@ def _dependencies(
         extras,
         option_value(merged, "name"),
         source="extras_require",
+        base_source="install_requires",
         quiet=quiet,
     )
     keys = ("install_requires", "extras_require")

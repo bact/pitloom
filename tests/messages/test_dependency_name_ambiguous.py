@@ -13,9 +13,11 @@ See also: tests/messages/test_dependency_skips.py.
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 import pytest
 
+from pitloom.assemble import generate_project_sbom
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import trusted_message
 from pitloom.messages.dependencies import (
@@ -62,3 +64,16 @@ def test_a_control_character_in_the_name_is_escaped(
     say_direct_reference(_LOG, "a\nINFO: forged", said=set())
     (record,) = caplog.records
     assert "\n" not in record.getMessage()
+
+
+@pytest.mark.platform
+def test_the_advice_matches_what_the_sbom_holds(tmp_path: Path) -> None:
+    """The SBOM names a direct reference and holds its URL nowhere, and the
+    advice says so."""
+    (tmp_path / "pyproject.toml").write_bytes(
+        b'[project]\nname="demo"\nversion="1"\n'
+        b'dependencies=["foo @ https://files.example.org/foo-9.tar.gz"]\n'
+    )
+    text = generate_project_sbom(tmp_path, offline=True)
+    assert '"foo"' in text and "files.example.org" not in text
+    assert "without its URL" in DEPENDENCY_NAME_AMBIGUOUS.advice

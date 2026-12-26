@@ -42,6 +42,9 @@ from pitloom.extract.lock.common import (
 )
 from pitloom.extract.lock.poetry import extract_poetry_lock_dependencies
 from pitloom.extract.lock.poetry_hash import extract_poetry_lock_hashes
+from pitloom.extract.project._optional_dependencies import (
+    base_dependencies_source,
+)
 from pitloom.extract.project._poetry_extras import (
     defer_to_poetry_lists,
     poetry_backend_reads,
@@ -166,6 +169,10 @@ def read_pyproject(
     )
 
     project_data: dict[str, Any] = data.get("project", {})
+    # A ``[project]`` that is no table is refused below.
+    stated_dynamic = (
+        project_data.get("dynamic") if isinstance(project_data, dict) else None
+    )
     # Without read_config an explicit config replaces [tool.pitloom], so a
     # fault in it must not fail the read.
     pitloom_config = (
@@ -261,6 +268,9 @@ def read_pyproject(
         ),
         declared=field_declared(project_data, "optional-dependencies")
         and not from_poetry,
+        base_source=base_dependencies_source(
+            stated_dynamic, dynamic.optional is not None, from_poetry
+        ),
         quiet=quiet,
     )
 

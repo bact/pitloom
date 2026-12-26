@@ -22,6 +22,7 @@ from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract.project._optional_dependencies import (
     add_optional_dependencies,
+    base_dependencies_source,
     extras_table,
 )
 from pitloom.extract.project._pyproject_fields import (
@@ -141,6 +142,7 @@ def metadata_from_pyproject(
         optional,
         declared=optional is not None,  # a non-table is ignored: not credited
         own=extras_table("pyproject.toml"),
+        base_source=base_dependencies_source(proj.get("dynamic"), False, False),
     )
     if license_prov:
         metadata.provenance["license"] = license_prov

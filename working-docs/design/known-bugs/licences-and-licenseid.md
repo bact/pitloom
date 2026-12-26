@@ -185,6 +185,9 @@ entries come first; fixed entries stay in the last section for history.
   `license = {file = ...}` or `{text = ...}`, it is declared while the file's
   own licence is concluded; the SBOM has both.
   *Found 2026-12-26, as above.*
+- [ ] **A `License-File` named by `METADATA` and `RECORD` but absent gives
+  no line (low).** The installed package's licence file is not read and
+  nothing says so.
 
 ## Fixed
 

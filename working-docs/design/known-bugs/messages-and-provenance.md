@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -257,6 +257,13 @@ entries stay in the last section for history.
   *Rechecked 2026-12-10 on `main`: still open, read (`fetch_pypi_file` is at
   `extract/remote/pypi.py:423`; no `configure_logging` in that module,
   while the `assemble` generators call it).*
+- [ ] **"outside the project directory" is said of a dependency's licence
+  file (low).** The wording of `messages/_file_unreadable.py` speaks of the
+  project, not of the installed package.
+- [ ] **One `setup.cfg` is named two ways (low).** Lines say
+  `(options.install_requires)` beside `(extras_require)`, and
+  `(install_requires)` for a self-reference (`_setuptools_build.py`,
+  `_setuptools_extras.py`).
 
 ## Fixed
 
