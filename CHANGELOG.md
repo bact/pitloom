@@ -540,7 +540,7 @@ and this project adheres to
   no longer `[download-network-failed]` ([#950])
 - A project with a file unread, a directory unlisted or, from a Git URL, a file left
   out gets no package hash (it was over the rest), a source outcome and its own
-  document id ([#950], [#000])
+  document id ([#950], [#957])
 - A Hub API answer that could not be read leaves a source outcome ([#950])
 - A Hub file's redirect to its own storage is no longer said (`[url-moved]`) ([#950])
 - `loom env` with another environment active reads each package's licence, author
@@ -557,11 +557,11 @@ and this project adheres to
 - The line of an unknown build backend names it as declared, not its first part;
   `loom merge` says what to do about a reference to nothing, for a merge ([#956])
 - A dependency whose name cannot be read, or a project whose name PyPI cannot have,
-  gets no package URL ([#000])
+  gets no package URL ([#957])
 - An sdist's `pyproject.toml` whose name or version holds U+FFFD gives none, as its
-  `PKG-INFO` does; it was written as read ([#000])
+  `PKG-INFO` does; it was written as read ([#957])
 - A model card that is not valid YAML leaves a source outcome; so does a Hugging
-  Face model's config file that is not JSON, now with a `WARNING:` ([#000])
+  Face model's config file that is not JSON, now with a `WARNING:` ([#957])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -704,7 +704,7 @@ and this project adheres to
 [#954]: https://github.com/bact/pitloom/pull/954
 [#955]: https://github.com/bact/pitloom/pull/955
 [#956]: https://github.com/bact/pitloom/pull/956
-[#000]: https://github.com/bact/pitloom/pull/000
+[#957]: https://github.com/bact/pitloom/pull/957
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
