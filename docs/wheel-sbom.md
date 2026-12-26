@@ -311,8 +311,10 @@ loom verify-wheel dist/*.whl --fail-on-mismatch
   ([`wheel-sbom-unusable`](message-codes-wheel-sboms.md#wheel-sbom-unusable)).
   So is the name's half for a wheel whose `METADATA` states no `Name`, or the
   placeholder `UNKNOWN`: `embed-wheel` skips it the same way.
-- A summary `INFO: verify-wheel: <number> wheel(s) OK` closes a run that
-  found every wheel's SBOM; it carries no code.
+- A summary closes a run that found every wheel's SBOM; it carries no code:
+  `INFO: verify-wheel: <number> wheel(s) OK`, or, when a `WARNING:` said
+  something of some of them, `INFO: verify-wheel: <number> wheel(s) hold an
+  SBOM, <warned> with a WARNING above` (exit 0 too).
 
 ## Validate (`validate-wheel`)
 

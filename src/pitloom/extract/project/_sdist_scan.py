@@ -315,8 +315,8 @@ def _linked_licences(
     names: Iterable[str], links: ArchiveLinks, files: Collection[str], archive: str
 ) -> tuple[dict[str, list[str]], dict[str, Unread]]:
     """The members of *archive* that are read for those of *names*, its licence
-    sources, that are among its *links*, each with those links (none unless
-    ``is_read``); and those that lead to no member, said, with why
+    sources, that are among its *links*, each with those links (none for a
+    directory); and those that lead to no member, said, with why
     (:func:`~pitloom.extract._license_link.say_unread`)."""
     found: dict[str, list[str]] = {}
     failed: dict[str, Unread] = {}
@@ -329,7 +329,7 @@ def _linked_licences(
             shown = member_file(name.split("/", 1)[1], Path(archive).name)
             failed[name] = say_unread(failure, shown, f"{archive}:{name}")
             continue
-        if links.is_read and member is not None:
+        if member is not None:
             found.setdefault(member, []).append(name)
     return found, failed
 
@@ -356,13 +356,10 @@ def _opened(
     sdist_path: Path, logger: logging.Logger | None
 ) -> Iterator[tuple[list[_Entry], ArchiveLinks]]:
     """The files of the archive *sdist_path*, open while in the context, and
-    its links; a licence source that is one of a ZIP archive is read."""
+    its links."""
     if sdist_path.name.lower().endswith(".zip"):
         with zipfile.ZipFile(sdist_path, "r") as zf:
-            yield (
-                list(_zip_entries(zf, logger, sdist_path.name)),
-                zip_links(zf)._replace(is_read=True),
-            )
+            yield list(_zip_entries(zf, logger, sdist_path.name)), zip_links(zf)
         return
     with tarfile.open(sdist_path, "r:*") as tf:
         yield list(_tar_entries(tf, logger, sdist_path.name)), tar_links(tf)

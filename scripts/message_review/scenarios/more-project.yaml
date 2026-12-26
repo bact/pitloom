@@ -149,7 +149,7 @@
 
 - id: licence-empty
   problem: The licence is declared empty and an installed copy states one.
-  docs: [message-codes-metadata.md#metadata-no-effectempty]
+  docs: [message-codes-metadata-no-effect.md#metadata-no-effectempty]
   input:
     demo: {project: 'license = {text = ""}'}
     files:
@@ -201,13 +201,11 @@
   run: project demo
   on: [cli, library]
   lines:
-    - {code: requirement-invalid, level: WARNING, has: [not a requirement]}
+    - {code: requirement-invalid, level: WARNING, has: [not a requirement, skipped]}
     - {code: file-discovery-unusable, level: WARNING, times: 2}
   counts: {packages: 2}
   package: {version: "1.0", declared: [], concluded: [], licence_from: [], hashed: false}
   packages: {six: {name: six}}
-  unsettled:
-    - The page has two endings, skipped and recorded as required, and says the second is for one met while the document is assembled; which of them this input gets is not said.
 
 - id: author-broken
   problem: setup.cfg states an e-mail address that is none.

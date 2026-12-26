@@ -147,15 +147,16 @@ SBOM_INVALID: Final = Message(
     "registry finds a document id that cannot be a namespace: not an "
     "absolute IRI, holding '#', or holding a character an IRI cannot hold "
     "(a space).",
-    did="Wrote nothing: no wheel is changed, no ID is imported. The command "
-    "exits 1 ('loom validate-wheel' reports the wheel failed and goes on "
+    did="Embedded no SBOM given (--sbom) and imported no ID; the wheel with "
+    "an SBOM that 'embed-wheel --validate' generated is already written. The "
+    "command exits 1 ('loom validate-wheel' reports the wheel failed and goes on "
     "with the next); the library (embed_wheel_sbom with sbom_path, "
     "IdRegistry.import_sbom) raises ValueError carrying the code for an "
     "@graph that is not a list of objects, a key given twice or an SBOM the "
     "SPDX 3 reader refuses. As a "
     "WARNING, the import goes on and the registry keeps the namespace it was "
     "created with.",
-    effect="not-written",
+    effect="weaker",
     actor="user",
     advice="Tell the user which SBOM is not valid, and what the validator "
     "reported. They fix or regenerate it and run again. Do not edit the SBOM "

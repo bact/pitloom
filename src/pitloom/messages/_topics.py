@@ -43,6 +43,7 @@ TOPIC_TITLES: Final[Mapping[str, str]] = MappingProxyType(
         "options": "Options",
         "config": "Configuration",
         "metadata": "Project metadata",
+        "metadata-no-effect": "Metadata with no effect",
         "authors": "Authors",
         "file-discovery": "File discovery",
         "build": "Builds and temporary directories",
@@ -139,10 +140,10 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "metadata-conflict",
             "metadata-invalid",
             "metadata-malformed",
-            "metadata-no-effect",
             "project-name-missing",
             "project-version-missing",
         ),
+        "metadata-no-effect": ("metadata-no-effect",),
         "authors": (
             "author-ambiguous",
             "author-invalid",
@@ -187,6 +188,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
         "dependencies": (
             "dependency-name-ambiguous",
             "dependency-pin-conflict",
+            "environment-ambiguous",
             "environment-unreadable",
             "extra-gate-ambiguous",
             "extra-gate-unusable",

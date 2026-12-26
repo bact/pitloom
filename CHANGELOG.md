@@ -356,6 +356,10 @@ and this project adheres to
   classifier names ([#939])
 - A run record says once how the package URLs and Hub model pages of an SBOM are
   composed; a Hub model always has an `hf.model_id` claim ([#945])
+- A dependency that states no licence, and whose licence file is unclear, has a
+  source outcome that says why none is concluded ([#952])
+- `git-link-unsafe` and `release-unpinned/yanked` are a `WARNING:`, no longer an
+  `INFO:`; `registry-entry-missing` is an `INFO:`, no longer a `WARNING:` ([#000])
 
 ### Fixed
 
@@ -533,14 +537,24 @@ and this project adheres to
 - A project with a file unread, a directory unlisted or, from a Git URL, a file left
   out gets no package hash (it was over the rest), a source outcome and its own
   document id ([#950], [#000])
+- A Hub API answer that could not be read leaves a source outcome ([#950])
+- A Hub file's redirect to its own storage is no longer said (`[url-moved]`) ([#950])
+- `loom env` with another environment active reads each package's licence, author
+  and files there, not in Pitloom's own; an `INFO:` line says so ([#951])
+- A `license_name` that a script sets on metadata it read, and that is not used, has
+  a `WARNING:`; lines about such a value name the script ([#952])
+- A `LICENSE` of a tar sdist that is a link is read as the member it leads to; it
+  was left out, and no line said so ([#952])
+- `loom verify-wheel` no longer ends in `OK` after a `WARNING:`: it counts the
+  wheels warned of ([#000])
+- The line of an unknown build backend names it as declared, not its first part;
+  `loom merge` says what to do about a reference to nothing, for a merge ([#000])
 - A dependency whose name cannot be read, or a project whose name PyPI cannot have,
   gets no package URL ([#000])
 - An sdist's `pyproject.toml` whose name or version holds U+FFFD gives none, as its
   `PKG-INFO` does; it was written as read ([#000])
 - A model card that is not valid YAML leaves a source outcome; so does a Hugging
   Face model's config file that is not JSON, now with a `WARNING:` ([#000])
-- A Hub API answer that could not be read leaves a source outcome ([#950])
-- A Hub file's redirect to its own storage is no longer said (`[url-moved]`) ([#950])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -678,6 +692,8 @@ and this project adheres to
 [#941]: https://github.com/bact/pitloom/pull/941
 [#945]: https://github.com/bact/pitloom/pull/945
 [#950]: https://github.com/bact/pitloom/pull/950
+[#951]: https://github.com/bact/pitloom/pull/951
+[#952]: https://github.com/bact/pitloom/pull/952
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
