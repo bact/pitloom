@@ -172,7 +172,7 @@ def read_rows(
     detector = detector_of(rows)
     monkeypatch.setattr(
         "pitloom.extract._license_text_match._detector",
-        lambda *, declared=False: detector,
+        lambda **_: detector,
     )
     found = read_statement(text, source, thresholds=thresholds)
     if found is None:
