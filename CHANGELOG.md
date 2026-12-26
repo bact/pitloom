@@ -356,6 +356,8 @@ and this project adheres to
   classifier names ([#939])
 - A run record says once how the package URLs and Hub model pages of an SBOM are
   composed; a Hub model always has an `hf.model_id` claim ([#945])
+- A dependency that states no licence, and whose licence file is unclear, has a
+  source outcome that says why none is concluded ([#952])
 
 ### Fixed
 
@@ -536,6 +538,10 @@ and this project adheres to
 - A Hub file's redirect to its own storage is no longer said (`[url-moved]`) ([#950])
 - `loom env` with another environment active reads each package's licence, author
   and files there, not in Pitloom's own; an `INFO:` line says so ([#951])
+- A `license_name` that a script sets on metadata it read, and that is not used, has
+  a `WARNING:`; lines about such a value name the script ([#952])
+- A `LICENSE` of a tar sdist that is a link is read as the member it leads to; it
+  was left out, and no line said so ([#952])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -674,6 +680,7 @@ and this project adheres to
 [#945]: https://github.com/bact/pitloom/pull/945
 [#950]: https://github.com/bact/pitloom/pull/950
 [#951]: https://github.com/bact/pitloom/pull/951
+[#952]: https://github.com/bact/pitloom/pull/952
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

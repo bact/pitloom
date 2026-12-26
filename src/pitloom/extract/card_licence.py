@@ -31,7 +31,7 @@ from pitloom.extract._license_classify import (
 )
 from pitloom.extract.dataset.values import text_of
 from pitloom.messages import emit
-from pitloom.messages.metadata import METADATA_NO_EFFECT_NO_LICENSE_NAMED
+from pitloom.messages.metadata_no_effect import METADATA_NO_EFFECT_NO_LICENSE_NAMED
 from pitloom.messages.text import (
     CARD_LICENSE_ITEMS_LINE,
     CARD_LICENSE_SHAPE_LINE,

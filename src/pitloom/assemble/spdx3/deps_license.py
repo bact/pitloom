@@ -42,6 +42,7 @@ from pitloom.extract._license_root import (
     RootLicence,
     RootLicences,
 )
+from pitloom.extract._license_words import value_states_a_licence
 
 
 def _mapped_elements(
@@ -139,6 +140,20 @@ class WeakLicense:
         """Keep each of *outcomes* not kept yet."""
         self.outcomes.update(dict.fromkeys(outcomes))
 
+    def drop_unclear_files(self, declared: Iterable[RootLicence]) -> None:
+        """Forget the files that were read and told no licence when one of
+        those *declared* by a later source is one: they are not why there is
+        none."""
+        unclear = [
+            one
+            for one in self.outcomes
+            if one.source.kind == cm.KIND_PACKAGE_FILE
+            and one.outcome == cm.OUTCOME_INCONCLUSIVE
+        ]
+        if unclear and any(value_states_a_licence(one.value) for one in declared):
+            for one in unclear:
+                del self.outcomes[one]
+
     def recorded(self) -> tuple[SourceOutcome, ...]:
         """The outcomes as the SBOM lists them: the stated values, the
         installed record's before PyPI's, which is asked after it, then the
@@ -204,8 +219,6 @@ def apply_dependency_license(
         hold_own_text=weak is not None and not last,
         tried=tried,
     )
-    if weak is not None:
-        weak.note(licences.outcomes)
     if weak is not None and licences.held:
         weak.own_text, weak.beside = licences.held, metadata
     added = attach_package_licenses(
@@ -214,6 +227,9 @@ def apply_dependency_license(
         doc,
         exporter,
     )
+    if weak is not None:
+        weak.drop_unclear_files(licences.declared)
+        weak.note(licences.outcomes)
     if entries is not None:
         entries.update(with_licence_claims(entries, licences))
     if weak is not None and not added and not last:

@@ -250,11 +250,12 @@ def _states_more(text: str, declared: Iterable[LicenseStatement]) -> bool:
     return bool(versions) and not stated <= versions
 
 
-def names_a_licence(text: str) -> bool:
+def names_a_licence(text: str, *, quiet: bool = False) -> bool:
     """Whether *text*, a file's, names a licence of the SPDX list: by its name
     (``MIT license``) or its id (``Apache-2.0``), not by one word that is also
-    another's name (``Python``). ``False`` with no LicenseID database."""
-    names = ask_detector(_names, declared=True)
+    another's name (``Python``). ``False`` with no LicenseID database, which
+    is said unless *quiet*."""
+    names = ask_detector(_names, declared=True, quiet=quiet)
     if names is None:
         return False
     whole = f" {' '.join(_words(text))} "
@@ -291,6 +292,13 @@ def tells_a_licence(statement: LicenseStatement) -> bool:
     names = ask_detector(_names, declared=True)
     text = statement.written or ""
     return names is not None and bool(_own_words(text, names))
+
+
+def value_states_a_licence(value: str) -> bool:
+    """Whether *value*, declared as a licence, names one or a family of them,
+    even one that cannot be read (``MIT OR Foo``); not ``Dual``."""
+    read = read_statement(value, StatementSource("license"))
+    return read is not None and (tells_a_licence(read) or not names_no_licence(read))
 
 
 def joins_licences(

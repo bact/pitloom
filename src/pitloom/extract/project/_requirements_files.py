@@ -63,9 +63,8 @@ from pitloom.messages.metadata import (
     LISTED_NO_FILE_LINE,
     LISTED_NOT_FOUND_LINE,
     METADATA_INVALID,
-    METADATA_NO_EFFECT,
-    PIP_OPTIONS_LINE,
 )
+from pitloom.messages.metadata_no_effect import METADATA_NO_EFFECT, PIP_OPTIONS_LINE
 
 log = logging.getLogger(__name__)
 

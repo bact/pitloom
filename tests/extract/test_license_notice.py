@@ -151,7 +151,7 @@ def test_rule_x_reads_the_text_without_its_copyright_lines(
     detect = cast("Mock", detector.detect)
     monkeypatch.setattr(
         "pitloom.extract._license_text_match._detector",
-        lambda *, declared=False: detector,
+        lambda **_: detector,
     )
     text = "Copyright 2020 Jane Doe\n" + TEXT
     for given, asked in ((text, [text, TEXT]), (TEXT, [TEXT])):
@@ -280,7 +280,7 @@ def test_rule_x_keeps_the_first_reading_when_the_second_fails(
     detect = cast("Mock", detector.detect)
     monkeypatch.setattr(
         "pitloom.extract._license_text_match._detector",
-        lambda *, declared=False: detector,
+        lambda **_: detector,
     )
     detect.side_effect = [list(APACHE_WHOLE), RuntimeError("no database")]
     found = read_statement("Copyright 2020 Jane Doe\n" + TEXT, FILE)
