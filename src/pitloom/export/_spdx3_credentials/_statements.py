@@ -28,7 +28,7 @@ from pitloom.core.model_keys import ENRICHED_DATASET_PREFIX
 from pitloom.core.provenance import unescape_provenance_value
 from pitloom.core.unkept_params import undo_escapes, unescaped_masked
 from pitloom.core.untrusted_text import unescape_display_controls_any
-from pitloom.core.url_masking import masked_given_path, normalised
+from pitloom.core.url_masking import masked_given_path, normalised, without_url_spaces
 from pitloom.export._spdx3_credentials._fields import (
     CHECKED_SCHEMA_PREFIXES,
     COPYING_SCHEMA_PREFIXES,
@@ -316,6 +316,8 @@ def _unread_values(statement: str, at: At) -> Iterator[Value]:
     written. Each part of a word is read, then a word, and last the whole,
     only where it holds a stronger credential than its parts show, so one
     URL is one finding. Each distinct text is read once."""
+    # A URL parser deletes a tab, CR or LF, which would split the URL here.
+    statement = without_url_spaces(statement)
     strengths: dict[str, int] = {}
 
     def strength(text: str) -> int:
@@ -344,7 +346,7 @@ def _unread_values(statement: str, at: At) -> Iterator[Value]:
 
     best = 0
     for word in dict.fromkeys(statement.split()):
-        plain = undo_escapes(word)
+        plain = without_url_spaces(undo_escapes(word))
         for one in plain.split():
             yield from parts_of(one)
         found = max((shown_by(one) for one in plain.split()), default=0)

@@ -19,6 +19,7 @@ from pitloom.core.url_masking import (
     TOKEN_RE,
     find_url_credentials,
     holds_url_credentials,
+    without_url_spaces,
 )
 from pitloom.export._spdx3_credentials._fields import IDENTIFIER_READING
 from pitloom.messages import cut_name
@@ -88,7 +89,7 @@ def _word_hit(read: str) -> tuple[str, Finding] | None:
     starts, not inside a PURL), and what is found; ``None`` for none."""
     if not _may_hold(read):
         return None
-    for word in _WORD_END_RE.split(read):
+    for word in _WORD_END_RE.split(without_url_spaces(read)):
         if not _may_hold(word):
             continue
         for hit in find_url_credentials(word, scp=False, account=True, embedded=True):
@@ -153,7 +154,7 @@ def hit_alone(value: str, weak: bool, reading: Reading) -> str:
     """The first URL or access token of *value* that holds a credential of
     that strength, masked and cut, with nothing around it: what a line shows
     of text whose neighbours may be secrets too; else that it is not shown."""
-    for word in _DELIMITER_RE.split(value):
+    for word in _DELIMITER_RE.split(without_url_spaces(value)):
         url = _candidate(word)
         if not url:
             continue
