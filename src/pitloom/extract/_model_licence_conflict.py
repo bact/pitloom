@@ -115,8 +115,7 @@ def model_licence_record(
     agreeing = [
         _root_read(text, beside.claim)
         for text in beside.texts
-        if text not in beside.differing
-        and licence_key(text) in {licence_key(one) for one, _ in claims}
+        if licence_key(text) in {licence_key(one) for one, _ in claims}
     ]
     record = licence_record(
         Statements(

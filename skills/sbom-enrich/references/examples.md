@@ -73,7 +73,7 @@ python3 -c "import json; print(json.load(open('model.enrich.spdx3.json'))['@grap
 
 ## 2. Draft a fragment for what prose adds
 
-The frontmatter enrichment already covered `datasets:` (and logged `license`);
+The frontmatter enrichment already covered `datasets:` and `license`;
 it never runs on prose, so the "evaluated on imagenet-val" relationship stated
 in the README body is still an agent-only finding. A `Relationship` must start
 from the model's real id, so first read it from the base SBOM:

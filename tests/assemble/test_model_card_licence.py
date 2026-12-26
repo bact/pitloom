@@ -26,9 +26,10 @@ import pytest
 from pitloom import __main__
 from pitloom.assemble import enrich_model, generate_model_sbom, generate_project_sbom
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich.readme import ReadmeEnricher
 from tests._author_routes import hook_sbom, isolate
-from tests._enrichment import enriched_values
+from tests._enrichment import card_field, enriched_values
 from tests._license_graph import license_targets
 from tests._spdx3_validate import assert_spdx3_valid
 from tests._wheel_models import safetensors_bytes, write_model_wheel
@@ -227,6 +228,86 @@ def test_a_card_that_lists_several(tmp_path: Path) -> None:
     assert [one["source"] for one in agrees["MIT"]] == ["README.md"]
     (package,) = (e for e in graph if e["type"] == "ai_AIPackage")
     assert "The model card lists several licences" in package["comment"]
+
+
+def _licence_claims(graph: list[dict[str, Any]]) -> list[str]:
+    """The values the ``fields/2`` record states of a licence."""
+    said = [json.loads(e["statement"]) for e in graph if e["type"] == "Annotation"]
+    return [
+        one["value"]
+        for s in said
+        if s["kind"] == "fields"
+        for one in s["field"]["license"]
+    ]
+
+
+@pytest.mark.parametrize(
+    ("own", "card", "added", "raw"),
+    [
+        ("MIT", ["mit", "gpl-3.0", "other"], "GPL-3.0", "other"),
+        ("BSD", ["bsd-3-clause", "gpl-3.0"], "GPL-3.0", None),
+        ("MIT", ["MIT OR Apache-2.0", "gpl-3.0"], "GPL-3.0", None),
+    ],
+)
+def test_what_a_card_adds_is_what_differs(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    own: str,
+    card: list[str],
+    added: str,
+    raw: str | None,
+) -> None:
+    """The line, the claims and the enrichment record name no licence of the
+    card that the file states; the record lists none that is not declared."""
+    model = _model(tmp_path, own, f"[{', '.join(card)}]")
+    graph = _graph(generate_model_sbom(model, enrich=True))
+    declared = _declared(graph)
+    assert added in declared and len(declared) == 2
+    assert enriched_values(graph) == {"license": "gpl-3.0"}
+    assert sorted(_licence_claims(graph)) == declared
+    (record,) = _records(graph)
+    agrees = [one for c in record["candidate"] for one in c.get("agrees", ())]
+    assert len(agrees) == ("mit" in card)
+    assert sorted(one["value"] for one in record["candidate"]) == declared
+    (line,) = [ln for ln in capsys.readouterr().err.splitlines() if _CODE in ln]
+    assert f"FILE={tmp_path.as_posix()}/README.md: " in line.replace("\\", "/")
+    assert "the file states 'gpl-3.0', m.safetensors" in line
+    held = AiModelMetadata(
+        license=own,
+        provenance={"license": claims_entry(card_field("license", own).claim)},
+    )
+    ReadmeEnricher().enrich(held, model_dir=tmp_path)
+    assert held.extra_data.get("hf.license_raw") == raw
+
+
+def test_a_card_with_one_licence_lists_not_several(tmp_path: Path) -> None:
+    model = _model(tmp_path, "MIT", "apache-2.0")
+    graph = _graph(generate_model_sbom(model, enrich=True))
+    (package,) = (e for e in graph if e["type"] == "ai_AIPackage")
+    assert "lists several licences" not in package["comment"]
+
+
+def test_each_model_beside_one_card_has_its_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root, model = _project(tmp_path)
+    shutil.copyfile(model, model.with_name("other.safetensors"))
+    graph = _graph(generate_project_sbom(root, offline=True))
+    assert len(_records(graph)) == 2
+    lines = [ln for ln in capsys.readouterr().err.splitlines() if _CODE in ln]
+    assert ["other.safetensors" in ln for ln in sorted(lines)] == [False, True]
+
+
+def test_an_unsafe_character_is_escaped_and_said_in_a_fragment(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """One of the model file alone, which only the record's statement holds."""
+    graph = _graph(enrich_model(_model(tmp_path, "Our \u202e terms", "mit")))
+    assert _declared(graph) == ["MIT", r"Our \u202e terms"]
+    err = capsys.readouterr().err
+    assert "\u202e" not in err + "".join(map(str, graph))
+    (line,) = [ln for ln in err.splitlines() if ln.endswith("[text-unsafe]")]
+    assert "in license name, license simplelicensing_licenseText, statement" in line
 
 
 def test_a_licence_that_is_a_text_or_none(tmp_path: Path) -> None:

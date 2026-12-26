@@ -351,10 +351,12 @@ class ReadmeEnricher:
 
         left_out = read["license_raw"] if licences.texts else None
         silent = not model.license
-        card = CardLicenceText(
-            tuple(read["license"]), left_out, card_path.name, str(card_path)
+        changed = add_card_licences(
+            model,
+            CardLicenceText(
+                tuple(read["license"]), left_out, card_path.name, str(card_path)
+            ),
         )
-        changed = add_card_licences(model, card)
         if licences.vague and (silent or changed):
             # as a Hub card's: the value that names no licence, as written
             model.extra_data.setdefault("hf.license_raw", read["license_raw"])

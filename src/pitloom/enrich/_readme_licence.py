@@ -88,7 +88,7 @@ def add_card_licences(
         card.texts, differing, claim, CARD_LICENSE_LISTER
     )
     source = stating_file(model.provenance[LICENSE_FIELD])
-    values = ", ".join(own), ", ".join(card.texts)
+    values = ", ".join(own), ", ".join(differing)
     emit(
         log,
         LICENSE_FILE_CONFLICT,

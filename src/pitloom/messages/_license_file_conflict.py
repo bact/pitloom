@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The lines for a package whose metadata and licence file, or two of whose
-licence files, state licences that differ (``license-conflict/license-file``).
+licence files, state licences that differ, and for a model file and the card
+beside it (``license-conflict/license-file``).
 
 See also: :mod:`pitloom.messages.licence_conflicts` (the public names) and
 :mod:`pitloom.extract._license_root_file_conflict` (what says it).
@@ -16,7 +17,8 @@ from typing import Final
 
 from pitloom.messages._types import Line, Message
 
-#: The project: *file* is the licence file, *source* the metadata.
+#: The project: *file* is the licence file, *source* the metadata; a model:
+#: *file* is its card, *source* the model file.
 FILE_DIFFERS_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: %(field)s: the file states "

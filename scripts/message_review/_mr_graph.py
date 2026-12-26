@@ -30,7 +30,7 @@ from _mr_load import HERE
 from _mr_read import Facts, claims_of
 from jsonschema import Draft202012Validator
 
-__all__ = ["on_disk", "on_graph"]
+__all__ = ["names_outside", "on_disk", "on_graph"]
 
 _SCHEMAS = (
     HERE.parents[1] / "working-docs" / "design" / "provenance-taxonomy" / "generated"
@@ -212,6 +212,16 @@ def on_disk(facts: Facts, disk: dict[str, str]) -> Iterator[Difference]:
         elif not held or set(held) - known:
             text = "another SHA-256 than the file" if held else "no SHA-256"
             yield Difference("rule-hash", f"{name}: {text}")
+
+
+def names_outside(one: Difference) -> bool:
+    """Whether *one* says only that a record or a relationship of a bare
+    fragment is about a package that another document holds."""
+    if one.key == "rule-spdx":
+        return "sh:class <https://spdx.org/rdf/3.0.1/terms/Core/Element>" in one.text
+    if one.key == "rule-unresolved":
+        return " from " in one.text
+    return one.key in ("rule-subject", "rule-kept-claim")
 
 
 def on_graph(facts: Facts, known: dict[str, Any], merged: bool) -> list[Difference]:
