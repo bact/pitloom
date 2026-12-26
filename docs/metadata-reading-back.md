@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-08
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -23,7 +23,8 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    escape gives) cannot be written as UTF-8, so it is written as the six
    characters `\udXXX` here, with one `WARNING: FORMAT=<fmt> FILE=<path>:
    lone surrogates written as \uXXXX [text-malformed]`; the annotation
-   holds that text too.
+   holds that text too. Two keys of one JSON object that are the same once
+   written so are one key to a JSON reader: the later stays.
    A file name that is not UTF-8 (a POSIX name holding the byte `0xff`,
    which Python reads as U+DCFF) is written the same way, as `\udcff`, in
    every element of the SBOM, on every surface: one `WARNING:` per SBOM
