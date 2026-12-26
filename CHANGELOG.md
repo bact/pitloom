@@ -559,6 +559,8 @@ and this project adheres to
   a value in it that is not text has its `dataset-field-invalid` line ([#000])
 - A `download_url` or `croissant_url` of a library `DatasetMetadata` that is no
   URL is left out of the SBOM, with a line ([#000])
+- A fault in the licence, datasets or base model of a local model card is said
+  for each card, also of two projects' cards with one relative path ([#000])
 - `registry-file-missing` is not said for a run that adds no id ([#000])
 - The advice for lines about an ID registry names the command that records a
   dataset package, or tells two entries of one id apart ([#000])

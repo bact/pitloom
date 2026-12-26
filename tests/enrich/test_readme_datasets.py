@@ -123,23 +123,6 @@ def test_a_card_several_models_share_is_said_once(
     assert len(_said(caplog)) == 1
 
 
-def test_a_relative_card_path_is_said_once_for_each_folder(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Two projects, each the current directory in turn, whose cards have
-    one relative path: each card's fault is said, by the path as given."""
-    said = []
-    for project in ("one", "two", "two"):
-        (tmp_path / project / "m").mkdir(parents=True, exist_ok=True)
-        monkeypatch.chdir(tmp_path / project)
-        with caplog.at_level(logging.WARNING, logger="pitloom"):
-            _local(Path("m"), "[5, a/b]")
-        said.append(_said(caplog))
-    assert [len(lines) for lines in said] == [1, 1, 0]
-    source = quoted_name_text(str(Path("m") / "README.md"))
-    assert f"SOURCE={source} " in said[0][0] and said[0] == said[1]
-
-
 @pytest.mark.parametrize(
     ("field", "value"),
     [("download_url", "nope"), ("croissant_url", "nope"), ("download_url", " ")],

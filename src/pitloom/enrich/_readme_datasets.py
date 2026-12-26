@@ -12,11 +12,11 @@ See also: :mod:`pitloom.enrich.readme` (the enricher) and
 from __future__ import annotations
 
 import logging
-import os
 from collections.abc import Iterable
 from pathlib import Path
 
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.card_key import card_key
 from pitloom.core.claim import Claim
 from pitloom.core.dataset_merge import dataset_model, merge_dataset_into
 from pitloom.core.dataset_metadata import DatasetReference
@@ -60,7 +60,7 @@ def card_dataset_texts(value: object, card_path: Path) -> str | list[str | None]
     from pitloom.extract.dataset.values import stated_items, stated_text
 
     stated, card = each_once(value), str(card_path)
-    once = os.path.normcase(os.path.abspath(card))
+    once = card_key(card)
     if not isinstance(stated, list):
         return stated_text(stated, card, "datasets", once=once)
     texts = dict(stated_items(stated, card, "datasets", once=once))
