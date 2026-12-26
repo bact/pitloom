@@ -111,6 +111,7 @@ def build_document_model(
     creation_metadata = build_creation_metadata(pitloom_config)
     # No build_options: the backend is Hatchling, never a build-and-read
     # candidate, so the returned cleanup is a no-op.
+    unread: list[str] = []
     merkle_root, project_files, _cleanup = get_wheel_files(
         project_dir,
         scan_file_headers=pitloom_config.extract_file_header,
@@ -123,9 +124,11 @@ def build_document_model(
         # The wheel ships a Git LFS pointer's text: its RECORD hashes that.
         bytes_as_is=True,
         exclude_path=registry_file_path(registry),
+        on_unread=unread.append,
     )
     _cleanup()
     metadata.files = project_files
+    metadata.unread_files = tuple(unread)
     ai_models = scan_project_for_ai_models(
         project_dir,
         project_files,

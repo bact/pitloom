@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -251,7 +252,7 @@ def _env_cli(tmp: Path, mp: pytest.MonkeyPatch) -> dict[str, Any]:
     metadata = ProjectMetadata(name="deployed-environment", version="0")
     mp.setattr(
         "pitloom.assemble._generators_env.read_environment",
-        lambda: Environment(metadata, _TREE, ""),
+        lambda: Environment(metadata, _TREE, sys.executable),
     )
     out = tmp / "env.spdx3.json"
     run_cli(["env", "--offline", "-o", str(out)], mp)

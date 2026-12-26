@@ -34,9 +34,10 @@ LATEST_PRERELEASE_LINE: Final = Line(
 )
 #: No version in the URL, and every release is yanked.
 LATEST_YANKED_LINE: Final = Line(
-    level="INFO",
+    level="WARNING",
     template="PYPI=%(name)s VERSION=%(version)s: no version given and every "
     "release is yanked; using the newest (yanked: %(why)s)",
+    since="0.26.0",
 )
 #: The release is yanked, and named by the URL.
 YANKED_LINE: Final = Line(
@@ -195,7 +196,8 @@ URL_MOVED: Final = Message(
     summary="PyPI, or the host serving a file, redirected a request to "
     "another URL on a host Pitloom may read it from (a renamed project, a "
     "normalised name); or a Git URL, asked before git is run, redirects to "
-    "another https URL of a repository (a renamed or moved repository).",
+    "another https URL of a repository (a renamed or moved repository). The "
+    "Hugging Face Hub sending a file's request to its own storage is not said.",
     did="Checked the target and followed it (for a Git URL, git is run on the target).",
     effect="none",
     actor="none",

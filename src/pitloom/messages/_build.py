@@ -93,7 +93,9 @@ BUILD_CODE_UNSAFE: Final = Message(
     "for a build backend no file discoverer of Pitloom reads, or after the "
     "backend's own discoverer failed; in a fresh, isolated build "
     "environment, or in Pitloom's own with --no-build-isolation.",
-    did="Ran the build and read the file list from the wheel it wrote.",
+    did="Ran the build, and read the file list from the wheel it wrote. When "
+    "the build failed, timed out or wrote no wheel it can read, a WARNING of "
+    "its own says so.",
     effect="none",
     actor="user",
     advice="Tell the user Pitloom ran the project's own build code, as "

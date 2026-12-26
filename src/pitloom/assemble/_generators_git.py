@@ -45,10 +45,13 @@ from pitloom.extract.remote.git_target import resolve_git_target
 from pitloom.id_registry import IdRegistry
 from pitloom.logging_config import configure_logging
 from pitloom.messages import GIT_FRAME, emit
-from pitloom.messages.config import require_choice_argument, require_text_argument
-from pitloom.messages.targets import (
+from pitloom.messages.config import (
     CONFIG_UNSAFE,
     CONFIG_UNSAFE_REMOTE_LINE,
+    require_choice_argument,
+    require_text_argument,
+)
+from pitloom.messages.targets import (
     HUB_MODEL_NOT_GIT_LINE,
 )
 

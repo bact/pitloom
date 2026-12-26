@@ -70,6 +70,7 @@ from pitloom.extract.remote._http_fetch import (
     JSON_DEADLINE_SECONDS,
     Policy,
     fetch_capped,
+    under_domain,
     url_refusal,
 )
 from pitloom.extract.remote._hub_outcomes import file_outcome
@@ -119,6 +120,8 @@ DEFAULT_HUB_BASE: Final = HUB_BASE_URL
 #: there too: every LFS file probed that day was Xet-backed, and none was
 #: sent to a ``cdn-lfs`` or ``cas-bridge`` host.
 CDN_DOMAINS: frozenset[str] = frozenset({"cdn.hf.co"})
+#: Where the Hub serves a file kept in Git from.
+_CACHE_PATH: Final = "/api/resolve-cache/"
 
 #: What starts each error's code and the ``User-Agent``.
 ROUTE: Final = "huggingface"
@@ -250,6 +253,19 @@ def hub_base() -> str | None:
     return base
 
 
+def _is_file_store(url: str, target: str) -> bool:
+    """Whether *target*, where the Hub sends the request *url* for a file, is
+    where it keeps that repository's files (a CDN host, or its own
+    :data:`_CACHE_PATH`), not another repository's page: a move."""
+    parts = urlsplit(target)
+    if any(under_domain(parts.hostname or "", domain) for domain in CDN_DOMAINS):
+        return True
+    root, _, kept = parts.path.lower().partition(_CACHE_PATH)
+    asked = urlsplit(url).path.lower().partition("/resolve/")[0]
+    repo = asked.removeprefix(f"{root}/")
+    return kept.startswith((f"models/{repo}/", f"{repo}/"))
+
+
 def file_policy(
     base: str, credential: Credential | None, policy: RemoteFetchPolicy
 ) -> Policy:
@@ -263,7 +279,14 @@ def file_policy(
     host = _host_entry(base)
     if host is None:
         raise InternalError(f"not a Hub to fetch from: {shown_url(base)}")
-    return Policy(frozenset({host}), policy.check_url, ROUTE, credential, CDN_DOMAINS)
+    return Policy(
+        frozenset({host}),
+        policy.check_url,
+        ROUTE,
+        credential,
+        CDN_DOMAINS,
+        is_store=_is_file_store,
+    )
 
 
 def hub_token() -> str | None:

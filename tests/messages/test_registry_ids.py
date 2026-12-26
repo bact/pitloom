@@ -63,7 +63,7 @@ def test_a_miss_names_the_element_as_given(
 ) -> None:
     registry = make_registry({(DATASET_PACKAGE_TYPE, name): (f"{_NS}#D-1", "0" * 64)})
 
-    with caplog.at_level(logging.WARNING, logger="pitloom.loom"):
+    with caplog.at_level(logging.INFO, logger="pitloom.loom"):
         warn_registry_miss(registry, DATASET_PACKAGE_TYPE, name)
         warn_registry_miss(registry, FILE_TYPE, name)
 
@@ -78,6 +78,8 @@ def test_a_miss_names_the_element_as_given(
             "registry-entry-missing",
         ),
     ]
+    # A changed content is a problem; a name new to the registry is none.
+    assert [r.levelname for r in caplog.records] == ["WARNING", "INFO"]
 
 
 def test_changed_content_escapes_the_name_on_one_line(

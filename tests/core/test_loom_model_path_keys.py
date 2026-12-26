@@ -198,12 +198,13 @@ def test_path_key_miss_warning_never_claims_another_type(
     entries: Entries,
     needle: str,
 ) -> None:
-    """With ``update-id-registry = false`` a miss warns once. A model's own
+    """With ``update-id-registry = false`` a miss is said once: an ``INFO:``
+    for one not tracked, else a ``WARNING:``. A model's own
     ``software_File`` shares its path key, so "different type" would be
     noise: only not found or content changed."""
     registry = _registry(project, entries)
     out = project / "out.json"
-    with caplog.at_level(logging.WARNING, logger="pitloom"):
+    with caplog.at_level(logging.INFO, logger="pitloom"):
         with loom.run(
             out,
             id_registry=registry,
@@ -211,11 +212,11 @@ def test_path_key_miss_warning_never_claims_another_type(
         ):
             loom.set_model("m", path="m.bin")
 
-    (warning,) = [
-        r.getMessage() for r in caplog.records if r.levelno == logging.WARNING
-    ]
-    assert needle in warning
-    assert "another type" not in warning
+    (miss,) = [r for r in caplog.records if "ID registry: model" in r.getMessage()]
+    assert needle in miss.getMessage()
+    assert "another type" not in miss.getMessage()
+    is_untracked = "not found" in needle
+    assert miss.levelno == (logging.INFO if is_untracked else logging.WARNING)
     assert entries_of(IdRegistry.load(registry)) == dict(entries)
 
 

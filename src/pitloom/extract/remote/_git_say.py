@@ -183,7 +183,7 @@ def drop_outside_links(work_dir: str, clone_url: str) -> None:
         emit(
             log,
             GIT_LINK_UNSAFE,
-            logging.INFO,
+            logging.WARNING,
             frame=GIT_FRAME,
             url=shown_url(clone_url),
             number=dropped,

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-23
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -50,9 +50,9 @@ it estimable.
 | :------- | :---------------- |
 | `set_model` / `use_model` | one `ai_AIPackage` per call: `name`, `ai_typeOfModel` (`[model_type]`), `ai_hyperparameter` (string values); with `path=` a regular file at run exit, `verifiedUsing` SHA-256 and SHA-512 |
 | `add_dataset` and siblings | one `dataset_DatasetPackage` per key and content, `dataset_datasetType`; a single file adds a `software_File` and `contains`, both hashed (SHA-256, SHA-512); a directory gets a SHA-256 Merkle root |
-| `croissant=`, a directory's dataset card, `license_declared=` | licence, version, description, download location, size, collection process, preprocessing, known bias, intended use, personal information, anonymisation (`set_dataset_fields`); a creator as `publishedBy`; each with provenance. A declared licence wins over Croissant, Croissant over a card |
+| `croissant=`, a directory's dataset card, `license_declared=` | licence, version, description, download location, size, collection process, preprocessing, known bias, intended use, personal information, anonymisation (`set_dataset_fields`); a creator as `originatedBy`; each with provenance. A declared licence wins over Croissant, Croissant over a card |
 | model + `add_dataset` / `add_validation_dataset` | `trainedOn` / `testedOn` from the run's model |
-| `add_output_dataset` | `hasInput` to the inputs it names (all when `None`) |
+| `add_output_dataset` | `descendantOf` the inputs it names (all when `None`) |
 | the calling script | a `software_File`; `generates` (scope `build`) to the model when `generated=True`, or when `generated` is `None` and a training dataset was declared; otherwise `hasDataFile` (scope `runtime`); `generates` to output datasets |
 | each call | a provenance `Annotation` naming the caller (claims `package`, `hyperparameter.<key>`: [loom-entries-as-built.md](provenance-taxonomy/wiring-step-9/loom-entries-as-built.md)) |
 
@@ -92,15 +92,12 @@ in `_loom_active_run.py`, `_loom_model.py`, `_loom_dataset.py`).
   `license_declared` does) and one test per tri-state boundary. **S-M.**
 - **Preprocessing on any dataset.** `data_preprocessing=` exists only on
   `add_output_dataset`; a training dataset cannot state it. **S.**
-- **Dataset source (DP-006).** The rule reads `originatedBy`; loom writes a
-  creator only as `publishedBy` (FG-5 in
-  [sbom-format-gaps.md](sbom-format-gaps.md); roadmap "G7 dataset creator").
-  An explicit `originator=` argument would state the role instead of guessing
-  it. Needs the FG-5 decision first.
+- **Dataset source (DP-006).** The rule reads `originatedBy`, which loom writes
+  from a stated creator (ruled 2026-12-26). An explicit `originator=` argument
+  would let a run state one that no file does.
 - **Dataset dependency (DP-009).** The rule reads `dependsOn` or
-  `descendantOf`; loom links an output to its inputs with `hasInput`. Whether
-  `hasInput` should also satisfy it is a checker or mapping question, not a
-  reason to change Pitloom's relationship type.
+  `descendantOf`; an output is `descendantOf` its inputs (ruled 2026-12-26).
+  The software used to make a dataset has no API.
 - **Synthetic data method** (mapping: a `generates` edge from the generator):
   no API today.
 

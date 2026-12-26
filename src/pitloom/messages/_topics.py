@@ -43,6 +43,7 @@ TOPIC_TITLES: Final[Mapping[str, str]] = MappingProxyType(
         "options": "Options",
         "config": "Configuration",
         "metadata": "Project metadata",
+        "metadata-no-effect": "Metadata with no effect",
         "authors": "Authors",
         "file-discovery": "File discovery",
         "build": "Builds and temporary directories",
@@ -108,7 +109,6 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "provenance-report-malformed",
         ),
         "targets": (
-            "config-unsafe",
             "hf-url-invalid",
             "input-not-found",
             "project-not-found",
@@ -128,6 +128,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "config-malformed",
             "config-moved",
             "config-unknown-key",
+            "config-unsafe",
             "datetime-unpinned",
             "source-date-epoch-invalid",
         ),
@@ -139,10 +140,10 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "metadata-conflict",
             "metadata-invalid",
             "metadata-malformed",
-            "metadata-no-effect",
             "project-name-missing",
             "project-version-missing",
         ),
+        "metadata-no-effect": ("metadata-no-effect",),
         "authors": (
             "author-ambiguous",
             "author-invalid",
@@ -187,6 +188,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
         "dependencies": (
             "dependency-name-ambiguous",
             "dependency-pin-conflict",
+            "environment-ambiguous",
             "environment-unreadable",
             "extra-gate-ambiguous",
             "extra-gate-unusable",
@@ -205,6 +207,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "release-unusable",
         ),
         "network": (
+            "access-denied",
             "download-network-failed",
             "download-timeout",
             "hub-response-invalid",

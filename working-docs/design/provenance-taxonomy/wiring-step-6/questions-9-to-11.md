@@ -138,7 +138,7 @@ No Pitloom run over the network.
 
 | Route | Redirects today | In the SBOM today | What the ruling changes at the build |
 | --- | --- | --- | --- |
-| Hub, files | followed by Pitloom's own client, each hop checked against the host list, a cap on hops (`extract/remote/_http_fetch.py`); the final address is only said on stderr (`INFO`, `url-moved`) | the address as asked | nothing (kind 2); a refused hop becomes a source outcome (kind 3) |
+| Hub, files | followed by Pitloom's own client, each hop checked against the host list, a cap on hops (`extract/remote/_http_fetch.py`); the final address is only said on stderr (`INFO`, `url-moved`; since 0.26.0 not for the Hub's own storage) | the address as asked | nothing (kind 2); a refused hop becomes a source outcome (kind 3) |
 | Hub, a repository that moved to another id | later files are asked of the id the Hub answered (`huggingface_fetch.py`, line 380) | the id as typed, unless the two differ in letter case only, with a `WARNING` (`_hub_api.py`, `hub_model_name`) | the name is the id answered (Q1, ruled B) and `asked.target` holds the address typed (kind 1): a value change, to show in PR 6.2 |
 | PyPI | the same client; the request uses the canonical project name (`pypi_url.py`) | name: the canonical name, not the answer's `info.name` (only checked equal); version: `info.version`; `Normalized-From` for the version only | `asked` with `version` when the spelling differs; a name typed otherwise shows in `asked.target` |
 | Git | `git` runs with `http.followRedirects=false`; Pitloom follows the hops itself before the clone (`_git_redirect.py`) and clones the final address | the final address (`git.py`, `repo_url=clone_url`) | `asked.target` holds the address typed (kind 1) |

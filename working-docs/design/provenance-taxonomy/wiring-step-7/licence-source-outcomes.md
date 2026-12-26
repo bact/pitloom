@@ -48,7 +48,12 @@ conclusion made again without each file: every file whose removal lets a licence
 be concluded is in it, or is a claim (a second licence, a broken expression).
 Two files that each stop it alone are both in it.
 
-## Confirmed (owner, 2026-12-25)
+Ruled by the owner, 2026-12-25: a dependency that states no licence, and whose
+file is unclear, has the record too: the file is why none is concluded. "States
+no licence" is a value that names none (`Dual`) or no value; `Proprietary` and
+a family (`BSD`) are statements. Nothing but the outcome is added.
+
+## Confirmed (owner, 2026-12-25), but for item 20
 
 1. **The files past the 32-file cap are one record**, as they are one
    `WARNING:`, under the first of them with no record or claim of its own, with
@@ -98,11 +103,11 @@ Two files that each stop it alone are both in it.
     classifier) is recorded always, as built: the ruling speaks of files.
 15. **A dependency's file with nothing stated beside it** (one file of several
     texts, silent metadata) stopped no conclusion, as there is none without it.
-    It has no outcome; the conflict record, where there is one, has its reason.
-   **Against** (a reviewer): this is where a reader most needs the reason. The
-   SBOM states no licence, and nothing in it says that a file was read, or why it
-   gave none; stderr says it with `-v` only. To record it, `with_blocking` would
-   count a lone file as blocking.
+    It had no outcome; **ruled by the owner, 2026-12-25: it has one** (above).
+    What spoke for it:
+    this is where a reader most needs the reason. The SBOM states no licence, and
+    nothing in it said that a file was read, or why it gave none; stderr says it
+    with `-v` only.
 16. **A file `license.file` names whose text is declared has none**, whatever its
     line says (`holds several licences`): its words are declared, a claim.
 17. **A file of `LICENSES/` that nothing needed**, as one at the top is the
@@ -114,14 +119,14 @@ Two files that each stop it alone are both in it.
 19. **A Git LFS pointer past the cap that `license.file` names** has its record
     and no line of its own: the `WARNING:` of the cap is the only one, as before.
 
-20. **A licence file that is a link to nothing** (dangling, a loop, an overlong
+20. (Taken, owner to confirm.) **A licence file that is a link to nothing** (dangling, a loop, an overlong
     target) is a file not read: `failed`, `file-unreadable`, beside its
     `WARNING:`, on every route, in a `.zip` sdist too. A link out of an archive
     is `refused`, `outside-project`. A dependency's file in a ZIP archive on
     `sys.path` is `failed`, `file-unreadable`. The reader is `_license_link.say_unread`,
     which says the line and gives the reason. One of code the package bundles has
     a record only when the package lists it (it is opened for its notices).
-    A tar link to a member of the archive is not read, nor said, nor recorded.
+    A link to a member of the archive, tar or `.zip`, is read as that member.
 
 ## Found, not changed
 
@@ -139,9 +144,7 @@ Two files that each stop it alone are both in it.
 
 - `ArchiveLinks.follow` collapses `nodir/..`, a directory the archive has not,
   and the last `/` of `real.txt/`, as Windows does. Both dangle once unpacked on
-  Linux, and a `.zip` sdist's `LICENSE` that is such a link is read. To tell needs
+  Linux, and an sdist's `LICENSE` that is such a link is read. To tell needs
   the set of the archive's directories.
-- A `LICENSE` of a `.zip` sdist that links to `PKG-INFO` has no line, outcome or
+- A `LICENSE` of an sdist that links to `PKG-INFO` or `pyproject.toml` has no line, outcome or
   licence: the member is read as metadata alone.
-- A `LICENSE` of a tar sdist that links to a member of it is not read, and
-  nothing says so; `is_read` turns it on.

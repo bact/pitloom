@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-30
-Last-Modified: 2026-10-30
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -37,8 +37,8 @@ holding one content is one `DatasetPackage` and one `software_File` per
 run: `add_input_dataset("x")` then `add_dataset("x")` (or `add_output_dataset`,
 or the same call twice) return the same package, cached by `(name, digest)`,
 so a second lookup never raises a spurious claim collision. The roles of
-every declaration attach to it (`trainedOn`, `testedOn`, `hasInput`; a
-package that is both input and output gets no `hasInput` edge to itself);
+every declaration attach to it (`trainedOn`, `testedOn`, `descendantOf`; a
+package that is both input and output gets no `descendantOf` edge to itself);
 a repeated `dataset_type` is added to its kinds, and an output declared
 twice has the union of its `input_datasets` (`None`, every input, wins). A
 rewritten file (new digest) is a new element.

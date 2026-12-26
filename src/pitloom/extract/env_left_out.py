@@ -27,18 +27,20 @@ import os
 import re
 import subprocess  # nosec B404
 from collections.abc import Iterable, Iterator, Sequence
-from importlib.metadata import PackageNotFoundError, distribution
+from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import Any, Final, NamedTuple
 
 from packaging.utils import canonicalize_name
 
 from pitloom.core import claim as cm
+from pitloom.core.child_cwd import child_environ, empty_dir
 from pitloom.core.claim.outcome_names import (
     REASON_OVER_READER_FIELD_LIMIT,
     REASON_SOURCE_MALFORMED,
 )
 from pitloom.core.core_metadata_text import REPLACEMENT, distribution_metadata_text
+from pitloom.core.installed_packages import installed_distribution
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
 from pitloom.messages.dependencies import (
@@ -78,9 +80,14 @@ def search_path(python: str) -> list[str]:
     ``sys.path`` without the current directory, which ``pipdeptree`` leaves
     out (4.2.23; 4.2.3 looks there too). ``[]`` when it cannot say."""
     try:
-        done = subprocess.run(  # nosec B603
-            [python, "-c", _PRINT_PATH], capture_output=True, check=True
-        )
+        with empty_dir() as cwd:
+            done = subprocess.run(  # nosec B603
+                [python, "-c", _PRINT_PATH],
+                capture_output=True,
+                check=True,
+                cwd=cwd,
+                env=child_environ(),
+            )
         found = json.loads(done.stdout)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         reraise_internal(exc)
@@ -191,10 +198,11 @@ def _left_out(path: Path, listed: set[str]) -> tuple[_Problem, str | None] | Non
 
 
 def packages_left_out(
-    env_tree: list[dict[str, Any]], python: str, unnamed: Sequence[str] = ()
+    env_tree: list[dict[str, Any]], folders: Iterable[str], unnamed: Sequence[str] = ()
 ) -> tuple[cm.SourceOutcome, ...]:
     """The outcome of each metadata file that kept its package out of
-    *env_tree* (``pipdeptree``'s list of the environment of *python*), each
+    *env_tree* (``pipdeptree``'s list of the environment
+    whose :func:`search_path` is *folders*), each
     with one ``WARNING:``. A package *env_tree* has from another folder is
     not left out. The same for each of *unnamed* (the ``key`` of a package
     ``pipdeptree`` lists that is not in *env_tree*, for its name) no such file
@@ -202,7 +210,7 @@ def packages_left_out(
     listed: set[str] = {canonicalize_name(node["package"]["key"]) for node in env_tree}
     outcomes = []
     unsaid = list(unnamed)
-    for path in _metadata_files(search_path(python)):
+    for path in _metadata_files(folders):
         found = _left_out(path, listed)
         if found is None:
             continue
@@ -239,7 +247,7 @@ def say_versions_left_out(packages: Iterable[str]) -> None:
     (:func:`~pitloom.core.core_metadata_text.say_core_metadata`)."""
     for key in packages:
         try:
-            unstated = distribution_metadata_text(distribution(key)).unstated
+            unstated = distribution_metadata_text(installed_distribution(key)).unstated
         except PackageNotFoundError:
             unstated = ()
         if "version" not in unstated:

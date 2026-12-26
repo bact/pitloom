@@ -88,29 +88,30 @@ values pages.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Read nothing more of it and went on without what it holds, as
   the line says what it was read for: a file scan leaves the file out of the
-  SBOM (loom embed-wheel keeps it, with the wheel's own hash); a hash leaves no
-  verifiedUsing (a model's ID registry lookup is then not gated, and the ids of
-  its own SBOM come from its name and version alone; a dataset's provenance says
-  Basis: not-measured | Reason: file-unreadable); a project setting's field is
-  not set from the file; the usage scan records no model reference from it; ID
-  registry indexing leaves it out of the index; an ID registry file read again
-  to save the ids a run added is not saved; no dependency pins are read from a
-  lock file; a model whose header could not be read is not listed as an AI
-  model; a model or dataset card (the DIR= line too) or a config or tokenizer
-  file beside a model sets none of the fields it states; installed project
-  metadata is ignored, and a setup.cfg or setup.py read beside another source
-  leaves the project read without it. As an ERROR, the call that named the file
-  raises (a Croissant document: the dataset declaration fails; an SBOM to
-  import: the ID registry is not written; an SBOM to embed: no wheel is changed;
-  an ID registry file, or a 'loom id generate' PATH: no registry or SBOM is
-  written; a configuration file, or a project metadata file (a project's
-  pyproject.toml read by the build hook says for the configuration): nothing is
-  written; the only possible model file of a directory named for a model SBOM:
-  no SBOM is written; the input check: the command writes nothing and exits 1,
-  the library raises ValueError carrying the code; the current directory: the
-  command writes nothing and exits 1, the library and the loom SDK raise
-  ValueError carrying the code; a wheel of verify-wheel, validate-wheel or
-  embed-wheel fails alone, the others go on).
+  SBOM (loom embed-wheel keeps it, with the wheel's own hash), and a project's
+  package, whose hash is over all its files, then has none and records the file
+  as a source outcome; a hash leaves no verifiedUsing (a model's ID registry
+  lookup is then not gated, and the ids of its own SBOM come from its name and
+  version alone; a dataset's provenance says Basis: not-measured | Reason:
+  file-unreadable); a project setting's field is not set from the file; the
+  usage scan records no model reference from it; ID registry indexing leaves it
+  out of the index; an ID registry file read again to save the ids a run added
+  is not saved; no dependency pins are read from a lock file; a model whose
+  header could not be read is not listed as an AI model; a model or dataset card
+  (the DIR= line too) or a config or tokenizer file beside a model sets none of
+  the fields it states; installed project metadata is ignored, and a setup.cfg
+  or setup.py read beside another source leaves the project read without it. As
+  an ERROR, the call that named the file raises (a Croissant document: the
+  dataset declaration fails; an SBOM to import: the ID registry is not written;
+  an SBOM to embed: no wheel is changed; an ID registry file, or a 'loom id
+  generate' PATH: no registry or SBOM is written; a configuration file, or a
+  project metadata file (a project's pyproject.toml read by the build hook says
+  for the configuration): nothing is written; the only possible model file of a
+  directory named for a model SBOM: no SBOM is written; the input check: the
+  command writes nothing and exits 1, the library raises ValueError carrying the
+  code; the current directory: the command writes nothing and exits 1, the
+  library and the loom SDK raise ValueError carrying the code; a wheel of
+  verify-wheel, validate-wheel or embed-wheel fails alone, the others go on).
 - **Tell the user**: which file could not be read and what the system reported,
   as the line says. They give the account Pitloom runs as read access to it (or
   close the program that holds it), or restore a damaged copy, and generate
@@ -122,6 +123,7 @@ values pages.
 
   ```text
   WARNING: FILE=<file>: could not read <use>; <failure> [file-unreadable]
+  WARNING: FILE=<file>: could not read for file scanning; <failure>; the package gets no hash [file-unreadable]
   WARNING: FILE=<file>: could not read for <field>; <failure> [file-unreadable]
   WARNING: FORMAT=<format> FILE=<file>: could not read header; <failure> [file-unreadable]
   WARNING: DIR=<dir>: could not read <use>; <failure> [file-unreadable]
@@ -130,7 +132,7 @@ values pages.
   ERROR: DIR=<dir>: could not read <use>; <failure> [file-unreadable]
   ```
 
-- **Since**: 0.22.0; lines 4, 7: 0.25.0
+- **Since**: 0.22.0; lines 5, 8: 0.25.0; line 2: 0.26.0
 
 ### `file-unreadable/linked-hub-repo`
 

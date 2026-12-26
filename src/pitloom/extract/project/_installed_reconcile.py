@@ -42,11 +42,8 @@ from pitloom.extract.project._field_agreement import (
 )
 from pitloom.extract.project._licence_family import settle_family
 from pitloom.messages import emit
-from pitloom.messages.metadata import (
-    INSTALLED_LINE,
-    METADATA_CONFLICT,
-    METADATA_NO_EFFECT_EMPTY,
-)
+from pitloom.messages.metadata import INSTALLED_LINE, METADATA_CONFLICT
+from pitloom.messages.metadata_no_effect import METADATA_NO_EFFECT_EMPTY
 
 log = logging.getLogger(__name__)
 

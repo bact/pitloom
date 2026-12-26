@@ -49,8 +49,8 @@ Rules to state to the user:
   only). There is no flag yet to pick another platform's wheel.
 - A URL without a version reads the latest release: a stable release that is
   not yanked, else a pre-release, else a yanked one (`[release-unpinned]`,
-  `[release-unpinned/prerelease]`, `[release-unpinned/yanked]`; each an
-  `INFO:` naming the version read). Recommend the versioned URL for a
+  `[release-unpinned/prerelease]`: an `INFO:` naming the version read;
+  `[release-unpinned/yanked]`: a `WARNING:`, so tell the user). Recommend the versioned URL for a
   repeatable SBOM. The pick looks at the release first, so `loom project <url>`
   without a version fails with `[release-file-not-found/sdist]` when the
   latest release has no sdist, even if an older one has: give the versioned
@@ -149,7 +149,8 @@ relay its advice. A
 means a file of the release was left out of the choice because PyPI's entry
 for it was not valid; it only narrows the choice, so report it. A network
 failure (`[download-network-failed]`, `[download-timeout]`) is for the user to
-retry; do not retry in a loop.
+retry; do not retry in a loop. `[access-denied]` is an answer: a retry does not
+change it.
 
 ## Follow-ups: enrich, validate and combined asks
 

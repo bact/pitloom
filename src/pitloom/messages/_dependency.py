@@ -137,11 +137,12 @@ REQUIREMENT_INVALID: Final = Message(
     "extras.",
     did=f"Said by {DECLARATION_SURFACES}. Left the entry out of the SBOM's "
     "dependencies (a cycle: dropped where it closes, the rest of the "
-    "extras kept); one that is not PEP 508 met while assembling the "
-    "document is recorded as a required dependency by the name it starts "
-    "with, or left out when it names no package (a bare URL): nothing of "
-    "its text is written; one whose version or marker holds a URL with a "
-    "credential is recorded as required, by its name alone; one a lock file pins is "
+    "extras kept): the 'skipped' lines, of a project's own files. One that "
+    "is not PEP 508 in a wheel's or sdist's METADATA, or given by a library "
+    "caller, is 'recorded as required' by the name it starts with, or left "
+    "out when it names no package (a bare URL): nothing of its text is "
+    "written. One whose version or marker holds a URL with a credential is "
+    "recorded as required, by its name alone. One a lock file pins is "
     "recorded at the locked version, unchecked against it. The SBOM is "
     "written.",
     effect="thinner",

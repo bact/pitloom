@@ -176,9 +176,12 @@ add `--trust-model-files` or raise a cap.
   when the repository is on a Git host. A model id or URL the Hub does not
   know (or a private one read without a token) is an `ERROR:`, no SBOM, exit
   1 (`[input-not-found/hub]`: relay its `HF_TOKEN`/`hf auth login` advice;
-  never sign in for the user); a gated model is read. Any other failed Hub
-  information request (a dataset the card lists included) is
-  one `WARNING:` that names what is lost (`[download-network-failed]`,
+  never sign in for the user); a gated model is read. The same code with `gave
+  no usable answer about a model of that id` means nobody knows whether there is
+  such a model, and the target reads as a path: ask whether it was mistyped, or
+  give the URL the line names. Any other failed Hub
+  information request (a dataset the card lists included) is one `WARNING:` that
+  names what is lost (`[access-denied]`, `[download-network-failed]`,
   `[download-timeout]`, `[offline-unusable]` or `[hub-response-invalid]`); a
   model read with no revision says `the Hub stated no revision`
   (`[hub-revision-unpinned]`) once per read, and a later run can read other files.

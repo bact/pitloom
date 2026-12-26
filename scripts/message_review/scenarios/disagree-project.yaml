@@ -250,5 +250,3 @@
       candidates:
         - ["1.16.0", passed-over, pylock.toml, declared, originator]
         - ["1.17.0", passed-over, pylock.toml, declared, originator]
-  unsettled:
-    - The docs do not say which version the dependency package then states (none, or the one installed where loom runs).

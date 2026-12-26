@@ -23,10 +23,11 @@ from pathlib import Path
 import pytest
 
 from pitloom.cli._path_args import non_empty_path
+from pitloom.core.program_lookup import path_lookup
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.core.quote_source import quote_source
 from pitloom.enrich.provenance_kit import _kit_executable
-from pitloom.enrich.provenance_kit._kit_executable import find_kit, path_lookup
+from pitloom.enrich.provenance_kit._kit_executable import find_kit
 from pitloom.enrich.provenance_kit._runner import KitRunner
 from pitloom.messages import CodedFileNotFoundError, CodedValueError, code_of
 from tests._fake_kit import write_fake_kit

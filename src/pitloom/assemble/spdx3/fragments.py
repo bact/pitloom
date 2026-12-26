@@ -481,7 +481,7 @@ def merge_fragments(
         )
 
     if loaded_fragments:
-        _raise_on_dangling_references(exporter)
+        _raise_on_dangling_references(exporter, of_directory=adopt_fragment_roots)
         _raise_on_license_range_violations(exporter)
         raise_on_reference_types(exporter)
     return len(loaded_fragments)

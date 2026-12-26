@@ -41,7 +41,13 @@ _NS = "https://spdx.org/spdxdocs/test-1"
 
 
 def _warnings(caplog: pytest.LogCaptureFixture) -> list[str]:
-    return [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    """The warnings, and the ``INFO:`` of a name the registry has no entry for."""
+    return [
+        r.getMessage()
+        for r in caplog.records
+        if r.levelno == logging.WARNING
+        or getattr(r, CODE_ATTR, None) == "registry-entry-missing"
+    ]
 
 
 _DATASET = (f"{_NS}#DatasetPackage-1", None)
@@ -86,7 +92,7 @@ def test_model_miss_warning(
 ) -> None:
     registry = make_registry(entries)
 
-    with caplog.at_level(logging.WARNING, logger="pitloom.loom"):
+    with caplog.at_level(logging.INFO, logger="pitloom.loom"):
         with loom.run(tmp_path / "out.spdx3.json", id_registry=registry) as run:
             run.set_model(name)
 
@@ -218,7 +224,7 @@ def test_a_pin_under_a_path_shaped_name_is_named_as_held_in_another_case(
         (tmp_path / "weights").mkdir()
         (tmp_path / name).write_bytes(b"GGUF")
     session = IdRegistrySession(registry)
-    with caplog.at_level(logging.WARNING, logger="pitloom.loom"):
+    with caplog.at_level(logging.INFO, logger="pitloom.loom"):
         for _ in range(2):
             warn_registry_miss(
                 registry, AI_PACKAGE_TYPE, name, unhashed=True, session=session

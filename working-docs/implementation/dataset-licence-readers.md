@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-18
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -146,7 +146,7 @@ a Croissant string is escaped with one `WARNING:` (it crashed the writer).
 Written onto the package (through `set_dataset_fields`,
 `add_dataset_creator_agent` and `add_dataset_license`, factored out of
 `assemble/spdx3/dataset.py` and shared with the model path): version,
-description, download URL and its PURL, creator (`publishedBy` Agent),
+description, download URL and its PURL, creator (`originatedBy` Agent),
 licence, collection process, preprocessing, known bias,
 sensitive personal information (the fields `read_croissant` fills). Not
 written: Croissant's name and dataset types (the call's win), keywords (no
@@ -269,7 +269,7 @@ first prose paragraph (`_extract_card_description`, the model's helper);
 keywords: card `tags` (`card_tags`, promoted from reader 2); version: the
 commit hash (`commit_hash`, as for a model); creator: the owner
 (`originator_names`, provenance `Method: repository_owner`), written as a
-`publishedBy` Agent. Provenance `Source: Hugging Face Hub | Field: dataset
+`originatedBy` Agent. Provenance `Source: Hugging Face Hub | Field: dataset
 card <field>` / `dataset_info sha` / `dataset_info author`. Keywords have no
 SPDX 3.0.1 dataset property: their provenance is now dropped by the writer
 for every dataset (`assemble.spdx3.dataset.written_provenance`, shared with

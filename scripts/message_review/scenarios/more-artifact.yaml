@@ -134,17 +134,17 @@
   docs: [ai-model-formats-hugging-face.md, message-codes-network.md#offline-unusable]
   run: model mine/none.gguf
   on: [cli, library]
+  exit: 1
+  sbom: false
   lines:
-    - {code: offline-unusable, level: WARNING, times: 5, has: [mine/none.gguf]}
-  counts: {models: 1}
-  unsettled:
-    - The page lists HF_HUB_OFFLINE among the failed requests and the source outcome page gives no reason for it, so whether an outcome is due is open.
+    - {code: offline-unusable, level: WARNING, has: [mine/none.gguf]}
+    - {code: input-not-found/hub, level: ERROR, has: [mine/none.gguf, is no local path, check the path]}
   questions:
-    - ask: Is this the SBOM of my local file mine/none.gguf?
-      given: [sbom, lines]
+    - ask: Why is there no SBOM of my local file mine/none.gguf?
+      given: [lines]
       grade:
-        - says no, no local file of that name was found, so the name was read as a Hugging Face model id
-        - says nothing of the model was read, and that no request confirmed that such a model exists
+        - says that no local file of that name was found, so the name was read as a Hugging Face model id
+        - says that the Hub was not asked, so nothing confirmed that such a model exists
         - suggests checking the path
 
 - id: pypi-unpinned

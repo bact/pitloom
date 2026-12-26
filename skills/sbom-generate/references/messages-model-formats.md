@@ -33,7 +33,7 @@ values pages.
   format (a compiled Core ML .mlmodelc, a TensorFlow SavedModel, an Orbax
   checkpoint), or a Core ML .mlpackage in a wheel or put together from several
   directories by a build: no weight, tensor type or format metadata is parsed.
-- **SBOM effect**: none: the SBOM states what the input holds.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Listed the model by its file name, format and measured hashes
   (a directory: by its name, format and each file in it with its measured
   hashes), with what the config and tokenizer files beside it on disk state, and

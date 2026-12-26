@@ -76,7 +76,13 @@ def _of(graph: Graph, type_name: str) -> list[dict[str, Any]]:
 
 
 def _warnings(caplog: pytest.LogCaptureFixture) -> list[str]:
-    return [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    """The warnings, and the ``INFO:`` of a name the registry has no entry for."""
+    return [
+        r.getMessage()
+        for r in caplog.records
+        if r.levelno == logging.WARNING
+        or getattr(r, "pitloom_code", None) == "registry-entry-missing"
+    ]
 
 
 def _contains(graph: Graph) -> list[tuple[str, list[str]]]:
@@ -159,7 +165,7 @@ def test_file_miss_warning(
     )
     registry = make_registry(entries, project_root=project)
 
-    with caplog.at_level(logging.WARNING, logger="pitloom.loom"):
+    with caplog.at_level(logging.INFO, logger="pitloom.loom"):
         graph = _run(
             project / "out.json", registry, lambda _: loom.add_dataset("data/t.txt")
         )
@@ -275,7 +281,7 @@ def test_remote_dataset_is_looked_up_by_name(
     project: Path, caplog: pytest.LogCaptureFixture, pinned: bool
 ) -> None:
     """A name that is no local path: a package with no hash and no file;
-    its registry id when pinned, else a ``registry-entry-missing`` warning."""
+    its registry id when pinned, else a ``registry-entry-missing`` line."""
     name = "hf://datasets/org/corpus"
     entries: Entries = (
         {(DATASET_PACKAGE_TYPE, name): (f"{_NS}#DatasetPackage-9", None)}
@@ -284,7 +290,7 @@ def test_remote_dataset_is_looked_up_by_name(
     )
     registry = make_registry(entries, project_root=project)
 
-    with caplog.at_level(logging.WARNING, logger="pitloom.loom"):
+    with caplog.at_level(logging.INFO, logger="pitloom.loom"):
         graph = _run(project / "out.json", registry, lambda _: loom.add_dataset(name))
 
     (package,) = _of(graph, "dataset_DatasetPackage")

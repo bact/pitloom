@@ -86,12 +86,14 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "no top-level .dist-info directory",
         "not in the wheel; ",
     ),
+    "access-denied": ("access denied: ",),
     "download-network-failed": ("URL=", "; nothing fetched"),
     "download-timeout": ("no complete answer within ", "did not finish within "),
     "dynamic-field-needs-build": (
         "not resolvable without running project code",
         "not resolved without PKG-INFO",
     ),
+    "environment-ambiguous": ("Python of the active environment",),
     "environment-unreadable": (
         "pipdeptree exited with code",
         "could not run pipdeptree",
