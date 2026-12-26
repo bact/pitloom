@@ -55,8 +55,9 @@ def _stated(text: str | tuple[str, ...], label: str) -> StatedLicence:
         ),
         ("MIT OR", (_ISC, _MIT), True),
         # one side states no licence
-        ("UNKNOWN", (_BSD, _MIT), False),
+        ("UNKNOWN", (_ISC, _MIT), False),
         (("License :: OSI Approved",), (_BSD, _MIT), False),
+        # the same, and no list of several
         ("MIT", ("License :: OSI Approved",), False),
     ],
 )

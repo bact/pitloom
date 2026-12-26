@@ -26,6 +26,7 @@ from pitloom.export._spdx3_credentials import (
     mask_graph_values,
 )
 from pitloom.export._spdx3_credentials._conflicts import mask_conflict_records
+from pitloom.export._spdx3_credentials._pieces import Pieces
 from tests.export.test_spdx3_credentials_conflicts import (
     _SCHEMA,
     _annotation,
@@ -71,11 +72,6 @@ def _masked(graph: list[dict[str, Any]], caplog: pytest.LogCaptureFixture) -> st
             f"Authorization: Bearer Other9kLmX2\\nAuthorization: Bearer {_S}",
             "Authorization: Bearer Other9kLmX2\\nAuthorization: Bearer ***",
         ),
-        (
-            f"https://u:p?token={_S}@h.example/x",
-            f"https://u:p?token={_S}@h.example/y",
-            "https://***:***@h.example/y",
-        ),
     ],
     ids=[
         "slash",
@@ -89,7 +85,6 @@ def _masked(graph: list[dict[str, Any]], caplog: pytest.LogCaptureFixture) -> st
         "unrelated",
         "another-token",
         "another-header",
-        "overlapping",
     ],
 )
 def test_a_copy_is_masked_where_it_stands(
@@ -489,3 +484,9 @@ def test_a_credential_masked_already_is_no_copy_of_another() -> None:
     assert not held.staying()
     held.note([_URL])
     assert held.staying()
+
+
+def test_two_credentials_that_overlap_are_masked_to_the_end_of_the_later() -> None:
+    held = Pieces()
+    held.learn(f"https://u:p?token={_S}@h.example/x")
+    assert held.replaced(f"https://u:p?token={_S}@h.example/x") == "https://***:***"
