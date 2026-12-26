@@ -20,7 +20,7 @@ import os
 import re
 import subprocess  # nosec B404
 import sys
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from importlib.metadata import PackageNotFoundError
 from typing import Any, NamedTuple
 
@@ -36,7 +36,6 @@ from pitloom.core.legacy_entry import (
 )
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
-from pitloom.extract.env_left_out import search_path
 from pitloom.log_masking import masked_lines
 from pitloom.messages.dependencies import (
     NO_DEPENDENCY_KEY,
@@ -48,6 +47,7 @@ from pitloom.messages.dependencies import (
     pipdeptree_not_run,
     pipdeptree_shape,
     say_active_environment,
+    warn_search_path_unknown,
 )
 
 log = logging.getLogger(__name__)
@@ -60,7 +60,7 @@ _ROOT_DESCRIPTION = "Deployed Python environment"
 _PIPDEPTREE = "pipdeptree"
 #: What pipdeptree writes to stderr when it describes the environment of
 #: another interpreter than its own (``VIRTUAL_ENV``, ``CONDA_PREFIX``).
-_RESOLVED = re.compile(rb"^\(resolved python: (.+?)\)\r?$", re.MULTILINE)
+_RESOLVED = re.compile(rb"^\(resolved python: (.+?)\)\r?$", re.MULTILINE | re.DOTALL)
 
 
 class Environment(NamedTuple):
@@ -278,6 +278,8 @@ def read_environment() -> Environment:
             [sys.executable, "-m", "pipdeptree", "--json"],
             capture_output=True,
             check=True,
+            # It writes the path of the interpreter in the locale's encoding.
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         )  # nosec B603
     except subprocess.CalledProcessError as e:
         # The last stderr line names the cause (e.g. "No module named pipdeptree").
@@ -294,7 +296,7 @@ def read_environment() -> Environment:
     named = [one for one in nodes if _names_one(one)]
     tree = _canonical_order([_stated(one) for one in named])
     other = _RESOLVED.search(result.stderr or b"")
-    python = os.fsdecode(other[1]) if other else sys.executable
+    python = other[1].decode(errors="surrogateescape") if other else sys.executable
 
     # Create a synthetic root package representing the environment
     metadata = ProjectMetadata(name=_ROOT_NAME, version=_ROOT_VERSION)
@@ -319,14 +321,17 @@ def read_environment() -> Environment:
     )
 
 
-def packages_path(environment: Environment) -> list[str] | None:
+def packages_path(
+    environment: Environment, folders: Sequence[str]
+) -> Sequence[str] | None:
     """Where the packages of *environment* are looked up
     (:func:`~pitloom.core.installed_packages.installed_packages_on`), so that
     what is said of each is of the one ``pipdeptree`` listed: ``None`` for the
-    environment Pitloom runs in, else the search path of its interpreter, with
-    one ``INFO:`` that it is another. ``pipdeptree`` alone decides which one it
-    is. Two are told apart by the directory of their interpreters: each is a
-    link to one file when one Python made both."""
+    environment Pitloom runs in, else *folders*, the search path of its
+    interpreter, with one ``INFO:`` that it is another, and a ``WARNING:`` when
+    there is none. ``pipdeptree`` alone decides which one it is. Two are told
+    apart by the directory of their interpreters: each is a link to one file
+    when one Python made both."""
     own, other = (
         os.path.normcase(os.path.realpath(os.path.dirname(python)))
         for python in (sys.executable, environment.python)
@@ -334,4 +339,6 @@ def packages_path(environment: Environment) -> list[str] | None:
     if own == other:
         return None
     say_active_environment(log, python=environment.python)
-    return search_path(environment.python)
+    if not folders:
+        warn_search_path_unknown(log, python=environment.python)
+    return folders

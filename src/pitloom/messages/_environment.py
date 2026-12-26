@@ -3,8 +3,9 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The installed environment ``loom env`` could not read:
-``environment-unreadable``. ``pipdeptree --json`` lists what is installed;
+"""The installed environment ``loom env`` could not read,
+``environment-unreadable``, and which one it describes,
+``environment-ambiguous``. ``pipdeptree --json`` lists what is installed;
 when it fails to run, exits with an error, or prints what is not its flat
 ``--json`` list, no SBOM is written. What it printed is third-party text:
 the ``output`` field masks a credential in it, cuts it and escapes it.
@@ -134,7 +135,33 @@ ENVIRONMENT_AMBIGUOUS: Final = Message(
     since="0.26.0",
 )
 
+#: The interpreter of the active environment gives no search path.
+SEARCH_PATH_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: Python of the active environment does not say where "
+    "its packages are; their licence, author, files and description are left out",
+)
+
+ENVIRONMENT_UNREADABLE_SEARCH_PATH: Final = Message(
+    code="environment-unreadable/search-path",
+    condition="unreadable",
+    lines=(SEARCH_PATH_LINE,),
+    summary="pipdeptree listed the packages of the active environment, but its "
+    "Python, asked for sys.path, failed or answered with something else.",
+    did="Wrote each package with its name, version and dependencies alone. "
+    "Nothing was taken from the environment Pitloom runs in instead.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user that the SBOM has no licence, author, files or "
+    "description of the packages, and which Python did not answer: they check "
+    "that it runs, and run again. Do not repair the environment for them; "
+    f"{ASK_FIRST}",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
 ENTRIES: Final = (
+    ENVIRONMENT_UNREADABLE_SEARCH_PATH,
     ENVIRONMENT_UNREADABLE,
     ENVIRONMENT_UNREADABLE_PACKAGE,
     ENVIRONMENT_AMBIGUOUS,

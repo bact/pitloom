@@ -31,7 +31,11 @@ from pitloom.core.installed_packages import installed_packages_on
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.run_route import run_settings_of
 from pitloom.extract.env import packages_path, read_environment
-from pitloom.extract.env_left_out import packages_left_out, say_versions_left_out
+from pitloom.extract.env_left_out import (
+    packages_left_out,
+    say_versions_left_out,
+    search_path,
+)
 from pitloom.id_registry import IdRegistry, resolve_registry
 from pitloom.logging_config import configure_logging
 
@@ -104,16 +108,15 @@ def generate_env_sbom(
         refuse_credentials=cfg.credential_policy.refuse,
     )
     environment = read_environment()
-    path = packages_path(environment)
+    folders = search_path(environment.python)
+    path = packages_path(environment, folders)
 
     doc = DocumentModel(
         project=environment.metadata,
         creation_metadata=creation_metadata or cfg.creation_metadata,
         ai_models=[],
     )
-    left_out = packages_left_out(
-        environment.tree, environment.python, environment.unnamed
-    )
+    left_out = packages_left_out(environment.tree, folders, environment.unnamed)
     with installed_packages_on(path):
         say_versions_left_out(environment.unversioned)
         exporter = build_deployed(

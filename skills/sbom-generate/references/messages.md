@@ -130,8 +130,8 @@ the table of prefixes.
   `dependency-pin-conflict`, `dependency-pin-conflict/marker`,
   `dependency-pin-conflict/placeholder`, `environment-ambiguous`,
   `environment-unreadable`, `environment-unreadable/package`,
-  `extra-gate-ambiguous`, `extra-gate-unusable`, `requirement-invalid`,
-  `requirement-unusable`
+  `environment-unreadable/search-path`, `extra-gate-ambiguous`,
+  `extra-gate-unusable`, `requirement-invalid`, `requirement-unusable`
 - [PyPI](messages-pypi.md): `digest-invalid`, `file-ambiguous`,
   `pypi-response-invalid`, `pypi-url-invalid`, `pypi-url-unusable`,
   `release-file-not-found`, `release-file-not-found/compatible-wheel`,

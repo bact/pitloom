@@ -15,12 +15,15 @@ import pytest
 from pitloom.core.installed_packages import (
     installed_distribution,
     installed_packages_on,
-    installed_version,
 )
 
 pytestmark = pytest.mark.platform
 
 _HERE = importlib.metadata.version("packaging")
+
+
+def _version(name: str) -> str:
+    return installed_distribution(name).version
 
 
 def _install(folder: Path, name: str, version: str) -> str:
@@ -37,18 +40,18 @@ def test_only_the_given_directories_are_looked_in(tmp_path: Path) -> None:
     first = _install(tmp_path / "a", "acme_kit", "1.0")
     second = _install(tmp_path / "b", "acme_kit", "2.0")
     with pytest.raises(KeyError), installed_packages_on([first, second]):
-        assert installed_version("Acme-Kit") == "1.0"
+        assert _version("Acme-Kit") == "1.0"
         with installed_packages_on([second]):
-            assert installed_version("acme.kit") == "2.0"
+            assert _version("acme.kit") == "2.0"
         with pytest.raises(importlib.metadata.PackageNotFoundError, match="packaging"):
             installed_distribution("packaging")
         raise KeyError
-    assert installed_version("packaging") == _HERE
+    assert _version("packaging") == _HERE
 
 
 def test_none_is_the_running_interpreter() -> None:
     with installed_packages_on(None):
-        assert installed_version("packaging") == _HERE
+        assert _version("packaging") == _HERE
     with installed_packages_on([]):
         with pytest.raises(importlib.metadata.PackageNotFoundError):
             installed_distribution("packaging")

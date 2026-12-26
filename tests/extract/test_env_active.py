@@ -26,31 +26,51 @@ import pytest
 
 from pitloom.assemble import generate_env_sbom
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract.env import Environment, packages_path
+from pitloom.extract.env import Environment, packages_path, read_environment
 
 pytestmark = pytest.mark.platform
 
 _CODE = "environment-ambiguous"
+_NO_PATH = "environment-unreadable/search-path"
 #: Installed where the tests run, and its version there.
 _NAME = "packaging"
 _HERE = importlib.metadata.version(_NAME)
 _NOTICE = "Copyright (c) 2001 Someone Active"
 
+#: The text of a licence that the one installed here is not under.
+_ISC = """ISC License
+
+Copyright (c) 2001 Someone Active
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+"""
+
 _Said = list[str]
 
 
-def _install(site: Path, version: str, *, stated: bool = True) -> None:
+def _install(site: Path, version: str, licence: str | None = None) -> None:
     """:data:`_NAME` in *site*, of details no release of it has."""
     info = site / f"{_NAME}-{version}.dist-info"
     (info / "licenses").mkdir(parents=True)
-    (info / "licenses" / "LICENSE").write_bytes(_NOTICE.encode() + b"\n")
+    text = licence or f"{_NOTICE}\n"
+    (info / "licenses" / "LICENSE").write_bytes(text.encode())
     lines = [
         "Metadata-Version: 2.4",
         f"Name: {_NAME}",
-        *([f"Version: {version}"] if stated else []),
+        f"Version: {version}",
         "Summary: of the active one",
         "Author: Someone Active",
-        "License-Expression: Zlib",
+        *([] if licence else ["License-Expression: Zlib"]),
         "License-File: LICENSE",
     ]
     (info / "METADATA").write_bytes("\n".join([*lines, "", ""]).encode())
@@ -82,6 +102,10 @@ def _answer(site: Path, python: str, version: str) -> Callable[..., object]:
         return subprocess.CompletedProcess(argv, 0, listed.encode(), stderr)
 
     return run
+
+
+def _codes(caplog: pytest.LogCaptureFixture) -> list[str | None]:
+    return [getattr(r, "pitloom_code", None) for r in caplog.records]
 
 
 def _sbom(caplog: pytest.LogCaptureFixture) -> tuple[str, _Said]:
@@ -136,6 +160,59 @@ def test_a_package_not_found_there_has_no_details_of_pitlooms_own(
     package = _package(_sbom(caplog)[0])
     assert package["software_packageVersion"] == _HERE
     assert "description" not in package
+    assert _NO_PATH not in _codes(caplog)
+
+
+def test_a_licence_file_is_read_there_too(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The one of the same version where Pitloom runs is of another licence."""
+    site, python = tmp_path / "site", _python_in(tmp_path / "active")
+    _install(site, _HERE, _ISC)
+    monkeypatch.setattr(subprocess, "run", _answer(site, python, _HERE))
+    text = _sbom(caplog)[0]
+    found = {
+        e["simplelicensing_licenseExpression"]
+        for e in json.loads(text)["@graph"]
+        if "simplelicensing_licenseExpression" in e
+    }
+    assert found == {"ISC"}
+
+
+def test_an_interpreter_that_gives_no_path_is_said(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Nothing is taken from Pitloom's own environment instead."""
+    python = _python_in(tmp_path / "active")
+    answer = _answer(tmp_path, python, _HERE)
+
+    def run(argv: list[str], **more: object) -> object:
+        if "pipdeptree" not in argv:
+            raise subprocess.CalledProcessError(1, argv)
+        return answer(argv, **more)
+
+    monkeypatch.setattr(subprocess, "run", run)
+    text, said = _sbom(caplog)
+    assert "description" not in _package(text)
+    assert len(said) == 1
+    assert _codes(caplog).count(_NO_PATH) == 1
+
+
+@pytest.mark.parametrize("folder", ["Jos\u00e9", "a\nb"], ids=["latin", "newline"])
+def test_any_spelling_of_the_path_is_read(
+    monkeypatch: pytest.MonkeyPatch, folder: str
+) -> None:
+    """``pipdeptree`` is asked for UTF-8, whatever the locale's encoding."""
+    python = f"/x/{folder}/bin/python"
+
+    def run(argv: list[str], **more: Any) -> subprocess.CompletedProcess[bytes]:
+        stderr = f"(resolved python: {python})\r\n"
+        encoding = more["env"]["PYTHONIOENCODING"]
+        return subprocess.CompletedProcess(argv, 0, b"[]", stderr.encode(encoding))
+
+    monkeypatch.setenv("PYTHONIOENCODING", "cp1252")
+    monkeypatch.setattr(subprocess, "run", run)
+    assert read_environment().python == python
 
 
 def test_a_version_that_is_none_is_looked_up_there_too(
@@ -148,8 +225,7 @@ def test_a_version_that_is_none_is_looked_up_there_too(
     monkeypatch.setattr(subprocess, "run", _answer(site, python, "1\ufffd"))
     package = _package(_sbom(caplog)[0])
     assert "software_packageVersion" not in package
-    codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
-    assert "environment-unreadable/package" not in codes
+    assert "environment-unreadable/package" not in _codes(caplog)
 
 
 @pytest.mark.parametrize("linked", [False, True], ids=["as-is", "by-a-link"])
@@ -170,7 +246,7 @@ def test_the_active_one_can_be_pitlooms_own(
         ProjectMetadata(name="x"), [], str(folder / "another-name")
     )
     with caplog.at_level(logging.INFO, logger="pitloom"):
-        assert packages_path(environment) is None
+        assert packages_path(environment, ["x"]) is None
     assert not caplog.records
 
 
@@ -193,8 +269,8 @@ def test_live_pipdeptree_describes_the_active_environment(
     variable: str,
 ) -> None:
     """The real tool, with its own words for the interpreter it took."""
-    active = tmp_path / "active"
-    venv.create(active, with_pip=False)
+    active = tmp_path / "active \u00e9"
+    venv.create(active, with_pip=False, symlinks=os.name != "nt")
     site = next(active.rglob("site-packages"))
     _install(site, "0.0.1")
     for name in ("VIRTUAL_ENV", "CONDA_PREFIX", "PYTHONPATH"):

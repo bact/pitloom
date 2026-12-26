@@ -15,6 +15,7 @@ import logging
 import re
 from collections.abc import Collection
 from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as get_package_version
 from typing import Final, Literal
 
 from packaging.requirements import InvalidRequirement
@@ -50,7 +51,6 @@ from pitloom.core.core_metadata_text import (
     say_core_metadata,
 )
 from pitloom.core.installed_packages import installed_distribution as distribution
-from pitloom.core.installed_packages import installed_version as get_package_version
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry

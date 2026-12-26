@@ -26,6 +26,7 @@ values pages.
 | [`environment-ambiguous`](#environment-ambiguous) | INFO | A virtual or conda environment is active (VIRTUAL_ENV, else CONDA_PREFIX) and Pitloom runs in another one, so 'loom env' could describe either. pipdeptree, which lists the packages, takes the active one. | 0.26.0 |
 | [`environment-unreadable`](#environment-unreadable) | ERROR | 'loom env' (the library: generate_env_sbom) could not read the installed environment: pipdeptree, which lists it, exited with an error (the line shows its last line of output: most often 'No module named pipdeptree' when it is not installed in the interpreter Pitloom runs under), could not be started, or printed what is not its flat --json list (a pipdeptree too old or too new, or a wrapper printing other text). | 0.25.0 |
 | [`environment-unreadable/package`](#environment-unreadablepackage) | WARNING | pipdeptree lists a package of the environment 'loom env' describes with a blank name, or with U+FFFD, the replacement character, in its name or version, which none can hold. It writes a NUL or another control character so. Said when no other line names the cause. | 0.26.0 |
+| [`environment-unreadable/search-path`](#environment-unreadablesearch-path) | WARNING | pipdeptree listed the packages of the active environment, but its Python, asked for sys.path, failed or answered with something else. | 0.26.0 |
 | [`extra-gate-ambiguous`](#extra-gate-ambiguous) | WARNING | A requirement declared in one extra carries an extra marker of its own, so it is installed only with several extras together. An SBOM relationship states one optional scope, not a set of extras that must all be asked for. | 0.25.0 |
 | [`extra-gate-unusable`](#extra-gate-unusable) | WARNING | A dependency's marker tests an extra in a way Pitloom cannot isolate from its other clauses (it reads the marker's text, never evaluates it), so Pitloom cannot tell which extra installs it. | 0.25.0 |
 | [`requirement-invalid`](#requirement-invalid) | WARNING | A declared dependency, or an entry of an extra, is not a valid declaration: not PEP 508, an extra's marker that does not parse, a Poetry table poetry-core cannot convert, a Poetry optional dependency in no extra or an extra naming one not declared, a self-reference to an extra the project does not declare, or a self-reference closing a cycle of extras. | 0.25.0 |
@@ -195,6 +196,24 @@ values pages.
   ```text
   WARNING: PACKAGE=<package>: pipdeptree gives no usable name; the package is left out [environment-unreadable/package]
   WARNING: PACKAGE=<package>: pipdeptree gives a version that holds U+FFFD; taken as not stated [environment-unreadable/package]
+  ```
+
+### `environment-unreadable/search-path`
+
+- **Level**: WARNING.
+- **Means**: pipdeptree listed the packages of the active environment, but its
+  Python, asked for sys.path, failed or answered with something else.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Wrote each package with its name, version and dependencies
+  alone. Nothing was taken from the environment Pitloom runs in instead.
+- **Tell the user**: that the SBOM has no licence, author, files or description
+  of the packages, and which Python did not answer: they check that it runs, and
+  run again. Do not repair the environment for them; ask first, and with nobody
+  to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: FILE=<file>: Python of the active environment does not say where its packages are; their licence, author, files and description are left out [environment-unreadable/search-path]
   ```
 
 ### `extra-gate-ambiguous`

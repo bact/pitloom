@@ -69,7 +69,10 @@ saw it.
   rules. A live test holds the line's shape. The two environments are compared
   by the interpreters' directories, as the interpreters are links to one file.
   Nothing of the other environment runs but its interpreter, already asked for
-  its path. When that fails, no details are given, never Pitloom's own.
+  its path. When that fails, a
+  `WARNING:` says that no details are given, never Pitloom's own. pipdeptree
+  is asked to write UTF-8: its stderr is else in the locale's encoding, where a
+  Windows path outside ASCII cannot be read back.
 - **Open (#236 review).** An unmet requirement (`installed_version: "?"`) loses
   its `dependsOn` edge silently; two installs sharing one pipdeptree `key`
   collide. See [known-bugs.md](../design/known-bugs/extraction-and-fragments.md#p3-after-0200).

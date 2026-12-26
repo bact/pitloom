@@ -23,7 +23,7 @@ from importlib.metadata import (
     distributions,
 )
 
-__all__ = ["installed_distribution", "installed_packages_on", "installed_version"]
+__all__ = ["installed_distribution", "installed_packages_on"]
 
 #: Where to look; ``None``: where the running interpreter does.
 _PATH: ContextVar[tuple[str, ...] | None] = ContextVar("installed_path", default=None)
@@ -54,9 +54,3 @@ def installed_distribution(name: str) -> Distribution:
     for found in distributions(name=name, path=list(path)):
         return found
     raise PackageNotFoundError(name)
-
-
-def installed_version(name: str) -> str:
-    """The version of :func:`installed_distribution`; raises as
-    :func:`importlib.metadata.version` does."""
-    return installed_distribution(name).version

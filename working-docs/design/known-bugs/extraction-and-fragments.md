@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -79,6 +79,8 @@ the one list.
   (newlines translated): a CRLF `METADATA` gives a licence text without CR,
   unlike a wheel's. No metadata file at all stays silent for a project's
   dependency. The bytes need a public route.
+- [ ] **An empty `dist-info` left by an interrupted install hides the real one
+  (V).** pipdeptree passes over it; the details are looked up in it, and lost.
 - [ ] **numpy licence text keeps one extra leading space per line (S).**
   meson-python folds `License:` with 9 spaces; `_unfolded` strips 8.
   Whitespace-only lines are blank on every surface since #286. Stripping a writer's whole fold width needs telling it from the
