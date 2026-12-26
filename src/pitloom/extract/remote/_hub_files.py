@@ -78,11 +78,11 @@ from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.messages import HF_FRAME, emit
 from pitloom.messages.files import Cap
 from pitloom.messages.network import (
-    ENDPOINT_MOVED,
     ENDPOINT_REFUSED,
     OFFLINE_LINE,
     OFFLINE_UNUSABLE,
 )
+from pitloom.messages.url_moves import ENDPOINT_MOVED
 
 log = logging.getLogger(__name__)
 
@@ -240,8 +240,8 @@ def hub_base() -> str | None:
     :func:`endpoint_refusal` refuses it, said as one ``WARNING:``
     (``url-unsafe/hf-endpoint``): the token is never sent over plain http.
     A Hub other than :data:`DEFAULT_HUB_BASE` (another host or port, a
-    path) is said as one ``INFO:``; the default spelt otherwise
-    (``https://HuggingFace.co/``) is the default, said nothing of."""
+    path) is said as one ``INFO:``, but not when nothing is fetched
+    (:func:`hub_offline`); ``https://HuggingFace.co/`` is the default."""
     base = hub_endpoint()
     if _is_default_hub(base):
         return DEFAULT_HUB_BASE
@@ -249,7 +249,8 @@ def hub_base() -> str | None:
     if why is not None:
         emit(log, ENDPOINT_REFUSED, logging.WARNING, url=shown_url(base), why=why)
         return None
-    emit(log, ENDPOINT_MOVED, logging.INFO, url=shown_url(base))
+    if not hub_offline():
+        emit(log, ENDPOINT_MOVED, logging.INFO, url=shown_url(base))
     return base
 
 
@@ -313,8 +314,7 @@ def hub_credential(base: str) -> Credential | None:
 
 
 def hub_offline() -> bool:
-    """Whether ``huggingface_hub``'s own offline mode (``HF_HUB_OFFLINE``)
-    is on."""
+    """Whether ``huggingface_hub``'s offline mode (``HF_HUB_OFFLINE``) is on."""
     # pylint: disable-next=import-outside-toplevel
     from huggingface_hub import constants
 

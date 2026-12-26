@@ -81,7 +81,7 @@ def test_fetch_json_url_success() -> None:
     mock_resp.__enter__.return_value = mock_resp
     mock_resp.__exit__.return_value = None
 
-    with patch.object(urllib.request, "urlopen", return_value=mock_resp):
+    with patch.object(urllib.request.OpenerDirector, "open", return_value=mock_resp):
         res = fetch_json("https://example.com/api.json", use=_USE)
     assert res == {"status": "ok"}
 
@@ -92,7 +92,7 @@ def test_fetch_json_url_exceeds_max_bytes() -> None:
     mock_resp.__enter__.return_value = mock_resp
     mock_resp.__exit__.return_value = None
 
-    with patch.object(urllib.request, "urlopen", return_value=mock_resp):
+    with patch.object(urllib.request.OpenerDirector, "open", return_value=mock_resp):
         with pytest.raises(ValueError) as raised:
             fetch_json("https://example.com/large.json", max_bytes=10, use=_USE)
     assert str(raised.value) == (
@@ -243,7 +243,7 @@ def test_fetch_json_url_http_error_is_closed() -> None:
     """An unclosed ``HTTPError`` warns at garbage collection on 3.14."""
     exc = _http_error()
     assert not exc.fp.closed
-    with patch.object(urllib.request, "urlopen", side_effect=exc):
+    with patch.object(urllib.request.OpenerDirector, "open", side_effect=exc):
         with pytest.raises(ValueError) as raised:
             fetch_json("https://example.com/missing.json", use=_USE)
     assert raised_as(raised.value, DOWNLOAD_FAILED)
@@ -305,7 +305,7 @@ def test_fetch_json_url_failure_is_a_download_line_with_the_url_masked(
     """A URL that cannot be fetched: ``download-timeout`` when a socket
     operation timed out (the seconds a whole number, rounded up), else
     ``download-network-failed``; the URL's credentials masked."""
-    with patch.object(urllib.request, "urlopen", side_effect=make()):
+    with patch.object(urllib.request.OpenerDirector, "open", side_effect=make()):
         with pytest.raises(ValueError) as raised:
             fetch_json(_URL, timeout=2.5, use=_USE)
     assert str(raised.value) == f"URL={_MASKED}: {said}"

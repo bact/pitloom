@@ -420,7 +420,7 @@ def test_an_empty_repository_is_said_to_be_empty(tmp_path: Path) -> None:
     root = tmp_path / "empty.git"
     root.mkdir()
     _run(root, "init", "-q", "--bare")
-    with pytest.raises(RemoteSourceError, match="empty repository"):
+    with pytest.raises(RemoteSourceError, match="no branch and no tag"):
         with fetch_git_project(f"file://{root}"):
             pytest.fail("nothing to read")
 
@@ -462,7 +462,7 @@ def test_a_timeout_reading_the_commit_is_not_an_empty_repository() -> None:
             raise RemoteSourceError("git.timeout", "late")
 
     with pytest.raises(RemoteSourceError) as excinfo:
-        _head(Late(), "w", "u")  # type: ignore[arg-type]
+        _head(Late(), "w", "u", "u")  # type: ignore[arg-type]
     assert excinfo.value.code == "git.timeout"
 
 

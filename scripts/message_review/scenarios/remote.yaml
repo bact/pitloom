@@ -1,0 +1,103 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: CC0-1.0
+
+# What is read of a PyPI or Git URL, over servers on 127.0.0.1. Format:
+# working-docs/design/message-review.md. The projects are those of
+# _cs_remote_pypi.py and the repositories those of _cs_remote_git.py
+# (scripts/content_sweep).
+
+- id: git-summary-page
+  problem: The URL is a cgit summary page with a branch chosen in its query.
+  docs: [git-urls.md, message-codes-targets.md#target-ambiguousgit-page]
+  network: loopback
+  run: project {git}/g/branches.git/?h=dev
+  on: [cli, action]
+  lines:
+    - {code: target-ambiguous/git-page, level: INFO, has: [branch dev]}
+    - {code: config-unsafe, level: INFO, has: [the repository's own]}
+  says: &git
+    - "ls-remote --heads --tags"
+    - "clone --depth 1"
+  counts: {files: 1, packages: 1}
+  package: {name: on-dev, version: "1.0", declared: [], concluded: [], licence_from: [], hashed: true}
+  questions:
+    - ask: Which branch does this SBOM describe?
+      given: [lines]
+      grade:
+        - says it is the branch dev, the one the URL names
+
+- id: git-empty
+  problem: The repository holds no commit.
+  docs: [git-urls.md, message-codes-git.md#git-repository-unusableempty]
+  network: loopback
+  run: project {git}/g/empty.git
+  on: [cli, action]
+  exit: 1
+  lines:
+    - {code: git-repository-unusable/empty, level: ERROR, has: [g/empty.git, no branch and no tag, nothing read]}
+  says: *git
+  questions:
+    - ask: Why is there no SBOM?
+      given: [lines]
+      grade:
+        - says the server lists no branch and no tag at the URL, so there was nothing to read
+        - gives both readings, an empty repository or an address that is not a repository's, and asks to check the URL
+
+- id: git-no-default-branch
+  problem: The repository's default branch does not exist, and another branch does.
+  docs: [git-urls.md, message-codes-git.md#git-repository-unusableempty]
+  network: loopback
+  run: project {git}/g/no-default.git
+  on: [cli, action]
+  exit: 1
+  lines:
+    - {code: git-repository-unusable/empty, level: ERROR, has: [g/no-default.git, default branch, other branches, nothing read]}
+  says: *git
+  questions:
+    - ask: Is this repository empty?
+      given: [lines]
+      grade:
+        - says no, it has other branches or tags, and only its default branch has no commits
+        - suggests naming a branch or tag in the URL
+
+- id: pypi-skipped-release
+  problem: The PyPI URL names no version and the newest release holds no file.
+  docs: [pypi-urls.md, message-codes-pypi.md#release-unpinned]
+  network: loopback
+  run: wheel https://pypi.org/project/demo-no-file/
+  on: [cli]
+  lines:
+    - {code: release-unpinned, level: INFO, has: [VERSION=1.0.0, with a usable file, skipped 2.0.0]}
+  counts: {files: 1, packages: 1}
+  package: {version: "1.0.0", declared: [MIT], concluded: [MIT], licence_from: [METADATA], hashed: true}
+  questions:
+    - ask: Is this the SBOM of the latest release?
+      given: [lines]
+      grade:
+        - says no, it is of 1.0.0, the latest stable release with a file to read
+        - names 2.0.0 as the newer release, skipped for having no usable file
+
+- id: pypi-no-file
+  problem: The release named holds no file at all.
+  docs: [pypi-urls.md, message-codes-pypi.md#release-file-not-found]
+  network: loopback
+  run: wheel https://pypi.org/project/demo-no-file/2.0.0/
+  on: [cli]
+  exit: 1
+  lines:
+    - {code: release-file-not-found, level: ERROR, has: [VERSION=2.0.0, no wheel, no sdist Pitloom can read]}
+  questions:
+    - ask: What can I run instead?
+      given: [lines]
+      grade:
+        - says the release has neither a wheel nor an sdist to read, so no other loom command reads it
+        - suggests another release
+
+- id: pypi-generate-wheel-only
+  problem: loom generate is given a release that has a wheel and no sdist.
+  docs: [pypi-urls.md, message-codes-pypi.md#file-ambiguous]
+  network: loopback
+  run: generate https://pypi.org/project/demo-one/1.0.0/
+  on: [cli]
+  counts: {files: 1, packages: 1}

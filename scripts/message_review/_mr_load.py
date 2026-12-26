@@ -201,9 +201,10 @@ def _scenario(kind: str, raw: Any) -> Scenario:
         raise ScenarioError(f"{where}: embeds is for embed-wheel, and stated there")
     if made.secret_in and not made.secret:
         raise ScenarioError(f"{where}: secret_in without a secret")
-    if any(name in ("hook", "action") for name in made.on):
-        if made.words != ["project", "demo"]:
-            raise ScenarioError(f"{where}: hook and action run 'project demo' only")
+    if "hook" in made.on and made.words != ["project", "demo"]:
+        raise ScenarioError(f"{where}: hook runs 'project demo' only")
+    if "action" in made.on and (made.words[0] != "project" or len(made.words) != 2):
+        raise ScenarioError(f"{where}: action runs 'project <target>' only")
     return made
 
 

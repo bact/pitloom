@@ -49,7 +49,7 @@ spdxIds. The Hub compares IDs without regard to letter case: an `owner/name`
 ID typed in another case (`Mistralai/mistral-7B-v0.1`) is named as the Hub
 spells it, so one model has one name however its case is typed, with one
 `INFO:` line
-([`url-moved/hub-id-case`](message-codes-network.md#url-movedhub-id-case)):
+([`url-moved/hub-id-case`](message-codes-url-moves.md#url-movedhub-id-case)):
 
 ```text
 INFO: URL=<url>: the Hub names this model <target>, in another letter case; named as the Hub spells it [url-moved/hub-id-case]
@@ -67,7 +67,7 @@ answer has no version, so they differ from an answered run's: the document
 id, the PURL and every spdxId no ID registry pins (a registry can pin the
 model's).
 The new ID is not in the SBOM; one `WARNING:` line names it
-([`url-moved/hub-id`](message-codes-network.md#url-movedhub-id)); to name the
+([`url-moved/hub-id`](message-codes-url-moves.md#url-movedhub-id)); to name the
 model by it, give that ID, and use it in every run that names the model:
 
 ```text
@@ -143,12 +143,16 @@ Face token (`HF_TOKEN`, or the stored `hf auth login`) is sent to the Hub
 only, never to the CDN a file is redirected to. With `huggingface_hub`'s
 `HF_ENDPOINT` set to another Hub (a mirror), the files are asked of that Hub
 instead of `huggingface.co`, the token sent to it only, with an `INFO:`
-([`url-moved/hf-endpoint`](message-codes-network.md#url-movedhf-endpoint)); an
+(none with `HF_HUB_OFFLINE`, when nothing is fetched)
+([`url-moved/hf-endpoint`](message-codes-url-moves.md#url-movedhf-endpoint)); an
 `HF_ENDPOINT` that is not https (or holds credentials, a query or a fragment)
 is refused, so the token never goes over plain http: nothing is asked of the
 Hub (no file, no model or dataset information), the SBOM
 holds the model's id and URL only, with one `WARNING:`
 ([`url-unsafe/hf-endpoint`](message-codes-network.md#url-unsafehf-endpoint)).
+A redirect of a file's download to `http` is refused. One of the model or
+dataset information is followed by `huggingface_hub`, with a `WARNING:`
+([`url-moved/downgrade`](message-codes-url-moves.md#url-moveddowngrade)).
 `https://HuggingFace.co/` and the port 443 count as the default Hub. A file the
 repository does not hold is skipped silently; any other failed download (a
 file of a gated repository read without access, a network failure, a

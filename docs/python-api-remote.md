@@ -49,7 +49,7 @@ setuptools `cmdclass`, PDM hooks) is not run while its files are listed. A failu
 | `git.url-invalid` | [`git-url-invalid`](message-codes-git.md#git-url-invalid) (a URL with no host among them: `the URL names no host`); for a host not written in plain ASCII, `url-unsafe/host-spelling`; for user information git would read differently, `credentials-unsafe/git-userinfo`; for a PyPI URL, `pypi-url-unusable` |
 | `git.ref-not-found` | [`git-ref-not-found`](message-codes-git.md#git-ref-not-found) |
 | `git.not-found` (no `git` program) | [`git-missing`](message-codes-git.md#git-missing) |
-| `git.clone-failed` | [`git-repository-unusable`](message-codes-git.md#git-repository-unusable), or `git-repository-unusable/empty` for a repository with no commits; `download-network-failed` when the cause is the network (git could not reach the server, told by git's own `fatal:` and `error:` lines, never by a name, URL or server text in them; git runs with `LC_ALL=C`) |
+| `git.clone-failed` | [`git-repository-unusable`](message-codes-git.md#git-repository-unusable), or `git-repository-unusable/empty` for one with no commit to read (an empty repository, an answer that is not a repository's, a default branch with no commits); `download-network-failed` when the cause is the network (git could not reach the server, told by git's own `fatal:` and `error:` lines, never by a name, URL or server text in them; git runs with `LC_ALL=C`) |
 | `git.timeout` | `download-timeout` |
 | `git.too-many-redirects` | `url-unsafe` |
 | `git.offline` | `offline-unusable` |
@@ -127,7 +127,8 @@ and whose `pitloom_code` is the catalogued code (see [Message
 codes](message-codes.md)). *check_url* is called with every URL of the release
 lookup and the download before it is requested (the JSON API's, the file's and
 each redirect target); the PyPI lookup of a dependency's licence and
-originator (made unless `offline` is true) does not pass through it. It may raise any exception to refuse an address, and it reaches you
+originator (made unless `offline` is true) does not pass through it, and
+follows a redirect to `http` with a `WARNING:` (`url-moved/downgrade`). It may raise any exception to refuse an address, and it reaches you
 unchanged. `generate_pypi_sbom_with_download()` returns
 `PypiSbom(sbom, download, metadata)`. `generate_git_sbom()` and
 `generate_git_project_sbom()` refuse PyPI-family URLs (`git.url-invalid`, with

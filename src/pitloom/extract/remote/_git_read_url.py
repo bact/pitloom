@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 
 from pitloom.core.asked_address import asked_address, asked_target
 from pitloom.core.hub_areas import hub_area_url_short, hub_url_dot_segment
+from pitloom.core.internal_error import reraise_internal
 from pitloom.core.run_settings import RUN_RECORD_TEXT_MAX
 from pitloom.extract.remote._git_credentials import host_is_plain
 from pitloom.extract.remote._git_state import ignored_version
@@ -28,6 +29,7 @@ from pitloom.messages.git import (
     GIT_URL_INVALID,
     GIT_URL_INVISIBLE_LINE,
     GIT_URL_LONG_LINE,
+    GIT_URL_MALFORMED_LINE,
     GIT_URL_NO_REPOSITORY_LINE,
     GIT_URL_PATH_LINE,
     GIT_URL_SCHEME_LINE,
@@ -42,7 +44,8 @@ def read_git_url(url: str, shown: str) -> GitPage:
 
     Raises:
         RemoteSourceError: ``git.url-invalid``, a character that is not
-            printable, a scheme other than http(s), an address over
+            printable, a text that is no valid URL, a scheme other than
+            http(s), an address over
             :data:`~pitloom.core.run_settings.RUN_RECORD_TEXT_MAX`
             characters (its query and fragment aside), no host, no
             repository path, a Hugging Face URL with a ``.`` or ``..`` path
@@ -57,6 +60,10 @@ def read_git_url(url: str, shown: str) -> GitPage:
         # the address asked for (run_record_text).
         raise remote_error(
             "git.url-invalid", GIT_URL_INVALID, GIT_URL_INVISIBLE_LINE, url=shown
+        )
+    if not _parses(url.strip()):
+        raise remote_error(
+            "git.url-invalid", GIT_URL_INVALID, GIT_URL_MALFORMED_LINE, url=shown
         )
     if not scheme_allowed(url.strip()):
         raise remote_error(
@@ -103,6 +110,17 @@ def read_git_url(url: str, shown: str) -> GitPage:
             "git.url-invalid", GIT_URL_INVALID, GIT_URL_HUB_AREA_LINE, url=shown
         )
     return page
+
+
+def _parses(url: str) -> bool:
+    """Whether :func:`urllib.parse.urlsplit` reads *url*; not one with an
+    unclosed ``[`` (``https://[::1/o/r``)."""
+    try:
+        urlsplit(url)
+    except ValueError as exc:
+        reraise_internal(exc)
+        return False
+    return True
 
 
 def _names_host(url: str) -> bool:

@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from urllib.parse import SplitResult, urljoin, urlsplit, urlunsplit
 
 from pitloom.core.internal_error import InternalError, reraise_internal
+from pitloom.extract._redirects import Redirects
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote.git_url import scheme_allowed
 from pitloom.messages import GIT_FRAME, emit
@@ -42,7 +43,6 @@ from pitloom.messages.network import (
     GIT_REDIRECT_OUTCOME,
     REDIRECT_REFUSED_WARNING_LINE,
     TOO_MANY_REDIRECTS_LINE,
-    URL_MOVED,
     URL_REFUSED,
 )
 
@@ -83,6 +83,13 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def _shown_without_authority(parts: SplitResult) -> str:
+    """The URL *parts*, whose port is no number, as a message shows it: the
+    authority may be user information with its ``@`` forgotten
+    (``user:password``), which no mask can tell, so it is left out."""
+    return shown_url(urlunsplit((parts.scheme, "***", parts.path, "", "")))
+
+
 def _probe_url(url: str) -> str:
     """The ``/info/refs`` URL of the repository *url*: its scheme, host and
     port, and its path without a query or fragment (user information is left
@@ -95,15 +102,12 @@ def _probe_url(url: str) -> str:
         port = f":{parts.port}" if parts.port else ""
     except ValueError as exc:
         reraise_internal(exc)
-        # An authority whose port is no number may be user information with
-        # its ``@`` forgotten (``user:password``): no mask can tell, so the
-        # URL is shown without it, and *exc*, which quotes it, is dropped.
-        hidden = urlunsplit((parts.scheme, "***", parts.path, "", ""))
+        # *exc* quotes the authority: it is dropped.
         raise remote_error(
             "git.url-invalid",
             GIT_URL_INVALID,
             GIT_URL_PORT_LINE,
-            url=shown_url(hidden),
+            url=_shown_without_authority(parts),
         ) from None
     path = parts.path.rstrip("/") + _INFO_REFS
     return urlunsplit((parts.scheme, host + port, path, _PROBE_QUERY, ""))
@@ -194,15 +198,16 @@ def resolve_git_url(url: str, check_url: Callable[[str], None] | None = None) ->
     any other.
 
     A redirect that does not lead to another repository's ``/info/refs`` (a
-    sign-in page) is not followed. All probes together take at most
-    :data:`PROBE_BUDGET_SECONDS`. Each redirect is one ``INFO:``
-    (``url-moved``) naming both URLs.
+    sign-in page), or whose port is not valid, is not followed. All probes
+    together take at most :data:`PROBE_BUDGET_SECONDS`. Each redirect is one
+    line naming both URLs (:class:`~pitloom.extract._redirects.Redirects`).
 
     Raises:
         RemoteSourceError: ``git.too-many-redirects``, more than
             :data:`MAX_REDIRECTS` redirects, or ``git.url-invalid``.
     """
     current = url
+    redirects = Redirects(log, frame=GIT_FRAME)
     deadline = time.monotonic() + PROBE_BUDGET_SECONDS
     hop = 0
     while True:
@@ -229,7 +234,11 @@ def resolve_git_url(url: str, check_url: Callable[[str], None] | None = None) ->
                 line=REDIRECT_REFUSED_WARNING_LINE,
                 frame=GIT_FRAME,
                 url=shown_url(current),
-                target=shown_url(target.geturl()),
+                target=(
+                    shown_url(target.geturl())
+                    if _origin(target) is not None
+                    else _shown_without_authority(target)
+                ),
                 why=refusal,
                 outcome=GIT_REDIRECT_OUTCOME,
             )
@@ -254,21 +263,14 @@ def resolve_git_url(url: str, check_url: Callable[[str], None] | None = None) ->
             following = urlunsplit(
                 (target.scheme, f"{userinfo}@{host_port}", path, "", "")
             )
-        emit(
-            log,
-            URL_MOVED,
-            logging.INFO,
-            frame=GIT_FRAME,
-            url=shown_url(current),
-            target=shown_url(following),
-        )
+        redirects.followed(current, following)
         current = following
         hop += 1
 
 
 def _origin(parts: SplitResult) -> tuple[str, str, int | None] | None:
     """The scheme, host (lower case) and port (the scheme's default when none
-    is written) of *parts*, or ``None`` for a port that is no number."""
+    is written) of *parts*, or ``None`` for a port that is not valid."""
     try:
         port = parts.port
     except ValueError as exc:
@@ -298,6 +300,8 @@ def _not_followed(target: SplitResult) -> str | None:
     """Why the redirect to *target* is not followed, or ``None`` when it is."""
     if not scheme_allowed(target.geturl()):
         return "only http and https are followed"
+    if _origin(target) is None:
+        return "its port is not valid"
     if not target.path.endswith(_INFO_REFS):
         return "it does not lead to a repository (a sign-in page?)"
     return None

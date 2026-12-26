@@ -106,6 +106,7 @@ nav:
           - Dependencies: message-codes-dependencies.md
           - PyPI: message-codes-pypi.md
           - Network: message-codes-network.md
+          - Moved URLs: message-codes-url-moves.md
           - Git URLs: message-codes-git.md
           - URL credentials: message-codes-url-credentials.md
           - ID registry: message-codes-id-registry.md

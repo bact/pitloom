@@ -94,7 +94,8 @@ def test_findings_and_reasons_are_in_use(mr: SimpleNamespace) -> None:
         ({"lines": [{**LINE, "on": ["library"]}]}, "library"),
         ({"on": ["cl", "libary"]}, "cl"),
         ({"stand_in": {"validator": "html page"}}, "html page"),
-        ({"on": ["hook"], "run": "model m"}, "hook and action"),
+        ({"on": ["hook"], "run": "model m"}, "hook runs"),
+        ({"on": ["action"], "run": "model m"}, "action runs"),
         ({"holds": ["x"]}, "holds"),
         ({"sbom": True}, "missing"),
         (_made(counts={"file": 1}), "file"),
@@ -116,7 +117,7 @@ def test_findings_and_reasons_are_in_use(mr: SimpleNamespace) -> None:
     ],
     ids=(
         "key docs needs input code level has line-surface other-surface surface "
-        "stand-in hook no-sbom unstated counts package licences conflict status "
+        "stand-in hook action no-sbom unstated counts package licences conflict status "
         "question"
     ).split(),
 )

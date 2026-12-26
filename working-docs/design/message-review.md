@@ -83,10 +83,10 @@ scenario:
 | `docs` | the pages (and codes) the expectation is from |
 | `input` | what to make: `demo` (a Hatchling project; `version`, lines of its `[project]` in `project`, further tables in `tool`), `files`, `files_hex`, `copies` and `joined` (from `tests/fixtures`), `cut`, `lfs`, `links`, `wheels`, `sdist`, `safetensors`, `gguf`, `sboms`, `fragments`, `root_fragment` and `root_licence` (about the project's own package) |
 | `run` | the command, without `loom`; the tool adds `--offline` and `-o` |
-| `on` | the surfaces: `cli`, `library`, `hook`, `action` |
+| `on` | the surfaces: `cli`, `library`, `hook` (`project demo` only), `action` (`project <target>` only) |
 | `library` | keyword arguments that stand for the command's options |
 | `stand_in` | a condition no input can make: `missing` or `broken` (a library), `unreadable` (a file refused by the system, mocked), `environment` (the folder `loom env` finds packages in), `validator` (`offline-copy`, `no-network`, or `html` or `cut` with the files it hits: `context`, `schema`, `shapes`) |
-| `network`, `hub_timeout` | `loopback`: the server of the remote sweep; its time limit |
+| `network`, `hub_timeout` | `loopback`: the servers of the remote sweep (`{git}` in `run` is the base URL of its Git server); its time limit |
 | `lines` | each expected line: `code`, `level`, `has` (texts in it), `times` (1), `on` (surfaces; all), `any_code`; `optional`, for one that depends on the machine |
 | `says`, `relays` | a text of each summary or detail line; a text of each line of another tool |
 | `exit`, `sbom`, `unchanged` | the exit status (0); whether an SBOM is written; files that must stay as they are |

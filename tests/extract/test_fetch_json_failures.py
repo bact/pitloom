@@ -30,7 +30,7 @@ _URL = "https://example.com/c.json"
 
 
 def _fetch_failing_with(exc: BaseException, timeout: float = 30.0) -> ValueError:
-    with patch.object(urllib.request, "urlopen", side_effect=exc):
+    with patch.object(urllib.request.OpenerDirector, "open", side_effect=exc):
         with pytest.raises(ValueError) as raised:
             fetch_json(_URL, timeout=timeout, use=_USE)
     return raised.value

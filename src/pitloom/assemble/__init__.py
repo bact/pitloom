@@ -251,19 +251,19 @@ def _generate_remote(
 ) -> str:
     """:func:`generate` for a ``"pypi"`` or ``"git"`` *target*: a PyPI URL
     is read as ``loom wheel`` reads it, then one ``INFO:`` names the
-    library's sdist route; a Git URL as :func:`generate_git_sbom` reads
-    it."""
+    library's sdist route, when there is an sdist; a Git URL as
+    :func:`generate_git_sbom` reads it."""
     if classification == "pypi":
         # Every option is one generate_pypi_sbom() accepts and settles.
-        sbom = generate_pypi_sbom(
+        result = generate_pypi_sbom_with_download(
             target,
             kind=WHEEL_FILE,
             **options,
             build_options=build_options,
             check_url=check_url,
         )
-        sdist_hint(target)
-        return sbom
+        sdist_hint(target, result.download)
+        return result.sbom
     return generate_git_sbom(
         target,
         sbom_kind=AUTO,

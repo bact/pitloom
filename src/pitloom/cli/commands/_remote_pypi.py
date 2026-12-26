@@ -81,8 +81,8 @@ def run_pypi(
     The download is untrusted: its own ``[tool.pitloom]`` is ignored (only
     ``--config`` applies) and no build backend runs. ``--offline`` (or
     ``offline`` in ``--config``) forbids the fetch. *hint* adds the one
-    ``INFO:`` that names ``loom project <url>`` for the sdist
-    (``loom generate``).
+    ``INFO:`` that names ``loom project <url>`` for the sdist, when the
+    release has one (``loom generate``).
     """
     if kind not in (WHEEL, SDIST):
         raise InternalError(f"kind must be {WHEEL!r} or {SDIST!r}, got {kind!r}")
@@ -107,6 +107,6 @@ def run_pypi(
         log_kv(OUTPUT_PATH=output)
     write_sbom_output(result.sbom, output)
     if hint:
-        sdist_hint(subject)
+        sdist_hint(subject, result.download)
     _print_sbom_output_path(output)
     return 0

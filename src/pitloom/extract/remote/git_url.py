@@ -11,10 +11,11 @@ bodies), ``.../tree/main/src`` (GitHub), ``.../src/branch/main/cmd`` (Gitea,
 Forgejo, Codeberg), ``.../src/main/dir`` (Bitbucket Cloud) and
 ``.../tree/main/item/dir`` (SourceHut), ``.../+/refs/heads/main/dir``
 (Gitiles, Gerrit's code browser). Azure DevOps
-(``.../_git/repo?path=/dir&version=GBmain``) and cgit (``.../tree/dir?h=main``;
-Launchpad, kernel.org) put the branch in the query. The page syntax is the same
-on every host that runs the same software, so no host list is kept: a URL is
-read by its path, and the repository is the part before the page marker.
+(``.../_git/repo?path=/dir&version=GBmain``) and cgit (``.../tree/dir?h=main``,
+``.../repo.git/?h=main``; Launchpad, kernel.org) put the branch in the query.
+The page syntax is the same on every host that runs the same software, so no
+host list is kept: a URL is read by its path, and the repository is the part
+before the page marker.
 
 A branch name may hold ``/``, so the split between branch and folder cannot be
 read from the URL; :func:`split_ref` takes it from the server's own refs.
@@ -31,13 +32,12 @@ from urllib.parse import SplitResult, parse_qs, unquote, urlsplit, urlunsplit
 
 from pitloom.core.hub_areas import HUB_HOST_PATTERN, is_hub_git_area, is_hub_host
 from pitloom.core.internal_error import reraise_internal
+from pitloom.extract.remote._git_segments import check_segments
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.messages.git import (
     GIT_REF_NOT_FOUND,
     GIT_REF_NOT_FOUND_LINE,
-    GIT_URL_INVALID,
-    GIT_URL_PATH_LINE,
 )
 
 __all__ = [
@@ -231,7 +231,7 @@ def parse_git_page(url: str) -> GitPage:
     """The repository *url* names, and the branch and folder of a page URL.
 
     A URL whose last path segment ends in ``.git`` is a repository whatever
-    its path holds.
+    its path holds; its query may name the branch (:func:`_summary_ref`).
 
     Raises:
         RemoteSourceError: ``git.url-invalid``, a ``..`` or ``.`` segment
@@ -242,7 +242,14 @@ def parse_git_page(url: str) -> GitPage:
     raw = [s for s in parts.path.split("/") if s]
     plain = urlunsplit((parts.scheme, parts.netloc, parts.path.rstrip("/"), "", ""))
     if raw and raw[-1].endswith(".git"):
-        return GitPage(plain, cut=cut, plain_url=plain)
+        ref = _summary_ref(parts, raw)
+        return GitPage(
+            plain,
+            cut=cut and not ref,
+            plain_url=plain,
+            query_style=bool(ref),
+            ref=ref,
+        )
     queried = _query_page(parts, raw, plain, url) or _gitiles_page(
         parts, raw, plain, url
     )
@@ -257,7 +264,7 @@ def parse_git_page(url: str) -> GitPage:
             continue
         index, (marker, kind, is_file) = found
         rest = tuple(unquote(s) for s in raw[index + len(marker) :])
-        _check_segments(rest, url)
+        check_segments(rest, url)
         sourcehut = (
             raw[0].startswith("~")
             and marker in {("tree",), ("log",)}
@@ -315,6 +322,18 @@ def _query_page(
     return None
 
 
+def _summary_ref(parts: SplitResult, raw: list[str]) -> str:
+    """The branch or tag of a cgit repository page (``<repo>.git/?h=<ref>``),
+    the first ``h`` with a value as on cgit's other pages, or ``""``. cgit
+    reads no ``id`` there. An ``h`` beside an ``a`` or a ``p`` is gitweb's (an
+    object's hash), and one in an Azure DevOps, GitLab or Gitea path is
+    stray."""
+    query = parse_qs(parts.query)
+    if "a" in query or "p" in query or "_git" in raw or _is_forge_path(raw):
+        return ""
+    return query.get("h", [""])[0]
+
+
 def _is_forge_path(raw: list[str]) -> bool:
     """Whether the path carries a forge's own unambiguous page marker (GitLab's
     ``-``, Gitea's ``src|raw/branch|tag|commit``), so a ``?h=`` or ``?id=`` after it
@@ -353,7 +372,7 @@ def _with_path(parts: SplitResult, segments: list[str]) -> str:
 def _segments(raw: list[str], url: str, *, decoded: bool = False) -> tuple[str, ...]:
     """The non-empty segments of *raw*, percent-decoded unless *decoded*."""
     rest = tuple(s if decoded else unquote(s) for s in raw if s)
-    _check_segments(rest, url)
+    check_segments(rest, url)
     return rest
 
 
@@ -368,46 +387,6 @@ def _find_marker(
             if tuple(raw[index : index + size]) == entry[0] and index + size < len(raw):
                 return index, entry
     return None
-
-
-#: The names of the checkout's ``.git`` directory, as each file system reads
-#: one (case-folded, Windows' trailing dots and spaces dropped; its 8.3 short
-#: name): the clone's own, which can hold the URL's user information.
-#: A name Windows reads as the ``.git`` directory once its stream
-#: (``:``...) and its trailing dots and spaces are cut: ``.git`` itself, or
-#: an 8.3 short name ``GIT~<n>`` (in any letter case).
-_GIT_DIR_NAME = re.compile(r"\.git|git~[0-9]+")
-
-
-def _names_git_dir(part: str) -> bool:
-    """Whether the path part *part* names the ``.git`` directory on some
-    file system (:data:`_GIT_DIR_NAME`): ``.git``, ``.GIT``, ``.git.``,
-    ``.git ``, ``.git::$DATA``, ``.git:x``, ``GIT~1``; never
-    ``.github`` or ``foo.git``."""
-    name = part.partition(":")[0].casefold().rstrip(". ")
-    return _GIT_DIR_NAME.fullmatch(name) is not None
-
-
-def _check_segments(rest: tuple[str, ...], url: str) -> None:
-    """Refuse a segment, percent-decoded, that would walk out of the
-    checkout, start outside it or into its ``.git`` directory: one holding
-    a ``\\`` or a NUL, or whose parts between the ``/`` it may hold (an
-    encoded ``%2F``, as in a branch ``feature%2Fx``) include ``.``, ``..``,
-    an empty one (``%2Fetc``) or ``.git`` (:func:`_names_git_dir`)."""
-    for segment in rest:
-        parts = segment.split("/")
-        if (
-            "\0" in segment
-            or "\\" in segment
-            or any(part in {"", ".", ".."} for part in parts)
-            or any(_names_git_dir(part) for part in parts)
-        ):
-            raise remote_error(
-                "git.url-invalid",
-                GIT_URL_INVALID,
-                GIT_URL_PATH_LINE,
-                url=shown_url(url),
-            )
 
 
 def split_ref(page: GitPage, refs: Mapping[str, frozenset[str]]) -> GitTarget:

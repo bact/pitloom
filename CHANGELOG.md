@@ -364,6 +364,15 @@ and this project adheres to
   writes no `hasInput` ([#954])
 - `git-link-unsafe` and `release-unpinned/yanked` are a `WARNING:`, no longer an
   `INFO:`; `registry-entry-missing` is an `INFO:`, no longer a `WARNING:` ([#956])
+- A followed redirect from https to http is a `WARNING:`
+  (`url-moved/downgrade`), once per fetch: Git, a Croissant URL, a dependency's
+  PyPI record, the Hub API; the last three said nothing ([#000])
+- `release-unpinned` lines name a newer release skipped for having no usable
+  file ([#000])
+- `release-file-not-found` names another command only when it reads a file; so
+  does the sdist hint of `loom generate` on a PyPI URL ([#000])
+- An empty Git repository, one whose default branch does not exist and a URL
+  that is not valid each say so ([#000])
 
 ### Fixed
 
@@ -555,6 +564,11 @@ and this project adheres to
   wheels warned of ([#956])
 - The line of an unknown build backend names it as declared, not its first part;
   `loom merge` says what to do about a reference to nothing, for a merge ([#956])
+- A cgit summary page (`<repo>.git/?h=<branch>`) is read at that branch, not at
+  the default one ([#000])
+- A Git redirect to an invalid port is said to be not followed, never first
+  followed ([#000])
+- `url-moved/hf-endpoint` is not said with `HF_HUB_OFFLINE=1` ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -697,6 +711,7 @@ and this project adheres to
 [#954]: https://github.com/bact/pitloom/pull/954
 [#955]: https://github.com/bact/pitloom/pull/955
 [#956]: https://github.com/bact/pitloom/pull/956
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

@@ -308,11 +308,11 @@ def test_unreadable_croissant_raises(
     (project / "adir").mkdir()
     (project / "noname.json").write_text('{"license": "MIT"}', "utf-8")
     (project / "listname.json").write_text('{"name": ["a", "b"]}', "utf-8")
-    with patch("urllib.request.urlopen", autospec=True) as urlopen:
+    with patch("urllib.request.OpenerDirector.open", autospec=True) as opened:
         with pytest.raises(ValueError, match=match) as raised:
             with loom.run(project / "out.json"):
                 loom.add_dataset("t.txt", croissant=croissant)
-    urlopen.assert_not_called()
+    opened.assert_not_called()
     assert code_of(raised.value) == code
     assert "SECRET" not in str(raised.value)
     assert not (project / "out.json").exists()
