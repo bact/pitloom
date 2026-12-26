@@ -245,6 +245,7 @@ warnings for the project's other fields are printed too.
 | an SPDX license expression (`project.license`, `License-Expression`) and `License ::` classifiers of one source | the expression; it can still be concluded | when they differ, a conflict annotation that lists each classifier left out, and one `WARNING:` (`license-conflict`); in a `pyproject.toml` on disk the `WARNING:` also when they agree |
 | two headers of a dependency that name different licences | the first, `hasDeclaredLicense`; none concluded | a conflict annotation and one `WARNING:` (`metadata-conflict`) |
 | a dependency's family of licences, a licence outside it in its files | both, each `hasDeclaredLicense`; none concluded | a conflict annotation and one `WARNING:` (`license-conflict/license-file`) |
+| a model file's licence, its card's (`--enrich`, `loom enrich`) | [both](metadata-provenance-licences.md#a-model-file-and-its-card), each `hasDeclaredLicense`; none concluded | a conflict annotation and one `WARNING:` (`license-conflict/license-file`) |
 | exact pin, lock | the declared pin | a conflict annotation and one `WARNING:` (`dependency-pin-conflict`) |
 | range, lock | the locked version | the same |
 | exact pin whose marker is false here, lock | the locked version | one `INFO:` (`dependency-pin-conflict/marker`) |

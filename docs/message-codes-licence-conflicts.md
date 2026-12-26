@@ -21,7 +21,7 @@ values pages.
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`license-conflict`](#license-conflict) | WARNING | An SPDX license expression (PEP 639: project.license, or License-Expression in core metadata) stands beside License :: trove classifiers, which PEP 639 forbids and pyproject-metadata refuses. A project moving to PEP 639 often declares both. The line that names the classifiers: they name licences that the expression does not. The other line: they name the same licence, the same without an exception (GPL-2.0-or-later WITH Classpath-exception-2.0), or one that Pitloom cannot compare (LicenseRef-Acme beside the BSD one). PACKAGE= for a dependency, which has no line for the same licence. | 0.25.0 |
-| [`license-conflict/license-file`](#license-conflictlicense-file) | WARNING | The metadata of a project, or of a dependency (the PACKAGE= line), states one licence and a file of the package (LICENSE, COPYING, CITATION.cff, codemeta.json) another, neither a more precise form of the other: Proprietary beside the MIT text; for a project also Apache-2.0 beside it. The line names the first such file. When the metadata differs from none, it names the first two files that differ from each other (LICENSE-GPL, LICENSE-MIT); not the COPYING.LESSER (LGPL) and COPYING (GPL) of one package, as the LGPL adds to the GPL, nor files that all state licences a license-ambiguous line named. The files of a dependency are read only when its metadata names no SPDX licence, or a list of which one name is only a family's. | 0.26.0 |
+| [`license-conflict/license-file`](#license-conflictlicense-file) | WARNING | The metadata of a project, or of a dependency (the PACKAGE= line), states one licence and a file of the package (LICENSE, COPYING, CITATION.cff, codemeta.json) another, neither a more precise form of the other: Proprietary beside the MIT text; for a project also Apache-2.0 beside it. The line names the first such file. When the metadata differs from none, it names the first two files that differ from each other (LICENSE-GPL, LICENSE-MIT); not the COPYING.LESSER (LGPL) and COPYING (GPL) of one package, as the LGPL adds to the GPL, nor files that all state licences a license-ambiguous line named. Or a model file states one licence and the model card beside it, read with --enrich or loom enrich, another: FILE= is the card. The files of a dependency are read only when its metadata names no SPDX licence, or a list of which one name is only a family's. | 0.26.0 |
 
 ### `license-conflict`
 
@@ -67,14 +67,16 @@ values pages.
   the first such file. When the metadata differs from none, it names the first
   two files that differ from each other (LICENSE-GPL, LICENSE-MIT); not the
   COPYING.LESSER (LGPL) and COPYING (GPL) of one package, as the LGPL adds to
-  the GPL, nor files that all state licences a license-ambiguous line named. The
-  files of a dependency are read only when its metadata names no SPDX licence,
-  or a list of which one name is only a family's.
+  the GPL, nor files that all state licences a license-ambiguous line named. Or
+  a model file states one licence and the model card beside it, read with
+  --enrich or loom enrich, another: FILE= is the card. The files of a dependency
+  are read only when its metadata names no SPDX licence, or a list of which one
+  name is only a family's.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Declared each licence and recorded a conflict in the
-  provenance; concluded none, unless a library caller concludes one. Two sources
-  of the metadata that differ have a line of their own (metadata-conflict). Said
-  once per package.
+  provenance (loom enrich: in the fragment); concluded none, unless a library
+  caller concludes one. Two sources of the metadata that differ have a line of
+  their own (metadata-conflict). Said once per package.
 - **Tell the user**: which licence each of the two named states: one is out of
   date, the package has parts under each, its user may choose one (LICENSE-MIT,
   LICENSE-APACHE), or the file holds the text the licence builds on (the GPL's
@@ -84,7 +86,8 @@ values pages.
   project.license as an SPDX license expression that names each: MIT AND
   Apache-2.0 when both apply, MIT OR Apache-2.0 when the user may choose. Then
   generate again. Do not choose one or edit the SBOM. For a dependency they can
-  only check its licence and tell its maintainers.
+  only check its licence and tell its maintainers. For a model, only its
+  publisher can say which is right.
 - **Lines**:
 
   ```text

@@ -123,7 +123,8 @@ def _model_card(tmp: Path) -> None:
     assert _local(model) == []
     assert _local(model, enrich=True) == ["Apache-2.0"]
     _safetensors(tmp / "m", {"license": "MIT"})
-    assert _local(model, enrich=True) == ["MIT"]
+    assert _local(model) == ["MIT"]
+    assert sorted(_local(model, enrich=True)) == ["Apache-2.0", "MIT"]
 
 
 def _run_loom(tmp: Path, **arguments: Any) -> list[dict[str, Any]]:
@@ -232,9 +233,9 @@ CASES: Final[dict[str, Case]] = {
         _hub_files,
     ),
     "huggingface-model-card": (
-        "read on the Hub; in a local folder with `--enrich`, when the model file "
-        "states no licence. An item that names none (`other`, `unknown`) is left "
-        "out beside one that does",
+        "read on the Hub; in a local folder with `--enrich`, declared beside "
+        "the licence of the model file where the two differ. An item that names none "
+        "(`other`, `unknown`) is left out beside one that does",
         _model_card,
     ),
     "huggingface-dataset-card": (

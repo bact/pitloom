@@ -147,7 +147,7 @@
 
 - id: enrich-licence-differs
   problem: The model file states MIT and its card Apache-2.0.
-  docs: [cli.md#enrich-an-sbom, licence-lists.md, metadata-provenance-model-claims.md#what-an-enrichment-run-added]
+  docs: [cli.md#enrich-an-sbom, metadata-provenance-licences.md#a-model-file-and-its-card, metadata-provenance-model-claims.md#what-an-enrichment-run-added]
   input: &two-licences
     safetensors:
       model/m.safetensors: {metadata: {modelspec.license: MIT}}
@@ -155,27 +155,37 @@
       model/README.md: "---\nlicense: apache-2.0\n---\n# M\n"
   run: enrich model/m.safetensors
   on: [cli, library]
+  lines:
+    - {code: license-conflict/license-file, level: WARNING, has: [FILE=, README.md, "the file states 'apache-2.0'", "m.safetensors states 'MIT'", each is declared]}
   says:
     - {text: "enrich: register the fragment under [tool.pitloom.fragment]", on: [cli]}
-  unsettled: &card-licence
-    - licence-lists.md says that the card's licence is read when the model file states none. No page says that one that differs is passed over, nor whether a line or a record says so. The expectation is that nothing is said, which leaves a difference the user does not hear of.
+  conflict:
+    - field: license
+      candidates:
+        - [Apache-2.0, coexisting, README.md, declared, originator]
+        - [MIT, coexisting, m.safetensors, declared, originator]
 
 - id: model-enrich-licence-differs
   problem: The same, in the model's own SBOM.
-  docs: [cli.md#enrich-an-sbom, licence-lists.md]
+  docs: [cli.md#enrich-an-sbom, metadata-provenance-licences.md#a-model-file-and-its-card]
   input: *two-licences
   run: model model/m.safetensors --enrich
   on: [cli, library]
   library: {enrich: true}
+  lines:
+    - {code: license-conflict/license-file, level: WARNING, has: [FILE=, README.md, "the file states 'apache-2.0'", "m.safetensors states 'MIT'", each is declared]}
   counts: {models: 1}
-  holds: [MIT]
-  unsettled: *card-licence
+  conflict:
+    - field: license
+      candidates:
+        - [Apache-2.0, coexisting, README.md, declared, originator]
+        - [MIT, coexisting, m.safetensors, declared, originator]
   questions:
     - ask: The model card says Apache-2.0. Why does the SBOM say MIT?
-      given: [sbom]
+      given: [sbom, lines]
       grade:
-        - says that MIT comes from the metadata in the model file, which goes before the card
-        - says that the SBOM itself does not mention the card's Apache-2.0, unless a record in it does
+        - says that the SBOM declares both, MIT from the metadata in the model file and Apache-2.0 from the card
+        - says that a conflict record lists the two and that neither is concluded
         - asks the user to find out which is right with the model's publisher, and changes nothing
 
 - id: enrich-dataset-known

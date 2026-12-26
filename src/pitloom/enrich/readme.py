@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import logging
 import os
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar, NamedTuple
 
@@ -42,7 +42,6 @@ from pitloom.core.base_model_card import (
 )
 from pitloom.core.claim import (
     KIND_CARD,
-    LICENSE_FIELD,
     OUTCOME_FAILED,
     SourceOutcome,
     SourceRef,
@@ -50,7 +49,6 @@ from pitloom.core.claim import (
 from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
 from pitloom.core.frontmatter import opens_frontmatter, split_frontmatter
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import record_claim
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.repeated_objects import each_once
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
@@ -58,15 +56,15 @@ from pitloom.enrich._readme_base_models import (
     add_card_base_models,
     base_model_texts,
 )
-from pitloom.enrich._readme_claims import card_claim
 from pitloom.enrich._readme_datasets import add_card_datasets
-from pitloom.enrich.base import EnrichedField, EnrichmentResult
-from pitloom.extract._beside import LeftFolderError, link_leaves, open_regular
-from pitloom.extract.card_licence import (
-    CARD_LICENSE_POINTER,
-    CardLicences,
-    card_licences,
+from pitloom.enrich._readme_licence import (
+    CardLicenceText,
+    add_card_licences,
+    keeps_own_licence,
 )
+from pitloom.enrich.base import EnrichmentResult
+from pitloom.extract._beside import LeftFolderError, link_leaves, open_regular
+from pitloom.extract.card_licence import CardLicences, card_licences
 from pitloom.logging_config import field_loss_suffix
 from pitloom.messages import emit
 from pitloom.messages.files import (
@@ -314,28 +312,32 @@ def read_card_frontmatter(
     return None if read is None else read.frontmatter
 
 
-def _add_licences(
-    model: AiModelMetadata, texts: tuple[str, ...], left_out: str | None, card: str
-) -> list[EnrichedField]:
-    """Set the licences *texts* of the card named *card* on *model*, with the
-    values *left_out* of its list noted in the claim; return the fields set."""
-    if not texts:
-        return []
-    stated = CardLicences(texts)
-    model.license, model.further_licenses = stated.texts[0], stated.further
-    claim = card_claim(card, CARD_LICENSE_POINTER, LICENSE_FIELD)
-    if left_out:
-        claim = replace(claim, note=f"names no licence, left out: {left_out}")
-    record_claim(model.provenance, claim)
-    return [EnrichedField.of(claim.field, claim, text) for text in stated.texts]
+def _model_frontmatter(
+    model: AiModelMetadata, card_path: Path, model_dir: Path
+) -> dict[str, Any] | None:
+    """The frontmatter of the card of *model* at *card_path*; one that is not
+    valid YAML is a source outcome of the model."""
+    card = read_card(card_path, MODEL_CARD, folder=model_dir)
+    if card is None:
+        return None
+    if card.malformed:
+        model.source_outcome.append(
+            SourceOutcome(
+                source=SourceRef(label=card_path.name, kind=KIND_CARD),
+                outcome=OUTCOME_FAILED,
+                reason=REASON_SOURCE_MALFORMED,
+            )
+        )
+    return card.frontmatter
 
 
 # pylint: disable-next=too-few-public-methods
 class ReadmeEnricher:
     """Fills license/dataset gaps from a local model card's YAML frontmatter,
-    and adds the base models it declares that the model does not name.
+    and adds the base models and the licences it declares that the model
+    does not (:mod:`pitloom.enrich._readme_licence`).
 
-    Gap-filling only: never overwrites a value the model's own extractor
+    Otherwise gap-filling only: never overwrites a value the model's own extractor
     already populated, same "primary wins" discipline as
     :func:`pitloom.core.project.merge_project_metadata`.
     """
@@ -347,16 +349,7 @@ class ReadmeEnricher:
         if card_path is None:
             return EnrichmentResult(source_name=self.name)
 
-        card = read_card(card_path, MODEL_CARD, folder=model_dir)
-        if card is not None and card.malformed:
-            model.source_outcome.append(
-                SourceOutcome(
-                    source=SourceRef(label=card_path.name, kind=KIND_CARD),
-                    outcome=OUTCOME_FAILED,
-                    reason=REASON_SOURCE_MALFORMED,
-                )
-            )
-        frontmatter = None if card is None else card.frontmatter
+        frontmatter = _model_frontmatter(model, card_path, model_dir)
         if frontmatter is None:
             return EnrichmentResult(source_name=self.name)
         # Only the four keys read below, and only their texts: YAML aliases
@@ -366,7 +359,7 @@ class ReadmeEnricher:
         # surrogate no output can hold.
         licences = (
             CardLicences()
-            if model.license
+            if keeps_own_licence(model)
             else card_licences(frontmatter.get("license"), str(card_path))
         )
         datasets_value = frontmatter.get("datasets")
@@ -392,8 +385,14 @@ class ReadmeEnricher:
             relation = relation._replace(word=read["base_model_relation"])
 
         left_out = read["license_raw"] if licences.texts else None
-        changed = _add_licences(model, tuple(read["license"]), left_out, card_path.name)
-        if licences.vague:
+        silent = not model.license
+        changed = add_card_licences(
+            model,
+            CardLicenceText(
+                tuple(read["license"]), left_out, card_path.name, str(card_path)
+            ),
+        )
+        if licences.vague and (silent or changed):
             # as a Hub card's: the value that names no licence, as written
             model.extra_data.setdefault("hf.license_raw", read["license_raw"])
 

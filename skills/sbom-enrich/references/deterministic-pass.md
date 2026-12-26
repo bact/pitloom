@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -44,10 +44,11 @@ from. A `base_model` of `UNKNOWN` or `N/A` is no base model, and `none` states
 that there is none: `INFO: ... [model-field-invalid/base-placeholder]`. A
 `base_model` of another shape (a mapping, a number) is not read, nor is a
 `base_model_relation` that is no text, and a list's items that are no text
-are left out: `WARNING: ... [card-malformed]`. A
-frontmatter `license` is only logged in the fragment's enrichment `Annotation`,
-with no licence element: a base regenerated with `--enrich` states it (or a
-step 6 fragment does). Read the fragment's `@graph` to see what it filled. A
+are left out: `WARNING: ... [card-malformed]`. Each
+frontmatter `license` the model file does not state has its licence element and
+`hasDeclaredLicense` in the fragment. Where the file states another licence, both
+are declared after the merge, with a conflict record of `license` (`WARNING: ...
+[license-conflict/license-file]`): tell the user, and conclude neither. Read the fragment's `@graph` to see what it filled. A
 card whose frontmatter does not parse fills nothing: `WARNING: FILE=<path>:
 model card frontmatter is not valid YAML; <failure> [card-malformed]`
 (`messages.md` links the page that says what to tell the user).

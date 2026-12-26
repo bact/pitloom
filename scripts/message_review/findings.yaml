@@ -9,14 +9,3 @@
 # run does not show any more is reported as gone, so take it out.
 # One without `seen` is read by a person: the expectation follows the page, and
 # the page or the wording is what is in question.
-
-- id: F6
-  title: A card licence that contradicts the model file is neither said nor recorded
-  kind: missing-line
-  repro: scenarios enrich-licence-differs and model-enrich-licence-differs
-  detail: >-
-    The file states MIT, the card apache-2.0. loom model --enrich declares MIT and loom
-    enrich writes a fragment, and neither output holds apache-2.0 anywhere. The same
-    difference in a base model has a WARNING and a conflict record
-    (model-field-conflict/card-base-models). cli.md says that the card's licence appears
-    in the enrichment annotation.

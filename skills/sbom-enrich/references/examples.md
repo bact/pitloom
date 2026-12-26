@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-05
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -60,10 +60,9 @@ directory as `<model file name>.enrich.spdx3.json`.
 
 This parses only `README.md`'s YAML frontmatter and writes a standalone
 fragment -- no prose reading, no reasoning, no network. The fragment holds the
-`imagenet-1k` `dataset_DatasetPackage` with its `trainedOn` relationship, and an
-`Annotation` logging every change, the `license` included (the fragment writes
-no licence element: for the licence, regenerate the base with `--enrich`
-instead of this step). Read it to see what it filled, so step 2 below doesn't
+`imagenet-1k` `dataset_DatasetPackage` with its `trainedOn` relationship, the
+card's `license` with its `hasDeclaredLicense`, and an `Annotation` logging every
+change. Read it to see what it filled, so step 2 below doesn't
 re-propose the same field:
 
 ```bash
@@ -74,7 +73,7 @@ python3 -c "import json; print(json.load(open('model.enrich.spdx3.json'))['@grap
 
 ## 2. Draft a fragment for what prose adds
 
-The frontmatter enrichment already covered `datasets:` (and logged `license`);
+The frontmatter enrichment already covered `datasets:` and `license`;
 it never runs on prose, so the "evaluated on imagenet-val" relationship stated
 in the README body is still an agent-only finding. A `Relationship` must start
 from the model's real id, so first read it from the base SBOM:

@@ -69,11 +69,12 @@ def package_comment(ai_model: AiModelMetadata, has_count: bool) -> str | None:
     its version, the writing tool, that its card does not say how several
     licences combine, then the known biases; ``None`` with none of them."""
     biases = ai_model.usage.known_biases
-    licences = ai_model.further_licenses
+    licences, beside = ai_model.further_licenses, ai_model.beside_licences
     lines = [
         *format_lines(ai_model.format_info),
         writing_tool_line(ai_model.format_info),
         licences.comment if licences else None,
+        beside.comment if beside else None,
         KNOWN_BIASES_LINE % "; ".join(biases) if biases else None,
     ]
     return with_parameter_count_note(
