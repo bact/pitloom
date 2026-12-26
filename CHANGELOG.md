@@ -365,8 +365,8 @@ and this project adheres to
 - `git-link-unsafe` and `release-unpinned/yanked` are a `WARNING:`, no longer an
   `INFO:`; `registry-entry-missing` is an `INFO:`, no longer a `WARNING:` ([#956])
 - With `--enrich`, a card's licence that differs from the model file's is declared
-  beside it, with a conflict record and `[license-conflict/license-file]` ([#000])
-- A `loom enrich` fragment declares the licences the card adds ([#000])
+  beside it, with a conflict record and `[license-conflict/license-file]` ([#958])
+- A `loom enrich` fragment declares the licences the card adds ([#958])
 
 ### Fixed
 
@@ -541,8 +541,9 @@ and this project adheres to
   gives no usable answer, no longer written as a Hub model of that name ([#950])
 - HTTP 401 and 403 are `[access-denied]` (`<route>.access-denied` in the library),
   no longer `[download-network-failed]` ([#950])
-- A project whose file could not be read gets no package hash (it was over the
-  other files), a source outcome for the file and a document id of its own ([#950])
+- A project with a file unread, a directory unlisted or, from a Git URL, a file left
+  out gets no package hash (it was over the rest), a source outcome and its own
+  document id ([#950], [#957])
 - A Hub API answer that could not be read leaves a source outcome ([#950])
 - A Hub file's redirect to its own storage is no longer said (`[url-moved]`) ([#950])
 - `loom env` with another environment active reads each package's licence, author
@@ -558,7 +559,13 @@ and this project adheres to
   wheels warned of ([#956])
 - The line of an unknown build backend names it as declared, not its first part;
   `loom merge` says what to do about a reference to nothing, for a merge ([#956])
-- With `--enrich`, a model file's `unknown` licence gives way to the card's ([#000])
+- A dependency whose name cannot be read, or a project whose name PyPI cannot have,
+  gets no package URL ([#957])
+- An sdist's `pyproject.toml` whose name or version holds U+FFFD gives none, as its
+  `PKG-INFO` does; it was written as read ([#957])
+- A model card that is not valid YAML leaves a source outcome; so does a Hugging
+  Face model's config file that is not JSON, now with a `WARNING:` ([#957])
+- With `--enrich`, a model file's `unknown` licence gives way to the card's ([#958])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -701,6 +708,7 @@ and this project adheres to
 [#954]: https://github.com/bact/pitloom/pull/954
 [#955]: https://github.com/bact/pitloom/pull/955
 [#956]: https://github.com/bact/pitloom/pull/956
+[#957]: https://github.com/bact/pitloom/pull/957
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

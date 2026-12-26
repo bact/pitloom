@@ -22,15 +22,18 @@ failure), :mod:`pitloom.extract.remote._hub_files` (a file's) and
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Mapping
 from typing import Final
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
 from pitloom.extract.remote._hub_claims import HUB_API
 from pitloom.messages.files import Cap
 
 __all__ = [
     "FAILURE_KEY",
+    "FileOutcomes",
     "api_outcome",
     "file_outcome",
     "limit_outcome",
@@ -91,3 +94,37 @@ def file_outcome(
         return None
     outcome, reason = found
     return cm.SourceOutcome(source=source, outcome=outcome, reason=reason)
+
+
+class FileOutcomes:
+    """The outcomes of the files of Hub repositories that gave nothing, in
+    the order tried, by repository."""
+
+    def __init__(self) -> None:
+        self._kept: dict[tuple[str, str], list[cm.SourceOutcome]] = {}
+
+    def keep(self, repo: tuple[str, str], outcome: cm.SourceOutcome) -> None:
+        """Keep *outcome*, of a file of *repo* (its type and id)."""
+        self._kept.setdefault(repo, []).append(outcome)
+
+    def keep_malformed(self, repo: tuple[str, str], source: cm.SourceRef) -> None:
+        """Keep that *source*, a file of *repo*, was downloaded and is not
+        what its format requires."""
+        self.keep(
+            repo,
+            cm.SourceOutcome(
+                source=source,
+                outcome=cm.OUTCOME_FAILED,
+                reason=REASON_SOURCE_MALFORMED,
+            ),
+        )
+
+    def of(self, repo: tuple[str, str], container: str) -> list[cm.SourceOutcome]:
+        """Those of *repo*, each naming *container* (the repository's page
+        URL, as the claims of its files do)."""
+        return [
+            dataclasses.replace(
+                kept, source=dataclasses.replace(kept.source, container=container)
+            )
+            for kept in self._kept.get(repo, ())
+        ]

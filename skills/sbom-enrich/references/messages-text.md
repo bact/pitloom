@@ -20,11 +20,11 @@ values pages.
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`card-malformed`](#card-malformed) | WARNING | The YAML frontmatter at the top of a card (the block between two --- lines) does not parse: a model card beside a local model, a dataset's own card, a Hugging Face model's card, or a Hugging Face dataset card a Hub model lists. The line gives what the parser reported. Or a model card (beside a local model, or a Hugging Face model's) states base_model in a shape no reader takes: a mapping, a number or true/false, or a list holding such items (or null); or a base_model_relation that is no text; or a license that is no text (a number, true/false or a mapping), or a list holding such items. Each line is said once per card. | 0.23.0 |
-| [`json-malformed`](#json-malformed) | ERROR, WARNING | A JSON document Pitloom was given to read does not parse, or its top level is not an object; the line says which document by what it was read for: a Croissant document, PyPI's release metadata, or an SBOM given to embed or to import into an ID registry, or an ID registry file; since 0.26.0, also an SBOM embedded in a wheel under a name that says SPDX 3 (.spdx3.json), which 'loom verify-wheel' and 'loom validate-wheel' check, and a file given to 'loom fragment validate'; as a WARNING (since 0.26.0), also a Hugging Face config file (config.json, generation_config.json, tokenizer_config.json) beside a local model, said 'for the model config', or its tokenizer.json, said 'for the tokenizer', which is not parsed but walked for the count of its vocabulary: the line names what the walk could not follow (a file not in UTF-8, a string never closed, an escape JSON does not have, a bracket that closes nothing). The lines print since 0.23.0 for a Croissant document, 0.24.0 for PyPI's release metadata and 0.25.0 for an SBOM and an ID registry file. | 0.23.0 |
+| [`json-malformed`](#json-malformed) | ERROR, WARNING | A JSON document Pitloom was given to read does not parse, or its top level is not an object; the line says which document by what it was read for: a Croissant document, PyPI's release metadata, or an SBOM given to embed or to import into an ID registry, or an ID registry file; since 0.26.0, also an SBOM embedded in a wheel under a name that says SPDX 3 (.spdx3.json), which 'loom verify-wheel' and 'loom validate-wheel' check, and a file given to 'loom fragment validate'; as a WARNING (since 0.26.0), also a Hugging Face config file (config.json, generation_config.json, tokenizer_config.json) beside a local model or of a Hugging Face model, said 'for the model config', or a local model's tokenizer.json, said 'for the tokenizer', which is not parsed but walked for the count of its vocabulary: the line names what the walk could not follow (a file not in UTF-8, a string never closed, an escape JSON does not have, a bracket that closes nothing). The lines print since 0.23.0 for a Croissant document, 0.24.0 for PyPI's release metadata and 0.25.0 for an SBOM and an ID registry file. | 0.23.0 |
 | [`json-malformed/bom`](#json-malformedbom) | WARNING | An SBOM given to read ('embed-wheel --sbom', 'loom id import') starts with a UTF-8 byte order mark (U+FEFF): RFC 8259 section 8.1 says JSON text must not, and a reader that does not drop it fails. | 0.25.0 |
 | [`text-malformed`](#text-malformed) | WARNING | Text Pitloom read holds lone surrogates (U+D800 to U+DFFF), which UTF-8 cannot hold: a JSON or YAML \ud800 escape in a file (a model's metadata, a model or dataset card, a Croissant document, an SBOM fragment, a licence value), or a file name that is not UTF-8. For the SBOM itself, the line names the first element holding one: a file by its name (FILE=), any other element by its spdxId (ELEMENT=; a blank node by its @id as read, else its type); for a licence value, the value (LICENSE=). A second line says that a name written so is also the name of another element of the SBOM (a file literally named \udcXX). | 0.23.0 |
 | [`text-malformed/no-headers`](#text-malformedno-headers) | WARNING | The Core Metadata Pitloom read is not empty, and its first line is no header (Name: value), so none can be read in it: a wheel's METADATA or an sdist's PKG-INFO (FILE=), or the installed metadata of a dependency (PACKAGE=). It is damaged, also as a member of a ZIP archive on sys.path, in another encoding (UTF-16), or not Core Metadata. A UTF-8 byte-order mark alone does not cause it. | 0.26.0 |
-| [`text-malformed/not-utf8`](#text-malformednot-utf8) | WARNING | The Core Metadata Pitloom read is not UTF-8, the encoding it must be in: a wheel's METADATA, an sdist's PKG-INFO or that of a .dist-info or .egg-info beside the project (FILE=), or the installed metadata of a dependency (PACKAGE=). Most often an old build wrote it as Latin-1. The long description is not counted: no SBOM holds it. A line that says U+FFFD is held is of a file that is UTF-8: an earlier tool replaced a byte of the name or version that was not. | 0.26.0 |
+| [`text-malformed/not-utf8`](#text-malformednot-utf8) | WARNING | The Core Metadata Pitloom read is not UTF-8, the encoding it must be in: a wheel's METADATA, an sdist's PKG-INFO or that of a .dist-info or .egg-info beside the project (FILE=), or the installed metadata of a dependency (PACKAGE=). Most often an old build wrote it as Latin-1. The long description is not counted: no SBOM holds it. A line that says U+FFFD is held is of a file that is UTF-8 (an sdist's pyproject.toml, too): an earlier tool replaced a byte of the name or version that was not. | 0.26.0 |
 | [`text-malformed/record`](#text-malformedrecord) | WARNING | The RECORD of an installed dependency, the list of its files, is damaged where its licence files may be: a path in its .dist-info is not UTF-8 or holds a comma and is not in quotes, the file is in another encoding (UTF-16), a quote that is never closed takes in the rows after it, or the file is a damaged member of a ZIP archive on sys.path. | 0.26.0 |
 | [`text-malformed/registry`](#text-malformedregistry) | ERROR, WARNING | A name the ID registry is to hold holds lone surrogates (U+D800 to U+DFFF), which its UTF-8 file cannot hold: a file name that is not UTF-8 (loom id generate), the name or spdxId of an SBOM element (a \ud800 escape; loom id import, or the registry update of a run), or a name given to IdRegistry.register (a -e NAME). The value is shown escaped. | 0.25.0 |
 | [`text-unsafe`](#text-unsafe) | WARNING | The display text of a model's elements (its package, base model, datasets and their creators, licence, originators and the relationships between them), of a model's provenance or enrichment Annotation statements and provenance comment (a field, key or file name it records; for enrichment, text read from a README or model card), of a loom dataset's (when it has a Croissant document or dataset card), or of any other agent, tool, licence, relationship or creation information of the document (an author's name, a licence text, a relationship description quoting a file name), or of an element of those kinds that a fragment being merged states held invisible or bidi control characters (U+202E can make txt.exe read exe.txt), or a control character. Said once per model, dataset or element; a statement written outside the model routes (the project, a dependency, a file, a `loom fragment`) is escaped with no line. A file or key name that holds the six characters of such an escape as its own text is named too: the statement reads the same. | 0.25.0 |
@@ -52,7 +52,9 @@ values pages.
   text and read the rest; of a base_model_relation that is no text, read no
   relation; of a license that is no text, read no license from the card (the
   licence files of a Hugging Face repository are still looked at); of a list,
-  declared each text and left out the rest.
+  declared each text and left out the rest. A model's card, or a Hugging Face
+  dataset's, whose frontmatter is not valid YAML is a source outcome of it in
+  the SBOM (Outcome failed, Reason source-malformed).
 - **Tell the user**: which card's frontmatter is not valid YAML and what the
   parser reported, or which card's base_model, base_model_relation or license
   was not read whole, as the line says. They fix the card and generate again; a
@@ -83,12 +85,13 @@ values pages.
   'loom verify-wheel' and 'loom validate-wheel' check, and a file given to 'loom
   fragment validate'; as a WARNING (since 0.26.0), also a Hugging Face config
   file (config.json, generation_config.json, tokenizer_config.json) beside a
-  local model, said 'for the model config', or its tokenizer.json, said 'for the
-  tokenizer', which is not parsed but walked for the count of its vocabulary:
-  the line names what the walk could not follow (a file not in UTF-8, a string
-  never closed, an escape JSON does not have, a bracket that closes nothing).
-  The lines print since 0.23.0 for a Croissant document, 0.24.0 for PyPI's
-  release metadata and 0.25.0 for an SBOM and an ID registry file.
+  local model or of a Hugging Face model, said 'for the model config', or a
+  local model's tokenizer.json, said 'for the tokenizer', which is not parsed
+  but walked for the count of its vocabulary: the line names what the walk could
+  not follow (a file not in UTF-8, a string never closed, an escape JSON does
+  not have, a bracket that closes nothing). The lines print since 0.23.0 for a
+  Croissant document, 0.24.0 for PyPI's release metadata and 0.25.0 for an SBOM
+  and an ID registry file.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Read nothing of it: the call raises ValueError carrying the
   code (for PyPI's release metadata, RemoteSourceError, code
@@ -215,8 +218,8 @@ values pages.
   .egg-info beside the project (FILE=), or the installed metadata of a
   dependency (PACKAGE=). Most often an old build wrote it as Latin-1. The long
   description is not counted: no SBOM holds it. A line that says U+FFFD is held
-  is of a file that is UTF-8: an earlier tool replaced a byte of the name or
-  version that was not.
+  is of a file that is UTF-8 (an sdist's pyproject.toml, too): an earlier tool
+  replaced a byte of the name or version that was not.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Read what is not UTF-8 as U+FFFD, the replacement character,
   and went on: a value that held it (a summary, an author's name) is in the SBOM
