@@ -312,6 +312,25 @@ def read_card_frontmatter(
     return None if read is None else read.frontmatter
 
 
+def _model_frontmatter(
+    model: AiModelMetadata, card_path: Path, model_dir: Path
+) -> dict[str, Any] | None:
+    """The frontmatter of the card of *model* at *card_path*; one that is not
+    valid YAML is a source outcome of the model."""
+    card = read_card(card_path, MODEL_CARD, folder=model_dir)
+    if card is None:
+        return None
+    if card.malformed:
+        model.source_outcome.append(
+            SourceOutcome(
+                source=SourceRef(label=card_path.name, kind=KIND_CARD),
+                outcome=OUTCOME_FAILED,
+                reason=REASON_SOURCE_MALFORMED,
+            )
+        )
+    return card.frontmatter
+
+
 # pylint: disable-next=too-few-public-methods
 class ReadmeEnricher:
     """Fills license/dataset gaps from a local model card's YAML frontmatter,
@@ -330,16 +349,7 @@ class ReadmeEnricher:
         if card_path is None:
             return EnrichmentResult(source_name=self.name)
 
-        card = read_card(card_path, MODEL_CARD, folder=model_dir)
-        if card is not None and card.malformed:
-            model.source_outcome.append(
-                SourceOutcome(
-                    source=SourceRef(label=card_path.name, kind=KIND_CARD),
-                    outcome=OUTCOME_FAILED,
-                    reason=REASON_SOURCE_MALFORMED,
-                )
-            )
-        frontmatter = None if card is None else card.frontmatter
+        frontmatter = _model_frontmatter(model, card_path, model_dir)
         if frontmatter is None:
             return EnrichmentResult(source_name=self.name)
         # Only the four keys read below, and only their texts: YAML aliases
