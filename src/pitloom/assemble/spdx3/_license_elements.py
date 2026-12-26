@@ -53,11 +53,14 @@ def _without_blank_ends(text: str) -> str:
     return empty_blank_lines(text).lstrip(start).rstrip("\r\n")
 
 
-def recorded_licence(value: str, *, warn: bool = False) -> ClassifiedLicense | None:
+def recorded_licence(
+    value: str, *, warn: bool = False, is_classifier: bool = False
+) -> ClassifiedLicense | None:
     """The licence *value* states, as the SBOM records it; ``None`` for none
     (:func:`~pitloom.extract._license_classify.classify_license`, which
-    takes *warn*)."""
-    return classify_license(_without_blank_ends(value), warn=warn)
+    takes *warn* and *is_classifier*)."""
+    text = _without_blank_ends(value)
+    return classify_license(text, warn=warn, is_classifier=is_classifier)
 
 
 #: Index kind of a ``SimpleLicensingText`` element. A relationship never
@@ -202,7 +205,11 @@ def _get_or_create_text(
 
 
 def license_element(
-    value: str, doc: LicenceDoc, exporter: Spdx3JsonExporter
+    value: str,
+    doc: LicenceDoc,
+    exporter: Spdx3JsonExporter,
+    *,
+    is_classifier: bool = False,
 ) -> LicenseElement | None:
     """The element of the licence *value*, made when there is none, one for
     each ``(kind, value)`` (an expression and a text of the same string stay
@@ -214,13 +221,14 @@ def license_element(
     differing only in trailing spaces, share the first-seen element.
     ``None`` when *value* states no licence (blank).
     ``NOASSERTION``, ``NONE`` and ``UNKNOWN`` give the named individual, never
-    an element.
+    an element. *is_classifier*: *value* is a classifier's name
+    (:func:`recorded_licence`).
 
     The element holds no provenance, as others share it: what states the
     licence holds its claim
     (:mod:`pitloom.assemble.spdx3._license_package_claims`)."""
     value = _without_blank_ends(value)
-    classified = recorded_licence(value, warn=True)
+    classified = recorded_licence(value, warn=True, is_classifier=is_classifier)
     if classified is None:
         return None
     if classified.kind == "text":

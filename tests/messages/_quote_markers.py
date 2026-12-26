@@ -218,7 +218,10 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "Hatchling version unknown",
     ),
     "license-ambiguous": ("several licence classifiers",),
-    "license-conflict": ("both state a licence",),
+    "license-conflict": (
+        "both state a licence",
+        "does not name the licence of the classifiers",
+    ),
     "license-db-missing": ("licenseid database not found",),
     "license-lfs-pointer": ("Git LFS pointer, not the licence text",),
     "license-db-unusable": ("licenseid database cannot be used",),

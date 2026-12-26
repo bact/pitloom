@@ -235,7 +235,8 @@ because a licence is not all it holds: a stray mark (`-MIT`, `.GPL-3.0-only`,
 (`REM MIT`) or a plus after a space (`GPLv3 +`). A reading that changed more
 than the case, white space, brackets, a zero-width character or a `+` is said
 once per value per run,
-and kept in the provenance:
+and kept in the provenance (a `License ::` classifier's name is not said: its
+licence is what the classifier means):
 
 ```text
 INFO: FIELD=project.license LICENSE='Apache2': read as Apache-2.0 (separator, version_spelling) [license-expression-invalid/resolved]
@@ -385,7 +386,8 @@ SPDX `project.license` sits beside `License ::` classifiers (PEP 639
 deprecates the classifiers, and a build tool may raise an error on both)
 keeps the expression and drops the classifiers, with one `WARNING:`
 (`an SPDX license expression and License :: classifiers both state a
-licence`, `license-conflict`). So a directory, its sdist, its wheel and
+licence`, `license-conflict`; when they certainly name another licence, a line of the
+same code that names the expression and those classifiers). So a directory, its sdist, its wheel and
 the build hook record the same declared licence, except a licence file or text
 that Pitloom identifies as a listed licence: each records its id. A directory, an sdist and
 the build hook read the licence files too (a wheel only through
@@ -434,7 +436,7 @@ dependency (`Technique: copyright-lines`).
 
 When no file holds a notice, the copyright text is `NOASSERTION`, with no
 provenance: Pitloom does not say the package has none (`NONE`). A licence
-file that exists but cannot be read, is over the 256 KiB cap, or resolves
+file that exists but cannot be read (a dangling link too), is over the 256 KiB cap, or resolves
 outside the project directory (a symlink out of it) or, for a dependency,
 outside its `.dist-info` (a `RECORD` entry with `..`), is skipped with a
 `WARNING:` naming it.
