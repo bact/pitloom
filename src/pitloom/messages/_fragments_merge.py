@@ -371,17 +371,17 @@ RUN_RECORDS_DIFFER_LINE: Final = Line(
     level="INFO",
     template=f"{_ELEMENT}one of %(number)s element(s) in the scopes of run "
     "records that differ, or taken out of a scope by an earlier merge; now in "
-    "no scope, any hash has an entry of its own",
+    "no scope, any value a default stood for has an entry of its own",
     since="0.26.0",
 )
 
-#: As :data:`RUN_RECORDS_DIFFER_LINE`, for the elements whose hashes get no
-#: entry.
+#: As :data:`RUN_RECORDS_DIFFER_LINE`, for the elements with a value that
+#: gets no entry.
 RUN_RECORDS_UNWRITTEN_LINE: Final = Line(
     level="INFO",
     template=f"{_ELEMENT}one of %(number)s element(s) in the scopes of run "
-    "records that differ; now in no scope, no entry written for their hashes: "
-    "their defaults hold words this version does not know",
+    "records that differ; now in no scope, no entry written for some of their "
+    "values: their defaults hold words this version does not know",
     since="0.26.0",
 )
 
@@ -396,9 +396,10 @@ FRAGMENT_CONFLICT_RUN_RECORD: Final = Message(
     "hashes for it, or none, in another fragment, and a run record of this "
     "merge reaches the element again.",
     did="Took the element out of the scope of each record. The provenance entry "
-    "of its hashes, which the records' defaults stood for, is written on it "
-    "unless it had one, or only a default holding a word this version does "
-    "not know stood for them. Every run record is kept.",
+    "of each value the records' defaults stood for (its hashes, its package "
+    "URL, its Hugging Face Hub page) is written on it unless it had one, or "
+    "only a default holding a word this version does not know stood for it. "
+    "Every run record is kept.",
     effect="none",
     actor="none",
     advice="Nothing to fix. Where settings differ, one run record reaches the "

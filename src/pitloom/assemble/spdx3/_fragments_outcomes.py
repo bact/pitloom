@@ -15,6 +15,9 @@ checks no claim entry of ``field``, so nothing else of the statement goes),
 with one ``WARNING:`` per fragment (``fragment-invalid/provenance``). No
 bound on the list's length is checked.
 
+:func:`warn_unreadable_statements` says which statements of a fragment this
+schema cannot read at all.
+
 See also: :mod:`pitloom.assemble.spdx3._run_record_merge` (the caller, at
 a fragment's load) and :mod:`pitloom.core.claim._outcome` (the string).
 """
@@ -28,6 +31,7 @@ from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import (
     FIELDS_SCHEMA_V2,
@@ -36,9 +40,16 @@ from pitloom.core.claim import (
 from pitloom.core.claim.class_problems import blocking
 from pitloom.core.claim.later_words import later_outcome
 from pitloom.core.internal_error import reraise_internal
-from pitloom.messages.fragments import warn_source_outcome_dropped
+from pitloom.messages.fragments import (
+    warn_source_outcome_dropped,
+    warn_statement_key_unknown,
+)
 
-__all__ = ["drop_malformed_outcomes", "outcomes_are_valid"]
+__all__ = [
+    "drop_malformed_outcomes",
+    "outcomes_are_valid",
+    "warn_unreadable_statements",
+]
 
 log = logging.getLogger(__name__)
 
@@ -91,3 +102,22 @@ def drop_malformed_outcomes(objects: Iterable[spdx3.SHACLObject], file: str) -> 
         dropped.append(str(annotation.spdxId))
     if dropped:
         warn_source_outcome_dropped(log, file, dropped[0], len(dropped))
+
+
+def warn_unreadable_statements(objects: Iterable[spdx3.SHACLObject], file: str) -> None:
+    """Warn of each ``fields/2`` statement this schema cannot read (a key it
+    has not), by Annotation id, in id order."""
+    for obj in sorted(
+        (o for o in objects if isinstance(o, spdx3.Annotation)),
+        key=lambda a: str(a.spdxId),
+    ):
+        try:
+            statement = json.loads(obj.statement or "")
+        except (ValueError, RecursionError) as exc:
+            reraise_internal(exc)
+            continue
+        is_v2 = (
+            isinstance(statement, dict) and statement.get("schema") == FIELDS_SCHEMA_V2
+        )
+        if is_v2 and fields_annotation(statement) is None:
+            warn_statement_key_unknown(log, file, str(obj.spdxId))
