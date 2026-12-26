@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import logging
 import warnings
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
@@ -56,7 +56,7 @@ from pitloom.extract._license_compare import (
     unnamed_of,
 )
 from pitloom.messages import CodedValueError, emit
-from pitloom.messages.licences import LICENSE_CONFLICT
+from pitloom.messages.licence_conflicts import CONFLICT_LINE, LICENSE_CONFLICT
 from pitloom.messages.metadata import (
     METADATA_INVALID,
     METADATA_INVALID_KEPT,
@@ -209,13 +209,39 @@ def _from_pyproject(
     )
 
 
-def _states_the_same(project: dict[str, Any]) -> bool:
+def _states_licence(project: Mapping[str, Any]) -> bool:
+    """Whether the classifiers of the ``[project]`` table *project*, a list of
+    text (its validator read it), state a licence, not a category alone."""
+    return bool(license_from_classifiers(project["classifiers"]))
+
+
+def say_same_licence(
+    project: Mapping[str, Any], pyproject_path: Path, *, once: bool = False
+) -> None:
+    """The ``WARNING:`` (``license-conflict``) that the ``[project]`` table
+    *project* of *pyproject_path* states one licence twice, in an SPDX license
+    expression and in its classifiers; *once* per file and process. Nothing
+    when it does not, or when the two differ: the project's licence rules say
+    that (:mod:`pitloom.extract._license_root_list`)."""
+    if _states_licence(project) and _states_the_same(project):
+        key = f"license-stated-twice|{pyproject_path}" if once else None
+        emit(
+            log,
+            LICENSE_CONFLICT,
+            logging.WARNING,
+            line=CONFLICT_LINE,
+            once=key,
+            file=pyproject_path,
+        )
+
+
+def _states_the_same(project: Mapping[str, Any]) -> bool:
     """Whether the ``license`` of *project* is an SPDX license expression that
-    names the licence of each of its classifiers, and says as much. The
-    project's licence rules say the others
-    (:mod:`pitloom.extract._license_root_list`)."""
+    names the licence of each of its classifiers, and says as much."""
+    if not isinstance(project.get("license"), str):
+        return False
     label = SourceRef(label="pyproject.toml")
-    listed = tuple(c for c in project["classifiers"] if isinstance(c, str))
+    listed = tuple(project["classifiers"])
     held = source_licences(
         [
             StatedLicence(
@@ -283,10 +309,7 @@ def _parse_with_retry(
             raise _invalid_project(pyproject_path, exc) from exc
         # Classifiers that state no licence (a category alone) lose to
         # any `license`, a placeholder too, and are dropped silently.
-        classifiers = data.get("project", {}).get("classifiers")
-        states_licence = isinstance(classifiers, list) and bool(
-            license_from_classifiers(c for c in classifiers if isinstance(c, str))
-        )
+        states_licence = _states_licence(data["project"])
         placeholder_dropped = (
             _drop_placeholder_license(data) if states_licence else None
         )
@@ -297,8 +320,8 @@ def _parse_with_retry(
         if placeholder_dropped is not None:
             data = placeholder_dropped
         else:
-            if states_licence and not quiet and _states_the_same(data["project"]):
-                emit(log, LICENSE_CONFLICT, logging.WARNING, file=pyproject_path)
+            if not quiet:
+                say_same_licence(data["project"], pyproject_path)
             data = _drop_redundant_license_classifiers(data)
         try:
             return (

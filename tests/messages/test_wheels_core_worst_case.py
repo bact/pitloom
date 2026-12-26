@@ -72,6 +72,7 @@ _LONGEST: Mapping[str, object] = {
     "file": _PATH,
     "path": _PATH,
     "failure": ValueError(_WIDE * 100_000),
+    "digest": "f" * 64,
 }
 
 #: The new entries; ``sbom-name-conflict`` is said only through its helper,

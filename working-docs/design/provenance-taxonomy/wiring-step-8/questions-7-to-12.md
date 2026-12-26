@@ -280,7 +280,7 @@ was built. Ruled (below) and
 Nearest rulings: Q2 a (a candidate is flat, with the key names of a
 claim record); Q3 (a selected candidate is sanitised as, and equals,
 its standing claim); [pull-requests.md](pull-requests.md), row 8.2c
-(a licence candidate carries its `resolution` and `expansion` lists).
+(a licence candidate carries its `resolution` and `expansion`).
 
 Facts (read: `core/claim/_records.py`, `_conflict_json.py`): the typed
 `Candidate` has the facets `source`, `asserter`, `method`, `technique`,

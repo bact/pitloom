@@ -25,6 +25,9 @@ from pitloom.messages._field_writers import free_text, joined, plain_text
 #: The file discoverers a line names, as Pitloom names each one.
 DISCOVERERS: Final = ("Flit", "Hatchling", "PDM", "Poetry", "Setuptools")
 
+#: Which of a release's name and version its metadata did not give.
+IDENTITY_PARTS: Final = ("name", "version", "name and version")
+
 #: One ``setup()`` keyword, or the ``**kwargs`` unpack standing for any.
 _KWARG: Final = r"(?:\*\*)?[A-Za-z_][A-Za-z0-9_]*"
 #: One ``[project]`` key.
@@ -48,6 +51,13 @@ METADATA_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "<discoverer>",
             "the file discoverer of the project's build backend: "
             + ", ".join(f"`{name}`" for name in DISCOVERERS),
+        ),
+        "identity": Field(
+            one_of(tuple(reversed(IDENTITY_PARTS))),
+            plain_text,
+            "<identity>",
+            "what of the package's identity did not decode: "
+            + ", ".join(f"`{part}`" for part in IDENTITY_PARTS),
         ),
         "kwargs": Field(
             rf"{_KWARG}(?:, {_KWARG})*",

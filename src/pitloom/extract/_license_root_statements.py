@@ -14,35 +14,29 @@ See also: :mod:`pitloom.extract._license_root` (which statements stand) and
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Sequence
-from dataclasses import replace
 
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
+from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.field_conflict import (
     ConflictCandidate,
     FieldConflict,
     conflict_candidates,
     record_of,
 )
-from pitloom.core.invocation import caller_claim
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
-from pitloom.extract._license import stating_file
-from pitloom.extract._license_reading import licence_text
+from pitloom.extract._license_root_caller import callers_own
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
-    LICENCE_ARGUMENTS,
     RootLicence,
     RootRead,
     is_project_file,
     read_alone,
-    settled_licence,
 )
 from pitloom.extract._license_root_record import Group, Statements
 from pitloom.extract._license_statement import StatementSource, read_statement
 
-__all__ = ["callers_own", "disputed_texts", "settled_entry", "with_metadata"]
+__all__ = ["disputed_texts", "with_metadata"]
 
 
 def disputed_texts(
@@ -102,54 +96,6 @@ def _sides_of(
             if side not in [one for one, _ in found]:
                 found.append((side, _source_of(side, conflict)))
     return found
-
-
-def _is_changed(name: str, carried: StatedLicence, entry: str | None) -> bool:
-    """Whether *name*, the licence of a project's metadata, is not the one
-    its reader took from *carried*, the statement *entry* is of: a library
-    caller set another since."""
-    text = (licence_text(carried) or "").strip()
-    if text == name.strip():
-        return False
-    if not isinstance(entry, LegacyEntry) or entry.claim.method != cm.MATCHED:
-        return True
-    read = read_statement(text, StatementSource("license"))
-    told = () if read is None else (read.expression, *read.candidates, *read.open_ids)
-    return name not in told
-
-
-def settled_entry(metadata: ProjectMetadata) -> str | None:
-    """The provenance entry of the settled licence of *metadata*: a library
-    caller's when one set it after the reader (:func:`_is_changed`), whose
-    entry is of another value. An entry the caller gave names no statement
-    carried, so it is as it is."""
-    name, carried = metadata.license_name, settled_licence(metadata)
-    entry = metadata.provenance.get(DECLARED_KEY)
-    if name is None or carried is None or not _is_changed(name, carried, entry):
-        return entry
-    argument = LICENCE_ARGUMENTS[DECLARED_KEY]
-    return claims_entry(caller_claim(DECLARED_KEY, argument=argument))
-
-
-def callers_own(reads: Sequence[RootRead], metadata: ProjectMetadata) -> list[RootRead]:
-    """*reads*, the settled licence of *metadata* as the library caller's when
-    one set it after the reader (:func:`_is_changed`): no source states it."""
-    name, carried = metadata.license_name, settled_licence(metadata)
-    entry = metadata.provenance.get(DECLARED_KEY)
-    if name is None or carried is None or not _is_changed(name, carried, entry):
-        return list(reads)
-    own = settled_entry(metadata) or ""
-    return [
-        replace(
-            one,
-            licence=RootLicence(one.licence.value, own),
-            shown=stating_file(own),
-            source=None,
-        )
-        if one.source == carried.source and name in (one.licence.value, one.text)
-        else one
-        for one in reads
-    ]
 
 
 def _name_of(read: RootRead) -> str:

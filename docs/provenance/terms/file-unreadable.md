@@ -14,7 +14,7 @@ terms](../../metadata-provenance-terms.md).
 A word of `reason`: why there is no value, or why a source gave less than it
 holds.
 
-A file was not read: the system gave an error, or it is a link Pitloom does not
-follow, or it is not among the files listed for its package.
+A file was not read: the system gave an error, or it is a link to nothing or one
+Pitloom does not follow, or it is not among the files listed for its package.
 
 Reason class: [`fault`](fault.md).

@@ -53,6 +53,7 @@ from pitloom.messages._wheel_sboms import (
     SEVERAL_SBOMS_LINES,
     SUBJECT_NOT_PACKAGE_LINE,
     UNKNOWN_FORMAT_LINE,
+    WHEEL_HASH_LINE,
     WHEEL_NAME_PLACEHOLDER_LINE,
     WHEEL_PART_MISSING_LINE,
     WHEEL_SBOM_AMBIGUOUS,
@@ -257,6 +258,20 @@ def warn_other_hashes(
             number=len(members),
             member=members[0],
         )
+
+
+def warn_wheel_hash(log: logging.Logger, archive: Archive, digest: str) -> None:
+    """The one ``WARNING:`` on *log* that the SBOM embedded into the wheel
+    *archive* states *digest*, a SHA-256 of the file without it
+    (``wheel-sbom-conflict``)."""
+    emit(
+        log,
+        WHEEL_SBOM_CONFLICT,
+        logging.WARNING,
+        line=WHEEL_HASH_LINE,
+        archive=archive,
+        digest=digest,
+    )
 
 
 def wheel_sbom_missing(

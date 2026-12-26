@@ -57,6 +57,7 @@ TOPIC_TITLES: Final[Mapping[str, str]] = MappingProxyType(
         "id-registry": "ID registry",
         "id-registry-ids": "ID registry ids and keys",
         "licences": "Licences",
+        "licence-conflicts": "Licence conflicts",
         "licence-expressions": "Licence expressions",
         "fragments": "SBOM fragments",
         "fragment-merges": "SBOM fragment merges",
@@ -107,7 +108,6 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "provenance-report-malformed",
         ),
         "targets": (
-            "config-unsafe",
             "hf-url-invalid",
             "input-not-found",
             "project-not-found",
@@ -127,6 +127,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "config-malformed",
             "config-moved",
             "config-unknown-key",
+            "config-unsafe",
             "datetime-unpinned",
             "source-date-epoch-invalid",
         ),
@@ -204,6 +205,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "release-unusable",
         ),
         "network": (
+            "access-denied",
             "download-network-failed",
             "download-timeout",
             "hub-response-invalid",
@@ -245,13 +247,13 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
         ),
         "licences": (
             "license-ambiguous",
-            "license-conflict",
             "license-db-missing",
             "license-db-unusable",
             "license-lfs-pointer",
             "license-record-invalid",
             "license-relationship-invalid",
         ),
+        "licence-conflicts": ("license-conflict",),
         "licence-expressions": (
             "license-expression-invalid",
             "license-expression-malformed",

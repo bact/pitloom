@@ -20,8 +20,6 @@
   packages:
     acme-one: {version: "1.0", declared: [MIT], concluded: [MIT]}
     acme-two: {version: null, declared: [MIT], concluded: [MIT]}
-  unsettled:
-    - No page says what loom env does with a package that states no version. The expectation is a package with no version and no line, as absent source data is no error.
 
 - id: env-metadata-broken
   problem: The METADATA of an installed package is not UTF-8 and holds no header.
@@ -39,13 +37,50 @@
   packages:
     acme-one: {version: "1.0"}
   lines:
-    - {any_code: true, level: WARNING}
-  unsettled:
-    - No page says what loom env does with a package whose METADATA cannot be read, and no code is about it. The expectation is one WARNING, of any code, that a package was left out.
+    - {code: installed-metadata-unusable/package, level: WARNING, has: [acme_two-2.0.dist-info/METADATA, not UTF-8, left out]}
+  outcome:
+    - {source: acme_two-2.0.dist-info/METADATA, outcome: failed, reason: source-malformed, class: fault, note: not UTF-8}
+
+- id: env-nul-in-name-and-version
+  problem: The Name of one installed package, and the Version of another, hold a NUL.
+  docs: [metadata-provenance-dependencies.md#a-package-of-an-environment, dependency-sources.md]
+  stand_in: {environment: site}
+  input:
+    files_hex:
+      site/acme_one-1.0.dist-info/METADATA: "4d657461646174612d56657273696f6e3a20322e310a4e616d653a2061636d652d6f6e650a56657273696f6e3a20312e30000a4c6963656e73652d45787072657373696f6e3a204d49540a"
+      site/acme_two-1.0.dist-info/METADATA: "4d657461646174612d56657273696f6e3a20322e310a4e616d653a2061636d652d7400776f0a56657273696f6e3a20312e300a4c6963656e73652d45787072657373696f6e3a204d49540a"
+  run: env --offline
+  on: [cli, library]
+  library: {offline: true}
+  counts: {packages: 2}
+  lines:
+    - {code: environment-unreadable/package, level: WARNING, has: [PACKAGE=acme-one, version, not stated]}
+    - {code: installed-metadata-unusable/package, level: WARNING, has: [acme_two-1.0.dist-info/METADATA, names no package, left out]}
+  outcome:
+    - {source: acme_two-1.0.dist-info/METADATA, outcome: failed, reason: source-malformed, class: fault, note: names no package}
+
+- id: env-record-utf-16
+  problem: The RECORD of an installed package is UTF-16.
+  docs: [metadata-provenance-dependencies.md#a-package-of-an-environment, message-codes-text.md#text-malformedrecord]
+  stand_in: {environment: site}
+  input:
+    files:
+      site/acme_one-1.0.dist-info/METADATA: "Metadata-Version: 2.1\nName: acme-one\nVersion: 1.0\nLicense-File: LICENSE\n"
+      site/acme_one-1.0.dist-info/licenses/LICENSE: "Copyright 2020 Ann\n"
+    files_hex:
+      site/acme_one-1.0.dist-info/RECORD: "610063006d0065005f006f006e0065002d0031002e0030002e0064006900730074002d0069006e0066006f002f006c006900630065006e007300650073002f004c004900430045004e00530045002c002c00"
+  run: env --offline
+  on: [cli, library]
+  library: {offline: true}
+  counts: {packages: 2}
+  packages:
+    acme-one: {version: "1.0"}
+  lines:
+    - {code: text-malformed/record, level: WARNING, has: [PACKAGE=acme-one, RECORD, licence file]}
 
 - id: env-licence-classifier
   problem: An installed package states an SPDX licence expression and a classifier of another licence.
-  docs: [licence-decision-rules.md#what-pitloom-concludes-for-a-dependency, message-codes-licences.md#license-conflict]
+  docs: [licence-decision-rules.md#what-pitloom-concludes-for-a-dependency, message-codes-licence-conflicts.md#license-conflict]
   stand_in: {environment: site}
   input:
     files:
@@ -176,7 +211,7 @@
 
 - id: licence-three-sources
   problem: The licence expression, the LICENSE file and the classifier name three licences.
-  docs: [licence-decision-rules.md#a-licence-field-and-classifiers, message-codes-licences.md#license-conflict]
+  docs: [licence-decision-rules.md#a-licence-field-and-classifiers, message-codes-licence-conflicts.md#license-conflict]
   input:
     demo:
       project: |
@@ -221,6 +256,8 @@
   run: project demo
   on: [library]
   lines:
-    - {code: file-unreadable, level: WARNING, has: [m.safetensors, for file scanning]}
+    - {code: file-unreadable, level: WARNING, has: [m.safetensors, for file scanning, no hash]}
   counts: {files: 1, packages: 1}
+  outcome:
+    - {source: demo/m.safetensors, outcome: failed, reason: file-unreadable, class: fault}
   package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: false}

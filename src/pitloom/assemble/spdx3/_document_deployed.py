@@ -12,6 +12,7 @@ that re-exports :func:`build_deployed`.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -35,6 +36,7 @@ from pitloom.assemble.spdx3.provenance import (
     emit_provenance,
     resolve_encoder,
 )
+from pitloom.core.claim import SourceOutcome
 from pitloom.core.document import DocumentModel
 from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.models import (
@@ -43,6 +45,7 @@ from pitloom.core.models import (
     compute_doc_uuid,
     generate_spdx_id,
 )
+from pitloom.core.placeholder_words import stated_version
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.core.run_settings import RunSettings
@@ -80,9 +83,12 @@ def _written_name(pkg_info: dict[str, Any]) -> str:
 
 def _deployed_version(pkg_info: dict[str, Any]) -> str:
     """The version a deployed package states and is looked up by: its
-    ``installed_version``, ``unknown`` when absent or not a string."""
-    version = pkg_info.get("installed_version")
-    return version if isinstance(version, str) else UNKNOWN_VERSION
+    ``installed_version``, ``unknown`` when it states none (pipdeptree
+    gives ``""`` for metadata with no ``Version``) or a placeholder."""
+    version = stated_version(pkg_info.get("installed_version"))
+    if isinstance(version, str) and version.strip():
+        return version
+    return UNKNOWN_VERSION
 
 
 def _deployed_lookup_key(pkg_info: dict[str, Any], dep_name: str) -> str:
@@ -319,6 +325,7 @@ def build_deployed(
     doc: DocumentModel,
     env_tree: list[dict[str, Any]],
     *,
+    left_out: Sequence[SourceOutcome] = (),
     registry: IdRegistry | None = None,
     provenance: ProvenanceConfig | None = None,
     offline: bool = False,
@@ -329,6 +336,9 @@ def build_deployed(
     """Assemble SPDX 3 elements for a deployed environment, with the run
     record of *run_settings* last.
 
+    *left_out*: the outcome of each installed package that is not in
+    *env_tree* (:func:`~pitloom.extract.env_left_out.packages_left_out`),
+    recorded on the root package.
     *content_type_detector* reaches each installed package's originator
     enrichment, which may fetch a remote authors file -- the same
     decision it drives on every other surface. *licence_settings* steers
@@ -365,6 +375,7 @@ def build_deployed(
         exporter=exporter,
         provenance_config=prov_cfg,
         encoder=encoder,
+        source_outcome=left_out,
     )
 
     release_info_cache = (

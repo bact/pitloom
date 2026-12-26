@@ -20,14 +20,15 @@ values pages.
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`download-network-failed`](#download-network-failed) | ERROR, WARNING | A request to a remote source failed. PyPI, a Hugging Face file: an HTTP status other than 404 (a 401 or 403 for a private or gated repository read without access), a refused or reset connection, a name that did not resolve, or an answer cut short. A Croissant document a library caller names by URL (read_croissant): the same, any HTTP error status, a 404 included. A dependency's authors file (github.com, gitlab.com): the same as a Hugging Face file, or an HTML page answered in its place. The Hugging Face Hub API (model_info(), dataset_info()): any HTTP error status, or a connection that failed; for a dataset, a repository that does not exist or is private included (for the model a run reads, that is input-not-found/hub, an error). Git: git could not reach the repository (a name that did not resolve, a refused, reset or timed-out connection, a TLS failure, an HTTP 5xx answer); a git failure with any other cause is git-repository-unusable. | 0.24.0 |
+| [`access-denied`](#access-denied) | ERROR, WARNING | A remote host answered and refused the request (HTTP 401 or 403): the Hugging Face Hub, for a file or the API's answer about a private or gated repository read without access (without a token it answers so for a dataset that does not exist, too); PyPI; the host of a dependency's authors file; or that of a Croissant document a library caller names by URL (read_croissant). A proxy or firewall that answers in the host's place can say so too. A model the Hub hides from this run is input-not-found/hub, and git's own refusal git-repository-unusable. | 0.26.0 |
+| [`download-network-failed`](#download-network-failed) | ERROR, WARNING | A request to a remote source failed. PyPI, a Hugging Face file: an HTTP status other than 404 (a 401 or 403 of the host is access-denied), a refused or reset connection, a proxy that refuses to connect to the host (its own 403 is in the line), a name that did not resolve, or an answer cut short. A Croissant document a library caller names by URL (read_croissant): the same, any HTTP error status but 401 and 403, a 404 included. A dependency's authors file (github.com, gitlab.com): the same as a Hugging Face file, or an HTML page answered in its place. The Hugging Face Hub API (model_info(), dataset_info()): any other HTTP error status, or a connection that failed; for a dataset, a repository that does not exist or is private included (for the model a run reads, that is input-not-found/hub, an error). Git: git could not reach the repository (a name that did not resolve, a refused, reset or timed-out connection, a TLS failure, an HTTP 5xx answer); a git failure with any other cause is git-repository-unusable. | 0.24.0 |
 | [`download-timeout`](#download-timeout) | ERROR, WARNING | A request to PyPI, to the host that serves a file (a Croissant document a library caller names by URL and a dependency's authors file included) or to the Hugging Face Hub (a file, or the API's model_info() or dataset_info()), or the git calls that fetch a repository, did not finish within the time Pitloom allows. | 0.24.0 |
 | [`hub-response-invalid`](#hub-response-invalid) | WARNING | The Hugging Face Hub answered model_info() or dataset_info() with something huggingface_hub or Pitloom could not read: not JSON, or JSON without the shape the API gives. | 0.25.0 |
 | [`hub-revision-unpinned`](#hub-revision-unpinned) | WARNING | model_info() stated no revision (commit hash) of a Hugging Face model: the request failed, or the Hub (a mirror, a private Hub) sent none. Its files (config.json, the model card, a licence file) are read at the default branch as it is at the time of the run, which can change between runs. | 0.25.0 |
 | [`hub-revision-unpinned/url`](#hub-revision-unpinnedurl) | WARNING | The Hugging Face model URL given names a revision after a page kind (/tree/<rev>, /blob/<rev>/<file>, /commit/<sha>) other than main. Pitloom reads a model's files at its default branch only, so they can differ from that revision's. | 0.25.1 |
 | [`offline-unusable`](#offline-unusable) | ERROR, WARNING | Offline mode is on and the target must be fetched: a Git URL, a PyPI URL or a Hugging Face repository. Offline mode is --offline, the offline key of --config, or offline=True; for a file of a Hugging Face repository, or the Hub API's model_info() and dataset_info(), also huggingface_hub's own HF_HUB_OFFLINE. | 0.24.0 |
 | [`query-no-effect`](#query-no-effect) | INFO | The PyPI or Git URL given holds a query or a fragment (a tab of the page) that names no project, release, branch, tag or commit; or a Git page URL's version query names none of them. | 0.24.0 |
-| [`url-moved`](#url-moved) | INFO | PyPI, or the host serving a file, redirected a request to another URL on a host Pitloom may read it from (a renamed project, a normalised name); or a Git URL, asked before git is run, redirects to another https URL of a repository (a renamed or moved repository). | 0.24.0 |
+| [`url-moved`](#url-moved) | INFO | PyPI, or the host serving a file, redirected a request to another URL on a host Pitloom may read it from (a renamed project, a normalised name); or a Git URL, asked before git is run, redirects to another https URL of a repository (a renamed or moved repository). The Hugging Face Hub sending a file's request to its own storage is not said. | 0.24.0 |
 | [`url-moved/hf-endpoint`](#url-movedhf-endpoint) | INFO | huggingface_hub's HF_ENDPOINT names a Hub other than https://huggingface.co (a mirror, a private Hub). | 0.24.0 |
 | [`url-moved/hub-id`](#url-movedhub-id) | WARNING | model_info() answered for a Hugging Face model with another owner or name than the id given: the id of a renamed or moved model (org-a/llama now org-b/llama), which the Hub still answers to. | 0.25.2 |
 | [`url-moved/hub-id-case`](#url-movedhub-id-case) | INFO | model_info() answered for a Hugging Face model with the id given in another letter case: the Hub compares ids without regard to case, so both name one model. | 0.25.2 |
@@ -37,34 +38,69 @@ values pages.
 | [`validation-network-failed`](#validation-network-failed) | ERROR | An SBOM was not checked: spdx3-validate downloads the SPDX 3 context, schema and shapes on every run, from spdx.org, which redirects to spdx.github.io, and one of them did not arrive (no network, a proxy that refuses, a server error), or the SBOM names a further @context that did not. Says nothing about the rest of the SBOM, which may be valid; one that fails the check is sbom-invalid. The validator's text comes before, each line after spdx3-validate: . | 0.26.0 |
 | [`validation-network-failed/replaced`](#validation-network-failedreplaced) | ERROR | An SBOM was not checked: the context, schema or shapes that spdx3-validate downloaded from spdx.org did arrive, but as something else (a sign-in page of the network, a page of a proxy, an empty or cut file). Says nothing about the SBOM, valid or not. | 0.26.0 |
 
+### `access-denied`
+
+- **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
+  writes nothing for it (exit 1).
+- **Means**: A remote host answered and refused the request (HTTP 401 or 403):
+  the Hugging Face Hub, for a file or the API's answer about a private or gated
+  repository read without access (without a token it answers so for a dataset
+  that does not exist, too); PyPI; the host of a dependency's authors file; or
+  that of a Croissant document a library caller names by URL (read_croissant). A
+  proxy or firewall that answers in the host's place can say so too. A model the
+  Hub hides from this run is input-not-found/hub, and git's own refusal
+  git-repository-unusable.
+- **SBOM effect**: not-written: no SBOM is written for the input.
+- **Pitloom did**: Wrote no SBOM (the error: pypi.access-denied; read_croissant
+  raises ValueError carrying the code); for a Hugging Face file or API request,
+  or an authors file, recorded none of what it states, as the line's outcome
+  names, and read the rest (the warning); the source outcome in the SBOM says
+  access-denied. Where the line ends in 'no model read', wrote no SBOM:
+  input-not-found/hub follows.
+- **Tell the user**: which address refused the run, with the reason the line
+  gives. For the Hugging Face Hub they check the id of a dataset, ask for access
+  on the page of a gated repository, set HF_TOKEN to a valid token of an account
+  that can read it or run 'hf auth login', and run again. A Croissant document
+  behind a sign-in they download and give as a file. For another host they check
+  whether a proxy or firewall answered. Do not sign in or retry in a loop for
+  them; ask first, and with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  ERROR: URL=<url>: access denied: <failure>; not read [access-denied]
+  WARNING: URL=<url>: access denied: <failure>; <outcome> [access-denied]
+  ```
+
 ### `download-network-failed`
 
 - **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
   writes nothing for it (exit 1).
 - **Means**: A request to a remote source failed. PyPI, a Hugging Face file: an
-  HTTP status other than 404 (a 401 or 403 for a private or gated repository
-  read without access), a refused or reset connection, a name that did not
-  resolve, or an answer cut short. A Croissant document a library caller names
-  by URL (read_croissant): the same, any HTTP error status, a 404 included. A
-  dependency's authors file (github.com, gitlab.com): the same as a Hugging Face
-  file, or an HTML page answered in its place. The Hugging Face Hub API
-  (model_info(), dataset_info()): any HTTP error status, or a connection that
-  failed; for a dataset, a repository that does not exist or is private included
-  (for the model a run reads, that is input-not-found/hub, an error). Git: git
-  could not reach the repository (a name that did not resolve, a refused, reset
-  or timed-out connection, a TLS failure, an HTTP 5xx answer); a git failure
-  with any other cause is git-repository-unusable.
+  HTTP status other than 404 (a 401 or 403 of the host is access-denied), a
+  refused or reset connection, a proxy that refuses to connect to the host (its
+  own 403 is in the line), a name that did not resolve, or an answer cut short.
+  A Croissant document a library caller names by URL (read_croissant): the same,
+  any HTTP error status but 401 and 403, a 404 included. A dependency's authors
+  file (github.com, gitlab.com): the same as a Hugging Face file, or an HTML
+  page answered in its place. The Hugging Face Hub API (model_info(),
+  dataset_info()): any other HTTP error status, or a connection that failed; for
+  a dataset, a repository that does not exist or is private included (for the
+  model a run reads, that is input-not-found/hub, an error). Git: git could not
+  reach the repository (a name that did not resolve, a refused, reset or
+  timed-out connection, a TLS failure, an HTTP 5xx answer); a git failure with
+  any other cause is git-repository-unusable.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Wrote no SBOM (the error: pypi.download-failed,
   git.clone-failed; read_croissant raises ValueError carrying the code); for a
   Hugging Face file, left that file out and read the rest; for an authors file,
   kept no text of it; for a Hub API request, recorded none of what it states, as
-  the line's outcome names, and read the rest (the warning).
+  the line's outcome names, and read the rest (the warning). Where the line ends
+  in 'no model read', wrote no SBOM: input-not-found/hub follows.
 - **Tell the user**: the request failed, with the reason the line gives. They
-  check the network and run again; for a private or gated Hugging Face
-  repository (HTTP 401 or 403) they sign in with an account that has access
-  (HF_TOKEN, or 'hf auth login'). Do not retry in a loop or sign in for them;
-  ask first, and with nobody to ask, report it only.
+  check the network (and the proxy, where the line names one) and run again. For
+  a dataset the Hub does not find they check its id, or, for a private one, set
+  HF_TOKEN to a token that can read it. Do not retry in a loop; ask first, and
+  with nobody to ask, report it only.
 - **Lines**:
 
   ```text
@@ -88,6 +124,8 @@ values pages.
   the code); for a Hugging Face file, left that file out and read the rest; for
   an authors file, kept no text of it; for a Hub API request, recorded none of
   what it states, as the line's outcome names, and read the rest (the warning).
+  Where the line ends in 'no model read', wrote no SBOM: input-not-found/hub
+  follows.
 - **Tell the user**: the request timed out. They check the network and run
   again, or fetch the file or repository themselves and run Pitloom on the local
   copy. Do not retry in a loop; ask first, and with nobody to ask, report it
@@ -110,7 +148,8 @@ values pages.
   the shape the API gives.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Recorded none of what the request states, as the line's
-  outcome names, and read the rest.
+  outcome names, and read the rest. Where the line ends in 'no model read',
+  wrote no SBOM: input-not-found/hub follows.
 - **Tell the user**: the Hub's answer was not usable, as the line says. They may
   run again later; with HF_ENDPOINT set, the Hub it names may not speak the
   Hugging Face API. Do not change HF_ENDPOINT for them; ask first, and with
@@ -177,7 +216,8 @@ values pages.
 - **Pitloom did**: Fetched nothing and wrote no SBOM (the error: git.offline,
   pypi.offline, huggingface.offline); for a Hugging Face file or Hub API request
   under HF_HUB_OFFLINE, left it out, as the line's outcome names, and read the
-  rest (the warning).
+  rest (the warning). Where the line ends in 'no model read', wrote no SBOM:
+  input-not-found/hub follows.
 - **Tell the user**: the target must be fetched and offline mode forbids it.
   They run again without offline mode (no --offline, offline = false in the
   config, HF_HUB_OFFLINE unset), or fetch the repository or file themselves and
@@ -218,7 +258,8 @@ values pages.
 - **Means**: PyPI, or the host serving a file, redirected a request to another
   URL on a host Pitloom may read it from (a renamed project, a normalised name);
   or a Git URL, asked before git is run, redirects to another https URL of a
-  repository (a renamed or moved repository).
+  repository (a renamed or moved repository). The Hugging Face Hub sending a
+  file's request to its own storage is not said.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Checked the target and followed it (for a Git URL, git is run
   on the target).

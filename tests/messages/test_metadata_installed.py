@@ -74,8 +74,15 @@ def _project(root: Path, dirs: dict[str, str | None]) -> Path:
             {"demo.dist-info": "Metadata-Version: 2.1\nVersion: 1\n"},
             "demo.dist-info declares no name; ignored",
         ),
+        *(
+            (
+                {"demo.egg-info": text},
+                "demo.egg-info is damaged, its name cannot be read; ignored",
+            )
+            for text in ("Name: d\ufffdmo\n", "N\0a\0m\0e\0:\0 \0d\0")
+        ),
     ],
-    ids=["no-metadata", "no-pkg-info", "other-name", "no-name"],
+    ids=["no-metadata", "no-pkg-info", "other-name", "no-name", "replaced", "utf-16"],
 )
 @pytest.mark.parametrize("quiet", [False, True], ids=["said", "quiet"])
 def test_an_installed_directory_that_is_not_the_projects_is_ignored_with_its_cause(

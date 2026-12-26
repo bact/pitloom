@@ -114,10 +114,11 @@ def _sources(entry: Any) -> list[str]:
     if isinstance(entry, list):
         return sorted({text for one in entry for text in _sources(one)})
     if isinstance(entry, dict):
-        said = entry.get("source")
-        if said is None:
+        if (said := entry.get("source")) is None:
             return ["(no source)"]
-        return [f"{said} in {box}"] if (box := entry.get("container")) else [str(said)]
+        inside = f" in {box}" if (box := entry.get("container")) else ""
+        agree = _sources(entry.get("agrees") or [])
+        return sorted({f"{said}{inside}", *agree})
     return [str(entry)]
 
 

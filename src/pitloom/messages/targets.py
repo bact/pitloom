@@ -13,18 +13,13 @@ See also: :mod:`pitloom.messages` (the mechanism) and
 
 from __future__ import annotations
 
-from pitloom.messages._config_unsafe import (
-    CONFIG_UNSAFE,
-    CONFIG_UNSAFE_BUILD_CODE,
-    CONFIG_UNSAFE_PYPI_LINE,
-    CONFIG_UNSAFE_REMOTE_LINE,
-)
 from pitloom.messages._input_not_found import (
     FRAGMENT_LINE,
     GIT_FILE_IS_LINK_LINE,
     GIT_FILE_NOT_FOUND_LINE,
     GIT_FOLDER_NOT_FOUND_LINE,
     HUB_ID_NOT_FOUND_LINE,
+    HUB_ID_UNCONFIRMED_LINE,
     HUB_URL_NOT_FOUND_LINE,
     INPUT_LINE,
     INPUT_NOT_DIR_LINE,
@@ -100,10 +95,6 @@ from pitloom.messages._target_input import (
 )
 
 __all__ = [
-    "CONFIG_UNSAFE",
-    "CONFIG_UNSAFE_BUILD_CODE",
-    "CONFIG_UNSAFE_PYPI_LINE",
-    "CONFIG_UNSAFE_REMOTE_LINE",
     "FRAGMENT_LINE",
     "GIT_FILE_IS_LINK_LINE",
     "GIT_FILE_NOT_FOUND_LINE",
@@ -127,6 +118,7 @@ __all__ = [
     "HF_URL_REWRITE_LINE",
     "HF_URL_SITE_PAGE_LINE",
     "HUB_ID_NOT_FOUND_LINE",
+    "HUB_ID_UNCONFIRMED_LINE",
     "HUB_MODEL_NOT_GIT_LINE",
     "HUB_MODEL_NOT_LOCAL_LINES",
     "HUB_MODEL_NOT_PROJECT_LINES",

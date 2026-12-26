@@ -228,17 +228,27 @@ OTHER_HASHES_LINE: Final = Line(
     since="0.26.0",
 )
 
+#: The hash an SBOM given to embed states of the wheel, as it was before.
+WHEEL_HASH_LINE: Final = Line(
+    level="WARNING",
+    template=f"{_ARCHIVE}: the SBOM states a SHA-256 of the wheel "
+    "file (%(digest)s), which is not that of the file with the SBOM in it",
+    since="0.26.0",
+)
+
 WHEEL_SBOM_CONFLICT: Final = Message(
     code="wheel-sbom-conflict",
     condition="conflict",
-    lines=(MISMATCH_LINE, MISMATCH_ERROR_LINE, OTHER_HASHES_LINE),
+    lines=(MISMATCH_LINE, MISMATCH_ERROR_LINE, OTHER_HASHES_LINE, WHEEL_HASH_LINE),
     summary="An SBOM embedded in a wheel, or given to embed (embed-wheel "
     "--sbom), names a subject whose name or version differs from the "
     "wheel's own METADATA, compared as the ecosystem compares them (PEP 503 "
     "names, PEP 440 versions): an SBOM of another package or release. One "
     "line per part that differs. Or (embed-wheel --sbom) it states another "
     "SHA-256 or SHA-512 for files the wheel holds under the same name: an "
-    "SBOM of other source, or of another build.",
+    "SBOM of other source, or of another build. Or (embed-wheel --sbom) it "
+    "states the SHA-256 of the wheel itself, as loom wheel writes for a file "
+    "or a PyPI URL: the embed changes the wheel, so the hash is no longer the file's.",
     did="As a WARNING (verify-wheel; embed-wheel with --allow-mismatch, and "
     "for a hash always), "
     "went on: the status and exit status do not change. As an ERROR "
@@ -247,8 +257,10 @@ WHEEL_SBOM_CONFLICT: Final = Message(
     "exits 1 and the library raises ValueError carrying the code).",
     effect="weaker",
     actor="user",
-    advice="Tell the user the SBOM is not of this wheel, as the line says. "
-    "They regenerate the SBOM for this wheel (or embed the right one) and "
+    advice="Tell the user the SBOM is not of this wheel, as the line says; for "
+    "the hash of the wheel file, that embed-wheel without --sbom writes "
+    "an SBOM with no such hash. Otherwise "
+    "they regenerate the SBOM for this wheel (or embed the right one) and "
     "run again; in CI, verify-wheel --fail-on-mismatch keeps a mismatch "
     "from passing. Do not pass --allow-mismatch or regenerate the SBOM for "
     f"them; {ASK_FIRST}",

@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from typing import Final
 
+from pitloom.messages._field_tables import SCAN_USE
 from pitloom.messages._types import ASK_FIRST, Line, Message
 
 #: The release that first prints an ``ERROR`` line for an SBOM given to read
@@ -38,6 +39,13 @@ _OUTSIDE: Final = "outside the project directory"
 #: A file read for a purpose of the closed table.
 FILE_LINE: Final = Line(
     level="WARNING", template="FILE=%(file)s: could not read %(use)s; %(failure)s"
+)
+#: A file of a package whose hash is over all its files.
+PAYLOAD_LINE: Final = Line(
+    level="WARNING",
+    template=f"FILE=%(file)s: could not read {SCAN_USE}; %(failure)s; "
+    "the package gets no hash",
+    since="0.26.0",
 )
 #: A file read for a purpose of the closed table, where the read raises (a
 #: Croissant document a dataset declaration names, an SBOM to import into an
@@ -74,6 +82,7 @@ FILE_UNREADABLE: Final = Message(
     condition="unreadable",
     lines=(
         FILE_LINE,
+        PAYLOAD_LINE,
         FIELD_LINE,
         HEADER_LINE,
         DIR_READ_LINE,
@@ -85,8 +94,12 @@ FILE_UNREADABLE: Final = Message(
     "operating system refused it (no read permission, a directory above it "
     "without search permission, a file another program holds open on "
     "Windows) or the read failed (an I/O error, a file that is no regular "
-    "file once opened). A path named for Pitloom to read (a wheel, a "
-    "project, a configuration, an ID registry, an SBOM) under a directory "
+    "file once opened). A licence file that is a link to nothing, in a loop, or "
+    "with an overlong target (in a project, an sdist, a wheel or an "
+    "installed dependency; symbolic, or hard in an archive), or that lies in a "
+    "ZIP archive Python imports from, is one too. A path "
+    "named for Pitloom to read (a wheel, a project, a configuration, an ID "
+    "registry, an SBOM) under a directory "
     "without search permission says so 'for the input check', not that it "
     "is not found. The ERROR line for an SBOM given to 'loom id import' or "
     "to embed, for an ID registry file, for a 'loom id generate' PATH, for "
@@ -99,7 +112,9 @@ FILE_UNREADABLE: Final = Message(
     "where Pitloom resolves a path against it.",
     did="Read nothing more of it and went on without what it holds, as the "
     "line says what it was read for: a file scan leaves the file out of the "
-    "SBOM (loom embed-wheel keeps it, with the wheel's own hash); a hash "
+    "SBOM (loom embed-wheel keeps it, with the wheel's own hash), and a "
+    "project's package, whose hash is over all its files, then has none and "
+    "records the file as a source outcome; a hash "
     "leaves no verifiedUsing (a model's ID registry lookup is then not gated, "
     "and the ids of its own SBOM come from its name and version alone; "
     "a dataset's provenance says Basis: not-measured | Reason: "
@@ -131,8 +146,10 @@ FILE_UNREADABLE: Final = Message(
     advice="Tell the user which file could not be read and what the system "
     "reported, as the line says. They give the account Pitloom runs as read "
     "access to it (or close the program that holds it), or restore a damaged "
-    "copy, and generate again. Do not change permissions or ownership, or "
-    f"copy, move or replace the file, for them; {ASK_FIRST}",
+    "copy, and generate again. For a link, they restore the file it leads to or "
+    "correct the link; in a published package, its maintainers do. Do not "
+    "change permissions or ownership, or copy, move or replace the file, for "
+    f"them; {ASK_FIRST}",
     subject_key="FILE",
 )
 

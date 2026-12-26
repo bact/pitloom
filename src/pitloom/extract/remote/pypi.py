@@ -400,7 +400,7 @@ def _fetch_verified(
         RemoteSourceError: ``pypi.digest-mismatch``, or as
             :func:`~pitloom.extract.remote._http_fetch.fetch_to_file`
             (``pypi.too-large``, ``pypi.save-failed``,
-            ``pypi.download-failed``, a 404 too).
+            ``pypi.access-denied``, ``pypi.download-failed``, a 404 too).
     """
 
     policy = Policy(pypi_url.FILE_HOSTS, check_url)

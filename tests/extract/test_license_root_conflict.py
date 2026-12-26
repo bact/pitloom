@@ -54,6 +54,11 @@ def _stated(text: str | tuple[str, ...], label: str) -> StatedLicence:
             True,
         ),
         ("MIT OR", (_ISC, _MIT), True),
+        # one side states no licence
+        ("UNKNOWN", (_ISC, _MIT), False),
+        (("License :: OSI Approved",), (_BSD, _MIT), False),
+        # the same, and no list of several
+        ("MIT", ("License :: OSI Approved",), False),
     ],
 )
 def test_a_statement_beside_a_list(

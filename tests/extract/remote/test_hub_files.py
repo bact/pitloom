@@ -40,8 +40,10 @@ from pitloom.extract.remote._hub_files import (
 )
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.logging_config import CODE_ATTR
+from pitloom.messages import Message
 from pitloom.messages.files import OVER_CAP
 from pitloom.messages.network import (
+    ACCESS_DENIED,
     DOWNLOAD_FAILED,
     OFFLINE_UNUSABLE,
     URL_REFUSED,
@@ -226,13 +228,17 @@ def test_a_file_the_repository_does_not_hold_is_absent_silently(
     assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
 
 
-@pytest.mark.parametrize("status", [401, 403, 500])
+@pytest.mark.parametrize(
+    ("status", "entry"),
+    [(401, ACCESS_DENIED), (403, ACCESS_DENIED), (500, DOWNLOAD_FAILED)],
+    ids=["401", "403", "500"],
+)
 def test_a_failed_request_is_one_warning(
-    fake: FakeHub, caplog: pytest.LogCaptureFixture, status: int
+    fake: FakeHub, caplog: pytest.LogCaptureFixture, status: int, entry: Message
 ) -> None:
     fake.hub.routes[f"/{_REPO}/resolve/{_SHA}/config.json"] = Route(status=status)
     assert _read() is None
-    assert _codes(caplog) == [DOWNLOAD_FAILED.code]
+    assert _codes(caplog) == [entry.code]
     message = caplog.records[-1].getMessage()
     assert f"HTTP Error {status}" in message and message.endswith("; x not read")
 
@@ -266,6 +272,60 @@ def test_a_lying_length_over_the_cap_gates_nothing(
 def test_a_file_at_the_cap_is_read(fake: FakeHub) -> None:
     serve_in_git(fake, _REPO, "config.json", b"x" * 100, revision=_SHA, length=-1)
     assert _read(RemoteFetchPolicy(max_bytes=100)) == b"x" * 100
+
+
+def test_only_a_move_is_said_not_where_the_hub_keeps_a_file(
+    fake: FakeHub, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Every file is answered with a redirect to its storage; one to another
+    repository is a move."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    serve_in_git(fake, _REPO, "config.json", b"{}", revision=_SHA)
+    assert _read() is not None
+    assert "url-moved" not in _codes(caplog)
+    serve_in_git(fake, "new/m", "config.json", b"{}", revision=_SHA)
+    path = f"/resolve/{_SHA}/config.json"
+    fake.hub.routes[f"/{_REPO}{path}"] = redirect(f"/new/m{path}", status=307)
+    assert _read() is not None
+    assert _codes(caplog).count("url-moved") == 1
+
+
+@pytest.mark.parametrize(
+    ("url", "store"),
+    [
+        ("https://huggingface.co/api/resolve-cache/models/o/m/main/a", True),
+        ("https://huggingface.co/api/resolve-cache/models/O/M/main/a", True),
+        ("https://huggingface.co/api/resolve-cache/models/o/m2/main/a", False),
+        ("https://huggingface.co/api/resolve-cache/datasets/o/m/main/a", False),
+        ("https://us.cdn.hf.co/xet/a", True),
+        ("https://huggingface.co/new/m/resolve/main/a", False),
+        ("https://huggingface.co/o/api/resolve-cache/a", False),
+        ("https://evilcdn.hf.co/a", False),
+    ],
+    ids="cache case other dataset cdn repository cache-in-path like-cdn".split(),
+)
+def test_where_the_hub_keeps_a_file(url: str, store: bool) -> None:
+    """The files of the repository asked, not those of another."""
+    is_store = file_policy(DEFAULT_HUB_BASE, None, RemoteFetchPolicy()).is_store
+    asked = "https://huggingface.co/o/m/resolve/main/a"
+    assert is_store is not None and is_store(asked, url) is store
+
+
+@pytest.mark.parametrize(
+    ("asked", "kept"),
+    [("datasets/o/d", "datasets/o/d"), ("gpt2", "models/gpt2")],
+    ids=["dataset", "one-part"],
+)
+@pytest.mark.parametrize("root", ["", "/hub"], ids=["root", "path"])
+def test_a_hub_under_a_path_keeps_its_files_there(
+    root: str, asked: str, kept: str
+) -> None:
+    base = f"https://mirror.example{root}"
+    is_store = file_policy(base, None, RemoteFetchPolicy()).is_store
+    assert is_store is not None
+    url = f"{base}/{asked}/resolve/main/a"
+    assert is_store(url, f"{base}/api/resolve-cache/{kept}/main/a")
+    assert not is_store(url, f"{base}/x/api/resolve-cache/{kept}/main/a")
 
 
 def test_a_redirect_to_another_host_is_not_followed(

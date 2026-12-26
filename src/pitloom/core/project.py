@@ -15,7 +15,10 @@ from typing import Any, ClassVar, NamedTuple
 
 from pitloom.core import field_conflict
 from pitloom.core.claim import (
+    KIND_ARTIFACT_CONTENT,
     KIND_MANIFEST,
+    OUTCOME_FAILED,
+    REASON_FILE_UNREADABLE,
     Claim,
     SourceKind,
     SourceOutcome,
@@ -296,6 +299,10 @@ class ProjectMetadata:
     locked_dependencies_origin: LockOrigin | None = None
     provenance: dict[str, str] = field(default_factory=dict)
     files: list[ProjectFile] = field(default_factory=list)
+    #: The files of the package that could not be read, relative to the
+    #: project, set with ``files``: with one, the package has no hash (it
+    #: would be measured over the rest).
+    unread_files: tuple[str, ...] = ()
     field_conflicts: dict[str, tuple[field_conflict.FieldConflict, ...]] = field(
         default_factory=dict
     )
@@ -404,6 +411,18 @@ class ProjectMetadata:
         is the one recorded (:meth:`stated_lock_origin`); else none."""
         origin = self.stated_lock_origin()
         return () if origin is None else lock_outcomes(origin)
+
+    def payload_outcomes(self) -> tuple[SourceOutcome, ...]:
+        """The outcome of each of ``unread_files``: ``failed``, reason
+        ``file-unreadable``."""
+        return tuple(
+            SourceOutcome(
+                source=SourceRef(label=path, kind=KIND_ARTIFACT_CONTENT),
+                outcome=OUTCOME_FAILED,
+                reason=REASON_FILE_UNREADABLE,
+            )
+            for path in sorted(self.unread_files)
+        )
 
     def locked_dependencies_seed(self) -> str | None:
         """What the lock source adds to the seed of the document id

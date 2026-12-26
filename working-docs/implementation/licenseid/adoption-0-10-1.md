@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -207,7 +207,9 @@ probes, the environment and Pitloom itself; runs `main`/0.10.0,
   `LicenseRef-loom-text-` element; provenance gains `Normalized-From`,
   `Method: licenseid_resolution`, `Resolution-1 (listed_name)` and, where
   ambiguous, `Deprecated-License-Id`; one `INFO: ... read as X
-  (listed_name) [license-expression-invalid/resolved]` line each.
+  (listed_name) [license-expression-invalid/resolved]` line each (since
+  2026-12-25 none for a classifier: ruling 10 of
+  [licence-lists-as-built.md](../licence-lists-as-built.md)).
 - Site probes: mdurl, mypy_extensions, ruff and tqdm gain `MIT`;
   requests and rfc8785 `Apache-2.0`; pathspec `MPL-2.0` (#651 only).
 - Environment and self SBOM: rfc8785 and pip-audit gain a declared

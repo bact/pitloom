@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-07
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -55,7 +55,8 @@ Where the build differs from the design below:
    (`extract/remote/_http_fetch.py`) serves the JSON API and the file, and
    `deps_pypi` builds its URL with the shared `pypi_json_url()`.
 4. **The SBOM record is one provenance Annotation on the main package**, not
-   native SPDX elements (user decision, 2026-11-09): the PyPI project URL, the
+   native SPDX elements (user decision, 2026-11-09; since 2026-12-25 the
+   file's SHA-256 is also a `Hash` of the package, with no new element): the PyPI project URL, the
    file URL, the SHA-256 measured from the bytes and the declared one it
    matched (`Evidence: measured_read` / `declared`), the release version
    (pinned: `Source: PyPI JSON API | Value: 1.0.0`, plus

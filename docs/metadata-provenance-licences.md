@@ -146,9 +146,9 @@ text, and no candidate beside it.
 A record tells of the build it came from. A merge of SBOMs of one package makes
 equal records one; those of different inputs each stay, so the package may have
 several. A licence element that a merge joins with another takes its `ref`
-along. When two such builds gave one id to different licences, the merge says so
-([`fragment-conflict`](message-codes-fragment-merges.md#fragment-conflict)) and keeps the first: read the `value`
-of a candidate then, not its `ref`.
+along. When two such builds gave one id to different licences, both stay, the
+later under a new id that its `ref` follows, and the merge says so
+([`fragment-id-conflict`](message-codes-fragment-merges.md#fragment-id-conflict)).
 When a merged fragment concludes another licence, Pitloom's conclusion leaves
 the record with its relationship. A record of another author stays as it is. A record that would break a rule of its
 form, such as one of a library caller's own claim, is left out with
@@ -233,9 +233,10 @@ would drop (`Apache 2.0?`), one of several lines, and one LicenseID refuses
 because a licence is not all it holds: a stray mark (`-MIT`, `.GPL-3.0-only`,
 `MIT -`, `MIT...`), a list number (`1. MIT`, `iv. MIT`), a comment word
 (`REM MIT`) or a plus after a space (`GPLv3 +`). A reading that changed more
-than the case, white space, brackets, a zero-width character or a `+` is said
-once per value per run,
-and kept in the provenance:
+than the case, white space, brackets, a name in brackets after the id, a
+zero-width character or a `+` is said once per value per run, and kept in the
+provenance (a `License ::` classifier's name is not said: its licence is what
+the classifier means):
 
 ```text
 INFO: FIELD=project.license LICENSE='Apache2': read as Apache-2.0 (separator, version_spelling) [license-expression-invalid/resolved]
@@ -294,20 +295,22 @@ The claim of a licence records what changed:
 | Key | Meaning |
 | --- | --- |
 | `written` | The value as the source wrote it, when it was `respelled` or `expanded` (`Apache2`, `GPL-2.0+`, `UNKNOWN`). |
-| `change` | `form` when only case, white space, brackets or order changed; `respelled` for another spelling or name, a sign read as `OR`, or an invisible character dropped; `expanded` for a qualifier written out. |
-| `resolution` | A list, by place in the value as written: each licence read as another spelling or name, what it was read as and the steps (`Apache2 -> Apache-2.0 (separator, version_spelling)`). |
-| `expansion` | The same list for a qualifier written out: `GPL-2.0+ -> GPL-2.0-or-later (plus_to_or_later)`, `MIT or later -> MIT+ (stated_qualifier)`. |
+| `change` | `form` when only case, white space, brackets or order changed; `respelled` for another spelling or name, words left out (`MIT (MIT License)`), a sign read as `OR`, or an invisible character dropped; `expanded` for a qualifier written out. |
+| `resolution` | An object, its key the place of a licence in the value as written, from `"1"`: each licence read as another spelling or name, or with words left out, what it was read as and the steps (`Apache2 -> Apache-2.0 (separator, version_spelling)`). |
+| `expansion` | The same object for a qualifier written out: `GPL-2.0+ -> GPL-2.0-or-later (plus_to_or_later)`, `MIT or later -> MIT+ (stated_qualifier)`. |
 | `superseded` | A deprecated id kept as written, with the successors it could mean (`GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)`). |
 | `tool` | What read or matched it (`licenseid 0.10.5`; Pitloom for a placeholder). The name alone when its version could not be read, with a `WARNING:` ([`tool-version-unreadable`](message-codes-claims.md#tool-version-unreadable)). |
 
-In both lists a licence with no such step is an empty string, up to the last
-that has one, so that the others keep their place; in the comment its number is not used. A sign read
-as `OR` (`MIT/Apache-2.0`) belongs to no licence and is in `written` only, with
-`change: ["respelled"]`. An SBOM made before has one entry for the whole value. `MIT OR Apache2 OR gpl-2.0+` gives:
+A licence with no such step has no key in the object and no number in the
+comment. The key gives the place, not the order: the JSON sorts its keys as
+text (RFC 8785), so `"10"` stands before `"2"`; the comment is in the order
+of the numbers. A sign read as `OR` (`MIT/Apache-2.0`) belongs to no licence
+and is in `written` only, with `change: ["respelled"]`. An SBOM made before
+has one entry for the whole value. `MIT OR Apache2 OR gpl-2.0+` gives:
 
 ```text
-"resolution": ["", "Apache2 -> Apache-2.0 (separator, version_spelling)"]
-"expansion": ["", "", "gpl-2.0+ -> GPL-2.0-or-later (plus_to_or_later)"]
+"resolution": {"2": "Apache2 -> Apache-2.0 (separator, version_spelling)"}
+"expansion": {"3": "gpl-2.0+ -> GPL-2.0-or-later (plus_to_or_later)"}
 
 Resolution-2: Apache2 -> Apache-2.0 (separator, version_spelling)
 Expansion-3: gpl-2.0+ -> GPL-2.0-or-later (plus_to_or_later)
@@ -385,7 +388,8 @@ SPDX `project.license` sits beside `License ::` classifiers (PEP 639
 deprecates the classifiers, and a build tool may raise an error on both)
 keeps the expression and drops the classifiers, with one `WARNING:`
 (`an SPDX license expression and License :: classifiers both state a
-licence`, `license-conflict`). So a directory, its sdist, its wheel and
+licence`, `license-conflict`; when they certainly name another licence, a line of the
+same code that names the expression and those classifiers). So a directory, its sdist, its wheel and
 the build hook record the same declared licence, except a licence file or text
 that Pitloom identifies as a listed licence: each records its id. A directory, an sdist and
 the build hook read the licence files too (a wheel only through
@@ -434,7 +438,7 @@ dependency (`Technique: copyright-lines`).
 
 When no file holds a notice, the copyright text is `NOASSERTION`, with no
 provenance: Pitloom does not say the package has none (`NONE`). A licence
-file that exists but cannot be read, is over the 256 KiB cap, or resolves
+file that exists but cannot be read (a dangling link too), is over the 256 KiB cap, or resolves
 outside the project directory (a symlink out of it) or, for a dependency,
 outside its `.dist-info` (a `RECORD` entry with `..`), is skipped with a
 `WARNING:` naming it.

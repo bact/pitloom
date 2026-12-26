@@ -191,15 +191,15 @@ LICENSE_CUSTOM_TEXT: Final = Message(
     since=_SINCE,
 )
 
-#: A licence file that is a pointer, in a checkout.
+#: The project's own licence file that is a pointer, in a checkout.
 LICENSE_LFS_LINE: Final = Line(
-    level="INFO",
+    level="WARNING",
     template="FILE=%(file)s: Git LFS pointer, not the licence text; no licence "
     "read from it; run 'git lfs pull' and generate again",
 )
 #: The same in a Git URL's temporary clone.
 LICENSE_LFS_CLONE_LINE: Final = Line(
-    level="INFO",
+    level="WARNING",
     template="FILE=%(file)s: Git LFS pointer, not the licence text; no licence "
     "read from it; clone with git lfs, then run on the directory",
 )
@@ -214,9 +214,9 @@ LICENSE_LFS_POINTER: Final = Message(
     condition="lfs-pointer",
     lines=(LICENSE_LFS_LINE, LICENSE_LFS_CLONE_LINE, LICENSE_LFS_SHIPPED_LINE),
     summary="A licence file at the root of the project (LICENSE, CITATION.cff) "
-    "is a Git LFS pointer, so its text is not in the checkout. Or an sdist, or an "
-    "installed dependency (said with -v only), was shipped with one: the "
-    'line then ends at "no licence read from it".',
+    "is a Git LFS pointer, so its text is not in the checkout: a WARNING. Or an "
+    "sdist, or an installed dependency (said with -v only), was shipped with "
+    'one: an INFO, which ends at "no licence read from it".',
     did="Read no licence and no copyright notice from it; the other sources "
     "of the licence decide. Said once per file per process.",
     effect="weaker",

@@ -31,10 +31,10 @@ from pitloom.core import wheel_dist_info
 from pitloom.core.archive_member_names import normalize_member_name, zip_file_members
 from pitloom.core.wheel_dist_info import (
     open_wheel_zip,
-    read_metadata_headers,
     resolve_own_dist_info,
     wheel_members,
 )
+from pitloom.core.wheel_metadata import read_metadata_headers
 from pitloom.messages.wheels import (
     DIST_INFO_NONE,
     DIST_INFO_NOT_A_WHEEL_NAME,
@@ -181,7 +181,7 @@ def _stream(data: bytes, chunk: int) -> Any:
         # Whitespace alone is a continuation line, not the end of the headers.
         (b"A: 1\n \nB: 2\n\n", b"A: 1\n \nB: 2\n"),
         (b"", b""),
-        (b"\nA: 1\n", b""),
+        (b"\nA: 1\n", b"\n"),
     ],
     ids=["lf", "crlf", "cr", "lf-crlf", "no-blank", "whitespace", "empty", "leading"],
 )

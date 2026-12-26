@@ -452,7 +452,8 @@ _GENERAL: Final[Mapping[str, Field]] = MappingProxyType(
             "why a redirect or an HF_ENDPOINT was refused, a file skipped, a "
             "release yanked (`no reason given` when PyPI gives none), or a Git "
             "URL could not be checked for a redirect (`HTTP 404`, `no answer "
-            "in time`, an exception's class name); on one line, in quotes, "
+            "in time`, an exception's class name), or what is wrong with the "
+            "metadata of an installed package (`not UTF-8`); on one line, in quotes, "
             "escaped, when it holds a control character",
             free=True,
         ),

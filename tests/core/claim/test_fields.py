@@ -61,8 +61,8 @@ _FULL = Claim(
     rule="r",
     value="v",
     note="line\nbreak",
-    resolutions=("a", "b"),
-    expansions=("e",),
+    resolutions=((1, "a"), (10, "b")),
+    expansions=((2, "e"),),
 )
 _CLAIMS = {
     "full": _FULL,
@@ -137,12 +137,11 @@ _BAD_RECORDS: dict[str, tuple[dict[str, Any], list[tuple[str, str]], Claim]] = {
         Claim(field="f"),
     ),
     "not-a-string": (
-        {"basis": 3, "note": ["n"], "resolution": "r", "expansion": [1]},
+        {"basis": 3, "note": ["n"], "expansion": {"1": 1}},
         [
             ("value-not-string", "basis"),
             ("value-not-string", "note"),
-            ("value-not-string", "resolution"),
-            ("value-not-string", "expansion"),
+            ("value-not-string", "expansion[0]"),
         ],
         Claim(field="f"),
     ),

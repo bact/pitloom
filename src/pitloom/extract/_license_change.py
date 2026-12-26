@@ -33,6 +33,7 @@ from typing import Final
 from licenseid.resolvertypes import LEXICAL_KINDS
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.numbered_keys import NumberedValues
 from pitloom.core.legacy_licence_entry import (
     ChangeFacets,
     LicenceForm,
@@ -55,6 +56,16 @@ ValueChange = ChangeFacets
 
 NO_CHANGE: Final = ValueChange()
 
+#: The steps that no claim lists: another case of the letters, or another
+#: order. Each other step of a licence LicenseID decided is listed, those it
+#: classes as form too (``trailing_name``: the ``(MIT)`` of ``MIT License
+#: (MIT)``).
+_UNLISTED: Final = frozenset({"id_case", "operator_case", "reorder"})
+
+#: The steps that leave words out: the value as written says more than the one
+#: recorded, so they are no matter of form.
+_LEAVE_OUT: Final = frozenset({"trailing_name", "trove_path"})
+
 #: The separator of the deprecated ids of one value.
 _SEVERAL: Final = "; "
 
@@ -74,23 +85,30 @@ def _drops_invisible(written: str, value: str) -> bool:
     return any(c not in value and unicodedata.category(c) == "Cf" for c in written)
 
 
+def _is_reread(operand: ResolvedOperand) -> bool:
+    """Whether LicenseID decided *operand* beyond its form, or left out words
+    of it (``MIT (MIT License)``)."""
+    return operand.decided or not _LEAVE_OUT.isdisjoint(operand.steps)
+
+
 def _decided_kinds(operand: ResolvedOperand) -> tuple[str, ...]:
-    """The kinds of the steps by which LicenseID decided *operand* beyond
-    its form, those of form alone (``id_case``) left out; its category when
-    it names no other; none for one it did not decide."""
-    if not operand.decided:
+    """The kinds of the steps by which LicenseID read *operand*, case and
+    order (:data:`_UNLISTED`) left out; its category when it names no other;
+    none for one of which only the form differs (:func:`_is_reread`)."""
+    if not _is_reread(operand):
         return ()
-    kinds = tuple(kind for kind in operand.steps if kind not in LEXICAL_KINDS)
+    kinds = tuple(kind for kind in operand.steps if kind not in _UNLISTED)
     return kinds or (operand.category,)
 
 
 def _is_decided(resolved: DeclaredResolution) -> bool:
     """Whether a step of *resolved*, of the whole, of an operand or of a sign
-    between two, is beyond form. The category of the whole does not tell:
-    that of a deprecated id kept as written outweighs a sign or a new name."""
+    between two, is beyond form or left words out. The category of the whole
+    does not tell: that of a deprecated id kept as written outweighs a sign or
+    a new name."""
     return (
         resolved.decided
-        or any(operand.decided for operand in resolved.operands)
+        or any(map(_is_reread, resolved.operands))
         or any(kind not in LEXICAL_KINDS for kind in resolved.steps)
     )
 
@@ -98,17 +116,14 @@ def _is_decided(resolved: DeclaredResolution) -> bool:
 def _steps(
     operands: Sequence[ResolvedOperand],
     kinds_of: Callable[[ResolvedOperand], tuple[str, ...]],
-) -> tuple[str, ...]:
+) -> NumberedValues:
     """``<written> -> <expression> (<kinds>)`` for each of *operands* that
-    has *kinds_of* it, at its place as written: empty for one before the
-    last that has none."""
-    found: list[str] = []
-    for place, operand in enumerate(operands):
-        if kinds := kinds_of(operand):
-            found += [""] * (place - len(found))
-            steps = ", ".join(kinds)
-            found.append(f"{operand.written} -> {operand.expression} ({steps})")
-    return tuple(found)
+    has *kinds_of* it, with its place as written, from 1."""
+    return tuple(
+        (place, f"{operand.written} -> {operand.expression} ({', '.join(kinds)})")
+        for place, operand in enumerate(operands, start=1)
+        if (kinds := kinds_of(operand))
+    )
 
 
 def value_change(
@@ -116,12 +131,12 @@ def value_change(
 ) -> ValueChange:
     """The facets of *value*, read from *written* as *resolved* says:
     ``respelled`` when LicenseID decided the whole, an operand or a sign
-    between two (``GPL-2.0/MIT``) beyond form, or dropped an invisible
-    character, ``expanded`` for a
+    between two (``GPL-2.0/MIT``) beyond form, or left out words or an
+    invisible character, ``expanded`` for a
     qualifier, each with *written* and the tool (*tool*, else the
     resolver's own); ``form`` alone, with no written value, when only the
     form differs; no change when *written* is *value*. Each operand
-    LicenseID decided is the ``Resolution-<n>`` of its place in *written*,
+    LicenseID re-read is the ``Resolution-<n>`` of its place in *written*,
     each with a qualifier the ``Expansion-<n>`` (:func:`_steps`)."""
     kinds: tuple[cm.ChangeKind, ...] = ()
     if _is_decided(resolved) or _drops_invisible(written, value):
@@ -146,16 +161,16 @@ def value_change(
 
 def _whole_value(
     written: str, value: str, resolved: DeclaredResolution
-) -> tuple[tuple[str, ...], tuple[str, ...]]:
+) -> tuple[NumberedValues, NumberedValues]:
     """The one ``Resolution-1`` (``<written> -> <value> (<steps>)``) and the
     one ``Expansion-1`` (the kinds) of today's entry of *value*."""
-    resolutions: tuple[str, ...] = ()
+    resolutions: NumberedValues = ()
     if resolved.decided:
         steps = ", ".join(resolved.steps) or resolved.category
-        resolutions = (f"{written} -> {value} ({steps})",)
-    expansions: tuple[str, ...] = ()
+        resolutions = ((1, f"{written} -> {value} ({steps})"),)
+    expansions: NumberedValues = ()
     if resolved.expansions:
-        expansions = (", ".join(resolved.expansions),)
+        expansions = ((1, ", ".join(resolved.expansions)),)
     return resolutions, expansions
 
 

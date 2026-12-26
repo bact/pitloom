@@ -3,20 +3,28 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Comparing the file hashes an SBOM given to embed states with the files of
-the wheel it is embedded in.
+"""Comparing the hashes an SBOM given to embed states with the wheel it is
+embedded in, and with its files.
 
 See also: :mod:`pitloom._sbom_format` (the name and version cross-check).
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
-from typing import Any
+from typing import Any, Final
 
 from pitloom._sbom_document import sbom_graph
+from pitloom._sbom_format import extract_spdx3_subject_identity
+from pitloom.core.hash_comments import (
+    ARCHIVE_HASH_COMMENT,
+    PAYLOAD_ROOT_COMMENT,
+)
 from pitloom.core.path_below import nfc
 from pitloom.core.project import ProjectFile
+
+_SHA256: Final = re.compile("[0-9a-fA-F]{64}")
 
 
 def _stated_hashes(element: dict[str, Any]) -> list[tuple[str, str]]:
@@ -31,6 +39,29 @@ def _stated_hashes(element: dict[str, Any]) -> list[tuple[str, str]]:
         if algorithm in ("sha256", "sha512") and isinstance(digest, str):
             found.append((algorithm, digest.lower()))
     return found
+
+
+def wheel_hash_before_embed(sbom: bytes, digest: str) -> str | None:
+    """The SHA-256 of the wheel file that *sbom*, about to be embedded in it,
+    states: *digest*, the file's own, anywhere in an SBOM of any format, else
+    the archive hash of the one package the SBOM is about, as Pitloom writes it
+    (of an earlier embed, or of another build). ``None`` for neither, and for an
+    sdist's, which has no Merkle root before it (nor has that of a wheel with no
+    payload file). The embed changes the file, so no such hash is the wheel's
+    afterwards."""
+    if digest.encode("ascii") in sbom.lower():
+        return digest
+    subject = extract_spdx3_subject_identity(sbom)
+    used = (subject.element or {}).get("verifiedUsing") if subject else None
+    stated = {
+        str(item.get("comment")): item.get("hashValue")
+        for item in (used if isinstance(used, list) else [])
+        if isinstance(item, dict) and item.get("algorithm") == "sha256"
+    }
+    found = stated.get(ARCHIVE_HASH_COMMENT)
+    if PAYLOAD_ROOT_COMMENT not in stated or not isinstance(found, str):
+        return None
+    return found if _SHA256.fullmatch(found) else None
 
 
 def _file_hashes(file: ProjectFile) -> dict[str, set[str | None]]:
