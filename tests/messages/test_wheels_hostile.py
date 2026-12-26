@@ -107,6 +107,10 @@ def test_a_member_line_prints_one_safe_line_for_a_hostile_name(
     done = run_cli(monkeypatch, capsys, command, wheel, *extra)
     assert done.status == 0
     code = "archive-member-unsafe" if kind == "unsafe" else "archive-member-invalid"
+    if name == _NAMES["credential"] and kind == "normalised":
+        # The file and its folder are in the SBOM under that name.
+        for _ in range(2):
+            _one_safe_line(done.err.pop(), "credentials-unsafe/written")
     line = _only(done, code, cut=name == _NAMES["long"])
     assert line.startswith(f"WARNING: ARCHIVE='{WHEEL_FILE}' ENTRY='")
 

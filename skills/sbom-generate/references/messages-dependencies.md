@@ -256,6 +256,8 @@ values pages.
   WARNING: dependency <dependency>: not a PEP 508 requirement; locked version <version> used unchecked [requirement-invalid]
   ```
 
+- **Since**: 0.25.0; lines 10-11: 0.26.0
+
 ### `requirement-unusable`
 
 - **Level**: WARNING.

@@ -94,6 +94,7 @@ NAMELESS_LINE: Final = Line(
     level="WARNING",
     template=f"dependency %(dependency)s: {_NOT_PEP_508} and names no package; "
     "not in the SBOM",
+    since="0.26.0",
 )
 #: A dependency whose version or marker holds a URL with a credential, met
 #: while assembling the document.
@@ -101,6 +102,7 @@ WITH_CREDENTIAL_LINE: Final = Line(
     level="WARNING",
     template="dependency %(dependency)s: its version or marker holds a URL with a "
     "credential; recorded as required, by its name alone",
+    since="0.26.0",
 )
 #: A dependency that is not PEP 508, given a locked version.
 LOCKED_UNCHECKED_LINE: Final = Line(
