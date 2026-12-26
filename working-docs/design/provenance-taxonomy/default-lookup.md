@@ -66,7 +66,7 @@ earlier ruling:
    O-16 (`applies_to`), RR-4 and O-18 (every record carries its scope).
    That a record without a scope is not read is built (the check), not
    O-18's words. Built, in the merge only
-   (`assemble/spdx3/_run_record_merge.py`, `_reach`): the element's
+   (`assemble/spdx3/_run_record_open.py`, `reached_by`): the element's
    SPDX 3 class must equal the class a word names (`APPLIES_TO_TYPES`
    in `_run_record.py`; an exact name, so `package` does not reach an
    `ai_AIPackage`), and its id must be listed in `scope.element` or be
@@ -83,8 +83,8 @@ earlier ruling:
 A reader of a plain, unmerged SBOM reads the scope from the record; it
 never guesses it from the spelling of an id (RR-4, ruled). Built:
 `add_run_record` (`_run_record.py`, `scope_of`) writes
-`scope.namespace` (the document's id) only when an element of the hash
-default's kinds (a file or a model) lies under it, and lists such
+`scope.namespace` (the document's id) only when an element of a
+default's kinds lies under it, and lists such
 elements outside it by id in `scope.element` (an ID registry's ids);
 with neither, the scope is
 `{}` and reaches nothing.
@@ -106,9 +106,17 @@ with neither, the scope is
   other than the root's gets its entry written out". Built, not ruled
   ("RR-3, as built", PR 2.3b): a default reaches a field only if its
   value came from the run that wrote the record; an element whose
-  hashes a fold changed leaves every scope, and the hashes a default
-  stood for get their entry written out, for `verified_using` only
-  (`assemble/spdx3/_run_record_write_out.py`).
+  hashes a fold changed, or that gained a composed identifier from a run
+  whose default does not cover it, leaves every scope, and each value a
+  default stood for gets its entry written out: the hashes, and since PR
+  9.5b `package_url` and `extra_data.hf.url`
+  (`assemble/spdx3/_run_record_write_out.py`). An entry written out for a
+  composed identifier that a later fold does not keep is taken out again
+  (`drop_written_out`).
+- Built (PR 9.5b): `extra_data.hf.url` is of the model read from the Hub
+  alone. A base-model stub lies in the scope too, but its reference
+  (comment `Base model repository`) is no `extra_data.hf.url`: the value
+  is told by the reference, not by the element's type.
 
 ## 4. What may be a default
 
