@@ -188,14 +188,14 @@ loom model Qwen/Qwen3-235B-A22B   # bare model ID also works
 A bare ID (`owner/name`) is read as one only when no local path of that name
 exists. A model the Hub does not know, or a private one asked for without a
 token, is an `ERROR:` with no SBOM and exit 1 (`input-not-found/hub`; set
-`HF_TOKEN` or run `hf auth login` for a private model); a gated model, a
-timeout or a server error leaves the file out with a `WARNING:`. A URL of a
-one-part id, or a page of one (`https://hf.co/gpt2`,
+`HF_TOKEN` or run `hf auth login` for a private model), and so is an ID that
+reads as a path (`acme/model.gguf`, or its first part a directory here) when the
+Hub gives no usable answer (offline, a timeout, an error status): give the
+model's URL. Another ID only loses what was not read, with a `WARNING:`. A URL of a one-part id, or a page of one (`https://hf.co/gpt2`,
 `https://hf.co/gpt2/tree/main`), names no owner: the Hub moved such models
-under one (`openai-community/gpt2`), so it is refused before any request
-(`hf-url-invalid`); give `owner/name`. A Hub URL with a `.` or `..` path part
-is refused the same way. See
-[Hugging Face Hub models](ai-model-formats-hugging-face.md#hugging-face-hub-models).
+under one, so it is refused before any request (`hf-url-invalid`), as is a Hub
+URL with a `.` or `..` path part. See [Hugging Face Hub
+models](ai-model-formats-hugging-face.md#hugging-face-hub-models).
 
 A Hugging Face **Space**, **dataset** or **kernel** is a Git repository, not a
 model: give its URL to `loom project` ([SBOM from a Git URL](git-urls.md)), or

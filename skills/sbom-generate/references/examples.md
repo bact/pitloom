@@ -163,9 +163,10 @@ read as `owner/name`); a one-part id's URL (`https://huggingface.co/gpt2`) names
 no owner and is refused (`hf-url-invalid`): relay its advice to give
 `owner/name`. An id or URL the Hub knows no model for (a private model read without
 a token answers the same) is one `ERROR: ... [input-not-found/hub]`, no SBOM,
-exit 1: relay its `HF_TOKEN`/`hf auth login` advice; never sign in for the
-user. A gated model is read; a file it holds without access, a timeout or a
-server failure only warns.
+exit 1: relay the line's advice (`HF_TOKEN`/`hf auth login`; or, for an id that
+reads as a path while the Hub gave no usable answer, check the path or give the
+URL); never sign in for the user. A gated model is read; a file it holds without
+access, a timeout or a server failure only warns.
 
 ## Deployed SBOM, currently installed environment
 

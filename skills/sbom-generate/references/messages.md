@@ -85,9 +85,9 @@ the table of prefixes.
 - [Model Provenance Kit findings](messages-provenance-match.md):
   `base-model-ambiguous`, `base-model-conflict`, `model-config-conflict`,
   `provenance-report-malformed`
-- [Targets](messages-targets.md): `config-unsafe`, `config-unsafe/build-code`,
-  `hf-url-invalid`, `input-not-found`, `input-not-found/fragment`,
-  `input-not-found/hub`, `input-not-found/project-model`, `project-not-found`,
+- [Targets](messages-targets.md): `hf-url-invalid`, `input-not-found`,
+  `input-not-found/fragment`, `input-not-found/hub`,
+  `input-not-found/project-model`, `project-not-found`,
   `project-not-found/model-files`, `project-or-model-not-found`,
   `target-ambiguous`, `target-ambiguous/git-page`, `target-ambiguous/hf-url`,
   `target-ambiguous/hf-url-path`, `target-wrong-format`
@@ -95,8 +95,8 @@ the table of prefixes.
   `option-missing`, `option-missing/project-dir`, `option-no-effect`,
   `sbom-name-invalid`
 - [Configuration](messages-config.md): `config-invalid`, `config-malformed`,
-  `config-moved`, `config-unknown-key`, `datetime-unpinned`,
-  `source-date-epoch-invalid`
+  `config-moved`, `config-unknown-key`, `config-unsafe`,
+  `config-unsafe/build-code`, `datetime-unpinned`, `source-date-epoch-invalid`
 - [Project metadata](messages-metadata.md): `dynamic-field-needs-build`,
   `dynamic-field-unusable`, `installed-metadata-ambiguous`,
   `installed-metadata-unusable`, `installed-metadata-unusable/package`,
@@ -137,12 +137,13 @@ the table of prefixes.
   `release-file-not-found`, `release-file-not-found/compatible-wheel`,
   `release-file-not-found/sdist`, `release-not-found`, `release-unpinned`,
   `release-unpinned/prerelease`, `release-unpinned/yanked`, `release-unusable`
-- [Network](messages-network.md): `download-network-failed`, `download-timeout`,
-  `hub-response-invalid`, `hub-revision-unpinned`, `hub-revision-unpinned/url`,
-  `offline-unusable`, `query-no-effect`, `url-moved`, `url-moved/hf-endpoint`,
-  `url-moved/hub-id`, `url-moved/hub-id-case`, `url-unsafe`,
-  `url-unsafe/hf-endpoint`, `url-unsafe/host-spelling`,
-  `validation-network-failed`, `validation-network-failed/replaced`
+- [Network](messages-network.md): `access-denied`, `download-network-failed`,
+  `download-timeout`, `hub-response-invalid`, `hub-revision-unpinned`,
+  `hub-revision-unpinned/url`, `offline-unusable`, `query-no-effect`,
+  `url-moved`, `url-moved/hf-endpoint`, `url-moved/hub-id`,
+  `url-moved/hub-id-case`, `url-unsafe`, `url-unsafe/hf-endpoint`,
+  `url-unsafe/host-spelling`, `validation-network-failed`,
+  `validation-network-failed/replaced`
 - [Git URLs](messages-git.md): `git-filter-unusable`, `git-link-unsafe`,
   `git-missing`, `git-redirect-unusable`, `git-ref-not-found`,
   `git-repository-unusable`, `git-repository-unusable/empty`,

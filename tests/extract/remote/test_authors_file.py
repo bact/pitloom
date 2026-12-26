@@ -251,7 +251,8 @@ def test_a_failed_fetch_is_one_coded_warning(
     host.routes[_PATH] = route
     assert _fetch() == AuthorsText(None, failure=reason)
     ((code, line),) = _said(caplog)
-    assert code == _FAILED
+    denied = reason == cm.REASON_ACCESS_DENIED
+    assert code == ("access-denied" if denied else _FAILED)
     assert "\n" not in line and "\x1b" not in line
 
 

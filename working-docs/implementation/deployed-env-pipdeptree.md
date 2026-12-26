@@ -64,8 +64,10 @@ saw it.
   it. Not chosen: `PYTHONSAFEPATH` (Python 3.11 and later), `-I` (hides the
   user site and `PYTHONPATH`), a bootstrap that cleans `sys.path` (an empty
   `PYTHONPATH` entry has run a `sitecustomize.py`, on 3.10 an `os.py`, before
-  it starts). That entry is taken out too, and relative ones made absolute.
-- **One environment for the list and the details** (#000). With `VIRTUAL_ENV`,
+  it starts). An empty or `.` entry is taken out too, and relative paths are
+  made absolute; one that names the directory in full is the user's choice and
+  stays, as its packages are listed from any other directory.
+- **One environment for the list and the details** (#951). With `VIRTUAL_ENV`,
   else `CONDA_PREFIX`, set, pipdeptree describes that environment (4.2.3 and
   4.2.23 alike; a `VIRTUAL_ENV` that does not exist is passed over), while
   licence, author and files came from `importlib.metadata` in Pitloom's own:

@@ -45,6 +45,7 @@ from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.messages.build import TEMP_DIR_UNUSABLE
 from pitloom.messages.files import OVER_CAP
 from pitloom.messages.network import (
+    ACCESS_DENIED,
     DOWNLOAD_FAILED,
     DOWNLOAD_TIMEOUT,
     URL_REFUSED,
@@ -211,18 +212,12 @@ def test_the_first_url_must_be_on_the_policy(fake: FakePypi) -> None:
         (Route(body=b"{nope"), JSON_MALFORMED.code),
         (Route(body=b"[1]"), JSON_MALFORMED.code),
         (Route(status=500), DOWNLOAD_FAILED.code),
+        (Route(status=401), ACCESS_DENIED.code),
+        (Route(status=403), ACCESS_DENIED.code),
         (Route(status=301), DOWNLOAD_FAILED.code),
     ],
-    ids=[
-        "over-no-length",
-        "over-with-length",
-        "length-lies-high",
-        "nesting",
-        "not-json",
-        "not-object",
-        "status-500",
-        "redirect-no-location",
-    ],
+    ids="over-no-length over-with-length length-lies-high nesting not-json "
+    "not-object status-500 status-401 status-403 redirect-no-location".split(),
 )
 def test_a_json_answer_that_cannot_be_read(
     fake: FakePypi, route: Route, code: str

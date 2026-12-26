@@ -16,6 +16,7 @@ import logging
 import urllib.error
 from typing import Any
 
+from pitloom.core.http_status import is_denied
 from pitloom.core.internal_error import InternalError
 from pitloom.extract.remote._http_watch import Watch
 from pitloom.extract.remote.errors import RemoteSourceError
@@ -29,6 +30,8 @@ from pitloom.messages import (
 )
 from pitloom.messages.files import OVER_CAP
 from pitloom.messages.network import (
+    ACCESS_DENIED,
+    ACCESS_DENIED_LINE,
     DOWNLOAD_FAILED,
     DOWNLOAD_FAILED_LINE,
     DOWNLOAD_TIMEOUT,
@@ -130,10 +133,19 @@ def failed_error(
     url: str, failure: BaseException, watch: Watch, route: str
 ) -> RemoteSourceError:
     """The error for *failure* while fetching *url*: a timeout when the
-    deadline passed or a socket timed out, else a failed download."""
+    deadline passed or a socket timed out, access denied for an HTTP 401
+    or 403, else a failed download."""
     reason = getattr(failure, "reason", failure)
     if watch.fired.is_set() or isinstance(reason, TimeoutError):
         return timeout_error(url, watch, route)
+    if is_denied(failure):
+        return remote_error(
+            f"{route}.access-denied",
+            ACCESS_DENIED,
+            ACCESS_DENIED_LINE,
+            url=shown_url(url),
+            failure=failure,
+        )
     return remote_error(
         f"{route}.download-failed",
         DOWNLOAD_FAILED,

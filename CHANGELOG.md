@@ -526,10 +526,19 @@ and this project adheres to
   stops the SBOM; the file has a `[file-unreadable]` `WARNING:` ([#939])
 - A merge keeps apart two licences of one id; a package got the licence of
   another SBOM ([#941])
+- A mistyped path such as `weights/x.gguf` is refused when the Hugging Face Hub
+  gives no usable answer, no longer written as a Hub model of that name ([#950])
+- HTTP 401 and 403 are `[access-denied]` (`<route>.access-denied` in the library),
+  no longer `[download-network-failed]` ([#950])
+- A project whose file could not be read gets no package hash (it was over the
+  other files), a source outcome for the file and a document id of its own ([#950])
+- A Hub API answer that could not be read leaves a source outcome ([#950])
+- A Hub file's redirect to its own storage is no longer said (`[url-moved]`) ([#950])
 - `loom env` with another environment active reads each package's licence, author
-  and files there, not in Pitloom's own; an `INFO:` line says so ([#000])
+  and files there, not in Pitloom's own; an `INFO:` line says so ([#951])
 - `loom env`, a Git URL and the Action no longer run a Python module, or a
-  program named in Git settings, of the current directory ([#000])
+  program Git settings name, of the current directory (unless it is named in
+  full in `PYTHONPATH`) ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -664,9 +673,10 @@ and this project adheres to
 [#936]: https://github.com/bact/pitloom/pull/936
 [#937]: https://github.com/bact/pitloom/pull/937
 [#939]: https://github.com/bact/pitloom/pull/939
-[#000]: https://github.com/bact/pitloom/pull/000
 [#941]: https://github.com/bact/pitloom/pull/941
 [#945]: https://github.com/bact/pitloom/pull/945
+[#950]: https://github.com/bact/pitloom/pull/950
+[#951]: https://github.com/bact/pitloom/pull/951
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

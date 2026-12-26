@@ -206,6 +206,7 @@ subject or action differs (`messages/_remote_fetch.py`, moved out of
 | :-------- | :----- | :-- | :--- | :----------- |
 | over the cap | `over-cap` | `CLONE_LINE` (`git.too-large`) | `DOWNLOAD_LINE` (`pypi.too-large`) | `KEY_LINE` `WARNING:` |
 | request failed | `download-network-failed` | `git <command> failed: <error>; nothing fetched` | `URL=<url>: <failure>; not read` | the same, `WARNING:`, `; <outcome>` |
+| access denied (HTTP 401, 403) | `access-denied` | -- (git says it: `git-repository-unusable`) | `URL=<url>: access denied: <failure>; not read` | the same, `WARNING:`, `; <outcome>` |
 | timeout | `download-timeout` | `git <command> did not finish within <seconds> seconds; stopped` | `URL=...: no complete answer within ...; not read` | the same, `WARNING:` |
 | offline | `offline-unusable` (new) | `URL=<url>: network access is forbidden (offline mode); nothing fetched` | the same | the same (`ERROR`); `WARNING:` under `HF_HUB_OFFLINE` |
 

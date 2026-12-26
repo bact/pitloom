@@ -24,12 +24,10 @@ from __future__ import annotations
 import codecs
 import logging
 import re
-import urllib.error
 from typing import Final, NamedTuple
 from urllib.parse import unquote, urlsplit
 
 from pitloom.core import claim as cm
-from pitloom.core.http_status import DENIED_STATUSES
 from pitloom.extract.remote._http_errors import (
     NotFoundError,
     remote_error,
@@ -71,6 +69,7 @@ _HTML_TAG: Final = re.compile(
 #: The reason behind the last part of an error's code; any other part is
 #: ``download-network-failed``.
 _REASONS: Final = {
+    "access-denied": cm.REASON_ACCESS_DENIED,
     "url-refused": cm.REASON_ADDRESS_REFUSED,
     "download-timeout": cm.REASON_DOWNLOAD_TIMEOUT,
 }
@@ -124,9 +123,6 @@ def _failure_reason(error: RemoteSourceError) -> str:
     """The claim model's reason for *error*: ``access-denied`` for HTTP 401
     or 403, ``address-refused`` for a redirect not followed,
     ``download-timeout``, else ``download-network-failed``."""
-    status = error.__cause__
-    if isinstance(status, urllib.error.HTTPError) and status.code in DENIED_STATUSES:
-        return cm.REASON_ACCESS_DENIED
     part = error.code.rpartition(".")[2]
     return _REASONS.get(part, cm.REASON_DOWNLOAD_NETWORK_FAILED)
 
