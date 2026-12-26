@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-05
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -401,7 +401,8 @@ and takes `unusable` from the closed vocabulary (no word says "forbidden"). See
   the `strerror`, so a temporary file's name never shows (the old line
   could print `.reg.json.<hex>.tmp` from `os.replace`).
 - `WARNING` twins (same template): every `ERROR` line of
-  `registry-malformed`, `-unknown-key`, `-wrong-format`, `-unusable`
+  `registry-malformed` (but the mint refusal: no run mints after its SBOM is
+  built), `-unknown-key`, `-wrong-format`, `-unusable`
   (built by `warning_twins`), both `json-malformed` lines, and, found by
   the save tests, `input-not-found`'s `<input> not found: <path>` (and its
   `is not a file` line: a registry deleted mid-run) and `over-cap`'s JSON
@@ -413,7 +414,8 @@ and takes `unusable` from the closed vocabulary (no word says "forbidden"). See
 - `registry-file-missing` (`missing`, actor `caller`): `ID registry: no
   file to save to; the ids this run added are not saved`, for an
   `IdRegistry` with no path (`warn_no_registry_path` keeps its name and
-  callers).
+  callers), when the run would change the registry (`_sync_registry` harvests
+  into a copy to tell).
 - `registry-conflict/file-set` (topic `id-registry-ids`, with its
   family): `ID registry: FILE=<file>: inside the project's file set; left
   out of it` and `... inside dataset directory <dir>; left out of its

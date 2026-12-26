@@ -134,11 +134,14 @@ def _in_comment(comment: str) -> set[tuple[str, ...]]:
 
 
 def _mirrored(facts: Facts) -> Iterator[Difference]:
+    """The claims of each element's comment and record that are not in both. A
+    ``dataset.<name>`` of a model's enrichment record is a dataset's, whose
+    own comment states it."""
     for name, one in facts.elements.items():
         record = {
             (field, *(str(claim.get(key.lower()) or "") for key in _KEYS))
             for field, claim in claims_of(facts, name)
-            if "basis" in claim
+            if "basis" in claim and not field.startswith("dataset.")
         }
         comment = _in_comment(str(one.get("comment", "")))
         for said in sorted(record - comment):

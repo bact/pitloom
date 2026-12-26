@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess  # nosec B404
 import sys
@@ -194,6 +195,20 @@ def _prepare(scenario: Scenario, surface: str, folder: Path, env: Any) -> None:
             raise RuntimeError(f"no SBOM of the project for its id: {said[-300:]}")
         write_root_fragment(folder, scenario.input, root_id(base.read_text("utf-8")))
         base.unlink()
+    _before(scenario, folder, env)
+
+
+def _before(scenario: Scenario, folder: Path, env: dict[str, str]) -> None:
+    """Run each command of ``before`` in *folder*; what it says and writes
+    besides its files is not judged."""
+    for text in scenario.before:
+        words = shlex.split(text)
+        surface = "library" if words[0] == "script" else "cli"
+        given = {"words": words, "library": {}, "stand_in": {}}
+        done = _start(_driver(surface, given), folder, env)
+        if done.returncode:
+            said = done.stderr.decode("utf-8", "replace").strip()
+            raise RuntimeError(f"before: {text}: {said[-300:]}")
 
 
 def _sbom(folder: Path, surface: str) -> str | None:

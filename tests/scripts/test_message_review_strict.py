@@ -362,3 +362,27 @@ def test_a_run_that_breaks_does_not_end_the_review(
     assert ("b", "line-unexpected:ERROR:input-not-found") in keys
     mr.report.write(tmp_path, [broken, good], runs, judged, [])
     assert "crash:setup" in (tmp_path / "report.md").read_text(encoding="utf-8")
+
+
+def test_a_script_finds_what_before_wrote(mr: SimpleNamespace, tmp_path: Path) -> None:
+    """``before`` runs first, in the same folder; one that fails breaks the
+    run."""
+    files = {
+        "a.py": "open('made', 'w').close()\n",
+        "b.py": "open('made').close()\n",
+        "c.py": "raise SystemExit(3)\n",
+    }
+    made = [
+        _scenario(
+            mr,
+            id=name,
+            run="script b.py",
+            on=["library"],
+            before=[f"script {name}.py"],
+            input={"files": files},
+        )
+        for name in ("a", "c")
+    ]
+    good, broken = mr.run.run_all(made, tmp_path / "work", 1, ("library",))
+    assert (good.exit, good.broken, good.raised) == (0, "", None)
+    assert "before: script c.py" in broken.broken

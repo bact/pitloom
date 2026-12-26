@@ -160,6 +160,7 @@ $defs:
       problem: {$ref: "#/$defs/text"}
       docs: {$ref: "#/$defs/texts"}
       run: {$ref: "#/$defs/text"}
+      before: {$ref: "#/$defs/texts"}
       on: {$ref: "#/$defs/surfaces"}
       input: {$ref: "#/$defs/input"}
       library: {type: object, minProperties: 1}

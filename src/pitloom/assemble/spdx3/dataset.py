@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 from collections.abc import Sequence
 
@@ -33,7 +34,12 @@ from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim.entry import entry_claims
 from pitloom.core.dataset_merge import dataset_model, merge_dataset_references
-from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
+from pitloom.core.dataset_metadata import (
+    DatasetMetadata,
+    DatasetReference,
+    provenance_key,
+)
+from pitloom.core.dataset_names import dataset_key
 from pitloom.core.evidence import BYTE_SIZE_FIELD
 from pitloom.core.invalid_claim import caller_entry
 from pitloom.core.invocation import caller_claim
@@ -46,6 +52,7 @@ from pitloom.extract.dataset.values import (
     is_over_count_cap,
     is_stated_count,
     stated_count,
+    url_of,
 )
 from pitloom.messages.datasets import (
     BLANK_ROLE,
@@ -179,6 +186,38 @@ def _not_written(claim: cm.Claim) -> cm.Claim:
         reason=cm.REASON_OVER_SIZE_NUMBER_LIMIT,
         note=claim.note,
     )
+
+
+#: The URL fields of a :class:`~pitloom.core.dataset_metadata.DatasetMetadata`.
+_URL_FIELDS = ("download_url", "croissant_url")
+
+
+def _with_usable_urls(datasets: Sequence[DatasetReference]) -> list[DatasetReference]:
+    """*datasets*, each URL field that states no URI
+    (:func:`~pitloom.extract.dataset.values.url_of`) unset, its provenance
+    with it, so another reference to the dataset may still state one; one
+    ``WARNING:`` (``dataset-field-invalid``) per dataset and field. A
+    model reader hands over checked URLs: this is for a library caller's."""
+    kept: list[DatasetReference] = []
+    said: set[tuple[str, str]] = set()
+    for dataset in datasets:
+        meta = dataset.metadata
+        for field in _URL_FIELDS:
+            stated = getattr(meta, field)
+            url, problem = url_of(stated, any_uri=True)
+            if url == stated:
+                continue
+            provenance = dict(meta.provenance)
+            if url is None:
+                provenance.pop(provenance_key(field), None)
+            meta = dataclasses.replace(meta, provenance=provenance)
+            setattr(meta, field, url)
+            at = (dataset_key(meta.name), field)
+            if problem is not None and at not in said:
+                said.add(at)
+                warn_dataset_field(log, problem, meta.name, field, stated)
+        kept.append(dataclasses.replace(dataset, metadata=meta))
+    return kept
 
 
 def _build_dataset_package(
@@ -321,7 +360,9 @@ def add_datasets_for_model(
     *escapes* is *ai_model*'s collector, for each statement written.
     """
     created: list[tuple[str, spdx3.Element]] = []
-    for dataset in merge_dataset_references(datasets, model=dataset_model(ai_model)):
+    for dataset in merge_dataset_references(
+        _with_usable_urls(datasets), model=dataset_model(ai_model)
+    ):
         meta = dataset.metadata
         element_creation_info = next(
             (

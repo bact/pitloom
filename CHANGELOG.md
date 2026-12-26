@@ -555,6 +555,13 @@ and this project adheres to
   wheels warned of ([#956])
 - The line of an unknown build backend names it as declared, not its first part;
   `loom merge` says what to do about a reference to nothing, for a merge ([#956])
+- A local model card's `datasets` given as one name is read, as on the Hub, and
+  a value in it that is not text has its `dataset-field-invalid` line ([#000])
+- A `download_url` or `croissant_url` of a library `DatasetMetadata` that is no
+  URL is left out of the SBOM, with a line ([#000])
+- `registry-file-missing` is not said for a run that adds no id ([#000])
+- The advice for lines about an ID registry names the command that records a
+  dataset package, or tells two entries of one id apart ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -697,6 +704,7 @@ and this project adheres to
 [#954]: https://github.com/bact/pitloom/pull/954
 [#955]: https://github.com/bact/pitloom/pull/955
 [#956]: https://github.com/bact/pitloom/pull/956
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

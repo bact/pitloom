@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 Created: 2026-12-25
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 ---
 
 # Message review: scenarios with a known problem
@@ -82,7 +82,8 @@ scenario:
 | `id`, `problem` | a unique name; the one problem, in a sentence |
 | `docs` | the pages (and codes) the expectation is from |
 | `input` | what to make: `demo` (a Hatchling project; `version`, lines of its `[project]` in `project`, further tables in `tool`), `files`, `files_hex`, `copies` and `joined` (from `tests/fixtures`), `cut`, `lfs`, `links`, `wheels`, `sdist`, `safetensors`, `gguf`, `sboms`, `fragments`, `root_fragment` and `root_licence` (about the project's own package) |
-| `run` | the command, without `loom`; the tool adds `--offline` and `-o` |
+| `run` | the command, without `loom`; the tool adds `--offline` and `-o`. `script FILE` runs a Python file of the input, a `loom.run` script or a library caller, on `library` only |
+| `before` | commands run first in the input's folder, whole, without `loom` (`id generate data -o ids.json`): what the judged run finds. Their lines are not judged, only their exit status |
 | `on` | the surfaces: `cli`, `library`, `hook`, `action` |
 | `library` | keyword arguments that stand for the command's options |
 | `stand_in` | a condition no input can make: `missing` or `broken` (a library), `unreadable` (a file refused by the system, mocked), `environment` (the folder `loom env` finds packages in), `validator` (`offline-copy`, `no-network`, or `html` or `cut` with the files it hits: `context`, `schema`, `shapes`) |
@@ -169,7 +170,8 @@ uses quota. Try one case first.
 | `validation` | an SBOM that breaks the rules, and checks that could not run |
 | `whole` | several problems at once, and none |
 | `more-project`, `more-artifact` | further codes, one problem each |
-| `more-surfaces` | `loom env`, `--allow-build`, `loom enrich`, a refused read |
+| `more-surfaces` | `loom env`, `--allow-build`, `loom enrich`, a refused read, a card's datasets, a library caller's |
+| `id-registry` | what an ID registry holds or lacks, and the advice of its lines tried |
 
 Not checked:
 
@@ -189,6 +191,6 @@ The answers for spdx.org come from a server on 127.0.0.1 that the child's
 `urllib` is pointed at, not from a TLS proxy.
 
 Not simulated: an isolated build (it needs a package index), the Model
-Provenance Kit, a refused write (a container runs as root), ID registries but for one
-that is not JSON, and what a library caller states (caller provenance is changing).
+Provenance Kit, a refused write (a container runs as root), most lines about an ID
+registry, and most of what a library caller states (caller provenance is changing).
 `coverage.yaml` gives the reason for each code.

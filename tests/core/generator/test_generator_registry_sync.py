@@ -102,6 +102,35 @@ def test_sync_registry_skips_when_registry_has_no_path(
     assert getattr(record, "pitloom_code", None) == "registry-file-missing"
 
 
+def test_a_registry_with_no_file_is_silent_when_nothing_was_added(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The no-file line speaks of ids the run added: a run on a registry in
+    memory that holds every one of its ids says nothing, and one that adds an
+    id says it once, the registry left as it was either way."""
+    project = tmp_path / "project"
+    project.mkdir()
+    _write_smoke_project(project)
+    path = tmp_path / DEFAULT_ID_REGISTRY_FILENAME
+    IdRegistry.new("smoke", path=path, project_root=project).save()
+    generate_project_sbom(project, id_registry=IdRegistry.load(path))
+
+    registry = IdRegistry.load(path)
+    registry.path = None
+    held = dict(registry.elements)
+    assert held
+    line = "ID registry: no file to save to; the ids this run added are not saved"
+    capsys.readouterr()
+    generate_project_sbom(project, id_registry=registry)
+    assert "ID registry: " not in capsys.readouterr().err
+
+    dropped = min(held)
+    del registry.elements[dropped]
+    generate_project_sbom(project, id_registry=registry)
+    assert capsys.readouterr().err.count(line) == 1
+    assert registry.elements == {k: v for k, v in held.items() if k != dropped}
+
+
 def test_sync_registry_logs_warning_on_save_failure(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

@@ -82,7 +82,9 @@ DATASET_FIELD_INVALID: Final = Message(
     "file's dataset keys, a Hugging Face model card's datasets) or a library "
     "caller's DatasetMetadata states a value its field cannot hold: a value "
     "that is not text, text in a URL field that is not a URL, or a size that "
-    "is not a whole number of zero or more. A card version YAML read as a "
+    "is not a whole number of zero or more; of a DatasetMetadata only its "
+    "download_url, croissant_url and byte_size are checked, and a "
+    "wrong type in another field may raise TypeError. A card version YAML read as a "
     "number, a Boolean or a date was written unquoted (1.10 reads as 1.1). "
     "A library caller's DatasetReference gives a relationship_type that is "
     "not text, or empty or white space only.",
