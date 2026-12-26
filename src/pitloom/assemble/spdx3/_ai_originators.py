@@ -19,7 +19,11 @@ from __future__ import annotations
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._agents import Doc, generic_agent
+from pitloom.assemble.spdx3._agents import (
+    Doc,
+    add_originated_by,
+    generic_agent,
+)
 from pitloom.assemble.spdx3._ai_package import warn_related_name_cut
 from pitloom.assemble.spdx3._display_text import MODEL_ORIGINATOR, MODEL_SUPPLIER
 from pitloom.core.ai_metadata import (
@@ -86,8 +90,7 @@ def add_model_originators(
         ai_model.originators, doc, exporter
     )
     cut = [f"{MODEL_ORIGINATOR} name"] if originator_cut else []
-    if ids:
-        ai_pkg.originatedBy = ids
+    add_originated_by(ai_pkg, ids)
     supplier = _capped(ai_model.supplier)
     if supplier is not None:
         spdx_id, agent = generic_agent(supplier[0], doc, exporter)

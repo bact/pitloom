@@ -274,9 +274,10 @@ per-field metadata provenance. See a more complete example in [examples/].
   how each surface reads it.
 - [Creation metadata]: who, what, when and how each
   element records its creation (`--creator-name`, `--creation-tool`, ...).
-- [Metadata provenance]: SPDX 3 `Annotation`
-  elements recording the source of each field, so "why does the SBOM say the
-  concluded licence is MIT?" has a traceable answer.
+- [Metadata provenance]: where a value in the SBOM comes from, who states it
+  and how Pitloom got it, so "why does the SBOM say the concluded licence is
+  MIT?" has a traceable answer. It uses a fixed vocabulary: see the
+  [list of terms][provenance-terms] and its [JSON Schemas][provenance-schemas].
 - [Loom ID registry]: an optional registry that keeps
   `spdxId`s stable across fragments and runs.
 - [G7 SBOM for AI]: how much of the G7 SBOM for AI,
@@ -289,6 +290,8 @@ per-field metadata provenance. See a more complete example in [examples/].
 
 [Creation metadata]: https://bact.github.io/pitloom/creation-metadata/
 [Metadata provenance]: https://bact.github.io/pitloom/metadata-provenance/
+[provenance-terms]: https://bact.github.io/pitloom/metadata-provenance-terms/
+[provenance-schemas]: https://bact.github.io/pitloom/provenance/
 [G7 SBOM for AI]: https://bact.github.io/pitloom/g7-sbom-for-ai/
 [Resources]: https://bact.github.io/pitloom/resources/
 [SPDX 3.0 Specification]: https://spdx.dev/wp-content/uploads/sites/31/2024/12/SPDX-3.0.1-1.pdf

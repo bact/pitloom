@@ -35,6 +35,9 @@ from pitloom.assemble.spdx3.dataset import UNWRITTEN_DATASET_FIELDS
 from pitloom.core import claim as cm
 from pitloom.core import scalar_text
 from pitloom.core.claim._string import KEY_ORDER, NUMBERED_KEYS
+from pitloom.core.dataset_metadata import (
+    provenance_key as dataset_provenance_key,
+)
 from pitloom.core.field_conflict import ConflictCandidate, candidate_role
 from pitloom.core.provenance_keys import provenance_key_for
 from pitloom.core.run_settings import APPLIES_TO_WORDS
@@ -254,7 +257,9 @@ def field_names(found: Fields) -> Iterator[Name]:
     written: dict[str, set[str]] = {}
     for name, modules in found.names.items():
         if name not in dropped:
-            shown = provenance_key_for(SBOM_FIELD_NAMES.get(name, name))
+            # A dataset field's own key (``creator``: ``originated_by``).
+            key = dataset_provenance_key(SBOM_FIELD_NAMES.get(name, name))
+            shown = provenance_key_for(key)
             written.setdefault(shown, set()).update(modules)
     for name, modules in written.items():
         yield Name(kinds.FIELD, name, tuple(sorted(modules)))

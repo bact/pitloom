@@ -149,7 +149,7 @@ value and hash algorithm are two) and 6 practices.
 
 | Element | Pitloom/SPDX 3 field | Status |
 | :--- | :--- | :--- |
-| Component Producer | dependency: `originatedBy` via `_apply_originator` (`deps_originator.py`) from installed metadata or the PyPI JSON API; main package: `originatedBy` from `[project].authors`, and `suppliedBy` only for a non-`software-agent` creator; an AI model: `originatedBy`, see `minimum-elements-g7.md`, "Model producer"; a dataset: none (its creator is a `publishedBy` relationship, which the checker's `COMP-001` does not read) | conditional (deps, installed- or PyPI-resolvable only); main package **covered** when authors are declared -- see NTIA's "Supplier Name" row above; a dataset a **gap** always |
+| Component Producer | dependency: `originatedBy` via `_apply_originator` (`deps_originator.py`) from installed metadata or the PyPI JSON API; main package: `originatedBy` from `[project].authors`, and `suppliedBy` only for a non-`software-agent` creator; an AI model: `originatedBy`, see `minimum-elements-g7.md`, "Model producer"; a dataset: `originatedBy` its stated creator (a Croissant creator, a Hub dataset owner, a library caller's `creator`) | conditional (deps, installed- or PyPI-resolvable only); main package **covered** when authors are declared -- see NTIA's "Supplier Name" row above; a dataset a **gap** when no source states a creator |
 | Component Dependency Relationship | `Relationship`/`LifecycleScopedRelationship` (what counts: NTIA's "Dependency Relationship" row above) | covered for a project; **gap** for a single-model SBOM |
 | Component Hash Value / Algorithm | `verifiedUsing` (`{"algorithm": "sha256", "hashValue": ...}`, plus a `sha512` entry on a file Pitloom reads itself); set on every `software_File` (dataset and model files too), on dependencies from a supported lock file's SHA-256 (online and offline), else PyPI's (`deps_pypi.py`). The main package carries a SHA-256 Merkle root over its payload files, commented as not a single-artefact hash, in a project, wheel and embed SBOM; **not** on an sdist SBOM (the SBOM of an sdist or wheel file, local or from a PyPI URL, has the file's own SHA-256, commented `SHA-256 of the archive file`), a project with a Git LFS pointer among its files (`git lfs pull` gives it one), a Hugging Face model, a model that is a directory (its files carry theirs), or a `dataset_DatasetPackage` outside `loom.run` | conditional -- deps only when a definite version resolves; the main package's is a Merkle root, not an artefact hash, but for the file's own of a wheel or sdist; AI/dataset package-level gaps: `minimum-elements-g7.md` |
 | Component Identifiers | `software_packageUrl` (PURL) | conditional, same as NTIA's "Other Unique Identifiers" |
@@ -181,7 +181,7 @@ identifiers, COMP-006 licence (`hasDeclaredLicense` only; a dependency's
 licence from PyPI or its installed copy is declared), COMP-007 name, COMP-008 version.
 `out-of-scope`: META-002 signature, META-008 tool version, META-009 SBOM
 version, PP-001 to PP-006. Usual misses (all in `cisa2026-expected.tsv`):
-COMP-001 for every dataset and for a model whose source names no producer,
+COMP-001 for a dataset or a model whose source names no producer,
 COMP-002 for a single-model SBOM, COMP-006 for a model whose source states no
 licence, COMP-008 for a model
 file that states no version, COMP-003/-004 for a Hugging Face model or any

@@ -242,6 +242,12 @@ WHEEL_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "<skipped>",
             "how many wheels were skipped",
         ),
+        "warned": Field(
+            r"0|[1-9][0-9]*",
+            number_text,
+            "<warned>",
+            "how many wheels a WARNING was said of",
+        ),
         "minimum_version": Field(
             r"[0-9]+(?:\.[0-9]+)*",
             plain_text,

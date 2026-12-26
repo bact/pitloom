@@ -35,7 +35,7 @@ def test_finalize_skips_relationships_when_build_relationship_returns_none(
     tmp_path: Path,
 ) -> None:
     """When build_relationship() returns None (from_id is None), each of the
-    trainedOn/testedOn/hasInput/generates loops must skip add_relationship
+    trainedOn/testedOn/descendantOf/generates loops must skip add_relationship
     and simply continue, rather than crash."""
     monkeypatch.setattr(
         "pitloom._loom_active_run.build_relationship", lambda **_kw: None

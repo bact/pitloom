@@ -287,13 +287,14 @@ def warn_registry_miss(
     digest: str | None = None,
     session: IdRegistrySession | None = None,
 ) -> None:
-    """The one ``WARNING:`` for a loom lookup of *name* under *type_name*
+    """The one line for a loom lookup of *name* under *type_name*
     that missed in *registry*: an entry under that type whose SHA-256 no
     longer matches (content changed); for a model, its key held only in
     another letter case (said once per key in *session*,
     :func:`warned_key_case`, by what those entries record and *digest*,
     the SHA-256 of the model's file when one was hashed), or *name* held
-    only under another type; else untracked. A dataset is not told about other types:
+    only under another type (each a ``WARNING:``); else untracked (an
+    ``INFO:``, as on any first run). A dataset is not told about other types:
     its own file shares its name under ``software_File``. With *by_path*,
     *name* is a path key, which a model's own ``software_File`` shares:
     never told about other types either. The changed-content line names
@@ -341,7 +342,7 @@ def warn_registry_miss(
     emit(
         log,
         REGISTRY_ENTRY_MISSING,
-        logging.WARNING,
+        logging.INFO,
         line=NOT_FOUND_LINE,
         element_kind=kind,
         entity=name,
