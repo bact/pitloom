@@ -20,17 +20,13 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from pathlib import Path
 from typing import Final
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.technique_names import TECHNIQUE_COPYRIGHT_LINES
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract._license_detect import (
-    decode_text,
-    read_license_file,
-)
+from pitloom.extract._license_detect import decode_text
 from pitloom.extract._license_file_name import pick_license_names
 
 __all__ = [
@@ -42,7 +38,6 @@ __all__ = [
     "copyright_from_members",
     "find_copyright_notices",
     "join_copyright_notices",
-    "read_license_text",
 ]
 
 #: ``copyrightText`` when no notice was found: no determination, never
@@ -155,22 +150,6 @@ def find_copyright_notices(text: str) -> list[str]:
         and index not in document
     )
     return list(dict.fromkeys(notices))
-
-
-def read_license_text(
-    path: Path,
-    root: Path | None = None,
-    *,
-    shown: str | None = None,
-    say_pointer: bool = False,
-) -> str | None:
-    """The text of the licence file *path*, read as a project's own
-    (:func:`~pitloom.extract._license_detect.read_license_file`: capped,
-    with *root* not read outside it, a present file that is not read warned
-    about, named *shown*, a Git LFS pointer with *say_pointer*); ``None``
-    when not read."""
-    raw = read_license_file(path, root, shown=shown, say_pointer=say_pointer)
-    return None if raw is None else decode_text(raw, errors="replace")
 
 
 def join_copyright_notices(
