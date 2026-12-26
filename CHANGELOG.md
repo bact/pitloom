@@ -494,9 +494,9 @@ and this project adheres to
 - A merge keeps what the later of two packages of one id `contains` ([#931])
 - A merge keeps two versions of a package under one id apart when their digests
   differ, whatever a third SBOM lists ([#931])
-- One byte that is not UTF-8 in an installed dependency's `METADATA` or `RECORD`
-  no longer ends the run; `METADATA`, also a wheel's or an sdist's, is read with
-  U+FFFD and a `WARNING:` ([#933])
+- One byte that is not UTF-8 in an installed dependency's `METADATA` or `RECORD`,
+  or either damaged in a ZIP, no longer ends the run; `METADATA`, also a wheel's
+  or an sdist's, is read with U+FFFD and a `WARNING:` ([#933])
 - A damaged row in an installed dependency's `RECORD` no longer ends the run; one
   that hides a licence file gives a `WARNING:`, `[text-malformed/record]` ([#933])
 - Core Metadata behind a UTF-8 byte-order mark is read; text without any header

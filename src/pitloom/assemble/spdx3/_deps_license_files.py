@@ -22,6 +22,7 @@ from __future__ import annotations
 import logging
 import os
 from collections.abc import Iterable, Sequence
+from email import message_from_string
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import distribution as get_pkg_distribution
 from pathlib import Path
@@ -30,7 +31,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from pitloom.core._models_wheel_types import is_dist_info_path
 from pitloom.core.archive_member_names import normalize_member_name
 from pitloom.core.claim import KIND_PACKAGE_FILE, SourceRef
-from pitloom.core.core_metadata_text import installed_files
+from pitloom.core.core_metadata_text import distribution_metadata_text, installed_files
 from pitloom.core.path_confine import NotOnDiskError, is_inside
 from pitloom.core.stated_licence import LicenceFilesTried, StatedLicence
 from pitloom.extract._core_metadata import (
@@ -227,7 +228,8 @@ def _unread_links(
     if not names:
         return {}
     own = [name for name in found if is_of_the_package(name)]
-    where, package = directory.name, dist.metadata["Name"]
+    metadata = message_from_string(distribution_metadata_text(dist).text)
+    where, package = directory.name, metadata["Name"]
     kept = within_files_cap(own, where, subject="DIR", package=package, links=names)
     return {
         path: say_unread(failures[name], path, str(directory / name))

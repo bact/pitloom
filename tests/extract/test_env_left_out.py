@@ -156,6 +156,15 @@ def test_a_byte_order_mark_is_no_problem(site: Path) -> None:
     assert not _left_out()
 
 
+def test_a_name_behind_a_byte_order_mark_is_said(
+    site: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """``pipdeptree`` does not take that line for a ``Name``."""
+    _install(site, INFO, b"\xef\xbb\xbfName: acme\nVersion: 1.0\n")
+    assert _left_out() == [(f"{INFO}/METADATA", "names no package")]
+    assert len(_said(caplog)) == 1
+
+
 @pytest.mark.parametrize(
     ("folder", "data", "key"),
     [

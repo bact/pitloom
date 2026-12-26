@@ -61,6 +61,7 @@ from pitloom.core.provenance import (
 )
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.core.stated_licence import joined_tried
+from pitloom.core.wheel_dist_info import MEMBER_READ_ERRORS
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._core_metadata_license import (
     core_metadata_licences,
@@ -129,7 +130,7 @@ def _environment_version(dep_name: str) -> str | None:
         found = get_package_version(dep_name)
     except PackageNotFoundError:
         return None
-    except (UnicodeDecodeError, KeyError):  # KeyError: a later Python, for none
+    except (KeyError, *MEMBER_READ_ERRORS):  # KeyError: a later Python, for none
         found = None
     if found is None or REPLACEMENT in str(found):  # or behind a byte-order mark
         # Not said here: get_pkg_metadata() reads the same file, and says it.
