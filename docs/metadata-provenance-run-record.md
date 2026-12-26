@@ -121,9 +121,16 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   | --- | --- | --- |
   | `verified_using` | a hash Pitloom measured (`derived`, `content-hash`, `measured`) | `file`, `model` |
   | `package_url` | a Package URL Pitloom composed from a name, version, checksum or address (`synthesized`, `identifier-composition`, `inferred`) | `dataset`, `model`, `package` |
-  | `extra_data.hf.url` | a Hub model's page, composed from its id (the same words as `package_url`) | `model` |
+  | `extra_data.hf.url` | the page of the model read from the Hub, composed from its id (the same words as `package_url`) | `model` |
 
   Each has asserter `sbom-tool`. A default never says that a value exists.
+  `extra_data.hf.url` is the `altWebPage` reference of the model Pitloom read
+  from the Hub, `https://huggingface.co/<its name>`, on a model with no hash.
+  It is not the address of a base model a source names: a reference whose
+  comment is `Base model repository` has no `extra_data.hf.url`, also in the
+  record's scope; the `base_model` entry of the model that names it says where
+  that address came from. Nor is it a page a model file states. A merge that
+  keeps another name for the model writes its page an entry of its own.
   `applies_to` names the element kinds the default holds for: the words of
   the ID registry's element kinds, plus those it lacks (`file`, `model`,
   `dataset`, `package`); a word is added only when a default needs it. They
@@ -159,8 +166,10 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   SBOM: the runs that wrote the fragments chose those. Records equal scope
   aside fold into one, whose scope reaches the elements of each run; a record
   that differs stays, with its scope, so two runs with different settings keep
-  both values. An element is in the scope of one record at most: one that
-  differing records reach (a file, model or package that two runs with
+  both values. An element with a value a default stands for, and any file or
+  model, is in the scope of one record at most (one with none, a dataset with
+  no Package URL, can be in several, as no default says anything of it): one
+  that differing records reach (a file, model or package that two runs with
   different settings wrote) leaves the scope of each, the values a default
   stood for get their entry written out as below, and one `INFO:` per merge with `[fragment-conflict/run-record]`
   says how many. It stays out in a later merge of the merged SBOM, unless no
@@ -211,7 +220,9 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   provenance already takes (a `fields` Annotation, a `Metadata
   provenance/2:` comment line, or both), one Annotation and line per field;
   an element with neither takes the forms of the merged document's
-  provenance, and with none there, both. A merge of SBOMs written with
+  provenance, and with none there, both. An entry an earlier merge wrote out
+  goes again when its element folds into one that keeps another Package URL,
+  or that one record's default covers. A merge of SBOMs written with
   `format = "comment"` adds no Annotation: a merge reads no configuration, so
   the format comes from the SBOMs. Only these values are compared: a merge
   that fills in or joins another field of an element leaves it in its scope.

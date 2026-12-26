@@ -344,7 +344,7 @@ and this project adheres to
 - `dependsOn`, `hasOptionalDependency` and `hasInput` are always
   `LifecycleScopedRelationship`; a merge joins one of an older SBOM ([#936])
 - Composed package URLs and a Hub model's page are stated once, as run-record
-  defaults; the Hub `extra_data` table entry is gone ([#000])
+  defaults; no Hub `extra_data` table entry, always one of `hf.model_id` ([#000])
 
 ### Fixed
 

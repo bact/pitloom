@@ -9,6 +9,8 @@ which elements each default covers, and the entries a merge writes out when
 an element leaves its scope.
 
 See also: tests/assemble/test_run_record.py (the record),
+tests/assemble/test_run_record_composed_merge.py (merges of merges, base
+models, renamed models),
 tests/assemble/test_run_record_one_scope.py (the hashes of the same).
 """
 
@@ -32,12 +34,13 @@ from pitloom.assemble.spdx3._run_record import (
     run_statement,
 )
 from pitloom.assemble.spdx3._run_record_check import run_record_is_valid
-from pitloom.assemble.spdx3._run_record_values import held_values
+from pitloom.assemble.spdx3._run_record_values import covered_fields, held_values
 from pitloom.core import claim as cm
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import composed_entry
+from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.run_settings import RunSettings
 from pitloom.export.spdx3_json import Spdx3JsonExporter
@@ -129,11 +132,21 @@ def _scoped(graph: _Graph) -> set[str]:
     return found
 
 
-def _hub(detail: str = "minimal") -> _Graph:
-    info = {"id": "o/m", "author": "o", "sha": "1" * 40, "tags": []}
-    with _patch_hf_calls(hub_info=info, card_data=_make_card_data()):
+def _hub(
+    detail: str = "minimal",
+    *,
+    asked: str = "o/m",
+    sha: str | None = "1" * 40,
+    base_model: str | None = None,
+) -> _Graph:
+    """The SBOM of the Hub model ``o/m``, *asked* for by that id, at *sha*."""
+    info: dict[str, Any] = {"id": "o/m", "author": "o", "tags": []}
+    if sha is not None:
+        info["sha"] = sha
+    card = _make_card_data(base_model=base_model)
+    with _patch_hf_calls(hub_info=info, card_data=card):
         sbom = generate_model_sbom(
-            "o/m",
+            asked,
             creation_metadata=CreationMetadata(
                 creation_datetime="2026-11-10T00:00:00Z"
             ),
@@ -215,6 +228,13 @@ def test_a_merge_adopts_the_defaults(
 ) -> None:
     merged = _merge(tmp_path / "m", a=runs["safe"])
     assert "fragment-invalid" not in caplog.text
+    kept = [
+        json.loads(e["statement"])["default"]
+        for e in merged
+        if '"provenance_detail"' in e.get("statement", "")
+    ]
+    assert kept == [_record(runs["safe"])["default"]]
+    assert {_PURL, _URL} < set(kept[0])
     assert _packages(merged)
     for element in _packages(merged):
         assert element["spdxId"] in _scoped(merged)
@@ -416,10 +436,54 @@ def test_the_page_is_a_hub_models_own(
     assert ((_URL, page) in held_values(model)) is held
 
 
-def test_a_composed_entry_names_no_source() -> None:
+def test_the_page_is_a_web_page_of_a_model() -> None:
+    """Not another reference with its URL, nor a dataset's, nor the reference
+    a base-model stub points at its repository by."""
+
+    def held(kind: type[spdx3.software_Package], ref_type: str, *comments: str) -> bool:
+        element = kind(spdxId="https://example.org/m", name="o/m")
+        element.externalRef = [
+            spdx3.ExternalRef(
+                externalRefType=ref_type, locator=[_HUB_PAGE], comment=comment
+            )
+            for comment in comments
+        ]
+        return (_URL, _HUB_PAGE) in held_values(element)
+
+    page = spdx3.ExternalRefType.altWebPage
+    assert held(spdx3.ai_AIPackage, page, "")
+    assert not held(spdx3.ai_AIPackage, spdx3.ExternalRefType.documentation, "")
+    assert not held(spdx3.dataset_DatasetPackage, page, "")
+    assert not held(spdx3.ai_AIPackage, page, BASE_MODEL_REF_COMMENT)
+    # A model that a stub of it folded with has both.
+    assert held(spdx3.ai_AIPackage, page, BASE_MODEL_REF_COMMENT, "")
+
+
+@pytest.mark.parametrize(
+    ("element", "fields"),
+    [
+        (spdx3.software_Package, (_PURL,)),
+        (spdx3.dataset_DatasetPackage, (_PURL,)),
+        (spdx3.software_File, ("verified_using",)),
+        (spdx3.ai_AIPackage, (_URL, _PURL, "verified_using")),
+    ],
+    ids=["package", "dataset", "file", "model"],
+)
+def test_an_element_is_covered_for_the_fields_of_its_kind(
+    element: type[spdx3.Element], fields: tuple[str, ...]
+) -> None:
+    statement = run_statement(RunSettings(output=None))
+    assert covered_fields(statement, element()) == fields
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"source": cm.SourceRef(label="a")}, {"basis": "measured"}],
+    ids=["source", "problem"],
+)
+def test_a_composed_entry_is_sound_and_names_no_source(change: dict[str, Any]) -> None:
     """A default names no source, so its written-out entry takes none."""
     sound = composed_claim("package_url", "pkg:pypi/a")
     assert composed_entry(sound)
-    sourced = dataclasses.replace(sound, source=cm.SourceRef(label="a"))
     with pytest.raises(InternalError):
-        composed_entry(sourced)
+        composed_entry(dataclasses.replace(sound, **change))

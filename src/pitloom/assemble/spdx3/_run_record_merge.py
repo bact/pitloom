@@ -17,10 +17,10 @@ the merge (:class:`RunReach`):
   is resolved to the elements of its own fragment its scope names, of the
   kinds its defaults apply to; a scope naming anything else says so and
   reaches it not. A default holding a word this version does not know is
-  adopted and reaches its elements, but no entry is written out for the hashes
-  it alone stood for: it would not say what the default says (those a default
-  read whole covers are written out as ever). The record is then put on the merged
-  document under
+  adopted and reaches its elements, but no entry is written out for the values
+  of its field that it alone stood for: it would not say what the default says
+  (those a default read whole covers are written out as ever). The record is
+  then put on the merged document under
   ``<document>#Annotation-run-<16 hex of its statement's SHA-256>``, so
   two records of one document id that differ never meet as one element,
   equal ones do in any order, and a merged SBOM merges again.
@@ -39,16 +39,27 @@ the merge (:class:`RunReach`):
 - At the end, an element that records not equal (their scopes aside) reach
   leaves the scope of each, and the entry of each value a default stood for
   (its hashes, its composed identifiers) is written out in
-  the same way: an element lies in at most one scope. So does one that a
+  the same way: an element that holds such a value, and any file or model,
+  lies in at most one scope (one that holds none, a dataset with no Package
+  URL, stays in each: no default says anything of it). So does one that a
   merged SBOM among the fragments brought out of every scope, which its
   written-out entry tells: merging in two steps ends as merging in one
   (but for an element with no hash, whose hashes had an entry before, or
   whose hashes only defaults with a word not known stood for: no entry is
   written out, so nothing tells. Records of two such defaults and then the
   first again, merged in two steps, put the element back in the scope of
-  the first; in one step it is in none).
+  the first; in one step it is in none). It stays out only where the folds
+  would have put it in both scopes: folded into an element of another Package
+  URL it is in that element's scope, and the entries it brought go
+  (:func:`~pitloom.assemble.spdx3._run_record_write_out.drop_written_out`).
   One ``fragment-conflict/run-record`` line says so, and one for those of
-  them whose hashes get no entry.
+  them whose values get no entry.
+- Where one run gave an element a Package URL and the other none, the order of
+  the fragments decides: first, the run that did keeps it in its scope; second,
+  both records reach it, so it leaves both, with its entries. Either says the
+  same of each value.
+- A Hub model's page is told by the model's name. Where a fold keeps another
+  name, the page gets its entry also in a record's scope.
 - Then records equal scope aside fold into one (the merged
   document's own when it is among them, else the first by id) reaching
   each one's elements, and each scope is written from its set: its
@@ -63,7 +74,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -81,24 +92,32 @@ from pitloom.assemble.spdx3._run_record import (
     SCOPE_KEY,
     default_kinds,
     scope_of,
-    under,
 )
 from pitloom.assemble.spdx3._run_record_check import (
-    default_words,
     run_record_is_valid,
     unknown_settings,
 )
-from pitloom.assemble.spdx3._run_record_open import leave_out_unknown, run_records
+from pitloom.assemble.spdx3._run_record_open import (
+    leave_out_unknown,
+    reached_by,
+    run_records,
+    scope_parts,
+    unscoped_text,
+)
 from pitloom.assemble.spdx3._run_record_values import (
+    Fragment,
     Touched,
     Value,
+    composed_values,
     covered_fields,
     fold_effect,
     held_values,
     present_values,
+    readable_fields,
     worth_leaving,
 )
 from pitloom.assemble.spdx3._run_record_write_out import (
+    drop_written_out,
     fold_written_out,
     own_entries,
     write_out_values,
@@ -117,50 +136,6 @@ from pitloom.messages.fragments import warn_run_record
 __all__ = ["RunReach", "fold_run_records"]
 
 log = logging.getLogger(__name__)
-
-
-def _scope_parts(statement: Mapping[str, Any]) -> tuple[str | None, set[str]]:
-    scope = statement.get(SCOPE_KEY)
-    if not isinstance(scope, dict):
-        return None, set()
-    namespace = scope.get("namespace")
-    listed = scope.get("element")
-    return (
-        namespace if isinstance(namespace, str) else None,
-        {i for i in listed if isinstance(i, str)}
-        if isinstance(listed, list)
-        else set(),
-    )
-
-
-def _reach(
-    statement: Mapping[str, Any], objects: Iterable[spdx3.SHACLObject]
-) -> tuple[list[spdx3.Element], int]:
-    """The elements of *objects* of the record's kinds its scope names, and
-    how many names fall outside *objects* (a listed id none of them has, a
-    namespace none is under)."""
-    kinds = default_kinds(statement)
-    namespace, listed = _scope_parts(statement)
-    elements = [o for o in objects if isinstance(o, spdx3.Element) and o.spdxId]
-    ids = {str(e.spdxId) for e in elements}
-    reached = [
-        e
-        for e in elements
-        if type(e).__name__ in kinds
-        and (
-            str(e.spdxId) in listed
-            or (namespace is not None and under(str(e.spdxId), namespace))
-        )
-    ]
-    outside = len(listed - ids)
-    if namespace is not None and not any(under(i, namespace) for i in ids):
-        outside += 1
-    return reached, outside
-
-
-def _unscoped(statement: Mapping[str, Any]) -> str:
-    """*statement* as canonical JSON, its scope aside (O-11)."""
-    return canonical_json({k: v for k, v in statement.items() if k != SCOPE_KEY})
 
 
 class RunReach:
@@ -182,24 +157,21 @@ class RunReach:
         self.defaulted: set[tuple[int, str]] = set()
         #: The elements a fold mixed values into, by object id.
         self.touched: dict[int, Touched] = {}
-        #: Of the fragment being merged: element -> the records reaching it.
-        self.scoped: dict[int, set[str]] = {}
-        #: Of the fragment being merged: as :attr:`covered`.
-        self.readable: set[tuple[int, str]] = set()
-        #: Of its records: those left with no default of hashes, one left out.
-        self.hashless: set[int] = set()
-        #: Of the fragment being merged: the elements an earlier merge took
-        #: out of every scope.
-        self.left_before: set[int] = set()
+        #: Of the fragment being merged.
+        self.part = Fragment()
+        #: The composed identifiers of the elements of the document, by object
+        #: id: a Hub model's page is told by its name, which a fold can lose.
+        self.composed: dict[int, frozenset[Value]] = {}
+        #: The elements that a fold gave an entry an earlier merge wrote out.
+        self.restated: dict[int, spdx3.Element] = {}
         #: The elements of the document that hold such a one, by object id.
         self.out: dict[int, spdx3.Element] = {}
         for annotation, statement in run_records(objects):
-            reached, _ = _reach(statement, objects)
+            reached, _ = reached_by(statement, objects)
             self.members[str(annotation.spdxId)] = {id(e): e for e in reached}
-            covers = {(id(e), f) for e in reached for f in covered_fields(statement, e)}
-            self.defaulted |= covers
-            if not default_words(statement):
-                self.covered |= covers
+            for e in reached:
+                self.defaulted |= {(id(e), f) for f in covered_fields(statement, e)}
+                self.covered |= {(id(e), f) for f in readable_fields(statement, e)}
         #: The records of the merged document itself, by id.
         self.own: frozenset[str] = frozenset(self.members)
 
@@ -216,11 +188,9 @@ class RunReach:
         note which words of a closed list are not known, for
         :meth:`~pitloom.assemble.spdx3._fragments_later_words.LaterWords.say`."""
         objects = list(fragment_set.objects)
-        self.hashless = leave_out_unknown(objects, file)
-        self.scoped = {}
-        self.readable = set()
+        self.part = Fragment(hashless=leave_out_unknown(objects, file))
         given = {id(a): str(a.spdxId) for a, _ in run_records(objects)}
-        stated, written = own_entries(objects)
+        stated, self.part.written = own_entries(objects)
         dropped = []
         adopted = False
         unreached: list[tuple[str, int]] = []
@@ -236,8 +206,10 @@ class RunReach:
             reached_any = reached_any or bool(reached)
             if hashed and not reached:
                 unreached.append((record_id, hashed))
-        self.left_before = written - set(self.scoped) if adopted else set()
-        if not reached_any and not self.left_before:
+        if adopted:
+            self.part.left_before = set(self.part.written) - set(self.part.scoped)
+        self.part.note_written(objects)
+        if not reached_any and not self.part.left_before:
             for record_id, number in unreached:
                 warn_run_record(log, file, record_id, unreached=number)
         for annotation in dropped:
@@ -267,11 +239,11 @@ class RunReach:
         unknown = unknown_settings(statement)
         if unknown:
             say_settings_unknown(log, file, record_id, unknown)
-        reached, outside = _reach(statement, objects)
+        reached, outside = reached_by(statement, objects)
         if outside:
             warn_run_record(log, file, record_id, outside=outside)
         # The kinds a default of hashes is for, when the record lost its own.
-        lost = id(annotation) in self.hashless
+        lost = id(annotation) in self.part.hashless
         kinds = (
             HASH_DEFAULT_KINDS
             if lost
@@ -290,11 +262,12 @@ class RunReach:
         members = self.members.setdefault(str(annotation.spdxId), {})
         for element in reached:
             members[id(element)] = element
-            self.scoped.setdefault(id(element), set()).add(str(annotation.spdxId))
-        covers = {(id(e), f) for e in reached for f in covered_fields(statement, e)}
-        self.defaulted |= covers
-        if not default_words(statement):
-            self.readable |= covers
+            key = id(element)
+            self.part.scoped.setdefault(key, set()).add(str(annotation.spdxId))
+            self.defaulted |= {(key, f) for f in covered_fields(statement, element)}
+            self.part.readable |= {
+                (key, f) for f in readable_fields(statement, element)
+            }
         own = {key for key, name in stated if name == VERIFIED_USING_FIELD}
         # A lost default of hashes reaches none, whatever the others reach.
         return len(hashed - own), len(hashed & {id(e) for e in reached if not lost})
@@ -302,9 +275,11 @@ class RunReach:
     def kept(self, obj: spdx3.SHACLObject) -> None:
         """*obj* joins the document: its values are its run's."""
         self.covered |= {
-            (id(obj), f) for f in DEFAULTS if (id(obj), f) in self.readable
+            (id(obj), f) for f in DEFAULTS if (id(obj), f) in self.part.readable
         }
-        if id(obj) in self.left_before and isinstance(obj, spdx3.Element):
+        if id(obj) in self.part.composed:
+            self.composed[id(obj)] = self.part.composed[id(obj)]
+        if id(obj) in self.part.left_before and isinstance(obj, spdx3.Element):
             self.out[id(obj)] = obj
 
     def fold(
@@ -317,9 +292,12 @@ class RunReach:
         """After *obj* folded into *survivor* (their values *before* and
         *incoming*): join *obj*'s records when the survivor's values are
         those both runs wrote, or mark it touched (see the module)."""
-        if id(obj) in self.left_before:
-            self.out[id(survivor)] = survivor
-        theirs = {f for f in DEFAULTS if (id(obj), f) in self.readable}
+        if id(obj) in self.part.written:
+            self.restated[id(survivor)] = survivor
+        before |= self.composed.get(id(survivor), frozenset())
+        incoming |= self.part.composed.get(id(obj), frozenset())
+        self.composed[id(survivor)] = composed_values(survivor, before | incoming)
+        theirs = {f for f in DEFAULTS if (id(obj), f) in self.part.readable}
         mixed, join = fold_effect(survivor, before, incoming, theirs)
         # A value only the folded element's run covers, which its records may
         # not reach: written out, so it is not lost.
@@ -329,7 +307,9 @@ class RunReach:
         )
         if not (mixed or unheld):
             if join:
-                for record in self.scoped.get(id(obj), ()):
+                if id(obj) in self.part.left_before:
+                    self.out[id(survivor)] = survivor
+                for record in self.part.scoped.get(id(obj), ()):
                     self.members[record][id(survivor)] = survivor
                 self.covered |= {(id(survivor), f) for f in theirs}
                 if id(survivor) in self.touched:
@@ -350,7 +330,7 @@ class RunReach:
         present = {id(o) for o in exporter.object_set.objects}
         root = str(self.root_id)
         records = [
-            (annotation, statement, _unscoped(statement))
+            (annotation, statement, unscoped_text(statement))
             for annotation, statement in run_records(exporter.object_set.objects)
         ]
         apart = [
@@ -358,19 +338,24 @@ class RunReach:
             for element in self._reached_by_differing(records, present)
             if id(element) in self.out or worth_leaving(element)
         ]
-        self._say_differing(apart, exporter.object_set.objects)
         left = {
             **{key: touched.element for key, touched in self.touched.items()},
             **{id(element): element for element in apart},
             **self.out,
         }
-        write_out_values(exporter, root, self._stood(apart, present))
+        self._drop_restated(exporter, set(left), present)
+        self._say_differing(apart, exporter.object_set.objects)
+        write_out_values(
+            exporter,
+            root,
+            self._stood(apart, present) + self._untold(set(left), present),
+        )
         groups: dict[str, list[tuple[spdx3.Annotation, dict[str, Any]]]] = {}
         for annotation, statement, unscoped in sorted(
             records,
             key=lambda r: (
                 str(r[0].spdxId) not in self.own,
-                _scope_parts(r[1])[0] != root,
+                scope_parts(r[1])[0] != root,
                 str(r[0].spdxId),
             ),
         ):
@@ -391,6 +376,43 @@ class RunReach:
             gone.update(annotation for annotation, _ in group[1:])
         remove_annotations(exporter, gone)
 
+    def _drop_restated(
+        self, exporter: Spdx3JsonExporter, left: set[int], present: set[int]
+    ) -> None:
+        """Take out the entries of an earlier merge that a fold brought to an
+        element that they are not of, or whose record says the same."""
+        scoped = {key for members in self.members.values() for key in members} - left
+        gone = drop_written_out(
+            exporter,
+            [
+                (e, {f for f in DEFAULTS if key in scoped and (key, f) in self.covered})
+                for key, e in self.restated.items()
+                if key in present
+            ],
+        )
+        remove_annotations(exporter, gone)
+
+    def _values(self, element: spdx3.Element) -> frozenset[Value]:
+        """The values of *element* a default may stand for, one that its name
+        no longer tells among them."""
+        composed = self.composed.get(id(element), ())
+        return held_values(element) | composed_values(element, composed)
+
+    def _untold(
+        self, left: set[int], present: set[int]
+    ) -> list[tuple[spdx3.Element, set[Value]]]:
+        """Of the elements that stay in a scope, the values that only an entry
+        can still tell: a Hub model's page, when a fold kept another name."""
+        reached = {k: e for m in self.members.values() for k, e in m.items()}
+        untold = []
+        for key in reached.keys() & (present - left):
+            element = reached[key]
+            lost = self._values(element) - held_values(element)
+            composed = {v for v in lost if (key, v[0]) in self.covered}
+            if composed:
+                untold.append((element, composed))
+        return untold
+
     def _stood(
         self, apart: list[spdx3.Element], present: set[int]
     ) -> list[tuple[spdx3.Element, set[Value]]]:
@@ -402,7 +424,7 @@ class RunReach:
             if key in present
         ]
         return touched + [
-            (e, {v for v in held_values(e) if (id(e), v[0]) in self.covered})
+            (e, {v for v in self._values(e) if (id(e), v[0]) in self.covered})
             for e in apart
         ]
 
@@ -416,7 +438,7 @@ class RunReach:
         a value they hold was not read whole and they had no entry."""
         stated = own_entries(objects)[0] if apart else set()
         lost = self.defaulted - self.covered - stated
-        none = [e for e in apart if any((id(e), v[0]) in lost for v in held_values(e))]
+        none = [e for e in apart if any((id(e), v[0]) in lost for v in self._values(e))]
         for found, written in (
             ([e for e in apart if e not in none], True),
             (none, False),
@@ -464,7 +486,7 @@ class RunReach:
             for o in exporter.object_set.objects
             if isinstance(o, spdx3.Element) and o.spdxId and type(o).__name__ in kinds
         }
-        namespace = _scope_parts(first)[0] or str(self.root_id)
+        namespace = scope_parts(first)[0] or str(self.root_id)
         # Always written (O-18): an empty scope reaches nothing.
         statement[SCOPE_KEY] = scope_of(namespace, ids, of_kinds)
         survivor.statement = canonical_json(statement)

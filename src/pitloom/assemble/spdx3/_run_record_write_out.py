@@ -23,7 +23,9 @@ the two again. Such an entry on an element no run record of its fragment
 reaches says that an earlier merge took it out of its scopes
 (:func:`own_entries`); that of a ``loom`` run, which names its ``Tool``, says
 no such thing, so it never keeps this one from being written beside it. Nor does
-that of a wheel's or an sdist's own hash, which has a ``Note``.
+that of a wheel's or an sdist's own hash, which has a ``Note``. An entry that
+came with an element folded into one of another Package URL is taken out again
+(:func:`drop_written_out`): it names a value the element does not hold.
 
 See also: :mod:`pitloom.assemble.spdx3._run_record_merge` (the caller) and
 :mod:`pitloom.assemble.spdx3._run_record_values` (the values).
@@ -33,7 +35,8 @@ from __future__ import annotations
 
 import dataclasses
 import json
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
+from functools import partial
 from typing import Any, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -45,7 +48,11 @@ from pitloom.assemble.spdx3._provenance_comment import (
 )
 from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
 from pitloom.assemble.spdx3._run_record import DEFAULTS, composed_claim
-from pitloom.assemble.spdx3._run_record_values import Value
+from pitloom.assemble.spdx3._run_record_values import (
+    Value,
+    element_hashes,
+    present_values,
+)
 from pitloom.core import claim as cm
 from pitloom.core.annotation_id import content_annotation_id
 from pitloom.core.canonical_json import canonical_json
@@ -56,7 +63,7 @@ from pitloom.core.legacy_entry import claim_entry, composed_entry
 from pitloom.core.provenance import escape_provenance_comment_part
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 
-__all__ = ["fold_written_out", "own_entries", "write_out_values"]
+__all__ = ["drop_written_out", "fold_written_out", "own_entries", "write_out_values"]
 
 
 def _entries(annotation: spdx3.Annotation) -> Mapping[str, object] | None:
@@ -132,15 +139,15 @@ def _first_outcome(lines: list[str]) -> int:
 
 def own_entries(
     objects: Iterable[spdx3.SHACLObject],
-) -> tuple[set[tuple[int, str]], set[int]]:
+) -> tuple[set[tuple[int, str]], dict[int, set[Value]]]:
     """``(object id, field)`` of each entry, in either form, that those of
     *objects* hold for a field a default is written for (no default is
-    consulted for it), and the object ids of those holding one a merge writes
-    out."""
+    consulted for it), and by object id the field and the text of each a merge
+    writes out."""
     objects = list(objects)
     by_subject = _entries_by_subject(objects)
     stated: set[tuple[int, str]] = set()
-    written = set()
+    written: dict[int, set[Value]] = {}
     for obj in objects:
         if not isinstance(obj, spdx3.Element):
             continue
@@ -150,8 +157,10 @@ def own_entries(
             continue
         stated |= {(id(obj), field) for field in held}
         lines = (obj.comment or "").split("\n")
-        if any(map(_alone, annotated)) or any(map(_commented, lines)):
-            written.add(id(obj))
+        read = (*map(_alone, annotated), *map(_commented, lines))
+        found = {entry for entry in read if entry is not None}
+        if found:
+            written[id(obj)] = found
     return stated, written
 
 
@@ -258,6 +267,46 @@ def _one_line_each(comment: str) -> str:
             kept.append(line)
         seen.add(found)
     return "\n".join(kept)
+
+
+def drop_written_out(
+    exporter: Spdx3JsonExporter,
+    elements: Iterable[tuple[spdx3.Element, set[str]]],
+) -> set[spdx3.Annotation]:
+    """Take from each of *elements* the lines of the written-out entries a fold
+    brought it that are not of what it is: a composed identifier it does not
+    hold (the fold kept its own), and the value of a field a default states
+    (those given with it), as the element is in that default's scope. Return
+    the Annotations of such entries, for the caller to remove. Any other entry
+    stays: one that is not alone, or that Pitloom did not write out."""
+    stale: dict[str, Callable[[Value | None], bool]] = {}
+    for element, stated in elements:
+        stale[str(element.spdxId)] = is_stale = partial(_is_stale, element, stated)
+        if element.comment:
+            lines = element.comment.split("\n")
+            kept = [line for line in lines if not is_stale(_commented(line))]
+            if kept:
+                element.comment = "\n".join(kept)
+            else:
+                del element.comment
+    gone: set[spdx3.Annotation] = set()
+    for obj in exporter.object_set.objects:
+        if isinstance(obj, spdx3.Annotation) and _subject(obj) in stale:
+            entries = _entries(obj)
+            if entries is not None and stale[_subject(obj)](_alone(entries)):
+                gone.add(obj)
+    return gone
+
+
+def _is_stale(element: spdx3.Element, stated: set[str], entry: Value | None) -> bool:
+    """Whether the written-out *entry* is one :func:`drop_written_out` takes
+    from *element*."""
+    if entry is None:
+        return False
+    if entry[0] == VERIFIED_USING_FIELD:
+        measured = hashes_text(element_hashes(element))
+        return entry[0] in stated and entry[1] == measured
+    return entry[0] in stated or not present_values(element, [entry])
 
 
 def _add_annotation(

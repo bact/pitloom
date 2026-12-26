@@ -413,8 +413,8 @@ def test_a_statement_that_holds_no_word_says_nothing(
     with caplog.at_level(logging.INFO):
         _say_words(*held)
     assert not caplog.records
-    assert not default_words({"default": {"a": "x"}})
-    assert not default_words({"default": []})
+    assert not default_words({"default": {"package_url": "x"}}, "package_url")
+    assert not default_words({"default": []}, "package_url")
 
 
 @pytest.mark.parametrize(
@@ -431,4 +431,6 @@ def test_a_default_the_merged_document_already_holds_is_marked(
     objects = spdx3.SHACLObjectSet()
     spdx3.JSONLDDeserializer().read(io.BytesIO(text), objects)
     reach = RunReach(objects.objects, None)
-    assert bool(reach.covered) is not unread
+    fields = {field for _, field in reach.covered}
+    assert ("verified_using" in fields) is not unread
+    assert "package_url" in fields  # its default is read whole

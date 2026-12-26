@@ -28,17 +28,22 @@ from pitloom.assemble.spdx3._run_record import (
     PACKAGE_URL_FIELD,
     default_kinds,
 )
+from pitloom.assemble.spdx3._run_record_check import default_words
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.hub_areas import HUB_BASE_URL
+from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT
 
 __all__ = [
+    "Fragment",
     "Touched",
     "Value",
+    "composed_values",
     "covered_fields",
     "element_hashes",
     "fold_effect",
     "held_values",
     "present_values",
+    "readable_fields",
     "worth_leaving",
 ]
 
@@ -60,11 +65,14 @@ def element_hashes(element: object) -> frozenset[tuple[str, str]]:
 
 
 def _page_urls(element: object) -> frozenset[str]:
-    """The locators of *element*'s ``altWebPage`` references."""
+    """The locators of *element*'s ``altWebPage`` references, less the one that
+    marks a base-model stub: its URL is one a source states of a base model, not
+    the page of a model read from the Hub."""
     return frozenset(
         str(locator)
         for ref in getattr(element, "externalRef", None) or ()
         if ref.externalRefType == spdx3.ExternalRefType.altWebPage
+        and ref.comment != BASE_MODEL_REF_COMMENT
         for locator in ref.locator
     )
 
@@ -72,7 +80,8 @@ def _page_urls(element: object) -> frozenset[str]:
 def _hub_url(element: object) -> str | None:
     """The page URL of *element* when it is a Hub model read from the Hub: a
     model with no hash whose page is ``<Hub>/<its name>``, as the Hub route
-    composes it. A model file that states a page of its own has a hash."""
+    composes it. A model file that states a page of its own has a hash, and a
+    base-model stub's reference is marked (:func:`_page_urls`)."""
     if not isinstance(element, spdx3.ai_AIPackage) or element_hashes(element):
         return None
     url = f"{HUB_BASE_URL}/{element.name}"
@@ -105,6 +114,12 @@ def present_values(element: object, values: Iterable[Value]) -> set[Value]:
     }
 
 
+def composed_values(element: object, values: Iterable[Value]) -> frozenset[Value]:
+    """The composed identifiers among *values* that *element* still holds."""
+    known = [value for value in values if value[0] != VERIFIED_USING_FIELD]
+    return frozenset(present_values(element, known))
+
+
 def _applies(element: object, name: str) -> bool:
     """Whether the default of *name* may hold for *element*'s type."""
     words = DEFAULTS[name].applies_to
@@ -118,6 +133,13 @@ def covered_fields(
     *element*'s type."""
     kind = type(element).__name__
     return tuple(f for f in DEFAULTS if kind in default_kinds(statement, f))
+
+
+def readable_fields(statement: Mapping[str, Any], element: spdx3.Element) -> set[str]:
+    """The fields whose default in *statement* names *element*'s type and holds
+    no word this version does not know."""
+    fields = covered_fields(statement, element)
+    return {f for f in fields if not default_words(statement, f)}
 
 
 def worth_leaving(element: spdx3.Element) -> bool:
@@ -139,13 +161,15 @@ def fold_effect(
 ) -> tuple[bool, bool]:
     """What folding an element of values *incoming* into *survivor*, of
     values *before*, did: ``(mixed, join)``. *theirs*: the fields whose
-    default, read whole, reaches the folded element.
+    default, read whole, reaches the folded element, or that it holds an entry
+    a merge wrote out of. A value either held is still one when the survivor's
+    name no longer tells it (a Hub model's page).
 
     *mixed*: the survivor's hashes are not those both runs wrote, or it gained
     an identifier the folded element's run does not cover. *join*: every
     identifier it holds is one the folded element holds, so that element's
     run records may reach it."""
-    after = held_values(survivor)
+    after = held_values(survivor) | composed_values(survivor, before | incoming)
     mixed = False
     join = True
     for name in DEFAULTS:
@@ -168,3 +192,32 @@ class Touched:
     element: spdx3.Element
     before: frozenset[Value]
     covered: set[Value] = field(default_factory=set)
+
+
+@dataclass
+class Fragment:
+    """What the fragment being merged brought, by object id of its elements."""
+
+    #: Element -> the records reaching it.
+    scoped: dict[int, set[str]] = field(default_factory=dict)
+    #: ``(object id, field)``: as :attr:`RunReach.covered
+    #: <pitloom.assemble.spdx3._run_record_merge.RunReach.covered>`.
+    readable: set[tuple[int, str]] = field(default_factory=set)
+    #: Its records left with no default of hashes, one left out.
+    hashless: set[int] = field(default_factory=set)
+    #: Element -> the entries on it that an earlier merge wrote out.
+    written: dict[int, set[Value]] = field(default_factory=dict)
+    #: Element -> the composed identifiers it holds that those entries are of.
+    composed: dict[int, frozenset[Value]] = field(default_factory=dict)
+    #: The elements an earlier merge took out of every scope.
+    left_before: set[int] = field(default_factory=set)
+
+    def note_written(self, objects: Iterable[object]) -> None:
+        """Note the values of those of *objects* with an entry an earlier merge
+        wrote out: that entry, too, says that Pitloom composed the value, so
+        each is read as one a default stood for."""
+        for obj in objects:
+            values = composed_values(obj, self.written.get(id(obj), ()))
+            if values:
+                self.composed[id(obj)] = values
+                self.readable |= {(id(obj), name) for name, _ in values}
