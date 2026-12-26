@@ -17,8 +17,8 @@ Ruled by the owner on 2026-12-26, so that 0.26.0 comes sooner:
 A serious security issue still goes into 0.26.0, such as a password written
 into the SBOM that the last release warned of and `main` does not.
 
-See also: [roadmap.md](roadmap.md). Each item is described at its link, not
-here.
+See also: [roadmap.md](roadmap.md). An item with a link is described
+there.
 
 ## 0.26.1: security
 
@@ -38,6 +38,11 @@ here.
 - [ ] `setup.py` and `setup.cfg` parsing may crash on a deep chain on
   Python 3.10:
   [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
+- [ ] `loom env` starts `python -m pipdeptree`, so a module of the current
+  directory with a standard name (`tempfile.py`) runs. `PYTHONSAFEPATH=1` in
+  the child's environment stops it, but not on Python 3.10.
+- [ ] A small tar can link to one licence text many times, and each is matched
+  again (below, 0.26.2).
 
 ## 0.26.2: performance
 
@@ -51,3 +56,7 @@ here.
 - [ ] The last SBOM parsed stays in memory, and the Action's annotation escape
   is quadratic on bash 3.2:
   [surfaces-hook-and-wheel.md](known-bugs/surfaces-hook-and-wheel.md).
+- [ ] Identical licence files are each matched again: 32 copies of a 260 KB
+  file take about 44 s. Match each text once by its digest.
+- [ ] `installed_files` parses a `RECORD` that holds a quote twice and asks the
+  disk for each row: at most 1.4 s for 100,000 rows.
