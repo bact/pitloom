@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -358,6 +358,9 @@ and this project adheres to
   composed; a Hub model always has an `hf.model_id` claim ([#945])
 - A dependency that states no licence, and whose licence file is unclear, has a
   source outcome that says why none is concluded ([#952])
+- With `--enrich`, a card's licence that differs from the model file's is declared
+  beside it, with a conflict record and `[license-conflict/license-file]` ([#000])
+- A `loom enrich` fragment declares the licences the card adds ([#000])
 
 ### Fixed
 
@@ -542,6 +545,7 @@ and this project adheres to
   a `WARNING:`; lines about such a value name the script ([#952])
 - A `LICENSE` of a tar sdist that is a link is read as the member it leads to; it
   was left out, and no line said so ([#952])
+- With `--enrich`, a model file's `unknown` licence gives way to the card's ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

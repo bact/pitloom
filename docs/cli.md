@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -267,7 +267,12 @@ Fill AI-model metadata gaps (licence, datasets, base model) from a local
 `README.md`/`MODEL_CARD.md`'s YAML frontmatter (read up to 1 MiB: [Size and
 count caps](ai-model-scan-limits-caps.md#size-and-count-caps)). Off by default: opt
 in with `--enrich` on `loom model`/`project`/`generate`, which sets the model's
-licence, datasets and each base model the card declares that the model file
+licence, where the model file states none or a placeholder (`unknown`; where
+the two state different licences, each is declared and the difference is in a
+[conflict record](metadata-provenance-licences.md#a-model-file-and-its-card),
+said by one `WARNING:`
+[`license-conflict/license-file`](message-codes-licence-conflicts.md#license-conflictlicense-file)),
+its datasets and each base model the card declares that the model file
 does not name (also when the file states it has none; where the two
 differ, both stating something, each is linked and the difference is in
 a conflict record, said by one
@@ -276,9 +281,10 @@ a base the file names in another spelling, a Hub URL and its id, or the
 model itself, is no addition), with the card's `base_model_relation` on
 its own base models, or run it
 standalone to produce a mergeable fragment.
-The fragment carries the datasets and their `trainedOn` link and each base
-model the card added with its `descendantOf` link; the card's licence appears only in its
-enrichment annotation:
+The fragment carries the datasets and their `trainedOn` link, each base
+model the card added with its `descendantOf` link, and each licence it added
+with its `hasDeclaredLicense`; where the model file states another, that one too,
+with the conflict record:
 
 ```bash
 loom model path/to/model.safetensors --enrich -o model.spdx3.json

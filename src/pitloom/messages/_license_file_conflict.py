@@ -58,10 +58,13 @@ LICENSE_FILE_CONFLICT: Final = Message(
     "from none, it names the first two files that differ from each other "
     "(LICENSE-GPL, LICENSE-MIT); not the COPYING.LESSER (LGPL) and COPYING "
     "(GPL) of one package, as the LGPL adds to the GPL, nor files that all state "
-    "licences a license-ambiguous line named. The files of a dependency are "
+    "licences a license-ambiguous line named. Or a model file states one licence "
+    "and the model card beside it, read with --enrich or loom enrich, another: "
+    "FILE= is the card. The files of a dependency are "
     "read only when its metadata names no SPDX licence, or a list of which one "
     "name is only a family's.",
-    did="Declared each licence and recorded a conflict in the provenance; "
+    did="Declared each licence and recorded a conflict in the provenance (loom "
+    "enrich: in the fragment); "
     "concluded none, unless a library caller concludes one. Two sources of "
     "the metadata that differ have a line of their own (metadata-conflict). "
     "Said once per package.",
@@ -77,7 +80,8 @@ LICENSE_FILE_CONFLICT: Final = Message(
     "SPDX license expression that names each: MIT AND Apache-2.0 when both "
     "apply, MIT OR Apache-2.0 when the user may choose. Then generate again. Do "
     "not choose one or edit the SBOM. For a dependency they can only check its "
-    "licence and tell its maintainers.",
+    "licence and tell its maintainers. For a model, only its publisher can say "
+    "which is right.",
     subject_key="FILE",
     since="0.26.0",
 )

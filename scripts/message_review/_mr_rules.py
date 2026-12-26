@@ -165,7 +165,8 @@ def on_run(
             found += on_disk(facts, run.disk)
         found += _outcomes(facts, {line.code for line in said if line.code})
         found += _conflicts(facts, said)
-        found += on_graph(facts, PAIRS["claims"], scenario.words[0] == "merge")
+        if not scenario.is_fragment:
+            found += on_graph(facts, PAIRS["claims"], scenario.words[0] == "merge")
     return found
 
 

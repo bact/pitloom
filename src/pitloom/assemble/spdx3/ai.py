@@ -18,6 +18,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._ai_base_model import _add_base_model_lineage
 from pitloom.assemble.spdx3._ai_base_model_identity import name_key
 from pitloom.assemble.spdx3._ai_conflicts import add_base_model_conflicts
+from pitloom.assemble.spdx3._ai_licence import add_model_license
 from pitloom.assemble.spdx3._ai_member_files import add_member_files
 from pitloom.assemble.spdx3._ai_originators import add_model_originators
 from pitloom.assemble.spdx3._ai_package import (
@@ -43,10 +44,8 @@ from pitloom.assemble.spdx3._ai_registry_hits import (
 from pitloom.assemble.spdx3._ai_variants import add_variant_relationships
 from pitloom.assemble.spdx3._ai_weight_match import add_weight_matches
 from pitloom.assemble.spdx3._display_text import StatementEscapes
-from pitloom.assemble.spdx3._license_elements import LicenceDoc
 from pitloom.assemble.spdx3.creation_info import build_enrichment_elements
 from pitloom.assemble.spdx3.dataset import add_datasets_for_model
-from pitloom.assemble.spdx3.deps_license import add_stated_license
 from pitloom.assemble.spdx3.provenance import (
     ProvenanceEncoder,
     build_enrichment_annotation,
@@ -78,29 +77,6 @@ __all__ = [
     "model_lookup_key",
     "resolve_ai_model_entity_hits",
 ]
-
-
-def add_model_license(
-    ai_model: AiModelMetadata,
-    package_spdx_id: str,
-    doc: LicenceDoc,
-    exporter: Spdx3JsonExporter,
-) -> list[tuple[str, spdx3.Element]]:
-    """Build the element of each licence *ai_model* states and its
-    ``hasDeclaredLicense`` relationship; return them, labelled for
-    :func:`finish_ai_package`
-    (:func:`~pitloom.assemble.spdx3.deps_license.add_stated_license`).
-    *doc* is the creation info, document name and uuid. Their claims are the
-    package's (:func:`~pitloom.assemble.spdx3._ai_package.\
-package_provenance`)."""
-    if not ai_model.license:
-        return []
-    further = ai_model.further_licenses.texts if ai_model.further_licenses else ()
-    return [
-        labelled
-        for licence in (ai_model.license, *further)
-        for labelled in add_stated_license(licence, package_spdx_id, doc, exporter)
-    ]
 
 
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
@@ -257,9 +233,10 @@ def _add_single_ai_model(
         )
     related += add_model_license(
         ai_model,
-        ai_pkg_id,
+        (ai_pkg_id, str(ai_pkg.name)),
         (creation_info, doc_name, doc_uuid),
         exporter,
+        escapes,
     )
     finish_ai_package(ai_pkg, ai_model, related, escapes=escapes)
 

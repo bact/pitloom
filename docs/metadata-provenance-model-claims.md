@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -305,7 +305,7 @@ dataset `squad` (shortened: each claim also has `"asserter": "originator"`,
 
 | Key | What was added |
 | --- | --- |
-| `license` | the licence the card states, where the model file states none |
+| `license` | each licence the card states and the model file does not ([where the two differ](metadata-provenance-licences.md#a-model-file-and-its-card)) |
 | `dataset.<name>` | a dataset the model file does not name, by the name of its package; `Method: parsed`, `Technique: url-path` when the card gives the address of its Hub page |
 | `base_model` | a base model only the card names, one claim each; the value `""`: the card states there is none (`base_model: []`, `none`) |
 | `base_model_relation` | the card's word for how the model was derived, a Hub word in lower case with `Change: form` (`Finetune` is `finetune`) |

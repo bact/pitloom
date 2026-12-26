@@ -30,6 +30,7 @@ from pitloom.__about__ import __version__
 from pitloom.assemble.spdx3._conflict_written import with_rule
 from pitloom.assemble.spdx3._license_elements import element_name, recorded_licence
 from pitloom.core import claim as cm
+from pitloom.core.beside_licences import BesideLicences
 from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
 from pitloom.core.dataset_metadata import FurtherLicences
 from pitloom.core.field_conflict import agreeing_of
@@ -309,7 +310,10 @@ def _shared_out(
 
 
 def with_stated_licences(
-    entries: dict[str, str], licence: str | None, further: FurtherLicences | None = None
+    entries: dict[str, str],
+    licence: str | None,
+    further: FurtherLicences | None = None,
+    beside: BesideLicences | None = None,
 ) -> dict[str, str]:
     """*entries*, of a model, a dataset or a file, with a claim for each
     licence its element declares, *licence* then those *further* its source
@@ -319,6 +323,7 @@ def with_stated_licences(
     an entry of today's form, or none, is a library caller's, who gave the
     licence as ``license``. No claim is made up when it has no entry and no
     caller's script can be told, and none is left when it states no licence.
+    The licences *beside*, which another source states, have its claim.
 
     Raises:
         pitloom.messages.CodedValueError: As :func:`package_licence_entry`.
@@ -333,4 +338,7 @@ def with_stated_licences(
         stated = _shared_out(claims, (licence, *further.texts))
     else:
         stated = (RootLicence(licence, claims_entry(held=claims)),)
+    if beside:
+        entry = claims_entry(held=(beside.claim,))
+        stated += tuple(RootLicence(text, entry) for text in beside.differing)
     return with_licence_claims(entries, RootLicences(stated))

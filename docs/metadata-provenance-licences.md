@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -155,7 +155,25 @@ form, such as one of a library caller's own claim, is left out with
 `WARNING: PACKAGE=<package>: conflict record of the licence breaks its rules (<broken-rules>); not written [license-record-invalid]`
 ([code](message-codes-licences.md#license-record-invalid)).
 
-### Families of licences
+#### A model file and its card
+
+A model file can state a licence (a GGUF's `general.license`, a Safetensors'
+`modelspec.license`) and the model card beside it, read with `--enrich` or `loom
+enrich`, another. Each is then a `hasDeclaredLicense` of the model, with its own
+claim, and one `conflict/2` record of `license` lists them all as `coexisting`,
+with the `grade` of each pair that Pitloom can compare. It has no
+`no_conclusion`: Pitloom concludes no licence of a model. One `WARNING:` names
+the card and the file
+([`license-conflict/license-file`](message-codes-licence-conflicts.md#license-conflictlicense-file)).
+
+The two do not differ when they are spellings of one licence, when one names the
+family of the other or a term of it (`MIT` beside `MIT OR Apache-2.0`), or when
+one is a placeholder (`unknown`, `other`): the model file's stands alone, or the
+card's when the file has the placeholder. A licence that a library caller gives
+is never compared with a card. On the Hub, Pitloom reads the card and not the
+licence in the header of a model file.
+
+## Families of licences
 
 `BSD License`, the name of a `License ::` classifier, says which family of
 licences and not which licence. Beside a licence of the family

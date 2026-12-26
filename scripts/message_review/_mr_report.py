@@ -72,7 +72,12 @@ def _judge_runs(scenarios: list[Scenario], runs: list[Run], jobs: int) -> Judged
         said = read_lines(run.stderr, run.raised)
         facts = None if run.sbom is None else facts_of(run.sbom)
         found = [] if run.broken else against_expectation(scenario, run, said, facts)
-        found += [Difference("rule-spdx", one) for one in spdx.get(run.sbom or "", [])]
+        found += [
+            Difference("rule-spdx", one)
+            for one in spdx.get(run.sbom or "", [])
+            # what a fragment is about lies in another document
+            if not (scenario.is_fragment and "ClassConstraintComponent" in one)
+        ]
         judged.found[run.scenario, run.surface] = sorted(
             {*found, *on_run(scenario, run, said, facts)}
         )
