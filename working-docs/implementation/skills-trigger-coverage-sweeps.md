@@ -224,8 +224,8 @@ validate`, `claude plugin details` and `claude plugin eval` (Claude Code
   had no contents list.
 
 Run again after a change to a description, from the repository root (needs a
-signed-in Claude Code; each run is billed, about 1.40 USD on Sonnet and 0.10 USD
-on Haiku):
+signed-in Claude Code; a run uses quota of the plan, or is billed with an API key:
+about 1.40 USD at list price on Sonnet and 0.10 USD on Haiku):
 
 ```shell
 claude plugin eval . --runs 1 --ablation none --trust-plugin --no-publish \

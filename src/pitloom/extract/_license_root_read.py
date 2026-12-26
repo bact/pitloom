@@ -79,10 +79,12 @@ LICENCE_ARGUMENTS: Final[Mapping[str, str]] = MappingProxyType(
 
 class RootLicence(NamedTuple):
     """One licence of the main package: its *value*, as the element builder
-    takes it, and the provenance *entry* of its source."""
+    takes it, and the provenance *entry* of its source; *is_classifier*,
+    whether the value is the name of a ``License ::`` classifier."""
 
     value: str
     entry: str
+    is_classifier: bool = False
 
 
 @dataclass(frozen=True)

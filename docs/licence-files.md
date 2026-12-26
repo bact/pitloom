@@ -29,20 +29,24 @@ version (`LICENSE-2.0`): not code, data, a signature, a PDF or a copy
 - a file header, a report or a list (`LICENSE-HEADER`, `license_report.md`);
 - the licence of bundled code (`LICENSE-third-party.txt`, `LICENSE_vendor`).
 
-At most 32 licence files of a package are read, the bare names first; the rest
+At most 32 licence files of a package are read, the bare names first; links that
+lead to nothing count too, after the files. The rest
 are counted in one `WARNING:` ([`over-cap`](message-codes-files.md#over-cap)).
+A licence file that is a link is read as the file it leads to, in the project or
+in a `.zip` sdist; one of a tar sdist that leads to a member is not read.
 
 ## What is said of each file
 
-Each licence file read for a project has one `INFO:` line with what it gave.
+Each licence file read for a project has one line with what it gave, an `INFO:`
+unless the table says `WARNING:`.
 A dependency's files have these lines with `-v` only.
 
 | The file | Line | Declared from it |
 | --- | --- | --- |
-| states a licence, as its text or as a line (`MIT License`) | `FILE=LICENSE: licence file read as MIT` | that licence |
-| is a notice, or a text several licences share, of the licence concluded | `FILE=LICENSE.txt: licence file names Apache-2.0, as stated`; `..., as another file does` when no metadata states it | nothing |
+| states a licence, as its text, as a line (`MIT License`), or as [its notice, or a part of it, and nothing more](licence-decision-rules.md#worked-examples) | `FILE=LICENSE: licence file read as MIT` | that licence |
+| is a notice beside other words, or a text several licences share, of the licence concluded | `FILE=LICENSE.txt: licence file names Apache-2.0, as stated`; `..., as another file does` when no metadata states it | nothing |
 | is such a notice, and nothing agrees with it | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | nothing |
-| holds several licences | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | nothing |
+| holds several licences | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts), a `WARNING:` when the project has no concluded licence | nothing |
 | matches several licences alike | [`license-ambiguous/tie`](message-codes-licences.md#license-ambiguoustie) | nothing |
 | is close to a licence, but not its text, also beside that licence stated | [`license-ambiguous/near-miss`](message-codes-licences.md#license-ambiguousnear-miss) | nothing |
 | is one line that names no SPDX licence (`Dual`, `MIT OR Foo`), and nothing passes it over | `FILE=LICENSE: licence file holds 'Dual', no SPDX licence; declared as written` | that line, as licence text |
@@ -52,7 +56,8 @@ A dependency's files have these lines with `-v` only.
 | names licences in its own words (`Licensed under either of ...`), is no licence's text, and is under 100 characters or beside a licence that is declared | `FILE=LICENSE: licence file names licences but holds the text of none; none read from it`, for a project with `, and none concluded` when none is | nothing |
 | holds other such text beside a licence that the metadata states, is under 100 characters, or holds copyright lines only | `FILE=LICENSE: licence file names no licence; none read from it` | nothing |
 | is no plain UTF-8 text: a PDF, an RTF, an archive, UTF-16 | `FILE=EULA.rtf: licence file is not plain UTF-8 text; no licence read from it` | nothing |
-| is a Git LFS pointer, in a directory, an sdist or an installed dependency | [`license-lfs-pointer`](message-codes-licences.md#license-lfs-pointer) | nothing |
+| is a Git LFS pointer, in a directory, an sdist or an installed dependency | [`license-lfs-pointer`](message-codes-licences.md#license-lfs-pointer), a `WARNING:` for a directory's | nothing |
+| cannot be read, or is a link (symbolic, or hard in an archive) that leads to nothing, or in an sdist or a wheel to nothing in the archive, or is a file of a dependency imported from a ZIP archive | [`file-unreadable`](message-codes-files.md#file-unreadable), a `WARNING:` | nothing |
 | is blank | none | nothing |
 
 Each file of the project from which nothing is declared, but a blank one, also has
