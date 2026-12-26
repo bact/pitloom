@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,6 +22,12 @@ entries stay in the last section for history.
 
 ### P3: after 0.20.0
 
+- [ ] **`option-no-effect` names a `setup.cfg` key as TOML does (low).** The
+  `creation-tool` beside `no-creation-tool = true` line and the `INFO:` lines
+  say `tool.pitloom.creation-tool` for a key of `[tool:pitloom]`. `ConfigPlace`
+  spells one so, with a space, but the line's `option` field is one token and
+  `PitloomConfig` does not hold which kind of file it was read from.
+  *Found 2026-12-26, a review.*
 - [ ] **`rdflib` writes untagged lines while an SBOM is loaded to validate
   (low).** A property that is a bad IRI, or a bad `XMLLiteral`, prints
   `... does not look like a valid URI ...` or a raw traceback on stderr in

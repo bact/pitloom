@@ -66,7 +66,7 @@ PARAM_TO_FLAG: Final[Mapping[str, str]] = MappingProxyType(
         "use_lockfile": "--use-lockfile/--no-use-lockfile",
         "id_registry": "--id-registry",
         "update_id_registry": "--update-id-registry/--no-update-id-registry",
-        "creation_metadata": "--creator-*/--creation-*",
+        "creation_metadata": "--creator-*/--creation-*/--no-creation-tool",
         "pitloom_config": "--config",
         "project_dir": "--project-dir",
     }
