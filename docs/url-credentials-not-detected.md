@@ -87,6 +87,8 @@ are not detected, so keep such credentials out of URLs:
   16 parameter characters, or after another kind of terminal sequence; a
   credential after a control character that is no white space or line break
   (`Authorization: Bearer\x00...`). A known token shape is masked anywhere.
+- In a log line or a statement read as text, a tab or line break inside an
+  scp-style address (`u:`, a tab, `p@h:o/r`) or a token (`g`, a tab, `hp_...`).
 - Logs that are not Pitloom's own: a third-party library's warning or log line
   and a Hatchling traceback are not masked (`urllib3` and `requests` log lines
   are, once Pitloom has set up its logging), and a line break in a password can
