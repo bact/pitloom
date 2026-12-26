@@ -21,10 +21,10 @@ from dataclasses import dataclass, field
 from typing import IO, cast
 
 from pitloom.core.bounded_run import REFUSED_KILL_WAIT_SECONDS
-from pitloom.core.child_cwd import empty_dir
+from pitloom.core.child_cwd import child_environ, empty_dir
 from pitloom.core.model_extract_limit import MAX_DOWNLOAD_BYTES_KEY
 from pitloom.core.process_kill import POSIX, contained, kill_tree
-from pitloom.core.program_lookup import path_lookup as _which
+from pitloom.core.program_lookup import path_lookup
 from pitloom.core.url_masking import (
     mask_checkout,
     sanitize_url,
@@ -64,6 +64,9 @@ from pitloom.messages.network import (
 )
 
 log = logging.getLogger(__name__)
+
+#: How git is found.
+_which = path_lookup
 
 __all__ = [
     "GIT_TIMEOUT_SECONDS",
@@ -340,7 +343,7 @@ def _environment(
     elsewhere or traces it, with no terminal prompt, no LFS download, only
     the allowed transports and English messages (:data:`_LOCALE`); with
     *reset* (a URL carried user information), no ask-pass program."""
-    env = {k: v for k, v in os.environ.items() if not _SCRUBBED_ENV.fullmatch(k)}
+    env = {k: v for k, v in child_environ().items() if not _SCRUBBED_ENV.fullmatch(k)}
     env["GIT_TERMINAL_PROMPT"] = "0"
     env["GIT_LFS_SKIP_SMUDGE"] = "1"
     if reset:

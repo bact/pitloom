@@ -10,12 +10,14 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
 
 from pitloom.assemble import generate_env_sbom
-from pitloom.core.child_cwd import empty_dir, python_environ
+from pitloom.core import child_cwd, temp_dirs
+from pitloom.core.child_cwd import child_environ, empty_dir
 from pitloom.extract import env as env_module
 from pitloom.extract.env_left_out import search_path
 
@@ -77,23 +79,106 @@ def test_the_directory_is_empty_and_goes(tmp_path: Path) -> None:
     assert not os.path.exists(name)
 
 
+def test_a_directory_held_by_a_killed_program_is_waited_for(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Windows removes no directory that is one's current directory."""
+    tries: list[bool] = []
+    real = temp_dirs.rmtree
+
+    def held(path: Path | str, *, ignore_errors: bool = False) -> None:
+        tries.append(ignore_errors)
+        if len(tries) > 2:
+            real(path, ignore_errors=ignore_errors)
+
+    monkeypatch.setattr(temp_dirs, "rmtree", held)
+    with empty_dir() as name:
+        pass
+    assert tries == [True] * 3
+    assert not os.path.exists(name)
+
+
+def test_one_that_stays_held_is_left(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = iter([0.0, 1.0, 9.0])
+    monkeypatch.setattr(child_cwd, "monotonic", lambda: next(clock))
+    with monkeypatch.context() as held:
+        held.setattr(temp_dirs, "rmtree", lambda *_args, **_kwargs: None)
+        with empty_dir() as name:
+            pass
+    assert os.path.isdir(name)
+    os.rmdir(name)
+
+
+def test_without_a_temporary_directory_it_is_the_interpreters(
+    ran: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(**_kwargs: object) -> str:
+        raise FileNotFoundError("No usable temporary directory found")
+
+    monkeypatch.setattr(tempfile, "mkdtemp", refuse)
+    with empty_dir() as name:
+        assert os.path.samefile(name, os.path.dirname(sys.executable))
+    assert os.path.isdir(name)
+    assert search_path(sys.executable)
+    assert not ran.exists()
+
+
 def test_a_relative_path_keeps_its_meaning(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
     here = os.getcwd()
-    given = ["lib", "", ".", here, os.path.join(here, "x", "..", "far")]
-    monkeypatch.setenv("PYTHONPATH", os.pathsep.join(given))
-    monkeypatch.setenv("VIRTUAL_ENV", "venv")
-    monkeypatch.setenv("CONDA_PREFIX", "")
-    found = python_environ()
-    assert found["PYTHONPATH"] == os.pathsep.join(
-        os.path.join(here, one) for one in ("lib", "far")
-    )
-    assert found["VIRTUAL_ENV"] == os.path.join(here, "venv")
-    assert found["CONDA_PREFIX"] == ""
+    given = ["lib", "", ".", os.path.join(".", "x", ".."), os.path.join(here, "far")]
+    for name in ("PATH", "PYTHONPATH"):
+        monkeypatch.setenv(name, os.pathsep.join(given))
+    relative = ("CONDA_PREFIX", "GIT_SSL_CAINFO", "PYTHONUSERBASE", "VIRTUAL_ENV")
+    for name in relative:
+        monkeypatch.setenv(name, "own")
+    monkeypatch.setenv("SSL_CERT_FILE", "")
+    monkeypatch.setenv("GIT_ASKPASS", "bare")
+    monkeypatch.setenv("SSH_ASKPASS", os.path.join(".", "ask"))
+    found = child_environ()
+    kept = os.pathsep.join(os.path.join(here, one) for one in ("lib", "far"))
+    assert (found["PATH"], found["PYTHONPATH"]) == (kept, kept)
+    assert {found[name] for name in relative} == {os.path.join(here, "own")}
+    assert found["SSL_CERT_FILE"] == "" and found["GIT_ASKPASS"] == "bare"
+    assert found["SSH_ASKPASS"] == os.path.join(here, "ask")
     monkeypatch.setenv("PYTHONPATH", os.pathsep)
-    assert "PYTHONPATH" not in python_environ()
+    assert "PYTHONPATH" not in child_environ()
+
+
+def test_a_path_from_a_root_is_not_given_a_drive(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+    monkeypatch.setenv("HOME", "/c/Users/u")
+    monkeypatch.setattr(os.path, "abspath", lambda path: f"C:{path}")
+    found = child_environ()
+    assert (found["GIT_CONFIG_GLOBAL"], found["HOME"]) == ("/dev/null", "/c/Users/u")
+
+
+def test_a_package_on_a_relative_path_is_still_listed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    metadata = tmp_path / "lib" / "probe_pkg-1.0.dist-info" / "METADATA"
+    metadata.parent.mkdir(parents=True)
+    metadata.write_bytes(b"Metadata-Version: 2.1\nName: probe-pkg\nVersion: 1.0\n")
+    given = os.environ.get("PYTHONPATH")
+    monkeypatch.setenv("PYTHONPATH", "lib" + (os.pathsep + given if given else ""))
+    monkeypatch.chdir(tmp_path)
+    assert os.path.join(os.getcwd(), "lib") in (found := search_path(sys.executable))
+    assert all(found)
+    assert "probe-pkg" in generate_env_sbom(offline=True)
+
+
+def test_a_directory_named_in_full_is_the_users_choice(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Its packages are listed from any other directory."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("PYTHONPATH", os.getcwd())
+    assert child_environ()["PYTHONPATH"] == os.getcwd()
+    assert os.getcwd() in search_path(sys.executable)
 
 
 def test_a_relative_active_environment_is_named_in_full(

@@ -34,7 +34,7 @@ from typing import Any, Final, NamedTuple
 from packaging.utils import canonicalize_name
 
 from pitloom.core import claim as cm
-from pitloom.core.child_cwd import empty_dir, python_environ
+from pitloom.core.child_cwd import child_environ, empty_dir
 from pitloom.core.claim.outcome_names import (
     REASON_OVER_READER_FIELD_LIMIT,
     REASON_SOURCE_MALFORMED,
@@ -86,7 +86,7 @@ def search_path(python: str) -> list[str]:
                 capture_output=True,
                 check=True,
                 cwd=cwd,
-                env=python_environ(),
+                env=child_environ(),
             )
         found = json.loads(done.stdout)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:

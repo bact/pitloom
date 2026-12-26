@@ -20,31 +20,35 @@
 #   python_code     python_text of code that imports the standard library only
 #   python_module   run a module as "-m" does, none taken from the current
 #                   directory
-# and takes the current directory off PYTHONPATH.
+# and takes the empty and "." entries off PATH and PYTHONPATH.
 #
 # See also: python_probe.py, pitloom-install.sh
 
-# An empty entry of PYTHONPATH (":lib", from "$PYTHONPATH:lib") is the current
-# directory: the checked-out project, whose json.py Python would run.
-drop_current_dir_from_pythonpath() {
-  local sep=":" kept="" entry
-  case "${OSTYPE:-}" in msys* | cygwin*) sep=";" ;; esac
-  local rest="${PYTHONPATH:-}${sep}"
+# Print the list $1, separated by $2, without an entry that is the current
+# directory: an empty one (":lib", from "$PYTHONPATH:lib") or a relative one
+# such as ".". Python would run a json.py of the checked-out project, or bash a
+# file named python. One that names the workspace in full is the user's choice.
+without_current_dir() {
+  local rest="$1$2" sep="$2" kept="" entry
   while [ -n "${rest}" ]; do
     entry="${rest%%"${sep}"*}"
     rest="${rest#*"${sep}"}"
     case "${entry}" in
-      "" | . | ./) ;;
-      *) kept="${kept:+${kept}${sep}}${entry}" ;;
+      "") continue ;;
+      /* | \\* | ?:*) ;;
+      *) if [ "${entry}" -ef . ]; then continue; fi ;;
     esac
+    kept="${kept:+${kept}${sep}}${entry}"
   done
-  if [ -n "${kept}" ]; then
-    export PYTHONPATH="${kept}"
-  else
-    unset PYTHONPATH
-  fi
+  printf '%s' "${kept}"
 }
-drop_current_dir_from_pythonpath
+
+path_separator=":"
+case "${OSTYPE:-}" in msys* | cygwin*) path_separator=";" ;; esac
+PYTHONPATH=$(without_current_dir "${PYTHONPATH:-}" "${path_separator}")
+if [ -n "${PYTHONPATH}" ]; then export PYTHONPATH; else unset PYTHONPATH; fi
+# Git Bash writes PATH with ":" on Windows too.
+PATH=$(without_current_dir "${PATH}" ":")
 
 python_bin=""
 for candidate in python python3; do

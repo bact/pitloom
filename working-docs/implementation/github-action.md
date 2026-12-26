@@ -198,7 +198,9 @@ still works.
 modules from it first (a `glob.py`, `pip.py`), so no step starts Python by
 hand: `python_code` (`-I`, standard library only) and `python_module` (drops
 the empty entry of `sys.path` before it imports anything) do, and sourcing the
-file takes the current directory off `PYTHONPATH`. A test looks for others.
+file takes the empty and `.` entries off `PATH` and `PYTHONPATH`. One that names
+the workspace in full (`${{ github.workspace }}`) stays: the workflow's author
+wrote it. A test looks for steps that start Python by hand.
 
 **Windows and encoding.** Native Windows Python ends every line with CR, which
 Git Bash `$(...)` keeps. `python_text` strips it and forces UTF-8 stdio; the

@@ -25,7 +25,7 @@ from importlib.metadata import PackageNotFoundError
 from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.child_cwd import empty_dir, python_environ
+from pitloom.core.child_cwd import child_environ, empty_dir
 from pitloom.core.claim.technique_names import TECHNIQUE_INSTALLED_REQUIREMENT_MATCH
 from pitloom.core.core_metadata_text import REPLACEMENT
 from pitloom.core.dependency_claims import DEPENDENCY, environment_version_claim
@@ -272,7 +272,7 @@ def _listing(*options: str) -> subprocess.CompletedProcess[bytes]:
                 check=True,
                 cwd=cwd,
                 # It writes the interpreter's path in the locale's encoding.
-                env={**python_environ(), "PYTHONIOENCODING": "utf-8"},
+                env={**child_environ(), "PYTHONIOENCODING": "utf-8"},
             )  # nosec B603
     except subprocess.CalledProcessError as e:
         # The last stderr line names the cause (e.g. "No module named pipdeptree").

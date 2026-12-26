@@ -159,22 +159,61 @@ def test_a_planted_module_would_run(source: Source, project: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("ostype", "given", "kept"),
+    ("given", "sep", "kept"),
     [
-        ("linux-gnu", "/a:b::.:./:/c", "/a:b:/c"),
-        ("linux-gnu", "", "unset"),
-        ("msys", r"C:\a;;.;D:\b", r"C:\a;D:\b"),
-        ("cygwin", ";", "unset"),
+        ("/a:b::.:./:./.:sub/..:/c", ":", "/a:b:/c"),
+        ("", ":", ""),
+        (r"C:\a;;.;D:\b", ";", r"C:\a;D:\b"),
+        (";", ";", ""),
     ],
 )
-def test_the_current_directory_leaves_pythonpath(
-    source: Source, ostype: str, given: str, kept: str
+def test_the_current_directory_leaves_a_list(
+    stub_bin: "StubBin", source: Source, tmp_path: Path, given: str, sep: str, kept: str
 ) -> None:
+    (tmp_path / "sub").mkdir()
+    stub_bin.cwd = tmp_path
+    assert source(f"without_current_dir '{given}' '{sep}'").stdout == kept
+
+
+def test_a_workspace_named_in_full_stays(
+    stub_bin: "StubBin", source: Source, tmp_path: Path
+) -> None:
+    stub_bin.cwd = tmp_path
+    result = source("printf '%s' \"${PYTHONPATH}\"", PYTHONPATH=f"{tmp_path}:")
+    assert result.stdout == str(tmp_path)
+
+
+@pytest.mark.parametrize("ostype", ["msys", "cygwin"])
+def test_pythonpath_of_a_windows_shell_has_semicolons(
+    source: Source, scripts_dir: Path, ostype: str
+) -> None:
+    script = scripts_dir / "action" / "python-resolve.sh"
     snippet = (
-        f"OSTYPE={ostype}; PYTHONPATH='{given}'; drop_current_dir_from_pythonpath; "
-        "printf '%s' \"${PYTHONPATH-unset}\""
+        f"OSTYPE={ostype}; PYTHONPATH=';C:/a;.'; . '{script}'; "
+        "printf '%s' \"${PYTHONPATH}\""
     )
-    assert source(snippet).stdout == kept
+    assert source(snippet).stdout == "C:/a"
+
+
+def test_a_python_of_the_project_is_not_run(
+    source: Source, project: Path, stub_bin: "StubBin"
+) -> None:
+    planted = project / "python"
+    planted.write_text(f"#!{stub_bin.bash}\necho ran > '{project.parent}/ran'\n")
+    planted.chmod(0o755)
+    result = source("python_text -V", PATH=f":{stub_bin.directory}")
+    assert result.stdout.startswith("Python 3")
+    assert not (project.parent / "ran").exists()
+
+
+def test_python_code_is_in_utf8_whatever_the_locale(
+    source: Source, project: Path
+) -> None:
+    assert project.is_dir()
+    result = source(
+        "python_code 'import sys; print(sys.flags.utf8_mode)'", LC_ALL="C.UTF-8"
+    )
+    assert result.stdout == "1\n"
 
 
 def test_the_action_starts_python_through_these_functions_only(
