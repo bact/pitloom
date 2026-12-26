@@ -249,10 +249,10 @@ _C_ENTRY = '[[package]]\nname = "c"\nversion = "1"\n'
     ("reference", "c_entry", "code", "parts"),
     [
         (
-            '{name = "c", version = "1"}',
+            '{name = "c", version = "2"}',
             _C_ENTRY,
-            "lock-entry-unsupported",
-            ("PACKAGE=c", "a version of its own"),
+            "lock-entry-malformed",
+            ("PACKAGE=c", "at version '2', not in the lock's package table"),
         ),
         (
             '{name = "c", extra = 5}',
@@ -273,7 +273,7 @@ _C_ENTRY = '[[package]]\nname = "c"\nversion = "1"\n'
             ("PACKAGE=c", "optional-dependencies is str"),
         ),
     ],
-    ids=["marker-version", "scalar-extra", "extra-items", "extras-table"],
+    ids=["no-such-version", "scalar-extra", "extra-items", "extras-table"],
 )
 def test_a_reference_problem_is_said_once_however_many_entries_refer(
     tmp_path: Path,

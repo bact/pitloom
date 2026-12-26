@@ -125,6 +125,11 @@ EXTRA_LIST_LINE: Final = _package(
 NOT_IN_TABLE_LINE: Final = _package(
     f"referenced but not in the lock's package table; {SKIPPED}"
 )
+#: A ``uv.lock`` reference stating a version the lock's table holds no entry of.
+REFERENCE_VERSION_LINE: Final = _package(
+    f"referenced at version %(lock_value)s, not in the lock's package table; {SKIPPED}",
+    since=_NEW_LINE,
+)
 #: A dependency reference requesting an extra the package does not have.
 NO_EXTRA_LINE: Final = _package(
     "extra %(extra_name)s requested but not in its %(lock_key)s; extra not "
@@ -182,6 +187,7 @@ LOCK_ENTRY_MALFORMED: Final = Message(
         KEY_ITEMS_LINE,
         EXTRA_LIST_LINE,
         NOT_IN_TABLE_LINE,
+        REFERENCE_VERSION_LINE,
         NO_EXTRA_LINE,
         OWN_EXTRAS_TABLE_LINE,
         OWN_EXTRA_LIST_LINE,
@@ -194,8 +200,9 @@ LOCK_ENTRY_MALFORMED: Final = Message(
     "line of requirements.txt has the wrong shape (no name, no version, a "
     "key of the wrong type, a hash that is not a SHA-256, a marker that "
     "does not parse, a line that is not PEP 508), or names what the lock "
-    "does not hold (a package missing from its table, an extra the package "
-    "does not have). Most often a stale or hand-edited lock.",
+    "does not hold (a package missing from its table, at all or at the "
+    "version referenced, an extra the package does not have). "
+    "Most often a stale or hand-edited lock.",
     did=f"Said by {LOCK_SURFACES}. What the line's last clause says: "
     "'skipped' left the entry's pin out; 'pin kept' recorded the entry's "
     "pin but did not follow its dependencies, or the extras a reference "
@@ -235,11 +242,6 @@ RANGE_LINE: Final = _requirement_line("%(package)s is not one exact version")
 SOURCE_LINE: Final = _package(
     f"source is '%(source_kind)s', not a registry version; {SKIPPED}"
 )
-#: A ``uv.lock`` reference stating its own version, as uv writes it for a
-#: package locked at several, where the lock's table does not hold several.
-REFERENCE_VERSION_LINE: Final = _package(
-    f"its reference states a version of its own; {SKIPPED}"
-)
 #: A ``Pipfile.lock`` version that is not one exact version.
 NOT_EXACT_LINE: Final = _package(
     f"version %(lock_value)s is not one exact version; {SKIPPED}"
@@ -254,13 +256,11 @@ LOCK_ENTRY_UNSUPPORTED: Final = Message(
         URL_LINE,
         RANGE_LINE,
         SOURCE_LINE,
-        REFERENCE_VERSION_LINE,
         NOT_EXACT_LINE,
     ),
     summary="A well-formed lock entry or requirements.txt line has no exact "
     "registry version to record: a VCS, path, URL or editable source, a "
-    "range, a uv.lock reference with a version of its own where the lock "
-    "does not hold several, or a pip option (other than --hash). A "
+    "range, or a pip option (other than --hash). A "
     "requirements.txt is read as a lock only when every line is "
     "one exact pin.",
     did=f"Said by {LOCK_SURFACES}. Skipped the entry and read the rest of "
@@ -306,7 +306,10 @@ LOCK_ENTRY_CONFLICT: Final = Message(
     "from do, as when two lock formats are layered by hand. Often "
     "legitimate: a project whose requirements differ by marker (a Python "
     "version, a platform) is locked at one version per marker, in uv.lock as "
-    "in pylock.toml, and Pitloom evaluates no marker. Two spellings of one "
+    "in pylock.toml, and Pitloom evaluates no marker; or two of its extras "
+    "conflict. In uv.lock only the versions the project's own references state "
+    "count, whatever their markers, not one that only a dependency group's "
+    "own reference states. Two spellings of one "
     "version (1.0 and 1.0.0) are one version and say nothing.",
     did=f"Said by {LOCK_SURFACES}. Recorded no pin for the package (the line "
     "lists the versions dropped); in requirements.txt, read no pins from "

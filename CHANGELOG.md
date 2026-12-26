@@ -528,8 +528,8 @@ and this project adheres to
   another SBOM ([#941])
 - A `requirements.txt` with `--hash` options (`pip-compile --generate-hashes`)
   gives its pins; the hashes are not recorded ([#000])
-- A package `uv.lock` holds at one version per marker is a
-  `[lock-entry-conflict]` with a conflict record, as in `pylock.toml` ([#000])
+- A package `uv.lock` pins at several versions for the project or its extras is a
+  `[lock-entry-conflict]` with a conflict record ([#000])
 - Extras of the wrong type in `uv.lock` or `poetry.lock`, and a `sha256` hash that
   is not one, are said, `[lock-entry-malformed]` ([#000])
 - Each line about `poetry.lock` or a package of `pdm.lock` is said once; a URL in

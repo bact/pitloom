@@ -328,28 +328,6 @@ def test_dependency_reference_missing_name_skipped_and_warns(
         said(caplog, "lock-entry-malformed", "FILE=uv.lock", "has no name")
 
 
-def test_marker_conditional_root_dependency_skipped_and_warns(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    """An inline `version` on the root's own dependency reference, where
-    the lock holds no several versions of it: a shape uv does not write,
-    skipped and not guessed."""
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp_path = Path(tmp)
-        _write_lock(
-            tmp_path,
-            _ROOT_HEADER + 'dependencies = [{ name = "click", version = "8.1.8", '
-            'source = { registry = "https://pypi.org/simple" }, '
-            "marker = \"python_full_version < '3.10'\" }]\n",
-        )
-
-        with caplog.at_level(logging.WARNING):
-            result = extract_uv_lock_dependencies(tmp_path)
-
-        assert not result
-        said(caplog, "lock-entry-unsupported", "PACKAGE=click", "a version of its own")
-
-
 def test_dependency_not_found_in_package_table_skipped_and_warns(
     caplog: pytest.LogCaptureFixture,
 ) -> None:

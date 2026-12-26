@@ -115,9 +115,11 @@ def test_a_pin_file_project_in_the_claim_form(tmp_path: Path) -> None:
 _UV = (
     'version = 1\nrevision = 1\nrequires-python = ">=3.10"\n'
     '[[package]]\nname = "demo"\nversion = "1.0"\nsource = { editable = "." }\n'
-    'dependencies = [{ name = "idna" }, { name = "six", version = "1.16.0" }]\n\n'
+    'dependencies = [{ name = "idna" }, { name = "six" }]\n\n'
     '[[package]]\nname = "idna"\nversion = "3.10"\n'
-    'source = { registry = "https://pypi.org/simple" }\n'
+    'source = { registry = "https://pypi.org/simple" }\n\n'
+    '[[package]]\nname = "six"\nversion = "1.16.0"\n'
+    'source = { git = "https://h.example/six#0a1b" }\n'
 )
 
 

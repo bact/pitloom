@@ -33,10 +33,13 @@ from typing import Any
 from packaging.utils import canonicalize_name
 
 from pitloom.extract.lock._uv_graph import (
+    Reached,
+    add_reached,
     collect_transitive_dependencies,
+    entries_for_reference,
     find_root_package,
-    pinned_dep_for_package,
-    resolved_package_for_dependency,
+    pinned_dep_for_entries,
+    resolved_entries,
     scan_packages,
 )
 from pitloom.extract.lock.common import (
@@ -155,9 +158,10 @@ def extract_uv_lock_extra_pins(
     to the PEP 503 names in *wanted*; no transitive walk.
 
     A table or an extra of the wrong type is left out with a ``WARNING:``. A
-    reference resolves as in the runtime walk: an ambiguous or non-registry
-    one is skipped with its ``WARNING:``, said once between
-    this pass and the runtime walk when both share *said*.
+    reference resolves as in the runtime walk: a package these references
+    name at several versions, or a non-registry one, is skipped with its
+    ``WARNING:``, said once between this pass and the runtime walk when both
+    share *said*.
     """
     if not wanted:
         return []
@@ -166,13 +170,18 @@ def extract_uv_lock_extra_pins(
     root, by_name = _read_root_package(
         project_dir, expected_name, warn_entries=False
     ) or ({}, {})
-    pins: list[str] = []
-    for ref in _wanted_refs(root, wanted):
-        pkg = resolved_package_for_dependency(ref, by_name, said=said)
-        pin = pinned_dep_for_package(pkg, said) if pkg is not None else None
-        if pin is not None:
-            pins.append(pin)
-    return pins
+    said = set() if said is None else said
+    refs = list(_wanted_refs(root, wanted))
+    reached: Reached = {}
+    for ref in refs:
+        for entry in entries_for_reference(ref, by_name):
+            add_reached(reached, entry)
+    pins: dict[str, str | None] = {}
+    for ref in refs:
+        name = canonicalize_name(ref["name"])
+        if resolved_entries(ref, by_name, reached, said) and name not in pins:
+            pins[name] = pinned_dep_for_entries(reached[name], said)
+    return [pin for pin in pins.values() if pin is not None]
 
 
 def _own_extras(root: dict[str, Any]) -> Iterator[list[Any]]:
@@ -209,13 +218,10 @@ def _own_extras(root: dict[str, Any]) -> Iterator[list[Any]]:
 def _wanted_refs(
     root: dict[str, Any], wanted: frozenset[str]
 ) -> Iterator[dict[str, Any]]:
-    """The first reference to each name in *wanted* among the project's own
-    extras (:func:`_own_extras`); anything else is skipped silently."""
-    seen: set[str] = set()
+    """The references to a name in *wanted* among the project's own extras
+    (:func:`_own_extras`); anything else is skipped silently."""
     for refs in _own_extras(root):
         for ref in refs:
             name = ref.get("name") if isinstance(ref, dict) else None
-            canonical = canonicalize_name(name) if isinstance(name, str) else ""
-            if canonical in wanted and canonical not in seen:
-                seen.add(canonical)
+            if isinstance(name, str) and canonicalize_name(name) in wanted:
                 yield ref

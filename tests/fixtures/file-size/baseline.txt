@@ -28,7 +28,6 @@
 502 tests/extract/lock/test_extra_pins.py
 534 tests/extract/lock/test_pylock.py
 597 tests/extract/lock/test_requirements.py
-518 tests/extract/lock/test_uv.py
 513 tests/extract/project/test_installed.py
 517 tests/extract/project/test_poetry_extras.py
 523 tests/extract/project/test_sdist_config.py

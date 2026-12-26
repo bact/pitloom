@@ -187,15 +187,27 @@ def _apply_source_extra_pins(
     source: _LockSource,
     said: Said,
 ) -> None:
-    """Pin the project's extras from *source*, the winning lock; *said*
-    is the memo of this run."""
-    if source.extra_pins is not None and source.hash_extractor is not None:
+    """Pin the project's extras from *source*, the winning lock, and add what
+    it cannot pin to the lock's origin; *said* is the memo of this run."""
+    if source.extra_pins is None or source.hash_extractor is None:
+        return
+    with unsupported_entries() as skipped, several_versions_entries() as several:
         apply_extra_pins(
             metadata,
             project_dir,
             source.extra_pins,
             source.hash_extractor,
             said,
+        )
+    origin = metadata.stated_lock_origin()
+    if origin is not None and (skipped or several):
+        metadata.record_lock_origin(
+            origin._replace(
+                unsupported=unsupported_names([*origin.unsupported, *skipped]),
+                several_versions=several_versions_names(
+                    [*origin.several_versions, *several]
+                ),
+            )
         )
 
 

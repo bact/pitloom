@@ -157,9 +157,10 @@ REASONS: Final[tuple[str, ...]] = (
     REASON_OUTSIDE_PROJECT,
 )
 #: An entry of a source that Pitloom does not support: the entry is there
-#: and readable, and Pitloom cannot interpret its shape (a lock entry with
-#: a directory, path or VCS source), so the source
-#: is ``partial``; ``Note`` names the entry (ruled 2026-12-09).
+#: and readable, and Pitloom has no exact registry version to take from it (a
+#: lock entry with a directory, path, VCS or URL source, a ``Pipfile.lock``
+#: version that is no exact pin), so the source is ``partial``;
+#: ``Note`` names the entry (ruled 2026-12-09).
 REASON_ENTRY_UNSUPPORTED: Final = "entry-unsupported"
 
 # Reasons of the fifth outcome, a source read that gave no claim

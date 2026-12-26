@@ -30,7 +30,6 @@ from pitloom.extract.lock.common import (
     is_usable_name,
     is_usable_version,
     note_several_versions,
-    note_unsupported_entry,
     warn_conflicting_versions,
     warn_malformed_entry_not_table,
     warn_missing_name,
@@ -64,6 +63,10 @@ _NON_REGISTRY_SOURCE_KEYS = ("git", "url", "path", "directory", "editable", "vir
 
 #: ``source`` keys of the project's own entry (a local or workspace member).
 _ROOT_SOURCE_KEYS = ("editable", "virtual")
+
+#: The entries of each package (by its PEP 503 name) that a project's
+#: references name.
+Reached = dict[str, list[dict[str, Any]]]
 
 
 def scan_packages(
@@ -155,55 +158,130 @@ def _note_several(name: str, versions: list[object]) -> None:
         note_several_versions(name, releases)
 
 
-def resolved_package_for_dependency(
+def entries_for_reference(
+    dep_ref: object, by_name: dict[str, list[dict[str, Any]]]
+) -> list[dict[str, Any]]:
+    """The ``[[package]]`` entries *dep_ref* names, in the table's order,
+    silently. Its ``version``, then its ``source``, which uv writes for a
+    package with several entries, pick among them; a ``source`` that no entry
+    of that version has picks none out."""
+    name = dep_ref.get("name") if isinstance(dep_ref, dict) else None
+    if not isinstance(dep_ref, dict) or not is_usable_name(name):
+        return []
+    entries = by_name.get(canonicalize_name(name), [])
+    if "version" in dep_ref:
+        entries = [e for e in entries if _one_version([dep_ref, e])]
+    if "source" not in dep_ref:
+        return entries
+    return [e for e in entries if e.get("source") == dep_ref["source"]] or entries
+
+
+def _one_version(tables: list[dict[str, Any]]) -> bool:
+    """Whether every one of *tables* states one ``version``, of one release."""
+    versions = [table.get("version") for table in tables]
+    first = versions[0]
+    return isinstance(first, str) and all(
+        isinstance(v, str) and is_same_version(v, first) for v in versions
+    )
+
+
+def reach_entries(
+    refs: Iterable[object], by_name: dict[str, list[dict[str, Any]]]
+) -> Reached:
+    """The entries of each package (by its PEP 503 name) that *refs* and,
+    in turn, the dependencies and requested extras of those entries name, in
+    the order met, silently."""
+    reached: Reached = {}
+    seen: set[tuple[int, str | None]] = set()
+    queue: deque[object] = deque(refs)
+    while queue:
+        dep_ref = queue.popleft()
+        for entry in entries_for_reference(dep_ref, by_name):
+            for extra in (None, *_requested_extras(dep_ref)):
+                if (id(entry), extra) in seen:
+                    continue
+                seen.add((id(entry), extra))
+                queue.extend(_stated_refs(entry, extra))
+            add_reached(reached, entry)
+    return reached
+
+
+def add_reached(reached: Reached, entry: dict[str, Any]) -> None:
+    """Add *entry* to *reached*, once."""
+    entries = reached.setdefault(canonicalize_name(entry["name"]), [])
+    if not any(entry is known for known in entries):
+        entries.append(entry)
+
+
+def _requested_extras(dep_ref: Any) -> list[str]:
+    """The extras that *dep_ref*, a reference table, requests; none for a value
+    of the wrong type (:func:`_enqueue_requested_extras` says it)."""
+    value = dep_ref.get("extra") or dep_ref.get("extras")
+    names = value if isinstance(value, list) else [value]
+    return [name for name in names if isinstance(name, str)]
+
+
+def _stated_refs(entry: dict[str, Any], extra: str | None) -> list[object]:
+    """The references *entry* states in its ``dependencies``, or those of its
+    *extra*; none for a value of the wrong type."""
+    refs = entry.get("dependencies")
+    if extra is not None:
+        extras = entry.get("optional-dependencies")
+        refs = _of_extra(extras, extra) if isinstance(extras, dict) else None
+    return refs if isinstance(refs, list) else []
+
+
+def _of_extra(extras: dict[str, Any], extra: str) -> object:
+    """The value of *extra* in an entry's ``optional-dependencies``: of the
+    key spelt so, else of the first of that PEP 503 name, else ``None``."""
+    canonical = canonicalize_name(extra)
+    same = (v for k, v in extras.items() if canonicalize_name(k) == canonical)
+    return extras[extra] if extra in extras else next(same, None)
+
+
+def resolved_entries(
     dep_ref: dict[str, Any],
     by_name: dict[str, list[dict[str, Any]]],
-    *,
-    said: Said | None = None,
-) -> dict[str, Any] | None:
-    """The one ``[[package]]`` entry a dependency reference resolves to, else
-    ``None`` after a ``WARNING:``: malformed, present at several versions
-    (one per marker: the reference then states one of them), stating a
-    version the table does not hold several of, or not in the table.
-    Markers are never evaluated. *said*: the memo of the
-    walk, so a package missing from the table or at several versions is said
-    once however many references name it."""
+    reached: Reached,
+    said: Said,
+) -> list[dict[str, Any]]:
+    """The ``[[package]]`` entries a dependency reference resolves to, all of
+    one version; none after a ``WARNING:`` for a malformed reference, a
+    package that *reached* (the entries the project's references name) holds
+    at several versions, or one not in the table, at all or at the stated
+    version. Markers are never evaluated. *said*: the memo of the walk, so a
+    package is said once however many references name it."""
     name = dep_ref.get("name")
     if not is_usable_name(name):
         warn_missing_name(_LOCK_NAME, "dependencies", name)
-        return None
-    candidates = by_name.get(canonicalize_name(name), [])
-    if len(candidates) > 1:
-        versions = [c.get("version") for c in candidates]
-        first_version = versions[0]
-        if not all(
-            isinstance(v, str)
-            and isinstance(first_version, str)
-            and is_same_version(v, first_version)
-            for v in versions
-        ):
-            warn_conflicting_versions(
-                _LOCK_NAME,
-                name,
-                {"no version" if v is None else str(v) for v in versions},
-                said=said,
-            )
-            _note_several(name, versions)
-            return None
-        # All candidates agree (PEP 440): duplicates collapse, as in the
-        # sibling formats.
-    if "version" in dep_ref:
-        # Not the shape uv writes: it states a version for one of several.
-        note_unsupported_entry(name)
-        say_lock_entry(
-            log, REFERENCE_VERSION_LINE, file=_LOCK_NAME, package=name, said=said
-        )
-        return None
-    if not candidates:
+        return []
+    canonical = canonicalize_name(name)
+    if canonical not in by_name:
         say_lock_entry(log, NOT_IN_TABLE_LINE, file=_LOCK_NAME, package=name, said=said)
-        return None
-
-    return candidates[0]
+        return []
+    entries = entries_for_reference(dep_ref, by_name)
+    if not entries:
+        say_lock_entry(
+            log,
+            REFERENCE_VERSION_LINE,
+            file=_LOCK_NAME,
+            package=name,
+            lock_value=dep_ref["version"],
+            said=said,
+        )
+        return []
+    met = reached[canonical]
+    if len(met) > 1 and not _one_version(met):
+        versions = [entry.get("version") for entry in met]
+        warn_conflicting_versions(
+            _LOCK_NAME,
+            name,
+            {"no version" if v is None else str(v) for v in versions},
+            said=said,
+        )
+        _note_several(name, versions)
+        return []
+    return entries
 
 
 def collect_transitive_dependencies(
@@ -214,57 +292,59 @@ def collect_transitive_dependencies(
     """Every package reachable from the root's ``dependencies``, as exact
     pins (breadth-first).
 
-    A reference that does not resolve
-    (:func:`resolved_package_for_dependency`) is skipped and not walked into.
+    A reference that does not resolve (:func:`resolved_entries`) is skipped
+    and not walked into.
     """
     # The installed set is the closure of the graph, not its first layer;
     # canonical names guard against diamonds and cycles.
-    dependencies: dict[str, str] = {}
-    visited: set[str] = set()
-    visited_extras: set[tuple[str, str]] = set()
+    dependencies: dict[str, str | None] = {}
+    visited: set[int] = set()
+    visited_extras: set[tuple[int, str]] = set()
     if said is None:
         said = set()
+    reached = reach_entries(root_dependencies, by_name)
     queue: deque[object] = deque(root_dependencies)
     while queue:
         dep_ref = queue.popleft()
         if not isinstance(dep_ref, dict):
             warn_malformed_entry_not_table(_LOCK_NAME, "dependencies", dep_ref)
             continue
-        pkg = resolved_package_for_dependency(dep_ref, by_name, said=said)
-        if pkg is None:
-            continue
-        canonical_name = canonicalize_name(pkg["name"])
-        if canonical_name not in visited:
-            visited.add(canonical_name)
-
-            pin = pinned_dep_for_package(pkg, said)
-            if pin is not None:
-                dependencies[canonical_name] = pin
-
-            nested = pkg.get("dependencies")
-            if isinstance(nested, list):
-                queue.extend(nested)
-            elif nested is not None:
-                say_lock_entry(
-                    log,
-                    DEPENDENCIES_LIST_LINE,
-                    file=_LOCK_NAME,
-                    package=pkg["name"],
-                    lock_key="dependencies",
-                    value_type=nested,
+        for pkg in resolved_entries(dep_ref, by_name, reached, said):
+            canonical_name = canonicalize_name(pkg["name"])
+            if canonical_name not in dependencies:
+                dependencies[canonical_name] = pinned_dep_for_entries(
+                    reached[canonical_name], said
                 )
+            if id(pkg) not in visited:
+                visited.add(id(pkg))
+                _enqueue_dependencies(pkg, queue, said)
+            _enqueue_requested_extras(dep_ref, pkg, visited_extras, queue, said)
+    return [pin for pin in dependencies.values() if pin is not None]
 
-        _enqueue_requested_extras(
-            dep_ref, pkg, canonical_name, visited_extras, queue, said
+
+def _enqueue_dependencies(
+    pkg: dict[str, Any], queue: deque[object], said: Said
+) -> None:
+    """Enqueue *pkg*'s own ``dependencies``."""
+    nested = pkg.get("dependencies")
+    if isinstance(nested, list):
+        queue.extend(nested)
+    elif nested is not None:
+        say_lock_entry(
+            log,
+            DEPENDENCIES_LIST_LINE,
+            file=_LOCK_NAME,
+            package=pkg["name"],
+            lock_key="dependencies",
+            value_type=nested,
+            said=said,
         )
-    return list(dependencies.values())
 
 
 def _enqueue_requested_extras(
     dep_ref: dict[str, Any],
     pkg: dict[str, Any],
-    canonical_name: str,
-    visited_extras: set[tuple[str, str]],
+    visited_extras: set[tuple[int, str]],
     queue: deque[object],
     said: Said,
 ) -> None:
@@ -315,20 +395,11 @@ def _enqueue_requested_extras(
 
     for extra_name in requested_extras:
         extra_canon = canonicalize_name(extra_name)
-        extra_key = (canonical_name, extra_canon)
+        extra_key = (id(pkg), extra_canon)
         if extra_key in visited_extras:
             continue
         visited_extras.add(extra_key)
-        extra_deps = opt_deps_map.get(extra_name)
-        if extra_deps is None:
-            extra_deps = next(
-                (
-                    v
-                    for k, v in opt_deps_map.items()
-                    if canonicalize_name(k) == extra_canon
-                ),
-                None,
-            )
+        extra_deps = _of_extra(opt_deps_map, extra_name)
         if extra_deps is None:
             # Stale or hand-edited lock: warn, do not skip silently.
             say_lock_entry(
@@ -338,6 +409,7 @@ def _enqueue_requested_extras(
                 package=package,
                 extra_name=extra_name,
                 lock_key="optional-dependencies",
+                said=said,
             )
             continue
         if isinstance(extra_deps, list):
@@ -351,7 +423,24 @@ def _enqueue_requested_extras(
                 lock_key="optional-dependencies",
                 extra_name=extra_name,
                 value_type=extra_deps,
+                said=said,
             )
+
+
+def pinned_dep_for_entries(entries: list[dict[str, Any]], said: Said) -> str | None:
+    """:func:`pinned_dep_for_package` of a package's *entries*, all of one
+    version from several sources: of the first that is not a registry's, since
+    the pin would then not name what every environment installs."""
+    other = next((e for e in entries if _non_registry_source(e) is not None), None)
+    return pinned_dep_for_package(entries[0] if other is None else other, said)
+
+
+def _non_registry_source(pkg: dict[str, Any]) -> str | None:
+    """The key of *pkg*'s source when it is no registry, else ``None``."""
+    source = pkg.get("source")
+    if not isinstance(source, dict):
+        return None
+    return find_first_present_key(source, _NON_REGISTRY_SOURCE_KEYS)
 
 
 def pinned_dep_for_package(pkg: dict[str, Any], said: Said | None = None) -> str | None:
@@ -359,12 +448,10 @@ def pinned_dep_for_package(pkg: dict[str, Any], said: Said | None = None) -> str
     non-registry-sourced or lacks a usable version (each with a
     ``WARNING:``, said once when *said* is shared)."""
     name = pkg["name"]
-    source = pkg.get("source")
-    if isinstance(source, dict):
-        non_registry_source = find_first_present_key(source, _NON_REGISTRY_SOURCE_KEYS)
-        if non_registry_source is not None:
-            warn_non_registry_source(_LOCK_NAME, name, non_registry_source, said)
-            return None
+    non_registry_source = _non_registry_source(pkg)
+    if non_registry_source is not None:
+        warn_non_registry_source(_LOCK_NAME, name, non_registry_source, said)
+        return None
     version = pkg.get("version")
     if not is_usable_version(version):
         warn_missing_version(_LOCK_NAME, name, said)

@@ -17,7 +17,8 @@ having to reproduce it correctly a second time. A ``uv.lock``'s flat
 ``[[package]]`` table can legitimately list the same name at two
 genuinely different versions (one per marker/Python-version branch) --
 indexing by ``(name, version)`` together, not name alone, is what keeps
-that from being ambiguous here.
+that from being ambiguous here. A version with entries from several sources
+(two indexes) gets no hash: a pin does not say which of them it is.
 """
 
 from __future__ import annotations
@@ -94,12 +95,14 @@ def extract_uv_lock_hashes(
 
     index = index_packages_by_name_and_version(packages)
 
-    return resolve_locked_hashes(
-        locked_dependencies,
-        lambda name, ver: (
+    def candidates(name: str, version: str) -> list[HashCandidate]:
+        entries = index.get((name, version_key(version)), [])
+        if any(pkg.get("source") != entries[0][1].get("source") for _, pkg in entries):
+            return []
+        return [
             candidate
-            for place, pkg in index.get((name, version_key(ver)), [])
+            for place, pkg in entries
             for candidate in _artifact_hash_candidates(pkg, ("package", place))
-        ),
-        "uv.lock",
-    )
+        ]
+
+    return resolve_locked_hashes(locked_dependencies, candidates, "uv.lock")

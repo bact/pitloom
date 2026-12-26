@@ -137,14 +137,18 @@ It is read as [any `conflict/2` record](metadata-provenance-project.md#conflicts
   `dependency_version`, each candidate with a
   [`role`](metadata-provenance.md#conflict-candidate-roles).
 
-A package the lock pins at several versions is left out of the lock's
-versions, with a `WARNING:` (`lock-entry-conflict`). The main package has a
+A package the lock pins at several versions, for the project's dependencies or
+for its extras, is left out of the lock's versions, with a `WARNING:` (`lock-entry-conflict`). The main package has a
 `conflict/2` record of it, field `locked_dependency`: each version is a
 `passed-over` candidate with `value_type: version` and the package's name in
 `package`, no candidate is `selected`, and the `rule` is `no-rule`. A
 `requirements.txt` with such a package is not used at all, so it has no
 record. Two versions that differ only in a credential, which the SBOM masks,
-are one; a package left with one version has no record.
+are one; a package left with one version has no record. In `uv.lock` the
+candidates are the versions the project's own references state, directly or
+through another package, whatever their markers: one that only a dependency group's own
+reference states is none. One version from two indexes is pinned, with no hash
+from the lock.
 
 ## A package's hash
 
@@ -266,7 +270,8 @@ outcome](metadata-provenance-source-outcomes.md) per package (by its PEP 503
 name), reason `entry-unsupported`, the package in `Note`. A
 `requirements.txt` with such a line is not read at all, so it records none.
 A package pinned at several versions in one lock (one per marker, say) is not
-this outcome but a [conflict record](#version-conflicts).
+this outcome but a [conflict record](#version-conflicts); a `uv.lock` reference
+to a version the lock has no entry of is only said (`lock-entry-malformed`).
 
 ## Examples
 

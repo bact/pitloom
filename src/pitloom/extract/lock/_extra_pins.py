@@ -97,15 +97,18 @@ def apply_extra_pins(
 
     Asked for: every name an extra gates, except the project's own, a
     required one (the runtime closure's pass read, pinned or warned about
-    it: a required dependency wins and is pinned or warned about once) and
-    those ``locked_dependencies`` already pins. Running twice adds nothing
-    the second time. *said*: the memo of the run, shared with the runtime
-    pass.
+    it: a required dependency wins and is pinned or warned about once),
+    those ``locked_dependencies`` already pins and those the runtime closure
+    holds at several versions. Running twice adds nothing the second time.
+    *said*: the memo of the run, shared with the runtime pass.
     """
+    origin = metadata.stated_lock_origin()
+    several = () if origin is None else origin.several_versions
     wanted = frozenset(
         requirement_names(metadata.dependencies, gated=True)
         - requirement_names(metadata.dependencies, gated=False)
         - requirement_names(metadata.locked_dependencies)
+        - {canonicalize_name(entry.package) for entry in several}
         - {canonicalize_name(metadata.name)}
     )
     pins = sorted(

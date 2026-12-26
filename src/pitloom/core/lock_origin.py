@@ -59,10 +59,11 @@ class LockOrigin(NamedTuple):
         supersedes: The lower-priority source whose result this one
             replaced, ``None`` when there was none.
         unsupported: The packages of its entries Pitloom does not support (a
-            directory, path or VCS source), sorted, each once; empty when
-            every entry was used.
-        several_versions: Its packages pinned at several releases (no pin
-            kept), sorted by PEP 503 name, each once; empty for none.
+            directory, path, VCS or URL source, a ``Pipfile.lock`` version
+            that is no exact pin), sorted, each once; empty for none.
+        several_versions: Its packages pinned at several releases for the
+            project or its extras (no pin kept), sorted by PEP 503 name, each
+            once; empty for none.
     """
 
     source: str

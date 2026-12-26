@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.core.locked_conflict import SeveralVersions
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
 from tests._code_records import coded, has_parts
@@ -165,6 +166,17 @@ def test_a_sha256_that_is_none_is_said_once(
     assert hostile or f"hash 'sha256:{digest}' is" in text
 
 
+@pytest.mark.parametrize("name", ["poetry.lock", "pdm.lock"])
+def test_a_bad_hash_names_its_lock(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, name: str
+) -> None:
+    files = 'files = [{ file = "a-1.0.tar.gz", hash = "sha256:zz" }]'
+    marker = "lock-version" if name == "poetry.lock" else "lock_version"
+    lock = f'{_TWICE.format("a", "1.0", files)}[metadata]\n{marker} = "2.1"\n'
+    [(code, text)] = _said(tmp_path, caplog, name, lock, _PROJECT)[1]
+    assert code == _MALFORMED and has_parts(text, f"FILE={name} PACKAGE=a: hash")
+
+
 @pytest.mark.parametrize("value", ["sha512:zz", "md5:zz", "zz"])
 def test_a_hash_of_another_algorithm_is_silent(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, value: str
@@ -253,6 +265,51 @@ def test_a_package_in_both_passes_is_said_once(
         "lock-entry-unsupported",
     ]
     assert metadata.locked_dependencies == []
+
+
+@pytest.mark.parametrize("name", ["poetry.lock", "pdm.lock"])
+@pytest.mark.parametrize("poetry_read_first", [True, False])
+def test_what_only_an_extra_needs_is_recorded(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    name: str,
+    poetry_read_first: bool,
+) -> None:
+    if name == "poetry.lock":
+        group = 'optional = true\ngroups = ["main"]'
+        git = '[package.source]\ntype = "git"\nurl = "https://h/c"\n'
+        end = '[extras]\nx = ["b", "c"]\n\n[metadata]\nlock-version = "2.1"\n'
+    else:
+        group = 'groups = ["x"]'
+        git, end = 'git = "https://h/c"\n', '[metadata]\nlock_version = "4"\n'
+    entries = [("b", "1", group), ("b", "2", group), ("c", "1", f"{group}\n{git}")]
+    lock = "".join([*(_TWICE.format(*entry) for entry in entries), end])
+    project = _PROJECT.replace('["b"]', '["b", "c"]')
+    if poetry_read_first:
+        project += "\n[tool.poetry]\npackages = []\n"
+    metadata, lines = _said(tmp_path, caplog, name, lock, project)
+    origin = metadata.locked_dependencies_origin
+    assert origin is not None and origin.unsupported == ("c",)
+    assert origin.several_versions == (SeveralVersions("b", ("1", "2")),)
+    assert len(lines) == 2
+
+
+def test_a_pdm_package_of_the_runtime_and_an_extra_is_said_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The extra's set of versions differs from the runtime one: the runtime
+    closure's is the one said and recorded."""
+    groups = ('["default", "x"]', '["default", "x"]', '["x"]')
+    entries = [
+        _TWICE.format("b", str(number), f"groups = {group}")
+        for number, group in enumerate(groups, 1)
+    ]
+    lock = "".join(entries) + '[metadata]\nlock_version = "4"\n'
+    metadata, lines = _said(tmp_path, caplog, "pdm.lock", lock, _PROJECT)
+    origin = metadata.locked_dependencies_origin
+    assert origin is not None
+    assert origin.several_versions == (SeveralVersions("b", ("1", "2")),)
+    assert len(lines) == 1
 
 
 _PYLOCK = 'lock-version = "1.0"\ncreated-by = "uv"\n'

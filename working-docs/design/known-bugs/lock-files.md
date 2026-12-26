@@ -26,6 +26,11 @@ review of the lock-file messages.
   of that file is recorded (S).
 - [ ] `Pipfile.lock` records its lowest nameless hash, `requirements.txt` none,
   though neither says which file a hash is of (S).
+- [ ] In `uv.lock`, a package of the project whose references carry a marker for
+  a conflicting dependency group (`extra == 'group-4-demo-dev'`) has the
+  group's version as a conflict candidate: markers are not evaluated (S).
+- [ ] A version that `uv.lock` holds from two indexes gets no hash from the
+  lock, though the project's references name only one of the entries (S).
 - [ ] A `requirements.txt` line `${NAME}==1`, which pip expands, is called
   malformed; one that is a bare `x-1.0-py3-none-any.whl` is called not one
   exact version, not a path (S).
