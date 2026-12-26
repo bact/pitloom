@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -59,6 +59,10 @@ is under "After 0.24.0" below. No date for 1.0.
 **Process (decided 2026-10-30):** two test gates per PR and a pre-release
 review before each release tag. See
 [testing-and-review-policy.md](../implementation/testing-and-review-policy.md).
+
+**Scope (owner, 2026-12-26):** 0.26.0 takes only correctness and consistency
+fixes; security issues that are not serious go to 0.26.1, performance to 0.26.2.
+See [releases-0-26-1-and-0-26-2.md](releases-0-26-1-and-0-26-2.md).
 
 ### After 0.25.2
 
@@ -122,6 +126,11 @@ review before each release tag. See
 - [ ] **A model card's `license: other` in a list, declared under its `license_name`** (owner, 2026-12-24; after 0.26.0, with 7.3b): today it is left out with an `INFO:`. See [licence-lists-as-built.md](../implementation/licence-lists-as-built.md).
 - [ ] **REUSE** (owner, 2026-12-25; after 0.26.0): this repository follows it (`LICENSES/`, `REUSE.toml`, `reuse lint` in CI), then a design for
   reading it in a project: today a licence text only in `LICENSES/` gives no licence. See [reuse.md](reuse.md).
+- [ ] **An installed `.dist-info` whose `METADATA` names another package**
+  (owner, 2026-12-26; look at it again after 0.26.0): for 0.26.0 its data is
+  ignored, with a message. Open: whether the package named in `METADATA` is the
+  real one, and whether the SBOM should record it, or the version in the folder's
+  name.
 - [x] **A concluded licence for dependencies** (BSI TR-03183-2 v2.1.0 asks
   one for every component; D5, ruled 2026-12-04: by default, by the main
   package's rules): built (#864, wiring step 7, 7.2c). See
