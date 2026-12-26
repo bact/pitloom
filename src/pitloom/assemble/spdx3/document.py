@@ -291,7 +291,11 @@ def build(
         exporter=exporter,
         provenance_config=prov_cfg,
         encoder=encoder,
-        source_outcome=(*metadata.lock_source_outcomes(), *licences.outcomes),
+        source_outcome=(
+            *metadata.lock_source_outcomes(),
+            *metadata.payload_outcomes(),
+            *licences.outcomes,
+        ),
     )
 
     # --- License ---

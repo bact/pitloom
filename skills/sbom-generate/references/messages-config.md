@@ -23,6 +23,8 @@ values pages.
 | [`config-malformed`](#config-malformed) | ERROR, WARNING | A configuration or project metadata file is not valid TOML (a --config file, a project's or an sdist's pyproject.toml) or INI (a setup.cfg): the parser's failure, with its line and column where it gives them. The interpolation line is a setup.cfg value holding a % that is not a %% or a valid %(name)s reference. | 0.25.0 |
 | [`config-moved`](#config-moved) | ERROR | A configuration holds a key or table of an earlier release that now lives elsewhere: a single creator's creator-name in [tool.pitloom.creation] (now an entry of [[tool.pitloom.creator]]), ids-file (now id-registry), a [tool.pitloom.fragments] table, a build hook setting that moved to [tool.pitloom]. The line names where it goes now, as pyproject.toml spells it. | 0.25.0 |
 | [`config-unknown-key`](#config-unknown-key) | ERROR, WARNING | A configuration table holds a key Pitloom does not know: most often a misspelt one (the line names the known key it is closest to, never its opposite: no-creation-tool is not creation-tool), or one that belongs in another table (the line names it), or one that was renamed (the line names the key to use; the old one is not read). As an ERROR, the build hook's [tool.hatch.build.hooks.pitloom] holds keys other than enabled and Hatchling's own hook keys. | 0.25.0 |
+| [`config-unsafe`](#config-unsafe) | INFO | The [tool.pitloom] settings of a project fetched from a Git URL, or of an sdist downloaded from a PyPI URL, if it has any, are not applied: they could point Pitloom at files, a registry or the network as the project chooses, and the project is untrusted. | 0.23.4 |
+| [`config-unsafe/build-code`](#config-unsafebuild-code) | WARNING | The build configuration of a project fetched from a Git URL names Python code of the repository that listing the wheel's files would run: a Hatchling metadata hook, a setuptools cmdclass or attr version, a PDM build hook (pdm_build.py or custom-hook) or run-setuptools; or a setup.cfg [global] section, which sets setuptools' own options (where it reads files from, which command code it loads). The repository is untrusted, so that code is not run and those options are not set. The line names the file that holds the settings and the settings ignored. | 0.23.4 |
 | [`datetime-unpinned`](#datetime-unpinned) | INFO | The build hook found neither SOURCE_DATE_EPOCH nor creation-datetime in [tool.pitloom.creation], so the SBOM's created and the package's builtTime are the time of the build: two builds of the same sources give SBOMs (and wheels) that differ in those dates. | 0.25.0 |
 | [`source-date-epoch-invalid`](#source-date-epoch-invalid) | ERROR | The SOURCE_DATE_EPOCH environment variable, which pins the dates of a reproducible build, is set to something that is not a whole number of seconds since 1970-01-01 UTC, or to a number no date has. The specification says a build should fail on it, as Hatchling does. | 0.25.0 |
 
@@ -160,6 +162,56 @@ values pages.
   ```
 
 - **Since**: 0.25.0; lines 3, 7: 0.26.0
+
+### `config-unsafe`
+
+- **Level**: INFO.
+- **Means**: The [tool.pitloom] settings of a project fetched from a Git URL, or
+  of an sdist downloaded from a PyPI URL, if it has any, are not applied: they
+  could point Pitloom at files, a registry or the network as the project
+  chooses, and the project is untrusted.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Did not apply them: the run uses Pitloom's defaults, or the
+  settings of --config (pitloom_config= in the library) when given, which also
+  silences this line.
+- **Nothing to do**: the SBOM is generated with the defaults; settings the user
+  trusts go in a file they pass with --config.
+- **Printed after**: `Git source: <text>` (a Git URL fetch), on its INFO lines;
+  the prefix is not part of the line.
+- **Lines**:
+
+  ```text
+  INFO: the repository's own [tool.pitloom] settings are ignored (untrusted); --config or pitloom_config= applies [config-unsafe]
+  INFO: FILE=<file>: the downloaded sdist's own [tool.pitloom] settings are ignored (untrusted); --config or pitloom_config= applies [config-unsafe]
+  ```
+
+- **Since**: 0.23.4; line 1: 0.25.0
+
+### `config-unsafe/build-code`
+
+- **Level**: WARNING.
+- **Means**: The build configuration of a project fetched from a Git URL names
+  Python code of the repository that listing the wheel's files would run: a
+  Hatchling metadata hook, a setuptools cmdclass or attr version, a PDM build
+  hook (pdm_build.py or custom-hook) or run-setuptools; or a setup.cfg [global]
+  section, which sets setuptools' own options (where it reads files from, which
+  command code it loads). The repository is untrusted, so that code is not run
+  and those options are not set. The line names the file that holds the settings
+  and the settings ignored.
+- **SBOM effect**: weaker: what the SBOM says is less sure.
+- **Pitloom did**: Ignored those settings: no code of the repository ran, and
+  the wheel's files were listed from the rest of the build configuration, which
+  may miss a file that code would add.
+- **Tell the user**: that the repository's build configuration names code that
+  Pitloom does not run on a downloaded repository, so the file list may miss
+  what it would add. To have it, they clone the repository, review that code,
+  and generate from the local copy. Do not clone or run that code for them; ask
+  first, and with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: FILE=<file>: build-time code of the downloaded repository is not run; <settings> ignored [config-unsafe/build-code]
+  ```
 
 ### `datetime-unpinned`
 

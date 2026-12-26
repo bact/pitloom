@@ -32,7 +32,7 @@ from pitloom.extract._extract_utils import (
 from pitloom.messages import Message as Entry
 from pitloom.messages import code_of
 from pitloom.messages.files import FILE_UNREADABLE, OVER_CAP, Cap
-from pitloom.messages.network import DOWNLOAD_FAILED, DOWNLOAD_TIMEOUT
+from pitloom.messages.network import ACCESS_DENIED, DOWNLOAD_FAILED, DOWNLOAD_TIMEOUT
 from pitloom.messages.targets import INPUT_NOT_FOUND
 from pitloom.messages.text import JSON_MALFORMED
 from tests._bounded import run_bounded_in_child
@@ -221,9 +221,9 @@ def test_fetch_json_refuses_a_local_source_naming_it(
     assert raised_as(raised[0], entry)
 
 
-def _http_error() -> HTTPError:
+def _http_error(status: int = 404, reason: str = "Not Found") -> HTTPError:
     """An ``HTTPError`` holding an open body, as ``urlopen()`` raises it."""
-    return HTTPError("https://example.com/x", 404, "Not Found", Message(), io.BytesIO())
+    return HTTPError("https://example.com/x", status, reason, Message(), io.BytesIO())
 
 
 def test_close_http_error_closes_http_error() -> None:
@@ -259,6 +259,16 @@ _MASKED = "https://***:***@example.com/c.json?token=***"
     [
         (_http_error, DOWNLOAD_FAILED, "HTTP Error 404: Not Found; not read"),
         (
+            lambda: _http_error(401, "No"),
+            ACCESS_DENIED,
+            "access denied: HTTP Error 401: No; not read",
+        ),
+        (
+            lambda: _http_error(403, "No"),
+            ACCESS_DENIED,
+            "access denied: HTTP Error 403: No; not read",
+        ),
+        (
             lambda: TimeoutError("timed out"),
             DOWNLOAD_TIMEOUT,
             "no complete answer within 3 seconds; not read",
@@ -279,7 +289,15 @@ _MASKED = "https://***:***@example.com/c.json?token=***"
             "<urlopen error refused>; not read",
         ),
     ],
-    ids=["http-404", "timeout", "url-error-timeout", "incomplete-read", "refused"],
+    ids=[
+        "http-404",
+        "http-401",
+        "http-403",
+        "timeout",
+        "url-error-timeout",
+        "incomplete-read",
+        "refused",
+    ],
 )
 def test_fetch_json_url_failure_is_a_download_line_with_the_url_masked(
     make: Callable[[], BaseException], entry: Entry, said: str

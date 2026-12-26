@@ -10,6 +10,7 @@ See also: ``test_core_metadata_text.py`` (what is read and said).
 
 from __future__ import annotations
 
+import os
 import sys
 import time
 from importlib.metadata import distribution
@@ -65,11 +66,17 @@ LICENCE = "loomdep-1.0.dist-info/licenses/LICENSE,,"
         (f'{OWN}\n"open,,\nf.py,,\n'.encode(), False),
         (f'{OWN}\n"a,b.py",,\n"{LICENCE[:-2]}",,\n'.encode(), False),
         (f"{OWN}\n{OWN[:-2]},old,sha256=a,3\n".encode(), True),
+        (f'{OWN}\n{OWN}"3\n'.encode(), False),
+        (f'{OWN}\n"open.py,,\n{LICENCE}\n",x.py",,\n'.encode(), True),
+        (f'{OWN}\n"open.py,,\n{LICENCE}\nz.py,h"\n'.encode(), True),
+        (f'{OWN}\n"{LICENCE}\na.py,h"\n'.encode(), True),
+        (f'{OWN}\n"open.py,,\na.py,h"\n'.encode(), False),
     ],
     ids=(
         "name field blank comma size digits quote quote-other comma-own utf-16 "
         "utf-16-bom latin latin-size only-latin latin-own no-own quote-own "
-        "quote-short quote-last quote-short-other quote-closed comma-there"
+        "quote-short quote-last quote-short-other quote-closed comma-there "
+        "quote-size quote-later quote-later-end quote-own-later quote-other-later"
     ).split(),
 )
 def test_a_record_that_is_damaged_does_not_end_the_run(
@@ -86,3 +93,16 @@ def test_a_record_that_is_damaged_does_not_end_the_run(
     assert said is partial
     listed = sorted({str(one) for one in found} - {"a.py"})
     assert listed == ([OWN[:-2]] if OWN.encode() in record else [])
+
+
+@pytest.mark.skipif(os.name == "nt", reason="no such file name")
+def test_a_name_of_two_lines_is_no_damage(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    info = tmp_path / "loomdep-1.0.dist-info"
+    info.mkdir()
+    (info / "METADATA").write_bytes(HEAD)
+    (info / "a\nb").write_bytes(b"")
+    (info / "RECORD").write_bytes(f'{OWN}\n"{info.name}/a\nb",,\n'.encode())
+    monkeypatch.setattr(sys, "path", [str(tmp_path)])
+    assert not installed_files(distribution("loomdep"))[1]
