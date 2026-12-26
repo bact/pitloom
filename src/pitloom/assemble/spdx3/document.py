@@ -293,7 +293,7 @@ def build(
         encoder=encoder,
         source_outcome=(
             *metadata.lock_source_outcomes(),
-            *metadata.payload_outcomes(),
+            *metadata.unseen_payload.outcomes(),
             *licences.outcomes,
         ),
     )

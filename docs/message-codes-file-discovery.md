@@ -20,9 +20,43 @@ values pages.
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
+| [`dir-unlistable`](#dir-unlistable) | ERROR, WARNING | A directory could not be listed (no read or search permission): the files under it were not seen. The ERROR line, for a directory named as a 'loom id generate' PATH, prints since 0.25.0; since 0.26.0 also for a project directory, a directory named for its model and the directory given to 'loom merge'. | 0.22.0 |
 | [`file-discovery-conflict`](#file-discovery-conflict) | WARNING | Two different source files of a setuptools project map to the same path in the wheel (overlapping package_dir entries, for instance), so a build would keep only one of them; or two files of any project's list map to one path under a model directory (a force-include onto a file the package holds), a list no build writes. | 0.25.0 |
 | [`file-discovery-needs-build`](#file-discovery-needs-build) | WARNING | The project's wheel file list cannot be read from static configuration; only a build gives it: no static config the backend's discoverer reads, a build-backend no discoverer reads (the line names it as declared), uv_build overrides the heuristic does not read, a setup.py passing file-selection keywords as code, or Flit external-data with a version only importing the module gives. | 0.25.0 |
 | [`file-discovery-unusable`](#file-discovery-unusable) | WARNING | A build backend's file discoverer failed on the project's static configuration: its own error (a refusal's cause alone; in a downloaded repository its type only), static config it could not introspect, or setuptools finding several top-level packages or modules where it expects one. The lines after the failure say which fallback followed. | 0.25.0 |
+
+### `dir-unlistable`
+
+- **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
+  writes nothing for it (exit 1).
+- **Means**: A directory could not be listed (no read or search permission): the
+  files under it were not seen. The ERROR line, for a directory named as a 'loom
+  id generate' PATH, prints since 0.25.0; since 0.26.0 also for a project
+  directory, a directory named for its model and the directory given to 'loom
+  merge'.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Went on without them: file discovery leaves them out of the
+  SBOM (a build backend that lists before it excludes can name a directory it
+  would leave out anyway); a dataset directory gets no hash (Basis: not-measured
+  | Reason: dir-unlistable); ID registry indexing leaves them out of the index;
+  a model or dataset card in it is not found. As an ERROR, 'loom id generate' (a
+  PATH to index) writes no registry and exits 1, and the library raises
+  ValueError with the code; for the others, no SBOM is written, and the library
+  raises OSError or ValueError with the code.
+- **Tell the user**: which directory could not be listed and what the system
+  reported, as the line says. They give the account Pitloom runs as read and
+  search access to it and generate again. Do not change permissions or
+  ownership, or copy or move files, for them; ask first, and with nobody to ask,
+  report it only.
+- **Lines**:
+
+  ```text
+  WARNING: DIR=<dir>: could not list <use>; <failure> [dir-unlistable]
+  WARNING: DIR=<dir>: could not list for file discovery; <failure>; the package gets no hash [dir-unlistable]
+  ERROR: DIR=<dir>: could not list <use>; <failure> [dir-unlistable]
+  ```
+
+- **Since**: 0.22.0; line 3: 0.25.0; line 2: 0.26.0
 
 ### `file-discovery-conflict`
 

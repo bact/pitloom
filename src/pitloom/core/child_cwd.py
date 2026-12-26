@@ -30,6 +30,8 @@ from pitloom.core import temp_dirs
 __all__ = ["child_environ", "empty_dir"]
 
 _RETRY_SECONDS: Final = 0.05
+#: How Windows writes a device's name in full.
+_DEVICE: Final = "\\\\.\\"
 #: Variables of the programs Pitloom starts that name one file or directory.
 _PATHS: Final = (
     "CONDA_PREFIX",
@@ -85,8 +87,11 @@ def _is_current(entry: str) -> bool:
 
 def _in_full(path: str) -> str:
     """*path* made absolute; one that starts at a root stays as it is, as
-    ``/dev/null`` and Git Bash's ``/c/Users`` are no drive's to Windows."""
-    return path if path[0] in "/\\" else os.path.abspath(path)
+    ``/dev/null`` and Git Bash's ``/c/Users`` are no drive's to Windows, and
+    so does a Windows device (``nul``), which is in no directory: git cannot
+    open the ``\\\\.\\nul`` it is in full."""
+    full = path if path[0] in "/\\" else os.path.abspath(path)
+    return path if full.startswith(_DEVICE) else full
 
 
 def child_environ() -> dict[str, str]:

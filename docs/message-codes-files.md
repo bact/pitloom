@@ -20,7 +20,6 @@ values pages.
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`dir-unlistable`](#dir-unlistable) | ERROR, WARNING | A directory could not be listed (no read or search permission): the files under it were not seen. The ERROR line, for a directory named as a 'loom id generate' PATH, prints since 0.25.0; since 0.26.0 also for a project directory, a directory named for its model and the directory given to 'loom merge'. | 0.22.0 |
 | [`file-unreadable`](#file-unreadable) | ERROR, WARNING | A file Pitloom found or was named could not be read: the operating system refused it (no read permission, a directory above it without search permission, a file another program holds open on Windows) or the read failed (an I/O error, a file that is no regular file once opened). So is a licence file that is a link to nothing, in a loop, or with an overlong target (symbolic, or hard in an archive), or that lies in a ZIP archive Python imports from. A path named for Pitloom to read under a directory without search permission says so 'for the input check', not that it is not found. A refused wheel or sdist is said 'for the SBOM', a project's own metadata file 'for the project metadata', a model file by its header. The DIR= line is a loom dataset directory whose card could not be read for a reason that names no file; as an ERROR, DIR=. is the current directory, gone or not readable. | 0.22.0 |
 | [`file-unreadable/linked-hub-repo`](#file-unreadablelinked-hub-repo) | ERROR, WARNING | A model's directory is a snapshot of a Hugging Face hub cache repository whose directory (models--org--name) or blobs/ is itself a link, so its snapshot links could reach any file: the cache's own exception for them does not hold. Said once per model, in place of a file-unreadable/outside-model line per file. | 0.26.0 |
 | [`file-unreadable/not-declared-encoding`](#file-unreadablenot-declared-encoding) | WARNING | A Python file read for the model usage scan, or for its file header (for its file header), is not text of the encoding its coding cookie (a '# coding: <name>' comment in its first two lines) names, so Python could not run it either. The failure names the decoder that failed, which may be a family name such as charmap (for cp1252), not the name in the cookie. A file whose cookie names UTF-8, that has none, or that names no usable codec (ignored, and the file read as UTF-8, though Python would refuse it) says file-unreadable/not-utf8. | 0.25.2 |
@@ -34,38 +33,6 @@ values pages.
 | [`over-cap/reader-field-limit`](#over-capreader-field-limit) | WARNING | One field or part of a model file is over a fixed limit of its reader. | 0.26.0 |
 | [`over-cap/reader-model-limit`](#over-capreader-model-limit) | WARNING | A model file, or a file beside one, is over a fixed limit of its reader on the whole of it. | 0.26.0 |
 | [`over-cap/size-number-limit`](#over-capsize-number-limit) | WARNING | A size or count is larger than the largest integer canonical JSON writes, 2**53-1 (the fixed setting size_number_limit of the run record). | 0.26.0 |
-
-### `dir-unlistable`
-
-- **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
-  writes nothing for it (exit 1).
-- **Means**: A directory could not be listed (no read or search permission): the
-  files under it were not seen. The ERROR line, for a directory named as a 'loom
-  id generate' PATH, prints since 0.25.0; since 0.26.0 also for a project
-  directory, a directory named for its model and the directory given to 'loom
-  merge'.
-- **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Went on without them: file discovery leaves them out of the
-  SBOM (a build backend that lists before it excludes can name a directory it
-  would leave out anyway); a dataset directory gets no hash (Basis: not-measured
-  | Reason: dir-unlistable); ID registry indexing leaves them out of the index;
-  a model or dataset card in it is not found. As an ERROR, 'loom id generate' (a
-  PATH to index) writes no registry and exits 1, and the library raises
-  ValueError with the code; for the others, no SBOM is written, and the library
-  raises OSError or ValueError with the code.
-- **Tell the user**: which directory could not be listed and what the system
-  reported, as the line says. They give the account Pitloom runs as read and
-  search access to it and generate again. Do not change permissions or
-  ownership, or copy or move files, for them; ask first, and with nobody to ask,
-  report it only.
-- **Lines**:
-
-  ```text
-  WARNING: DIR=<dir>: could not list <use>; <failure> [dir-unlistable]
-  ERROR: DIR=<dir>: could not list <use>; <failure> [dir-unlistable]
-  ```
-
-- **Since**: 0.22.0; line 2: 0.25.0
 
 ### `file-unreadable`
 
@@ -301,7 +268,11 @@ values pages.
   ```text
   WARNING: FILE=<file>: outside the downloaded repository; not read [file-unreadable/outside-repository]
   WARNING: listed files outside the downloaded repository<count>; not read [file-unreadable/outside-repository]
+  WARNING: FILE=<file>: outside the downloaded repository; not read; the package gets no hash [file-unreadable/outside-repository]
+  WARNING: listed files outside the downloaded repository<count>; not read; the package gets no hash [file-unreadable/outside-repository]
   ```
+
+- **Since**: 0.23.4; lines 3-4: 0.26.0
 
 ### `over-cap`
 

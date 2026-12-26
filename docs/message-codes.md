@@ -86,18 +86,18 @@ the table of prefixes.
   `metadata-no-effect/placeholder`
 - [Authors](message-codes-authors.md): `author-ambiguous`, `author-invalid`,
   `project-unreadable`
-- [File discovery](message-codes-file-discovery.md): `file-discovery-conflict`,
-  `file-discovery-needs-build`, `file-discovery-unusable`
+- [File discovery](message-codes-file-discovery.md): `dir-unlistable`,
+  `file-discovery-conflict`, `file-discovery-needs-build`,
+  `file-discovery-unusable`
 - [Builds and temporary directories](message-codes-build.md):
   `build-code-unsafe`, `build-failed`, `build-processes-unsafe`,
   `build-timeout`, `file-unwritable`, `file-unwritable/mode`, `hook-no-effect`,
   `interrupted`, `temp-dir-unusable`, `temp-dir-unwritable`
-- [Files and size caps](message-codes-files.md): `dir-unlistable`,
-  `file-unreadable`, `file-unreadable/linked-hub-repo`,
-  `file-unreadable/not-declared-encoding`, `file-unreadable/not-utf8`,
-  `file-unreadable/outside-model`, `file-unreadable/outside-project`,
-  `file-unreadable/outside-repository`, `over-cap`,
-  `over-cap/dataset-hash-size`, `over-cap/model-extract-size`,
+- [Files and size caps](message-codes-files.md): `file-unreadable`,
+  `file-unreadable/linked-hub-repo`, `file-unreadable/not-declared-encoding`,
+  `file-unreadable/not-utf8`, `file-unreadable/outside-model`,
+  `file-unreadable/outside-project`, `file-unreadable/outside-repository`,
+  `over-cap`, `over-cap/dataset-hash-size`, `over-cap/model-extract-size`,
   `over-cap/reader-field-limit`, `over-cap/reader-model-limit`,
   `over-cap/size-number-limit`
 - [Text and documents](message-codes-text.md): `card-malformed`,

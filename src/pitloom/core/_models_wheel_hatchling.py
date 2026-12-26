@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 import os
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -32,8 +33,10 @@ from pitloom.core._models_wheel_types import (
 from pitloom.core._models_wheel_unlistable import note_refused
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.unseen_payload import collected_payload
 
 if TYPE_CHECKING:
+    from hatchling.builders.config import BuilderConfig
     from hatchling.builders.wheel import WheelBuilder
 
 log = logging.getLogger(__name__)
@@ -97,15 +100,38 @@ def _confine(builder: WheelBuilder, project_dir: Path) -> None:
     hatch = _without_hooks(dict(metadata.hatch.config), hatch_table, project_dir)
     declared = hatch.get("build")
     left: list[str] = []
+    ignored: list[str] = []
     if isinstance(declared, dict):
         build = _force_include_kept(declared, project_dir, left)
         targets = build.get("targets")
         if isinstance(targets, dict) and isinstance(targets.get("wheel"), dict):
+            if "force-include" in targets["wheel"]:  # Hatchling reads this one only
+                left, ignored = [], left
             wheel = _force_include_kept(targets["wheel"], project_dir, left)
             build = {**build, "targets": {**targets, "wheel": wheel}}
         hatch["build"] = build
-    warn_entries_left_out(project_dir, left)
+    warn_entries_left_out(project_dir, [*left, *ignored], left)
     metadata.hatch.config = hatch
+
+
+def _excludes(config: BuilderConfig, directory: str) -> bool:
+    """Whether *config* is known to leave out every file under *directory*
+    (relative to the project): an exclusion covers it, and nothing can put a
+    file of it back (a ``!`` pattern, ``artifacts``, ``force-include``).
+    Settings that do not read, or that ship no package, tell nothing."""
+    try:
+        spec = config.exclude_spec
+        added = (
+            config.force_include or config.artifact_spec or config.build_artifact_spec
+        )
+    except (TypeError, ValueError) as exc:
+        reraise_internal(exc)
+        return False
+    if spec is None or added:
+        return False
+    if any(pattern.include is False for pattern in spec.patterns):
+        return False
+    return bool(spec.match_file(f"{directory}/any/file"))
 
 
 def _default_paths(builder: WheelBuilder) -> list[str]:
@@ -183,6 +209,9 @@ def discover(
             builder = WheelBuilder(str(project_dir))
             if in_remote_clone():
                 _confine(builder, project_dir)
+            unseen = collected_payload()
+            if unseen is not None:
+                unseen.excludes = partial(_excludes, builder.config)
             _note_refused_paths(builder, project_dir)
             return [
                 IncludedFile(

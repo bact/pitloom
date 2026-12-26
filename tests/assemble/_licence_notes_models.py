@@ -66,7 +66,7 @@ def _hub(
     with (
         patch(f"{_HUB}._load_model_info", autospec=True, return_value=info),
         patch(f"{_HUB}._load_model_card", autospec=True, return_value=("", card)),
-        patch(f"{_HUB}._safe_load_json", autospec=True, return_value=None),
+        patch(f"{_HUB}.load_hub_config", autospec=True, return_value=None),
         patch(f"{_DATASETS}._load_dataset_info", autospec=True, return_value={}),
         patch_hub_fetch(serve),
     ):

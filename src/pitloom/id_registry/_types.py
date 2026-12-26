@@ -35,11 +35,11 @@ from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.core.unkept_params import mask_value
 from pitloom.core.walk_rules import IGNORED_DIR_NAMES, SameFile
 from pitloom.messages import emit
+from pitloom.messages.file_discovery import warn_dir_unlistable
 from pitloom.messages.files import (
     INPUT_USE,
     dir_unlistable_error,
     file_unreadable_error,
-    warn_dir_unlistable,
     warn_file_unreadable,
 )
 from pitloom.messages.id_registry_ids import (

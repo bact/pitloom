@@ -72,6 +72,7 @@ from pitloom.core.provenance_scan_options import (
     provenance_scan_argument,
 )
 from pitloom.core.run_route import run_settings_of
+from pitloom.core.unseen_payload import UnseenPayload
 from pitloom.core.walk_rules import without_registry_copies
 from pitloom.enrich import kit_runner, run_enrichers_for_models, without_scan
 from pitloom.extract.project import resolve_project_with_lockfile
@@ -366,7 +367,7 @@ def generate_project_sbom(
     # build-and-read result: once a build ran, a signal until the end of
     # this block removes its extraction directory before the process
     # ends (see pitloom.core.build_signals). Without a build, inert.
-    unread: list[str] = []
+    unseen = UnseenPayload()
     with TerminationGuard():
         if target_path.is_file():
             # Warned above, before metadata resolution -- nothing left to
@@ -388,7 +389,7 @@ def generate_project_sbom(
                 content_type_overrides=cfg.content_type.overrides,
                 build_options=build_options,
                 exclude_path=registry_file_path(resolved_registry),
-                on_unread=unread.append,
+                unseen=unseen,
             )
 
         # cleanup_discovery (removes --allow-build's extraction directory
@@ -407,7 +408,7 @@ def generate_project_sbom(
             # so nothing downstream can mutate the caller's own
             # `project_metadata`.
             project_metadata = project_metadata.replace_with_fresh_containers(
-                files=project_files, unread_files=tuple(unread)
+                files=project_files, unseen_payload=unseen
             )
 
             ai_models = (

@@ -37,6 +37,7 @@ from pitloom.extract._license_text_match import (
 )
 from pitloom.extract.project.sdist import read_sdist
 from pitloom.extract.remote._hub_files import HubFiles
+from pitloom.extract.remote._hub_outcomes import FileOutcomes
 from pitloom.extract.remote.huggingface_fetch import _detect_license_from_hf_files
 from tests.fixtures.real_world import (
     REAL_WORLD_ROOT,
@@ -404,6 +405,7 @@ def test_a_hub_repository_gives_no_licence_from_a_file_after_several_texts(
     for name, fixture in files.items():
         (tmp_path / name).write_bytes((_CORPUS / fixture).read_bytes())
     hub = create_autospec(HubFiles, instance=True)
+    hub.outcomes = FileOutcomes()
     hub.asks_hub = True
     hub.read.side_effect = lambda _model, name, **_kw: tmp_path / name
     found = _detect_license_from_hf_files(hub, "o/m", license_files=list(files))

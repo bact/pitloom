@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Shared raw-bytes JSON-file read.
+"""Shared raw-bytes JSON-file read, and a parse failure in Pitloom's words.
 
 See also: :mod:`pitloom._toml_io` (the TOML counterpart, same
 "propagate exceptions, exception-handling policy stays with the caller"
@@ -22,7 +22,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-__all__ = ["load_json_bytes"]
+__all__ = ["load_json_bytes", "said_json_failure"]
 
 
 def load_json_bytes(path: Path) -> tuple[bytes, Any]:
@@ -41,3 +41,15 @@ def load_json_bytes(path: Path) -> tuple[bytes, Any]:
     # raises "Unexpected UTF-8 BOM" -- a BOM-prefixed but otherwise valid
     # file would otherwise fail here for no real reason.
     return raw, json.loads(raw)
+
+
+def said_json_failure(exc: Exception) -> Exception:
+    """*exc*, a failure to parse, as its line says it: the two whose text
+    is the interpreter's own advice (a nesting over its recursion limit;
+    an integer over its digit limit, the one :class:`ValueError` a parse
+    raises that is no decoding error) in Pitloom's words."""
+    if isinstance(exc, RecursionError):
+        return ValueError("arrays and objects nested too deeply")
+    if isinstance(exc, (json.JSONDecodeError, UnicodeDecodeError)):
+        return exc
+    return ValueError("an integer of too many digits")

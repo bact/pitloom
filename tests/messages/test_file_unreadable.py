@@ -33,9 +33,9 @@ from pitloom.messages import (
     trusted_message,
 )
 from pitloom.messages._field_tables import CWD_USE, SCAN_USE
+from pitloom.messages.file_discovery import DIR_UNLISTABLE, warn_dir_unlistable
 from pitloom.messages.files import (
     CONFIG_USE,
-    DIR_UNLISTABLE,
     DISCOVERY_USE,
     FILE_UNREADABLE,
     FILE_UNREADABLE_NOT_DECLARED_ENCODING,
@@ -46,7 +46,6 @@ from pitloom.messages.files import (
     REGISTRY_USE,
     SBOM_USE,
     file_unreadable_error,
-    warn_dir_unlistable,
     warn_file_unreadable,
 )
 from tests._message_drift import record_problem, source_modules, string_constants

@@ -19,12 +19,12 @@ project is opened again, and one ``WARNING:`` is logged for each that
 fails for a reason other than absence (per
 :func:`~pitloom.core.path_probe.is_missing_errno`), ``dir-unlistable``,
 the directory's name escaped. The warning names only
-directories the backend tried to list. A backend that prunes before
-listing (Hatchling) never lists a directory its rules exclude; one that
-globs first and filters after (poetry-core, pdm-backend, setuptools'
-``package_data``) does, so an excluded directory can still be named even
+directories the backend tried to list. Every backend can list a directory
+before it applies an exclusion, so an excluded one can still be named even
 though no file under it would have been included. The wording therefore
-says only that the listing failed, not that files are missing.
+says only that the listing failed, not that files are missing; the package
+keeps its hash only where the backend is known to exclude the directory
+(:attr:`~pitloom.core.unseen_payload.UnseenPayload.excludes`: Hatchling).
 
 A path the project's settings name is asked for with ``os.path.isdir()``,
 which answers ``False`` for one the system refuses: nothing is listed, so
@@ -40,7 +40,7 @@ cannot see.
 
 See also: :mod:`pitloom.core._models_wheel` (the caller),
 :mod:`pitloom.core.path_probe` (shared classification) and
-:func:`pitloom.messages.files.warn_dir_unlistable` (the wording).
+:func:`pitloom.messages.file_discovery.warn_dir_unlistable` (the wording).
 """
 
 from __future__ import annotations
@@ -58,7 +58,12 @@ from pathlib import Path, PurePath
 from pitloom.core.file_identity import FileId, file_id
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_probe import is_missing_errno, stat_if_present
-from pitloom.messages.files import DISCOVERY_USE, warn_dir_unlistable
+from pitloom.core.unseen_payload import UnseenPayload
+from pitloom.messages.file_discovery import (
+    warn_dir_unlistable,
+    warn_payload_dir_unlistable,
+)
+from pitloom.messages.files import DISCOVERY_USE
 
 __all__ = ["is_said_unlistable", "note_refused", "warn_unlistable_dirs"]
 
@@ -182,7 +187,7 @@ def is_said_unlistable(path: str | bytes | os.PathLike[str], project_dir: Path) 
     )
 
 
-def _warn(attempted: set[str], project_dir: Path) -> None:
+def _warn(attempted: set[str], project_dir: Path, unseen: UnseenPayload | None) -> None:
     cache: dict[PurePath, _DirId | None] = {}
     for path in sorted(attempted):
         relative = _project_relative(path, project_dir, cache)
@@ -192,14 +197,23 @@ def _warn(attempted: set[str], project_dir: Path) -> None:
             with os.scandir(path):
                 pass
         except OSError as exc:
-            if not is_missing_errno(exc):
+            if is_missing_errno(exc):
+                continue
+            if unseen is None or (unseen.excludes and unseen.excludes(relative)):
                 warn_dir_unlistable(log, exc, directory=relative, use=DISCOVERY_USE)
+                continue
+            warn_payload_dir_unlistable(log, exc, directory=relative)
+            unseen.directories.add(relative)
 
 
 @contextmanager
-def warn_unlistable_dirs(project_dir: Path) -> Iterator[None]:
+def warn_unlistable_dirs(
+    project_dir: Path, unseen: UnseenPayload | None = None
+) -> Iterator[None]:
     """Log one ``WARNING:`` per directory under *project_dir* (absolute)
     that the block tried and failed to list; see the module docstring.
+    Each is added to *unseen*, when given, unless the backend is known to
+    exclude it: the package then gets no hash.
 
     Nothing is logged when the block raises.
     """
@@ -210,4 +224,4 @@ def warn_unlistable_dirs(project_dir: Path) -> Iterator[None]:
         yield
     finally:
         _ATTEMPTED.reset(token)
-    _warn(attempted, project_dir)
+    _warn(attempted, project_dir, unseen)
