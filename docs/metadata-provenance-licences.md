@@ -233,16 +233,10 @@ would drop (`Apache 2.0?`), one of several lines, and one LicenseID refuses
 because a licence is not all it holds: a stray mark (`-MIT`, `.GPL-3.0-only`,
 `MIT -`, `MIT...`), a list number (`1. MIT`, `iv. MIT`), a comment word
 (`REM MIT`) or a plus after a space (`GPLv3 +`). A reading that changed more
-<<<<<<< HEAD
-than the case, white space, brackets, a zero-width character or a `+` is said
-once per value per run,
-and kept in the provenance (a `License ::` classifier's name is not said: its
-licence is what the classifier means):
-=======
 than the case, white space, brackets, a name in brackets after the id, a
 zero-width character or a `+` is said once per value per run, and kept in the
-provenance:
->>>>>>> licence-steps-by-number
+provenance (a `License ::` classifier's name is not said: its licence is what
+the classifier means):
 
 ```text
 INFO: FIELD=project.license LICENSE='Apache2': read as Apache-2.0 (separator, version_spelling) [license-expression-invalid/resolved]
