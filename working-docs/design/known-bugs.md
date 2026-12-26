@@ -60,7 +60,7 @@ lists its open entries first, ranked as described under
 | - | -: | -: | -: | -: | -: | -: | -: | -: |
 | [AI model readers and metadata](known-bugs/ai-models-readers-and-metadata.md) | - | - | - | 32 | 9 | - | 41 | - |
 | [AI model readers and metadata, fixed](known-bugs/ai-models-readers-and-metadata-fixed.md) | - | - | - | - | - | - | - | 28 |
-| [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 3 | 8 | - | 14 | 24 |
+| [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 3 | 12 | - | 18 | 24 |
 | [ID registry and identity](known-bugs/id-registry-and-identity.md) | - | 1 | - | - | 27 | 1 | 29 | 18 |
 | [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 3 | 30 | - | 33 | 20 |
 | [Remote sources, Git LFS and datasets](known-bugs/remote-sources-lfs-and-datasets.md) | - | - | - | - | 26 | - | 26 | 12 |
@@ -68,7 +68,7 @@ lists its open entries first, ranked as described under
 | [Merging SBOMs](known-bugs/fragment-merges.md) | - | - | - | - | 7 | - | 7 | - |
 | [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 33 | 2 | 41 | 9 |
 | [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 10 | - | 12 | 12 |
-| **Total** | **-** | **1** | **7** | **55** | **178** | **3** | **244** | **141** |
+| **Total** | **-** | **1** | **7** | **55** | **182** | **3** | **248** | **141** |
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.
