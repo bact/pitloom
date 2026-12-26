@@ -527,13 +527,13 @@ and this project adheres to
 - A merge keeps apart two licences of one id; a package got the licence of
   another SBOM ([#941])
 - A mistyped path such as `weights/x.gguf` is refused when the Hugging Face Hub
-  gives no usable answer, no longer written as a Hub model of that name ([#000])
+  gives no usable answer, no longer written as a Hub model of that name ([#950])
 - HTTP 401 and 403 are `[access-denied]` (`<route>.access-denied` in the library),
-  no longer `[download-network-failed]` ([#000])
+  no longer `[download-network-failed]` ([#950])
 - A project whose file could not be read gets no package hash (it was over the
-  other files), a source outcome for the file and a document id of its own ([#000])
-- A Hub API answer that could not be read leaves a source outcome ([#000])
-- A Hub file's redirect to its own storage is no longer said (`[url-moved]`) ([#000])
+  other files), a source outcome for the file and a document id of its own ([#950])
+- A Hub API answer that could not be read leaves a source outcome ([#950])
+- A Hub file's redirect to its own storage is no longer said (`[url-moved]`) ([#950])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -670,7 +670,7 @@ and this project adheres to
 [#939]: https://github.com/bact/pitloom/pull/939
 [#941]: https://github.com/bact/pitloom/pull/941
 [#945]: https://github.com/bact/pitloom/pull/945
-[#000]: https://github.com/bact/pitloom/pull/000
+[#950]: https://github.com/bact/pitloom/pull/950
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
