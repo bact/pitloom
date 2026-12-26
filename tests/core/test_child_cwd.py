@@ -168,9 +168,48 @@ def test_a_windows_device_stays_as_named(monkeypatch: pytest.MonkeyPatch) -> Non
 
 
 @pytest.mark.parametrize("name", ["GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM"])
-def test_git_opens_the_null_device(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+def test_the_null_device_stays_as_named(
+    monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
     monkeypatch.setenv(name, os.devnull)
     assert child_environ()[name] == os.devnull
+
+
+def test_a_list_entry_that_comes_to_the_current_directory_goes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``C:`` does on Windows; here ``../here`` does."""
+    (tmp_path / "here").mkdir()
+    monkeypatch.chdir(tmp_path / "here")
+    beside = os.path.join(os.pardir, "beside")
+    given = [os.path.join(os.pardir, "here"), beside]
+    if sys.platform == "win32":
+        drive = os.path.splitdrive(os.getcwd())[0]
+        given += [drive, f"{drive}.", drive.lower()]
+    for name in ("PATH", "PYTHONPATH"):
+        monkeypatch.setenv(name, os.pathsep.join(given))
+    found = child_environ()
+    assert {found[name] for name in ("PATH", "PYTHONPATH")} == {os.path.abspath(beside)}
+
+
+@pytest.mark.parametrize("windows", [True, False])
+def test_windows_drops_the_quotes_and_the_last_spaces_of_an_entry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, windows: bool
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    plain, both = str(tmp_path / "a b"), str(tmp_path / f"c{os.pathsep}d")
+    given = os.pathsep.join([f'"{plain}"', f'"{both}"', '"."', '""', " ", ". "])
+    monkeypatch.setenv("PATH", given)
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join([plain, " ", ". "]))
+    found = child_environ(windows=windows)
+    here = os.getcwd()
+    if windows:
+        assert found["PATH"] == os.pathsep.join([plain, f'"{both}"'])
+        assert found["PYTHONPATH"] == plain
+    elif sys.platform != "win32":
+        assert found["PATH"].startswith(os.path.join(here, f'"{plain}"'))
+        kept = [plain, os.path.join(here, " "), os.path.join(here, ". ")]
+        assert found["PYTHONPATH"] == os.pathsep.join(kept)
 
 
 def test_a_package_on_a_relative_path_is_still_listed(

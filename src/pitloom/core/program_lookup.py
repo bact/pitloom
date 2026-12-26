@@ -15,7 +15,7 @@ from __future__ import annotations
 import os
 from typing import Final
 
-__all__ = ["path_lookup"]
+__all__ = ["path_entries", "path_lookup"]
 
 #: The suffixes Windows adds to a program's name when ``PATHEXT`` is unset.
 _PATHEXT: Final = (".COM", ".EXE", ".BAT", ".CMD")
@@ -38,6 +38,20 @@ def _spellings(name: str, *, windows: bool) -> list[str]:
     return [name + suffix for suffix in suffixes]
 
 
+def path_entries(value: str, *, windows: bool = os.name == "nt") -> list[str]:
+    """The entries of *value*, that of ``PATH``. *windows* takes a separator
+    within double quotes as a part of the entry, and the quotes off, as ``cmd``
+    does; an odd quote holds no separator. Elsewhere a quote is a character."""
+    if not windows:
+        return value.split(os.pathsep)
+    pieces = value.split('"')
+    if len(pieces) % 2 == 0:
+        return "".join(pieces).split(os.pathsep)
+    # The even pieces are outside the quotes; no variable holds a NUL.
+    pieces[::2] = [one.replace(os.pathsep, "\0") for one in pieces[::2]]
+    return "".join(pieces).split("\0")
+
+
 def path_lookup(name: str, *, windows: bool = os.name == "nt") -> str | None:
     """The program *name* (no directory) in the first directory of ``PATH``
     that holds it as a file this process may run; ``None`` when none does.
@@ -46,7 +60,7 @@ def path_lookup(name: str, *, windows: bool = os.name == "nt") -> str | None:
     current directory is looked in only where ``PATH`` names it."""
     spellings = _spellings(name, windows=windows)
     # Unset is no directory: os.defpath names the current one on Windows.
-    for entry in os.environ.get("PATH", "").split(os.pathsep):
+    for entry in path_entries(os.environ.get("PATH", ""), windows=windows):
         if not entry:
             continue
         for spelling in spellings:
