@@ -387,10 +387,14 @@ left out with a `WARNING:`
 [`file-unreadable`](message-codes-files.md#file-unreadable)), and the package has
 a [source outcome](metadata-provenance-source-outcomes.md) for it. The document id is
 taken from the files read and the names of those not read, so it is not the id of
-the project without the file, and is the same at each run. A directory that
-could not be listed (`[dir-unlistable]`), and a file a Git URL's project lists from
-outside its repository (`[file-unreadable/outside-repository]`), are not in the
-root, and the package keeps it.
+the project without the file, and is the same at each run. The same
+holds for a directory that could not be listed (`[dir-unlistable]`), and for a file
+the project of a Git URL lists from outside its repository
+(`[file-unreadable/outside-repository]`), whose outcome names no path. A build
+backend can list a directory before it applies an exclusion. With Hatchling, a
+directory that `exclude` or `.gitignore` covers costs no hash, unless a `!` pattern,
+`artifacts` or `force-include` could put a file back. With any other backend, one that
+cannot be listed costs the package its hash even when an exclusion covers it.
 
 A wheel's `<name>-<version>.data/` directory (PEP 427: files installed outside
 `site-packages`, such as `scripts/`, `data/` and `headers/`) is payload, not

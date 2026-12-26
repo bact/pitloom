@@ -135,8 +135,8 @@ TEXT_MALFORMED_NOT_UTF8: Final = Message(
     ".egg-info beside the project (FILE=), or the installed metadata of a "
     "dependency (PACKAGE=). Most often an old build wrote it as Latin-1. The "
     "long description is not counted: no SBOM holds it. A line that says "
-    "U+FFFD is held is of a file that is UTF-8: an earlier tool replaced a byte "
-    "of the name or version that was not.",
+    "U+FFFD is held is of a file that is UTF-8 (an sdist's pyproject.toml, too): "
+    "an earlier tool replaced a byte of the name or version that was not.",
     did="Read what is not UTF-8 as U+FFFD, the replacement character, and "
     "went on: a value that held it (a summary, an author's name) is in the "
     "SBOM with U+FFFD in its place, and its claim does not say so. A name or a "

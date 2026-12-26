@@ -31,7 +31,7 @@ import logging
 import os
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any, ClassVar, NamedTuple
 
 import yaml
 
@@ -40,7 +40,14 @@ from pitloom.core.base_model_card import (
     card_base_model_relation,
     say_unread_card_relation,
 )
-from pitloom.core.claim import LICENSE_FIELD
+from pitloom.core.claim import (
+    KIND_CARD,
+    LICENSE_FIELD,
+    OUTCOME_FAILED,
+    SourceOutcome,
+    SourceRef,
+)
+from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
 from pitloom.core.frontmatter import opens_frontmatter, split_frontmatter
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import record_claim
@@ -178,16 +185,25 @@ def _find_model_card_file(model_dir: Path) -> Path | None:
     return find_card_file(model_dir, MODEL_CARD)
 
 
-def _parse_frontmatter(
-    text: str, kind: CardKind = MODEL_CARD, *, shown: str
-) -> dict[str, Any] | None:
-    """Return the leading ``---\\n...\\n---`` YAML block as a dict, or
-    ``None`` when absent, malformed (one ``WARNING:``, ``card-malformed``,
-    naming the card *shown*, once however many models share it), or not a
-    mapping at the top level (quietly: it states none of the keys read)."""
+class Card(NamedTuple):
+    """A card as read."""
+
+    text: str
+    #: Its frontmatter; ``None`` when it has none, or none that reads.
+    frontmatter: dict[str, Any] | None
+    #: Whether it has a frontmatter that is not valid YAML.
+    malformed: bool
+
+
+def _parse_frontmatter(text: str, kind: CardKind = MODEL_CARD, *, shown: str) -> Card:
+    """The card *text* with its leading ``---\\n...\\n---`` YAML block as a
+    dict: ``None`` when absent, malformed (one ``WARNING:``,
+    ``card-malformed``, naming the card *shown*, once however many models
+    share it), or not a mapping at the top level (quietly: it states none of
+    the keys read)."""
     block = _frontmatter_block(text)
     if block is None:
-        return None
+        return Card(text, None, malformed=False)
     try:
         data = yaml.safe_load(block)
     # Any failure of the parser on a third party's text is a parse failure:
@@ -206,8 +222,8 @@ def _parse_frontmatter(
             card=kind.label,
             failure=exc,
         )
-        return None
-    return data if isinstance(data, dict) else None
+        return Card(text, None, malformed=True)
+    return Card(text, data if isinstance(data, dict) else None, malformed=False)
 
 
 def _read_card(
@@ -270,7 +286,7 @@ def read_card(
     *,
     name: str | None = None,
     folder: Path | None = None,
-) -> tuple[str, dict[str, Any] | None] | None:
+) -> Card | None:
     """The text of the *kind* card at *card_path*, within
     :data:`MODEL_CARD_MAX_BYTES`, and its frontmatter as
     :func:`read_card_frontmatter` gives it; ``None`` when the card cannot
@@ -282,7 +298,7 @@ def read_card(
     text = _read_card(card_path, kind, shown, folder)
     if text is None:
         return None
-    return text, _parse_frontmatter(text, kind, shown=shown)
+    return _parse_frontmatter(text, kind, shown=shown)
 
 
 def read_card_frontmatter(
@@ -295,7 +311,7 @@ def read_card_frontmatter(
     A caller reads only the keys it uses, and only their plain values: YAML
     aliases can make the rest an expanded tree of exponential size."""
     read = read_card(card_path, kind, folder=folder)
-    return None if read is None else read[1]
+    return None if read is None else read.frontmatter
 
 
 def _add_licences(
@@ -331,7 +347,16 @@ class ReadmeEnricher:
         if card_path is None:
             return EnrichmentResult(source_name=self.name)
 
-        frontmatter = read_card_frontmatter(card_path, MODEL_CARD, folder=model_dir)
+        card = read_card(card_path, MODEL_CARD, folder=model_dir)
+        if card is not None and card.malformed:
+            model.source_outcome.append(
+                SourceOutcome(
+                    source=SourceRef(label=card_path.name, kind=KIND_CARD),
+                    outcome=OUTCOME_FAILED,
+                    reason=REASON_SOURCE_MALFORMED,
+                )
+            )
+        frontmatter = None if card is None else card.frontmatter
         if frontmatter is None:
             return EnrichmentResult(source_name=self.name)
         # Only the four keys read below, and only their texts: YAML aliases
@@ -393,6 +418,7 @@ class ReadmeEnricher:
 __all__ = [
     "DATASET_CARD",
     "MODEL_CARD",
+    "Card",
     "CardKind",
     "ReadmeEnricher",
     "find_card_file",

@@ -31,7 +31,11 @@ from pitloom.core.config import (
     pyproject_config_applies,
     select_project_config,
 )
-from pitloom.core.core_metadata_text import decode_core_metadata, say_core_metadata
+from pitloom.core.core_metadata_text import (
+    IDENTITY,
+    decode_core_metadata,
+    say_core_metadata,
+)
 from pitloom.core.document import UNKNOWN_NAME, stated_name
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.placeholder_words import noted_version
@@ -71,6 +75,7 @@ from pitloom.extract.project._sdist_licence import (
 from pitloom.extract.project._sdist_pyproject import (
     metadata_from_pyproject,
     pyproject_name_entry,
+    without_replaced,
 )
 from pitloom.extract.project._sdist_scan import (
     PKG_INFO,
@@ -253,6 +258,8 @@ def _apply_manifest(
     project = pyproject.get("project") if isinstance(pyproject, dict) else None
     if not isinstance(project, dict):
         return
+    lacking = [field for field in IDENTITY if field not in metadata.provenance]
+    project = without_replaced(project, lacking, f"{archive[0]}:{PYPROJECT}")
     apply_manifest_licence(metadata, project, archive[1], container, archive[0])
     name = stated_name(project.get("name"))
     if name and "name" not in metadata.provenance:
