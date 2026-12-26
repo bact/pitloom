@@ -194,7 +194,10 @@ under one, `openai-community/gpt2`). A model the Hub does not know raises a
 `huggingface.repository-not-found` (`pitloom_code` `input-not-found/hub`)
 before any of its files is fetched, and nothing is written. Without a token
 the Hub answers a private model the same way: set `HF_TOKEN`, or run `hf auth
-login`. A gated model, a timeout, a server error and a model card's dataset
-the Hub does not know only warn, and `offline=True` raises
+login`. When the Hub gives no usable answer, an id that reads as a path (it ends
+in a model file's suffix, or its first part is a directory here) raises
+`huggingface.target-unconfirmed` (`input-not-found/hub`). Otherwise a gated
+model, a timeout, a server error and a model card's dataset the Hub does not know
+only warn; `offline=True` raises
 `huggingface.offline` (`offline-unusable`). See [Hugging Face
 models](ai-model-formats-hugging-face.md).

@@ -42,6 +42,7 @@ from pitloom.messages._file_unreadable_warning import (
     system_failure,
     warn_dir_unlistable,
     warn_file_unreadable,
+    warn_payload_unreadable,
 )
 from pitloom.messages._over_cap import (
     CLONE_LINE,
@@ -108,6 +109,7 @@ __all__ = [
     "warn_archive_member_over_cap",
     "warn_metadata_budget",
     "warn_dir_unlistable",
+    "warn_payload_unreadable",
     "warn_file_unreadable",
     "warn_over_cap",
 ]

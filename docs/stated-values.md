@@ -176,7 +176,7 @@ gives way. Two cases say one `INFO:`:
 - **A licence detected from the project's files.** A declared `NOASSERTION`
   or `UNKNOWN` beside a licence file stating `Apache-2.0` gives
   `hasDeclaredLicense` and `hasConcludedLicense` to `Apache-2.0`, with one `INFO:`
-  ([`metadata-no-effect/placeholder`](message-codes-metadata.md#metadata-no-effectplaceholder)),
+  ([`metadata-no-effect/placeholder`](message-codes-metadata-no-effect.md#metadata-no-effectplaceholder)),
   as a dependency's placeholder gives way to its own licence files. A
   declared `NONE` stays, in conflict with the file's licence. A licence file
   that states only `NOASSERTION` or `UNKNOWN` is passed over for a later

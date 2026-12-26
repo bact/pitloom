@@ -23,7 +23,6 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from importlib.metadata import PackageNotFoundError
-from importlib.metadata import distribution as get_pkg_distribution
 from typing import TYPE_CHECKING, Any, Final, NamedTuple
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -45,6 +44,9 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.field_origin import split_claim
+from pitloom.core.installed_packages import (
+    installed_distribution as get_pkg_distribution,
+)
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import NO_FIELD, claim_entry, claims_entry
 from pitloom.core.models import generate_spdx_id

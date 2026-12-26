@@ -102,6 +102,17 @@ ERROR: loom model: target not found: '<id>' is no local path, and the Hugging Fa
 ERROR: loom model: URL=<url>: the Hugging Face Hub knows no such model; if it is private, set HF_TOKEN to a token with access, or run 'hf auth login' [input-not-found/hub]
 ```
 
+When the Hub gives no usable answer (`HF_HUB_OFFLINE`, a refused `HF_ENDPOINT`,
+no network, a timeout, any error status, a 403 of a proxy too), an ID that can as
+well be a mistyped path is refused with the same code: its name ends in a model
+file's suffix (`acme/model.gguf`), or its first part is a directory here. Any
+other ID, and every URL, is taken at its word, and the SBOM holds what the ID
+gives. The refusal:
+
+```text
+ERROR: loom model: target not found: '<id>' is no local path, and the Hugging Face Hub gave no usable answer about a model of that id; check the path, or give the model as its URL, <url> [input-not-found/hub]
+```
+
 `loom generate` and the library (`generate()`, `generate_model_sbom()`) refuse
 it the same way. A page that needs a login (`https://hf.co/gpt2/settings`) is read as
 the model `gpt2/settings` and refused so.
@@ -143,7 +154,8 @@ repository does not hold is skipped silently; any other failed download (a
 file of a gated repository read without access, a network failure, a
 timeout, a server error, a redirect elsewhere) leaves that file out with a `WARNING:`
 carrying the code a Git or PyPI URL fails with
-([`download-network-failed`](message-codes-network.md#download-network-failed),
+([`access-denied`](message-codes-network.md#access-denied) for the first,
+[`download-network-failed`](message-codes-network.md#download-network-failed),
 [`download-timeout`](message-codes-network.md#download-timeout),
 [`url-unsafe`](message-codes-network.md#url-unsafe)). `--offline` refuses the model
 ([`offline-unusable`](message-codes-network.md#offline-unusable)), and with
@@ -164,8 +176,9 @@ with it, waits 3 seconds at most, and keeps the answer in
 requests (seen with `huggingface_hub` 2.2.0 and 2.4.0).
 
 A failed model or dataset information request is one `WARNING:` that says
-what is lost, with the same codes: a request that failed or timed out
-(`download-network-failed`, `download-timeout`), `HF_HUB_OFFLINE`
+what is lost, with the same codes: a request the Hub denied (HTTP 401 or 403:
+[`access-denied`](message-codes-network.md#access-denied)), one that failed or
+timed out (`download-network-failed`, `download-timeout`), `HF_HUB_OFFLINE`
 (`offline-unusable`), or an answer that could not be read
 ([`hub-response-invalid`](message-codes-network.md#hub-response-invalid)):
 `WARNING: URL=<url>: the Hub's answer could not be read (<failure>); <outcome>
@@ -247,11 +260,11 @@ fields:
 A field the dataset does not state is left out. A failed request (a network
 error, a gated, private or deleted dataset) is one `WARNING:` naming the
 dataset's page and what is not recorded, as for a model
-(`WARNING: URL=<url>: <failure>; <outcome> [download-network-failed]`; never a
-path in the local cache); the dataset keeps its name and download URL, and its
-provenance records the failure as a [source
-outcome](metadata-provenance-source-outcomes.md); so does a dataset past the
-first 20. A card
+(`WARNING: URL=<url>: access denied: <failure>; <outcome> [access-denied]`, or
+another code for another failure; never a path in the local cache); the dataset
+keeps its name and download URL, and its provenance records the failure as a
+[source outcome](metadata-provenance-source-outcomes.md); so does a dataset past
+the first 20. A card
 that cannot be read or parsed is one `WARNING:` of its own, as a local card is.
 These requests run only when the model itself is looked up, so `--offline`
 stops them too.

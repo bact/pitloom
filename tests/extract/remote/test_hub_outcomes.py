@@ -63,6 +63,7 @@ def _error(part: str) -> RemoteSourceError:
 @pytest.mark.parametrize(
     ("part", "cap", "wanted"),
     [
+        ("access-denied", _CAP, ("failed", "access-denied", None)),
         ("download-failed", _CAP, ("failed", "download-network-failed", None)),
         ("download-failed", None, ("failed", "download-network-failed", None)),
         ("url-refused", None, ("refused", "address-refused", None)),

@@ -19,12 +19,10 @@ values pages.
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`config-unsafe`](#config-unsafe) | INFO | The [tool.pitloom] settings of a project fetched from a Git URL, or of an sdist downloaded from a PyPI URL, if it has any, are not applied: they could point Pitloom at files, a registry or the network as the project chooses, and the project is untrusted. | 0.23.4 |
-| [`config-unsafe/build-code`](#config-unsafebuild-code) | WARNING | The build configuration of a project fetched from a Git URL names Python code of the repository that listing the wheel's files would run: a Hatchling metadata hook, a setuptools cmdclass or attr version, a PDM build hook (pdm_build.py or custom-hook) or run-setuptools; or a setup.cfg [global] section, which sets setuptools' own options (where it reads files from, which command code it loads). The repository is untrusted, so that code is not run and those options are not set. The line names the file that holds the settings and the settings ignored. | 0.23.4 |
 | [`hf-url-invalid`](#hf-url-invalid) | ERROR | A Hugging Face target is neither a Hub model URL (https://huggingface.co/<owner>/<name>) nor a model id (<owner>/<name>), or a Hub URL of an id no repository can have (/a/b--c), or one of the site's own pages (/docs/hub, /learn/x, /models), or a bare id whose first part the Hub reserves (docs/hub, kernels/gemm) where no local path of that name exists, or a Hub URL with a . or .. path part, or a Hub URL of a one-part id, which names no owner (/gpt2, /gpt2/tree/main), or a URL that holds an invisible or control character or is longer than the run record keeps. A model card's base_model link of those shapes is still read. | 0.25.0 |
 | [`input-not-found`](#input-not-found) | ERROR, WARNING | A path named for Pitloom to read does not exist: a model file, wheel, sdist, project directory, configuration, ID registry or SBOM file, or a PATH given to 'loom id generate' to index, on disk (or something else is there: the line says it is not a file, or not a directory), the file or directory a Git URL names in the repository at its branch (a symbolic link there is not followed, so it counts as absent: its line says it is a link), or a pattern or directory that holds nothing of what was asked for (or a wheel pattern nested too deeply to expand: its line says so). | 0.23.4 |
 | [`input-not-found/fragment`](#input-not-foundfragment) | WARNING | An SBOM fragment the project configures ([tool.pitloom.fragment]) does not exist. | 0.25.0 |
-| [`input-not-found/hub`](#input-not-foundhub) | ERROR | A Hugging Face model id (owner/name, no local path) or Hub model URL names no model the Hub lets this run read: model_info() said not found, or no model can have the id. Without a token the Hub answers so for a private model too; a gated model is found. | 0.25.0 |
+| [`input-not-found/hub`](#input-not-foundhub) | ERROR | A Hugging Face model id (owner/name, no local path) or Hub model URL names no model the Hub lets this run read: model_info() said not found, or no model can have the id. Without a token the Hub answers so for a private model too; a gated model is found. Or the target reads as the path of a file (it ends in a model file's suffix, or its first part is a local directory), nothing is there, and the Hub gave no usable answer (HF_HUB_OFFLINE, no network, a timeout, a server error, an HTTP 401 or 403, an answer that could not be read), so Pitloom does not take it for a model. | 0.25.0 |
 | [`input-not-found/project-model`](#input-not-foundproject-model) | ERROR, INFO | The project's SBOM does not list the model given to 'loom enrich --project-dir' under one model. INFO: one model there has a file of the same bytes, or the SBOM lists the file as several models. ERROR: several have its bytes, or one has them but not those of its other weight files, or one has its name. | 0.26.0 |
 | [`project-not-found`](#project-not-found) | ERROR | A directory read as a Python project holds no project config (pyproject.toml, setup.cfg or setup.py). | 0.23.4 |
 | [`project-not-found/model-files`](#project-not-foundmodel-files) | ERROR | A project SBOM was asked for a directory of a Git URL that holds no Python project (pyproject.toml, setup.cfg or setup.py) but files whose names could be AI models. | 0.23.4 |
@@ -34,56 +32,6 @@ values pages.
 | [`target-ambiguous/hf-url`](#target-ambiguoushf-url) | INFO | A Hugging Face model URL spelt otherwise than https://huggingface.co/<owner>/<name> (hf.co, www.huggingface.co, http://, a scheme or host in another case). Pitloom decided by its rule which model it names. | 0.25.0 |
 | [`target-ambiguous/hf-url-path`](#target-ambiguoushf-url-path) | WARNING | A Hugging Face model URL names a file or directory of the repository after a page kind and a revision (/resolve/main/<file>, /blob/main/<file>, /tree/main/<directory>). Pitloom reads a Hub model as a repository: its metadata, model card and configuration, no model file. | 0.25.2 |
 | [`target-wrong-format`](#target-wrong-format) | ERROR | The target given is not of the kind the command reads: a Hugging Face model given to 'loom project', to a Git URL entry point or as the model file to enrich ('loom enrich', enrich_model), or a file not named .whl given as a wheel ('loom wheel', 'embed-wheel', 'verify-wheel', 'validate-wheel'). | 0.25.0 |
-
-### `config-unsafe`
-
-- **Level**: INFO.
-- **Means**: The [tool.pitloom] settings of a project fetched from a Git URL, or
-  of an sdist downloaded from a PyPI URL, if it has any, are not applied: they
-  could point Pitloom at files, a registry or the network as the project
-  chooses, and the project is untrusted.
-- **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Did not apply them: the run uses Pitloom's defaults, or the
-  settings of --config (pitloom_config= in the library) when given, which also
-  silences this line.
-- **Nothing to do**: the SBOM is generated with the defaults; settings the user
-  trusts go in a file they pass with --config.
-- **Printed after**: `Git source: <text>` (a Git URL fetch), on its INFO lines;
-  the prefix is not part of the line.
-- **Lines**:
-
-  ```text
-  INFO: the repository's own [tool.pitloom] settings are ignored (untrusted); --config or pitloom_config= applies [config-unsafe]
-  INFO: FILE=<file>: the downloaded sdist's own [tool.pitloom] settings are ignored (untrusted); --config or pitloom_config= applies [config-unsafe]
-  ```
-
-- **Since**: 0.23.4; line 1: 0.25.0
-
-### `config-unsafe/build-code`
-
-- **Level**: WARNING.
-- **Means**: The build configuration of a project fetched from a Git URL names
-  Python code of the repository that listing the wheel's files would run: a
-  Hatchling metadata hook, a setuptools cmdclass or attr version, a PDM build
-  hook (pdm_build.py or custom-hook) or run-setuptools; or a setup.cfg [global]
-  section, which sets setuptools' own options (where it reads files from, which
-  command code it loads). The repository is untrusted, so that code is not run
-  and those options are not set. The line names the file that holds the settings
-  and the settings ignored.
-- **SBOM effect**: weaker: what the SBOM says is less sure.
-- **Pitloom did**: Ignored those settings: no code of the repository ran, and
-  the wheel's files were listed from the rest of the build configuration, which
-  may miss a file that code would add.
-- **Tell the user**: that the repository's build configuration names code that
-  Pitloom does not run on a downloaded repository, so the file list may miss
-  what it would add. To have it, they clone the repository, review that code,
-  and generate from the local copy. Do not clone or run that code for them; ask
-  first, and with nobody to ask, report it only.
-- **Lines**:
-
-  ```text
-  WARNING: FILE=<file>: build-time code of the downloaded repository is not run; <settings> ignored [config-unsafe/build-code]
-  ```
 
 ### `hf-url-invalid`
 
@@ -202,22 +150,33 @@ values pages.
 - **Means**: A Hugging Face model id (owner/name, no local path) or Hub model
   URL names no model the Hub lets this run read: model_info() said not found, or
   no model can have the id. Without a token the Hub answers so for a private
-  model too; a gated model is found.
+  model too; a gated model is found. Or the target reads as the path of a file
+  (it ends in a model file's suffix, or its first part is a local directory),
+  nothing is there, and the Hub gave no usable answer (HF_HUB_OFFLINE, no
+  network, a timeout, a server error, an HTTP 401 or 403, an answer that could
+  not be read), so Pitloom does not take it for a model.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Fetched no file and wrote no SBOM: the command exits 1 (the
   Action step fails); generate and generate_model_sbom raise RemoteSourceError
-  (huggingface.repository-not-found) carrying the code. Other Hub failures warn
-  (download-network-failed, download-timeout).
+  (huggingface.repository-not-found, or huggingface.target-unconfirmed) carrying
+  the code. Other Hub failures warn (access-denied, download-network-failed,
+  download-timeout).
 - **Tell the user**: no local path or Hugging Face model was found, as the line
   names it. They check the path or the model id, or, for a private model, set
-  HF_TOKEN or run 'hf auth login', and run again. Do not guess another model and
-  run for them; ask first, and with nobody to ask, report it only.
+  HF_TOKEN or run 'hf auth login', and run again. Where the line says that the
+  Hub gave no usable answer, nobody knows whether there is such a model: they
+  check the path, or give the model's URL, or, where a line before says access
+  denied, set HF_TOKEN to a valid token. Do not guess another model and run for
+  them; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
   ERROR: target not found: '<path>' is no local path, and the Hugging Face Hub knows no model <url>; if it is private, set HF_TOKEN to a token with access, or run 'hf auth login' [input-not-found/hub]
+  ERROR: target not found: '<path>' is no local path, and the Hugging Face Hub gave no usable answer about a model of that id; check the path, or give the model as its URL, <url> [input-not-found/hub]
   ERROR: URL=<url>: the Hugging Face Hub knows no such model; if it is private, set HF_TOKEN to a token with access, or run 'hf auth login' [input-not-found/hub]
   ```
+
+- **Since**: 0.25.0; line 2: 0.26.0
 
 ### `input-not-found/project-model`
 

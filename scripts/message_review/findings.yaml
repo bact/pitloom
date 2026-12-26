@@ -10,17 +10,6 @@
 # One without `seen` is read by a person: the expectation follows the page, and
 # the page or the wording is what is in question.
 
-- id: F1
-  title: A mistyped local path becomes the SBOM of a Hugging Face model
-  kind: wrong-record
-  repro: "HF_HUB_OFFLINE=1 loom model mine/none.gguf -o out.json (no such file)"
-  detail: >-
-    Exit 0 and an SBOM with pkg:huggingface/mine/none.gguf, though no request
-    confirmed the model. --offline gives an ERROR and no SBOM for the same input. A
-    Hub that cannot be reached does the same (scenarios hub-timeout, hub-unreadable).
-    No line says that no local path of the name was found, and with
-    HF_HUB_OFFLINE no source outcome says that nothing was read.
-
 - id: F6
   title: A card licence that contradicts the model file is neither said nor recorded
   kind: missing-line
@@ -31,15 +20,6 @@
     difference in a base model has a WARNING and a conflict record
     (model-field-conflict/card-base-models). cli.md says that the card's licence appears
     in the enrichment annotation.
-
-- id: F10
-  title: An access refusal (401, 403) has the code download-network-failed
-  kind: category
-  repro: scenarios hub-login and hub-gated
-  detail: >-
-    The record of the same event says reason access-denied, class denied. The
-    line's code says a network fault, and has no action. Only the line of an unknown
-    model names HF_TOKEN.
 
 - id: F11
   title: verify-wheel says OK of a wheel whose SBOM is of another version
@@ -77,53 +57,6 @@
   detail: >-
     A model not read for its unsafe reader is an INFO with the effect "thinner", one
     not read for a cap a WARNING. The coverage page lists every such entry.
-
-- id: F17
-  title: Every small file of a Hub model gives a line url-moved
-  kind: noise
-  seen:
-    - scenario: hub-over-limit
-      on: [cli]
-      key: "line-unexpected:INFO:url-moved"
-      text: "INFO: URL=http://127.0.0.1:<port>/sweep/over-limit/resolve/0123456789abcdef0123456789abcdef01234567/README.md: redirects to http://127.0.0.1:<port>/api/resolve-cache/models/sweep/over-limit/0123456789abcdef0123456789abcdef01234567/README.md; followed [url-moved]"
-    - scenario: hub-over-limit
-      on: [cli]
-      key: "line-unexpected:INFO:url-moved"
-      text: "INFO: URL=http://127.0.0.1:<port>/sweep/over-limit/resolve/0123456789abcdef0123456789abcdef01234567/config.json: redirects to http://127.0.0.1:<port>/api/resolve-cache/models/sweep/over-limit/0123456789abcdef0123456789abcdef01234567/config.json; followed [url-moved]"
-    - scenario: hub-over-limit
-      on: [cli]
-      key: "line-unexpected:INFO:url-moved"
-      text: "INFO: URL=http://127.0.0.1:<port>/sweep/over-limit/resolve/0123456789abcdef0123456789abcdef01234567/generation_config.json: redirects to http://127.0.0.1:<port>/api/resolve-cache/models/sweep/over-limit/0123456789abcdef0123456789abcdef01234567/generation_config.json; followed [url-moved]"
-    - scenario: hub-over-limit
-      on: [cli]
-      key: "line-unexpected:INFO:url-moved"
-      text: "INFO: URL=http://127.0.0.1:<port>/sweep/over-limit/resolve/0123456789abcdef0123456789abcdef01234567/tokenizer_config.json: redirects to http://127.0.0.1:<port>/api/resolve-cache/models/sweep/over-limit/0123456789abcdef0123456789abcdef01234567/tokenizer_config.json; followed [url-moved]"
-    - scenario: hub-unreadable
-      on: [cli]
-      key: "line-unexpected:INFO:url-moved"
-      text: "INFO: URL=http://127.0.0.1:<port>/sweep/unreadable/resolve/main/config.json: redirects to http://127.0.0.1:<port>/api/resolve-cache/models/sweep/unreadable/main/config.json; followed [url-moved]"
-    - scenario: hub-unreadable
-      on: [cli]
-      key: "line-unexpected:INFO:url-moved"
-      text: "INFO: URL=http://127.0.0.1:<port>/sweep/unreadable/resolve/main/generation_config.json: redirects to http://127.0.0.1:<port>/api/resolve-cache/models/sweep/unreadable/main/generation_config.json; followed [url-moved]"
-    - scenario: hub-unreadable
-      on: [cli]
-      key: "line-unexpected:INFO:url-moved"
-      text: "INFO: URL=http://127.0.0.1:<port>/sweep/unreadable/resolve/main/tokenizer_config.json: redirects to http://127.0.0.1:<port>/api/resolve-cache/models/sweep/unreadable/main/tokenizer_config.json; followed [url-moved]"
-  repro: scenarios hub-over-limit and hub-unreadable
-  detail: >-
-    The Hub answers each file kept in Git with a redirect to its own
-    /api/resolve-cache/, so an ordinary model gives up to four such INFO lines. The
-    page of the code speaks of a renamed project or a normalised name, and the
-    Hugging Face page does not mention the lines.
-
-- id: F18
-  title: An answer of the Hub that could not be read has a line and no source outcome
-  kind: unsettled
-  repro: scenario hub-unreadable
-  detail: >-
-    The same request refused or timed out has one. The outcome page does not list this
-    case.
 
 - id: F19
   title: A yanked release is read with an INFO and the SBOM does not say it is yanked
@@ -170,18 +103,3 @@
     The two pages of the metadata provenance that introduce the
     project and the dependencies say that licence fields keep the legacy form; they
     are claims now.
-
-- id: F24
-  title: A package's hash is called measured though a file of it could not be read
-  kind: wrong-record
-  seen:
-    - scenario: model-file-refused
-      on: [library]
-      key: "value:root:hashed"
-      text: "expected False, states True"
-  repro: scenario model-file-refused, a model file in the package that the system refuses to open
-  detail: >-
-    The file is left out of the SBOM with a WARNING, as the page of file-unreadable says. The
-    package still has a Merkle root over the other files, with basis measured, and no source
-    outcome names the file. wheel-sbom.md says that the hash covers the source files
-    the backend selects; for a Git LFS pointer no hash is written.

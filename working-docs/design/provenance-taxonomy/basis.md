@@ -383,7 +383,7 @@ today: a closed set in `pitloom.core.evidence.REASON_CODES`
 | --- | --- |
 | `over-dataset-hash-size`, `over-size-number-limit` | a read cap, or a number too large to write (each an `over-cap` named for its setting) |
 | `download-timeout` | the wait was too long |
-| `download-network-failed` | the fetch was refused or broke (a Hub API answer of HTTP 401 or 403 is `access-denied` instead, `extract/remote/_hub_api.py:224`; a failed Hub file download stays `download-network-failed`, `_hub_outcomes.py:46`) |
+| `download-network-failed` | the fetch was refused or broke (HTTP 401 or 403 is `access-denied` instead, `core/http_status.py`) |
 | `lfs-pointer` | only the pointer arrived, and it states nothing usable |
 | `file-unreadable` | a permission or I/O error |
 | `dir-unlistable` | a directory could not be listed |
@@ -403,7 +403,7 @@ constants `DOWNLOAD_TIMEOUT` and `DOWNLOAD_FAILED` of
 names of the same spelling in `pitloom.messages.network` are used
 widely); a Hub source outcome writes `download-network-failed`. `denied`
 is ruled for HTTP 401 and 403 ([reason.md](reason.md)); the code writes
-`access-denied` for a Hub API answer only, not for a file download; the
+`access-denied` for a Hub API answer and, since 0.26.0, a file download; the
 Hub API answers 404 for a private one, so the split by status misses those
 ([examples/sbom-tool.md](examples/sbom-tool.md#sbom-tool-not-measured),
 SN-2).

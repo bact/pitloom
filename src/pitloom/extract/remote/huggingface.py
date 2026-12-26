@@ -191,7 +191,9 @@ def read_huggingface(
             offline (``huggingface.offline``, ``offline-unusable``), or the
             Hub knows no model by that id that this run can read
             (``huggingface.repository-not-found``, ``input-not-found/hub``;
-            a private model asked for without a token is answered so too),
+            a private model asked for without a token is answered so too), or
+            gave no usable answer about an id that reads as a path
+            (``huggingface.target-unconfirmed``, the same code),
             before any of its files is fetched.
         Exception: Whatever the policy's ``check_url`` raises, unchanged.
     """

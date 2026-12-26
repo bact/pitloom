@@ -194,8 +194,8 @@ naming it, at the call (a URL: `loom SDK: croissant: must be a local file, not a
 URL` `[option-invalid]`): loom reads no network source. Any other
 failure is an `InternalError`, also a `ValueError`. For the
 library's `read_croissant`, a URL that cannot be reached is
-`download-network-failed` or `download-timeout`. A source file is opened as given
-and named in provenance by its path from the current directory, or its bare name
+`access-denied`, `download-network-failed` or `download-timeout`. A source file
+is opened as given and named in provenance by its path from the current directory, or its bare name
 when outside it (a directory given as `..` is `..`, its card `../README.md`).
 Hashing and the registry do not change: the sources add
 fields, not identity.
