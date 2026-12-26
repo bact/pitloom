@@ -533,6 +533,12 @@ and this project adheres to
 - A project with a file unread, a directory unlisted or, from a Git URL, a file left
   out gets no package hash (it was over the rest), a source outcome and its own
   document id ([#950], [#000])
+- A dependency whose name cannot be read, or a project whose name PyPI cannot have,
+  gets no package URL ([#000])
+- An sdist's `pyproject.toml` whose name or version holds U+FFFD gives none, as its
+  `PKG-INFO` does; it was written as read ([#000])
+- A model card that is not valid YAML leaves a source outcome; so does a Hugging
+  Face model's config file that is not JSON, now with a `WARNING:` ([#000])
 - A Hub API answer that could not be read leaves a source outcome ([#950])
 - A Hub file's redirect to its own storage is no longer said (`[url-moved]`) ([#950])
 

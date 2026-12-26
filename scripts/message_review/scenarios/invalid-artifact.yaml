@@ -120,7 +120,7 @@
 
 - id: card-malformed
   problem: The front matter of a model card is not YAML.
-  docs: [message-codes-text.md#card-malformed]
+  docs: [message-codes-text.md#card-malformed, metadata-provenance-source-outcomes.md]
   input:
     copies: {model/m.safetensors: aimodels/safetensors/phi-tiny-random.safetensors}
     files: {model/README.md: "---\nlicense: [mit\n---\n\n# Demo\n"}
@@ -130,5 +130,5 @@
   lines:
     - {code: card-malformed, level: WARNING, has: [README.md, not valid YAML]}
   counts: {models: 1}
-  unsettled:
-    - A card that gave nothing has a line and no source outcome; the source outcome page says any other source records none, so the loss is in no record.
+  outcome:
+    - {source: README.md, outcome: failed, reason: source-malformed, class: fault}

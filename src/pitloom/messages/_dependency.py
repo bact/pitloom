@@ -119,7 +119,9 @@ REQUIREMENT_INVALID: Final = Message(
     did=f"Said by {DECLARATION_SURFACES}. Left the entry out of the SBOM's "
     "dependencies (a cycle: dropped where it closes, the rest of the "
     "extras kept); one that is not PEP 508 met while assembling the "
-    "document is recorded as a required dependency; one a lock file pins is "
+    "document is recorded as a required dependency (one whose name cannot be "
+    "read has the declaration as its name and no package URL); one a lock file "
+    "pins is "
     "recorded at the locked version, unchecked against it. The SBOM is "
     "written.",
     effect="thinner",

@@ -61,6 +61,7 @@ __all__ = [
     "_resolve_file_header_extras",
     "archive_base_name",
     "build_pypi_purl",
+    "is_pypi_name",
     "build_relationship",
     "compute_doc_uuid",
     "generate_spdx_id",
@@ -71,8 +72,21 @@ __all__ = [
 ]
 
 
-def build_pypi_purl(name: str, version: str | None) -> str:
-    """Return a canonical ``pkg:pypi/<name>[@<version>]`` Package URL."""
+#: A name a PyPI project can have (PEP 508), in ASCII only.
+_PYPI_NAME = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?")
+
+
+def is_pypi_name(name: str) -> bool:
+    """Whether a PyPI project can have the name *name*: not a requirement
+    whose name could not be read, nor text that did not decode."""
+    return _PYPI_NAME.fullmatch(name) is not None
+
+
+def build_pypi_purl(name: str, version: str | None) -> str | None:
+    """Return a canonical ``pkg:pypi/<name>[@<version>]`` Package URL;
+    ``None`` for a name that is none of PyPI's (:func:`is_pypi_name`)."""
+    if not is_pypi_name(name):
+        return None
     base = f"pkg:pypi/{canonicalize_name(name)}"
     if version and version != UNKNOWN_VERSION:
         return f"{base}@{version.replace('+', '%2B')}"

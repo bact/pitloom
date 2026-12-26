@@ -154,7 +154,7 @@ def _patch_hf_calls(
         _patch_hub_datasets(datasets),
         patch.multiple(
             "pitloom.extract.remote.huggingface_fetch",
-            _safe_load_json=MagicMock(side_effect=_json_side_effect),
+            load_hub_config=MagicMock(side_effect=_json_side_effect),
             _load_model_card=MagicMock(
                 return_value=(
                     card_text,

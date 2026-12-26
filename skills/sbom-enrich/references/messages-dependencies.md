@@ -229,8 +229,9 @@ values pages.
   dependencies (loom project, loom generate, loom enrich --project-dir, the
   build hook, the library). Left the entry out of the SBOM's dependencies (a
   cycle: dropped where it closes, the rest of the extras kept); one that is not
-  PEP 508 met while assembling the document is recorded as a required
-  dependency; one a lock file pins is recorded at the locked version, unchecked
+  PEP 508 met while assembling the document is recorded as a required dependency
+  (one whose name cannot be read has the declaration as its name and no package
+  URL); one a lock file pins is recorded at the locked version, unchecked
   against it. The SBOM is written.
 - **Tell the user**: which declaration is invalid and why, as the line says, and
   that it is not in the SBOM as declared. They fix the declaration in

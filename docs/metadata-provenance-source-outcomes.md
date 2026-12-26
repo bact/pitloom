@@ -250,7 +250,9 @@ A file of the repository (a card, `config.json`) whose download failed
 is `failed` with `access-denied` or `download-network-failed`; one whose address was
 refused, `refused` with `address-refused`; one over the fixed cap of its
 kind, `refused` with `over-hub-fetch-limit` and a note naming the limit
-(the run record's `hub_fetch_limit`). A file past a time limit, or over
+(the run record's `hub_fetch_limit`). A card whose frontmatter is not valid
+YAML, or a config or tokenizer file that is no JSON object, is `failed` with
+`source-malformed`; so is the card beside a local model that `--enrich` reads. A file past a time limit, or over
 `max-download-bytes`, records none.
 
 A dependency's authors file fetched for its attribution text (see

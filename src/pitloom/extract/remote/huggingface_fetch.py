@@ -26,7 +26,6 @@ fields).
 
 from __future__ import annotations
 
-import json
 import logging
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
@@ -38,7 +37,6 @@ from pitloom.core.dataset_metadata import FurtherLicences
 from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import record_claim
-from pitloom.core.quote_source import quote_source
 from pitloom.enrich.readme import MODEL_CARD_CAP, CardKind, read_card
 from pitloom.extract._license_detect import LICENSE_FILE_CAP, read_license_file
 from pitloom.extract._license_entries import file_origin, matched_claim
@@ -54,15 +52,14 @@ from pitloom.extract.remote._hub_api import (
     say_hub_failure,
 )
 from pitloom.extract.remote._hub_claims import HubRepo, card_claim
+from pitloom.extract.remote._hub_config import load_hub_config
 from pitloom.extract.remote._hub_files import (
-    HUB_JSON_CAP,
     FileKind,
     HubFiles,
     hub_offline,
-    local_reason,
 )
 from pitloom.extract.remote._hub_outcomes import FAILURE_KEY
-from pitloom.logging_config import field_loss_suffix, one_line
+from pitloom.logging_config import field_loss_suffix
 from pitloom.messages import emit
 from pitloom.messages.network import (
     HUB_ID_CASE,
@@ -125,34 +122,6 @@ HUB_MODEL_CARD = CardKind(
 )
 
 
-def _safe_load_json(
-    hub: HubFiles, model_id: str, filename: str, revision: str | None = None
-) -> dict[str, Any] | None:
-    """Download *filename* from *model_id* (within :data:`HUB_JSON_CAP`)
-    and return the JSON object it holds, or ``None``: silently when the
-    repository does not hold it (a model without ``generation_config.json``),
-    with one ``WARNING:`` when the download fails or is over the cap
-    (:meth:`HubFiles.read`), at ``DEBUG`` when it is not a JSON object."""
-    kind = FileKind(HUB_JSON_CAP, f"{filename} not read", cm.KIND_REPOSITORY)
-    local_path = hub.read(model_id, filename, revision=revision, kind=kind)
-    if local_path is None:
-        return None
-    try:
-        # Bytes, not text: a UTF-8 BOM is accepted, as the format allows.
-        data = json.loads(local_path.read_bytes())
-    # pylint: disable-next=broad-exception-caught
-    except Exception as exc:
-        reraise_internal(exc)
-        log.debug(
-            "Failed to load %s for %s: %s",
-            quote_source(filename),
-            model_id,
-            one_line(local_reason(exc)),
-        )
-        return None
-    return data if isinstance(data, dict) else None
-
-
 def _load_model_card(
     hub: HubFiles, model_id: str, revision: str | None = None
 ) -> tuple[str | None, dict[str, Any]]:
@@ -171,11 +140,14 @@ def _load_model_card(
     read = read_card(local_path, HUB_MODEL_CARD, name=model_id)
     if read is None:
         return None, {}
-    text, frontmatter = read
-    card_data = dict(frontmatter or {})
+    if read.malformed:
+        hub.outcomes.keep_malformed(
+            ("model", model_id), cm.SourceRef(label="README.md", kind=cm.KIND_CARD)
+        )
+    card_data = dict(read.frontmatter or {})
     if "tags" in card_data:
         card_data["tags"] = _unique_list(card_data["tags"])
-    return text or None, card_data
+    return read.text or None, card_data
 
 
 def _unique_list(value: Any) -> Any:
@@ -421,11 +393,11 @@ def _fetch_all_hf_data(
         )
     card_text, card_data = _load_model_card(hub, model_id, revision)
     return {
-        "config": _safe_load_json(hub, model_id, "config.json", revision=revision),
-        "tokenizer_config": _safe_load_json(
+        "config": load_hub_config(hub, model_id, "config.json", revision=revision),
+        "tokenizer_config": load_hub_config(
             hub, model_id, "tokenizer_config.json", revision=revision
         ),
-        "generation_config": _safe_load_json(
+        "generation_config": load_hub_config(
             hub, model_id, "generation_config.json", revision=revision
         ),
         "card_text": card_text,
