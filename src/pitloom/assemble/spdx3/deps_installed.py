@@ -46,6 +46,7 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.core_metadata_text import (
+    METADATA_READ_ERRORS,
     REPLACEMENT,
     distribution_metadata_text,
     say_core_metadata,
@@ -62,7 +63,6 @@ from pitloom.core.provenance import (
 )
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.core.stated_licence import joined_tried
-from pitloom.core.wheel_dist_info import MEMBER_READ_ERRORS
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._core_metadata_license import (
     core_metadata_licences,
@@ -125,7 +125,7 @@ def get_pkg_metadata(dep_name: str) -> email.message.Message[str, str]:
 
 #: What reading an installed version raises for metadata that is damaged, or,
 #: on a later Python, that states none (``KeyError``).
-_VERSION_ERRORS: Final[tuple[type[Exception], ...]] = (KeyError, *MEMBER_READ_ERRORS)
+_VERSION_ERRORS: Final[tuple[type[Exception], ...]] = (KeyError, *METADATA_READ_ERRORS)
 
 
 def _environment_version(dep_name: str) -> str | None:

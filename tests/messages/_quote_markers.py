@@ -86,6 +86,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "no top-level .dist-info directory",
         "not in the wheel; ",
     ),
+    "access-denied": ("access denied: ",),
     "download-network-failed": ("URL=", "; nothing fetched"),
     "download-timeout": ("no complete answer within ", "did not finish within "),
     "dynamic-field-needs-build": (

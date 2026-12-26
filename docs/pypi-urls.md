@@ -297,7 +297,7 @@ generate_pypi_sbom(kind='sdist') its sdist`. The
 | `INFO:` | `PYPI=<name> VERSION=<version> FILE=<file>: the file is yanked (<reason>); reading it anyway` | the file read is yanked ([`release-unusable`](message-codes-pypi.md#release-unusable)) |
 | `INFO:` | `PYPI=<name> VERSION=<version>: <n> wheels match this environment; using <file>, the best-ranked` | several wheels fit ([`file-ambiguous`](message-codes-pypi.md#file-ambiguous)) |
 | `INFO:` | `PYPI=<name> VERSION=<version>: <n> sdists; using <file>` | several sdists ([`file-ambiguous`](message-codes-pypi.md#file-ambiguous)) |
-| `INFO:` | `FILE=<file>: the downloaded sdist's own [tool.pitloom] settings are ignored (untrusted); --config or pitloom_config= applies` | `loom project <url>` read the sdist ([`config-unsafe`](message-codes-targets.md#config-unsafe)) |
+| `INFO:` | `FILE=<file>: the downloaded sdist's own [tool.pitloom] settings are ignored (untrusted); --config or pitloom_config= applies` | `loom project <url>` read the sdist ([`config-unsafe`](message-codes-config.md#config-unsafe)) |
 | `INFO:` | `URL=<url>: redirects to <target>; followed` | a followed redirect, each hop ([`url-moved`](message-codes-network.md#url-moved)) |
 | `INFO:` | `URL=<url>: the query and fragment have no effect; cut` | the URL had a query or fragment ([`query-no-effect`](message-codes-network.md#query-no-effect)) |
 | `INFO:` | `PYPI=<name>: loom generate reads the wheel; 'loom project <url>' reads the sdist` | `loom generate` read the wheel ([`file-ambiguous`](message-codes-pypi.md#file-ambiguous)) |
@@ -322,7 +322,8 @@ generate_pypi_sbom(kind='sdist') its sdist`. The
 | `ERROR:` | `URL=<url>: redirects to <target>; not followed (<why>)` | a redirect to another scheme or host ([`url-unsafe`](message-codes-network.md#url-unsafe)) |
 | `ERROR:` | `URL=<url>: more than <n> redirects; not followed` | too many redirects ([`url-unsafe`](message-codes-network.md#url-unsafe)) |
 | `ERROR:` | `FILE=<file>: download URL <target> is not on <hosts>; not fetched` | PyPI names a file on another host ([`url-unsafe`](message-codes-network.md#url-unsafe)) |
-| `ERROR:` | `URL=<url>: <failure>; not read` | an HTTP status other than 404, a refused connection, a name that did not resolve ([`download-network-failed`](message-codes-network.md#download-network-failed)) |
+| `ERROR:` | `URL=<url>: <failure>; not read` | an HTTP status other than 401, 403 and 404, a refused connection, a name that did not resolve ([`download-network-failed`](message-codes-network.md#download-network-failed)) |
+| `ERROR:` | `URL=<url>: access denied: <failure>; not read` | an HTTP 401 or 403 ([`access-denied`](message-codes-network.md#access-denied)) |
 | `ERROR:` | `URL=<url>: no complete answer within <duration>; not read` | a timeout ([`download-timeout`](message-codes-network.md#download-timeout)) |
 | `ERROR:` | `URL=<url>: network access is forbidden (offline mode); nothing fetched` | `--offline`, or `offline = true` in `--config` ([`offline-unusable`](message-codes-network.md#offline-unusable)) |
 | `ERROR:` | `URL=<url>: --embed writes into a wheel file, and a PyPI URL has none to keep; nothing fetched` | `loom wheel <url> --embed` ([`pypi-url-unusable`](message-codes-pypi.md#pypi-url-unusable)) |

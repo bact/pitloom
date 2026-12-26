@@ -46,6 +46,7 @@ from pitloom.extract.remote.huggingface_fetch import (
 from pitloom.logging_config import CODE_ATTR, configure_logging
 from pitloom.messages import trusted_message
 from pitloom.messages.network import (
+    ACCESS_DENIED,
     DOWNLOAD_FAILED,
     HUB_RESPONSE_INVALID,
     HUB_REVISION_UNPINNED,
@@ -136,13 +137,14 @@ _REASONS = {
     401: "access-denied",
     403: "access-denied",
     500: "download-network-failed",
+    200: "source-malformed",
 }
 
 #: What the server answers: status, body, headers; the entry said.
 _ANSWERS = [
     (404, b'{"error": "Repository not found"}', _JSON, DOWNLOAD_FAILED),
-    (401, b'{"error": "Invalid credentials"}', _JSON, DOWNLOAD_FAILED),
-    (403, b'{"error": "Access denied"}', _JSON, DOWNLOAD_FAILED),
+    (401, b'{"error": "Invalid credentials"}', _JSON, ACCESS_DENIED),
+    (403, b'{"error": "Access denied"}', _JSON, ACCESS_DENIED),
     (500, b"oops", {}, DOWNLOAD_FAILED),
     (200, b"{not json", _JSON, HUB_RESPONSE_INVALID),
     (200, b"[1, 2]", _JSON, HUB_RESPONSE_INVALID),
@@ -158,11 +160,10 @@ def _warnings(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
 @pytest.mark.parametrize(
     "target",
     [
-        (_load_model_info, "o/m", {}, MODEL_INFO_OUTCOME, repo_page_url("o/m")),
+        (_load_model_info, "o/m", MODEL_INFO_OUTCOME, repo_page_url("o/m")),
         (
             _load_dataset_info,
             "o/d",
-            None,
             DATASET_INFO_OUTCOME,
             repo_page_url("o/d", "dataset"),
         ),
@@ -173,15 +174,14 @@ def test_a_hub_that_answers_wrongly_is_one_coded_warning(
     hub: _Hub,
     caplog: pytest.LogCaptureFixture,
     answer: tuple[int, bytes, dict[str, str], Any],
-    target: tuple[Any, str, object, str, str],
+    target: tuple[Any, str, str, str],
 ) -> None:
     """*answer*: status, body, headers and the entry said; *target*: the
-    loader, its repository, the empty result, the outcome and the page."""
+    loader, its repository, the outcome and the page."""
     status, body, headers, entry = answer
-    loader, repo, empty, outcome, page = target
+    loader, repo, outcome, page = target
     hub.answer(status, body, headers)
-    # An answer of the wrong shape names no reason: the empty result.
-    assert loader(repo) == (_failed(_REASONS[status]) if status in _REASONS else empty)
+    assert loader(repo) == _failed(_REASONS[status])
     assert [p for p in hub.requests if f"/{repo}" in p], "the request never arrived"
     (warning,) = _warnings(caplog)
     assert getattr(warning, CODE_ATTR) == entry.code
@@ -227,7 +227,7 @@ def test_the_fetch_keeps_no_hub_info_after_a_failed_request(
     json_file = tmp_path / "x.json"
     json_file.write_bytes(b"{}")
     data = _fetch_all_hf_data(fake_hub(json_file), "o/m")
-    assert not data["hub_info"] and hub.requests
+    assert data["hub_info"] == _failed("source-malformed") and hub.requests
 
 
 # -- what the server wrote is on one masked line -------------------------------
@@ -247,10 +247,11 @@ def test_the_servers_words_reach_the_line_on_one_masked_line(
     assert _load_model_info("o/m") == _failed(_REASONS[status])
     (line,) = capsys.readouterr().err.splitlines()
     assert line.startswith("WARNING: URL=")
-    assert line.endswith(f" [{DOWNLOAD_FAILED.code}]")
+    entry = ACCESS_DENIED if status in (401, 403) else DOWNLOAD_FAILED
+    assert line.endswith(f" [{entry.code}]")
     assert "hf_***" in line, "the server's text did not reach the line"
     assert _TOKEN not in line and "\x1b" not in line
-    assert trusted_message(line) is DOWNLOAD_FAILED
+    assert trusted_message(line) is entry
 
 
 @pytest.mark.parametrize("status", [404, 500])

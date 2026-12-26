@@ -108,7 +108,6 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "provenance-report-malformed",
         ),
         "targets": (
-            "config-unsafe",
             "hf-url-invalid",
             "input-not-found",
             "project-not-found",
@@ -128,6 +127,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "config-malformed",
             "config-moved",
             "config-unknown-key",
+            "config-unsafe",
             "datetime-unpinned",
             "source-date-epoch-invalid",
         ),
@@ -205,6 +205,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "release-unusable",
         ),
         "network": (
+            "access-denied",
             "download-network-failed",
             "download-timeout",
             "hub-response-invalid",

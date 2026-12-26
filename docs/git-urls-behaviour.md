@@ -27,7 +27,7 @@ every message the Git route prints.
   repository, not shown>`.
 - **The repository's own build-time code is not run** while its files are
   listed. In a clone, these settings are ignored, with one `WARNING:` naming
-  the file and the settings ([`config-unsafe/build-code`](message-codes-targets.md#config-unsafebuild-code)):
+  the file and the settings ([`config-unsafe/build-code`](message-codes-config.md#config-unsafebuild-code)):
   Hatchling metadata hooks (`pyproject.toml` and `hatch.toml`), setuptools
   `cmdclass` and an `attr:` version Pitloom cannot read statically, and PDM
   hooks (`pdm_build.py`, `custom-hook`, `run-setuptools`). The `[global]`
