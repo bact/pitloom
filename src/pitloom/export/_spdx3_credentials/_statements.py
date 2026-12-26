@@ -288,7 +288,7 @@ def _read_values(
         for place, node in json_nodes(data[top], At(at, top)):
             if isinstance(node, str):
                 reading = _string_reading(place, copying, every_string)
-                parts = _string_parts(place, node, top, data["schema"], every_string)
+                parts = _string_parts(place, node, top, data["schema"])
                 yield from ((part, one, reading, ()) for part, one in parts)
             elif isinstance(node, dict):
                 named = top if place.parent is at else ""
@@ -412,15 +412,13 @@ def _key_values(
             yield At(at, key), key, reading, ()
 
 
-def _string_parts(
-    at: At, text: str, top: str, schema: str, every_string: bool
-) -> list[tuple[At, str]]:
+def _string_parts(at: At, text: str, top: str, schema: str) -> list[tuple[At, str]]:
     """What is read of the string *text* at *at*, under the key *top* of a
     statement of *schema*: of a note of an entry of today's form, each note
     (:data:`NOTE_MAPS`; one with a ``|`` of its own in parts too); of a source
     outcome string, each of its values
-    (:func:`outcome_values`, as its comment entry is read) and, with
-    *every_string*, the rest of its segments; else *text*."""
+    (:func:`outcome_values`, as its comment entry is read) and
+    the rest of its segments; else *text*."""
     if top == NOTE_MAPS.get(schema) and at.key == "note":
         return [(at, one) for one in text.split(NOTE_SEPARATOR)]
     if schema == FIELDS_SCHEMA_V2 and top == SOURCE_OUTCOME_KEY:

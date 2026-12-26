@@ -360,7 +360,9 @@ def test_a_key_that_is_a_url_shows_no_credential_in_a_pointer(
     graph = [
         {"spdxId": "urn:a", "contentType": "application/json", "statement": statement}
     ]
-    of_key, found = find_graph_credentials(graph)
+    findings = find_graph_credentials(graph)
+    assert len(findings) == 2
+    of_key, found = findings[0], findings[1]
     assert of_key.pointer == "/statement/fields/https:~1~1***:***@h.example~1f"
     assert found.pointer == f"{of_key.pointer}/note"
     with caplog.at_level(logging.ERROR), pytest.raises(ValueError):
