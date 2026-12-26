@@ -17,7 +17,6 @@ warning.
 
 See also: tests/messages/test_card_malformed.py (the reader's warnings),
 tests/extract/remote/test_huggingface_dataset_names.py (the card warnings of
-a dataset) and tests/extract/remote/test_huggingface_fetch.py (the model
 card).
 """
 
