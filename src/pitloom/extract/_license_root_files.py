@@ -205,8 +205,7 @@ def _say_named_file(
         say_license_pointer(file, once=reading_key(file, text), shipped=shipped)
         return None
     read = read_alone(named, beside_stated=False)
-    if read is not None:
-        say_files([read], given)
+    say_files([read] if read else [], given)
     return read
 
 
