@@ -23,6 +23,7 @@ import errno
 import importlib
 import logging
 import os
+import sys
 from contextlib import ExitStack
 from pathlib import Path
 from unittest import mock
@@ -241,7 +242,19 @@ _REFUSED_PLACES = {
 
 
 @pytest.mark.platform
-@pytest.mark.parametrize("backend", _REFUSED_PLACES)
+@pytest.mark.parametrize(
+    "backend",
+    [
+        "hatchling",
+        pytest.param(
+            "poetry",
+            marks=pytest.mark.skipif(
+                sys.version_info >= (3, 14),
+                reason="Path.is_dir() answers False there: poetry-core finds none",
+            ),
+        ),
+    ],
+)
 def test_a_refused_place_no_other_line_names_is_in_the_failure(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
