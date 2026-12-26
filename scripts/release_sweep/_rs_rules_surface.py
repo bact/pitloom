@@ -165,6 +165,18 @@ SURFACE: tuple[Rule, ...] = (
     ),
     Rule(
         MESSAGE,
+        "A validation that could not reach `spdx.org`: "
+        "`[validation-network-failed]`, no longer `[sbom-invalid]`",
+        (921,),
+        "ends in `[validation-network-failed]`",
+        (
+            "message ERROR [[]sbom-invalid] gone",
+            "message ERROR [[]validation-network-failed] added",
+        ),
+        runs=("cli-fragment-validate/*",),
+    ),
+    Rule(
+        MESSAGE,
         "New `INFO:` lines `[model-field-conflict/base-relation-tag]` and "
         "`/-tags`: a Hub relation tag that is on no edge, or of two "
         "relations",
@@ -174,12 +186,11 @@ SURFACE: tuple[Rule, ...] = (
     ),
     Rule(
         MESSAGE,
-        "`[license-expression-invalid/resolved]` lines: no "
-        "`FIELD=classifiers` any more; said for a classifier not read "
-        "before, and no more for one of several",
-        (864, 867),
-        "",
-        ("message INFO [[]license-expression-invalid/resolved] *",),
+        "No `[license-expression-invalid/resolved]` line for a licence that a "
+        "classifier names",
+        (939,),
+        "No `[license-expression-invalid/resolved]` line for the licence",
+        ("message INFO [[]license-expression-invalid/resolved] gone",),
     ),
     Rule(
         MESSAGE,
@@ -196,10 +207,10 @@ SURFACE: tuple[Rule, ...] = (
     ),
     Rule(
         REMOTE,
-        "The SBOM of a PyPI file states no release page, no SHA-256 of the "
-        "file, no wheel tags, no count of other wheels that match, no "
-        "yanked or pre-release status",
-        (715,),
+        "The SBOM of a PyPI file states no release page, no wheel tags, no "
+        "count of other wheels that match and no pre-release status; no entry "
+        "`sha256` or `release_status`",
+        (715, 937),
         "The SBOM of a PyPI file no longer states its release page",
         (
             "provenance Package sha256*",
@@ -208,10 +219,36 @@ SURFACE: tuple[Rule, ...] = (
             "provenance Package release_status gone",
             "provenance Package project_url gone",
         ),
-        lost="the address of the release page on PyPI; the SHA-256 of the wheel "
-        "or sdist fetched, measured and as PyPI declares it; a wheel's "
-        "tags; how many other wheels matched; that the release is yanked "
-        "(with the reason) or a pre-release",
+        lost="the address of the release page on PyPI; a wheel's tags; how many "
+        "other wheels matched; that the release is a pre-release",
+        lost_in=("*wheel*", "* release_status gone", "* project_url gone"),
+        instead="the SHA-256 of the file is a `verifiedUsing` hash, with a claim of "
+        "Pitloom's and one of PyPI's; a yanked file is told in "
+        "`software_sourceInfo`",
+        runs=("r-pypi*",),
+    ),
+    Rule(
+        REMOTE,
+        "The SBOM of a wheel or sdist file, local or from PyPI, holds the "
+        "file's SHA-256: a wheel's second hash, an sdist's only one",
+        (937,),
+        "holds the file's SHA-256 in `verifiedUsing`",
+        (
+            "property Package verifiedUsing[[]sha256] added",
+            "property Package verifiedUsing[[]sha256]* changed",
+        ),
+        instead="the Merkle root of a wheel stays first",
+        runs=("cli-*", "p-sdist-*", "p-wheel*", "r-pypi*", "sdist-*", "wheel-*"),
+    ),
+    Rule(
+        REMOTE,
+        "The SBOM of a yanked PyPI file says so, and why, in `software_sourceInfo`",
+        (937,),
+        "says so and why in `software_sourceInfo`",
+        (
+            "property Package software_sourceInfo added",
+            "provenance Package source_info added",
+        ),
         runs=("r-pypi*",),
     ),
     Rule(
@@ -328,16 +365,6 @@ SURFACE: tuple[Rule, ...] = (
             "p-projects-dependency-pin-conflict/*",
             "p-projects-sampleproject-poetry/*",
         ),
-    ),
-    Rule(
-        FORM,
-        "A wheel is named by its own metadata, not by its file name; one "
-        "whose `WHEEL` has no `Tag`, as those of this corpus, is `wheel`",
-        (705, 707),
-        "",
-        ("entry * license:file changed",),
-        instead="the name PyPI gives is in the download location",
-        runs=("r-pypi*",),
     ),
     Rule(
         FORM,

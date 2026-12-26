@@ -26,11 +26,11 @@ from pathlib import Path
 
 from pitloom.core.wheel_dist_info import (
     open_wheel_zip,
-    read_metadata_headers,
     refuse_unreadable,
     resolve_own_dist_info,
     wheel_members,
 )
+from pitloom.core.wheel_metadata import read_metadata_headers
 from pitloom.logging_config import configure_logging
 from pitloom.messages.config import (
     Parameter,
@@ -127,7 +127,7 @@ def read_wheel_name_version(
     """Read ``Name``/``Version`` from *dist_info*'s ``METADATA`` entry.
 
     Returns ``(None, None)`` if the entry is absent, or its headers are over
-    a cap (see :func:`pitloom.core.wheel_dist_info.read_metadata_headers`:
+    a cap (see :func:`pitloom.core.wheel_metadata.read_metadata_headers`:
     one ``WARNING:``, none with *report* false); either element may
     independently be ``None`` if the corresponding header is missing.
 

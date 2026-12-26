@@ -78,8 +78,8 @@ _KINDS: tuple[Claim, ...] = (
         basis="declared",
         change=ChangeSteps(written="apache 2", kinds=("form", "respelled")),
         superseded="GPL-2.0 -> GPL-2.0-only",
-        resolutions=("apache 2 -> Apache-2.0 (separator)", "b -> c"),
-        expansions=("+ -> -or-later",),
+        resolutions=((1, "apache 2 -> Apache-2.0 (separator)"), (3, "b -> c")),
+        expansions=((2, "+ -> -or-later"),),
     ),
     Claim(
         field="version",
@@ -180,8 +180,8 @@ def test_every_key_is_written_in_key_order() -> None:
         rule="ru",
         value="v",
         note="no",
-        resolutions=("r1", "r2"),
-        expansions=("e1",),
+        resolutions=((1, "r1"), (2, "r2")),
+        expansions=((1, "e1"),),
     )
     keys = [seg.partition(":")[0] for seg in claim_string(everything).split(" | ")]
     stems = [k if k in KEY_ORDER else k.partition("-")[0] for k in keys]
@@ -283,11 +283,12 @@ def test_a_value_cannot_forge_a_segment(key: str, value: str, kept: str) -> None
         "label": Claim(field="f", source=SourceRef(label=value), basis="declared"),
         "note": Claim(field="f", note=value, basis="declared"),
         "value": Claim(field="f", value=value, basis="declared"),
-        "resolution": Claim(field="f", resolutions=(value, "x"), basis="declared"),
+        "resolution": Claim(
+            field="f", resolutions=((1, value or "e"), (2, "x")), basis="declared"
+        ),
     }[key]
     text = claim_string(claim)
-    # A number with an empty value is not used: no segment.
-    assert text.count(" | ") == (2 if key == "resolution" and value else 1)
+    assert text.count(" | ") == (2 if key == "resolution" else 1)
     parsed = parse_claim_string(text, field="f")
     assert not parsed.problems
     read = parsed.claim
@@ -295,11 +296,14 @@ def test_a_value_cannot_forge_a_segment(key: str, value: str, kept: str) -> None
         "label": read.source.label if read.source else None,
         "note": read.note,
         "value": read.value,
-        "resolution": read.resolutions[0] if read.resolutions else None,
+        "resolution": dict(read.resolutions).get(1),
     }[key]
+    if key == "resolution":
+        kept = kept or "e"  # a number has no empty value
     assert got == kept
     assert read.basis == "declared"
-    assert claim_record(claim)[{"label": "source"}.get(key, key)] in (kept, [kept, "x"])
+    stated = claim_record(claim)[{"label": "source"}.get(key, key)]
+    assert stated == ({"1": kept, "2": "x"} if key == "resolution" else kept)
 
 
 def test_record_has_kebab_case_keys_sorted_and_lists_in_order() -> None:
@@ -311,10 +315,10 @@ def test_record_has_kebab_case_keys_sorted_and_lists_in_order() -> None:
         "asserter": "originator",
         "basis": "declared",
         "change": ["form", "respelled"],
-        "expansion": ["+ -> -or-later"],
+        "expansion": {"2": "+ -> -or-later"},
         "kind": "registry",
         "package": "requests==2.32.3",
-        "resolution": ["apache 2 -> Apache-2.0 (separator)", "b -> c"],
+        "resolution": {"1": "apache 2 -> Apache-2.0 (separator)", "3": "b -> c"},
         "source": "PyPI JSON API",
         "superseded": "GPL-2.0 -> GPL-2.0-only",
         "tool": "licenseid 0.10.0",

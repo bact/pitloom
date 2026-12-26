@@ -163,7 +163,8 @@ installed_license_files`),
     (:func:`~pitloom.extract.copyright_notices.join_copyright_notices`), and
     their provenance entry, a claim for each file one is from; no text
     when none holds one, or the package lists no ``License-File`` (its
-    root licence files are not searched)."""
+    root licence files are not searched). It is read before the licences, and
+    says when the package's ``RECORD`` does not decode."""
     license_files = pkg_meta.get_all("License-File") or []
     if not license_files:
         return LicenseFileNotices()
@@ -172,7 +173,7 @@ installed_license_files`),
     except PackageNotFoundError:
         return LicenseFileNotices()
 
-    files = installed_license_files(dist, license_files)
+    files = installed_license_files(dist, license_files, say_partial=dist_name)
     read = {str(path): read_dist_info_file(path, dist) for path in files.files}
     unread = {name: text for name, text in read.items() if isinstance(text, Unread)}
     unread.update(files.unread)

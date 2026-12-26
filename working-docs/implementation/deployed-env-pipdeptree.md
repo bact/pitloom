@@ -43,9 +43,20 @@ saw it.
   numbering, first-claimant-wins registry hits, relationship order). The
   extractor sorts packages by `(key, version, name)` and each package's
   dependencies by `key`. On real output this changes no bytes.
-- **Assembler fallbacks left as they are.** `unknown` fallbacks in
-  `_document_deployed.py` are now reachable only from a caller passing a
-  hand-built tree with no name or version.
+- **Assembler fallbacks.** The `unknown` version in `_document_deployed.py` is
+  the one of a package that states none: pipdeptree gives `installed_version: ""`.
+  The `unknown` name is reachable only from a hand-built tree.
+- **Packages pipdeptree passes over** (`extract/env_left_out.py`). It lists no
+  package whose metadata headers are not UTF-8 or name none, or whose file is not
+  there or refused, and says so under no `--warn` setting (measured: 4.2.3,
+  4.2.23). Each is left out, said and recorded on the root, not added: every
+  package and edge of the SBOM is what pipdeptree reported, and the edges of this
+  one are not known. A blank `Name:` it does list, with an empty key; Pitloom
+  takes that out. Where to look is asked of the interpreter pipdeptree
+  described (`VIRTUAL_ENV`), without the current directory, as 4.2.23 does (4.2.3
+  looks there, so a broken one there is not said with it): the
+  `sys.path` of the running process differs between `loom` and `python -m
+  pitloom`.
 - **Open (#236 review).** An unmet requirement (`installed_version: "?"`) loses
   its `dependsOn` edge silently; two installs sharing one pipdeptree `key`
   collide. See [known-bugs.md](../design/known-bugs/extraction-and-fragments.md#p3-after-0200).

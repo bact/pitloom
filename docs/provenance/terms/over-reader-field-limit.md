@@ -14,6 +14,7 @@ terms](../../metadata-provenance-terms.md).
 A word of `reason`: why there is no value, or why a source gave less than it
 holds.
 
-A built-in limit of a model reader on one field or part of the file was passed.
+A built-in limit of a Pitloom reader on one field or part of the file was
+passed.
 
 Reason class: [`limit`](limit.md).

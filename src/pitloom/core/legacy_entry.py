@@ -55,6 +55,7 @@ __all__ = [
     "LegacySource",
     "NoField",
     "claim_entry",
+    "composed_entry",
     "claims_entry",
     "legacy_claim_entry",
     "legacy_claim_source",
@@ -271,6 +272,19 @@ def claim_entry(claim: cm.Claim) -> cm.ClaimText:
             (every facet checked is a constant of the writer).
     """
     return cm.claim_text(_checked(claim))
+
+
+def composed_entry(claim: cm.Claim) -> cm.ClaimText:
+    """*claim*, the value a run-record default composed, as
+    :func:`claim_entry` gives it, but with no source: a default names none.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: The claim breaks a rule
+            of :func:`pitloom.core.claim.claim_problems`, or has a source.
+    """
+    if cm.claim_problems(claim) or claim.source is not None:
+        raise InternalError("a composed entry needs a sound claim with no source")
+    return cm.claim_text(claim)
 
 
 def claims_entry(*claims: cm.Claim, held: Iterable[cm.Claim] = ()) -> ce.ClaimEntry:

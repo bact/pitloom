@@ -31,6 +31,7 @@ from pitloom.core.config import (
     pyproject_config_applies,
     select_project_config,
 )
+from pitloom.core.core_metadata_text import decode_core_metadata, say_core_metadata
 from pitloom.core.document import UNKNOWN_NAME, stated_name
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.placeholder_words import noted_version
@@ -360,6 +361,14 @@ def _config(
     return dataclasses.replace(config, id_registry=None, fragments=[]), member
 
 
+def _pkg_info_text(raw: bytes, file: str) -> str:
+    """The text of the ``PKG-INFO`` *raw*; *file* names it when something
+    is wrong with it, which is said."""
+    read = decode_core_metadata(raw)
+    say_core_metadata(log, read, file=file)
+    return read.text
+
+
 def read_sdist(
     sdist_path: Path, *, read_config: bool = True, include_license_files: bool = True
 ) -> SdistContents:
@@ -408,7 +417,7 @@ def read_sdist(
     licence = {**members.licence, **named.members}
     if isinstance(raw_pkg_info, bytes):
         metadata = _parse_pkg_info(
-            raw_pkg_info.decode("utf-8", errors="replace"),
+            _pkg_info_text(raw_pkg_info, f"{name}:{PKG_INFO}"),
             archive_metadata_source(PKG_INFO, container, _LEGACY_PKG_INFO),
             quiet_authors=authors is not None,
         )

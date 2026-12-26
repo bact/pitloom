@@ -26,6 +26,7 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
+from tests._code_records import coded
 from tests._installed_dependency import (
     BSD,
     INFO,
@@ -236,6 +237,46 @@ def test_a_licence_file_of_a_dependency_in_a_zip_archive(
     with zip_on_path(monkeypatch, packed):
         graph = library_graph(tmp_path)
     assert outcomes_of(graph, package_id(graph)) == [_record(f"{INFO}/{name}")]
+
+
+@pytest.mark.parametrize("route", DEPENDENCY_ROUTES)
+@pytest.mark.parametrize("folder", ["licenses/", ""], ids=["listed", "root"])
+@pytest.mark.parametrize("place", [pytest.param("link", marks=_needs_link), "zip"])
+@pytest.mark.parametrize(
+    ("row", "is_partial"),
+    [("\n", False), ("a.py,,abc\n", False), (f"{INFO}/caf\xe9,,\n", True)],
+    ids=["blank", "size", "own"],
+)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_a_licence_file_not_read_beside_a_damaged_record(
+    route: str,
+    folder: str,
+    place: str,
+    row: str,
+    is_partial: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Each is said once: that the ``RECORD`` is damaged, when that can hide a
+    licence file, and that the file of a good row is not read."""
+    if place == "link":
+        site = _dependency(tmp_path, "", ["LICENSE"], listed=bool(folder))
+    else:
+        site = install(tmp_path / "s", "", {f"{folder}LICENSE": MIT_TEXT})
+    record = site / INFO / "RECORD"
+    record.write_bytes(row.encode("latin-1") + record.read_bytes())
+    if place == "link":
+        monkeypatch.syspath_prepend(str(site))
+        graph = DEPENDENCY_ROUTES[route](tmp_path)
+    else:
+        packed = shutil.make_archive(str(tmp_path / "z"), "zip", site)
+        with zip_on_path(monkeypatch, packed):
+            graph = DEPENDENCY_ROUTES[route](tmp_path)
+    path = f"{INFO}/{folder}LICENSE"
+    assert outcomes_of(graph, package_id(graph)) == [_record(path)]
+    codes = sorted(code or "" for code, _ in coded(caplog))
+    assert codes == ["file-unreadable", *["text-malformed/record"] * is_partial]
 
 
 @pytest.mark.parametrize("read", [pytest.param(_directory, marks=_needs_link), _zip])
