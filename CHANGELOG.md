@@ -333,6 +333,8 @@ and this project adheres to
 - The licences of a project or dependency are claims in one provenance field,
   `license`, on the package; none on the licence element, no `license_concluded`
   ([#918])
+- The SBOM no longer says by which rule a licence file was read, nor a licence
+  expression as written where only its case or order changed ([#918])
 - The licence of a model, a dataset or a source file is a claim on it, and a
   copyright text one for each licence file, of a dependency too ([#923])
 - A model's or dataset's licence that a library caller gives is declared, not

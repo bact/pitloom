@@ -103,15 +103,14 @@ key gives its text or its name: `license.file` of `pyproject.toml` (4 projects),
 the `License` field (numpydoc; pip-api, pyshacl,
 fickling and html5rdf as dependencies).
 
-That form also drops the rule by which a licence file was read, the step
-`trailing_name` and, where only case or order changed, the expression as written. The
-[licence page](../../docs/metadata-provenance-licences.md) documents `form`; no
-change log line says any of these. Proposed under #918, not written: "a licence claim
-no longer says how a licence file was read (`single-text`), nor the value as
-written when only its case or order changed".
+That form also drops the rule by which a licence file was read and, where only
+case or order changed, the expression as written (`form` on the
+[licence page](../../docs/metadata-provenance-licences.md)): the change log tells
+both. It does not tell the text of a dependency's `License` field (2 runs) nor
+the step `trailing_name` (8 runs; asked: likely a bug).
 
-The other untold changes, listed below, are of ids, of the words of a line and
-of when one known code is said; no option or value of the SBOM.
+The untold changes, listed below, are of ids, of the words of a line and of when
+one known code is said; no option or value of the SBOM.
 
 [#918]: https://github.com/bact/pitloom/pull/918
 [#937]: https://github.com/bact/pitloom/pull/937
@@ -126,7 +125,6 @@ Base: `v0.25.2` (`814b534cf`). Head: `c0fd20ca6`. Inputs: 190, runs: 352 on each
 - Reworded: `[option-no-effect]` of `--offline` on a local model file, `[generated-value-conflict]` (`not-measured`), the place `[credentials-unsafe/written]` names (#694, #758, #837, #869; 6 runs).
 - The id of a merged document, made from its inputs, changes as they do (#694, #890; 1 runs).
 - The number in the id of a licence (`#License-20`) shifts where a document holds other licences than before (#846, #864; 7 runs).
-- A licence claim does not say by which rule a licence file was read, nor the value as written if only its case or order changed (#918; 165 runs).
 
 ## Facts lost
 
@@ -136,7 +134,7 @@ Base: `v0.25.2` (`814b534cf`). Head: `c0fd20ca6`. Inputs: 190, runs: 352 on each
 - where the readme, keywords and Python requirement were read (no SPDX property holds these values, so only the entry is gone) (#707; told; 67 runs).
 - the requirement of each dependency (`>=2.0`, its marker): only the `declared_constraint` entry held it (the names of extras stay, in the relationship's comment) (#721; told; 98 runs).
 - the Merkle root of a project that holds a Git LFS pointer (#823; told; 2 runs).
-- by which rule a licence file was read (`single-text`, `text-variant`, `stated-in-file`, `stated-twin`: 95 runs); a licence expression as written, where only case or order changed (`cc-by-4.0`, `MPL-2.0 AND MIT`: 32 runs; the claim has `change: form`); the step `trailing_name` of a name read (`MIT License (MIT)`: 8 runs); the text in a dependency's `License` field, and in its claim the file that has it (pip-api, pyshacl, fickling, html5rdf: 2 runs). Of the other runs counted here the same entries moved to the package (#918; **not told**; 165 runs).
+- by which rule a licence file was read (`single-text`, `text-variant`, `stated-in-file`, `stated-twin`: 95 runs); a licence expression as written, where only case or order changed (`cc-by-4.0`, `MPL-2.0 AND MIT`: 32 runs; the claim has `change: form`); the step `trailing_name` of a name read (`MIT License (MIT)`: 8 runs; asked); the text in a dependency's `License` field, and in its claim the file that has it (pip-api, pyshacl, fickling, html5rdf: 2 runs). Of the other runs counted here the same entries moved to the package (#918; told; 165 runs).
 - the licence concluded from the licence file of a project whose metadata states another (it is declared now) (#846; told; 2 runs).
 - the words `Expat license`, `PSFL`, `Public domain` of a dependency (an `INFO:` line says each), and `BSD` of nodeenv and semantic-version, whose `BSD License` is declared; two classifiers joined, `ISC AND MIT`, each declared now; the text in the `License` field of numpydoc, which is read as BSD-2-Clause; the `-or-later` of fickling's declared licence (its concluded one has it) (#864, #867, #910; told; 11 runs).
 - the type `numpy array` of a NumPy file and `neural network` of an ONNX graph (neither was read from the file) (#726; told; 18 runs).
@@ -234,7 +232,7 @@ Gone, and not a loss:
 | --- | --- | --- | --- | --- |
 | A licence file that gave no licence, and a stated value passed over, leave a source outcome (in the runs of pdfly, a skipped lock entry too, #721) | #932 | 12 | 1 | "a stated value passed over leave a source outcome" |
 | Each dependency, and each project whose licence file agrees, gets a concluded licence | #846, #864 | 128 | 1 | "Each dependency gets a concluded licence by the same rules" |
-| A licence claim does not say by which rule a licence file was read, nor the value as written if only its case or order changed | #918 | 165 | 4 | **none** |
+| A licence claim does not say by which rule a licence file was read, nor the value as written if only its case or order changed | #918 | 165 | 4 | "no longer says by which rule a licence file was read" |
 | The licences of a project or dependency are claims in one field, `license`, on the package (the concluded one names its rule); none on the licence element, no `license_concluded` | #846, #864, #918 | 188 | 13 | "are claims in one provenance field, `license`, on the package" |
 | The licence of a model, a dataset or a source file is a claim on it, at each level of detail; a copyright text has one for each licence file | #923 | 141 | 13 | "The licence of a model, a dataset or a source file is a claim on it" |
 | None concluded where the project's statements disagree: all are declared | #846 | 2 | 1 | "unless they disagree: then all are declared, with a conflict" |
@@ -295,7 +293,7 @@ Gone, and not a loss:
 
 ## Change log lines the sweep does not show
 
-136 of 199: no rule cites them, for no input of the corpus reaches them, the sweep does not read what they change, or the difference is counted under another line above. By pull request with the number of lines if several (they are in `unshown.txt` of `OUT`):
+136 of 200: no rule cites them, for no input of the corpus reaches them, the sweep does not read what they change, or the difference is counted under another line above. By pull request with the number of lines if several (they are in `unshown.txt` of `OUT`):
 
 #683, #702, #705, #707 (2), #721, #732, #733, #734, #736, #740, #741, #744, #755, #756, #758, #759, #760, #761, #762 (2), #763, #764 (2), #765 (3), #775, #776 (3), #780 (2), #781 (2), #784, #788, #790, #792, #795, #796, #799, #800 (2), #801, #806, #809 (5), #810, #815, #817 (2), #819, #820 (4), #822, #825, #833, #835, #836, #837, #842, #846 (5), #850, #851, #852 (4), #855, #856, #857, #861, #866, #867 (9), #869 (2), #871, #875 (2), #876, #881, #882, #883, #886 (2), #887 (3), #888, #889 (2), #892 (3), #893, #897, #898, #899 (2), #900, #901, #907 (3), #908 (2), #910 (3), #913 (3), #914 (2), #917, #923 (2), #924, #926, #928, #930, #931 (3), #934 (2), #935 (3), #937.
 
