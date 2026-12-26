@@ -137,7 +137,7 @@ def test_verify_says_a_wrong_extension_and_an_unknown_format_as_warnings(
     assert done.err == [
         f"WARNING: {_ARCHIVE} ENTRY='{_SBOMS}/x.spdx3.json': not SPDX 3 JSON-LD; "
         "extension, name and version not checked [wheel-sbom-unusable]",
-        "INFO: verify-wheel: 1 wheel(s) OK",
+        "INFO: verify-wheel: 1 wheel(s) hold an SBOM, 1 with a WARNING above",
     ]
 
 
