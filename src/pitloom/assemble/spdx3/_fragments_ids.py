@@ -51,9 +51,9 @@ def rename_id_clash(
 ) -> str:
     """Give *obj* a fresh id in *namespace*, none of *taken*, because
     *holder* already holds its id (*holder* is of another type, or of the
-    same type with a conflicting digest: of the algorithm *stated*, when what
-    the two are one with tells them apart; else, for two packages, no algorithm
-    is common to the two); log the one ``WARNING:`` and
+    same type, another licence or with a conflicting digest: of the algorithm
+    *stated*, when what the two are one with tells them apart; else, for two
+    packages, no algorithm is common to the two); log the one ``WARNING:`` and
     return the new id. Two relationships that are two statements
     (:func:`~pitloom.assemble.spdx3._fragments_one_edge.differs_in`,
     :mod:`pitloom.assemble.spdx3._fragments_sources`) are no

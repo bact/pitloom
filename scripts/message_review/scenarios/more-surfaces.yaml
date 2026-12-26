@@ -45,7 +45,7 @@
 
 - id: env-licence-classifier
   problem: An installed package states an SPDX licence expression and a classifier of another licence.
-  docs: [licence-decision-rules.md#what-pitloom-concludes-for-a-dependency, message-codes-licences.md#license-conflict]
+  docs: [licence-decision-rules.md#what-pitloom-concludes-for-a-dependency, message-codes-licence-conflicts.md#license-conflict]
   stand_in: {environment: site}
   input:
     files:
@@ -176,7 +176,7 @@
 
 - id: licence-three-sources
   problem: The licence expression, the LICENSE file and the classifier name three licences.
-  docs: [licence-decision-rules.md#a-licence-field-and-classifiers, message-codes-licences.md#license-conflict]
+  docs: [licence-decision-rules.md#a-licence-field-and-classifiers, message-codes-licence-conflicts.md#license-conflict]
   input:
     demo:
       project: |

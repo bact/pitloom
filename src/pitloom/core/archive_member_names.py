@@ -87,7 +87,7 @@ def _classify(raw: str, dot_prefix_ok: bool) -> MemberName:
     return member
 
 
-def _ancestors(names: Iterable[str]) -> set[str]:
+def ancestors(names: Iterable[str]) -> set[str]:
     """Every proper ``/``-prefix directory of *names*.
 
     Walks up from each name and stops at a prefix already found, whose own
@@ -146,7 +146,7 @@ def archive_members(
         for index, (raw, member, _) in enumerate(classified):
             if member.status != "unsafe" and last[member.name] != index:
                 raise on_duplicate(raw)
-    directories = _ancestors(last)
+    directories = ancestors(last)
     members: list[tuple[str, T]] = []
     for index, (raw, member, payload) in enumerate(classified):
         later: str | None = None

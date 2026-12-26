@@ -18,15 +18,20 @@ from pathlib import Path
 import pytest
 from pyproject_metadata import License
 
+from pitloom.__main__ import main
 from pitloom.assemble import generate_project_sbom
 from pitloom.extract._license_detect import (
     collect_license_candidates,
     read_license_members,
 )
 from pitloom.extract.project._pyproject_license import stated_pyproject_license
+from pitloom.logging_config import CODE_ATTR
 from tests._code_records import coded
 from tests._lfs import lfs_pointer_bytes
+from tests._license_graph import hook_metadata
+from tests._root_licence import ROUTES, Sources, write_project
 
+_CODE = "license-lfs-pointer"
 _MIT = b"MIT License\n\nPermission is hereby granted, free of charge.\n"
 _LOOK_ALIKE = b"version https://git-lfs.github.com/spec/v1\n" + b"x" * 1024
 _FILES = {
@@ -55,15 +60,44 @@ def test_a_pointer_licence_file_is_not_read(
     assert members == ({"LICENSE": data} if read else {})
     assert bool(collect_license_candidates(tmp_path)) is read
     # Said once, and only for the pointer.
-    assert [c for c, _ in coded(caplog)] == ([] if read else ["license-lfs-pointer"])
+    assert [c for c, _ in coded(caplog)] == ([] if read else [_CODE])
+
+
+@pytest.mark.parametrize("surface", ["cli", "library", "hook", "member", "sdist"])
+def test_a_pointer_of_the_project_itself_is_a_warning(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    surface: str,
+) -> None:
+    """The project directory's and a workspace member's can be pulled; an sdist's
+    was shipped so."""
+    sources = Sources(files={"LICENSE": _FILES["pointer"][0]})
+    root = write_project(tmp_path / "w" / "packages" / "p", sources)
+    if surface == "cli":
+        out = tmp_path / "o.json"
+        argv = ["loom", "generate", str(root), "-o", str(out), "--offline"]
+        monkeypatch.setattr("sys.argv", argv)
+        assert main() == 0
+    elif surface == "hook":
+        hook_metadata(root)
+    elif surface == "sdist":
+        ROUTES["sdist"](tmp_path, sources)
+    else:
+        if surface == "member":
+            workspace = '[tool.uv.workspace]\nmembers = ["packages/*"]\n'
+            (tmp_path / "w" / "pyproject.toml").write_text(workspace)
+        generate_project_sbom(root, offline=True)
+    levels = [r.levelname for r in caplog.records if getattr(r, CODE_ATTR, "") == _CODE]
+    assert levels == ["INFO" if surface == "sdist" else "WARNING"]
 
 
 @pytest.mark.parametrize("stated", _STATED)
-def test_a_project_naming_a_pointer_licence_file_is_read_quietly(
+def test_a_project_naming_a_pointer_licence_file_is_read(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, stated: str
 ) -> None:
     """``license-files`` or ``license = {file = ...}`` naming a pointer
-    outside the package files: no crash, no warning, and nothing of the
+    outside the package files: no crash, one warning, and nothing of the
     pointer's text in the SBOM (``pyproject-metadata`` reads the table's
     file as its ``text``)."""
     (tmp_path / "pyproject.toml").write_text(
@@ -72,7 +106,7 @@ def test_a_project_naming_a_pointer_licence_file_is_read_quietly(
     (tmp_path / "LICENSE").write_bytes(_FILES["pointer"][0])
     with caplog.at_level(logging.WARNING):
         sbom = generate_project_sbom(tmp_path, offline=True)
-    assert not caplog.records
+    assert [c for c, _ in coded(caplog)] == [_CODE]
     assert "git-lfs.github.com" not in sbom
 
 

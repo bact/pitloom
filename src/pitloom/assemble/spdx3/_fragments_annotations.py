@@ -46,12 +46,13 @@ __all__ = ["AnnotationsAbout", "lookup_rank"]
 
 
 def lookup_rank(obj: spdx3.SHACLObject) -> int:
-    """When *obj* looks for a survivor: a relationship after the elements it
-    names, another relationship included, an Annotation after its subject, which
-    may be a relationship or another Annotation."""
+    """When *obj* looks for a survivor: a licence text before the expressions
+    that name it by a string, a relationship after the elements it names,
+    another relationship included, an Annotation after its subject, which may be
+    a relationship or another Annotation."""
     if not isinstance(obj, spdx3.Annotation):
         if not isinstance(obj, spdx3.Relationship):
-            return 0
+            return -isinstance(obj, spdx3.simplelicensing_SimpleLicensingText)
         ends = (obj.from_, *obj.to)
         return 1 + any(isinstance(end, spdx3.Relationship) for end in ends)
     rank, subject, met = 3, obj.subject, {id(obj)}

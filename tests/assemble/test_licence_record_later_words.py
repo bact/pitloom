@@ -28,11 +28,11 @@ from tests._license_graph import fragment_graph
 from tests._merge_conflicts import annotation, claims_statement, document, element
 from tests._merge_conflicts import merge as merge_graphs
 from tests.assemble._licence_conflict_records import licence_records
-from tests.assemble.test_fragments_concluded import (
-    _build,
-    _concluding,
-    _merge,
-    _package,
+from tests.assemble.fragment_licences_shared import (
+    build_sbom,
+    concluding,
+    merge_files,
+    package_of,
 )
 from tests.assemble.test_fragments_later_words import _RECORD, _said
 from tests.assemble.test_fragments_licence_records import _built
@@ -48,7 +48,7 @@ _Edit = Callable[[dict[str, Any]], Any]
 
 def _edited(sbom: Path, edit: _Edit) -> str:
     """Have the licence record of *sbom* changed by *edit*; its package."""
-    package = _package(sbom)
+    package = package_of(sbom)
     data = json.loads(sbom.read_text(encoding="utf-8"))
     ((ident, record),) = licence_records(data["@graph"], package)
     before = json.dumps(record)
@@ -64,7 +64,7 @@ def _merged(
     tmp_path: Path, sbom: Path, package: str, *licences: str
 ) -> list[dict[str, Any]]:
     """The licence records of *package* once *licences* are concluded."""
-    graph = _merge(tmp_path, [sbom, _concluding(tmp_path, package, *licences)])
+    graph = merge_files(tmp_path, [sbom, concluding(tmp_path, package, *licences)])
     return [record for _, record in licence_records(graph, package)]
 
 
@@ -114,7 +114,7 @@ def test_the_rule_of_a_conclusion_replaced_goes_and_another_word_stays(
         record["rule"][cm.LICENSE_CONCLUDED_SLOT] = "new-rule"
         record["rule"][cm.LICENSE_DECLARED_SLOT] = "other-rule"
 
-    sbom = _build(tmp_path, more=_APACHE)
+    sbom = build_sbom(tmp_path, more=_APACHE)
     package = _edited(sbom, edit)
     with caplog.at_level(logging.INFO):
         (after,) = _merged(tmp_path, sbom, package, "ISC")
@@ -135,9 +135,9 @@ def test_a_declared_licence_of_a_later_kind_is_settled(tmp_path: Path) -> None:
 
     sbom = _built(tmp_path)
     package = _edited(sbom, edit)
-    graph = _merge(
+    graph = merge_files(
         tmp_path,
-        [_built(tmp_path, "other"), sbom, _concluding(tmp_path, package, "ISC")],
+        [_built(tmp_path, "other"), sbom, concluding(tmp_path, package, "ISC")],
     )
     ((_, after),) = licence_records(graph, package)
     assert "no_conclusion" not in after
@@ -153,9 +153,9 @@ def test_a_word_is_kept_or_gone_by_the_element_that_held_it(
     first, second = _built(tmp_path), _built(tmp_path, "other")
     package = _edited(first, _reason_of_later)
     _edited(second, _reason_of_later)
-    files = [first, second, _concluding(tmp_path, package, "ISC")]
+    files = [first, second, concluding(tmp_path, package, "ISC")]
     with caplog.at_level(logging.INFO):
-        _merge(tmp_path, files)
+        merge_files(tmp_path, files)
     lines = [(line.split(" ")[1], line) for line in _said(caplog)]
     assert [file for file, _ in lines] == ["FILE=0.json", "FILE=1.json"]
     assert _GONE in lines[0][1] and _KEPT in lines[1][1]
@@ -179,7 +179,7 @@ def test_one_file_can_keep_a_word_on_one_element_and_not_on_another(
     ]
     both.write_text(json.dumps(data[0]), encoding="utf-8")
     with caplog.at_level(logging.INFO):
-        _merge(tmp_path, [both, _concluding(tmp_path, package, "ISC")])
+        merge_files(tmp_path, [both, concluding(tmp_path, package, "ISC")])
     kept, gone = _lines(caplog)
     assert kept.startswith(_KEPT) and kept.endswith("no_conclusion=new-reason")
     assert gone.startswith(_GONE) and gone.endswith("no_conclusion=new-reason")
@@ -209,7 +209,7 @@ def test_a_word_of_an_envelope_is_not_one_the_merge_takes(
     path = tmp_path / "f.json"
     path.write_text(json.dumps(fragment_graph([whole, element()])), encoding="utf-8")
     with caplog.at_level(logging.INFO):
-        graph = _merge(tmp_path, [path])
+        graph = merge_files(tmp_path, [path])
     assert "new-basis" not in json.dumps(graph)
     assert not _lines(caplog)
 
@@ -225,7 +225,7 @@ def test_many_words_that_went_are_counted_and_some_named(
         ]
         ours["agrees"] = [{"source": "z", "basis": f"new-{i:02}"} for i in range(11)]
 
-    sbom = _build(tmp_path, more=_APACHE)
+    sbom = build_sbom(tmp_path, more=_APACHE)
     package = _edited(sbom, edit)
     with caplog.at_level(logging.INFO):
         _merged(tmp_path, sbom, package, "ISC")
