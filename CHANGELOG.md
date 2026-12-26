@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -526,6 +526,14 @@ and this project adheres to
   stops the SBOM; the file has a `[file-unreadable]` `WARNING:` ([#939])
 - A merge keeps apart two licences of one id; a package got the licence of
   another SBOM ([#941])
+- `embed-wheel` and `wheel --embed` refuse a wheel with no `RECORD`, which got
+  one listing only the SBOM: exit 1, wheel unchanged ([#000])
+- A second embed in a wheel with no name or no PEP 440 version replaces the first
+  SBOM, no longer keeps both ([#000])
+- The ZIP entries an embed writes have the date of `--creation-datetime`, before
+  `SOURCE_DATE_EPOCH` ([#000])
+- `verify-wheel` says one line per cause, `embed-wheel --sbom` none of an SBOM it
+  does not make; a `Name: UNKNOWN` does not name the wheel ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -662,6 +670,7 @@ and this project adheres to
 [#939]: https://github.com/bact/pitloom/pull/939
 [#941]: https://github.com/bact/pitloom/pull/941
 [#945]: https://github.com/bact/pitloom/pull/945
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -68,7 +68,11 @@ entries come first; fixed entries stay in the last section for history.
   a reader.
 - [ ] **`--verify` repeats the mismatch lines `--allow-mismatch` just said
   (low).** `embed-wheel --sbom X --allow-mismatch --verify` prints each part
-  twice (four lines for a name and version): skip what the embed said.
+  twice (four lines for a name and version): skip what the embed said. The
+  same for a part `--sbom` could not compare (`wheel-sbom-unusable`).
+- [ ] **A `RECORD` that is empty or lacks rows is embedded into without a word
+  (low).** Only a wheel without one is refused; the result lists the SBOM and
+  what the old one did.
 - [ ] **A name like `https:u:secret@h` (no `//`) is shown unmasked (low).**
   In `ARCHIVE=`, `ENTRY=` and `FILE=` values; names with `https://u:p@h/` are
   masked. Same on main.

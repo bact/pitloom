@@ -80,6 +80,7 @@ def _wheel(directory: Path, name: str, *, sbom: bool = False) -> Path:
     first = directory / f"{_NAME}.whl"
     with zipfile.ZipFile(first, "w") as zf:
         zf.writestr("demo-1.0.dist-info/METADATA", "Name: demo\nVersion: 1.0\n")
+        zf.writestr("demo-1.0.dist-info/RECORD", "")
         zf.writestr("demo/__init__.py", "")
     if sbom:
         embed_wheel_sbom(first)
@@ -364,6 +365,7 @@ def _two_dist_info_link(tmp_path: Path, *, signed: bool = False) -> Path:
     with zipfile.ZipFile(store / "blob", "w") as zf:
         zf.writestr("demo-1.0.dist-info/METADATA", "Name: demo\nVersion: 1.0\n")
         zf.writestr("other-2.0.dist-info/METADATA", "Name: other\nVersion: 2.0\n")
+        zf.writestr("demo-1.0.dist-info/RECORD", "")
         if signed:
             zf.writestr("demo-1.0.dist-info/RECORD.jws", "x")
     link = tmp_path / f"{_NAME}.whl"

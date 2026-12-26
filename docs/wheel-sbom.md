@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-07
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -108,8 +108,11 @@ to a file Pitloom did not make. See
 
 Embedding again replaces an earlier SBOM only when Pitloom made it, it is a
 build or analyzed SBOM (`software_sbomType`), and it is of the same name and
-version as the wheel. Any other `.dist-info/sboms/*.spdx3.json` made by Pitloom
-stays, with one `WARNING:` naming it. This includes the build SBOM the
+version as the wheel: a version that is no PEP 440 version must be the same
+text, and a name or version that neither of the two states counts as the same.
+Any other `.dist-info/sboms/*.spdx3.json` made by Pitloom, or one that cannot be
+compared, stays, with one `WARNING:` naming it
+([`wheel-sbom-conflict/held`](message-codes-wheel-sboms.md#wheel-sbom-conflictheld)). This includes the build SBOM the
 Hatchling hook embedded: embedding an external `--sbom` replaces it.
 
 Or use `--embed` on `loom wheel`:
@@ -229,11 +232,12 @@ first, then sign, attest, upload and hash.
 They refuse a file that is not a ZIP, and a wheel with a member that cannot be
 read (damaged, encrypted, a name that is not UTF-8:
 [`wheel-unreadable`](message-codes-wheels.md#wheel-unreadable)), with one name
-twice (also as `a/M` and `a\M`), or with a NUL in a name (`zipfile` cuts it
+twice (also as `a/M` and `a\M`: the line names both), or with a NUL in a name (`zipfile` cuts it
 there, so an installer extracts it under another member's name:
 [`wheel-invalid`](message-codes-wheels.md#wheel-invalid)). `wheel --embed` and
 `embed-wheel` also refuse a wheel whose own `.dist-info` has a non-conforming
-member name
+member name, or no `RECORD`: one written by the embed would list the SBOM alone
+and no other file of the wheel
 ([`wheel-unusable`](message-codes-wheels.md#wheel-unusable)).
 
 `verify-wheel` reads only the member names, the own `.dist-info`'s `METADATA`
@@ -261,9 +265,12 @@ only the `ERROR:` (`... wheel refused`; also
 [`dist-info-ambiguous`](message-codes-wheels.md#dist-info-ambiguous)). A file
 name that names no top-level `.dist-info`, where exactly one other exists, is
 read as that one, with a `WARNING:`
-([`dist-info-conflict`](message-codes-wheels.md#dist-info-conflict)).
+([`dist-info-conflict`](message-codes-wheels.md#dist-info-conflict)), and not a
+second one for the same file name
+([`wheel-name-conflict`](message-codes-wheels.md#wheel-name-conflict)).
 
-A member that does not install where its name says is not a refusal. Pitloom
+A member that does not install where its name says is not a refusal. In an SBOM
+it makes (so nothing is said of an SBOM given with `--sbom`), Pitloom
 lists it under its install name
 (`WARNING: ARCHIVE='<archive>' ENTRY='<member>': non-conforming name; listed
 as '<install-name>' [archive-member-invalid]`),
@@ -300,17 +307,23 @@ loom verify-wheel dist/*.whl --fail-on-mismatch
   `--fail-on-mismatch`; the other wheels are still checked.
 - A non-conventional extension is a `WARNING:` only (exit 0,
   [`wheel-sbom-wrong-format`](message-codes-wheel-sboms.md#wheel-sbom-wrong-format)).
-- Several `sboms/` entries need `--sbom-filename` to pick one, else `ERROR:`
+- Several `sboms/` entries need `--sbom-filename` to pick one, else an `ERROR:`
+  listing the names to choose from (at most 10)
   ([`wheel-sbom-ambiguous`](message-codes-wheel-sboms.md#wheel-sbom-ambiguous)).
 - A name/version mismatch is a `WARNING:` (exit 0); `--fail-on-mismatch` makes
   it an `ERROR:` (exit 1,
   [`wheel-sbom-conflict`](message-codes-wheel-sboms.md#wheel-sbom-conflict)).
-- If the subject name/version cannot be extracted at all (unsupported format,
-  or SPDX 3 with an unexpected graph shape), the cross-check is skipped with a
+- An SBOM that is not SPDX 3 JSON-LD (CycloneDX, SPDX 2) is one `WARNING:`:
+  neither its extension nor its name and version are checked.
+- If the subject name/version cannot be extracted (SPDX 3 with an unexpected
+  graph shape), the cross-check is skipped with a
   `WARNING:` naming why, regardless of `--fail-on-mismatch`
   ([`wheel-sbom-unusable`](message-codes-wheel-sboms.md#wheel-sbom-unusable)).
   So is the name's half for a wheel whose `METADATA` states no `Name`, or the
-  placeholder `UNKNOWN`: `embed-wheel` skips it the same way.
+  placeholder `UNKNOWN`: `embed-wheel` skips it the same way. Without a
+  `METADATA`, or with one over a cap, the line that says so
+  ([`dist-info-missing`](message-codes-wheels.md#dist-info-missing)) is the only
+  one.
 - A summary `INFO: verify-wheel: <number> wheel(s) OK` closes a run that
   found every wheel's SBOM; it carries no code.
 

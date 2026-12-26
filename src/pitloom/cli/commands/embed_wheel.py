@@ -117,11 +117,9 @@ def _warn_on_name_version_mismatch(
     """``--verify``'s name/version check on the embedded wheel; it logs a
     ``WARNING:`` on a mismatch and never fails the command (only
     ``verify-wheel --fail-on-mismatch`` does)."""
-    wheel_name, wheel_version = read_wheel_name_version_from_path(embedded_wheel_path)
     _check_name_version(
         embedded_wheel_path,
-        wheel_name,
-        wheel_version,
+        read_wheel_name_version_from_path(embedded_wheel_path),
         location,
         sbom_format,
         fail_on_mismatch=False,

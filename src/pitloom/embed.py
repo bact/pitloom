@@ -137,15 +137,15 @@ def checked_embed_basename(sbom_basename: str | None) -> str | None:
 
 def _enforce_sbom_name_version(
     wheel_filename: str,
-    wheel_name: str | None,
-    wheel_version: str | None,
+    identity: tuple[str | None, str | None] | None,
     sbom_json: str,
     *,
     allow_mismatch: bool,
 ) -> None:
     """Cross-check an externally-supplied ``--sbom``'s declared subject
-    name/version against the target wheel's own METADATA, *before*
-    anything is written to the wheel.
+    name/version against *identity*, the target wheel's own METADATA, *before*
+    anything is written to the wheel. ``None``, a wheel whose METADATA could not
+    be read (said by its reader), compares nothing.
 
     Raises ``wheel-sbom-conflict`` (a
     :class:`~pitloom.messages.CodedValueError`, so a ``ValueError``) on a
@@ -165,11 +165,11 @@ def _enforce_sbom_name_version(
     written, so refusing is cheap (nothing to roll back), whereas
     verify-wheel inspects an already-built wheel after the fact.
     """
+    if identity is None:
+        return
     sbom_data = sbom_json.encode("utf-8")
     sbom_format = detect_sbom_format(sbom_data)
-    mismatches, gaps = check_spdx3_name_version(
-        wheel_name, wheel_version, sbom_data, sbom_format
-    )
+    mismatches, gaps = check_spdx3_name_version(*identity, sbom_data, sbom_format)
     warn_cross_check_gaps(log, wheel_filename, gaps)
 
     if not mismatches:
@@ -297,9 +297,11 @@ def embed_wheel_sbom(
     # The wheel's split Author-email is warned about only where its authors
     # are used.
     author_splits: list[AuthorSplit] = []
-    wheel_metadata, wheel_files = read_wheel(wheel_obj, author_splits=author_splits)
+    wheel_metadata, wheel_files = read_wheel(
+        wheel_obj, author_splits=author_splits, describe=sbom_path is None
+    )
 
-    sbom_json, eff_basename = _generate_embed_sbom_json(
+    sbom_json, eff_basename, creation_datetime = _generate_embed_sbom_json(
         wheel_metadata,
         wheel_path=wheel_obj,
         project_dir=project_dir,
@@ -318,7 +320,7 @@ def embed_wheel_sbom(
         # again.
         _enforce_sbom_name_version(
             wheel_obj.name,
-            *read_wheel_name_version_from_path(wheel_obj),
+            read_wheel_name_version_from_path(wheel_obj),
             sbom_json,
             allow_mismatch=allow_mismatch,
         )
@@ -337,6 +339,7 @@ def embed_wheel_sbom(
         ),
         identity=wheel_identity(wheel_metadata),
         allow_signed_wheel=allow_signed_wheel,
+        creation_datetime=creation_datetime,
     )
 
     write_sbom_output(sbom_json, output_path)

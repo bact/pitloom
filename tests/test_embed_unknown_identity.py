@@ -38,6 +38,7 @@ def _wheel(root: Path, folder: str, stem: str) -> Path:
     path.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(path, "w") as zf:
         zf.writestr(f"{stem}-1.0.dist-info/METADATA", "Version: 1.0\n")
+        zf.writestr(f"{stem}-1.0.dist-info/RECORD", "")
         zf.writestr("pkg/__init__.py", "")
     return path
 

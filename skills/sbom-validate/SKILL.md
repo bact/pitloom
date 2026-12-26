@@ -1,6 +1,6 @@
 ---
 # Created: 2026-08-10
-# Last-Modified: 2026-12-25
+# Last-Modified: 2026-12-26
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
@@ -201,7 +201,7 @@ the SBOM again. When a `.spdx3.json` entry is still skipped (JSON of another
 format), extract it to a temporary file (recipe: `references/examples.md`) and
 run `loom fragment validate` on it.
 A wheel with several `.dist-info/sboms/` entries needs `--sbom-filename NAME` on
-either command, else `ERROR:`; none there is `[wheel-sbom-missing]`, exit 1.
+either command, else an `ERROR:` listing the names to pass; none there is `[wheel-sbom-missing]`, exit 1.
 
 A wheel Pitloom refuses gets one `ERROR:` ending `; wheel refused` and a
 `[code]` (`wheel-unreadable`, `wheel-invalid`, `dist-info-missing`,

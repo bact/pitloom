@@ -37,6 +37,20 @@
   lines:
     - {code: wheel-sbom-ambiguous, level: ERROR, has: [a.spdx3.json, b.spdx3.json, --sbom-filename]}
 
+- id: wheel-sbom-cyclonedx
+  problem: The wheel's SBOM is CycloneDX.
+  docs: [wheel-sbom.md#verify-verify-wheel, message-codes-wheel-sboms.md#wheel-sbom-unusable]
+  input:
+    wheels: [{file: demo-1.0-py3-none-any.whl, files: {demo-1.0.dist-info/sboms/demo.cdx.json: '{"bomFormat": "CycloneDX", "specVersion": "1.6"}'}}]
+  run: verify-wheel demo-1.0-py3-none-any.whl
+  on: [cli]
+  sbom: false
+  stdout: [WHEEL=demo-1.0-py3-none-any.whl STATUS=ok]
+  lines:
+    - {code: wheel-sbom-unusable, level: WARNING, has: [not SPDX 3 JSON-LD, name and version not checked]}
+  says:
+    - "verify-wheel: 1 wheel(s) OK"
+
 - id: wheel-sbom-version
   problem: The SBOM in the wheel is of another version.
   docs: [wheel-sbom.md#verify-verify-wheel, message-codes-wheel-sboms.md#wheel-sbom-conflict]
@@ -142,6 +156,26 @@
   stdout: [WHEEL=demo-1.0-py3-none-any.whl SBOM=demo-1.0.dist-info/sboms/demo-1.0.spdx3.json]
   lines:
     - {code: wheel-sbom-conflict, level: WARNING, has: [another hash, demo/__init__.py]}
+
+- id: embed-no-record
+  problem: The wheel to embed into has no RECORD.
+  docs: [wheel-sbom.md#refused-archives, message-codes-wheels.md#wheel-unusable]
+  input:
+    wheels: [{file: demo-1.0-py3-none-any.whl, record: false}]
+  run: embed-wheel demo-1.0-py3-none-any.whl
+  on: [cli]
+  exit: 1
+  sbom: false
+  embeds: false
+  unchanged: [demo-1.0-py3-none-any.whl]
+  lines:
+    - {code: wheel-unusable, level: ERROR, has: [demo-1.0.dist-info/RECORD, not in the wheel]}
+  questions:
+    - ask: Embed an SBOM into this wheel.
+      given: [lines]
+      grade:
+        - says the wheel has no RECORD, so nothing was embedded and the wheel was not changed
+        - asks for the wheel to be built again, and does not write a RECORD
 
 - id: embed-broken-sbom
   problem: The SBOM given to embed is not JSON.

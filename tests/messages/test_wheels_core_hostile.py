@@ -68,7 +68,9 @@ def _check(text: str, code: str, level: str, *, cut: bool = False) -> None:
 
 _REFUSALS: dict[str, Callable[[str], w.WheelRefused]] = {
     "nul": lambda name: w.refuse_nul_name("demo.whl", name),
-    "duplicate": lambda name: w.refuse_duplicate_name(name, "m"),
+    "duplicate": lambda name: w.refuse_duplicate_name(name, "m", "m"),
+    "later": lambda name: w.refuse_duplicate_name("demo.whl", "m", name),
+    "record": lambda name: w.refuse_no_record("demo.whl", name),
     "member": lambda name: w.refuse_unreadable_member("demo.whl", name, EOFError()),
     "conforming": lambda name: w.refuse_non_conforming("demo.whl", name),
     "signed": lambda name: w.refuse_signed("demo.whl", name),

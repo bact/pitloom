@@ -64,6 +64,7 @@ def _hijack_wheel(tmp_path: Path) -> Path:
     path = tmp_path / _WHEEL
     with zipfile.ZipFile(path, "w") as zf:
         zf.writestr("demo-1.0.dist-info/METADATA", _REAL)
+        zf.writestr("demo-1.0.dist-info/RECORD", "")
         zf.writestr("demo/_vendor/zipp-3.23.0.dist-info/METADATA", _EVIL)
         zf.writestr("evil-9.9.dist-info/METADATA", _EVIL)
         zf.writestr("demo/__init__.py", "")
@@ -213,7 +214,7 @@ _CAUSES: dict[str, tuple[Callable[[Path], Path], str]] = {
     ),
     "duplicate-name": (
         _duplicate_wheel,
-        f"ENTRY={'demo-1.0.dist-info/METADATA'!r}: duplicate member name; wheel",
+        f"ENTRY={METADATA!r}: same install name as later entry 'demo-1.0.dist-info",
     ),
     "bad-central-name": (
         central_name_damaged_wheel,
@@ -357,6 +358,8 @@ def _wheel_with_member(tmp_path: Path, name: str, data: bytes, damage: bool) -> 
     with zipfile.ZipFile(wheel, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("demo-1.0.dist-info/METADATA", _REAL)
         zf.writestr(name, data)
+        if name != _RECORD:
+            zf.writestr(_RECORD, "")
     if damage:
         corrupt_deflate(wheel, name)
     return wheel
@@ -470,10 +473,7 @@ def test_the_embed_does_not_read_and_warn_about_metadata_twice(
 
 
 def _record_not_utf8_wheel(tmp_path: Path) -> Path:
-    wheel = raw_wheel(tmp_path / _WHEEL, [("demo-1.0.dist-info/METADATA", _REAL)])
-    with zipfile.ZipFile(wheel, "a") as zf:
-        zf.writestr("demo-1.0.dist-info/RECORD", b"\xff\xfe,,\n")
-    return wheel
+    return _wheel_with_member(tmp_path, _RECORD, b"\xff\xfe,,\n", False)
 
 
 def _dot_prefixed_wheel(tmp_path: Path) -> Path:

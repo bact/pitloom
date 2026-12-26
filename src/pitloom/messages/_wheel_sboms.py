@@ -84,8 +84,9 @@ WHEEL_SBOM_AMBIGUOUS: Final = Message(
     "the code.",
     effect="none",
     actor="caller",
-    advice="The caller may run again with --sbom-filename naming one of the "
-    "files the line lists, once for each SBOM to check.",
+    advice="The caller may run again with --sbom-filename and one of the names "
+    "the line lists, once for each SBOM to check. The line lists at most 10 "
+    "names, then 'and N more'; 'python -m zipfile -l <wheel>' lists all.",
     subject_key="ARCHIVE",
     since=_SINCE,
 )
@@ -115,9 +116,10 @@ WHEEL_SBOM_WRONG_FORMAT: Final = Message(
     since=_SINCE,
 )
 
-UNKNOWN_FORMAT_LINE: Final = Line(
+NOT_SPDX3_MEMBER_LINE: Final = Line(
     level="WARNING",
-    template=f"{_MEMBER}: SBOM format not recognised; extension not checked",
+    template=f"{_MEMBER}: not SPDX 3 JSON-LD; extension, name and version not checked",
+    since="0.26.0",
 )
 NO_VALIDATOR_LINE: Final = Line(
     level="WARNING",
@@ -174,7 +176,7 @@ WHEEL_SBOM_UNUSABLE: Final = Message(
     code="wheel-sbom-unusable",
     condition="unusable",
     lines=(
-        UNKNOWN_FORMAT_LINE,
+        NOT_SPDX3_MEMBER_LINE,
         NO_VALIDATOR_LINE,
         NO_WHEEL_IDENTITY_LINE,
         WHEEL_PART_MISSING_LINE,
@@ -190,9 +192,9 @@ WHEEL_SBOM_UNUSABLE: Final = Message(
         SUBJECT_NOT_PACKAGE_LINE,
     ),
     summary="A check of an embedded SBOM, or of one given to embed, could "
-    "not be made: its format is not one Pitloom recognises (only SPDX 3 "
-    "JSON-LD is; a CycloneDX file is not), so its extension is not checked "
-    "or no validator runs; or its subject's name and version cannot be "
+    "not be made: it is not SPDX 3 JSON-LD (it is CycloneDX or SPDX 2, say), "
+    "so its extension, name and version are not checked and no validator "
+    "runs; or its subject's name and version cannot be "
     "compared with the wheel's METADATA (PEP 503 names, PEP 440 versions): "
     "a side states none, the wheel's Name is UNKNOWN (the placeholder legacy "
     "setuptools writes for a project with no name, never taken as a name), "
@@ -273,6 +275,12 @@ KEPT_LINE: Final = Line(
     template=f"{_MEMBER}: a Pitloom SBOM, not a build or analyzed one of this "
     "wheel's name and version; kept",
 )
+NOT_COMPARABLE_LINE: Final = Line(
+    level="WARNING",
+    template=f"{_MEMBER}: a Pitloom SBOM whose name or version cannot be compared "
+    "with this wheel's; kept",
+    since="0.26.0",
+)
 SAME_NAME_LINE: Final = Line(
     level="WARNING",
     template=f"{_MEMBER}: an SBOM of the same name in another format or "
@@ -286,12 +294,15 @@ REMOVED_LINE: Final = Line(
 WHEEL_SBOM_CONFLICT_HELD: Final = Message(
     code="wheel-sbom-conflict/held",
     condition="conflict",
-    lines=(KEPT_LINE, SAME_NAME_LINE, REMOVED_LINE),
+    lines=(KEPT_LINE, NOT_COMPARABLE_LINE, SAME_NAME_LINE, REMOVED_LINE),
     summary="An embed found another Pitloom SBOM already under the wheel's "
     ".dist-info/sboms/. One of type build or analyzed for the wheel's own "
-    "name and version is the one the new embed supersedes; any other (a "
-    "design or source SBOM, or one of another release) was shipped on "
-    "purpose. Or it found an SBOM of the new one's name under the extension "
+    "name and version is the one the new embed supersedes (a version that is "
+    "no PEP 440 version must be the same text; a name or version neither "
+    "states is the same); any other (a design or source SBOM, or one of "
+    "another release) was shipped on purpose. One whose name or version "
+    "cannot be compared stays too. Or it found an SBOM of the new one's name "
+    "under the extension "
     "of another format (.spdx3.json, .cdx.json, .spdx.json), or in another "
     "letter case.",
     did="The INFO line: removed the earlier SBOM from the rewritten wheel "
@@ -310,30 +321,32 @@ WHEEL_SBOM_CONFLICT_HELD: Final = Message(
 FLOORED_LINE: Final = Line(
     level="INFO",
     template=f"{_ARCHIVE}: SBOM entry dated 1980-01-01, the earliest a ZIP "
-    "archive can record; the SBOM's created keeps the true date",
+    "archive can record; the dates in the SBOM are not changed",
+    since="0.26.0",
 )
 
 CEILED_LINE: Final = Line(
     level="WARNING",
     template=f"{_ARCHIVE}: SBOM entry dated 2107-12-31, the latest a ZIP "
-    "archive can record; the SBOM's created keeps the true date",
-    since="0.25.2",
+    "archive can record; the dates in the SBOM are not changed",
+    since="0.26.0",
 )
 
 DATETIME_NOT_RECORDABLE: Final = Message(
     code="datetime-not-recordable",
     condition="not-recordable",
     lines=(FLOORED_LINE, CEILED_LINE),
-    summary="The SBOM's creation time (--creation-datetime, else "
-    "SOURCE_DATE_EPOCH) is before 1980 (INFO; SOURCE_DATE_EPOCH=0 is the usual "
-    "case) or after 2107 (WARNING), which a ZIP archive cannot record as a "
-    "member's date.",
-    did="Dated the embedded SBOM's ZIP entry 1980-01-01, or 2107-12-31; the SBOM's own "
-    "created keeps the date given, so the wheel is still reproducible.",
+    summary="The creation time of an embedded SBOM (--creation-datetime, else "
+    "SOURCE_DATE_EPOCH; with --sbom only the latter) is before 1980 (INFO; "
+    "SOURCE_DATE_EPOCH=0 is the usual case) or after 2107 (WARNING), which a "
+    "ZIP archive cannot record as a member's date.",
+    did="Dated the ZIP entries of the embedded SBOM and of RECORD 1980-01-01, or "
+    "2107-12-31. The SBOM is embedded as it is, so the created of one Pitloom "
+    "made keeps the date given, and the wheel is still reproducible.",
     effect="none",
     actor="none",
-    advice="The line says why the entry's date and the SBOM's created "
-    "differ; mention it only when the user asks about the dates.",
+    advice="The line says why the entry's date is not the one given; mention "
+    "it only when the user asks about the dates.",
     subject_key="ARCHIVE",
     since=_SINCE,
 )

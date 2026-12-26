@@ -14,6 +14,7 @@ covering the core API and the CLI surface.
 from __future__ import annotations
 
 import zipfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -62,40 +63,49 @@ def test_find_dist_info_prefix_edge_cases(tmp_path: Path) -> None:
             find_dist_info_prefix(zf, p3)
 
 
-def test_resolve_zip_timestamp_branches(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Test resolve_zip_timestamp under invalid and fallback conditions."""
-    # An invalid SOURCE_DATE_EPOCH fails, whatever the fallback
-    for invalid in ("not-a-number", "99999999999999999999999999999999999"):
-        monkeypatch.setenv("SOURCE_DATE_EPOCH", invalid)
-        with pytest.raises(ValueError, match="SOURCE_DATE_EPOCH"):
-            resolve_zip_timestamp(fallback=(1990, 5, 1, 12, 0, 0))
+_RECORDED = (1990, 5, 1, 12, 0, 0)
+_BEFORE = datetime(1970, 1, 1, tzinfo=timezone.utc)
+_NOON = datetime(2020, 1, 2, 12, 0, 0, tzinfo=timezone(timedelta(hours=7)))
 
-    # Fallback with year < 1980 clamped to 1980
-    monkeypatch.delenv("SOURCE_DATE_EPOCH", raising=False)
-    ts_clamped, floored_clamped = resolve_zip_timestamp(fallback=(1970, 1, 1, 0, 0, 0))
-    assert ts_clamped == (1980, 1, 1, 0, 0, 0)
-    assert floored_clamped is True
 
-    # Fallback None uses current time
-    ts_now, floored_now = resolve_zip_timestamp(fallback=None)
-    assert ts_now[0] >= 2026
-    assert floored_now is False
+@pytest.mark.parametrize(
+    ("epoch", "created", "expected"),
+    [
+        (None, None, (_RECORDED, False)),
+        ("0", None, ((1980, 1, 1, 0, 0, 0), True)),
+        # After 2107 a ZIP date cannot be stored: clamped to the ceiling.
+        # 32503679999 is 2999-12-31: Windows' date functions stop at 3000.
+        ("4607000000", None, ((2107, 12, 31, 23, 59, 58), True)),
+        ("32503679999", None, ((2107, 12, 31, 23, 59, 58), True)),
+        ("4354819198", None, ((2107, 12, 31, 23, 59, 58), False)),
+        # The date the run pins comes first, and is written in UTC.
+        ("0", _NOON, ((2020, 1, 2, 5, 0, 0), False)),
+        (None, _NOON, ((2020, 1, 2, 5, 0, 0), False)),
+        ("1700000000", _BEFORE, ((1980, 1, 1, 0, 0, 0), True)),
+    ],
+    ids=["record", "floor", "2115", "2999", "last", "both", "pinned", "early"],
+)
+def test_resolve_zip_timestamp(
+    monkeypatch: pytest.MonkeyPatch,
+    epoch: str | None,
+    created: datetime | None,
+    expected: tuple[tuple[int, ...], bool],
+) -> None:
+    if epoch is None:
+        monkeypatch.delenv("SOURCE_DATE_EPOCH", raising=False)
+    else:
+        monkeypatch.setenv("SOURCE_DATE_EPOCH", epoch)
+    assert resolve_zip_timestamp(_RECORDED, created) == expected
 
-    # SOURCE_DATE_EPOCH itself before 1980 (e.g. SOURCE_DATE_EPOCH=0) is floored
-    monkeypatch.setenv("SOURCE_DATE_EPOCH", "0")
-    ts_epoch_floored, floored_epoch = resolve_zip_timestamp()
-    assert ts_epoch_floored == (1980, 1, 1, 0, 0, 0)
-    assert floored_epoch is True
 
-    # After 2107 a ZIP date cannot be stored: clamped to the ceiling
-    # 32503679999 is 2999-12-31: Windows' date functions stop at the year 3000.
-    for late in ("4607000000", "32503679999"):
-        monkeypatch.setenv("SOURCE_DATE_EPOCH", late)
-        ts_late, late_clamped = resolve_zip_timestamp()
-        assert ts_late == (2107, 12, 31, 23, 59, 58)
-        assert late_clamped is True
-    monkeypatch.setenv("SOURCE_DATE_EPOCH", "4354819198")  # 2107-12-31T23:59:58Z
-    assert resolve_zip_timestamp() == ((2107, 12, 31, 23, 59, 58), False)
+@pytest.mark.parametrize("created", [None, _NOON], ids=["none", "pinned"])
+@pytest.mark.parametrize("invalid", ["not-a-number", "9" * 35], ids=["text", "huge"])
+def test_a_bad_source_date_epoch_fails_whatever_else_dates_the_entry(
+    monkeypatch: pytest.MonkeyPatch, invalid: str, created: datetime | None
+) -> None:
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", invalid)
+    with pytest.raises(ValueError, match="SOURCE_DATE_EPOCH"):
+        resolve_zip_timestamp(_RECORDED, created)
 
 
 def test_update_record_lines_empty_rows() -> None:
@@ -136,26 +146,6 @@ def test_embed_sbom_in_wheel_corrupt_zip_raises_value_error(tmp_path: Path) -> N
     corrupt_wheel.write_bytes(b"not a zip file at all")
     with pytest.raises(ValueError, match="wheel refused"):
         embed_sbom_in_wheel(corrupt_wheel, "{}")
-
-
-def test_embed_sbom_without_existing_record(tmp_path: Path) -> None:
-    """Test embed_sbom_in_wheel handles a wheel archive with no RECORD entry."""
-    wheel_path = tmp_path / "norec-1.0.0-py3-none-any.whl"
-    with zipfile.ZipFile(wheel_path, "w") as zf:
-        zf.writestr(
-            "norec-1.0.0.dist-info/METADATA",
-            "Name: norec\nVersion: 1.0.0\n",
-        )
-        zf.writestr("norec/__init__.py", "# empty\n")
-
-    embed_sbom_in_wheel(wheel_path, _SAMPLE_SPDX3_JSON)
-
-    with zipfile.ZipFile(wheel_path, "r") as zf:
-        assert "norec-1.0.0.dist-info/sboms/norec-1.0.0.spdx3.json" in zf.namelist()
-        assert "norec-1.0.0.dist-info/RECORD" in zf.namelist()
-        rec_text = zf.read("norec-1.0.0.dist-info/RECORD").decode("utf-8")
-        assert "norec-1.0.0.dist-info/sboms/norec-1.0.0.spdx3.json" in rec_text
-        assert "norec-1.0.0.dist-info/RECORD,," in rec_text
 
 
 def test_derive_wheel_sbom_filename_fallbacks(tmp_path: Path) -> None:
@@ -266,6 +256,7 @@ def test_the_default_sbom_name_from_a_wheels_own_metadata_is_escaped(
     wheel = tmp_path / "pkg-1.0-py3-none-any.whl"
     with zipfile.ZipFile(wheel, "w") as zf:
         zf.writestr(f"{dist_info}.dist-info/METADATA", metadata)
+        zf.writestr(f"{dist_info}.dist-info/RECORD", "")
 
     arcname = embed_sbom_in_wheel(wheel, b"{}")[1]
 

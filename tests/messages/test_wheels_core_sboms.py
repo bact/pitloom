@@ -249,9 +249,10 @@ def test_the_other_helpers_say_their_lines(caplog: pytest.LogCaptureFixture) -> 
     caplog.set_level(logging.INFO)
     member = "demo-1.0.dist-info/sboms/a.json"
     s.warn_wrong_extension(_LOG, _WHEEL, member, ".spdx3.json")
-    s.warn_format_unknown(_LOG, _WHEEL, member)
+    s.warn_not_spdx3(_LOG, _WHEEL, member)
     s.warn_no_validator(_LOG, _WHEEL, member)
     s.say_held_sbom(_LOG, _WHEEL, member, s.KEPT_LINE)
+    s.say_held_sbom(_LOG, _WHEEL, member, s.NOT_COMPARABLE_LINE)
     s.say_held_sbom(_LOG, _WHEEL, member, s.REMOVED_LINE)
     s.say_entry_date_floored(_LOG, _WHEEL)
     lines = _said(caplog)
@@ -261,9 +262,10 @@ def test_the_other_helpers_say_their_lines(caplog: pytest.LogCaptureFixture) -> 
         "wheel-sbom-unusable]",
         "wheel-sbom-conflict/held]",
         "wheel-sbom-conflict/held]",
+        "wheel-sbom-conflict/held]",
         "datetime-not-recordable]",
     ]
-    assert [line.partition(":")[0] for line in lines] == ["WARNING"] * 4 + ["INFO"] * 2
+    assert [line.partition(":")[0] for line in lines] == ["WARNING"] * 5 + ["INFO"] * 2
     assert all(trusted_message(line) for line in lines)
     assert "does not end in .spdx3.json, its format's recommended" in lines[0]
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -142,14 +142,18 @@ Hatchling fails on it either way.
 field can only represent dates from 1980-01-01 onward -- a binary format
 limitation, unrelated to Unix time (what `SOURCE_DATE_EPOCH` counts from,
 starting 1970-01-01) or to the SBOM's own `created` field (plain JSON,
-no such limit). A `SOURCE_DATE_EPOCH` set below 1980 (e.g. `0`, a
+no such limit). The entries an embed writes (the SBOM and `RECORD`) have the
+date of the SBOM: `--creation-datetime` or `creation-datetime`, else
+`SOURCE_DATE_EPOCH`. With neither, they keep the date the wheel's `RECORD`
+has, not the clock's. With `embed-wheel --sbom`, which makes no SBOM, only
+`SOURCE_DATE_EPOCH` counts. A date before 1980 (e.g. `SOURCE_DATE_EPOCH=0`, a
 value some build systems use deliberately as a fixed placeholder) is
-floored to `1980-01-01` for the wheel's embedded ZIP entry only -- the
-SBOM's own `created` field keeps the true value, so the two can
+floored to `1980-01-01` for the wheel's ZIP entries only -- the
+`created` field of the SBOM is not changed, so the two can
 legitimately diverge. When this happens, Pitloom prints an `INFO:` line
 rather than silently rewriting the SBOM's stated creation date to match
-the ZIP format's limitation. To avoid the divergence entirely, set
-`SOURCE_DATE_EPOCH` to `315532800` (1980-01-01) or later.
+the ZIP format's limitation. To avoid the divergence entirely, use a date
+of 1980-01-01 (`SOURCE_DATE_EPOCH=315532800`) or later.
 
 [source-date-epoch]: https://reproducible-builds.org/specs/source-date-epoch/
 

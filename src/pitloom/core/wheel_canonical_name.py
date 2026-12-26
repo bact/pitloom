@@ -39,6 +39,7 @@ from typing import Final, NamedTuple
 from packaging.utils import canonicalize_name
 from packaging.version import Version
 
+from pitloom.core.document import stated_name
 from pitloom.core.pep440 import parse_version
 from pitloom.core.project import SDIST_EXTENSIONS
 from pitloom.core.wheel_dist_info import (
@@ -268,7 +269,8 @@ def wheel_canonical_name(
     ``ZipInfo``) and file name *archive* (for its messages only), from the
     ``METADATA`` and ``WHEEL`` of its one top-level ``.dist-info``; ``None``
     with none or several (the file name would decide), or metadata that
-    gives none. Says nothing: the wheel's own reader says what is wrong.
+    gives none (a ``Name`` of ``UNKNOWN`` is no name). Says nothing: the
+    wheel's own reader says what is wrong.
 
     Raises:
         WheelRefused: A member cannot be read.
@@ -290,5 +292,5 @@ def wheel_canonical_name(
         return None
     build = lines[-1] or None
     return canonical_wheel_name(
-        metadata.get("Name"), metadata.get("Version"), lines[:-1], build
+        stated_name(metadata.get("Name")), metadata.get("Version"), lines[:-1], build
     )

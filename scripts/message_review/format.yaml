@@ -105,6 +105,7 @@ $defs:
       meta: {type: string}
       metadata_hex: {type: string}
       bare: {const: true}
+      record: {const: false}
       copies: {$ref: "#/$defs/text_map"}
       files: {$ref: "#/$defs/text_map"}
       lfs: {$ref: "#/$defs/text_map"}

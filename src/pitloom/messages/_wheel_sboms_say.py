@@ -45,6 +45,7 @@ from pitloom.messages._wheel_sboms import (
     NO_VALIDATOR_LINE,
     NO_WHEEL_IDENTITY_LINE,
     NOT_SPDX3_LINE,
+    NOT_SPDX3_MEMBER_LINE,
     OTHER_HASHES_LINE,
     REMOVED_LINE,
     SBOM_NAME_CONFLICT,
@@ -52,7 +53,6 @@ from pitloom.messages._wheel_sboms import (
     SBOM_VERSION_INVALID_LINE,
     SEVERAL_SBOMS_LINES,
     SUBJECT_NOT_PACKAGE_LINE,
-    UNKNOWN_FORMAT_LINE,
     WHEEL_HASH_LINE,
     WHEEL_NAME_PLACEHOLDER_LINE,
     WHEEL_PART_MISSING_LINE,
@@ -291,8 +291,9 @@ def wheel_sbom_missing(
 
 
 def wheel_sbom_ambiguous(archive: Archive, members: Sequence[str]) -> CodedValueError:
-    """The error of a wheel *archive* holding the SBOMs *members* (sorted,
-    two or more) and no ``--sbom-filename`` (``wheel-sbom-ambiguous``)."""
+    """The error of a wheel *archive* holding the SBOMs *members* (their
+    names under ``sboms/``, sorted, two or more) and no ``--sbom-filename``
+    (``wheel-sbom-ambiguous``)."""
     return CodedValueError(
         WHEEL_SBOM_AMBIGUOUS,
         line=SEVERAL_SBOMS_LINES,
@@ -319,15 +320,15 @@ def warn_wrong_extension(
     )
 
 
-def warn_format_unknown(log: logging.Logger, archive: Archive, member: str) -> None:
-    """The one ``WARNING:`` on *log*: the SBOM *member*'s format is not one
-    Pitloom recognises, so its extension is not checked
+def warn_not_spdx3(log: logging.Logger, archive: Archive, member: str) -> None:
+    """The one ``WARNING:`` on *log*: the SBOM *member* is not SPDX 3
+    JSON-LD, so neither its extension nor its name and version are checked
     (``wheel-sbom-unusable``)."""
     emit(
         log,
         WHEEL_SBOM_UNUSABLE,
         logging.WARNING,
-        line=UNKNOWN_FORMAT_LINE,
+        line=NOT_SPDX3_MEMBER_LINE,
         archive=archive,
         member=member,
     )
@@ -351,7 +352,8 @@ def say_held_sbom(
 ) -> None:
     """The one line on *log* for another SBOM *member* an embed found in
     *archive* (``wheel-sbom-conflict/held``): *line* is ``REMOVED_LINE``
-    (``INFO``), ``KEPT_LINE`` or ``SAME_NAME_LINE`` (``WARNING``)."""
+    (``INFO``), ``KEPT_LINE``, ``NOT_COMPARABLE_LINE`` or
+    ``SAME_NAME_LINE`` (``WARNING``)."""
     level = logging.INFO if line is REMOVED_LINE else logging.WARNING
     emit(
         log, WHEEL_SBOM_CONFLICT_HELD, level, line=line, archive=archive, member=member

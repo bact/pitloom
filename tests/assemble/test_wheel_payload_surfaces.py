@@ -140,6 +140,7 @@ def test_wheel_without_payload_has_no_root(
             f"{_DI}METADATA", "Metadata-Version: 2.1\nName: demo_pkg\nVersion: 1.0.0\n"
         )
         zf.writestr(f"{_DI}WHEEL", "Wheel-Version: 1.0\n")
+        zf.writestr(f"{_DI}RECORD", "")
     out = tmp_path / "out.spdx3.json"
 
     if command == "wheel":

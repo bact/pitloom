@@ -76,18 +76,26 @@ WHEEL_UNREADABLE: Final = Message(
     did=_REFUSED,
     effect="not-written",
     actor="user",
-    advice=f"Tell the user the wheel is damaged, as the line says. {_REBUILD}",
+    advice="Tell the user Pitloom cannot read the wheel, as the line says: it "
+    "is damaged, or (RuntimeError, NotImplementedError) a member is encrypted "
+    f"or uses a compression this Python cannot read. {_REBUILD}",
     subject_key="ARCHIVE",
     since=_SINCE,
 )
 
 NUL_NAME_LINE: Final = _refusal(_MEMBER, "NUL in member name")
 DUPLICATE_NAME_LINE: Final = _refusal(_MEMBER, "duplicate member name")
+SAME_INSTALL_NAME_LINE: Final = Line(
+    level="ERROR",
+    template=f"{_MEMBER}: same install name as later entry %(later_member)s; "
+    f"{WHEEL_REFUSED}",
+    since="0.26.0",
+)
 
 WHEEL_INVALID: Final = Message(
     code="wheel-invalid",
     condition="invalid",
-    lines=(NUL_NAME_LINE, DUPLICATE_NAME_LINE),
+    lines=(NUL_NAME_LINE, DUPLICATE_NAME_LINE, SAME_INSTALL_NAME_LINE),
     summary="A wheel's member names do not let an installer tell its files "
     "apart: two members have one name, exactly or once read as an installer "
     "on Windows reads it (a/M and a\\M), or a name holds a NUL, where Python's "
@@ -105,18 +113,27 @@ WHEEL_INVALID: Final = Message(
 NON_CONFORMING_LINE: Final = _refusal(
     _MEMBER, ".dist-info member under a non-conforming name"
 )
+NO_RECORD_LINE: Final = Line(
+    level="ERROR",
+    template=f"{_MEMBER}: not in the wheel; {WHEEL_REFUSED}",
+    since="0.26.0",
+)
 
 WHEEL_UNUSABLE: Final = Message(
     code="wheel-unusable",
     condition="unusable",
-    lines=(NON_CONFORMING_LINE,),
+    lines=(NON_CONFORMING_LINE, NO_RECORD_LINE),
     summary="A wheel to embed an SBOM in stores a member of its own "
     ".dist-info directory under a name that is not its install name (a "
     "backslash, a ./ or an empty segment): the embed rewrites RECORD by "
-    "install name, so it could not tell which entry it rewrites. Only an "
-    "embed refuses it ('embed-wheel', 'wheel --embed'); a read lists the "
-    "member under its install name.",
-    did=_REFUSED,
+    "install name, so it could not tell which entry it rewrites. Or it has "
+    "no RECORD, the list of its files and their hashes: one written by the "
+    "embed would list the SBOM alone. Only an embed refuses such a wheel "
+    "('embed-wheel', 'wheel --embed').",
+    did="Refused to embed: no SBOM is written and the wheel is not changed; "
+    "the command exits 1 (a batch goes on with the next wheel and exits 1 at "
+    "the end), and the library raises WheelRefused, a ValueError carrying the "
+    "code. 'loom wheel' without --embed still reads the wheel.",
     effect="not-written",
     actor="user",
     advice=f"Tell the user the wheel cannot take an SBOM, as the line says. {_REBUILD}",
@@ -152,7 +169,7 @@ WHEEL_UNUSABLE_SIGNED: Final = Message(
     "exits 1 and the library raises WheelRefused, a ValueError carrying the "
     "code. As an INFO line, embedded the SBOM, rewrote RECORD and removed "
     "the signature: the wheel is unsigned.",
-    effect="not-written",
+    effect="none",
     actor="user",
     advice="Tell the user the wheel is signed and an embed would break the "
     "signature, as the line says. Only with their say: run again with "
@@ -185,11 +202,6 @@ _DIST_INFO_DID: Final = (
     "wheel's files and no name, version or other METADATA of the package "
     "(named unknown)."
 )
-_DIST_INFO_ADVICE: Final = (
-    "They rebuild the wheel with a conforming build tool, or rename the "
-    "file to the PEP 427 name of its own .dist-info directory, and run "
-    f"again. Do not rename or repack the wheel for them; {ASK_FIRST}"
-)
 
 NO_DIST_INFO_LINE, NO_DIST_INFO_WARNING_LINE = _dist_info_lines(
     "no top-level .dist-info directory"
@@ -206,11 +218,14 @@ DIST_INFO_MISSING: Final = Message(
     "under a package is never the wheel's own), or its own .dist-info has no "
     "METADATA member (the line names the member looked for). A conforming "
     "wheel has both.",
-    did=_DIST_INFO_DID,
+    did=f"{_DIST_INFO_DID} A missing METADATA is a WARNING on every command: "
+    "embed-wheel and wheel --embed embed the SBOM (with --sbom, its name and "
+    "version not compared), verify-wheel does not compare them either, and the "
+    "exit status does not change.",
     effect="thinner",
     actor="user",
     advice="Tell the user the wheel lacks the metadata a wheel must carry, as "
-    f"the line says. {_DIST_INFO_ADVICE}",
+    f"the line says. {_REBUILD}",
     subject_key="ARCHIVE",
     since=_SINCE,
 )
@@ -246,7 +261,9 @@ DIST_INFO_AMBIGUOUS: Final = Message(
     effect="thinner",
     actor="user",
     advice="Tell the user Pitloom cannot tell the wheel's own .dist-info, as "
-    f"the line says. {_DIST_INFO_ADVICE}",
+    "the line says. They rebuild the wheel with a conforming build tool, or "
+    "rename the file to the PEP 427 name of its own .dist-info directory, and "
+    f"run again. Do not rename or repack the wheel for them; {ASK_FIRST}",
     subject_key="ARCHIVE",
     since=_SINCE,
 )
@@ -265,8 +282,9 @@ DIST_INFO_CONFLICT: Final = Message(
     ".dist-info directory the wheel does not hold; it holds exactly one "
     "other top-level .dist-info, which Pitloom reads as the wheel's own (a "
     "renamed file, or a wheel built under another name).",
-    did="Read the one .dist-info the line names as the wheel's own; the "
-    "command goes on and its exit status does not change.",
+    did="Read the one .dist-info the line names as the wheel's own (an SBOM "
+    "of the wheel names it by that metadata); the command goes on and its "
+    "exit status does not change.",
     effect="weaker",
     actor="user",
     advice="Tell the user the file name and the wheel's metadata disagree, as "
@@ -296,7 +314,8 @@ WHEEL_NAME_CONFLICT: Final = Message(
     did="Named the wheel in the SBOM (the Container of a model's source "
     "outcome and of the package's metadata claims and licence entries) by "
     "the name its metadata gives; the SBOM does not depend on the file name. "
-    "Said once per wheel and process: by the metadata reader of a wheel, or "
+    "Not said where dist-info-conflict already says that the file name is "
+    "another's. Said once per wheel and process: by the metadata reader of a wheel, or "
     "by a model scan where a model of the wheel has a source outcome.",
     effect="none",
     actor="none",

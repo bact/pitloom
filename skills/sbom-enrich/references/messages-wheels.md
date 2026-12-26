@@ -29,7 +29,7 @@ values pages.
 | [`wheel-name-conflict`](#wheel-name-conflict) | INFO | A wheel's file name, as given, names another wheel than the PEP 427 name its own METADATA and WHEEL give (another name, version, build or set of tags: a renamed file). Tags in another order or case, and build tags of the same number, are the same name. | 0.26.0 |
 | [`wheel-name-conflict/sdist`](#wheel-name-conflictsdist) | INFO | An sdist's file name, as given, names another sdist than the PEP 625 name its own PKG-INFO (else its pyproject.toml) gives (another name or version: a renamed file). | 0.26.0 |
 | [`wheel-unreadable`](#wheel-unreadable) | ERROR | A wheel could not be read: the file is not a ZIP archive Python can open (damaged, cut short, another format named .whl, a member name flagged UTF-8 that is not), or one of its members could not be read (damaged, encrypted, a compression Python cannot read, a RECORD that is not UTF-8). The line names the exception's type only, never its text, which quotes member names. | 0.25.0 |
-| [`wheel-unusable`](#wheel-unusable) | ERROR | A wheel to embed an SBOM in stores a member of its own .dist-info directory under a name that is not its install name (a backslash, a ./ or an empty segment): the embed rewrites RECORD by install name, so it could not tell which entry it rewrites. Only an embed refuses it ('embed-wheel', 'wheel --embed'); a read lists the member under its install name. | 0.25.0 |
+| [`wheel-unusable`](#wheel-unusable) | ERROR | A wheel to embed an SBOM in stores a member of its own .dist-info directory under a name that is not its install name (a backslash, a ./ or an empty segment): the embed rewrites RECORD by install name, so it could not tell which entry it rewrites. Or it has no RECORD, the list of its files and their hashes: one written by the embed would list the SBOM alone. Only an embed refuses such a wheel ('embed-wheel', 'wheel --embed'). | 0.25.0 |
 | [`wheel-unusable/signed`](#wheel-unusablesigned) | ERROR, INFO | A wheel to embed an SBOM in carries a signature of its RECORD (RECORD.jws or RECORD.p7s, PEP 427). The embed rewrites RECORD, so the signature would no longer verify. The ERROR line names --allow-signed-wheel on the command line, allow_signed_wheel=True in the library. As an INFO line, it was given and the embed removed the signature. | 0.25.0 |
 
 ### `archive-member-conflict`
@@ -157,8 +157,9 @@ values pages.
   top-level .dist-info, which Pitloom reads as the wheel's own (a renamed file,
   or a wheel built under another name).
 - **SBOM effect**: weaker: what the SBOM says is less sure.
-- **Pitloom did**: Read the one .dist-info the line names as the wheel's own;
-  the command goes on and its exit status does not change.
+- **Pitloom did**: Read the one .dist-info the line names as the wheel's own (an
+  SBOM of the wheel names it by that metadata); the command goes on and its exit
+  status does not change.
 - **Tell the user**: the file name and the wheel's metadata disagree, as the
   line says. If the file was renamed, they give it back its PEP 427 name; else
   they rebuild the wheel. Do not rename it for them; ask first, and with nobody
@@ -181,12 +182,14 @@ values pages.
   --embed), refused the wheel: nothing is written or changed, the command exits
   1 and the library raises WheelRefused, a ValueError carrying the code. As a
   WARNING (loom wheel, generate of a wheel), wrote the SBOM with the wheel's
-  files and no name, version or other METADATA of the package (named unknown).
+  files and no name, version or other METADATA of the package (named unknown). A
+  missing METADATA is a WARNING on every command: embed-wheel and wheel --embed
+  embed the SBOM (with --sbom, its name and version not compared), verify-wheel
+  does not compare them either, and the exit status does not change.
 - **Tell the user**: the wheel lacks the metadata a wheel must carry, as the
-  line says. They rebuild the wheel with a conforming build tool, or rename the
-  file to the PEP 427 name of its own .dist-info directory, and run again. Do
-  not rename or repack the wheel for them; ask first, and with nobody to ask,
-  report it only.
+  line says. They rebuild the wheel with a conforming build tool, or ask whoever
+  published it for a good copy, and run again. Do not repair or rename the
+  wheel's members for them; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
@@ -219,7 +222,10 @@ values pages.
   ```text
   ERROR: ARCHIVE='<archive>' ENTRY='<member>': NUL in member name; wheel refused [wheel-invalid]
   ERROR: ARCHIVE='<archive>' ENTRY='<member>': duplicate member name; wheel refused [wheel-invalid]
+  ERROR: ARCHIVE='<archive>' ENTRY='<member>': same install name as later entry '<later-member>'; wheel refused [wheel-invalid]
   ```
+
+- **Since**: 0.25.0; line 3: 0.26.0
 
 ### `wheel-name-conflict`
 
@@ -231,9 +237,10 @@ values pages.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Named the wheel in the SBOM (the Container of a model's
   source outcome and of the package's metadata claims and licence entries) by
-  the name its metadata gives; the SBOM does not depend on the file name. Said
-  once per wheel and process: by the metadata reader of a wheel, or by a model
-  scan where a model of the wheel has a source outcome.
+  the name its metadata gives; the SBOM does not depend on the file name. Not
+  said where dist-info-conflict already says that the file name is another's.
+  Said once per wheel and process: by the metadata reader of a wheel, or by a
+  model scan where a model of the wheel has a source outcome.
 - **Nothing to do**: Nothing to do; the line says which name the SBOM uses.
 - **Lines**:
 
@@ -273,10 +280,12 @@ values pages.
   is changed; the command exits 1 (a batch goes on with the next wheel and exits
   1 at the end), and the library raises WheelRefused, a ValueError carrying the
   code. The model scan of a wheel lists no file of it.
-- **Tell the user**: the wheel is damaged, as the line says. They rebuild the
-  wheel with a conforming build tool, or ask whoever published it for a good
-  copy, and run again. Do not repair or rename the wheel's members for them; ask
-  first, and with nobody to ask, report it only.
+- **Tell the user**: Pitloom cannot read the wheel, as the line says: it is
+  damaged, or (RuntimeError, NotImplementedError) a member is encrypted or uses
+  a compression this Python cannot read. They rebuild the wheel with a
+  conforming build tool, or ask whoever published it for a good copy, and run
+  again. Do not repair or rename the wheel's members for them; ask first, and
+  with nobody to ask, report it only.
 - **Lines**:
 
   ```text
@@ -291,13 +300,14 @@ values pages.
 - **Means**: A wheel to embed an SBOM in stores a member of its own .dist-info
   directory under a name that is not its install name (a backslash, a ./ or an
   empty segment): the embed rewrites RECORD by install name, so it could not
-  tell which entry it rewrites. Only an embed refuses it ('embed-wheel', 'wheel
-  --embed'); a read lists the member under its install name.
+  tell which entry it rewrites. Or it has no RECORD, the list of its files and
+  their hashes: one written by the embed would list the SBOM alone. Only an
+  embed refuses such a wheel ('embed-wheel', 'wheel --embed').
 - **SBOM effect**: not-written: no SBOM is written for the input.
-- **Pitloom did**: Refused the wheel as a whole: no SBOM is written and no wheel
-  is changed; the command exits 1 (a batch goes on with the next wheel and exits
-  1 at the end), and the library raises WheelRefused, a ValueError carrying the
-  code. The model scan of a wheel lists no file of it.
+- **Pitloom did**: Refused to embed: no SBOM is written and the wheel is not
+  changed; the command exits 1 (a batch goes on with the next wheel and exits 1
+  at the end), and the library raises WheelRefused, a ValueError carrying the
+  code. 'loom wheel' without --embed still reads the wheel.
 - **Tell the user**: the wheel cannot take an SBOM, as the line says. They
   rebuild the wheel with a conforming build tool, or ask whoever published it
   for a good copy, and run again. Do not repair or rename the wheel's members
@@ -306,7 +316,10 @@ values pages.
 
   ```text
   ERROR: ARCHIVE='<archive>' ENTRY='<member>': .dist-info member under a non-conforming name; wheel refused [wheel-unusable]
+  ERROR: ARCHIVE='<archive>' ENTRY='<member>': not in the wheel; wheel refused [wheel-unusable]
   ```
+
+- **Since**: 0.25.0; line 2: 0.26.0
 
 ### `wheel-unusable/signed`
 
@@ -317,7 +330,7 @@ values pages.
   signature would no longer verify. The ERROR line names --allow-signed-wheel on
   the command line, allow_signed_wheel=True in the library. As an INFO line, it
   was given and the embed removed the signature.
-- **SBOM effect**: not-written: no SBOM is written for the input.
+- **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: As an ERROR, refused the wheel: no wheel is changed, the
   command exits 1 and the library raises WheelRefused, a ValueError carrying the
   code. As an INFO line, embedded the SBOM, rewrote RECORD and removed the

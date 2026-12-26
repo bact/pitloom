@@ -103,7 +103,7 @@ def test_several_sboms_are_ambiguous_unless_one_is_named(
     assert done.status == 1
     assert done.err == [
         f"ERROR: loom {command}: {_ARCHIVE}: 2 SBOMs under .dist-info/sboms/ "
-        f"('{_SBOMS}/a.spdx3.json', '{_SBOMS}/b.spdx3.json'); pass "
+        "('a.spdx3.json', 'b.spdx3.json'); pass "
         "--sbom-filename [wheel-sbom-ambiguous]"
     ]
     named = run_cli(
@@ -131,11 +131,10 @@ def test_verify_says_a_wrong_extension_and_an_unknown_format_as_warnings(
     unknown = make_wheel(tmp_path / "u", sboms={"x.spdx3.json": b'{"bomFormat": 1}'})
     done = run_cli(monkeypatch, capsys, "verify-wheel", unknown)
     assert done.status == 0
-    assert done.err[:2] == [
-        f"WARNING: {_ARCHIVE} ENTRY='{_SBOMS}/x.spdx3.json': SBOM format not "
-        "recognised; extension not checked [wheel-sbom-unusable]",
-        f"WARNING: {_ARCHIVE}: SBOM name and version not cross-checked: the SBOM is "
-        "not SPDX 3 JSON-LD [wheel-sbom-unusable]",
+    assert done.err == [
+        f"WARNING: {_ARCHIVE} ENTRY='{_SBOMS}/x.spdx3.json': not SPDX 3 JSON-LD; "
+        "extension, name and version not checked [wheel-sbom-unusable]",
+        "INFO: verify-wheel: 1 wheel(s) OK",
     ]
 
 
@@ -280,8 +279,8 @@ def test_an_embed_on_the_zip_date_floor_says_so_once_per_wheel(
     assert done.status == 0
     assert done.err == [
         f"INFO: ARCHIVE='{n}-1.0-py3-none-any.whl': SBOM entry dated 1980-01-01, "
-        "the earliest a ZIP archive can record; the SBOM's created keeps the true "
-        "date [datetime-not-recordable]"
+        "the earliest a ZIP archive can record; the dates in the SBOM are not "
+        "changed [datetime-not-recordable]"
         for n in ("one", "two")
     ]
     with zipfile.ZipFile(one) as zf:

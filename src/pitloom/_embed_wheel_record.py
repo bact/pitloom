@@ -19,7 +19,8 @@ import zipfile
 from datetime import datetime, timezone
 
 from pitloom._wheel_sbom_location import read_wheel_member
-from pitloom.core.creation import resolve_source_date_epoch
+from pitloom.core.creation import iso_datetime_or_none, resolve_source_date_epoch
+from pitloom.messages.config import Parameter, invalid_type, invalid_value
 from pitloom.messages.wheels import refuse_unreadable_member
 
 _ZIP_EPOCH_FLOOR = datetime(1980, 1, 1, tzinfo=timezone.utc)
@@ -28,33 +29,51 @@ _ZIP_EPOCH_CEILING = datetime(2107, 12, 31, 23, 59, 58, tzinfo=timezone.utc)
 
 
 def resolve_zip_timestamp(
-    fallback: tuple[int, int, int, int, int, int] | None = None,
+    recorded: tuple[int, int, int, int, int, int], created: datetime | None = None
 ) -> tuple[tuple[int, int, int, int, int, int], bool]:
-    """Resolve entry timestamp respecting SOURCE_DATE_EPOCH if set.
+    """The date of the entries an embed writes: *created*, the creation date
+    the run pins, else ``SOURCE_DATE_EPOCH``, as for the SBOM's own
+    ``created``; with neither, *recorded*, the date of the wheel's ``RECORD``
+    and not the clock, so that the date does not change from run to run.
 
     The second item is true when the time was moved into the range a ZIP
     entry can record (1980-01-01 to 2107-12-31 23:59:58).
+
+    Raises:
+        ValueError: ``SOURCE_DATE_EPOCH`` is set and no date, whether or not
+            *created* is given.
     """
     epoch_dt = resolve_source_date_epoch()
-    if epoch_dt is not None:
-        clamped = min(max(epoch_dt, _ZIP_EPOCH_FLOOR), _ZIP_EPOCH_CEILING)
-        return (
-            (
-                clamped.year,
-                clamped.month,
-                clamped.day,
-                clamped.hour,
-                clamped.minute,
-                clamped.second,
-            ),
-            clamped != epoch_dt,
-        )
-    if fallback is not None:
-        if fallback[0] >= 1980:
-            return fallback, False
-        return (1980, 1, 1, 0, 0, 0), True
-    now = datetime.now(timezone.utc)
-    return (now.year, now.month, now.day, now.hour, now.minute, now.second), False
+    pinned = epoch_dt if created is None else created
+    if pinned is None:
+        return recorded, False
+    clamped = min(max(pinned, _ZIP_EPOCH_FLOOR), _ZIP_EPOCH_CEILING)
+    when = clamped.astimezone(timezone.utc)
+    return (
+        (when.year, when.month, when.day, when.hour, when.minute, when.second),
+        clamped != pinned,
+    )
+
+
+def checked_creation_datetime(value: str | None) -> datetime | None:
+    """*value*, the ``creation_datetime`` of an embed, as a datetime; ``None``
+    for none.
+
+    Raises:
+        pitloom.messages.CodedTypeError: *value* is not a string
+            (``option-invalid``).
+        pitloom.messages.CodedValueError: *value* is no ISO 8601 datetime
+            (``option-invalid``).
+    """
+    if value is None:
+        return None
+    where = Parameter("creation_datetime")
+    if not isinstance(value, str):
+        raise invalid_type(where, "datetime", value)
+    parsed = iso_datetime_or_none(value)
+    if parsed is None:
+        raise invalid_value(where, "datetime", got=value)
+    return parsed
 
 
 def calculate_record_hash(content: bytes) -> str:
@@ -99,14 +118,12 @@ def update_record_lines(
     return out.getvalue()
 
 
-def read_record(zf: zipfile.ZipFile, info: zipfile.ZipInfo | None, archive: str) -> str:
-    """The text of ``RECORD`` (``""`` where the wheel has none).
+def read_record(zf: zipfile.ZipFile, info: zipfile.ZipInfo, archive: str) -> str:
+    """The text of ``RECORD``.
 
     Raises:
         ValueError: ``RECORD`` cannot be read, or is not UTF-8.
     """
-    if info is None:
-        return ""
     try:
         return read_wheel_member(zf, info).decode("utf-8")
     except UnicodeDecodeError as exc:

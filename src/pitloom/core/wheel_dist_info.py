@@ -207,7 +207,7 @@ def wheel_members(
         zf,
         archive,
         logger,
-        on_duplicate=lambda raw: refuse_duplicate_name(archive, raw),
+        on_duplicate=lambda raw, later: refuse_duplicate_name(archive, raw, later),
     )
 
 

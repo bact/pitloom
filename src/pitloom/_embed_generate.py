@@ -19,6 +19,7 @@ import dataclasses
 import logging
 from collections.abc import Callable
 from pathlib import Path
+from typing import NamedTuple
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -272,6 +273,28 @@ def _settle_project_build_options(
     return _settle_build_options(build_options, file_cache, proj_root, reason)
 
 
+class EmbedSbom(NamedTuple):
+    """The SBOM to embed in a wheel: its text, the effective ``sbom-basename``
+    and the creation date the run pins (ISO 8601), ``None`` also for a given
+    SBOM, which the run's creation metadata does not change."""
+
+    json: str
+    basename: str | None
+    creation_datetime: str | None
+
+
+def _generated_sbom(
+    sbom_json: str,
+    basename: str | None,
+    creation: CreationMetadata | None,
+    cfg: PitloomConfig,
+) -> EmbedSbom:
+    """*sbom_json* of a run with the config *cfg*; *basename* and *creation*
+    are the run's own and come first."""
+    created = (creation or cfg.creation_metadata).creation_datetime
+    return EmbedSbom(sbom_json, basename or cfg.sbom_basename, created)
+
+
 @overrides_route()
 # pylint: disable-next=too-many-arguments
 def _generate_embed_sbom_json(
@@ -287,8 +310,8 @@ def _generate_embed_sbom_json(
     overrides: ConfigOverrides,
     file_cache: EmbedFileCache | None = None,
     author_splits: list[AuthorSplit] | None = None,
-) -> tuple[str, str | None]:
-    """Resolve the SBOM JSON to embed and its effective basename.
+) -> EmbedSbom:
+    """Resolve the SBOM to embed.
 
     *author_splits*: the wheel ``Author``/``Author-email`` strings split
     into several entries, warned about only on a branch that uses the
@@ -300,8 +323,7 @@ def _generate_embed_sbom_json(
     reaches file discovery at all.
 
     Runs on :func:`~pitloom.messages.overrides_route`: in the library, a
-    line's action names a ``ConfigOverrides`` field, as
-    :func:`~pitloom.embed.embed_wheel_sbom` takes its settings.
+    line's action names a ``ConfigOverrides`` field.
     """
     given = {
         **{
@@ -326,7 +348,8 @@ def _generate_embed_sbom_json(
         # Only the run's own flags: ``pitloom_config`` and the project's
         # config have no effect on a given SBOM.
         credentials = overrides.credentials or CredentialPolicy()
-        return _read_external_sbom(sbom_path, credentials), sbom_basename
+        sbom_json = _read_external_sbom(sbom_path, credentials)
+        return EmbedSbom(sbom_json, sbom_basename, None)
 
     if project_dir is None:
         _settle_build_options(
@@ -353,7 +376,7 @@ def _generate_embed_sbom_json(
             ),
             (file_cache, overrides.trust_model_files is True),
         )
-        return sbom_json, sbom_basename or cfg.sbom_basename
+        return _generated_sbom(sbom_json, sbom_basename, creation_metadata, cfg)
 
     proj_root = absolute_path(project_dir).resolve()
     # This is the one branch that reaches file discovery, so settle a
@@ -404,7 +427,7 @@ def _generate_embed_sbom_json(
         file_cache=file_cache,
         author_splits=author_splits,
     )
-    return sbom_json, sbom_basename or cfg.sbom_basename
+    return _generated_sbom(sbom_json, sbom_basename, creation_metadata, cfg)
 
 
 def _build_sbom_standalone_wheel(

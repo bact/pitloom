@@ -103,6 +103,19 @@ def ancestors(names: Iterable[str]) -> set[str]:
     return found
 
 
+def _refuse_duplicate(
+    classified: list[tuple[str, MemberName, T]],
+    last: dict[str, int],
+    on_duplicate: Callable[[str, str], Exception],
+) -> None:
+    """Raise what *on_duplicate* returns for the first member of *classified*
+    that a later one repeats, *last* being the last index of each name."""
+    for index, (raw, member, _) in enumerate(classified):
+        if member.status != "unsafe" and last[member.name] != index:
+            later = classified[last[member.name]][0]
+            raise on_duplicate(raw, later)
+
+
 def archive_members(
     entries: Iterable[tuple[str, T]],
     archive_name: str,
@@ -110,7 +123,7 @@ def archive_members(
     frame: Frame | None = None,
     *,
     dot_prefix_ok: bool = False,
-    on_duplicate: Callable[[str], Exception] | None = None,
+    on_duplicate: Callable[[str, str], Exception] | None = None,
 ) -> list[tuple[str, T]]:
     """*entries* (raw member name, payload) as (install-location name,
     payload), in archive order.
@@ -135,17 +148,15 @@ def archive_members(
     ``./`` as conforming (ordinary for tar, not for a wheel's ZIP), so it
     alone does not warn. *on_duplicate* turns the second case into a refusal:
     called with the raw name of the first member whose normalised name a
-    later one repeats, it returns the exception to raise, before anything
-    is logged.
+    later one repeats and that of the last such one, it returns the
+    exception to raise, before anything is logged.
     """
     classified = [
         (raw, _classify(raw, dot_prefix_ok), payload) for raw, payload in entries
     ]
     last = {m.name: i for i, (_, m, _) in enumerate(classified) if m.status != "unsafe"}
     if on_duplicate is not None:
-        for index, (raw, member, _) in enumerate(classified):
-            if member.status != "unsafe" and last[member.name] != index:
-                raise on_duplicate(raw)
+        _refuse_duplicate(classified, last, on_duplicate)
     directories = ancestors(last)
     members: list[tuple[str, T]] = []
     for index, (raw, member, payload) in enumerate(classified):
@@ -193,7 +204,7 @@ def file_members(
     frame: Frame | None = None,
     *,
     dot_prefix_ok: bool = False,
-    on_duplicate: Callable[[str], Exception] | None = None,
+    on_duplicate: Callable[[str, str], Exception] | None = None,
 ) -> list[tuple[str, T]]:
     """:func:`archive_members` over an archive's file-typed entries
     (raw name, size, payload), after dropping the ones whose name is a
@@ -223,7 +234,7 @@ def zip_file_members(
     logger: logging.Logger | None,
     frame: Frame | None = None,
     *,
-    on_duplicate: Callable[[str], Exception] | None = None,
+    on_duplicate: Callable[[str, str], Exception] | None = None,
 ) -> list[tuple[str, zipfile.ZipInfo]]:
     """:func:`file_members` for a ZIP (wheel or ``.zip`` sdist). Names come
     from ``orig_filename``, so the result does not depend on the OS."""

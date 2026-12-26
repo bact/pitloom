@@ -172,16 +172,14 @@ def _parse_metadata_urls(msg: email.message.Message) -> dict[str, str]:
     return parse_project_urls(msg, include_download=True)
 
 
-def _populate_metadata_from_email(
+def _populate_identity(
     metadata: ProjectMetadata,
     provenance: dict[str, str],
     msg: email.message.Message,
     source: CoreMetadataSource,
-    author_splits: list[AuthorSplit] | None = None,
 ) -> None:
-    """Populate ProjectMetadata and provenance from parsed METADATA msg,
-    each field's entry a claim of *source*; *author_splits* as for
-    :func:`read_wheel`."""
+    """The name and version of the parsed ``METADATA`` *msg*, into *metadata*
+    and *provenance*, each entry a claim of *source*."""
     raw_name, raw_version = name_version_from_email_message(msg)
     version = noted_version(metadata, raw_version, source.file)
     name = stated_name(raw_name)
@@ -191,6 +189,19 @@ def _populate_metadata_from_email(
     if version:
         metadata.version = version
         provenance["version"] = core_metadata_entry("version", source)
+
+
+def _populate_metadata_from_email(
+    metadata: ProjectMetadata,
+    provenance: dict[str, str],
+    msg: email.message.Message,
+    source: CoreMetadataSource,
+    author_splits: list[AuthorSplit] | None = None,
+) -> None:
+    """Populate ProjectMetadata and provenance from parsed METADATA msg,
+    each field's entry a claim of *source* but the name and version
+    (:func:`_populate_identity`); *author_splits* as for
+    :func:`read_wheel`."""
     if msg.get("Summary"):
         metadata.description = msg["Summary"]
         provenance["description"] = core_metadata_entry("description", source)
@@ -287,7 +298,10 @@ def payload_files(files: list[ProjectFile], wheel_name: str) -> list[ProjectFile
 
 
 def read_wheel(
-    wheel_path: Path | str, *, author_splits: list[AuthorSplit] | None = None
+    wheel_path: Path | str,
+    *,
+    author_splits: list[AuthorSplit] | None = None,
+    describe: bool = True,
 ) -> tuple[ProjectMetadata, list[ProjectFile]]:
     """Extract project metadata and file records from a built wheel.
 
@@ -297,6 +311,11 @@ def read_wheel(
             split into several entries is appended to it instead of warned
             about, for a caller that may replace the wheel's authors
             (:func:`~pitloom.extract.authors.warn_author_splits`).
+        describe: ``False`` for a caller that makes no SBOM of the wheel (it
+            embeds a given one): of the metadata, the name and version alone
+            are read, no licence file is, and nothing is said of what an
+            SBOM would list or how it would name the wheel. Every refusal,
+            and what is said of the wheel's own ``.dist-info``, stays.
 
     Returns:
         A tuple of (ProjectMetadata, list of ProjectFile): the wheel's
@@ -323,9 +342,10 @@ def read_wheel(
     archive = wheel_path_obj.name
 
     with open_wheel_zip(wheel_path_obj) as zf:
-        members = wheel_members(zf, archive, log)
+        members = wheel_members(zf, archive, log if describe else None)
         named = wheel_container(zf, members, archive)
-        say_name(archive, named, "the SBOM names it")
+        if describe:
+            say_name(archive, named, "the SBOM names it")
         container = named.name
         choice = resolve_own_dist_info(archive, [name for name, _ in members])
         if choice.problem:
@@ -338,20 +358,24 @@ def read_wheel(
         )
         msg = (
             read_metadata_headers(
-                zf, members, choice.prefix, archive, say_malformed=True
+                zf, members, choice.prefix, archive, say_malformed=describe
             )
             if choice.prefix
             else None
         )
         licences, tried = (
             _license_members(zf, members, choice.prefix, wheel_path_obj, container)
-            if choice.prefix
+            if choice.prefix and describe
             else ({}, None)
         )
 
     if msg is not None:
         source = archive_metadata_source("METADATA", container, _LEGACY_METADATA)
-        _populate_metadata_from_email(metadata, provenance, msg, source, author_splits)
+        _populate_identity(metadata, provenance, msg, source)
+        if describe:
+            _populate_metadata_from_email(
+                metadata, provenance, msg, source, author_splits
+            )
         metadata.version_placeholder_files = tuple(
             f"{wheel_path_obj}:{choice.prefix}{file}"
             for file in metadata.version_placeholder_files

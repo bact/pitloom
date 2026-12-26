@@ -23,6 +23,7 @@ import os
 import shutil
 import tempfile
 import zipfile
+from datetime import datetime
 from pathlib import Path
 
 from pitloom._embed_stale import stale_sboms
@@ -33,6 +34,7 @@ from pitloom._embed_wheel_checks import (
 )
 from pitloom._embed_wheel_record import (
     calculate_record_hash,
+    checked_creation_datetime,
     read_record,
     resolve_zip_timestamp,
     update_record_lines,
@@ -103,11 +105,9 @@ def _derive_wheel_sbom_filename(
     it), the ``.dist-info`` directory's name is used, as with no name/version
     (a blank name or the legacy ``UNKNOWN`` is none:
     :func:`~pitloom.core.document.stated_name`)."""
-    meta_name, meta_version = (
-        identity
-        if identity is not None
-        else read_wheel_name_version(zf, dist_info, members=members)
-    )
+    if identity is None:
+        identity = read_wheel_name_version(zf, dist_info, members=members)
+    meta_name, meta_version = identity or (None, None)
     if meta_name and meta_version and stated_name(meta_name):
         derived = (
             f"{default_sbom_basename(meta_name, meta_version)}{SPDX3_JSONLD_EXTENSION}"
@@ -133,15 +133,17 @@ def _plan_embed(
     identity: tuple[str | None, str | None] | None = None,
     *,
     archive: str,
+    created: datetime | None = None,
 ) -> _EmbedPlan:
     """Resolve target arcname, updated RECORD, and timestamp for an embed.
 
     *members* are the wheel's
     :func:`~pitloom.core.wheel_dist_info.wheel_members`. The caller has run
-    :func:`~pitloom._embed_wheel_checks.refuse_unembeddable`: the rewrite
-    matches raw names, so a non-conforming ``.dist-info`` name would leave the
-    old ``RECORD`` or SBOM beside its replacement. *archive* is the wheel's
-    file name as the caller was given it, which a message names it by.
+    :func:`~pitloom._embed_wheel_checks.refuse_unembeddable`: there is a
+    ``RECORD``, and the rewrite matches raw names, so a non-conforming
+    ``.dist-info`` name would leave the old ``RECORD`` or SBOM beside its
+    replacement. *archive* is the wheel's file name as the caller was given
+    it, which a message names it by; *created* the creation date the run pins.
 
     Raises:
         ValueError: ``RECORD`` is not UTF-8.
@@ -165,7 +167,7 @@ def _plan_embed(
         for signature in RECORD_SIGNATURES
         if f"{dist_info}{signature}" in members_by_name
     }
-    record_info = members_by_name.get(record_arcname)
+    record_info = members_by_name[record_arcname]
     new_record = update_record_lines(
         read_record(original_zf, record_info, archive),
         sbom_arcname,
@@ -174,9 +176,7 @@ def _plan_embed(
         dist_info,
         stale_arcnames,
     ).encode("utf-8")
-    timestamp, timestamp_floored = resolve_zip_timestamp(
-        record_info.date_time if record_info else None
-    )
+    timestamp, timestamp_floored = resolve_zip_timestamp(record_info.date_time, created)
     if timestamp_floored and timestamp[0] > 2000:
         # Clamped to the ZIP ceiling, not raised to the 1980 floor.
         say_entry_date_ceiled(log, archive)
@@ -252,6 +252,15 @@ def _rewrite_wheel_archive(
         raise
 
 
+def _restore_mode(wheel_path: Path, mode: int, name: str) -> None:
+    """Give the rewritten *wheel_path* the *mode* it had; one that cannot be
+    set is a ``WARNING:`` naming the wheel *name*."""
+    try:
+        os.chmod(wheel_path, mode)
+    except OSError as exc:
+        emit(log, FILE_UNWRITABLE_MODE, logging.WARNING, file=name, failure=exc)
+
+
 @checked_bools
 def embed_sbom_in_wheel(
     wheel_path: Path | str,
@@ -260,6 +269,7 @@ def embed_sbom_in_wheel(
     sbom_filename: str | None = None,
     identity: tuple[str | None, str | None] | None = None,
     allow_signed_wheel: bool = False,
+    creation_datetime: str | None = None,
 ) -> tuple[Path, str, tuple[str, ...], bool]:
     """Embed an SPDX 3 SBOM into a built wheel archive (PEP 770).
 
@@ -271,6 +281,11 @@ def embed_sbom_in_wheel(
     *identity* is the wheel's declared (name, version), where the caller has
     already read them from its ``METADATA``: the default file name is made
     from it, and ``METADATA`` is not read, or warned about, again.
+
+    *creation_datetime* (ISO 8601) is the pinned creation date of the SBOM,
+    where there is one: the date of the ZIP entries written, before
+    ``SOURCE_DATE_EPOCH``. With neither, they keep the date of the wheel's
+    ``RECORD``. The SBOM's own ``created`` is never read or changed.
 
     An SBOM that states the SHA-256 of the wheel file, as one made with
     :func:`~pitloom.assemble.generate_wheel_sbom` does, is embedded with a
@@ -289,14 +304,16 @@ def embed_sbom_in_wheel(
             that is not one): ``option-invalid``, before anything is read.
         FileNotFoundError: Nothing is at *wheel_path*, or not a regular
             file (``input-not-found``, carrying the code).
-        ValueError: *sbom_content* is empty or white space only
-            (``option-invalid``), or the wheel's content is bad
-            (missing/ambiguous ``.dist-info``), or the wheel is refused
+        ValueError: *sbom_content* is empty or white space only, or
+            *creation_datetime* no ISO 8601 datetime (``option-invalid``), or
+            the wheel's content is bad (missing/ambiguous ``.dist-info``), or
+            the wheel is refused
             (:class:`~pitloom.core.wheel_dist_info.WheelRefused`): not a ZIP
             archive, a member cannot be read (damaged, encrypted,
             unsupported, badly named), two members have one name or one
             holds a NUL, or a member of its own ``.dist-info`` has a
-            non-conforming name, or it is signed and not *allow_signed_wheel*.
+            non-conforming name, or it has no ``RECORD``, or it is signed and
+            not *allow_signed_wheel*.
             The wheel is left as it was.
         pitloom.messages.CodedValueError: *wheel_path* cannot be looked at
             (``file-unreadable``: a directory on its way refuses search).
@@ -313,6 +330,7 @@ def embed_sbom_in_wheel(
     require_path_argument(wheel_path, "wheel_path")
     if sbom_filename is not None:
         validate_sbom_filename(sbom_filename)
+    created = checked_creation_datetime(creation_datetime)
     require_wheel_file(wheel_path)
     wheel_obj = Path(wheel_path).resolve()
 
@@ -342,6 +360,7 @@ def embed_sbom_in_wheel(
             sbom_bytes,
             identity,
             archive=named.name,
+            created=created,
         )
         # Asked before the embed changes the file; said once that has succeeded.
         wheel_hash = wheel_hash_before_embed(sbom_bytes, sha256_digest(wheel_obj).hex())
@@ -362,16 +381,7 @@ def embed_sbom_in_wheel(
         with coded_write(named.name):
             os.replace(temp_path, wheel_obj)
         if orig_mode is not None:
-            try:
-                os.chmod(wheel_obj, orig_mode)
-            except OSError as exc:
-                emit(
-                    log,
-                    FILE_UNWRITABLE_MODE,
-                    logging.WARNING,
-                    file=named.name,
-                    failure=exc,
-                )
+            _restore_mode(wheel_obj, orig_mode, named.name)
     finally:
         if temp_path.exists():
             temp_path.unlink()

@@ -244,7 +244,12 @@ def test_the_library_says_a_member_it_leaves_out_with_its_code(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     wheel = write_wheel(
-        tmp_path / WHEEL_FILE, {f"{DIST_INFO}/METADATA": metadata(), "/abs.py": b""}
+        tmp_path / WHEEL_FILE,
+        {
+            f"{DIST_INFO}/METADATA": metadata(),
+            f"{DIST_INFO}/RECORD": b"",
+            "/abs.py": b"",
+        },
     )
     with caplog.at_level(logging.WARNING):
         embed_wheel_sbom(wheel)

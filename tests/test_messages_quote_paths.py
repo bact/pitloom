@@ -75,6 +75,7 @@ _QUOTING_CALLS = frozenset(
         "refuse_unreadable_member",
         "refuse_nul_name",
         "refuse_duplicate_name",
+        "refuse_no_record",
         "refuse_non_conforming",
         "refuse_signed",
         "refuse_dist_info",

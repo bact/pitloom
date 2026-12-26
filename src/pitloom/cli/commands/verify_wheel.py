@@ -29,7 +29,7 @@ from pitloom.messages.wheel_sboms import (
     VERIFY_WHEEL_OK,
     say_identity_mismatches,
     warn_cross_check_gaps,
-    warn_format_unknown,
+    warn_not_spdx3,
     warn_wrong_extension,
 )
 
@@ -42,8 +42,9 @@ def _check_location(
     sbom_format: str | None,
 ) -> bool:
     """Check that the embedded SBOM's extension is the one recommended for its
-    format; a mismatch or an unrecognised format is a ``WARNING:``. Returns
-    ``True`` always.
+    format; a mismatch, or an SBOM that is not SPDX 3 JSON-LD (its name and
+    version are then not checked either, :func:`_check_name_version`), is a
+    ``WARNING:``. Returns ``True`` always.
 
     *location* and *sbom_format* (``None`` for an unrecognised format) come
     from :func:`~pitloom.cli.commands.utils._locate_and_detect`, run once
@@ -52,7 +53,7 @@ def _check_location(
     """
     recommended = RECOMMENDED_EXTENSIONS.get(sbom_format) if sbom_format else None
     if recommended is None:
-        warn_format_unknown(log, wheel_path.name, location.arcname)
+        warn_not_spdx3(log, wheel_path.name, location.arcname)
     elif not location.arcname.endswith(recommended):
         warn_wrong_extension(log, wheel_path.name, location.arcname, recommended)
     return True
@@ -60,16 +61,19 @@ def _check_location(
 
 def _check_name_version(
     wheel_path: Path,
-    wheel_name: str | None,
-    wheel_version: str | None,
+    identity: tuple[str | None, str | None] | None,
     location: EmbeddedSbomLocation,
     sbom_format: str | None,
     *,
     fail_on_mismatch: bool,
 ) -> bool:
     """Cross-check the embedded SBOM's declared subject name/version
-    against the wheel's own ``.dist-info/METADATA`` name/version (see
-    :func:`pitloom._sbom_format.check_spdx3_name_version`).
+    against *identity*, the wheel's own ``.dist-info/METADATA`` name/version
+    (see :func:`pitloom._sbom_format.check_spdx3_name_version`).
+
+    Nothing is compared, or said again, where a line has already said why:
+    *identity* is ``None`` (no ``METADATA`` was read) or *sbom_format* is
+    (:func:`_check_location`).
 
     Non-fatal (`WARNING:`, returns ``True``) unless *fail_on_mismatch* --
     matches `_check_location`'s severity convention. Extraction failures
@@ -87,9 +91,9 @@ def _check_name_version(
     (always non-fatal, since it runs *after* an embed that either already
     passed this same pre-write check or was explicitly forced past it).
     """
-    mismatches, gaps = check_spdx3_name_version(
-        wheel_name, wheel_version, location.data, sbom_format
-    )
+    if identity is None or sbom_format is None:
+        return True
+    mismatches, gaps = check_spdx3_name_version(*identity, location.data, sbom_format)
     warn_cross_check_gaps(log, wheel_path.name, gaps)
 
     if not mismatches:
@@ -115,9 +119,7 @@ def _check_one_wheel(
     location, sbom_format = located
     location_ok = _check_location(wheel_path, location, sbom_format)
     try:
-        wheel_name, wheel_version = read_wheel_name_version_from_path(
-            wheel_path, report=True
-        )
+        identity = read_wheel_name_version_from_path(wheel_path, report=True)
     except (ValueError, OSError) as exc:
         reraise_internal(exc)
         report_wheel_failure(exc, wheel_path)
@@ -125,8 +127,7 @@ def _check_one_wheel(
 
     version_ok = _check_name_version(
         wheel_path,
-        wheel_name,
-        wheel_version,
+        identity,
         location,
         sbom_format,
         fail_on_mismatch=fail_on_mismatch,

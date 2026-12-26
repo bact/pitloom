@@ -44,11 +44,13 @@ from pitloom.messages._wheels import (
     METADATA_MISSING_LINE,
     NO_DIST_INFO_LINE,
     NO_DIST_INFO_WARNING_LINE,
+    NO_RECORD_LINE,
     NON_CONFORMING_LINE,
     NOT_A_WHEEL_NAME_LINE,
     NOT_A_WHEEL_NAME_WARNING_LINE,
     NUL_NAME_LINE,
     OTHER_DIST_INFO_LINE,
+    SAME_INSTALL_NAME_LINE,
     SEVERAL_MATCH_LINE,
     SEVERAL_MATCH_WARNING_LINE,
     SEVERAL_NONE_MATCH_LINE,
@@ -114,8 +116,17 @@ def refuse_nul_name(archive: Archive, member: str) -> WheelRefused:
     )
 
 
-def refuse_duplicate_name(archive: Archive, member: str) -> WheelRefused:
-    """*member* has the install name of a later member (``wheel-invalid``)."""
+def refuse_duplicate_name(archive: Archive, member: str, later: str) -> WheelRefused:
+    """*member* has the install name of *later*, a later member, stored
+    under the same name or another spelling of it (``wheel-invalid``)."""
+    if later != member:
+        return WheelRefused(
+            WHEEL_INVALID,
+            line=SAME_INSTALL_NAME_LINE,
+            archive=archive,
+            member=member,
+            later_member=later,
+        )
     return WheelRefused(
         WHEEL_INVALID, line=DUPLICATE_NAME_LINE, archive=archive, member=member
     )
@@ -127,6 +138,14 @@ def refuse_non_conforming(archive: Archive, member: str) -> WheelRefused:
     (``wheel-unusable``)."""
     return WheelRefused(
         WHEEL_UNUSABLE, line=NON_CONFORMING_LINE, archive=archive, member=member
+    )
+
+
+def refuse_no_record(archive: Archive, member: str) -> WheelRefused:
+    """*archive* has no *member*, the ``RECORD`` an embed updates
+    (``wheel-unusable``)."""
+    return WheelRefused(
+        WHEEL_UNUSABLE, line=NO_RECORD_LINE, archive=archive, member=member
     )
 
 

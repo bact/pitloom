@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -66,7 +66,8 @@ regardless of build backend, unlike the Hatchling-specific build hook. It
 rewrites `RECORD` (the SBOM's row added or updated, rows of an earlier
 Pitloom SBOM it replaces dropped) and writes the SBOM under
 `.dist-info/sboms/`. A Pitloom SBOM already there under another name that is
-not a build or analyzed SBOM of this wheel is kept beside the new one
+not a build or analyzed SBOM of this wheel, or whose name or version cannot be
+compared with the wheel's, is kept beside the new one
 (`WARNING:`, `[wheel-sbom-conflict/held]`), and so is one of the same name in
 another format (CycloneDX is stored as `.cdx.json`, SPDX 2 as `.spdx.json`):
 report it; `verify-wheel` and `validate-wheel`
