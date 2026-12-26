@@ -245,11 +245,20 @@ def test_a_licence_that_is_a_text_or_none(tmp_path: Path) -> None:
     assert frozenset(("MIT", "Our own terms")) not in grades
 
 
-def test_a_callers_licence_is_never_held_to_a_card(tmp_path: Path) -> None:
+@pytest.mark.parametrize("own", ["unknown", "other"])
+def test_a_placeholder_of_both_is_the_files(tmp_path: Path, own: str) -> None:
+    model = _model(tmp_path, own, "unknown" if own == "other" else "other")
+    graph = _graph(generate_model_sbom(model, enrich=True))
+    assert _declared(graph) == _declared(_graph(generate_model_sbom(model)))
+    assert not enriched_values(graph)
+
+
+@pytest.mark.parametrize("own", ["MIT", "NOASSERTION"])
+def test_a_callers_licence_is_never_held_to_a_card(tmp_path: Path, own: str) -> None:
     _model(tmp_path, None, "apache-2.0")
-    model = AiModelMetadata(name="m", license="MIT")
+    model = AiModelMetadata(name="m", license=own)
     assert not ReadmeEnricher().enrich(model, model_dir=tmp_path).fields
-    assert model.license == "MIT" and model.beside_licences is None
+    assert model.license == own and model.beside_licences is None
 
 
 def _merged(

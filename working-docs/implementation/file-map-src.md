@@ -28,6 +28,7 @@ pitloom/
 │       │   │   ├── _ai_lineage_ids.py  # Id prefixes of base-model stubs and lineage relationships
 │       │   │   ├── _ai_member_files.py  # Member files of an AI model: File elements and contains / hasMetadata edges
 │       │   │   ├── _ai_originators.py  # Model originators and supplier as Agents
+│       │   │   ├── _ai_licence.py  # A model's declared licences, its card's too, and their record
 │       │   │   ├── _ai_package.py  # AIPackage creation and optional field mapping
 │       │   │   ├── _ai_registry_hits.py  # Each AI model's ai_AIPackage ID registry lookup and a document's hits
 │       │   │   ├── _dep_groups.py  # Declared dependencies resolved and grouped into packages

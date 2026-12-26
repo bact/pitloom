@@ -57,7 +57,7 @@ class CardLicenceText(NamedTuple):
 def keeps_own_licence(model: AiModelMetadata) -> bool:
     """Whether no card is asked for the licence of *model*: a library caller
     gave it (a licence with no claim of a source is the caller's)."""
-    if not model.license or names_no_licence_value(model.license):
+    if not model.license:
         return False
     claims = licence_claims(model.provenance.get(LICENSE_FIELD, ""), LICENSE_FIELD)
     return any(one.asserter == SBOM_AUTHOR for one in claims)
@@ -67,8 +67,9 @@ def add_card_licences(
     model: AiModelMetadata, card: CardLicenceText
 ) -> list[EnrichedField]:
     """Add the licences of *card* to *model*; return those added. None when
-    each agrees with one the model states."""
-    if not card.texts:
+    each agrees with one the model states, or both state a placeholder."""
+    named = not all(names_no_licence_value(one) for one in card.texts)
+    if not card.texts or (model.license and not named):
         return []
     claim = card_claim(card.name, CARD_LICENSE_POINTER, LICENSE_FIELD)
     if card.left_out:

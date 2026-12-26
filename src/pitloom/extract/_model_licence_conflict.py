@@ -14,6 +14,7 @@ See also: :mod:`pitloom.enrich._readme_licence` (which reads the card),
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import replace
 from typing import cast
@@ -52,12 +53,25 @@ def _read(text: str) -> LicenseStatement:
     return cast(LicenseStatement, read_statement(text, source, beside_stated=True))
 
 
+_LAST_WORD = re.compile(r"\W+licen[cs]e\W*$")
+#: What two spellings of one name may differ in: all but a letter, a digit,
+#: a ``+`` and the point inside a version.
+_FILLER = re.compile(r"[^\w+.]|_|(?<!\d)\.|\.(?!\d)")
+
+
+def _spelling(text: str) -> str:
+    """The name *text* with no spaces, signs, case and last word *License*:
+    ``CreativeML Open RAIL-M`` is the card's ``creativeml-openrail-m``."""
+    words = same_words(text).casefold()
+    return _FILLER.sub("", _LAST_WORD.sub("", words)) or words
+
+
 def _agree(left: str, right: str) -> bool:
     """Whether the licence texts *left* and *right* state one licence, in any
     spelling, or one a more exact form, or a term, of the other."""
     if licence_key(left) == licence_key(right):
         return True
-    if same_words(left).casefold() == same_words(right).casefold():
+    if _spelling(left) == _spelling(right):
         return True
     first, second = _read(left), _read(right)
     if not relate(first, second).conflict:

@@ -166,10 +166,13 @@ with the `grade` of each pair that Pitloom can compare. It has no
 the card and the file
 ([`license-conflict/license-file`](message-codes-licence-conflicts.md#license-conflictlicense-file)).
 
-The two do not differ when they are spellings of one licence, when one names the
+The two do not differ when they are spellings of one licence (`CreativeML Open
+RAIL-M` and `creativeml-openrail-m`), when one names the
 family of the other or a term of it (`MIT` beside `MIT OR Apache-2.0`), or when
 one is a placeholder (`unknown`, `other`): the model file's stands alone, or the
-card's when the file has the placeholder. A licence that a library caller gives
+card's when the file has the placeholder. A merge removes nothing, so with a
+`loom enrich` fragment the placeholder stays declared too: `--enrich` declares the
+card's alone. A licence that a library caller gives
 is never compared with a card. On the Hub, Pitloom reads the card and not the
 licence in the header of a model file.
 

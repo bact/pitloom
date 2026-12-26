@@ -266,25 +266,19 @@ Only a directory is read this way; an sdist or wheel is merged already. With
 Fill AI-model metadata gaps (licence, datasets, base model) from a local
 `README.md`/`MODEL_CARD.md`'s YAML frontmatter (read up to 1 MiB: [Size and
 count caps](ai-model-scan-limits-caps.md#size-and-count-caps)). Off by default: opt
-in with `--enrich` on `loom model`/`project`/`generate`, which sets the model's
-licence, where the model file states none or a placeholder (`unknown`; where
-the two state different licences, each is declared and the difference is in a
-[conflict record](metadata-provenance-licences.md#a-model-file-and-its-card),
-said by one `WARNING:`
-[`license-conflict/license-file`](message-codes-licence-conflicts.md#license-conflictlicense-file)),
-its datasets and each base model the card declares that the model file
-does not name (also when the file states it has none; where the two
-differ, both stating something, each is linked and the difference is in
-a conflict record, said by one
-`WARNING:` [`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models);
-a base the file names in another spelling, a Hub URL and its id, or the
-model itself, is no addition), with the card's `base_model_relation` on
-its own base models, or run it
-standalone to produce a mergeable fragment.
-The fragment carries the datasets and their `trainedOn` link, each base
-model the card added with its `descendantOf` link, and each licence it added
-with its `hasDeclaredLicense`; where the model file states another, that one too,
-with the conflict record:
+in with `--enrich` on `loom model`/`project`/`generate`, or run it standalone
+to produce a mergeable fragment. The card adds:
+
+- its licence. Where the model file states another, both are declared, with a
+  [conflict record](metadata-provenance-licences.md#a-model-file-and-its-card)
+  and a `WARNING:`
+  [`license-conflict/license-file`](message-codes-licence-conflicts.md#license-conflictlicense-file);
+- its datasets, each with its `trainedOn` link;
+- each base model that the model file does not name (another spelling, a Hub
+  URL and its id, or the model itself is no addition), with its `descendantOf`
+  link and the card's `base_model_relation`. Where the two differ, both stating
+  something, each is linked, with a conflict record and a `WARNING:`
+  [`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models).
 
 ```bash
 loom model path/to/model.safetensors --enrich -o model.spdx3.json
