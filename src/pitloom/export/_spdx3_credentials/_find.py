@@ -37,6 +37,7 @@ from pitloom.export._spdx3_credentials._fields import (
     CLAIM_COMMENT_PREFIX,
     ENTRY_SEPARATOR,
     FIELD_SEPARATOR,
+    FREE_TEXT_RECORD_FIELDS,
     JSON_CONTENT_TYPE,
     NAME_READING,
     NOTE_READING,
@@ -228,17 +229,20 @@ def _comment_values(comment: str, root: At) -> Iterator[Value]:
 
 def _entry_paths(entry: str, claims: bool, root: At) -> Iterator[Value]:
     """Each value of one comment *entry*, below *root*, of a line of claim
-    strings (*claims*) or of today's form."""
+    strings (*claims*) or of today's form; of a field whose value is prose, as
+    prose."""
     name, sep, source = entry.partition(FIELD_SEPARATOR)
     if not sep:
         yield root, entry, TEXT_READING, ()
         return
-    at = At(root, unescape_provenance_comment_part(name, field=True))
+    field_name = unescape_provenance_comment_part(name, field=True)
+    prose = field_name in FREE_TEXT_RECORD_FIELDS
+    at = At(root, field_name)
     for key, value, written in _entry_values(source, claims):
         yield (
             At(at, key) if key else at,
             value,
-            NOTE_READING,
+            PROSE_READING if prose else NOTE_READING,
             () if written is None else (written,),
         )
 

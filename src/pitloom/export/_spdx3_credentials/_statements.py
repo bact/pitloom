@@ -17,6 +17,7 @@ import re
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from pitloom.core.claim import (
+    CONFLICT_SCHEMA,
     FIELDS_SCHEMA_V2,
     SOURCE_OUTCOME_KEY,
     location_text,
@@ -33,6 +34,7 @@ from pitloom.export._spdx3_credentials._fields import (
     CHECKED_SCHEMA_PREFIXES,
     COPYING_SCHEMA_PREFIXES,
     EARLIER_SCHEMA_PREFIX,
+    FREE_TEXT_RECORD_FIELDS,
     IDENTIFIER_READING,
     KEY_READING,
     NOTE_MAPS,
@@ -283,11 +285,10 @@ def _read_values(
     find. What a repeated key hides (*hidden*; Pitloom writes none) is read
     so in any SBOM, at the statement: no pointer names it."""
     yield from _key_values(data, at, "", every_string)
-    copying = data["schema"].startswith(COPYING_SCHEMA_PREFIXES)
     for top in sorted(data):
         for place, node in json_nodes(data[top], At(at, top)):
             if isinstance(node, str):
-                reading = _string_reading(place, copying, every_string)
+                reading = _string_reading(place, data["schema"], every_string)
                 parts = _string_parts(place, node, top, data["schema"])
                 yield from ((part, one, reading, ()) for part, one in parts)
             elif isinstance(node, dict):
@@ -297,15 +298,23 @@ def _read_values(
         yield from _hidden_values(value, at)
 
 
-def _string_reading(at: At, copying: bool, every_string: bool) -> Reading:
-    """How a string at *at* of a statement is read: in one *copying* text of
-    a source, as prose but where the nearest key, an index of a list passed
-    over, holds a name, a version or a link
-    (:func:`~pitloom.export._spdx3_credentials._fields.is_value_key`)."""
+def _string_reading(at: At, schema: str, every_string: bool) -> Reading:
+    """How a string at *at* of a statement of *schema* is read: in one that
+    copies text of a source (:data:`COPYING_SCHEMA_PREFIXES`), as prose but
+    where the nearest key, an index of a list passed over, holds a name, a
+    version or a link
+    (:func:`~pitloom.export._spdx3_credentials._fields.is_value_key`). A
+    conflict record is prose throughout: each URL in it is masked before it
+    is written. So is what a claim holds of a field whose value is prose
+    (:data:`FREE_TEXT_RECORD_FIELDS`: a licence's text)."""
     if every_string:
         return IDENTIFIER_READING
+    if any(key in FREE_TEXT_RECORD_FIELDS for key in at.keys()):
+        return PROSE_READING
     keys = (key for key in reversed(at.keys()) if not key.isdigit())
-    if copying and not is_value_key(next(keys, "")):
+    if schema.startswith(COPYING_SCHEMA_PREFIXES) and (
+        schema == CONFLICT_SCHEMA or not is_value_key(next(keys, ""))
+    ):
         return PROSE_READING
     return NOTE_READING
 

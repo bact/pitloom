@@ -38,7 +38,7 @@ from pitloom.export._spdx3_credentials._find import (
     find_graph_credentials,
     graph_strings,
 )
-from pitloom.export._spdx3_credentials._hit import holds_masks_alone
+from pitloom.export._spdx3_credentials._hit import holds_masks_alone, url_words
 from pitloom.export._spdx3_credentials._mask import Stated
 from pitloom.export._spdx3_credentials._statements import as_url
 from pitloom.messages.url_credentials import (
@@ -162,13 +162,21 @@ def _check(
 
 def _masked_in_records(stated: Stated, written: set[str]) -> list[GraphFinding]:
     """The credentials that masking the conflict records took out of the
-    SBOM: those found before it, not among *written* nor a mask already."""
-    return [
+    SBOM: those found before it, not among *written* nor a mask already. A
+    text in which one of them is a word (a comment naming it) is no other
+    credential: accepting the one accepts both."""
+    hidden = [
         item
         for item in stated.records.before
         if not item.finding.weak
         and item.value not in written
         and not holds_masks_alone(item.value)
+    ]
+    values = {item.value for item in hidden}
+    return [
+        item
+        for item in hidden
+        if not values & set(url_words(item.value)) - {item.value}
     ]
 
 

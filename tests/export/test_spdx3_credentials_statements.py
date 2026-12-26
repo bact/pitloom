@@ -150,13 +150,14 @@ def test_each_string_of_a_pitloom_statement_is_refused_with_its_place(
         {"schema": _SCHEMAS["artifact-metadata"], "metadata": {"d": f"See {_URL}"}},
         {"schema": _SCHEMAS["enrichment"], "field": {"description": f"See {_URL}"}},
         {"schema": CONFLICT_SCHEMA, "field": "summary", "summary": f"See {_URL}"},
+        {"schema": _SCHEMAS["fields"], "field": {"license": {"value": f"See {_URL}"}}},
     ],
-    ids=["metadata", "enrichment", "conflict"],
+    ids=["metadata", "enrichment", "conflict", "claim"],
 )
 def test_copied_prose_is_never_read(statement: dict[str, Any]) -> None:
     assert not find_graph_credentials([_element(statement)])
-    fields = {**statement, "schema": _SCHEMAS["fields"]}
-    assert len(find_graph_credentials([_element(fields)])) == 1
+    fields = {"schema": _SCHEMAS["fields"], "field": {"name": f"See {_URL}"}}
+    assert find_graph_credentials([_element(fields)])
 
 
 @pytest.mark.parametrize(

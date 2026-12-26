@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from pitloom.core.url_masking import Finding
     from pitloom.export._spdx3_credentials._fields import Reading
 
-__all__ = ["hit_alone", "holds_masks_alone", "read_hit"]
+__all__ = ["hit_alone", "holds_masks_alone", "read_hit", "url_words"]
 
 #: What a line says in place of a credential that cannot be shown alone; of
 #: one in a statement of an earlier release (``hit_only``), which it names.
@@ -74,6 +74,12 @@ def holds_masks_alone(value: str) -> bool:
     return plain != value and not holds_url_credentials(
         plain, account=True, embedded=True
     )
+
+
+def url_words(text: str) -> list[str]:
+    """The words of *text*, one for a URL in a sentence, with no quote or
+    closing punctuation around it."""
+    return [word.rstrip(".,;:)]") for word in _WORD_END_RE.split(text)]
 
 
 def _may_hold(text: str) -> bool:
