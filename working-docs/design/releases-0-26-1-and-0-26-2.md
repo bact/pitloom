@@ -14,8 +14,12 @@ Ruled by the owner on 2026-12-26, so that 0.26.0 comes sooner:
 - **0.26.1**: security issues that are not serious.
 - **0.26.2**: performance issues.
 
-A serious security issue still goes into 0.26.0, such as a password written
-into the SBOM that the last release warned of and `main` does not.
+A serious security issue still goes into 0.26.0:
+
+- [ ] a password in a dependency's URL is written into the SBOM, with no
+  warning on `main` (0.25.2 gives one)
+- [ ] `loom env` runs a module of the current directory that has a standard
+  name, such as `tempfile.py` (owner, 2026-12-26)
 
 See also: [roadmap.md](roadmap.md). An item with a link is described
 there.
@@ -38,9 +42,6 @@ there.
 - [ ] `setup.py` and `setup.cfg` parsing may crash on a deep chain on
   Python 3.10:
   [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
-- [ ] `loom env` starts `python -m pipdeptree`, so a module of the current
-  directory with a standard name (`tempfile.py`) runs. `PYTHONSAFEPATH=1` in
-  the child's environment stops it, but not on Python 3.10.
 - [ ] A small tar can link to one licence text many times, and each is matched
   again (below, 0.26.2).
 
