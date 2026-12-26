@@ -175,7 +175,7 @@ _URL = _NAMES["user"]
                 "schema": ENRICHMENT_SCHEMA_URL,
                 "field": {"dataset.d": [{"value": "d"}, {"value": _URL}]},
             },
-            None,
+            "/statement/field/dataset.d/1/value",
         ),
         (
             {"schema": ENRICHMENT_SCHEMA_URL, "field": {f"dataset.{_URL}": {}}},
@@ -186,11 +186,11 @@ _URL = _NAMES["user"]
                 "schema": ENRICHMENT_SCHEMA_URL,
                 "field": {"dataset.d": {"source": _URL}},
             },
-            None,
+            "/statement/field/dataset.d/source",
         ),
         (
             {"schema": ENRICHMENT_SCHEMA_URL, "field": {"license": {"value": _URL}}},
-            None,
+            "/statement/field/license/value",
         ),
         (
             {"schema": ENRICHMENT_SCHEMA_URL, "other": {f"dataset.{_URL}": {}}},
@@ -221,10 +221,10 @@ _URL = _NAMES["user"]
         "paths-and-comment",
     ],
 )
-def test_only_a_dataset_s_name_is_read_with_no_scheme(
+def test_a_url_with_no_scheme_is_read_but_in_another_key(
     statement: dict[str, Any], pointer: str | None
 ) -> None:
     found = find_graph_credentials(_statement(**statement))
     assert [item.pointer for item in found] == ([] if pointer is None else [pointer])
     for item in found:
-        assert item.value == item.shown == f"https:{_URL}"
+        assert item.value == item.shown == _URL

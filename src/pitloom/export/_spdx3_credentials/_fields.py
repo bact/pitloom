@@ -93,6 +93,8 @@ URL_READING: Final = Reading(words=True)
 #: A name or a version, which a source may make a URL: as one value and by
 #: its words. No scp-style address: ``meet-10:30@ab:c.json`` names a file.
 NAME_READING: Final = Reading(scp=False, words=True, urls_only=True)
+#: A package's version, which names no file: an scp-style address too.
+VERSION_READING: Final = Reading(words=True, urls_only=True)
 #: Any other string: by its words only, as ``see https://h.example, or mail
 #: a@h.example`` read as one value has a user information.
 TEXT_READING: Final = Reading(scp=False, whole=False, words=True, urls_only=True)
@@ -187,6 +189,30 @@ PROSE_FIELDS: Final = FREE_TEXT_FIELDS - {"comment", "statement"}
 COPYING_SCHEMA_PREFIXES: Final = tuple(
     f"{SCHEMA_BASE}{kind}/" for kind in ("artifact-metadata", "conflict", "enrichment")
 )
+#: A licence value that is an expression, or meant as one: a
+#: ``LicenseRef-`` or an operator before a URL.
+_EXPRESSION_RE: Final = re.compile(r"\s*(?:LicenseRef-|(?:.*\s)?(?:AND|OR|WITH)\s)")
+
+
+def claim_text_reading(field: str, value: str) -> Reading:
+    """How *value*, claimed of the free-text *field*, is read: a licence
+    expression by its words too (``MIT OR https://u:p@h``), any other as
+    prose."""
+    if field == "license" and _EXPRESSION_RE.match(value):
+        return NOTE_READING
+    return PROSE_READING
+
+
+def is_cut_licence(parent: dict[str, Any], text: str) -> bool:
+    """Whether *text*, of one line, is a licence too long for its name and
+    for a claim: *parent*, its element, states it whole here alone."""
+    name = parent.get("name")
+    if not isinstance(name, str) or not name.endswith("..."):
+        return False
+    text = text.strip()
+    return "\n" not in text and text != name and text.startswith(name[:-3])
+
+
 #: The ``field`` of a conflict record whose values are free text.
 FREE_TEXT_RECORD_FIELDS: Final = frozenset(
     {"comment", "copyright_text", "description", "license", "source_info", "summary"}

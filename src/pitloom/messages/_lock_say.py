@@ -374,9 +374,10 @@ def warn_nameless_dependency(log: logging.Logger, dependency: object) -> None:
 
 
 def warn_dependency_credential(log: logging.Logger, dependency: object) -> None:
-    """The one ``WARNING:`` on *log* that the version or marker of
-    *dependency* holds a URL with a credential, so its name alone is used
-    (``requirement-invalid``)."""
+    """The one ``WARNING:`` on *log* that the version or marker of the
+    package *dependency*, its name alone (no masker finds a password that
+    holds a space), holds a URL with a credential, so nothing else of it is
+    used (``requirement-invalid``)."""
     emit(
         log,
         REQUIREMENT_INVALID,

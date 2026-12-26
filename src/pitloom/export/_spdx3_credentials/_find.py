@@ -49,7 +49,10 @@ from pitloom.export._spdx3_credentials._fields import (
     URL_FIELDS,
     URL_READING,
     VALUE_FIELDS,
+    VERSION_READING,
     Reading,
+    claim_text_reading,
+    is_cut_licence,
     is_text_name,
 )
 from pitloom.export._spdx3_credentials._hit import hit_alone, read_hit
@@ -242,7 +245,7 @@ def _entry_paths(entry: str, claims: bool, root: At) -> Iterator[Value]:
         yield (
             At(at, key) if key else at,
             value,
-            PROSE_READING if prose else NOTE_READING,
+            claim_text_reading(field_name, value) if prose else NOTE_READING,
             () if written is None else (written,),
         )
 
@@ -280,7 +283,9 @@ def _string_values(
         yield at, node, URL_FIELDS[key], ()
         return
     prose = key in PROSE_FIELDS or is_text_name(parent, key)
-    if every_string and prose:
+    if key == "simplelicensing_licenseText" and is_cut_licence(parent, node):
+        yield at, node, claim_text_reading("license", node), ()
+    elif every_string and prose:
         yield at, node, PROSE_READING, ()
     if prose:
         return
@@ -294,7 +299,8 @@ def _string_values(
     if every_string and not own:
         yield at, node, URL_READING, ()
     elif key in VALUE_FIELDS:
-        yield at, node, NAME_READING, ()
+        reading = NAME_READING if key == "name" else VERSION_READING
+        yield at, node, reading, ()
     elif key != "comment" and not own:
         yield at, node, TEXT_READING, ()
 

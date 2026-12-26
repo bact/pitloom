@@ -222,12 +222,11 @@ Every string of every SBOM Pitloom writes is read, wherever it stands, but for
 prose ([What is not read](#what-is-not-read)). A file given to
 `embed-wheel --sbom` is read wider: see [By surface](#by-surface).
 
-A URL with a user name or password, or with a parameter named like a secret,
-is found anywhere in such a string, percent-encoded too: inside the name or
-version of a PURL (`pkg:pypi/https://user:pw@host`), after other text
-(`-e git+https://...`). The line then shows that URL alone, masked, or
-`(not shown)` when it does not stand there as a URL.
-The fields of this table are read as one whole value as well, which finds more
+A URL (one with no scheme, `//user:pw@host`, too) with a user name, password or
+non-empty parameter named like a secret is found anywhere in such a string,
+percent-encoded too: inside a PURL (`pkg:pypi/https://user:pw@host`), after
+other text (`-e git+https://...`). The line then shows that URL alone, masked,
+or `(not shown)`. The fields below are read as one whole value too, finding more
 (an access token, an scp-style address, a weak parameter).
 
 What a value is (a URL, a PURL, an scp-style address) starts in its first
@@ -242,7 +241,7 @@ it hides nothing (`!https://user:pw@host/x`, `(pkg:pypi/x?token=...`,
 | `locationHint` | The same, but a value that is only scp-shaped is a file path (`meet-10:30@ab:c.json`), not a credential |
 | `spdxId`, `@id`, `externalSpdxId`, `namespace`, and each field that refers to an element, an agent or other object by id (`createdBy`, `suppliedBy`, `creationInfo`, `from`, `to`, `subject`, `rootElement`, `element`, ...) when it holds an id and not the object | An identifier Pitloom or a merged document stores: a URL or an access token anywhere in it counts; an `ssh` or `git` user name alone is warned of, as in a URL field (a model named `ssh://git@github.com/o/m`). An id is also read percent-decoded, each depth as a client reads it (a dataset or model name that is a URL is part of its id, encoded) |
 | Every string of a JSON statement Pitloom writes (an annotation whose `schema` starts `https://bact.github.io/pitloom/provenance/`: field provenance (`fields/2`, both maps), the run record, metadata copied from a model, a conflict's candidates, each value of a repeated key; also each string and key of a statement Pitloom 0.25.2 or earlier wrote, under `https://pitloom.dev/`, as in a merged fragment, read as text), and each segment (`Note:` and `Value:`) of a `Metadata provenance:` or `Metadata provenance/2:` comment line | A URL, a PURL or an scp-style address. A dataset name in a claim key starting with `/` or `\` is one too |
-| Any other string: a name (of a package, a file or a folder), a version, a comment (of a package or a relationship), a key of a statement, a statement of another tool, a field a later SPDX version adds | Text: a URL with a user name, password or secret parameter in it |
+| Any other string: a name (of a package, a file or a folder), a version, a comment (of a package or a relationship), a key of a statement, a statement of another tool, a field a later SPDX version adds | Text: a URL with a credential; in a version, an scp-style address |
 
 A credential in a requirement is not written, so it refuses no SBOM: see
 [`requirement-invalid`](message-codes-dependencies.md#requirement-invalid).

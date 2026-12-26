@@ -44,6 +44,7 @@ from pitloom.export._spdx3_credentials._fields import (
     STATEMENT_TEXT_READING,
     TEXT_READING,
     Reading,
+    claim_text_reading,
     is_value_key,
 )
 from pitloom.export._spdx3_credentials._hit import read_hit
@@ -288,8 +289,9 @@ def _read_values(
     for top in sorted(data):
         for place, node in json_nodes(data[top], At(at, top)):
             if isinstance(node, str):
-                reading = _string_reading(place, data["schema"], every_string)
-                parts = _string_parts(place, node, top, data["schema"])
+                schema = data["schema"]
+                reading = _string_reading(place, node, schema, every_string)
+                parts = _string_parts(place, node, top, schema)
                 yield from ((part, one, reading, ()) for part, one in parts)
             elif isinstance(node, dict):
                 named = top if place.parent is at else ""
@@ -298,19 +300,21 @@ def _read_values(
         yield from _hidden_values(value, at)
 
 
-def _string_reading(at: At, schema: str, every_string: bool) -> Reading:
-    """How a string at *at* of a statement of *schema* is read: in one that
+def _string_reading(at: At, text: str, schema: str, every_string: bool) -> Reading:
+    """How the string *text* at *at* of a statement of *schema* is read: in one that
     copies text of a source (:data:`COPYING_SCHEMA_PREFIXES`), as prose but
     where the nearest key, an index of a list passed over, holds a name, a
     version or a link
     (:func:`~pitloom.export._spdx3_credentials._fields.is_value_key`). A
     conflict record is prose throughout: each URL in it is masked before it
     is written. So is what a claim holds of a field whose value is prose
-    (:data:`FREE_TEXT_RECORD_FIELDS`: a licence's text)."""
+    (:data:`FREE_TEXT_RECORD_FIELDS`: a licence's text), but an expression
+    (:func:`~pitloom.export._spdx3_credentials._fields.claim_text_reading`)."""
     if every_string:
         return IDENTIFIER_READING
-    if any(key in FREE_TEXT_RECORD_FIELDS for key in at.keys()):
-        return PROSE_READING
+    for key in at.keys():
+        if key in FREE_TEXT_RECORD_FIELDS:
+            return claim_text_reading(key, text)
     keys = (key for key in reversed(at.keys()) if not key.isdigit())
     if schema.startswith(COPYING_SCHEMA_PREFIXES) and (
         schema == CONFLICT_SCHEMA or not is_value_key(next(keys, ""))

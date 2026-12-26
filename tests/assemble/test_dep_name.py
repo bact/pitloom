@@ -120,6 +120,11 @@ def test_nothing_of_a_nameless_requirement_is_written(
     [
         (f"foo==={_NAMELESS['password']}", "foo"),
         (f"foo==={_NAMELESS['token']}", "foo"),
+        (f"foo==={_NAMELESS['scp']}", "foo"),
+        (f"foo === {_NAMELESS['scp']} ; extra == 'x'", "foo"),
+        (f"foo===//u:{_SECRET}@ex.org/x", "foo"),
+        (f"foo; extra == '{_NAMELESS['scp']}'", "foo"),
+        (f"foo; extra == 'https://u:a {_SECRET}@h/x?token=T'", "foo"),
         (f"foo; extra == '{_NAMELESS['password']}'", "foo"),
         (f"foo=={_NAMELESS['password']}; no_such_marker", "foo"),
         (
@@ -127,7 +132,8 @@ def test_nothing_of_a_nameless_requirement_is_written(
             "foo @ https://ex.org/x",
         ),
     ],
-    ids=["version", "token", "marker", "not-pep-508", "reference-marker"],
+    ids=["version", "token", "scp", "scp-spaced", "no-scheme", "scp-marker"]
+    + ["space-in-password", "marker", "not-pep-508", "reference-marker"],
 )
 def test_a_version_or_marker_with_a_credential_is_not_used(
     dep: str,
@@ -137,7 +143,8 @@ def test_a_version_or_marker_with_a_credential_is_not_used(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """It would be the package's version and PURL, or an extra in the
-    comment of its relationship: the name alone is used, and said."""
+    comment of its relationship: the name alone is used, and said, with
+    no text of the rest (a password that holds a space is not masked)."""
     assert named_dependencies([dep]) == [kept]
     capsys.readouterr()
     extra = f"Provides-Extra: {_NAMELESS['password']}\n"
@@ -158,6 +165,9 @@ def test_a_version_or_marker_with_a_credential_is_not_used(
     [
         f"foo @ {_NAMELESS['password']}",
         f"foo @ {_NAMELESS['password']} @ y",
+        f"foo @ {_NAMELESS['scp']}",
+        "foo @ git@github.com:o/r",
+        "foo @ git@github.com:o/r ; extra == 'x'",
         "foo===1.0; extra == 'a@b'",
         "foo>=1,<2",
     ],

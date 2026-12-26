@@ -189,7 +189,7 @@ def test_the_gate_helpers_say_their_codes(caplog: pytest.LogCaptureFixture) -> N
     caplog.set_level(logging.WARNING)
     warn_required_not_pep508(_LOG, "not a requirement")
     warn_nameless_dependency(_LOG, _SECRET)
-    warn_dependency_credential(_LOG, f"a==={_SECRET}")
+    warn_dependency_credential(_LOG, "a")
     warn_extra_gate_unusable(
         _LOG, package="demo", dependency='demo[x]; extra != "y"', self_reference=True
     )

@@ -50,6 +50,7 @@ from email.utils import getaddresses, unquote
 from typing import TYPE_CHECKING, Literal, NamedTuple
 
 from pitloom.core.placeholder_words import is_placeholder_word
+from pitloom.core.url_masking import cut_urls
 from pitloom.extract._author_parts import (
     ADDRESS_MARK_RE,
     ADDRESS_RE,
@@ -303,7 +304,10 @@ def _field_entries(
     with no address noted, that holds a :data:`_JOINER_RE` outside quotes
     and ``<...>``."""
     read = text[:AUTHOR_FIELD_MAX_CHARS]
-    parts, warned = field_parts(read, what.named)
+    # A URL cut inside its password would leave the rest as an address, which
+    # no check of the SBOM knows for one: such a field is one entry.
+    cut = any("," in url or ";" in url for url in cut_urls(read))
+    parts, warned = ([read], False) if cut else field_parts(read, what.named)
     parts = _capped(text, parts, what, report)
     noted: list[tuple[str, str]] = []
     entries = [pair for part in parts for pair in _read_entry(part, what.key, noted)]

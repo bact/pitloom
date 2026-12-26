@@ -60,9 +60,13 @@ def dependency_name(dep: str) -> str | None:
 
 
 def _holds_credential(text: str) -> bool:
-    """Whether *text* holds a URL's user information or secret parameter."""
-    found = find_url_credentials(text, scp=False, account=True, embedded=True)
-    return any(hit.kind == "secret" for hit in found)
+    """Whether *text* holds a URL's user information or secret parameter, or
+    a word of it is an scp-style address with a password."""
+    return any(
+        hit.kind in ("secret", "scp")
+        for part in dict.fromkeys((text, *text.split()))
+        for hit in find_url_credentials(part, account=True, embedded=True)
+    )
 
 
 def _without_credential(dep: str, name: str) -> str:
@@ -99,8 +103,8 @@ def named_dependencies(
         if kept == dep or dep in memo:
             continue
         memo.add(dep)
-        if kept is None:
+        if name is None:
             warn_nameless_dependency(log, dep)
         else:
-            warn_dependency_credential(log, dep)
+            warn_dependency_credential(log, name)
     return named

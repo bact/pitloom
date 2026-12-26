@@ -21,6 +21,7 @@ masker would read it, so a character that may not start it hides nothing
 (``!https://u:p@h``, ``(pkg:...``, ``!u:p@h:x``); what starts after white
 space is prose (``see https://u:p@h``, ``! https://u:p@h``):
 
+* a URL with no scheme (``//u:p@h/x``), for its user information;
 * a URL (a scheme and ``/`` or ``\\`` in its first word, as a masker reads
   one: ``s3:/u:p@h``, ``ssh:\\\\u:p@h`` and ``Docs:https://u:p@h`` too),
   read as ``urllib`` reads it
@@ -39,7 +40,8 @@ space is prose (``see https://u:p@h``, ``! https://u:p@h``):
   after the qualifiers stays part of the last value (a URL's fragment such
   as ``download_url=https://h/x#token=T`` is read as one); what follows
   the PURL's first ``#`` (its subpath) is read too, as written and after
-  each decode, as a value nested in a URL is.
+  each decode, as a value nested in a URL is; its version for an scp-style
+  address.
 
 White space around the whole value is not part of it, nor a format
 character (Unicode ``Cf``: a byte order mark, a zero-width space), a tab,
@@ -62,7 +64,8 @@ In a URL a hit is a user information (an account name on an ``ssh`` or
 ``git`` URL apart), a parameter named like a secret, a parameter value
 holding more than
 :data:`~pitloom.core.url_masking._params.MAX_QUERY_MARKS` ``?``, and an
-access token's shape anywhere in it (:mod:`~pitloom.core.url_masking._tokens`).
+access token's shape anywhere in it (:mod:`~pitloom.core.url_masking._tokens`);
+an empty value (``?page_token=``) is none.
 A parameter with a weak name (``code``, ``session``...) and an accepted
 account name are weak. A qualifier value still changed by the last decode
 is a hit (``nesting``): it is encoded deeper than read. Each value is read
@@ -74,8 +77,8 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from typing import Literal, NamedTuple
-from urllib.parse import unquote
 
+from pitloom.core.url_masking._netloc import netloc_userinfos
 from pitloom.core.url_masking._normalise import (
     normalised,
     normalised_sliced,
@@ -90,6 +93,12 @@ from pitloom.core.url_masking._params import (
     is_weak_name,
     iter_params,
 )
+from pitloom.core.url_masking._purl_parts import (
+    PURL_DECODE_ROUNDS,
+    purl_qualifiers,
+    purl_version,
+    qualifier_levels,
+)
 from pitloom.core.url_masking._tokens import TOKEN_RE
 from pitloom.core.url_masking._urls import WIDE_URL_START, find_urls
 from pitloom.core.url_masking._userinfo import SCP_USERINFO_RE
@@ -101,16 +110,15 @@ __all__ = [
     "iter_hits",
     "normalised",
     "purl_qualifiers",
+    "purl_version",
     "qualifier_hits",
     "qualifier_levels",
     "split_enclosed",
     "subpath_hits",
+    "version_hits",
     "without_format",
 ]
 
-#: How many times a PURL qualifier value is percent-decoded at most (a value
-#: that is a URL encoded twice: ``%253A``).
-PURL_DECODE_ROUNDS = 5
 #: A PEP 508 requirement with a direct reference, as a whole value: a name,
 #: extras, ``@`` and the URL, to white space; what follows white space (a
 #: marker, a comment, a requirements file's ``--hash=...``) is not read.
@@ -123,6 +131,7 @@ _SPACE = re.compile(r"\s")
 #: A PURL's start in a value's first word: ``pkg:`` (any case) after no
 #: letter or digit.
 _PURL_START = re.compile(r"(?<![A-Za-z0-9])(?i:pkg):")
+_PURL_HEAD_END = re.compile("[?#]")
 #: A query value of a URL (to the next ``&``, ``;`` or ``#``).
 _QUERY_VALUE = re.compile(r"[?&;]([^&;#=?]*)=([^&;#]*)")
 #: A query or fragment parameter value of a URL, to the next ``&``, ``;``
@@ -211,6 +220,8 @@ def _url_hits(
                 else Hit("secret", span, sliced=sliced)
             )
         for _, value, end, refused in found.params:
+            if refused and not url[value:end].strip():  # ``?page_token=`` states none
+                continue
             if url.count("?", value, end) > MAX_QUERY_MARKS:
                 hits.append(Hit("nesting", span, sliced=sliced))
             elif refused:
@@ -290,6 +301,8 @@ def _param_hits(text: str, value: str) -> list[Hit]:
         if param.group(3).count("?") > MAX_QUERY_MARKS:
             hits.append(Hit("nesting", value))
         elif is_secret_param(param, weak=False):
+            if not param.group(3).strip():
+                continue
             hits.append(Hit("secret", value))
         else:
             hits.append(Hit("weak", value, weak=True))
@@ -346,28 +359,28 @@ def _value_hits(
         return _url_hits(value, account=account, sliced=sliced)
     if scp and _is_scp(value):
         return [Hit("scp", value, sliced=sliced)]
+    return _netloc_hits(value, sliced=sliced)
+
+
+def _netloc_hits(text: str, *, sliced: bool) -> list[Hit]:
+    """The user information of each URL of *text* with no scheme
+    (``//user:password@h/x``)."""
+    return [
+        Hit("secret", text[start:], sliced=sliced)
+        for start, _ in netloc_userinfos(text)
+    ]
+
+
+def version_hits(purl: str, *, sliced: bool = False) -> list[Hit]:
+    """The version of *purl* (:func:`purl_version`) when it is an scp-style
+    address with a password, as written or at a percent-decode depth
+    (``pkg:pypi/foo@alice:pw@h:o/r``)."""
+    head = _PURL_HEAD_END.split(purl, maxsplit=1)[0]
+    for depth, level in enumerate(qualifier_levels(head)[0]):
+        found = purl_version(level)
+        if found is not None and _is_scp(found[1]):
+            return [Hit("scp", found[1], sliced=sliced and depth == 0)]
     return []
-
-
-def purl_qualifiers(purl: str) -> tuple[str, list[str]]:
-    """*purl* as (the part before ``?``, its qualifiers), a ``#`` and what
-    follows it kept in the last qualifier (this module's docstring); no
-    qualifiers when it has no ``?``."""
-    head, mark, rest = purl.partition("?")
-    return head, rest.split("&") if mark else []
-
-
-def qualifier_levels(value: str) -> tuple[list[str], bool]:
-    """*value* as written and after each percent-decode that changes it, at
-    most :data:`PURL_DECODE_ROUNDS`, and whether one more would still
-    change it."""
-    levels = [value]
-    for _ in range(PURL_DECODE_ROUNDS):
-        plain = unquote(levels[-1])
-        if plain == levels[-1]:
-            return levels, False
-        levels.append(plain)
-    return levels, unquote(levels[-1]) != levels[-1]
 
 
 def qualifier_hits(
@@ -454,7 +467,8 @@ def _embedded_hits(text: str, *, scp: bool, account: bool, sliced: bool) -> list
     del scp
     # Each depth of the whole text is read, so a value in it is not decoded
     # again on its own.
-    return _url_hits(text, account=account, decode=False, sliced=sliced)
+    hits = _url_hits(text, account=account, decode=False, sliced=sliced)
+    return hits + _netloc_hits(text, sliced=sliced)
 
 
 def _whole_hits(text: str, *, scp: bool, account: bool, sliced: bool) -> list[Hit]:
@@ -462,7 +476,7 @@ def _whole_hits(text: str, *, scp: bool, account: bool, sliced: bool) -> list[Hi
     start = _purl_start(text, scp=scp)
     if start is not None:
         text = text[start:]
-        hits: list[Hit] = []
+        hits = version_hits(text, sliced=sliced) if scp else []
         for item in purl_qualifiers(text)[1]:
             hits += qualifier_hits(item, scp=scp, account=account, sliced=sliced)
         return hits + subpath_hits(text, scp=scp, account=account, sliced=sliced)

@@ -140,6 +140,8 @@ def test_ordinary_text_is_no_credential(
     fields = ["name", "software_packageVersion", "comment", "statement", "future"]
     if value.startswith(("pkg:", "https://***")):
         fields.append("software_packageUrl")
+    if value.startswith("meet-"):  # a file's name; a version is none
+        fields.remove("software_packageVersion")
     with caplog.at_level(logging.INFO):
         for name in fields:
             check_graph_credentials([{"spdxId": "urn:a", name: value}], _REFUSE)
@@ -181,3 +183,59 @@ def test_a_large_graph_is_read_in_time() -> None:
     start = time.monotonic()
     assert not find_graph_credentials(graph)
     assert time.monotonic() - start < 120
+
+
+_SCP = f"alice:{_SECRET}@h.example:o/r"
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("software_packageVersion", _SCP),
+        ("software_packageUrl", f"pkg:pypi/foo@{_SCP}"),
+        ("software_homePage", f"//u:{_SECRET}@h.example/x"),
+        ("name", f"//u:{_SECRET}@h.example/x"),
+        *(
+            ("comment", f"see https://u:a{mark}{_SECRET}@h.example/x now")
+            for mark in "'\"`<"
+        ),
+    ],
+)
+def test_a_form_only_a_wider_reading_finds_is_refused(
+    field: str, value: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """An scp-style version, a URL with no scheme, a quote in a password."""
+    with caplog.at_level(logging.ERROR), pytest.raises(ValueError):
+        check_graph_credentials([{"spdxId": "urn:a", field: value}], _REFUSE)
+    assert f"/{field}, sha256:" in caplog.text and _SECRET not in caplog.text
+
+
+@pytest.mark.parametrize("field", ["name", "comment", "software_homePage"])
+@pytest.mark.parametrize("name", ["token", "page_token"])
+def test_an_empty_secret_parameter_is_no_credential(field: str, name: str) -> None:
+    for value in (f"https://h.example/x?{name}=", f"https://h.example/?{name}=&a=b"):
+        assert not find_graph_credentials([{"spdxId": "urn:a", field: value}])
+
+
+_LONG = f"https://u:{_SECRET}{'a' * 200}@h.example"
+
+
+@pytest.mark.parametrize(
+    ("text", "name", "found"),
+    [
+        (_LONG, f"{_LONG[:57]}...", True),
+        (f"MIT OR {_LONG}", f"MIT OR {_LONG[:50]}...", True),
+        (f"See {_LONG}", f"See {_LONG[:50]}...", False),  # prose
+        (f"{_LONG}\nMore.", f"{_LONG[:57]}...", False),
+        (_LONG, "Other...", False),
+        (_LONG, _LONG, False),  # its claim states it whole
+        (_LONG, None, False),
+    ],
+    ids=["url", "expression", "prose", "lines", "named", "whole", "unnamed"],
+)
+def test_a_licence_too_long_for_its_name_is_read(
+    text: str, name: str | None, found: bool
+) -> None:
+    element = {"type": "simplelicensing_SimpleLicensingText", "name": name}
+    graph = [{**element, "simplelicensing_licenseText": text}]
+    assert bool(find_graph_credentials(graph)) is found

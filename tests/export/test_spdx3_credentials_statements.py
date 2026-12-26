@@ -366,3 +366,23 @@ def test_a_model_metadata_url_is_refused_end_to_end(
     assert not out.exists() and _SECRET not in caplog.text
     assert caplog.text.count("holds a credential") == 1
     assert "/statement/metadata/source_url" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "found"),
+    [
+        ("license", f"MIT OR {_URL}", True),
+        ("license", f"LicenseRef-{_URL}", True),
+        ("license", f"See {_URL}", False),
+        ("license", f"MIT ORE {_URL}", False),
+        ("description", f"MIT OR {_URL}", False),
+    ],
+)
+def test_a_licence_expression_is_read_by_its_words(
+    field: str, value: str, found: bool
+) -> None:
+    """In its claim and in the comment that states the claim."""
+    claim = {"schema": _SCHEMAS["fields"], "field": {field: {"value": value}}}
+    assert bool(find_graph_credentials([_element(claim)])) is found
+    comment = f"Metadata provenance/2: {field}: Source: a | Value: {value}"
+    assert bool(find_graph_credentials([{"comment": comment}])) is found

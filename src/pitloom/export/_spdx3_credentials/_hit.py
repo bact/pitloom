@@ -17,6 +17,7 @@ from pitloom.core.unkept_params import shown_masked
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import (
     TOKEN_RE,
+    cut_urls,
     find_url_credentials,
     holds_url_credentials,
     without_url_spaces,
@@ -88,6 +89,12 @@ def _may_hold(text: str) -> bool:
     return "@" in text or "=" in text or "%" in text
 
 
+#: A character of a user information, a parameter, an encoding or a display
+#: escape, or one a reader drops: a string with none may hold an access
+#: token's shape only.
+_MARK_RE: Final = re.compile(r"[^ -$&-<>?A-\[\]-~]")
+
+
 def _word_hit(read: str) -> tuple[str, Finding] | None:
     """The first word of *read* with a URL's user information or a parameter
     named like a secret in it, at any percent-decode depth, that is no mask
@@ -95,7 +102,8 @@ def _word_hit(read: str) -> tuple[str, Finding] | None:
     starts, not inside a PURL), and what is found; ``None`` for none."""
     if not _may_hold(read):
         return None
-    for word in _WORD_END_RE.split(without_url_spaces(read)):
+    plain = without_url_spaces(read)
+    for word in (*_WORD_END_RE.split(plain), *cut_urls(plain)):
         if not _may_hold(word):
             continue
         for hit in find_url_credentials(word, scp=False, account=True, embedded=True):
@@ -116,7 +124,8 @@ def _first_hit(read: str, reading: Reading) -> tuple[str, Finding] | None:
             read, scp=reading.scp, account=reading.account, embedded=reading.embedded
         )
     if reading.urls_only:
-        hits = tuple(hit for hit in hits if hit.kind == "secret")
+        kinds = {"secret", "scp"} if reading.scp else {"secret"}
+        hits = tuple(hit for hit in hits if hit.kind in kinds)
     strong = next((hit for hit in hits if not hit.weak), None)
     if strong is not None:
         return read, strong
@@ -135,6 +144,8 @@ def read_hit(value: str, reading: Reading) -> tuple[str, Finding] | None:
     the display escape of a build or a merge runs before this check, as
     text, percent-encoded or in JSON by the property, so a format character
     in front of a scheme or inside a parameter name hides nothing."""
+    if _MARK_RE.search(value) is None and TOKEN_RE.search(value) is None:
+        return None
     weak = None
     for read in dict.fromkeys((value, unescape_display_controls_any(value))):
         found = _first_hit(read, reading)

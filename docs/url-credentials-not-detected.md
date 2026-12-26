@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -26,6 +26,13 @@ are not detected, so keep such credentials out of URLs:
   Conversely, `https://host:?mirror@cdn/x` is found, and a message masks
   `host`: nothing tells a host and an empty port from a user name and an empty
   password. Accept its fingerprint.
+- A password that holds a space (`https://u:a b@host/x`) in a string that is
+  no URL field (a name, a comment, a requirement): white space ends the URL.
+- A `user:password@host:path` address in a comment, a name or a licence
+  expression (`MIT OR u:p@host:o/r`).
+- A licence that states a URL inside a sentence (`See https://u:p@host/x`): it
+  is prose. A licence that is a URL, or an expression with one
+  (`MIT OR https://u:p@host/x`), is found.
 - The no-slash form `https:u:p@host` (a client may read it as a URL).
 - An scp-style address whose user is a bare token (`TOKEN@host:o/r`).
 - A credential in a query value or fragment percent-encoded more than five
