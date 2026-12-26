@@ -494,9 +494,9 @@ and this project adheres to
 - A merge keeps what the later of two packages of one id `contains` ([#931])
 - A merge keeps two versions of a package under one id apart when their digests
   differ, whatever a third SBOM lists ([#931])
-- One byte that is not UTF-8 in an installed dependency's `METADATA` or `RECORD`
-  no longer ends the run; `METADATA`, also a wheel's or an sdist's, is read with
-  U+FFFD and a `WARNING:` ([#933])
+- One byte that is not UTF-8 in an installed dependency's `METADATA` or `RECORD`,
+  or either damaged in a ZIP, no longer ends the run; `METADATA`, also a wheel's
+  or an sdist's, is read with U+FFFD and a `WARNING:` ([#933])
 - A damaged row in an installed dependency's `RECORD` no longer ends the run; one
   that hides a licence file gives a `WARNING:`, `[text-malformed/record]` ([#933])
 - Core Metadata behind a UTF-8 byte-order mark is read; text without any header
@@ -520,6 +520,8 @@ and this project adheres to
   leads to; the name of its target is no longer declared ([#939])
 - A dependency imported from a ZIP archive that holds a licence file no longer
   stops the SBOM; the file has a `[file-unreadable]` `WARNING:` ([#939])
+- A merge keeps apart two licences of one id; a package got the licence of
+  another SBOM ([#941])
 - A mistyped path such as `weights/x.gguf` is refused when the Hugging Face Hub
   gives no usable answer, no longer written as a Hub model of that name ([#000])
 - HTTP 401 and 403 are `[access-denied]` (`<route>.access-denied` in the library),
@@ -662,6 +664,7 @@ and this project adheres to
 [#936]: https://github.com/bact/pitloom/pull/936
 [#937]: https://github.com/bact/pitloom/pull/937
 [#939]: https://github.com/bact/pitloom/pull/939
+[#941]: https://github.com/bact/pitloom/pull/941
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

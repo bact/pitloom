@@ -27,6 +27,7 @@ from typing import Any, Final, NamedTuple
 
 from pitloom.core._models_wheel_types import is_dist_info_path
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.wheel_dist_info import MEMBER_READ_ERRORS
 from pitloom.messages.text import (
     warn_identity_replaced,
     warn_metadata_no_headers,
@@ -51,6 +52,14 @@ _LINE: Final = re.compile(r"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+")
 #: The path, hash and size of a ``RECORD``; more, for a path with a comma that
 #: is not in quotes.
 _COLUMNS: Final = 3
+#: What listing the files of a distribution raises for a damaged ``RECORD``.
+_FILES_ERRORS: Final[tuple[type[Exception], ...]] = (
+    OSError,
+    TypeError,
+    ValueError,
+    csv.Error,
+    *MEMBER_READ_ERRORS,
+)
 #: How the email parser tells a line of the headers from any other.
 _HEADER: Final = re.compile(r"From |[!-9;-~]*:|[ \t]")
 #: A line that may be one whose name did not decode.
@@ -163,12 +172,16 @@ def say_core_metadata(
 
 def _read(dist: Distribution, name: str) -> CoreMetadataText:
     """:func:`decode_core_metadata` of the file *name* of *dist*, no text
-    when it is not there or cannot be opened."""
+    when it is not there or cannot be opened. A member of a ZIP archive on
+    ``sys.path`` that is damaged has no header that can be read."""
     try:
         return _judged(dist.read_text(name) or "", decoded=True)
     except UnicodeDecodeError as exc:
         # The whole file: read_text() decodes it in one piece.
         return decode_core_metadata(bytes(exc.object))
+    except MEMBER_READ_ERRORS as exc:
+        reraise_internal(exc)
+        return CoreMetadataText("", no_headers=True)
 
 
 def distribution_metadata_text(dist: Distribution) -> CoreMetadataText:
@@ -186,9 +199,9 @@ def _rows(text: str) -> tuple[list[list[str]], bool]:
     """The rows of the ``RECORD`` *text*, the path of one :mod:`csv` cannot
     read as it is written, and whether one under a ``.dist-info`` is lost: a
     quote that is never closed takes the rows after it in, up to the field
-    limit of :mod:`csv`."""
+    limit of :mod:`csv` or the end, and its own path is not known."""
     lines = text.splitlines()
-    reader = csv.reader(lines)
+    reader = csv.reader(lines, strict=True)
     rows: list[list[str]] = []
     lost = False
     while True:
@@ -199,7 +212,8 @@ def _rows(text: str) -> tuple[list[list[str]], bool]:
             return rows, lost
         except csv.Error:
             rows.append([lines[start].partition(",")[0]])
-            taken = lines[start + 1 : reader.line_num]
+            own = 0 if lines[start].startswith('"') else 1
+            taken = lines[start + own : reader.line_num]
             lost = lost or any(".dist-info" in line for line in taken)
 
 
@@ -207,11 +221,16 @@ def _names_dist_info(paths: Iterable[object]) -> bool:
     return any(is_dist_info_path(str(path)) for path in paths)
 
 
-def _record(dist: Distribution) -> str:
+def _record(dist: Distribution) -> str | None:
+    """The text of the ``RECORD`` of *dist*; ``None`` for a damaged member of
+    a ZIP archive."""
     try:
         return dist.read_text("RECORD") or ""
     except UnicodeDecodeError as exc:
         return bytes(exc.object).decode("utf-8", errors="replace")
+    except MEMBER_READ_ERRORS as exc:
+        reraise_internal(exc)
+        return None
 
 
 def _is_there(located: Any) -> bool:
@@ -225,7 +244,10 @@ def _is_there(located: Any) -> bool:
 
 def _files_by_row(dist: Distribution) -> tuple[list[PackagePath], bool]:
     """:func:`installed_files`, each row of the ``RECORD`` on its own."""
-    rows, partial = _rows(_record(dist))
+    record = _record(dist)
+    if record is None:
+        return [], True
+    rows, partial = _rows(record)
     found = []
     unread = []
     for row in filter(None, rows):
@@ -233,7 +255,9 @@ def _files_by_row(dist: Distribution) -> tuple[list[PackagePath], bool]:
         path.dist = dist
         if _is_there(path.locate()):
             found.append(path)
-        elif REPLACEMENT in row[0] or len(row) > _COLUMNS:
+        elif REPLACEMENT in row[0]:
+            unread.append(path)
+        if len(row) > _COLUMNS:  # where its path ends is not known
             unread.append(path)
     if _names_dist_info(unread) or (unread and not _names_dist_info(found)):
         partial = True
@@ -247,13 +271,16 @@ def installed_files(dist: Distribution) -> tuple[list[PackagePath], bool]:
     ``.dist-info`` may be missing. A byte that is not UTF-8, a blank line, a
     size that is no number, a path longer than a file may have or one over the
     field limit of :mod:`csv` ends that property in an error; here the other
-    files are still listed."""
+    files are still listed. A quote never closed gives it one long path."""
     try:
         found = list(dist.files or ())
-    except (OSError, TypeError, ValueError, csv.Error) as exc:
+    except _FILES_ERRORS as exc:
         reraise_internal(exc)
         found, partial = _files_by_row(dist)
         if partial:
             return found, True
+    record = _record(dist) or ""
+    if '"' in record and _rows(record)[1]:
+        return found, True
     # A RECORD lists its own .dist-info: one in UTF-16 decodes, with NULs.
-    return found, not _names_dist_info(found) and "\0" in _record(dist)
+    return found, not _names_dist_info(found) and "\0" in record

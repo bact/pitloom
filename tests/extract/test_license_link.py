@@ -28,6 +28,7 @@ import pytest
 from pitloom.__main__ import main
 from pitloom.assemble.spdx3._deps_license_files import dist_license_files
 from pitloom.extract._license_detect import read_license_members
+from pitloom.extract._license_link import link_failures
 from pitloom.extract.project import read_project
 from tests._installed_dependency import INFO, LICENSE, ROUTES, install
 from tests._license_graph import hook_metadata
@@ -73,6 +74,13 @@ def test_each_dangling_licence_file_of_a_project_is_said(
     read(root)
     named = [line(one) for one in ("CITATION.cff", "LICENSE", "LICENSE-MIT")]
     assert sorted(said(caplog)) == sorted([*named, line("COPYING", "loop of links")])
+
+
+def test_a_folder_that_cannot_be_listed_holds_no_link(tmp_path: Path) -> None:
+    """Gone since it was found, or a file by then."""
+    (tmp_path / "file").write_bytes(b"")
+    assert not link_failures(tmp_path / "gone")
+    assert not link_failures(tmp_path / "file")
 
 
 @_needs_link
@@ -237,7 +245,7 @@ def test_a_link_that_a_distribution_lists_is_not_a_file_of_it(
     dist = SimpleNamespace(
         files=[PurePosixPath(INFO, name) for name in names],
         locate_file=lambda entry: site / entry,
-        metadata={"Name": "loomdep"},
+        read_text=lambda name: (site / INFO / name).read_text(encoding="utf-8"),
     )
     found = dist_license_files(dist, names)
     assert [str(one) for one in found] == [f"{INFO}/{name}" for name in names[1:]]

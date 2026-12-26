@@ -175,8 +175,8 @@ def _left_out(path: Path, listed: set[str]) -> tuple[_Problem, str | None] | Non
     says which package it is, else its folder does."""
     block, problem = _headers(path)
     text = block.decode("utf-8", errors="replace")
-    # pipdeptree reads past a byte-order mark too (4.2.23).
-    name = _given_name(text.removeprefix("\ufeff"))
+    # A name on the first line, behind a byte-order mark, is none to pipdeptree.
+    name = _given_name(text)
     if problem is None and (not name.strip() or REPLACEMENT in name):
         problem = _Problem(METADATA_NO_NAME, METADATA_NO_NAME)
     if problem is None:
