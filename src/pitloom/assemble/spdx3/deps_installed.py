@@ -50,6 +50,7 @@ from pitloom.core.core_metadata_text import (
     distribution_metadata_text,
     say_core_metadata,
 )
+from pitloom.core.internal_error import reraise_internal
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
@@ -122,6 +123,11 @@ def get_pkg_metadata(dep_name: str) -> email.message.Message[str, str]:
     return email.message_from_string(read.text)
 
 
+#: What reading an installed version raises for metadata that is damaged, or,
+#: on a later Python, that states none (``KeyError``).
+_VERSION_ERRORS: Final[tuple[type[Exception], ...]] = (KeyError, *MEMBER_READ_ERRORS)
+
+
 def _environment_version(dep_name: str) -> str | None:
     """The version of the installed *dep_name*; ``None`` when it is not
     installed, or its metadata states none or a placeholder."""
@@ -130,7 +136,8 @@ def _environment_version(dep_name: str) -> str | None:
         found = get_package_version(dep_name)
     except PackageNotFoundError:
         return None
-    except (KeyError, *MEMBER_READ_ERRORS):  # KeyError: a later Python, for none
+    except _VERSION_ERRORS as exc:
+        reraise_internal(exc)
         found = None
     if found is None or REPLACEMENT in str(found):  # or behind a byte-order mark
         # Not said here: get_pkg_metadata() reads the same file, and says it.

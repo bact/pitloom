@@ -52,6 +52,14 @@ _LINE: Final = re.compile(r"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+")
 #: The path, hash and size of a ``RECORD``; more, for a path with a comma that
 #: is not in quotes.
 _COLUMNS: Final = 3
+#: What listing the files of a distribution raises for a damaged ``RECORD``.
+_FILES_ERRORS: Final[tuple[type[Exception], ...]] = (
+    OSError,
+    TypeError,
+    ValueError,
+    csv.Error,
+    *MEMBER_READ_ERRORS,
+)
 #: How the email parser tells a line of the headers from any other.
 _HEADER: Final = re.compile(r"From |[!-9;-~]*:|[ \t]")
 #: A line that may be one whose name did not decode.
@@ -266,7 +274,7 @@ def installed_files(dist: Distribution) -> tuple[list[PackagePath], bool]:
     files are still listed. A quote never closed gives it one long path."""
     try:
         found = list(dist.files or ())
-    except (OSError, TypeError, ValueError, csv.Error, *MEMBER_READ_ERRORS) as exc:
+    except _FILES_ERRORS as exc:
         reraise_internal(exc)
         found, partial = _files_by_row(dist)
         if partial:
