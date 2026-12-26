@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -74,6 +74,7 @@ each value whole, but for a placeholder such as `UNKNOWN`.
 
 A merge keeps [a word it does not know](fragments-later-pitloom.md#a-word-of-a-later-pitloom)
 and leaves out [a default it does not know](fragments-later-pitloom.md#a-default-of-a-later-pitloom).
+See also [an earlier one](fragments-later-pitloom.md#an-earlier-pitloom).
 
 ### A field two files state differently
 
@@ -274,7 +275,7 @@ In a project build, fragment envelopes are dropped. The document's
 appropriate, and a second `software_Sbom` rooted at the merged `ai_AIPackage`
 is added, so the wheel ships one connected AI-pipeline graph: the packaged
 training script `generates` the model, which was `trainedOn` datasets that
-trace back via `hasInput` to the raw data.
+trace back via `descendantOf` to the raw data.
 
 A fragment that cannot be merged is left out of the SBOM with one `WARNING:`
 naming it as configured (for `loom merge`, the directory as typed joined with the

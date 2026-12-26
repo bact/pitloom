@@ -152,7 +152,7 @@ def test_the_gguf_dataset_entries(tmp_path: Path) -> None:
         {
             "name": _at("general.dataset.2.name"),
             "version": _at("general.dataset.2.version"),
-            "creator": _at("general.dataset.2.author"),
+            "originated_by": _at("general.dataset.2.author"),
         },
         {"name": _hub_name(listed), "download_url": _at(listed)},
         {"name": _at(listed)},
@@ -230,8 +230,8 @@ def test_the_gguf_dataset_facets(
         ("download_url", _F, _AC, listed, *_ORIGINATOR),
         ("download_url", _F, _AC, listed, *_ORIGINATOR),
     ]
-    assert written(seen, "creator") == [
-        ("creator", _F, _AC, "general.dataset.2.author", *_ORIGINATOR)
+    assert written(seen, "originated_by") == [
+        ("originated_by", _F, _AC, "general.dataset.2.author", *_ORIGINATOR)
     ]
 
 

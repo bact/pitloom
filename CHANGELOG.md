@@ -343,7 +343,7 @@ and this project adheres to
   states is warned of, and refused with `--refuse-url-credentials` ([#923])
 - Its `resolution` and `expansion` say what LicenseID changed in each licence of
   an expression, by its place as written, not in the whole value ([#935])
-- `dependsOn`, `hasOptionalDependency` and `hasInput` are always
+- `dependsOn` and `hasOptionalDependency` are always
   `LifecycleScopedRelationship`; a merge joins one of an older SBOM ([#936])
 - `[license-ambiguous/several-texts]` is a `WARNING:` when the project or model
   has no concluded licence ([#939])
@@ -358,6 +358,10 @@ and this project adheres to
   composed; a Hub model always has an `hf.model_id` claim ([#945])
 - A dependency that states no licence, and whose licence file is unclear, has a
   source outcome that says why none is concluded ([#952])
+- A dataset's creator is its `originatedBy`, not a `publishedBy` relationship;
+  its provenance key is `originated_by`, not `creator` ([#954])
+- A `loom.run` output dataset is `descendantOf` its input datasets; Pitloom
+  writes no `hasInput` ([#954])
 
 ### Fixed
 
@@ -681,6 +685,7 @@ and this project adheres to
 [#950]: https://github.com/bact/pitloom/pull/950
 [#951]: https://github.com/bact/pitloom/pull/951
 [#952]: https://github.com/bact/pitloom/pull/952
+[#954]: https://github.com/bact/pitloom/pull/954
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
