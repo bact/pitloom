@@ -56,9 +56,9 @@ def test_loom_output_dataset_unknown_input_name_warns_and_skips(
         with open(output_file, encoding="utf-8") as f:
             data = json.load(f)
         graph = data["@graph"]
-        has_input = [e for e in graph if e.get("relationshipType") == "hasInput"]
-        assert len(has_input) == 1
-        assert len(has_input[0]["to"]) == 1
+        derived = [e for e in graph if e.get("relationshipType") == "descendantOf"]
+        assert len(derived) == 1
+        assert len(derived[0]["to"]) == 1
 
 
 def test_loom_run_default_comment() -> None:

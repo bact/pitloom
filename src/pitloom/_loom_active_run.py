@@ -408,7 +408,8 @@ class _ActiveRun:
         return input_ids
 
     def _emit_output_input_dataset_relationships(self) -> None:
-        """Emit hasInput relationships between output and input datasets."""
+        """Relate each output dataset to the inputs it was made from: output
+        ``descendantOf`` inputs."""
         if not self.output_datasets:
             return
         all_input_ids = [require_spdx_id(ds) for ds in self.input_datasets]
@@ -430,7 +431,7 @@ class _ActiveRun:
             self._relate(
                 from_id=output_ds.spdxId,
                 to_ids=input_ids,
-                rel_type=spdx3.RelationshipType.hasInput,
+                rel_type=spdx3.RelationshipType.descendantOf,
             )
 
     def finalize(self) -> None:

@@ -124,7 +124,9 @@ def test_the_top_directory_is_the_first_pkg_info_s(tmp_path: Path, kind: str) ->
 @pytest.mark.parametrize(
     "link", [tarfile.SYMTYPE, tarfile.LNKTYPE], ids=["sym", "hard"]
 )
-def test_a_licence_link_member_is_not_read(tmp_path: Path, link: bytes) -> None:
+def test_a_licence_link_member_is_read_as_its_target(
+    tmp_path: Path, link: bytes
+) -> None:
     path = tmp_path / f"{_TOP}.tar.gz"
     with tarfile.open(path, "w:gz") as tf:
         for name, data in (
@@ -138,7 +140,8 @@ def test_a_licence_link_member_is_not_read(tmp_path: Path, link: bytes) -> None:
         info.type = link
         info.linkname = f"{_TOP}/docs/LIC" if link == tarfile.LNKTYPE else "docs/LIC"
         tf.addfile(info)
-    assert read_sdist(path, read_config=False).metadata.license_name is None
+    metadata = read_sdist(path, read_config=False).metadata
+    assert (metadata.license_name or "").strip() == "Apache-2.0"
 
 
 @pytest.mark.parametrize("kind", _KINDS)

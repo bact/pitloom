@@ -7,7 +7,8 @@
 (``metadata`` in :data:`~pitloom.messages.TOPIC_TITLES`): their entries,
 their lines and the helpers that say them.
 
-See also: :mod:`pitloom.messages` (the mechanism) and
+See also: :mod:`pitloom.messages.metadata_no_effect` (what is declared and has no
+effect), :mod:`pitloom.messages` (the mechanism) and
 :mod:`pitloom.messages._topics` (which family is on which page).
 """
 
@@ -29,7 +30,6 @@ from pitloom.messages._installed_package_say import (
 )
 from pitloom.messages._metadata_dynamic import (
     CANDIDATES_LINE,
-    DECLARED_EMPTY_LINE,
     EMBED_PROJECT_LINE,
     INSTALLED_LINE,
     INSTALLED_METADATA_AMBIGUOUS,
@@ -37,26 +37,15 @@ from pitloom.messages._metadata_dynamic import (
     INSTALLED_NAME_UNREAD_LINE,
     INSTALLED_NO_NAME_LINE,
     METADATA_CONFLICT,
-    METADATA_NO_EFFECT,
-    METADATA_NO_EFFECT_EMPTY,
     NO_MARKER_LINE,
     OTHER_NAME_LINE,
     PACKAGE_TWO_STATEMENTS_LINE,
-    PIP_OPTIONS_LINE,
-    POETRY_BACKEND_LINE,
-    POETRY_TABLE_LINE,
     SDIST_MANIFEST_LINE,
     SETUP_CFG_KEPT_LINE,
     SETUP_PY_KEPT_LINE,
     TWO_STATEMENTS_LINE,
 )
 from pitloom.messages._metadata_placeholder import (
-    LICENCE_PASSED_OVER_LINE,
-    LICENCE_PLACEHOLDER_FOR_TEXT_LINE,
-    LICENCE_PLACEHOLDER_LINE,
-    METADATA_NO_EFFECT_NO_LICENSE_NAMED,
-    METADATA_NO_EFFECT_PLACEHOLDER,
-    PACKAGE_LICENCE_PASSED_OVER_LINE,
     PROJECT_VERSION_MISSING,
     VERSION_PLACEHOLDER_LINE,
 )
@@ -92,7 +81,6 @@ from pitloom.messages._metadata_say import relay_coded_warning
 
 __all__ = [
     "CANDIDATES_LINE",
-    "DECLARED_EMPTY_LINE",
     "DIRECTIVE_ATTR_LINE",
     "DIRECTIVE_NOT_FILE_LINE",
     "EMBED_PROJECT_LINE",
@@ -106,9 +94,6 @@ __all__ = [
     "KEYWORD_NOT_LITERAL_LINE",
     "KEYWORD_UNPACKED_LINE",
     "KEYWORD_UNREAD_LINE",
-    "LICENCE_PASSED_OVER_LINE",
-    "LICENCE_PLACEHOLDER_FOR_TEXT_LINE",
-    "LICENCE_PLACEHOLDER_LINE",
     "LISTED_NOT_FOUND_LINE",
     "LISTED_NO_FILE_LINE",
     "METADATA_ABSENT",
@@ -118,10 +103,6 @@ __all__ = [
     "METADATA_MALFORMED",
     "METADATA_NOT_UTF8",
     "METADATA_OVER_CAP",
-    "METADATA_NO_EFFECT",
-    "METADATA_NO_EFFECT_EMPTY",
-    "METADATA_NO_EFFECT_NO_LICENSE_NAMED",
-    "METADATA_NO_EFFECT_PLACEHOLDER",
     "METADATA_NO_NAME",
     "METADATA_REFUSED",
     "METADATA_USE",
@@ -129,12 +110,8 @@ __all__ = [
     "NO_MARKER_LINE",
     "NUMBER_LINE",
     "OTHER_NAME_LINE",
-    "PACKAGE_LICENCE_PASSED_OVER_LINE",
     "PACKAGE_TWO_STATEMENTS_LINE",
-    "PIP_OPTIONS_LINE",
-    "POETRY_BACKEND_LINE",
     "POETRY_NAME_LINE",
-    "POETRY_TABLE_LINE",
     "PROJECT_LINE",
     "PROJECT_NAME_MISSING",
     "PROJECT_NO_NAME_LINE",

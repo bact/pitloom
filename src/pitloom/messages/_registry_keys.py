@@ -104,7 +104,9 @@ REGISTRY_HASH_MISSING: Final = Message(
 
 #: A loom.Run element the registry holds no entry for.
 NOT_FOUND_LINE: Final = registry_line(
-    "WARNING", "%(element_kind)s %(entity)s not found; minting a new spdxId"
+    "INFO",
+    "%(element_kind)s %(entity)s not found; minting a new spdxId",
+    since="0.26.0",
 )
 
 REGISTRY_ENTRY_MISSING: Final = Message(

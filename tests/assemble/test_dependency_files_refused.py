@@ -23,6 +23,7 @@ from unittest.mock import patch
 
 import pytest
 
+from pitloom.assemble import generate_project_sbom
 from pitloom.core.core_metadata_text import installed_files
 from tests._installed_dependency import DEP, INFO, LICENSE, demo_project, install
 from tests._unreadable import refused
@@ -105,3 +106,24 @@ def test_a_list_of_files_that_ends_in_an_error_is_partial(
 
     monkeypatch.setattr(PathDistribution, "read_text", fails)
     assert installed_files(PathDistribution(Path("x-1.dist-info"))) == ([], True)
+
+
+@pytest.mark.parametrize(
+    "fields", ["", f"License-File: {LICENSE}\n"], ids=["bare", "listed"]
+)
+def test_each_project_of_a_process_is_told_of_a_refused_record(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    fields: str,
+) -> None:
+    site = install(tmp_path / "site", fields, {LICENSE: f"{_NOTICE}\n".encode()})
+    monkeypatch.syspath_prepend(site)
+    counts = []
+    for name in ("one", "two"):
+        project = demo_project(tmp_path / name)
+        caplog.clear()
+        with refused(site / INFO / "RECORD", monkeypatch):
+            generate_project_sbom(project, offline=True)
+        counts.append(caplog.text.count("list of installed files: could not"))
+    assert counts == [1, 1]

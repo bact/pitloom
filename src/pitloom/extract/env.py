@@ -15,15 +15,17 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import logging
 import os
 import re
 import subprocess  # nosec B404
 import sys
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from importlib.metadata import PackageNotFoundError
 from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
+from pitloom.core.child_cwd import child_environ, empty_dir
 from pitloom.core.claim.technique_names import TECHNIQUE_INSTALLED_REQUIREMENT_MATCH
 from pitloom.core.core_metadata_text import REPLACEMENT
 from pitloom.core.dependency_claims import DEPENDENCY, environment_version_claim
@@ -45,6 +47,15 @@ from pitloom.messages.dependencies import (
     pipdeptree_not_json,
     pipdeptree_not_run,
     pipdeptree_shape,
+    say_active_environment,
+    warn_search_path_unknown,
+)
+
+log = logging.getLogger(__name__)
+
+#: Where an environment holds its interpreter: a virtual one, a conda one.
+INTERPRETERS = (
+    ("Scripts/python.exe", "python.exe") if os.name == "nt" else ("bin/python",)
 )
 
 #: The root package standing for the environment: no source gives it.
@@ -55,7 +66,7 @@ _ROOT_DESCRIPTION = "Deployed Python environment"
 _PIPDEPTREE = "pipdeptree"
 #: What pipdeptree writes to stderr when it describes the environment of
 #: another interpreter than its own (``VIRTUAL_ENV``, ``CONDA_PREFIX``).
-_RESOLVED = re.compile(rb"^\(resolved python: (.+?)\)\r?$", re.MULTILINE)
+_RESOLVED = re.compile(rb"^\(resolved python: (.+?)\)\r?$", re.MULTILINE | re.DOTALL)
 
 
 class Environment(NamedTuple):
@@ -251,12 +262,57 @@ def _canonical_order(data: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
+def _listing(*options: str) -> subprocess.CompletedProcess[bytes]:
+    """What ``pipdeptree --json`` prints, given *options*."""
+    try:
+        with empty_dir() as cwd:
+            result = subprocess.run(
+                [sys.executable, "-m", "pipdeptree", "--json", *options],
+                capture_output=True,
+                check=True,
+                cwd=cwd,
+                # It writes the interpreter's path in the locale's encoding.
+                env={**child_environ(), "PYTHONIOENCODING": "utf-8"},
+            )  # nosec B603
+    except subprocess.CalledProcessError as e:
+        # The last stderr line names the cause (e.g. "No module named pipdeptree").
+        raise pipdeptree_exited(e.returncode, _last_line(e.stderr)) from e
+    except OSError as e:
+        raise pipdeptree_not_run(e) from e
+    return result
+
+
+def _is_own(python: str) -> bool:
+    """Whether the interpreter *python* is of the environment Pitloom runs in,
+    told by its directory: the interpreters of two are links to one file when
+    one Python made both."""
+    own, other = (
+        os.path.normcase(os.path.realpath(os.path.dirname(one)))
+        for one in (sys.executable, python)
+    )
+    return own == other
+
+
+def _active_python() -> str | None:
+    """The interpreter of the active environment, found as ``pipdeptree`` does,
+    for one that does not name the interpreter it took (4.2.3 and 4.2.23 do
+    whenever an environment is active)."""
+    for variable in ("VIRTUAL_ENV", "CONDA_PREFIX"):
+        folder = os.environ.get(variable)
+        for inner in INTERPRETERS:
+            if folder and os.path.isfile(python := os.path.join(folder, inner)):
+                return os.path.abspath(python)
+    return None
+
+
 def read_environment() -> Environment:
     """Extract metadata for the deployed environment using pipdeptree.
 
     Runs ``pipdeptree --json``, which lists every installed package once
     with its direct dependencies; ``--json-tree``'s nested shape is not
-    accepted.
+    accepted. It decides which environment that is, and names its interpreter;
+    when it names none and another environment is active, it is run again and
+    told to take that one, so that the list and the interpreter are of one.
 
     A package with a blank name (pipdeptree lists one whose ``Name:`` is
     empty), or one that holds U+FFFD, is taken out: nothing can be stated of
@@ -268,17 +324,14 @@ def read_environment() -> Environment:
             output is not the expected ``--json`` list
             (``environment-unreadable``, a :class:`RuntimeError`).
     """
-    try:
-        result = subprocess.run(
-            [sys.executable, "-m", "pipdeptree", "--json"],
-            capture_output=True,
-            check=True,
-        )  # nosec B603
-    except subprocess.CalledProcessError as e:
-        # The last stderr line names the cause (e.g. "No module named pipdeptree").
-        raise pipdeptree_exited(e.returncode, _last_line(e.stderr)) from e
-    except OSError as e:
-        raise pipdeptree_not_run(e) from e
+    result = _listing()
+    other = _RESOLVED.search(result.stderr or b"")
+    if other:
+        python = other[1].decode(errors="surrogateescape")
+    else:
+        python = _active_python() or sys.executable
+        if not _is_own(python):
+            result = _listing("--python", python)
     try:
         # Bytes in: json.loads detects the encoding and skips a UTF-8 BOM.
         raw = json.loads(result.stdout)
@@ -290,8 +343,6 @@ def read_environment() -> Environment:
     nodes = _validated_node_list(raw)
     named = [one for one in nodes if _names_one(one)]
     tree = _canonical_order([_stated(one) for one in named])
-    other = _RESOLVED.search(result.stderr or b"")
-    python = os.fsdecode(other[1]) if other else sys.executable
 
     # Create a synthetic root package representing the environment
     metadata = ProjectMetadata(name=_ROOT_NAME, version=_ROOT_VERSION)
@@ -314,3 +365,20 @@ def read_environment() -> Environment:
         unnamed=_keys(one for one in nodes if not _names_one(one)),
         unversioned=_keys(one for one in named if not _states_version(one)),
     )
+
+
+def packages_path(
+    environment: Environment, folders: Sequence[str]
+) -> Sequence[str] | None:
+    """Where the packages of *environment* are looked up
+    (:func:`~pitloom.core.installed_packages.installed_packages_on`), so that
+    what is said of each is of the one ``pipdeptree`` listed: ``None`` for the
+    environment Pitloom runs in, else *folders*, the search path of its
+    interpreter, with one ``INFO:`` that it is another, and a ``WARNING:`` when
+    there is none."""
+    if _is_own(environment.python):
+        return None
+    say_active_environment(log, python=environment.python)
+    if not folders:
+        warn_search_path_unknown(log, python=environment.python)
+    return folders

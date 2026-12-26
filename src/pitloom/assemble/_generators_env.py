@@ -27,10 +27,15 @@ from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.document import DocumentModel
 from pitloom.core.inert_options import ENV
+from pitloom.core.installed_packages import installed_packages_on
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.run_route import run_settings_of
-from pitloom.extract.env import read_environment
-from pitloom.extract.env_left_out import packages_left_out, say_versions_left_out
+from pitloom.extract.env import packages_path, read_environment
+from pitloom.extract.env_left_out import (
+    packages_left_out,
+    say_versions_left_out,
+    search_path,
+)
 from pitloom.id_registry import IdRegistry, resolve_registry
 from pitloom.logging_config import configure_logging
 
@@ -54,7 +59,9 @@ def generate_env_sbom(
     pitloom_config: PitloomConfig | None = None,
     credentials: CredentialPolicy | None = None,
 ) -> str:
-    """Generate a Deployed SPDX 3 SBOM for the current installed environment.
+    """Generate a Deployed SPDX 3 SBOM for the current installed environment:
+    the active one (``VIRTUAL_ENV``, else ``CONDA_PREFIX``), as ``pipdeptree``
+    finds it, else the one Pitloom runs in.
 
     Settings and the registry resolve exactly as
     :func:`~pitloom.assemble.generate_wheel_sbom` describes: arguments, then
@@ -104,29 +111,30 @@ def generate_env_sbom(
         refuse_credentials=cfg.credential_policy.refuse,
     )
     environment = read_environment()
+    folders = search_path(environment.python)
+    path = packages_path(environment, folders)
 
     doc = DocumentModel(
         project=environment.metadata,
         creation_metadata=creation_metadata or cfg.used_creation_metadata(),
         ai_models=[],
     )
-    left_out = packages_left_out(
-        environment.tree, environment.python, environment.unnamed
-    )
-    say_versions_left_out(environment.unversioned)
-    exporter = build_deployed(
-        doc,
-        env_tree=environment.tree,
-        left_out=left_out,
-        registry=resolved_registry,
-        **cfg.assemble_options,
-        run_settings=run_settings_of(
-            cfg,
-            ENV,
-            has_registry=resolved_registry is not None,
-            build_options=None,
-        ),
-    )
+    left_out = packages_left_out(environment.tree, folders, environment.unnamed)
+    with installed_packages_on(path):
+        say_versions_left_out(environment.unversioned)
+        exporter = build_deployed(
+            doc,
+            env_tree=environment.tree,
+            left_out=left_out,
+            registry=resolved_registry,
+            **cfg.assemble_options,
+            run_settings=run_settings_of(
+                cfg,
+                ENV,
+                has_registry=resolved_registry is not None,
+                build_options=None,
+            ),
+        )
 
     # Before the registry is written: a refused SBOM leaves it unchanged.
     sbom_json = exporter.to_json(

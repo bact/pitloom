@@ -343,7 +343,7 @@ and this project adheres to
   states is warned of, and refused with `--refuse-url-credentials` ([#923])
 - Its `resolution` and `expansion` say what LicenseID changed in each licence of
   an expression, by its place as written, not in the whole value ([#935])
-- `dependsOn`, `hasOptionalDependency` and `hasInput` are always
+- `dependsOn` and `hasOptionalDependency` are always
   `LifecycleScopedRelationship`; a merge joins one of an older SBOM ([#936])
 - `[license-ambiguous/several-texts]` is a `WARNING:` when the project or model
   has no concluded licence ([#939])
@@ -356,6 +356,14 @@ and this project adheres to
   classifier names ([#939])
 - A run record says once how the package URLs and Hub model pages of an SBOM are
   composed; a Hub model always has an `hf.model_id` claim ([#945])
+- A dependency that states no licence, and whose licence file is unclear, has a
+  source outcome that says why none is concluded ([#952])
+- A dataset's creator is its `originatedBy`, not a `publishedBy` relationship;
+  its provenance key is `originated_by`, not `creator` ([#954])
+- A `loom.run` output dataset is `descendantOf` its input datasets; Pitloom
+  writes no `hasInput` ([#954])
+- `git-link-unsafe` and `release-unpinned/yanked` are a `WARNING:`, no longer an
+  `INFO:`; `registry-entry-missing` is an `INFO:`, no longer a `WARNING:` ([#956])
 
 ### Fixed
 
@@ -535,6 +543,19 @@ and this project adheres to
   other files), a source outcome for the file and a document id of its own ([#950])
 - A Hub API answer that could not be read leaves a source outcome ([#950])
 - A Hub file's redirect to its own storage is no longer said (`[url-moved]`) ([#950])
+- `loom env` with another environment active reads each package's licence, author
+  and files there, not in Pitloom's own; an `INFO:` line says so ([#951])
+- A `license_name` that a script sets on metadata it read, and that is not used, has
+  a `WARNING:`; lines about such a value name the script ([#952])
+- A `LICENSE` of a tar sdist that is a link is read as the member it leads to; it
+  was left out, and no line said so ([#952])
+- `loom env`, a Git URL and the Action no longer run a Python module, or a
+  program Git settings name, of the current directory (unless it is named in
+  full in `PYTHONPATH`) ([#955])
+- `loom verify-wheel` no longer ends in `OK` after a `WARNING:`: it counts the
+  wheels warned of ([#956])
+- The line of an unknown build backend names it as declared, not its first part;
+  `loom merge` says what to do about a reference to nothing, for a merge ([#956])
 - A named file or folder that is refused, a Hatchling project's `src` too, is
   `[file-unreadable]` or `[dir-unlistable]`, not an errno ([#000])
 - An installed dependency with a file or folder that is refused no longer stops
@@ -692,6 +713,11 @@ and this project adheres to
 [#941]: https://github.com/bact/pitloom/pull/941
 [#945]: https://github.com/bact/pitloom/pull/945
 [#950]: https://github.com/bact/pitloom/pull/950
+[#951]: https://github.com/bact/pitloom/pull/951
+[#952]: https://github.com/bact/pitloom/pull/952
+[#954]: https://github.com/bact/pitloom/pull/954
+[#955]: https://github.com/bact/pitloom/pull/955
+[#956]: https://github.com/bact/pitloom/pull/956
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

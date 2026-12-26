@@ -17,6 +17,7 @@ meta-tests).
 from __future__ import annotations
 
 import json
+from email.message import Message
 from pathlib import Path
 from typing import NoReturn
 
@@ -26,7 +27,9 @@ from packaging.requirements import Requirement
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3 import _dep_scope
+from pitloom.assemble.spdx3._deps_license_files import DistLicences, dist_licences
 from pitloom.core import _extra_expansion, extra_gate, pep508
+from pitloom.core.installed_packages import installed_packages_on
 from pitloom.core.pep440 import MAX_VERSION_NUMBER_DIGITS
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.lock import apply_locked_dependencies
@@ -396,6 +399,28 @@ _OTHER_CASES = [
         code="parameter-count-invalid",
     ),
 ]
+
+
+def _listed_not_there(env: Env) -> Outcome:
+    """A package of another environment that is not found there."""
+
+    def look() -> dict[str, str]:
+        with installed_packages_on([str(env.tmp)]):
+            assert dist_licences("acme", Message(), None, "x") == DistLicences()
+        return {}
+
+    return call(env, look)
+
+
+_OTHER_CASES.append(
+    Case(
+        "PackageNotFoundError",
+        ("importlib.metadata", "PackageNotFoundError"),
+        ("src/pitloom/core/installed_packages.py", "installed_distribution"),
+        "signal",
+        _listed_not_there,
+    )
+)
 
 
 CASES = [*_ARGPARSE_CASES, *_REQUIREMENT_CASES, *_GATE_CASES, *_OTHER_CASES]

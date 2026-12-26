@@ -244,11 +244,19 @@ REFERENCES_LINE: Final = Line(
     f"document; {_REGENERATE}",
     since="0.26.0",
 )
+#: The same of ``loom merge``, which has no base SBOM to generate again.
+MERGE_REFERENCES_LINE: Final = Line(
+    level="ERROR",
+    template="%(number)s reference(s) to elements not in the merged "
+    "document; add or repair the file that holds them, or take out the "
+    "one that names them",
+    since="0.26.0",
+)
 
 REFERENCE_NOT_FOUND: Final = Message(
     code="reference-not-found",
     condition="not-found",
-    lines=(REFERENCE_LINE, REFERENCES_LINE),
+    lines=(REFERENCE_LINE, REFERENCES_LINE, MERGE_REFERENCES_LINE),
     summary="After the fragments merged, an element of the merged document "
     "names an element that is neither in it nor declared external (an "
     "import of its SpdxDocument): a relationship's from or to, an "
@@ -266,7 +274,10 @@ REFERENCE_NOT_FOUND: Final = Message(
     effect="not-written",
     actor="user",
     advice="Tell the user which references name nothing, as the WARNING "
-    "lines say. They take the fragment out of [tool.pitloom.fragment] "
+    "lines say. For 'loom merge', they add the file that holds the elements "
+    "to the directory, or take out or correct the one that names them; the "
+    "rest is for a project's or a wheel's SBOM. They take the "
+    "fragment out of [tool.pitloom.fragment] "
     "(the base cannot be generated with it), regenerate the base SBOM, run "
     "the enrichment again against it, and merge again; the same merge run "
     "again fails the same way. For a wheel, also one "

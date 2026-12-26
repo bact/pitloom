@@ -56,7 +56,7 @@ from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.url_masking import URL_AS_PATH_RE
 from pitloom.core.value_strength import LICENCE_NOASSERTION
 from pitloom.enrich.readme import DATASET_CARD
-from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
+from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.dataset import read_croissant, read_dataset_card
 from pitloom.extract.dataset.licence import dataset_licence
 from pitloom.messages import emit
@@ -252,7 +252,7 @@ def write_metadata(
     *,
     preprocessing_declared: bool = False,
 ) -> tuple[dict[str, str], list[tuple[str, spdx3.Element]]]:
-    """Write *meta* onto *package* (its fields, a ``publishedBy`` creator,
+    """Write *meta* onto *package* (its fields, its creator as ``originatedBy``,
     a declared licence); return the provenance of what was written, for the
     package's one provenance record, and the elements holding the sources'
     text, labelled for :func:`escape_display_text`. With
@@ -275,9 +275,7 @@ def write_metadata(
             # The name cap, naming the dataset whose creator name it cut.
             cap = dataclasses.replace(MODEL_NAME_CAP, subject="DATASET")
             warn_over_cap(log, cap, meta.name, "dataset creator name cut")
-        elements += add_dataset_creator_agent(
-            require_spdx_id(package), creator, *context, doc.exporter
-        )
+        elements += add_dataset_creator_agent(package, creator, context, doc.exporter)
     elements += add_dataset_license(package, meta, context, doc.exporter)
     return meta.provenance, elements
 

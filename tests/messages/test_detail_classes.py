@@ -391,7 +391,7 @@ def test_each_class_name_has_one_definition_in_src() -> None:
                 found[node.name].append(file)
     expected = {name: int(owner == "pitloom") for name, owner in owners.items()}
     assert {name: len(files) for name, files in found.items()} == expected, found
-    assert set(owners.values()) == {"pitloom", "packaging"}
+    assert set(owners.values()) == {"pitloom", "packaging", "importlib"}
 
 
 def test_each_case_names_the_class_defined_under_its_name() -> None:

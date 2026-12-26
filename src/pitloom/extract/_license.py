@@ -73,7 +73,7 @@ from pitloom.extract._license_text_match import read_license_text, say_reading
 from pitloom.extract._licenseid_tool import with_tool
 from pitloom.extract.copyright_notices import apply_in_package_copyright
 from pitloom.messages import emit
-from pitloom.messages.metadata import METADATA_NO_EFFECT_PLACEHOLDER
+from pitloom.messages.metadata_no_effect import METADATA_NO_EFFECT_PLACEHOLDER
 
 log = logging.getLogger(__name__)
 

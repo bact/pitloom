@@ -256,7 +256,9 @@ def test_the_current_directory_is_of_no_finder(
     """``os.listdir(None)`` lists it."""
     install(tmp_path, "", {})
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(env_left_out, "distribution", lambda _name: _Placed(None))
+    monkeypatch.setattr(
+        env_left_out, "installed_distribution", lambda _name: _Placed(None)
+    )
     with refused(tmp_path / INFO, monkeypatch):
         assert ask(DEP) is None
 

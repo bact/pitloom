@@ -33,7 +33,7 @@ At most 32 licence files of a package are read, the bare names first; links that
 lead to nothing count too, after the files. The rest
 are counted in one `WARNING:` ([`over-cap`](message-codes-files.md#over-cap)).
 A licence file that is a link is read as the file it leads to, in the project or
-in a `.zip` sdist; one of a tar sdist that leads to a member is not read.
+in an sdist.
 
 ## What is said of each file
 

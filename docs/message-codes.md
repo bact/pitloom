@@ -77,11 +77,13 @@ the table of prefixes.
 - [Project metadata](message-codes-metadata.md): `installed-metadata-ambiguous`,
   `installed-metadata-unusable`, `installed-metadata-unusable/package`,
   `metadata-conflict`, `metadata-invalid`, `metadata-invalid/kept`,
-  `metadata-malformed`, `metadata-no-effect`, `metadata-no-effect/empty`,
-  `metadata-no-effect/no-license-named`, `metadata-no-effect/placeholder`,
-  `project-name-missing`, `project-version-missing`
+  `metadata-malformed`, `project-name-missing`, `project-version-missing`
 - [Dynamic project fields](message-codes-dynamic-fields.md):
   `dynamic-field-needs-build`, `dynamic-field-unusable`
+- [Metadata with no effect](message-codes-metadata-no-effect.md):
+  `metadata-no-effect`, `metadata-no-effect/caller-license`,
+  `metadata-no-effect/empty`, `metadata-no-effect/no-license-named`,
+  `metadata-no-effect/placeholder`
 - [Authors](message-codes-authors.md): `author-ambiguous`, `author-invalid`,
   `project-unreadable`
 - [File discovery](message-codes-file-discovery.md): `file-discovery-conflict`,
@@ -107,8 +109,9 @@ the table of prefixes.
   `lock-file-malformed`, `lock-file-unusable`, `lock-file-wrong-format`
 - [Dependencies](message-codes-dependencies.md): `dependency-name-ambiguous`,
   `dependency-pin-conflict`, `dependency-pin-conflict/marker`,
-  `dependency-pin-conflict/placeholder`, `environment-unreadable`,
-  `environment-unreadable/package`, `extra-gate-ambiguous`,
+  `dependency-pin-conflict/placeholder`, `environment-ambiguous`,
+  `environment-unreadable`, `environment-unreadable/package`,
+  `environment-unreadable/search-path`, `extra-gate-ambiguous`,
   `extra-gate-unusable`, `requirement-invalid`, `requirement-unusable`
 - [PyPI](message-codes-pypi.md): `digest-invalid`, `file-ambiguous`,
   `pypi-response-invalid`, `pypi-url-invalid`, `pypi-url-unusable`,

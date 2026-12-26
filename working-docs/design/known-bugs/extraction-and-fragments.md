@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -77,13 +77,10 @@ the one list.
 - [ ] **Installed-dependency `METADATA` is read unlike a wheel's (S).**
   `deps_installed.get_pkg_metadata` reads text through `importlib.metadata`
   (newlines translated): a CRLF `METADATA` gives a licence text without CR,
-  unlike a wheel's. The bytes need a public route.
-- [ ] **`loom env` states Pitloom's own copy of a package's metadata for
-  another environment (M, needs a decision).** With `VIRTUAL_ENV` or
-  `CONDA_PREFIX` set, pipdeptree describes that environment, and licence,
-  authors and description still come from the interpreter that runs Pitloom:
-  none, or another release's. Decide: read the described environment, or
-  describe Pitloom's own (`--python`).
+  unlike a wheel's. No metadata file at all stays silent for a project's
+  dependency. The bytes need a public route.
+- [ ] **An empty `dist-info` left by an interrupted install hides the real one
+  (V).** pipdeptree passes over it; the details are looked up in it, and lost.
 - [ ] **numpy licence text keeps one extra leading space per line (S).**
   meson-python folds `License:` with 9 spaces; `_unfolded` strips 8.
   Whitespace-only lines are blank on every surface since #286. Stripping a writer's whole fold width needs telling it from the
@@ -378,6 +375,9 @@ release ships.
 
 ### Fixed, P2: 0.21.0 and later
 
+- [x] **`loom env` stated Pitloom's own copy of a package's metadata for
+  another environment (M).** Fixed in #951: the active one is read, with one
+  `INFO:`.
 - [x] **A direct-URL dependency is looked up on PyPI by name (S-M).**
   `foo @ git+...` picked up the licence, supplier and hash of whatever
   PyPI project shares its name, possibly a different package. Fixed by
