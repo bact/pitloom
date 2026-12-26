@@ -20,7 +20,7 @@ values pages.
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`license-expression-invalid`](#license-expression-invalid) | WARNING | A licence value that looks like an SPDX license expression (an operator or a parenthesis, and a word LicenseID reads as a licence id), or any value in a field that holds an expression only (PEP 639 project.license, Core Metadata License-Expression, a file's SPDX-License-Identifier tag, GGUF general.license, a PyPI record's license_expression), names no licence LicenseID knows: an operand not on the SPDX License List (Acme-Terms, MIT OR Foo, Apache-2.0 WITH Bar, a WITH with no exception after it, read as a name), or, in a field that holds an expression only, a value on more than one line or longer than 200 characters (a licence text). The reason in brackets says which. | 0.25.0 |
-| [`license-expression-invalid/resolved`](#license-expression-invalidresolved) | INFO | A declared licence value is not an SPDX license expression as written, and LicenseID reads one in it beyond a change of form: a re-spelt id (Apache2), a listed licence name (MIT License), a licence URL, a separator (MIT/Apache-2.0), a stated "or later", a deprecated id reached by a re-spelling (GPLv3). The steps in brackets are LicenseID's. A change of form only (case, spacing, a + written as -or-later) is said at DEBUG, with no code. | 0.25.0 |
+| [`license-expression-invalid/resolved`](#license-expression-invalidresolved) | INFO | A declared licence value is not an SPDX license expression as written, and LicenseID reads one in it beyond a change of form: a re-spelt id (Apache2), a listed licence name (MIT License), a licence URL, a separator (MIT/Apache-2.0), a stated "or later", a deprecated id reached by a re-spelling (GPLv3). The steps in brackets are LicenseID's. A change of form only (case, spacing, a + written as -or-later) is said at DEBUG, with no code. The name of a License :: classifier is not said: its licence is what the classifier means. | 0.25.0 |
 | [`license-expression-malformed`](#license-expression-malformed) | WARNING | A licence value that looks like an SPDX license expression (an operator or a parenthesis, and a word LicenseID reads as a licence id), or any value in a field that holds an expression only (PEP 639 project.license, Core Metadata License-Expression, a file's SPDX-License-Identifier tag, GGUF general.license, a PyPI record's license_expression), has a syntax LicenseID cannot parse: an operator with no operand on one side (MIT OR), a parenthesis without its match. The reason in brackets is LicenseID's. | 0.25.0 |
 
 ### `license-expression-invalid`
@@ -61,6 +61,8 @@ values pages.
   (MIT/Apache-2.0), a stated "or later", a deprecated id reached by a
   re-spelling (GPLv3). The steps in brackets are LicenseID's. A change of form
   only (case, spacing, a + written as -or-later) is said at DEBUG, with no code.
+  The name of a License :: classifier is not said: its licence is what the
+  classifier means.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Read the value as that expression. When it is the licence the
   package states (not a classifier set that an earlier field beats), the SBOM

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-05
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -193,6 +193,10 @@ a scratch script, before on `main` 45710c62 and after on this tree:
 Run again as a trial of the sweep harness, with the sdist
 roots:
 [licence-statements-typed-measure.md](licence-statements-typed-measure.md).
+
+Ruled 2026-12-25 (F3 of the message review): a part of the Apache 2.0 notice
+that LicenseID tells is of that licence (its first sentence) declares it as the
+whole notice does. The result stays; `docs/licence-decision-rules.md` says so.
 
 Not done here: the custom text and its second condition; the pointer
 file as a `parsed` statement; the record of a source read with no

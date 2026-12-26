@@ -49,6 +49,43 @@ class SymlinkLoopError(OSError):
         super().__init__(errno.ELOOP, os.strerror(errno.ELOOP))
 
 
+class UnreadLinkError(OSError):
+    """The path to read is a link (symbolic, or hard in an archive) that leads
+    to no file, which every system reports in words of its own, some as of a
+    path that is absent. Raise one of its subclasses."""
+
+    reason = "unread link"
+
+    def __init__(self) -> None:
+        super().__init__(None, self.reason)
+
+
+class DanglingLinkError(UnreadLinkError):
+    """The link leads to nothing."""
+
+    reason = "dangling link"
+
+
+class LinkLoopError(UnreadLinkError):
+    """The link leads through a loop, or through too many links."""
+
+    reason = "loop of links"
+
+
+class LinkTooLongError(UnreadLinkError):
+    """The target of the link is longer than a path is."""
+
+    reason = "link target too long"
+
+
+class NotOnDiskError(OSError):
+    """The file to read is not one of the file system (a package imported from
+    a ZIP archive)."""
+
+    def __init__(self) -> None:
+        super().__init__(None, "not a file on disk")
+
+
 class OutsideRootError(OSError):
     """The file to read is outside the directory it must be in, or is not
     the file its path resolved to when it was checked."""

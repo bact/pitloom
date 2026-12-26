@@ -50,8 +50,12 @@ statement, read alone; a licence file that a manifest's `file` table or a
 licence concluded names the rule in `Rule`. Metadata and one
 of those files that state licences that differ are a `conflict` too, with a
 `WARNING:` that names the first such file
-([`license-conflict/license-file`](message-codes-licences.md#license-conflictlicense-file));
-a dependency's line names the package:
+([`license-conflict/license-file`](message-codes-licence-conflicts.md#license-conflictlicense-file));
+a dependency's line names the package. When the metadata differs from none of
+them, the line names the first two files that differ from each other, but for two
+cases: the `COPYING.LESSER` (LGPL) and `COPYING` (GPL) of one package, as the
+LGPL 3.0 adds to the GPL (still a `conflict`: none is concluded), and two files
+whose licences a `license-ambiguous` line named:
 
 | What is stated | Declared | Concluded | `Rule` |
 | --- | --- | --- | --- |
@@ -66,7 +70,7 @@ a dependency's line names the package:
 | `Proprietary`, alone in its field, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
 | `GPL`, which names licences but no one SPDX licence, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
 | `MIT` as free text, and the `Apache Software License` classifier | `MIT` | none, with a `conflict` and a `WARNING:` | |
-| `MIT` as an SPDX license expression, and that classifier | `MIT` | `MIT`, with a `conflict` and a `WARNING:` ([`license-conflict`](message-codes-licences.md#license-conflict)) | `sole-statement` |
+| `MIT` as an SPDX license expression, and that classifier | `MIT` | `MIT`, with a `conflict` and a `WARNING:` ([`license-conflict`](message-codes-licence-conflicts.md#license-conflict)) | `sole-statement` |
 | `Proprietary` alone | it, as licence text | none | |
 | `see LICENSE`, and the `MIT License` classifier | `MIT` | `MIT`; the same `INFO:` | `sole-statement` |
 | `MIT OR Foo-1.0`, a broken expression, and an MIT `LICENSE` | both, the first as licence text with a `WARNING:` | none, with a `conflict` and a `WARNING:` | |
@@ -157,10 +161,12 @@ concluded, though it names each of them.
 and PyPI's `license_expression`, when the value reads as an expression (a
 licence name read as its id, `MIT License`, too). The
 expression is declared and concluded. When classifiers name a licence that it
-does not, or that Pitloom cannot tell is the same (`LicenseRef-Acme` beside
-`Apache Software License`), a `WARNING:`
-([`license-conflict`](message-codes-licences.md#license-conflict)) says so and
-the claim of the licence concluded names them in `Note`. An expression
+does not, a `WARNING:`
+([`license-conflict`](message-codes-licence-conflicts.md#license-conflict)) names the
+expression and those classifiers. When they name it without its exception, or
+Pitloom cannot tell whether it is the same (`LicenseRef-Acme` beside
+`Apache Software License`), the `WARNING:` says only that both state a licence.
+In each case the claim of the licence concluded names them in `Note`. An expression
 that differs from a licence file, or from another source's licence field, is a
 conflict as any other. A `License` text that holds a licence of its own
 (`MIT OR LicenseRef-Acme`) is declared and concluded with the same `WARNING:`
@@ -235,6 +241,7 @@ from what its installed copy states:
 | colorama: `BSD License`, a BSD-3-Clause file | both | `BSD-3-Clause` | `narrowed` |
 | mccabe: `Expat license`, the `MIT License` classifier, an MIT file | `MIT` | `MIT`; an `INFO:` names the value passed over | `statements-agree` |
 | `MIT License` and `Apache-2.0` in two headers | the first | none, with a `conflict` and a `WARNING:` | |
+| nothing, a GPL-3.0 `LICENSE-GPL` and an MIT `LICENSE-MIT` | both | none, with a `conflict` and a `WARNING:`; `project.license = "MIT OR GPL-3.0-or-later"` states what applies | |
 | ply: `BSD`, no file | it, as licence text | none | |
 
 A dependency that states no licence, or only `NOASSERTION`/`UNKNOWN`, and a
@@ -310,8 +317,8 @@ every licence file of a project or a dependency is read.
 | --- | --- | --- |
 | The file holds the whole texts of several licences (numpy's `LICENSE.txt`: BSD-3-Clause, BSD-3-Clause-Open-MPI and GPL-3.0), stated or not | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | no: a later file would name one licence of several |
 | A notice of the licence ranked first beside the whole text of another licence (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text), stated or not; when the other text ranks first, the rules above decide as for that text (BSD-3-Clause: `single-text`; GPL 2.0: `variant-default`), and its score can fall under the gate (the notice before the MIT text: 0.845, no licence) | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | no |
-| A notice or fragment, and nothing stated agrees with it (none stated, another stated, or a name read as no id) | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | yes |
-| Two texts ranked first alike (a tie), and nothing stated picks one, or the file is only a fragment of the one stated (the two-sentence Apache 2.0 grant ties `Apache-2.0` and `FSL-1.1-ALv2`) | as below | yes |
+| A notice or fragment, and nothing stated agrees with it; for a project or a dependency, one that is [not the whole file](#worked-examples) (none stated, another stated, or a name read as no id) | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | yes |
+| Two texts ranked first alike (a tie), and nothing stated picks one, or the file is only a fragment of the one stated (for a Hub model, the two-sentence Apache 2.0 grant ties `Apache-2.0` and `FSL-1.1-ALv2`) | as below | yes |
 | The score ranked first is below 0.85 | as below | yes |
 | The text is under 100 characters | as below | yes |
 
@@ -392,8 +399,15 @@ A project's `LICENSE` holds only the Apache 2.0 notice, after the
 copyright lines:
 
 - the whole notice declares `Apache-2.0`, whatever else is stated;
-- a file that holds only a part of the notice, or more than it, declares
-  nothing. It is said unless the licence it names is concluded:
+- so does a part of it, word for word and with no gap, that LicenseID tells
+  is of that licence: its first sentence, alone or with the one that gives the
+  address. Its first line alone (under 100 characters) and its last sentences,
+  which do not name the licence, declare no Apache-2.0;
+- a text of under 30 words is matched by the licence's name in it, so the
+  first sentence declares `Apache-2.0` with a few other words beside it too;
+- any other file that holds more, even three words beside the whole notice, or
+  sentences of it with a gap between them, declares nothing. It is said unless
+  the licence it names is concluded:
 
   ```text
   INFO: FILE=LICENSE: only a notice or fragment of Apache-2.0; not concluded without a stated licence that agrees [license-ambiguous/notice]
@@ -413,7 +427,7 @@ BSD-3-Clause text:
   whatever else is stated:
 
   ```text
-  INFO: FILE=LICENSE: holds several licences (Apache-2.0, BSD-3-Clause); none concluded from it [license-ambiguous/several-texts]
+  WARNING: FILE=LICENSE: holds several licences (Apache-2.0, BSD-3-Clause); none concluded from it [license-ambiguous/several-texts]
   ```
 
 - the declared licence is what the project states (`Apache-2.0 AND
