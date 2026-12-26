@@ -359,9 +359,9 @@ and this project adheres to
 - A dependency that states no licence, and whose licence file is unclear, has a
   source outcome that says why none is concluded ([#952])
 - A dataset's creator is its `originatedBy`, not a `publishedBy` relationship;
-  its provenance key is `originated_by`, not `creator` ([#000])
+  its provenance key is `originated_by`, not `creator` ([#954])
 - A `loom.run` output dataset is `descendantOf` its input datasets; Pitloom
-  writes no `hasInput` ([#000])
+  writes no `hasInput` ([#954])
 
 ### Fixed
 
@@ -685,7 +685,7 @@ and this project adheres to
 [#950]: https://github.com/bact/pitloom/pull/950
 [#951]: https://github.com/bact/pitloom/pull/951
 [#952]: https://github.com/bact/pitloom/pull/952
-[#000]: https://github.com/bact/pitloom/pull/000
+[#954]: https://github.com/bact/pitloom/pull/954
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
