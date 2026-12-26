@@ -74,3 +74,16 @@ def test_each_missing_input_is_said_once_in_order(
     lines = [r.getMessage() for r in caplog.records if _UNKNOWN in r.getMessage()]
     assert [line.split("input_datasets=")[1][:3] for line in lines] == ["'y'", "'x'"]
     assert not _sources(out)
+
+
+def test_datasets_rewritten_in_place_each_derive_from_the_others(
+    tmp_path: Path,
+) -> None:
+    """What the run recorded: each dataset is read and written by it, and no
+    ``input_datasets`` says which one each came from."""
+    out = tmp_path / "frag.spdx3.json"
+    with loom.run(out) as run:
+        for name in ("a.txt", "b.txt"):
+            run.add_input_dataset(name)
+            run.add_output_dataset(name)
+    assert _sources(out) == {"a.txt": ["b.txt"], "b.txt": ["a.txt"]}

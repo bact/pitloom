@@ -341,12 +341,12 @@ and this project adheres to
   states is warned of, and refused with `--refuse-url-credentials` ([#923])
 - Its `resolution` and `expansion` say what LicenseID changed in each licence of
   an expression, by its place as written, not in the whole value ([#935])
-- `dependsOn`, `hasOptionalDependency` and `hasInput` are always
+- `dependsOn` and `hasOptionalDependency` are always
   `LifecycleScopedRelationship`; a merge joins one of an older SBOM ([#936])
 - A dataset's creator is its `originatedBy`, not a `publishedBy` relationship;
   its provenance key is `originated_by`, not `creator` ([#000])
-- A `loom.run` output dataset is `descendantOf` its input datasets, not
-  `hasInput` ([#000])
+- A `loom.run` output dataset is `descendantOf` its input datasets; Pitloom
+  writes no `hasInput` ([#000])
 
 ### Fixed
 

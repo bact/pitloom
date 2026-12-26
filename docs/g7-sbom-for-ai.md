@@ -189,7 +189,7 @@ reading, not a claim of compliance):
 | Author, format name and version, generation context, timestamp, tool name, identifiers, name | present in every scenario |
 | Hash value and algorithm | present for model files and projects (not for a project with a Git LFS pointer among its files). Missing for the Hugging Face and library-built models, because their dataset has no hash (a Hugging Face model has none either) |
 | Dependency relationship | present for projects, not for a single model |
-| Producer | present for the library-built model (its dataset states a creator); missing elsewhere: a model file, the Hugging Face model's dataset and the model inside a project state none |
+| Producer | present for the library-built model (its dataset states a creator); missing elsewhere: a model file and the model inside a project state none, and the test data for the Hugging Face model names no owner for its dataset (a Hub dataset whose answer names its owner does get `originatedBy`) |
 | Version, licence | present for the Hugging Face model (its dataset's Hub card states a licence and the Hub its revision) and the library-built model; missing for model files and projects, since the file states none |
 
 The hash check accepts any real hash with a value, so a project's Merkle root

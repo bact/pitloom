@@ -51,6 +51,8 @@ def test_two_datasets_of_one_creator_originate_from_one_agent(
     agents = [e for e in graph if e["type"] == "Agent" and e["name"] == "Test Author"]
     datasets = [e for e in graph if e["type"] == "dataset_DatasetPackage"]
     assert len(agents) == 1
+    # The run's own document mints it, not one named after a dataset.
+    assert "/spdxdocs/loom-" in agents[0]["spdxId"]
     assert [d["originatedBy"] for d in datasets] == [[agents[0]["spdxId"]]] * 2
     assert not [e for e in graph if agents[0]["spdxId"] in e.get("to", [])]
 
@@ -82,7 +84,12 @@ def test_a_creator_name_with_a_bidi_control_is_escaped_and_reported(
         if e["type"] == "Agent" and e["name"].startswith("Eve")
     ]
     assert agent["name"] == "Eve\\u202eAdmin"
-    assert "dataset creator" in caplog.text
+    (notice,) = [
+        r
+        for r in caplog.records
+        if str(getattr(r, "pitloom_code", "")).startswith("text-unsafe")
+    ]
+    assert "dataset creator name" in notice.getMessage()
 
 
 def test_a_padded_creator_name_is_stripped(

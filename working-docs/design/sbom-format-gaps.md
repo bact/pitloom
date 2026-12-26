@@ -144,7 +144,7 @@ declined or fixed entry with its outcome.
 - Why imprecise: the mapping treats the two roles as one
 - Proposal: add a property for a publisher, or a way to state "publisher,
   originator unknown"
-- Evidence: [roadmap-backlog.md](roadmap-backlog.md) ("G7 dataset creator")
+- Evidence: [g7-ai-sbom-coverage.md](g7-ai-sbom-coverage.md)
 - Status: noted
 - Date: 2026-10-21
 

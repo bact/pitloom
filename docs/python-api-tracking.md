@@ -226,7 +226,10 @@ with loom.run("fragments/preprocess.json") as run:
 ```
 
 Omit `input_datasets` (the default) when a run has exactly one output
-batch -- it then derives from every input the run declared.
+batch -- it then derives from every input the run declared. When the same
+two or more datasets are both inputs and outputs of one run (rewritten in
+place, with no `input_datasets=`), each is recorded as `descendantOf` the
+others.
 `input_datasets=` matches the string an input was declared with, not its
 resolved path: an input declared as `../data/t.txt` is not found by
 `data/t.txt` (one `WARNING: loom SDK: add_output_dataset(...) names

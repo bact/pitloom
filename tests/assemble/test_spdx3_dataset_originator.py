@@ -36,9 +36,14 @@ from pitloom.core.dataset_metadata import (
     DatasetReference,
     provenance_key,
 )
+from pitloom.core.model_name_cap import (
+    MAX_MODEL_NAME_CHARS,
+    cap_model_name,
+)
 from pitloom.core.models import _clear_doc_counters
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._assembling import build_model
+from tests.warning_helpers import logged_warnings
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
 
@@ -112,6 +117,7 @@ def test_a_creator_an_enrichment_added_says_who_added_it() -> None:
     (note,) = _of_type(graph, "Annotation")
     (agent,) = _of_type(graph, "Agent")
     assert note["subject"] == package["spdxId"]
+    assert package["originatedBy"] == [agent["spdxId"]]
 
     def used(element: dict[str, Any]) -> list[str]:
         info = element["creationInfo"]
@@ -120,6 +126,16 @@ def test_a_creator_an_enrichment_added_says_who_added_it() -> None:
 
     assert used(package) == used(note) == [tool]
     assert tool not in used(agent)
+
+
+def test_a_long_creator_name_is_cut_on_the_model_route(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    graph = _sbom("c" * 5000)
+    (agent,) = _of_type(graph, "Agent")
+    assert agent["name"] == cap_model_name("c" * 5000)
+    assert len(agent["name"]) == MAX_MODEL_NAME_CHARS
+    assert [m for m in logged_warnings(caplog) if "dataset creator name cut" in m]
 
 
 def test_originated_by_is_one_list_without_doubles_in_stable_order() -> None:
@@ -173,10 +189,15 @@ def _merged(tmp_path: Path, *documents: list[dict[str, Any]]) -> list[dict[str, 
     return _graph(exporter)
 
 
-def test_two_creators_of_one_dataset_are_both_kept(tmp_path: Path) -> None:
-    graph = _merged(tmp_path, _sbom("Alice"), _sbom("Bob"))
+@pytest.mark.parametrize(
+    "creators", [["Alice", "Bob"], ["Bob", "Alice"]], ids=["a-b", "b-a"]
+)
+def test_two_creators_of_one_dataset_are_both_kept(
+    tmp_path: Path, creators: list[str]
+) -> None:
+    graph = _merged(tmp_path, *(_sbom(c) for c in creators))
     (package,) = _of_type(graph, "dataset_DatasetPackage")
-    assert _names(graph, package["originatedBy"]) == ["Alice", "Bob"]
+    assert sorted(_names(graph, package["originatedBy"])) == ["Alice", "Bob"]
 
 
 def test_one_creator_in_two_sboms_is_listed_once(tmp_path: Path) -> None:
@@ -184,6 +205,22 @@ def test_one_creator_in_two_sboms_is_listed_once(tmp_path: Path) -> None:
     (package,) = _of_type(graph, "dataset_DatasetPackage")
     assert _names(graph, package["originatedBy"]) == ["Alice"]
     assert len(_of_type(graph, "Agent")) == 1
+
+
+def test_one_creator_under_another_iri_is_one_agent_listed_once(
+    tmp_path: Path,
+) -> None:
+    other = _sbom("Alice")
+    (agent,) = _of_type(other, "Agent")
+    (package,) = _of_type(other, "dataset_DatasetPackage")
+    iri = "https://example.org/other#Agent-9"
+    assert agent["spdxId"] != iri
+    agent["spdxId"] = iri
+    package["originatedBy"] = [iri]
+    graph = _merged(tmp_path, _sbom("Alice"), other)
+    (kept,) = _of_type(graph, "Agent")
+    (merged,) = _of_type(graph, "dataset_DatasetPackage")
+    assert merged["originatedBy"] == [kept["spdxId"]]
 
 
 @pytest.mark.parametrize("old_first", [True, False], ids=["old-first", "new-first"])
