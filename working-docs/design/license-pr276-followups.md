@@ -41,8 +41,7 @@ resolution) and may change direction there. Group C is housekeeping.
   `project.license` shape is ignored where the directory fails
   (`pyproject-metadata`); `CITATION.cff`/`codemeta.json` match their
   exact name in an archive but any case on a case-insensitive file
-  system; the directory follows a symlinked `LICENSE`, the sdist skips a
-  link member.
+  system.
 - **`embed-wheel --project-dir`** records no licence for a silent manifest
   plus a `LICENSE` file; `loom project` and the hook declare it
   (`_add_concluded_license` detects only when a licence is already

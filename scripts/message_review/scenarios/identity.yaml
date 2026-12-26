@@ -44,7 +44,7 @@
 
 - id: licence-placeholder
   problem: The declared licence is UNKNOWN and the LICENSE is the MIT text.
-  docs: [message-codes-metadata.md#metadata-no-effectplaceholder, metadata-provenance-licences.md]
+  docs: [message-codes-metadata-no-effect.md#metadata-no-effectplaceholder, metadata-provenance-licences.md]
   input:
     demo: {project: 'license = {text = "UNKNOWN"}'}
     copies: {demo/LICENSE: license-texts/iniconfig-2.3.0-LICENSE}

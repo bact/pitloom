@@ -182,7 +182,12 @@ refusing mode writes the SBOM.
 ## A package of an environment
 
 `loom env` names each package and its version by pipdeptree, which reads
-the installed environment: `name` (`Source: pipdeptree`, `Kind:
+the installed environment: the active one (`VIRTUAL_ENV`, else `CONDA_PREFIX`),
+else the one Pitloom runs in. The licence, author and files of each package are
+read there too. When the active one is not Pitloom's own, an `INFO:` line names
+its Python
+([`environment-ambiguous`](message-codes-dependencies.md#environment-ambiguous)).
+The entries are `name` (`Source: pipdeptree`, `Kind:
 environment`, `Asserter: originator`, `Basis: declared`) and `version`
 (`Asserter: sbom-tool`, `Method: derived`, `Technique:
 environment-inspection`, `Basis: measured`), each with `Package: <name>`

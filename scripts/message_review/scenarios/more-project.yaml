@@ -149,7 +149,7 @@
 
 - id: licence-empty
   problem: The licence is declared empty and an installed copy states one.
-  docs: [message-codes-metadata.md#metadata-no-effectempty]
+  docs: [message-codes-metadata-no-effect.md#metadata-no-effectempty]
   input:
     demo: {project: 'license = {text = ""}'}
     files:
