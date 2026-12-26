@@ -243,25 +243,23 @@ def escape_display_controls_in_json(text: str) -> str:
     control as an escape (``\\u001b``), and written back with RFC 8785 only
     when a string changed; *text* itself otherwise. Text that is not JSON is
     escaped as display text; JSON over a limit of the parser (nesting, the
-    digits of an integer), or that cannot be walked or written, has the same
-    controls escaped where they stand, the rest as it is.
+    digits of an integer), or nested too deeply to be walked or written, has
+    the same controls escaped where they stand, the rest as it is.
 
     Written back, a lone surrogate the text escaped (``"\\ud800"``, which
     no UTF-8 can hold) is :func:`escape_lone_surrogates`'d too. Two keys of
     one object that escape to the same text (``a`` and U+202E, and the
     seven characters ``a\\u202e``) are one key: the later one in the text
     stays, as a JSON parser keeps a repeated key."""
-    parsed = False
     try:
         data = json.loads(text, parse_int=json_int)
-        parsed = True
         shown = _escape_strings(data)
         if shown == data:
             return text
         return canonical_json(escape_lone_surrogates_in(shown)[0])
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
-        if parsed or parser_limit(exc) is not None:
+        if parser_limit(exc) is not None:
             return _JSON_ESCAPE_RE.sub(_escape_json_escape, text)
         return escape_display_controls(text)
 

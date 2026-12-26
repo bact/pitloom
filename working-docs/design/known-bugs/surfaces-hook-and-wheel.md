@@ -153,12 +153,12 @@ entries come first; fixed entries stay in the last section for history.
 - [ ] **`creation_metadata=` replaces the whole creation block (S).** Found
   in the 0.25.0 pre-release review (LIB-11). A library call passing only a
   date loses the project's `[[tool.pitloom.creator]]`
-  (`assemble/_generators.py:395`, `creation_metadata or ...`); the CLI's
+  (`assemble/_generators.py:433`, `creation_metadata or ...`); the CLI's
   `--creation-datetime` keeps them (`cli/options_resolve.py:141-197`).
   Merge field by field, as the CLI does. *Rechecked 2026-12-10 on `main`:
-  still open, read (`creation_metadata or cfg.creation_metadata` at
-  `assemble/_generators.py:395`, `_generators_env.py:100`,
-  `_generators_wheel.py:336`).*
+  still open, read (`creation_metadata or cfg.used_creation_metadata()` at
+  `assemble/_generators.py:433`, `_generators_env.py:110`,
+  `_generators_wheel.py:359`).*
 - [ ] **An ID registry inside the package is left out of the hook's SBOM
   (S).** Found in the 0.25.0 pre-release review (HOOK-2). With
   `src/demo/ids.json`, the wheel ships the file but the SBOM omits it

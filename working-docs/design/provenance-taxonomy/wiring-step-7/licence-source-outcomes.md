@@ -122,6 +122,8 @@ Two files that each stop it alone are both in it.
 
 ## Not done here
 
-- Models, Hub cards and datasets, and a `CITATION.cff` or `codemeta.json` that
-  cannot be parsed (no line names a licence for it).
+- Models, Hub cards and datasets, and a `CITATION.cff` that cannot be parsed
+  (no line names a licence for it). A `codemeta.json` that cannot be parsed is
+  said by a `WARNING:` ("not valid JSON for license files"), with no source
+  outcome.
 - `scripts/content_sweep` rule tables describe earlier runs and are unchanged.

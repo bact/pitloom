@@ -288,6 +288,14 @@ def test_the_json_form_over_a_real_limit(written: str, over: str) -> None:
     assert json.loads(shown.removesuffix(rest) + "}") == {"a": _WRITTEN[written]}
 
 
+def test_a_backslash_before_a_control_after_a_limit_gives_no_control_back() -> None:
+    """The parser stops at the number, before the backslash that escapes
+    nothing: both are text of the result."""
+    start = f'{{"n":{_OVER["digits"]},"a":'
+    shown = escape_display_controls_in_json(f'{start}"\\\u202e"}}')
+    assert shown == start + r'"\\\\u202e"}'
+
+
 def test_an_escape_in_text_that_is_not_json_is_text() -> None:
     assert escape_display_controls_in_json(r"a \u001b b") == r"a \u001b b"
 
