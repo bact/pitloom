@@ -33,6 +33,8 @@ from pitloom.messages._pypi_info import (
     VERSION_IGNORED_LINE,
 )
 from pitloom.messages._remote_fetch import (
+    ACCESS_DENIED,
+    ACCESS_DENIED_LINE,
     DOWNLOAD_FAILED,
     DOWNLOAD_FAILED_LINE,
     DOWNLOAD_FAILED_WARNING_LINE,
@@ -70,6 +72,8 @@ from pitloom.messages._validation_network import (
 )
 
 __all__ = [
+    "ACCESS_DENIED",
+    "ACCESS_DENIED_LINE",
     "DOWNLOAD_FAILED",
     "DOWNLOAD_FAILED_LINE",
     "DOWNLOAD_FAILED_WARNING_LINE",

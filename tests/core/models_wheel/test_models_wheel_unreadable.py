@@ -231,3 +231,20 @@ def test_non_os_error_propagates_after_cleanup(
     with pytest.raises(RuntimeError, match="boom"):
         get_wheel_files(project)
     assert cleanups == ["cleaned"]
+
+
+def test_a_file_shipped_at_two_paths_is_said_and_told_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    project = _project(tmp_path)
+    secret = str(project / _SECRET)
+    included = [IncludedFile(secret, _SECRET), IncludedFile(secret, "demo/copy.txt")]
+    _fake_discovery(monkeypatch, included, [])
+    unread: list[str] = []
+    with (
+        deny(project / _SECRET, "open", monkeypatch),
+        caplog.at_level(logging.WARNING, logger="pitloom"),
+    ):
+        root, _, _ = get_wheel_files(project, on_unread=unread.append)
+    assert root is None and unread == [_SECRET]
+    assert len([m for m in _warnings(caplog) if _SECRET in m]) == 1

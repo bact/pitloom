@@ -27,10 +27,7 @@ from pitloom.core.inert_options import GIT_MODEL
 from pitloom.extract.remote import fetch_git_project
 from pitloom.extract.remote.git_target import resolve_git_target
 from pitloom.messages import GIT_FRAME, emit
-from pitloom.messages.targets import (
-    CONFIG_UNSAFE,
-    CONFIG_UNSAFE_REMOTE_LINE,
-)
+from pitloom.messages.config import CONFIG_UNSAFE, CONFIG_UNSAFE_REMOTE_LINE
 
 __all__ = ["run_remote"]
 

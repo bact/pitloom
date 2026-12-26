@@ -9,11 +9,11 @@ another (``hub-revision-unpinned/url``), and an answer of the Hub API
 (``model_info()``, ``dataset_info()``) that could not be read
 (``hub-response-invalid``), and a model the Hub names by another id than the
 one given (``url-moved/hub-id``) or spells in another letter case
-(``url-moved/hub-id-case``). A failed, timed-out or offline Hub API
+(``url-moved/hub-id-case``). A failed, denied, timed-out or offline Hub API
 request is said by the families every remote route shares.
 
 See also: :mod:`pitloom.messages._remote_fetch` (``download-network-failed``,
-``download-timeout``, ``offline-unusable``) and
+``access-denied``, ``download-timeout``, ``offline-unusable``) and
 :mod:`pitloom.extract.remote._hub_api` (which says each failure).
 """
 
@@ -100,7 +100,8 @@ HUB_RESPONSE_INVALID: Final = Message(
     "with something huggingface_hub or Pitloom could not read: not JSON, "
     "or JSON without the shape the API gives.",
     did="Recorded none of what the request states, as the line's outcome "
-    "names, and read the rest.",
+    "names, and read the rest. Where "
+    "the line ends in 'no model read', wrote no SBOM: input-not-found/hub follows.",
     effect="thinner",
     actor="user",
     advice="Tell the user the Hub's answer was not usable, as the line says. "
