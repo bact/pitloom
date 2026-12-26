@@ -79,10 +79,11 @@ the table of prefixes.
   `dynamic-field-unusable`, `installed-metadata-ambiguous`,
   `installed-metadata-unusable`, `installed-metadata-unusable/package`,
   `metadata-conflict`, `metadata-invalid`, `metadata-invalid/kept`,
-  `metadata-malformed`, `metadata-no-effect`,
-  `metadata-no-effect/caller-license`, `metadata-no-effect/empty`,
-  `metadata-no-effect/no-license-named`, `metadata-no-effect/placeholder`,
-  `project-name-missing`, `project-version-missing`
+  `metadata-malformed`, `project-name-missing`, `project-version-missing`
+- [Metadata with no effect](message-codes-metadata-no-effect.md):
+  `metadata-no-effect`, `metadata-no-effect/caller-license`,
+  `metadata-no-effect/empty`, `metadata-no-effect/no-license-named`,
+  `metadata-no-effect/placeholder`
 - [Authors](message-codes-authors.md): `author-ambiguous`, `author-invalid`,
   `project-unreadable`
 - [File discovery](message-codes-file-discovery.md): `file-discovery-conflict`,

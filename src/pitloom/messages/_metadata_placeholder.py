@@ -150,8 +150,8 @@ METADATA_NO_EFFECT_CALLER_LICENSE: Final = Message(
     summary="A script that uses Pitloom as a library read a project's metadata "
     "and set another license_name on it, but kept the provenance of the "
     "licence Pitloom had read: that of several License :: classifiers, of a "
-    "licence file, or of a value that names no licence (Dual). The line names the script, its value, the file the "
-    "provenance is of, and the licence used.",
+    "licence file, or of a value that names no licence (Dual). The line names "
+    "the script, its value, the file the provenance is of, and the licence used.",
     did="Declared what that file states, as if license_name were not set. "
     "Said once per project and value.",
     effect="weaker",
