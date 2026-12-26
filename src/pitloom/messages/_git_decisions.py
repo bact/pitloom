@@ -74,10 +74,11 @@ GIT_LINK_UNSAFE: Final = Message(
     condition="unsafe",
     lines=(
         Line(
-            level="INFO",
+            level="WARNING",
             template="URL=%(url)s: %(number)s symbolic link(s) leading out of "
             "the repository, into its .git directory or to a directory; removed, "
             "not followed",
+            since="0.26.0",
         ),
     ),
     summary="The checkout holds symbolic links that lead outside the "

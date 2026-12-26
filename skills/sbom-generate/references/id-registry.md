@@ -386,7 +386,7 @@ with loom.run("fragments/train.spdx3.json", id_registry="loom-id-registry.json")
   generate data out/pred.csv script.py -e data/train.txt:dataset_DatasetPackage
   -o loom-id-registry.json` (files and the script are `software_File`; the
   dataset package needs its own `-e`, named by its path from the project root).
-  Until then each unpinned item logs `WARNING: ID registry: ... not found;
+  Until then each unpinned item logs `INFO: ID registry: ... not found;
   minting a new spdxId [registry-entry-missing]`: expected on a first run, not
   an error.
 - A dataset path that exists below the root is matched by its path key, so

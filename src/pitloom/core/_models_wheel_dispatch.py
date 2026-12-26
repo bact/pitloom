@@ -217,6 +217,16 @@ def _try_build_and_read(
     )
 
 
+def _declared(backend: str, pyproject_data: dict[str, object] | None) -> str:
+    """The build backend as ``pyproject.toml`` spells it, for a line;
+    *backend*, its identifier, when none is declared there."""
+    # Deferred, as detect_build_backend() at its call: a circular import.
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.extract.project.setuptools import declared_build_backend
+
+    return declared_build_backend(pyproject_data or {}) or backend
+
+
 def _discover_with_no_static_module(
     backend: str,
     project_dir: Path,
@@ -234,7 +244,7 @@ def _discover_with_no_static_module(
     logged here either way before falling through)."""
     if build is not None:
         build_result = _try_build_and_read(
-            backend,
+            _declared(backend, pyproject_data),
             project_dir,
             build=build,
             static_failed=False,
@@ -253,7 +263,8 @@ def _discover_with_no_static_module(
     # to fail (its WheelBuilder requires one), as _skip_hatchling_fallback
     # decides for a registered backend: skip it rather than raise a
     # Hatchling-branded error for a project that has nothing to do with it.
-    warn_discovery(log, line, dir=project_dir, backend=backend)
+    declared = _declared(backend, pyproject_data)
+    warn_discovery(log, line, dir=project_dir, backend=declared)
     if _uv_overrides_unseen(backend, pyproject_data, allow_build=build is not None):
         warn_discovery(log, UV_OVERRIDES_LINES, dir=project_dir)
     if not has_project:
@@ -319,7 +330,7 @@ def _discover_with_registered_backend(
     # already worked.
     if build is not None:
         build_result = _try_build_and_read(
-            backend,
+            _declared(backend, pyproject_data),
             project_dir,
             build=build,
             static_failed=True,

@@ -64,6 +64,7 @@ _LONGEST: Mapping[str, object] = {
     "sbom_value": _WIDE * 100_000,
     "extension": ".spdx3.json",
     "skipped": 10**30,
+    "warned": 10**30,
     "number": 10**30,
     "minimum_version": "1.29.0",
     "version": "1.29.0rc1",

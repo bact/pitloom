@@ -362,6 +362,8 @@ and this project adheres to
   its provenance key is `originated_by`, not `creator` ([#954])
 - A `loom.run` output dataset is `descendantOf` its input datasets; Pitloom
   writes no `hasInput` ([#954])
+- `git-link-unsafe` and `release-unpinned/yanked` are a `WARNING:`, no longer an
+  `INFO:`; `registry-entry-missing` is an `INFO:`, no longer a `WARNING:` ([#956])
 
 ### Fixed
 
@@ -549,6 +551,10 @@ and this project adheres to
 - `loom env`, a Git URL and the Action no longer run a Python module, or a
   program Git settings name, of the current directory (unless it is named in
   full in `PYTHONPATH`) ([#955])
+- `loom verify-wheel` no longer ends in `OK` after a `WARNING:`: it counts the
+  wheels warned of ([#956])
+- The line of an unknown build backend names it as declared, not its first part;
+  `loom merge` says what to do about a reference to nothing, for a merge ([#956])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -690,6 +696,7 @@ and this project adheres to
 [#952]: https://github.com/bact/pitloom/pull/952
 [#954]: https://github.com/bact/pitloom/pull/954
 [#955]: https://github.com/bact/pitloom/pull/955
+[#956]: https://github.com/bact/pitloom/pull/956
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
