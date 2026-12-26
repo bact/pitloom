@@ -10,7 +10,7 @@ raises; an ID registry file re-read to save a run's ids says the same as a
 ``WARNING`` (:func:`~pitloom.messages._registry_save_say.say_save_failure`),
 and so does a Hugging Face config or tokenizer file beside a local model
 (:mod:`pitloom.extract._model_sidecars`) and a project's ``codemeta.json``
-(:mod:`pitloom.extract._license_detect`).
+(:mod:`pitloom.extract._license_codemeta`).
 An SBOM given to read that starts with a byte order mark, which JSON text
 must not have, is read without it, with a ``WARNING``
 (``json-malformed/bom``).

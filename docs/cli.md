@@ -420,7 +420,7 @@ line, and the embed record is an `INFO:` line. Others: `verify-wheel`
 STATUS=valid|skipped|failed`; `fragment validate` `FILE=<f> STATUS=valid`
 (only when every check passed, the merged one included);
 `fragment list` one `PATH=<p> DESCRIBES=...` line per fragment ([SBOM
-fragments](fragments.md#list-configured-fragments)); `id`
+fragments](fragments-list.md)); `id`
 `PITLOOM_ID_REGISTRY_PATH=<path>`. A
 value with a non-printable character (tab, NBSP, ZWJ) prints quoted,
 ASCII-escaped. A catalogued stderr line ends in a stable `[code]`: see

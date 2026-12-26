@@ -228,6 +228,7 @@ pitloom/
 │       │   ├── _license.py  # Licence facade of the project readers (uses licenseid)
 │       │   ├── _reader_log.py  # Capture of the log records an AI model reader emits
 │       │   ├── _scanner_messages.py  # Text helpers for AI model scanner messages
+│       │   ├── _license_codemeta.py  # The JSON of a codemeta.json, or the line why not
 │       │   ├── _license_detect.py  # License file and metadata scanning of a project
 │       │   ├── _license_resolve.py # A declared licence value read through licenseid.resolve
 │       │   ├── _license_text_match.py # Licence text detection with licenseid's detector
