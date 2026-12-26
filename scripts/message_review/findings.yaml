@@ -20,22 +20,3 @@
     difference in a base model has a WARNING and a conflict record
     (model-field-conflict/card-base-models). cli.md says that the card's licence appears
     in the enrichment annotation.
-
-- id: F19
-  title: A yanked release is read with an INFO and the SBOM does not say it is yanked
-  kind: record
-  repro: scenario pypi-yanked
-  detail: >-
-    The code is release-unusable and its text says "reading it anyway". With only the
-    SBOM, nobody can tell that the release was withdrawn.
-    No change, as ruled with #715: no element holds the status, and a claim with no
-    value in the SBOM is not written. The line says it (pypi-urls.md, provenance).
-
-- id: F23
-  title: Pages that disagree or say nothing
-  kind: docs
-  repro: the section "Not settled by the docs" of the report
-  detail: >-
-    The two pages of the metadata provenance that introduce the
-    project and the dependencies say that licence fields keep the legacy form; they
-    are claims now.
