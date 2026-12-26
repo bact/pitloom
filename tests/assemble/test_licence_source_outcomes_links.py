@@ -46,6 +46,7 @@ from tests._root_licence import (
     write_project,
 )
 from tests._symlink import CAN_SYMLINK
+from tests._zip_on_path import zip_on_path
 
 pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
 _needs_link = pytest.mark.skipif(not CAN_SYMLINK, reason="needs a symlink")
@@ -231,8 +232,9 @@ def test_a_licence_file_of_a_dependency_in_a_zip_archive(
     name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     site = install(tmp_path / "s", "", {name: MIT_TEXT})
-    monkeypatch.syspath_prepend(shutil.make_archive(str(tmp_path / "z"), "zip", site))
-    graph = library_graph(tmp_path)
+    packed = shutil.make_archive(str(tmp_path / "z"), "zip", site)
+    with zip_on_path(monkeypatch, packed):
+        graph = library_graph(tmp_path)
     assert outcomes_of(graph, package_id(graph)) == [_record(f"{INFO}/{name}")]
 
 

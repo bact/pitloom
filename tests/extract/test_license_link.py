@@ -16,7 +16,6 @@ tests/extract/project/test_sdist_license.py (an sdist's).
 from __future__ import annotations
 
 import errno
-import importlib
 import os
 import shutil
 import sys
@@ -34,6 +33,7 @@ from tests._installed_dependency import INFO, LICENSE, ROUTES, install
 from tests._license_graph import hook_metadata
 from tests._license_links import CAP, GONE, LOOP, line, over_cap, said
 from tests._symlink import CAN_SYMLINK
+from tests._zip_on_path import zip_on_path
 
 pytestmark = pytest.mark.platform
 _needs_link = pytest.mark.skipif(not CAN_SYMLINK, reason="needs a symlink")
@@ -256,9 +256,8 @@ def test_a_dependency_in_a_zip_archive_gives_an_sbom(
     files = {LICENSE: b"MIT\n"} if has_licence else {}
     site = install(tmp_path / "site", "", files)
     packed = shutil.make_archive(str(tmp_path / "deps"), "zip", site)
-    monkeypatch.syspath_prepend(packed)
-    importlib.invalidate_caches()
-    ROUTES["library"](tmp_path)
+    with zip_on_path(monkeypatch, packed):
+        ROUTES["library"](tmp_path)
     told = [line(f"{INFO}/{LICENSE}", "not a file on disk")] if has_licence else []
     assert said(caplog) == told
 
