@@ -135,14 +135,14 @@ def _listed_path(dist_info: str, value: str, entries: dict[str, Any]) -> str | N
     return None
 
 
-def _say_record_refused(dist: Any) -> bool:
-    """Say it when the system refuses the ``RECORD`` of *dist*, which lists
+def _record_refused(dist: Any, *, say: bool) -> bool:
+    """Whether the system refuses the ``RECORD`` of *dist*, which lists
     nothing, unless the ``METADATA`` is unread too, which has its own line;
-    whether it does."""
+    with *say*, a ``WARNING:`` says so."""
     read = distribution_metadata_text(dist)
     name = message_from_string(read.text).get("Name")
     record = refused_record(name) if name else None
-    if record is not None:
+    if record is not None and say:
         warn_dependency_record_refused(log, file=record)
     return record is not None
 
@@ -165,10 +165,11 @@ def installed_license_files(
     (:func:`~pitloom.extract._license_file_name.pick_license_names`). Only
     entries of its ``RECORD`` count; none without a ``.dist-info``. When the
     ``RECORD`` could not be read in full, a ``WARNING:`` says so of the package
-    *say_partial*, when one is given; one the system refuses to open is said
-    by its path. A link that leads to no file is said (:func:`_unread_links`)."""
+    *say_partial*, when one is given; then one the system refuses to open is
+    said too, by its path. A link that leads to no file is said
+    (:func:`_unread_links`)."""
     listed, partial = installed_files(dist)
-    refused = not listed and _say_record_refused(dist)
+    refused = not listed and _record_refused(dist, say=say_partial is not None)
     if partial and not refused and say_partial is not None:
         warn_record_partial(log, package=say_partial)
     by_entry = {str(f): f for f in listed if is_dist_info_path(str(f))}
