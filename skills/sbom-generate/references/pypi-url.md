@@ -149,7 +149,8 @@ relay its advice. A
 means a file of the release was left out of the choice because PyPI's entry
 for it was not valid; it only narrows the choice, so report it. A network
 failure (`[download-network-failed]`, `[download-timeout]`) is for the user to
-retry; do not retry in a loop.
+retry; do not retry in a loop. `[access-denied]` is an answer: a retry does not
+change it.
 
 ## Follow-ups: enrich, validate and combined asks
 

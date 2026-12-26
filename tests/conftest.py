@@ -187,6 +187,14 @@ def _reset_license_matcher_cache() -> None:
 
 
 @pytest.fixture(autouse=True)
+def _no_active_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No environment is active: ``pipdeptree`` describes the one the tests
+    run in, whatever shell started them."""
+    monkeypatch.delenv("VIRTUAL_ENV", raising=False)
+    monkeypatch.delenv("CONDA_PREFIX", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def _strict_surfaces() -> Iterator[None]:
     """Fail a test in which the Hatchling hook says a line it was ruled
     unable to reach (:meth:`pitloom.messages.Twins.no_hook`): outside the

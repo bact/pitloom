@@ -92,6 +92,11 @@ Five more come from the model's reader, or from there being none
   ([beside a model Pitloom reads](ai-model-formats-unread.md#beside-a-model-pitloom-reads))
   is no source of that model and has no outcome.
 
+A file of a project's package that the system refuses to read is a source of the
+package too: `Kind: artifact-content`, `Outcome: failed`, `Reason:
+file-unreadable`. The package then has
+[no hash](wheel-sbom.md).
+
 A config or tokenizer file
 [beside a model on disk](ai-model-formats-companion-files.md#when-a-file-gives-nothing)
 that is there and gave no fact is a source of that model too, with an
@@ -234,11 +239,12 @@ says it. A request to the Hub's API that failed names the source
 `Hugging Face Hub API`, kind `registry`, outcome `failed`, with reason
 `over-hub-timeout` (one socket operation of the request past the run
 record's `hub_timeout`, 30 s),
-`access-denied` (HTTP 401 or 403) or `download-network-failed`. A dataset
+`access-denied` (HTTP 401 or 403), `source-malformed` (an answer that could
+not be read) or `download-network-failed`. A dataset
 past the 20 looked up for one model is `refused` with reason
 `over-hub-fetch-limit` and `Note: Hub dataset lookup, dataset limit 20`.
 A file of the repository (a card, `config.json`) whose download failed
-is `failed` with `download-network-failed`; one whose address was
+is `failed` with `access-denied` or `download-network-failed`; one whose address was
 refused, `refused` with `address-refused`; one over the fixed cap of its
 kind, `refused` with `over-hub-fetch-limit` and a note naming the limit
 (the run record's `hub_fetch_limit`). A file past a time limit, or over

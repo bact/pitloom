@@ -18,7 +18,7 @@ from unittest.mock import patch
 
 import pytest
 
-from pitloom.assemble import generate_env_sbom
+from pitloom.assemble import _generators_env, generate_env_sbom
 from pitloom.core.wheel_dist_info import MAX_METADATA_HEADERS
 from pitloom.extract import env_left_out
 from pitloom.extract.env import read_environment
@@ -52,6 +52,7 @@ def _site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     site.mkdir()
     path = [str(tmp_path / "gone"), str(site), str(site / ".." / "site")]
     monkeypatch.setattr(env_left_out, "search_path", lambda _python: path)
+    monkeypatch.setattr(_generators_env, "search_path", lambda _python: path)
     return site
 
 
@@ -61,7 +62,7 @@ def _left_out(*listed: str) -> list[tuple[str, str]]:
     tree = [{"package": {"key": key}} for key in listed]
     return [
         (str(one.source.label), str(one.note))
-        for one in packages_left_out(tree, sys.executable)
+        for one in packages_left_out(tree, env_left_out.search_path("x"))
     ]
 
 
@@ -101,7 +102,7 @@ def test_a_package_left_out_has_a_line_and_an_outcome(
     reason: str | None,
 ) -> None:
     path = _install(site, folder, data)
-    outcomes = packages_left_out([], sys.executable)
+    outcomes = packages_left_out([], env_left_out.search_path("x"))
     if problem is None:
         assert not outcomes and not _said(caplog)
         return
@@ -124,7 +125,7 @@ def test_an_entry_that_is_a_file_names_itself(site: Path, name: str) -> None:
 def test_a_file_the_system_refuses_is_said(site: Path) -> None:
     _install(site, INFO, GOOD)
     with patch.object(Path, "open", side_effect=PermissionError(13, "no")):
-        outcomes = packages_left_out([], sys.executable)
+        outcomes = packages_left_out([], env_left_out.search_path("x"))
     assert len(outcomes) == 1
     outcome = next(iter(outcomes))
     assert (outcome.reason, outcome.note) == ("file-unreadable", "could not be opened")
@@ -138,14 +139,14 @@ def test_headers_over_the_cap_are_said_when_the_package_is_not_listed(
     not seen. Its ``Name`` says whether another folder's is listed."""
     rest = b"X: y\n" * MAX_METADATA_HEADERS + b"Z: \xe9\n"
     _install(site, INFO, b"Name: Other\n" + rest)
-    outcome = next(iter(packages_left_out([], sys.executable)))
+    outcome = next(iter(packages_left_out([], env_left_out.search_path("x"))))
     assert (outcome.outcome, outcome.reason) == ("failed", "over-reader-field-limit")
     cap = f"larger than the {MAX_METADATA_HEADERS}-header header-block cap"
     assert outcome.note == f"cause not known, {cap}"
     (line,) = _said(caplog)
     assert "cause not known, headers read up to the cap only" in line
     _install(site, INFO, b"Name: Other\nY: \xe9\n" + rest)
-    outcome = next(iter(packages_left_out([], sys.executable)))
+    outcome = next(iter(packages_left_out([], env_left_out.search_path("x"))))
     assert (outcome.reason, outcome.note) == ("source-malformed", "not UTF-8")
     assert not _left_out("other")
     assert not _left_out("acme")
@@ -221,6 +222,19 @@ def test_the_path_is_the_interpreters_own(
     assert str(tmp_path / "mine") not in found
     assert not {"", str(tmp_path)} & set(found)
     assert search_path(str(tmp_path / "no-python")) == []
+    # Python 3.11 and later put no current directory first then.
+    monkeypatch.setenv("PYTHONSAFEPATH", "1")
+    assert str(tmp_path / "given") in search_path(sys.executable)
+
+
+def test_a_module_of_the_current_directory_is_not_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("PYTHONSAFEPATH", raising=False)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "json.py").write_bytes(b"open('ran', 'w').close()\n")
+    assert search_path(sys.executable)
+    assert not (tmp_path / "ran").exists()
 
 
 def _env_graph(
@@ -289,7 +303,7 @@ def test_a_file_pipdeptree_does_not_read_accounts_for_no_other(
     """Both names are ``zz`` and U+FFFD: one file is not UTF-8, so the entry
     is of the other, which is not in this path."""
     _install(site, INFO, b"Name: zz\xe9\n")
-    outcomes = packages_left_out([], sys.executable, ["zz\ufffd"])
+    outcomes = packages_left_out([], env_left_out.search_path("x"), ["zz\ufffd"])
     assert [str(one.source.label) for one in outcomes] == [
         f"{INFO}/METADATA",
         "pipdeptree",

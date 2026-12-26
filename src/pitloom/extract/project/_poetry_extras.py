@@ -32,7 +32,7 @@ from pitloom.extract.project.setuptools import (
     declared_build_backend,
 )
 from pitloom.messages import emit
-from pitloom.messages.metadata import (
+from pitloom.messages.metadata_no_effect import (
     METADATA_NO_EFFECT,
     POETRY_BACKEND_LINE,
     POETRY_TABLE_LINE,

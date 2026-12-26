@@ -14,11 +14,15 @@ Ruled by the owner on 2026-12-26, so that 0.26.0 comes sooner:
 - **0.26.1**: security issues that are not serious.
 - **0.26.2**: performance issues.
 
-A serious security issue still goes into 0.26.0, such as a password written
-into the SBOM that the last release warned of and `main` does not.
+A serious security issue still goes into 0.26.0:
 
-See also: [roadmap.md](roadmap.md). Each item is described at its link, not
-here.
+- [ ] a password in a dependency's URL is written into the SBOM, with no
+  warning on `main` (0.25.2 gives one)
+- [ ] `loom env` runs a module of the current directory that has a standard
+  name, such as `tempfile.py` (owner, 2026-12-26)
+
+See also: [roadmap.md](roadmap.md). An item with a link is described
+there.
 
 ## 0.26.1: security
 
@@ -38,6 +42,8 @@ here.
 - [ ] `setup.py` and `setup.cfg` parsing may crash on a deep chain on
   Python 3.10:
   [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
+- [ ] A small tar can link to one licence text many times, and each is matched
+  again (below, 0.26.2).
 
 ## 0.26.2: performance
 
@@ -51,3 +57,7 @@ here.
 - [ ] The last SBOM parsed stays in memory, and the Action's annotation escape
   is quadratic on bash 3.2:
   [surfaces-hook-and-wheel.md](known-bugs/surfaces-hook-and-wheel.md).
+- [ ] Identical licence files are each matched again: 32 copies of a 260 KB
+  file take about 44 s. Match each text once by its digest.
+- [ ] `installed_files` parses a `RECORD` that holds a quote twice and asks the
+  disk for each row: at most 1.4 s for 100,000 rows.

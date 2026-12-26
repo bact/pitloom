@@ -244,7 +244,7 @@
 
 - id: licence-none-named
   problem: Commercial names no licence and the LICENSE is the MIT text.
-  docs: [metadata-provenance-source-outcomes.md, licence-decision-rules.md#what-pitloom-concludes-for-a-project, message-codes-metadata.md#metadata-no-effectno-license-named]
+  docs: [metadata-provenance-source-outcomes.md, licence-decision-rules.md#what-pitloom-concludes-for-a-project, message-codes-metadata-no-effect.md#metadata-no-effectno-license-named]
   input:
     demo: {project: 'license = {text = "Commercial"}'}
     copies: {demo/LICENSE: license-texts/iniconfig-2.3.0-LICENSE}

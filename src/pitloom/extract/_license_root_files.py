@@ -68,7 +68,7 @@ from pitloom.messages.licences import (
     say_license_notice,
     say_license_several_texts,
 )
-from pitloom.messages.metadata import (
+from pitloom.messages.metadata_no_effect import (
     LICENCE_PLACEHOLDER_FOR_TEXT_LINE,
     METADATA_NO_EFFECT_NO_LICENSE_NAMED,
     METADATA_NO_EFFECT_PLACEHOLDER,
@@ -107,7 +107,7 @@ class Outcome(NamedTuple):
     stated: tuple[str, ...] = ()
     #: The files that leave the licence open, none being concluded.
     blocking: tuple[RootRead, ...] = ()
-    #: The licence that would be concluded without those.
+    #: The licence that would be concluded without those, if any.
     without_them: str | None = None
 
 
@@ -126,6 +126,28 @@ def outcome_of(
     )
 
 
+def _states_a_licence(read: RootRead) -> bool:
+    """Whether *read* names a licence, even one that cannot be read (``MIT OR
+    Foo``) or tells no version (``GPL``); not ``Dual``, nor a text that is no
+    known licence."""
+    tells = read.is_value and tells_a_licence(read.statement)
+    return read.declares or read.is_broken or tells
+
+
+def _is_unclear(read: RootRead) -> bool:
+    """Whether *read* is a file that names licences and declares none, or is in
+    words of its own."""
+    names = not read.declares and read.statement.outcome in _UNREAD
+    return read.is_of_file and (names or is_own_text(read))
+
+
+def _names_one(read: RootRead) -> bool:
+    """Whether *read* is a file whose words name a licence; ``False`` with no
+    LicenseID database: a file it was to match has its record, and one too
+    short to match needs no line about it."""
+    return read.is_of_file and names_a_licence(read.text, quiet=True)
+
+
 def with_blocking(
     given: Outcome,
     stated: Sequence[RootRead],
@@ -134,13 +156,14 @@ def with_blocking(
     """*given*, where nothing is concluded, with those of the files among
     *stated* that name licences and declare none, or are in words of their
     own, and are why: without them *conclude* gives a licence, with one of
-    them none."""
-    unread = [
-        r
-        for r in stated
-        if r.is_of_file
-        and (is_own_text(r) or not r.declares and r.statement.outcome in _UNREAD)
-    ]
+    them none. With no licence *stated* beside them, each is, one whose words
+    are too few to match (``Released under the MIT license.``) too, and none
+    would be concluded without them (:attr:`Outcome.without_them`)."""
+    unread = tuple(filter(_is_unclear, stated))
+    if not any(map(_states_a_licence, stated)):
+        return given._replace(
+            blocking=tuple(r for r in stated if r in unread or _names_one(r))
+        )
     rest = [r for r in stated if r not in unread]
     without = conclude(rest) if unread else None
     if without is None:
@@ -178,10 +201,8 @@ def custom_texts(
     or tells no version (``GPL``), nor when another file names
     licences and is read as none (several texts, a notice): its licence is not
     told, and the text is not all there is."""
-    for read in declared:
-        tells = read.is_value and tells_a_licence(read.statement)
-        if read.declares or read.is_broken or tells:
-            return []
+    if any(map(_states_a_licence, declared)):
+        return []
     if any(read.statement.outcome in _UNREAD for read in files):
         return []
     return [read for read in files if is_own_text(read)]

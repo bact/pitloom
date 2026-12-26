@@ -130,6 +130,23 @@ def test_an_entry_of_another_commit_goes(
     assert state == _state(_steps(tmp_path / "once", hub, flat(steps)))
 
 
+def test_a_comment_of_nothing_but_entries_that_go_goes(
+    hub: dict[str, _Graph], tmp_path: Path
+) -> None:
+    """No empty comment is left where the entries were all it held."""
+    earlier = _steps(tmp_path / "earlier", hub, ["a", "full"])
+    spdx_id = _model(earlier)["spdxId"]
+    lines = [line for f in (_PURL, _URL) for line in _lines(earlier, spdx_id, f)]
+    assert lines
+    other = json.loads(json.dumps(hub["b"]))
+    for element in (*earlier, *other):
+        if element.get("spdxId") == spdx_id:
+            element.pop("comment", None)
+    next(e for e in earlier if e.get("spdxId") == spdx_id)["comment"] = "\n".join(lines)
+    merged = _merge(tmp_path / "m", a=other, b=earlier)
+    assert "comment" not in _model(merged)
+
+
 @pytest.mark.parametrize(
     "more",
     [

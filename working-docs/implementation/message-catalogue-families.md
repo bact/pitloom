@@ -467,3 +467,11 @@ and takes `unusable` from the closed vocabulary (no word says "forbidden"). See
   (owner, 2026-12-17), as `lfs-pointer` is.
 - New condition `no-reader` (27 words now): the cause does not depend
   on the subject, so the family is the bare condition.
+
+## `access-denied` (2026-12-25)
+
+- New family `access-denied`: a remote host answered HTTP 401 or 403. It was
+  `download-network-failed`, whose advice (check the network) does not help, while
+  the source outcome already said `access-denied`. The code is that reason's word.
+- New condition `denied` (28 words now). `core.http_status.is_denied` is the one
+  test, for the Hub's API and files, PyPI, an authors file and a Croissant URL.

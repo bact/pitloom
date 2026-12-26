@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-30
-Last-Modified: 2026-11-23
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -57,6 +57,25 @@ saw it.
   looks there, so a broken one there is not said with it): the
   `sys.path` of the running process differs between `loom` and `python -m
   pitloom`.
+- **One environment for the list and the details** (#951). With `VIRTUAL_ENV`,
+  else `CONDA_PREFIX`, set, pipdeptree describes that environment (4.2.3 and
+  4.2.23 alike; a `VIRTUAL_ENV` that does not exist is passed over), while
+  licence, author and files came from `importlib.metadata` in Pitloom's own:
+  the wrong copy at the same version, none at another. Now each lookup of a
+  described package is `core/installed_packages.py`, and `generate_env_sbom()`
+  gives it the search path of the interpreter pipdeptree names on stderr
+  (`(resolved python: ...)`). That line is the one decision: resolving the
+  variables here and passing `--python` would be a second copy of pipdeptree's
+  rules. A live test holds the line's shape. Without the line (a later version
+  that says it otherwise) and with one of the variables naming an environment
+  other than Pitloom's, pipdeptree is run again with `--python <its
+  interpreter>` (both versions take it), so the list and the details still agree. The two environments are compared
+  by the interpreters' directories, as the interpreters are links to one file.
+  Nothing of the other environment runs but its interpreter, already asked for
+  its path. When that fails, a
+  `WARNING:` says that no details are read there, never Pitloom's own instead. pipdeptree
+  is asked to write UTF-8: its stderr is else in the locale's encoding, where a
+  Windows path outside ASCII cannot be read back.
 - **Open (#236 review).** An unmet requirement (`installed_version: "?"`) loses
   its `dependsOn` edge silently; two installs sharing one pipdeptree `key`
   collide. See [known-bugs.md](../design/known-bugs/extraction-and-fragments.md#p3-after-0200).

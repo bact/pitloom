@@ -8,7 +8,7 @@
 # A source outcome's reason -> its class and the codes that say it (one of).
 # No codes: silent by design, as the source outcome page says.
 reasons:
-  access-denied: {class: denied, codes: [download-network-failed]}
+  access-denied: {class: denied, codes: [access-denied]}
   address-refused: {class: policy, codes: [url-unsafe, url-unsafe/hf-endpoint]}
   download-network-failed: {class: fault, codes: [download-network-failed]}
   download-timeout: {class: limit, codes: [download-timeout]}
@@ -30,7 +30,7 @@ reasons:
   partial-notice: {class: inconclusive, codes: [license-ambiguous/notice]}
   reader-not-run: {class: policy, codes: [reader-unsafe, reader-unsafe/remote]}
   several-texts: {class: inconclusive, codes: [license-ambiguous/several-texts]}
-  source-malformed: {class: fault, codes: [model-unreadable, json-malformed, installed-metadata-unusable/package]}
+  source-malformed: {class: fault, codes: [model-unreadable, json-malformed, hub-response-invalid, installed-metadata-unusable/package]}
   tie-unbroken: {class: inconclusive, codes: [license-ambiguous/tie]}
   tool-incompatible: {class: unable, codes: [library-unusable]}
   tool-missing: {class: unable, codes: [library-missing, license-db-missing]}

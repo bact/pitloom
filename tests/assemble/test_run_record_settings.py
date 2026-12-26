@@ -16,6 +16,7 @@ guard) and tests/scripts/action/test_run_record_inputs.py (the Action).
 from __future__ import annotations
 
 import json
+import sys
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -114,7 +115,7 @@ def _clone(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Path]:
 
 def _env(tmp: Path, monkeypatch: pytest.MonkeyPatch, config: PitloomConfig) -> str:
     del tmp
-    found = Environment(ProjectMetadata(name="env"), [], "")
+    found = Environment(ProjectMetadata(name="env"), [], sys.executable)
     monkeypatch.setattr(_generators_env, "read_environment", lambda: found)
     return generate_env_sbom(pitloom_config=config)
 
