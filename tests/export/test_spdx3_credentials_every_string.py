@@ -227,15 +227,15 @@ _LONG = f"https://u:{_SECRET}{'a' * 200}@h.example"
         (f"MIT OR {_LONG}", f"MIT OR {_LONG[:50]}...", True),
         (f"See {_LONG}", f"See {_LONG[:50]}...", False),  # prose
         (f"{_LONG}\nMore.", f"{_LONG[:57]}...", False),
-        (_LONG, "Other...", False),
-        (_LONG, _LONG, False),  # its claim states it whole
-        (_LONG, None, False),
+        (_LONG, _LONG, True),
+        (f"\n{_LONG}\n", None, True),
     ],
-    ids=["url", "expression", "prose", "lines", "named", "whole", "unnamed"],
+    ids=["url", "expression", "prose", "lines", "whole", "unnamed"],
 )
-def test_a_licence_too_long_for_its_name_is_read(
+def test_a_licence_of_one_line_is_read_whole(
     text: str, name: str | None, found: bool
 ) -> None:
+    """Not by its name, which may be cut."""
     element = {"type": "simplelicensing_SimpleLicensingText", "name": name}
     graph = [{**element, "simplelicensing_licenseText": text}]
     assert bool(find_graph_credentials(graph)) is found

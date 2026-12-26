@@ -64,6 +64,30 @@ def test_it_is_refused_or_not_in_the_sbom(
             assert not written or "[credentials-unsafe/written]" in said.err
 
 
+@pytest.mark.parametrize("before", ["", "MIT AND ", "LicenseRef-"])
+def test_a_licence_of_a_project_is_refused(
+    before: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """No claim states it: the licence's own text does."""
+    (tmp_path / "pyproject.toml").write_text(
+        '[build-system]\nrequires = ["hatchling"]\n'
+        'build-backend = "hatchling.build"\n[project]\nname = "demo"\n'
+        f'version = "1.0"\nlicense = "{before}https://u:{_SECRET}@{_HOST}"\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "demo").mkdir()
+    (tmp_path / "demo" / "__init__.py").touch()
+    argv = ["loom", "project", str(tmp_path), "--offline", "-o"]
+    argv += [str(tmp_path / "s.json"), "--refuse-url-credentials"]
+    monkeypatch.setattr(sys, "argv", argv)
+    assert __main__.main() == 1
+    err = capsys.readouterr().err
+    assert "[credentials-unsafe/refused]" in err and _SECRET not in err
+
+
 def test_a_list_of_authors_is_still_cut_beside_a_plain_url() -> None:
     text = "a@x.example, Bob <b@x.example>, https://h.example:80, c@x.example"
     pairs = read_author_fields(None, text, quiet=True)

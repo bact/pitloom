@@ -203,16 +203,6 @@ def claim_text_reading(field: str, value: str) -> Reading:
     return PROSE_READING
 
 
-def is_cut_licence(parent: dict[str, Any], text: str) -> bool:
-    """Whether *text*, of one line, is a licence too long for its name and
-    for a claim: *parent*, its element, states it whole here alone."""
-    name = parent.get("name")
-    if not isinstance(name, str) or not name.endswith("..."):
-        return False
-    text = text.strip()
-    return "\n" not in text and text != name and text.startswith(name[:-3])
-
-
 #: The ``field`` of a conflict record whose values are free text.
 FREE_TEXT_RECORD_FIELDS: Final = frozenset(
     {"comment", "copyright_text", "description", "license", "source_info", "summary"}

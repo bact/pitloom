@@ -52,7 +52,6 @@ from pitloom.export._spdx3_credentials._fields import (
     VERSION_READING,
     Reading,
     claim_text_reading,
-    is_cut_licence,
     is_text_name,
 )
 from pitloom.export._spdx3_credentials._hit import hit_alone, read_hit
@@ -283,7 +282,8 @@ def _string_values(
         yield at, node, URL_FIELDS[key], ()
         return
     prose = key in PROSE_FIELDS or is_text_name(parent, key)
-    if key == "simplelicensing_licenseText" and is_cut_licence(parent, node):
+    if key == "simplelicensing_licenseText" and "\n" not in node.strip():
+        # A declared licence (its name may be cut), not the text of one.
         yield at, node, claim_text_reading("license", node), ()
     elif every_string and prose:
         yield at, node, PROSE_READING, ()

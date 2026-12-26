@@ -72,15 +72,28 @@ def _checked(
 
 
 @pytest.mark.parametrize("refuse", [False, True])
-@pytest.mark.parametrize("text", [_TEXT, _URL])
 def test_a_record_of_its_own_masks_no_other_copy(
-    text: str, refuse: bool, caplog: pytest.LogCaptureFixture
+    refuse: bool, caplog: pytest.LogCaptureFixture
 ) -> None:
-    shown = text.replace(f"u:{_SECRET}", "***:***")
-    graph = [_licence(text), _record("own", "MIT", text)]
+    graph = [_licence(_TEXT), _record("own", "MIT", _TEXT)]
     (line,) = _checked(graph, Limits(own={"#own"}), caplog, refuse=refuse)
-    assert graph == [_licence(text), _record("own", "MIT", shown)]
-    assert line.startswith(f"URL={shown}: ") and _KEPT in line
+    assert graph == [_licence(_TEXT), _record("own", "MIT", _SHOWN)]
+    assert line.startswith(f"URL={_SHOWN}: ") and _KEPT in line
+
+
+def test_a_licence_that_is_a_url_is_said_as_written_or_refused(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Beside a record of its own that masks it."""
+    graph = [_licence(_URL), _record("own", "MIT", _URL)]
+    stated = mask_graph_values(graph, Limits(own={"#own"}))
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        check_graph_credentials(graph, CredentialPolicy(), stated=stated)
+    (line,) = [record.getMessage() for record in caplog.records]
+    assert "/simplelicensing_licenseText, sha256:" in line
+    assert "states it as written" in line and _SECRET not in line
+    with pytest.raises(ValueError):
+        check_graph_credentials(graph, CredentialPolicy(refuse=True), stated=stated)
 
 
 @pytest.mark.parametrize(

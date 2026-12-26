@@ -219,15 +219,8 @@ def _url_hits(
                 if found.account
                 else Hit("secret", span, sliced=sliced)
             )
-        for _, value, end, refused in found.params:
-            if refused and not url[value:end].strip():  # ``?page_token=`` states none
-                continue
-            if url.count("?", value, end) > MAX_QUERY_MARKS:
-                hits.append(Hit("nesting", span, sliced=sliced))
-            elif refused:
-                hits.append(Hit("secret", span, sliced=sliced))
-            else:
-                hits.append(Hit("weak", span, weak=True, sliced=sliced))
+        for param in found.params:
+            hits += _url_param_hits(url, span, param, sliced=sliced)
         hits += (
             Hit("scp", value[2], sliced=sliced)
             for value in _QUERY_VALUE.finditer(url, found.start, found.end)
@@ -239,6 +232,22 @@ def _url_hits(
         Hit("token", found.group(), sliced=sliced) for found in TOKEN_RE.finditer(url)
     )
     return hits
+
+
+def _url_param_hits(
+    url: str, span: str, param: tuple[int, int, int, bool], *, sliced: bool
+) -> list[Hit]:
+    """The hit of *param* (:attr:`~pitloom.core.url_masking._urls.FoundUrl.params`)
+    of the URL *span* of *url*; none for a secret name with an empty value
+    (``?page_token=``)."""
+    _, value, end, refused = param
+    if refused and not url[value:end].strip():
+        return []
+    if url.count("?", value, end) > MAX_QUERY_MARKS:
+        return [Hit("nesting", span, sliced=sliced)]
+    if refused:
+        return [Hit("secret", span, sliced=sliced)]
+    return [Hit("weak", span, weak=True, sliced=sliced)]
 
 
 def _decoded_value_hits(url: str, start: int, end: int, *, account: bool) -> list[Hit]:
