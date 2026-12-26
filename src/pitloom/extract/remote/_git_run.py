@@ -447,7 +447,6 @@ def _capture(
         )
         chunks: list[bytes] = []
         size = 0
-        too_large = False
         stdout = cast(IO[bytes], proc.stdout)  # a pipe: set by PIPE
         try:
             # Started inside the try: a Ctrl-C landing in start() must kill git.
@@ -457,7 +456,6 @@ def _capture(
                 while block := stdout.read(_READ_CHUNK):
                     size += len(block)
                     if size > MAX_OUTPUT_BYTES:
-                        too_large = True
                         kill_tree(proc)
                         break
                     chunks.append(block)
@@ -480,6 +478,6 @@ def _capture(
     err = b"".join(err_chunks).decode("utf-8", "replace")
     if timed_out.is_set():
         return None, None, err
-    if too_large:
+    if size > MAX_OUTPUT_BYTES:
         return status, None, err
     return status, b"".join(chunks).decode("utf-8", "replace"), err
