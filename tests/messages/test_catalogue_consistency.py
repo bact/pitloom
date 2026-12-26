@@ -161,8 +161,6 @@ R1_OUTLIERS: Final[Mapping[str, str]] = MappingProxyType(
         "installed licence replaces an empty one",
         "metadata-no-effect/no-license-named": "ruled 2026-12-08: a value "
         "that names no licence is passed over",
-        "license-lfs-pointer": "7.2e: the licence is made without the file, "
-        "and the user can pull it",
         "fragment-unsupported/default": "step 9 P7: the merged SBOM leaves a "
         "later Pitloom's default out, so it says less",
         "field-not-recordable/fragment-merge": "#820: the described model's "

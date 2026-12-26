@@ -15,6 +15,7 @@ of those that agree).
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from itertools import combinations, product
@@ -57,6 +58,7 @@ __all__ = [
     "SourceLicences",
     "adds_variant",
     "as_classified",
+    "certainly_unnamed",
     "differing_within",
     "each_statement",
     "same_place",
@@ -271,6 +273,30 @@ def unnamed_of(
             for term in _terms_of([one])
         )
     ]
+
+
+#: An exception at the end of a licence: ``WITH``, or in a deprecated id.
+_EXCEPTION_RE: Final = re.compile(r" WITH .*$|-with-.*-exception$")
+
+
+def _names_none_of(term: _Term, others: Iterable[_Term]) -> bool:
+    """Whether the licence of *term* is certainly none of *others*, its own
+    exception left out: LicenseID tells that each is another."""
+    plain = _EXCEPTION_RE.sub("", term.part.expression or "")
+    part = read_statement(plain, StatementSource("license")) or term.part
+    return all(
+        relate(part, _beside(other.item, other.part, part)).kind == DIFFERS
+        for other in others
+    )
+
+
+def certainly_unnamed(items: Iterable[Item], field: Item) -> bool:
+    """Whether *field*, an SPDX license expression, certainly names the
+    licence of none of *items*, classifiers. Not when it names one with an
+    exception (``GPL-2.0-or-later WITH Classpath-exception-2.0``), nor when it
+    cannot be told (``LicenseRef-Acme`` beside ``BSD License``)."""
+    others = _terms_of(items)
+    return all(_names_none_of(term, others) for term in _terms_of([field]))
 
 
 def _operands(broken: Item) -> list[Item | None]:

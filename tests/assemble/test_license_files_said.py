@@ -19,7 +19,7 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.license_text_ref import text_ref
-from pitloom.logging_config import detail_lines
+from pitloom.logging_config import CODE_ATTR, detail_lines
 from tests._installed_dependency import ROUTES as DEPENDENCY_ROUTES
 from tests._installed_dependency import demo_project, install, package_id
 from tests._lfs import lfs_pointer_bytes
@@ -150,7 +150,9 @@ def _lines(caplog: pytest.LogCaptureFixture) -> dict[str, str]:
     found: dict[str, str] = {}
     for record in caplog.records:
         shown, _, text = record.getMessage().partition(": ")
-        if record.levelno == logging.INFO and shown.startswith("FILE="):
+        code = str(getattr(record, CODE_ATTR, ""))
+        other = code.startswith(("license-conflict", "lfs-pointer"))
+        if record.levelno >= logging.INFO and shown.startswith("FILE=") and not other:
             name = shown[len("FILE=") :].rpartition(":")[2]
             if name in ("pyproject.toml", "PKG-INFO"):
                 name = "metadata"

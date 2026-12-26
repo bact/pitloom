@@ -7,7 +7,8 @@
 (``licences`` in :data:`~pitloom.messages.TOPIC_TITLES`): their
 entries, their lines and the helpers that say them.
 
-See also: :mod:`pitloom.messages` (the mechanism) and
+See also: :mod:`pitloom.messages.licence_conflicts`,
+:mod:`pitloom.messages` (the mechanism) and
 :mod:`pitloom.messages._topics` (which family is on which page).
 """
 
@@ -24,14 +25,11 @@ from pitloom.messages._license_expression import (
     AMBIGUOUS_FIELD_LINE,
     AMBIGUOUS_LINE,
     AMBIGUOUS_PASSED_LINE,
-    CONFLICT_LINE,
     LICENSE_AMBIGUOUS,
-    LICENSE_CONFLICT,
     LICENSE_NOTICE,
     LICENSE_SEVERAL_TEXTS,
     NOTICE_BLOCKS_LINE,
     NOTICE_LINE,
-    PACKAGE_CONFLICT_LINE,
     SEVERAL_TEXTS_BLOCKS_LINE,
     SEVERAL_TEXTS_LINE,
 )
@@ -41,11 +39,6 @@ from pitloom.messages._license_family import (
     PROJECT_FAMILY_LINE,
 )
 from pitloom.messages._license_family_say import say_dataset_family, say_project_family
-from pitloom.messages._license_file_conflict import (
-    FILE_DIFFERS_LINE,
-    LICENSE_FILE_CONFLICT,
-    PACKAGE_FILE_DIFFERS_LINE,
-)
 from pitloom.messages._license_file_read import (
     LICENSE_CUSTOM_TEXT,
     LICENSE_CUSTOM_TEXT_BLOCKS_LINE,
@@ -92,14 +85,11 @@ __all__ = [
     "AMBIGUOUS_FIELD_LINE",
     "AMBIGUOUS_LINE",
     "AMBIGUOUS_PASSED_LINE",
-    "CONFLICT_LINE",
     "DATASET_FAMILY_LINE",
     "DB_MISSING_INFO_LINE",
     "DB_MISSING_LINE",
     "DB_UNUSABLE_LINE",
-    "FILE_DIFFERS_LINE",
     "LICENSE_AMBIGUOUS",
-    "LICENSE_CONFLICT",
     "LICENSE_CUSTOM_TEXT",
     "LICENSE_CUSTOM_TEXT_BLOCKS_LINE",
     "LICENSE_CUSTOM_TEXT_CONCLUDED_LINE",
@@ -109,7 +99,6 @@ __all__ = [
     "LICENSE_FAMILY",
     "LICENSE_FILE_AS_ANOTHER",
     "LICENSE_FILE_AS_STATED",
-    "LICENSE_FILE_CONFLICT",
     "LICENSE_FILE_NAMES_LICENSES",
     "LICENSE_FILE_NAMES_LICENSES_OPEN",
     "LICENSE_FILE_NO_LICENSE",
@@ -137,8 +126,6 @@ __all__ = [
     "LICENSE_TIE_LINE",
     "NOTICE_BLOCKS_LINE",
     "NOTICE_LINE",
-    "PACKAGE_CONFLICT_LINE",
-    "PACKAGE_FILE_DIFFERS_LINE",
     "PROJECT_FAMILY_LINE",
     "SEVERAL_TEXTS_BLOCKS_LINE",
     "SEVERAL_TEXTS_LINE",

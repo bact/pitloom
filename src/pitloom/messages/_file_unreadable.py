@@ -85,8 +85,12 @@ FILE_UNREADABLE: Final = Message(
     "operating system refused it (no read permission, a directory above it "
     "without search permission, a file another program holds open on "
     "Windows) or the read failed (an I/O error, a file that is no regular "
-    "file once opened). A path named for Pitloom to read (a wheel, a "
-    "project, a configuration, an ID registry, an SBOM) under a directory "
+    "file once opened). A licence file that is a link to nothing, in a loop, or "
+    "with an overlong target (in a project, an sdist, a wheel or an "
+    "installed dependency; symbolic, or hard in an archive), or that lies in a "
+    "ZIP archive Python imports from, is one too. A path "
+    "named for Pitloom to read (a wheel, a project, a configuration, an ID "
+    "registry, an SBOM) under a directory "
     "without search permission says so 'for the input check', not that it "
     "is not found. The ERROR line for an SBOM given to 'loom id import' or "
     "to embed, for an ID registry file, for a 'loom id generate' PATH, for "
@@ -131,8 +135,10 @@ FILE_UNREADABLE: Final = Message(
     advice="Tell the user which file could not be read and what the system "
     "reported, as the line says. They give the account Pitloom runs as read "
     "access to it (or close the program that holds it), or restore a damaged "
-    "copy, and generate again. Do not change permissions or ownership, or "
-    f"copy, move or replace the file, for them; {ASK_FIRST}",
+    "copy, and generate again. For a link, they restore the file it leads to or "
+    "correct the link; in a published package, its maintainers do. Do not "
+    "change permissions or ownership, or copy, move or replace the file, for "
+    f"them; {ASK_FIRST}",
     subject_key="FILE",
 )
 

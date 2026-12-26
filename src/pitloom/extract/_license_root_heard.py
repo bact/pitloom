@@ -17,6 +17,7 @@ from typing import NamedTuple
 
 from pitloom.core.field_conflict import FieldConflict
 from pitloom.core.project import ProjectMetadata
+from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_relation import (
     names_no_licence,
     statement_family,
@@ -27,13 +28,19 @@ from pitloom.extract._license_root_list import (
     Standing,
     other_list,
     own_standing,
+    say_passed_lists,
     without_replaced,
 )
-from pitloom.extract._license_root_read import RootRead, other_metadata, read_beside
+from pitloom.extract._license_root_read import (
+    DECLARED_KEY,
+    RootRead,
+    other_metadata,
+    read_beside,
+)
 from pitloom.extract._license_root_values import licence_of, licences_recorded
 from pitloom.extract._license_words import tells_a_licence
 
-__all__ = ["Heard", "heard_of"]
+__all__ = ["Heard", "heard_of", "passed_lists"]
 
 
 class Heard(NamedTuple):
@@ -52,6 +59,10 @@ class Heard(NamedTuple):
     #: The one the licence concluded is of: :attr:`main`, or the licence
     #: beside it when it names none.
     settled: RootRead | None = None
+
+    def reads_after(self, main: RootRead | None) -> list[RootRead]:
+        """Each statement heard, after *main*, the settled one if any."""
+        return [r for r in (main, *self.stated, *self.others) if r is not None]
 
 
 def _declaring_beside(
@@ -128,3 +139,18 @@ def heard_of(
     stated = read_beside(stated, others)
     heard = Heard(stated[0], (), others, stated, own.left_out)
     return heard._replace(settled=beside or stated[0]), found
+
+
+def passed_lists(
+    main: RootRead | None,
+    heard: Heard,
+    metadata: ProjectMetadata,
+    declared: Sequence[RootRead],
+    recorded: set[str],
+) -> list[StatedLicence]:
+    """The lists of *metadata* passed over, said
+    (:func:`~pitloom.extract._license_root_list.say_passed_lists`)."""
+    # beside a conflict that a reader found, a source's own list is not compared
+    if metadata.field_conflicts.get(DECLARED_KEY) and not heard.left_out:
+        main = None
+    return say_passed_lists(main, metadata, declared, recorded)

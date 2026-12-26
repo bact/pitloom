@@ -7,13 +7,12 @@
 written: ``license-expression-malformed`` (LicenseID cannot parse it),
 ``license-expression-invalid`` (it names no licence LicenseID knows) and
 ``license-expression-invalid/resolved`` (LicenseID reads one in it); and
-the licence the classifiers state: ``license-ambiguous`` (several
-classifiers) and ``license-conflict`` (classifiers beside an SPDX
-``license``); and a licence file that is only a notice of a licence
-nothing stated agrees with, ``license-ambiguous/notice``, or that holds
-several licences, ``license-ambiguous/several-texts``.
+several classifiers, ``license-ambiguous``; and a licence file that is only
+a notice of a licence nothing stated agrees with, ``license-ambiguous/notice``,
+or that holds several licences, ``license-ambiguous/several-texts``.
 
-See also: :mod:`pitloom.messages._license_say` (the helpers),
+See also: :mod:`pitloom.messages._license_conflict` (classifiers beside an
+expression), :mod:`pitloom.messages._license_say` (the helpers),
 :mod:`pitloom.extract._license_classify` and
 :mod:`pitloom.extract._license_resolve` (the reading).
 """
@@ -132,7 +131,8 @@ LICENSE_EXPRESSION_RESOLVED: Final = Message(
     'URL, a separator (MIT/Apache-2.0), a stated "or later", a deprecated '
     "id reached by a re-spelling (GPLv3). The steps in brackets are "
     "LicenseID's. A change of form only (case, spacing, a + written as "
-    "-or-later) is said at DEBUG, with no code.",
+    "-or-later) is said at DEBUG, with no code. The name of a License :: "
+    "classifier is not said: its licence is what the classifier means.",
     did="Read the value as that expression. When it is the licence the "
     "package states (not a classifier set that an earlier field beats), the "
     "SBOM records the expression and its provenance keeps the value as "
@@ -227,8 +227,11 @@ LICENSE_NOTICE: Final = Message(
     summary="A licence file holds only a notice or a fragment of the licence "
     "LicenseID ranks first (under 0.8 of that licence's text): a header "
     "that points to the licence (the Apache 2.0 notice) or a sentence of "
-    "it. Such a file names that licence only when the package states it "
-    "or a licence with the same text; here it states none, or another.",
+    "it, beside other words (the whole notice, or a part of it that names the "
+    "licence, declares it when a project's or a dependency's file holds nothing "
+    "more but copyright lines). Such a file "
+    "names that licence only when the package states it or a licence with the "
+    "same text; here it states none, or another.",
     did="Concluded no licence from the file; read the next licence file. A "
     "line that says so concluded none beside the stated licence either: the "
     "notice names another. Where a project or a dependency declares another "
@@ -244,82 +247,53 @@ LICENSE_NOTICE: Final = Message(
     since="0.25.2",
 )
 
-#: The licence file, and the licences it holds.
-SEVERAL_TEXTS_LINE: Final = Line(
-    level="INFO",
-    template="FILE=%(file)s: holds several licences (%(licences)s); none "
-    "concluded from it",
+_SEVERAL: Final = (
+    "FILE=%(file)s: holds several licences (%(licences)s); none concluded from it"
 )
-
-#: The same beside a licence stated: the SBOM then concludes none.
+#: The licence file, and the licences it holds, where one is concluded from
+#: another source, or the package is a dependency.
+SEVERAL_TEXTS_LINE: Final = Line(level="INFO", template=_SEVERAL)
+#: The same, where the project or model has no concluded licence.
+SEVERAL_TEXTS_OPEN_LINE: Final = Line(
+    level="WARNING", template=_SEVERAL, since="0.26.0"
+)
+#: The same beside a licence stated, for which the file leaves none concluded.
+SEVERAL_TEXTS_BLOCKS_OPEN_LINE: Final = Line(
+    level="WARNING", template=f"{_SEVERAL}, nor beside %(expression)s", since="0.26.0"
+)
+#: The same of a dependency.
 SEVERAL_TEXTS_BLOCKS_LINE: Final = Line(
-    level="INFO",
-    template="FILE=%(file)s: holds several licences (%(licences)s); none "
-    "concluded from it, nor beside %(expression)s",
-    since="0.26.0",
+    level="INFO", template=SEVERAL_TEXTS_BLOCKS_OPEN_LINE.template, since="0.26.0"
 )
 
 LICENSE_SEVERAL_TEXTS: Final = Message(
     code="license-ambiguous/several-texts",
     condition="ambiguous",
-    lines=(SEVERAL_TEXTS_LINE, SEVERAL_TEXTS_BLOCKS_LINE),
+    lines=(
+        SEVERAL_TEXTS_OPEN_LINE,
+        SEVERAL_TEXTS_BLOCKS_OPEN_LINE,
+        SEVERAL_TEXTS_LINE,
+        SEVERAL_TEXTS_BLOCKS_LINE,
+    ),
     summary="A licence file holds the whole texts of several licences (the "
     "project's own, then a bundled library's), or a notice of the licence "
     "LicenseID ranks first beside the whole text of another "
     "(python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its "
     "closest match is only one of them, "
-    "and the texts do not say whether they combine with AND or OR.",
+    "and the texts do not say whether they combine with AND or OR. A WARNING "
+    "when the package or model then has no concluded licence, an INFO when it "
+    "has one all the same, and for a dependency (said with -v only).",
     did="Concluded no licence from the file, stated or not, and read no "
     "licence file after it. A line that says so concluded none beside the "
     "stated licence either. Said once per file, text and outcome per process.",
-    effect="none",
-    actor="none",
-    advice="Nothing to do: the SBOM keeps the licence the package states "
-    "and concludes none from the file. If the package or model is under "
-    f"several licences, its author states them in {_STATED_IN}.",
+    effect="weaker",
+    actor="user",
+    advice="Tell the user, for a WARNING, which licences the file holds and that "
+    "none is concluded: if the package or model is under several, its author "
+    f"states them in {_STATED_IN}. Do not choose one for them. When the licence "
+    "stated names each of them already, or for an INFO, there is nothing to do.",
     subject_key="FILE",
     since="0.25.2",
-)
-
-#: The pyproject.toml declaring both.
-CONFLICT_LINE: Final = Line(
-    level="WARNING",
-    template="FILE=%(file)s: an SPDX license expression and License :: "
-    "classifiers both state a licence; kept the expression, dropped the "
-    "classifiers (PEP 639 transitional state)",
-)
-
-#: The same for a dependency, *package*, by its metadata.
-PACKAGE_CONFLICT_LINE: Final = Line(
-    level="WARNING",
-    template="PACKAGE=%(package)s: an SPDX license expression and License :: "
-    "classifiers both state a licence; kept the expression, dropped the "
-    "classifiers (PEP 639 transitional state)",
-    since="0.26.0",
-)
-
-LICENSE_CONFLICT: Final = Message(
-    code="license-conflict",
-    condition="conflict",
-    lines=(CONFLICT_LINE, PACKAGE_CONFLICT_LINE),
-    summary="A pyproject.toml declares project.license as an SPDX license "
-    "expression (PEP 639) and also License :: trove classifiers that state "
-    "a licence, which PEP 639 forbids and pyproject-metadata refuses. A "
-    "project moving to PEP 639 often declares both. Or classifiers "
-    "beside such an expression (License-Expression in core metadata too), of "
-    "the same source, name a licence that it does not, or that may "
-    "be another (LicenseRef-Acme beside BSD); PACKAGE= for "
-    "a dependency.",
-    did="Left the License :: classifiers out; the SBOM states the "
-    "expression, and the provenance of the licence names the classifiers "
-    "of another licence (Note).",
-    effect="none",
-    actor="user",
-    advice="Tell the user that the SBOM states project.license and leaves "
-    "out the License :: classifiers, as PEP 639 asks; the line goes once "
-    f"they remove the classifiers from pyproject.toml. {_NO_EDIT}",
-    subject_key="FILE",
-    since=_SINCE,
 )
 
 ENTRIES: Final = (
@@ -329,5 +303,4 @@ ENTRIES: Final = (
     LICENSE_AMBIGUOUS,
     LICENSE_NOTICE,
     LICENSE_SEVERAL_TEXTS,
-    LICENSE_CONFLICT,
 )
