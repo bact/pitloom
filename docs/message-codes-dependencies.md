@@ -275,8 +275,9 @@ values pages.
   the name it starts with, or, when it names no package, as written with no
   package URL, or left out when it looks like an address (a bare URL): nothing
   of its text is written. One whose version or marker holds a URL with a
-  credential is recorded as required, by its name alone. One a lock file pins is
-  recorded at the locked version, unchecked against it. The SBOM is written.
+  credential is recorded by its name alone, optional when its marker names an
+  extra, else required. One a lock file pins is recorded at the locked version,
+  unchecked against it. The SBOM is written.
 - **Tell the user**: which declaration is invalid and why, as the line says, and
   that it is not in the SBOM as declared. They fix the declaration in
   pyproject.toml, setup.cfg or setup.py (a build would refuse most of these
@@ -296,10 +297,11 @@ values pages.
   WARNING: dependency <dependency>: not a PEP 508 requirement; recorded as required [requirement-invalid]
   WARNING: dependency <dependency>: not a PEP 508 requirement and names no package; not in the SBOM [requirement-invalid]
   WARNING: dependency <dependency>: its version or marker holds a URL with a credential; recorded as required, by its name alone [requirement-invalid]
+  WARNING: dependency <dependency>: its version or marker holds a URL with a credential; recorded by its name and the marker's extras alone [requirement-invalid]
   WARNING: dependency <dependency>: not a PEP 508 requirement; locked version <version> used unchecked [requirement-invalid]
   ```
 
-- **Since**: 0.25.0; lines 10-11: 0.26.0
+- **Since**: 0.25.0; lines 10-12: 0.26.0
 
 ### `requirement-unusable`
 

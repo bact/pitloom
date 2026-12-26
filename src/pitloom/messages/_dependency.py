@@ -104,6 +104,13 @@ WITH_CREDENTIAL_LINE: Final = Line(
     "credential; recorded as required, by its name alone",
     since="0.26.0",
 )
+#: The same, its marker naming the extras it is for.
+GATED_CREDENTIAL_LINE: Final = Line(
+    level="WARNING",
+    template="dependency %(dependency)s: its version or marker holds a URL with a "
+    "credential; recorded by its name and the marker's extras alone",
+    since="0.26.0",
+)
 #: A dependency that is not PEP 508, given a locked version.
 LOCKED_UNCHECKED_LINE: Final = Line(
     level="WARNING",
@@ -126,6 +133,7 @@ REQUIREMENT_INVALID: Final = Message(
         REQUIRED_LINE,
         NAMELESS_LINE,
         WITH_CREDENTIAL_LINE,
+        GATED_CREDENTIAL_LINE,
         LOCKED_UNCHECKED_LINE,
     ),
     summary="A declared dependency, or an entry of an extra, is not a valid "
@@ -143,7 +151,8 @@ REQUIREMENT_INVALID: Final = Message(
     "when it names no package, as written with no package URL, or left out "
     "when it looks like an address (a bare URL): nothing of its text is "
     "written. One whose version or marker holds a URL with a credential is "
-    "recorded as required, by its name alone. One a lock file pins is "
+    "recorded by its name alone, optional when its marker names an extra, "
+    "else required. One a lock file pins is "
     "recorded at the locked version, unchecked against it. The SBOM is "
     "written.",
     effect="thinner",

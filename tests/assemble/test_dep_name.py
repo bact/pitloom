@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 
 from pitloom import __main__
-from pitloom.assemble import generate_wheel_sbom
+from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
 from pitloom.assemble.spdx3._dep_groups import group_dependencies
 from pitloom.assemble.spdx3._dep_name import dependency_name, named_dependencies
 from pitloom.assemble.spdx3._dep_version_conflict import (
@@ -122,7 +122,7 @@ def test_nothing_of_a_nameless_requirement_is_written(
         (f"foo==={_NAMELESS['password']}", "foo"),
         (f"foo==={_NAMELESS['token']}", "foo"),
         (f"foo==={_NAMELESS['scp']}", "foo"),
-        (f"foo === {_NAMELESS['scp']} ; extra == 'x'", "foo"),
+        (f"foo === {_NAMELESS['scp']} ; extra == 'x'", 'foo ; extra == "x"'),
         (f"foo===//u:{_SECRET}@ex.org/x", "foo"),
         (f"foo; extra == '{_NAMELESS['scp']}'", "foo"),
         (f"foo; extra == 'https://u:a {_SECRET}@h/x?token=T'", "foo"),
@@ -155,7 +155,7 @@ def test_a_version_or_marker_with_a_credential_is_not_used(
     monkeypatch.setattr(sys, "argv", [*argv, "--refuse-url-credentials"])
     assert __main__.main() == 0
     said, text = capsys.readouterr().err, sbom.read_text(encoding="utf-8")
-    assert said.count("by its name alone [requirement-invalid]") == 1
+    assert said.count("its version or marker holds a URL with a credential") == 1
     assert _is_clean(said) and _is_clean(text)
     names = {e.get("name") for e in json.loads(text)["@graph"]}
     assert "foo" in names
@@ -176,6 +176,82 @@ def test_a_version_or_marker_with_a_credential_is_not_used(
 def test_any_other_requirement_is_kept_as_it_is(dep: str) -> None:
     """The URL of a direct reference is in no element."""
     assert named_dependencies([dep]) == [dep]
+
+
+_CRED = f'platform_version == "{_NAMELESS["password"]}"'
+
+
+@pytest.mark.parametrize(
+    ("dep", "kept"),
+    [
+        (f'foo; extra == "e" and {_CRED}', 'foo ; extra == "e"'),
+        (f'foo[x]>=1; {_CRED} and extra == "E_1"', 'foo[x] ; extra == "e-1"'),
+        (
+            f'foo; {_CRED} and (extra == "b" or extra == "a")',
+            'foo ; extra == "a" or extra == "b"',
+        ),
+        (
+            f'foo; extra == "a" and extra == "b" and {_CRED}',
+            'foo ; extra == "a" and extra == "b"',
+        ),
+        (
+            f'foo @ https://ex.org/x ; extra == "e" and {_CRED}',
+            'foo @ https://ex.org/x ; extra == "e"',
+        ),
+        (f"foo[x]; {_CRED}", "foo[x]"),
+        # The extra cannot be told: required, as such a marker always is.
+        (f'foo; extra == "e" or {_CRED}', "foo"),
+        # An extra that holds the credential itself is none.
+        (f'foo; extra == "{_NAMELESS["password"]}"', "foo"),
+    ],
+    ids=["gate", "extras", "or", "and", "reference", "requested", "unusable", "own"],
+)
+def test_the_extras_of_a_marker_with_a_credential_stay(
+    dep: str, kept: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    assert named_dependencies([dep]) == [kept]
+    (line,) = caplog.messages
+    recorded = "by its name and the marker's extras" if ";" in kept else "as required"
+    assert f"; recorded {recorded}" in line and _is_clean(line)
+    assert named_dependencies([kept]) == [kept]
+
+
+def _optional(sbom: str) -> tuple[list[str], list[str]]:
+    """The names an optional edge of *sbom* leads to, and a required one."""
+    graph = json.loads(sbom)["@graph"]
+    names = {e["spdxId"]: e["name"] for e in graph if e["type"] == "software_Package"}
+    found: dict[str, list[str]] = {"hasOptionalDependency": [], "dependsOn": []}
+    for edge in graph:
+        if edge.get("relationshipType") in found:
+            found[edge["relationshipType"]] += [names[to] for to in edge["to"]]
+    return found["hasOptionalDependency"], found["dependsOn"]
+
+
+def test_an_optional_dependency_stays_optional_in_a_wheel(tmp_path: Path) -> None:
+    """Its marker's credential takes no extra away, nor from the
+    self-reference that includes another extra."""
+    wheel = write_wheel(
+        tmp_path,
+        f"{_META}Provides-Extra: e\nProvides-Extra: all\n"
+        f'Requires-Dist: foo; extra == "e" and {_CRED}\n'
+        f'Requires-Dist: demo[e]; extra == "all" and {_CRED}\n'
+        f"Requires-Dist: bar; {_CRED}\n",
+    )
+    sbom = str(generate_wheel_sbom(wheel, offline=True))
+    assert _optional(sbom) == (["foo"], ["six", "bar"])
+    assert "extras: all, e" in sbom and _is_clean(sbom)
+
+
+def test_an_optional_dependency_stays_optional_in_a_project(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\nname = "demo"\nversion = "1"\n'
+        "[project.optional-dependencies]\n"
+        f"e = ['foo; {_CRED}']\n",
+        encoding="utf-8",
+    )
+    sbom = str(generate_project_sbom(tmp_path, offline=True))
+    assert _optional(sbom) == (["foo"], [])
+    assert _is_clean(sbom)
 
 
 def test_the_library_leaves_it_out_and_says_it_once(

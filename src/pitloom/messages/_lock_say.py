@@ -40,6 +40,7 @@ from pitloom.messages._dependency import (
     EXTRA_GATE_AMBIGUOUS,
     EXTRA_GATE_UNUSABLE,
     GATE_LINE,
+    GATED_CREDENTIAL_LINE,
     JOINED_LINE,
     NAMELESS_LINE,
     REQUIRED_LINE,
@@ -373,16 +374,19 @@ def warn_nameless_dependency(log: logging.Logger, dependency: object) -> None:
     )
 
 
-def warn_dependency_credential(log: logging.Logger, dependency: object) -> None:
+def warn_dependency_credential(
+    log: logging.Logger, dependency: object, *, gated: bool = False
+) -> None:
     """The one ``WARNING:`` on *log* that the version or marker of the
     package *dependency*, its name alone (no masker finds a password that
     holds a space), holds a URL with a credential, so nothing else of it is
-    used (``requirement-invalid``)."""
+    used but, when *gated*, the extras its marker names
+    (``requirement-invalid``)."""
     emit(
         log,
         REQUIREMENT_INVALID,
         logging.WARNING,
-        line=WITH_CREDENTIAL_LINE,
+        line=GATED_CREDENTIAL_LINE if gated else WITH_CREDENTIAL_LINE,
         dependency=dependency,
     )
 

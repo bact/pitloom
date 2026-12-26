@@ -11,8 +11,8 @@ a name, a PURL, an id or a registry key, as it may hold a credential, and
 normalising it changes the credential's form; any other (``no simple name``)
 is a name as written. Of text that
 names a package and holds a credential in its version or marker
-(``foo===https://user:password@h/x``), which name no URL, the name alone is
-used.
+(``foo===https://user:password@h/x``), which name no URL, the name and the
+extras alone are used.
 
 See also: :mod:`pitloom.assemble.spdx3._dep_groups` and
 :mod:`pitloom.assemble.spdx3.document` (which leave such text out).
@@ -26,6 +26,7 @@ from collections.abc import Iterable
 
 from packaging.requirements import InvalidRequirement
 
+from pitloom.core.extra_gate import MarkerShapeError, read_gate
 from pitloom.core.pep508 import parse_requirement
 from pitloom.core.url_masking import find_url_credentials
 from pitloom.messages.dependencies import (
@@ -75,19 +76,45 @@ def _holds_credential(text: str) -> bool:
     )
 
 
+def _gate_marker(marker: str) -> str:
+    """The extra gate of *marker* as a marker of its own (`` ; extra ==
+    "e"``), which :func:`~pitloom.core.extra_gate.read_gate` reads as it
+    reads *marker*; empty when there is none, it cannot be isolated, or an
+    extra in it holds a credential."""
+    try:
+        gate, joined = read_gate(marker)
+    except MarkerShapeError:
+        return ""
+    if gate is None or any(map(_holds_credential, gate)):
+        return ""
+    # A marker's string holds no quote of its own kind, so never both kinds.
+    tests = {
+        extra: f"extra == '{extra}'" if '"' in extra else f'extra == "{extra}"'
+        for extra in sorted(gate)
+    }
+    together = " and ".join(tests[extra] for extra in tests if extra in joined)
+    alone = [tests[extra] for extra in tests if extra not in joined]
+    return f" ; {' or '.join(filter(None, (together, *alone)))}"
+
+
 def _without_credential(dep: str, name: str) -> str:
     """*dep*, which names the package *name*, less a version or marker that
-    holds a credential: *name* alone, with its URL for a direct reference
-    (whose URL no element holds)."""
+    holds a credential: *name*, the extras it requests and those that gate it
+    (:func:`_gate_marker`), with its URL for a direct reference (whose URL no
+    element holds)."""
     if not _holds_credential(dep):
         return dep
-    if not _URL_AFTER_NAME.match(dep, dep.index(name) + len(name)):
-        return name
     try:
         req = parse_requirement(dep, quiet=True)
     except InvalidRequirement:
+        is_reference = _URL_AFTER_NAME.match(dep, dep.index(name) + len(name))
+        return dep if is_reference else name
+    marker = str(req.marker or "")
+    if req.url is not None and not _holds_credential(marker):
         return dep
-    return f"{name} @ {req.url}" if _holds_credential(str(req.marker or "")) else dep
+    requested = f"[{','.join(sorted(req.extras))}]" if req.extras else ""
+    url = "" if req.url is None else f" @ {req.url}"
+    return f"{name}{requested}{url}{_gate_marker(marker)}"
 
 
 def named_dependencies(
@@ -112,5 +139,6 @@ def named_dependencies(
         if name is None:
             warn_nameless_dependency(log, dep)
         else:
-            warn_dependency_credential(log, name)
+            gated = kept is not None and " ; " in kept
+            warn_dependency_credential(log, name, gated=gated)
     return named
