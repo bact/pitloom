@@ -520,6 +520,8 @@ and this project adheres to
   leads to; the name of its target is no longer declared ([#939])
 - A dependency imported from a ZIP archive that holds a licence file no longer
   stops the SBOM; the file has a `[file-unreadable]` `WARNING:` ([#939])
+- A merge keeps apart two licences of one id; a package got the licence of
+  another SBOM ([#941])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -654,6 +656,7 @@ and this project adheres to
 [#936]: https://github.com/bact/pitloom/pull/936
 [#937]: https://github.com/bact/pitloom/pull/937
 [#939]: https://github.com/bact/pitloom/pull/939
+[#941]: https://github.com/bact/pitloom/pull/941
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
