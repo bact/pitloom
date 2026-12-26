@@ -66,7 +66,10 @@ saw it.
   gives it the search path of the interpreter pipdeptree names on stderr
   (`(resolved python: ...)`). That line is the one decision: resolving the
   variables here and passing `--python` would be a second copy of pipdeptree's
-  rules. A live test holds the line's shape. The two environments are compared
+  rules. A live test holds the line's shape. Without the line (a later version
+  that says it otherwise) and with one of the variables naming an environment
+  other than Pitloom's, pipdeptree is run again with `--python <its
+  interpreter>` (both versions take it), so the list and the details still agree. The two environments are compared
   by the interpreters' directories, as the interpreters are links to one file.
   Nothing of the other environment runs but its interpreter, already asked for
   its path. When that fails, a

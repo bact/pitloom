@@ -15,6 +15,7 @@ import importlib.metadata
 import json
 import logging
 import os
+import re
 import subprocess
 import sys
 import venv
@@ -26,6 +27,7 @@ import pytest
 
 from pitloom.assemble import generate_env_sbom
 from pitloom.core.project import ProjectMetadata
+from pitloom.extract import env
 from pitloom.extract.env import Environment, packages_path, read_environment
 
 pytestmark = pytest.mark.platform
@@ -226,6 +228,70 @@ def test_a_version_that_is_none_is_looked_up_there_too(
     package = _package(_sbom(caplog)[0])
     assert "software_packageVersion" not in package
     assert "environment-unreadable/package" not in _codes(caplog)
+
+
+@pytest.mark.parametrize("active", ["VIRTUAL_ENV", "CONDA_PREFIX", None])
+@pytest.mark.parametrize("inner", ["bin/python", "Scripts/python.exe", "python.exe"])
+def test_a_pipdeptree_that_names_no_interpreter_is_told_which(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, active: str | None, inner: str
+) -> None:
+    """One that says it in other words: the list is of the interpreter the
+    details are read from. A folder without one is passed over."""
+    python = tmp_path / "active" / inner
+    python.parent.mkdir(parents=True)
+    python.write_bytes(b"")
+    monkeypatch.setenv("VIRTUAL_ENV", str(tmp_path / "none"))
+    monkeypatch.delenv("CONDA_PREFIX", raising=False)
+    if active:
+        monkeypatch.setenv(active, str(tmp_path / "active"))
+    asked = []
+
+    def run(argv: list[str], **_: Any) -> subprocess.CompletedProcess[bytes]:
+        asked.append(argv[3:])
+        return subprocess.CompletedProcess(argv, 0, b"[]", b"using another\n")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    found = read_environment().python
+    if active:
+        assert os.path.samefile(found, python)
+        assert asked == [["--json"], ["--json", "--python", found]]
+    else:
+        assert (found, asked) == (sys.executable, [["--json"]])
+
+
+def test_pitlooms_own_active_environment_is_listed_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    python = tmp_path / "bin" / "python"
+    python.parent.mkdir()
+    python.write_bytes(b"")
+    monkeypatch.setattr(sys, "executable", str(python.with_name("python3")))
+    monkeypatch.setenv("VIRTUAL_ENV", str(tmp_path))
+    asked = []
+
+    def run(argv: list[str], **_: Any) -> subprocess.CompletedProcess[bytes]:
+        asked.append(argv)
+        return subprocess.CompletedProcess(argv, 0, b"[]", b"")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    environment = read_environment()
+    assert packages_path(environment, ["x"]) is None
+    assert len(asked) == 1
+
+
+def test_live_pipdeptree_takes_the_interpreter_it_is_told(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``--python`` of the real tool, its own words not understood."""
+    active = tmp_path / "active"
+    venv.create(active, with_pip=False, symlinks=os.name != "nt")
+    _install(next(active.rglob("site-packages")), "0.0.1")
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    monkeypatch.setenv("VIRTUAL_ENV", str(active))
+    monkeypatch.setattr(env, "_RESOLVED", re.compile(b"(no such line)"))
+    found = read_environment()
+    assert [one["package"]["installed_version"] for one in found.tree] == ["0.0.1"]
+    assert Path(found.python).is_relative_to(active)
 
 
 @pytest.mark.parametrize("linked", [False, True], ids=["as-is", "by-a-link"])
