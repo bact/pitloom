@@ -280,10 +280,9 @@ class Pieces:
             self._learn_params(view, False)
             for start, end in header_secret_spans(view):
                 found = view[start:end]
-                if found.strip("*"):
-                    self.headers.add(_key(found))
-                    if is_credential_word(found.rstrip(".")):
-                        self.bare.add(_key(found.rstrip(".")))
+                self.headers.add(_key(found))
+                if is_credential_word(found.rstrip(".")):
+                    self.bare.add(_key(found.rstrip(".")))
 
     def _learn_userinfo(self, view: str, whole: bool, prose: bool) -> None:
         for start, at, scheme in _openings(view):

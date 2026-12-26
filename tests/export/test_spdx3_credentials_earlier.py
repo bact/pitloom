@@ -105,6 +105,7 @@ def _unreadable(value: str) -> dict[str, str]:
         "huge-number": f'{{{_HEAD}, "n": {"9" * 5000}, "u": "{value}"}}',
         "cut-short": plain[:-1],
         "cut-in-the-string": plain[:-2],
+        "one-word": plain[:-1].replace(" ", ""),
         "escaped-slashes": plain[:-1].replace("/", "\\/"),
         "escaped-key": plain[:-1].replace('"schema"', '"\\u0073chema"'),
         "after-prose": f'{{{_HEAD}, "d": "see {value} here"',

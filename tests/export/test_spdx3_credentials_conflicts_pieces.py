@@ -71,6 +71,11 @@ def _masked(graph: list[dict[str, Any]], caplog: pytest.LogCaptureFixture) -> st
             f"Authorization: Bearer Other9kLmX2\\nAuthorization: Bearer {_S}",
             "Authorization: Bearer Other9kLmX2\\nAuthorization: Bearer ***",
         ),
+        (
+            f"https://u:p?token={_S}@h.example/x",
+            f"https://u:p?token={_S}@h.example/y",
+            "https://***:***@h.example/y",
+        ),
     ],
     ids=[
         "slash",
@@ -84,6 +89,7 @@ def _masked(graph: list[dict[str, Any]], caplog: pytest.LogCaptureFixture) -> st
         "unrelated",
         "another-token",
         "another-header",
+        "overlapping",
     ],
 )
 def test_a_copy_is_masked_where_it_stands(
