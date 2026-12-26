@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -139,11 +139,11 @@ declined or fixed entry with its outcome.
 - Format and version: mapping (G7 DP-006.1) to SPDX 3.0.1
 - Element or property: `dataset_DatasetPackage` `originatedBy`, `suppliedBy`
 - Fact to record: who published a dataset, which a Hub dataset owner is
-- Pitloom today: `publishedBy` (see FG-49); the rule reads `originatedBy`, so
-  it stays missing (an owner is not shown to be the originator)
+- Pitloom today: `originatedBy`, for a Hub dataset's owner too (ruled
+  2026-12-26); the publisher role is not said
 - Why imprecise: the mapping treats the two roles as one
-- Proposal: decide with the mapping's owner whether `publishedBy` counts, or
-  add a way to state "publisher, originator unknown"
+- Proposal: add a property for a publisher, or a way to state "publisher,
+  originator unknown"
 - Evidence: [roadmap-backlog.md](roadmap-backlog.md) ("G7 dataset creator")
 - Status: noted
 - Date: 2026-10-21

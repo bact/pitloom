@@ -12,7 +12,11 @@ from collections.abc import Sequence
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._agents import generic_agent
+from pitloom.assemble.spdx3._agents import (
+    Doc,
+    add_originated_by,
+    generic_agent,
+)
 from pitloom.assemble.spdx3._ai_package import cap_related_name
 from pitloom.assemble.spdx3._display_text import (
     DATASET,
@@ -196,42 +200,23 @@ def _build_dataset_package(
     return dataset_pkg
 
 
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def add_dataset_creator_agent(
-    dataset_pkg_spdx_id: str,
+    dataset_pkg: spdx3.dataset_DatasetPackage,
     creator_name: str,
-    creation_info: spdx3.CreationInfo,
-    doc_name: str,
-    doc_uuid: str,
+    doc: Doc,
     exporter: Spdx3JsonExporter,
-    agent_creation_info: spdx3.CreationInfo | None = None,
 ) -> list[tuple[str, spdx3.Element]]:
-    """Link a dataset to the generic Agent of its creator with a publishedBy
-    relationship; return the Agent, labelled, when it is minted here and
+    """Add the generic Agent of *creator_name* to *dataset_pkg*'s
+    ``originatedBy``; return the Agent, labelled, when it is minted here and
     nothing when the document already holds one of that name (a model's
-    originator, another dataset's creator), which is then the one linked.
+    originator, another dataset's creator), which is then the one named.
 
-    The relationship is stamped with *creation_info* (an enrichment run's, for
-    a dataset it added). The Agent is one element for every route that names
-    it, so it takes *agent_creation_info* (the document's own; default
-    *creation_info*), never the creation info of whichever route built it
-    first.
+    *doc* is the creation info, document name and uuid. The Agent is one
+    element for every route that names it, so its creation info is the
+    document's own, never the one of an enrichment run.
     """
-    agent_id, creator_agent = generic_agent(
-        creator_name,
-        (agent_creation_info or creation_info, doc_name, doc_uuid),
-        exporter,
-    )
-    rel_creator = build_relationship(
-        from_id=dataset_pkg_spdx_id,
-        to_ids=[agent_id],
-        rel_type=spdx3.RelationshipType.publishedBy,
-        doc_name=doc_name,
-        doc_uuid=doc_uuid,
-        creation_info=creation_info,
-    )
-    if rel_creator:
-        exporter.add_relationship(rel_creator)
+    agent_id, creator_agent = generic_agent(creator_name, doc, exporter)
+    add_originated_by(dataset_pkg, [agent_id])
     return [] if creator_agent is None else [(DATASET_CREATOR, creator_agent)]
 
 
@@ -367,15 +352,12 @@ def add_datasets_for_model(
 
         if str(meta.creator or "").strip():  # a blank creator names no one
             created += add_dataset_creator_agent(
-                dataset_pkg_spdx_id=require_spdx_id(dataset_pkg),
-                creator_name=cap_related_name(
+                dataset_pkg,
+                cap_related_name(
                     str(meta.creator).strip(), "dataset creator name", ai_model
                 ),
-                creation_info=element_creation_info,
-                doc_name=doc_name,
-                doc_uuid=doc_uuid,
-                exporter=exporter,
-                agent_creation_info=creation_info,
+                (creation_info, doc_name, doc_uuid),
+                exporter,
             )
 
         created += add_dataset_license(

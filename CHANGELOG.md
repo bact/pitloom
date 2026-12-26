@@ -343,6 +343,10 @@ and this project adheres to
   an expression, by its place as written, not in the whole value ([#935])
 - `dependsOn`, `hasOptionalDependency` and `hasInput` are always
   `LifecycleScopedRelationship`; a merge joins one of an older SBOM ([#936])
+- A dataset's creator is its `originatedBy`, not a `publishedBy` relationship;
+  its provenance key is `originated_by`, not `creator` ([#000])
+- A `loom.run` output dataset is `descendantOf` its input datasets, not
+  `hasInput` ([#000])
 
 ### Fixed
 
@@ -627,6 +631,7 @@ and this project adheres to
 [#935]: https://github.com/bact/pitloom/pull/935
 [#936]: https://github.com/bact/pitloom/pull/936
 [#937]: https://github.com/bact/pitloom/pull/937
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

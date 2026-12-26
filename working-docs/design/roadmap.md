@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -387,7 +387,7 @@ to G7 elements: [loom-sdk-expansion.md](loom-sdk-expansion.md).
 
 - [x] **Built**: `loom.run` context manager and decorator; `set_model`,
   `use_model`, hyperparameters, four dataset roles, Croissant and card
-  readers, `trainedOn`/`testedOn`/`hasInput`/`generates` edges, registry ids.
+  readers, `trainedOn`/`testedOn`/`descendantOf`/`generates` edges, registry ids.
 - [ ] **Dataset provenance arguments** (collection method, sensitivity, bias,
   intended use, preprocessing on any dataset; G7 DP-006/DP-008): wiring onto
   existing `DatasetMetadata` fields. Section B1.
