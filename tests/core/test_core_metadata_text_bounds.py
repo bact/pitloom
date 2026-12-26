@@ -65,11 +65,16 @@ LICENCE = "loomdep-1.0.dist-info/licenses/LICENSE,,"
         (f'{OWN}\n"open,,\nf.py,,\n'.encode(), False),
         (f'{OWN}\n"a,b.py",,\n"{LICENCE[:-2]}",,\n'.encode(), False),
         (f"{OWN}\n{OWN[:-2]},old,sha256=a,3\n".encode(), True),
+        (f'{OWN}\n{OWN}"3\n'.encode(), False),
+        (f'{OWN}\n"open.py,,\n{LICENCE}\n",x.py",,\n'.encode(), True),
+        (f'{OWN}\n"open.py,,\n{LICENCE}\nz.py,h"\n'.encode(), True),
+        (f'{OWN}\n"loomdep-1.0.dist-info/a\nb",,\n'.encode(), False),
     ],
     ids=(
         "name field blank comma size digits quote quote-other comma-own utf-16 "
         "utf-16-bom latin latin-size only-latin latin-own no-own quote-own "
-        "quote-short quote-last quote-short-other quote-closed comma-there"
+        "quote-short quote-last quote-short-other quote-closed comma-there "
+        "quote-size quote-later quote-later-end name-of-two-lines"
     ).split(),
 )
 def test_a_record_that_is_damaged_does_not_end_the_run(

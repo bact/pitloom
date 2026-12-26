@@ -35,6 +35,7 @@ from pitloom.messages.text import (
 )
 
 __all__ = [
+    "METADATA_READ_ERRORS",
     "REPLACEMENT",
     "CoreMetadataText",
     "decode_core_metadata",
@@ -52,13 +53,18 @@ _LINE: Final = re.compile(r"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+")
 #: The path, hash and size of a ``RECORD``; more, for a path with a comma that
 #: is not in quotes.
 _COLUMNS: Final = 3
+#: What reading a metadata file raises for one that is damaged: a file (a loop
+#: of links), or a member of a ZIP archive (the start of one cut off, too).
+METADATA_READ_ERRORS: Final[tuple[type[Exception], ...]] = (
+    OSError,
+    ValueError,
+    *MEMBER_READ_ERRORS,
+)
 #: What listing the files of a distribution raises for a damaged ``RECORD``.
 _FILES_ERRORS: Final[tuple[type[Exception], ...]] = (
-    OSError,
     TypeError,
-    ValueError,
     csv.Error,
-    *MEMBER_READ_ERRORS,
+    *METADATA_READ_ERRORS,
 )
 #: How the email parser tells a line of the headers from any other.
 _HEADER: Final = re.compile(r"From |[!-9;-~]*:|[ \t]")
@@ -172,14 +178,15 @@ def say_core_metadata(
 
 def _read(dist: Distribution, name: str) -> CoreMetadataText:
     """:func:`decode_core_metadata` of the file *name* of *dist*, no text
-    when it is not there or cannot be opened. A member of a ZIP archive on
-    ``sys.path`` that is damaged has no header that can be read."""
+    when it is not there or the system refuses it. One that cannot be read
+    for another reason, as a damaged member of a ZIP archive on ``sys.path``,
+    has no header that can be."""
     try:
         return _judged(dist.read_text(name) or "", decoded=True)
     except UnicodeDecodeError as exc:
         # The whole file: read_text() decodes it in one piece.
         return decode_core_metadata(bytes(exc.object))
-    except MEMBER_READ_ERRORS as exc:
+    except METADATA_READ_ERRORS as exc:
         reraise_internal(exc)
         return CoreMetadataText("", no_headers=True)
 
@@ -198,7 +205,7 @@ def distribution_metadata_text(dist: Distribution) -> CoreMetadataText:
 def _rows(text: str) -> tuple[list[list[str]], bool]:
     """The rows of the ``RECORD`` *text*, the path of one :mod:`csv` cannot
     read as it is written, and whether one under a ``.dist-info`` is lost: a
-    quote that is never closed takes the rows after it in, up to the field
+    quote never closed, or closed late, takes the rows after it in, up to the field
     limit of :mod:`csv` or the end, and its own path is not known."""
     lines = text.splitlines()
     reader = csv.reader(lines, strict=True)
@@ -207,14 +214,15 @@ def _rows(text: str) -> tuple[list[list[str]], bool]:
     while True:
         start = reader.line_num
         try:
-            rows.append(next(reader))
+            row, own = next(reader), 1
         except StopIteration:
             return rows, lost
         except csv.Error:
-            rows.append([lines[start].partition(",")[0]])
+            row = [lines[start].partition(",")[0]]
             own = 0 if lines[start].startswith('"') else 1
-            taken = lines[start + own : reader.line_num]
-            lost = lost or any(".dist-info" in line for line in taken)
+        rows.append(row)
+        taken = lines[start + own : reader.line_num]
+        lost = lost or any(".dist-info" in line for line in taken)
 
 
 def _names_dist_info(paths: Iterable[object]) -> bool:
@@ -222,13 +230,13 @@ def _names_dist_info(paths: Iterable[object]) -> bool:
 
 
 def _record(dist: Distribution) -> str | None:
-    """The text of the ``RECORD`` of *dist*; ``None`` for a damaged member of
-    a ZIP archive."""
+    """The text of the ``RECORD`` of *dist*, ``""`` for none; ``None`` for one
+    that cannot be read."""
     try:
         return dist.read_text("RECORD") or ""
     except UnicodeDecodeError as exc:
         return bytes(exc.object).decode("utf-8", errors="replace")
-    except MEMBER_READ_ERRORS as exc:
+    except METADATA_READ_ERRORS as exc:
         reraise_internal(exc)
         return None
 
