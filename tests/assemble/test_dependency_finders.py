@@ -13,6 +13,7 @@ refuses).
 from __future__ import annotations
 
 import logging
+import os
 import shutil
 from importlib.metadata import Distribution, distribution
 from pathlib import Path
@@ -158,3 +159,28 @@ def test_only_the_copy_in_use_is_blamed(
                 assert found == target
             else:
                 assert found == (target, METADATA_REFUSED)
+
+
+@pytest.mark.parametrize("backwards", [False, True])
+def test_of_two_versions_in_one_folder_the_one_in_use_is_blamed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, backwards: bool
+) -> None:
+    """An upgrade that left the old ``.dist-info``: the first listed is used."""
+    old = "loomdep-0.9.dist-info"
+    site = install(tmp_path, "", {})
+    (site / INFO).rename(site / old)
+    text = (site / old / "METADATA").read_bytes()
+    (site / old / "METADATA").write_bytes(text.replace(b"1.0", b"0.9"))
+    install(tmp_path, "", {})
+    real = os.listdir
+
+    def listed(path: Any = ".") -> list[str]:
+        return sorted(real(path), reverse=backwards)
+
+    monkeypatch.setattr(os, "listdir", listed)
+    monkeypatch.syspath_prepend(str(site))
+    used, other = (INFO, old) if backwards else (old, INFO)
+    assert used == f"{DEP}-{distribution(DEP).version}.dist-info"
+    for info, blamed in ((used, site / used / "RECORD"), (other, None)):
+        with refused(site / info / "RECORD", monkeypatch):
+            assert refused_record(DEP) == blamed

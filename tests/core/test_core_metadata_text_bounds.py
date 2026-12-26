@@ -43,6 +43,8 @@ OWN = "loomdep-1.0.dist-info/METADATA,,"
     ("record", "partial"),
     [
         (f"{'a' * 300},,\n{OWN}\n".encode(), False),
+        # Each name is one a file can have; the path is not.
+        (f"{'ab/' * 2_000}c,,\n{OWN}\n".encode(), False),
         (f"{'a' * 140_000},,\n{OWN}\n".encode(), False),
         (f"a.py,,\n\n{OWN}\n".encode(), False),
         (f"a,b.py,,\n{OWN}\n".encode(), False),
@@ -60,7 +62,7 @@ OWN = "loomdep-1.0.dist-info/METADATA,,"
         (b"a.py,,\n", False),
     ],
     ids=(
-        "name field blank comma size digits quote quote-other comma-own utf-16 "
+        "name whole field blank comma size digits quote quote-other comma-own utf-16 "
         "utf-16-bom latin latin-size only-latin latin-own no-own"
     ).split(),
 )
