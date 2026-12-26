@@ -26,6 +26,7 @@ from time import monotonic, sleep
 from typing import Final
 
 from pitloom.core import temp_dirs
+from pitloom.core.internal_error import reraise_internal
 from pitloom.core.program_lookup import path_entries
 
 __all__ = ["child_environ", "empty_dir"]
@@ -83,15 +84,16 @@ def empty_dir() -> Iterator[str]:
 def _is_current(entry: str) -> bool:
     """Whether *entry* of a list means whatever directory is the current one.
     One that names it in full is the user's own choice of a directory; one
-    that comes to it another way (``C:`` on Windows, ``../here``) does not."""
+    that comes to it another way (``C:`` on Windows, ``../here``) is not."""
     if not entry or os.path.normpath(entry) == os.curdir:
         return True
     if os.path.isabs(entry) or entry[0] in "/\\":
         return False
-    full, here = (
-        os.path.normcase(one) for one in (os.path.abspath(entry), os.getcwd())
-    )
-    return full == here
+    try:
+        return os.path.samefile(entry, os.curdir)
+    except (OSError, ValueError) as exc:
+        reraise_internal(exc)
+        return False
 
 
 def _in_full(path: str) -> str:
@@ -130,9 +132,10 @@ def child_environ(*, windows: bool = os.name == "nt") -> dict[str, str]:
     for name in _LISTS:
         entries = _entries(name, env.pop(name, ""), windows)
         kept = [_in_full(one) for one in entries if not _is_current(one)]
+        # An entry that holds the separator can be written in quotes only.
+        if windows and name == "PATH":
+            kept = [f'"{one}"' if os.pathsep in one else one for one in kept]
+        kept = [one for one in kept if os.pathsep not in one or one[0] == '"']
         if kept:
-            # An entry that holds the separator was in quotes.
-            env[name] = os.pathsep.join(
-                f'"{one}"' if os.pathsep in one else one for one in kept
-            )
+            env[name] = os.pathsep.join(kept)
     return env

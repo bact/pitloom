@@ -54,10 +54,11 @@ def test_a_relative_directory_of_path_is_named_in_full(
         ('x|"a|b"|c', True, ["x", "a|b", "c"]),
         ('a"|"b', True, ["a|b"]),
         ('a"|b|c', True, ["a", "b", "c"]),
+        ('"a|b"|c"|d', True, ["a|b", "c", "d"]),
         ("", True, [""]),
         ('"a|b"', False, ['"a', 'b"']),
     ],
-    ids="quoted separator inside odd empty posix".split(),
+    ids="quoted separator inside odd odd-after-a-pair empty posix".split(),
 )
 def test_the_entries_of_path(given: str, windows: bool, expected: list[str]) -> None:
     found = path_entries(given.replace("|", os.pathsep), windows=windows)

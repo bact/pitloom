@@ -41,12 +41,14 @@ def _spellings(name: str, *, windows: bool) -> list[str]:
 def path_entries(value: str, *, windows: bool = os.name == "nt") -> list[str]:
     """The entries of *value*, that of ``PATH``. *windows* takes a separator
     within double quotes as a part of the entry, and the quotes off, as ``cmd``
-    does; an odd quote holds no separator. Elsewhere a quote is a character."""
+    does; a last quote without its pair holds none. Elsewhere a quote is a
+    character."""
     if not windows:
         return value.split(os.pathsep)
     pieces = value.split('"')
     if len(pieces) % 2 == 0:
-        return "".join(pieces).split(os.pathsep)
+        last = pieces.pop()
+        pieces[-1] += last
     # The even pieces are outside the quotes; no variable holds a NUL.
     pieces[::2] = [one.replace(os.pathsep, "\0") for one in pieces[::2]]
     return "".join(pieces).split("\0")
