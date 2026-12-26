@@ -19,10 +19,10 @@ project's own licence files).
 
 from __future__ import annotations
 
-import email
 import logging
 import os
 from collections.abc import Iterable, Sequence
+from email import message_from_string
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import distribution as get_pkg_distribution
 from pathlib import Path
@@ -31,10 +31,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from pitloom.core._models_wheel_types import is_dist_info_path
 from pitloom.core.archive_member_names import normalize_member_name
 from pitloom.core.claim import KIND_PACKAGE_FILE, SourceRef
-from pitloom.core.core_metadata_text import (
-    distribution_metadata_text,
-    installed_files,
-)
+from pitloom.core.core_metadata_text import distribution_metadata_text, installed_files
 from pitloom.core.path_confine import NotOnDiskError, is_inside
 from pitloom.core.stated_licence import LicenceFilesTried, StatedLicence
 from pitloom.extract._core_metadata import (
@@ -135,14 +132,16 @@ def _listed_path(dist_info: str, value: str, entries: dict[str, Any]) -> str | N
     return None
 
 
-def _say_record_refused(dist: Any) -> None:
+def _say_record_refused(dist: Any) -> bool:
     """Say it when the system refuses the ``RECORD`` of *dist*, which lists
-    nothing, unless the ``METADATA`` is unread too, which has its own line."""
+    nothing, unless the ``METADATA`` is unread too, which has its own line;
+    whether it does."""
     read = distribution_metadata_text(dist)
-    name = email.message_from_string(read.text).get("Name")
+    name = message_from_string(read.text).get("Name")
     record = refused_record(name) if name else None
     if record is not None:
         warn_dependency_record_refused(log, file=record)
+    return record is not None
 
 
 class InstalledFiles(NamedTuple):
@@ -166,9 +165,8 @@ def installed_license_files(
     *say_partial*, when one is given; one the system refuses to open is said
     by its path. A link that leads to no file is said (:func:`_unread_links`)."""
     listed, partial = installed_files(dist)
-    if not listed:
-        _say_record_refused(dist)
-    if partial and say_partial is not None:
+    refused = not listed and _say_record_refused(dist)
+    if partial and not refused and say_partial is not None:
         warn_record_partial(log, package=say_partial)
     by_entry = {str(f): f for f in listed if is_dist_info_path(str(f))}
     tops = sorted({entry.split("/", 1)[0] for entry in by_entry})
@@ -245,7 +243,8 @@ def _unread_links(
     if not names:
         return {}
     own = [name for name in found if is_of_the_package(name)]
-    where, package = directory.name, dist.metadata["Name"]
+    metadata = message_from_string(distribution_metadata_text(dist).text)
+    where, package = directory.name, metadata["Name"]
     kept = within_files_cap(own, where, subject="DIR", package=package, links=names)
     return {
         path: say_unread(failures[name], path, str(directory / name))

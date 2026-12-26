@@ -222,7 +222,8 @@ which also says when a name or version did not decode, so is not stated. When
 its `RECORD` cannot be read in full, a `WARNING:` says that a licence file may be
 left out ([`text-malformed/record`](message-codes-text.md#text-malformedrecord)). A
 wheel's `METADATA` and an sdist's `PKG-INFO` are read so too. One without any
-header gives no value, with a `WARNING:`
+header, or a damaged one in a ZIP archive Python imports from, gives no value,
+with a `WARNING:`
 ([`text-malformed/no-headers`](message-codes-text.md#text-malformedno-headers)). One that
 cannot be opened, is not there or is empty leaves the dependency without a
 version, unless a pin or the project's lock gives it, and without a licence or

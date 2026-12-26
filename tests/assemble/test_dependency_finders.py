@@ -12,6 +12,7 @@ refuses).
 
 from __future__ import annotations
 
+import errno
 import logging
 import os
 import shutil
@@ -25,6 +26,7 @@ from pitloom.core.core_metadata_text import installed_files
 from pitloom.core.internal_error import InternalError
 from pitloom.extract.env_left_out import refused_record, unread_metadata
 from pitloom.messages.metadata import METADATA_REFUSED
+from tests._code_records import coded
 from tests._installed_dependency import BSD, DEP, INFO, MIT, ROUTES, install
 from tests._unreadable import refused
 from tests._zip_on_path import zip_on_path
@@ -88,6 +90,51 @@ def test_a_licence_file_in_a_zip_is_said_by_every_route(
     assert said == [
         f"FILE={INFO}/{name}: could not read for license files; not a file on disk"
     ]
+
+
+@pytest.mark.parametrize("held", [b"", b"\n", None], ids=["empty", "blank", "none"])
+@pytest.mark.parametrize("route", ROUTES)
+def test_a_zip_without_metadata_is_said_once(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    route: str,
+    held: bytes | None,
+) -> None:
+    site = install(tmp_path / "site", "", {})
+    (site / INFO / "METADATA").unlink()
+    if held is not None:
+        (site / INFO / "METADATA").write_bytes(held)
+    archive = shutil.make_archive(str(tmp_path / "z"), "zip", site)
+    with zip_on_path(monkeypatch, archive):
+        assert _dependency(ROUTES[route](tmp_path))
+    assert [code for code, _ in coded(caplog)] == ["text-malformed/no-headers"]
+
+
+@pytest.mark.parametrize("error", [errno.ELOOP, errno.EIO], ids=["looped", "disk"])
+@pytest.mark.parametrize("route", ROUTES)
+def test_a_list_of_files_whose_read_ends_is_said_once(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    route: str,
+    error: int,
+) -> None:
+    """``importlib.metadata`` lets these through; it says a refusal is none."""
+    site = install(tmp_path / "site", "", {"LICENSE": b"MIT"})
+    monkeypatch.syspath_prepend(str(site))
+    real = Path.open
+
+    def opened(self: Path, *args: Any, **kwargs: Any) -> Any:
+        if self.name == "RECORD":
+            raise OSError(error, "no", str(self))
+        return real(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", opened)
+    ROUTES[route](tmp_path)
+    ((code, line),) = coded(caplog)
+    assert code == "installed-metadata-unusable/package"
+    assert line.startswith(f"FILE={site / INFO / 'RECORD'}: list of installed files: ")
 
 
 class _Placed(Distribution):

@@ -37,6 +37,7 @@ def test_reading_takes_time_in_step_with_the_size(raw: bytes) -> None:
 
 
 OWN = "loomdep-1.0.dist-info/METADATA,,"
+LICENCE = "loomdep-1.0.dist-info/licenses/LICENSE,,"
 
 
 @pytest.mark.parametrize(
@@ -60,10 +61,17 @@ OWN = "loomdep-1.0.dist-info/METADATA,,"
         (b"caf\xe9.py,,\n", True),
         (f"{OWN}\nloomdep-1.0.dist-info/caf\xe9,,\n".encode("latin-1"), True),
         (b"a.py,,\n", False),
+        (f'{OWN}\n"{LICENCE}\n'.encode() + b"f.py,,\n" * 25_000, True),
+        (f'{OWN}\n"open,,\n{LICENCE}\n'.encode(), True),
+        (f'{OWN}\n"{LICENCE}\n'.encode(), True),
+        (f'{OWN}\n"open,,\nf.py,,\n'.encode(), False),
+        (f'{OWN}\n"a,b.py",,\n"{LICENCE[:-2]}",,\n'.encode(), False),
+        (f"{OWN}\n{OWN[:-2]},old,sha256=a,3\n".encode(), True),
     ],
     ids=(
         "name whole field blank comma size digits quote quote-other comma-own utf-16 "
-        "utf-16-bom latin latin-size only-latin latin-own no-own"
+        "utf-16-bom latin latin-size only-latin latin-own no-own quote-own "
+        "quote-short quote-last quote-short-other quote-closed comma-there"
     ).split(),
 )
 def test_a_record_that_is_damaged_does_not_end_the_run(
@@ -78,5 +86,5 @@ def test_a_record_that_is_damaged_does_not_end_the_run(
     monkeypatch.setattr(sys, "path", [str(tmp_path)])
     found, said = installed_files(distribution("loomdep"))
     assert said is partial
-    listed = [str(one) for one in found if str(one) != "a.py"]
+    listed = sorted({str(one) for one in found} - {"a.py"})
     assert listed == ([OWN[:-2]] if OWN.encode() in record else [])

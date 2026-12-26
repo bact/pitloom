@@ -45,6 +45,7 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.core_metadata_text import (
+    CoreMetadataText,
     distribution_metadata_text,
     say_core_metadata,
 )
@@ -115,8 +116,12 @@ def get_pkg_metadata(dep_name: str) -> email.message.Message[str, str]:
     wheel and sdist readers parse theirs:
     :attr:`importlib.metadata.Distribution.metadata` dedents every
     multi-line value, which also strips a licence text's own indent when
-    it starts with a blank line (the Apache ``LICENSE``)."""
+    it starts with a blank line (the Apache ``LICENSE``). No text is said here
+    only where no file can be named (:func:`_say_unread`)."""
     read = distribution_metadata_text(distribution(dep_name))
+    if read == CoreMetadataText("") and unread_metadata(dep_name) is None:
+        # In a ZIP archive, or of a finder of its own: missing, empty or refused.
+        read = read._replace(no_headers=True)
     say_core_metadata(log, read, package=dep_name)
     return email.message_from_string(read.text)
 

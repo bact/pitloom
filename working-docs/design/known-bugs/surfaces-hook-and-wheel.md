@@ -208,8 +208,10 @@ entries come first; fixed entries stay in the last section for history.
   Found in the third review of #933, each the same or milder on `main` before it:
   a byte that is not UTF-8, or a 300-character name, in the `SOURCES.txt` of an
   `.egg-info` gives no files on Python 3.13; a line without a colon, or
-  `\r\r\n`, ends the headers and those after it are lost; an unclosed quote in
-  a `RECORD` shorter than the field limit of `csv` takes in the rows after it.
+  `\r\r\n`, ends the headers and those after it are lost.
+- [ ] **`loom env` can say one damaged name twice (V).** When the headers have
+  a `\n\r` line before the name, or the name ends in a capital sigma, and it
+  also holds a control character: Pitloom's key then differs from pipdeptree's.
 - [ ] **A NUL in a version is stated by `wheel`, `sdist` and `project` (V).**
   `Version: 1.0\0` is `1.0\0` in their SBOM; `loom env` states none, with a
   `WARNING:`. Fix: read a NUL in a name or version as U+FFFD is.

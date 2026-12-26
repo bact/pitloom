@@ -170,11 +170,13 @@ TEXT_MALFORMED_NO_HEADERS: Final = Message(
     code="text-malformed/no-headers",
     condition="malformed",
     lines=(NO_HEADERS_FILE_LINE, NO_HEADERS_PACKAGE_LINE),
-    summary="The Core Metadata Pitloom read is not empty, and its first line is "
-    "no header (Name: value), so none can be read in it: a wheel's METADATA or "
-    "an sdist's PKG-INFO (FILE=), or the installed metadata of a dependency "
+    summary="The first line of the Core Metadata Pitloom read is no header "
+    "(Name: value), so none can be read in it: a wheel's METADATA or an "
+    "sdist's PKG-INFO (FILE=), or the installed metadata of a dependency "
     "(PACKAGE=). It is damaged, in another encoding (UTF-16), or not Core "
-    "Metadata. A UTF-8 byte-order mark alone does not cause it.",
+    "Metadata; that of a dependency in a ZIP archive on sys.path may also be "
+    "a damaged member, empty or not there. A UTF-8 "
+    "byte-order mark alone does not cause it.",
     did="Took no value from it and went on: a wheel is 'unknown' in the SBOM, "
     "without a version or package URL, and so is an sdist whose pyproject.toml "
     "states neither; a dependency has what the project declares of it, and the "
@@ -203,7 +205,8 @@ TEXT_MALFORMED_RECORD: Final = Message(
     summary="The RECORD of an installed dependency, the list of its files, is "
     "damaged where its licence files may be: a path in its .dist-info is not "
     "UTF-8 or holds a comma and is not in quotes, the file is in another "
-    "encoding (UTF-16), or a quote that is never closed takes in the rows after it.",
+    "encoding (UTF-16), a quote that is never closed takes in the rows after it, "
+    "or the file is a damaged member of a ZIP archive on sys.path.",
     did="Read the licence files whose rows can be read, and no other, and went "
     "on: the licence and copyright of the package may be stated from fewer "
     "files than it has, or not at all.",
