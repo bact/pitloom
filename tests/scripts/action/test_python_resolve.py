@@ -4,7 +4,9 @@
 
 """Tests for ``scripts/action/python-resolve.sh`` against stub interpreters."""
 
+import re
 import subprocess
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -113,3 +115,78 @@ def test_python_text_without_python_fails(source: Source) -> None:
     assert result.returncode == 127
     assert result.stdout == ""
     assert result.stderr != ""
+
+
+#: Modules the scripts' own code imports, first or in turn.
+PLANTED = ("glob", "json", "os", "pip", "runpy", "shlex", "sitecustomize", "zipfile")
+
+
+@pytest.fixture(name="project")
+def _project(stub_bin: "StubBin", tmp_path: Path) -> Path:
+    """The checked-out project a step runs in, holding files named as modules
+    Python imports, and the real interpreter."""
+    project = tmp_path / "project"
+    project.mkdir()
+    for name in PLANTED:
+        (project / f"{name}.py").write_text(
+            f"open({str(tmp_path / 'ran')!r}, 'a').write({name!r})\n",
+            encoding="utf-8",
+        )
+    stub_bin.add("python", f'exec "{sys.executable}" "$@"\n')
+    stub_bin.cwd = project
+    return project
+
+
+@pytest.mark.parametrize("path", ["", ":", ".:/nowhere", "/nowhere:"])
+def test_no_module_of_the_project_is_run(
+    source: Source, project: Path, path: str
+) -> None:
+    code = "import glob, shlex, zipfile, sys; print(len(glob.glob(sys.argv[1])))"
+    result = source(
+        f"python_code '{code}' '*.py'; python_module pip --version", PYTHONPATH=path
+    )
+    assert result.returncode == 0, result.stderr
+    first, second = result.stdout.splitlines()
+    assert first == str(len(PLANTED))  # the project is still where it looks
+    assert second.startswith("pip ")
+    assert not (project.parent / "ran").exists()
+
+
+def test_a_planted_module_would_run(source: Source, project: Path) -> None:
+    """The project above is one Python takes a module from."""
+    source('"${python_bin}" -c "import shlex"')
+    assert (project.parent / "ran").read_text(encoding="utf-8") == "shlex"
+
+
+@pytest.mark.parametrize(
+    ("ostype", "given", "kept"),
+    [
+        ("linux-gnu", "/a:b::.:./:/c", "/a:b:/c"),
+        ("linux-gnu", "", "unset"),
+        ("msys", r"C:\a;;.;D:\b", r"C:\a;D:\b"),
+        ("cygwin", ";", "unset"),
+    ],
+)
+def test_the_current_directory_leaves_pythonpath(
+    source: Source, ostype: str, given: str, kept: str
+) -> None:
+    snippet = (
+        f"OSTYPE={ostype}; PYTHONPATH='{given}'; drop_current_dir_from_pythonpath; "
+        "printf '%s' \"${PYTHONPATH-unset}\""
+    )
+    assert source(snippet).stdout == kept
+
+
+def test_the_action_starts_python_through_these_functions_only(
+    scripts_dir: Path,
+) -> None:
+    """One started by hand would take modules from the project."""
+    files = [scripts_dir.parent / "action.yml", *(scripts_dir / "action").glob("*.sh")]
+    by_hand = re.compile(r'"\$\{python_bin\}" +-|python_text +-|python3? +-[cm]')
+    found = {
+        f"{file.name}: {line.strip()}"
+        for file in files
+        for line in file.read_text(encoding="utf-8").splitlines()
+        if by_hand.search(line) and not line.lstrip().startswith("#")
+    }
+    assert {one.partition(":")[0] for one in found} == {"python-resolve.sh"}, found

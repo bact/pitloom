@@ -528,6 +528,8 @@ and this project adheres to
   another SBOM ([#941])
 - `loom env` with another environment active reads each package's licence, author
   and files there, not in Pitloom's own; an `INFO:` line says so ([#000])
+- `loom env`, a Git URL and the Action no longer run a Python module, or a
+  program named in Git settings, of the current directory ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

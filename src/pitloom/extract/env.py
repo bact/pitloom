@@ -25,6 +25,7 @@ from importlib.metadata import PackageNotFoundError
 from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
+from pitloom.core.child_cwd import empty_dir, python_environ
 from pitloom.core.claim.technique_names import TECHNIQUE_INSTALLED_REQUIREMENT_MATCH
 from pitloom.core.core_metadata_text import REPLACEMENT
 from pitloom.core.dependency_claims import DEPENDENCY, environment_version_claim
@@ -264,13 +265,15 @@ def _canonical_order(data: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def _listing(*options: str) -> subprocess.CompletedProcess[bytes]:
     """What ``pipdeptree --json`` prints, given *options*."""
     try:
-        result = subprocess.run(
-            [sys.executable, "-m", "pipdeptree", "--json", *options],
-            capture_output=True,
-            check=True,
-            # It writes the path of the interpreter in the locale's encoding.
-            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
-        )  # nosec B603
+        with empty_dir() as cwd:
+            result = subprocess.run(
+                [sys.executable, "-m", "pipdeptree", "--json", *options],
+                capture_output=True,
+                check=True,
+                cwd=cwd,
+                # It writes the interpreter's path in the locale's encoding.
+                env={**python_environ(), "PYTHONIOENCODING": "utf-8"},
+            )  # nosec B603
     except subprocess.CalledProcessError as e:
         # The last stderr line names the cause (e.g. "No module named pipdeptree").
         raise pipdeptree_exited(e.returncode, _last_line(e.stderr)) from e
@@ -298,7 +301,7 @@ def _active_python() -> str | None:
         folder = os.environ.get(variable)
         for inner in INTERPRETERS:
             if folder and os.path.isfile(python := os.path.join(folder, inner)):
-                return python
+                return os.path.abspath(python)
     return None
 
 

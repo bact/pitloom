@@ -18,12 +18,13 @@ import threading
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from shutil import which as _which
 from typing import IO, cast
 
 from pitloom.core.bounded_run import REFUSED_KILL_WAIT_SECONDS
+from pitloom.core.child_cwd import empty_dir
 from pitloom.core.model_extract_limit import MAX_DOWNLOAD_BYTES_KEY
 from pitloom.core.process_kill import POSIX, contained, kill_tree
+from pitloom.core.program_lookup import path_lookup as _which
 from pitloom.core.url_masking import (
     mask_checkout,
     sanitize_url,
@@ -408,14 +409,22 @@ def _capture(
     :data:`MAX_OUTPUT_BYTES`, then killed) and its standard error. With *cap*,
     it is killed when it passes it (``cap.exceeded``). *credentials* go to
     its environment, and no ask-pass program when *command* resets the
-    credential helpers (one rule for its settings and its environment)."""
+    credential helpers (one rule for its settings and its environment). It
+    runs in an empty directory: the settings of a repository in the current
+    one can name a program (a credential helper), and are not its."""
     # An argv list, run without a shell.
     with (
+        empty_dir() as cwd,
         subprocess.Popen(  # nosec B603
             command,
+            cwd=cwd,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            env=_environment(credentials, reset=RESET_HELPERS in command),
+            env={
+                **_environment(credentials, reset=RESET_HELPERS in command),
+                # Nor a repository that a directory above it is in.
+                "GIT_CEILING_DIRECTORIES": os.path.dirname(os.path.realpath(cwd)),
+            },
             # Its own process group (Windows: its job), so a kill reaches what
             # git started (git-remote-https holds the pipe open).
             start_new_session=POSIX,

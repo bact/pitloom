@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-05
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -193,6 +193,12 @@ script and the Generate step: one definition of "which python" (first of
 `python_text` and `require_python`. Only the Generate paths that call Python
 (embed-wheel, `args`) require one, so `install: "false"` with `loom` from pipx
 still works.
+
+**The checked-out project is the current directory.** `python -c` and `-m` take
+modules from it first (a `glob.py`, `pip.py`), so no step starts Python by
+hand: `python_code` (`-I`, standard library only) and `python_module` (drops
+the empty entry of `sys.path` before it imports anything) do, and sourcing the
+file takes the current directory off `PYTHONPATH`. A test looks for others.
 
 **Windows and encoding.** Native Windows Python ends every line with CR, which
 Git Bash `$(...)` keeps. `python_text` strips it and forces UTF-8 stdio; the

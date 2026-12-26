@@ -34,6 +34,7 @@ from typing import Any, Final, NamedTuple
 from packaging.utils import canonicalize_name
 
 from pitloom.core import claim as cm
+from pitloom.core.child_cwd import empty_dir, python_environ
 from pitloom.core.claim.outcome_names import (
     REASON_OVER_READER_FIELD_LIMIT,
     REASON_SOURCE_MALFORMED,
@@ -71,11 +72,7 @@ _SPACE: Final = (
 )
 _CONTROL: Final = re.compile(r"[\x00-\x08\x0a-\x1f\x7f-\x9f]")
 #: What the interpreter prints: where it looks, as ``pipdeptree`` asks it.
-#: The current directory goes first: a ``json.py`` there is not the one meant.
-_PRINT_PATH: Final = (
-    "import sys; sys.path[:] = [p for p in sys.path if p]; "
-    "import json; print(json.dumps(sys.path))"
-)
+_PRINT_PATH: Final = "import json, sys; print(json.dumps([p for p in sys.path if p]))"
 
 
 def search_path(python: str) -> list[str]:
@@ -83,9 +80,14 @@ def search_path(python: str) -> list[str]:
     ``sys.path`` without the current directory, which ``pipdeptree`` leaves
     out (4.2.23; 4.2.3 looks there too). ``[]`` when it cannot say."""
     try:
-        done = subprocess.run(  # nosec B603
-            [python, "-c", _PRINT_PATH], capture_output=True, check=True
-        )
+        with empty_dir() as cwd:
+            done = subprocess.run(  # nosec B603
+                [python, "-c", _PRINT_PATH],
+                capture_output=True,
+                check=True,
+                cwd=cwd,
+                env=python_environ(),
+            )
         found = json.loads(done.stdout)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         reraise_internal(exc)
