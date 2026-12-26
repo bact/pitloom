@@ -99,7 +99,7 @@ def _concluded(value: str, rule: str, **more: Any) -> _Facets:
 
 _RESPELT = {
     "change": ["respelled"],
-    "resolution": ["MIT License -> MIT (listed_name)"],
+    "resolution": {"1": "MIT License -> MIT (listed_name)"},
     "tool": TOOL,
     "written": "MIT License",
 }
