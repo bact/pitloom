@@ -53,7 +53,7 @@ from pitloom.messages.dependencies import (
 log = logging.getLogger(__name__)
 
 #: Where an environment holds its interpreter: a virtual one, a conda one.
-_INTERPRETERS = (
+INTERPRETERS = (
     ("Scripts/python.exe", "python.exe") if os.name == "nt" else ("bin/python",)
 )
 
@@ -296,7 +296,7 @@ def _active_python() -> str | None:
     whenever an environment is active)."""
     for variable in ("VIRTUAL_ENV", "CONDA_PREFIX"):
         folder = os.environ.get(variable)
-        for inner in _INTERPRETERS:
+        for inner in INTERPRETERS:
             if folder and os.path.isfile(python := os.path.join(folder, inner)):
                 return python
     return None

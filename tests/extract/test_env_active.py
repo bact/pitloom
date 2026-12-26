@@ -231,7 +231,7 @@ def test_a_version_that_is_none_is_looked_up_there_too(
 
 
 @pytest.mark.parametrize("active", ["VIRTUAL_ENV", "CONDA_PREFIX", None])
-@pytest.mark.parametrize("inner", env._INTERPRETERS)
+@pytest.mark.parametrize("inner", env.INTERPRETERS)
 def test_a_pipdeptree_that_names_no_interpreter_is_told_which(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, active: str | None, inner: str
 ) -> None:
@@ -269,7 +269,7 @@ def test_a_pipdeptree_that_names_no_interpreter_is_told_which(
 def test_pitlooms_own_active_environment_is_listed_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    python = tmp_path / env._INTERPRETERS[0]
+    python = tmp_path / env.INTERPRETERS[0]
     python.parent.mkdir()
     python.write_bytes(b"")
     monkeypatch.setattr(sys, "executable", str(python.with_name("python3")))
