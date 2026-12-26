@@ -14,8 +14,10 @@ from pathlib import Path
 import pytest
 
 from pitloom.extract.project import read_project
+from pitloom.extract.project.sdist import read_sdist
 from pitloom.logging_config import CODE_ATTR
 from tests._license_graph import project_graph
+from tests._raw_archive import write_raw_tar
 from tests._root_licence import APACHE_TEXT, LGPL3_TEXT, MIT_TEXT, main_package
 from tests.provenance_helpers import licence_claims
 
@@ -79,10 +81,20 @@ def _of(caplog: pytest.LogCaptureFixture, code: str) -> list[logging.LogRecord]:
         (_DUAL + _TWO, {}, "GPL", ("pyproject.toml", "ISC, MIT")),
         ("", {"LICENSE": b"Dual\n"}, "GPL", ("LICENSE", "Dual")),
         ("", {"LICENSE": MIT_TEXT}, "MIT OR Foo", ("LICENSE", "MIT")),
+        # a file that says the same word is no line about the caller's
+        ("", {"LICENSE": MIT_TEXT, "COPYING": b"Dual\n"}, "Dual", ("LICENSE", "MIT")),
     ],
     ids=[
         *("classifiers", "one-of-them", "no-licence", "and-a-file", "file"),
-        *("file-no-licence", "variant", "value", "value-family", "family", "broken"),
+        *(
+            "file-no-licence",
+            "variant",
+            "value",
+            "value-family",
+            "family",
+            "broken",
+            "word-of-a-file",
+        ),
     ],
 )
 def test_a_callers_licence_that_is_not_used_is_said(
@@ -247,3 +259,27 @@ def test_each_licence_a_caller_sets_is_said_once(
         "ISC",
         "ISC",
     ]
+
+
+def test_a_licence_a_caller_sets_is_said_again_for_another_licence_used(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        for text in (MIT_TEXT, APACHE_TEXT):
+            _run(tmp_path, "", {"LICENSE": text}, "Zlib")
+    used = [r.getMessage().rsplit(" ", 1)[1] for r in _of(caplog, _UNUSED)]
+    assert used == ["MIT", "Apache-2.0"]
+
+
+def test_the_line_names_the_archive_of_the_licence_read(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    info = b"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\n"
+    members = {"demo-1.0/PKG-INFO": info, "demo-1.0/LICENSE": MIT_TEXT}
+    sdist = write_raw_tar(tmp_path / "demo-1.0.tar.gz", members)
+    metadata = read_sdist(sdist)[0]
+    metadata.license_name = "Zlib"
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        project_graph(metadata)
+    (record,) = _of(caplog, _UNUSED)
+    assert "demo-1.0.tar.gz" in record.getMessage()

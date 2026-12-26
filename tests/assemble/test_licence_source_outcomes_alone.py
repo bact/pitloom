@@ -98,11 +98,12 @@ def _dependency(
         ({"LICENSE": _SHORT, "COPYING": _OWN}, ["LICENSE no-match"]),
         # one that states a licence, which cannot be read, is a claim
         ({"LICENSE": _NEAR, "COPYING": b"MIT OR Foo\n"}, []),
+        ({"LICENSE": _NEAR, "COPYING": b"LicenseRef-a OR Foo\n"}, []),
     ],
     ids=[
         *("alone", "either", "copyright", "pointer", "placeholder", "value"),
         *("pdf", "copyright-alone", "short", "own-words"),
-        *("short-own-words", "broken"),
+        *("short-own-words", "broken", "broken-ref"),
     ],
 )
 def test_the_unclear_file_with_another_beside_it(
@@ -121,6 +122,7 @@ def test_the_unclear_file_with_another_beside_it(
         # it is not the file that leaves the licence open
         ("", {"license": "GPL"}, ["GPL"], []),
         ("", {"license": "MIT OR Foo"}, ["MIT OR Foo"], []),
+        ("", {"license": "Proprietary"}, ["Proprietary"], []),
         (
             "",
             {"license": "UNKNOWN"},
@@ -130,7 +132,16 @@ def test_the_unclear_file_with_another_beside_it(
         ("", {"license": "Dual"}, ["Dual"], ["LICENSE near-miss"]),
         ("", {}, [], ["LICENSE near-miss"]),
     ],
-    ids=["licence", "value", "family", "broken", "placeholder", "names-none", "silent"],
+    ids=[
+        "licence",
+        "value",
+        "family",
+        "broken",
+        "proprietary",
+        "placeholder",
+        "names-none",
+        "silent",
+    ],
 )
 def test_a_licence_of_the_pypi_record_is_no_reason_to_record_the_file(
     tmp_path: Path,
