@@ -61,3 +61,6 @@ there.
   file take about 44 s. Match each text once by its digest.
 - [ ] `installed_files` parses a `RECORD` that holds a quote twice and asks the
   disk for each row: at most 1.4 s for 100,000 rows.
+- [ ] The conflict record of a model file's licence and its card's grades every
+  pair of licences: a card that lists 240 takes 1 to 4 s, one that lists 800
+  about 45 s. Without a licence in the model file, 800 take 1 s.

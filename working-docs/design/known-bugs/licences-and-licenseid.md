@@ -185,6 +185,23 @@ entries come first; fixed entries stay in the last section for history.
   `license = {file = ...}` or `{text = ...}`, it is declared while the file's
   own licence is concluded; the SBOM has both.
   *Found 2026-12-26, as above.*
+- [ ] **A placeholder in a base SBOM stays beside a card's licence (S).** The
+  model file says `unknown`; after a merge of its `loom enrich` fragment the
+  model declares `NOASSERTION` and the card's licence, and the comment that the
+  card lists several licences is missing. `--enrich` has neither limit.
+  *Found 2026-12-26, review of #958.*
+- [ ] **A model file's family beside its card's licence declares the family alone
+  (S).** `BSD` in the file, `bsd-3-clause` in the card: only `BSD` is declared.
+  *Found 2026-12-26, as above.*
+- [ ] **A model file's words that name no licence conflict with its card's
+  licence (low).** `TBD`, `See LICENSE` and `Dual` do; `unknown` and `n/a` do
+  not. *Found 2026-12-26, as above.*
+- [ ] **A model licence's full name conflicts with its Hub tag (low).** `Llama
+  3.1 Community License` beside `llama3.1`; only spaces, signs, case and a last
+  word `License` are passed over. *Found 2026-12-26, as above.*
+- [ ] **A model enriched twice reports the card's licence twice (low).** Library
+  only: a second `ReadmeEnricher().enrich()` of one object returns the
+  differing licence again. *Found 2026-12-26, as above.*
 
 ## Fixed
 
