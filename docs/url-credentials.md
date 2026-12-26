@@ -300,8 +300,7 @@ HTTP credential, keeping the scheme:
 A text is masked whole before it is put on one line, split into lines, cut
 or escaped, so a password split by a line break, a tab or another space character (a
 no-break space), or a token glued to a word once a request id is dropped, is
-masked too. So is a credential behind a tab or a line break, raw or escaped, in
-a URL's `://` or in the name of a parameter: a URL parser deletes both.
+masked too.
 
 They also mask a token, an scp-style password or a PURL qualifier right after
 an escape sequence Pitloom writes for a control character (`\t`, `\n`, `\r`,

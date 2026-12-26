@@ -35,7 +35,6 @@ from pitloom.core.url_masking import (
     is_secret_name,
     masked_given_path,
     without_format,
-    without_spaces,
 )
 
 __all__ = [
@@ -286,22 +285,13 @@ def _masked_line(text: str) -> str:
     return mask_spaced(masked_given_path(mask_unkept(text)))
 
 
-def _as_parsed(text: str) -> str:
-    """*text* with its escapes undone and without a tab, CR or LF."""
-    return without_spaces(undo_escapes(text))
-
-
 def unescaped_masked(shown: str) -> str:
     """*shown*, text already masked for a line, masked once more with its
-    escapes undone (``https\\u003a//u\\u003ap@h``), then as a URL parser reads
-    it (``u:\\tp@h:x``); as it is unless that masks more, so a line never hides
-    less than *shown* does."""
-    for read in (undo_escapes, _as_parsed):
-        plain = read(shown)
-        masked = _masked_line(plain)
-        if masked != plain:
-            shown = masked
-    return shown
+    escapes undone (``https\\u003a//u\\u003ap@h``); as it is unless that masks
+    more, so a line never hides less than *shown* does."""
+    plain = undo_escapes(shown)
+    masked = _masked_line(plain)
+    return shown if masked == plain else masked
 
 
 def shown_masked(text: str) -> str:

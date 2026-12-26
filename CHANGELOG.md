@@ -429,8 +429,7 @@ and this project adheres to
 - A URL or token credential in a statement written by 0.25.2 or older, also in
   its prose or a key, or one of any release that cannot be read, is warned of or
   refused ([#869], [#000])
-- A password hidden in a URL by escapes, a tab or a line break is masked in
-  printed lines and found in a statement that cannot be read ([#869], [#000])
+- A password hidden by escapes in a URL is masked in printed lines ([#869])
 - `loom merge` no longer fails with `[reference-not-found]`, depending on file
   order, when an input names, or is rooted at, an id that another input drops;
   `[fragment-id-conflict/reference]` warns when two elements had it ([#876])
