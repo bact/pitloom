@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-10
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -59,7 +59,7 @@ Open before a plan: whether a legal suffix and group wording beyond
 (a packaged data file, offline); the `Method` provenance of each rule; that
 retyping changes agent ids (the type is in `agent_key`), so a registry note;
 which routes share the one typing function (project authors, dependency
-originators, model producer, dataset `publishedBy`, SBOM creators stay as
+originators, model producer, dataset creator, SBOM creators stay as
 configured).
 
 ## Problem

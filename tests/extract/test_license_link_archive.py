@@ -67,7 +67,7 @@ _TOP = "demo-1.0/"
 
 def _sdist(directory: Path, *members: _Member) -> Path:
     sdist = directory / "demo-1.0.tar.gz"
-    held = (_Member("PKG-INFO", _PKG_INFO), _Member("docs/terms", b"MIT\n"), *members)
+    held = (_Member("PKG-INFO", _PKG_INFO), _Member("docs/terms", MIT_TEXT), *members)
     with tarfile.open(sdist, "w:gz") as tf:
         for one in held:
             # a name that starts with a dot is spelled whole
@@ -340,7 +340,9 @@ def _zip_sdist(directory: Path, links: dict[str, str], *files: str) -> Path:
     ],
     ids=["file", "through", "two", "licence", "directory", "missing", "out", "loop"],
 )
-def test_a_licence_link_of_a_zip_sdist_is_read_as_the_file_it_leads_to(
+@pytest.mark.parametrize("kind", ["zip", "tar"])
+def test_a_licence_link_of_an_sdist_is_read_as_the_file_it_leads_to(
+    kind: str,
     links: dict[str, str],
     read: list[str],
     reasons: dict[str, str],
@@ -348,9 +350,14 @@ def test_a_licence_link_of_a_zip_sdist_is_read_as_the_file_it_leads_to(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """The data of the link, its target's name, is no licence text, nor is the
-    link a file of the archive, as in a tar."""
+    link a file of the archive."""
     files = ["COPYING.txt"] if "COPYING.txt" in links.values() else []
-    sdist = _zip_sdist(tmp_path, links, *files)
+    if kind == "zip":
+        sdist = _zip_sdist(tmp_path, links, *files)
+    else:
+        members = [_Member(name, MIT_TEXT) for name in files]
+        members += [_symlink(name, target) for name, target in links.items()]
+        sdist = _sdist(tmp_path, *members)
     held = scan_archive(sdist)
     assert held.licence == dict.fromkeys(read, MIT_TEXT)
     paths = ["PKG-INFO", "docs/terms", *files]
@@ -370,10 +377,9 @@ def test_a_file_over_the_cap_beside_a_link_of_its_name_is_said_once(
     assert len(over_cap(caplog)) == 1
 
 
-def test_a_licence_link_of_a_tar_sdist_is_not_read(tmp_path: Path) -> None:
-    """It is no file of the archive, and nothing is said (as before)."""
-    sdist = _sdist(tmp_path, _symlink("LICENSE", "docs/terms"))
-    assert scan_archive(sdist).licence == {}
+def test_a_hard_link_of_a_tar_sdist_is_read(tmp_path: Path) -> None:
+    sdist = _sdist(tmp_path, _hard("LICENSE", "docs/terms"))
+    assert scan_archive(sdist).licence == {"LICENSE": MIT_TEXT}
 
 
 def test_a_named_licence_link_of_a_zip_sdist_is_read(tmp_path: Path) -> None:

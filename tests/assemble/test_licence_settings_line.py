@@ -175,7 +175,7 @@ def test_a_text_that_no_bare_id_names_is_said(
     detector = _gfdl_detector()
     monkeypatch.setattr(
         "pitloom.extract._license_text_match._detector",
-        lambda *, declared=False: detector,
+        lambda **_: detector,
     )
     text = b"GNU Free Documentation License. " * 10
     project = write_project(tmp_path / "p", Sources(stated, files={"LICENSE": text}))
