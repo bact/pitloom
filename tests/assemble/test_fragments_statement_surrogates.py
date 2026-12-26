@@ -162,7 +162,7 @@ def test_any_other_statement_stays_as_written(
         pytest.param(r"\ud83d\ude00\ud83d", r"\ud83d\ude00\\ud83d", id="after-a-pair"),
         pytest.param(r"\\\ud800", r"\\\\ud800", id="after-a-backslash"),
         pytest.param(r"\\ud800", None, id="text"),
-        pytest.param(r"\uD83D\uDE00", None, id="upper-case-pair"),
+        pytest.param(r"\uDBFF\uDFFF", None, id="upper-case-pair"),
         pytest.param(r"\ud7ff\ue000", None, id="no-surrogate"),
     ],
 )
