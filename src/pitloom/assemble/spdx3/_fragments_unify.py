@@ -307,7 +307,7 @@ class _MergeIndex:
             return None
         if differs_in(held, obj, self.id_map, self.held_id):
             return self.edges.find(obj)
-        if self.sources_of.differ(held, obj):
+        if isinstance(obj, spdx3.Relationship) and self.sources_of.differ(held, obj):
             return self.edges.take(self.sources_of.find_renamed(obj))
         is_one = type(held) is type(obj) and self.hashes.is_one(held, obj)
         return held if is_one else None
