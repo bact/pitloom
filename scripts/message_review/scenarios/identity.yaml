@@ -84,8 +84,6 @@
     - Found 2 AI model file(s)
   counts: {files: 3, packages: 1, models: 2}
   package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
-  unsettled:
-    - metadata-provenance.md says a local model file is named by its file name alone in its claims, so the claims of the two models read alike; only the file elements tell them apart.
 
 - id: merge-same-id
   problem: One id is a package in one fragment and a file in another.

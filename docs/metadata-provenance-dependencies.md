@@ -139,7 +139,9 @@ It is read as [any `conflict/2` record](metadata-provenance-project.md#conflicts
   [`role`](metadata-provenance.md#conflict-candidate-roles).
 
 A package the lock pins at several versions, for the project's dependencies or
-for its extras, is left out of the lock's versions, with a `WARNING:` (`lock-entry-conflict`). The main package has a
+for its extras, is left out of the lock's versions, with a `WARNING:`
+(`lock-entry-conflict`). Its package then has the version installed where
+Pitloom runs, or none. The main package has a
 `conflict/2` record of it, field `locked_dependency`: each version is a
 `passed-over` candidate with `value_type: version` and the package's name in
 `package`, no candidate is `selected`, and the `rule` is `no-rule`. A

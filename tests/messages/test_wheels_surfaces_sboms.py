@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 import zipfile
 from collections.abc import Mapping
@@ -127,7 +128,9 @@ def test_verify_says_a_wrong_extension_and_an_unknown_format_as_warnings(
         f"WARNING: {_ARCHIVE} ENTRY='{_SBOMS}/x.json': SBOM does not end in "
         ".spdx3.json, its format's recommended extension [wheel-sbom-wrong-format]"
     ]
-    assert done.err[-1] == "INFO: verify-wheel: 1 wheel(s) OK"
+    assert done.err[-1] == (
+        "INFO: verify-wheel: 1 wheel(s) hold an SBOM, 1 with a WARNING above"
+    )
     unknown = make_wheel(tmp_path / "u", sboms={"x.spdx3.json": b'{"bomFormat": 1}'})
     done = run_cli(monkeypatch, capsys, "verify-wheel", unknown)
     assert done.status == 0
@@ -427,4 +430,51 @@ def test_the_summaries_say_valid_skipped_and_nothing_after_a_failure(
     assert failed.status == 1
     assert not [e for e in failed.err if e.startswith("INFO: ")]
     ok = run_cli(monkeypatch, capsys, "verify-wheel", good, skipped)
-    assert ok.err[-1] == "INFO: verify-wheel: 2 wheel(s) OK"
+    assert ok.err[-1] == (
+        "INFO: verify-wheel: 2 wheel(s) hold an SBOM, 1 with a WARNING above"
+    )
+    ok = run_cli(monkeypatch, capsys, "verify-wheel", good)
+    assert ok.err == ["INFO: verify-wheel: 1 wheel(s) OK"]
+
+
+@pytest.mark.parametrize("case", ["version", "gap", "dist-info"])
+def test_a_warning_of_any_check_is_counted_once_per_wheel(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    case: str,
+) -> None:
+    """The version differs, cannot be compared, or the wheel's name is not its
+    .dist-info's: never "OK" after a ``WARNING:``."""
+    good = make_wheel(tmp_path / "g", name="good")
+    odd = make_wheel(tmp_path / "o", name="odd")
+    for wheel in (good, odd):
+        assert run_cli(monkeypatch, capsys, "embed-wheel", wheel).status == 0
+    if case == "dist-info":
+        odd = odd.rename(odd.with_name("other-9.0-py3-none-any.whl"))
+    else:
+        version = b"" if case == "gap" else b"Version: 9.9\n"
+        _with_metadata(odd, b"Metadata-Version: 2.1\nName: odd\n" + version)
+    wrong = make_wheel(tmp_path / "w", name="w", sboms={"a.json": spdx3_sbom()})
+    held = list(logging.getLogger().handlers)
+    done = run_cli(monkeypatch, capsys, "verify-wheel", odd, good, wrong)
+    assert done.status == 0
+    assert [line for line in done.err if line.startswith("WARNING: ")]
+    assert done.err[-1] == (
+        "INFO: verify-wheel: 3 wheel(s) hold an SBOM, 2 with a WARNING above"
+    )
+    none = make_wheel(tmp_path / "n", name="none")  # holds no SBOM
+    failed = run_cli(monkeypatch, capsys, "verify-wheel", odd, none)
+    assert failed.status == 1
+    assert not [line for line in failed.err if line.startswith("INFO: ")]
+    assert logging.getLogger().handlers == held  # the counter is gone
+
+
+def _with_metadata(wheel: Path, metadata: bytes) -> None:
+    """Rewrite *wheel* with *metadata* as its METADATA."""
+    with zipfile.ZipFile(wheel) as archive:
+        held = {i: archive.read(i) for i in archive.infolist()}
+    with zipfile.ZipFile(wheel, "w") as archive:
+        for info, data in held.items():
+            is_it = info.filename.endswith(".dist-info/METADATA")
+            archive.writestr(info, metadata if is_it else data)

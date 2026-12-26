@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -212,9 +212,6 @@ entries come first; fixed entries stay in the last section for history.
 - [ ] **`loom env` can say one damaged name twice (V).** When the headers have
   a `\n\r` line before the name, or the name ends in a capital sigma, and it
   also holds a control character: Pitloom's key then differs from pipdeptree's.
-- [ ] **`loom env` runs a module of the current directory (S).** pipdeptree is
-  started with `python -m`, so a `tempfile.py` there runs; `PYTHONSAFEPATH=1`
-  in its environment stops it (not on Python 3.10). *Found 2026-12-26.*
 - [ ] **A NUL in a version is stated by `wheel`, `sdist` and `project` (V).**
   `Version: 1.0\0` is `1.0\0` in their SBOM; `loom env` states none, with a
   `WARNING:`. Fix: read a NUL in a name or version as U+FFFD is.

@@ -77,7 +77,7 @@ NO_READER: Final = Message(
     "file of the model, lists none: it reads and hashes no file of a model "
     "directory and no file beside the model, and its line says no fact was "
     "taken.",
-    effect="none",
+    effect="thinner",
     actor="none",
     advice="The model is listed without what only its content states "
     "(parameter count, tensor types, the format's own metadata), and its "
