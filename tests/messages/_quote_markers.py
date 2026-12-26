@@ -7,6 +7,7 @@
 quotes.
 
 See also: tests/messages/test_drift_quotes.py (the guard),
+tests/messages/_quote_markers_config.py (the configuration's),
 tests/messages/_quote_markers_git.py (the Git families) and
 tests/messages/_quote_markers_kit.py (the kit's, and the whole table).
 """
@@ -40,17 +41,6 @@ MARKERS: dict[str, tuple[str, ...]] = {
     "build-processes-unsafe": ("the build left processes running",),
     "build-timeout": ("the build timed out after",),
     "card-malformed": ("frontmatter is not valid YAML", "frontmatter not parsed; "),
-    "config-invalid": (": must be ",),
-    "config-malformed": ("not valid TOML; ", "TOML not parsed; ", "not valid INI"),
-    "config-moved": (": moved to ",),
-    "config-unknown-key": (
-        "unknown key",
-        "only enabled and Hatchling's own hook keys",
-    ),
-    "config-unsafe": (
-        "[tool.pitloom] settings are ignored",
-        "build-time code of the downloaded",
-    ),
     "credentials-unsafe": (
         "are not sent to git",
         "credentials are sent in clear",
