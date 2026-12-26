@@ -478,8 +478,7 @@ package by name alone, and its project of that name may be a different
 package. Its package is listed with its declared constraint; its licence,
 supplier and hash come from its installed copy, if any, or stay unset. Pitloom
 says so once per such package, as an `INFO:` line
-(`dependency-name-ambiguous`); an offline run, which looks nothing up, says
-nothing.
+(`dependency-name-ambiguous`); an offline run looks nothing up and says nothing.
 
 ## See also
 
