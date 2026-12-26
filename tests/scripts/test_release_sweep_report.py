@@ -266,3 +266,17 @@ def test_the_report_is_put_between_the_marks(
     path.write_bytes(b"no marks\n")
     with pytest.raises(ValueError, match="has no line"):
         rs.report.check_page(path)
+
+
+def test_an_area_has_one_heading(rs: SimpleNamespace, table: Any) -> None:
+    """A rule that must be asked first may stand apart from those of its area."""
+    areas = ("A", "B", "A")
+    table(
+        *(
+            {"area": a, "what": f"w{i}", "patterns": (f"k{i}",)}
+            for i, a in enumerate(areas)
+        )
+    )
+    text = rs.report.report(_swept(rs, *((f"k{i}", False) for i in range(3))), "")
+    marks = [ln[:6] for ln in text.splitlines() if ln.startswith(("### ", "| w"))]
+    assert marks == ["### A", "| w0 |", "| w2 |", "### B", "| w1 |"]

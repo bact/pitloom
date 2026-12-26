@@ -151,7 +151,8 @@ def _spread(found: list[Difference]) -> str:
 def _table(found: Found) -> list[str]:
     lines: list[str] = []
     area = ""
-    for rule, ones in found.items():
+    areas = list(dict.fromkeys(rule.area for rule in found))
+    for rule, ones in sorted(found.items(), key=lambda one: areas.index(one[0].area)):
         if rule.area != area:
             area = rule.area
             lines += ["", f"### {area}", ""]
@@ -229,8 +230,8 @@ def report(sweep: Sweep, changelog: str) -> str:
     lines += [
         f"{len(left)} of {len(entries)}: no rule cites them, for no input of the "
         "corpus reaches them, the sweep does not read what they change, or the "
-        "difference is counted under another line above. By pull request (the "
-        "lines are in `unshown.txt` of `OUT`):",
+        "difference is counted under another line above. By pull request with "
+        "the number of lines if several (they are in `unshown.txt` of `OUT`):",
         "",
         f"{_by_pulls(left) or 'None'}.",
     ]

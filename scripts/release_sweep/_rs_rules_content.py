@@ -214,10 +214,12 @@ CONTENT: tuple[Rule, ...] = (
             "provenance Package license_concluded gone",
         ),
         lost="by which rule a licence file was read (`single-text`, "
-        "`text-variant`, `stated-in-file`: 86 runs); a licence expression as "
-        "written, where only case or order changed (`cc-by-4.0`: 22 runs; the "
-        "claim has `change: form`); the file of a licence whose text is in the "
-        "`License` field (pip-api, pyshacl, fickling: 2 runs). Of the other runs "
+        "`text-variant`, `stated-in-file`, `stated-twin`: 95 runs); a licence "
+        "expression as written, where only case or order changed (`cc-by-4.0`, "
+        "`MPL-2.0 AND MIT`: 32 runs; the claim has `change: form`); the step "
+        "`trailing_name` of a name read (`MIT License (MIT)`: 8 runs); the text "
+        "in a dependency's `License` field, and in its claim the file that has "
+        "it (pip-api, pyshacl, fickling, html5rdf: 2 runs). Of the other runs "
         "counted here the same entries moved to the package",
     ),
     Rule(
