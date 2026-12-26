@@ -164,12 +164,11 @@ def say_core_metadata(
         warn_identity_replaced(log, read.unstated, file=file, package=package)
 
 
-def _text(dist: Distribution, name: str) -> str:
-    """The text of the file *name* of *dist*, ``""`` for none."""
+def _text(dist: Distribution, name: str) -> str | None:
+    """The text of the file *name* of *dist*, ``""`` for none, ``None`` for what
+    a finder that is not Python's gives as text and is none."""
     text: object = dist.read_text(name) or ""
-    if not isinstance(text, str):  # of a finder that is not Python's
-        raise TypeError(f"not text: {type(text).__name__}")
-    return text
+    return text if isinstance(text, str) else None
 
 
 def _read(dist: Distribution, name: str) -> CoreMetadataText:
@@ -188,6 +187,8 @@ def _read(dist: Distribution, name: str) -> CoreMetadataText:
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
+        return CoreMetadataText("", no_headers=True)
+    if text is None:
         return CoreMetadataText("", no_headers=True)
     return _judged(text, decoded=True)
 
