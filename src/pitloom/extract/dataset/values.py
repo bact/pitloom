@@ -84,11 +84,11 @@ _VERSION_CAP = Cap(MAX_VERSION_DIGITS, "digit", "dataset-version", "FIELD")
 
 
 def warn_not_text(
-    source: str, field: str, value: object, *, once: bool = False
+    source: str, field: str, value: object, *, once: str | None = None
 ) -> None:
     """The one ``WARNING:`` (``dataset-field-invalid``) for a *field* of
     *source* holding *value*, of a type that is not text; with *once*, one
-    in this process for the *field* of *source*."""
+    in this process for the *field* of the source known by that key."""
     warn_dataset_field(log, NOT_TEXT, source, field, value, once=once)
 
 
@@ -118,7 +118,7 @@ def text_of(value: object) -> tuple[str | None, bool]:
 
 
 def stated_text(
-    value: object, source: str, field: str, *, once: bool = False
+    value: object, source: str, field: str, *, once: str | None = None
 ) -> str | None:
     """*value*, a source's *field*, as stripped text (:func:`text_of`).
     ``None`` when absent or blank (``[None]`` and ``[""]`` too), silently;
@@ -161,7 +161,7 @@ def stated_texts_split(
 
 
 def stated_items(
-    items: Sequence[object], source: str, field: str, *, once: bool = False
+    items: Sequence[object], source: str, field: str, *, once: str | None = None
 ) -> list[tuple[int, str]]:
     """The stripped text of each of *items* that reads as text, with its
     place; one ``WARNING:`` for those of another shape (*once*:

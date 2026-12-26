@@ -12,6 +12,7 @@ See also: :mod:`pitloom.enrich.readme` (the enricher) and
 from __future__ import annotations
 
 import logging
+import os
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -59,9 +60,10 @@ def card_dataset_texts(value: object, card_path: Path) -> str | list[str | None]
     from pitloom.extract.dataset.values import stated_items, stated_text
 
     stated, card = each_once(value), str(card_path)
+    once = os.path.normcase(os.path.abspath(card))
     if not isinstance(stated, list):
-        return stated_text(stated, card, "datasets", once=True)
-    texts = dict(stated_items(stated, card, "datasets", once=True))
+        return stated_text(stated, card, "datasets", once=once)
+    texts = dict(stated_items(stated, card, "datasets", once=once))
     return [texts.get(place) for place in range(len(stated))]
 
 
@@ -101,7 +103,9 @@ def add_card_datasets(
     to its base models implies:
     :func:`~pitloom.core.dataset_roles.imply_dataset_roles`; *unapplied*:
     the card's relation recorded of no base model), or filling the unset
-    location of the reference already naming it, whose role stays; return
+    location of the reference already naming it, whose role stays; a URL of
+    *model*'s references that is none is taken out first
+    (:func:`~pitloom.extract.dataset.caller_urls.with_usable_urls`); return
     the new ones as added fields, and the names of those whose location it
     filled.
 
@@ -109,12 +113,15 @@ def add_card_datasets(
     dataset on every route, but a bare id is not located: a local card's
     name may be any dataset's
     (:class:`~pitloom.core.hub_dataset_id.CardDatasetSource`)."""
+    # Lazy, as in card_dataset_texts.
+    # pylint: disable-next=import-outside-toplevel,cyclic-import
+    from pitloom.extract.dataset.caller_urls import with_usable_urls
+
+    model.datasets[:] = with_usable_urls(model.datasets)
     claims = _DatasetClaims(card_path.name, texts)
     card = CardDatasetSource(locate_ids=False, claims=claims.entry)
     named = [texts] if isinstance(texts, str) else [t for t in texts if t is not None]
     existing = {dataset_key(ref.metadata.name): ref for ref in model.datasets}
-    # A conflict is said of the model, by its file as its reader's are.
-    said_of = dataset_model(model)
     changed: list[EnrichedField] = []
     filled: list[str] = []
     added: list[DatasetReference] = []
@@ -126,7 +133,8 @@ def add_card_datasets(
             # dataset a second id, which a fragment merge cannot unify.
             known = reference.metadata
             was = known.download_url
-            merge_dataset_into(known, meta, set(), said_of)
+            # A conflict is said of the model, by its file as its reader's are.
+            merge_dataset_into(known, meta, set(), dataset_model(model))
             if known.download_url != was:
                 filled.append(known.name)
             kept[id(reference)] = reference

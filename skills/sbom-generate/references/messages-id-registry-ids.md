@@ -65,14 +65,12 @@ values pages.
   project, wheel, env, embed-wheel, the build hook, the library) and loom.Run.
   The first element in document order keeps the id; the second gets a new one.
   The SBOM is written.
-- **Tell the user**: which id two elements claim, as the line names them. Where
-  one key stands for both (a package bundled twice, a model a script declares
-  twice), it is said on every run: the registry keeps one id for a key.
-  Otherwise two entries hold one id: a run that saves the registry ('loom
-  project') gives the second file its new id, and 'loom id import' of the SBOM
-  that run wrote does so for a dataset; 'loom id generate', with -e too, leaves
-  both as they are. Do not edit the registry for them; ask first, and with
-  nobody to ask, report it only.
+- **Tell the user**: which id two elements claim, as the line names them. A
+  package bundled twice, or a model a script declares twice: one key names both,
+  so it is said on every run. Two files: a run that saves the registry ('loom
+  project') gives the second its own id. Two datasets: 'loom id import' of the
+  script's fragment does. 'loom id generate' does not. Do not edit the registry
+  for them; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
@@ -240,11 +238,13 @@ values pages.
   another element, so they get another id.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Said by generate, project, wheel, embed-wheel, model, enrich,
-  id generate, the build hook, the library and loom.Run. Minted a new id; 'loom
-  id generate' and a saving run replace a file's or a model's entry (one held in
-  another letter case of a model's key is left as it is, the new id recorded
-  under the key). A dataset package's entry is a pin: only 'loom id generate -e
-  NAME:TYPE' run again, or 'loom id import', replaces it. The SBOM is written.
+  id generate, the build hook, the library and loom.Run. Minted a new id. 'loom
+  id generate PATH', and a 'loom project' that saves the registry, replace a
+  file's or a model's entry; a loom.Run that saves it replaces a model's only
+  (an entry in another letter case of a model's key is left as it is, the new id
+  recorded under the key). A dataset package's entry is a pin: only 'loom id
+  generate -e NAME:TYPE' run again, or 'loom id import', replaces it. The SBOM
+  is written.
 - **Tell the user**: which element changed, as the line names it. Expected after
   a retrain, a new download or an edit; if the content should not have changed,
   they check the file. Do not restore files for them; ask first, and with nobody
@@ -341,14 +341,12 @@ values pages.
 - **Pitloom did**: Neither stands for the key: 'loom id generate' indexes none
   of the files, a lookup reuses no alias, 'loom id import' imports none of the
   elements. Each gets an id of its own; the SBOM is written.
-- **Tell the user**: which key is ambiguous, as the line names it. Of files
-  whose names are one, they rename one and run 'loom id generate' again: a pin
-  (-e) holds only the last pinned. For several layout aliases, a run that saves
-  the registry ('loom project', 'loom wheel') records the file under its own
-  key. For a name several elements hold, 'loom id generate -e NAME:TYPE' pins
-  one id, which the first of them gets; to keep an id for each, they give each a
-  name of its own. Do not rename anything for them; ask first, and with nobody
-  to ask, report it only.
+- **Tell the user**: which key is ambiguous, as the line names it. Files of one
+  name: they rename one, then run 'loom id generate'; a pin (-e) holds only the
+  last. Several layout aliases: a run that saves the registry records the file's
+  own key. A name several elements hold: they give each its own name; a pin (-e)
+  serves the first only. Do not rename anything for them; ask first, and with
+  nobody to ask, report it only.
 - **Lines**:
 
   ```text
@@ -390,13 +388,16 @@ values pages.
   id generate, id import, the build hook, the library and loom.Run. Keyed the
   element by its name (a loom.Run file outside the root gets a new id; a hashed
   model with no unique file is not recorded). The SBOM is written.
-- **Nothing to do**: Nothing to do where the line says keyed, stored or imported
-  by name and the registry holds that name: the id stays the same. Where it
-  holds none, 'loom id generate -e NAME:TYPE' pins a dataset, or a model with no
+- **Nothing to do**: Nothing to do where the line says keyed or stored by name
+  and the registry holds that name: the id stays the same. Nor for a model not
+  recorded: it keeps the id its fragment gives. Where the registry does not hold
+  the name, 'loom id generate -e NAME:TYPE' pins a dataset, or a model with no
   file; 'loom id import', or a loom.Run that saves the registry, records a model
-  file. A loom.Run file outside the project root gets a new id on every run, and
-  a model not recorded has none to reuse: to keep one, place the file below the
-  registry's project root.
+  file outside the project root. For a model file below the root, run 'loom id
+  generate PATH' before 'loom id import': loom.Run does not find an id imported
+  under the name. A loom.Run file outside the root gets a new id on every run:
+  to keep one, place it below the root and record it with 'loom id generate
+  PATH'.
 - **Lines**:
 
   ```text

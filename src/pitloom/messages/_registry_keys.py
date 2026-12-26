@@ -264,13 +264,16 @@ REGISTRY_PATH_KEY_UNUSABLE: Final = Message(
     "unique file is not recorded). The SBOM is written.",
     effect="none",
     actor="none",
-    advice="Nothing to do where the line says keyed, stored or imported by "
-    "name and the registry holds that name: the id stays the same. Where it "
-    "holds none, 'loom id generate -e NAME:TYPE' pins a dataset, or a model "
-    "with no file; 'loom id import', or a loom.Run that saves the registry, "
-    "records a model file. A loom.Run file outside the project root gets a "
-    "new id on every run, and a model not recorded has none to reuse: to "
-    "keep one, place the file below the registry's project root.",
+    advice="Nothing to do where the line says keyed or stored by name and the "
+    "registry holds that name: the id stays the same. Nor for a model not "
+    "recorded: it keeps the id its fragment gives. Where the registry does "
+    "not hold the name, 'loom id generate -e NAME:TYPE' pins a dataset, or a "
+    "model with no file; 'loom id import', or a loom.Run that saves the "
+    "registry, records a model file outside the project root. For a model "
+    "file below the root, run 'loom id generate PATH' before 'loom id "
+    "import': loom.Run does not find an id imported under the name. A "
+    "loom.Run file outside the root gets a new id on every run: to keep one, "
+    "place it below the root and record it with 'loom id generate PATH'.",
     since=_SINCE,
 )
 

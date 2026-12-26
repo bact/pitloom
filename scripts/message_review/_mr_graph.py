@@ -133,16 +133,33 @@ def _in_comment(comment: str) -> set[tuple[str, ...]]:
     return found
 
 
+def _of_no_dataset(facts: Facts, record: set[tuple[str, ...]]) -> Iterator[Difference]:
+    """The ``dataset.<name>`` claims of *record* that are not the ``name`` in
+    the comment of the dataset of that name."""
+    stated = {
+        (f"dataset.{one.get('name')}", *claim)
+        for one in facts.elements.values()
+        if one.get("type") == "dataset_DatasetPackage"
+        for field, *claim in _in_comment(str(one.get("comment", "")))
+        if field == "name"
+    }
+    for said in sorted(record - stated):
+        yield Difference("rule-mirror", f"not of the dataset: {said}")
+
+
 def _mirrored(facts: Facts) -> Iterator[Difference]:
     """The claims of each element's comment and record that are not in both. A
-    ``dataset.<name>`` of a model's enrichment record is a dataset's, whose
-    own comment states it."""
+    ``dataset.<name>`` of a model's enrichment record is the ``name`` in that
+    dataset's own comment."""
     for name, one in facts.elements.items():
         record = {
             (field, *(str(claim.get(key.lower()) or "") for key in _KEYS))
             for field, claim in claims_of(facts, name)
-            if "basis" in claim and not field.startswith("dataset.")
+            if "basis" in claim
         }
+        linked = {said for said in record if said[0].startswith("dataset.")}
+        yield from _of_no_dataset(facts, linked)
+        record -= linked
         comment = _in_comment(str(one.get("comment", "")))
         for said in sorted(record - comment):
             yield Difference("rule-mirror", f"in the record alone: {said}")
@@ -157,7 +174,8 @@ def _pairs(facts: Facts, known: dict[str, Any]) -> Iterator[Difference]:
                 continue
             kind = str(claim.get("kind", "none"))
             pair = [claim["basis"], claim.get("asserter")]
-            if pair not in known.get(kind, []):
+            pairs = known.get(kind, [])
+            if pair not in pairs and [*pair, field] not in pairs:
                 yield Difference("rule-claim", f"{field}: {kind} {pair}")
 
 

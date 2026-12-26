@@ -60,13 +60,11 @@ REGISTRY_CONFLICT: Final = Message(
     effect="weaker",
     actor="user",
     advice="Tell the user which id two elements claim, as the line names "
-    "them. Where one key stands for both (a package bundled twice, a model a "
-    "script declares twice), it is said on every run: the registry keeps one "
-    "id for a key. Otherwise two entries hold one id: a run that saves the "
-    "registry ('loom project') gives the second file its new id, and 'loom "
-    "id import' of the SBOM that run wrote does so for a dataset; 'loom id "
-    "generate', with -e too, leaves both as they are. Do not edit the "
-    f"registry for them; {ASK_FIRST}",
+    "them. A package bundled twice, or a model a script declares twice: one "
+    "key names both, so it is said on every run. Two files: a run that saves "
+    "the registry ('loom project') gives the second its own id. Two datasets: "
+    "'loom id import' of the script's fragment does. 'loom id generate' does "
+    f"not. Do not edit the registry for them; {ASK_FIRST}",
     since=_SINCE,
 )
 
@@ -233,10 +231,11 @@ REGISTRY_HASH_CONFLICT: Final = Message(
     summary="An element's content is not what its ID registry entry "
     "records: the SHA-256 differs, or (a model) the entry records none. "
     "Changed bytes are another element, so they get another id.",
-    did=f"Said by {CONTENT_SURFACES}. Minted a new id; 'loom id generate' "
-    "and a saving run replace a file's or a model's entry (one held in "
-    "another letter case of a model's key is left as it is, the new id "
-    "recorded under the key). A dataset package's entry is a pin: only "
+    did=f"Said by {CONTENT_SURFACES}. Minted a new id. 'loom id generate "
+    "PATH', and a 'loom project' that saves the registry, replace a file's or "
+    "a model's entry; a loom.Run that saves it replaces a model's only (an "
+    "entry in another letter case of a model's key is left as it is, the new "
+    "id recorded under the key). A dataset package's entry is a pin: only "
     "'loom id generate -e NAME:TYPE' run again, or 'loom id import', "
     "replaces it. The SBOM is written.",
     effect="weaker",
@@ -313,13 +312,11 @@ REGISTRY_KEY_AMBIGUOUS: Final = Message(
     effect="weaker",
     actor="user",
     advice="Tell the user which key is ambiguous, as the line names it. "
-    "Of files whose names are one, they rename one and run 'loom id "
-    "generate' again: a pin (-e) holds only the last pinned. For several "
-    "layout aliases, a run that saves the registry ('loom project', 'loom "
-    "wheel') records the file under its own key. For a name several elements "
-    "hold, 'loom id generate -e NAME:TYPE' pins one id, which the first of "
-    "them gets; to keep an id for each, they give each a name of its own. Do "
-    f"not rename anything for them; {ASK_FIRST}",
+    "Files of one name: they rename one, then run 'loom id generate'; a pin "
+    "(-e) holds only the last. Several layout aliases: a run that saves the "
+    "registry records the file's own key. A name several elements hold: they "
+    "give each its own name; a pin (-e) serves the first only. Do not rename "
+    f"anything for them; {ASK_FIRST}",
     since=_SINCE,
 )
 

@@ -69,12 +69,13 @@ may_conflict:
   - credentials-unsafe/conflict-masked
 
 # A claim's kind of source -> the basis and the asserter it can have
-# (docs/metadata-provenance-terms.md). `none`: Pitloom's own determination.
+# (docs/metadata-provenance-terms.md), a third text the one field it holds for.
+# `none`: Pitloom's own determination.
 claims:
-  artifact-content: [[declared, originator], [declared, sbom-tool], [measured, sbom-tool], [not-measured, sbom-tool]]
+  artifact-content: [[declared, originator], [declared, sbom-tool], [measured, sbom-tool], [not-measured, sbom-tool, byte_size], [not-measured, sbom-tool, verified_using]]
   artifact-name: [[inferred, sbom-tool]]
   build-backend: [[declared, originator]]
-  caller: [[declared, sbom-author], [measured, sbom-tool]]
+  caller: [[declared, sbom-author], [measured, sbom-tool, package]]
   card: [[declared, originator]]
   config: [[declared, sbom-author]]
   core-metadata: [[declared, originator]]

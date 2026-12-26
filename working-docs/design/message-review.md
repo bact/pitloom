@@ -142,7 +142,7 @@ And on every SBOM:
   package, file, model, dataset and licence is named by another element;
 - the claims in an element's comment are those of its record;
 - each claim has a basis and an asserter that its kind of source can have
-  (`claims` in `pairs.yaml`), and a value that a conflict record says stands
+  (`claims` in `pairs.yaml`, a third text the one field), and a value that a conflict record says stands
   is one its element claims from that source.
 
 For `loom merge`, the input's own `fields` records, claims and elements that stand

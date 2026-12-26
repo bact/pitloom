@@ -12,6 +12,7 @@ dataset's own card).
 
 from __future__ import annotations
 
+import json
 import logging
 from pathlib import Path
 
@@ -19,11 +20,14 @@ import pytest
 import yaml
 
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.enrich_config import EnrichConfig
 from pitloom.enrich import run_enrichers
 from pitloom.extract.remote import read_huggingface
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages._field_writers import quoted_name_text
+from tests._assembling import build_model
+from tests._author_routes import CREATED
 from tests.conformance.g7ai_shared import without_licence_database
 from tests.extract.remote.hf_patches._hf_patches_base import (
     _make_card_data,
@@ -46,11 +50,12 @@ def _said(caplog: pytest.LogCaptureFixture) -> list[str]:
     return lines
 
 
-def _local(folder: Path, value: str) -> AiModelMetadata:
+def _local(folder: Path, value: str, *own: DatasetMetadata) -> AiModelMetadata:
     (folder / "README.md").write_text(
         f"---\ndatasets: {value}\n---\n", encoding="utf-8"
     )
-    model = AiModelMetadata(name="m")
+    datasets = [DatasetReference("trainedOn", one) for one in own]
+    model = AiModelMetadata(name="m", datasets=datasets)
     run_enrichers(model, EnrichConfig(local=True), folder)
     return model
 
@@ -116,3 +121,45 @@ def test_a_card_several_models_share_is_said_once(
             model = _local(tmp_path, "[5, a/b]")
             assert [d.metadata.name for d in model.datasets] == ["a/b"]
     assert len(_said(caplog)) == 1
+
+
+def test_a_relative_card_path_is_said_once_for_each_folder(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two projects, each the current directory in turn, whose cards have
+    one relative path: each card's fault is said, by the path as given."""
+    said = []
+    for project in ("one", "two", "two"):
+        (tmp_path / project / "m").mkdir(parents=True, exist_ok=True)
+        monkeypatch.chdir(tmp_path / project)
+        with caplog.at_level(logging.WARNING, logger="pitloom"):
+            _local(Path("m"), "[5, a/b]")
+        said.append(_said(caplog))
+    assert [len(lines) for lines in said] == [1, 1, 0]
+    source = quoted_name_text(str(Path("m") / "README.md"))
+    assert f"SOURCE={source} " in said[0][0] and said[0] == said[1]
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("download_url", "nope"), ("croissant_url", "nope"), ("download_url", " ")],
+)
+def test_a_card_fills_a_url_the_caller_did_not_state_well(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, field: str, value: str
+) -> None:
+    """A caller's URL that is none is left out before the card is merged:
+    its one line, no conflict, and the card's page written."""
+    page = "https://huggingface.co/datasets/a/b"
+    own = DatasetMetadata("a/b", **{field: value})  # type: ignore[arg-type]
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        model = _local(tmp_path, f"[{page}]", own)
+        graph = json.loads(build_model(model, CREATED).to_json())["@graph"]
+        codes = [getattr(r, CODE_ATTR, None) for r in caplog.records]
+        lines = _said(caplog)
+    assert getattr(own, field) == value
+    (written,) = [e for e in graph if e["type"] == "dataset_DatasetPackage"]
+    assert written["software_downloadLocation"] == page
+    assert "dataset-conflict" not in codes
+    assert [f"FIELD={field}: not a URL" in line for line in lines] == (
+        [True] if value.strip() else []
+    )

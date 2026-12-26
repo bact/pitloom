@@ -210,7 +210,7 @@ def test_two_files_of_one_id_are_told_apart_by_a_saving_run(
     with ``-e`` too; a run that saves gives the second its own."""
     advice = MESSAGES["registry-conflict"].advice
     assert "a run that saves the registry ('loom project')" in advice
-    assert "with -e too, leaves both as they are" in advice
+    assert "'loom id generate' does not" in advice
     names = ("demo/__init__.py", "demo/other.py")
     entries: dict[tuple[str, str], tuple[str, str | None]] = {
         (FILE_TYPE, name): (
@@ -237,7 +237,7 @@ def test_names_one_once_normalised_need_a_rename(run: Loom, tmp_path: Path) -> N
     if len(list((tmp_path / "data").glob("caf*"))) != 2:
         pytest.skip("the file system keeps one of the two names")
     advice = MESSAGES["registry-key-ambiguous"].advice
-    assert "they rename one and run 'loom id generate' again" in advice
+    assert "they rename one, then run 'loom id generate'" in advice
     out = ("-o", "ids.json")
     pins = [("-e", f"data/{name}:{FILE_TYPE}") for name in names]
     for pin in pins:
@@ -255,7 +255,7 @@ def test_names_one_once_normalised_need_a_rename(run: Loom, tmp_path: Path) -> N
 def test_an_alias_tie_goes_once_a_run_saves(run: Loom) -> None:
     """``registry-key-ambiguous``: two layout aliases of one file, neither
     reused; a run that saves records the file's own key."""
-    assert "records the file under its own key" in _advice("registry-key-ambiguous")
+    assert "records the file's own key" in _advice("registry-key-ambiguous")
     name = "built/__init__.py"  # not on disk, so no file of its own
     digest = sha256(b"X = 1\n").hexdigest()
     registry = make_registry(project_root=Path.cwd())
@@ -298,21 +298,107 @@ def test_the_surfaces_named_are_those_that_say_the_line(
     assert "loom.Run" in said_by
 
 
+def _model(path: Path, tail: bytes = bytes(4)) -> str:
+    """Write a model file of one tensor, *tail* its bytes; return its path."""
+    header = b'{"w":{"dtype":"F32","shape":[1],"data_offsets":[0,4]}}  '
+    path.write_bytes(len(header).to_bytes(8, "little") + header + tail)
+    return str(path)
+
+
 def test_a_model_imported_by_name_keeps_its_id(run: Loom, tmp_path: Path) -> None:
     """``registry-path-key-unusable``: a model file outside the project root
     is recorded by ``id import``, and ``loom model`` then uses that id."""
     advice = MESSAGES["registry-path-key-unusable"].advice
     assert "'loom id import', or a loom.Run that saves the registry" in advice
-    header = b'{"w":{"dtype":"F32","shape":[1],"data_offsets":[0,4]}}  '
-    model = tmp_path.parent / "ext.safetensors"
-    model.write_bytes(len(header).to_bytes(8, "little") + header + bytes(4))
+    model = _model(tmp_path.parent / "ext.safetensors")
     run("id", "generate", "demo", "-o", "ids.json")
-    run("model", str(model), "-o", "m.json")
+    run("model", model, "-o", "m.json")
     graph = json.loads(Path("m.json").read_text(encoding="utf-8"))
     said = run("id", "import", "m.json", "-o", "ids.json")
     assert "imported under its name" in said
     held = _held(AI_PACKAGE_TYPE, "ext")
     assert held in {one.get("spdxId") for one in graph["@graph"]}
-    said = run("model", str(model), "--id-registry", "ids.json", "-o", "m.json")
+    said = run("model", model, "--id-registry", "ids.json", "-o", "m.json")
     assert "model ext keyed by its name: outside the project root" in said
     assert str(held) in Path("m.json").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("indexed", [False, True], ids=["import", "generate-first"])
+def test_a_model_below_the_root_is_indexed_before_its_import(
+    run: Loom, indexed: bool
+) -> None:
+    """``registry-path-key-unusable``: ``loom.Run`` looks a model file below
+    the root up by its path, so an id imported under its name is not found;
+    with the file indexed first, the import records it under the path."""
+    advice = MESSAGES["registry-path-key-unusable"].advice
+    assert "run 'loom id generate PATH' before 'loom id import'" in advice
+    model = _model(Path("data/m.safetensors"))
+    run("model", model, "-o", "m.json")
+    graph = json.loads(Path("m.json").read_text(encoding="utf-8"))["@graph"]
+    (own,) = [e["spdxId"] for e in graph if e["type"] == "ai_AIPackage"]
+    run("id", "generate", "demo", *(("data",) if indexed else ()), "-o", "ids.json")
+    said = run("id", "import", "m.json", "-o", "ids.json")
+    assert ("imported under its name" in said) is not indexed
+    with loom.Run("run.json", id_registry="ids.json"):
+        loom.set_model("other", path=model)
+    assert (own in Path("run.json").read_text(encoding="utf-8")) is indexed
+
+
+def test_two_datasets_of_one_id_are_told_apart_by_the_fragment(
+    run: Loom, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``registry-conflict``: a saving ``loom project`` leaves two datasets
+    of one id; ``id import`` of the script's fragment gives each its own."""
+    assert "import' of the script's fragment" in MESSAGES["registry-conflict"].advice
+    names = (_DATASET, "data/u.csv")
+    Path(names[1]).write_bytes(b"c,d\n")
+    entries: dict[tuple[str, str], tuple[str, str | None]] = {
+        (DATASET_PACKAGE_TYPE, name): (
+            f"{_NS}#DatasetPackage-7",
+            sha256(Path(name).read_bytes()).hexdigest(),
+        )
+        for name in names
+    }
+    make_registry(entries, path=Path("ids.json"), project_root=Path.cwd())
+
+    def conflict() -> bool:
+        capsys.readouterr()
+        with loom.Run("run.json", id_registry="ids.json"):
+            for name in names:
+                loom.add_dataset(name)
+        return "[registry-conflict]" in capsys.readouterr().err
+
+    run("project", ".", "--offline", "--id-registry", "ids.json", "-o", "p.json")
+    run("id", "import", "p.json", "-o", "ids.json")
+    assert conflict()
+    run("id", "import", "run.json", "-o", "ids.json")
+    assert not conflict()
+
+
+@pytest.mark.parametrize("by", ["run", "project"])
+def test_what_a_saving_run_replaces(run: Loom, by: str) -> None:
+    """``registry-hash-conflict``: a saving ``loom.Run`` replaces an edited
+    model's entry, not an edited file's; ``loom project`` replaces both."""
+    did = MESSAGES["registry-hash-conflict"].did
+    assert "'loom project' that saves the registry, replace a file's or" in did
+    assert "loom.Run that saves it replaces a model's only" in did
+    model = "demo/m.safetensors"
+    _model(Path(model))
+    run("id", "generate", "demo", "-o", "ids.json")
+    keys = ((AI_PACKAGE_TYPE, model), (FILE_TYPE, "demo/other.py"))
+
+    def digests() -> list[str | None]:
+        held = IdRegistry.load("ids.json").elements
+        return [held[key].sha256 for key in keys]
+
+    before = digests()
+    _model(Path(model), b"\1" * 4)
+    Path("demo/other.py").write_bytes(b"Y = 2\n")
+    if by == "run":
+        with loom.Run("run.json", id_registry="ids.json"):
+            loom.set_model("m", path=model)
+            loom.add_dataset("demo/other.py")
+    else:
+        run("project", ".", "--offline", "--id-registry", "ids.json", "-o", "p.json")
+    now = digests()
+    assert [a != b for a, b in zip(before, now, strict=True)] == [True, by != "run"]

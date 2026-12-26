@@ -105,8 +105,8 @@ create and choose one), [messages.md](messages.md) (every line's code).
   the pin was made for a name several elements hold
   ([id-registry.md](id-registry.md)); otherwise two registry
   entries share one id -- mention it to the user. A saving run (`loom
-  project`) gives the second file its new id, `id import` of the SBOM that
-  run wrote does so for a dataset; `id generate`, with `-e` too, does not.
+  project`) gives the second file its new id, `id import` of the script's
+  fragment does so for a dataset; `id generate`, with `-e` too, does not.
 - `INFO: ID registry: <kind> X not found; minting a new spdxId
   [registry-entry-missing]` -- a `loom.Run` dataset, file or model with no
   entry yet: expected on a first run. `id generate PATH` records a file or a
