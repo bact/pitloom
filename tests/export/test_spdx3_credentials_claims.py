@@ -27,6 +27,7 @@ from pitloom.export._spdx3_credentials._fields import (
     CLAIM_COMMENT_PREFIX,
     SOURCE_OUTCOME_COMMENT_PREFIX,
 )
+from pitloom.export._spdx3_credentials._mask import mask_graph_values
 from tests.provenance_helpers import old_note
 
 _URL = "https://u:S3CRET@h.example/x"
@@ -175,3 +176,68 @@ def test_a_listed_name_is_read_in_either_form() -> None:
     assert [(f.pointer, f.value) for f in find_graph_credentials([line])] == [
         (f"/comment/{_FIELD}/listed", _URL)
     ]
+
+
+_STEP = "{} -> Apache-2.0 (license_url)"
+
+
+def _numbered_claim() -> cm.Claim:
+    """A licence claim, a credential in the step of its second operand and
+    in that of its tenth."""
+    return cm.Claim(
+        field="license",
+        source=cm.SourceRef(label="setup.py", kind=cm.KIND_MANIFEST),
+        asserter=cm.ORIGINATOR,
+        basis=cm.DECLARED,
+        value="MIT",
+        resolutions=((2, _STEP.format(_URL)), (10, "b")),
+        expansions=((10, _STEP.format(_URL + "/y")),),
+    )
+
+
+def test_a_numbered_value_is_read_in_either_form() -> None:
+    provenance: dict[str, str] = {"license": claim_entry(_numbered_claim())}
+    record = find_graph_credentials([_annotation(provenance)])
+    line = find_graph_credentials([_comment(provenance)])
+    assert {(f.pointer, f.value) for f in record} == {
+        ("/statement/field/license/resolution/2", _STEP.format(_URL)),
+        ("/statement/field/license/expansion/10", _STEP.format(_URL + "/y")),
+    }
+    assert {(f.pointer, f.value) for f in line} == {
+        ("/comment/license/resolution", _STEP.format(_URL)),
+        ("/comment/license/expansion", _STEP.format(_URL + "/y")),
+    }
+    assert {f.fingerprint for f in record} == {f.fingerprint for f in line}
+
+
+def test_a_numbered_value_of_a_conflict_record_is_masked_with_its_copy() -> None:
+    """In the candidate, and in the element's own claim, which copies it."""
+    claim = _numbered_claim()
+    candidate = {**cm.claim_record(claim), "status": cm.COEXISTING}
+    conflict = {
+        "schema": cm.CONFLICT_SCHEMA,
+        "kind": cm.CONFLICT_KIND,
+        "field": "license",
+        "candidate": [candidate, {"value": "ISC", "status": cm.COEXISTING}],
+    }
+    graph: list[dict[str, Any]] = [
+        {"type": "Annotation", **_annotation({"license": claim_entry(claim)})},
+        {
+            "type": "Annotation",
+            "spdxId": "urn:k",
+            "contentType": "application/json",
+            "statement": json.dumps(conflict),
+        },
+    ]
+    mask_graph_values(graph)
+    assert "S3CRET" not in json.dumps(graph)
+    fields, record = (json.loads(one["statement"]) for one in graph)
+    masked = _STEP.format("https://***:***@h.example/x")
+    also = _STEP.format("https://***:***@h.example/x/y")
+    for held in (fields["field"]["license"], record["candidate"][0]):
+        assert held["resolution"] == {"2": masked, "10": "b"}
+        assert held["expansion"] == {"10": also}
+    # The numbers are no secret: they stay, and the record reads whole.
+    read = cm.parse_claim_record(fields["field"]["license"], field="license")
+    assert not read.problems
+    assert read.claim.expansions == ((10, also),)

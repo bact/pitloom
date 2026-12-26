@@ -67,13 +67,27 @@ def test_the_statement_of_a_merges_own_run_is_the_ruled_one() -> None:
             "size_number_limit": "fixed",
         },
         "default": {
+            "extra_data.hf.url": {
+                "applies_to": ["model"],
+                "asserter": "sbom-tool",
+                "basis": "inferred",
+                "method": "synthesized",
+                "technique": "identifier-composition",
+            },
+            "package_url": {
+                "applies_to": ["dataset", "model", "package"],
+                "asserter": "sbom-tool",
+                "basis": "inferred",
+                "method": "synthesized",
+                "technique": "identifier-composition",
+            },
             "verified_using": {
                 "applies_to": ["file", "model"],
                 "asserter": "sbom-tool",
                 "basis": "measured",
                 "method": "derived",
                 "technique": "content-hash",
-            }
+            },
         },
     }
 
@@ -84,13 +98,17 @@ def test_every_name_is_snake_case_and_every_word_kebab_case() -> None:
     statement = run_statement(ALL_SETTINGS_RUN)
     settings = statement["setting"]
     assert list(settings) == list(RUN_SETTING_NAMES) == sorted(RUN_SETTING_NAMES)
-    default = statement["default"]["verified_using"]
-    for name in [*settings, *statement["default"], *default]:
+    defaults = statement["default"]
+    assert list(defaults) == sorted(defaults)
+    # A default is keyed by its field's name: dots join a nested one's parts.
+    parts = [part for name in defaults for part in name.split(".")]
+    for name in [*settings, *parts, *(k for d in defaults.values() for k in d)]:
         assert _SNAKE.fullmatch(name), name
     for value in settings.values():
         assert re.fullmatch(r"[0-9]+ [Bs]", value) or cm.is_kebab_case(value)
-    words = default["applies_to"]
-    assert words == sorted(words) and set(words) <= set(APPLIES_TO_WORDS)
+    for default in defaults.values():
+        words = default["applies_to"]
+        assert words == sorted(words) and set(words) <= set(APPLIES_TO_WORDS)
     assert all(cm.is_kebab_case(w) for w in APPLIES_TO_WORDS)
 
 

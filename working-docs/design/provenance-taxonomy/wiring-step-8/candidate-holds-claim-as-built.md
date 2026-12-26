@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -155,7 +155,7 @@ After:
 ```json
 {"value": "GPL-2.0", "status": "coexisting", "slot": "license_declared",
  "tool": "licenseid==0.10.4", "written": "GPLv2", "change": ["respelled"],
- "resolution": ["GPLv2 -> GPL-2.0 (separator, version_spelling)"],
+ "resolution": {"1": "GPLv2 -> GPL-2.0 (separator, version_spelling)"},
  "superseded": "GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)"}
 ```
 

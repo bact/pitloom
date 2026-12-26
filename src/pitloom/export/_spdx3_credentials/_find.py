@@ -117,7 +117,8 @@ def _entry_values(source: str, claims: bool) -> list[_Read]:
     """The ``(key, value, as written)`` of one comment entry's *source*
     (its escapes undone), by key: a claim string's as the annotation's record
     holds them (:func:`pitloom.core.claim.claim_record`, a list one value
-    per item, an object of ``agrees`` one per value it holds), else
+    per item, an object of ``agrees`` and that of a numbered key one per
+    value it holds), else
     :func:`_today_values`. A claim string's backslash every version
     escapes, so it is read back only."""
     text = unescape_provenance_comment_part(source)

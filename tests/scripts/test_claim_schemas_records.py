@@ -334,7 +334,7 @@ _RUN_ACCEPTED: dict[str, Callable[[_Statement], None]] = {
     "source": _set(("default", "verified_using", "source"), "a"),
     "seconds": _set(("setting", "hub_timeout"), "2.5 s"),
     "fetch-limit": _set(("setting", "hub_fetch_limit"), "fixed"),
-    "new-default": _set(("default", "extra_data.hf.url"), {"applies_to": 5}),
+    "new-default": _set(("default", "extra_data.hf.later"), {"applies_to": 5}),
     "new-default-longest": _set(("default", "a" * 64), {}),
     "new-setting": _set(("setting", "hub_file_timeout"), "1 s"),
     "new-setting-longest": _set(("setting", "a" * 64), "x" * 2048),
@@ -482,7 +482,3 @@ def test_the_limits_with_no_code_are_what_the_list_says() -> None:
     assert not cm.parse_fields_statement_v2(unruled).problems
     assert cm.outcome_text_problems(unruled["source_outcome"][0])
     assert not cs.meets(cs.FIELDS, unruled)
-    narrower = _fields()
-    narrower["field"]["name"]["resolution"] = []
-    assert not cm.parse_fields_statement_v2(narrower).problems
-    assert not cs.meets(cs.FIELDS, narrower)

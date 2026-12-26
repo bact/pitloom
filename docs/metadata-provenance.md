@@ -233,9 +233,9 @@ A content fact is a number, hash or other value Pitloom reads from the content
 of a file, or states for it: a model's parameter count, a GGUF array's
 length, a ZIP model archive's member count, the Hub's parameter count, the
 hash and size of a `loom` dataset, the hash of a file Git LFS stands in for.
-Every entry of the Hugging Face Hub route but its licence entries and the
-one `extra_data` entry for the whole table, and the [download record](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url) of a file
-read from a PyPI URL, take the same form. Each one has a claim record
+Every entry of the Hugging Face Hub route but its licence entries, and the
+[download record](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url)
+of a file read from a PyPI URL, take the same form. Each one has a claim record
 under `field` in a [`fields/2` statement](#provenance-examples) and a claim
 string in the `Metadata provenance/2` line of the comment. An AI model
 reader writes every value it records in this form, not only its content

@@ -145,7 +145,7 @@ def test_statement_source_of_a_file_and_of_a_value() -> None:
             "GPLv2",
             ChangeSteps(written="GPLv2", kinds=(CHANGE_RESPELLED,), tool=TOOL),
             "GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)",
-            ("GPLv2 -> GPL-2.0 (separator, version_spelling)",),
+            ((1, "GPLv2 -> GPL-2.0 (separator, version_spelling)"),),
             (),
         ),
         (
@@ -154,7 +154,7 @@ def test_statement_source_of_a_file_and_of_a_value() -> None:
                 written="Apache License 2.0", kinds=(CHANGE_RESPELLED,), tool=TOOL
             ),
             None,
-            ("Apache License 2.0 -> Apache-2.0 (listed_name)",),
+            ((1, "Apache License 2.0 -> Apache-2.0 (listed_name)"),),
             (),
         ),
         (
@@ -162,7 +162,7 @@ def test_statement_source_of_a_file_and_of_a_value() -> None:
             ChangeSteps(written="GPL-2.0+", kinds=(CHANGE_EXPANDED,), tool=TOOL),
             None,
             (),
-            ("GPL-2.0+ -> GPL-2.0-or-later (plus_to_or_later)",),
+            ((1, "GPL-2.0+ -> GPL-2.0-or-later (plus_to_or_later)"),),
         ),
         ("mit", ChangeSteps(kinds=(CHANGE_FORM,)), None, (), ()),
         ("GPL-2.0", None, "GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)", (), ()),
@@ -175,8 +175,8 @@ def test_a_read_value_records_the_steps_from_what_was_written(
     value: str,
     change: ChangeSteps | None,
     superseded: str | None,
-    resolutions: tuple[str, ...],
-    expansions: tuple[str, ...],
+    resolutions: tuple[tuple[int, str], ...],
+    expansions: tuple[tuple[int, str], ...],
 ) -> None:
     found = statement_claims(stated(value), source=MANIFEST_SOURCE, tool=TOOL)
     (claim,) = found.claims

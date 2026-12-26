@@ -14,6 +14,10 @@ object in the order of RFC 8785; with ``"asked": {...}`` only when the
 SBOM differs from what was asked for (the address, and the version or
 revision asked for).
 
+A default is a claim with no source, for one field: ``verified_using`` (a
+hash Pitloom measured), ``package_url`` and ``extra_data.hf.url`` (an
+identifier Pitloom composed: a Package URL, and a Hub model's page).
+
 Every record states its scope (``namespace``, ``element``): a default
 reaches only the elements of the run that wrote it, of the kinds it
 applies to. A merge keeps that true
@@ -27,7 +31,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from typing import Any, Final
+from typing import Any, Final, NamedTuple
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -35,26 +39,36 @@ from pitloom.core.annotation_id import annotation_id
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import (
     DERIVED,
+    INFERRED,
     MEASURED,
     RUN_KIND,
     RUN_SCHEMA,
     SBOM_TOOL,
+    SYNTHESIZED,
     TECHNIQUE_CONTENT_HASH,
+    Basis,
     Claim,
+    MethodClass,
     claim_record,
 )
+from pitloom.core.claim.technique_names import TECHNIQUE_IDENTIFIER_COMPOSITION
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.run_settings import RunSettings
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 
 __all__ = [
+    "APPLIES_TO_TYPES",
+    "DEFAULTS",
     "HASH_DEFAULT_APPLIES_TO",
     "HASH_DEFAULT_KINDS",
-    "APPLIES_TO_TYPES",
+    "HUB_URL_FIELD",
+    "PACKAGE_URL_FIELD",
     "SCOPE_KEY",
     "add_run_record",
+    "composed_claim",
     "default_kinds",
+    "default_record",
     "hash_default",
     "run_record_statement",
     "run_statement",
@@ -82,26 +96,63 @@ HASH_DEFAULT_KINDS: Final = frozenset(
 )
 #: The key of a run record's scope.
 SCOPE_KEY: Final = "scope"
+#: The field of an element's Package URL.
+PACKAGE_URL_FIELD: Final = "package_url"
+#: The field of a Hub model's page URL, composed from its id.
+HUB_URL_FIELD: Final = "extra_data.hf.url"
 
 
-def hash_default() -> dict[str, Any]:
-    """The default of ``verified_using``: a hash with no entry of its own
-    was measured by Pitloom from the bytes (``sbom-tool``, ``derived``,
-    ``content-hash``, ``measured``), for the element types of
-    :data:`HASH_DEFAULT_APPLIES_TO`; a record with no source. It meets
+class _Default(NamedTuple):
+    method: MethodClass
+    technique: str
+    basis: Basis
+    applies_to: tuple[str, ...]
+
+
+def _composed(*applies_to: str) -> _Default:
+    return _Default(SYNTHESIZED, TECHNIQUE_IDENTIFIER_COMPOSITION, INFERRED, applies_to)
+
+
+#: Each field a default is written for: its facets and the words of
+#: ``applies_to`` it may name (sorted); the asserter is ``sbom-tool``.
+DEFAULTS: Final[Mapping[str, _Default]] = {
+    HUB_URL_FIELD: _composed("model"),
+    PACKAGE_URL_FIELD: _composed("dataset", "model", "package"),
+    VERIFIED_USING_FIELD: _Default(
+        DERIVED, TECHNIQUE_CONTENT_HASH, MEASURED, HASH_DEFAULT_APPLIES_TO
+    ),
+}
+
+
+def composed_claim(field: str, value: str | None = None) -> Claim:
+    """The claim of *field* as its default states it, with no source; *value*,
+    the value it is about (an entry a merge writes out)."""
+    default = DEFAULTS[field]
+    return Claim(
+        field=field,
+        asserter=SBOM_TOOL,
+        method=default.method,
+        technique=default.technique,
+        basis=default.basis,
+        value=value,
+    )
+
+
+def default_record(field: str) -> dict[str, Any]:
+    """The default of *field*: what a value with no entry of its own is, for
+    the element types of ``applies_to``; a record with no source. It meets
     :func:`pitloom.core.claim.default_problems` (held by
     ``tests/assemble/test_run_record.py::test_the_default_is_a_claim_with_no_source``).
     """
-    default = Claim(
-        field=VERIFIED_USING_FIELD,
-        asserter=SBOM_TOOL,
-        method=DERIVED,
-        technique=TECHNIQUE_CONTENT_HASH,
-        basis=MEASURED,
-    )
-    record: dict[str, Any] = dict(claim_record(default))
-    record[_APPLIES_TO] = list(HASH_DEFAULT_APPLIES_TO)
+    record: dict[str, Any] = dict(claim_record(composed_claim(field)))
+    record[_APPLIES_TO] = list(DEFAULTS[field].applies_to)
     return record
+
+
+def hash_default() -> dict[str, Any]:
+    """:func:`default_record` of ``verified_using``: a hash with no entry of
+    its own was measured by Pitloom from the bytes."""
+    return default_record(VERIFIED_USING_FIELD)
 
 
 def run_statement(
@@ -119,7 +170,7 @@ def run_statement(
         "schema": RUN_SCHEMA,
         "kind": RUN_KIND,
         "setting": settings.written(),
-        "default": {VERIFIED_USING_FIELD: hash_default()},
+        "default": {field: default_record(field) for field in sorted(DEFAULTS)},
     }
     if scope is not None:
         statement[SCOPE_KEY] = dict(scope)
@@ -148,12 +199,11 @@ def add_run_record(
     defaults over another run's elements. Only elements of the kinds a
     default applies to are named (no default reaches any other). *asked*:
     as :func:`run_statement`."""
+    kinds = {APPLIES_TO_TYPES[w] for d in DEFAULTS.values() for w in d.applies_to}
     run_ids = {
         str(o.spdxId)
         for o in exporter.object_set.objects
-        if isinstance(o, spdx3.Element)
-        and o.spdxId
-        and type(o).__name__ in HASH_DEFAULT_KINDS
+        if isinstance(o, spdx3.Element) and o.spdxId and type(o).__name__ in kinds
     }
     scope = scope_of(document_id, run_ids, run_ids)
     annotation = spdx3.Annotation(
@@ -202,11 +252,16 @@ def scope_of(namespace: str, run_ids: set[str], all_ids: set[str]) -> dict[str, 
     return scope
 
 
-def default_kinds(statement: Mapping[str, Any]) -> frozenset[str]:
-    """The SPDX 3 class names of the elements the defaults of a run record
-    *statement* apply to (``applies_to``, :data:`APPLIES_TO_TYPES`)."""
+def default_kinds(
+    statement: Mapping[str, Any], field: str | None = None
+) -> frozenset[str]:
+    """The SPDX 3 class names of the elements the default of *field* of a run
+    record *statement* applies to (``applies_to``, :data:`APPLIES_TO_TYPES`);
+    with no *field*, any of its defaults (what its scope holds)."""
     defaults = statement.get("default")
     words: set[str] = set()
+    if isinstance(defaults, dict) and field is not None:
+        defaults = {field: defaults.get(field)}
     for record in defaults.values() if isinstance(defaults, dict) else ():
         listed = record.get("applies_to") if isinstance(record, dict) else None
         words |= {w for w in listed or () if isinstance(w, str)}
