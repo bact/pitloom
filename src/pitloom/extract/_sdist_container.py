@@ -29,6 +29,7 @@ import email
 import logging
 from typing import Any, Final
 
+from pitloom.core.core_metadata_text import decode_core_metadata
 from pitloom.core.document import stated_name
 from pitloom.core.placeholder_words import stated_version
 from pitloom.core.wheel_canonical_name import (
@@ -58,7 +59,7 @@ def _stated(raw_pkg_info: object, pyproject: Any) -> tuple[str | None, str | Non
     name: str | None = None
     version: str | None = None
     if isinstance(raw_pkg_info, bytes):
-        headers = email.message_from_string(raw_pkg_info.decode("utf-8", "replace"))
+        headers = email.message_from_string(decode_core_metadata(raw_pkg_info).text)
         name = stated_name(headers.get("Name"))
         version = stated_version(headers.get("Version"))
     project = pyproject.get("project") if isinstance(pyproject, dict) else None

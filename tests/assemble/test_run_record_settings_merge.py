@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -31,6 +30,7 @@ from pitloom.core.config import PitloomConfig
 from pitloom.core.output_settings import OUTPUT_SETTING_NAMES
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.run_settings import RUN_SETTING_NAMES
+from pitloom.extract.env import Environment
 from pitloom.messages.config import SIZE_MAXIMUM
 from tests.assemble._run_record import run_records
 from tests.assemble.conftest import _make_dummy_wheel
@@ -114,7 +114,7 @@ def test_a_fragment_with_no_hashed_element_is_quiet(
 ) -> None:
     """An installed environment lists no file: nothing for a hash default to
     miss (its scope reaches packages, which hold no hash)."""
-    found: tuple[ProjectMetadata, list[Any]] = (ProjectMetadata(name="env"), [])
+    found = Environment(ProjectMetadata(name="env"), [], "")
     monkeypatch.setattr(_generators_env, "read_environment", lambda: found)
     sbom = generate_env_sbom()
     assert set(run_records(sbom)[0]["scope"]) == {"namespace"}

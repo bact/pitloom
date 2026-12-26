@@ -352,8 +352,8 @@ and this project adheres to
   LGPL's `COPYING.LESSER` beside `COPYING` ([#939])
 - No `[license-expression-invalid/resolved]` line for the licence that a `License ::`
   classifier names ([#939])
-- Composed package URLs and a Hub model's page are stated once, as run-record
-  defaults; no Hub `extra_data` table entry, always one of `hf.model_id` ([#000])
+- A run record says once how the package URLs and Hub model pages of an SBOM are
+  composed; a Hub model always has an `hf.model_id` claim ([#945])
 
 ### Fixed
 
@@ -496,6 +496,15 @@ and this project adheres to
 - A merge keeps what the later of two packages of one id `contains` ([#931])
 - A merge keeps two versions of a package under one id apart when their digests
   differ, whatever a third SBOM lists ([#931])
+- One byte that is not UTF-8 in an installed dependency's `METADATA` or `RECORD`,
+  or either damaged in a ZIP, no longer ends the run; `METADATA`, also a wheel's
+  or an sdist's, is read with U+FFFD and a `WARNING:` ([#933])
+- A damaged row in an installed dependency's `RECORD` no longer ends the run; one
+  that hides a licence file gives a `WARNING:`, `[text-malformed/record]` ([#933])
+- Core Metadata behind a UTF-8 byte-order mark is read; text without any header
+  gives a `WARNING:`, `[text-malformed/no-headers]` ([#933])
+- `loom env` says which installed package pipdeptree passed over, and records it;
+  a package with no version has none, no longer an empty one ([#933])
 - A validation that got a sign-in or proxy page for an SPDX file says "not
   checked" (`validation-network-failed/replaced`), never valid or invalid ([#934])
 - `loom fragment validate` codes a file it cannot read (`file-unreadable`) or that
@@ -643,13 +652,14 @@ and this project adheres to
 [#930]: https://github.com/bact/pitloom/pull/930
 [#931]: https://github.com/bact/pitloom/pull/931
 [#932]: https://github.com/bact/pitloom/pull/932
+[#933]: https://github.com/bact/pitloom/pull/933
 [#934]: https://github.com/bact/pitloom/pull/934
 [#935]: https://github.com/bact/pitloom/pull/935
 [#936]: https://github.com/bact/pitloom/pull/936
 [#937]: https://github.com/bact/pitloom/pull/937
 [#939]: https://github.com/bact/pitloom/pull/939
 [#941]: https://github.com/bact/pitloom/pull/941
-[#000]: https://github.com/bact/pitloom/pull/000
+[#945]: https://github.com/bact/pitloom/pull/945
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

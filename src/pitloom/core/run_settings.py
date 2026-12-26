@@ -152,8 +152,9 @@ SETTING_LICENSE_FILE_LIMIT: Final = "license_file_limit"
 SETTING_MODEL_EXTRACT_SIZE: Final = "model_extract_size"
 #: Which model readers may run (``--trust-model-files``).
 SETTING_MODEL_READER: Final = "model_reader"
-#: The fixed limits of a model reader on one field or part of a model
-#: file; the model is kept (a source outcome ``partial``).
+#: The fixed limits of a reader on one field or part of a file: a model
+#: file, which is kept (a source outcome ``partial``), or an installed
+#: package's metadata headers (``failed``, :mod:`pitloom.extract.env_left_out`).
 SETTING_READER_FIELD_LIMIT: Final = "reader_field_limit"
 #: The fixed limits of a model reader on a whole model file; its metadata
 #: is not read (a source outcome ``refused``).
