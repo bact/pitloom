@@ -19,9 +19,7 @@ commit, says so (``Rule: default-branch``, :attr:`HubRepo.unpinned`); read
 at the commit the Hub states, it says nothing of the revision: the
 commit's own claim does.
 
-:func:`hub_entry` writes a claim as its entry in the claim form;
-:func:`todays_entry` writes an entry no claim of a registered word can
-state yet in today's form.
+:func:`hub_entry` writes a claim as its entry in the claim form.
 
 See also: :mod:`pitloom.extract.remote._hub_part_claims` (the parts of
 ``extra_data`` and ``extra_lists``), :mod:`pitloom.core.legacy_entry` (the
@@ -36,7 +34,6 @@ from typing import Any, Final, NamedTuple
 from pitloom.core import claim as cm
 from pitloom.core.invocation import TARGET_ARGUMENT, invocation_claim
 from pitloom.core.legacy_entry import claim_entry
-from pitloom.core.provenance import provenance_segment, provenance_source
 
 __all__ = [
     "CARD_FILE",
@@ -51,13 +48,11 @@ __all__ = [
     "hub_entry",
     "name_claim",
     "name_entry",
+    "named_claim",
     "owner_claim",
     "tag_claim",
-    "todays_entry",
 ]
 
-#: The one label of every Hub entry in today's form.
-_TODAYS_LABEL: Final = "Hugging Face Hub"
 #: The label of the Hub's API answer (``model_info()``, ``dataset_info()``).
 HUB_API: Final = "Hugging Face Hub API"
 #: The card of a repository.
@@ -198,13 +193,6 @@ def hub_entry(claim: cm.Claim) -> cm.ClaimText:
     return claim_entry(claim)
 
 
-def todays_entry(where: str) -> str:
-    """The entry in today's form of a value read from the Hub at *where*
-    (``Source: Hugging Face Hub | Field: <where>``), for a value whose claim
-    needs a word the claim model does not register yet."""
-    return provenance_segment(provenance_source(_TODAYS_LABEL), "Field", where)
-
-
 def name_claim(model_id: str, hub_info: Mapping[str, Any]) -> cm.Claim | None:
     """The claim of a model's name *model_id*: the Hub's own spelling when
     its API answer names the repository so (``#/id``); ``None`` for the
@@ -222,7 +210,10 @@ def name_entry(model_id: str, hub_info: Mapping[str, Any]) -> cm.ClaimText:
     model it has moved), the claim of that input
     (:func:`~pitloom.core.invocation.invocation_claim`, the command's
     ``target``)."""
+    return hub_entry(named_claim(model_id, hub_info))
+
+
+def named_claim(model_id: str, hub_info: Mapping[str, Any]) -> cm.Claim:
+    """:func:`name_claim`, else the claim of the user's input."""
     named = name_claim(model_id, hub_info)
-    if named is None:
-        named = invocation_claim("name", TARGET_ARGUMENT)
-    return hub_entry(named)
+    return named or invocation_claim("name", TARGET_ARGUMENT)

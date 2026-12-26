@@ -334,7 +334,7 @@ _RUN_ACCEPTED: dict[str, Callable[[_Statement], None]] = {
     "source": _set(("default", "verified_using", "source"), "a"),
     "seconds": _set(("setting", "hub_timeout"), "2.5 s"),
     "fetch-limit": _set(("setting", "hub_fetch_limit"), "fixed"),
-    "new-default": _set(("default", "extra_data.hf.url"), {"applies_to": 5}),
+    "new-default": _set(("default", "extra_data.hf.later"), {"applies_to": 5}),
     "new-default-longest": _set(("default", "a" * 64), {}),
     "new-setting": _set(("setting", "hub_file_timeout"), "1 s"),
     "new-setting-longest": _set(("setting", "a" * 64), "x" * 2048),

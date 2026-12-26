@@ -139,8 +139,10 @@ was not read.
 ### Built in PR 9.5b
 
 P1 and P4. P2, P3 and P10 need no code; P11 and P12 are the user page's.
-P5 to P9 bite only with a second default. That default comes with
-`hf.url`, which waits for slice 7.3b.
+P5 to P9 are built with the defaults `extra_data.hf.url` and `package_url`
+(point 30); what is taken there: see [default-lookup.md](../default-lookup.md),
+section 6. The table below reads the code as it was before them, and the
+paragraph after it still applies to a reader that does not know a default.
 
 Taken, owner to confirm:
 
@@ -190,8 +192,8 @@ not done, and each recommendation is this page's, not ruled. Read at
 | P11 | the comment line carries no default | not on a user page | the user page (RG-D2) |
 | P12 | no page under `docs/` states the three-step lookup; `metadata-provenance-run-record.md` says only what `default` holds | open | the user page (RG-D2) |
 
-P5, P6, P8 and P9 wait for the second default (`hf.url`, after slice
-7.3b).
+P5, P6, P8 and P9 are built in PR 9.5b, with the second and third
+defaults.
 
 P7, ruled (owner, 2026-12-25): a 0.26.0 reader skips only the run-record
 default it does not know, with one `INFO:`
@@ -205,7 +207,7 @@ Taken, owner to confirm:
    it rewrites each scope by element kind, folds elements and records, and
    writes out what a default stood for, each only for a field it knows. A
    default copied over could reach an element whose value its run never
-   wrote (a fold compares hashes only, P9) or widen the kinds of the hash
+   wrote (a fold then compared hashes only, P9) or widen the kinds of the hash
    default (P5), and would pass on a map nothing checked. The cost: in the
    merged SBOM such a value with no entry is not explained; the line says
    so and the fragment is unchanged. A later word of a known field's
