@@ -146,9 +146,9 @@ text, and no candidate beside it.
 A record tells of the build it came from. A merge of SBOMs of one package makes
 equal records one; those of different inputs each stay, so the package may have
 several. A licence element that a merge joins with another takes its `ref`
-along. When two such builds gave one id to different licences, the merge says so
-([`fragment-conflict`](message-codes-fragment-merges.md#fragment-conflict)) and keeps the first: read the `value`
-of a candidate then, not its `ref`.
+along. When two such builds gave one id to different licences, both stay, the
+later under a new id that its `ref` follows, and the merge says so
+([`fragment-id-conflict`](message-codes-fragment-merges.md#fragment-id-conflict)).
 When a merged fragment concludes another licence, Pitloom's conclusion leaves
 the record with its relationship. A record of another author stays as it is. A record that would break a rule of its
 form, such as one of a library caller's own claim, is left out with

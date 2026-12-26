@@ -45,7 +45,8 @@ from tests.assemble._licence_conflict_cases import (
     with_setup_py,
 )
 from tests.assemble._licence_conflict_records import licence_records
-from tests.assemble.test_fragments_concluded import _concluding, _merge
+from tests.assemble.fragment_licences_shared import concluding as _concluding
+from tests.assemble.fragment_licences_shared import merge_files as _merge
 
 pytestmark = pytest.mark.platform
 

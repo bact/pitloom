@@ -17,6 +17,8 @@ import logging
 
 import pytest
 
+from pitloom.export._spdx3_credentials import _statements
+from pitloom.export._spdx3_credentials._fields import Reading
 from tests.export.test_spdx3_credentials_conflicts import _conflict
 from tests.export.test_spdx3_credentials_earlier import (
     _GONE,
@@ -133,3 +135,21 @@ def test_recognising_the_schema_takes_linear_time(
     text = "schema" + tail * 1_000_000
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         _run([_statement(text)], caplog)
+
+
+def test_each_text_of_a_statement_that_cannot_be_read_is_read_once(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The statement is one word, and the word a URL: one text, one finding."""
+    read: list[str] = []
+    real = _statements._strength  # pylint: disable=protected-access
+
+    def spy(text: str, reading: Reading) -> int:
+        read.append(text)
+        return real(text, reading)
+
+    monkeypatch.setattr(_statements, "_strength", spy)
+    broken = f'{{"schema":"{_SCHEMA}","u":"https://h.example/?code={_S}"'
+    said = _run([_statement(broken)], caplog)
+    assert len(said) == 1
+    assert broken in read and len(read) == len(set(read))

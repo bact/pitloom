@@ -520,6 +520,8 @@ and this project adheres to
   leads to; the name of its target is no longer declared ([#939])
 - A dependency imported from a ZIP archive that holds a licence file no longer
   stops the SBOM; the file has a `[file-unreadable]` `WARNING:` ([#939])
+- A merge keeps apart two licences of one id; a package got the licence of
+  another SBOM ([#941])
 - A named file or folder that is refused, a Hatchling project's `src` too, is
   `[file-unreadable]` or `[dir-unlistable]`, not an errno ([#000])
 - An installed dependency with a file or folder that is refused no longer stops
@@ -664,6 +666,7 @@ and this project adheres to
 [#936]: https://github.com/bact/pitloom/pull/936
 [#937]: https://github.com/bact/pitloom/pull/937
 [#939]: https://github.com/bact/pitloom/pull/939
+[#941]: https://github.com/bact/pitloom/pull/941
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

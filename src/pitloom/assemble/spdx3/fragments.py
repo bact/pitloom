@@ -266,7 +266,8 @@ def _emit_unification_annotations(
     main_doc: spdx3.SpdxDocument,
     exporter: Spdx3JsonExporter,
 ) -> None:
-    """Emit one ``unification`` Annotation per (survivor, criterion) in *events*."""
+    """Emit one ``unification`` Annotation per (survivor, criterion) in *events*,
+    for each survivor still there: a licence can have gone with a conclusion."""
     if not events:
         return
     namespace = main_doc.spdxId
@@ -275,7 +276,7 @@ def _emit_unification_annotations(
         return
     existing_ids = set(exporter.object_set.obj_by_id.keys())
     prefix, numbers = annotation_id_prefix("unification"), count(1)
-    for survivor_id in sorted(events):
+    for survivor_id in sorted(events.keys() & existing_ids):
         for criterion in sorted(events[survivor_id]):
             rec = events[survivor_id][criterion]
             exporter.add_annotation(
