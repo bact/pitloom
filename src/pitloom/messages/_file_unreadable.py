@@ -269,19 +269,37 @@ FILE_UNREADABLE_OUTSIDE: Final = Message(
     subject_key="FILE",
 )
 
+#: A setting entry, named as written, and listed files, only counted.
+OUTSIDE_REPOSITORY_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: outside the downloaded repository; not read",
+)
+OUTSIDE_REPOSITORY_COUNT_LINE: Final = Line(
+    level="WARNING",
+    template="listed files outside the downloaded repository%(count)s; not read",
+)
+#: The same, of files that a package whose hash is over all
+#: its files would have held.
+PAYLOAD_OUTSIDE_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: outside the downloaded repository; not read; "
+    "the package gets no hash",
+    since="0.26.0",
+)
+PAYLOAD_OUTSIDE_COUNT_LINE: Final = Line(
+    level="WARNING",
+    template="listed files outside the downloaded repository%(count)s; "
+    "not read; the package gets no hash",
+    since="0.26.0",
+)
 FILE_UNREADABLE_OUTSIDE_REPOSITORY: Final = Message(
     code="file-unreadable/outside-repository",
     condition="unreadable",
     lines=(
-        Line(
-            level="WARNING",
-            template="FILE=%(file)s: outside the downloaded repository; not read",
-        ),
-        Line(
-            level="WARNING",
-            template="listed files outside the downloaded repository%(count)s; "
-            "not read",
-        ),
+        OUTSIDE_REPOSITORY_LINE,
+        OUTSIDE_REPOSITORY_COUNT_LINE,
+        PAYLOAD_OUTSIDE_LINE,
+        PAYLOAD_OUTSIDE_COUNT_LINE,
     ),
     summary="The build configuration of a project fetched from a Git URL lists "
     "files outside the downloaded repository (an absolute or .. path, as in "
@@ -378,6 +396,13 @@ FILE_UNREADABLE_LINKED_HUB_REPO: Final = Message(
 DIR_LINE: Final = Line(
     level="WARNING", template="DIR=%(dir)s: could not list %(use)s; %(failure)s"
 )
+#: A directory that may hold files of a package whose hash is over them all.
+PAYLOAD_DIR_LINE: Final = Line(
+    level="WARNING",
+    template="DIR=%(dir)s: could not list for file discovery; %(failure)s; "
+    "the package gets no hash",
+    since="0.26.0",
+)
 #: The same, where the listing raises (a directory named as a 'loom id
 #: generate' PATH).
 DIR_ERROR_LINE: Final = Line(
@@ -387,7 +412,7 @@ DIR_ERROR_LINE: Final = Line(
 DIR_UNLISTABLE: Final = Message(
     code="dir-unlistable",
     condition="unlistable",
-    lines=(DIR_LINE, DIR_ERROR_LINE),
+    lines=(DIR_LINE, PAYLOAD_DIR_LINE, DIR_ERROR_LINE),
     summary="A directory could not be listed (no read or search permission): "
     "the files under it were not seen. The ERROR line, for a directory named "
     f"as a 'loom id generate' PATH, prints since {_SINCE_SBOM}.",

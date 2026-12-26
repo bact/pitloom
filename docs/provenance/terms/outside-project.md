@@ -14,7 +14,8 @@ terms](../../metadata-provenance-terms.md).
 A word of `reason`: why there is no value, or why a source gave less than it
 holds.
 
-A licence file is not part of the project or package: the metadata names a path
-outside it, or a link leads out of it.
+A licence file, or a file the build configuration lists, is not part of the
+project or package: the metadata or the configuration names a path outside it,
+or a link leads out of it.
 
 Reason class: [`policy`](policy.md).

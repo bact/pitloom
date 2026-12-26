@@ -30,6 +30,7 @@ from pitloom.core import _models_wheel
 from pitloom.core._models_wheel_types import IncludedFile
 from pitloom.core.models import get_wheel_files
 from pitloom.core.project import ProjectFile
+from pitloom.core.unseen_payload import UnseenPayload
 from tests._unreadable import ALL_MODES, deny
 from tests.warning_helpers import file_values
 
@@ -240,11 +241,11 @@ def test_a_file_shipped_at_two_paths_is_said_and_told_once(
     secret = str(project / _SECRET)
     included = [IncludedFile(secret, _SECRET), IncludedFile(secret, "demo/copy.txt")]
     _fake_discovery(monkeypatch, included, [])
-    unread: list[str] = []
+    unseen = UnseenPayload()
     with (
         deny(project / _SECRET, "open", monkeypatch),
         caplog.at_level(logging.WARNING, logger="pitloom"),
     ):
-        root, _, _ = get_wheel_files(project, on_unread=unread.append)
-    assert root is None and unread == [_SECRET]
+        root, _, _ = get_wheel_files(project, unseen=unseen)
+    assert root is None and unseen.files == {_SECRET}
     assert len([m for m in _warnings(caplog) if _SECRET in m]) == 1

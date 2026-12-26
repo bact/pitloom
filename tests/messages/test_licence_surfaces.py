@@ -37,6 +37,7 @@ from pitloom.extract._license_detect import LicenseCandidate
 from pitloom.extract._license_entries import file_origin
 from pitloom.extract._license_text_match import detect_license_from_text
 from pitloom.extract.remote._hub_files import HubFiles
+from pitloom.extract.remote._hub_outcomes import FileOutcomes
 from pitloom.extract.remote.huggingface_fetch import _detect_license_from_hf_files
 from tests._code_records import coded
 from tests._license_graph import dependency_graph
@@ -424,6 +425,7 @@ def test_a_hub_licence_file_that_is_only_a_notice_is_said(
     notice.write_bytes(_APACHE_NOTICE.encode("utf-8"))
     mit.write_bytes((_CORPUS / "RapidFuzz-3.14.5-LICENSE").read_bytes())
     hub = create_autospec(HubFiles, instance=True)
+    hub.outcomes = FileOutcomes()
     hub.asks_hub = True
     hub.read.side_effect = [notice, mit]
     with caplog.at_level(logging.INFO, logger="pitloom"):

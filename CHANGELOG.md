@@ -538,8 +538,9 @@ and this project adheres to
   gives no usable answer, no longer written as a Hub model of that name ([#950])
 - HTTP 401 and 403 are `[access-denied]` (`<route>.access-denied` in the library),
   no longer `[download-network-failed]` ([#950])
-- A project whose file could not be read gets no package hash (it was over the
-  other files), a source outcome for the file and a document id of its own ([#950])
+- A project with a file unread, a directory unlisted or, from a Git URL, a file left
+  out gets no package hash (it was over the rest), a source outcome and its own
+  document id ([#950], [#957])
 - A Hub API answer that could not be read leaves a source outcome ([#950])
 - A Hub file's redirect to its own storage is no longer said (`[url-moved]`) ([#950])
 - `loom env` with another environment active reads each package's licence, author
@@ -555,6 +556,12 @@ and this project adheres to
   wheels warned of ([#956])
 - The line of an unknown build backend names it as declared, not its first part;
   `loom merge` says what to do about a reference to nothing, for a merge ([#956])
+- A dependency whose name cannot be read, or a project whose name PyPI cannot have,
+  gets no package URL ([#957])
+- An sdist's `pyproject.toml` whose name or version holds U+FFFD gives none, as its
+  `PKG-INFO` does; it was written as read ([#957])
+- A model card that is not valid YAML leaves a source outcome; so does a Hugging
+  Face model's config file that is not JSON, now with a `WARNING:` ([#957])
 - A `requirements.txt` with `--hash` options (`pip-compile --generate-hashes`)
   gives its pins; the hashes are not recorded ([#000])
 - A package `uv.lock` pins at several versions for the project or its extras is a
@@ -705,6 +712,7 @@ and this project adheres to
 [#954]: https://github.com/bact/pitloom/pull/954
 [#955]: https://github.com/bact/pitloom/pull/955
 [#956]: https://github.com/bact/pitloom/pull/956
+[#957]: https://github.com/bact/pitloom/pull/957
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

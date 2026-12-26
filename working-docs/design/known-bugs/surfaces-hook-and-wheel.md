@@ -195,6 +195,14 @@ entries come first; fixed entries stay in the last section for history.
   options (`assemble/_generators_pypi.py:300`). `generate_wheel_sbom("")`
   does give `input-not-found`.*
 
+- **A package hash over a part, nothing said** (found 2026-12-25): two ways a
+  directory's files are missed with no line and no source outcome. (1) A
+  directory outside the project that a setting of a local project names
+  (Hatchling `force-include {"../lib" = "lib"}`, setuptools `package-dir`)
+  holds one that cannot be listed: `_models_wheel_unlistable._warn` skips a
+  directory out of the project. (2) setuptools `package-data` with a directory
+  that can be listed but not searched (mode 444): setuptools drops the files
+  its `isfile` cannot stat. The other backends report them.
 - [ ] **Damaged installed metadata that is still read short, unsaid (S).**
   Found in the third review of #933, each the same or milder on `main` before it:
   a byte that is not UTF-8, or a 300-character name, in the `SOURCES.txt` of an

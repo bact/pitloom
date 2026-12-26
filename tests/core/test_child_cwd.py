@@ -67,9 +67,10 @@ def test_an_interpreter_is_asked_without_running_a_file_beside_it(
 
 
 def test_a_planted_file_would_run(ran: Path) -> None:
-    """The current directory above is one Python takes a module from."""
+    """The current directory above is one Python takes a module from; which
+    of them first is the Python version's (3.10: ``runpy``)."""
     subprocess.run([sys.executable, "-m", "pipdeptree", "--json"], check=False)
-    assert "pipdeptree" in ran.read_text(encoding="utf-8")
+    assert ran.exists()
 
 
 def test_the_directory_is_empty_and_goes(tmp_path: Path) -> None:
@@ -155,6 +156,21 @@ def test_a_path_from_a_root_is_not_given_a_drive(
     monkeypatch.setattr(os.path, "abspath", lambda path: f"C:{path}")
     found = child_environ()
     assert (found["GIT_CONFIG_GLOBAL"], found["HOME"]) == ("/dev/null", "/c/Users/u")
+
+
+def test_a_windows_device_stays_as_named(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", "nul")
+    monkeypatch.setenv("HOME", "own")
+    full = {"nul": "\\\\.\\nul", "own": "C:\\own"}
+    monkeypatch.setattr(os.path, "abspath", lambda path: full.get(path, path))
+    found = child_environ()
+    assert (found["GIT_CONFIG_GLOBAL"], found["HOME"]) == ("nul", "C:\\own")
+
+
+@pytest.mark.parametrize("name", ["GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM"])
+def test_git_opens_the_null_device(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+    monkeypatch.setenv(name, os.devnull)
+    assert child_environ()[name] == os.devnull
 
 
 def test_a_package_on_a_relative_path_is_still_listed(
