@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 
 from pitloom import __main__
+from pitloom.extract._license_resolve import refusal
 from pitloom.extract.authors import read_author_fields
 from tests._author_routes import write_wheel
 
@@ -96,3 +97,34 @@ def test_a_list_of_authors_is_still_cut_beside_a_plain_url() -> None:
         "b@x.example",
         "c@x.example",
     ]
+
+
+@pytest.mark.parametrize("field", ["License", "License-Expression"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        "MIT OR https:/\t/bob:FAKEpw12345@h.example/x",
+        "https:/\t/bob:FAKEpw12345@h.example/x",
+        "MIT OR https://bob:FAKEpw\t12345@h.example/x",
+        f"MIT OR https://bob:FAKEpw12345{'x' * 60}@h.example/x",
+    ],
+    ids=["separator", "whole", "in-password", "cut"],
+)
+def test_a_refusal_quotes_no_licence_with_a_credential(
+    value: str,
+    field: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """LicenseID quotes an operand with its white space collapsed, or cut: no
+    masker reads the credential in what is left."""
+    text = f"Metadata-Version: 2.4\nName: demo\nVersion: 1.0\n{field}: {value}\n"
+    wheel = write_wheel(tmp_path, text)
+    out = str(tmp_path / "s.json")
+    monkeypatch.setattr("sys.argv", ["loom", "wheel", str(wheel), "-o", out])
+    assert __main__.main() == 0
+    said = "".join(capsys.readouterr())
+    assert "FAKEpw" not in said and "12345" not in said
+    assert "FAKEpw" not in refusal(value).reason
+    assert refusal(value).reason
