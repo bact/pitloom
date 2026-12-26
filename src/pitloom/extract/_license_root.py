@@ -473,7 +473,7 @@ def read_root_licences(
         # said here too, in no record: nothing is declared beside them
         passed_lists(main, heard, metadata, declared, recorded)
         return _only_a_text(metadata, caller)._replace(outcomes=outcomes)
-    say_caller_unused(declared, metadata)
+    say_caller_unused(declared, concluded, metadata)
     said = Statements(
         declared,
         heard.stated,

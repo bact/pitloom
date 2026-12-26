@@ -33,6 +33,7 @@ from pitloom.extract._license_root_read import (
     read_alone,
     settled_licence,
 )
+from pitloom.extract._license_root_values import value_of
 from pitloom.extract._license_statement import StatementSource, read_statement
 from pitloom.messages import emit
 from pitloom.messages.metadata import METADATA_NO_EFFECT_CALLER_LICENSE
@@ -52,7 +53,7 @@ def _is_changed(name: str, carried: StatedLicence, entry: str | None) -> bool:
     if not isinstance(entry, LegacyEntry) or entry.claim.method != cm.MATCHED:
         return True
     read = read_statement(text, StatementSource("license"))
-    told = () if read is None else (read.expression, *read.candidates, *read.open_ids)
+    told = () if read is None else (read.expression, *read.candidates)
     return name not in told
 
 
@@ -108,9 +109,9 @@ def named_for_caller(
     return replace(main, shown=stating_file(settled_entry(metadata)))
 
 
-def _is_unused(name: str, carried: StatedLicence, values: Sequence[str]) -> bool:
+def _is_unused(name: str, carried: StatedLicence, values: Sequence[str | None]) -> bool:
     """Whether *name*, set in place of *carried*, is not declared, the licences
-    declared being *values*: each of several classifiers is declared for
+    declared and concluded being *values*: each of several classifiers is declared for
     itself, and a licence file whatever the metadata says. So are classifiers
     beside a value that names no licence (``Dual``); a caller's own such value
     has the line of a value passed over."""
@@ -122,16 +123,21 @@ def _is_unused(name: str, carried: StatedLicence, values: Sequence[str]) -> bool
     return read.expression is not None or is_project_file(carried)
 
 
-def say_caller_unused(declared: Sequence[RootRead], metadata: ProjectMetadata) -> None:
+def say_caller_unused(
+    declared: Sequence[RootRead],
+    concluded: RootLicence | None,
+    metadata: ProjectMetadata,
+) -> None:
     """One ``WARNING:`` for a licence a library caller set on *metadata* that
-    is not among those *declared*, as the caller kept its provenance: that of
-    several classifiers, or of a licence file."""
+    is not among those *declared*, nor the one *concluded*, as the caller kept
+    its provenance: that of several classifiers, or of a licence file. A blank
+    one is none."""
     name, carried = metadata.license_name, _changed_from(metadata)
-    if name is None or carried is None or not declared:
+    if not (name or "").strip() or carried is None or not declared:
         return
     named = [one.statement.expression or one.licence.value for one in declared]
     values = list(dict.fromkeys(named))
-    if not _is_unused(name, carried, values):
+    if not _is_unused(str(name), carried, [*values, value_of(concluded)]):
         return
     kept = read_alone(carried, beside_stated=True)
     file, used = stating_file(settled_entry(metadata)), ", ".join(values)

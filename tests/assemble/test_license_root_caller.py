@@ -16,7 +16,7 @@ import pytest
 from pitloom.extract.project import read_project
 from pitloom.logging_config import CODE_ATTR
 from tests._license_graph import project_graph
-from tests._root_licence import APACHE_TEXT, MIT_TEXT, main_package
+from tests._root_licence import APACHE_TEXT, LGPL3_TEXT, MIT_TEXT, main_package
 from tests.provenance_helpers import licence_claims
 
 pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
@@ -61,12 +61,14 @@ def _of(caplog: pytest.LogCaptureFixture, code: str) -> list[logging.LogRecord]:
         (_TWO, {"LICENSE": MIT_TEXT}, "Zlib", ("pyproject.toml", "ISC, MIT")),
         ("", {"LICENSE": MIT_TEXT}, "Zlib", ("LICENSE", "MIT")),
         ("", {"LICENSE": MIT_TEXT}, "Dual", ("LICENSE", "MIT")),
+        # the text is of -only and of -or-later: the first is concluded
+        ("", {"LICENSE": LGPL3_TEXT}, "LGPL-3.0-or-later", ("LICENSE", "LGPL-3.0")),
         # the value it is set over names no licence: the classifiers are used
         (_DUAL + _TWO, {}, "Zlib", ("pyproject.toml", "ISC, MIT")),
     ],
     ids=[
         *("classifiers", "one-of-them", "no-licence", "and-a-file", "file"),
-        *("file-no-licence", "value"),
+        *("file-no-licence", "variant", "value"),
     ],
 )
 def test_a_callers_licence_that_is_not_used_is_said(
@@ -154,3 +156,35 @@ def test_the_line_of_a_file_that_differs_has_the_callers_licence(
         "FILE=COPYING: license: the file states 'Apache-2.0', "
         f"{_SCRIPT} states 'ISC'; each is declared"
     )
+
+
+@pytest.mark.parametrize(
+    ("table", "text", "name"),
+    [
+        # what is declared or concluded, in another spelling
+        ("", MIT_TEXT, "MIT License"),
+        ("", LGPL3_TEXT, "LGPL-3.0-only"),
+        # a blank value is none
+        ("", MIT_TEXT, " "),
+        (_TWO, MIT_TEXT, ""),
+    ],
+    ids=["spelling", "concluded", "blank", "blank-classifiers"],
+)
+def test_a_callers_licence_that_changes_nothing_has_no_line(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, table: str, text: bytes, name: str
+) -> None:
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        assert _run(tmp_path, table, {"LICENSE": text}, name)
+    assert not _of(caplog, _UNUSED)
+
+
+def test_each_licence_a_caller_sets_is_said_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        for name in ("Zlib", "Zlib", "ISC"):
+            _run(tmp_path, "", {"LICENSE": MIT_TEXT}, name)
+    assert [r.getMessage().split("'")[1] for r in _of(caplog, _UNUSED)] == [
+        "Zlib",
+        "ISC",
+    ]
