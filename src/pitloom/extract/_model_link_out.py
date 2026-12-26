@@ -80,16 +80,16 @@ def is_junction(path: str, name: str, real_root: str) -> bool:
 
 
 def say_outside(
-    file: str, *, scanned: bool = False, left_out: LeftOut | None = None
+    path: Path, file: str, *, scanned: bool = False, left_out: LeftOut | None = None
 ) -> None:
-    """Say, once per run for *file* (as a line names it), that it is a link
+    """Say, once per run for *path* (*file* in a line), that it is a link
     out of the model's directory, not read (``file-unreadable/outside-model``);
     with *scanned*, a model file or model directory of a directory or project
     scanned that is not read as a model. Whichever reader meets the link
     first says it: a project's scan meets a file of a model as a candidate
     before its model lists it. Held in *left_out*, when given, until a
     folder's read knows whether it has a model."""
-    key = f"outside-model:{once_path(file)}"
+    key = f"outside-model:{once_path(path)}"
     warn = functools.partial(
         emit,
         log,
@@ -152,7 +152,7 @@ def say_out(
     if in_linked_hub(path, folder):
         say_linked_hub(folder, said[1], left_out)
     else:
-        say_outside(said[0], left_out=left_out)
+        say_outside(path, said[0], left_out=left_out)
 
 
 def first_link_out(directory: Path, name: str) -> str | None:
@@ -219,7 +219,7 @@ def candidate_out(
         say_linked_hub(folder, where, left_out)
         return True
     named = shown if link == name else shown_in(where, link)
-    say_outside(named, scanned=True, left_out=left_out)
+    say_outside(path, named, scanned=True, left_out=left_out)
     return True
 
 

@@ -157,6 +157,6 @@ def test_the_command_line_names_a_licence_pointer_under_debug(
     err = capsys.readouterr().err
     said = [x for x in err.splitlines() if "Git LFS pointer, " in x]
     lines = [x for x in said if "LICENSE" in x]
-    assert "INFO: FILE=LICENSE: Git LFS pointer, not the licence text" in lines[0]
+    assert "WARNING: FILE=LICENSE: Git LFS pointer, not the licence text" in lines[0]
     for line in lines:
         assert str(tmp_path) not in line

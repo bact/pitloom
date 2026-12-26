@@ -90,7 +90,7 @@ from pitloom.extract.ai_model.directory_formats import (
     recognise_directory,
 )
 from pitloom.extract.ai_model.limits import cap_and_warn
-from pitloom.logging_config import loggable
+from pitloom.logging_config import loggable, once_path
 from pitloom.messages import emit
 from pitloom.messages.files import warn_over_cap
 from pitloom.messages.model_formats import (
@@ -251,11 +251,11 @@ def outermost(paths: Iterable[str]) -> list[str]:
 
 
 def recognise_said(
-    name: str, read: Callable[[Marker], bytes | None], shown: str
+    name: str, read: Callable[[Marker], bytes | None], shown: str, place: Path
 ) -> FormatRecognition | None:
     """:func:`~pitloom.extract.ai_model.directory_formats.recognise_directory`
-    of the directory *name* (named *shown*), a marker over its cap said once
-    in an ``over-cap`` line: the directory is then no model."""
+    of the directory *name* (named *shown*, at *place*, under its wheel's path),
+    a marker over its cap said once (``over-cap``): it is then no model."""
     try:
         return recognise_directory(name, read)
     except MarkerOverCap as exc:
@@ -265,6 +265,7 @@ def recognise_said(
             f"{shown.rstrip('/')}/{exc.marker.name}",
             "the directory not recognised as a model",
             once=True,
+            key=once_path(place / exc.marker.name),
         )
         return None
 

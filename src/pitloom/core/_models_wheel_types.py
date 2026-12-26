@@ -13,6 +13,7 @@ See also: :mod:`pitloom.core._models_wheel_dispatch` (dispatch facade),
 from __future__ import annotations
 
 import logging
+import os
 import re
 import threading
 from collections.abc import Callable, Iterable, Mapping
@@ -20,10 +21,12 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, NamedTuple, Protocol, TypedDict
 
+from pitloom.core._models_wheel_unlistable import is_said_unlistable
 from pitloom.core.claim import KIND_CONFIG, SourceRef
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.content_type_config import ConfigOrigin, ContentTypeOverride
 from pitloom.core.path_probe import is_missing_errno
+from pitloom.core.quote_source import quote_source
 from pitloom.core.source_path import source_names
 from pitloom.logging_config import one_line
 from pitloom.messages import SURFACE_LIBRARY, CodedValueError
@@ -59,18 +62,29 @@ class BackendPieceMissingError(Exception):
     and the file list falls back. Its text is Pitloom's own."""
 
 
-def discovery_failure_text(exc: BaseException) -> str:
-    """What a ``WARNING:`` says of *exc*, a file discovery's failure: its
-    text, on one line; a refusal of the system's is its cause alone, as the
-    line of the place it refused names that; in a Git URL's clone its type
-    alone, as a backend's text can quote a file it read (a ``.git/config``, a
-    host file a setting names), unless Pitloom wrote it (a
-    :class:`BackendPieceMissingError`)."""
+def discovery_failure_text(exc: BaseException, project_dir: Path) -> str:
+    """What a ``WARNING:`` says of *exc*, the failure of a file discovery of
+    *project_dir*: its text, on one line; a refusal of the system's is its
+    cause and the place, less the place when a line of its own names it
+    (:func:`~pitloom.core._models_wheel_unlistable.is_said_unlistable`); in a
+    Git URL's clone its type alone, as a backend's text can quote a file it
+    read (a ``.git/config``, a host file a setting names), unless Pitloom
+    wrote it (a :class:`BackendPieceMissingError`)."""
     if not in_remote_clone() or isinstance(exc, BackendPieceMissingError):
         if isinstance(exc, OSError) and not is_missing_errno(exc):
-            return one_line(exc.strerror or exc)
+            return _refusal_text(exc, project_dir)
         return one_line(exc)
     return f"{type(exc).__name__} (text not shown for a downloaded repository)"
+
+
+def _refusal_text(exc: OSError, project_dir: Path) -> str:
+    cause = one_line(exc.strerror or exc)
+    place = exc.filename
+    if not isinstance(place, (str, bytes, os.PathLike)) or not exc.strerror:
+        return cause
+    if is_said_unlistable(place, project_dir):
+        return cause
+    return f"{cause}: {quote_source(place)}"
 
 
 def warn_discovery_failed(
@@ -89,7 +103,7 @@ def warn_discovery_failed(
         FAILED_LINE,
         dir=project_dir,
         discoverer=backend,
-        error=discovery_failure_text(exc),
+        error=discovery_failure_text(exc, project_dir),
     )
     mark_discovery_failed()
 

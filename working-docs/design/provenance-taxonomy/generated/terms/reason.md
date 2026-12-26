@@ -21,7 +21,7 @@ See also: [../README.md](../README.md) (every generated file) and
 | `download-timeout` | `limit` | A file was not downloaded whole within its time limit. |
 | `download-network-failed` | `fault` | A request over the network failed. |
 | `lfs-pointer` | `reference` | The file is a Git LFS pointer, its content not fetched. |
-| `file-unreadable` | `fault` | A file was not read: the system gave an error, or it is a link Pitloom does not follow, or it is not among the files listed for its package. |
+| `file-unreadable` | `fault` | A file was not read: the system gave an error, or it is a link to nothing or one Pitloom does not follow, or it is not among the files listed for its package. |
 | `dir-unlistable` | `fault` | The system refused to list the directory. |
 | `reader-not-run` | `policy` | A model reader did not run, by the `model_reader` setting. |
 | `tool-missing` | `unable` | A library, tool or database Pitloom needs is missing or cannot be used. |

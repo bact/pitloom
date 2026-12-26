@@ -94,12 +94,12 @@ def test_find_license_files_ignores_iterdir_order(
 ) -> None:
     """``LICENSE`` and ``License`` side by side: the listing order the file
     system gives never decides (faked here, so it runs on any platform)."""
-    listing = [tmp_path / "License", tmp_path / "LICENSE"]
+    listing = ["License", "LICENSE"]
     if reverse:
         listing.reverse()
     with (
-        patch.object(Path, "iterdir", return_value=iter(listing)),
-        patch.object(Path, "is_file", return_value=True),
+        patch("pitloom.extract._license_detect.os.listdir", return_value=listing),
+        patch("pitloom.extract._license_detect.os.path.isfile", return_value=True),
     ):
         found = find_license_files(tmp_path)
     # Names, not Paths: WindowsPath compares case-insensitively.
@@ -227,8 +227,8 @@ def test_a_licence_symlink_is_read_only_inside_the_project(
     """A licence source is read through a symlink only when it resolves
     inside the project (by identity too: a case-insensitive file system
     spells the project two ways); one out of it is not read -- its notice
-    is no one's in this project -- with one ``WARNING:``. A dangling one is
-    no file."""
+    is no one's in this project -- with one ``WARNING:``. A dangling one has
+    its own."""
     project = tmp_path / "project"
     (project / "docs").mkdir(parents=True)
     (tmp_path / "outside").mkdir()
@@ -244,7 +244,9 @@ def test_a_licence_symlink_is_read_only_inside_the_project(
         assert read_license_members(project) == members  # warned once
     inside = target != "outside"
     assert list(members) == (["LICENSE"] if inside else [])
-    assert caplog.messages == ([] if inside else [f"FILE=LICENSE: {_OUTSIDE}"])
+    dangling = "could not read for license files; dangling link"
+    said = [] if inside else [f"FILE=LICENSE: {_OUTSIDE}"]
+    assert caplog.messages == [f"FILE=CITATION.cff: {dangling}", *said]
 
 
 @pytest.mark.parametrize(

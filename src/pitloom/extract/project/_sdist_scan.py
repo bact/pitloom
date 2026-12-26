@@ -18,12 +18,13 @@ import logging
 import posixpath
 import tarfile
 import zipfile
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
-from typing import IO, NamedTuple
+from types import MappingProxyType
+from typing import IO, Final, NamedTuple
 
-from pitloom.core.archive_member_names import file_members, zip_file_members
+from pitloom.core.archive_member_names import file_members
 from pitloom.core.file_hash import DigestHasher, FileDigests, digest_fields
 from pitloom.core.lfs_pointer import say_license_pointer
 from pitloom.core.path_probe import is_missing_errno
@@ -32,6 +33,14 @@ from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
 from pitloom.extract._license_detect import (
     LICENSE_FILE_CAP,
     license_source_names,
+    member_file,
+)
+from pitloom.extract._license_link import (
+    ArchiveLinks,
+    is_zip_link,
+    say_unread,
+    tar_links,
+    zip_links,
 )
 from pitloom.extract._license_outcomes import POINTER, PastCap, Unread, over_cap
 from pitloom.messages.files import (
@@ -59,6 +68,9 @@ CONFIG_MEMBER_MAX_BYTES = 1024 * 1024
 CONFIG_MEMBER_CAP = Cap(CONFIG_MEMBER_MAX_BYTES, "byte", "config-member")
 
 _CHUNK_BYTES = 8192
+
+#: The links of an archive that has none to name.
+_NO_LINKS: Final = ArchiveLinks(MappingProxyType({}), frozenset())
 
 
 class ArchiveMembers(NamedTuple):
@@ -186,17 +198,21 @@ def _top_directory(names: list[str], members: tuple[str, ...]) -> str | None:
 
 
 def _licence_member_names(
-    names: list[str], archive: str
+    names: list[str], links: Iterable[str], archive: str
 ) -> tuple[list[str], PastCap | None]:
     """The licence sources (:func:`~pitloom.extract._license_detect.\
 license_source_names`) among the root-level members of the project's top
     directory: the one holding the first root-level ``PKG-INFO``, else
     ``pyproject.toml``, else ``setup.cfg``, in archive order, as
-    :func:`_scan` picks those; and the basenames of those past the cap.
-    *archive* names the sdist, for the warning of too many."""
+    :func:`_scan` picks those; after them, those among its *links* that are
+    not among *names*; and the basenames of those past the cap. *archive*
+    names the sdist, for the warning of too many."""
     top = _top_directory(names, ROOT_MEMBERS)
-    basenames = [base for t, base in filter(None, map(_root_parts, names)) if t == top]
-    kept, past = license_source_names(basenames, archive)
+    files, linked = (
+        [base for t, base in filter(None, map(_root_parts, group)) if t == top]
+        for group in (names, set(links).difference(names))
+    )
+    kept, past = license_source_names(files, archive, linked)
     return [f"{top}/{base}" for base in kept], past
 
 
@@ -236,29 +252,47 @@ def _keep_licence(
     members: ArchiveMembers,
     content: bytes | Cap,
     digest: FileDigests,
-    name: str,
+    kept_as: Iterable[str],
     archive: str,
 ) -> None:
-    """Add to *members* the bytes of the licence source *name* of *archive*,
-    by its basename, or why it is not read: over the cap, warned about, or a
-    Git LFS pointer, said."""
-    basename = name.rsplit("/", 1)[-1]
-    if isinstance(content, Cap):
-        warn_archive_member_over_cap(log, content, archive, name)
-        members.unread[basename] = over_cap(content)
-    elif digest.lfs_pointer is not None:
-        shown = f"{Path(archive).name}:{basename}"
-        say_license_pointer(shown, once=f"{archive}:{name}", shipped=True)
-        members.unread[basename] = POINTER
-    else:
-        members.licence[basename] = content
+    """Add to *members* the bytes of the one member of *archive* that is each
+    licence source of *kept_as*, by its basename, or why it is not read: over
+    the cap, warned about, or a Git LFS pointer, said."""
+    for name in kept_as:
+        basename = name.rsplit("/", 1)[-1]
+        if isinstance(content, Cap):
+            warn_archive_member_over_cap(log, content, archive, name)
+            members.unread[basename] = over_cap(content)
+        elif digest.lfs_pointer is not None:
+            shown = f"{Path(archive).name}:{basename}"
+            say_license_pointer(shown, once=f"{archive}:{name}", shipped=True)
+            members.unread[basename] = POINTER
+        else:
+            members.licence[basename] = content
+
+
+def _licence_sources(
+    names: list[str], links: ArchiveLinks, archive: str
+) -> tuple[ArchiveMembers, dict[str, list[str]]]:
+    """What a scan of *archive*, whose files are *names*, starts with: its
+    licence sources, none read yet, and each member to read, with the sources
+    it is (itself, and its *links*)."""
+    kept, past = _licence_member_names(names, links.links, archive)
+    linked, failed = _linked_licences(kept, links, set(names), archive)
+    sources = {name: [name] for name in kept}
+    for member, ones in linked.items():
+        sources.setdefault(member, []).extend(ones)
+    basenames = tuple(name.rsplit("/", 1)[-1] for name in kept)
+    unread = {name.rsplit("/", 1)[-1]: why for name, why in failed.items()}
+    return ArchiveMembers({}, [], {}, basenames, unread, past), sources
 
 
 def _scan(
-    entries: list[_Entry],
+    entries: Sequence[_Entry],
     *,
     archive: str,
     root_only: bool = False,
+    links: ArchiveLinks = _NO_LINKS,
 ) -> ArchiveMembers:
     """Hash every member; keep the first root-level member of each
     :data:`ROOT_MEMBERS` basename, archive order deciding a tie between
@@ -273,19 +307,19 @@ def _scan(
     order; :func:`~pitloom.extract.project.sdist.read_sdist` sorts them. A
     file's ``physical_path`` is its project-relative path: its name
     without the top directory holding the first root-level ``PKG-INFO``
-    (none: no strip); a member outside it keeps its name."""
+    (none: no strip); a member outside it keeps its name. A licence source
+    that is one of the *links* of the archive is read as the member it leads to
+    (:func:`_linked_licences`)."""
     strip_top = _top_directory([e[0] for e in entries], (PKG_INFO,))
-    licence_names, past = _licence_member_names(
-        [] if root_only else [e[0] for e in entries], archive
-    )
-    basenames = tuple(name.rsplit("/", 1)[-1] for name in licence_names)
-    members = ArchiveMembers({}, [], {}, basenames, {}, past)
+    names = [] if root_only else [e[0] for e in entries]
+    members, sources = _licence_sources(names, links, archive)
     for name, open_member in entries:
         basename = name.rsplit("/", 1)[-1]
         wanted = _wanted_root(name, basename, members)
         if root_only and not wanted:
             continue
-        keep = _keep_for(basename) if wanted or name in licence_names else None
+        kept_as = sources.get(name, [])
+        keep = _keep_for(basename) if wanted or kept_as else None
         read = _read_member(open_member, keep, archive)
         if read is None:
             continue
@@ -293,7 +327,7 @@ def _scan(
         if wanted and content is not None:
             members.root[basename] = content
         elif content is not None:
-            _keep_licence(members, content, digest, name, archive)
+            _keep_licence(members, content, digest, kept_as, archive)
         if not root_only:
             members.files.append(
                 ProjectFile(
@@ -302,9 +336,31 @@ def _scan(
                     **digest_fields(digest, bytes_as_is=True),
                 )
             )
-    if not root_only:
-        _warn_shared_paths(members.files, archive)
+    _warn_shared_paths(members.files, archive)
     return members
+
+
+def _linked_licences(
+    names: Iterable[str], links: ArchiveLinks, files: Collection[str], archive: str
+) -> tuple[dict[str, list[str]], dict[str, Unread]]:
+    """The members of *archive* that are read for those of *names*, its licence
+    sources, that are among its *links*, each with those links (none unless
+    ``is_read``); and those that lead to no member, said, with why
+    (:func:`~pitloom.extract._license_link.say_unread`)."""
+    found: dict[str, list[str]] = {}
+    failed: dict[str, Unread] = {}
+    for name in names:
+        if name not in links.links:
+            continue
+        try:
+            member = links.follow(name, files)
+        except OSError as failure:
+            shown = member_file(name.split("/", 1)[1], Path(archive).name)
+            failed[name] = say_unread(failure, shown, f"{archive}:{name}")
+            continue
+        if links.is_read and member is not None:
+            found.setdefault(member, []).append(name)
+    return found, failed
 
 
 def _tar_entries(
@@ -318,13 +374,18 @@ def _tar_entries(
 def _zip_entries(
     zf: zipfile.ZipFile, logger: logging.Logger | None, archive_name: str
 ) -> Iterator[_Entry]:
-    for name, info in zip_file_members(zf, archive_name, logger):
+    infos = (info for info in zf.infolist() if not is_zip_link(info))
+    files = ((info.orig_filename, info.file_size, info) for info in infos)
+    for name, info in file_members(files, archive_name, logger):
         yield name, functools.partial(zf.open, info)
 
 
 @contextmanager
-def _opened(sdist_path: Path, logger: logging.Logger | None) -> Iterator[list[_Entry]]:
-    """The files of the archive *sdist_path*, open while in the context.
+def _opened(
+    sdist_path: Path, logger: logging.Logger | None
+) -> Iterator[tuple[list[_Entry], ArchiveLinks]]:
+    """The files of the archive *sdist_path*, open while in the context, and
+    its links; a licence source that is one of a ZIP archive is read.
 
     Raises:
         pitloom.messages.CodedOSError: The system refuses to open or read it
@@ -340,31 +401,38 @@ def _opened(sdist_path: Path, logger: logging.Logger | None) -> Iterator[list[_E
         with _refused(sdist_path):
             if isinstance(archive, zipfile.ZipFile):
                 entries = list(_zip_entries(archive, logger, sdist_path.name))
+                links = zip_links(archive)._replace(is_read=True)
             else:
                 entries = list(_tar_entries(archive, logger, sdist_path.name))
-        yield entries  # outside: an error of the caller's own is not the sdist's
+                links = tar_links(archive)
+        # Outside: an error of the caller's own is not the sdist's.
+        yield entries, links
 
 
 def scan_archive(sdist_path: Path, *, root_only: bool = False) -> ArchiveMembers:
     """Scan the archive's members under their normalised names. Member-name
     warnings come from the full scan only: a *root_only* read serves
     ``--verbose`` source reporting, whose run reads the archive in full."""
-    with _opened(sdist_path, None if root_only else log) as entries:
-        return _scan(entries, root_only=root_only, archive=str(sdist_path))
+    with _opened(sdist_path, None if root_only else log) as (entries, links):
+        return _scan(entries, root_only=root_only, archive=str(sdist_path), links=links)
 
 
 def read_named_member(sdist_path: Path, file: str) -> bytes | Unread | None:
     """The bytes of *file*, a path in the project the archive *sdist_path*
     holds, that its metadata names as the licence; ``None`` when it has no such
-    file, and why it is not read when it is over the cap, warned about."""
+    file, and why it is not read when it is over the cap or a link to no
+    member, warned about."""
     path = posixpath.normpath(file)
-    with _opened(sdist_path, None) as found:
+    with _opened(sdist_path, None) as (found, links):
         entries = dict(found)
         name = f"{_top_directory(list(entries), ROOT_MEMBERS)}/{path}"
-        if name not in entries:
-            return None
+        linked, failed = _linked_licences([name], links, entries, str(sdist_path))
+        if name in failed:
+            return failed[name]
+        member = next(iter(linked), name)
+        opener = entries.get(member, lambda: None)
         keep = functools.partial(_read_capped, cap=LICENSE_FILE_CAP)
-        read = _read_member(entries[name], keep, sdist_path)
+        read = _read_member(opener, keep, sdist_path)
     if read is None:
         return None
     content, _ = read

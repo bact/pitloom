@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from typing import Final
 
-from pitloom.messages._types import Line, Message
+from pitloom.messages._types import ASK_FIRST, Line, Message
 
 #: What ``loom env`` runs, as its lines name it.
 _PIPDEPTREE: Final = "pipdeptree"
@@ -80,4 +80,37 @@ ENVIRONMENT_UNREADABLE: Final = Message(
     since="0.25.0",
 )
 
-ENTRIES: Final = (ENVIRONMENT_UNREADABLE,)
+#: One package listed under no usable name, no metadata file saying why.
+PACKAGE_NAME_LINE: Final = Line(
+    level="WARNING",
+    template=f"PACKAGE=%(package)s: {_PIPDEPTREE} gives no usable name; "
+    "the package is left out",
+)
+#: One whose version holds U+FFFD, no other line saying it.
+PACKAGE_VERSION_LINE: Final = Line(
+    level="WARNING",
+    template=f"PACKAGE=%(package)s: {_PIPDEPTREE} gives a version that holds "
+    "U+FFFD; taken as not stated",
+)
+
+ENVIRONMENT_UNREADABLE_PACKAGE: Final = Message(
+    code="environment-unreadable/package",
+    condition="unreadable",
+    lines=(PACKAGE_NAME_LINE, PACKAGE_VERSION_LINE),
+    summary="pipdeptree lists a package of the environment 'loom env' describes "
+    "with a blank name, or with U+FFFD, the replacement character, in its name "
+    "or version, which none can hold. It writes a NUL or another control "
+    "character so. Said when no other line names the cause.",
+    did="Left out a package without a usable name, with its dependency "
+    "relationships, and recorded a source outcome (failed) in the root "
+    "package's provenance. Kept one without a usable version, with none stated. "
+    "The run goes on.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user which package is not in the SBOM, or has no version "
+    "there. Its installed metadata is damaged: they reinstall it and run again. "
+    f"Do not reinstall it for them; {ASK_FIRST}",
+    since="0.26.0",
+)
+
+ENTRIES: Final = (ENVIRONMENT_UNREADABLE, ENVIRONMENT_UNREADABLE_PACKAGE)

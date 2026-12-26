@@ -34,7 +34,6 @@ from pitloom.extract.remote._hub_claims import (
 from pitloom.extract.remote._hub_part_claims import (
     extra_data_claims,
     extra_lists_claims,
-    table_entry,
 )
 
 _URL = "https://huggingface.co/o/m"
@@ -287,11 +286,3 @@ def test_each_part_of_extra_lists_has_its_sources_claim() -> None:
         ("extra_list.hf.language", "#/language", None),
     ]
     assert [c.source.kind for c in claims if c.source] == ["card", "registry", "card"]
-
-
-def test_todays_table_entry() -> None:
-    entry = table_entry()
-    assert entry == (
-        "Source: Hugging Face Hub | Field: hub API / model card / tokenizer_config.json"
-    )
-    assert not isinstance(entry, cm.ClaimText)

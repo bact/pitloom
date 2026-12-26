@@ -19,8 +19,11 @@ behaviour this function feeds into.
 
 from __future__ import annotations
 
+import errno
 import importlib
 import logging
+import os
+import sys
 from contextlib import ExitStack
 from pathlib import Path
 from unittest import mock
@@ -30,11 +33,15 @@ import pytest
 from pitloom.core._models_wheel_hatchling import discover as discover_hatchling
 from pitloom.core._models_wheel_types import (
     BackendPieceMissingError,
+    discovery_failure_text,
     has_uv_build_backend_overrides,
     warn_discovery_failed,
 )
 from pitloom.core.clone_mark import reading_remote_clone
+from pitloom.core.models import get_wheel_files
+from pitloom.core.quote_source import quote_source
 from pitloom.logging_config import configure_logging
+from tests._unreadable import refused
 
 _MULTI_LINE = "first line\n\n  second line\r\nthird"
 _ONE_LINE = "first line second line third"
@@ -211,3 +218,95 @@ def test_has_uv_build_backend_overrides(
     pyproject_data: dict[str, object], expected: bool
 ) -> None:
     assert has_uv_build_backend_overrides(pyproject_data) is expected
+
+
+#: Each project, a folder the system refuses, and the place in it that the
+#: backend looks at, which no ``dir-unlistable`` line names: one is outside
+#: the project, one is not listed.
+_REFUSED_PLACES = {
+    "hatchling": (
+        '[build-system]\nrequires = ["x"]\nbuild-backend = "hatchling.build"\n'
+        '[project]\nname = "demo"\nversion = "1"\n'
+        '[tool.hatch.build.targets.wheel.force-include]\n"../out/it\'s" = "x"\n',
+        "out",
+        "it's",
+    ),
+    "poetry": (
+        '[build-system]\nrequires = ["x"]\n'
+        'build-backend = "poetry.core.masonry.api"\n[tool.poetry]\nname = "demo"\n'
+        'version = "1"\ndescription = ""\nauthors = []\n',
+        "p/src",
+        "demo",
+    ),
+}
+
+
+@pytest.mark.platform
+@pytest.mark.parametrize(
+    "backend",
+    [
+        "hatchling",
+        pytest.param(
+            "poetry",
+            marks=pytest.mark.skipif(
+                sys.version_info >= (3, 14),
+                reason="Path.is_dir() answers False there: poetry-core finds none",
+            ),
+        ),
+    ],
+)
+def test_a_refused_place_no_other_line_names_is_in_the_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    backend: str,
+) -> None:
+    text, folder, name = _REFUSED_PLACES[backend]
+    root = tmp_path / "p"
+    place = tmp_path / folder / name
+    place.mkdir(parents=True)
+    root.mkdir(exist_ok=True)
+    (root / "pyproject.toml").write_text(text, encoding="utf-8")
+    with refused(tmp_path / folder, monkeypatch):
+        get_wheel_files(root, skip_merkle_root=True)[2]()
+    assert not [m for m in caplog.messages if "[Errno" in m or "could not list" in m]
+    (failed,) = [m for m in caplog.messages if " file discovery failed; " in m]
+    assert failed.endswith(
+        f"failed; {os.strerror(errno.EACCES)}: {quote_source(place)}"
+    )
+
+
+@pytest.mark.platform
+def test_a_relative_place_is_of_the_project(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """PDM works in the project's directory and is out of it when its failure
+    is said: another line names ``src``."""
+    (tmp_path / "src" / "demo").mkdir(parents=True)
+    (tmp_path / "pyproject.toml").write_text(
+        '[build-system]\nrequires = ["x"]\nbuild-backend = "pdm.backend"\n'
+        '[project]\nname = "demo"\nversion = "1"\n',
+        encoding="utf-8",
+    )
+    with refused(tmp_path / "src", monkeypatch):
+        get_wheel_files(tmp_path, skip_merkle_root=True)[2]()
+    said = [m.partition("PDM file discovery failed; ")[2] for m in caplog.messages]
+    assert os.strerror(errno.EACCES) in said
+    assert any(m.startswith("DIR=src: could not list ") for m in caplog.messages)
+
+
+@pytest.mark.parametrize(
+    ("error", "said"),
+    [
+        (PermissionError(errno.EACCES, "no"), "no"),
+        (PermissionError("no strerror"), "no strerror"),
+        (PermissionError(errno.EACCES, "no", 7), "no"),
+        (PermissionError(errno.EACCES, "no", b"a\nb"), "no: 'a\\nb'"),
+        (OSError(errno.EIO, "bad\ndisk", "f"), "bad disk: 'f'"),
+    ],
+    ids=["no-place", "text", "descriptor", "bytes-newline", "cause-newline"],
+)
+def test_a_refusal_is_said_on_one_line_without_its_number(
+    tmp_path: Path, error: OSError, said: str
+) -> None:
+    assert discovery_failure_text(error, tmp_path) == said

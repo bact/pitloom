@@ -64,22 +64,27 @@ _DETECTION = "licenseid_detection"
         ),
         # The change's own written value and tool win over the form's.
         (
-            ValueChange(_RESPELLED, None, ("Apache2 -> Apache-2.0 (alias)",)),
+            ValueChange(_RESPELLED, None, ((1, "Apache2 -> Apache-2.0 (alias)"),)),
             LicenceForm(normalized_from="x", tool="y"),
             " | Normalized-From: Apache2 | Method: licenseid_resolution"
             f" | Resolution-1: Apache2 -> Apache-2.0 (alias) | Tool: {_PRINTED_TOOL}",
         ),
         (
-            ValueChange(_RESPELLED, "GPL-2.0 (a or b)", ("r1", "r2"), ("e1", "e2")),
+            ValueChange(
+                _RESPELLED,
+                "GPL-2.0 (a or b)",
+                ((1, "r1"), (2, "r2")),
+                ((1, "e1"), (2, "e2")),
+            ),
             LicenceForm(),
             " | Normalized-From: Apache2 | Method: licenseid_resolution"
             " | Resolution-1: r1 | Resolution-2: r2 | Expansion-1: e1"
             f" | Expansion-2: e2 | Tool: {_PRINTED_TOOL}"
             " | Deprecated-License-Id: GPL-2.0 (a or b)",
         ),
-        (ValueChange(expansions=("plus",)), LicenceForm(), " | Expansion-1: plus"),
+        (ValueChange(expansions=((1, "plus"),)), LicenceForm(), " | Expansion-1: plus"),
         # A number not used has no key.
-        (ValueChange(expansions=("", "p")), LicenceForm(), " | Expansion-2: p"),
+        (ValueChange(expansions=((2, "p"),)), LicenceForm(), " | Expansion-2: p"),
         (
             ValueChange(superseded="GPL-2.0"),
             LicenceForm(),

@@ -57,6 +57,7 @@ from pitloom.messages.metadata import (
     CANDIDATES_LINE,
     INSTALLED_METADATA_AMBIGUOUS,
     INSTALLED_METADATA_UNUSABLE,
+    INSTALLED_NAME_UNREAD_LINE,
     INSTALLED_NO_NAME_LINE,
     METADATA_USE,
     NO_MARKER_LINE,
@@ -101,9 +102,12 @@ def _read_marker_text(marker_path: Path) -> CoreMetadataText | OSError:
     return decode_core_metadata(raw)
 
 
-def _warn_name(project_dir: Path, label: str, name: str | None) -> None:
+def _warn_name(
+    project_dir: Path, label: str, name: str | None, *, unread: bool
+) -> None:
     """The ``WARNING:`` that the directory *label* of *project_dir* declares
-    *name*, not the project's, or none at all (``None`` or empty)."""
+    *name*, not the project's, or none at all (``None`` or empty), or one that
+    cannot be read (*unread*)."""
     if name:
         emit(
             log,
@@ -119,7 +123,7 @@ def _warn_name(project_dir: Path, label: str, name: str | None) -> None:
             log,
             INSTALLED_METADATA_UNUSABLE,
             logging.WARNING,
-            line=INSTALLED_NO_NAME_LINE,
+            line=INSTALLED_NAME_UNREAD_LINE if unread else INSTALLED_NO_NAME_LINE,
             dir=project_dir,
             entry=label,
         )
@@ -197,7 +201,8 @@ def _evaluate_candidate_dir(
         canonicalize_name(candidate_name) != canonicalize_name(resolved_name)
     ):
         if not quiet:
-            _warn_name(project_dir, label, candidate_name)
+            unread = read.no_headers or "name" in read.unstated
+            _warn_name(project_dir, label, candidate_name, unread=unread)
         return None
     if not quiet:
         say_core_metadata(log, read, file=str(marker_path))

@@ -60,7 +60,8 @@ is not read either). A redirect that leaves the file, as the sign-in page of a
 private GitLab project does, is not followed: `Outcome: refused` with `Reason:
 address-refused`; one to the same file of a renamed project is. Each says one
 `WARNING:` that ends in `no attribution text read from it`
-(`[download-network-failed]`, `[download-timeout]` or `[url-unsafe]`). An HTTP
+(`[access-denied]`, `[download-network-failed]`, `[download-timeout]` or
+`[url-unsafe]`). An HTTP
 404 (the repository has no such file, or does not show it, as a private GitHub
 one does) or 410, and an empty file, add no outcome and no line. A file cut at
 64 KiB says so once, `WARNING: PACKAGE=<name> FILE=AUTHORS: larger than the
@@ -211,16 +212,22 @@ Source outcome/1: Source: acme-1.0.dist-info/METADATA | Kind: environment | Outc
 ```
 
 The reason is `file-unreadable` for a file that cannot be opened or is not
-there. The version of a project's dependency whose installed metadata is not
+there. A package that pipdeptree lists under no usable name, when no such file
+says why, has the source `pipdeptree` and its own line, and so has a version it
+gives with U+FFFD, which is not stated
+([`environment-unreadable/package`](message-codes-dependencies.md#environment-unreadablepackage)).
+The version of a project's dependency whose installed metadata is not
 UTF-8 is read all the same, what does not decode as U+FFFD, with a `WARNING:`
 ([`text-malformed/not-utf8`](message-codes-text.md#text-malformednot-utf8)),
-which also says when a name or version did not decode, so is not stated, and
-when a licence file's path in the package's `RECORD` did not, so is not read. A
+which also says when a name or version did not decode, so is not stated. When
+its `RECORD` cannot be read in full, a `WARNING:` says that a licence file may be
+left out ([`text-malformed/record`](message-codes-text.md#text-malformedrecord)). A
 wheel's `METADATA` and an sdist's `PKG-INFO` are read so too. One without any
-header gives no value, with a `WARNING:`
+header, or a damaged one in a ZIP archive Python imports from, gives no value,
+with a `WARNING:`
 ([`text-malformed/no-headers`](message-codes-text.md#text-malformedno-headers)). One that
 cannot be opened, is not there or is empty leaves the dependency without a
-version, unless a pin or the project's lock gives it, and without a licence and
+version, unless a pin or the project's lock gives it, and without a licence or
 authors from it; a `WARNING:` (`installed-metadata-unusable/package`) names the
 file. So does one for a `RECORD`, its list of files, that cannot be opened: the
 dependency is kept without its licence files.

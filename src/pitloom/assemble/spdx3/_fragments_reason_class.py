@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Iterable, Iterator
+from pathlib import Path
 from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -33,6 +34,7 @@ from pitloom.core.claim.class_problems import class_problems
 from pitloom.core.claim.conflict import parse_conflict_statement
 from pitloom.core.claim.line import claim_lines
 from pitloom.core.internal_error import reraise_internal
+from pitloom.logging_config import once_path
 from pitloom.messages import emit
 from pitloom.messages.claims import CLAIM_INVALID_REASON_CLASS
 
@@ -104,9 +106,11 @@ def _problems(obj: spdx3.SHACLObject) -> Iterator[cm.ClaimProblem]:
         yield from _statement_problems(statement)
 
 
-def warn_bad_reason_class(objects: Iterable[spdx3.SHACLObject], file: str) -> None:
-    """One ``WARNING:`` for the fragment *file* when a claim, source outcome
-    or conflict record of *objects* has a bad reason class."""
+def warn_bad_reason_class(
+    objects: Iterable[spdx3.SHACLObject], file: str, project_dir: Path
+) -> None:
+    """One ``WARNING:`` for the fragment *file* of *project_dir* when a claim,
+    source outcome or conflict record of *objects* has a bad reason class."""
     rules = sorted(
         {found.code for obj in objects for found in class_problems(_problems(obj))}
     )
@@ -115,7 +119,7 @@ def warn_bad_reason_class(objects: Iterable[spdx3.SHACLObject], file: str) -> No
             log,
             CLAIM_INVALID_REASON_CLASS,
             logging.WARNING,
-            once=f"reason-class|{file}|{rules}",
+            once=f"reason-class|{once_path(project_dir / file)}|{rules}",
             file=file,
             broken_rules=", ".join(rules),
         )

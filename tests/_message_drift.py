@@ -124,6 +124,7 @@ SAMPLES: dict[str, object] = {
     "licences": "Apache-2.0, BSD-3-Clause",
     "license": "MIT OR",
     "license_reason": "not found: Acme-Terms",
+    "other_path": "licenses/LICENSE-MIT",
     "limit": 1024,
     "fields": ("type_of_model", "properties.tags (kept as raw string)"),
     "folders": "'svc', 'lib' and 1 more",

@@ -279,7 +279,7 @@ def confined(
             path, said = directory.joinpath(*link.split("/")), shown_in(shown, link)
             out = link_out(path, link, said, folder=(directory, shown))
             if out is None:  # a junction, or a part no check names as a link
-                say_outside(said)
+                say_outside(path, said)
                 out = ListedFile(link, unmeasured=LINK_OUT_OF_FOLDER)
             links[link] = out
     return sorted([*kept, *links.values()])
@@ -336,7 +336,7 @@ def _hashed(
     except OutsideRootError as exc:  # out of the folder once opened, or the clone
         left = isinstance(exc, LeftFolderError)
         if not quiet and left:
-            say_outside(shown)
+            say_outside(path, shown)
         elif not quiet:
             emit(
                 logger, FILE_UNREADABLE_OUTSIDE_REPOSITORY, logging.WARNING, file=shown

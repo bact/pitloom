@@ -57,6 +57,7 @@ from pitloom.extract.ai_model.directory_formats import (
     container_marker_names,
 )
 from pitloom.extract.ai_model.unread_formats import beside
+from pitloom.logging_config import once_path
 from pitloom.messages.files import Cap, warn_over_cap
 
 __all__ = [
@@ -131,6 +132,7 @@ def recognise_on_disk(
         model_directory_name(path) if name is None else name,
         lambda marker: read_on_disk(path, marker.name, marker.limit, shown, left_out),
         shown,
+        path,
     )
     if found is None and left_out is not None:
         left_out.unlisted(path, shown)
@@ -288,7 +290,8 @@ def child_directories(
             log.debug("over %d model directories; none looked into", limit)
             return []
         cap = Cap(limit, "entry", "model-candidate", "DIR")
-        warn_over_cap(log, cap, where, "no subdirectory looked into", once=True)
+        outcome, key = "no subdirectory looked into", once_path(folder)
+        warn_over_cap(log, cap, where, outcome, once=True, key=key)
         return []
     found: list[DirectoryCandidate] = []
     for name in names:

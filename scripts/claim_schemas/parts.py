@@ -79,10 +79,31 @@ def word(wrong: Iterable[str] = ()) -> Schema:
     return schema
 
 
+def default_of(allowed: Collection[str], words: Iterable[str]) -> Schema:
+    """A run record's default (``$defs``, ``default``) of a field whose
+    ``applies_to`` may name only *allowed* of the known *words*."""
+    items = word(without(words, allowed))
+    return {
+        "$ref": "#/$defs/default",
+        "properties": {"applies_to": {"items": items}},
+    }
+
+
 def known(**values: Sequence[str]) -> Schema:
     """Each key of *values* the object has holds one of those values: a
     condition that is false of a word registered later."""
     return {"properties": {key: {"enum": list(value)} for key, value in values.items()}}
+
+
+def numbered_texts() -> Schema:
+    """An object of a numbered key: each number (from 1, no leading zero,
+    six digits at most) with a text that is not empty, one or more."""
+    return {
+        "type": "object",
+        "propertyNames": spelt("[1-9][0-9]{0,5}"),
+        "additionalProperties": {"type": "string", "minLength": 1},
+        "minProperties": 1,
+    }
 
 
 def texts(least: int = 1) -> Schema:

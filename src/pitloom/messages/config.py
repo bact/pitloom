@@ -71,6 +71,12 @@ from pitloom.messages._config_say import (
     require_text_argument,
     warn_config_unknown_key,
 )
+from pitloom.messages._config_unsafe import (
+    CONFIG_UNSAFE,
+    CONFIG_UNSAFE_BUILD_CODE,
+    CONFIG_UNSAFE_PYPI_LINE,
+    CONFIG_UNSAFE_REMOTE_LINE,
+)
 from pitloom.messages._field_tables import CONFIG_USE
 
 __all__ = [
@@ -81,6 +87,10 @@ __all__ = [
     "CONFIG_MALFORMED",
     "CONFIG_MOVED",
     "CONFIG_UNKNOWN_KEY",
+    "CONFIG_UNSAFE",
+    "CONFIG_UNSAFE_BUILD_CODE",
+    "CONFIG_UNSAFE_PYPI_LINE",
+    "CONFIG_UNSAFE_REMOTE_LINE",
     "CONFIG_USE",
     "DATETIME_UNPINNED",
     "DESTINATIONS",

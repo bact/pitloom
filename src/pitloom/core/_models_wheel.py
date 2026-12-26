@@ -54,7 +54,7 @@ from pitloom.core.lfs_pointer import parse_lfs_pointer
 from pitloom.core.path_probe import is_missing_errno, stat_if_present
 from pitloom.core.project import ProjectFile, project_relative_or_fallback
 from pitloom.core.walk_rules import RegistryCopy, SameFile, warn_registry_left_out
-from pitloom.messages.files import warn_file_unreadable
+from pitloom.messages.files import warn_file_unreadable, warn_payload_unreadable
 
 log = logging.getLogger(__name__)
 
@@ -213,6 +213,7 @@ def get_wheel_files(
     build_options: BuildOptions = BuildOptions(),
     exclude_path: Path | None = None,
     on_left_out: Callable[[Path], None] = warn_registry_left_out,
+    on_unread: Callable[[str], None] | None = None,
 ) -> tuple[str | None, list[ProjectFile], Callable[[], None]]:
     """Get all files included in the wheel and compute their SHA-256 Merkle root.
 
@@ -288,7 +289,11 @@ def get_wheel_files(
 
     A discovered file that exists but cannot be read (permissions, a
     race) gets one ``WARNING:`` naming its project-relative path and is
-    left out; the other files are still returned. A directory the
+    left out; the other files are still returned, and the root is then over
+    those only. A caller that writes the root gives *on_unread*, called
+    with that path (the root is not to be written then,
+    :attr:`~pitloom.core.project.ProjectMetadata.unread_files`, and the
+    ``WARNING:`` says so). A directory the
     backend's walk could not list gets one ``WARNING:`` too (see
     :mod:`pitloom.core._models_wheel_unlistable`); nothing under it can
     be in the result, though the backend may have excluded it anyway.
@@ -372,12 +377,10 @@ def get_wheel_files(
                     else registry.without_copy(included_files)
                 ),
                 project_dir,
-                need_bytes=(
-                    scan_file_headers or detect_content_type or not skip_merkle_root
-                ),
                 skip_merkle_root=skip_merkle_root,
                 scan_config=scan_config,
                 registry=registry,
+                on_unread=on_unread,
             )
             if registry is not None and registry.left_out:
                 on_left_out(registry.path)
@@ -391,14 +394,39 @@ def get_wheel_files(
         return merkle_root, project_files, cleanup_discovery
 
 
+def _left_unread(
+    included_file: IncludedFile,
+    project_dir: Path,
+    exc: OSError,
+    said: set[str],
+    on_unread: Callable[[str], None] | None,
+) -> None:
+    """Say, and tell *on_unread*, that *exc* stopped the read of
+    *included_file*, once per scan (*said*): a file can ship at two paths."""
+    shown = project_relative_or_fallback(
+        _physical_path(
+            Path(included_file.path), project_dir, built=included_file.built
+        ),
+        included_file.distribution_path,
+    )
+    if shown in said:
+        return
+    said.add(shown)
+    if on_unread is None:
+        warn_file_unreadable(log, exc, file=shown, use="for file scanning")
+        return
+    warn_payload_unreadable(log, exc, file=shown)
+    on_unread(shown)
+
+
 def _scan_included_files(
     included_files: list[IncludedFile],
     project_dir: Path,
     *,
-    need_bytes: bool,
     skip_merkle_root: bool,
     scan_config: FileScanConfig,
     registry: _DeclaredRegistry | None = None,
+    on_unread: Callable[[str], None] | None = None,
 ) -> tuple[str | None, list[ProjectFile]] | None:
     """Hash and scan *included_files*: ``(merkle_root, project_files)``,
     or ``None`` when none of them is a readable regular file.
@@ -407,9 +435,10 @@ def _scan_included_files(
     its ``stat()`` and its read too), and so is the *registry* file,
     matched by the same ``stat()``; a file that exists but cannot be read
     gets one ``file-unreadable`` ``WARNING:`` and is skipped alone. See
-    :func:`get_wheel_files` for *need_bytes*/*skip_merkle_root*."""
+    :func:`get_wheel_files` for *skip_merkle_root*/*on_unread*."""
     project_files: list[ProjectFile] = []
     file_entries: list[tuple[str, bytes]] = []
+    unread: set[str] = set()
     for included_file in included_files:
         source = Path(included_file.path)
         try:
@@ -422,21 +451,15 @@ def _scan_included_files(
                 source,
                 included_file,
                 project_dir,
-                need_bytes=need_bytes,
+                need_bytes=not skip_merkle_root
+                or scan_config.parse_header is not None
+                or scan_config.detect_content is not None,
                 skip_merkle_root=skip_merkle_root,
                 scan_config=scan_config,
             )
         except OSError as exc:
             if not is_missing_errno(exc):  # gone since the stat(): absent
-                warn_file_unreadable(
-                    log,
-                    exc,
-                    file=project_relative_or_fallback(
-                        _physical_path(source, project_dir, built=included_file.built),
-                        included_file.distribution_path,
-                    ),
-                    use="for file scanning",
-                )
+                _left_unread(included_file, project_dir, exc, unread, on_unread)
             continue
         project_files.append(project_file)
         if digest_bytes is not None:

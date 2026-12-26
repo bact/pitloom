@@ -51,7 +51,7 @@ from pitloom.extract.remote.huggingface_dataset import _load_dataset_info
 from pitloom.extract.remote.huggingface_fetch import _load_model_info
 from pitloom.logging_config import configure_logging
 from pitloom.messages import Line
-from pitloom.messages.network import DOWNLOAD_FAILED
+from pitloom.messages.network import ACCESS_DENIED
 from pitloom.messages.targets import (
     HUB_ID_NOT_FOUND_LINE,
     HUB_URL_NOT_FOUND_LINE,
@@ -174,7 +174,7 @@ def test_a_gated_answer_keeps_its_warning(
     configure_logging()
     answer(401, {"X-Error-Code": "GatedRepo"})
     assert _load_model_info("h/gated", as_id=True) == {"failure": _DENIED}
-    assert f"[{DOWNLOAD_FAILED.code}]" in capsys.readouterr().err
+    assert f"[{ACCESS_DENIED.code}]" in capsys.readouterr().err
 
 
 #: A Hub that answers 401 (as ``_ANONYMOUS`` does) is a request refused.
@@ -312,7 +312,7 @@ def test_a_dataset_the_hub_does_not_know_still_warns(
 
     with patch("huggingface_hub.dataset_info", dataset_info):
         assert _load_dataset_info("o/d") == {"failure": _DENIED}
-    assert f"[{DOWNLOAD_FAILED.code}]" in capsys.readouterr().err
+    assert f"[{ACCESS_DENIED.code}]" in capsys.readouterr().err
 
 
 def test_a_bare_page_url_is_read_as_its_two_parts(

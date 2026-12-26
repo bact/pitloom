@@ -39,6 +39,7 @@ from pitloom.messages._text_malformed import (
     TEXT_MALFORMED,
     TEXT_MALFORMED_NO_HEADERS,
     TEXT_MALFORMED_NOT_UTF8,
+    TEXT_MALFORMED_RECORD,
     TEXT_MALFORMED_REGISTRY,
 )
 from pitloom.messages._text_malformed_warning import (
@@ -49,7 +50,7 @@ from pitloom.messages._text_malformed_warning import (
     warn_lone_surrogates,
     warn_metadata_no_headers,
     warn_metadata_not_utf8,
-    warn_record_not_utf8,
+    warn_record_partial,
     warn_registry_file_name,
     warn_registry_name_skipped,
     warn_same_spelling,
@@ -85,6 +86,7 @@ __all__ = [
     "TEXT_MALFORMED",
     "TEXT_MALFORMED_NOT_UTF8",
     "TEXT_MALFORMED_NO_HEADERS",
+    "TEXT_MALFORMED_RECORD",
     "TEXT_MALFORMED_REGISTRY",
     "TEXT_UNSAFE",
     "json_failure",
@@ -95,7 +97,7 @@ __all__ = [
     "warn_lone_surrogates",
     "warn_metadata_no_headers",
     "warn_metadata_not_utf8",
-    "warn_record_not_utf8",
+    "warn_record_partial",
     "warn_registry_file_name",
     "warn_registry_name_skipped",
     "warn_same_spelling",

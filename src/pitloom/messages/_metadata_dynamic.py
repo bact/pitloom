@@ -109,16 +109,28 @@ OTHER_NAME_LINE: Final = Line(
 INSTALLED_NO_NAME_LINE: Final = Line(
     level="WARNING", template="DIR=%(dir)s: %(entry)s declares no name; ignored"
 )
+#: An installed-metadata directory whose name cannot be read.
+INSTALLED_NAME_UNREAD_LINE: Final = Line(
+    level="WARNING",
+    template="DIR=%(dir)s: %(entry)s is damaged, its name cannot be read; ignored",
+    since="0.26.0",
+)
 
 INSTALLED_METADATA_UNUSABLE: Final = Message(
     code="installed-metadata-unusable",
     condition="unusable",
-    lines=(NO_MARKER_LINE, OTHER_NAME_LINE, INSTALLED_NO_NAME_LINE),
+    lines=(
+        NO_MARKER_LINE,
+        OTHER_NAME_LINE,
+        INSTALLED_NO_NAME_LINE,
+        INSTALLED_NAME_UNREAD_LINE,
+    ),
     summary="A .dist-info or .egg-info directory in the project directory, "
     "read to complete the declared metadata, is not this project's: it has "
     "no METADATA (or PKG-INFO), or names no project or another one (a "
-    "renamed project, a stale install). One whose file cannot be read says "
-    "file-unreadable, for the project metadata.",
+    "renamed project, a stale install), or one that cannot be read (not "
+    "UTF-8). One whose file cannot be read says file-unreadable, for the "
+    "project metadata.",
     did="Ignored that directory: the SBOM takes nothing from it.",
     effect="thinner",
     actor="user",

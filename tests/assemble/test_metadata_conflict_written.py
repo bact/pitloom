@@ -20,7 +20,11 @@ from typing import Any
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._conflict_written import with_rule, written_record
+from pitloom.assemble.spdx3._conflict_written import (
+    with_agrees,
+    with_rule,
+    written_record,
+)
 from pitloom.assemble.spdx3._document_conflicts import attach_metadata_field_conflicts
 from pitloom.assemble.spdx3._main_package_provenance import with_conflict_rules
 from pitloom.assemble.spdx3.provenance import (
@@ -175,6 +179,16 @@ def _attached(conflicts: tuple[FieldConflict, ...]) -> dict[str, dict[str, Any]]
         for e in json.loads(exporter.to_json())["@graph"]
         if e.get("type") == "Annotation"
     }
+
+
+def test_a_claim_of_no_source_is_not_the_one_of_a_candidate() -> None:
+    """Two that name no source are not known to be from one."""
+    kept = _claim("a", value="1", agrees=(cm.Agreeing(source="b"),))
+    entry = claims_entry(held=(replace(_claim("a", value="1"), source=None),))
+    assert with_agrees(entry, kept) == entry
+    assert with_agrees(entry, replace(kept, source=None)) == entry
+    held = claims_entry(held=(_claim("a", value="1"),))
+    assert with_agrees(held, kept) != held
 
 
 def test_a_conflict_with_no_record_is_still_written() -> None:

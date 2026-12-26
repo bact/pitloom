@@ -56,7 +56,7 @@ read in the code.
 | 2 | the route under `--offline` | `ERROR:` `offline-unusable`, exit 1 | none | none (ends the run) |
 | 3 | the caller's address policy (`check_url`) refuses a URL | its error, exit 1 | none | none |
 | 4 | `model_info` times out (30 s) | `WARNING:` `download-timeout`, then `hub-revision-unpinned`; seen | lacks owner, count, version, release time, Hub tags, licence files; no trace | `Source: Hugging Face Hub API \| Kind: registry \| Outcome: failed \| Reason: over-hub-timeout` on the model |
-| 5 | `model_info` 401 or 403 that is not "no repository" (a gated model) | `WARNING:` `download-network-failed`; seen (403) | as 4 | `failed`, `access-denied`; the catalogue code needs a variant or a code of its own to map to it ([reason.md](../reason.md): a code maps to a reason) |
+| 5 | `model_info` 401 or 403 that is not "no repository" (a gated model) | `WARNING:` `download-network-failed` (since 0.26.0 `access-denied`); seen (403) | as 4 | `failed`, `access-denied`; the catalogue code needs a variant or a code of its own to map to it ([reason.md](../reason.md): a code maps to a reason) |
 | 6 | `model_info` 429, 5xx, a connection error | `WARNING:` `download-network-failed` (no code of its own for 429) | as 4 | `failed`, `download-network-failed` |
 | 7 | `model_info` answer not JSON or not of the API's shape | `WARNING:` `hub-response-invalid`; seen | as 4 | `failed`, `source-malformed` |
 | 8 | `HF_HUB_OFFLINE` set (the library's own switch) | `WARNING:` `offline-unusable`, per request | the id and URL only | run record `hub_access: off`; nothing on the element (Q4) |

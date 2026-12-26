@@ -291,7 +291,11 @@ def build(
         exporter=exporter,
         provenance_config=prov_cfg,
         encoder=encoder,
-        source_outcome=(*metadata.lock_source_outcomes(), *licences.outcomes),
+        source_outcome=(
+            *metadata.lock_source_outcomes(),
+            *metadata.payload_outcomes(),
+            *licences.outcomes,
+        ),
     )
 
     # --- License ---
@@ -458,8 +462,7 @@ def build(
         state(acquisition_provenance(doc.acquisition))
     elif doc.git_state is not None:
         asked = asked_of_git(doc.git_state)
-        if of_git := git_provenance(doc.git_state):
-            state(of_git)
+        state(git_provenance(doc.git_state))
 
     add_run_record(
         exporter,

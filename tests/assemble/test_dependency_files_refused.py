@@ -94,7 +94,7 @@ def test_a_refused_place_costs_what_it_holds_and_says_so(
     )
 
 
-def test_a_list_of_files_that_cannot_be_opened_is_empty(
+def test_a_list_of_files_that_ends_in_an_error_is_partial(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """``importlib.metadata`` raises what is neither missing nor refused, such
@@ -104,4 +104,4 @@ def test_a_list_of_files_that_cannot_be_opened_is_empty(
         raise OSError(errno.ELOOP, "loop")
 
     monkeypatch.setattr(PathDistribution, "read_text", fails)
-    assert installed_files(PathDistribution(Path("x-1.dist-info"))) == ([], [])
+    assert installed_files(PathDistribution(Path("x-1.dist-info"))) == ([], True)

@@ -29,6 +29,7 @@ nav:
   - Wheel SBOMs (PEP 770): wheel-sbom.md
   - Wheel SBOMs from Python: wheel-sbom-from-python.md
   - SBOM fragments: fragments.md
+  - Two elements of one id: fragments-one-id.md
   - Fragments of a later Pitloom: fragments-later-pitloom.md
   - List configured fragments: fragments-list.md
   - Validate an SPDX 3 document: fragments-validate.md
@@ -96,6 +97,7 @@ nav:
           - Options: message-codes-options.md
           - Configuration: message-codes-config.md
           - Project metadata: message-codes-metadata.md
+          - Dynamic project fields: message-codes-dynamic-fields.md
           - Authors: message-codes-authors.md
           - File discovery: message-codes-file-discovery.md
           - Builds and temporary directories: message-codes-build.md
@@ -110,6 +112,7 @@ nav:
           - ID registry: message-codes-id-registry.md
           - ID registry ids and keys: message-codes-id-registry-ids.md
           - Licences: message-codes-licences.md
+          - Licence conflicts: message-codes-licence-conflicts.md
           - Licence expressions: message-codes-licence-expressions.md
           - SBOM fragments: message-codes-fragments.md
           - SBOM fragment merges: message-codes-fragment-merges.md

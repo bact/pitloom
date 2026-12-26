@@ -72,11 +72,9 @@ class RelationshipSources:
             and not self._same_source(held, obj)
         )
 
-    def find_renamed(self, obj: spdx3.SHACLObject) -> spdx3.Relationship | None:
+    def find_renamed(self, obj: spdx3.Relationship) -> spdx3.Relationship | None:
         """The relationship of the document that had *obj*'s id and class and is
         from the same element: *obj* once more."""
-        if not isinstance(obj, spdx3.Relationship):
-            return None
         renamed = self._renamed.get(str(obj.spdxId), ())
         for one in renamed:
             if (

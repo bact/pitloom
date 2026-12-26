@@ -34,6 +34,7 @@ from pitloom.core import _models_wheel_unlistable
 from pitloom.core._models_wheel_types import IncludedFile
 from pitloom.core._models_wheel_unlistable import (
     _project_relative,
+    is_said_unlistable,
     note_refused,
     warn_unlistable_dirs,
 )
@@ -470,3 +471,22 @@ def test_an_error_after_hand_over_still_runs_the_discovery_cleanup(
         else:
             assert get_wheel_files(tmp_path)[:2] == (None, [])
     assert cleaned == [True]
+
+
+@pytest.mark.platform
+@pytest.mark.parametrize(
+    ("place", "said"),
+    [("p/src", True), ("p/src/demo/a.py", True), ("p/other", False), ("out", False)],
+    ids=["it", "below-it", "beside-it", "outside"],
+)
+def test_only_a_directory_of_the_project_is_going_to_be_named(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, place: str, said: bool
+) -> None:
+    root = tmp_path / "p"
+    asked = root / "src" if place.startswith("p") else tmp_path / "out"
+    asked.mkdir(parents=True)
+    with refused(asked, monkeypatch), warn_unlistable_dirs(root):
+        with pytest.raises(PermissionError):
+            os.listdir(asked)
+        assert is_said_unlistable(tmp_path / place, root) is said
+    assert not is_said_unlistable(asked, root)  # out of the block

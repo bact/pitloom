@@ -59,8 +59,11 @@ add elements, so the relation had no way onto that edge.
   so merging a result with one of its parts adds nothing; not under one that
   another edge of the same fragment restates (the two can conflict), nor is a
   person's conclusion found in Pitloom's of another id, or the other way round
-  (under one id they are one, see
-  [fragment-merges.md](../design/known-bugs/fragment-merges.md)). The line is said
+  (under one id they are one, no more Pitloom's than in the document where it is
+  least so: `PitloomConclusions.fold`). Two licence elements of one `spdxId` are
+  two when their canonical values or what `customIdToUri` says of a reference
+  differ (`is_another_licence`); the later one is looked for by its licence, then
+  renamed, with a `fragment-id-conflict` line. The relationship line is said
   once all is folded, for the pairs still two. For the other types
   (`contains`) other ends stay a conflict of one relationship.
   Taken 2026-12-25, owner to confirm.

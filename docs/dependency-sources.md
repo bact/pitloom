@@ -315,7 +315,8 @@ SBOM is still written, with what Pitloom could read; the clause after the
 last `;` says what it did (`ignored`, `skipped`, `kept` and `dropped`
 name the value it used). An `ERROR:` line means no SBOM. Each code, its
 causes and what to do about it are on
-[Project metadata](message-codes-metadata.md) and
+[Project metadata](message-codes-metadata.md),
+[Dynamic project fields](message-codes-dynamic-fields.md) and
 [Dependencies](message-codes-dependencies.md). One line of each, with a
 value in place of each `<name>`:
 
@@ -477,8 +478,7 @@ package by name alone, and its project of that name may be a different
 package. Its package is listed with its declared constraint; its licence,
 supplier and hash come from its installed copy, if any, or stay unset. Pitloom
 says so once per such package, as an `INFO:` line
-(`dependency-name-ambiguous`), when it assembles dependencies online; an
-offline run, which looks nothing up, says nothing.
+(`dependency-name-ambiguous`); an offline run looks nothing up and says nothing.
 
 ## See also
 

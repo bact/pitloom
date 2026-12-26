@@ -470,19 +470,20 @@ def detect_license_from_text(
 
 
 def say_reading(reading: LicenseTextReading, text: str, file: str) -> None:
-    """Say why the licence *file*, holding *text*, gave no licence: one
-    ``INFO:`` once per file and text per process (a run reads a project
-    more than once). ``license-ambiguous/several-texts`` when it holds
-    several licences (``several``), none concluded from it;
-    ``license-ambiguous/notice`` when it is only a notice of the licence
+    """Say why the licence *file*, holding *text*, gave no licence: one line
+    once per file and text per process (a run reads a project more than
+    once). ``license-ambiguous/several-texts``, a ``WARNING:``, when it holds
+    several licences (``several``): the search stops with none concluded;
+    ``license-ambiguous/notice``, an ``INFO:``, when it is only a notice of the licence
     ``notice`` names, not concluded without a stated licence that agrees.
     Nothing otherwise."""
     if not (reading.several or reading.notice):
         return
     once = reading_key(file, text)
     if reading.several:
+        licences = ", ".join(reading.several)
         say_license_several_texts(
-            _logger, once=once, file=file, licences=", ".join(reading.several)
+            _logger, is_open=True, once=once, file=file, licences=licences
         )
     else:
         say_license_notice(

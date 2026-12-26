@@ -60,7 +60,7 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_probe import is_missing_errno, stat_if_present
 from pitloom.messages.files import DISCOVERY_USE, warn_dir_unlistable
 
-__all__ = ["note_refused", "warn_unlistable_dirs"]
+__all__ = ["is_said_unlistable", "note_refused", "warn_unlistable_dirs"]
 
 log = logging.getLogger(__name__)
 
@@ -163,6 +163,23 @@ def _project_relative(
         if _dir_id(ancestor, cache) == root_id:
             return candidate.relative_to(ancestor).as_posix()
     return None
+
+
+def is_said_unlistable(path: str | bytes | os.PathLike[str], project_dir: Path) -> bool:
+    """Whether :func:`warn_unlistable_dirs` is going to name a directory that
+    holds *path*, or is it. A relative *path* is from a backend that worked in
+    *project_dir*, and may have left it since."""
+    attempted = _ATTEMPTED.get()
+    if attempted is None:
+        return False
+    place = PurePath(os.path.abspath(project_dir / os.fsdecode(path)))
+    cache: dict[PurePath, _DirId | None] = {}
+    return any(
+        str(one) in attempted
+        and _project_relative(str(one), project_dir, cache) is not None
+        and _refuses_listing(one)
+        for one in (place, *place.parents)
+    )
 
 
 def _warn(attempted: set[str], project_dir: Path) -> None:

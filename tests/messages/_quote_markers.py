@@ -86,6 +86,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "no top-level .dist-info directory",
         "not in the wheel; ",
     ),
+    "access-denied": ("access denied: ",),
     "download-network-failed": ("URL=", "; nothing fetched"),
     "download-timeout": ("no complete answer within ", "did not finish within "),
     "dynamic-field-needs-build": (
@@ -220,7 +221,10 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "Hatchling version unknown",
     ),
     "license-ambiguous": ("several licence classifiers",),
-    "license-conflict": ("both state a licence",),
+    "license-conflict": (
+        "both state a licence",
+        "does not name the licence of the classifiers",
+    ),
     "license-db-missing": ("licenseid database not found",),
     "license-lfs-pointer": ("Git LFS pointer, not the licence text",),
     "license-db-unusable": ("licenseid database cannot be used",),

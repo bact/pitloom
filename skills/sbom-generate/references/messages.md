@@ -85,9 +85,9 @@ the table of prefixes.
 - [Model Provenance Kit findings](messages-provenance-match.md):
   `base-model-ambiguous`, `base-model-conflict`, `model-config-conflict`,
   `provenance-report-malformed`
-- [Targets](messages-targets.md): `config-unsafe`, `config-unsafe/build-code`,
-  `hf-url-invalid`, `input-not-found`, `input-not-found/fragment`,
-  `input-not-found/hub`, `input-not-found/project-model`, `project-not-found`,
+- [Targets](messages-targets.md): `hf-url-invalid`, `input-not-found`,
+  `input-not-found/fragment`, `input-not-found/hub`,
+  `input-not-found/project-model`, `project-not-found`,
   `project-not-found/model-files`, `project-or-model-not-found`,
   `target-ambiguous`, `target-ambiguous/git-page`, `target-ambiguous/hf-url`,
   `target-ambiguous/hf-url-path`, `target-wrong-format`
@@ -95,15 +95,16 @@ the table of prefixes.
   `option-missing`, `option-missing/project-dir`, `option-no-effect`,
   `sbom-name-invalid`
 - [Configuration](messages-config.md): `config-invalid`, `config-malformed`,
-  `config-moved`, `config-unknown-key`, `datetime-unpinned`,
-  `source-date-epoch-invalid`
-- [Project metadata](messages-metadata.md): `dynamic-field-needs-build`,
-  `dynamic-field-unusable`, `installed-metadata-ambiguous`,
+  `config-moved`, `config-unknown-key`, `config-unsafe`,
+  `config-unsafe/build-code`, `datetime-unpinned`, `source-date-epoch-invalid`
+- [Project metadata](messages-metadata.md): `installed-metadata-ambiguous`,
   `installed-metadata-unusable`, `installed-metadata-unusable/package`,
   `metadata-conflict`, `metadata-invalid`, `metadata-invalid/kept`,
   `metadata-malformed`, `metadata-no-effect`, `metadata-no-effect/empty`,
   `metadata-no-effect/no-license-named`, `metadata-no-effect/placeholder`,
   `project-name-missing`, `project-version-missing`
+- [Dynamic project fields](messages-dynamic-fields.md):
+  `dynamic-field-needs-build`, `dynamic-field-unusable`
 - [Authors](messages-authors.md): `author-ambiguous`, `author-invalid`,
   `project-unreadable`
 - [File discovery](messages-file-discovery.md): `file-discovery-conflict`,
@@ -121,26 +122,28 @@ the table of prefixes.
   `over-cap/size-number-limit`
 - [Text and documents](messages-text.md): `card-malformed`, `json-malformed`,
   `json-malformed/bom`, `text-malformed`, `text-malformed/no-headers`,
-  `text-malformed/not-utf8`, `text-malformed/registry`, `text-unsafe`
+  `text-malformed/not-utf8`, `text-malformed/record`, `text-malformed/registry`,
+  `text-unsafe`
 - [Lock files](messages-lock-files.md): `lock-entry-conflict`,
   `lock-entry-malformed`, `lock-entry-unsupported`, `lock-file-conflict`,
   `lock-file-malformed`, `lock-file-unusable`, `lock-file-wrong-format`
 - [Dependencies](messages-dependencies.md): `dependency-name-ambiguous`,
   `dependency-pin-conflict`, `dependency-pin-conflict/marker`,
   `dependency-pin-conflict/placeholder`, `environment-unreadable`,
-  `extra-gate-ambiguous`, `extra-gate-unusable`, `requirement-invalid`,
-  `requirement-unusable`
+  `environment-unreadable/package`, `extra-gate-ambiguous`,
+  `extra-gate-unusable`, `requirement-invalid`, `requirement-unusable`
 - [PyPI](messages-pypi.md): `digest-invalid`, `file-ambiguous`,
   `pypi-response-invalid`, `pypi-url-invalid`, `pypi-url-unusable`,
   `release-file-not-found`, `release-file-not-found/compatible-wheel`,
   `release-file-not-found/sdist`, `release-not-found`, `release-unpinned`,
   `release-unpinned/prerelease`, `release-unpinned/yanked`, `release-unusable`
-- [Network](messages-network.md): `download-network-failed`, `download-timeout`,
-  `hub-response-invalid`, `hub-revision-unpinned`, `hub-revision-unpinned/url`,
-  `offline-unusable`, `query-no-effect`, `url-moved`, `url-moved/hf-endpoint`,
-  `url-moved/hub-id`, `url-moved/hub-id-case`, `url-unsafe`,
-  `url-unsafe/hf-endpoint`, `url-unsafe/host-spelling`,
-  `validation-network-failed`, `validation-network-failed/replaced`
+- [Network](messages-network.md): `access-denied`, `download-network-failed`,
+  `download-timeout`, `hub-response-invalid`, `hub-revision-unpinned`,
+  `hub-revision-unpinned/url`, `offline-unusable`, `query-no-effect`,
+  `url-moved`, `url-moved/hf-endpoint`, `url-moved/hub-id`,
+  `url-moved/hub-id-case`, `url-unsafe`, `url-unsafe/hf-endpoint`,
+  `url-unsafe/host-spelling`, `validation-network-failed`,
+  `validation-network-failed/replaced`
 - [Git URLs](messages-git.md): `git-filter-unusable`, `git-link-unsafe`,
   `git-missing`, `git-redirect-unusable`, `git-ref-not-found`,
   `git-repository-unusable`, `git-repository-unusable/empty`,
@@ -166,9 +169,10 @@ the table of prefixes.
   `license-ambiguous/custom-text`, `license-ambiguous/family`,
   `license-ambiguous/near-miss`, `license-ambiguous/notice`,
   `license-ambiguous/several-texts`, `license-ambiguous/tie`,
-  `license-conflict`, `license-conflict/license-file`, `license-db-missing`,
-  `license-db-unusable`, `license-lfs-pointer`, `license-record-invalid`,
-  `license-relationship-invalid`
+  `license-db-missing`, `license-db-unusable`, `license-lfs-pointer`,
+  `license-record-invalid`, `license-relationship-invalid`
+- [Licence conflicts](messages-licence-conflicts.md): `license-conflict`,
+  `license-conflict/license-file`
 - [Licence expressions](messages-licence-expressions.md):
   `license-expression-invalid`, `license-expression-invalid/resolved`,
   `license-expression-malformed`

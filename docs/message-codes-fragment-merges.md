@@ -23,7 +23,7 @@ values pages.
 | [`fragment-conflict`](#fragment-conflict) | WARNING | Two sources of one merged element state different values for a property that holds one value, or for one key of a dictionary property: the project's own element in a project build, or an earlier fragment in the merge order, against a later fragment. Neither value is a respelling of the other (the same JSON, or a path ending in the other). A relationship restated under its own id is one element: two stated completeness values or two times conflict here (a completeness of no assertion gives way to a stated one). | 0.25.0 |
 | [`fragment-conflict/run-record`](#fragment-conflictrun-record) | INFO | Two runs of Pitloom with different settings, defaults or requests wrote one element of the merged document (one file in two fragments, or in a project and a fragment), so the run record of neither says how the element was made. Or an earlier merge found that, or found other hashes for it, or none, in another fragment, and a run record of this merge reaches the element again. | 0.26.0 |
 | [`fragment-hash-conflict`](#fragment-hash-conflict) | WARNING | Two elements of one type in the merged document share a name but state different SHA-256 digests of one kind: two files of one name with different content, or one artefact whose digest in one source is stale. A package's digest is of its payload files, of its archive or of no stated kind; two of different kinds are not compared. | 0.25.0 |
-| [`fragment-id-conflict`](#fragment-id-conflict) | WARNING | An element a fragment brings has the spdxId of an element already merged but is not that element: one of another type holds the id, or one of the same type whose digests of one algorithm and kind (see fragment-hash-conflict) share no value (two artefacts), or a package of another version or package URL, or one with packages that are, both with digests and none shared (two releases). | 0.25.0 |
+| [`fragment-id-conflict`](#fragment-id-conflict) | WARNING | An element a fragment brings has the spdxId of an element already merged but is not that element: one of another type holds the id, or one of the same type whose digests of one algorithm and kind (see fragment-hash-conflict) share no value (two artefacts), or a package of another version or package URL, or one with packages that are, both with digests and none shared (two releases), or a licence element that states another licence (two runs of Pitloom can number their licences differently). | 0.25.0 |
 | [`fragment-id-conflict/reference`](#fragment-id-conflictreference) | WARNING | Two inputs of a merge (the project's SBOM, or a fragment) give one spdxId to two different elements, and another input, which holds neither, refers to that id: which of the two it means cannot be told. Not said when nothing refers to the id, or when the two ended as one element. | 0.26.0 |
 | [`fragment-unsupported/default`](#fragment-unsupporteddefault) | INFO | A run record of an SBOM fragment holds a default for a field that this version of Pitloom knows no default of: usually a later version wrote the fragment. | 0.26.0 |
 | [`fragment-unsupported/setting`](#fragment-unsupportedsetting) | INFO | The run record of an SBOM fragment holds a setting this version of Pitloom does not know: usually a later version wrote the fragment. | 0.26.0 |
@@ -67,17 +67,18 @@ values pages.
   in another fragment, and a run record of this merge reaches the element again.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Took the element out of the scope of each record. The
-  provenance entry of its hashes, which the records' defaults stood for, is
-  written on it unless it had one, or only a default holding a word this version
-  does not know stood for them. Every run record is kept.
+  provenance entry of each value the records' defaults stood for (its hashes,
+  its package URL, its Hugging Face Hub page) is written on it unless it had
+  one, or only a default holding a word this version does not know stood for it.
+  Every run record is kept.
 - **Nothing to do**: Nothing to fix. Where settings differ, one run record
   reaches the element once the SBOMs are generated with the same settings and
   merged again.
 - **Lines**:
 
   ```text
-  INFO: Merge: ELEMENT=<spdx-id>: one of <number> element(s) in the scopes of run records that differ, or taken out of a scope by an earlier merge; now in no scope, any hash has an entry of its own [fragment-conflict/run-record]
-  INFO: Merge: ELEMENT=<spdx-id>: one of <number> element(s) in the scopes of run records that differ; now in no scope, no entry written for their hashes: their defaults hold words this version does not know [fragment-conflict/run-record]
+  INFO: Merge: ELEMENT=<spdx-id>: one of <number> element(s) in the scopes of run records that differ, or taken out of a scope by an earlier merge; now in no scope, any value a default stood for has an entry of its own [fragment-conflict/run-record]
+  INFO: Merge: ELEMENT=<spdx-id>: one of <number> element(s) in the scopes of run records that differ; now in no scope, no entry written for some of their values: their defaults hold words this version does not know [fragment-conflict/run-record]
   ```
 
 ### `fragment-hash-conflict`
@@ -108,24 +109,28 @@ values pages.
   the same type whose digests of one algorithm and kind (see
   fragment-hash-conflict) share no value (two artefacts), or a package of
   another version or package URL, or one with packages that are, both with
-  digests and none shared (two releases).
+  digests and none shared (two releases), or a licence element that states
+  another licence (two runs of Pitloom can number their licences differently).
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Kept both: the later element gets a new id in the document's
   namespace (the line names it), and every reference to it follows. The SBOM
   states both, but the later one's id is not the one its fragment stated.
 - **Tell the user**: a fragment reuses the id of another element, as the line
   says. They give the fragment's element an id of its own (write the fragment
-  again against the current base SBOM), so the id is stable across runs. Do not
-  edit the fragment for them; ask first, and with nobody to ask, report it only.
+  again against the current base SBOM), so the id is stable across runs. Two
+  Pitloom SBOMs can each number their own licences alike: then nothing needs
+  fixing. Do not edit the fragment for them; ask first, and with nobody to ask,
+  report it only.
 - **Lines**:
 
   ```text
   WARNING: Merge: ELEMENT=<spdx-id>: id held by a '<holder-type>', also wanted by a '<type>'; both kept, the later is now <new-id> [fragment-id-conflict]
   WARNING: Merge: ELEMENT=<spdx-id>: id held by two '<type>' elements of different <algorithm> digests; both kept, the later is now <new-id> [fragment-id-conflict]
   WARNING: Merge: ELEMENT=<spdx-id>: id held by two '<type>' elements with no digest algorithm in common; both kept, the later is now <new-id> [fragment-id-conflict]
+  WARNING: Merge: ELEMENT=<spdx-id>: id held by two '<type>' elements of different licences; both kept, the later is now <new-id> [fragment-id-conflict]
   ```
 
-- **Since**: 0.25.0; line 3: 0.26.0
+- **Since**: 0.25.0; lines 3-4: 0.26.0
 
 ### `fragment-id-conflict/reference`
 

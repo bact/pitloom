@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -54,6 +54,28 @@ entries come first; fixed entries stay in the last section for history.
   an empty file list without a line (S).** pdm-backend finds no package there
   and lists nothing. Fix: as for Hatchling, give the places it looks in to
   `note_refused` (`_models_wheel_pdm.py`). *Found 2026-12-25, review of #000.*
+- [ ] **PDM `includes` under a folder that cannot be opened lists nothing
+  without a line (S).** `pdm-backend` globs each pattern of
+  `[tool.pdm.build] includes`, and `glob` passes over a refused `src`. Fix: as
+  above. *Found 2026-12-26, review of #000.*
+- [ ] **setuptools `package-data` in a subfolder that can be listed but not
+  searched is left out without a line (S).** Each match of the glob is asked for
+  with `os.path.isfile()`, which answers `False` there, and no listing fails.
+  Fix: give the matches to `note_refused` (`_models_wheel_setuptools.py`).
+  *Found 2026-12-26, review of #000.*
+- [ ] **A Poetry project whose `src` cannot be opened is said to have no package
+  on Python 3.14 (S).** `Path.is_dir()` answers `False` there, so the line says
+  "not found", not the refusal. *Found 2026-12-26, review of #000.*
+- [ ] **`loom env` leaves out a package installed in a ZIP archive without a
+  line (S).** `pipdeptree` (4.2.23) does not list one, damaged or not. *Found
+  2026-12-26, review of #000.*
+- [ ] **A damaged `METADATA` in a ZIP archive on `PYTHONPATH` ends every command
+  at import (S).** `rdflib` asks `importlib.metadata` for every entry point
+  before Pitloom starts. *Found 2026-12-26, review of #000.*
+- [ ] **A dependency whose own finder cannot say where its files are has no
+  licence from them, without a line (S).** `installed_files`
+  (`core_metadata_text.py`) takes each file as not there. *Found 2026-12-26,
+  review of #000.*
 - [ ] **`verify-wheel` compares no file hash (S).** `embed-wheel --sbom` warns
   when the SBOM lists a file of the wheel with another SHA-256 or SHA-512
   (`wheel-sbom-conflict`); `verify-wheel` on the same wheel later prints
@@ -203,6 +225,28 @@ entries come first; fixed entries stay in the last section for history.
   fetch follows): `project_dir` goes through `settle_inert` with the other
   options (`assemble/_generators_pypi.py:300`). `generate_wheel_sbom("")`
   does give `input-not-found`.*
+
+- [ ] **Damaged installed metadata that is still read short, unsaid (S).**
+  Found in the third review of #933, each the same or milder on `main` before it:
+  a byte that is not UTF-8, or a 300-character name, in the `SOURCES.txt` of an
+  `.egg-info` gives no files on Python 3.13; a line without a colon, or
+  `\r\r\n`, ends the headers and those after it are lost.
+- [ ] **A damaged `METADATA` in a ZIP on `PYTHONPATH` ends `python -m pitloom`
+  at the import (V).** `rdflib` asks for entry points when it is imported:
+  `BadZipFile`, no `ERROR:` line. An archive added to `sys.path` later is read.
+- [ ] **A `RECORD` or `METADATA` the system refuses is not said for a project's
+  dependency (V).** Also a directory, a dangling link or an empty file, and a
+  `RECORD` behind a byte-order mark: the licence or version is lost, no line.
+  `importlib.metadata` hides the error.
+- [ ] **A `.dist-info` or `.egg-info` that is a link to itself gives two lines
+  (V)**: no header, and a `RECORD` not read in full.
+- [ ] **`loom env` can say one damaged name twice (V).** When the headers have
+  a `\n\r` line before the name, or the name ends in a capital sigma, and it
+  also holds a control character: Pitloom's key then differs from pipdeptree's.
+- [ ] **A NUL in a version is stated by `wheel`, `sdist` and `project` (V).**
+  `Version: 1.0\0` is `1.0\0` in their SBOM; `loom env` states none, with a
+  `WARNING:`. Fix: read a NUL in a name or version as U+FFFD is.
+  *Found 2026-12-25, third review of #933.*
 
 ### Leads to verify
 

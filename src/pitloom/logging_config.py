@@ -453,7 +453,8 @@ def log_once(
 def once_path(path: str | os.PathLike[str]) -> str:
     """*path*, a file as a line names it, as the part of a :func:`log_once`
     key that tells files apart: absolute, so a process that changes its
-    directory does not take another file of the same relative path for it."""
+    directory does not take another file of the same relative path for it. No
+    link is followed: two paths of one file are two."""
     try:
         return os.path.abspath(path)
     except OSError:  # the current directory is gone

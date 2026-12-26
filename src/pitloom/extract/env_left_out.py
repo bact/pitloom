@@ -24,14 +24,13 @@ See also: :mod:`pitloom.extract.env` (the list itself).
 
 from __future__ import annotations
 
-import email.parser
 import json
 import logging
 import os
 import re
 import subprocess  # nosec B404
-import sys
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
+from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
 from typing import Any, Final, NamedTuple
 
@@ -42,10 +41,17 @@ from pitloom.core.claim.outcome_names import (
     REASON_OVER_READER_FIELD_LIMIT,
     REASON_SOURCE_MALFORMED,
 )
-from pitloom.core.core_metadata_text import REPLACEMENT
+from pitloom.core.core_metadata_text import (
+    REPLACEMENT,
+    distribution_metadata_text,
+    located,
+)
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
+from pitloom.messages.dependencies import (
+    warn_package_name_unusable,
+    warn_package_version_unusable,
+)
 from pitloom.messages.metadata import (
     METADATA_ABSENT,
     METADATA_NO_NAME,
@@ -61,6 +67,15 @@ log = logging.getLogger(__name__)
 _METADATA_FILE: Final = {".dist-info": "METADATA", ".egg-info": "PKG-INFO"}
 #: The project in the name of such a folder: ``acme-1.0``, ``acme-1.0-py3.8``.
 _FOLDER_NAME: Final = re.compile(r"(.+)-\d[^-]*(?:-py[\d.]+.*)?")
+#: How ``pipdeptree`` reads a ``Name`` (:func:`_given_name`).
+_EMPTY_LINE: Final = re.compile(r"\n\r?\n")
+_NAME: Final = re.compile(r"^name:((?:[^\n]|\n[ \t])*)", re.IGNORECASE | re.MULTILINE)
+#: White space there; :meth:`str.strip` takes U+001C to U+001F too.
+_SPACE: Final = (
+    "\t\n\v\f\r \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008"
+    "\u2009\u200a\u2028\u2029\u202f\u205f\u3000"
+)
+_CONTROL: Final = re.compile(r"[\x00-\x08\x0a-\x1f\x7f-\x9f]")
 #: What the interpreter prints: where it looks, as ``pipdeptree`` asks it.
 _PRINT_PATH: Final = "import json, sys; print(json.dumps([p for p in sys.path if p]))"
 
@@ -148,18 +163,35 @@ def _folder_name(path: Path) -> str:
     return path.name if path.suffix in _METADATA_FILE else path.parent.name
 
 
-def _left_out(path: Path, listed: set[str]) -> _Problem | None:
-    """Why the package of the metadata file *path* is not in *listed*;
+def _given_name(headers: str) -> str:
+    """The ``Name`` as ``pipdeptree`` gives it (4.2.23): of the first line that
+    has one, whatever the lines before it are, up to an empty line; the lines
+    it is folded over trimmed and joined with a space, then any control
+    character but a tab as U+FFFD."""
+    found = _NAME.search(_EMPTY_LINE.split(headers, maxsplit=1)[0])
+    if found is None:
+        return ""
+    lines = (line.strip(_SPACE) for line in found[1].split("\n"))
+    return _CONTROL.sub(REPLACEMENT, " ".join(lines))
+
+
+def _left_out(path: Path, listed: set[str]) -> tuple[_Problem, str | None] | None:
+    """Why the package of the metadata file *path* is not in *listed*, and the
+    ``key`` ``pipdeptree`` gives it, ``None`` for a file it does not read;
     ``None`` when it is, or when nothing is wrong with the file. Its ``Name``
     says which package it is, else its folder does."""
     block, problem = _headers(path)
-    name = _name_in(block)
-    if problem is None and (not name or REPLACEMENT in name):
+    text = block.decode("utf-8", errors="replace")
+    # A name on the first line, behind a byte-order mark, is none to pipdeptree.
+    name = _given_name(text)
+    if problem is None and (not name.strip() or REPLACEMENT in name):
         problem = _Problem(METADATA_NO_NAME, METADATA_NO_NAME)
     if problem is None:
         return None
-    named = {name, _of_folder(path)}
-    return None if listed & {canonicalize_name(one) for one in named} else problem
+    if listed & {canonicalize_name(one) for one in (name, _of_folder(path))}:
+        return None
+    read = problem.why in (METADATA_NO_NAME, METADATA_OVER_CAP)
+    return problem, canonicalize_name(name) if read else None
 
 
 def _of_folder(path: Path) -> str:
@@ -169,74 +201,114 @@ def _of_folder(path: Path) -> str:
     return of_folder[1] if of_folder else stem
 
 
-def _name_in(block: bytes) -> str:
-    """The ``Name`` in the header *block*, ``""`` for none."""
-    # pipdeptree reads past a byte-order mark too (4.2.23).
-    text = block.decode("utf-8", errors="replace").removeprefix("\ufeff")
-    return (email.parser.HeaderParser().parsestr(text).get("Name") or "").strip()
-
-
-def _installed_as(name: str) -> Iterator[Path]:
-    """The metadata file, there or not, of each package *name* installed
-    where Pitloom runs, by its folder's name."""
+def _in_use(name: str) -> Path | None:
+    """The metadata file, there or not, of the package *name* that
+    :mod:`importlib.metadata` uses where Pitloom runs, never that of a later
+    copy; ``None`` for one that is in no folder (in a ZIP archive, or of a
+    finder of its own)."""
+    try:
+        folder = located(distribution(name), "")
+        if not isinstance(folder, (str, os.PathLike)):  # listdir(None) lists "."
+            return None
+        order = os.listdir(folder)
+    except (PackageNotFoundError, OSError, ValueError) as exc:
+        reraise_internal(exc)
+        return None
     wanted = canonicalize_name(name)
-    for path in _metadata_files(one or os.curdir for one in sys.path):
-        if canonicalize_name(_of_folder(path)) == wanted:
-            yield path
+    found = [
+        path
+        for path in _metadata_files([os.fspath(folder)])
+        if canonicalize_name(_of_folder(path)) == wanted
+    ]
+    # Of two in one folder, the first listed, as there.
+    return min(found, key=lambda one: order.index(_folder_name(one)), default=None)
 
 
 def unread_metadata(name: str) -> tuple[Path, str] | None:
-    """The first metadata file of the package *name*, installed where Pitloom
-    runs, that cannot be opened or is empty, and why
+    """The metadata file of the package *name*, installed where Pitloom
+    runs, when it cannot be opened or is empty, and why
     (:data:`~pitloom.messages.metadata.METADATA_REFUSED`,
     :data:`~pitloom.messages.metadata.METADATA_ABSENT`, or for an empty one
-    :data:`~pitloom.messages.metadata.METADATA_NO_NAME`); ``None`` for none."""
-    for path in _installed_as(name):
-        block, problem = _headers(path)
-        if problem is None and not block:
-            return path, METADATA_NO_NAME
-        if problem is not None and problem.why in (METADATA_REFUSED, METADATA_ABSENT):
-            return path, problem.why
+    :data:`~pitloom.messages.metadata.METADATA_NO_NAME`); ``None`` otherwise."""
+    path = _in_use(name)
+    if path is None:
+        return None
+    block, problem = _headers(path)
+    if problem is None and not block:
+        return path, METADATA_NO_NAME
+    if problem is not None and problem.why in (METADATA_REFUSED, METADATA_ABSENT):
+        return path, problem.why
     return None
 
 
 def refused_record(name: str) -> Path | None:
-    """The first list of installed files (``RECORD``) of the package *name*,
-    installed where Pitloom runs, that the system refuses to open; ``None``
-    for none."""
-    for path in _installed_as(name):
-        record = path.with_name("RECORD")
-        try:
-            with record.open("rb"):
-                pass
-        except OSError as exc:
-            if path.name != _folder_name(path) and not is_missing_errno(exc):
-                return record
+    """The list of installed files (``RECORD``) of the package *name*,
+    installed where Pitloom runs, when the system refuses to open it;
+    ``None`` otherwise."""
+    path = _in_use(name)
+    if path is None or path.name == _folder_name(path):
+        return None
+    record = path.with_name("RECORD")
+    try:
+        record.open("rb").close()
+    except FileNotFoundError:
+        return None
+    except OSError:  # a looped link too
+        return record
     return None
 
 
 def packages_left_out(
-    env_tree: list[dict[str, Any]], python: str
+    env_tree: list[dict[str, Any]], python: str, unnamed: Sequence[str] = ()
 ) -> tuple[cm.SourceOutcome, ...]:
     """The outcome of each metadata file that kept its package out of
     *env_tree* (``pipdeptree``'s list of the environment of *python*), each
     with one ``WARNING:``. A package *env_tree* has from another folder is
-    not left out."""
+    not left out. The same for each of *unnamed* (the ``key`` of a package
+    ``pipdeptree`` lists that is not in *env_tree*, for its name) no such file
+    accounts for."""
     listed: set[str] = {canonicalize_name(node["package"]["key"]) for node in env_tree}
     outcomes = []
+    unsaid = list(unnamed)
     for path in _metadata_files(search_path(python)):
-        problem = _left_out(path, listed)
-        if problem is None:
+        found = _left_out(path, listed)
+        if found is None:
             continue
+        problem, key = found
+        if key in unsaid:
+            unsaid.remove(key)
         warn_package_left_out(log, file=path, problem=problem.why)
         folder = _folder_name(path)
         label = folder if path.name == folder else f"{folder}/{path.name}"
+        reason = _REASONS.get(problem.why, REASON_SOURCE_MALFORMED)
+        outcomes.append(_failed(label, reason, problem.note))
+    for key in unsaid:
+        warn_package_name_unusable(log, package=key)
         outcomes.append(
-            cm.SourceOutcome(
-                source=cm.SourceRef(label=label, kind=cm.KIND_ENVIRONMENT),
-                outcome=cm.OUTCOME_FAILED,
-                reason=_REASONS.get(problem.why, REASON_SOURCE_MALFORMED),
-                note=problem.note,
-            )
+            _failed("pipdeptree", REASON_SOURCE_MALFORMED, METADATA_NO_NAME)
         )
     return tuple(outcomes)
+
+
+def _failed(label: str, reason: str, note: str) -> cm.SourceOutcome:
+    return cm.SourceOutcome(
+        source=cm.SourceRef(label=label, kind=cm.KIND_ENVIRONMENT),
+        outcome=cm.OUTCOME_FAILED,
+        reason=reason,
+        note=note,
+    )
+
+
+def say_versions_left_out(packages: Iterable[str]) -> None:
+    """One ``WARNING:`` for each of *packages* (the ``key`` of one whose
+    version ``pipdeptree`` gives with U+FFFD, so that none is stated) whose
+    metadata Pitloom reads another way. Where it reads U+FFFD too, or cannot
+    decode it, the line of that file says it, as the package is described
+    (:func:`~pitloom.core.core_metadata_text.say_core_metadata`)."""
+    for key in packages:
+        try:
+            unstated = distribution_metadata_text(distribution(key)).unstated
+        except PackageNotFoundError:
+            unstated = ()
+        if "version" not in unstated:
+            warn_package_version_unusable(log, package=key)

@@ -31,7 +31,7 @@ pytestmark = pytest.mark.platform  # fragments on disk
 
 _CONTEXT = "https://spdx.org/rdf/3.0.1/spdx-context.jsonld"
 _CODE = "fragment-unsupported/default"
-_URL = "extra_data.hf.url"
+_NEWER = "extra_data.hf.later"
 _LATER: dict[str, Any] = {"applies_to": ["dataset"], "technique": "new-technique"}
 _HASHED = ("software_File", "ai_AIPackage")
 _Graph = list[dict[str, Any]]
@@ -101,7 +101,7 @@ def test_the_default_is_left_out_and_the_rest_of_the_record_kept(
     def edit(statement: dict[str, Any]) -> None:
         if not also_known:
             statement["default"].clear()
-        statement["default"][_URL] = _LATER
+        statement["default"][_NEWER] = _LATER
         statement["setting"]["a_new_word"] = "off"
 
     newer = _edit(graph, edit)
@@ -110,14 +110,21 @@ def test_the_default_is_left_out_and_the_rest_of_the_record_kept(
     (line,) = _said(caplog)
     (own,) = [e["spdxId"] for e in newer if '"kind": "run"' in e.get("statement", "")]
     assert line.startswith(f"Merge: FILE=0.json ELEMENT={own}: ")
-    assert line.endswith(f"1 default(s) this version does not know: {_URL}")
-    assert _URL not in merged
+    assert line.endswith(f"1 default(s) this version does not know: {_NEWER}")
+    assert _NEWER not in merged
     assert "new-technique" not in merged
     assert not _said(caplog, "fragment-unsupported/word")
     assert bool(_said(caplog, "fragment-invalid/provenance")) is not also_known
     (record,) = [r for r in _records(merged) if "a_new_word" in r["setting"]]
-    assert set(record["default"]) == ({"verified_using"} if also_known else set())
-    # The known default still reaches its run's files.
+    (own_record,) = _records(json.dumps({"@graph": graph}))
+    # Every known default is kept, as written.
+    assert record["default"] == (own_record["default"] if also_known else {})
+    assert set(own_record["default"]) == {
+        "extra_data.hf.url",
+        "package_url",
+        "verified_using",
+    }
+    # The known defaults still reach their run's elements.
     assert bool(record["scope"]) is also_known
 
 
@@ -167,34 +174,48 @@ def test_the_shape_of_an_unknown_default(
 
 
 @pytest.mark.parametrize(
-    "known",
-    [{}, {"applies_to": ["file"]}, "measured"],
-    ids=["empty", "no-claim", "not-a-map"],
+    ("name", "known"),
+    [
+        ("verified_using", {}),
+        ("verified_using", {"applies_to": ["file"]}),
+        ("verified_using", "measured"),
+        ("package_url", {"applies_to": ["file"]}),
+        ("extra_data.hf.url", {"applies_to": ["package"]}),
+    ],
+    ids=["empty", "no-claim", "not-a-map", "package-url-kind", "hub-url-kind"],
 )
 def test_a_bad_known_default_refuses_the_record_beside_an_unknown_one(
     graph: _Graph,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
+    name: str,
     known: Any,
 ) -> None:
-    forged = _with(graph, verified_using=known, **{_URL: _LATER})
+    def edit(statement: dict[str, Any]) -> None:
+        default = statement["default"]
+        # A map with "applies_to" alone keeps the claim of the default it forges.
+        forge = isinstance(known, dict) and name != "verified_using"
+        default[name] = {**default[name], **known} if forge else known
+        default[_NEWER] = _LATER
+
+    forged = _edit(graph, edit)
     with caplog.at_level(logging.INFO):
         merged = _merge(tmp_path / "m", forged)
     assert len(_said(caplog, "fragment-invalid/provenance")) == 1
     assert not _said(caplog)
-    assert _URL not in merged
+    assert _NEWER not in merged
 
 
 def test_records_alike_but_for_it_fold_and_each_fragment_is_said_once(
     graph: _Graph, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    newer = _with(graph, **{_URL: _LATER})
-    other = _with(graph, another={}, **{_URL: {}})
+    newer = _with(graph, **{_NEWER: _LATER})
+    other = _with(graph, another={}, **{_NEWER: {}})
     with caplog.at_level(logging.INFO):
         merged = _merge(tmp_path / "m", newer, other)
     first, second = _said(caplog)
-    assert "FILE=0.json" in first and first.endswith(_URL)
-    assert "FILE=1.json" in second and second.endswith(f"another, {_URL}")
+    assert "FILE=0.json" in first and first.endswith(_NEWER)
+    assert "FILE=1.json" in second and second.endswith(f"another, {_NEWER}")
     assert not _said(caplog, "fragment-conflict/run-record")
     assert _adopted(merged)["scope"]
     assert generate_merged_sbom(tmp_path / "m") == merged
@@ -207,7 +228,7 @@ def test_it_folds_with_the_same_record_without_it(
     caplog: pytest.LogCaptureFixture,
     first: bool,
 ) -> None:
-    pair = [graph, _with(graph, **{_URL: _LATER})]
+    pair = [graph, _with(graph, **{_NEWER: _LATER})]
     alone = _adopted(_merge(tmp_path / "a", graph))
     with caplog.at_level(logging.INFO):
         merged = _merge(tmp_path / "m", *(pair if first else pair[::-1]))
@@ -248,7 +269,7 @@ def test_ten_names_are_all_listed(
 def test_the_first_record_by_id_is_named(
     graph: _Graph, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    newer = _with(graph, **{_URL: _LATER})
+    newer = _with(graph, **{_NEWER: _LATER})
     (record,) = [e for e in newer if '"kind": "run"' in e.get("statement", "")]
     second = {**record, "spdxId": record["spdxId"] + "-2"}
     with caplog.at_level(logging.INFO):
@@ -260,7 +281,7 @@ def test_the_first_record_by_id_is_named(
 def test_a_merged_document_merges_again_with_no_line(
     graph: _Graph, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    merged = _merge(tmp_path / "a", _with(graph, **{_URL: _LATER}))
+    merged = _merge(tmp_path / "a", _with(graph, **{_NEWER: _LATER}))
     caplog.clear()
     with caplog.at_level(logging.INFO):
         again = _merge(tmp_path / "b", json.loads(merged)["@graph"])
@@ -308,7 +329,7 @@ def test_validate_says_nothing_of_it(
     graph: _Graph, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """``loom fragment validate`` reads no run record."""
-    folder = _write(tmp_path / "m", _with(graph, **{_URL: _LATER}))
+    folder = _write(tmp_path / "m", _with(graph, **{_NEWER: _LATER}))
     with caplog.at_level(logging.INFO):
         warn_unread_claims(folder / "0.json")
     assert not caplog.records

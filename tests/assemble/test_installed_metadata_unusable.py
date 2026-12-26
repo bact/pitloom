@@ -42,8 +42,8 @@ Version: 1.0
 License-Expression: MIT
 """
 _REFUSED = "could not be opened"
-_NO_VERSION = "without a version"
-_VERSION_ONLY = "without a licence and authors from it"
+_NO_VERSION = "without a version, licence or authors from it"
+_VERSION_ONLY = "without a licence or authors from it"
 
 
 def _install(site: Path, content: bytes | None, info: str) -> Path:
@@ -94,6 +94,7 @@ _FILES: dict[str, tuple[bytes | None, int | None, str | None]] = {
     "bad-disk": (_WHOLE, errno.EIO, _REFUSED),
     "missing": (None, None, "no such file"),
     "empty": (b"", None, METADATA_NO_NAME),
+    "blank-lines": (b"\n\n", None, None),
     "no-name": (_WHOLE.replace(b"Name: Loom.Dep", b"Summary: x"), None, None),
     "no-version": (_WHOLE.replace(b"Version: 1.0", b"Summary: x"), None, None),
     "blank-version": (_WHOLE.replace(b"Version: 1.0", b"Version: "), None, None),
@@ -127,8 +128,11 @@ def test_a_dependency_is_kept_and_what_it_lacks_is_said(
     pinned = "==" in dependency
     known = pinned or case in ("whole", "no-name")
     assert found.get("software_packageVersion") == ("1.0" if known else None)
+    # Its one line is that it has no headers, of another code.
+    assert len(caplog.records) == (case == "blank-lines" or why is not None)
     lacks = _VERSION_ONLY if pinned else _NO_VERSION
-    assert coded(caplog) == (
+    said = [one for one in coded(caplog) if one[0] != "text-malformed/no-headers"]
+    assert said == (
         []
         if why is None
         else [

@@ -84,7 +84,8 @@ def _assert_read(
             "Asserter: sbom-tool | Method: synthesized | Basis: inferred"
             f" | Rule: {rule} | Value: {value}",
         )
-    assert (None if root.concluded is None else tuple(root.concluded)) == expected
+    found = root.concluded
+    assert (None if found is None else (found.value, found.entry)) == expected
     # a file of several texts names a licence that is not the one stated
     several = name == "Apache-2.0" and concluded is None
     assert (root.record is not None) == (file is not None or several)

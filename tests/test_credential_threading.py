@@ -52,6 +52,7 @@ from pitloom.core.config import PitloomConfig
 from pitloom.core.config_cascade import ConfigOverrides
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.project import ProjectMetadata
+from pitloom.extract.env import Environment
 from pitloom.id_registry import IdRegistry
 from pitloom.messages import code_of
 from tests._author_routes import hook_sbom, write_wheel
@@ -199,7 +200,8 @@ def _stub_env(monkeypatch: pytest.MonkeyPatch) -> None:
     ``pipdeptree`` and the installed packages cannot be made to say."""
     env = ProjectMetadata(name="envproj", version="1", urls={"Homepage": HOME})
     monkeypatch.setattr(
-        "pitloom.assemble._generators_env.read_environment", lambda: (env, [], "")
+        "pitloom.assemble._generators_env.read_environment",
+        lambda: Environment(env, [], ""),
     )
 
 

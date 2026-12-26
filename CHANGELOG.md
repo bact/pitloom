@@ -84,8 +84,8 @@ and this project adheres to
   and a page for each term, at `provenance/` ([#926])
 - A licence file that gave no licence and a stated value passed over leave a source
   outcome; a dependency's file read, only if it stops a conclusion ([#932])
-- The SBOM of a wheel or sdist file, local or from PyPI, holds the file's SHA-256,
-  a second `verifiedUsing` hash with `verified_using` claims ([#937])
+- The SBOM of a wheel or sdist file, local or from PyPI, holds the file's SHA-256
+  in `verifiedUsing` (a wheel's second hash), with `verified_using` claims ([#937])
 - `embed-wheel --sbom` warns when the SBOM states a SHA-256 of the wheel file,
   which the embed changes ([#937])
 - The SBOM of a yanked PyPI file says so and why in `software_sourceInfo`, with a
@@ -305,8 +305,8 @@ and this project adheres to
   candidate ([#887])
 - The id of a provenance annotation says its kind: `Annotation-fields-1`,
   `Annotation-run-1` (was `Annotation-1`, `RunRecord-1`) ([#890])
-- Each hash the `loom` SDK measures has a `verified_using` entry; a stated dataset
-  size over 2^53-1 has a `byte_size` one, `Basis: not-measured` ([#891])
+- Each hash the `loom` SDK measures has a `verified_using` entry, each dataset size
+  a `byte_size` one; a stated size over 2^53-1 is `Basis: not-measured` ([#891])
 - Metadata and a licence file that state licences that differ: one `WARNING:` per
   package, `[license-conflict/license-file]`, for dependencies too ([#896])
 - A declared dependency's version from a lock that a library caller describes in
@@ -321,8 +321,8 @@ and this project adheres to
   names one; none concluded, `[license-ambiguous/custom-text]` ([#910])
 - The text of the file `license.file` names is declared beside any licence file, and
   the file has its line whatever its name, in an sdist too ([#910])
-- A licence file that is a Git LFS pointer is said, `[license-lfs-pointer]`
-  ([#910])
+- A licence file that is a Git LFS pointer is said, `[license-lfs-pointer]`: a
+  `WARNING:` for the project's own, else an `INFO:` ([#910], [#939])
 - `LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files, not
   only `LICENSE`, `COPYING` with `.txt`, `.rst`, `.md`; at most 32 per package.
   One of another licence (`FONT-LICENSE.txt`) leaves none concluded ([#910])
@@ -333,6 +333,8 @@ and this project adheres to
 - The licences of a project or dependency are claims in one provenance field,
   `license`, on the package; none on the licence element, no `license_concluded`
   ([#918])
+- The SBOM no longer says by which rule a licence file was read, nor a licence
+  expression as written where only its case or order changed ([#918])
 - The licence of a model, a dataset or a source file is a claim on it, and a
   copyright text one for each licence file, of a dependency too ([#923])
 - A model's or dataset's licence that a library caller gives is declared, not
@@ -343,6 +345,17 @@ and this project adheres to
   an expression, by its place as written, not in the whole value ([#935])
 - `dependsOn`, `hasOptionalDependency` and `hasInput` are always
   `LifecycleScopedRelationship`; a merge joins one of an older SBOM ([#936])
+- `[license-ambiguous/several-texts]` is a `WARNING:` when the project or model
+  has no concluded licence ([#939])
+- `[license-conflict]` names the expression and the classifiers when these name
+  another licence; the build hook also says it when the two agree ([#939])
+- Two licence files that differ from each other and not from the metadata: one
+  `WARNING:` per package, `[license-conflict/license-file]`; none for the
+  LGPL's `COPYING.LESSER` beside `COPYING` ([#939])
+- No `[license-expression-invalid/resolved]` line for the licence that a `License ::`
+  classifier names ([#939])
+- A run record says once how the package URLs and Hub model pages of an SBOM are
+  composed; a Hub model always has an `hf.model_id` claim ([#945])
 
 ### Fixed
 
@@ -486,9 +499,11 @@ and this project adheres to
 - A merge keeps what the later of two packages of one id `contains` ([#931])
 - A merge keeps two versions of a package under one id apart when their digests
   differ, whatever a third SBOM lists ([#931])
-- One byte that is not UTF-8 in an installed dependency's `METADATA` or `RECORD`
-  no longer ends the run; `METADATA`, also a wheel's or an sdist's, is read with
-  U+FFFD and a `WARNING:` ([#933])
+- One byte that is not UTF-8 in an installed dependency's `METADATA` or `RECORD`,
+  or either damaged in a ZIP, no longer ends the run; `METADATA`, also a wheel's
+  or an sdist's, is read with U+FFFD and a `WARNING:` ([#933])
+- A damaged row in an installed dependency's `RECORD` no longer ends the run; one
+  that hides a licence file gives a `WARNING:`, `[text-malformed/record]` ([#933])
 - Core Metadata behind a UTF-8 byte-order mark is read; text without any header
   gives a `WARNING:`, `[text-malformed/no-headers]` ([#933])
 - `loom env` says which installed package pipdeptree passed over, and records it;
@@ -503,6 +518,23 @@ and this project adheres to
   no longer `not-combined` ([#935])
 - A merge keeps apart two dependencies, base models or licences that share one
   id but not their ends, or two relationship types; they became one ([#936])
+- A licence file that is a link to nothing has a `[file-unreadable]`
+  `WARNING:` and a source outcome, in a project, an sdist, a wheel or a
+  dependency ([#939])
+- A `LICENSE` of a `.zip` sdist that is a symbolic link is read as the member it
+  leads to; the name of its target is no longer declared ([#939])
+- A dependency imported from a ZIP archive that holds a licence file no longer
+  stops the SBOM; the file has a `[file-unreadable]` `WARNING:` ([#939])
+- A merge keeps apart two licences of one id; a package got the licence of
+  another SBOM ([#941])
+- A mistyped path such as `weights/x.gguf` is refused when the Hugging Face Hub
+  gives no usable answer, no longer written as a Hub model of that name ([#950])
+- HTTP 401 and 403 are `[access-denied]` (`<route>.access-denied` in the library),
+  no longer `[download-network-failed]` ([#950])
+- A project whose file could not be read gets no package hash (it was over the
+  other files), a source outcome for the file and a document id of its own ([#950])
+- A Hub API answer that could not be read leaves a source outcome ([#950])
+- A Hub file's redirect to its own storage is no longer said (`[url-moved]`) ([#950])
 - A named file or folder that is refused, a Hatchling project's `src` too, is
   `[file-unreadable]` or `[dir-unlistable]`, not an errno ([#000])
 - An installed dependency with a file or folder that is refused no longer stops
@@ -656,6 +688,10 @@ and this project adheres to
 [#935]: https://github.com/bact/pitloom/pull/935
 [#936]: https://github.com/bact/pitloom/pull/936
 [#937]: https://github.com/bact/pitloom/pull/937
+[#939]: https://github.com/bact/pitloom/pull/939
+[#941]: https://github.com/bact/pitloom/pull/941
+[#945]: https://github.com/bact/pitloom/pull/945
+[#950]: https://github.com/bact/pitloom/pull/950
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

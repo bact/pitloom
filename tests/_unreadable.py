@@ -193,4 +193,5 @@ def refused(
             patch.setattr(os, name, listing)
         for name in ("stat", "lstat"):
             patch.setattr(os, name, _guard(getattr(os, name), itself=unseen))
+        patch.setattr(Path, "stat", _guard(Path.stat, itself=unseen))
         yield
