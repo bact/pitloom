@@ -430,10 +430,9 @@ def read_named_member(sdist_path: Path, file: str) -> bytes | Unread | None:
         if name in failed:
             return failed[name]
         member = next(iter(linked), name)
-        if member not in entries:
-            return None
+        opener = entries.get(member, lambda: None)
         keep = functools.partial(_read_capped, cap=LICENSE_FILE_CAP)
-        read = _read_member(entries[member], keep, sdist_path)
+        read = _read_member(opener, keep, sdist_path)
     if read is None:
         return None
     content, _ = read
