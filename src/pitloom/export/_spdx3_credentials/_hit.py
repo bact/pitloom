@@ -15,7 +15,11 @@ from typing import TYPE_CHECKING, Final
 
 from pitloom.core.unkept_params import shown_masked
 from pitloom.core.untrusted_text import unescape_display_controls_any
-from pitloom.core.url_masking import TOKEN_RE, find_url_credentials
+from pitloom.core.url_masking import (
+    TOKEN_RE,
+    find_url_credentials,
+    without_url_spaces,
+)
 from pitloom.messages import cut_name
 
 if TYPE_CHECKING:
@@ -78,7 +82,7 @@ def hit_alone(value: str, weak: bool, reading: Reading) -> str:
     """The first URL or access token of *value* that holds a credential of
     that strength, masked and cut, with nothing around it: what a line shows
     of text whose neighbours may be secrets too; else :data:`_UNSHOWN`."""
-    for word in _DELIMITER_RE.split(value):
+    for word in _DELIMITER_RE.split(without_url_spaces(value)):
         url = _candidate(word)
         if not url:
             continue
