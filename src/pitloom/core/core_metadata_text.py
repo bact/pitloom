@@ -208,7 +208,7 @@ def _rows(text: str) -> tuple[list[list[str]], bool]:
     quote never closed, or closed late, takes the rows after it in, up to the field
     limit of :mod:`csv` or the end, and its own path is not known."""
     lines = text.splitlines()
-    reader = csv.reader(lines, strict=True)
+    reader = csv.reader((f"{line}\n" for line in lines), strict=True)
     rows: list[list[str]] = []
     lost = False
     while True:
@@ -263,7 +263,7 @@ def _files_by_row(dist: Distribution) -> tuple[list[PackagePath], bool]:
         path.dist = dist
         if _is_there(path.locate()):
             found.append(path)
-        elif REPLACEMENT in row[0]:
+        elif REPLACEMENT in row[0] or "\n" in row[0]:
             unread.append(path)
         if len(row) > _COLUMNS:  # where its path ends is not known
             unread.append(path)
@@ -288,7 +288,7 @@ def installed_files(dist: Distribution) -> tuple[list[PackagePath], bool]:
         if partial:
             return found, True
     record = _record(dist) or ""
-    if '"' in record and _rows(record)[1]:
+    if '"' in record and _files_by_row(dist)[1]:
         return found, True
     # A RECORD lists its own .dist-info: one in UTF-16 decodes, with NULs.
     return found, not _names_dist_info(found) and "\0" in record
