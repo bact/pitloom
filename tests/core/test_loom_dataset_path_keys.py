@@ -204,12 +204,14 @@ def test_package_lookup_is_gated_by_its_digest(
     (package,) = _of(graph, "dataset_DatasetPackage")
     assert (package["spdxId"] == _PIN) is hit
     hashless = ["data/t.txt matched a pin without SHA-256; content not checked"]
-    assert _infos(caplog) == (hashless if pinned is None else [])
+    untracked = ["package data/t.txt not found; minting a new spdxId"]
+    expected = untracked if pinned == "absent" else []
+    assert _infos(caplog) == (hashless if pinned is None else expected)
     assert package["name"] == "./data/t.txt"
     missed = [w for w in _warnings(caplog) if "dataset package" in w]
-    assert len(missed) == int(not hit)
-    if needle is not None:
-        assert needle in missed[0]
+    assert len(missed) == int(not hit and pinned != "absent")
+    if missed:
+        assert needle is not None and needle in missed[0]
         assert missed[0].startswith("ID registry: dataset package data/t.txt")
 
 
