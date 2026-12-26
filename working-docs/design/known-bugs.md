@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-03
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -64,11 +64,11 @@ lists its open entries first, ranked as described under
 | [ID registry and identity](known-bugs/id-registry-and-identity.md) | - | 1 | - | - | 27 | 1 | 29 | 18 |
 | [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 2 | 30 | - | 32 | 20 |
 | [Remote sources, Git LFS and datasets](known-bugs/remote-sources-lfs-and-datasets.md) | - | - | - | - | 26 | - | 26 | 12 |
-| [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 8 | 29 | - | 41 | 18 |
+| [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 8 | 28 | - | 40 | 18 |
 | [Merging SBOMs](known-bugs/fragment-merges.md) | - | - | - | - | 6 | - | 6 | - |
-| [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 24 | 2 | 32 | 9 |
+| [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 22 | 2 | 30 | 9 |
 | [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 10 | - | 12 | 12 |
-| **Total** | **-** | **1** | **8** | **53** | **171** | **3** | **236** | **138** |
+| **Total** | **-** | **1** | **8** | **53** | **168** | **3** | **233** | **138** |
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.
