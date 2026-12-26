@@ -257,6 +257,7 @@ def test_the_tool_tells_kinds_of_no_rule(
     assert tool("", "INFO: never seen", "--base", "v", "--out", out, "--trace") == 1
     assert capsys.readouterr().out == f"PR=7 RUNS=1 RUN=one/full KIND={kind}\n"
     first = (tmp_path / "out" / "report.md").read_bytes()
+    assert (tmp_path / "out" / "unshown.txt").is_file()
     said = json.loads((tmp_path / "out" / "kinds.jsonl").read_bytes())
     assert said == {"kind": kind, "pull": 7, "count": 1, "lost": 0}
     # Not empty: refused, but for --again, which runs nothing.

@@ -95,8 +95,10 @@ def test_both_forms_of_an_entry_are_one_fact(rs: SimpleNamespace) -> None:
 
 def test_each_part_is_read(rs: SimpleNamespace) -> None:
     hashes = {"type": "Hash", "algorithm": "sha256", "hashValue": "ab"}
+    agrees = [{"source": "g", "container": "w"}, {"source": "h"}]
+    entry = {"source": "f", "container": "w", "agrees": agrees}
     fields: dict[str, Any] = {
-        "field": {"x": [{"source": "f", "container": "w"}, {"value": "1"}], "y": "s"},
+        "field": {"x": [entry, {"value": "1"}], "y": "s"},
         "stand_in": {"name": {"source": "tool"}},
         "source_outcome": [{"outcome": "failed"}],
     }
@@ -135,7 +137,12 @@ def test_each_part_is_read(rs: SimpleNamespace) -> None:
         '{"outcome": "failed"}',
     ]
     assert facts[f"comment-line {demo} n"] == ["Note: z"]
-    assert facts[f"provenance {demo} x"] == ["(no source)", "f in w"]
+    assert facts[f"provenance {demo} x"] == [
+        "(no source)",
+        "f in w",
+        "g in w",
+        "h",
+    ]
     assert facts[f"provenance {demo} y"] == ["s"]
     assert facts[f"stand-in {demo} name"] == ["tool"]
     assert facts[f"conflict {demo} author"] == ["a", "b"]

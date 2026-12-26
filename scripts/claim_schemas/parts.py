@@ -79,6 +79,16 @@ def word(wrong: Iterable[str] = ()) -> Schema:
     return schema
 
 
+def default_of(allowed: Collection[str], words: Iterable[str]) -> Schema:
+    """A run record's default (``$defs``, ``default``) of a field whose
+    ``applies_to`` may name only *allowed* of the known *words*."""
+    items = word(without(words, allowed))
+    return {
+        "$ref": "#/$defs/default",
+        "properties": {"applies_to": {"items": items}},
+    }
+
+
 def known(**values: Sequence[str]) -> Schema:
     """Each key of *values* the object has holds one of those values: a
     condition that is false of a word registered later."""

@@ -45,6 +45,8 @@ runs = _runs
 _Graph = list[Any]
 _CODE = "fragment-conflict/run-record"
 _KINDS = ("software_File", "ai_AIPackage")
+#: Those of this wheel's SBOMs that a default stands for: the main package too.
+_SCOPED = (*_KINDS, "software_Package")
 _VU = "Metadata provenance/2: verified_using: "
 
 
@@ -96,9 +98,11 @@ def test_two_runs_that_differ_reach_no_element_both_wrote(
         entries = {i: _vu_entry(merged, i) for i in hashed}
         assert {i: e and e["value"] for i, e in entries.items()} == hashed
         assert _lines(caplog) == [
-            f"Merge: ELEMENT={min(both)}: one of {len(both)} element(s) in the "
+            # The files, the models and the main package, which holds a purl.
+            f"Merge: ELEMENT={min(both)}: one of {len(both) + 1} element(s) in the "
             "scopes of run records that differ, or taken out of a scope by an "
-            "earlier merge; now in no scope, any hash has an entry of its own"
+            "earlier merge; now in no scope, any value a default stood for has an "
+            "entry of its own"
         ]
         says.append(
             (
@@ -113,9 +117,7 @@ def test_two_runs_that_differ_reach_no_element_both_wrote(
     "edit",
     [
         lambda s: s["setting"].update(provenance_detail="full"),
-        lambda s: s["default"]["verified_using"].update(
-            applies_to=["file", "model", "package"]
-        ),
+        lambda s: s["default"]["verified_using"].update(applies_to=["file"]),
         lambda s: s.update(asked={"target": "https://example.org/demo"}),
         lambda s: s["scope"].update(element=["https://example.org/doc#File-9"]),
     ],
@@ -153,7 +155,7 @@ def test_an_element_only_one_of_two_runs_wrote_stays_in_its_scope(
     ]
     merged = _merge(tmp_path / "m", a=runs["safe"], b=less)
     assert alone in _reached(merged) and _vu_entry(merged, alone) is None
-    shared = {e["spdxId"] for e in merged if e.get("type") in _KINDS} - {alone}
+    shared = {e["spdxId"] for e in merged if e.get("type") in _SCOPED} - {alone}
     assert shared and not shared & _reached(merged)
     (line,) = _lines(caplog)
     assert f"ELEMENT={min(shared)}: one of {len(shared)} element(s)" in line
@@ -181,7 +183,7 @@ def test_two_records_of_one_fragment_that_overlap(
     assert len(_records(merged)) == 3 + folded  # with the merge's own
     assert not set(_hashed(merged)) & _reached(merged)
     (line,) = _lines(caplog)
-    kinds = [e for e in merged if e.get("type") in _KINDS]
+    kinds = [e for e in merged if e.get("type") in _SCOPED]
     assert f"one of {len(kinds)} element(s)" in line
 
 
@@ -200,7 +202,7 @@ def test_a_touched_element_of_two_records_is_written_of_once(
     ]
     assert entries == [_hashed(runs["safe"])[target]]
     rest = [
-        e for e in merged if e.get("type") in _KINDS and "othertool" not in e["spdxId"]
+        e for e in merged if e.get("type") in _SCOPED and "othertool" not in e["spdxId"]
     ]
     (line,) = _lines(caplog)
     assert f"one of {len(rest) - 1} element(s)" in line
@@ -318,7 +320,8 @@ def test_an_element_taken_out_before_is_said_when_a_record_reaches_it_again(
     caplog.set_level(logging.INFO)
     again = _merge(tmp_path / "again", a=merged, b=runs["safe"])
     (line,) = _lines(caplog)
-    assert f"ELEMENT={min(_hashed(again))}: one of {len(_hashed(again))} " in line
+    # The hashed files and models, and the main package's purl.
+    assert f"ELEMENT={min(_hashed(again))}: one of {len(_hashed(again)) + 1} " in line
 
 
 def _stated(graph: _Graph, asserter: str = "sbom-tool") -> _Graph:
