@@ -18,11 +18,12 @@ from typing import Any
 
 from pitloom.core import claim as cm
 from pitloom.core.internal_error import reraise_internal
+from pitloom.extract._json_io import said_json_failure
 from pitloom.extract._model_sidecars import CONFIG_USE
 from pitloom.extract.remote._hub_files import HUB_JSON_CAP, FileKind, HubFiles
 from pitloom.messages import emit
 from pitloom.messages.files import warn_file_unreadable
-from pitloom.messages.text import JSON_MALFORMED, NOT_JSON_LINE, NOT_OBJECT_LINE
+from pitloom.messages.text import JSON_MALFORMED
 
 log = logging.getLogger(__name__)
 
@@ -56,14 +57,13 @@ def load_hub_config(
             log,
             JSON_MALFORMED,
             logging.WARNING,
-            line=NOT_JSON_LINE,
-            failure=exc,
+            failure=said_json_failure(exc),
             **said,
         )
     else:
         if isinstance(data, dict):
             return data
-        emit(log, JSON_MALFORMED, logging.WARNING, line=NOT_OBJECT_LINE, **said)
+        emit(log, JSON_MALFORMED, logging.WARNING, **said)
     hub.outcomes.keep_malformed(
         ("model", model_id), cm.SourceRef(label=filename, kind=cm.KIND_REPOSITORY)
     )

@@ -72,6 +72,7 @@ from pitloom.core.path_confine import OutsideRootError
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.run_settings import SETTING_READER_MODEL_LIMIT, setting_reason
 from pitloom.extract._beside import LeftFolderError, open_regular, shown_beside
+from pitloom.extract._json_io import said_json_failure
 from pitloom.extract._model_directory_walk import (
     DANGLING,
     LFS_POINTER,
@@ -296,18 +297,6 @@ def _opened(
         return Problem(cm.OUTCOME_FAILED, cm.REASON_FILE_UNREADABLE)
 
 
-def _said(exc: Exception) -> Exception:
-    """*exc*, a failure to parse, as its line says it: the two whose text
-    is the interpreter's own advice (a nesting over its recursion limit;
-    an integer over its digit limit, the one :class:`ValueError` a parse
-    raises that is no decoding error) in Pitloom's words."""
-    if isinstance(exc, RecursionError):
-        return ValueError("arrays and objects nested too deeply")
-    if isinstance(exc, (json.JSONDecodeError, UnicodeDecodeError)):
-        return exc
-    return ValueError("an integer of too many digits")
-
-
 def _malformed() -> SidecarRead:
     """What a sidecar that is not the JSON its read needs gives."""
     return SidecarRead(problem=Problem(cm.OUTCOME_FAILED, REASON_SOURCE_MALFORMED))
@@ -357,7 +346,7 @@ def _parsed(raw: bytes, name: str, shown: str) -> SidecarRead:
             logging.WARNING,
             file=shown,
             use=use,
-            failure=_said(exc),
+            failure=said_json_failure(exc),
         )
         return _malformed()
     if not isinstance(data, dict):

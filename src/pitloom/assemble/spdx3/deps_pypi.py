@@ -20,6 +20,7 @@ from packaging.utils import canonicalize_name
 from pitloom.assemble.spdx3.deps_originator import dependency_licence_origin
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.locked_hash import HashCandidate
+from pitloom.core.models import is_pypi_name
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.extract._core_metadata import license_cascade
 from pitloom.extract._core_metadata_license import header_licences, stated_at
@@ -195,11 +196,13 @@ def _prefetch_pypi_release_infos(
     ``version == "unknown"`` is normalised to ``None`` here, matching
     :func:`_fetch_pypi_release_info`'s own "no pin -> latest release"
     semantics -- so two dependencies that both have an unresolved version
-    share a single fetch instead of one per occurrence.
+    share a single fetch instead of one per occurrence. A name no PyPI
+    project can have (a declaration that does not read) is not asked for.
     """
     canon_keys: set[tuple[str, str | None]] = {
         (str(canonicalize_name(name)), version if version != UNKNOWN_VERSION else None)
         for name, version in name_versions
+        if is_pypi_name(name)
     }
     if not canon_keys:
         return {}

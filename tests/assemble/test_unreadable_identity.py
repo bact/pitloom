@@ -26,7 +26,7 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
-from pitloom.assemble.spdx3 import deps
+from pitloom.assemble.spdx3 import deps_pypi
 
 _LOST = "\ufffd"
 
@@ -70,11 +70,10 @@ def test_a_dependency_whose_name_cannot_be_read_has_no_purl(
     whose name reads, though its specifier does not, keeps its PURL."""
     asked: list[str] = []
 
-    def spy(name: str, *_args: object, **_options: object) -> set[str]:
+    def fetch(name: str, _version: str | None) -> None:
         asked.append(name)
-        return set()
 
-    monkeypatch.setattr(deps, "_enrich_from_pypi", spy)
+    monkeypatch.setattr(deps_pypi, "_fetch_pypi_release_info", fetch)
     wheel = _wheel(
         tmp_path,
         "Name: demo\nVersion: 1.0\n"

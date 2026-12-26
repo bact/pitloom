@@ -26,6 +26,8 @@ from pitloom.extract.remote._hub_files import HUB_JSON_CAP, FileKind, HubFiles
 from pitloom.extract.remote._hub_outcomes import FileOutcomes
 from pitloom.logging_config import CODE_ATTR
 
+_NOT_JSON = "not valid JSON for the model config; "
+
 
 def _hub(path: Path | None) -> Any:
     """A :class:`HubFiles` whose every read gives *path*."""
@@ -77,11 +79,12 @@ def test_load_hub_config_without_revision_says_nothing_itself(
     ("content", "said"),
     [
         (None, None),
-        (b"{not json", "not valid JSON for the model config; "),
-        (b"[" * 100_000, "not valid JSON for the model config; "),
+        (b"{not json", _NOT_JSON),
+        (b"[" * 100_000, f"{_NOT_JSON}arrays and objects nested too deeply"),
+        (b"[" + b"9" * 5000 + b"]", f"{_NOT_JSON}an integer of too many digits"),
         (b"[1, 2]", "not a JSON object for the model config"),
     ],
-    ids=["absent", "not-json", "too-deep", "not-an-object"],
+    ids=["absent", "not-json", "too-deep", "too-long", "not-an-object"],
 )
 def test_load_hub_config_without_an_object_returns_none(
     tmp_path: Path,
