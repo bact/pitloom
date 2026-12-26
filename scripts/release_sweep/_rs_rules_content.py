@@ -16,7 +16,27 @@ __all__ = ["CONTENT"]
 PROJECT = "Projects and dependencies"
 LICENCE = "Licences"
 
+#: The runs with a licence file or value that names no licence.
+OUTCOME_RUNS = (
+    "cli-licence-*",
+    "p-env/*",
+    "p-locks-pylock-abi3audit-*",
+    "p-locks-pylock-pdfly-*",
+    "p-sdist-setuptools-flake8-*",
+    "p-sdist-setuptools-sniffio-*",
+)
+
 CONTENT: tuple[Rule, ...] = (
+    Rule(
+        LICENCE,
+        "A licence file that gave no licence, and a stated value passed over, "
+        "leave a source outcome (in the runs of pdfly, a skipped lock entry too, "
+        "#721)",
+        (932,),
+        "a stated value passed over leave a source outcome",
+        ("outcome Package added",),
+        runs=OUTCOME_RUNS,
+    ),
     Rule(
         PROJECT,
         "No entry for the readme, keywords and Python requirement",
@@ -161,6 +181,19 @@ CONTENT: tuple[Rule, ...] = (
         ("relationship Package dependsOn Package changed",),
         instead="the two said the same",
         runs=("p-env/*",),
+        was=("* ; *",),
+    ),
+    Rule(
+        PROJECT,
+        "An optional dependency's relationship, and one of `loom env`, is a "
+        "`LifecycleScopedRelationship`",
+        (936,),
+        "are always `LifecycleScopedRelationship`",
+        (
+            "relationship Package hasOptionalDependency Package changed",
+            "relationship Package dependsOn Package changed",
+        ),
+        instead="the relationship is the same, of the more precise class",
     ),
     Rule(
         LICENCE,
@@ -168,62 +201,73 @@ CONTENT: tuple[Rule, ...] = (
         "a concluded licence",
         (846, 864),
         "Each dependency gets a concluded licence by the same rules",
-        (
-            "relationship Package hasConcludedLicense LicenseExpression added",
-            "provenance Package license_concluded added",
-            "provenance Package hasDeclaredLicense LicenseExpression license *",
-            "statement Package hasDeclaredLicense LicenseExpression fields gone",
-        ),
-        instead="a dependency's licence that a classifier names is not detected "
-        "from its licence file, so has no detection entry",
+        ("relationship Package hasConcludedLicense LicenseExpression added",),
     ),
     Rule(
         LICENCE,
-        "The entry of a licence concluded names the rule that concluded it "
-        "(`sole-statement`, `statements-agree`), not the licence file, and "
-        "a licence read from a file has no `Rule`",
-        (846, 864),
-        "",
+        "A licence claim does not say by which rule a licence file was read, nor "
+        "the value as written if only its case or order changed",
+        (918,),
+        "no longer says by which rule a licence file was read",
         (
-            "provenance LicenseExpression license changed",
-            "provenance Package license_concluded changed",
-            "entry LicenseExpression license:* *",
-            "entry Package license:rule gone",
+            "provenance LicenseExpression license gone",
+            "provenance Package license_concluded gone",
         ),
-        lost="which file a project's concluded licence was read from, by which "
-        "rule and LicenseID version, where the metadata states a licence too",
-        lost_in=("* Package license_concluded changed",),
-        instead="a licence read from a file is no longer said to be of the rule "
-        "`single-text`; the entry of a licence read from a wheel's own metadata says "
-        "`wheel`, not the file name, and that of numpydoc the metadata it is now "
-        "read from",
+        lost="by which rule a licence file was read (`single-text`, "
+        "`text-variant`, `stated-in-file`, `stated-twin`: 95 runs); a licence "
+        "expression as written, where only case or order changed (`cc-by-4.0`, "
+        "`MPL-2.0 AND MIT`: 32 runs; the claim has `change: form`); the step "
+        "`trailing_name` of a name read (`MIT License (MIT)`: 8 runs; asked); the text "
+        "in a dependency's `License` field, and in its claim the file that has "
+        "it (pip-api, pyshacl, fickling, html5rdf: 2 runs). Of the other runs "
+        "counted here the same entries moved to the package",
+    ),
+    Rule(
+        LICENCE,
+        "The licences of a project or dependency are claims in one field, "
+        "`license`, on the package (the concluded one names its rule); none on the "
+        "licence element, no `license_concluded`",
+        (846, 864, 918),
+        "are claims in one provenance field, `license`, on the package",
+        (
+            "provenance Package license added",
+            "provenance Package license changed",
+            "provenance * hasDeclaredLicense LicenseExpression license gone",
+            "provenance SimpleLicensingText license gone",
+            "statement * hasDeclaredLicense LicenseExpression fields gone",
+            "statement LicenseExpression fields gone",
+            "statement SimpleLicensingText fields gone",
+        ),
+        instead="the claims on the package (of a model or dataset, on it) name the "
+        "other sources, a file that agrees too; the file `license.file` names is "
+        "told by that key of `pyproject.toml`",
+    ),
+    Rule(
+        LICENCE,
+        "The licence of a model, a dataset or a source file is a claim on it, at "
+        "each level of detail; a copyright text has one for each licence file",
+        (923,),
+        "The licence of a model, a dataset or a source file is a claim on it",
+        (
+            "provenance AIPackage license *",
+            "provenance DatasetPackage license *",
+            "provenance File license added",
+            "provenance Package copyright_text *",
+        ),
+        instead="the source is the card's file in its repository, not `Hugging Face "
+        "Hub`, and names the sdist a licence file is in",
     ),
     Rule(
         LICENCE,
         "None concluded where the project's statements disagree: all are declared",
         (846,),
         "unless they disagree: then all are declared, with a conflict",
-        (
-            "relationship Package hasConcludedLicense LicenseExpression gone",
-            "provenance Package license_concluded gone",
-        ),
+        ("relationship Package hasConcludedLicense LicenseExpression gone",),
         lost="the licence concluded from the licence file of a project whose "
         "metadata states another (it is declared now)",
-        lost_in=("relationship *", "* license_concluded gone"),
         runs=(
             "cli-licence-conflict/*",
             "cli-licence-family/*",
-        ),
-    ),
-    Rule(
-        LICENCE,
-        "A project's declared licence has an entry for each source, and "
-        "says how one of two setup files was chosen (`source-order`)",
-        (846, 863, 910),
-        "A project declares the licence of its metadata",
-        (
-            "provenance Package license added",
-            "entry Package license:* added",
         ),
     ),
     Rule(
@@ -249,7 +293,6 @@ CONTENT: tuple[Rule, ...] = (
             "element LicenseExpression *",
             "element SimpleLicensingText *",
             "relationship Package hasDeclaredLicense LicenseExpression *",
-            "entry SimpleLicensingText license:package changed",
         ),
         lost="the words `Expat license`, `PSFL`, `Public domain` of a "
         "dependency (an `INFO:` line says each), and `BSD` of nodeenv and "
@@ -261,7 +304,6 @@ CONTENT: tuple[Rule, ...] = (
             "element *",
             "relationship Package hasDeclaredLicense LicenseExpression gone",
         ),
-        instead="the entry of the text `BSD` names one of the packages that state it",
         runs=(
             "cli-licence-*",
             "p-env/*",
@@ -299,13 +341,11 @@ CONTENT: tuple[Rule, ...] = (
         "`LICENSE-MIT` and the like are read: a licence, "
         "`software_copyrightText` (was `NOASSERTION`), "
         "`[license-ambiguous/several-texts]`",
-        (910,),
+        (910, 939),
         "`LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files",
         (
             "property Package software_copyrightText changed",
-            "provenance Package copyright_text added",
             "property SpdxDocument profileConformance changed",
-            "message INFO [[]license-ambiguous/several-texts] added",
             "message WARNING [[]license-ambiguous/several-texts] added",
         ),
         instead="`NOASSERTION` gives way to the text",

@@ -19,8 +19,10 @@ project's own licence files).
 
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Iterable, Sequence
+from email import message_from_string
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import distribution as get_pkg_distribution
 from pathlib import Path
@@ -29,6 +31,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from pitloom.core._models_wheel_types import is_dist_info_path
 from pitloom.core.archive_member_names import normalize_member_name
 from pitloom.core.claim import KIND_PACKAGE_FILE, SourceRef
+from pitloom.core.core_metadata_text import distribution_metadata_text, installed_files
 from pitloom.core.path_confine import NotOnDiskError, is_inside
 from pitloom.core.stated_licence import LicenceFilesTried, StatedLicence
 from pitloom.extract._core_metadata import (
@@ -52,6 +55,7 @@ from pitloom.extract._license_root_read import read_alone
 from pitloom.extract._license_statement import NOT_READ, READ
 from pitloom.extract._license_words import tells_another_licence
 from pitloom.logging_config import details_wanted
+from pitloom.messages.text import warn_record_partial
 
 if TYPE_CHECKING:
     from pitloom.extract._extract_utils import CoreMetadata
@@ -63,6 +67,8 @@ __all__ = [
     "read_dist_info_file",
     "read_dist_info_text",
 ]
+
+log = logging.getLogger(__name__)
 
 #: Kinds of a Core Metadata licence that name no SPDX licence: the licence
 #: files may.
@@ -132,15 +138,22 @@ class InstalledFiles(NamedTuple):
     unread: dict[str, Unread]
 
 
-def installed_license_files(dist: Any, license_files: list[str]) -> InstalledFiles:
+def installed_license_files(
+    dist: Any, license_files: list[str], *, say_partial: str | None = None
+) -> InstalledFiles:
     """The licence files of the installed distribution *dist*, in order and
     once each: for each of *license_files* (its ``License-File`` values),
     ``<dist-info>/licenses/<value>``, else ``<dist-info>/<value>``; with
     none, the licence files at the ``<dist-info>`` root by name
     (:func:`~pitloom.extract._license_file_name.pick_license_names`). Only
-    entries of its ``RECORD`` count; none without a ``.dist-info``. A link
-    that leads to no file is said (:func:`_unread_links`)."""
-    by_entry = {str(f): f for f in dist.files or () if is_dist_info_path(str(f))}
+    entries of its ``RECORD`` count; none without a ``.dist-info``. When the
+    ``RECORD`` could not be read in full, a ``WARNING:`` says so of the package
+    *say_partial*, when one is given. A link that leads to no file is said
+    (:func:`_unread_links`)."""
+    listed, partial = installed_files(dist)
+    if partial and say_partial is not None:
+        warn_record_partial(log, package=say_partial)
+    by_entry = {str(f): f for f in listed if is_dist_info_path(str(f))}
     tops = sorted({entry.split("/", 1)[0] for entry in by_entry})
     if not tops:
         return InstalledFiles([], {})
@@ -215,7 +228,8 @@ def _unread_links(
     if not names:
         return {}
     own = [name for name in found if is_of_the_package(name)]
-    where, package = directory.name, dist.metadata["Name"]
+    metadata = message_from_string(distribution_metadata_text(dist).text)
+    where, package = directory.name, metadata["Name"]
     kept = within_files_cap(own, where, subject="DIR", package=package, links=names)
     return {
         path: say_unread(failures[name], path, str(directory / name))
@@ -398,7 +412,10 @@ def dist_licences(
     except PackageNotFoundError:
         return DistLicences()
     headers = pkg_meta.get_all("License-File") or []
-    installed, unread = installed_license_files(dist, headers)
+    # With License-File headers, the copyright reader says what is lost.
+    installed, unread = installed_license_files(
+        dist, headers, say_partial=None if headers else dist_name
+    )
     files = {_listed_as(str(p)): p for p in installed}
     if not (files or unread):
         return DistLicences()

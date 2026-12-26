@@ -99,8 +99,9 @@ the table of prefixes.
   `source-date-epoch-invalid`
 - [Project metadata](messages-metadata.md): `dynamic-field-needs-build`,
   `dynamic-field-unusable`, `installed-metadata-ambiguous`,
-  `installed-metadata-unusable`, `metadata-conflict`, `metadata-invalid`,
-  `metadata-invalid/kept`, `metadata-malformed`, `metadata-no-effect`,
+  `installed-metadata-unusable`, `installed-metadata-unusable/package`,
+  `metadata-conflict`, `metadata-invalid`, `metadata-invalid/kept`,
+  `metadata-malformed`, `metadata-no-effect`,
   `metadata-no-effect/caller-license`, `metadata-no-effect/empty`,
   `metadata-no-effect/no-license-named`, `metadata-no-effect/placeholder`,
   `project-name-missing`, `project-version-missing`
@@ -120,7 +121,8 @@ the table of prefixes.
   `over-cap/reader-field-limit`, `over-cap/reader-model-limit`,
   `over-cap/size-number-limit`
 - [Text and documents](messages-text.md): `card-malformed`, `json-malformed`,
-  `json-malformed/bom`, `text-malformed`, `text-malformed/registry`,
+  `json-malformed/bom`, `text-malformed`, `text-malformed/no-headers`,
+  `text-malformed/not-utf8`, `text-malformed/record`, `text-malformed/registry`,
   `text-unsafe`
 - [Lock files](messages-lock-files.md): `lock-entry-conflict`,
   `lock-entry-malformed`, `lock-entry-unsupported`, `lock-file-conflict`,
@@ -128,8 +130,8 @@ the table of prefixes.
 - [Dependencies](messages-dependencies.md): `dependency-name-ambiguous`,
   `dependency-pin-conflict`, `dependency-pin-conflict/marker`,
   `dependency-pin-conflict/placeholder`, `environment-unreadable`,
-  `extra-gate-ambiguous`, `extra-gate-unusable`, `requirement-invalid`,
-  `requirement-unusable`
+  `environment-unreadable/package`, `extra-gate-ambiguous`,
+  `extra-gate-unusable`, `requirement-invalid`, `requirement-unusable`
 - [PyPI](messages-pypi.md): `digest-invalid`, `file-ambiguous`,
   `pypi-response-invalid`, `pypi-url-invalid`, `pypi-url-unusable`,
   `release-file-not-found`, `release-file-not-found/compatible-wheel`,

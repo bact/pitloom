@@ -231,6 +231,20 @@ MODELS: tuple[Rule, ...] = (
     ),
     Rule(
         MERGE,
+        "A merge keeps apart two relationships of one id that are of other types "
+        "(or, of some types, ends)",
+        (936,),
+        "or two relationship types; they became one",
+        (
+            "message WARNING [[]fragment-id-conflict] gone",
+            "relationship AIPackage trainedOn File gone",
+        ),
+        instead="the dataset `contains` that file: 0.25.2 folded the two "
+        "relationships into one `trainedOn`",
+        runs=("cli-merge-old-*",),
+    ),
+    Rule(
+        MERGE,
         "A merge records each field two files state differently",
         (873,),
         "A merge records each field two files state differently",
@@ -247,7 +261,6 @@ MODELS: tuple[Rule, ...] = (
         "`loom merge` unifies a file with an earlier copy also by a digest",
         (
             "element DatasetPackage gone",
-            "relationship AIPackage trainedOn DatasetPackage changed",
             "relationship AIPackage trainedOn DatasetPackage gone",
             "statement DatasetPackage unification added",
             "statement-key DatasetPackage unification.*",
@@ -267,7 +280,7 @@ MODELS: tuple[Rule, ...] = (
         MERGE,
         "Each size the `loom` SDK measures of a dataset has a `byte_size` entry",
         (891,),
-        "",
+        "each dataset size a `byte_size` one",
         ("provenance DatasetPackage byte_size added",),
         runs=("cli-loom-*", "cli-merge-old-*", "loom-*"),
     ),

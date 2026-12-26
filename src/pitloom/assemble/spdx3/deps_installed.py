@@ -45,16 +45,24 @@ from pitloom.assemble.spdx3.provenance import (
     ProvenanceEncoder,
 )
 from pitloom.core import claim as cm
+from pitloom.core.core_metadata_text import (
+    REPLACEMENT,
+    distribution_metadata_text,
+    say_core_metadata,
+)
+from pitloom.core.internal_error import reraise_internal
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.models import build_pypi_purl
 from pitloom.core.pep508 import parse_requirement
+from pitloom.core.placeholder_words import stated_version
 from pitloom.core.provenance import (
     ProvenanceConfig,
 )
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.core.stated_licence import joined_tried
+from pitloom.core.wheel_dist_info import MEMBER_READ_ERRORS
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._core_metadata_license import (
     core_metadata_licences,
@@ -110,14 +118,33 @@ def get_pkg_metadata(dep_name: str) -> email.message.Message[str, str]:
     :attr:`importlib.metadata.Distribution.metadata` dedents every
     multi-line value, which also strips a licence text's own indent when
     it starts with a blank line (the Apache ``LICENSE``)."""
-    dist = distribution(dep_name)
-    text = (
-        dist.read_text("METADATA")
-        or dist.read_text("PKG-INFO")
-        or dist.read_text("")
-        or ""
-    )
-    return email.message_from_string(text)
+    read = distribution_metadata_text(distribution(dep_name))
+    say_core_metadata(log, read, package=dep_name)
+    return email.message_from_string(read.text)
+
+
+#: What reading an installed version raises for metadata that is damaged, or,
+#: on a later Python, that states none (``KeyError``).
+_VERSION_ERRORS: Final[tuple[type[Exception], ...]] = (KeyError, *MEMBER_READ_ERRORS)
+
+
+def _environment_version(dep_name: str) -> str | None:
+    """The version of the installed *dep_name*; ``None`` when it is not
+    installed, or its metadata states none or a placeholder."""
+    found: object
+    try:
+        found = get_package_version(dep_name)
+    except PackageNotFoundError:
+        return None
+    except _VERSION_ERRORS as exc:
+        reraise_internal(exc)
+        found = None
+    if found is None or REPLACEMENT in str(found):  # or behind a byte-order mark
+        # Not said here: get_pkg_metadata() reads the same file, and says it.
+        read = distribution_metadata_text(distribution(dep_name))
+        found = email.message_from_string(read.text).get("Version")
+    version = stated_version(found)
+    return version if isinstance(version, str) and version.strip() else None
 
 
 #: A PEP 508 name: letters, digits, ``.``, ``_`` and ``-``, starting and ending
@@ -266,11 +293,9 @@ def _resolve_version(
 
     if warn and declared.dropped is not None:
         say_declared_placeholder(log, dep_name, declared.dropped, said=memo)
-    try:
-        return get_package_version(dep_name), VERSION_FROM_ENVIRONMENT
-    except PackageNotFoundError:
-        pass
-
+    installed = _environment_version(dep_name)
+    if installed is not None:
+        return installed, VERSION_FROM_ENVIRONMENT
     return UNKNOWN_VERSION, None
 
 

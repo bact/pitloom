@@ -262,8 +262,8 @@ def _sbom(tmp_path: Path) -> list[Any]:
     return graph
 
 
-_UNWRITTEN = "no entry written for their hashes"
-_HAS_ENTRY = "any hash has an entry of its own"
+_UNWRITTEN = "no entry written for some of their values"
+_HAS_ENTRY = "any value a default stood for has an entry of its own"
 
 
 @pytest.mark.parametrize(
@@ -327,7 +327,7 @@ def _run_of(technique: str) -> dict[str, Any]:
         "scope": {"element": [ELEMENT]},
         "default": {
             "verified_using": {
-                "applies_to": ["package"],
+                "applies_to": ["file"],
                 "asserter": "sbom-tool",
                 "basis": "measured",
                 "method": "derived",
@@ -351,8 +351,8 @@ def test_a_fold_writes_out_the_hash_the_readable_default_stood_for(
     for technique in order:
         algorithm, value = held[technique]
         digest = {"type": "Hash", "algorithm": algorithm, "hashValue": value}
-        package = element(verifiedUsing=[digest])
-        fragments.append((f"{technique}.json", [package, _run_of(technique)]))
+        held_file = element("software_File", verifiedUsing=[digest])
+        fragments.append((f"{technique}.json", [held_file, _run_of(technique)]))
     merged = merge(tmp_path, document("base"), fragments)
     (written,) = _written_out(merged.text)
     assert "a" * 64 in written
@@ -413,8 +413,8 @@ def test_a_statement_that_holds_no_word_says_nothing(
     with caplog.at_level(logging.INFO):
         _say_words(*held)
     assert not caplog.records
-    assert not default_words({"default": {"a": "x"}})
-    assert not default_words({"default": []})
+    assert not default_words({"default": {"package_url": "x"}}, "package_url")
+    assert not default_words({"default": []}, "package_url")
 
 
 @pytest.mark.parametrize(
@@ -431,4 +431,6 @@ def test_a_default_the_merged_document_already_holds_is_marked(
     objects = spdx3.SHACLObjectSet()
     spdx3.JSONLDDeserializer().read(io.BytesIO(text), objects)
     reach = RunReach(objects.objects, None)
-    assert bool(reach.covered) is not unread
+    fields = {field for _, field in reach.covered}
+    assert ("verified_using" in fields) is not unread
+    assert "package_url" in fields  # its default is read whole

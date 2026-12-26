@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-25
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -42,6 +42,17 @@ differs per machine). Read them, then record them with `--again --accept`. To
 see what came since an earlier sweep alone, give its head as `--base`, with
 `--unread` and no `--report`: every difference is listed.
 
+### What the next run will need
+
+Read on 2026-12-26 from the branches not merged yet, each against v0.25.2 and
+against the commit it left `main` at:
+
+| Branch | Rules to change | Differences to read, then `--accept` |
+| --- | --- | --- |
+| `licence-steps-by-number` | none | none; `resolution` differs (37 runs) under a kind that is as before |
+| `composed-identifier-defaults` | none must; name its pull request in the rule on Hub provenance, and say there that the table entry `extra_data` is gone (23 runs): each `hf.*` value has its own, `hf.url` a run-record default | `extra_data` gone, `extra_data.hf.model_id` added, `run.default`, `run.scope`; the ids of `cli-enrich-merge` |
+| `dataset-relationships` | not measured: the branch was not pushed | |
+
 ## How to read it
 
 - A **kind** is a difference with the input's own names taken out
@@ -78,48 +89,49 @@ The owner ruled that an entry is about a value the SBOM holds
 ([step 4, Q8](../design/provenance-taxonomy/wiring-step-4/questions.md),
 2026-12-08;
 [applied](../design/provenance-taxonomy/wiring-step-6/claim-form-report.md)):
-`declared_constraint` and the six PyPI entries go by it; the change log tells
-both.
+`declared_constraint` and the PyPI entries go by it; the change log tells both.
+Of the PyPI entries, the file's hash and the yanked status are back as values of
+the SBOM ([#937]).
 
-**A gap between two steps**: the file a project's concluded licence was read
-from is named by no entry where the metadata states a licence too. The plan has
-it come back as `Agrees: LICENSE`, with its match, when the licence entries
-take the claim form
-([PR 7.3](../design/provenance-taxonomy/wiring-step-7/licences.md#pr-73-the-form)),
-which is to be in before the release: until then those entries are under
-`legacy`, and in 84 runs no licence entry of the project names it; an `INFO:`
-line does (not for the `CITATION.cff` of black, 2 runs). No change log line is
-written for it. If 7.3 is not in, one is needed under #846: "the entry of a
-concluded licence names the rule, no longer the licence file it was read from".
+The licence entries took the claim form
+([PR 7.3](../design/provenance-taxonomy/wiring-step-7/licences.md#pr-73-the-form),
+[#918]), so a licence file that agrees with the metadata is named again, in the
+`agrees` of the project's `license` claim. The claim does not name it where a
+key gives its text or its name: `license.file` of `pyproject.toml` (4 projects),
+the `License` field (numpydoc; pip-api, pyshacl,
+fickling and html5rdf as dependencies).
 
-Untold, and worth a line under #891; proposed, not written: "a dataset size the
-`loom` SDK measures has a `byte_size` entry". The other untold changes, listed
-below, are of ids, of the words of a line, of when one known code is said and of
-the file an entry names; no option or value of the SBOM.
+That form also drops the rule by which a licence file was read and, where only
+case or order changed, the expression as written (`form` on the
+[licence page](../../docs/metadata-provenance-licences.md)): the change log tells
+both. It does not tell the text of a dependency's `License` field (2 runs) nor
+the step `trailing_name` (8 runs; asked: likely a bug).
+
+The untold changes, listed below, are of ids, of the words of a line and of when
+one known code is said; no option or value of the SBOM.
+
+[#918]: https://github.com/bact/pitloom/pull/918
+[#937]: https://github.com/bact/pitloom/pull/937
 
 <!-- release-sweep: begin (written by scripts/release_sweep) -->
 
-Base: `v0.25.2` (`814b534cf`). Head: `f355ea07c`. Inputs: 190, runs: 352 on each side, kinds of difference: 383 in 73 changes; kinds of no rule: 0.
+Base: `v0.25.2` (`814b534cf`). Head: `f9bb18736`. Inputs: 190, runs: 352 on each side, kinds of difference: 388 in 79 changes; kinds of no rule: 0.
 
 ## Changes no change log line tells
 
-- `[license-expression-invalid/resolved]` lines: no `FIELD=classifiers` any more; said for a classifier not read before, and no more for one of several (#864, #867; 5 runs).
 - Reworded: `[option-no-effect]` of `--offline` on a local model file, `[generated-value-conflict]` (`not-measured`), the place `[credentials-unsafe/written]` names (#694, #758, #837, #869; 6 runs).
-- A wheel is named by its own metadata, not by its file name; one whose `WHEEL` has no `Tag`, as those of this corpus, is `wheel` (#705, #707; 7 runs).
 - The id of a merged document, made from its inputs, changes as they do (#694, #890; 1 runs).
 - The number in the id of a licence (`#License-20`) shifts where a document holds other licences than before (#846, #864; 7 runs).
-- The entry of a licence concluded names the rule that concluded it (`sole-statement`, `statements-agree`), not the licence file, and a licence read from a file has no `Rule` (#846, #864; 95 runs).
-- Each size the `loom` SDK measures of a dataset has a `byte_size` entry (#891; 3 runs).
 
 ## Facts lost
 
 - that the declared and the installed Python requirement differ, and both values (#707; told; 2 runs).
-- the address of the release page on PyPI; the SHA-256 of the wheel or sdist fetched, measured and as PyPI declares it; a wheel's tags; how many other wheels matched; that the release is yanked (with the reason) or a pre-release (#715; told; 16 runs).
+- the address of the release page on PyPI; a wheel's tags; how many other wheels matched; that the release is a pre-release (#715, #937; told; 16 runs).
 - the project's own URL where it was the download location and is not labelled a home page (`Source`, `Repository`) (#826; told; 6 runs).
 - where the readme, keywords and Python requirement were read (no SPDX property holds these values, so only the entry is gone) (#707; told; 67 runs).
 - the requirement of each dependency (`>=2.0`, its marker): only the `declared_constraint` entry held it (the names of extras stay, in the relationship's comment) (#721; told; 98 runs).
 - the Merkle root of a project that holds a Git LFS pointer (#823; told; 2 runs).
-- which file a project's concluded licence was read from, by which rule and LicenseID version, where the metadata states a licence too (#846, #864; **not told**; 84 runs).
+- by which rule a licence file was read (`single-text`, `text-variant`, `stated-in-file`, `stated-twin`: 95 runs); a licence expression as written, where only case or order changed (`cc-by-4.0`, `MPL-2.0 AND MIT`: 32 runs; the claim has `change: form`); the step `trailing_name` of a name read (`MIT License (MIT)`: 8 runs; asked); the text in a dependency's `License` field, and in its claim the file that has it (pip-api, pyshacl, fickling, html5rdf: 2 runs). Of the other runs counted here the same entries moved to the package (#918; told; 165 runs).
 - the licence concluded from the licence file of a project whose metadata states another (it is declared now) (#846; told; 2 runs).
 - the words `Expat license`, `PSFL`, `Public domain` of a dependency (an `INFO:` line says each), and `BSD` of nodeenv and semantic-version, whose `BSD License` is declared; two classifiers joined, `ISC AND MIT`, each declared now; the text in the `License` field of numpydoc, which is read as BSD-2-Clause; the `-or-later` of fickling's declared licence (its concluded one has it) (#864, #867, #910; told; 11 runs).
 - the type `numpy array` of a NumPy file and `neural network` of an ONNX graph (neither was read from the file) (#726; told; 18 runs).
@@ -129,9 +141,10 @@ Gone, and not a loss:
 
 - `schema = "pitloom/1"` is refused (exit 1) (#694): the old value gives no SBOM; without it there is one.
 - `--content-type-method` exits 2; `--content-type-detector` is new (#712): the option of the old name gives no SBOM; the new one does.
+- The SBOM of a PyPI file states no release page, no wheel tags, no count of other wheels that match and no pre-release status; no entry `sha256` or `release_status` (#715, #937): the SHA-256 of the file is a `verifiedUsing` hash, with a claim of Pitloom's and one of PyPI's; a yanked file is told in `software_sourceInfo`.
+- The SBOM of a wheel or sdist file, local or from PyPI, holds the file's SHA-256: a wheel's second hash, an sdist's only one (#937): the Merkle root of a wheel stays first.
 - A PyPI package's download location is the file fetched (#715): the release picked is the `version` claim, with `Rule: latest`.
 - At the `full` detail the comment holds only what it holds at `minimal` (#694, #707, #715, #721): the annotation of the same element holds each entry.
-- A wheel is named by its own metadata, not by its file name; one whose `WHEEL` has no `Tag`, as those of this corpus, is `wheel` (#705, #707): the name PyPI gives is in the download location.
 - Project metadata is written as claims, one per URL label; stand-in values under `stand_in` (#707, #717): one entry for each URL label (`project_url.<label>`); the root of `loom env` has stand-ins in place of claims.
 - No `software_packageVersion` where none was found (was `unknown`) (#707, #721): `unknown` was a placeholder.
 - The root of `loom env` has no entry for a version (it has none) (#707, #721): `Pitloom generator` told of the placeholder `unknown`.
@@ -140,17 +153,18 @@ Gone, and not a loss:
 - A library with an ABI version is a package, an `.abi3.so` module is not (#909): the module is a file of the project, as before.
 - A bundled library told by its suffix alone is `contains` (#817): the edge is `contains`.
 - A dependency stated twice is one relationship (#777, #806): the two said the same.
-- Each dependency, and each project whose licence file agrees, gets a concluded licence (#846, #864): a dependency's licence that a classifier names is not detected from its licence file, so has no detection entry.
-- The entry of a licence concluded names the rule that concluded it (`sole-statement`, `statements-agree`), not the licence file, and a licence read from a file has no `Rule` (#846, #864): a licence read from a file is no longer said to be of the rule `single-text`; the entry of a licence read from a wheel's own metadata says `wheel`, not the file name, and that of numpydoc the metadata it is now read from.
+- An optional dependency's relationship, and one of `loom env`, is a `LifecycleScopedRelationship` (#936): the relationship is the same, of the more precise class.
+- The licences of a project or dependency are claims in one field, `license`, on the package (the concluded one names its rule); none on the licence element, no `license_concluded` (#846, #864, #918): the claims on the package (of a model or dataset, on it) name the other sources, a file that agrees too; the file `license.file` names is told by that key of `pyproject.toml`.
+- The licence of a model, a dataset or a source file is a claim on it, at each level of detail; a copyright text has one for each licence file (#923): the source is the card's file in its repository, not `Hugging Face Hub`, and names the sdist a licence file is in.
 - A stated family (`BSD License`), or words that name no licence, is no conflict with a licence (#819, #858, #864): the two statements agree, or one names no licence.
-- Which licences and texts a package declares: `Expat license` or `Public domain` beside a licence is passed over; classifiers are each declared; more licence files are read (#864, #867, #910): the entry of the text `BSD` names one of the packages that state it.
-- `LICENSE-MIT` and the like are read: a licence, `software_copyrightText` (was `NOASSERTION`), `[license-ambiguous/several-texts]` (#910): `NOASSERTION` gives way to the text.
+- `LICENSE-MIT` and the like are read: a licence, `software_copyrightText` (was `NOASSERTION`), `[license-ambiguous/several-texts]` (#910, #939): `NOASSERTION` gives way to the text.
 - `ai_typeOfModel` only when observed (#726): the entry went with the value; of a Hub model, only from the comment.
 - JSON keys `input`, `output` in `ai_informationAboutApplication` (#717): the same values under the new keys.
 - CRFsuite and fastText names: `attribute_count`, `feature_count`, `loss_name` (#879): the entries under the new names.
 - Hugging Face Hub provenance is written as claims, a source for each file; an entry for each `hf.*` value (#715): one entry for each list (`extra_list.<name>`), not one for all.
 - A base-model edge's comment is `derivation: <word>`; `hf.base_model` is the card's list (#776): the same values in the new form.
 - The ids of a model file's own SBOM take in its SHA-256 (#915): the document an enrichment names has its new id.
+- A merge keeps apart two relationships of one id that are of other types (or, of some types, ends) (#936): the dataset `contains` that file: 0.25.2 folded the two relationships into one `trainedOn`.
 - A merge unifies a file also by a digest it got in the same merge (#876): the two datasets are one.
 
 ## Every change, by area
@@ -179,15 +193,18 @@ Gone, and not a loss:
 | Several licence classifiers: `[license-ambiguous]` reworded | #867 | 1 | 1 | "`[license-ambiguous]` reworded" |
 | LicenseID's `variant not stated` line names the variant concluded | #899 | 2 | 1 | "`variant not stated` names the variant concluded" |
 | A merge keeps both of two annotations of one id: no `[fragment-conflict]` | #834 | 1 | 1 | "A merge keeps both of two annotations of one id" |
+| A validation that could not reach `spdx.org`: `[validation-network-failed]`, no longer `[sbom-invalid]` | #921 | 1 | 2 | "ends in `[validation-network-failed]`" |
 | New `INFO:` lines `[model-field-conflict/base-relation-tag]` and `/-tags`: a Hub relation tag that is on no edge, or of two relations | #776 | 10 | 2 | "A Hub relation tag on no edge, or two that disagree" |
-| `[license-expression-invalid/resolved]` lines: no `FIELD=classifiers` any more; said for a classifier not read before, and no more for one of several | #864, #867 | 5 | 3 | **none** |
+| No `[license-expression-invalid/resolved]` line for a licence that a classifier names | #939 | 23 | 1 | "No `[license-expression-invalid/resolved]` line for the licence" |
 | Reworded: `[option-no-effect]` of `--offline` on a local model file, `[generated-value-conflict]` (`not-measured`), the place `[credentials-unsafe/written]` names | #694, #758, #837, #869 | 6 | 3 | **none** |
 
 ### Remote sources
 
 | Change | PR | Runs | Kinds | Change log line |
 | --- | --- | --- | --- | --- |
-| The SBOM of a PyPI file states no release page, no SHA-256 of the file, no wheel tags, no count of other wheels that match, no yanked or pre-release status | #715 | 16 | 12 | "The SBOM of a PyPI file no longer states its release page" |
+| The SBOM of a PyPI file states no release page, no wheel tags, no count of other wheels that match and no pre-release status; no entry `sha256` or `release_status` | #715, #937 | 16 | 12 | "The SBOM of a PyPI file no longer states its release page" |
+| The SBOM of a wheel or sdist file, local or from PyPI, holds the file's SHA-256: a wheel's second hash, an sdist's only one | #937 | 69 | 3 | "holds the file's SHA-256 in `verifiedUsing`" |
+| The SBOM of a yanked PyPI file says so, and why, in `software_sourceInfo` | #937 | 2 | 3 | "says so and why in `software_sourceInfo`" |
 | A PyPI package's download location is the file fetched | #715 | 16 | 5 | "a PyPI package's download location is the file fetched" |
 | An SBOM from a Git URL holds the commit read | #826 | 8 | 8 | "An SBOM from a Git URL holds the commit read" |
 | The run record holds a moved Git address and the revision asked for | #826 | 8 | 1 | "The run record's `asked` keeps a Git address the server moved" |
@@ -197,15 +214,29 @@ Gone, and not a loss:
 
 | Change | PR | Runs | Kinds | Change log line |
 | --- | --- | --- | --- | --- |
-| At the `full` detail the comment holds only what it holds at `minimal` | #694, #707, #715, #721 | 93 | 12 | "at `detail = "full"` the comment line holds" |
+| At the `full` detail the comment holds only what it holds at `minimal` | #694, #707, #715, #721 | 99 | 13 | "at `detail = "full"` the comment line holds" |
 | A run record in every SBOM | #694, #837 | 319 | 4 | "with a run record in every SBOM" |
-| Statements are `fields/2`: claims, renamed keys; more elements have one | #683, #694, #707, #715, #823, #846, #891 | 312 | 13 | "Content-fact provenance is written as claims (`fields/2`" |
+| Statements are `fields/2`: claims, renamed keys; more elements have one | #683, #694, #707, #715, #823, #846, #891 | 312 | 8 | "Content-fact provenance is written as claims (`fields/2`" |
 | A conflict record of the project's metadata, a licence or a dependency's version is `conflict/2` | #725, #731, #863, #916 | 14 | 1 | "is a `conflict/2` record" |
 | The id of a provenance annotation says its kind | #890 | 321 | 2 | "The id of a provenance annotation says its kind" |
 | The ids of a project with a lock or pin file change once | #884 | 38 | 10 | "The document id of a project with a lock or pin file" |
-| A wheel is named by its own metadata, not by its file name; one whose `WHEEL` has no `Tag`, as those of this corpus, is `wheel` | #705, #707 | 7 | 2 | **none** |
 | The id of a merged document, made from its inputs, changes as they do | #694, #890 | 1 | 6 | **none** |
 | The number in the id of a licence (`#License-20`) shifts where a document holds other licences than before | #846, #864 | 7 | 2 | **none** |
+
+### Licences
+
+| Change | PR | Runs | Kinds | Change log line |
+| --- | --- | --- | --- | --- |
+| A licence file that gave no licence, and a stated value passed over, leave a source outcome (in the runs of pdfly, a skipped lock entry too, #721) | #932 | 12 | 1 | "a stated value passed over leave a source outcome" |
+| Each dependency, and each project whose licence file agrees, gets a concluded licence | #846, #864 | 128 | 1 | "Each dependency gets a concluded licence by the same rules" |
+| A licence claim does not say by which rule a licence file was read, nor the value as written if only its case or order changed | #918 | 165 | 4 | "no longer says by which rule a licence file was read" |
+| The licences of a project or dependency are claims in one field, `license`, on the package (the concluded one names its rule); none on the licence element, no `license_concluded` | #846, #864, #918 | 188 | 13 | "are claims in one provenance field, `license`, on the package" |
+| The licence of a model, a dataset or a source file is a claim on it, at each level of detail; a copyright text has one for each licence file | #923 | 141 | 13 | "The licence of a model, a dataset or a source file is a claim on it" |
+| None concluded where the project's statements disagree: all are declared | #846 | 2 | 1 | "unless they disagree: then all are declared, with a conflict" |
+| A stated family (`BSD License`), or words that name no licence, is no conflict with a licence | #819, #858, #864 | 30 | 2 | "A stated family (`BSD License`) is no conflict" |
+| Which licences and texts a package declares: `Expat license` or `Public domain` beside a licence is passed over; classifiers are each declared; more licence files are read | #864, #867, #910 | 16 | 6 | "`Expat license` or `Public domain` beside a licence is passed over" |
+| Licence files of several licences are a `conflict/2` record that lists each file | #916 | 1 | 2 | "that of a licence lists every source, its files' too" |
+| `LICENSE-MIT` and the like are read: a licence, `software_copyrightText` (was `NOASSERTION`), `[license-ambiguous/several-texts]` | #910, #939 | 4 | 3 | "`LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files" |
 
 ### Projects and dependencies
 
@@ -218,24 +249,12 @@ Gone, and not a loss:
 | Dependency provenance is written as claims; no `declared_constraint`; a skipped lock entry is a `partial` outcome; no `package` note | #721 | 150 | 16 | "Dependency provenance is written as claims" |
 | The authors note `Fetched from AUTHORS` only where it was fetched | #739 | 24 | 2 | "no longer says "Fetched from AUTHORS" unless fetched" |
 | No Merkle root for a project with a Git LFS pointer among its files | #823 | 2 | 1 | "writes no Merkle root for a project with a Git LFS pointer" |
-| A `verified_using` claim for a package's SHA-256 | #823 | 99 | 2 | "A package's SHA-256 has a `verified_using` claim" |
+| A `verified_using` claim for a package's SHA-256 | #823 | 145 | 2 | "A package's SHA-256 has a `verified_using` claim" |
 | A package locked at several versions has a `conflict/2` record | #731, #878 | 6 | 2 | "a package locked at several versions gets one of `locked_dependency`" |
 | A library with an ABI version is a package, an `.abi3.so` module is not | #909 | 1 | 5 | "A bundled library with an ABI version" |
 | A bundled library told by its suffix alone is `contains` | #817 | 1 | 2 | "A bundled library told by its suffix alone" |
 | A dependency stated twice is one relationship | #777, #806 | 2 | 1 | "A relationship stated twice" |
-
-### Licences
-
-| Change | PR | Runs | Kinds | Change log line |
-| --- | --- | --- | --- | --- |
-| Each dependency, and each project whose licence file agrees, gets a concluded licence | #846, #864 | 128 | 8 | "Each dependency gets a concluded licence by the same rules" |
-| The entry of a licence concluded names the rule that concluded it (`sole-statement`, `statements-agree`), not the licence file, and a licence read from a file has no `Rule` | #846, #864 | 95 | 7 | **none** |
-| None concluded where the project's statements disagree: all are declared | #846 | 2 | 3 | "unless they disagree: then all are declared, with a conflict" |
-| A project's declared licence has an entry for each source, and says how one of two setup files was chosen (`source-order`) | #846, #863, #910 | 7 | 5 | "A project declares the licence of its metadata" |
-| A stated family (`BSD License`), or words that name no licence, is no conflict with a licence | #819, #858, #864 | 30 | 2 | "A stated family (`BSD License`) is no conflict" |
-| Which licences and texts a package declares: `Expat license` or `Public domain` beside a licence is passed over; classifiers are each declared; more licence files are read | #864, #867, #910 | 16 | 7 | "`Expat license` or `Public domain` beside a licence is passed over" |
-| Licence files of several licences are a `conflict/2` record that lists each file | #916 | 1 | 2 | "that of a licence lists every source, its files' too" |
-| `LICENSE-MIT` and the like are read: a licence, `software_copyrightText` (was `NOASSERTION`), `[license-ambiguous/several-texts]` | #910 | 4 | 5 | "`LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files" |
+| An optional dependency's relationship, and one of `loom env`, is a `LifecycleScopedRelationship` | #936 | 58 | 2 | "are always `LifecycleScopedRelationship`" |
 
 ### AI models and datasets
 
@@ -263,136 +282,16 @@ Gone, and not a loss:
 | The record of an enrichment run is `enrichment/2` | #840 | 2 | 1 | "is `enrichment/2`" |
 | A merge's unification record is `unification/2` | #703 | 2 | 14 | "A merge's unification record is `unification/2`" |
 | `loom merge` keeps two `other` relationships that say nothing, and says so (`[relationship-conflict]`) | #912 | 1 | 2 | "`loom merge` keeps two `other` relationships" |
-| A merge records each field two files state differently | #873 | 2 | 8 | "A merge records each field two files state differently" |
-| A merge unifies a file also by a digest it got in the same merge | #876 | 1 | 6 | "`loom merge` unifies a file with an earlier copy also by a digest" |
+| A merge keeps apart two relationships of one id that are of other types (or, of some types, ends) | #936 | 1 | 2 | "or two relationship types; they became one" |
+| A merge records each field two files state differently | #873 | 2 | 5 | "A merge records each field two files state differently" |
+| A merge unifies a file also by a digest it got in the same merge | #876 | 1 | 5 | "`loom merge` unifies a file with an earlier copy also by a digest" |
 | Each hash the `loom` SDK measures has a `verified_using` entry | #683, #891 | 2 | 4 | "Each hash the `loom` SDK measures has a `verified_using` entry" |
-| Each size the `loom` SDK measures of a dataset has a `byte_size` entry | #891 | 3 | 2 | **none** |
+| Each size the `loom` SDK measures of a dataset has a `byte_size` entry | #891 | 3 | 2 | "each dataset size a `byte_size` one" |
 
 ## Change log lines the sweep does not show
 
-122 of 177: no rule cites them, for no input of the corpus reaches them, the sweep does not read what they change, or the difference is counted under another line above.
+143 of 208: no rule cites them, for no input of the corpus reaches them, the sweep does not read what they change, or the difference is counted under another line above. By pull request with the number of lines if several (they are in `unshown.txt` of `OUT`):
 
-- Files of such formats beside a read ... (#755)
-- `--provenance-scan` runs Cisco's ... (#758, #776, #850)
-- A model on disk takes ... (#759)
-- `--enrich` reads a local card's ... (#762, #776, #820)
-- Read model files of one model in a ... (#763)
-- TensorFlow Lite and Core ML ... (#764, #765)
-- A model whose weights Pitloom does ... (#765)
-- An adapter also `dependsOn` its base ... (#776)
-- A local model has a ... (#809)
-- An ML Program's parameter count ... (#851)
-- An HDF5 model's own file (Keras ... (#856)
-- A Core ML `.mlpackage` on disk is ... (#857)
-- `--license-variant ...` (#899)
-- `--read-dependency-license-files` ... (#899)
-- Every provenance reason is written ... (#901)
-- Provenance statement schemas move to ... (#683)
-- A wheel or sdist whose file name is ... (#705, #707)
-- An sdist fills a version, ... (#707)
-- A credential in a dependency's ... (#721)
-- A project version stated as ... (#732)
-- A Croissant file or dataset card ... (#740)
-- Names taken from disk (model file, ... (#744)
-- A model value computed from what the ... (#756)
-- A fine-tune's or an adapter's card ... (#762)
-- A folder with `model.safetensors` ... (#764, #765)
-- `--provenance-scan` compares only ... (#780)
-- A kit run counts only if it loaded ... (#780)
-- A model inside a model directory is ... (#781)
-- A `config.json` over a cap, so not ... (#781)
-- A model whose library is missing or ... (#809)
-- A config file's blank hyperparameter ... (#809)
-- A Hub model's `model_type`, ... (#809)
-- The `[reader-unsafe/remote]` line ... (#809)
-- A setuptools project whose ... (#815)
-- An exact pin whose environment ... (#817)
-- A dataset reference whose further ... (#819)
-- `loom merge` keeps a run record ... (#825)
-- A `loom` run's caller and ... (#836, #900)
-- The run record lists the settings ... (#837)
-- The `sbom-generate` skill is found ... (#842)
-- A fragment's `hasConcludedLicense`, ... (#846)
-- An sdist's `pyproject.toml` fills in ... (#846)
-- A `license` field and a classifier ... (#846)
-- A `license` list in `CITATION.cff` ... (#846)
-- `embed-wheel --project-dir` also ... (#846)
-- A list-valued `ai_hyperparameter` is ... (#852)
-- `loom model` with an ID registry ... (#855)
-- A file's header (copyright, type, ... (#866)
-- A model card's `license` list ... (#867)
-- A licence field and the classifiers ... (#867)
-- Free text that names only one of ... (#867)
-- An SPDX license expression replaces ... (#867)
-- `Proprietary` alone in a licence ... (#867)
-- An installed dependency's licence ... (#867)
-- `[tool.poetry]` classifiers give the ... (#867)
-- In a merge, a file or model that two ... (#871)
-- The `sbom-enrich` skill writes claim ... (#875)
-- A library caller's dependency or ... (#875, #889)
-- A bad `agrees` entry or source ... (#881, #887)
-- The `loom` SDK's `declared_license=` ... (#882)
-- Dataset fields read from a Croissant ... (#886)
-- A caller's invalid claim that other ... (#887)
-- A fragment merge no longer loses the ... (#887)
-- A declared dependency's version from ... (#897)
-- A model's or dataset's licence that ... (#898)
-- A licence file in words of its own ... (#910)
-- The text of the file `license.file` ... (#910)
-- A licence file that is a Git LFS ... (#910)
-- Invisible and bidi controls in a ... (#702)
-- A PyTorch classic ZIP archive cut ... (#733)
-- Any pyproject-metadata warning (a ... (#734)
-- A `|` in a provenance file or key ... (#736)
-- The credential check of an id, ... (#741)
-- On Windows, a killed ... (#760)
-- Secret URL parameter names are ... (#761)
-- A conflict candidate's `role` ... (#775)
-- An `sbom-basename` holding `"<>|?*` ... (#784)
-- PDM file discovery no longer leaves ... (#788)
-- A temporary directory of file ... (#790)
-- A GGUF base model's display name, ... (#792)
-- A version or licence stated empty, ... (#795)
-- `UNKNOWN` gives way, no conflict: a ... (#796)
-- A card's local path joins the GGUF ... (#799)
-- `UNKNOWN` is no project URL, author, ... (#800)
-- A licence file is read last: a ... (#800)
-- A `code` or `model_key` parameter's ... (#801)
-- Merging no longer drops a second ... (#806)
-- Ctrl-C and the time limit also stop ... (#810)
-- A dependency's authors file: an HTML ... (#817)
-- A base model stated as `UNKNOWN` or ... (#820)
-- Any word of a card's ... (#820)
-- A base model or file format a ... (#820)
-- A fragment's base models are left ... (#820)
-- Credential masking keeps a `;` after ... (#822)
-- The credential check of a build or a ... (#833)
-- A claim a fragment gives for its own ... (#835)
-- A fragment with a NaN or infinite ... (#852)
-- Floats in Hugging Face card values ... (#852)
-- An HDF5 float or complex array ... (#852)
-- A credential in a value a conflict ... (#861, #907)
-- `MIT/Apache-2.0` in `codemeta.json` ... (#867)
-- An address in `codemeta.json` such ... (#867)
-- A URL or token credential in a ... (#869)
-- A password hidden by escapes in a ... (#869)
-- `loom merge` no longer fails with ... (#876)
-- A model file or merged fragment ... (#883)
-- A merge of two fragments' comments ... (#886)
-- The `sbom-enrich` skill writes a ... (#888)
-- A version pinned in a dependency ... (#889)
-- A merge names the same other digest ... (#892)
-- A merge whose `suppliedBy`, ... (#892)
-- A merge no longer stops with a ... (#892)
-- A merge in which many elements take ... (#893)
-- `loom merge` keeps the form feed of ... (#907)
-- A masked credential (`?token=***`) ... (#907)
-- An authors file of a `git://` or ... (#908)
-- `loom fragment list` counts one ... (#908)
-- `verify-wheel` and `validate-wheel` ... (#913)
-- `validate-wheel` validates an SPDX 3 ... (#913)
-- `embed-wheel --sbom` warns when a ... (#913)
-- A merge's dangling-reference error ... (#914)
-- The error for a registry of another ... (#914)
+#683, #702, #705, #707 (2), #721, #732, #733, #734, #736, #740, #741, #744, #755, #756, #758, #759, #760, #761, #762 (2), #763, #764 (2), #765 (3), #775, #776 (3), #780 (2), #781 (2), #784, #788, #790, #792, #795, #796, #799, #800 (2), #801, #806, #809 (5), #810, #815, #817 (2), #819, #820 (4), #822, #825, #833, #835, #836, #837, #842, #846 (5), #850, #851, #852 (4), #855, #856, #857, #861, #866, #867 (9), #869 (2), #871, #875 (2), #876, #881, #882, #883, #886 (2), #887 (3), #888, #889 (2), #892 (3), #893, #897, #898, #899 (2), #900, #901, #907 (3), #908 (2), #910 (3), #913 (3), #914 (2), #917, #923 (2), #924, #926, #928, #930, #931 (3), #934 (2), #935 (3), #937, #939 (7), #941.
 
 <!-- release-sweep: end -->

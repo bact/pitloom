@@ -320,7 +320,14 @@
     },
     "default": {
       "additionalProperties": {"type": "object"},
-      "properties": {"verified_using": {"$ref": "#/$defs/default"}},
+      "properties": {
+        "extra_data.hf.url": {
+          "$ref": "#/$defs/default",
+          "properties": {"applies_to": {"items": {"$ref": "#/$defs/word", "not": {"enum": ["dataset", "file", "package"]}}}}
+        },
+        "package_url": {"$ref": "#/$defs/default", "properties": {"applies_to": {"items": {"$ref": "#/$defs/word", "not": {"const": "file"}}}}},
+        "verified_using": {"$ref": "#/$defs/default", "properties": {"applies_to": {"items": {"$ref": "#/$defs/word", "not": {"enum": ["dataset", "package"]}}}}}
+      },
       "propertyNames": {"maxLength": 64, "not": {"pattern": "\\n"}, "pattern": "^[a-z][a-z0-9]*(?:[_.][a-z0-9]+)*$"},
       "type": "object"
     },
