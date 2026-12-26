@@ -67,7 +67,7 @@ def test_each_dangling_licence_file_of_a_project_is_said(
         "LICENCE": "LICENSE-APACHE",
         "LICENSE.old": "missing.txt",
     }.items():
-        os.symlink(target, root / name)
+        os.symlink(Path(target), root / name)
     assert callable(read)
     read(root)
     read(root)
@@ -80,7 +80,7 @@ def test_a_link_whose_target_may_not_be_read_is_not_called_dangling(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     root = _project(tmp_path / "p")
-    os.symlink("shut/LICENSE", root / "LICENSE")
+    os.symlink(Path("shut", "LICENSE"), root / "LICENSE")
     refused = PermissionError(errno.EACCES, "Permission denied", str(root / "LICENSE"))
     real = os.stat
 
@@ -156,7 +156,7 @@ def _linked(tmp_path: Path, headers: str, links: dict[str, str]) -> Path:
     for name, target in links.items():
         link = site / INFO / name
         link.parent.mkdir(parents=True, exist_ok=True)
-        os.symlink(target, link)
+        os.symlink(Path(target), link)  # Windows follows no "/"
     return site
 
 
