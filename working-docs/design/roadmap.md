@@ -60,6 +60,10 @@ is under "After 0.24.0" below. No date for 1.0.
 review before each release tag. See
 [testing-and-review-policy.md](../implementation/testing-and-review-policy.md).
 
+**Scope (owner, 2026-12-26):** 0.26.0 takes only correctness and consistency
+fixes; security issues that are not serious go to 0.26.1, performance to 0.26.2.
+See [releases-0-26-1-and-0-26-2.md](releases-0-26-1-and-0-26-2.md).
+
 ### After 0.25.2
 
 - [ ] **Provenance taxonomy, first** (the claim model: design agreed, wired
