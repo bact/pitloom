@@ -72,6 +72,8 @@ def _run_enrich_command(args: argparse.Namespace) -> int:
             enrich_model,
             {**options, "pitloom_config": pitloom_config},
         ),
+        # The project's own keys of these names are not noted again.
+        settled_options=[n for n, value in options.items() if value is not None],
     )
     _print_sbom_output_path(output_path)
     say_summary(log, ENRICH_REGISTER_HINT)

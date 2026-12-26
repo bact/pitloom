@@ -391,10 +391,10 @@ Each `--flag` also covers its `--no-flag` form where one exists (e.g.
 
 The `Hatchling build hook` row is not a command: the hook reads
 `[tool.pitloom]`, not flags, so a key set to `true` there is noted with one
-`INFO:` (same wording, the flag's spelling) rather than a warning. `false`
-agrees with what the hook does and is not noted. Every command whose row lists
-one of those two flags does the same for its key in the configuration it reads,
-unless the flag is given too (that has its own warning). Other keys these
+`INFO:` naming the key (`tool.pitloom.describe-relationship`), not a warning.
+`false` agrees with what the hook does and is not noted. Every command whose row
+lists one of those two flags does the same for its key in the configuration it
+reads, unless the flag is given too (that has its own warning). Other keys these
 surfaces cannot act on (`pretty`, and `use-lockfile` in the hook) are not noted.
 
 `--offline` on a local model file (`model`, `enrich`) warns only without

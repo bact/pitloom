@@ -16,7 +16,7 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import functools
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 from pitloom._sbom_io import refuse_empty_output, write_sbom_output
@@ -155,6 +155,7 @@ def enrich_model(
     pitloom_config: PitloomConfig | None = None,
     credentials: CredentialPolicy | None = None,
     provenance_scan: ScanArgument = None,
+    settled_options: Iterable[str] = (),
 ) -> str:
     """Run enrichment only for a local model file.
 
@@ -173,6 +174,12 @@ def enrich_model(
     is not). *offline* (else *pitloom_config*'s ``offline``) keeps the
     kit's runs off the network, as for :func:`generate_model_sbom`;
     without *provenance_scan* nothing here uses the network.
+
+    A ``[tool.pitloom]`` key set to ``true`` that a fragment cannot act on
+    (``describe-relationship``, ``update-id-registry``) gets one ``INFO:``,
+    from *pitloom_config* or, without one, the project's own table; not one
+    named in *settled_options* (parameter names), whose option the caller
+    was given and has warned about.
 
     Raises:
         pitloom.messages.CodedTypeError: An argument is of the wrong type
@@ -208,7 +215,9 @@ def enrich_model(
     elif is_sdist_archive(Path(project_target)):
         settle_inert(SDIST, project_target, {"use_lockfile": use_lockfile})
     if pitloom_config is not None:
-        settle_configured(ENRICH_STANDALONE, source_str, pitloom_config)
+        settle_configured(
+            ENRICH_STANDALONE, source_str, pitloom_config, settled_options
+        )
     cfg = resolve_standalone_config(
         pitloom_config,
         ConfigOverrides(
@@ -244,6 +253,10 @@ def enrich_model(
         base_metadata, base_config, _ = resolve_project_with_lockfile(
             project_dir, use_lockfile, pitloom_config
         )
+        if pitloom_config is None:
+            settle_configured(
+                ENRICH_STANDALONE, project_dir, base_config, settled_options
+            )
         base = project_dir, base_metadata
         # Accepted, but given for the project's SBOM, not this fragment: a
         # fingerprint of them that matches nothing here is not stale.
