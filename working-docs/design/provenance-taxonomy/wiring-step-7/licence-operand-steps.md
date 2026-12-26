@@ -28,8 +28,11 @@ version_spelling)` and `Expansion-2: gpl-2.0+ -> GPL-2.0-or-later
 ## Confirmed (owner, 2026-12-25), but for item 3
 
 1. **Question 8 as recommended:** `Expansion-<n>` is `from -> to (kind)`, the
-   kinds of form alone (`id_case`, `reorder`) are left out, and a compound with
-   an operand not read (`Apache2 OR Foo`) has no steps.
+   kinds of case and order (`id_case`, `operator_case`, `reorder`) are left out,
+   and a compound with an operand not read (`Apache2 OR Foo`) has no steps. Each
+   other kind of an operand that was decided is listed, one LicenseID classes as
+   form too: `MIT License (MIT)` is `(trailing_name, listed_name)`, as its
+   `INFO:` line says.
 2. **In the JSON, `resolution` and `expansion` are objects by number**
    (`"resolution": {"2": "Apache2 -> ..."}`; one licence alone: `{"1": "..."}`).
    **Ruled by the owner, 2026-12-25**, in place of the list for these two keys

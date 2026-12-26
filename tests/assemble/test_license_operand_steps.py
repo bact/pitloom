@@ -34,6 +34,9 @@ _APACHE = "Apache2 -> Apache-2.0 (separator, version_spelling)"
 _BSD = "BSD-3 -> BSD-3-Clause (alias_name)"
 _SMLNJ = "StandardML-NJ -> SMLNJ (deprecated_equal_successor)"
 _TROVE = "GNU General Public License v3 or later (GPLv3+)"
+_TWICE = "MIT License (MIT)"
+_OSI = "License :: OSI Approved :: MIT License"
+_QUOTED = "unquote, separator, version_spelling)"
 _WITH = " WITH Classpath-exception-2.0"
 _PLUS = "plus_to_or_later"
 
@@ -75,6 +78,13 @@ _PLUS = "plus_to_or_later"
             {1: f"GPLv2+{_WITH} -> GPL-2.0-or-later{_WITH} ({_PLUS})"},
         ),
         ("LicenseRef-own OR Apache2", {2: _APACHE}, {}),
+        # Words left out are a step beside the one that decided; case is none.
+        (_TWICE, {1: f"{_TWICE} -> MIT (trailing_name, listed_name)"}, {}),
+        (_OSI, {1: f"{_OSI} -> MIT (trove_path, listed_name)"}, {}),
+        ("mit OR 'Apache2'", {2: "'Apache2' -> Apache-2.0 (" + _QUOTED}, {}),
+        # Left-out words alone are a step; case, order and brackets are not.
+        ("mit (MIT)", {1: "mit (MIT) -> MIT (trailing_name)"}, {}),
+        ("mit OR (ISC)", {}, {}),
         # What was decided is the sign between the operands, not an operand.
         ("MIT/MIT", {}, {}),
         (
@@ -103,6 +113,11 @@ _PLUS = "plus_to_or_later"
         "one-in-brackets",
         "with",
         "custom",
+        "name-twice",
+        "trove-path",
+        "quoted",
+        "words-alone",
+        "form-alone",
         "slash",
         "deprecated",
         "tenth",
@@ -148,6 +163,29 @@ def test_a_sign_read_as_or_is_a_respelling(
     assert claim.change.kinds == change
     assert claim.change.written == (None if change == ("form",) else written)
     assert claim.resolutions == ()
+
+
+@pytest.mark.parametrize(
+    ("written", "change"),
+    [
+        ("MIT (MIT License)", (("respelled",), "MIT (MIT License)")),
+        ("ISC OR MIT (MIT License)", None),
+        ("GPL-2.0+ (GPLv2+)", (("respelled", "expanded"), "GPL-2.0+ (GPLv2+)")),
+        # Nothing is lost of these: the value is as it was written.
+        ("mit", (("form",), None)),
+        ("(MIT)", (("form",), None)),
+        ("MIT OR ISC", (("form",), None)),
+        ("MIT OR MIT", (("form",), None)),
+    ],
+    ids=["name", "no-operand", "expanded", "case", "brackets", "order", "repeated"],
+)
+def test_a_value_that_lost_words_is_kept_as_written(
+    written: str, change: tuple[tuple[str, ...], str | None] | None
+) -> None:
+    (claim,) = entry_of(licence(written, claim_of("p")))
+    assert not cm.claim_problems(claim)
+    found = claim.change and (claim.change.kinds, claim.change.written)
+    assert found == change
 
 
 def test_a_candidate_of_a_conflict_has_the_steps_of_the_claim(tmp_path: Path) -> None:
