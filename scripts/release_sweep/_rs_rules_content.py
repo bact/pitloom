@@ -306,6 +306,7 @@ CONTENT: tuple[Rule, ...] = (
             "provenance Package copyright_text added",
             "property SpdxDocument profileConformance changed",
             "message INFO [[]license-ambiguous/several-texts] added",
+            "message WARNING [[]license-ambiguous/several-texts] added",
         ),
         instead="`NOASSERTION` gives way to the text",
     ),

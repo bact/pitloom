@@ -41,6 +41,7 @@ from pitloom.assemble.spdx3._fragments_licenses import (
     LICENSE_TYPES,
     LicenseObject,
     find_license_survivor,
+    is_another_licence,
     register_license,
 )
 from pitloom.assemble.spdx3._fragments_model_names import ModelNames
@@ -73,8 +74,7 @@ def _canonical_merge_key(obj: spdx3.SHACLObject) -> tuple[Any, ...]:
     first match -- whose properties SBOM output has, not just their order.
     Changing this key changes SBOM output content; re-verify
     ``test_graph_element_ordering`` and
-    ``test_combined_output_is_deterministic`` after any change here.
-    """
+    ``test_combined_output_is_deterministic`` after any change here."""
     obj_id: str = getattr(obj, "_id", None) or ""
     return (type(obj).__name__, obj_id, _signature(obj))
 
@@ -163,6 +163,7 @@ class _MergeIndex:
         gains too; a base model's fold is noted before its generated values
         are replaced, which reads the note."""
         self.folded.setdefault(id(survivor), survivor)
+        self.conclusions.fold(survivor, obj)
         skip = self.model_names.record(survivor, obj)
         fold = self.conflicts.fold(_as_element(survivor), _as_element(obj))
         for pyname in self.generated.replace(survivor, obj):
@@ -185,9 +186,9 @@ class _MergeIndex:
         return self.dropped.get(spdx_id, spdx_id)
 
     def open_ids(self, objects: Iterable[spdx3.SHACLObject]) -> None:
-        """Start the id map of a fragment of *objects*. It may name an
-        element of another fragment by an id dropped before (an enrichment
-        of one of two SBOMs of a model); an id of its own is its own."""
+        """Start the id map of a fragment of *objects*. It may name an element of
+        another by an id dropped before (it enriches one of two SBOMs of a
+        model); an id of its own is its own."""
         self.fragment_ids = {
             str(o.spdxId) for o in objects if isinstance(o, spdx3.Element) and o.spdxId
         }
@@ -232,7 +233,7 @@ class _MergeIndex:
         self._settle_all()
         self.model_names.finish(self.conflicts)
         drop_superseded_absences(self.exporter, self.folded.values())
-        self.conclusions.drop_superseded()
+        self.conclusions.drop_superseded(self.roots if self.adopts_roots else ())
 
     def note_source(self, source: str, objects: Iterable[spdx3.SHACLObject]) -> None:
         """Record that *source* (the base document, ``""``, or a fragment
@@ -246,9 +247,9 @@ class _MergeIndex:
     def outranks(self, candidate: spdx3.SHACLObject, holder: spdx3.SHACLObject) -> bool:
         """True when *candidate*'s id is more likely registry-pinned than
         *holder*'s: its id is free in the document and its namespace is held
-        by more sources. A minted id's namespace belongs to its one
-        fragment; a pinned id's is shared by every fragment and the base
-        that use the registry. A tie keeps *holder*, the earlier."""
+        by more sources. A minted id's namespace belongs to its one fragment;
+        a pinned id's is shared by all that use the registry. A tie keeps
+        *holder*, the earlier."""
 
         def held_by(obj: spdx3.SHACLObject) -> int:
             spdx_id = str(getattr(obj, "spdxId", "")).partition("#")[0]
@@ -299,9 +300,9 @@ class _MergeIndex:
 
     def find_same_id(self, obj: spdx3.SHACLObject) -> spdx3.SHACLObject | None:
         """The element of the document that the fragment's *obj* is by its id:
-        the one of its id and type, unless their digests tell them apart; for a
-        relationship of an id that another one holds, itself met before under
-        another id."""
+        the one of its id and type, unless a digest or the licence tells them
+        apart; for a relationship of an id that another one holds, itself met
+        before under another id."""
         held = self.find_by_id(str(getattr(obj, "spdxId", None) or ""))
         if held is None:
             return None
@@ -309,8 +310,10 @@ class _MergeIndex:
             return self.edges.find(obj)
         if isinstance(obj, spdx3.Relationship) and self.sources_of.differ(held, obj):
             return self.edges.take(self.sources_of.find_renamed(obj))
-        is_one = type(held) is type(obj) and self.hashes.is_one(held, obj)
-        return held if is_one else None
+        if type(held) is not type(obj) or not self.hashes.is_one(held, obj):
+            return None
+        another = is_another_licence(held, obj, self.id_map, self.held_id)
+        return None if another else held
 
     def keep_apart(self, obj: spdx3.Element) -> None:
         """Rename *obj*, about to be kept, when another element (see
@@ -340,6 +343,8 @@ class _MergeIndex:
         self.fragment_ids.add(new_id)
         self.sources_of.renamed(str(spdx_id), obj)
         self.conclusions.records.renamed(str(spdx_id), new_id)
+        if isinstance(obj, LICENSE_TYPES):  # an expression names it by a string
+            self.id_map[str(spdx_id)] = new_id
 
     def find_structural_duplicate(
         self, obj: spdx3.SHACLObject
@@ -371,9 +376,9 @@ def _find_survivor(
     A ``None`` survivor keeps *obj*. A licence survivor is an id (its
     fields are not folded); any other is the object to fold *obj* into.
 
-    An id held with a conflicting digest skips only the id criterion:
-    the same bytes elsewhere still unify, else :meth:`_MergeIndex.keep_apart`
-    renames *obj* (and warns, so the name check below stays quiet). An id of
+    An id held with a conflicting digest or by another licence skips only the
+    id criterion: the same bytes or licence elsewhere still unify, else
+    :meth:`_MergeIndex.keep_apart` renames *obj* (and warns). An id of
     another relationship (:func:`differs_in`), or of one from another element
     than *obj* is (:class:`RelationshipSources`), leaves the one of another id,
     or none. :class:`AnnotationsAbout` has the rule of an Annotation."""
@@ -383,8 +388,10 @@ def _find_survivor(
     if by_id is not None:
         return by_id, "id"
     if isinstance(obj, LICENSE_TYPES):
-        survivor_id = find_license_survivor(obj, index.exporter, pending_licenses)
-        return survivor_id, "license" if survivor_id else ""
+        found = find_license_survivor(
+            obj, index.exporter, pending_licenses, index.id_map
+        )
+        return found, "license" if found else ""
     if isinstance(obj, _HASHABLE_TYPES):
         element = _as_element(obj)
         by_hash = index.hashes.find(element)
@@ -426,14 +433,12 @@ def _merge_fragment_set(
     """Unify and add every top-level element of *fragment_set* into
     *index*'s exporter; add the ids its envelopes root (see
     :func:`~pitloom.assemble.spdx3._fragments_rewrite.envelope_roots`) to its roots.
-
     Two passes: first a survivor for every element, then every element
     reference becomes the survivor's id string, on the elements folded into
     a survivor as on the kept ones, before any fields are folded -- a
     deserialised fragment links its references as objects, the document
-    holds ids, and the two must compare equal. A kept element is renamed
-    in the first pass (:meth:`_MergeIndex.keep_apart`), so the references
-    to it follow; its old id stays the other element's."""
+    holds ids, and the two must compare equal. The first pass renames a kept
+    element, so references to it follow; its old id stays the other's."""
     index.run_reach.open_fragment(fragment_set, fragment_file)
     index.conclusions.open_document(fragment_set.objects)
     folds: list[tuple[spdx3.SHACLObject, spdx3.SHACLObject]] = []

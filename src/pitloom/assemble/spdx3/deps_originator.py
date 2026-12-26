@@ -34,7 +34,7 @@ from pitloom.assemble.spdx3._deps_authors_file import (
     resolve_remote_authors_file,
 )
 from pitloom.assemble.spdx3._deps_license_files import (
-    dist_license_files,
+    installed_license_files,
     read_dist_info_file,
 )
 from pitloom.assemble.spdx3.provenance import (
@@ -157,7 +157,8 @@ def _find_license_copyright(
 ) -> LicenseFileNotices:
     """The copyright notices in the dependency's installed ``License-File``
     files, found by exact path as the licence reader finds them
-    (:func:`~pitloom.assemble.spdx3._deps_license_files.dist_license_files`),
+    (:func:`~pitloom.assemble.spdx3._deps_license_files.\
+installed_license_files`),
     joined in ``License-File`` order
     (:func:`~pitloom.extract.copyright_notices.join_copyright_notices`), and
     their provenance entry, a claim for each file one is from; no text
@@ -171,11 +172,10 @@ def _find_license_copyright(
     except PackageNotFoundError:
         return LicenseFileNotices()
 
-    read = {
-        str(path): read_dist_info_file(path, dist)
-        for path in dist_license_files(dist, license_files)
-    }
+    files = installed_license_files(dist, license_files)
+    read = {str(path): read_dist_info_file(path, dist) for path in files.files}
     unread = {name: text for name, text in read.items() if isinstance(text, Unread)}
+    unread.update(files.unread)
     tried = tried_files(read, unread)
     texts = ((name, text) for name, text in read.items() if isinstance(text, str))
     found = join_copyright_notices(texts)
