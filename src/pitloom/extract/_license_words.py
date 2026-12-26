@@ -293,6 +293,15 @@ def tells_a_licence(statement: LicenseStatement) -> bool:
     return names is not None and bool(_own_words(text, names))
 
 
+def value_states_a_licence(value: str) -> bool:
+    """Whether *value*, declared as a licence, names one or a family of them,
+    even one that cannot be read (``MIT OR Foo``); not ``Dual``."""
+    read = read_statement(value, StatementSource("license"))
+    if read is None:
+        return False
+    return tells_a_licence(read) or not names_no_licence(read)
+
+
 def joins_licences(
     statement: LicenseStatement, listed: Iterable[LicenseStatement]
 ) -> bool:

@@ -42,6 +42,7 @@ from pitloom.extract._license_root import (
     RootLicence,
     RootLicences,
 )
+from pitloom.extract._license_words import value_states_a_licence
 
 
 def _mapped_elements(
@@ -223,7 +224,7 @@ def apply_dependency_license(
         exporter,
     )
     if weak is not None:
-        if added:
+        if any(value_states_a_licence(one.value) for one in licences.declared):
             weak.drop_unclear_files()
         weak.note(licences.outcomes)
     if entries is not None:

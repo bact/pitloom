@@ -35,6 +35,7 @@ from pitloom.extract._license_root_read import (
 )
 from pitloom.extract._license_root_values import value_of
 from pitloom.extract._license_statement import StatementSource, read_statement
+from pitloom.extract._license_words import value_states_a_licence
 from pitloom.messages import emit
 from pitloom.messages.metadata import METADATA_NO_EFFECT_CALLER_LICENSE
 
@@ -109,18 +110,32 @@ def named_for_caller(
     return replace(main, shown=stating_file(settled_entry(metadata)))
 
 
+def _reading(value: str) -> str:
+    """*value*, a licence as a caller sets it, as the SBOM has it: the
+    expression it is read as, else as it is written."""
+    read = read_statement(value, StatementSource(DECLARED_KEY))
+    return value if read is None or read.expression is None else read.expression
+
+
+def _declared_value(one: RootRead, name: str) -> str:
+    """The licence declared by *one*: *name*, the caller's, where it took the
+    place of the text that *one* was read from (a ``license.file`` table)."""
+    if one.licence.value == name:
+        return _reading(name)
+    return one.statement.expression or one.licence.value
+
+
 def _is_unused(name: str, carried: StatedLicence, values: Sequence[str | None]) -> bool:
-    """Whether *name*, set in place of *carried*, is not declared, the licences
-    declared and concluded being *values*: each of several classifiers is declared for
-    itself, and a licence file whatever the metadata says. So are classifiers
-    beside a value that names no licence (``Dual``); a caller's own such value
-    has the line of a value passed over."""
+    """Whether *name*, set in place of *carried*, is not used, the licences
+    declared and concluded being *values*. One set over several classifiers
+    replaces none of them, even when it is one of them. One that names no
+    licence (``Dual``) has the line of a value passed over, but not where a
+    licence file gave the licence."""
     if is_classifier_list(carried):
         return True
-    read = read_statement(name, StatementSource(DECLARED_KEY))
-    if read is None or read.expression in values:
+    if _reading(name) in values:
         return False
-    return read.expression is not None or is_project_file(carried)
+    return is_project_file(carried) or value_states_a_licence(name)
 
 
 def say_caller_unused(
@@ -133,11 +148,10 @@ def say_caller_unused(
     its provenance: that of several classifiers, or of a licence file. A blank
     one is none."""
     name, carried = metadata.license_name, _changed_from(metadata)
-    if not (name or "").strip() or carried is None or not declared:
+    if name is None or not name.strip() or carried is None or not declared:
         return
-    named = [one.statement.expression or one.licence.value for one in declared]
-    values = list(dict.fromkeys(named))
-    if not _is_unused(str(name), carried, [*values, value_of(concluded)]):
+    values = list(dict.fromkeys(_declared_value(one, name) for one in declared))
+    if not _is_unused(name, carried, [*values, value_of(concluded)]):
         return
     kept = read_alone(carried, beside_stated=True)
     file, used = stating_file(settled_entry(metadata)), ", ".join(values)

@@ -31,6 +31,12 @@ _NEAR = b" ".join(
     for n, word in enumerate(MIT_TEXT.split(b" "))
 )
 _EITHER = b"Licensed under either of Apache-2.0 or MIT, at your option.\n"
+_SHORT = b"This software is released under the MIT license.\n"
+_OWN = (
+    b"ACME Software Terms\n\nYou may look at this software on Tuesdays, when the "
+    b"office is open. You may not feed it after midnight. Any use on a Wednesday "
+    b"needs a letter from the president of ACME, signed twice.\n"
+)
 _COPYRIGHT = b"Copyright (c) 2020 Jane Doe\n"
 
 
@@ -77,12 +83,19 @@ def _dependency(
             ["LICENSE near-miss", "COPYING format-unsupported"],
         ),
         ({"COPYRIGHT": _COPYRIGHT}, []),
+        # too short to match, it still names a licence
+        ({"LICENSE": _SHORT}, ["LICENSE no-match"]),
+        # own words are not declared beside a file that is not told
+        (
+            {"LICENSE": _NEAR, "COPYING": _OWN},
+            ["LICENSE near-miss", "COPYING no-match"],
+        ),
         # one that states a licence, which cannot be read, is a claim
         ({"LICENSE": _NEAR, "COPYING": b"MIT OR Foo\n"}, []),
     ],
     ids=[
         *("alone", "either", "copyright", "pointer", "placeholder", "value"),
-        *("pdf", "copyright-alone", "broken"),
+        *("pdf", "copyright-alone", "short", "own-words", "broken"),
     ],
 )
 def test_the_unclear_file_with_another_beside_it(
@@ -106,9 +119,10 @@ def test_the_unclear_file_with_another_beside_it(
             ["expandedlicensing_NoAssertionLicense"],
             ["LICENSE near-miss"],
         ),
+        ("", {"license": "Dual"}, ["Dual"], ["LICENSE near-miss"]),
         ("", {}, [], ["LICENSE near-miss"]),
     ],
-    ids=["licence", "value", "family", "placeholder", "silent"],
+    ids=["licence", "value", "family", "placeholder", "names-none", "silent"],
 )
 def test_a_licence_of_the_pypi_record_is_no_reason_to_record_the_file(
     tmp_path: Path,
@@ -119,3 +133,11 @@ def test_a_licence_of_the_pypi_record_is_no_reason_to_record_the_file(
 ) -> None:
     found = _dependency(tmp_path, headers, {"LICENSE": _NEAR}, info)
     assert (found[0], found[2]) == (declared, outcomes)
+
+
+def test_a_file_that_was_not_read_is_recorded_whatever_pypi_says(
+    tmp_path: Path,
+) -> None:
+    files = {"LICENSE": _NEAR, "COPYING": b"%PDF-1.4\n\x00\xff"}
+    found = _dependency(tmp_path, "", files, {"license": "MIT"})
+    assert found[1:] == (["MIT"], ["COPYING format-unsupported"])

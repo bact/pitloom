@@ -141,6 +141,15 @@ def _is_unclear(read: RootRead) -> bool:
     return read.is_of_file and (names or is_own_text(read))
 
 
+def _names_one(read: RootRead) -> bool:
+    """Whether *read* is a file whose words name a licence; ``False`` for one
+    not matched for want of the LicenseID database, which is said already."""
+    found = read.statement
+    if not read.is_of_file or (found.outcome, found.method) == (NOT_READ, MATCHED):
+        return False
+    return names_a_licence(read.text)
+
+
 def with_blocking(
     given: Outcome,
     stated: Sequence[RootRead],
@@ -149,11 +158,14 @@ def with_blocking(
     """*given*, where nothing is concluded, with those of the files among
     *stated* that name licences and declare none, or are in words of their
     own, and are why: without them *conclude* gives a licence, with one of
-    them none. With no licence *stated* beside them, each is, and no licence
+    them none. With no licence *stated* beside them, each is, one whose words
+    are too few to match (``Released under the MIT license.``) too, and none
     would be concluded without them (:attr:`Outcome.without_them`)."""
     unread = tuple(filter(_is_unclear, stated))
     if not any(map(_states_a_licence, stated)):
-        return given._replace(blocking=unread)
+        return given._replace(
+            blocking=tuple(r for r in stated if r in unread or _names_one(r))
+        )
     rest = [r for r in stated if r not in unread]
     without = conclude(rest) if unread else None
     if without is None:

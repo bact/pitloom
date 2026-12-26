@@ -103,11 +103,11 @@ a family (`BSD`) are statements. Nothing but the outcome is added.
     classifier) is recorded always, as built: the ruling speaks of files.
 15. **A dependency's file with nothing stated beside it** (one file of several
     texts, silent metadata) stopped no conclusion, as there is none without it.
-    It has no outcome; the conflict record, where there is one, has its reason.
-   **Against** (a reviewer): this is where a reader most needs the reason. The
-   SBOM states no licence, and nothing in it says that a file was read, or why it
-   gave none; stderr says it with `-v` only. To record it, `with_blocking` would
-   count a lone file as blocking.
+    It had no outcome; **ruled by the owner, 2026-12-25: it has one** (above).
+    What spoke for it:
+    this is where a reader most needs the reason. The SBOM states no licence, and
+    nothing in it said that a file was read, or why it gave none; stderr says it
+    with `-v` only.
 16. **A file `license.file` names whose text is declared has none**, whatever its
     line says (`holds several licences`): its words are declared, a claim.
 17. **A file of `LICENSES/` that nothing needed**, as one at the top is the

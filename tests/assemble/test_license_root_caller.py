@@ -30,13 +30,19 @@ _TWO = f'classifiers = ["{_OSI}MIT License", "{_OSI}ISC License (ISCL)"]\n'
 
 
 def _run(
-    tmp_path: Path, table: str, files: dict[str, bytes], name: str, *, kept: bool = True
+    tmp_path: Path,
+    table: str,
+    files: dict[str, bytes],
+    name: str,
+    *,
+    kept: bool = True,
+    project: str = "demo",
 ) -> list[str]:
     """The licences declared for a project whose licence a caller set."""
     for file, data in files.items():
         (tmp_path / file).write_bytes(data)
-    project = f'[project]\nname = "demo"\nversion = "1.0"\n{table}'
-    (tmp_path / "pyproject.toml").write_text(project, encoding="utf-8")
+    text = f'[project]\nname = "{project}"\nversion = "1.0"\n{table}'
+    (tmp_path / "pyproject.toml").write_text(text, encoding="utf-8")
     metadata = read_project(tmp_path)[0]
     metadata.license_name = name
     if not kept:
@@ -65,10 +71,14 @@ def _of(caplog: pytest.LogCaptureFixture, code: str) -> list[logging.LogRecord]:
         ("", {"LICENSE": LGPL3_TEXT}, "LGPL-3.0-or-later", ("LICENSE", "LGPL-3.0")),
         # the value it is set over names no licence: the classifiers are used
         (_DUAL + _TWO, {}, "Zlib", ("pyproject.toml", "ISC, MIT")),
+        # a value that names a family, or an expression that is not read
+        (_DUAL + _TWO, {}, "GPL", ("pyproject.toml", "ISC, MIT")),
+        ("", {"LICENSE": b"Dual\n"}, "GPL", ("LICENSE", "Dual")),
+        ("", {"LICENSE": MIT_TEXT}, "MIT OR Foo", ("LICENSE", "MIT")),
     ],
     ids=[
         *("classifiers", "one-of-them", "no-licence", "and-a-file", "file"),
-        *("file-no-licence", "variant", "value"),
+        *("file-no-licence", "variant", "value", "value-family", "family", "broken"),
     ],
 )
 def test_a_callers_licence_that_is_not_used_is_said(
@@ -97,6 +107,8 @@ def test_a_callers_licence_that_is_not_used_is_said(
         # a value set over one statement is used
         (_MIT, {}, "Zlib", True),
         ('license = "MIT"\n', {"LICENSE": MIT_TEXT}, "Zlib", True),
+        # it takes the place of the text that the metadata names
+        ('license = {file = "LICENSE"}\n', {"LICENSE": MIT_TEXT}, "Zlib", True),
         # it is the file's own, or another file's
         ("", {"LICENSE": MIT_TEXT}, "MIT", True),
         ("", {"LICENSE": MIT_TEXT, "COPYING": APACHE_TEXT}, "Apache-2.0", True),
@@ -104,7 +116,15 @@ def test_a_callers_licence_that_is_not_used_is_said(
         (_TWO, {}, "Zlib", False),
         ("", {"LICENSE": MIT_TEXT}, "Zlib", False),
     ],
-    ids=["classifier", "stated", "same", "other-file", "own-list", "own-file"],
+    ids=[
+        "classifier",
+        "stated",
+        "named-file",
+        "same",
+        "other-file",
+        "own-list",
+        "own-file",
+    ],
 )
 def test_a_callers_licence_that_is_used_has_no_line(
     tmp_path: Path,
@@ -182,9 +202,10 @@ def test_each_licence_a_caller_sets_is_said_once(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     with caplog.at_level(logging.INFO, logger="pitloom"):
-        for name in ("Zlib", "Zlib", "ISC"):
-            _run(tmp_path, "", {"LICENSE": MIT_TEXT}, name)
+        for name, project in (("Zlib", "a"), ("Zlib", "a"), ("ISC", "a"), ("ISC", "b")):
+            _run(tmp_path, "", {"LICENSE": MIT_TEXT}, name, project=project)
     assert [r.getMessage().split("'")[1] for r in _of(caplog, _UNUSED)] == [
         "Zlib",
+        "ISC",
         "ISC",
     ]
