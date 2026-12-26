@@ -126,7 +126,8 @@ FILE_UNREADABLE: Final = Message(
     "fails), an SBOM to import or embed, an ID registry file, a 'loom id "
     "generate' PATH, a configuration or project metadata file, a wheel, an "
     "sdist or a model file named for its SBOM, the only possible model file, "
-    "or model directory's marker, of a directory named for a model SBOM, the input check, the current directory. A wheel of verify-wheel, "
+    "or model directory's marker, of a directory named for a model SBOM, the "
+    "input check, the current directory. A wheel of verify-wheel, "
     "validate-wheel or embed-wheel fails alone; the others go on.",
     effect="thinner",
     actor="user",
