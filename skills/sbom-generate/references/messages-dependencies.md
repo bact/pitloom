@@ -204,16 +204,17 @@ values pages.
 - **Means**: pipdeptree listed the packages of the active environment, but its
   Python, asked for sys.path, failed or answered with something else.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Wrote each package with its name, version and dependencies
-  alone. Nothing was taken from the environment Pitloom runs in instead.
-- **Tell the user**: that the SBOM has no licence, author, files or description
-  of the packages, and which Python did not answer: they check that it runs, and
-  run again. Do not repair the environment for them; ask first, and with nobody
-  to ask, report it only.
+- **Pitloom did**: Wrote each package with its name, version and dependencies,
+  and what PyPI states of it, unless offline. Nothing was taken from the
+  environment Pitloom runs in instead.
+- **Tell the user**: that no installed metadata or licence file of the packages
+  was read, and which Python did not answer: they check that it runs, and run
+  again. Do not repair the environment for them; ask first, and with nobody to
+  ask, report it only.
 - **Lines**:
 
   ```text
-  WARNING: FILE=<file>: Python of the active environment does not say where its packages are; their licence, author, files and description are left out [environment-unreadable/search-path]
+  WARNING: FILE=<file>: Python of the active environment does not say where its packages are; their licence, author and files are not read there [environment-unreadable/search-path]
   ```
 
 ### `extra-gate-ambiguous`

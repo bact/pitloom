@@ -208,7 +208,7 @@ def test_any_spelling_of_the_path_is_read(
     python = f"/x/{folder}/bin/python"
 
     def run(argv: list[str], **more: Any) -> subprocess.CompletedProcess[bytes]:
-        stderr = f"(resolved python: {python})\r\n"
+        stderr = f"(resolved python: {python})\r\nmore (or less)\n"
         encoding = more["env"]["PYTHONIOENCODING"]
         return subprocess.CompletedProcess(argv, 0, b"[]", stderr.encode(encoding))
 
@@ -231,17 +231,24 @@ def test_a_version_that_is_none_is_looked_up_there_too(
 
 
 @pytest.mark.parametrize("active", ["VIRTUAL_ENV", "CONDA_PREFIX", None])
-@pytest.mark.parametrize("inner", ["bin/python", "Scripts/python.exe", "python.exe"])
+@pytest.mark.parametrize("inner", env._INTERPRETERS)
 def test_a_pipdeptree_that_names_no_interpreter_is_told_which(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, active: str | None, inner: str
 ) -> None:
     """One that says it in other words: the list is of the interpreter the
-    details are read from. A folder without one is passed over."""
+    details are read from. A folder without one is passed over, and the current
+    directory is none; ``VIRTUAL_ENV`` goes first."""
     python = tmp_path / "active" / inner
     python.parent.mkdir(parents=True)
     python.write_bytes(b"")
+    (tmp_path / "none" / inner).mkdir(parents=True)
     monkeypatch.setenv("VIRTUAL_ENV", str(tmp_path / "none"))
-    monkeypatch.delenv("CONDA_PREFIX", raising=False)
+    monkeypatch.chdir(tmp_path / "active")
+    if active == "VIRTUAL_ENV":
+        other = tmp_path / "conda" / inner
+        other.parent.mkdir(parents=True)
+        other.write_bytes(b"")
+        monkeypatch.setenv("CONDA_PREFIX", str(tmp_path / "conda"))
     if active:
         monkeypatch.setenv(active, str(tmp_path / "active"))
     asked = []
@@ -262,7 +269,7 @@ def test_a_pipdeptree_that_names_no_interpreter_is_told_which(
 def test_pitlooms_own_active_environment_is_listed_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    python = tmp_path / "bin" / "python"
+    python = tmp_path / env._INTERPRETERS[0]
     python.parent.mkdir()
     python.write_bytes(b"")
     monkeypatch.setattr(sys, "executable", str(python.with_name("python3")))
@@ -339,8 +346,7 @@ def test_live_pipdeptree_describes_the_active_environment(
     venv.create(active, with_pip=False, symlinks=os.name != "nt")
     site = next(active.rglob("site-packages"))
     _install(site, "0.0.1")
-    for name in ("VIRTUAL_ENV", "CONDA_PREFIX", "PYTHONPATH"):
-        monkeypatch.delenv(name, raising=False)
+    monkeypatch.delenv("PYTHONPATH", raising=False)
     monkeypatch.setenv(variable, str(active))
     text, said = _sbom(caplog)
     assert _package(text)["description"] == "of the active one"

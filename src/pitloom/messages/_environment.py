@@ -139,7 +139,7 @@ ENVIRONMENT_AMBIGUOUS: Final = Message(
 SEARCH_PATH_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: Python of the active environment does not say where "
-    "its packages are; their licence, author, files and description are left out",
+    "its packages are; their licence, author and files are not read there",
 )
 
 ENVIRONMENT_UNREADABLE_SEARCH_PATH: Final = Message(
@@ -148,13 +148,14 @@ ENVIRONMENT_UNREADABLE_SEARCH_PATH: Final = Message(
     lines=(SEARCH_PATH_LINE,),
     summary="pipdeptree listed the packages of the active environment, but its "
     "Python, asked for sys.path, failed or answered with something else.",
-    did="Wrote each package with its name, version and dependencies alone. "
-    "Nothing was taken from the environment Pitloom runs in instead.",
+    did="Wrote each package with its name, version and dependencies, and what "
+    "PyPI states of it, unless offline. Nothing was taken from the environment "
+    "Pitloom runs in instead.",
     effect="thinner",
     actor="user",
-    advice="Tell the user that the SBOM has no licence, author, files or "
-    "description of the packages, and which Python did not answer: they check "
-    "that it runs, and run again. Do not repair the environment for them; "
+    advice="Tell the user that no installed metadata or licence file of the "
+    "packages was read, and which Python did not answer: they check that it runs, "
+    "and run again. Do not repair the environment for them; "
     f"{ASK_FIRST}",
     subject_key="FILE",
     since="0.26.0",

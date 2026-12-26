@@ -222,6 +222,9 @@ def test_the_path_is_the_interpreters_own(
     assert str(tmp_path / "mine") not in found
     assert not {"", str(tmp_path)} & set(found)
     assert search_path(str(tmp_path / "no-python")) == []
+    # Python 3.11 and later put no current directory first then.
+    monkeypatch.setenv("PYTHONSAFEPATH", "1")
+    assert str(tmp_path / "given") in search_path(sys.executable)
 
 
 def test_a_module_of_the_current_directory_is_not_run(

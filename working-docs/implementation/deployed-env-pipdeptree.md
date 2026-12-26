@@ -73,7 +73,7 @@ saw it.
   by the interpreters' directories, as the interpreters are links to one file.
   Nothing of the other environment runs but its interpreter, already asked for
   its path. When that fails, a
-  `WARNING:` says that no details are given, never Pitloom's own. pipdeptree
+  `WARNING:` says that no details are read there, never Pitloom's own instead. pipdeptree
   is asked to write UTF-8: its stderr is else in the locale's encoding, where a
   Windows path outside ASCII cannot be read back.
 - **Open (#236 review).** An unmet requirement (`installed_version: "?"`) loses
