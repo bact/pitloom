@@ -188,15 +188,14 @@ def _claim_part(record: Mapping[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in record.items() if k != "applies_to"}
 
 
-def default_words(statement: Mapping[str, Any]) -> tuple[LaterWord, ...]:
-    """The words a later Pitloom added that the claims of the defaults of a
-    run record *statement* hold (``applies_to`` not among them)."""
+def default_words(statement: Mapping[str, Any], field: str) -> tuple[LaterWord, ...]:
+    """The words a later Pitloom added that the claim of the default of *field*
+    of a run record *statement* holds (``applies_to`` not among them)."""
     defaults = statement.get("default")
-    found: list[LaterWord] = []
-    for record in defaults.values() if isinstance(defaults, dict) else ():
-        if isinstance(record, dict):
-            found += claim_record_words(_claim_part(record))
-    return tuple(found)
+    record = defaults.get(field) if isinstance(defaults, dict) else None
+    if not isinstance(record, dict):
+        return ()
+    return tuple(claim_record_words(_claim_part(record)))
 
 
 def _scope_valid(scope: object) -> bool:
