@@ -31,7 +31,11 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from pitloom.core._models_wheel_types import is_dist_info_path
 from pitloom.core.archive_member_names import normalize_member_name
 from pitloom.core.claim import KIND_PACKAGE_FILE, SourceRef
-from pitloom.core.core_metadata_text import distribution_metadata_text, installed_files
+from pitloom.core.core_metadata_text import (
+    distribution_metadata_text,
+    installed_files,
+    located,
+)
 from pitloom.core.path_confine import NotOnDiskError, is_inside
 from pitloom.core.stated_licence import LicenceFilesTried, StatedLicence
 from pitloom.extract._core_metadata import (
@@ -96,11 +100,10 @@ def read_dist_info_file(
     if not is_dist_info_path(entry):
         return None
     dist_info = _on_disk(dist, entry.split("/", 1)[0])
-    if dist_info is None:
+    path = _on_disk(dist, entry)
+    if dist_info is None or path is None:
         return say_unread(NotOnDiskError(), entry, entry)
-    raw = read_license_bytes(
-        Path(candidate.locate()), dist_info, shown=entry, say_pointer=say_pointer
-    )
+    raw = read_license_bytes(path, dist_info, shown=entry, say_pointer=say_pointer)
     return decode_text(raw, "replace") if isinstance(raw, bytes) else raw
 
 
@@ -115,7 +118,7 @@ def _on_disk(dist: Any, entry: str) -> Path | None:
     """The path of the file or directory *entry* of the distribution *dist*;
     ``None`` when it is not one of the file system (a ZIP archive on
     ``sys.path``, whose paths are :class:`zipfile.Path`)."""
-    found = dist.locate_file(entry)
+    found = located(dist, entry)
     return Path(found) if isinstance(found, (str, os.PathLike)) else None
 
 

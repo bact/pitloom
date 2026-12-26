@@ -41,7 +41,11 @@ from pitloom.core.claim.outcome_names import (
     REASON_OVER_READER_FIELD_LIMIT,
     REASON_SOURCE_MALFORMED,
 )
-from pitloom.core.core_metadata_text import REPLACEMENT, distribution_metadata_text
+from pitloom.core.core_metadata_text import (
+    REPLACEMENT,
+    distribution_metadata_text,
+    located,
+)
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
 from pitloom.messages.dependencies import (
@@ -203,10 +207,11 @@ def _in_use(name: str) -> Path | None:
     copy; ``None`` for one that is in no folder (in a ZIP archive, or of a
     finder of its own)."""
     try:
-        folder: Any = distribution(name).locate_file("")
+        folder = located(distribution(name), "")
+        if not isinstance(folder, (str, os.PathLike)):  # listdir(None) lists "."
+            return None
         order = os.listdir(folder)
-    # pylint: disable-next=broad-exception-caught
-    except Exception as exc:
+    except (PackageNotFoundError, OSError, ValueError) as exc:
         reraise_internal(exc)
         return None
     wanted = canonicalize_name(name)

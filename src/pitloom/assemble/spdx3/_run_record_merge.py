@@ -60,6 +60,7 @@ import json
 import logging
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -183,6 +184,8 @@ class RunReach:
     ) -> None:
         objects = list(objects)
         self.root_id = root_id
+        #: Where the fragments are named from.
+        self.project_dir = Path()
         #: The words of a closed list each fragment holds that are not known.
         self.words = LaterWords()
         #: Record id -> the elements it reaches, by object id.
@@ -254,7 +257,7 @@ class RunReach:
             fragment_set.create_index()
         drop_malformed_outcomes(objects, file)
         _warn_unreadable_statements(objects, file)
-        warn_bad_reason_class(objects, file)
+        warn_bad_reason_class(objects, file, self.project_dir)
         self.words.open_fragment(fragment_set.objects, file, given)
 
     def _adopt(

@@ -430,6 +430,7 @@ def merge_fragments(
             for frag, part, _ in loaded_fragments
         ],
     )
+    index.run_reach.project_dir = project_dir
     # Before an id folds: a merged SBOM may hold a fragment's id, joined.
     join_base_stubs(exporter.object_set, [part for _, part, _ in loaded_fragments])
 

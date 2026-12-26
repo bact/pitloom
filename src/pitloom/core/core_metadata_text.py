@@ -29,7 +29,6 @@ from typing import Any, Final, NamedTuple
 from pitloom.core._models_wheel_types import is_dist_info_path
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_probe import stat_if_present
-from pitloom.core.wheel_dist_info import MEMBER_READ_ERRORS
 from pitloom.messages.text import (
     warn_identity_replaced,
     warn_metadata_no_headers,
@@ -42,6 +41,7 @@ __all__ = [
     "decode_core_metadata",
     "distribution_metadata_text",
     "installed_files",
+    "located",
     "say_core_metadata",
 ]
 
@@ -54,8 +54,6 @@ _LINE: Final = re.compile(r"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+")
 #: The path, hash and size of a ``RECORD``; more, for a path with a comma that
 #: is not in quotes.
 _COLUMNS: Final = 3
-#: What ends the read of a ``RECORD`` that is there.
-_RECORD_ERRORS: Final[tuple[type[Exception], ...]] = (OSError, *MEMBER_READ_ERRORS)
 #: How the email parser tells a line of the headers from any other.
 _HEADER: Final = re.compile(r"From |[!-9;-~]*:|[ \t]")
 #: A line that may be one whose name did not decode.
@@ -166,20 +164,32 @@ def say_core_metadata(
         warn_identity_replaced(log, read.unstated, file=file, package=package)
 
 
+def _text(dist: Distribution, name: str) -> str:
+    """The text of the file *name* of *dist*, ``""`` for none."""
+    text: object = dist.read_text(name) or ""
+    if not isinstance(text, str):  # of a finder that is not Python's
+        raise TypeError(f"not text: {type(text).__name__}")
+    return text
+
+
 def _read(dist: Distribution, name: str) -> CoreMetadataText:
     """:func:`decode_core_metadata` of the file *name* of *dist*, no text
-    when it is not there or cannot be opened. A member of a ZIP archive on
-    ``sys.path`` that is damaged has no header that can be read."""
+    when it is not there or cannot be opened. One that is not read for another
+    reason has no header that can be read: a member of a ZIP archive on
+    ``sys.path`` that is damaged, or an error of its finder, which may be any
+    package's own."""
     try:
-        return _judged(dist.read_text(name) or "", decoded=True)
+        text = _text(dist, name)
     except OSError:  # what read_text() lets through: a looped link, an I/O error
         return CoreMetadataText("")
     except UnicodeDecodeError as exc:
         # The whole file: read_text() decodes it in one piece.
         return decode_core_metadata(bytes(exc.object))
-    except MEMBER_READ_ERRORS as exc:
+    # pylint: disable-next=broad-exception-caught
+    except Exception as exc:
         reraise_internal(exc)
         return CoreMetadataText("", no_headers=True)
+    return _judged(text, decoded=True)
 
 
 def distribution_metadata_text(dist: Distribution) -> CoreMetadataText:
@@ -222,29 +232,42 @@ def _names_dist_info(paths: Iterable[object]) -> bool:
 def _record(dist: Distribution) -> str | None:
     """The text of the ``RECORD`` of *dist*, ``""`` for none; ``None`` for a
     damaged member of a ZIP archive, or what ends its read (a looped link, an
-    I/O error)."""
+    I/O error, an error of its finder)."""
     try:
-        return dist.read_text("RECORD") or ""
+        return _text(dist, "RECORD")
     except UnicodeDecodeError as exc:
         return bytes(exc.object).decode("utf-8", errors="replace")
-    except _RECORD_ERRORS as exc:
+    # pylint: disable-next=broad-exception-caught
+    except Exception as exc:
         reraise_internal(exc)
         return None
 
 
-def _is_there(path: PackagePath) -> bool:
-    """Whether the installed file *path* is there, one the system refuses to
-    look at included: its reader says so. One no file can have is not, nor
-    one its finder, which may be any package's own, cannot place. A file of a
-    ZIP archive on ``sys.path`` (:class:`zipfile.Path`) is no path of the
-    system."""
+def located(dist: Distribution, path: str | os.PathLike[str]) -> Any:
+    """Where the finder of *dist*, which may be any package's own, says the
+    installed file *path* is: a path of the system (no bytes), or another
+    object (a :class:`zipfile.Path` in a ZIP archive on ``sys.path``);
+    ``None`` when it cannot say."""
     try:
-        place: Any = path.locate()
+        place = dist.locate_file(path)
+    # pylint: disable-next=broad-exception-caught
+    except Exception as exc:
+        reraise_internal(exc)
+        return None
+    return os.fsdecode(place) if isinstance(place, bytes) else place
+
+
+def _is_there(dist: Distribution, path: PackagePath) -> bool:
+    """Whether the installed file *path* of *dist* is there, one the system
+    refuses to look at included: its reader says so. One no file can have is
+    not, nor one its finder cannot place (:func:`located`)."""
+    place = located(dist, path)
+    try:
         if isinstance(place, (str, os.PathLike)):
             return _on_system(place)
         return bool(place.exists())
     # pylint: disable-next=broad-exception-caught
-    except Exception as exc:  # a NUL, or the finder's own
+    except Exception as exc:  # a NUL, or no path
         reraise_internal(exc)
         return False
 
@@ -264,7 +287,7 @@ def _files_by_row(dist: Distribution, record: str) -> tuple[list[PackagePath], b
     for row in filter(None, rows):
         path = PackagePath(row[0])
         path.dist = dist
-        if _is_there(path):
+        if _is_there(dist, path):
             found.append(path)
         elif REPLACEMENT in row[0]:
             unread.append(path)

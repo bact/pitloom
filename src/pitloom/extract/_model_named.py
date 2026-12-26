@@ -72,7 +72,7 @@ from pitloom.extract.ai_model.hf_config import CONFIG_FILE
 from pitloom.extract.scan_candidates import ModelCandidate, plausible_model_names
 from pitloom.extract.scanner import read_model_candidate
 from pitloom.extract.scanner_project import local_model_candidate, remote_reader_gate
-from pitloom.logging_config import loggable
+from pitloom.logging_config import loggable, once_path
 from pitloom.messages import (
     CodedValueError,
 )
@@ -289,7 +289,8 @@ def _siblings(
             )
             return None
         cap = Cap(MAX_SIBLINGS, "entry", "model-candidate", "DIR")
-        warn_over_cap(log, cap, where, "its model files not grouped", once=True)
+        outcome, key = "its model files not grouped", once_path(path.parent)
+        warn_over_cap(log, cap, where, outcome, once=True, key=key)
         return None
     return [
         local_model_candidate(path.with_name(name), shown=shown_beside(shown, name))

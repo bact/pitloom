@@ -16,7 +16,9 @@ import errno
 import logging
 import os
 import shutil
-from importlib.metadata import Distribution, distribution
+import sys
+import zipfile
+from importlib.metadata import Distribution, DistributionFinder, distribution
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +26,7 @@ import pytest
 
 from pitloom.core.core_metadata_text import installed_files
 from pitloom.core.internal_error import InternalError
+from pitloom.extract import env_left_out
 from pitloom.extract.env_left_out import refused_record, unread_metadata
 from pitloom.messages.metadata import METADATA_REFUSED
 from tests._code_records import coded
@@ -139,18 +142,24 @@ def test_a_list_of_files_whose_read_ends_is_said_once(
 
 class _Placed(Distribution):
     """A distribution of a finder that is not Python's: *place* is what it
-    says of where a file is."""
+    says of where a file is, *texts* its files; an exception is raised."""
 
-    def __init__(self, place: Any) -> None:
+    def __init__(self, place: Any, texts: dict[str, Any] | None = None) -> None:
         self._place = place
+        self._texts = {"RECORD": "x.py,,\n"} if texts is None else texts
 
-    def read_text(self, filename: str) -> str | None:
-        return "x.py,,\n" if filename == "RECORD" else None
+    @staticmethod
+    def _given(value: Any) -> Any:
+        if isinstance(value, BaseException):
+            raise value
+        return value
+
+    def read_text(self, filename: str) -> Any:
+        return self._given(self._texts.get(filename))
 
     def locate_file(self, path: Any) -> Any:
-        if isinstance(self._place, BaseException):
-            raise self._place
-        return self._place
+        place = self._place(path) if callable(self._place) else self._place
+        return self._given(place)
 
 
 @pytest.mark.parametrize(
@@ -162,8 +171,9 @@ class _Placed(Distribution):
         (PermissionError(13, "no"), False),
         (__file__, True),
         (Path(__file__), True),
+        (os.fsencode(__file__), True),
     ],
-    ids=["none", "error", "not-implemented", "refused", "text", "path"],
+    ids=["none", "error", "not-implemented", "refused", "text", "path", "bytes"],
 )
 def test_a_file_a_finder_cannot_place_is_not_there(place: Any, there: bool) -> None:
     found, partial = installed_files(_Placed(place))
@@ -174,6 +184,109 @@ def test_a_file_a_finder_cannot_place_is_not_there(place: Any, there: bool) -> N
 def test_a_bug_while_a_file_is_placed_ends_the_run() -> None:
     with pytest.raises(InternalError):
         installed_files(_Placed(InternalError("bug")))
+
+
+#: What a finder says of where a file is. The last three are no path.
+_PLACES: dict[str, Any] = {
+    "none": None,
+    "bytes": lambda name: os.fsencode(os.path.abspath(name)),
+    "text": lambda name: os.path.abspath(name),  # pylint: disable=unnecessary-lambda
+    "relative": str,
+    "attribute-error": AttributeError("x"),
+    "not-implemented": NotImplementedError(),
+    "value-error": ValueError("x"),
+    "zip": lambda name: zipfile.Path("z.zip", str(name)),
+    "number": 1,
+}
+_METADATA = f"Metadata-Version: 2.4\nName: {DEP}\nVersion: 1.0\n"
+#: What a finder gives as the text of a file, and the code said of it.
+_TEXTS: dict[str, tuple[Any, bool]] = {
+    "good": (None, False),
+    "raises": (ValueError("x"), True),
+    "attribute-error": (AttributeError("x"), True),
+    "disk": (OSError(errno.EIO, "x"), True),
+    "bytes": (b"x", True),
+    "encrypted": (RuntimeError("password required"), True),
+    "compression": (NotImplementedError("compression"), True),
+}
+
+
+@pytest.mark.parametrize("file", ["METADATA", "RECORD"])
+@pytest.mark.parametrize("held", _TEXTS)
+@pytest.mark.parametrize("place", _PLACES)
+@pytest.mark.parametrize("route", ROUTES)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_no_finder_ends_a_run(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    route: str,
+    place: str,
+    held: str,
+    file: str,
+) -> None:
+    """The current directory holds a refused package of the same name, which a
+    finder that gives no path does not blame."""
+    bad, said = _TEXTS[held]
+    texts = {"METADATA": _METADATA, "RECORD": f"{INFO}/METADATA,,\n"}
+    if said:
+        texts[file] = bad
+    found = _Placed(_PLACES[place], texts)
+
+    class _Finder(DistributionFinder):
+        def find_spec(self, *_args: Any, **_kwargs: Any) -> None:
+            """No module is of this finder."""
+
+        def find_distributions(self, context: Any = None) -> list[Distribution]:
+            return [found] if context.name == DEP else []
+
+    with zipfile.ZipFile(tmp_path / "z.zip", "w") as archive:
+        archive.writestr(f"{INFO}/METADATA", _METADATA)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "meta_path", [_Finder(), *sys.meta_path])
+    assert _dependency(ROUTES[route](tmp_path))
+    code = "record" if file == "RECORD" else "no-headers"
+    assert [c for c, _ in coded(caplog)] == [f"text-malformed/{code}"] * said
+
+
+@pytest.mark.parametrize("ask", [refused_record, unread_metadata])
+def test_the_current_directory_is_of_no_finder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ask: Any
+) -> None:
+    """``os.listdir(None)`` lists it."""
+    install(tmp_path, "", {})
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(env_left_out, "distribution", lambda _name: _Placed(None))
+    with refused(tmp_path / INFO, monkeypatch):
+        assert ask(DEP) is None
+
+
+def test_a_single_file_egg_info_has_no_list_of_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A ``RECORD`` beside it is not its own."""
+    (tmp_path / "loomdep-1.0.egg-info").write_bytes(_METADATA.encode())
+    (tmp_path / "RECORD").write_bytes(b"")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    with refused(tmp_path / "RECORD", monkeypatch):
+        assert refused_record(DEP) is None
+
+
+@pytest.mark.parametrize("bug", [False, True], ids=["finder", "bug"])
+def test_an_error_while_a_finder_lists_its_files(bug: bool) -> None:
+    """Python asks the finder's own text again without a ``RECORD``."""
+
+    class _Files(_Placed):
+        @property
+        def files(self) -> Any:
+            """Not Python's."""
+            raise InternalError("bug") if bug else LookupError("x")
+
+    if bug:
+        with pytest.raises(InternalError):
+            installed_files(_Files(None, {}))
+    else:
+        assert installed_files(_Files(None, {})) == ([], False)
 
 
 @pytest.mark.parametrize("refuse_first", [False, True], ids=["later", "in-use"])
