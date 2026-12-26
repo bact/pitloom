@@ -28,10 +28,6 @@ values pages.
 | [`metadata-invalid`](#metadata-invalid) | ERROR, WARNING | A project metadata value is not what its format allows: a [project] that pyproject-metadata refuses (its words), a [project] or [tool.poetry] that is no table, a name that is no string, a version with a number too long to parse, a [project] with no name, a value of the wrong type, a setup() keyword Pitloom cannot read statically, a tool.setuptools.dynamic entry that is no {file = ...} table, or a requirements file a setting lists that is not there. | 0.25.0 |
 | [`metadata-invalid/kept`](#metadata-invalidkept) | WARNING | pyproject-metadata warns about a [project] value it still accepts (its words): any warning it gives while reading pyproject.toml, such as a description of several lines, an invalid extra name, or License :: classifiers beside license-files. | 0.26.0 |
 | [`metadata-malformed`](#metadata-malformed) | ERROR, WARNING | A setup.py is not Python the parser of the Python Pitloom runs on can read: a syntax error, a NUL byte, or an expression nested too deeply for it. The failure is the parser's. The nested line is the line of a module that a setup.cfg attr: directive names, too deeply nested to parse alone. | 0.25.0 |
-| [`metadata-no-effect`](#metadata-no-effect) | WARNING | A project declares something its build backend does not read: a [tool.poetry] table or keys Poetry ignores because [project] declares the same, [tool.poetry] keys under another build backend, or pip option lines (-r, --index-url) in a requirements file setuptools reads for tool.setuptools.dynamic. | 0.25.0 |
-| [`metadata-no-effect/empty`](#metadata-no-effectempty) | INFO | pyproject.toml states project.license, or its project.license.text, as an empty or blank text, which states nothing, and an installed .dist-info or .egg-info beside the project states a licence. | 0.26.0 |
-| [`metadata-no-effect/no-license-named`](#metadata-no-effectno-license-named) | INFO | The project, or a dependency's metadata, states a licence that is no SPDX licence and no family of licences (Dual, see LICENSE), and another statement of it, such as its LICENSE file or its License :: classifiers, declares one or several. The line names the file that states the value (PACKAGE= for a dependency), the value, and what is declared. | 0.26.0 |
-| [`metadata-no-effect/placeholder`](#metadata-no-effectplaceholder) | INFO | The project states its licence only as a placeholder, UNKNOWN or NOASSERTION (any case), the words legacy setuptools and SPDX write for a licence not given, in setup.py, setup.cfg, pyproject.toml, [tool.poetry], an sdist's PKG-INFO or a .dist-info or .egg-info beside the project, no other source states one, and a licence file at the project root (COPYING, a CITATION.cff, a codemeta.json) or an sdist's pyproject.toml states a licence. The line names the file that states the placeholder and the one that states the licence, or the licence file's own words (LicenseRef-) that are declared. | 0.26.0 |
 | [`project-name-missing`](#project-name-missing) | ERROR, WARNING | No project name is found where the project's build backend reads it: a Poetry project names it in neither [tool.poetry] nor [project]; a [project] table without name, and no setup.cfg or setup.py to read instead; a setuptools project in neither setup.cfg [metadata] nor a setup(name=...) string literal (a name computed by code is not read). A setup.py that does not parse says metadata-malformed first. | 0.25.0 |
 | [`project-version-missing`](#project-version-missing) | INFO | The project states its version only as UNKNOWN, the word legacy setuptools writes for a missing one, in setup.py, setup.cfg, [tool.poetry], an sdist's PKG-INFO or pyproject.toml, a wheel's METADATA or a .dist-info or .egg-info beside the project, and no other source gives a version. The line names the first such file. | 0.26.0 |
 
@@ -277,102 +273,6 @@ values pages.
   ERROR: FILE=<file>: not valid Python; <failure> [metadata-malformed]
   WARNING: FILE=<file>: not valid Python; <failure> [metadata-malformed]
   WARNING: FILE=<file>: <name> line too deeply nested to parse; skipped for <field> [metadata-malformed]
-  ```
-
-### `metadata-no-effect`
-
-- **Level**: WARNING.
-- **Means**: A project declares something its build backend does not read: a
-  [tool.poetry] table or keys Poetry ignores because [project] declares the
-  same, [tool.poetry] keys under another build backend, or pip option lines (-r,
-  --index-url) in a requirements file setuptools reads for
-  tool.setuptools.dynamic.
-- **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Read the project as its build backend does, without them.
-- **Tell the user**: which declaration has no effect and why, as the line says;
-  the SBOM states what a build would. They move or remove it if it was meant to
-  apply. Do not edit the project for them; ask first, and with nobody to ask,
-  report it only.
-- **Lines**:
-
-  ```text
-  WARNING: FILE=<file>: <field> not read: Poetry reads [project] <metadata-fields> instead; ignored [metadata-no-effect]
-  WARNING: FILE=<file>: [tool.poetry] <entries> not read: build-backend <backend> does not read them; ignored [metadata-no-effect]
-  WARNING: FILE=<file>: <field>: pip option lines <entries>, which setuptools does not accept; skipped [metadata-no-effect]
-  ```
-
-### `metadata-no-effect/empty`
-
-- **Level**: INFO.
-- **Means**: pyproject.toml states project.license, or its project.license.text,
-  as an empty or blank text, which states nothing, and an installed .dist-info
-  or .egg-info beside the project states a licence.
-- **SBOM effect**: weaker: what the SBOM says is less sure.
-- **Pitloom did**: Wrote the installed metadata's licence (NONE too) as the
-  declared licence, as for a licence not declared at all; no conflict is
-  recorded. Said once per field. An installed placeholder states nothing either:
-  no line, and a licence file that replaces it says so
-  (metadata-no-effect/placeholder).
-- **Nothing to do**: Nothing to do: the installed metadata can be stale, so the
-  licence is less sure. Set a value in the declared metadata to use it in place
-  of the installed one.
-- **Lines**:
-
-  ```text
-  INFO: DIR=<dir>: <field>: declared empty, which states nothing; used the installed value <license> [metadata-no-effect/empty]
-  ```
-
-### `metadata-no-effect/no-license-named`
-
-- **Level**: INFO.
-- **Means**: The project, or a dependency's metadata, states a licence that is
-  no SPDX licence and no family of licences (Dual, see LICENSE), and another
-  statement of it, such as its LICENSE file or its License :: classifiers,
-  declares one or several. The line names the file that states the value
-  (PACKAGE= for a dependency), the value, and what is declared.
-- **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Left the value out of the declared licences; what is
-  concluded, if anything, comes from the statements that name a licence. With
-  nothing beside it, the value is the declared licence, as text, with no line.
-  Said once per project, file and value.
-- **Tell the user**: which value was passed over and which licence the SBOM
-  states: when the value restricts the licence, the file or the value is wrong.
-  They state an SPDX expression, or a LicenseRef- of their own, in the project
-  metadata. Do not edit the project for them; ask first, and with nobody to ask,
-  report it only. For a dependency they can only check its licence and tell its
-  maintainers.
-- **Lines**:
-
-  ```text
-  INFO: FILE=<file>: <field>: <license> names no SPDX licence; passed over for <expression> [metadata-no-effect/no-license-named]
-  INFO: PACKAGE=<package>: <field>: <license> names no SPDX licence; passed over for <expression> [metadata-no-effect/no-license-named]
-  ```
-
-### `metadata-no-effect/placeholder`
-
-- **Level**: INFO.
-- **Means**: The project states its licence only as a placeholder, UNKNOWN or
-  NOASSERTION (any case), the words legacy setuptools and SPDX write for a
-  licence not given, in setup.py, setup.cfg, pyproject.toml, [tool.poetry], an
-  sdist's PKG-INFO or a .dist-info or .egg-info beside the project, no other
-  source states one, and a licence file at the project root (COPYING, a
-  CITATION.cff, a codemeta.json) or an sdist's pyproject.toml states a licence.
-  The line names the file that states the placeholder and the one that states
-  the licence, or the licence file's own words (LicenseRef-) that are declared.
-- **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Wrote the file's licence as the declared licence, and no
-  NOASSERTION: a placeholder is no claim, so it gives way, as a dependency's
-  does to its own licence files. NONE is a statement and stays. A file that
-  states only a placeholder is passed over for a later one, and never gives way.
-  Said once per project, file and value.
-- **Nothing to do**: Nothing to do: the SBOM states the licence the project's
-  own file gives. A real licence set in the project metadata is written in the
-  next SBOM, the file's then a second opinion.
-- **Lines**:
-
-  ```text
-  INFO: DIR=<dir>: <field>: stated as the placeholder <license> in <source>, which states nothing; used <expression>, read from <file> [metadata-no-effect/placeholder]
-  INFO: FILE=<file>: <field>: stated as the placeholder <license>, which states nothing; used <expression> [metadata-no-effect/placeholder]
   ```
 
 ### `project-name-missing`

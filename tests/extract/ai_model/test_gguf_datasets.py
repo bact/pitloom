@@ -120,7 +120,7 @@ def test_numbered_entries_are_trained_on_datasets(tmp_path: Path) -> None:
         "download_url": stated(_F, _URL_KEY),
         "version": stated(_F, "general.dataset.0.version"),
         "description": stated(_F, "general.dataset.0.description"),
-        "creator": stated(_F, "general.dataset.0.author"),
+        "originated_by": stated(_F, "general.dataset.0.author"),
     }
     assert _at(meta) == tuple(
         _D0 + key for key in ("name", "repo_url", "version", "description", "author")
@@ -231,7 +231,7 @@ def test_a_hub_dataset_page_names_the_dataset_by_its_hub_id(
     assert data.provenance == {
         "name": _HUB,
         "download_url": stated(_F, _URL_KEY),
-        "creator": stated(_F, "general.dataset.0.organization"),
+        "originated_by": stated(_F, "general.dataset.0.organization"),
     }
 
 

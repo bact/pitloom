@@ -8,13 +8,16 @@
 A model's originator and supplier and a dataset's creator are named, not
 typed: a name does not say a person from an organisation. Every such name is
 one generic ``Agent`` however many elements name it, so an Alice who produced
-a model and published its dataset is one element, not two.
+a model and created its dataset is one element, not two. A model's and a
+dataset's makers are their ``originatedBy`` (:func:`add_originated_by`).
 
 See also: :mod:`pitloom.assemble.spdx3._ai_originators` and
 :mod:`pitloom.assemble.spdx3.dataset` (the callers).
 """
 
 from __future__ import annotations
+
+from collections.abc import Iterable
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -45,3 +48,11 @@ def generic_agent(
     )
     exporter.add_agent(agent, key=key)
     return require_spdx_id(agent), agent
+
+
+def add_originated_by(artifact: spdx3.Artifact, agent_ids: Iterable[str]) -> None:
+    """Add *agent_ids* to *artifact*'s ``originatedBy``: one list, each id
+    once, in the order first added; nothing is set with no id."""
+    ids = list(dict.fromkeys([*artifact.originatedBy, *agent_ids]))
+    if ids:
+        artifact.originatedBy = ids

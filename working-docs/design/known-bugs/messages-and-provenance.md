@@ -22,6 +22,11 @@ entries stay in the last section for history.
 
 ### P3: after 0.20.0
 
+- [ ] **Three Windows spellings in the environment of a child program (low).**
+  `core/child_cwd.py`: a `PATH` or `PYTHONPATH` entry `C:`, `C:.` or a space is the
+  current directory, but is written in full, not taken out; an entry in quotes
+  gets the current directory put before it; `\tools`, with no drive, is then of the
+  temporary directory's drive. Planned for 0.26.1. *Found 2026-12-26, a review.*
 - [ ] **`loom env` passes over a `VIRTUAL_ENV` or `CONDA_PREFIX` that holds no
   Python without a line of its own (low).** A deleted or broken environment that is
   still active: the `INFO:` names the Python described, not the variable passed

@@ -305,7 +305,9 @@ def test_an_output_names_its_input_by_any_spelling(
 
     packages = {p["name"]: p["spdxId"] for p in _of(graph, "dataset_DatasetPackage")}
     assert sorted(packages) == ["data/t.txt", "out"]
-    (rel,) = [r for r in _relationships(graph) if r["relationshipType"] == "hasInput"]
+    (rel,) = [
+        r for r in _relationships(graph) if r["relationshipType"] == "descendantOf"
+    ]
     assert (rel["from"], rel["to"]) == (packages["out"], [packages["data/t.txt"]])
     assert not [w for w in _warnings(caplog) if "input_datasets" in w]
 

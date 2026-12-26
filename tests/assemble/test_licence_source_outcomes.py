@@ -220,9 +220,12 @@ def test_a_file_of_a_dependency_that_gave_no_claim(
         ("MIT", ["near-miss"], []),
         ("Apache-2.0", ["partial-notice"], []),
         ("GPL-2.0", ["near-miss"], ["near-miss"]),
-        # no licence is named beside it, so it stops none
-        (None, ["several-texts"], []),
-        (None, ["tie-unbroken"], []),
+        # nothing else is stated, by terms or a family either: each is why
+        (None, ["several-texts"], ["several-texts"]),
+        (None, ["near-miss", "tie-unbroken"], ["near-miss", "tie-unbroken"]),
+        ("Dual", ["near-miss"], ["near-miss"]),
+        ("Proprietary", ["near-miss"], []),
+        ("BSD", ["near-miss"], []),
         # only the one that is why, or each that is enough alone
         ("MIT", ["near-miss", "tie-unbroken"], ["tie-unbroken"]),
         ("MIT", ["several-texts", "tie-unbroken"], ["several-texts", "tie-unbroken"]),
@@ -230,7 +233,8 @@ def test_a_file_of_a_dependency_that_gave_no_claim(
         ("MIT", ["apache", "near-miss"], []),
     ],
     ids=[
-        *("other", "own", "notice-agrees", "family", "alone", "tie-alone"),
+        *("other", "own", "notice-agrees", "family", "alone"),
+        *("two-alone", "value-of-none", "proprietary", "bsd"),
         *("one-of-two", "both", "second-licence"),
     ],
 )

@@ -44,6 +44,7 @@ from pitloom.extract._license_relation import names_no_licence
 from pitloom.extract._license_root_caller import (
     callers_own,
     named_for_caller,
+    say_caller_unused,
     settled_entry,
 )
 from pitloom.extract._license_root_conclude import conclude_from, is_unsettled
@@ -421,17 +422,14 @@ def read_root_licences(
     *convention* names the variant concluded where none is stated
     (``license-variant``).
 
-    With no licence named by any statement, a licence file's own words are
-    the licence declared (:func:`~pitloom.extract._license_root_files.\
-custom_texts`). *hold_own_text*: another source is to be asked first, so
-    these files are given back (:attr:`RootLicences.held`) with nothing
-    declared, and nothing said of them.
+    With no licence named by any statement, a licence file's own words are the
+    licence declared (:func:`custom_texts`). *hold_own_text*: another source is
+    asked first, so these files are given back (:attr:`RootLicences.held`), unsaid.
 
     Says one ``INFO:`` for each licence whose variant a text leaves open
-    (:func:`~pitloom.extract._license_root_variant.say_open_variants`), for
-    each stated value or list passed over and for each licence file read
-    (:func:`~pitloom.extract._license_root_files.say_files`), and one
-    ``WARNING:`` for a licence and a classifier that differ, or a file.
+    (:func:`say_open_variants`), for each stated value or list passed over and
+    for each licence file read (:func:`say_files`), and one ``WARNING:`` where a
+    classifier or a file differs, or a caller's licence is not used.
 
     A file or a value that gave no claim has its source outcome in the result
     (:func:`~pitloom.extract._license_root_outcomes.licence_outcomes`)."""
@@ -460,12 +458,13 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
     if custom and hold_own_text:
         files = [r for r in files if r not in custom]
         say_files(files, NOTHING_HELD)
-        return RootLicences(
-            held=_carried(custom, metadata),
-            outcomes=licence_outcomes(
-                (), files, NOTHING_HELD, metadata.licence_files_tried
-            ),
+        outcomes = licence_outcomes(
+            (),
+            files,
+            _outcome(declared, None, heard, metadata, told),
+            metadata.licence_files_tried,
         )
+        return RootLicences(held=_carried(custom, metadata), outcomes=outcomes)
     declared, over = _beside_custom((declared, over), custom, metadata.name)
     outcomes = _say_and_record(
         over, files, _outcome(declared, concluded, heard, metadata, told), metadata
@@ -474,6 +473,7 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
         # said here too, in no record: nothing is declared beside them
         passed_lists(main, heard, metadata, declared, recorded)
         return _only_a_text(metadata, caller)._replace(outcomes=outcomes)
+    say_caller_unused(declared, over, concluded, metadata)
     said = Statements(
         declared,
         heard.stated,
