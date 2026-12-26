@@ -92,6 +92,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "not resolvable without running project code",
         "not resolved without PKG-INFO",
     ),
+    "environment-ambiguous": ("Python of the active environment",),
     "environment-unreadable": (
         "pipdeptree exited with code",
         "could not run pipdeptree",

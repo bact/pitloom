@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import logging
 import os
 import re
 import subprocess  # nosec B404
@@ -35,6 +36,7 @@ from pitloom.core.legacy_entry import (
 )
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
+from pitloom.extract.env_left_out import search_path
 from pitloom.log_masking import masked_lines
 from pitloom.messages.dependencies import (
     NO_DEPENDENCY_KEY,
@@ -45,7 +47,10 @@ from pitloom.messages.dependencies import (
     pipdeptree_not_json,
     pipdeptree_not_run,
     pipdeptree_shape,
+    say_active_environment,
 )
+
+log = logging.getLogger(__name__)
 
 #: The root package standing for the environment: no source gives it.
 _ROOT_NAME = "deployed-environment"
@@ -312,3 +317,21 @@ def read_environment() -> Environment:
         unnamed=_keys(one for one in nodes if not _names_one(one)),
         unversioned=_keys(one for one in named if not _states_version(one)),
     )
+
+
+def packages_path(environment: Environment) -> list[str] | None:
+    """Where the packages of *environment* are looked up
+    (:func:`~pitloom.core.installed_packages.installed_packages_on`), so that
+    what is said of each is of the one ``pipdeptree`` listed: ``None`` for the
+    environment Pitloom runs in, else the search path of its interpreter, with
+    one ``INFO:`` that it is another. ``pipdeptree`` alone decides which one it
+    is. Two are told apart by the directory of their interpreters: each is a
+    link to one file when one Python made both."""
+    own, other = (
+        os.path.normcase(os.path.realpath(os.path.dirname(python)))
+        for python in (sys.executable, environment.python)
+    )
+    if own == other:
+        return None
+    say_active_environment(log, python=environment.python)
+    return search_path(environment.python)

@@ -27,7 +27,7 @@ import os
 import re
 import subprocess  # nosec B404
 from collections.abc import Iterable, Iterator, Sequence
-from importlib.metadata import PackageNotFoundError, distribution
+from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import Any, Final, NamedTuple
 
@@ -39,6 +39,7 @@ from pitloom.core.claim.outcome_names import (
     REASON_SOURCE_MALFORMED,
 )
 from pitloom.core.core_metadata_text import REPLACEMENT, distribution_metadata_text
+from pitloom.core.installed_packages import installed_distribution
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
 from pitloom.messages.dependencies import (
@@ -239,7 +240,7 @@ def say_versions_left_out(packages: Iterable[str]) -> None:
     (:func:`~pitloom.core.core_metadata_text.say_core_metadata`)."""
     for key in packages:
         try:
-            unstated = distribution_metadata_text(distribution(key)).unstated
+            unstated = distribution_metadata_text(installed_distribution(key)).unstated
         except PackageNotFoundError:
             unstated = ()
         if "version" not in unstated:

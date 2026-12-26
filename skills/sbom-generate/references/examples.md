@@ -173,6 +173,12 @@ server failure only warns.
 loom env -o env.spdx3.json
 ```
 
+It describes the active environment (`VIRTUAL_ENV`, else `CONDA_PREFIX`), else
+the one Pitloom runs in, which under `uvx`/`pipx` is Pitloom's own: activate the
+user's environment first. `INFO: FILE=<python>: Python of the active
+environment, not the one Pitloom runs in; the active environment is described
+[environment-ambiguous]` says which one was read: check it is the one meant.
+
 ## Explicit target subcommands (CI/CD, sandboxed runners)
 
 For deterministic execution, name the target kind instead of `loom generate`:

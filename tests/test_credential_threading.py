@@ -25,6 +25,7 @@ import dataclasses
 import inspect
 import json
 import re
+import sys
 import zipfile
 from collections.abc import Callable
 from pathlib import Path
@@ -201,7 +202,7 @@ def _stub_env(monkeypatch: pytest.MonkeyPatch) -> None:
     env = ProjectMetadata(name="envproj", version="1", urls={"Homepage": HOME})
     monkeypatch.setattr(
         "pitloom.assemble._generators_env.read_environment",
-        lambda: Environment(env, [], ""),
+        lambda: Environment(env, [], sys.executable),
     )
 
 

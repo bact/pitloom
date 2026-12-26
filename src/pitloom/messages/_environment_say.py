@@ -18,6 +18,8 @@ import logging
 from pitloom.core.internal_error import InternalError
 from pitloom.messages._emit import CodedRuntimeError, emit
 from pitloom.messages._environment import (
+    ACTIVE_ENVIRONMENT_LINE,
+    ENVIRONMENT_AMBIGUOUS,
     ENVIRONMENT_UNREADABLE,
     ENVIRONMENT_UNREADABLE_PACKAGE,
     EXITED_LINE,
@@ -90,3 +92,15 @@ def warn_package_version_unusable(log: logging.Logger, *, package: str) -> None:
     """The ``WARNING:`` on *log* that the version ``pipdeptree`` gives of
     *package* holds U+FFFD, so that none is stated."""
     _warn_package(log, PACKAGE_VERSION_LINE, package)
+
+
+def say_active_environment(log: logging.Logger, *, python: str) -> None:
+    """The ``INFO:`` on *log* that the environment described is that of the
+    interpreter *python*, not the one Pitloom runs in."""
+    emit(
+        log,
+        ENVIRONMENT_AMBIGUOUS,
+        logging.INFO,
+        line=ACTIVE_ENVIRONMENT_LINE,
+        file=python,
+    )

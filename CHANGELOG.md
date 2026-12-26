@@ -522,6 +522,8 @@ and this project adheres to
   stops the SBOM; the file has a `[file-unreadable]` `WARNING:` ([#939])
 - A merge keeps apart two licences of one id; a package got the licence of
   another SBOM ([#941])
+- `loom env` with another environment active reads each package's licence, author
+  and files there, not in Pitloom's own; an `INFO:` line says so ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -656,6 +658,7 @@ and this project adheres to
 [#936]: https://github.com/bact/pitloom/pull/936
 [#937]: https://github.com/bact/pitloom/pull/937
 [#939]: https://github.com/bact/pitloom/pull/939
+[#000]: https://github.com/bact/pitloom/pull/000
 [#941]: https://github.com/bact/pitloom/pull/941
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

@@ -24,6 +24,7 @@ values pages.
 | [`dependency-pin-conflict`](#dependency-pin-conflict) | WARNING | A project's lock file and its declared dependency disagree: the lock pins a version other than an exact declared pin (==), or one the declared constraint does not allow. A pin to the placeholder UNKNOWN (===UNKNOWN) is no version and gives way to the lock; the third line names the clauses left. An exact pin whose environment marker is false where Pitloom runs also gives way to the lock (dependency-pin-conflict/marker). A lock file not regenerated after the declaration changed is the usual cause. | 0.25.0 |
 | [`dependency-pin-conflict/marker`](#dependency-pin-conflictmarker) | INFO | A dependency is pinned to an exact version for another environment (six==1.10; python_version < "3"): its marker is false in the Python interpreter Pitloom runs in, and the project's lock file pins another version. The pin does not apply here, so it does not conflict with the lock. | 0.26.0 |
 | [`dependency-pin-conflict/placeholder`](#dependency-pin-conflictplaceholder) | INFO | A dependency is pinned to the placeholder UNKNOWN (===UNKNOWN, any letter case), which names no release: in a declared requirement that has another clause, a lock's real version or a sibling string pinning a real version beside it (the first three lines), or in requirements.txt or Pipfile.lock (the last). A placeholder never conflicts with a real value. | 0.26.0 |
+| [`environment-ambiguous`](#environment-ambiguous) | INFO | A virtual or conda environment is active (VIRTUAL_ENV, else CONDA_PREFIX) and Pitloom runs in another one, so 'loom env' could describe either. pipdeptree, which lists the packages, takes the active one. | 0.26.0 |
 | [`environment-unreadable`](#environment-unreadable) | ERROR | 'loom env' (the library: generate_env_sbom) could not read the installed environment: pipdeptree, which lists it, exited with an error (the line shows its last line of output: most often 'No module named pipdeptree' when it is not installed in the interpreter Pitloom runs under), could not be started, or printed what is not its flat --json list (a pipdeptree too old or too new, or a wrapper printing other text). | 0.25.0 |
 | [`environment-unreadable/package`](#environment-unreadablepackage) | WARNING | pipdeptree lists a package of the environment 'loom env' describes with a blank name, or with U+FFFD, the replacement character, in its name or version, which none can hold. It writes a NUL or another control character so. Said when no other line names the cause. | 0.26.0 |
 | [`extra-gate-ambiguous`](#extra-gate-ambiguous) | WARNING | A requirement declared in one extra carries an extra marker of its own, so it is installed only with several extras together. An SBOM relationship states one optional scope, not a set of extras that must all be asked for. | 0.25.0 |
@@ -128,6 +129,25 @@ values pages.
   INFO: PACKAGE=<package>: declared placeholder pin states no version; kept the declared <kept>, dropped the declared <dropped> [dependency-pin-conflict/placeholder]
   INFO: PACKAGE=<package>: declared placeholder pin states no version; dropped the declared <dropped> [dependency-pin-conflict/placeholder]
   INFO: FILE=<file> PACKAGE=<package>: locked pin states no version; dropped the locked <dropped> [dependency-pin-conflict/placeholder]
+  ```
+
+### `environment-ambiguous`
+
+- **Level**: INFO.
+- **Means**: A virtual or conda environment is active (VIRTUAL_ENV, else
+  CONDA_PREFIX) and Pitloom runs in another one, so 'loom env' could describe
+  either. pipdeptree, which lists the packages, takes the active one.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Described the active environment: the list of packages, and
+  the licence, author, files and other details of each, are read there. Nothing
+  is read from the environment Pitloom runs in.
+- **Nothing to do**: Nothing to fix when the active environment is the one to
+  describe. Else run 'loom env' with that one active, or with none active for
+  the one Pitloom runs in.
+- **Lines**:
+
+  ```text
+  INFO: FILE=<file>: Python of the active environment, not the one Pitloom runs in; the active environment is described [environment-ambiguous]
   ```
 
 ### `environment-unreadable`

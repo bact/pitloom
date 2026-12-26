@@ -48,6 +48,7 @@ from pitloom.messages._dependency import (
     SELF_GATE_LINE,
 )
 from pitloom.messages._environment import (
+    ENVIRONMENT_AMBIGUOUS,
     ENVIRONMENT_UNREADABLE,
     ENVIRONMENT_UNREADABLE_PACKAGE,
     EXITED_LINE,
@@ -65,6 +66,7 @@ from pitloom.messages._environment_say import (
     pipdeptree_not_json,
     pipdeptree_not_run,
     pipdeptree_shape,
+    say_active_environment,
     warn_package_name_unusable,
     warn_package_version_unusable,
 )
@@ -97,6 +99,7 @@ __all__ = [
     "DEPENDENCY_PIN_PLACEHOLDER",
     "DEPENDENCY_UNLISTED_OPTIONAL_LINE",
     "DIRECT_REFERENCE_LINE",
+    "ENVIRONMENT_AMBIGUOUS",
     "ENVIRONMENT_UNREADABLE",
     "ENVIRONMENT_UNREADABLE_PACKAGE",
     "EXACT_PIN_KEPT_LINE",
@@ -134,6 +137,7 @@ __all__ = [
     "pipdeptree_shape",
     "warn_package_name_unusable",
     "warn_package_version_unusable",
+    "say_active_environment",
     "say_declared_placeholder",
     "say_direct_reference",
     "say_locked_placeholder",

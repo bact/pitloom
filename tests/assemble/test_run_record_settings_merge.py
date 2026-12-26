@@ -15,6 +15,7 @@ tests/assemble/test_run_record_forged.py (a record that is not adopted).
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -113,7 +114,7 @@ def test_a_fragment_with_no_hashed_element_is_quiet(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """An installed environment lists no file: nothing for a default to miss."""
-    found = Environment(ProjectMetadata(name="env"), [], "")
+    found = Environment(ProjectMetadata(name="env"), [], sys.executable)
     monkeypatch.setattr(_generators_env, "read_environment", lambda: found)
     sbom = generate_env_sbom()
     assert run_records(sbom)[0]["scope"] == {}

@@ -110,7 +110,7 @@ URL](pypi-urls.md).
 To embed SBOMs in wheels, check them, or recompute a package hash, see
 [Wheel SBOMs and PEP 770 embedding](wheel-sbom.md).
 
-Generate a **Deployed SBOM** of the installed environment graph:
+Generate a **Deployed SBOM** of the [active environment](metadata-provenance-dependencies.md#a-package-of-an-environment):
 
 ```bash
 loom env -o env.spdx3.json
