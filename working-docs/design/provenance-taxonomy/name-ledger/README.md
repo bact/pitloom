@@ -121,9 +121,9 @@ then run it by hand.
 | Word of `role` in `conflict/1` | [keys.md](keys.md) | 5 | 5 | 0 | 0 | 0 |
 | Setting | [settings.md](settings.md) | 28 | 27 | 0 | 1 | 0 |
 | Word of a setting's value | [settings.md](settings.md) | 21 | 21 | 0 | 0 | 0 |
-| Field of a default | [settings.md](settings.md) | 1 | 1 | 0 | 0 | 0 |
+| Field of a default | [settings.md](settings.md) | 3 | 1 | 0 | 0 | 2 |
 | Word of `applies_to` | [settings.md](settings.md) | 4 | 4 | 0 | 0 | 0 |
-| Field name | [fields.md](fields.md) | 155 | 150 | 1 | 0 | 4 |
+| Field name | [fields.md](fields.md) | 156 | 149 | 1 | 0 | 6 |
 | Word of `asserter` | [words.md](words.md) | 5 | 5 | 0 | 0 | 0 |
 | Word of `basis` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `candidate-status` | [words.md](words.md) | 3 | 3 | 0 | 0 | 0 |
@@ -141,7 +141,7 @@ then run it by hand.
 | Word of `source-kind` | [words.md](words.md) | 19 | 19 | 0 | 0 | 0 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 40 | 0 | 0 | 0 |
-| Every name |  | 489 | 473 | 10 | 2 | 4 |
+| Every name |  | 492 | 472 | 10 | 2 | 8 |
 
 ## Names that break the naming rule
 
@@ -167,7 +167,7 @@ None is open: a ruling keeps each that breaks it, or is to change it.
 - The keys inside a value are not listed: those under `metadata` of an artifact
   metadata record, and those of a value that is JSON. Some are the file's own,
   some Pitloom's (`subgraph_index`), and no list of the code holds them.
-- Left out, as the reading finds it and no code writes it: `extra_data.hf.url`,
+- Left out, as the reading finds it and no code writes it:
   `property.keras_version`. The check fails when the code no longer leaves one
   out.
 - By the rule accepted on 2026-12-25 (above), the field of a conflict record a
@@ -209,9 +209,11 @@ could give would be missing above.
 | `assemble.spdx3._provenance_encoders` | `fields_statement` | `field` |
 | `assemble.spdx3._provenance_fields_read` | `entries` | `name` |
 | `assemble.spdx3._run_record_check` | `run_record_is_valid` | `name` |
-| `assemble.spdx3._run_record_write_out` | `_add_annotation` | `{VERIFIED_USING_FIELD: record}` |
-| `assemble.spdx3._run_record_write_out` | `_commented_hashes` | `name` |
+| `assemble.spdx3._run_record_write_out` | `_add_annotation` | `{field: record}` |
+| `assemble.spdx3._run_record_write_out` | `_alone` | `field` |
+| `assemble.spdx3._run_record_write_out` | `_commented` | `name` |
 | `assemble.spdx3._run_record_write_out` | `_held_claims` | `name` |
+| `assemble.spdx3._run_record_write_out` | `write_out_values` | `field` |
 | `assemble.spdx3.provenance` | `build_enrichment_annotation` | `field` |
 | `assemble.spdx3.provenance` | `build_enrichment_annotation` | `joined_records(records)` |
 | `core.claim._conflict_json` | `conflict_statement` | `text.translate(_ESCAPES)` |

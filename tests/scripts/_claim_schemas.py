@@ -14,13 +14,16 @@ from __future__ import annotations
 import importlib
 import importlib.util
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
 from typing import Any, Final
 
+from pitloom.assemble.spdx3._run_record import run_statement
+from pitloom.assemble.spdx3.run_record_check import DEFAULT_WORDS
 from pitloom.core import claim as cm
 from pitloom.core.claim.class_problems import class_problems
-from pitloom.core.run_settings import APPLIES_TO_WORDS
+from pitloom.core.run_settings import APPLIES_TO_WORDS, RunSettings
 from tests.scripts._json_schema_subset import valid
 
 __all__ = [
@@ -103,11 +106,29 @@ def bad_default_class(statement: dict[str, Any]) -> bool:
 def later_in_default(statement: dict[str, Any]) -> bool:
     """Whether a default of the run record *statement* holds a word the
     checks refuse."""
-    record = statement["default"]["verified_using"]
-    claim = {k: v for k, v in record.items() if k != "applies_to"}
-    parsed = cm.parse_claim_record(claim, field="verified_using")
-    problems = (*parsed.problems, *cm.default_problems(parsed.claim))
-    return bool(problems) or not set(record["applies_to"]) <= set(APPLIES_TO_WORDS)
+    for name, record in statement["default"].items():
+        claim = {k: v for k, v in record.items() if k != "applies_to"}
+        parsed = cm.parse_claim_record(claim, field=name)
+        problems = (*parsed.problems, *cm.default_problems(parsed.claim))
+        if problems or not set(record["applies_to"]) <= set(APPLIES_TO_WORDS):
+            return True
+    return False
+
+
+def applies_to_places(
+    plain: dict[str, Any],
+) -> Iterator[tuple[str, str, dict[str, Any], tuple[str | int, ...], tuple[str, ...]]]:
+    """The places of a word of ``applies_to``: that of a default (the run
+    record *plain*), then that of each field's default, with one of the
+    field's own words in a record Pitloom writes."""
+    path: tuple[str | int, ...] = ("default", "verified_using", "applies_to", 0)
+    yield RUN, "default applies_to", plain, path, APPLIES_TO_WORDS
+    for name, allowed in sorted(DEFAULT_WORDS.items()):
+        statement = run_statement(RunSettings(output=None), scope={})
+        statement["default"][name]["applies_to"] = [allowed[0]]
+        path = ("default", name, "applies_to", 0)
+        place = f"default {name} applies_to"
+        yield RUN, place, statement, path, APPLIES_TO_WORDS
 
 
 def meets(name: str, value: object, definition: str | None = None) -> bool:

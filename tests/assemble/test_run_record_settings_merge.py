@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -31,6 +30,7 @@ from pitloom.core.config import PitloomConfig
 from pitloom.core.output_settings import OUTPUT_SETTING_NAMES
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.run_settings import RUN_SETTING_NAMES
+from pitloom.extract.env import Environment
 from pitloom.messages.config import SIZE_MAXIMUM
 from tests.assemble._run_record import run_records
 from tests.assemble.conftest import _make_dummy_wheel
@@ -112,11 +112,12 @@ def test_a_record_reaching_nothing_beside_one_that_does_is_quiet(
 def test_a_fragment_with_no_hashed_element_is_quiet(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """An installed environment lists no file: nothing for a default to miss."""
-    found: tuple[ProjectMetadata, list[Any]] = (ProjectMetadata(name="env"), [])
+    """An installed environment lists no file: nothing for a hash default to
+    miss (its scope reaches packages, which hold no hash)."""
+    found = Environment(ProjectMetadata(name="env"), [], "")
     monkeypatch.setattr(_generators_env, "read_environment", lambda: found)
     sbom = generate_env_sbom()
-    assert run_records(sbom)[0]["scope"] == {}
+    assert set(run_records(sbom)[0]["scope"]) == {"namespace"}
     generate_merged_sbom(_fragments(tmp_path / "f", sbom))
     assert "run record" not in caplog.text
 

@@ -57,7 +57,6 @@ field	description	ruled	name-ledger/README.md	2026-12-25	each of the 291 names t
 field	doi	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	domain	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	download_url	ruled	name-ledger/README.md	2026-12-24	`download_location` becomes `download_url`		
-field	extra_data	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	extra_data.hf.author	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	extra_data.hf.base_model	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	extra_data.hf.base_model_relation	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all

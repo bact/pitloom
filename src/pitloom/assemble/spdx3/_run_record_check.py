@@ -8,9 +8,10 @@ adopts it: the keys of ``run/1`` and no other (an old plural key, such as
 ``settings``, is malformed: the schema is unreleased, so no alias), each
 setting of a known name with a value of its shape, each default a known
 field's claim that the default check passes with ``applies_to`` from the
-closed list, a scope (always: a record without one is malformed, O-18) of
-a namespace and a list of ids, and, when given, what was asked for and not
-written (``asked``): an address, with the version or revision asked for.
+words that field's default may name, a scope (always: a record without one
+is malformed, O-18) of a namespace and a list of ids, and, when given, what
+was asked for and not written (``asked``): an address, with the version or
+revision asked for.
 
 A default of a field that no default is known for is taken for one a later
 Pitloom added too: it does not make the record malformed when its name is
@@ -36,6 +37,7 @@ import re
 from collections.abc import Mapping
 from typing import Any, Final
 
+from pitloom.assemble.spdx3._run_record import DEFAULTS
 from pitloom.core import claim as cm
 from pitloom.core.claim.class_problems import blocking
 from pitloom.core.claim.later_words import (
@@ -45,10 +47,8 @@ from pitloom.core.claim.later_words import (
     made_in_claim,
     standing,
 )
-from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.output_settings import OUTPUT_SETTING_SHAPES
 from pitloom.core.run_settings import (
-    APPLIES_TO_WORDS,
     MODEL_READERS_ALL,
     MODEL_READERS_SAFE_ONLY,
     SECONDS_PATTERN,
@@ -73,6 +73,7 @@ __all__ = [
     "DEFAULT_FIELDS",
     "DEFAULT_FIELD_MAX",
     "DEFAULT_FIELD_PATTERN",
+    "DEFAULT_WORDS",
     "RUN_RECORD_KEYS",
     "SCOPE_KEYS",
     "SETTING_VALUE_SHAPES",
@@ -112,7 +113,9 @@ UNKNOWN_SETTING_PATTERN: Final = r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*"
 UNKNOWN_SETTING_MAX: Final = 64
 _UNKNOWN_SETTING: Final = re.compile(UNKNOWN_SETTING_PATTERN)
 #: The fields a default may be written for.
-DEFAULT_FIELDS: Final = frozenset({VERIFIED_USING_FIELD})
+DEFAULT_FIELDS: Final = frozenset(DEFAULTS)
+#: The words of ``applies_to`` each field's default may name.
+DEFAULT_WORDS: Final = {name: d.applies_to for name, d in DEFAULTS.items()}
 #: The name of a field a later Pitloom may write a default for: snake_case,
 #: with dots between the parts of a nested one (``extra_data.hf.url``), of at
 #: most :data:`DEFAULT_FIELD_MAX` characters.
@@ -170,7 +173,7 @@ def _default_valid(name: str, record: object) -> bool:
         and words
         and all(isinstance(w, str) for w in words)
         and words == sorted(set(words))
-        and all(w in APPLIES_TO_WORDS or is_later_word(w) for w in words)
+        and all(w in DEFAULT_WORDS[name] or is_later_word(w) for w in words)
     ):
         return False
     rest = _claim_part(record)
@@ -185,15 +188,14 @@ def _claim_part(record: Mapping[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in record.items() if k != "applies_to"}
 
 
-def default_words(statement: Mapping[str, Any]) -> tuple[LaterWord, ...]:
-    """The words a later Pitloom added that the claims of the defaults of a
-    run record *statement* hold (``applies_to`` not among them)."""
+def default_words(statement: Mapping[str, Any], field: str) -> tuple[LaterWord, ...]:
+    """The words a later Pitloom added that the claim of the default of *field*
+    of a run record *statement* holds (``applies_to`` not among them)."""
     defaults = statement.get("default")
-    found: list[LaterWord] = []
-    for record in defaults.values() if isinstance(defaults, dict) else ():
-        if isinstance(record, dict):
-            found += claim_record_words(_claim_part(record))
-    return tuple(found)
+    record = defaults.get(field) if isinstance(defaults, dict) else None
+    if not isinstance(record, dict):
+        return ()
+    return tuple(claim_record_words(_claim_part(record)))
 
 
 def _scope_valid(scope: object) -> bool:
