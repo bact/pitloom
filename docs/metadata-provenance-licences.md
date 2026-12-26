@@ -233,9 +233,9 @@ would drop (`Apache 2.0?`), one of several lines, and one LicenseID refuses
 because a licence is not all it holds: a stray mark (`-MIT`, `.GPL-3.0-only`,
 `MIT -`, `MIT...`), a list number (`1. MIT`, `iv. MIT`), a comment word
 (`REM MIT`) or a plus after a space (`GPLv3 +`). A reading that changed more
-than the case, white space, brackets, a zero-width character or a `+` is said
-once per value per run,
-and kept in the provenance:
+than the case, white space, brackets, a name in brackets after the id, a
+zero-width character or a `+` is said once per value per run, and kept in the
+provenance:
 
 ```text
 INFO: FIELD=project.license LICENSE='Apache2': read as Apache-2.0 (separator, version_spelling) [license-expression-invalid/resolved]
@@ -294,8 +294,8 @@ The claim of a licence records what changed:
 | Key | Meaning |
 | --- | --- |
 | `written` | The value as the source wrote it, when it was `respelled` or `expanded` (`Apache2`, `GPL-2.0+`, `UNKNOWN`). |
-| `change` | `form` when only case, white space, brackets or order changed; `respelled` for another spelling or name, a sign read as `OR`, or an invisible character dropped; `expanded` for a qualifier written out. |
-| `resolution` | An object, its key the place of a licence in the value as written, from `"1"`: each licence read as another spelling or name, what it was read as and the steps (`Apache2 -> Apache-2.0 (separator, version_spelling)`). |
+| `change` | `form` when only case, white space, brackets or order changed; `respelled` for another spelling or name, words left out (`MIT (MIT License)`), a sign read as `OR`, or an invisible character dropped; `expanded` for a qualifier written out. |
+| `resolution` | An object, its key the place of a licence in the value as written, from `"1"`: each licence read as another spelling or name, or with words left out, what it was read as and the steps (`Apache2 -> Apache-2.0 (separator, version_spelling)`). |
 | `expansion` | The same object for a qualifier written out: `GPL-2.0+ -> GPL-2.0-or-later (plus_to_or_later)`, `MIT or later -> MIT+ (stated_qualifier)`. |
 | `superseded` | A deprecated id kept as written, with the successors it could mean (`GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)`). |
 | `tool` | What read or matched it (`licenseid 0.10.5`; Pitloom for a placeholder). The name alone when its version could not be read, with a `WARNING:` ([`tool-version-unreadable`](message-codes-claims.md#tool-version-unreadable)). |

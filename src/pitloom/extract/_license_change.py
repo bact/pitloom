@@ -62,6 +62,10 @@ NO_CHANGE: Final = ValueChange()
 #: (MIT)``).
 _UNLISTED: Final = frozenset({"id_case", "operator_case", "reorder"})
 
+#: The steps that leave words out: the value as written says more than the one
+#: recorded, so they are no matter of form.
+_LEAVE_OUT: Final = frozenset({"trailing_name", "trove_path"})
+
 #: The separator of the deprecated ids of one value.
 _SEVERAL: Final = "; "
 
@@ -81,11 +85,17 @@ def _drops_invisible(written: str, value: str) -> bool:
     return any(c not in value and unicodedata.category(c) == "Cf" for c in written)
 
 
+def _is_reread(operand: ResolvedOperand) -> bool:
+    """Whether LicenseID decided *operand* beyond its form, or left out words
+    of it (``MIT (MIT License)``)."""
+    return operand.decided or not _LEAVE_OUT.isdisjoint(operand.steps)
+
+
 def _decided_kinds(operand: ResolvedOperand) -> tuple[str, ...]:
     """The kinds of the steps by which LicenseID read *operand*, case and
     order (:data:`_UNLISTED`) left out; its category when it names no other;
-    none for one it did not decide beyond form."""
-    if not operand.decided:
+    none for one of which only the form differs (:func:`_is_reread`)."""
+    if not _is_reread(operand):
         return ()
     kinds = tuple(kind for kind in operand.steps if kind not in _UNLISTED)
     return kinds or (operand.category,)
@@ -93,11 +103,12 @@ def _decided_kinds(operand: ResolvedOperand) -> tuple[str, ...]:
 
 def _is_decided(resolved: DeclaredResolution) -> bool:
     """Whether a step of *resolved*, of the whole, of an operand or of a sign
-    between two, is beyond form. The category of the whole does not tell:
-    that of a deprecated id kept as written outweighs a sign or a new name."""
+    between two, is beyond form or left words out. The category of the whole
+    does not tell: that of a deprecated id kept as written outweighs a sign or
+    a new name."""
     return (
         resolved.decided
-        or any(operand.decided for operand in resolved.operands)
+        or any(map(_is_reread, resolved.operands))
         or any(kind not in LEXICAL_KINDS for kind in resolved.steps)
     )
 
@@ -120,12 +131,12 @@ def value_change(
 ) -> ValueChange:
     """The facets of *value*, read from *written* as *resolved* says:
     ``respelled`` when LicenseID decided the whole, an operand or a sign
-    between two (``GPL-2.0/MIT``) beyond form, or dropped an invisible
-    character, ``expanded`` for a
+    between two (``GPL-2.0/MIT``) beyond form, or left out words or an
+    invisible character, ``expanded`` for a
     qualifier, each with *written* and the tool (*tool*, else the
     resolver's own); ``form`` alone, with no written value, when only the
     form differs; no change when *written* is *value*. Each operand
-    LicenseID decided is the ``Resolution-<n>`` of its place in *written*,
+    LicenseID re-read is the ``Resolution-<n>`` of its place in *written*,
     each with a qualifier the ``Expansion-<n>`` (:func:`_steps`)."""
     kinds: tuple[cm.ChangeKind, ...] = ()
     if _is_decided(resolved) or _drops_invisible(written, value):
