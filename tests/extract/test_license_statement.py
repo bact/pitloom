@@ -164,7 +164,7 @@ def test_a_file_text_is_matched_from_the_length_of_a_licence_body(
     length: int, asked: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     detector = detector_of([])
-    monkeypatch.setattr(_DETECTOR, lambda *, declared=False: detector)
+    monkeypatch.setattr(_DETECTOR, lambda **_: detector)
     text = ("word " * 40)[: length - 1] + "s"
     assert len(text.strip()) == length
     found = read_statement(text, FILE)
@@ -180,7 +180,7 @@ def test_a_short_tag_is_a_statement(monkeypatch: pytest.MonkeyPatch) -> None:
     detector = detector_of(
         [row("MIT", method="tag", exact=True, similarity=None, coverage=None)]
     )
-    monkeypatch.setattr(_DETECTOR, lambda *, declared=False: detector)
+    monkeypatch.setattr(_DETECTOR, lambda **_: detector)
     found = read_statement(tag, FILE)
     assert found is not None
     assert (found.method, found.outcome, found.expression) == (READ, ID, "MIT")
@@ -193,7 +193,7 @@ def test_a_text_is_matched_with_no_hint(monkeypatch: pytest.MonkeyPatch) -> None
     detector = detector_of(MIT_TEXT)
     asked: list[bool] = []
 
-    def fake(*, declared: bool = False) -> object:
+    def fake(*, declared: bool = False, **_: bool) -> object:
         asked.append(declared)
         return detector
 
@@ -437,7 +437,7 @@ def test_a_text_of_several_licences(
 ) -> None:
     """Several texts declare nothing; the statement names them, sorted."""
     detector = detector_of(rows, held)
-    monkeypatch.setattr(_DETECTOR, lambda *, declared=False: detector)
+    monkeypatch.setattr(_DETECTOR, lambda **_: detector)
     found = read_statement(TEXT, FILE)
     assert found is not None
     assert (found.method, found.outcome, found.expression) == (
@@ -481,7 +481,7 @@ def test_a_notice_beside_the_one_text_held_back(
         return [beside] if beside and options == {"exclude": ["MIT"]} else []
 
     detector.detect.side_effect = detect
-    monkeypatch.setattr(_DETECTOR, lambda *, declared=False: detector)
+    monkeypatch.setattr(_DETECTOR, lambda **_: detector)
     found = read_statement(TEXT, FILE)
     assert found is not None
     assert (found.outcome, found.expression) == (
@@ -494,7 +494,7 @@ def test_a_notice_beside_the_one_text_held_back(
 def test_no_database_is_not_read(monkeypatch: pytest.MonkeyPatch) -> None:
     """A text the detector cannot be asked about was not read: no match is
     another outcome."""
-    monkeypatch.setattr(_DETECTOR, lambda *, declared=False: None)
+    monkeypatch.setattr(_DETECTOR, lambda **_: None)
     found = read_statement(TEXT, FILE)
     assert found is not None
     assert (found.method, found.outcome, found.path) == (MATCHED, NOT_READ, "LICENSE")

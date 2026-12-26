@@ -97,6 +97,7 @@ nav:
           - Configuration: message-codes-config.md
           - Project metadata: message-codes-metadata.md
           - Dynamic project fields: message-codes-dynamic-fields.md
+          - Metadata with no effect: message-codes-metadata-no-effect.md
           - Authors: message-codes-authors.md
           - File discovery: message-codes-file-discovery.md
           - Builds and temporary directories: message-codes-build.md

@@ -30,7 +30,7 @@ import os
 import re
 import subprocess  # nosec B404
 from collections.abc import Iterable, Iterator, Sequence
-from importlib.metadata import PackageNotFoundError, distribution
+from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import Any, Final, NamedTuple
 
@@ -46,6 +46,7 @@ from pitloom.core.core_metadata_text import (
     distribution_metadata_text,
     located,
 )
+from pitloom.core.installed_packages import installed_distribution
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
 from pitloom.messages.dependencies import (
@@ -77,7 +78,11 @@ _SPACE: Final = (
 )
 _CONTROL: Final = re.compile(r"[\x00-\x08\x0a-\x1f\x7f-\x9f]")
 #: What the interpreter prints: where it looks, as ``pipdeptree`` asks it.
-_PRINT_PATH: Final = "import json, sys; print(json.dumps([p for p in sys.path if p]))"
+#: The current directory goes first: a ``json.py`` there is not the one meant.
+_PRINT_PATH: Final = (
+    "import sys; sys.path[:] = [p for p in sys.path if p]; "
+    "import json; print(json.dumps(sys.path))"
+)
 
 
 def search_path(python: str) -> list[str]:
@@ -203,11 +208,11 @@ def _of_folder(path: Path) -> str:
 
 def _in_use(name: str) -> Path | None:
     """The metadata file, there or not, of the package *name* that
-    :mod:`importlib.metadata` uses where Pitloom runs, never that of a later
-    copy; ``None`` for one that is in no folder (in a ZIP archive, or of a
-    finder of its own)."""
+    :func:`~pitloom.core.installed_packages.installed_distribution` finds, never
+    that of a later copy; ``None`` for one that is in no folder (in a ZIP
+    archive, or of a finder of its own)."""
     try:
-        folder = located(distribution(name), "")
+        folder = located(installed_distribution(name), "")
         if not isinstance(folder, (str, os.PathLike)):  # listdir(None) lists "."
             return None
         order = os.listdir(folder)
@@ -225,8 +230,9 @@ def _in_use(name: str) -> Path | None:
 
 
 def unread_metadata(name: str) -> tuple[Path, str] | None:
-    """The metadata file of the package *name*, installed where Pitloom
-    runs, when it cannot be opened or is empty, and why
+    """The metadata file of the package *name*, where
+    :func:`~pitloom.core.installed_packages.installed_distribution` looks, when
+    it cannot be opened or is empty, and why
     (:data:`~pitloom.messages.metadata.METADATA_REFUSED`,
     :data:`~pitloom.messages.metadata.METADATA_ABSENT`, or for an empty one
     :data:`~pitloom.messages.metadata.METADATA_NO_NAME`); ``None`` otherwise."""
@@ -242,9 +248,9 @@ def unread_metadata(name: str) -> tuple[Path, str] | None:
 
 
 def refused_record(name: str) -> Path | None:
-    """The list of installed files (``RECORD``) of the package *name*,
-    installed where Pitloom runs, when the system refuses to open it;
-    ``None`` otherwise."""
+    """The list of installed files (``RECORD``) of the package *name*, where
+    :func:`~pitloom.core.installed_packages.installed_distribution` looks, when
+    the system refuses to open it; ``None`` otherwise."""
     path = _in_use(name)
     if path is None or path.name == _folder_name(path):
         return None
@@ -259,10 +265,11 @@ def refused_record(name: str) -> Path | None:
 
 
 def packages_left_out(
-    env_tree: list[dict[str, Any]], python: str, unnamed: Sequence[str] = ()
+    env_tree: list[dict[str, Any]], folders: Iterable[str], unnamed: Sequence[str] = ()
 ) -> tuple[cm.SourceOutcome, ...]:
     """The outcome of each metadata file that kept its package out of
-    *env_tree* (``pipdeptree``'s list of the environment of *python*), each
+    *env_tree* (``pipdeptree``'s list of the environment
+    whose :func:`search_path` is *folders*), each
     with one ``WARNING:``. A package *env_tree* has from another folder is
     not left out. The same for each of *unnamed* (the ``key`` of a package
     ``pipdeptree`` lists that is not in *env_tree*, for its name) no such file
@@ -270,7 +277,7 @@ def packages_left_out(
     listed: set[str] = {canonicalize_name(node["package"]["key"]) for node in env_tree}
     outcomes = []
     unsaid = list(unnamed)
-    for path in _metadata_files(search_path(python)):
+    for path in _metadata_files(folders):
         found = _left_out(path, listed)
         if found is None:
             continue
@@ -307,7 +314,7 @@ def say_versions_left_out(packages: Iterable[str]) -> None:
     (:func:`~pitloom.core.core_metadata_text.say_core_metadata`)."""
     for key in packages:
         try:
-            unstated = distribution_metadata_text(distribution(key)).unstated
+            unstated = distribution_metadata_text(installed_distribution(key)).unstated
         except PackageNotFoundError:
             unstated = ()
         if "version" not in unstated:

@@ -13,6 +13,7 @@ tests/cli/test_cli_kv_stdout.py (the other output of ``-v``).
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -80,7 +81,7 @@ def test_verbose_says_what_a_dependency_file_gave(
         monkeypatch.setattr(
             "pitloom.assemble._generators_env.read_environment",
             lambda: Environment(
-                ProjectMetadata(name="env", version="0"), [_PACKAGE], ""
+                ProjectMetadata(name="env", version="0"), [_PACKAGE], sys.executable
             ),
         )
         name = command

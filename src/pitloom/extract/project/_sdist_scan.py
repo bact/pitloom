@@ -344,8 +344,8 @@ def _linked_licences(
     names: Iterable[str], links: ArchiveLinks, files: Collection[str], archive: str
 ) -> tuple[dict[str, list[str]], dict[str, Unread]]:
     """The members of *archive* that are read for those of *names*, its licence
-    sources, that are among its *links*, each with those links (none unless
-    ``is_read``); and those that lead to no member, said, with why
+    sources, that are among its *links*, each with those links (none for a
+    directory); and those that lead to no member, said, with why
     (:func:`~pitloom.extract._license_link.say_unread`)."""
     found: dict[str, list[str]] = {}
     failed: dict[str, Unread] = {}
@@ -358,7 +358,7 @@ def _linked_licences(
             shown = member_file(name.split("/", 1)[1], Path(archive).name)
             failed[name] = say_unread(failure, shown, f"{archive}:{name}")
             continue
-        if links.is_read and member is not None:
+        if member is not None:
             found.setdefault(member, []).append(name)
     return found, failed
 
@@ -385,7 +385,7 @@ def _opened(
     sdist_path: Path, logger: logging.Logger | None
 ) -> Iterator[tuple[list[_Entry], ArchiveLinks]]:
     """The files of the archive *sdist_path*, open while in the context, and
-    its links; a licence source that is one of a ZIP archive is read.
+    its links.
 
     Raises:
         pitloom.messages.CodedOSError: The system refuses to open or read it
@@ -401,7 +401,7 @@ def _opened(
         with _refused(sdist_path):
             if isinstance(archive, zipfile.ZipFile):
                 entries = list(_zip_entries(archive, logger, sdist_path.name))
-                links = zip_links(archive)._replace(is_read=True)
+                links = zip_links(archive)
             else:
                 entries = list(_tar_entries(archive, logger, sdist_path.name))
                 links = tar_links(archive)

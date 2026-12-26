@@ -79,6 +79,7 @@ DETAIL_EXC = frozenset(
         "ReportShapeError",
         "NotJsonNumber",
         "DocumentsNotLoadedError",
+        "PackageNotFoundError",
     }
 )
 #: Exception classes that are programming errors or process control.

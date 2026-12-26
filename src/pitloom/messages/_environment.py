@@ -3,8 +3,9 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The installed environment ``loom env`` could not read:
-``environment-unreadable``. ``pipdeptree --json`` lists what is installed;
+"""The installed environment ``loom env`` could not read,
+``environment-unreadable``, and which one it describes,
+``environment-ambiguous``. ``pipdeptree --json`` lists what is installed;
 when it fails to run, exits with an error, or prints what is not its flat
 ``--json`` list, no SBOM is written. What it printed is third-party text:
 the ``output`` field masks a credential in it, cuts it and escapes it.
@@ -107,4 +108,62 @@ ENVIRONMENT_UNREADABLE_PACKAGE: Final = Message(
     since="0.26.0",
 )
 
-ENTRIES: Final = (ENVIRONMENT_UNREADABLE, ENVIRONMENT_UNREADABLE_PACKAGE)
+#: The environment described is not Pitloom's own.
+ACTIVE_ENVIRONMENT_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: Python of the active environment, not the one "
+    "Pitloom runs in; the active environment is described",
+)
+
+ENVIRONMENT_AMBIGUOUS: Final = Message(
+    code="environment-ambiguous",
+    condition="ambiguous",
+    lines=(ACTIVE_ENVIRONMENT_LINE,),
+    summary="A virtual or conda environment is active (VIRTUAL_ENV, else "
+    "CONDA_PREFIX) and Pitloom runs in another one, so 'loom env' could "
+    "describe either. pipdeptree, which lists the packages, takes the active "
+    "one.",
+    did="Described the active environment: the list of packages, and the "
+    "licence, author, files and other details of each, are read there. Nothing "
+    "is read from the environment Pitloom runs in.",
+    effect="none",
+    actor="none",
+    advice="Nothing to fix when the active environment is the one to describe. "
+    "Else run 'loom env' with that one active, or with none active for the one "
+    "Pitloom runs in.",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
+#: The interpreter of the active environment gives no search path.
+SEARCH_PATH_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: Python of the active environment does not say where "
+    "its packages are; their licence, author and files are not read there",
+)
+
+ENVIRONMENT_UNREADABLE_SEARCH_PATH: Final = Message(
+    code="environment-unreadable/search-path",
+    condition="unreadable",
+    lines=(SEARCH_PATH_LINE,),
+    summary="pipdeptree listed the packages of the active environment, but its "
+    "Python, asked for sys.path, failed or answered with something else.",
+    did="Wrote each package with its name, version and dependencies, and what "
+    "PyPI states of it, unless offline. Nothing was taken from the environment "
+    "Pitloom runs in instead.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user that no installed metadata or licence file of the "
+    "packages was read, and which Python did not answer: they check that it runs, "
+    "and run again. Do not repair the environment for them; "
+    f"{ASK_FIRST}",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
+ENTRIES: Final = (
+    ENVIRONMENT_UNREADABLE_SEARCH_PATH,
+    ENVIRONMENT_UNREADABLE,
+    ENVIRONMENT_UNREADABLE_PACKAGE,
+    ENVIRONMENT_AMBIGUOUS,
+)

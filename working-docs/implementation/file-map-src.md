@@ -168,6 +168,7 @@ pitloom/
 │       │   ├── lfs_pointer.py  # Git LFS pointer grammar, bounded read, run summary warning
 │       │   ├── project_markers.py  # PROJECT_MARKERS, has_project_config(): what makes a folder a project
 │       │   ├── inert_options.py  # INERT: options a target kind can't act on; forward_options()
+│       │   ├── installed_packages.py  # the one lookup of an installed package an SBOM describes (loom env: of the active environment)
 │       │   ├── license_individuals.py  # The SPDX 3 named licence individuals Pitloom emits
 │       │   ├── model_extract_limit.py  # Validation of max-model-extract-bytes and max-dataset-hash-bytes
 │       │   ├── model_originators.py  # A model's originators: the names a source states

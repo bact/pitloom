@@ -24,7 +24,6 @@ import os
 from collections.abc import Iterable, Sequence
 from email import message_from_string
 from importlib.metadata import PackageNotFoundError
-from importlib.metadata import distribution as get_pkg_distribution
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
@@ -35,6 +34,9 @@ from pitloom.core.core_metadata_text import (
     distribution_metadata_text,
     installed_files,
     located,
+)
+from pitloom.core.installed_packages import (
+    installed_distribution as get_pkg_distribution,
 )
 from pitloom.core.path_confine import NotOnDiskError, is_inside
 from pitloom.core.stated_licence import LicenceFilesTried, StatedLicence
