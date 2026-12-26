@@ -34,6 +34,7 @@ from pitloom.core.document import DocumentModel
 from pitloom.core.licence_settings import LicenceSettings
 from pitloom.core.project import ProjectMetadata
 from pitloom.embed import ConfigOverrides, embed_wheel_sbom
+from pitloom.extract.env import Environment
 from pitloom.messages import CodedValueError, code_of
 from tests._assembling import build
 from tests._installed_dependency import DEP, INFO, install, package_id
@@ -127,7 +128,7 @@ def test_the_settings_reach_an_environment(
     tree = [{"package": {"key": DEP, "package_name": DEP, "installed_version": "1.0"}}]
     monkeypatch.setattr(
         "pitloom.assemble._generators_env.read_environment",
-        lambda: (ProjectMetadata(name="env", version="0"), tree, ""),
+        lambda: Environment(ProjectMetadata(name="env", version="0"), tree, ""),
     )
     graph = graph_of_sbom(
         generate_env_sbom(

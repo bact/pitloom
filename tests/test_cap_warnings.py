@@ -114,6 +114,12 @@ _ALLOWED = {
     "assemble/spdx3/_fragments_package_groups.py:_MAX_RELEASES": (
         "a comparison bound: packages past it stay apart, and nothing is lost"
     ),
+    "extract/_license_link.py:_LINKS_MAX": (
+        "validity: more links than a system follows is a loop, and is said so"
+    ),
+    "extract/_license_link.py:_PATH_MAX": (
+        "validity: a longer path is none of a system's, and the link is said so"
+    ),
     "extract/remote/_card_description.py:MAX_DESCRIPTION_CHARS": _SUMMARY,
     "core/run_settings.py:RUN_RECORD_TEXT_MAX": (
         "validity: a scope naming a longer id is malformed, and the record "

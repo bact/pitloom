@@ -24,7 +24,8 @@ values pages.
 | [`json-malformed/bom`](#json-malformedbom) | WARNING | An SBOM given to read ('embed-wheel --sbom', 'loom id import') starts with a UTF-8 byte order mark (U+FEFF): RFC 8259 section 8.1 says JSON text must not, and a reader that does not drop it fails. | 0.25.0 |
 | [`text-malformed`](#text-malformed) | WARNING | Text Pitloom read holds lone surrogates (U+D800 to U+DFFF), which UTF-8 cannot hold: a JSON or YAML \ud800 escape in a file (a model's metadata, a model or dataset card, a Croissant document, an SBOM fragment, a licence value), or a file name that is not UTF-8. For the SBOM itself, the line names the first element holding one: a file by its name (FILE=), any other element by its spdxId (ELEMENT=; a blank node by its @id as read, else its type); for a licence value, the value (LICENSE=). A second line says that a name written so is also the name of another element of the SBOM (a file literally named \udcXX). | 0.23.0 |
 | [`text-malformed/no-headers`](#text-malformedno-headers) | WARNING | The Core Metadata Pitloom read is not empty, and its first line is no header (Name: value), so none can be read in it: a wheel's METADATA or an sdist's PKG-INFO (FILE=), or the installed metadata of a dependency (PACKAGE=). It is damaged, in another encoding (UTF-16), or not Core Metadata. A UTF-8 byte-order mark alone does not cause it. | 0.26.0 |
-| [`text-malformed/not-utf8`](#text-malformednot-utf8) | WARNING | The Core Metadata Pitloom read is not UTF-8, the encoding it must be in: a wheel's METADATA, an sdist's PKG-INFO or that of a .dist-info or .egg-info beside the project (FILE=), or the installed metadata of a dependency (PACKAGE=). Most often an old build wrote it as Latin-1. The long description is not counted: no SBOM holds it. Or the RECORD of a dependency has such a path in its .dist-info, where its licence files are. A line that says U+FFFD is held is of a file that is UTF-8: an earlier tool replaced a byte of the name or version that was not. | 0.26.0 |
+| [`text-malformed/not-utf8`](#text-malformednot-utf8) | WARNING | The Core Metadata Pitloom read is not UTF-8, the encoding it must be in: a wheel's METADATA, an sdist's PKG-INFO or that of a .dist-info or .egg-info beside the project (FILE=), or the installed metadata of a dependency (PACKAGE=). Most often an old build wrote it as Latin-1. The long description is not counted: no SBOM holds it. A line that says U+FFFD is held is of a file that is UTF-8: an earlier tool replaced a byte of the name or version that was not. | 0.26.0 |
+| [`text-malformed/record`](#text-malformedrecord) | WARNING | The RECORD of an installed dependency, the list of its files, is damaged where its licence files may be: a path in its .dist-info is not UTF-8 or holds a comma and is not in quotes, the file is in another encoding (UTF-16), or a quote that is never closed takes in the rows after it. | 0.26.0 |
 | [`text-malformed/registry`](#text-malformedregistry) | ERROR, WARNING | A name the ID registry is to hold holds lone surrogates (U+D800 to U+DFFF), which its UTF-8 file cannot hold: a file name that is not UTF-8 (loom id generate), the name or spdxId of an SBOM element (a \ud800 escape; loom id import, or the registry update of a run), or a name given to IdRegistry.register (a -e NAME). The value is shown escaped. | 0.25.0 |
 | [`text-unsafe`](#text-unsafe) | WARNING | The display text of a model's elements (its package, base model, datasets and their creators, licence, originators and the relationships between them), of a model's provenance or enrichment Annotation statements and provenance comment (a field, key or file name it records; for enrichment, text read from a README or model card), of a loom dataset's (when it has a Croissant document or dataset card), or of any other agent, tool, licence, relationship or creation information of the document (an author's name, a licence text, a relationship description quoting a file name), or of an element of those kinds that a fragment being merged states held invisible or bidi control characters (U+202E can make txt.exe read exe.txt), or a control character. Said once per model, dataset or element; a statement written outside the model routes (the project, a dependency, a file, a `loom fragment`) is escaped with no line. A file or key name that holds the six characters of such an escape as its own text is named too: the statement reads the same. | 0.25.0 |
 
@@ -193,7 +194,8 @@ values pages.
 - **Pitloom did**: Took no value from it and went on: a wheel is 'unknown' in
   the SBOM, without a version or package URL, and so is an sdist whose
   pyproject.toml states neither; a dependency has what the project declares of
-  it, and the licence files it installed.
+  it, and the licence files it installed. In 'loom env' a package has the name
+  and version pipdeptree gives it, which may read past what stopped Pitloom.
 - **Tell the user**: which file or package it is, and that the SBOM states
   nothing from its metadata. The project that built it builds it again, or they
   install the package again. Do not edit it for them; ask first, and with nobody
@@ -201,8 +203,8 @@ values pages.
 - **Lines**:
 
   ```text
-  WARNING: FILE=<file>: no header can be read; taken as stating nothing [text-malformed/no-headers]
-  WARNING: PACKAGE=<package>: installed metadata: no header can be read; taken as stating nothing [text-malformed/no-headers]
+  WARNING: FILE=<file>: no header can be read; Pitloom takes no value from it [text-malformed/no-headers]
+  WARNING: PACKAGE=<package>: installed metadata: no header can be read; Pitloom takes no value from it [text-malformed/no-headers]
   ```
 
 ### `text-malformed/not-utf8`
@@ -212,10 +214,9 @@ values pages.
   be in: a wheel's METADATA, an sdist's PKG-INFO or that of a .dist-info or
   .egg-info beside the project (FILE=), or the installed metadata of a
   dependency (PACKAGE=). Most often an old build wrote it as Latin-1. The long
-  description is not counted: no SBOM holds it. Or the RECORD of a dependency
-  has such a path in its .dist-info, where its licence files are. A line that
-  says U+FFFD is held is of a file that is UTF-8: an earlier tool replaced a
-  byte of the name or version that was not.
+  description is not counted: no SBOM holds it. A line that says U+FFFD is held
+  is of a file that is UTF-8: an earlier tool replaced a byte of the name or
+  version that was not.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Read what is not UTF-8 as U+FFFD, the replacement character,
   and went on: a value that held it (a summary, an author's name) is in the SBOM
@@ -223,8 +224,7 @@ values pages.
   that held it is taken as not stated, and the line says which: a wheel without
   a name is 'unknown' in the SBOM and has no package URL, and so is an sdist
   whose pyproject.toml states none; a dependency keeps the name the project
-  declares. The other values are as the file states them. For a RECORD, read the
-  licence files whose paths decode, and no other.
+  declares. The other values are as the file states them.
 - **Tell the user**: which file or package it is, and that a U+FFFD in its
   values stands for a character Pitloom could not read. If the exact text
   matters, the project that built it builds it again with UTF-8 metadata, or
@@ -239,7 +239,26 @@ values pages.
   WARNING: PACKAGE=<package>: installed metadata: not UTF-8; what does not decode was read as U+FFFD; <identity> taken as not stated [text-malformed/not-utf8]
   WARNING: FILE=<file>: <identity> holds U+FFFD; taken as not stated [text-malformed/not-utf8]
   WARNING: PACKAGE=<package>: installed metadata: <identity> holds U+FFFD; taken as not stated [text-malformed/not-utf8]
-  WARNING: PACKAGE=<package>: installed RECORD: not UTF-8; a licence file whose path does not decode is not read [text-malformed/not-utf8]
+  ```
+
+### `text-malformed/record`
+
+- **Level**: WARNING.
+- **Means**: The RECORD of an installed dependency, the list of its files, is
+  damaged where its licence files may be: a path in its .dist-info is not UTF-8
+  or holds a comma and is not in quotes, the file is in another encoding
+  (UTF-16), or a quote that is never closed takes in the rows after it.
+- **SBOM effect**: weaker: what the SBOM says is less sure.
+- **Pitloom did**: Read the licence files whose rows can be read, and no other,
+  and went on: the licence and copyright of the package may be stated from fewer
+  files than it has, or not at all.
+- **Tell the user**: which package it is, and that a licence file of it may not
+  be in the SBOM. They install the package again. Do not edit its RECORD for
+  them; ask first, and with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: PACKAGE=<package>: installed RECORD: could not be read in full; a licence file it lists may be left out [text-malformed/record]
   ```
 
 ### `text-malformed/registry`

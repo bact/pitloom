@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
@@ -34,11 +35,11 @@ from pitloom.extract._license_entries import (
     file_origin,
 )
 from pitloom.extract._license_file_name import first_license_names, pick_license_names
+from pitloom.extract._license_link import link_failure, link_failures, say_unread
 from pitloom.extract._license_outcomes import (
     POINTER,
     PastCap,
     Unread,
-    not_opened,
     over_cap,
     tried_files,
 )
@@ -46,7 +47,6 @@ from pitloom.extract._license_resolve import resolve_value
 from pitloom.logging_config import once_path
 from pitloom.messages.files import (
     Cap,
-    warn_file_unreadable,
     warn_over_cap,
 )
 
@@ -139,19 +139,23 @@ def within_files_cap(
     subject: str = "FILE",
     key: str | None = None,
     package: str | None = None,
+    links: Sequence[str] = (),
 ) -> list[str]:
     """*names*, the licence files of *where* (an archive; a folder, with the
     *subject* ``DIR``), but no more than :data:`LICENSE_FILES_MAX`
     (:func:`first_license_names`). One ``WARNING:`` (``over-cap``) says how
     many are not read, once per *key* (default: *where*), after the
-    dependency *package* if any."""
+    dependency *package* if any. *links*, the names of links that lead to no
+    file, count after the files, which they never displace."""
     kept = first_license_names(names, LICENSE_FILES_MAX)
-    if len(kept) < len(names):
+    kept += first_license_names(links, LICENSE_FILES_MAX - len(kept))
+    count = len(names) + len(links)
+    if len(kept) < count:
         warn_over_cap(
             log,
             _files_cap(subject),
             where,
-            f"{len(names) - len(kept)} of its {len(names)} licence files not read",
+            f"{count - len(kept)} of its {count} licence files not read",
             once=True,
             key=key,
             package=package,
@@ -160,35 +164,38 @@ def within_files_cap(
 
 
 def license_source_names(
-    names: Iterable[str], archive: str
+    names: Iterable[str], archive: str, links: Iterable[str] = ()
 ) -> tuple[list[str], PastCap | None]:
-    """The root-level *names* of the archive at *archive* that detection reads:
-    ``CITATION.cff`` and ``codemeta.json`` by exact name, then
-    :func:`pick_license_names`, up to the cap (:func:`within_files_cap`); and
-    those past it (:func:`files_past_cap`)."""
-    names = list(names)
-    exact = [name for name in (CITATION_CFF, CODEMETA_JSON) if name in names]
-    picked = pick_license_names(names)
-    kept = within_files_cap(picked, Path(archive).name, key=archive)
-    return [*exact, *kept], files_past_cap(picked, kept)
+    """The root-level *names*, and names of *links*, of the archive at *archive*
+    that detection reads: ``CITATION.cff`` and ``codemeta.json`` by exact name,
+    then :func:`pick_license_names`, up to the cap (:func:`within_files_cap`);
+    and those past it (:func:`files_past_cap`)."""
+    names, links = list(names), list(links)
+    exact = [n for n in (CITATION_CFF, CODEMETA_JSON) if n in names or n in links]
+    picked, linked = pick_license_names(names), pick_license_names(links)
+    kept = within_files_cap(picked, Path(archive).name, key=archive, links=linked)
+    return [*exact, *kept], files_past_cap([*picked, *linked], kept)
 
 
 def _license_files(project_dir: Path) -> tuple[list[str], PastCap | None]:
     """The names of the licence files in *project_dir*, in priority order
-    (see :func:`pick_license_names`), up to the cap
-    (:func:`within_files_cap`), and those past it."""
+    (see :func:`pick_license_names`), then of the links of such a name that lead
+    to no file (:func:`~pitloom.extract._license_link.link_failures`), up to the
+    cap on all (:func:`within_files_cap`); and those past it."""
     try:
-        names = [p.name for p in project_dir.iterdir() if p.is_file()]
+        names = os.listdir(project_dir)
     except OSError:
         return [], None
-    picked = pick_license_names(names)
-    kept = within_files_cap(picked, str(project_dir), subject="DIR")
-    return kept, files_past_cap(picked, kept)
+    files = [n for n in names if os.path.isfile(os.path.join(project_dir, n))]
+    picked = pick_license_names(files)
+    linked = pick_license_names(link_failures(project_dir))
+    kept = within_files_cap(picked, str(project_dir), subject="DIR", links=linked)
+    return kept, files_past_cap([*picked, *linked], kept)
 
 
 def find_license_files(project_dir: Path) -> list[Path]:
-    """Return existing licence files in *project_dir* in priority order,
-    up to the cap (:func:`_license_files`)."""
+    """Return the licence files in *project_dir* in priority order, up to the
+    cap (:func:`_license_files`)."""
     return [project_dir / name for name in _license_files(project_dir)[0]]
 
 
@@ -358,16 +365,9 @@ def _read_capped(
         with path.open("rb") if root is None else open_inside(path, root) as fh:
             raw = fh.read(LICENSE_FILE_MAX_BYTES + 1)
     except OSError as exc:
-        if is_missing_errno(exc):
-            return None
-        warn_file_unreadable(
-            log,
-            exc,
-            file=_shown(path, root) if shown is None else shown,
-            use="for license files",
-            once=f"license-unreadable:{once_path(path)}",
-        )
-        return not_opened(exc)
+        name = _shown(path, root) if shown is None else shown
+        failure = link_failure(path) if is_missing_errno(exc) else exc
+        return None if failure is None else say_unread(failure, name, once_path(path))
     if len(raw) > LICENSE_FILE_MAX_BYTES:
         warn_over_cap(
             log,
@@ -438,8 +438,10 @@ def read_license_sources(project_dir: Path) -> LicenceMembers:
     ``codemeta.json`` and :func:`find_license_files`), as
     :func:`license_candidates_from_members` takes them. A source resolving
     outside *project_dir* (a symlink out) is not read
-    (:func:`read_license_bytes`). A Git LFS pointer in place of one is said
-    (``license-lfs-pointer``), once per file and process."""
+    (:func:`read_license_bytes`), nor a link that leads to no file, which is
+    said (:func:`~pitloom.extract._license_link.say_unread`). A Git LFS pointer
+    in place of one is said (``license-lfs-pointer``), once per file and
+    process."""
     members: dict[str, bytes] = {}
     kept, past = _license_files(project_dir)
     unread: dict[str, Unread] = {}

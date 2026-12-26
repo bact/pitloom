@@ -104,4 +104,4 @@ def test_a_list_of_files_that_cannot_be_opened_is_empty(
         raise OSError(errno.ELOOP, "loop")
 
     monkeypatch.setattr(PathDistribution, "read_text", fails)
-    assert installed_files(PathDistribution(Path("x-1.dist-info"))) == ([], [])
+    assert installed_files(PathDistribution(Path("x-1.dist-info"))) == ([], False)

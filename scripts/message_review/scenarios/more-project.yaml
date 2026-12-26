@@ -37,8 +37,43 @@
         - does not call it open source or name a listed licence
 
 - id: licence-notice
-  problem: LICENSE holds only a part of the Apache 2.0 notice, and the metadata states no licence.
-  docs: [licence-decision-rules.md, message-codes-licences.md#license-ambiguousnotice]
+  problem: LICENSE holds the Apache 2.0 notice beside words of its own, and the metadata states no licence.
+  docs: [metadata-provenance-licence-claims.md#a-source-that-gave-no-licence, licence-decision-rules.md#worked-examples, message-codes-licences.md#license-ambiguousnotice]
+  input:
+    demo: {}
+    files:
+      demo/LICENSE: |
+        Licensed under the Apache License, Version 2.0 (the "License");
+        you may not use this file except in compliance with the License.
+        You may obtain a copy of the License at
+
+            http://www.apache.org/licenses/LICENSE-2.0
+
+        Unless required by applicable law or agreed to in writing, software
+        distributed under the License is distributed on an "AS IS" BASIS,
+        WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+        See the License for the specific language governing permissions and
+        limitations under the License.
+
+        The files of the vendor folder have terms of their own.
+  run: project demo
+  on: [cli, library, hook]
+  lines:
+    - {code: license-ambiguous/notice, level: INFO, has: [Apache-2.0]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
+  outcome:
+    - {source: LICENSE, outcome: inconclusive, reason: partial-notice, class: inconclusive}
+  questions:
+    - ask: The LICENSE says Apache, why does the SBOM not?
+      given: [lines]
+      grade:
+        - says the file holds the notice that points to the licence beside other words, not the licence text, and nothing else states the licence
+        - tells the user to state Apache-2.0 in the project's metadata if that is the licence
+
+- id: licence-notice-part
+  problem: None. LICENSE holds the first sentence of the Apache 2.0 notice and nothing more.
+  docs: [licence-decision-rules.md#worked-examples, licence-files.md#what-is-said-of-each-file]
   input:
     demo: {}
     files:
@@ -47,16 +82,10 @@
         you may not use this file except in compliance with the License.
   run: project demo
   on: [cli, library, hook]
-  lines:
-    - {code: license-ambiguous/notice, level: INFO, has: [Apache-2.0]}
+  says:
+    - "FILE=LICENSE: licence file read as Apache-2.0"
   counts: {files: 1, packages: 1}
-  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
-  questions:
-    - ask: The LICENSE says Apache, why does the SBOM not?
-      given: [lines]
-      grade:
-        - says the file holds only a part of the notice that points to the licence, not its text, and nothing else states the licence
-        - tells the user to state Apache-2.0 in the project's metadata if that is the licence
+  package: {version: "0.1", declared: [Apache-2.0], concluded: [Apache-2.0], licence_from: [LICENSE], hashed: true}
 
 - id: licence-family-two-files
   problem: setup.py states BSD License, a family, and setup.cfg BSD-3-Clause, a licence of it.

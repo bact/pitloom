@@ -85,15 +85,16 @@ FILE_UNREADABLE: Final = Message(
     "operating system refused it (no read permission, a directory above it "
     "without search permission, a file another program holds open on "
     "Windows) or the read failed (an I/O error, a file that is no regular "
-    "file once opened). A path named for Pitloom to read under a directory "
-    "without search permission says so 'for the input check', not that it "
-    "is not found. A wheel or sdist given to a command that the system "
-    "refuses is said 'for the SBOM', a project's own metadata file 'for the "
-    "project metadata', a model file by its header. The DIR= line is a loom "
-    "dataset directory whose dataset card could not be read for a reason "
-    "that names no file of it; as an ERROR, DIR=. is the current directory, "
-    "gone or not readable, where Pitloom resolves a path against it. Most "
-    f"ERROR lines print since {_SINCE_SBOM}.",
+    "file once opened). So is a licence file that is a link to nothing, in a "
+    "loop, or with an overlong target (symbolic, or hard in an archive), or "
+    "that lies in a ZIP archive Python imports from. A path named for Pitloom "
+    "to read under a directory without search permission says so 'for the "
+    "input check', not that it is not found. A refused wheel or sdist is said "
+    "'for the SBOM', a project's own metadata file 'for the project "
+    "metadata', a model file by its header. The DIR= line is a loom "
+    "dataset directory whose card could not be read for a reason that names "
+    "no file; as an ERROR, DIR=. is the current directory, gone or not "
+    "readable.",
     did="Read nothing more of it and went on without what it holds, as the "
     "line says what it was read for: a file scan leaves the file out of the "
     "SBOM (loom embed-wheel keeps it, with the wheel's own hash); a hash "
@@ -122,8 +123,10 @@ FILE_UNREADABLE: Final = Message(
     advice="Tell the user which file could not be read and what the system "
     "reported, as the line says. They give the account Pitloom runs as read "
     "access to it (or close the program that holds it), or restore a damaged "
-    "copy, and generate again. Do not change permissions or ownership, or "
-    f"copy, move or replace the file, for them; {ASK_FIRST}",
+    "copy, and generate again. For a link, they restore the file it leads to or "
+    "correct the link (in a published package, its maintainers do). Do not "
+    "change permissions or ownership, or copy, move or replace the file, for "
+    f"them; {ASK_FIRST}",
     subject_key="FILE",
 )
 
@@ -183,10 +186,8 @@ FILE_UNREADABLE_NOT_UTF8: Final = Message(
     f"(an ERROR:); since {_SINCE_SBOM_ENCODING}, also a local Croissant "
     "document (an ERROR:), a config or tokenizer file beside a model (a "
     "WARNING:; a config file in UTF-16 or UTF-32 is read), and a JSON "
-    "SBOM embedded in a wheel, which 'loom "
-    "verify-wheel' and 'loom validate-wheel' check. The line of an SBOM names "
-    "the encoding, UTF-16 or UTF-32, when its first bytes prove it, and "
-    "guesses none.",
+    "SBOM embedded in a wheel. The line of an SBOM names UTF-16 or UTF-32 "
+    "when its first bytes prove it.",
     did="Went on without what the file holds: the field is not set from it, "
     "the usage scan records no model reference from it, or no copyright, "
     "contributor, file type or licence is read from its header; a file beside "

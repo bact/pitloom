@@ -24,7 +24,7 @@ from pitloom.core.core_metadata_text import installed_files
 from pitloom.core.internal_error import InternalError
 from pitloom.extract.env_left_out import refused_record, unread_metadata
 from pitloom.messages.metadata import METADATA_REFUSED
-from tests._installed_dependency import DEP, INFO, MIT, ROUTES, install
+from tests._installed_dependency import BSD, DEP, INFO, MIT, ROUTES, install
 from tests._unreadable import refused
 from tests._zip_on_path import zip_on_path
 
@@ -65,6 +65,30 @@ def test_a_zipped_dependency_is_read_as_an_unpacked_one(
     assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
 
 
+@pytest.mark.parametrize("header", [True, False], ids=["header", "no-header"])
+@pytest.mark.parametrize("route", ROUTES)
+def test_a_licence_file_in_a_zip_is_said_by_every_route(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    route: str,
+    header: bool,
+) -> None:
+    """The rest of what the package states is still read."""
+    name = "licenses/LICENSE" if header else "LICENSE"
+    site = install(tmp_path / "site", BSD, {name: b"Copyright 2020 Ann\n"})
+    archive = shutil.make_archive(str(tmp_path / "z"), "zip", site)
+    with zip_on_path(monkeypatch, archive):
+        package = _dependency(ROUTES[route](tmp_path))
+    assert package["software_packageVersion"] == "1.0"
+    assert "BSD" in package["comment"]
+    assert package["software_copyrightText"] == "NOASSERTION"
+    said = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
+    assert said == [
+        f"FILE={INFO}/{name}: could not read for license files; not a file on disk"
+    ]
+
+
 class _Placed(Distribution):
     """A distribution of a finder that is not Python's: *place* is what it
     says of where a file is."""
@@ -87,15 +111,16 @@ class _Placed(Distribution):
         (None, False),
         (KeyError("x"), False),
         (NotImplementedError(), False),
-        (PermissionError(13, "no"), True),
+        (PermissionError(13, "no"), False),
         (__file__, True),
         (Path(__file__), True),
     ],
     ids=["none", "error", "not-implemented", "refused", "text", "path"],
 )
 def test_a_file_a_finder_cannot_place_is_not_there(place: Any, there: bool) -> None:
-    found, lost = installed_files(_Placed(place))
-    assert ([str(one) for one in found], lost) == (["x.py"] if there else [], [])
+    found, partial = installed_files(_Placed(place))
+    assert [str(one) for one in found] == (["x.py"] if there else [])
+    assert not partial
 
 
 def test_a_bug_while_a_file_is_placed_ends_the_run() -> None:

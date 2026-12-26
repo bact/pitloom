@@ -52,6 +52,11 @@ from pitloom.extract._license_detect import (
     within_files_cap,
 )
 from pitloom.extract._license_file_name import pick_license_names
+from pitloom.extract._license_link import (
+    is_zip_link,
+    say_unread,
+    zip_links,
+)
 from pitloom.extract._license_outcomes import Unread, over_cap, tried_files
 from pitloom.extract._wheel_container import say_name, wheel_container
 from pitloom.extract.authors import AuthorSplit
@@ -133,10 +138,34 @@ def _license_members(
                 log, LICENSE_FILE_CAP, wheel, f"{folder}{base}"
             )
             unread[f"{folder}{base}"] = over_cap(LICENSE_FILE_CAP)
+    named = [f"{picked[base][0][0]}{base}" for base in kept]
+    named = [name for name in named if name not in unread]
+    unread.update(_unread_links(zf, members, named, wheel))
     past = files_past_cap(list(picked), kept)
     if past is not None:
         past = past.renamed(lambda base: f"{picked[base][0][0]}{base}")
     return found, tried_files((), unread, container, past=past)
+
+
+def _unread_links(
+    zf: zipfile.ZipFile,
+    members: list[tuple[str, zipfile.ZipInfo]],
+    names: list[str],
+    wheel: Path,
+) -> dict[str, Unread]:
+    """Those of *names*, licence files of *wheel*, that are a link to none of
+    its *members*, each said
+    (:func:`~pitloom.extract._license_link.say_unread`), with why."""
+    archive = zip_links(zf)
+    files = {name for name, info in members if not is_zip_link(info)}
+    found: dict[str, Unread] = {}
+    for name in names:
+        try:
+            archive.follow(name, files)
+        except OSError as failure:
+            shown = f"{wheel.name}:{name}"
+            found[name] = say_unread(failure, shown, f"{wheel}:{name}")
+    return found
 
 
 def _parse_metadata_urls(msg: email.message.Message) -> dict[str, str]:

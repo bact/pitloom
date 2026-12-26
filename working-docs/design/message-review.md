@@ -23,7 +23,7 @@ the SBOM's own record agree; and do the skills explain both to a user.
    status, the files and the SBOM's records are compared with an expectation.
 2. **Skills.** The same inputs as eval cases: a user's question, the SBOM with
    or without the lines, and a grading text from the same expectation. Written,
-   not run, by this tool: each run is billed.
+   not run, by this tool: each run uses quota of the plan (or is billed, with an API key).
 
 ## Expectation first
 
@@ -153,7 +153,7 @@ alone are left as they are.
 `claude plugin eval` reads. They are not in `evals/`, whose cases ask one thing,
 which skill starts. The `given/` folder of a case is named in its
 `context.add_dirs`; whether an answer reaches it there is not tried, since a run
-is billed. Try one case first.
+uses quota. Try one case first.
 
 ## Scenarios
 

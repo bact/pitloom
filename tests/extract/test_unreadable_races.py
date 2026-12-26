@@ -149,10 +149,7 @@ def test_an_error_is_the_archives_only_where_it_is_read(
     kind = zipfile.ZipFile if suffix == ".zip" else tarfile.TarFile
     owner, name = {
         "open": (kind, "__init__"),
-        "list": (
-            _sdist_scan,
-            "zip_file_members" if suffix == ".zip" else "file_members",
-        ),
+        "list": (_sdist_scan, "zip_links" if suffix == ".zip" else "file_members"),
         "member": (kind, "open" if suffix == ".zip" else "extractfile"),
         "caller": (_sdist_scan, "_warn_shared_paths"),
     }[step]

@@ -19,6 +19,7 @@ import pytest
 
 from pitloom.__main__ import main
 from pitloom.core.project import ProjectMetadata
+from pitloom.extract.env import Environment
 from tests._installed_dependency import demo_project, install
 from tests._raw_archive import write_raw_zip
 from tests._root_licence import MIT_TEXT
@@ -78,7 +79,9 @@ def test_verbose_says_what_a_dependency_file_gave(
         # the environment is the one package, not the test run's own
         monkeypatch.setattr(
             "pitloom.assemble._generators_env.read_environment",
-            lambda: (ProjectMetadata(name="env", version="0"), [_PACKAGE], ""),
+            lambda: Environment(
+                ProjectMetadata(name="env", version="0"), [_PACKAGE], ""
+            ),
         )
         name = command
     else:
