@@ -55,7 +55,6 @@ See also: :mod:`pitloom.extract.scanner` (where a scan lists it),
 from __future__ import annotations
 
 import logging
-import os
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence, Set
 from dataclasses import dataclass
 from pathlib import Path, PurePath, PurePosixPath
@@ -252,15 +251,11 @@ def outermost(paths: Iterable[str]) -> list[str]:
 
 
 def recognise_said(
-    name: str,
-    read: Callable[[Marker], bytes | None],
-    shown: str,
-    place: str | os.PathLike[str],
+    name: str, read: Callable[[Marker], bytes | None], shown: str, place: Path
 ) -> FormatRecognition | None:
     """:func:`~pitloom.extract.ai_model.directory_formats.recognise_directory`
-    of the directory *name* (named *shown*, at *place*: of a wheel, under the
-    path of its file), a marker over its cap said once in an ``over-cap`` line:
-    the directory is then no model."""
+    of the directory *name* (named *shown*, at *place*, under its wheel's path),
+    a marker over its cap said once (``over-cap``): it is then no model."""
     try:
         return recognise_directory(name, read)
     except MarkerOverCap as exc:
@@ -270,7 +265,7 @@ def recognise_said(
             f"{shown.rstrip('/')}/{exc.marker.name}",
             "the directory not recognised as a model",
             once=True,
-            key=once_path(os.path.join(place, exc.marker.name)),
+            key=once_path(place / exc.marker.name),
         )
         return None
 

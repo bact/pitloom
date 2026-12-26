@@ -24,11 +24,9 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_merged_sbom, generate_model_sbom
 from pitloom.assemble.spdx3._run_record import run_statement
-from pitloom.assemble.spdx3._run_record_merge import (
-    RunReach,
-    _scope_parts,
-    element_hashes,
-)
+from pitloom.assemble.spdx3._run_record_merge import RunReach
+from pitloom.assemble.spdx3._run_record_open import scope_parts
+from pitloom.assemble.spdx3._run_record_values import element_hashes
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.run_settings import RunSettings
 from pitloom.export.spdx3_json import Spdx3JsonExporter
@@ -190,8 +188,8 @@ def test_element_hashes_counts_only_hashes_that_hold_a_string_value() -> None:
 def test_a_scope_that_is_no_map_reaches_nothing(scope: Any) -> None:
     """No public path feeds it: a record is checked before it is adopted and
     Pitloom's own is written with a map, so the helper is tested as a unit."""
-    assert _scope_parts({"scope": scope}) == (None, set())
-    assert _scope_parts({}) == (None, set())
+    assert scope_parts({"scope": scope}) == (None, set())
+    assert scope_parts({}) == (None, set())
 
 
 def _run_record(record_id: str, namespace: str) -> spdx3.Annotation:

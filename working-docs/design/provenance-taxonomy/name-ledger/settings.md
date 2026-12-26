@@ -73,12 +73,14 @@ Spelt: kebab-case.
 | `safe-only` | `model_reader` | ruled, 2026-12-08 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) |  |
 | `unbounded` | `source_metadata_size` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all |
 
-## Field of a default (1)
+## Field of a default (3)
 
 Spelt: snake_case, singular, each part between dots.
 
 | Name | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- |
+| `extra_data.hf.url` | `assemble.spdx3._run_record_check` | taken, not ruled | - |  |
+| `package_url` | `assemble.spdx3._run_record_check` | taken, not ruled | - |  |
 | `verified_using` | `assemble.spdx3._run_record_check` | ruled, 2026-12-08 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) |  |
 
 ## Word of `applies_to` (4)

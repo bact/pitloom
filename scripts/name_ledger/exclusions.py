@@ -46,17 +46,7 @@ class Excluded:
     tables: tuple[str, ...] = ()
 
 
-_HUB: Final = "pitloom.extract.remote"
-_PARTS: Final = ("shared", "_API_PARTS", "_CARD_PARTS", "_TOKENIZER_PARTS")
 EXCLUDED: Final = (
-    Excluded(
-        "extra_data.hf.url",
-        "hf.url",
-        (f"{_HUB}._hub_part_claims", f"{_HUB}.huggingface_field"),
-        "extra_data_claims",
-        tuple(f"key in {table}" for table in _PARTS),
-        _PARTS,
-    ),
     Excluded(
         "property.keras_version",
         "keras_version",

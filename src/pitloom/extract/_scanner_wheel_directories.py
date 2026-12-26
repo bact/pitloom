@@ -18,9 +18,9 @@ from __future__ import annotations
 
 import functools
 import logging
-import os
 import zipfile
 from collections.abc import Callable
+from pathlib import Path
 from typing import Protocol
 
 from pitloom.core.ai_metadata import AiModelFormat
@@ -181,7 +181,7 @@ def wheel_directories(
     for prefix, paths in sorted(under.items()):
         shown = _raw_directory(prefix, paths[0], by_name[paths[0]])
         read = _member_reader(zf, by_name, prefix, budget)
-        place = os.path.join(zf.filename or "", prefix)
+        place = Path(zf.filename or "", prefix)
         recognised = recognise_said(prefix, read, shown, place)
         if recognised is None:
             continue
