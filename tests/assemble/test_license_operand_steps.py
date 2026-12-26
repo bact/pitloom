@@ -34,6 +34,9 @@ _APACHE = "Apache2 -> Apache-2.0 (separator, version_spelling)"
 _BSD = "BSD-3 -> BSD-3-Clause (alias_name)"
 _SMLNJ = "StandardML-NJ -> SMLNJ (deprecated_equal_successor)"
 _TROVE = "GNU General Public License v3 or later (GPLv3+)"
+_TWICE = "MIT License (MIT)"
+_OSI = "License :: OSI Approved :: MIT License"
+_QUOTED = "unquote, separator, version_spelling)"
 _WITH = " WITH Classpath-exception-2.0"
 _PLUS = "plus_to_or_later"
 
@@ -41,44 +44,56 @@ _PLUS = "plus_to_or_later"
 @pytest.mark.parametrize(
     ("written", "resolution", "expansion"),
     [
-        ("Apache2 OR MIT", [_APACHE], []),
-        ("MIT OR Apache2", ["", _APACHE], []),
+        ("Apache2 OR MIT", {1: _APACHE}, {}),
+        ("MIT OR Apache2", {2: _APACHE}, {}),
         # The worked cases of the design.
-        ("MIT", [], []),
-        ("GPL-2.0+", [], [f"GPL-2.0+ -> GPL-2.0-or-later ({_PLUS})"]),
+        ("MIT", {}, {}),
+        ("GPL-2.0+", {}, {1: f"GPL-2.0+ -> GPL-2.0-or-later ({_PLUS})"}),
         (
             "Apache2 OR gpl-2.0+",
-            [_APACHE],
-            ["", f"gpl-2.0+ -> GPL-2.0-or-later ({_PLUS})"],
+            {1: _APACHE},
+            {2: f"gpl-2.0+ -> GPL-2.0-or-later ({_PLUS})"},
         ),
-        ("MIT OR Apache-2.0", [], []),
-        ("StandardML-NJ", [_SMLNJ], []),
-        (_TROVE, [f"{_TROVE} -> GPL-3.0-or-later (trove_name)"], []),
-        ("BSD-3", [_BSD], []),
-        ("Apache2 OR Foo", [], []),
-        ("MIT OR", [], []),
+        ("MIT OR Apache-2.0", {}, {}),
+        ("StandardML-NJ", {1: _SMLNJ}, {}),
+        (_TROVE, {1: f"{_TROVE} -> GPL-3.0-or-later (trove_name)"}, {}),
+        ("BSD-3", {1: _BSD}, {}),
+        ("Apache2 OR Foo", {}, {}),
+        ("MIT OR", {}, {}),
         # Decided and expanded: one number, in both keys.
         (
             "MIT OR GPLv2+",
-            ["", "GPLv2+ -> GPL-2.0-or-later (separator, version_spelling)"],
-            ["", f"GPLv2+ -> GPL-2.0-or-later ({_PLUS})"],
+            {2: "GPLv2+ -> GPL-2.0-or-later (separator, version_spelling)"},
+            {2: f"GPLv2+ -> GPL-2.0-or-later ({_PLUS})"},
         ),
-        ("Apache2 AND Apache2", [_APACHE, _APACHE], []),
-        ("(Apache2 OR MIT) AND BSD-3", [_APACHE, "", _BSD], []),
-        ("(Apache2)", [_APACHE], []),
+        ("Apache2 AND Apache2", {1: _APACHE, 2: _APACHE}, {}),
+        ("(Apache2 OR MIT) AND BSD-3", {1: _APACHE, 3: _BSD}, {}),
+        ("(Apache2)", {1: _APACHE}, {}),
         (
             f"GPLv2+{_WITH}",
-            [f"GPLv2+{_WITH} -> GPL-2.0-or-later{_WITH} (separator, version_spelling)"],
-            [f"GPLv2+{_WITH} -> GPL-2.0-or-later{_WITH} ({_PLUS})"],
+            {
+                1: f"GPLv2+{_WITH} -> GPL-2.0-or-later{_WITH}"
+                " (separator, version_spelling)"
+            },
+            {1: f"GPLv2+{_WITH} -> GPL-2.0-or-later{_WITH} ({_PLUS})"},
         ),
-        ("LicenseRef-own OR Apache2", ["", _APACHE], []),
+        ("LicenseRef-own OR Apache2", {2: _APACHE}, {}),
+        # Words left out are a step beside the one that decided; case is none.
+        (_TWICE, {1: f"{_TWICE} -> MIT (trailing_name, listed_name)"}, {}),
+        (_OSI, {1: f"{_OSI} -> MIT (trove_path, listed_name)"}, {}),
+        ("mit OR 'Apache2'", {2: "'Apache2' -> Apache-2.0 (" + _QUOTED}, {}),
+        # Left-out words alone are a step; case, order and brackets are not.
+        ("mit (MIT)", {1: "mit (MIT) -> MIT (trailing_name)"}, {}),
+        ("mit OR (ISC)", {}, {}),
         # What was decided is the sign between the operands, not an operand.
-        ("MIT/MIT", [], []),
+        ("MIT/MIT", {}, {}),
         (
             "GPL-2.0 OR GPLv3",
-            ["", "GPLv3 -> GPL-3.0 (separator, version_spelling)"],
-            [],
+            {2: "GPLv3 -> GPL-3.0 (separator, version_spelling)"},
+            {},
         ),
+        # Past nine, where the order of the JSON keys is not that of the text.
+        (" OR ".join(["MIT"] * 8 + ["Apache2", "BSD-3"]), {9: _APACHE, 10: _BSD}, {}),
     ],
     ids=[
         "first",
@@ -98,22 +113,32 @@ _PLUS = "plus_to_or_later"
         "one-in-brackets",
         "with",
         "custom",
+        "name-twice",
+        "trove-path",
+        "quoted",
+        "words-alone",
+        "form-alone",
         "slash",
         "deprecated",
+        "tenth",
     ],
 )
 def test_each_operand_has_the_steps_of_its_place(
-    written: str, resolution: list[str], expansion: list[str]
+    written: str, resolution: dict[int, str], expansion: dict[int, str]
 ) -> None:
     (claim,) = entry_of(licence(written, claim_of("p")))
-    assert (list(claim.resolutions), list(claim.expansions)) == (resolution, expansion)
+    assert (dict(claim.resolutions), dict(claim.expansions)) == (resolution, expansion)
     assert not cm.claim_problems(claim)
     # Each entry stands under its own number in the text.
     segments = cm.claim_string(claim).split(" | ")
     for stem, entries in (("Resolution", resolution), ("Expansion", expansion)):
         assert [one for one in segments if one.startswith(f"{stem}-")] == [
-            f"{stem}-{n}: {entry}" for n, entry in enumerate(entries, start=1) if entry
+            f"{stem}-{n}: {entry}" for n, entry in entries.items()
         ]
+        # And in the JSON, which has the key only when it has a step.
+        assert cm.claim_record(claim).get(stem.lower(), {}) == {
+            str(n): entry for n, entry in entries.items()
+        }
 
 
 @pytest.mark.parametrize(
@@ -140,6 +165,29 @@ def test_a_sign_read_as_or_is_a_respelling(
     assert claim.resolutions == ()
 
 
+@pytest.mark.parametrize(
+    ("written", "change"),
+    [
+        ("MIT (MIT License)", (("respelled",), "MIT (MIT License)")),
+        ("ISC OR MIT (MIT License)", None),
+        ("GPL-2.0+ (GPLv2+)", (("respelled", "expanded"), "GPL-2.0+ (GPLv2+)")),
+        # Nothing is lost of these: the value is as it was written.
+        ("mit", (("form",), None)),
+        ("(MIT)", (("form",), None)),
+        ("MIT OR ISC", (("form",), None)),
+        ("MIT OR MIT", (("form",), None)),
+    ],
+    ids=["name", "no-operand", "expanded", "case", "brackets", "order", "repeated"],
+)
+def test_a_value_that_lost_words_is_kept_as_written(
+    written: str, change: tuple[tuple[str, ...], str | None] | None
+) -> None:
+    (claim,) = entry_of(licence(written, claim_of("p")))
+    assert not cm.claim_problems(claim)
+    found = claim.change and (claim.change.kinds, claim.change.written)
+    assert found == change
+
+
 def test_a_candidate_of_a_conflict_has_the_steps_of_the_claim(tmp_path: Path) -> None:
     table = (
         'license = {text = "MIT OR GPLv2+"}\n'
@@ -158,8 +206,8 @@ def test_a_candidate_of_a_conflict_has_the_steps_of_the_claim(tmp_path: Path) ->
     keys = ("written", "change", "resolution", "expansion", "tool")
     assert {key: stated[key] for key in keys} == {key: claim[key] for key in keys}
     spelt = "GPLv2+ -> GPL-2.0-or-later"
-    assert stated["resolution"] == ["", f"{spelt} (separator, version_spelling)"]
-    assert stated["expansion"] == ["", f"{spelt} ({_PLUS})"]
+    assert stated["resolution"] == {"2": f"{spelt} (separator, version_spelling)"}
+    assert stated["expansion"] == {"2": f"{spelt} ({_PLUS})"}
 
 
 def _claims(element: dict[str, Any]) -> list[dict[str, Any]]:
@@ -193,8 +241,8 @@ def test_an_sbom_that_says_the_steps_of_the_whole_value_still_merges(
         if name == "old":
             text = text.replace(f"Resolution-2: {_APACHE}", f"Resolution-1: {whole}")
             text = text.replace(
-                json.dumps(json.dumps(["", _APACHE], separators=(",", ":")))[1:-1],
-                json.dumps(json.dumps([whole]))[1:-1],
+                json.dumps(json.dumps({"2": _APACHE}, separators=(",", ":")))[1:-1],
+                json.dumps(json.dumps({"1": whole}))[1:-1],
             )
             assert _APACHE not in text and text.count(whole) == 2
         (folder / f"{name}.json").write_text(text, encoding="utf-8")
@@ -208,4 +256,4 @@ def test_an_sbom_that_says_the_steps_of_the_whole_value_still_merges(
         for claim in _claims(element)
         if "resolution" in claim
     ]
-    assert sorted(held) == [["", _APACHE], [whole]]
+    assert sorted(held, key=min) == [{"1": whole}, {"2": _APACHE}]

@@ -482,7 +482,3 @@ def test_the_limits_with_no_code_are_what_the_list_says() -> None:
     assert not cm.parse_fields_statement_v2(unruled).problems
     assert cm.outcome_text_problems(unruled["source_outcome"][0])
     assert not cs.meets(cs.FIELDS, unruled)
-    narrower = _fields()
-    narrower["field"]["name"]["resolution"] = []
-    assert not cm.parse_fields_statement_v2(narrower).problems
-    assert not cs.meets(cs.FIELDS, narrower)

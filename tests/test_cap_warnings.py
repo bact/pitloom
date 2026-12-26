@@ -156,7 +156,6 @@ _ALLOWED = {
     "core/claim/numbered_keys.py:_MAX_NUMBER_DIGITS": (
         "over it: the parser gives a problem"
     ),
-    "core/claim/numbered_keys.py:_MAX_PLACE": "over it: the parser gives a problem",
     "core/canonical_json.py:MAX_SAFE_INTEGER": _NOT_INPUT,
     "core/given_file.py:FETCH_MAX_BYTES": "over it: the reader's own warning",
     "extract/ai_model/coreml_package.py:_MAX_PARTS": (

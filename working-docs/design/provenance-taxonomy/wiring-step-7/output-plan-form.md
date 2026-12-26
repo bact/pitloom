@@ -204,6 +204,7 @@ no `names-no-license` beside it.
 
 **What.** One `Resolution-<n>` for each operand LicenseID decided beyond its
 form, `n` the operand's place as written; `Expansion-<n>` with the same shape.
+In the JSON, an object with `n` as its key (ruled 2026-12-25).
 
 **Files.** `extract/_license_change.py` (`value_change`), the claim checks and
 the printer in `core/claim/` that read the numbered keys.

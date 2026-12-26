@@ -95,6 +95,17 @@ def known(**values: Sequence[str]) -> Schema:
     return {"properties": {key: {"enum": list(value)} for key, value in values.items()}}
 
 
+def numbered_texts() -> Schema:
+    """An object of a numbered key: each number (from 1, no leading zero,
+    six digits at most) with a text that is not empty, one or more."""
+    return {
+        "type": "object",
+        "propertyNames": spelt("[1-9][0-9]{0,5}"),
+        "additionalProperties": {"type": "string", "minLength": 1},
+        "minProperties": 1,
+    }
+
+
 def texts(least: int = 1) -> Schema:
     """A list of *least* strings or more."""
     schema: Schema = {"type": "array", "items": TEXT}
