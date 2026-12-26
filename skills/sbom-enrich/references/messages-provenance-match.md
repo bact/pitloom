@@ -150,7 +150,7 @@ values pages.
 
 A summary is an `INFO:` line that reports what a run did under its own rule (a
 count, the key it wrote), with no condition to name: it carries no code, and
-there is nothing to do.
+there is usually nothing to do.
 
 - How many of the candidates a Model Provenance Kit scan lists for a model (its
   nearest reference models, matched or not) are not a Confirmed Match with

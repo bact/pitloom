@@ -327,7 +327,7 @@ values pages.
 
 A summary is an `INFO:` line that reports what a run did under its own rule (a
 count, the key it wrote), with no condition to name: it carries no code, and
-there is nothing to do.
+there is usually nothing to do.
 
 - The build hook made the wheel's SBOM and staged it under the file name shown,
   with the number of [tool.pitloom.fragment] files merged into it; Hatchling

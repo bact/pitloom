@@ -3,8 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The errors of ``environment-unreadable``, the lines of its variants and the one
-that says which environment is described, each error a
+"""The errors of ``environment-unreadable``, the lines of its variants, and the
+line that says which environment is described. Each error is a
 :class:`~pitloom.messages.CodedRuntimeError`: a library caller of
 ``generate_env_sbom`` catches the :class:`RuntimeError` it always did.
 

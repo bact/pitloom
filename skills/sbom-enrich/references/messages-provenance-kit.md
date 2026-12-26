@@ -292,7 +292,7 @@ values pages.
 
 A summary is an `INFO:` line that reports what a run did under its own rule (a
 count, the key it wrote), with no condition to name: it carries no code, and
-there is nothing to do.
+there is usually nothing to do.
 
 - Each provenancekit command --provenance-scan runs, as it runs: the executable,
   its subcommand, options and operands (a model directory as an absolute path, a

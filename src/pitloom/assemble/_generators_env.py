@@ -61,7 +61,7 @@ def generate_env_sbom(
 ) -> str:
     """Generate a Deployed SPDX 3 SBOM for the current installed environment:
     the active one (``VIRTUAL_ENV``, else ``CONDA_PREFIX``), as ``pipdeptree``
-    finds it, else the one Pitloom runs in.
+    finds it, else the one Pitloom runs in. One ``INFO:`` says which.
 
     Settings and the registry resolve exactly as
     :func:`~pitloom.assemble.generate_wheel_sbom` describes: arguments, then

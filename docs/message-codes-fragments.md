@@ -379,7 +379,7 @@ values pages.
 
 A summary is an `INFO:` line that reports what a run did under its own rule (a
 count, the key it wrote), with no condition to name: it carries no code, and
-there is nothing to do.
+there is usually nothing to do.
 
 - 'loom enrich' wrote a fragment, not an SBOM of the project: to merge it, the
   user adds it to [tool.pitloom.fragment] and builds the project's SBOM again.

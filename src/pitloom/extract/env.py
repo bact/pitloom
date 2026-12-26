@@ -311,16 +311,18 @@ def _active_python() -> str | None:
     return None
 
 
-def _described(stderr: bytes | None) -> tuple[str, bool]:
+def _say_which(stderr: bytes | None) -> tuple[str, bool]:
     """The interpreter of the environment that ``pipdeptree`` describes, said
     in the one ``INFO:`` of the run, and whether its *stderr* names it: else it
-    is the active one's, or Pitloom's own."""
+    is the active one's, or Pitloom's own (``""`` where Python does not know
+    its own path: nothing is said)."""
     named = _RESOLVED.search(stderr or b"")
     if named:
         python = named[1].decode(errors="surrogateescape")
     else:
         python = _active_python() or sys.executable
-    say_environment(log, python=python, own=_is_own(python))
+    if python:
+        say_environment(log, python=python, own=_is_own(python))
     return python, named is not None
 
 
@@ -348,9 +350,9 @@ def read_environment() -> Environment:
         try:
             result = _listing()
         except (subprocess.CalledProcessError, OSError) as e:
-            _described(getattr(e, "stderr", None))
+            _say_which(getattr(e, "stderr", None))
             raise
-        python, is_named = _described(result.stderr)
+        python, is_named = _say_which(result.stderr)
         if not (is_named or _is_own(python)):
             result = _listing("--python", python)
     try:

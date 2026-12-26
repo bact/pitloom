@@ -397,7 +397,7 @@ values pages.
 
 A summary is an `INFO:` line that reports what a run did under its own rule (a
 count, the key it wrote), with no condition to name: it carries no code, and
-there is nothing to do.
+there is usually nothing to do.
 
 - 'loom id import' keys a dataset package by the path its name leads to, below
   the registry's root, as every run looks it up.

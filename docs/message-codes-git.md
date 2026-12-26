@@ -217,7 +217,7 @@ values pages.
 
 A summary is an `INFO:` line that reports what a run did under its own rule (a
 count, the key it wrote), with no condition to name: it carries no code, and
-there is nothing to do.
+there is usually nothing to do.
 
 - Each git command a Git URL fetch runs, as it runs, the credentials of a URL in
   it taken out: what git was asked, in order.

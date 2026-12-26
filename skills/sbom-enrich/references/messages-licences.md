@@ -339,7 +339,7 @@ values pages.
 
 A summary is an `INFO:` line that reports what a run did under its own rule (a
 count, the key it wrote), with no condition to name: it carries no code, and
-there is nothing to do.
+there is usually nothing to do.
 
 - A licence file of one line that is no SPDX licence (Dual, MIT OR Foo) is
   declared as a custom licence of these words.

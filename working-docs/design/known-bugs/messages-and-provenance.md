@@ -22,6 +22,11 @@ entries stay in the last section for history.
 
 ### P3: after 0.20.0
 
+- [ ] **`loom env` passes over a `VIRTUAL_ENV` or `CONDA_PREFIX` that holds no
+  Python without a line of its own (low).** A deleted or broken environment that is
+  still active: the `INFO:` names the Python described, not the variable passed
+  over. Add a `WARNING:` that names the variable and its folder. Planned for
+  0.26.1. *Found 2026-12-26, a review.*
 - [ ] **`rdflib` writes untagged lines while an SBOM is loaded to validate
   (low).** A property that is a bad IRI, or a bad `XMLLiteral`, prints
   `... does not look like a valid URI ...` or a raw traceback on stderr in

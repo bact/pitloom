@@ -183,16 +183,18 @@ refusing mode writes the SBOM.
 `loom env` names each package and its version by pipdeptree, which reads
 the installed environment: the active one (`VIRTUAL_ENV`, else `CONDA_PREFIX`),
 else the one Pitloom runs in. The licence, author and files of each package are
-read there too. One `INFO:` line of every run names the Python of the one
-described:
+read there too. One `INFO:` line of every run that reads it names the Python of
+the one described:
 
 ```text
 INFO: FILE=<python>: Python of the active environment, not the one Pitloom runs in; the active environment is described [environment-ambiguous]
-INFO: FILE=<python>: the Python Pitloom runs in, no other active environment found; its environment is described; to describe another, activate it and run again
+INFO: FILE=<python>: the Python Pitloom runs in; its environment is described; to describe another, activate that one alone and run again
 ```
 
 The second is what `uvx` and `pipx` give with no environment active: Pitloom's
-own packages, not yours.
+own packages, not yours. It is also said when a variable names a folder that holds
+no Python, which is passed over, and when `VIRTUAL_ENV` is Pitloom's own and
+`CONDA_PREFIX` another: leave the first (`deactivate`) and run again.
 
 The entries are `name` (`Source: pipdeptree`, `Kind:
 environment`, `Asserter: originator`, `Basis: declared`) and `version`

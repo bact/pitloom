@@ -3,14 +3,15 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""``loom env`` says once in every run, a failed one too, which environment it
-describes.
+"""``loom env`` says once, also in a run whose listing fails, which environment
+it describes.
 
 See also: tests/extract/test_env_active.py (what is read of another one).
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import subprocess
@@ -26,9 +27,8 @@ from pitloom.extract import env
 pytestmark = pytest.mark.platform
 
 _OWN = (
-    "INFO: FILE={}: the Python Pitloom runs in, no other active environment "
-    "found; its environment is described; to describe another, activate it and "
-    "run again"
+    "INFO: FILE={}: the Python Pitloom runs in; its environment is described; to "
+    "describe another, activate that one alone and run again"
 )
 _OTHER = (
     "INFO: FILE={}: Python of the active environment, not the one Pitloom runs "
@@ -55,23 +55,40 @@ def _other(tmp_path: Path) -> str:
 
 
 def _answers(
-    monkeypatch: pytest.MonkeyPatch, python: str | None, outcome: object
-) -> None:
+    monkeypatch: pytest.MonkeyPatch,
+    python: str | None,
+    outcome: object,
+    told: object = None,
+) -> list[list[str]]:
     """``pipdeptree`` names *python* (or no interpreter) on stderr, then prints
-    *outcome*, exits with an error (its code) or cannot be started."""
+    *outcome*, exits with an error (its code) or cannot be started; *told* is its
+    outcome with ``--python``, when another. Return the listings asked for."""
+    asked: list[list[str]] = []
     stderr = b"" if python is None else f"(resolved python: {python})\n".encode()
 
     def run(argv: list[str], **_: object) -> subprocess.CompletedProcess[bytes]:
         if "pipdeptree" not in argv:  # the search path of the interpreter
             return subprocess.CompletedProcess(argv, 0, b'["/nowhere"]')
-        if isinstance(outcome, OSError):
-            raise outcome
-        if isinstance(outcome, int):
-            raise subprocess.CalledProcessError(outcome, argv, stderr=stderr + b"no")
-        assert isinstance(outcome, bytes)
-        return subprocess.CompletedProcess(argv, 0, outcome, stderr)
+        asked.append(argv)
+        now = outcome if told is None or "--python" not in argv else told
+        if isinstance(now, OSError):
+            raise now
+        if isinstance(now, int):
+            raise subprocess.CalledProcessError(now, argv, stderr=stderr + b"no")
+        assert isinstance(now, bytes)
+        return subprocess.CompletedProcess(argv, 0, now, stderr)
 
     monkeypatch.setattr(subprocess, "run", run)
+    return asked
+
+
+def _run(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> tuple[int, str, list[str]]:
+    monkeypatch.setattr(sys, "argv", ["loom", "env", "--offline", "-o", "-"])
+    status = main()
+    out, err = capsys.readouterr()
+    return status, out, err.splitlines()
 
 
 @pytest.mark.parametrize(
@@ -85,8 +102,11 @@ def _answers(
     ],
     ids=["read", "not-json", "not-a-list", "exit", "not-started"],
 )
-@pytest.mark.parametrize("named", [True, False], ids=["named", "not-named"])
-@pytest.mark.parametrize("active", ["none", "own", "other"])
+@pytest.mark.parametrize(
+    ("active", "named"),
+    [("none", False), ("own", True), ("own", False), ("other", True), ("other", False)],
+    ids=["none", "own-named", "own", "other-named", "other"],
+)
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def test_every_run_says_once_which_environment(
     tmp_path: Path,
@@ -104,17 +124,77 @@ def test_every_run_says_once_which_environment(
         monkeypatch.setattr(sys, "executable", python)
     if active != "none":
         monkeypatch.setenv("VIRTUAL_ENV", str(Path(python).parent.parent))
-    _answers(monkeypatch, python if named and active != "none" else None, outcome)
-    monkeypatch.setattr(sys, "argv", ["loom", "env", "--offline", "-o", "-"])
-    assert main() == (1 if error else 0)
-    out, err = capsys.readouterr()
-    lines = err.splitlines()
+    asked = _answers(monkeypatch, python if named else None, outcome)
+    status, out, lines = _run(monkeypatch, capsys)
+    assert status == (1 if error else 0)
     line = (_OTHER if active == "other" else _OWN).format(python)
     assert [one for one in lines if "FILE=" in one] == [line]
     assert bool(out) is not bool(error)
-    assert python not in out and "own" + os.sep not in out
+    assert json.dumps(python)[1:-1] not in out
+    again = active == "other" and not named and isinstance(outcome, bytes)
+    assert len(asked) == (2 if again else 1)
     if error:
         assert error in next(one for one in lines[lines.index(line) :] if "ERR" in one)
+
+
+@pytest.mark.parametrize(
+    ("told", "error"),
+    [(3, "exited with code 3"), (PermissionError(13, "denied"), "could not run")],
+    ids=["exit", "not-started"],
+)
+def test_it_is_said_before_the_second_listing_fails(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    other: str,
+    told: object,
+    error: str,
+) -> None:
+    monkeypatch.setenv("VIRTUAL_ENV", str(Path(other).parent.parent))
+    _answers(monkeypatch, None, b"[]", told)
+    status, _out, lines = _run(monkeypatch, capsys)
+    assert (status, lines[0]) == (1, _OTHER.format(other))
+    assert error in lines[1] and lines[1].endswith("[environment-unreadable]")
+
+
+def test_a_failed_listing_that_names_its_python_is_believed(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    other: str,
+) -> None:
+    """Over the variable."""
+    monkeypatch.setenv("VIRTUAL_ENV", str(Path(other).parent.parent))
+    named = _environment(tmp_path / "named")
+    _answers(monkeypatch, named, 3)
+    assert _run(monkeypatch, capsys)[2][0] == _OTHER.format(named)
+
+
+def test_pitlooms_own_under_another_name_is_its_own(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    other: str,
+) -> None:
+    """Another environment (``CONDA_PREFIX``) after it does not count."""
+    own = _environment(tmp_path / "own")
+    spelt = os.path.join(os.path.dirname(own), "python-of-pitloom")
+    monkeypatch.setattr(sys, "executable", spelt)
+    monkeypatch.setenv("VIRTUAL_ENV", str(tmp_path / "own"))
+    monkeypatch.setenv("CONDA_PREFIX", str(Path(other).parent.parent))
+    _answers(monkeypatch, None, b"[]")
+    status, _out, lines = _run(monkeypatch, capsys)
+    assert (status, lines[0]) == (0, _OWN.format(own))
+
+
+def test_a_python_that_does_not_know_its_path_is_not_named(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(sys, "executable", "")
+    _answers(monkeypatch, None, PermissionError(13, "denied"))
+    status, _out, lines = _run(monkeypatch, capsys)
+    assert (status, len(lines)) == (1, 1)
+    assert "could not run pipdeptree" in lines[0]
+    assert lines[0].endswith("[environment-unreadable]")
 
 
 def test_the_library_says_it_through_logging(

@@ -316,13 +316,14 @@ values pages.
 
 A summary is an `INFO:` line that reports what a run did under its own rule (a
 count, the key it wrote), with no condition to name: it carries no code, and
-there is nothing to do.
+there is usually nothing to do.
 
 - Which environment 'loom env' describes, when it is Pitloom's own: under uvx or
-  pipx it holds Pitloom and what Pitloom needs, not the user's packages. No
-  code, as nothing is undecided. For another active environment the line is
+  pipx it holds Pitloom and what Pitloom needs, not the user's packages. If the
+  user's was meant, activate it, with no other active, and run again. No code,
+  as nothing is undecided. For another active environment the line is
   environment-ambiguous.
 
   ```text
-  INFO: FILE=<file>: the Python Pitloom runs in, no other active environment found; its environment is described; to describe another, activate it and run again
+  INFO: FILE=<file>: the Python Pitloom runs in; its environment is described; to describe another, activate that one alone and run again
   ```

@@ -539,8 +539,8 @@ and this project adheres to
 - `loom env`, a Git URL and the Action no longer run a Python module, or a
   program Git settings name, of the current directory (unless it is named in
   full in `PYTHONPATH`) ([#000])
-- `loom env` says on every run, in one `INFO:` line, which environment it
-  describes, also when it is Pitloom's own ([#000])
+- `loom env` says in one `INFO:` line which environment it describes, also when
+  that is Pitloom's own ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

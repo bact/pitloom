@@ -86,6 +86,11 @@ saw it.
   `WARNING:` says that no details are read there, never Pitloom's own instead. pipdeptree
   is asked to write UTF-8: its stderr is else in the locale's encoding, where a
   Windows path outside ASCII cannot be read back.
+- **Every run says which environment** (#000). One `INFO:` right after pipdeptree
+  answers, or before its failure: `environment-ambiguous` for another one, else a
+  summary without a code, as Pitloom's own is what the rule gives and nothing is
+  undecided. It does not claim that no other is active: `CONDA_PREFIX` may be, after
+  a `VIRTUAL_ENV` that is Pitloom's own.
 - **Open (#236 review).** An unmet requirement (`installed_version: "?"`) loses
   its `dependsOn` edge silently; two installs sharing one pipdeptree `key`
   collide. See [known-bugs.md](../design/known-bugs/extraction-and-fragments.md#p3-after-0200).

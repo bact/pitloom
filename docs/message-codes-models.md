@@ -425,7 +425,7 @@ values pages.
 
 A summary is an `INFO:` line that reports what a run did under its own rule (a
 count, the key it wrote), with no condition to name: it carries no code, and
-there is nothing to do.
+there is usually nothing to do.
 
 - Models were found and the usage scan is off: it reads every Python file for
   references to them only on request. Said once per run, naming the flag, the

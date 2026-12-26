@@ -238,7 +238,7 @@ values pages.
 
 A summary is an `INFO:` line that reports what a run did under its own rule (a
 count, the key it wrote), with no condition to name: it carries no code, and
-there is nothing to do.
+there is usually nothing to do.
 
 - loom validate-wheel found every wheel's embedded SBOM valid (schema and
   SHACL).

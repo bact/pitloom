@@ -165,12 +165,12 @@ ENVIRONMENT_UNREADABLE_SEARCH_PATH: Final = Message(
 
 #: The environment described is Pitloom's own.
 OWN_ENVIRONMENT: Final = Summary(
-    template="FILE=%(file)s: the Python Pitloom runs in, no other active "
-    "environment found; its environment is described; to describe another, "
-    "activate it and run again",
+    template="FILE=%(file)s: the Python Pitloom runs in; its environment is "
+    "described; to describe another, activate that one alone and run again",
     meaning="Which environment 'loom env' describes, when it is Pitloom's own: "
     "under uvx or pipx it holds Pitloom and what Pitloom needs, not the user's "
-    "packages. No code, as nothing is undecided. For another active environment "
+    "packages. If the user's was meant, activate it, with no other active, and "
+    "run again. No code, as nothing is undecided. For another active environment "
     "the line is environment-ambiguous.",
     topic="dependencies",
 )
