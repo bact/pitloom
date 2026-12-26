@@ -124,6 +124,13 @@ def test_the_words_after_a_url_stay(
     if _TEXT_FIELDS[prop]:
         assert kept == [text, other]  # no conflict: both, as stated
         return
+    if prop.startswith("simplelicensing_"):  # no conflict: two licences
+        assert {one[prop] for one in found.values() if prop in one} == {text, other}
+        assert "Zq7S9" not in caplog.text and "different licences" in caplog.text
+        assert not any(
+            '"conflict"' in one.get("statement", "") for one in found.values()
+        )
+        return
     if prop == "comment":
         assert kept == f"{text}; {other}"
         return

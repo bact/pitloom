@@ -34,11 +34,11 @@ from tests._license_graph import project_graph
 from tests._root_licence import main_package, said
 from tests.assemble._licence_conflict_cases import TROVE, with_setup_py
 from tests.assemble._licence_conflict_records import licence_records
-from tests.assemble.test_fragments_concluded import (
-    _build,
-    _concluding,
-    _merge,
-    _package,
+from tests.assemble.fragment_licences_shared import (
+    build_sbom,
+    concluding,
+    merge_files,
+    package_of,
 )
 from tests.assemble.test_licence_conflict_records import CASES
 from tests.assemble.test_licence_conflict_records_lists import CASES as LISTS
@@ -157,13 +157,13 @@ def _records(graph: list[dict[str, Any]], package: str) -> list[dict[str, Any]]:
 def test_a_fragments_conclusion_takes_the_candidate_out(tmp_path: Path) -> None:
     """The record says nothing that the merged relationships do not: only
     Pitloom's conclusion goes from it, and only when another replaces it."""
-    sbom = _build(tmp_path, more=_APACHE)
-    package = _package(sbom)
+    sbom = build_sbom(tmp_path, more=_APACHE)
+    package = package_of(sbom)
     (before,) = _records(json.loads(sbom.read_text("utf-8"))["@graph"], package)
     assert before["rule"].keys() == {"license_concluded", "license_declared"}
-    same = _merge(tmp_path, [sbom, _concluding(tmp_path, package, "MIT")])
+    same = merge_files(tmp_path, [sbom, concluding(tmp_path, package, "MIT")])
     assert _records(same, package) == [before]
-    graph = _merge(tmp_path, [sbom, _concluding(tmp_path, package, "ISC")])
+    graph = merge_files(tmp_path, [sbom, concluding(tmp_path, package, "ISC")])
     assert said(graph, package).concluded == ["ISC"]
     (after,) = _records(graph, package)
     kept = [c for c in before["candidate"] if c.get("slot") != "license_concluded"]
@@ -265,8 +265,8 @@ def test_any_other_statement_stays(text: str, value: str) -> None:
 def test_an_older_record_passes_a_merge(tmp_path: Path) -> None:
     """``conflict/1`` of a licence is what an SBOM of an older Pitloom holds:
     it is read, and kept as written, a fragment's conclusion or none."""
-    sbom = _build(tmp_path, more=_APACHE)
-    package = _package(sbom)
+    sbom = build_sbom(tmp_path, more=_APACHE)
+    package = package_of(sbom)
     document = json.loads(sbom.read_text("utf-8"))
     (note,) = [
         e
@@ -284,5 +284,5 @@ def test_an_older_record_passes_a_merge(tmp_path: Path) -> None:
     }
     note["statement"] = json.dumps(old)
     sbom.write_text(json.dumps(document), encoding="utf-8")
-    for files in ([sbom], [sbom, _concluding(tmp_path, package, "ISC")]):
-        assert _records(_merge(tmp_path, files), package) == [old]
+    for files in ([sbom], [sbom, concluding(tmp_path, package, "ISC")]):
+        assert _records(merge_files(tmp_path, files), package) == [old]

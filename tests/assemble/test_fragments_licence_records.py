@@ -26,11 +26,11 @@ from pitloom.core.claim.conflict import parse_conflict_statement
 from tests._license_graph import fragment_graph
 from tests._root_licence import graph_of_sbom, main_package, said
 from tests.assemble._licence_conflict_records import licence_records
-from tests.assemble.test_fragments_concluded import (
-    _NS,
-    _concluding,
-    _merge,
-    _package,
+from tests.assemble.fragment_licences_shared import (
+    NS,
+    concluding,
+    merge_files,
+    package_of,
 )
 
 pytestmark = pytest.mark.platform
@@ -65,13 +65,15 @@ def _record(graph: _Graph, package: str) -> dict[str, Any]:
 
 def _by_loom_merge(tmp_path: Path, *licences: str) -> tuple[_Graph, str]:
     sbom = _built(tmp_path)
-    package = _package(sbom)
-    return _merge(tmp_path, [sbom, _concluding(tmp_path, package, *licences)]), package
+    package = package_of(sbom)
+    return merge_files(
+        tmp_path, [sbom, concluding(tmp_path, package, *licences)]
+    ), package
 
 
 def _by_the_project(tmp_path: Path, *licences: str) -> tuple[_Graph, str]:
-    package = _package(_built(tmp_path / "first"))
-    _concluding(tmp_path, package, *licences)
+    package = package_of(_built(tmp_path / "first"))
+    concluding(tmp_path, package, *licences)
     files = '[tool.pitloom.fragment]\nfiles = ["f.spdx3.json"]\n'
     sbom = _built(tmp_path, more=files)
     return graph_of_sbom(sbom.read_text(encoding="utf-8")), package
@@ -100,22 +102,22 @@ def test_a_fragment_that_concludes_nothing_leaves_the_reason(tmp_path: Path) -> 
 
 def _noting(tmp_path: Path, package: str, record: dict[str, Any]) -> Path:
     """A fragment of another author that holds *record* of *package*."""
-    note = {"type": "Annotation", "spdxId": f"{_NS}#Note", "subject": package}
+    note = {"type": "Annotation", "spdxId": f"{NS}#Note", "subject": package}
     note |= {"annotationType": "other", "contentType": "application/json"}
     note["statement"] = json.dumps(record)
     parts = [{"type": "software_Package", "spdxId": package, "name": "demo"}, note]
     path = tmp_path / "note.spdx3.json"
-    path.write_text(json.dumps(fragment_graph(parts, _NS)), encoding="utf-8")
+    path.write_text(json.dumps(fragment_graph(parts, NS)), encoding="utf-8")
     return path
 
 
 def test_a_record_of_another_author_stays_as_written(tmp_path: Path) -> None:
     sbom = _built(tmp_path)
-    package = _package(sbom)
+    package = package_of(sbom)
     ours = _record(graph_of_sbom(sbom.read_text(encoding="utf-8")), package)
-    files = [sbom, _concluding(tmp_path, package, "MIT")]
+    files = [sbom, concluding(tmp_path, package, "MIT")]
     files.append(_noting(tmp_path, package, ours))
-    found = [r for _, r in licence_records(_merge(tmp_path, files), package)]
+    found = [r for _, r in licence_records(merge_files(tmp_path, files), package)]
     assert len(found) == 2 and ours in found
     assert sum("no_conclusion" in one for one in found) == 1
 
@@ -146,7 +148,7 @@ def test_each_ref_names_the_licence_that_stands_for_it(
     names = [first, "other" if first == "demo" else "demo"]
     built = [_built(tmp_path, name) for name in names]
     files = [built[0], *_split(built[1])] if split else built
-    graph = _merge(tmp_path, files)
+    graph = merge_files(tmp_path, files)
     ids: dict[Any, Any] = {
         e["spdxId"]: e.get("simplelicensing_licenseExpression")
         for e in graph
@@ -166,9 +168,9 @@ def test_each_ref_names_the_licence_that_stands_for_it(
 def test_one_project_built_twice_has_one_record(tmp_path: Path) -> None:
     """Two builds of one project say it once, a conclusion beside them."""
     sbom, again = _built(tmp_path), _built(tmp_path / "again")
-    package = _package(sbom)
-    files = [sbom, _concluding(tmp_path, package, "MIT"), again]
-    graph = _merge(tmp_path, files)
+    package = package_of(sbom)
+    files = [sbom, concluding(tmp_path, package, "MIT"), again]
+    graph = merge_files(tmp_path, files)
     assert "no_conclusion" not in _record(graph, package)
 
 
@@ -178,12 +180,12 @@ def test_a_project_and_its_merged_sbom_have_one_record(
 ) -> None:
     """The two records are alike once the reason for no conclusion goes."""
     sbom = _built(tmp_path)
-    package = _package(sbom)
-    _merge(tmp_path, [sbom, _concluding(tmp_path, package, "MIT")])
+    package = package_of(sbom)
+    merge_files(tmp_path, [sbom, concluding(tmp_path, package, "MIT")])
     before = tmp_path / "before.spdx3.json"
     (tmp_path / "merged.spdx3.json").rename(before)
     files = [before, sbom] if merged_first else [sbom, before]
-    assert "no_conclusion" not in _record(_merge(tmp_path, files), package)
+    assert "no_conclusion" not in _record(merge_files(tmp_path, files), package)
 
 
 def _respelled(sbom: Path, *swaps: tuple[str, str]) -> Path:
@@ -206,9 +208,12 @@ def test_one_record_whatever_the_ids_are(swap: tuple[str, str], tmp_path: Path) 
     """Two SBOMs of one project that differ by an id: their records are one,
     once the refs of the second name the licences kept."""
     sbom = _built(tmp_path)
-    package = _package(sbom)
+    package = package_of(sbom)
     before = _record(graph_of_sbom(sbom.read_text(encoding="utf-8")), package)
-    assert _record(_merge(tmp_path, [sbom, _respelled(sbom, swap)]), package) == before
+    assert (
+        _record(merge_files(tmp_path, [sbom, _respelled(sbom, swap)]), package)
+        == before
+    )
 
 
 def test_a_record_the_merge_makes_unusable_stays(tmp_path: Path) -> None:
@@ -216,7 +221,7 @@ def test_a_record_the_merge_makes_unusable_stays(tmp_path: Path) -> None:
     Merged, they are one element and one candidate said twice, which is no
     record to settle; Pitloom's own beside it is settled."""
     sbom = _built(tmp_path)
-    package = _package(sbom)
+    package = package_of(sbom)
     data = json.loads(sbom.read_text(encoding="utf-8"))
     graph = data["@graph"]
     ((_, record),) = licence_records(graph, package)
@@ -229,8 +234,8 @@ def test_a_record_the_merge_makes_unusable_stays(tmp_path: Path) -> None:
     note["statement"] = json.dumps(record)
     changed = tmp_path / "changed.spdx3.json"
     changed.write_text(json.dumps({**data, "@graph": [*graph, twin]}), encoding="utf-8")
-    files = [sbom, changed, _concluding(tmp_path, package, "MIT")]
-    found = [r for _, r in licence_records(_merge(tmp_path, files), package)]
+    files = [sbom, changed, concluding(tmp_path, package, "MIT")]
+    found = [r for _, r in licence_records(merge_files(tmp_path, files), package)]
     settled, left = sorted(found, key=lambda one: len(one["candidate"]))
     assert "no_conclusion" not in settled
     assert left == {**record, "candidate": [*settled["candidate"], candidate]}
@@ -240,8 +245,8 @@ def test_builds_of_different_inputs_keep_a_record_each(tmp_path: Path) -> None:
     files = [_built(tmp_path)]
     apache = 'license = {text = "Apache-2.0"}'
     files.append(_built(tmp_path / "other", licence=apache))
-    package = _package(files[0])
-    records = [r for _, r in licence_records(_merge(tmp_path, files), package)]
+    package = package_of(files[0])
+    records = [r for _, r in licence_records(merge_files(tmp_path, files), package)]
     values = [[one["value"] for one in r["candidate"]] for r in records]
     assert sorted(values) == [["Apache-2.0", "MIT"], ["GPL-2.0-only", "MIT"]]
 
@@ -250,7 +255,7 @@ def test_a_ref_is_not_of_an_id_that_a_later_sbom_has_too(tmp_path: Path) -> None
     """The licences of the second SBOM become the first's; the third then has
     a licence of its own under the id one of them had."""
     sbom = _built(tmp_path)
-    package = _package(sbom)
+    package = package_of(sbom)
     before = _record(graph_of_sbom(sbom.read_text(encoding="utf-8")), package)
     swap = ("#License-", "#License-9")
     again = _respelled(sbom, swap)
@@ -258,8 +263,8 @@ def test_a_ref_is_not_of_an_id_that_a_later_sbom_has_too(tmp_path: Path) -> None
     licence = {"type": "simplelicensing_LicenseExpression", "spdxId": taken}
     zlib = {**licence, "simplelicensing_licenseExpression": "Zlib"}
     other = tmp_path / "zlib.spdx3.json"
-    other.write_text(json.dumps(fragment_graph([zlib], _NS)), encoding="utf-8")
-    graph = _merge(tmp_path, [sbom, again, other])
+    other.write_text(json.dumps(fragment_graph([zlib], NS)), encoding="utf-8")
+    graph = merge_files(tmp_path, [sbom, again, other])
     assert taken in [e.get("spdxId") for e in graph]
     assert _record(graph, package) == before
 
@@ -267,12 +272,12 @@ def test_a_ref_is_not_of_an_id_that_a_later_sbom_has_too(tmp_path: Path) -> None
 def test_a_ref_follows_a_licence_whose_id_another_element_has(tmp_path: Path) -> None:
     """The licence is kept under an id of its own."""
     other = _built(tmp_path, "other")
-    taken = _package(other)
+    taken = package_of(other)
     sbom = _built(tmp_path, licence='license = {text = "Apache-2.0"}')
-    package = _package(sbom)
+    package = package_of(sbom)
     text = sbom.read_text(encoding="utf-8")
     first = _record(graph_of_sbom(text), package)["candidate"][0]["ref"]
-    graph = _merge(
+    graph = merge_files(
         tmp_path,
         [
             other,
