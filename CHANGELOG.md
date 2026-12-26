@@ -546,6 +546,9 @@ and this project adheres to
   a `WARNING:`; lines about such a value name the script ([#952])
 - A `LICENSE` of a tar sdist that is a link is read as the member it leads to; it
   was left out, and no line said so ([#952])
+- `loom env`, a Git URL and the Action no longer run a Python module, or a
+  program Git settings name, of the current directory (unless it is named in
+  full in `PYTHONPATH`) ([#955])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -686,6 +689,7 @@ and this project adheres to
 [#951]: https://github.com/bact/pitloom/pull/951
 [#952]: https://github.com/bact/pitloom/pull/952
 [#954]: https://github.com/bact/pitloom/pull/954
+[#955]: https://github.com/bact/pitloom/pull/955
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
