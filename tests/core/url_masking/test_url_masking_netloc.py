@@ -89,6 +89,7 @@ def test_a_url_a_mark_cuts_in_its_password_is_whole(mark: str) -> None:
         '{"url":"https://h.example","mail":"a:b@c.example"}',
         "https://h.example/a:b,c@d.example",
         "Ann <https://h.example:8080>, bob@x.example",
+        "https://h.example:443,ann@b.example",
         "https://h.example: a,b@c.example",
         "https://u:pw@h.example/a,b",
         "https://u:a'b",

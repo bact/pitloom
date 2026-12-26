@@ -567,8 +567,8 @@ and this project adheres to
   in a package's name, PURL and comment; it is left out, with a warning
   ([#000])
 - The credential check finds a URL with no scheme (`//user:pw@host`) and one an
-  author field, a long licence or a quote cut in its password; an empty
-  `?token=` is none ([#000])
+  author field, a long licence or a quote cut in its password (not after digits
+  alone, `u:12,pw@host`); an empty `?token=` is none ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

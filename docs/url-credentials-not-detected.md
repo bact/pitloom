@@ -29,6 +29,12 @@ are not detected, so keep such credentials out of URLs:
 - A password that holds a space or a tab (`https://u:a b@host/x`) in a string
   that is no URL field (a name, a comment, a requirement): white space ends the
   URL.
+- A password of digits, then a `,`, `;` or quote, and more
+  (`https://u:12,pw@host/x`), in an author field or a licence expression: it
+  reads as a host and its port, then another entry
+  (`https://host:443,ann@example.org`). In a URL field it is found.
+- A percent-encoded URL that is a whole licence or classifier
+  (`https%3A%2F%2Fu%3Ap%40host%2Fx`).
 - A `user:password@host:path` address in a comment, a name or a licence
   expression (`MIT OR u:p@host:o/r`).
 - A licence that states a URL inside a sentence (`See https://u:p@host/x`): it
