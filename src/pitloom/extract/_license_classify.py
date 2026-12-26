@@ -24,7 +24,6 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
-from pitloom.core.claim import ClaimText
 from pitloom.core.legacy_licence_entry import with_segments
 from pitloom.core.value_strength import (
     LICENCE_NOASSERTION,
@@ -323,10 +322,7 @@ def tag_license_normalization(
     ``Normalized-From``, and the resolver's keys from *resolved*, its
     reading of *raw* (:func:`~pitloom.extract._license_change.\
 normalization_notes`; ``None``, which the caller says, when no reading
-    was involved, as for ``UNKNOWN`` -> ``NOASSERTION``). A claim string
-    takes no note: its claim holds the change."""
-    if isinstance(provenance, ClaimText):
-        return provenance
+    was involved, as for ``UNKNOWN`` -> ``NOASSERTION``)."""
     notes = normalization_notes(raw, normalized, resolved)
     return with_segments(provenance, notes)
 
@@ -336,7 +332,5 @@ def tag_deprecated_license_ids(provenance: str, expression: str) -> str:
     whose successors are ambiguous (``GPL-2.0 (GPL-2.0-only or
     GPL-2.0-or-later)``, as LicenseID names them), in the order of
     *expression*, the recorded value: read from it, not from the value as
-    written. The id itself is kept as written. A claim string takes none."""
-    if isinstance(provenance, ClaimText):
-        return provenance
+    written. The id itself is kept as written."""
     return with_segments(provenance, deprecated_notes(resolve_value(expression)))

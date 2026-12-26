@@ -20,7 +20,7 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.model_usage import ModelUsage, UsageAccess
-from pitloom.extract._usage_parse import decode_python
+from pitloom.extract._usage_parse import _reads_ascii, decode_python
 from pitloom.extract.scan_candidates import UsageSource
 from pitloom.extract.scanner import attach_usage_references
 from tests.extract.scanner._usage_helpers import accesses
@@ -233,3 +233,18 @@ def test_bytes_where_python_takes_no_bytes_path_name_no_model(code: str) -> None
 def test_a_bytes_mode_is_no_mode(code: str) -> None:
     """Python refuses it (``TypeError``), so the access is not known."""
     assert accesses(code + "\n", "model.pkl", ("data/model.pkl",)) == _UNKNOWN
+
+
+@pytest.mark.parametrize(
+    ("codec", "reads"),
+    [
+        ("latin-1", True),
+        ("hex", False),
+        ("undefined", False),
+        ("utf-16", False),
+        ("no-such-codec", False),
+    ],
+)
+def test_a_codec_that_does_not_read_ascii_is_refused(codec: str, reads: bool) -> None:
+    """On every Python: a later one refuses some of them before this check."""
+    assert _reads_ascii(codec, b"# coding: x\n") is reads

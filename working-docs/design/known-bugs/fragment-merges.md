@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-25
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -54,3 +54,9 @@ What `loom merge` and a build with fragments do with elements of one id.
   up before the middle one has its new id, is taken for one with both. No known
   tool writes such edges. Fix: `lookup_rank` (`_fragments_annotations.py`) by
   the depth of nesting. *Found 2026-12-25, review of the relationship classes.*
+- [ ] **A provenance statement nested several hundred levels deep stops the
+  merge (S).** `loom merge` ends with an uncoded `RecursionError` and writes
+  nothing, when a value in a `fields/2` statement is nested 520 levels (Python
+  3.11) or 990 (3.13). Pitloom writes no such statement. Fix: refuse one over
+  `MAX_JSON_DEPTH` in `parse_fragment` (`_fragments_read.py`), with a coded line.
+  *Found 2026-12-26, review of the lone-surrogate fix.*
