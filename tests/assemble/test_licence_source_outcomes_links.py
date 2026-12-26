@@ -69,7 +69,7 @@ def _record(source: str, container: str = "", why: str = _FAILED) -> str:
 def _project(tmp: Path, links: _Links) -> Path:
     root = write_project(tmp / "d", Sources(files={}))
     for name, target in links.items():
-        os.symlink(target, root / name)
+        os.symlink(Path(target), root / name)
     return root
 
 
