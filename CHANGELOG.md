@@ -534,6 +534,8 @@ and this project adheres to
   other files), a source outcome for the file and a document id of its own ([#950])
 - A Hub API answer that could not be read leaves a source outcome ([#950])
 - A Hub file's redirect to its own storage is no longer said (`[url-moved]`) ([#950])
+- `loom env` with another environment active reads each package's licence, author
+  and files there, not in Pitloom's own; an `INFO:` line says so ([#951])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -671,6 +673,7 @@ and this project adheres to
 [#941]: https://github.com/bact/pitloom/pull/941
 [#945]: https://github.com/bact/pitloom/pull/945
 [#950]: https://github.com/bact/pitloom/pull/950
+[#951]: https://github.com/bact/pitloom/pull/951
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

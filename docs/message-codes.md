@@ -106,8 +106,9 @@ the table of prefixes.
   `lock-file-malformed`, `lock-file-unusable`, `lock-file-wrong-format`
 - [Dependencies](message-codes-dependencies.md): `dependency-name-ambiguous`,
   `dependency-pin-conflict`, `dependency-pin-conflict/marker`,
-  `dependency-pin-conflict/placeholder`, `environment-unreadable`,
-  `environment-unreadable/package`, `extra-gate-ambiguous`,
+  `dependency-pin-conflict/placeholder`, `environment-ambiguous`,
+  `environment-unreadable`, `environment-unreadable/package`,
+  `environment-unreadable/search-path`, `extra-gate-ambiguous`,
   `extra-gate-unusable`, `requirement-invalid`, `requirement-unusable`
 - [PyPI](message-codes-pypi.md): `digest-invalid`, `file-ambiguous`,
   `pypi-response-invalid`, `pypi-url-invalid`, `pypi-url-unusable`,
