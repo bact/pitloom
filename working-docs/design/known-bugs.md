@@ -66,9 +66,9 @@ lists its open entries first, ranked as described under
 | [Remote sources, Git LFS and datasets](known-bugs/remote-sources-lfs-and-datasets.md) | - | - | - | - | 26 | - | 26 | 12 |
 | [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 9 | 28 | - | 41 | 18 |
 | [Merging SBOMs](known-bugs/fragment-merges.md) | - | - | - | - | 7 | - | 7 | - |
-| [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 29 | 2 | 37 | 9 |
+| [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 33 | 2 | 41 | 9 |
 | [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 10 | - | 12 | 12 |
-| **Total** | **-** | **1** | **7** | **55** | **174** | **3** | **240** | **141** |
+| **Total** | **-** | **1** | **7** | **55** | **178** | **3** | **244** | **141** |
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.

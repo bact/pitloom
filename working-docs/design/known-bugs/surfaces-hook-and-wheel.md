@@ -63,6 +63,19 @@ entries come first; fixed entries stay in the last section for history.
   with `os.path.isfile()`, which answers `False` there, and no listing fails.
   Fix: give the matches to `note_refused` (`_models_wheel_setuptools.py`).
   *Found 2026-12-26, review of #000.*
+- [ ] **A Poetry project whose `src` cannot be opened is said to have no package
+  on Python 3.14 (S).** `Path.is_dir()` answers `False` there, so the line says
+  "not found", not the refusal. *Found 2026-12-26, review of #000.*
+- [ ] **`loom env` leaves out a package installed in a ZIP archive without a
+  line (S).** `pipdeptree` (4.2.23) does not list one, damaged or not. *Found
+  2026-12-26, review of #000.*
+- [ ] **A damaged `METADATA` in a ZIP archive on `PYTHONPATH` ends every command
+  at import (S).** `rdflib` asks `importlib.metadata` for every entry point
+  before Pitloom starts. *Found 2026-12-26, review of #000.*
+- [ ] **A dependency whose own finder cannot say where its files are has no
+  licence from them, without a line (S).** `installed_files`
+  (`core_metadata_text.py`) takes each file as not there. *Found 2026-12-26,
+  review of #000.*
 - [ ] **`verify-wheel` compares no file hash (S).** `embed-wheel --sbom` warns
   when the SBOM lists a file of the wheel with another SHA-256 or SHA-512
   (`wheel-sbom-conflict`); `verify-wheel` on the same wheel later prints
