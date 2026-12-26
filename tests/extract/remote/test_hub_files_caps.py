@@ -32,6 +32,7 @@ from pitloom.extract._license_detect import LICENSE_FILE_MAX_BYTES
 from pitloom.extract._license_text_match import LicenseTextReading
 from pitloom.extract.remote import _hub_files
 from pitloom.extract.remote._http_fetch import JSON_DEADLINE_SECONDS
+from pitloom.extract.remote._hub_config import load_hub_config
 from pitloom.extract.remote._hub_files import (
     HUB_JSON_CAP,
     HUB_JSON_MAX_BYTES,
@@ -44,7 +45,6 @@ from pitloom.extract.remote.huggingface_dataset import _load_dataset_card
 from pitloom.extract.remote.huggingface_fetch import (
     _detect_license_from_hf_files,
     _load_model_card,
-    _safe_load_json,
 )
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages.files import (
@@ -79,7 +79,7 @@ def _card(size: int) -> bytes:
 
 
 def _read_json(hub: HubFiles) -> object:
-    return _safe_load_json(hub, "o/m", "config.json", revision=_SHA)
+    return load_hub_config(hub, "o/m", "config.json", revision=_SHA)
 
 
 def _read_model_card(hub: HubFiles) -> object:

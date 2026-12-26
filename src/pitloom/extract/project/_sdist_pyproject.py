@@ -13,8 +13,10 @@ See also: :mod:`pitloom.extract.project.sdist` (the caller).
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterable
 from typing import Any
 
+from pitloom.core.core_metadata_text import IDENTITY, REPLACEMENT
 from pitloom.core.document import UNKNOWN_NAME, stated_name
 from pitloom.core.placeholder_words import noted_version
 from pitloom.core.project import ProjectMetadata
@@ -42,6 +44,7 @@ from pitloom.messages.metadata import (
     SDIST_DYNAMIC_LINE,
     TYPE_LINE,
 )
+from pitloom.messages.text import warn_identity_replaced
 
 log = logging.getLogger(__name__)
 
@@ -50,6 +53,20 @@ def pyproject_name_entry(container: str) -> str:
     """The entry of the name ``[project].name`` of the archive
     *container*'s ``pyproject.toml`` states."""
     return pyproject_entry("name", "project.name", container)
+
+
+def without_replaced(
+    project: dict[str, Any], fields: Iterable[str], where: str
+) -> dict[str, Any]:
+    """The ``[project]`` table *project* of the archive's ``pyproject.toml``
+    (*where*) without those of *fields* (``name``, ``version``) that hold
+    U+FFFD, as of an archive's Core Metadata: an earlier tool put it for a
+    byte it could not read. One ``WARNING:`` names them."""
+    held = [field for field in fields if REPLACEMENT in str(project.get(field))]
+    if not held:
+        return project
+    warn_identity_replaced(log, held, file=where)
+    return {key: value for key, value in project.items() if key not in held}
 
 
 def _warn_ignored(where: str, key: str, value: object, expected: str) -> None:
@@ -118,6 +135,7 @@ def metadata_from_pyproject(
     proj = data.get("project", {}) if isinstance(data, dict) else {}
     if not isinstance(proj, dict):
         proj = {}
+    proj = without_replaced(proj, IDENTITY, where)
     license_name, license_prov = license_from_project_table(
         proj, licence.get, container
     )

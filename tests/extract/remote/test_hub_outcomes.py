@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 
@@ -34,7 +35,10 @@ from pitloom.extract.remote._hub_outcomes import (
 )
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.extract.remote.huggingface import read_huggingface
-from pitloom.extract.remote.huggingface_dataset import MAX_HUB_DATASET_LOOKUPS
+from pitloom.extract.remote.huggingface_dataset import (
+    MAX_HUB_DATASET_LOOKUPS,
+    _load_dataset_card,
+)
 from pitloom.messages.files import Cap
 from pitloom.messages.network import DOWNLOAD_FAILED, DOWNLOAD_FAILED_LINE
 from tests.extract.remote.hf_patches._hf_patches_base import (
@@ -278,3 +282,59 @@ def test_a_dataset_past_the_lookup_limit_is_refused_by_it() -> None:
         " | Reason: over-hub-fetch-limit"
         " | Reason-Class: limit | Note: Hub dataset lookup, dataset limit 20"
     ]
+
+
+@pytest.mark.parametrize(
+    ("card", "config", "broken"),
+    [
+        (b"---\nlicense: [mit\n---\n", b"{}", [("README.md", "card")]),
+        (b"---\nlicense: mit\n---\n", b"{no", [("config.json", "repository")]),
+        (b"no frontmatter\n", b"[1]", [("config.json", "repository")]),
+        (b"---\n- a list\n---\n", b"{}", []),
+    ],
+    ids=["card-not-yaml", "config-not-json", "config-no-object", "both-read"],
+)
+def test_a_file_that_is_not_in_its_format_is_malformed_in_the_sbom(
+    tmp_path: Path, card: bytes, config: bytes, broken: list[tuple[str, str]]
+) -> None:
+    """Downloaded, and not what it must be: ``source-malformed`` on the model
+    and on the dataset it is the card of. A card without frontmatter, or whose
+    frontmatter is another YAML value, is a good one that states nothing."""
+    served = {"README.md": card, "config.json": config}
+
+    def serve(_repo_id: str, filename: str, **_: Any) -> Path | None:
+        if filename not in served:
+            return None
+        path = tmp_path / filename
+        path.write_bytes(served[filename])
+        return path
+
+    info = {"id": "o/m", "sha": "1"}
+    with (
+        patch_hub_fetch(serve),
+        patch("pitloom.extract.remote.huggingface_fetch._load_model_info") as asked,
+    ):
+        asked.return_value = info
+        sbom = generate_model_sbom("o/m")
+    assert _statement(sbom, "o/m").get("source_outcome", []) == [
+        f"Source: {name} | Kind: {kind} | Container: {_URL} | Outcome: failed"
+        " | Reason: source-malformed | Reason-Class: fault"
+        for name, kind in broken
+    ]
+
+
+def test_a_dataset_card_that_is_not_yaml_is_the_datasets_outcome(
+    tmp_path: Path,
+) -> None:
+    card = tmp_path / "README.md"
+    card.write_bytes(b"---\nlicense: [mit\n---\n")
+    hub = _hub(tmp_path)
+    with patch_hub_fetch(lambda *_, **__: card):
+        assert _load_dataset_card(hub, "o/d", "1")[1] == {}
+    (found,) = hub.outcomes_of("o/d", "c", repo_type="dataset")
+    assert found == cm.SourceOutcome(
+        source=cm.SourceRef(label="README.md", kind="card", container="c"),
+        outcome="failed",
+        reason="source-malformed",
+    )
+    assert not hub.outcomes_of("o/d", "c")

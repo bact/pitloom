@@ -38,7 +38,6 @@ failure leaves that file out with one catalogued ``WARNING:``.
 
 from __future__ import annotations
 
-import dataclasses
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -73,7 +72,7 @@ from pitloom.extract.remote._http_fetch import (
     under_domain,
     url_refusal,
 )
-from pitloom.extract.remote._hub_outcomes import file_outcome
+from pitloom.extract.remote._hub_outcomes import FileOutcomes, file_outcome
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.messages import HF_FRAME, emit
 from pitloom.messages.files import Cap
@@ -364,7 +363,8 @@ class HubFiles:
         self.base = base
         self._http = None if base is None else file_policy(base, credential, policy)
         self._count = 0
-        self._outcomes: dict[tuple[str, str], list[cm.SourceOutcome]] = {}
+        #: What its files that gave nothing are kept in.
+        self.outcomes = FileOutcomes()
 
     def outcomes_of(
         self, repo_id: str, container: str, *, repo_type: str = "model"
@@ -372,15 +372,9 @@ class HubFiles:
         """The outcome of each file of the repository *repo_id* whose
         download failed (:meth:`read`, for a kind that keeps it and a
         failure with a reason,
-        :func:`~pitloom.extract.remote._hub_outcomes.file_outcome`),
-        in the order tried, each naming *container* (the repository's page
-        URL, as the claims of its files do)."""
-        return [
-            dataclasses.replace(
-                found, source=dataclasses.replace(found.source, container=container)
-            )
-            for found in self._outcomes.get((repo_type, repo_id), ())
-        ]
+        :func:`~pitloom.extract.remote._hub_outcomes.file_outcome`), or
+        that did not read (``outcomes.keep_malformed``), naming *container*."""
+        return self.outcomes.of((repo_type, repo_id), container)
 
     def _keep(
         self, repo: tuple[str, str], filename: str, kind: FileKind, code: str
@@ -396,7 +390,7 @@ class HubFiles:
         source = cm.SourceRef(label=filename, kind=kind.source_kind)
         outcome = file_outcome(code, source, fixed)
         if outcome is not None:
-            self._outcomes.setdefault(repo, []).append(outcome)
+            self.outcomes.keep(repo, outcome)
 
     @property
     def asks_hub(self) -> bool:

@@ -53,6 +53,7 @@ from pitloom.core.provenance_scan_options import (
     ScanArgument,
     provenance_scan_argument,
 )
+from pitloom.core.unseen_payload import UnseenPayload
 from pitloom.enrich import kit_runner, run_model_enrichers
 from pitloom.extract.project import resolve_project_with_lockfile
 from pitloom.extract.remote import (
@@ -103,15 +104,15 @@ def project_document(
     merkle_root: str | None = None
     with contextlib.ExitStack() as cleanups:
         if not project_dir.is_file():  # an sdist has no file walk, as in its SBOM
-            unread: list[str] = []
+            unseen = UnseenPayload()
             merkle_root, project_files, cleanup = get_wheel_files(
                 project_dir,
                 exclude_path=registry_file_path(registry),
-                on_unread=unread.append,
+                unseen=unseen,
             )
             cleanups.callback(cleanup)
             project_metadata.files = project_files
-            project_metadata.unread_files = tuple(unread)
+            project_metadata.unseen_payload = unseen
         doc = DocumentModel(
             files_origin=FilesOrigin(project_dir=project_dir),
             **project_document_fields(project_metadata, project_dir),

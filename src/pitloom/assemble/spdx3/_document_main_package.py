@@ -121,6 +121,19 @@ def _say_version_placeholder(file: str) -> None:
     )
 
 
+def _write_purl(package: spdx3.software_Package, doc: DocumentModel) -> None:
+    """The PyPI PURL (``pkg:pypi/<name>@<version>``) of *doc*'s own
+    *package*, only when the name was read and a real version is known: a
+    placeholder name is no PyPI project
+    (:func:`~pitloom.core.document.placeholder_identity` reads its absence)."""
+    metadata = doc.project
+    if not doc.identity_known or metadata.version in (None, "", UNKNOWN_VERSION):
+        return
+    purl = build_pypi_purl(metadata.name, metadata.version)
+    if purl is not None:
+        package.software_packageUrl = purl
+
+
 def build_main_package(
     doc: DocumentModel,
     spdx_ci: spdx3.CreationInfo,
@@ -197,25 +210,18 @@ def build_main_package(
             )
         )
 
-    # packageUrl -- PyPI PURL (pkg:pypi/<name>@<version>), only when the
-    # name was read and a real version is known: a placeholder name is no
-    # PyPI project (core.document.placeholder_identity reads its absence).
-    # Mirrors the dependency PURL logic in deps.py.
-    if doc.identity_known and metadata.version and metadata.version != UNKNOWN_VERSION:
-        main_package.software_packageUrl = build_pypi_purl(
-            metadata.name, metadata.version
-        )
+    _write_purl(main_package, doc)
 
     # verifiedUsing -- the same Merkle root already folded into doc_uuid
     # (see compute_doc_uuid), asserted here as the package's own integrity
     # hash so NTIA/CISA "integrity hash" coverage extends to the main
     # package itself, not just its individual files. Not written when a leaf
     # is the oid a Git LFS pointer states: Pitloom did not measure it (ruled
-    # 2026-12-09); each file keeps its own hash. Nor when a file of the
-    # package could not be read: a root over the rest is not the package's.
+    # 2026-12-09); each file keeps its own hash. Nor when a part of the
+    # package was not seen: a root over the rest is not the package's.
     if (
         merkle_root is not None
-        and not metadata.unread_files
+        and not metadata.unseen_payload
         and not any(file.stand_in_pointer for file in metadata.files)
     ):
         main_package.verifiedUsing = [

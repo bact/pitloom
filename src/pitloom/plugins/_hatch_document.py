@@ -27,6 +27,7 @@ from pitloom.core.document import (
 from pitloom.core.file_names import default_sbom_basename
 from pitloom.core.models import get_wheel_files
 from pitloom.core.project import FilesOrigin
+from pitloom.core.unseen_payload import UnseenPayload
 from pitloom.enrich import run_enrichers_for_models, without_scan
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.extract.binary import find_phantom_dependencies
@@ -111,7 +112,7 @@ def build_document_model(
     creation_metadata = build_creation_metadata(pitloom_config)
     # No build_options: the backend is Hatchling, never a build-and-read
     # candidate, so the returned cleanup is a no-op.
-    unread: list[str] = []
+    unseen = UnseenPayload()
     merkle_root, project_files, _cleanup = get_wheel_files(
         project_dir,
         scan_file_headers=pitloom_config.extract_file_header,
@@ -124,11 +125,11 @@ def build_document_model(
         # The wheel ships a Git LFS pointer's text: its RECORD hashes that.
         bytes_as_is=True,
         exclude_path=registry_file_path(registry),
-        on_unread=unread.append,
+        unseen=unseen,
     )
     _cleanup()
     metadata.files = project_files
-    metadata.unread_files = tuple(unread)
+    metadata.unseen_payload = unseen
     ai_models = scan_project_for_ai_models(
         project_dir,
         project_files,

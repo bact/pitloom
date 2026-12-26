@@ -166,3 +166,32 @@
   exit: 1
   lines:
     - {code: release-file-not-found, level: ERROR, has: [no wheel, loom project]}
+
+- id: wheel-requirement-no-name
+  problem: The wheel requires something that is no requirement, so its name cannot be read.
+  docs: [message-codes-dependencies.md#requirement-invalid]
+  input:
+    wheels:
+      - file: demo-1.0-py3-none-any.whl
+        meta: "Requires-Dist: not a requirement\nRequires-Dist: loomnone >=\n"
+  run: wheel demo-1.0-py3-none-any.whl
+  on: [cli, library]
+  lines:
+    - {code: requirement-invalid, level: WARNING, has: [recorded as required], times: 2}
+  counts: {files: 1, packages: 3}
+  package: {version: "1.0", declared: [], concluded: [], licence_from: [], hashed: true}
+  packages: {not a requirement: {purl: null}, loomnone: {purl: "pkg:pypi/loomnone"}}
+
+- id: sdist-name-replaced
+  problem: The pyproject.toml of an sdist without a PKG-INFO holds U+FFFD in the name.
+  docs: [message-codes-text.md#text-malformednot-utf8]
+  input:
+    sdist:
+      file: demo-1.0.tar.gz
+      files: {pyproject.toml: "[project]\nname = \"d\uFFFDmo\"\nversion = \"1.0\"\n"}
+  run: project demo-1.0.tar.gz
+  on: [cli, library]
+  lines:
+    - {code: text-malformed/not-utf8, level: WARNING, has: [pyproject.toml, name holds U+FFFD, taken as not stated]}
+  counts: {files: 1, packages: 1}
+  package: {name: unknown, version: "1.0", declared: [], concluded: [], licence_from: [], hashed: true}
