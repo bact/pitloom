@@ -142,12 +142,10 @@ def _is_unclear(read: RootRead) -> bool:
 
 
 def _names_one(read: RootRead) -> bool:
-    """Whether *read* is a file whose words name a licence; ``False`` for one
-    not matched for want of the LicenseID database, which is said already."""
-    found = read.statement
-    if not read.is_of_file or (found.outcome, found.method) == (NOT_READ, MATCHED):
-        return False
-    return names_a_licence(read.text)
+    """Whether *read* is a file whose words name a licence; ``False`` with no
+    LicenseID database: a file it was to match has its record, and one too
+    short to match needs no line about it."""
+    return read.is_of_file and names_a_licence(read.text, quiet=True)
 
 
 def with_blocking(

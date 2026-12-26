@@ -140,15 +140,19 @@ class WeakLicense:
         """Keep each of *outcomes* not kept yet."""
         self.outcomes.update(dict.fromkeys(outcomes))
 
-    def drop_unclear_files(self) -> None:
-        """Forget the files that were read and told no licence: a later source
-        gave one, so they are not why there is none."""
-        self.outcomes = {
-            one: None
+    def drop_unclear_files(self, declared: Iterable[RootLicence]) -> None:
+        """Forget the files that were read and told no licence when one of
+        those *declared* by a later source is one: they are not why there is
+        none."""
+        unclear = [
+            one
             for one in self.outcomes
-            if (one.source.kind, one.outcome)
-            != (cm.KIND_PACKAGE_FILE, cm.OUTCOME_INCONCLUSIVE)
-        }
+            if one.source.kind == cm.KIND_PACKAGE_FILE
+            and one.outcome == cm.OUTCOME_INCONCLUSIVE
+        ]
+        if unclear and any(value_states_a_licence(one.value) for one in declared):
+            for one in unclear:
+                del self.outcomes[one]
 
     def recorded(self) -> tuple[SourceOutcome, ...]:
         """The outcomes as the SBOM lists them: the stated values, the
@@ -224,8 +228,7 @@ def apply_dependency_license(
         exporter,
     )
     if weak is not None:
-        if any(value_states_a_licence(one.value) for one in licences.declared):
-            weak.drop_unclear_files()
+        weak.drop_unclear_files(licences.declared)
         weak.note(licences.outcomes)
     if entries is not None:
         entries.update(with_licence_claims(entries, licences))

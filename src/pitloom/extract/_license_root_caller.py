@@ -13,7 +13,7 @@ See also: :mod:`pitloom.extract._license_root` (the licences declared) and
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import replace
 
 from pitloom.core import claim as cm
@@ -29,13 +29,11 @@ from pitloom.extract._license_root_read import (
     LICENCE_ARGUMENTS,
     RootLicence,
     RootRead,
-    is_project_file,
     read_alone,
     settled_licence,
 )
 from pitloom.extract._license_root_values import value_of
 from pitloom.extract._license_statement import StatementSource, read_statement
-from pitloom.extract._license_words import value_states_a_licence
 from pitloom.messages import emit
 from pitloom.messages.metadata_no_effect import METADATA_NO_EFFECT_CALLER_LICENSE
 
@@ -125,33 +123,27 @@ def _declared_value(one: RootRead, name: str) -> str:
     return one.statement.expression or one.licence.value
 
 
-def _is_unused(name: str, carried: StatedLicence, values: Sequence[str | None]) -> bool:
-    """Whether *name*, set in place of *carried*, is not used, the licences
-    declared and concluded being *values*. One set over several classifiers
-    replaces none of them, even when it is one of them. One that names no
-    licence (``Dual``) has the line of a value passed over, but not where a
-    licence file gave the licence."""
-    if is_classifier_list(carried):
-        return True
-    if _reading(name) in values:
-        return False
-    return is_project_file(carried) or value_states_a_licence(name)
-
-
 def say_caller_unused(
     declared: Sequence[RootRead],
+    passed: Iterable[RootRead],
     concluded: RootLicence | None,
     metadata: ProjectMetadata,
 ) -> None:
     """One ``WARNING:`` for a licence a library caller set on *metadata* that
     is not among those *declared*, nor the one *concluded*, as the caller kept
-    its provenance: that of several classifiers, or of a licence file. A blank
-    one is none."""
+    its provenance: that of several classifiers, which one of them does not
+    replace either, or of a licence file. A blank one is none, and one *passed*
+    over has the line of that."""
     name, carried = metadata.license_name, _changed_from(metadata)
     if name is None or not name.strip() or carried is None or not declared:
         return
+    if any(
+        r.statement.path is None and name in (r.licence.value, r.text) for r in passed
+    ):
+        return
     values = list(dict.fromkeys(_declared_value(one, name) for one in declared))
-    if not _is_unused(name, carried, [*values, value_of(concluded)]):
+    held = {*values, _reading(value_of(concluded) or "")}
+    if _reading(name) in held and not is_classifier_list(carried):
         return
     kept = read_alone(carried, beside_stated=True)
     file, used = stating_file(settled_entry(metadata)), ", ".join(values)

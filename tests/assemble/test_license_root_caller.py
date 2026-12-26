@@ -26,9 +26,11 @@ _UNUSED = "metadata-no-effect/caller-license"
 _OSI = "License :: OSI Approved :: "
 _MIT = f'classifiers = ["{_OSI}MIT License"]\n'
 _DUAL = 'license = {text = "Dual"}\n'
+_OWN = b"ACME terms. You may look at this software on Tuesdays only.\n" * 3
 _TWO = f'classifiers = ["{_OSI}MIT License", "{_OSI}ISC License (ISCL)"]\n'
 
 
+# pylint: disable-next=too-many-arguments
 def _run(
     tmp_path: Path,
     table: str,
@@ -37,6 +39,7 @@ def _run(
     *,
     kept: bool = True,
     project: str = "demo",
+    concluded: str | None = None,
 ) -> list[str]:
     """The licences declared for a project whose licence a caller set."""
     for file, data in files.items():
@@ -45,6 +48,7 @@ def _run(
     (tmp_path / "pyproject.toml").write_text(text, encoding="utf-8")
     metadata = read_project(tmp_path)[0]
     metadata.license_name = name
+    metadata.license_concluded = concluded
     if not kept:
         metadata.provenance.pop("license", None)
     graph = project_graph(metadata)
@@ -196,6 +200,40 @@ def test_a_callers_licence_that_changes_nothing_has_no_line(
     with caplog.at_level(logging.INFO, logger="pitloom"):
         assert _run(tmp_path, table, {"LICENSE": text}, name)
     assert not _of(caplog, _UNUSED)
+
+
+@pytest.mark.parametrize("name", ["MIT License", "GPLv2"])
+def test_a_licence_a_caller_also_concludes_has_no_line(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, name: str
+) -> None:
+    """However the caller spells it."""
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        _run(tmp_path, "", {"LICENSE": APACHE_TEXT}, name, concluded=name)
+    assert not _of(caplog, _UNUSED)
+
+
+@pytest.mark.parametrize(
+    ("table", "files", "name", "code"),
+    [
+        ('license = "MIT"\n', {"LICENSE": _OWN}, "UNKNOWN", "placeholder"),
+        ('license = "MIT"\n', {"LICENSE": _OWN}, "Dual", "no-license-named"),
+        ("", {"LICENSE": _OWN}, "NOASSERTION", "placeholder"),
+        (_DUAL + _TWO, {}, "ISC, MIT", "no-license-named"),
+    ],
+    ids=["placeholder", "no-licence", "file", "classifiers"],
+)
+def test_a_callers_value_that_is_passed_over_has_that_line_alone(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    table: str,
+    files: dict[str, bytes],
+    name: str,
+    code: str,
+) -> None:
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        assert name not in _run(tmp_path, table, files, name)
+    (record,) = [r for r in caplog.records if f"'{name}'" in r.getMessage()]
+    assert getattr(record, CODE_ATTR) == f"metadata-no-effect/{code}"
 
 
 def test_each_licence_a_caller_sets_is_said_once(

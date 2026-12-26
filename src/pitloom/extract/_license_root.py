@@ -422,10 +422,9 @@ def read_root_licences(
     *convention* names the variant concluded where none is stated
     (``license-variant``).
 
-    With no licence named by any statement, a licence file's own words are
-    the licence declared (:func:`custom_texts`). *hold_own_text*: another
-    source is to be asked first, so these files are given back
-    (:attr:`RootLicences.held`), nothing declared or said of them.
+    With no licence named by any statement, a licence file's own words are the
+    licence declared (:func:`custom_texts`). *hold_own_text*: another source is
+    asked first, so these files are given back (:attr:`RootLicences.held`), unsaid.
 
     Says one ``INFO:`` for each licence whose variant a text leaves open
     (:func:`say_open_variants`), for each stated value or list passed over and
@@ -459,12 +458,13 @@ def read_root_licences(
     if custom and hold_own_text:
         files = [r for r in files if r not in custom]
         say_files(files, NOTHING_HELD)
-        return RootLicences(
-            held=_carried(custom, metadata),
-            outcomes=licence_outcomes(
-                (), files, NOTHING_HELD, metadata.licence_files_tried
-            ),
+        outcomes = licence_outcomes(
+            (),
+            files,
+            _outcome(declared, None, heard, metadata, told),
+            metadata.licence_files_tried,
         )
+        return RootLicences(held=_carried(custom, metadata), outcomes=outcomes)
     declared, over = _beside_custom((declared, over), custom, metadata.name)
     outcomes = _say_and_record(
         over, files, _outcome(declared, concluded, heard, metadata, told), metadata
@@ -473,7 +473,7 @@ def read_root_licences(
         # said here too, in no record: nothing is declared beside them
         passed_lists(main, heard, metadata, declared, recorded)
         return _only_a_text(metadata, caller)._replace(outcomes=outcomes)
-    say_caller_unused(declared, concluded, metadata)
+    say_caller_unused(declared, over, concluded, metadata)
     said = Statements(
         declared,
         heard.stated,

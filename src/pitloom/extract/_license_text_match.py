@@ -129,31 +129,35 @@ def _database_unusable(exc: BaseException, *, declared: bool = False) -> None:
     warn_license_db_unusable(_logger, once=_DB_WARNED, failure=exc)
 
 
-def _detector(*, declared: bool = False) -> LicenseDetector | None:
+def _detector(*, declared: bool = False, quiet: bool = False) -> LicenseDetector | None:
     """The shared detector, or None when the database cannot be used
     (missing, empty, unreadable). Warned once per process (*declared*:
-    :func:`_database_unusable`); retried on every lookup, so a database
-    built later in a long-lived process is used."""
+    :func:`_database_unusable`; *quiet*: not at all); retried on every lookup,
+    so a database built later in a long-lived process is used."""
     try:
         return _get_detector()
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
-        _database_unusable(exc, declared=declared)
+        if not quiet:
+            _database_unusable(exc, declared=declared)
         return None
 
 
 def ask_detector(
-    ask: Callable[[LicenseDetector], _Answer], *, declared: bool = False
+    ask: Callable[[LicenseDetector], _Answer],
+    *,
+    declared: bool = False,
+    quiet: bool = False,
 ) -> _Answer | None:
     """What *ask* reads with the shared detector, or ``None`` when the
-    database cannot be used (:func:`_detector`, *declared* as there) or the
+    database cannot be used (:func:`_detector`, its flags as there) or the
     reading fails: a database that fails after the detector was built
     (deleted, truncated, corrupted: LicenseID raises
     :class:`licenseid.DatabaseNotReadyError` for any failed read) is said
     as an unusable one (:func:`_database_unusable`); any other failure is
     a ``DEBUG`` line."""
-    detector = _detector(declared=declared)
+    detector = _detector(declared=declared, quiet=quiet)
     if detector is None:
         return None
     try:
