@@ -26,6 +26,7 @@ import json
 import logging
 import math
 import os
+import re
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -33,13 +34,22 @@ import rfc8785
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._display_text_elements import escape_fragment_display_text
-from pitloom.core.internal_error import InternalError
+from pitloom.core.claim import SCHEMA_BASE
+from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.scalar_text import DECIMAL_PROPERTIES, scalar_text
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.messages.fragments import FragmentReadError
 from pitloom.messages.text import warn_lone_surrogates
 
 log = logging.getLogger(__name__)
+
+#: An escape in JSON text: a surrogate pair, a lone surrogate (its four hex
+#: digits the group), or any other (a ``\\\\`` before a ``u`` among them).
+_JSON_ESCAPE = re.compile(
+    r"\\u[dD][89abAB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}"
+    r"|\\u([dD][89a-fA-F][0-9a-fA-F]{2})"
+    r"|\\."
+)
 
 
 class ParsedFragment(NamedTuple):
@@ -105,12 +115,48 @@ def _check_decimals(objects: spdx3.SHACLObjectSet) -> None:
                 raise FragmentReadError("spdx", cause)
 
 
+def _escape_statement(statement: object) -> str | None:
+    """*statement*, a provenance statement of Pitloom's schemas, with each
+    lone surrogate written as text and every other character as it is;
+    ``None`` when there is none, or it is no such statement (another tool's
+    stays as written). The text is changed, not the value: one of any depth
+    that a reader can parse."""
+    if not isinstance(statement, str):
+        return None
+    shown = _JSON_ESCAPE.sub(
+        lambda found: f"\\\\u{found[1].lower()}" if found[1] else found[0], statement
+    )
+    if shown == statement:
+        return None
+    try:
+        value = json.loads(statement)
+    except (ValueError, RecursionError) as exc:
+        reraise_internal(exc)
+        return None
+    schema = value.get("schema") if isinstance(value, dict) else None
+    return shown if str(schema).startswith(SCHEMA_BASE) else None
+
+
+def _escape_statements(objects: spdx3.SHACLObjectSet) -> bool:
+    """:func:`_escape_statement` of each ``Annotation`` of *objects*, in place:
+    JSON in a string, so its ``\\ud800`` is no surrogate of the fragment's own
+    JSON. Whether there was one."""
+    lone = False
+    for item in objects.foreach_type(spdx3.Annotation):
+        shown = _escape_statement(item.statement)
+        if shown is not None:
+            item.statement = shown
+            lone = True
+    return lone
+
+
 def parse_fragment(raw: bytes, *, file: str | os.PathLike[str]) -> ParsedFragment:
     """The fragment *raw* (the bytes of *file*, which a lone-surrogate
     ``WARNING:`` names) as JSON and as SPDX 3 objects.
 
     A lone surrogate in a string (``"\\ud800"``, which no UTF-8 output can
-    hold) is written as text, with one ``WARNING:``. The fragment's JSON
+    hold), or in one of a provenance statement, is written as text, with one
+    ``WARNING:``. The fragment's JSON
     must also be RFC 8785 serialisable, as the merged document is: an
     integer beyond +-(2**53 - 1) (``dataset_datasetSize``) or a number past
     a double has no JCS spelling, and one such value would otherwise fail
@@ -134,6 +180,7 @@ def parse_fragment(raw: bytes, *, file: str | os.PathLike[str]) -> ParsedFragmen
     except Exception as exc:
         raise FragmentReadError("spdx", exc) from exc
     _check_decimals(objects)
+    lone = _escape_statements(objects) or lone
     if lone:
         warn_lone_surrogates(log, file=file)
     return ParsedFragment(data, objects)

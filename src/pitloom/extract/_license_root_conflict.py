@@ -27,7 +27,7 @@ from pitloom.core.field_conflict import (
 )
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
-from pitloom.extract._license_classify import is_broken_expression, is_weak_licence
+from pitloom.extract._license_classify import is_broken_expression
 from pitloom.extract._license_compare import (
     as_classified,
     differing_within,
@@ -122,8 +122,11 @@ def statements_differ(first: StatedLicence, second: StatedLicence) -> bool:
 def _list_differs(first: StatedLicence, second: StatedLicence) -> bool:
     """:func:`statements_differ` when either is a list of classifiers. One
     licence agrees with a list that names it; of two that each name several,
-    only the same ones do, joined by no ``OR``."""
+    only the same ones do, joined by no ``OR``. One that states none is no
+    difference."""
     ones, others = each_statement(first), each_statement(second)
+    if not (ones and others):
+        return False
     for side, facing in ((ones, others), (others, ones)):
         if len(side) == 1 and names_no_licence(side[0]):
             word = side[0].written or ""
@@ -168,8 +171,6 @@ def _two_licences(first: StatedLicence, second: StatedLicence) -> bool:
             and is_broken_expression(side[0].written or "")
         ):
             return tells_another_licence(side[0], facing)
-    if any(is_weak_licence(s.written or "") for s in ones + others):
-        return False
     pairs = list(product(ones, others))
     return bool(pairs) and all(
         differ(_told(first, one, other), _told(second, other, one))
@@ -225,6 +226,8 @@ def metadata_conflict(
 def _side(licence: StatedLicence, main: RootRead) -> ConflictSide | None:
     """*licence* as one side of the record, *main* as it is declared."""
     if licence.source == main.source:
-        return ConflictSide(*main.licence)
+        return ConflictSide(main.licence.value, main.licence.entry)
     read = read_alone(licence, beside_stated=True)
-    return None if read is None else ConflictSide(*read.licence)
+    return (
+        None if read is None else ConflictSide(read.licence.value, read.licence.entry)
+    )

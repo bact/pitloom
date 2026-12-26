@@ -22,7 +22,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Container, Sequence
 from dataclasses import replace
-from typing import Final, NamedTuple
+from typing import Any, Final, NamedTuple
 
 from pitloom.core.claim import SourceRef
 from pitloom.core.claim.entry import edited_entry
@@ -33,6 +33,7 @@ from pitloom.extract._license_compare import (
     Item,
     SourceLicences,
     adds_variant,
+    certainly_unnamed,
     differing_within,
     same_place,
     source_licences,
@@ -49,15 +50,19 @@ from pitloom.extract._license_root_read import (
 )
 from pitloom.extract._license_words import joins_licences
 from pitloom.messages import emit
+from pitloom.messages.licence_conflicts import (
+    CONFLICT_DIFFERS_LINE,
+    CONFLICT_LINE,
+    LICENSE_CONFLICT,
+    PACKAGE_CONFLICT_DIFFERS_LINE,
+    PACKAGE_CONFLICT_LINE,
+)
 from pitloom.messages.licences import (
     AMBIGUOUS_FIELD_LINE,
     AMBIGUOUS_LINE,
     AMBIGUOUS_PASSED_LINE,
     LICENSE_AMBIGUOUS,
-    LICENSE_CONFLICT,
-    PACKAGE_CONFLICT_LINE,
 )
-from pitloom.messages.licences import CONFLICT_LINE as LICENSE_CONFLICT_LINE
 
 __all__ = [
     "Standing",
@@ -116,18 +121,29 @@ def noted(licence: RootLicence, left_out: Sequence[str]) -> RootLicence:
         lambda claim: replace(claim, note=", ".join(filter(None, (claim.note, note)))),
         lambda text: provenance_segment(text, "Note", note),
     )
-    return RootLicence(licence.value, entry)
+    return licence._replace(entry=entry)
 
 
-def _say_left_out(read: RootRead, left_out: Sequence[Item], project: str) -> None:
+def _say_left_out(
+    read: RootRead, left_out: Sequence[Item], project: str, *, differ: bool
+) -> None:
     """One ``WARNING:`` (``license-conflict``) that the classifiers *left_out*
-    of *project* gave way to the expression *read*."""
+    of *project* gave way to the expression *read*, which does not name their
+    licence, certainly when they *differ*; the line says no more than that."""
+    if read.package is None:
+        line = CONFLICT_DIFFERS_LINE if differ else CONFLICT_LINE
+    else:
+        line = PACKAGE_CONFLICT_DIFFERS_LINE if differ else PACKAGE_CONFLICT_LINE
+    values: dict[str, Any] = {}
+    if differ:
+        values = {"expression": read.licence.value, "classifiers": _troves(left_out)}
     emit(
         log,
         LICENSE_CONFLICT,
         logging.WARNING,
-        line=LICENSE_CONFLICT_LINE if read.package is None else PACKAGE_CONFLICT_LINE,
+        line=line,
         once=f"license-conflict|{project}|{read.licence.value}|{_names_of(left_out)}",
+        **values,
         **subject_of(read),
     )
 
@@ -159,7 +175,7 @@ def _beside_field(
     if not more:
         return Standing(read)
     if replaces:
-        _say_left_out(read, more, project)
+        _say_left_out(read, more, project, differ=certainly_unnamed(more, field))
         return Standing(read, left_out=_names_of(more))
     apart = more if field.is_broken else unnamed_of(listed, [field], certain=True)
     kept = [o for o in listed if o in apart or adds_variant(o.read, [field.read])]

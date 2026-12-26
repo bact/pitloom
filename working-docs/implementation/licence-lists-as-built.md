@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-24
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -80,9 +80,13 @@ differs from the sketch of the design where the sketch could not say what is:
 6. Every conflict between metadata and a licence file is a `WARNING:`, for the
    main package and a dependency. Built: `license-conflict/license-file`, once
    per package, not where `metadata-conflict` was said of the same licences.
+   Files that differ only from each other, nothing else stating a licence, have
+   one line of the same code per package, that names the first two and their
+   licences (ruled 2026-12-25); none when the metadata has its own, for
+   `COPYING.LESSER` (LGPL) beside `COPYING` (GPL), or when each file states a
+   licence that `license-ambiguous` named.
    Taken, owner to confirm: `CITATION.cff` and `codemeta.json` count as such
-   files, and files that differ only from each other have no line (their record
-   stays silent, as before).
+   files.
 
 7. A `LICENSE` file that holds only a plain sentence offering two licences is
    declared and concluded for the package (`Apache-2.0 OR GPL-2.0-or-later`),
@@ -92,6 +96,19 @@ differs from the sketch of the design where the sketch could not say what is:
    `tests/assemble/test_license_dual_sentence.py`. The requirement stays at
    0.10.5 (taken, owner to confirm): that answer is incomplete, not wrong, and
    the provenance names the LicenseID version.
+
+8. `license-lfs-pointer` is a `WARNING:` for the project's own licence file (its
+   directory, a workspace member's), which the user can pull; an `INFO:` for a
+   file shipped so in an sdist or a dependency (2026-12-25).
+9. `license-ambiguous/several-texts` is a `WARNING:`, "SBOM effect" weaker, when
+   the project or model has no concluded licence, and an `INFO:` when it has one
+   all the same (a caller's `license_concluded`) (2026-12-25). A dependency's
+   stays an `INFO:`, said with `-v` only, as every line of a dependency's licence
+   file: it is a detail, and another record may be asked yet. A licence that a
+   merged fragment concludes comes later and does not change the level.
+10. `license-expression-invalid/resolved` is not said for a trove classifier: it
+    maps exactly to an id, and nothing was invalid. The code stays for a value
+    that is re-spelt (`Apache2`) (2026-12-25).
 
 Built, in `extract/_license_compare.py` (`SourceLicences`: the licences one
 source names), `_license_root_conflict.py` (what differs) and
@@ -139,7 +156,8 @@ Taken, owner to confirm:
   known, the field is used and nothing said, as before; beside several, each is
   declared.
 - A `project.license` string warns also when the classifiers agree (PEP 639
-  forbids the pair, `pyproject-metadata` refuses it); a header does not.
+  forbids the pair, `pyproject-metadata` refuses it), in the hook too; a header
+  does not. Classifiers that differ have a line that names both.
 
 What is declared or concluded differs from before lists were read only where
 the source that wins has:
@@ -166,7 +184,7 @@ Known, not changed:
   as before; one that Pitloom cannot read is never the concluded licence.
 - With a stale installed copy whose classifiers differ, `license-conflict` can
   be said twice for one `pyproject.toml` (its own classifiers, then the
-  copy's), and the line does not name the classifiers.
+  copy's).
 - Of three sources that state variants of one licence, the order can add the
   bare id (`GPL-3.0`) to the declared list; the conclusion does not change.
 - `mit/apache-2.0` in lower case is licence text, not a choice as

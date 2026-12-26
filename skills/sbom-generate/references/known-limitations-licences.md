@@ -73,9 +73,13 @@ a bundled library's; or a notice that LicenseID ranks first beside another
 licence's whole text, as in python-dateutil's; when the other text ranks
 first, it is read as that text alone) declares no licence and none is
 concluded for the project: no single id is its licence
-(`[license-ambiguous/several-texts]`). A file that holds only a part of a
-licence's notice declares none either (`[license-ambiguous/notice]`). Both are `INFO:`, not failures; relay
-the advice. A stated value that names only a family of licences (`BSD License`)
+(`[license-ambiguous/several-texts]`, a `WARNING:`; an `INFO:` where the caller
+of the library gave the conclusion, and for a dependency). A licence's notice, or a part of it that names
+the licence, that is the whole file but for copyright lines declares that
+licence; its last sentences alone, or a notice with other words in a text of 30
+words or more, declare none
+(`[license-ambiguous/notice]`, an `INFO:`). Neither is a failure;
+relay the advice. A stated value that names only a family of licences (`BSD License`)
 is no conflict with a licence of it (`BSD-3-Clause`), which the SBOM concludes.
 Two licences the project declares that disagree are both in the SBOM with a
 `conflict` Annotation, and none is concluded: tell the user which files differ.
@@ -115,7 +119,8 @@ A single-line value LicenseID (`resolve`) reads as one licence (`Apache2`,
 `MIT License`, `GPLv2+`, a `License ::` classifier's name), or as several
 joined by `AND`, `OR` or `WITH` (`Apache2 OR MIT`), is recorded as that id
 (`Apache-2.0`, `MIT`, `GPL-2.0-or-later`, `Apache-2.0 OR MIT`), with one
-`INFO:` line per value (`license-expression-invalid/resolved`) and
+`INFO:` line per value (`license-expression-invalid/resolved`; none for a
+classifier's name) and
 the reading in the `license` claim on the package: `written: <value as
 written>`, `change: ["respelled"]`, `resolution: ["<licence> -> <id>
 (<steps>)"]` with an item for each licence by its place as written (empty for
