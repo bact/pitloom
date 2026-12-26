@@ -176,9 +176,13 @@ loom env -o env.spdx3.json
 
 It describes the active environment (`VIRTUAL_ENV`, else `CONDA_PREFIX`), else
 the one Pitloom runs in, which under `uvx`/`pipx` is Pitloom's own: activate the
-user's environment first. `INFO: FILE=<python>: Python of the active
-environment, not the one Pitloom runs in; the active environment is described
-[environment-ambiguous]` says which one was read: check it is the one meant.
+user's environment first. One `INFO:` line says which one was read; check it is
+the one meant: `FILE=<python>: Python of the active environment, not the one
+Pitloom runs in; the active environment is described [environment-ambiguous]`, or
+`FILE=<python>: the Python Pitloom runs in, no other active environment found;
+its environment is described; to describe another, activate it and run again`
+(no code). After the second, under `uvx`/`pipx`, the SBOM lists Pitloom's own
+packages: say so, and run again with the user's environment active.
 
 ## Explicit target subcommands (CI/CD, sandboxed runners)
 

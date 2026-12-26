@@ -116,8 +116,9 @@ def test_the_command_prints_one_coded_line_and_writes_nothing(
     assert __main__.main() == 1
 
     err = [line for line in capsys.readouterr().err.splitlines() if line]
-    assert err == [f"ERROR: loom env: {text} [{_CODE}]"]
-    assert trusted_message(err[0]) is not None
+    # First, which environment was asked for (tests/extract/test_env_which.py).
+    assert err[1:] == [f"ERROR: loom env: {text} [{_CODE}]"]
+    assert trusted_message(err[1]) is not None
     assert not (tmp_path / "out.json").exists()
 
 

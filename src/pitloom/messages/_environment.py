@@ -5,10 +5,11 @@
 
 """The installed environment ``loom env`` could not read,
 ``environment-unreadable``, and which one it describes,
-``environment-ambiguous``. ``pipdeptree --json`` lists what is installed;
-when it fails to run, exits with an error, or prints what is not its flat
-``--json`` list, no SBOM is written. What it printed is third-party text:
-the ``output`` field masks a credential in it, cuts it and escapes it.
+``environment-ambiguous``, or a summary when it is Pitloom's own.
+``pipdeptree --json`` lists what is installed; when it fails to run, exits
+with an error, or prints what is not its flat ``--json`` list, no SBOM is
+written. What it printed is third-party text: the ``output`` field masks a
+credential in it, cuts it and escapes it.
 
 See also: :mod:`pitloom.messages._environment_say` (the errors),
 :mod:`pitloom.extract.env` (where they are raised) and
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 from typing import Final
 
+from pitloom.messages._summary import Summary
 from pitloom.messages._types import ASK_FIRST, Line, Message
 
 #: What ``loom env`` runs, as its lines name it.
@@ -161,9 +163,22 @@ ENVIRONMENT_UNREADABLE_SEARCH_PATH: Final = Message(
     since="0.26.0",
 )
 
+#: The environment described is Pitloom's own.
+OWN_ENVIRONMENT: Final = Summary(
+    template="FILE=%(file)s: the Python Pitloom runs in, no other active "
+    "environment found; its environment is described; to describe another, "
+    "activate it and run again",
+    meaning="Which environment 'loom env' describes, when it is Pitloom's own: "
+    "under uvx or pipx it holds Pitloom and what Pitloom needs, not the user's "
+    "packages. No code, as nothing is undecided. For another active environment "
+    "the line is environment-ambiguous.",
+    topic="dependencies",
+)
+
 ENTRIES: Final = (
     ENVIRONMENT_UNREADABLE_SEARCH_PATH,
     ENVIRONMENT_UNREADABLE,
     ENVIRONMENT_UNREADABLE_PACKAGE,
     ENVIRONMENT_AMBIGUOUS,
 )
+SUMMARIES: Final = (OWN_ENVIRONMENT,)

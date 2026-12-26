@@ -312,3 +312,18 @@ values pages.
   ```text
   WARNING: dependency <dependency> (<declared-in>): a local <source-kind> source, not portable; skipped [requirement-unusable]
   ```
+
+## Summaries
+
+A summary is an `INFO:` line that reports what a run did under its own rule (a
+count, the key it wrote), with no condition to name: it carries no code, and
+there is nothing to do.
+
+- Which environment 'loom env' describes, when it is Pitloom's own: under uvx or
+  pipx it holds Pitloom and what Pitloom needs, not the user's packages. No
+  code, as nothing is undecided. For another active environment the line is
+  environment-ambiguous.
+
+  ```text
+  INFO: FILE=<file>: the Python Pitloom runs in, no other active environment found; its environment is described; to describe another, activate it and run again
+  ```

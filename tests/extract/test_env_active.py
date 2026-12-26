@@ -305,8 +305,8 @@ def test_live_pipdeptree_takes_the_interpreter_it_is_told(
 def test_the_active_one_can_be_pitlooms_own(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, linked: bool
 ) -> None:
-    """``pipdeptree`` names the interpreter also then: no line, and the lookup
-    of the running interpreter."""
+    """``pipdeptree`` names the interpreter also then: the lookup is of the
+    running interpreter."""
     folder = Path(sys.executable).parent
     if linked:
         link = tmp_path / "link"

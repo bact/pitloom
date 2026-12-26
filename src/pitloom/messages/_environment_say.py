@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The errors of ``environment-unreadable``, the lines of its variants and the one
-of ``environment-ambiguous``, each error a
+that says which environment is described, each error a
 :class:`~pitloom.messages.CodedRuntimeError`: a library caller of
 ``generate_env_sbom`` catches the :class:`RuntimeError` it always did.
 
@@ -26,12 +26,14 @@ from pitloom.messages._environment import (
     EXITED_LINE,
     NOT_JSON_LINE,
     NOT_RUN_LINE,
+    OWN_ENVIRONMENT,
     PACKAGE_NAME_LINE,
     PACKAGE_VERSION_LINE,
     SEARCH_PATH_LINE,
     SHAPE_LINE,
     SHAPE_PROBLEMS,
 )
+from pitloom.messages._summary import say_summary
 from pitloom.messages._types import Line
 
 
@@ -96,9 +98,12 @@ def warn_package_version_unusable(log: logging.Logger, *, package: str) -> None:
     _warn_package(log, PACKAGE_VERSION_LINE, package)
 
 
-def say_active_environment(log: logging.Logger, *, python: str) -> None:
+def say_environment(log: logging.Logger, *, python: str, own: bool) -> None:
     """The ``INFO:`` on *log* that the environment described is that of the
-    interpreter *python*, not the one Pitloom runs in."""
+    interpreter *python*: the one Pitloom runs in (*own*), or another."""
+    if own:
+        say_summary(log, OWN_ENVIRONMENT, file=python)
+        return
     emit(
         log,
         ENVIRONMENT_AMBIGUOUS,
