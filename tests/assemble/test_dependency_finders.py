@@ -1,0 +1,135 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""An installed dependency that is in no folder, or is there twice: in a ZIP
+archive on ``sys.path``, given by a finder of its own, or with a later copy.
+
+See also: test_dependency_files_refused.py (one in a folder the system
+refuses).
+"""
+
+from __future__ import annotations
+
+import logging
+import shutil
+from importlib.metadata import Distribution, distribution
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pitloom.core.core_metadata_text import installed_files
+from pitloom.core.internal_error import InternalError
+from pitloom.extract.env_left_out import refused_record, unread_metadata
+from pitloom.messages.metadata import METADATA_REFUSED
+from tests._installed_dependency import DEP, INFO, MIT, ROUTES, install
+from tests._unreadable import refused
+from tests._zip_on_path import zip_on_path
+
+pytestmark = pytest.mark.platform
+
+
+def _dependency(graph: list[dict[str, Any]]) -> dict[str, Any]:
+    (package,) = [
+        e for e in graph if e["type"] == "software_Package" and e["name"] == DEP
+    ]
+    kept = ("name", "comment")
+    return {k: v for k, v in package.items() if k in kept or k.startswith("software_")}
+
+
+@pytest.mark.parametrize("record", [True, False], ids=["record", "no-record"])
+@pytest.mark.parametrize("route", ROUTES)
+def test_a_zipped_dependency_is_read_as_an_unpacked_one(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    route: str,
+    record: bool,
+) -> None:
+    site = install(tmp_path / "site", f"Author: Ann\n{MIT}", {"top_level.txt": b"x"})
+    if not record:
+        (site / INFO / "RECORD").unlink()
+    archive = shutil.make_archive(str(tmp_path / "z"), "zip", site)
+    with monkeypatch.context() as patch:
+        patch.syspath_prepend(str(site))
+        (tmp_path / "a").mkdir()
+        unpacked = _dependency(ROUTES[route](tmp_path / "a"))
+    (tmp_path / "b").mkdir()
+    with zip_on_path(monkeypatch, archive):
+        listed, _ = installed_files(distribution(DEP))
+        assert len(listed) == (3 if record else 0)
+        assert _dependency(ROUTES[route](tmp_path / "b")) == unpacked
+    assert "author: Source: " in unpacked["comment"] and ": MIT" in unpacked["comment"]
+    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
+
+
+class _Placed(Distribution):
+    """A distribution of a finder that is not Python's: *place* is what it
+    says of where a file is."""
+
+    def __init__(self, place: Any) -> None:
+        self._place = place
+
+    def read_text(self, filename: str) -> str | None:
+        return "x.py,,\n" if filename == "RECORD" else None
+
+    def locate_file(self, path: Any) -> Any:
+        if isinstance(self._place, BaseException):
+            raise self._place
+        return self._place
+
+
+@pytest.mark.parametrize(
+    ("place", "there"),
+    [
+        (None, False),
+        (KeyError("x"), False),
+        (NotImplementedError(), False),
+        (PermissionError(13, "no"), True),
+        (__file__, True),
+        (Path(__file__), True),
+    ],
+    ids=["none", "error", "not-implemented", "refused", "text", "path"],
+)
+def test_a_file_a_finder_cannot_place_is_not_there(place: Any, there: bool) -> None:
+    found, lost = installed_files(_Placed(place))
+    assert ([str(one) for one in found], lost) == (["x.py"] if there else [], [])
+
+
+def test_a_bug_while_a_file_is_placed_ends_the_run() -> None:
+    with pytest.raises(InternalError):
+        installed_files(_Placed(InternalError("bug")))
+
+
+@pytest.mark.parametrize("refuse_first", [False, True], ids=["later", "in-use"])
+@pytest.mark.parametrize(
+    "first", ["folder", "folder-older", "zip"], ids=lambda one: f"first-{one}"
+)
+def test_only_the_copy_in_use_is_blamed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, first: str, refuse_first: bool
+) -> None:
+    """Two copies on ``sys.path``, one refused: ``importlib.metadata`` reads
+    the first and no other."""
+    info = "loomdep-0.9.dist-info" if first == "folder-older" else INFO
+    used, later = (install(tmp_path / name, "", {}) for name in ("used", "later"))
+    (used / INFO).rename(used / info)
+    (used / info / "RECORD").unlink()
+    if refuse_first:
+        (used / info / "RECORD").write_bytes(b"")
+    monkeypatch.syspath_prepend(str(later))
+    place = used
+    if first == "zip":
+        place = Path(shutil.make_archive(str(tmp_path / "z"), "zip", used))
+    with zip_on_path(monkeypatch, str(place)):
+        for file, ask in (("RECORD", refused_record), ("METADATA", unread_metadata)):
+            target = used / info / file if refuse_first else later / INFO / file
+            with refused(target, monkeypatch):
+                found: Any = ask(DEP)
+            if first == "zip" or not refuse_first:
+                assert found is None
+            elif file == "RECORD":
+                assert found == target
+            else:
+                assert found == (target, METADATA_REFUSED)

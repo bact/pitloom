@@ -457,6 +457,7 @@ def merge_fragments(
     index.run_reach.words.say(
         exporter.object_set.objects,
         lambda obj: index.owners.about(obj, index.conflicts.ids),
+        project_dir,
     )
 
     # Checked even when no fragment loaded (a missing required fragment may

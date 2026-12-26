@@ -19,8 +19,9 @@ from pathlib import Path
 
 import pytest
 
-from pitloom import __main__
+from pitloom import __main__, generate_project_sbom
 from pitloom.core._models_wheel_setuptools import discover
+from pitloom.logging_config import CODE_ATTR
 from tests._symlink import CAN_SYMLINK
 from tests._wheel_models import safetensors_bytes
 
@@ -95,6 +96,32 @@ def test_a_packaged_link_out_is_not_read(
     assert "a" in names or "demo/a.safetensors" in names  # the model beside it is read
     err = capsys.readouterr().err
     assert err.count("[file-unreadable/outside-model]") == 1
+
+
+@pytest.mark.parametrize("linked", ["b.safetensors", "config.json"])
+def test_the_same_link_in_two_projects_is_said_for_each(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, linked: str
+) -> None:
+    """In one process, which is in neither: the line names it by its path in
+    the project, which is one for both."""
+    (tmp_path / "out").write_bytes(b"x")
+    for number, name in enumerate(["one", "two"], start=1):
+        file = tmp_path / name / "demo" / linked
+        file.parent.mkdir(parents=True)
+        (tmp_path / name / "demo" / "__init__.py").write_bytes(b"")
+        (file.parent / "a.safetensors").write_bytes(safetensors_bytes())
+        file.symlink_to(tmp_path / "out")
+        (tmp_path / name / "pyproject.toml").write_text(
+            '[project]\nname = "demo"\nversion = "1"\n' + _BACKENDS["hatchling"],
+            encoding="utf-8",
+        )
+        generate_project_sbom(tmp_path / name, offline=True)
+        said = [
+            r
+            for r in caplog.records
+            if getattr(r, CODE_ATTR, "") == "file-unreadable/outside-model"
+        ]
+        assert len(said) == number
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Windows collapses link/.. by its text")

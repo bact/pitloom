@@ -20,10 +20,11 @@ import email.message
 import email.parser
 import errno
 import logging
+import os
 import re
 from collections.abc import Iterator
 from importlib.metadata import Distribution, PackagePath
-from typing import Final, NamedTuple
+from typing import Any, Final, NamedTuple
 
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_probe import stat_if_present
@@ -197,12 +198,17 @@ def _rows(lines: list[str]) -> Iterator[list[str]]:
 
 def _is_there(path: PackagePath) -> bool:
     """Whether the installed file *path* is there, one the system refuses to
-    look at included: its reader says so. One no file can have is not."""
+    look at included: its reader says so. One no file can have is not, nor
+    one its finder, which may be any package's own, cannot place."""
     try:
-        return stat_if_present(path.locate()) is not None
+        place: Any = path.locate()
+        if isinstance(place, (str, os.PathLike)):
+            return stat_if_present(place) is not None
+        return bool(place.exists())  # in a ZIP archive
     except OSError as exc:
         return exc.errno not in (errno.ENAMETOOLONG, errno.EINVAL)
-    except ValueError as exc:  # a NUL
+    # pylint: disable-next=broad-exception-caught
+    except Exception as exc:  # a NUL, or the finder's own
         reraise_internal(exc)
         return False
 

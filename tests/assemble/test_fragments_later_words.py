@@ -77,7 +77,7 @@ def _say_words(*held: spdx3.SHACLObject) -> None:
     """The lines on *held*, a fragment merged as it is."""
     words = LaterWords()
     words.open_fragment(held, "f.json", {})
-    words.say(held, _about)
+    words.say(held, _about, Path())
 
 
 def _conflict(status: str, grade: str = "incompatible") -> str:
@@ -187,8 +187,10 @@ def test_old_new_and_repeated_forms_merge_the_same_every_time(
     fragments = [("a.json", held), ("b.json", held)]
     with caplog.at_level(logging.INFO):
         first = merge(tmp_path / "1", document("base"), fragments)
-    assert len(_said(caplog)) == 2  # once for each fragment
-    assert merge(tmp_path / "2", document("base"), fragments).text == first.text
+        assert len(_said(caplog)) == 2  # once for each fragment
+        second = merge(tmp_path / "2", document("base"), fragments)
+    assert second.text == first.text
+    assert len(_said(caplog)) == 4  # another folder's are other fragments
     kept = next(e for e in first.elements.values() if e.get("name") == "p")
     assert kept["comment"].count("new-technique") == 1
     assert len(first.statements) == 1

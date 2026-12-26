@@ -30,8 +30,8 @@ import logging
 import os
 import re
 import subprocess  # nosec B404
-import sys
 from collections.abc import Iterable, Iterator
+from importlib.metadata import distribution
 from pathlib import Path
 from typing import Any, Final, NamedTuple
 
@@ -176,42 +176,57 @@ def _name_in(block: bytes) -> str:
     return (email.parser.HeaderParser().parsestr(text).get("Name") or "").strip()
 
 
-def _installed_as(name: str) -> Iterator[Path]:
-    """The metadata file, there or not, of each package *name* installed
-    where Pitloom runs, by its folder's name."""
+def _in_use(name: str) -> Path | None:
+    """The metadata file, there or not, of the package *name* that
+    :mod:`importlib.metadata` uses where Pitloom runs, never that of a later
+    copy; ``None`` for one that is in no folder (in a ZIP archive, or of a
+    finder of its own)."""
+    try:
+        folder: Any = distribution(name).locate_file("")
+        order = os.listdir(folder)
+    # pylint: disable-next=broad-exception-caught
+    except Exception as exc:
+        reraise_internal(exc)
+        return None
     wanted = canonicalize_name(name)
-    for path in _metadata_files(one or os.curdir for one in sys.path):
-        if canonicalize_name(_of_folder(path)) == wanted:
-            yield path
+    found = [
+        path
+        for path in _metadata_files([os.fspath(folder)])
+        if canonicalize_name(_of_folder(path)) == wanted
+    ]
+    # Of two in one folder, the first listed, as there.
+    return min(found, key=lambda one: order.index(_folder_name(one)), default=None)
 
 
 def unread_metadata(name: str) -> tuple[Path, str] | None:
-    """The first metadata file of the package *name*, installed where Pitloom
-    runs, that cannot be opened or is empty, and why
+    """The metadata file of the package *name*, installed where Pitloom
+    runs, when it cannot be opened or is empty, and why
     (:data:`~pitloom.messages.metadata.METADATA_REFUSED`,
     :data:`~pitloom.messages.metadata.METADATA_ABSENT`, or for an empty one
-    :data:`~pitloom.messages.metadata.METADATA_NO_NAME`); ``None`` for none."""
-    for path in _installed_as(name):
-        block, problem = _headers(path)
-        if problem is None and not block:
-            return path, METADATA_NO_NAME
-        if problem is not None and problem.why in (METADATA_REFUSED, METADATA_ABSENT):
-            return path, problem.why
+    :data:`~pitloom.messages.metadata.METADATA_NO_NAME`); ``None`` otherwise."""
+    path = _in_use(name)
+    if path is None:
+        return None
+    block, problem = _headers(path)
+    if problem is None and not block:
+        return path, METADATA_NO_NAME
+    if problem is not None and problem.why in (METADATA_REFUSED, METADATA_ABSENT):
+        return path, problem.why
     return None
 
 
 def refused_record(name: str) -> Path | None:
-    """The first list of installed files (``RECORD``) of the package *name*,
-    installed where Pitloom runs, that the system refuses to open; ``None``
-    for none."""
-    for path in _installed_as(name):
-        record = path.with_name("RECORD")
-        try:
-            with record.open("rb"):
-                pass
-        except OSError as exc:
-            if path.name != _folder_name(path) and not is_missing_errno(exc):
-                return record
+    """The list of installed files (``RECORD``) of the package *name*,
+    installed where Pitloom runs, when the system refuses to open it;
+    ``None`` otherwise."""
+    path = _in_use(name)
+    if path is None or path.name == _folder_name(path):
+        return None
+    record = path.with_name("RECORD")
+    try:
+        record.open("rb").close()
+    except OSError as exc:
+        return None if is_missing_errno(exc) else record
     return None
 
 

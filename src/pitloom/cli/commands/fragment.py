@@ -135,7 +135,8 @@ def _graph_length(raw: bytes) -> int | None:
     JSON: a fragment the SPDX 3 reader refused still has its element count
     listed."""
     try:
-        data = json.loads(raw)
+        # Not from bytes: json.loads() reads UTF-16 there, as no reader here does.
+        data = json.loads(raw.decode("utf-8-sig"))
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         # Not JSON (or nested too deep): the reader already said why this

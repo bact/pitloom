@@ -36,7 +36,13 @@ def test_reading_takes_time_in_step_with_the_size(raw: bytes) -> None:
     assert time.monotonic() - start < 30
 
 
-@pytest.mark.parametrize("path", ["a" * 300, "a" * 140_000], ids=["name", "field"])
+# A whole path too long, each name of which a file can have, is in no folder
+# either: the system says so with ENAMETOOLONG, or EINVAL.
+@pytest.mark.parametrize(
+    "path",
+    ["a" * 300, "a" * 140_000, "/".join(["ab"] * 2_000)],
+    ids=["name", "field", "whole"],
+)
 def test_a_path_no_file_can_have_does_not_end_the_run(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, path: str
 ) -> None:
@@ -48,4 +54,5 @@ def test_a_path_no_file_can_have_does_not_end_the_run(
     monkeypatch.setattr(sys, "path", [str(tmp_path)])
     found, lost = installed_files(distribution("loomdep"))
     assert listed in [str(one) for one in found]
+    assert path not in [str(one) for one in found]
     assert not lost

@@ -35,9 +35,11 @@ _SAYERS: dict[str, Callable[[], object]] = {
         Path(_NAME), PermissionError(errno.EACCES, "denied")
     ),
     "licence": lambda: read_license_bytes(Path(_NAME)),
-    "outside-model": lambda: say_outside(_NAME),
-    "words": lambda: say_words_unknown(_LOG, _NAME, "urn:a", _WORDS),
-    "words-superseded": lambda: say_words_superseded(_LOG, _NAME, "urn:a", _WORDS),
+    "outside-model": lambda: say_outside(Path(_NAME), _NAME),
+    "words": lambda: say_words_unknown(_LOG, Path(_NAME), _NAME, "urn:a", _WORDS),
+    "words-superseded": lambda: say_words_superseded(
+        _LOG, Path(_NAME), _NAME, "urn:a", _WORDS
+    ),
 }
 
 

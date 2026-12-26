@@ -150,6 +150,23 @@ def _list_one(
     return code, out, err
 
 
+@pytest.mark.parametrize(
+    ("encoding", "count"),
+    [("utf-16", "-"), ("utf-16-le", "-"), ("utf-32", "-"), ("utf-8-sig", "1")],
+)
+def test_a_text_no_reader_takes_has_no_element_count(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    encoding: str,
+    count: str,
+) -> None:
+    content = '{"@graph": [{}]}'.encode(encoding)
+    _, out, err = _list_one(tmp_path, monkeypatch, capsys, content)
+    assert f"ELEMENTS={count} " in out
+    assert "[fragment-" in err
+
+
 def test_a_fragment_nested_past_the_parser_is_listed_without_a_count(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

@@ -19,6 +19,7 @@ from __future__ import annotations
 import logging
 import os
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 from types import MappingProxyType
 from typing import Final
 
@@ -299,9 +300,9 @@ def say_defaults_unknown(
 
 
 def say_words_unknown(
-    log: logging.Logger, file: str, spdx_id: str, words: tuple[str, ...]
+    log: logging.Logger, path: Path, file: str, spdx_id: str, words: tuple[str, ...]
 ) -> None:
-    """The one ``INFO:`` for the fragment *file* whose provenance, as
+    """The one ``INFO:`` for the fragment *path* (*file* in a line) whose provenance, as
     merged, holds *words* (``<key>=<word>``, sorted) this version does not
     know, the first on the element *spdx_id* (``fragment-unsupported/word``):
     how many, and the first :data:`SHOWN_SETTINGS` of them."""
@@ -311,7 +312,7 @@ def say_words_unknown(
         FRAGMENT_UNSUPPORTED_WORD,
         logging.INFO,
         line=WORDS_UNKNOWN_MANY_LINE if many else WORDS_UNKNOWN_LINE,
-        once=f"words-unknown|{once_path(file)}|{words}",
+        once=f"words-unknown|{once_path(path)}|{words}",
         file=file,
         spdx_id=spdx_id,
         number=len(words),
@@ -320,7 +321,7 @@ def say_words_unknown(
 
 
 def say_words_superseded(
-    log: logging.Logger, file: str, spdx_id: str, words: tuple[str, ...]
+    log: logging.Logger, path: Path, file: str, spdx_id: str, words: tuple[str, ...]
 ) -> None:
     """As :func:`say_words_unknown`, for *words* the merged document no longer
     holds: the merge superseded the provenance that held them."""
@@ -330,7 +331,7 @@ def say_words_superseded(
         FRAGMENT_UNSUPPORTED_WORD,
         logging.INFO,
         line=WORDS_SUPERSEDED_MANY_LINE if many else WORDS_SUPERSEDED_LINE,
-        once=f"words-superseded|{once_path(file)}|{words}",
+        once=f"words-superseded|{once_path(path)}|{words}",
         file=file,
         spdx_id=spdx_id,
         number=len(words),
