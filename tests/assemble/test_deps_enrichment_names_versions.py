@@ -39,7 +39,7 @@ from pitloom.extract._license_entries import stated_licence_entry
 # ---------------------------------------------------------------------------
 
 
-def testdependency_name_strips_environment_marker() -> None:
+def test_dependency_name_strips_environment_marker() -> None:
     """A marker's own ``==`` comparison must not be mistaken for the
     specifier's version operator.
 
@@ -50,11 +50,11 @@ def testdependency_name_strips_environment_marker() -> None:
     assert dependency_name("auditwheel>=6.7.0; sys_platform == 'linux'") == "auditwheel"
 
 
-def testdependency_name_strips_python_version_marker() -> None:
+def test_dependency_name_strips_python_version_marker() -> None:
     assert dependency_name("tomli>=2.4.1; python_version<'3.11'") == "tomli"
 
 
-def testdependency_name_handles_multi_clause_specifier() -> None:
+def test_dependency_name_handles_multi_clause_specifier() -> None:
     """A later clause's operator must not be matched ahead of an earlier one.
 
     Real case: ``py-spdx-license>=0.0.1,<1`` must give ``py-spdx-license``,
@@ -65,7 +65,7 @@ def testdependency_name_handles_multi_clause_specifier() -> None:
     assert dependency_name("pyyaml>=6.0.3,<7") == "pyyaml"
 
 
-def testdependency_name_plain_specifier_still_works() -> None:
+def test_dependency_name_plain_specifier_still_works() -> None:
     assert dependency_name("hatchling>=1.29.0") == "hatchling"
 
 

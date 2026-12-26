@@ -345,8 +345,9 @@ def _enrich_from_installed(
         repo_url = home_page
 
     version = dep_package.software_packageVersion
-    if version and version != UNKNOWN_VERSION:
-        dep_package.software_packageUrl = build_pypi_purl(dep_name, version)
+    purl = build_pypi_purl(dep_name, version)
+    if purl is not None and version and version != UNKNOWN_VERSION:
+        dep_package.software_packageUrl = purl
 
     originators = _resolve_author_or_maintainer(pkg_meta, dep_name)
     if _apply_originator(

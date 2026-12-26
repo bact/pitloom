@@ -245,12 +245,12 @@ def test_an_overlong_requirement_in_pyproject_is_held_not_fatal(
         (f"  Dep.Two-x >={LONG}", "Dep.Two-x"),
         (f"dep[extra]>=1,<{LONG}", "dep"),
         ("dep ==", "dep"),
-        ("!!", None),
+        ("!!", "!!"),
     ],
     ids=["marker", "legacy-parens", "padded-dotted", "extra", "dangling", "no-name"],
 )
 def test_a_refused_requirement_still_gives_its_package_name(
-    requirement: str, name: str | None
+    requirement: str, name: str
 ) -> None:
     """The name is the run of name characters at the start, not the text up
     to the first version operator: a refused requirement must not become a

@@ -77,11 +77,11 @@ def test_provenance_encoder_protocol_raises_not_implemented() -> None:
 
 
 def test_dependency_name_invalid_requirement_fallbacks() -> None:
-    """dependency_name falls back to the leading name, or none, on a string
+    """dependency_name falls back to the leading name, or strip, on a string
     that is no PEP 508 requirement."""
     for dep, name in (
         ("pkg-name>=1.0.0; no_such_marker", "pkg-name"),
-        ("  no simple name  ", None),
+        ("  no simple name  ", "no simple name"),
     ):
         with pytest.raises(InvalidRequirement):
             Requirement(dep)

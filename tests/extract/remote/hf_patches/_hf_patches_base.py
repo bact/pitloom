@@ -27,6 +27,7 @@ from unittest.mock import MagicMock, create_autospec, patch
 
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote._hub_files import HubFiles, file_url
+from pitloom.extract.remote._hub_outcomes import FileOutcomes
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.messages.files import Cap
 from pitloom.messages.network import (
@@ -154,7 +155,7 @@ def _patch_hf_calls(
         _patch_hub_datasets(datasets),
         patch.multiple(
             "pitloom.extract.remote.huggingface_fetch",
-            _safe_load_json=MagicMock(side_effect=_json_side_effect),
+            load_hub_config=MagicMock(side_effect=_json_side_effect),
             _load_model_card=MagicMock(
                 return_value=(
                     card_text,
@@ -181,6 +182,7 @@ def fake_hub(path: Path | None = None) -> Any:
     """A :class:`~pitloom.extract.remote._hub_files.HubFiles` whose every
     read gives *path* (``None``: the repository does not hold the file)."""
     hub = create_autospec(HubFiles, instance=True)
+    hub.outcomes = FileOutcomes()
     hub.asks_hub = True
     hub.read.return_value = path
     return hub

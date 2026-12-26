@@ -68,7 +68,12 @@ from pitloom.core.claim import SourceOutcome
 from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.lock_origin import LOCKED_DEPENDENCIES
 from pitloom.core.locked_hash import LockedHash
-from pitloom.core.models import build_pypi_purl, build_relationship, generate_spdx_id
+from pitloom.core.models import (
+    build_pypi_purl,
+    build_relationship,
+    generate_spdx_id,
+    is_pypi_name,
+)
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
@@ -218,9 +223,10 @@ def _finish_dependency_enrichment(
     *entries*, the package's own provenance entries, takes those of the
     package's licences and of the hash written, if any; *lock_entry* is that
     of the lock *locked_hashes* are of."""
-    dep_package.software_packageUrl = build_pypi_purl(
-        dep_name, dep_version if dep_version != UNKNOWN_VERSION else None
-    )
+    known = dep_version if dep_version != UNKNOWN_VERSION else None
+    purl = build_pypi_purl(dep_name, known)
+    if purl is not None:
+        dep_package.software_packageUrl = purl
 
     weak, doc = WeakLicense(), (creation_info, doc_name, doc_uuid)
     filled = _enrich_from_installed(
@@ -250,7 +256,7 @@ def _finish_dependency_enrichment(
             write_hash(dep_package, locked.digest, hash_entry, entries)
             filled.add("hash")
 
-    if pypi and not offline:
+    if pypi and not offline and is_pypi_name(dep_name):
         filled |= _enrich_from_pypi(
             dep_name,
             dep_version,

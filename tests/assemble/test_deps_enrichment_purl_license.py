@@ -50,6 +50,18 @@ def test_build_pypi_purl_includes_version_when_known() -> None:
     assert build_pypi_purl("torch", "2.0.0+cpu") == "pkg:pypi/torch@2.0.0%2Bcpu"
 
 
+@pytest.mark.parametrize(
+    "name", ["not a requirement", "caf\ufffd>=1", "d\u00e9mo", "-x", "x.", "x\n", ""]
+)
+def test_a_name_pypi_cannot_have_gets_no_purl(name: str) -> None:
+    assert build_pypi_purl(name, "1.0") is None
+
+
+@pytest.mark.parametrize("name", ["x", "A.b_c-9", "zope.interface"])
+def test_a_name_pypi_can_have_gets_a_purl(name: str) -> None:
+    assert (build_pypi_purl(name, None) or "").startswith("pkg:pypi/")
+
+
 def test_add_dependencies_sets_name_only_purl_for_unresolved_version(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

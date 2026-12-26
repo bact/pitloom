@@ -6,9 +6,10 @@
 """The package a declared dependency string names, or that it names none.
 
 Text with no PEP 508 name (``https://user:password@h/x.whl``, ``-e
-git+https://...``, ``no simple name``) becomes nothing in an SBOM: not a
-name, a PURL, an id or a registry key, as the text may be a URL that holds a
-credential, and normalising it changes the credential's form. Of text that
+git+https://...``) that looks like an address becomes nothing in an SBOM: not
+a name, a PURL, an id or a registry key, as it may hold a credential, and
+normalising it changes the credential's form; any other (``no simple name``)
+is a name as written. Of text that
 names a package and holds a credential in its version or marker
 (``foo===https://user:password@h/x``), which name no URL, the name alone is
 used.
@@ -43,6 +44,8 @@ _NAME_AT_START = re.compile(
     r"\s*([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)(?=\s*(?:[<>=!~;@(\[,]|$))"
 )
 
+#: What an address holds, and a name none: text with one may hold a credential.
+_ADDRESS_MARK = re.compile(r"[@:/\\%?]")
 #: What follows the name in a direct reference: its extras, then ``@``.
 _URL_AFTER_NAME = re.compile(r"\s*(?:\[[^\]]*\]\s*)?@")
 
@@ -50,13 +53,16 @@ _URL_AFTER_NAME = re.compile(r"\s*(?:\[[^\]]*\]\s*)?@")
 def dependency_name(dep: str) -> str | None:
     """The bare package name of *dep*, a PEP 508 requirement; of text that
     does not parse as one (an over-long number in a marker, a stray
-    operator), the run of name characters PEP 508 allows at its start;
-    ``None`` when it has none."""
+    operator), the run of name characters PEP 508 allows at its start, else the
+    text as written; ``None`` for one that looks like an address
+    (:data:`_ADDRESS_MARK`) or is blank."""
     try:
         return parse_requirement(dep).name
     except InvalidRequirement:
         named = _NAME_AT_START.match(dep)
-        return named.group(1) if named else None
+        if named:
+            return named.group(1)
+        return None if _ADDRESS_MARK.search(dep) else dep.strip() or None
 
 
 def _holds_credential(text: str) -> bool:

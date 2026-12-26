@@ -42,11 +42,11 @@ def _confine(package: Any, project_dir: Path) -> None:
         item for item in package.packages if not _package_outside(item, left)
     ]
     package.include = [
-        item
-        for item in package.include
-        if not left.pattern_outside(str(item.get("path", "")))
+        item for item in package.include if not _include_outside(item, left)
     ]
-    package.exclude = left.kept([str(e) for e in package.exclude], left.pattern_outside)
+    package.exclude = left.kept(
+        [str(e) for e in package.exclude], left.pattern_outside, payload=False
+    )
     left.warn("pyproject.toml")
 
 
@@ -54,11 +54,25 @@ def _package_outside(item: dict[str, Any], left: LeftOut) -> bool:
     """Whether the ``packages`` entry *item* reads out of the clone or in
     its ``.git``: by its ``from`` folder, else by its ``include``."""
     source = item.get("from")
-    if source is not None and (
-        left.pattern_outside(str(source)) or left.outside(str(source))
-    ):
-        return True
-    return left.pattern_outside(str(item.get("include", "")))
+    with left.adding(_in_wheel(item)):
+        if source is not None and (
+            left.pattern_outside(str(source)) or left.outside(str(source))
+        ):
+            return True
+        return left.pattern_outside(str(item.get("include", "")))
+
+
+def _include_outside(item: dict[str, Any], left: LeftOut) -> bool:
+    """Whether the ``include`` entry *item* reads out of the clone or in its
+    ``.git``."""
+    with left.adding(_in_wheel(item)):
+        return left.pattern_outside(str(item.get("path", "")))
+
+
+def _in_wheel(item: dict[str, Any]) -> bool:
+    """Whether *item* is for the wheel: poetry-core gives each entry its
+    formats (an ``include`` without any is for the sdist only)."""
+    return "wheel" in item.get("format", ["wheel"])
 
 
 def discover(
