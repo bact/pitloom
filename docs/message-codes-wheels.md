@@ -331,11 +331,12 @@ values pages.
   signature would no longer verify. The ERROR line names --allow-signed-wheel on
   the command line, allow_signed_wheel=True in the library. As an INFO line, it
   was given and the embed removed the signature.
-- **SBOM effect**: none: the SBOM states what the input holds.
+- **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: As an ERROR, refused the wheel: no wheel is changed, the
   command exits 1 and the library raises WheelRefused, a ValueError carrying the
-  code. As an INFO line, embedded the SBOM, rewrote RECORD and removed the
-  signature: the wheel is unsigned.
+  code. With --allow-signed-wheel (allow_signed_wheel=True in the library) the
+  SBOM is embedded: the INFO line says that RECORD was rewritten and the
+  signature removed, so the wheel is unsigned.
 - **Tell the user**: the wheel is signed and an embed would break the signature,
   as the line says. Only with their say: run again with --allow-signed-wheel
   (allow_signed_wheel=True in the library), which removes the signature, then

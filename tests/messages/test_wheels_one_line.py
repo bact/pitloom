@@ -143,6 +143,31 @@ def test_an_embed_in_a_wheel_without_metadata_says_one_line(
     assert (done.status, done.codes) == (0, ["dist-info-missing"])
 
 
+@pytest.mark.parametrize(
+    ("block", "code"),
+    [
+        (b"Name: foo\xff\nVersion: 1.0\n", "text-malformed/not-utf8"),
+        ("Name: demo\nVersion: 1.0\n".encode("utf-16"), "text-malformed/no-headers"),
+    ],
+    ids=["latin-1", "utf-16"],
+)
+def test_a_given_sbom_keeps_the_line_about_damaged_metadata(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    block: bytes,
+    code: str,
+) -> None:
+    sbom = tmp_path / "given.json"
+    sbom.write_bytes(spdx3_sbom())
+    wheel = write_wheel(
+        tmp_path / _NAME, {f"{DIST_INFO}/METADATA": block, **_WHEEL, **_RECORD}
+    )
+    done = run_cli(monkeypatch, capsys, "embed-wheel", wheel, "--sbom", sbom)
+    assert done.status == 0
+    assert done.codes.count(code) == 1
+
+
 def test_the_names_of_the_ambiguous_line_are_what_sbom_filename_takes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

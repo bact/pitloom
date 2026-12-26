@@ -315,7 +315,8 @@ def read_wheel(
             embeds a given one): of the metadata, the name and version alone
             are read, no licence file is, and nothing is said of what an
             SBOM would list or how it would name the wheel. Every refusal,
-            and what is said of the wheel's own ``.dist-info``, stays.
+            and what is said of the wheel's own ``.dist-info`` and its
+            ``METADATA``, stays.
 
     Returns:
         A tuple of (ProjectMetadata, list of ProjectFile): the wheel's
@@ -358,7 +359,7 @@ def read_wheel(
         )
         msg = (
             read_metadata_headers(
-                zf, members, choice.prefix, archive, say_malformed=describe
+                zf, members, choice.prefix, archive, say_malformed=True
             )
             if choice.prefix
             else None

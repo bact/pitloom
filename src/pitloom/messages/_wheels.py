@@ -167,9 +167,10 @@ WHEEL_UNUSABLE_SIGNED: Final = Message(
     "signature.",
     did="As an ERROR, refused the wheel: no wheel is changed, the command "
     "exits 1 and the library raises WheelRefused, a ValueError carrying the "
-    "code. As an INFO line, embedded the SBOM, rewrote RECORD and removed "
-    "the signature: the wheel is unsigned.",
-    effect="none",
+    "code. With --allow-signed-wheel (allow_signed_wheel=True in the library) "
+    "the SBOM is embedded: the INFO line says that RECORD was rewritten and "
+    "the signature removed, so the wheel is unsigned.",
+    effect="not-written",
     actor="user",
     advice="Tell the user the wheel is signed and an embed would break the "
     "signature, as the line says. Only with their say: run again with "

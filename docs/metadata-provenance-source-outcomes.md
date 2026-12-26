@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -207,7 +207,9 @@ a wheel, its path in the installed package, and `Container` the wheel's
 file name as its own `METADATA` and `WHEEL` give it (PEP 427: name, version,
 build, tags), never the name the file was given or a local path, so a
 renamed wheel gives the same record (one `INFO: ...
-[wheel-name-conflict]` line says which name the model's records use). Its
+[wheel-name-conflict]` line says which name the model's records use; where
+the file name names no `.dist-info` directory of the wheel, one `WARNING: ...
+[dist-info-conflict]` line says that instead). Its
 compressed tags are sorted and lower-case, so it can list them in another
 order or case than the file name an index publishes (the same wheel: no
 line; nor for build tags of the same number, `01` and `1`). A wheel whose
