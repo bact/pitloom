@@ -37,7 +37,7 @@ from pitloom.extract._license_root_values import value_of
 from pitloom.extract._license_statement import StatementSource, read_statement
 from pitloom.extract._license_words import value_states_a_licence
 from pitloom.messages import emit
-from pitloom.messages.metadata import METADATA_NO_EFFECT_CALLER_LICENSE
+from pitloom.messages.metadata_no_effect import METADATA_NO_EFFECT_CALLER_LICENSE
 
 __all__ = ["callers_own", "named_for_caller", "say_caller_unused", "settled_entry"]
 

@@ -68,7 +68,7 @@ from pitloom.messages.licences import (
     say_license_notice,
     say_license_several_texts,
 )
-from pitloom.messages.metadata import (
+from pitloom.messages.metadata_no_effect import (
     LICENCE_PLACEHOLDER_FOR_TEXT_LINE,
     METADATA_NO_EFFECT_NO_LICENSE_NAMED,
     METADATA_NO_EFFECT_PLACEHOLDER,
