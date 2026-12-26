@@ -57,7 +57,7 @@ saw it.
   looks there, so a broken one there is not said with it): the
   `sys.path` of the running process differs between `loom` and `python -m
   pitloom`.
-- **One environment for the list and the details** (#000). With `VIRTUAL_ENV`,
+- **One environment for the list and the details** (#951). With `VIRTUAL_ENV`,
   else `CONDA_PREFIX`, set, pipdeptree describes that environment (4.2.3 and
   4.2.23 alike; a `VIRTUAL_ENV` that does not exist is passed over), while
   licence, author and files came from `importlib.metadata` in Pitloom's own:

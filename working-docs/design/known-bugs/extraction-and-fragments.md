@@ -376,7 +376,7 @@ release ships.
 ### Fixed, P2: 0.21.0 and later
 
 - [x] **`loom env` stated Pitloom's own copy of a package's metadata for
-  another environment (M).** Fixed in #000: the active one is read, with one
+  another environment (M).** Fixed in #951: the active one is read, with one
   `INFO:`.
 - [x] **A direct-URL dependency is looked up on PyPI by name (S-M).**
   `foo @ git+...` picked up the licence, supplier and hash of whatever
