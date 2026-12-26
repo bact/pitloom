@@ -56,6 +56,12 @@ ValueChange = ChangeFacets
 
 NO_CHANGE: Final = ValueChange()
 
+#: The steps that no claim lists: another case of the letters, or another
+#: order. Each other step of a licence LicenseID decided is listed, those it
+#: classes as form too (``trailing_name``: the ``(MIT)`` of ``MIT License
+#: (MIT)``).
+_UNLISTED: Final = frozenset({"id_case", "operator_case", "reorder"})
+
 #: The separator of the deprecated ids of one value.
 _SEVERAL: Final = "; "
 
@@ -76,12 +82,12 @@ def _drops_invisible(written: str, value: str) -> bool:
 
 
 def _decided_kinds(operand: ResolvedOperand) -> tuple[str, ...]:
-    """The kinds of the steps by which LicenseID decided *operand* beyond
-    its form, those of form alone (``id_case``) left out; its category when
-    it names no other; none for one it did not decide."""
+    """The kinds of the steps by which LicenseID read *operand*, case and
+    order (:data:`_UNLISTED`) left out; its category when it names no other;
+    none for one it did not decide beyond form."""
     if not operand.decided:
         return ()
-    kinds = tuple(kind for kind in operand.steps if kind not in LEXICAL_KINDS)
+    kinds = tuple(kind for kind in operand.steps if kind not in _UNLISTED)
     return kinds or (operand.category,)
 
 

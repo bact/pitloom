@@ -34,6 +34,9 @@ _APACHE = "Apache2 -> Apache-2.0 (separator, version_spelling)"
 _BSD = "BSD-3 -> BSD-3-Clause (alias_name)"
 _SMLNJ = "StandardML-NJ -> SMLNJ (deprecated_equal_successor)"
 _TROVE = "GNU General Public License v3 or later (GPLv3+)"
+_TWICE = "MIT License (MIT)"
+_OSI = "License :: OSI Approved :: MIT License"
+_QUOTED = "unquote, separator, version_spelling)"
 _WITH = " WITH Classpath-exception-2.0"
 _PLUS = "plus_to_or_later"
 
@@ -75,6 +78,11 @@ _PLUS = "plus_to_or_later"
             {1: f"GPLv2+{_WITH} -> GPL-2.0-or-later{_WITH} ({_PLUS})"},
         ),
         ("LicenseRef-own OR Apache2", {2: _APACHE}, {}),
+        # Words left out are a step beside the one that decided; case is none.
+        (_TWICE, {1: f"{_TWICE} -> MIT (trailing_name, listed_name)"}, {}),
+        (_OSI, {1: f"{_OSI} -> MIT (trove_path, listed_name)"}, {}),
+        ("mit OR 'Apache2'", {2: "'Apache2' -> Apache-2.0 (" + _QUOTED}, {}),
+        ("mit (MIT)", {}, {}),
         # What was decided is the sign between the operands, not an operand.
         ("MIT/MIT", {}, {}),
         (
@@ -103,6 +111,10 @@ _PLUS = "plus_to_or_later"
         "one-in-brackets",
         "with",
         "custom",
+        "name-twice",
+        "trove-path",
+        "quoted",
+        "form-alone",
         "slash",
         "deprecated",
         "tenth",
