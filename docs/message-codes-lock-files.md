@@ -20,7 +20,7 @@ values pages.
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`lock-entry-conflict`](#lock-entry-conflict) | WARNING | One lock file states one package at several versions; or (no FILE= on the line) the locked dependencies a document is assembled from do, as when two lock formats are layered by hand. Often legitimate: a project whose requirements differ by marker (a Python version, a platform) is locked at one version per marker, in uv.lock as in pylock.toml, and Pitloom evaluates no marker; or two of its extras conflict. In uv.lock only the versions the project's own references state count, whatever their markers, not one that only a dependency group's own reference states. Two spellings of one version (1.0 and 1.0.0) are one version and say nothing. | 0.25.0 |
+| [`lock-entry-conflict`](#lock-entry-conflict) | WARNING | One lock file states one package at several versions; or (no FILE= on the line) the locked dependencies a document is assembled from do, as when two lock formats are layered by hand. Often legitimate: a project whose requirements differ by marker (a Python version, a platform) is locked at one version per marker, in uv.lock as in pylock.toml, and Pitloom evaluates no marker; or two of its extras conflict, or an extra needs another version than the project. In uv.lock only the versions the project's own references state count, whatever their markers, not one that only a dependency group's own reference states. Two spellings of one version (1.0 and 1.0.0) are one version and say nothing. | 0.25.0 |
 | [`lock-entry-malformed`](#lock-entry-malformed) | WARNING | One entry of a lock file, one dependency reference in it or one line of requirements.txt has the wrong shape (no name, no version, a key of the wrong type, a hash that is not a SHA-256, a marker that does not parse, a line that is not PEP 508), or names what the lock does not hold (a package missing from its table, at all or at the version referenced, an extra the package does not have). Most often a stale or hand-edited lock. | 0.25.0 |
 | [`lock-entry-unsupported`](#lock-entry-unsupported) | WARNING | A well-formed lock entry or requirements.txt line has no exact registry version to record: a VCS, path, URL or editable source, a range, or a pip option (other than --hash). A requirements.txt is read as a lock only when every line is one exact pin. | 0.26.0 |
 | [`lock-file-conflict`](#lock-file-conflict) | WARNING | Two lock files hold the project's resolved dependencies: a poetry.lock read with pyproject.toml, and a lock earlier in the fixed order (pylock.toml, uv.lock, poetry.lock, pdm.lock, Pipfile.lock, then a requirements.txt that pins every line) found after it. Two locks where the first one tried applies say nothing. | 0.25.0 |
@@ -36,10 +36,11 @@ values pages.
   two lock formats are layered by hand. Often legitimate: a project whose
   requirements differ by marker (a Python version, a platform) is locked at one
   version per marker, in uv.lock as in pylock.toml, and Pitloom evaluates no
-  marker; or two of its extras conflict. In uv.lock only the versions the
-  project's own references state count, whatever their markers, not one that
-  only a dependency group's own reference states. Two spellings of one version
-  (1.0 and 1.0.0) are one version and say nothing.
+  marker; or two of its extras conflict, or an extra needs another version than
+  the project. In uv.lock only the versions the project's own references state
+  count, whatever their markers, not one that only a dependency group's own
+  reference states. Two spellings of one version (1.0 and 1.0.0) are one version
+  and say nothing.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Said by loom project, loom generate on a project directory,
   loom enrich --project-dir, the library's generate_project_sbom and

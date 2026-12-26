@@ -29,6 +29,11 @@ review of the lock-file messages.
 - [ ] In `uv.lock`, a package of the project whose references carry a marker for
   a conflicting dependency group (`extra == 'group-4-demo-dev'`) has the
   group's version as a conflict candidate: markers are not evaluated (S).
+- [ ] In `poetry.lock` and `pdm.lock`, a package from git or a URL for the
+  runtime and from a registry for an extra gets a pin and an
+  `entry-unsupported` outcome (S).
+- [ ] A `uv.lock` reference naming a version that is not in the table is said as
+  "skipped" though another reference pins the package (S).
 - [ ] A version that `uv.lock` holds from two indexes gets no hash from the
   lock, though the project's references name only one of the entries (S).
 - [ ] A `requirements.txt` line `${NAME}==1`, which pip expands, is called

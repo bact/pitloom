@@ -134,12 +134,14 @@ def test_only_the_versions_referenced_are_candidates(
     assert lines == [_dropped("idna", *versions)]
 
 
+@pytest.mark.parametrize("gated", [False, True], ids=["runtime", "extras"])
 def test_a_reference_that_picks_no_version_means_each(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, gated: bool
 ) -> None:
     """Not written by uv: the reference states no version of several."""
-    lock = _lock([_ref("idna")], _OLD, _NEW)
-    _metadata, origin, lines = _read(tmp_path, caplog, lock)
+    more = f"[package.optional-dependencies]\nx = [{_ref('idna')}]\n"
+    lock = _lock([] if gated else [_ref("idna")], _OLD, _NEW, more=more * gated)
+    _metadata, origin, lines = _read(tmp_path, caplog, lock, 'idna; extra == "x"')
     assert origin.several_versions == (SeveralVersions("idna", ("2.10", "3.22")),)
     assert lines == [_dropped("idna", "2.10", "3.22")]
 
@@ -167,15 +169,43 @@ def test_one_version_from_two_indexes_is_pinned_with_no_hash(
     assert (origin.unsupported, origin.several_versions, lines) == ((), (), [])
 
 
+@pytest.mark.parametrize("gated", [False, True], ids=["runtime", "extras"])
 def test_one_version_from_an_index_and_a_repository_is_unsupported(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, gated: bool
 ) -> None:
     refs = [_ref("idna", "3.4"), _ref("idna", "3.4", _GIT)]
-    lock = _lock(refs, _pkg("idna", "3.4"), _pkg("idna", "3.4", _GIT))
-    metadata, origin, lines = _read(tmp_path, caplog, lock)
+    extras = "".join(
+        f"{name} = [{ref}]\n" for name, ref in zip("xy", refs, strict=True)
+    )
+    lock = _lock(
+        [] if gated else refs,
+        _pkg("idna", "3.4"),
+        _pkg("idna", "3.4", _GIT),
+        more=f"[package.optional-dependencies]\n{extras}" if gated else "",
+    )
+    declared = 'idna; extra == "x"' if gated else "idna"
+    metadata, origin, lines = _read(tmp_path, caplog, lock, declared)
     assert metadata.locked_dependencies == []
     assert origin.unsupported == ("idna",)
     assert [line.partition(":")[0] for line in lines] == ["lock-entry-unsupported"]
+
+
+def test_a_reference_whose_source_no_entry_has(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Hand-edited: the version alone picks the entry."""
+    lock = _lock([_ref("idna", "3.22", _TEST)], _OLD, _NEW)
+    metadata, _origin, lines = _read(tmp_path, caplog, lock)
+    assert (metadata.locked_dependencies, lines) == (["idna==3.22"], [])
+
+
+def test_extras_requested_under_the_older_key(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    req = _pkg("req", "1") + f"[package.optional-dependencies]\nx = [{_ref('a')}]\n"
+    lock = _lock([_ref("req", more=', extras = ["x"]')], req, _pkg("a", "1"))
+    metadata, _origin, lines = _read(tmp_path, caplog, lock)
+    assert (metadata.locked_dependencies, lines) == (["req==1", "a==1"], [])
 
 
 def test_an_extra_spelt_twice_in_an_entry(

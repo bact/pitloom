@@ -145,11 +145,13 @@ for its extras, is left out of the lock's versions, with a `WARNING:` (`lock-ent
 `package`, no candidate is `selected`, and the `rule` is `no-rule`. A
 `requirements.txt` with such a package is not used at all, so it has no
 record. Two versions that differ only in a credential, which the SBOM masks,
-are one; a package left with one version has no record. In `uv.lock` the
-candidates are the versions the project's own references state, directly or
-through another package, whatever their markers: one that only a dependency group's own
-reference states is none. One version from two indexes is pinned, with no hash
-from the lock.
+are one; a package left with one version has no record. The versions for the
+project's dependencies and for its extras count together: a project and its
+extra never hold two versions in one environment, so two mean the lock forks by
+marker. In `uv.lock` the candidates are the versions the project's own
+references state, directly or through another package, whatever their markers:
+one that only a dependency group's own reference states is none. One version
+from two indexes is pinned, with no hash from the lock.
 
 ## A package's hash
 

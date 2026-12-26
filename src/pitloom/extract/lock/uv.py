@@ -33,12 +33,10 @@ from typing import Any
 from packaging.utils import canonicalize_name
 
 from pitloom.extract.lock._uv_graph import (
-    Reached,
-    add_reached,
     collect_transitive_dependencies,
-    entries_for_reference,
     find_root_package,
     pinned_dep_for_entries,
+    reach_entries,
     resolved_entries,
     scan_packages,
 )
@@ -123,7 +121,9 @@ def extract_uv_lock_dependencies(
     *expected_name* disambiguates a workspace lock's local entries (see
     :func:`~pitloom.extract.lock._uv_graph.find_root_package`); omitted, it
     is read from ``pyproject.toml``. ``None`` means no usable lock or root
-    entry; ``[]`` is a real lock whose root has no runtime dependencies.
+    entry; ``[]`` is a real lock whose root has no runtime dependencies. A
+    package that the project's extras reach at another version is a fork: a
+    ``WARNING:`` and no pin.
     *said*: the memo of the run (the cascade's), so a line is said once
     between this walk and :func:`extract_uv_lock_extra_pins`; omitted, one
     per call.
@@ -144,7 +144,9 @@ def extract_uv_lock_dependencies(
         )
         return None
 
-    return collect_transitive_dependencies(root_dependencies, by_name, said)
+    return collect_transitive_dependencies(
+        root_dependencies, by_name, reach_entries(root, by_name), said
+    )
 
 
 def extract_uv_lock_extra_pins(
@@ -158,8 +160,9 @@ def extract_uv_lock_extra_pins(
     to the PEP 503 names in *wanted*; no transitive walk.
 
     A table or an extra of the wrong type is left out with a ``WARNING:``. A
-    reference resolves as in the runtime walk: a package these references
-    name at several versions, or a non-registry one, is skipped with its
+    reference resolves as in the runtime walk: a package that the project's
+    references, runtime and extras alike, name at several versions, or a
+    non-registry one, is skipped with its
     ``WARNING:``, said once between this pass and the runtime walk when both
     share *said*.
     """
@@ -171,13 +174,9 @@ def extract_uv_lock_extra_pins(
         project_dir, expected_name, warn_entries=False
     ) or ({}, {})
     said = set() if said is None else said
-    refs = list(_wanted_refs(root, wanted))
-    reached: Reached = {}
-    for ref in refs:
-        for entry in entries_for_reference(ref, by_name):
-            add_reached(reached, entry)
+    reached = reach_entries(root, by_name)
     pins: dict[str, str | None] = {}
-    for ref in refs:
+    for ref in _wanted_refs(root, wanted):
         name = canonicalize_name(ref["name"])
         if resolved_entries(ref, by_name, reached, said) and name not in pins:
             pins[name] = pinned_dep_for_entries(reached[name], said)

@@ -307,8 +307,9 @@ LOCK_ENTRY_CONFLICT: Final = Message(
     "legitimate: a project whose requirements differ by marker (a Python "
     "version, a platform) is locked at one version per marker, in uv.lock as "
     "in pylock.toml, and Pitloom evaluates no marker; or two of its extras "
-    "conflict. In uv.lock only the versions the project's own references state "
-    "count, whatever their markers, not one that only a dependency group's "
+    "conflict, or an extra needs another version than the project. "
+    "In uv.lock only the versions the project's own references state count, "
+    "whatever their markers, not one that only a dependency group's "
     "own reference states. Two spellings of one "
     "version (1.0 and 1.0.0) are one version and say nothing.",
     did=f"Said by {LOCK_SURFACES}. Recorded no pin for the package (the line "

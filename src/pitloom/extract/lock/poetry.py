@@ -27,7 +27,11 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from pitloom.extract.lock._extra_pins import packages_named, requirement_names
+from pitloom.extract.lock._extra_pins import (
+    extra_pairs,
+    packages_named,
+    requirement_names,
+)
 from pitloom.extract.lock.common import (
     default_group_included,
     has_required_top_level_table,
@@ -98,6 +102,11 @@ def extract_poetry_lock_dependencies(
     ]
 
     pairs = [(pkg["name"], pkg["version"]) for pkg in main_group_packages]
+    pairs += extra_pairs(
+        packages,
+        pairs,
+        lambda raw: raw.get("optional") is True and _is_main_group(raw, said),
+    )
     return resolve_pinned_dependencies(pairs, _LOCK_NAME, said=said)
 
 

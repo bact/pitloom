@@ -46,7 +46,7 @@ from typing import Any
 
 from packaging.utils import canonicalize_name
 
-from pitloom.extract.lock._extra_pins import packages_named
+from pitloom.extract.lock._extra_pins import extra_pairs, packages_named
 from pitloom.extract.lock.common import (
     default_group_included,
     find_first_present_key,
@@ -147,6 +147,8 @@ def extract_pdm_lock_dependencies(
     ]
 
     pairs = [(pkg["name"], pkg["version"]) for pkg in default_group_packages]
+    extras = _declared_extras(project_dir)
+    pairs += extra_pairs(packages, pairs, lambda raw: _in_groups(raw, extras))
     return resolve_pinned_dependencies(pairs, _LOCK_NAME, said=said)
 
 

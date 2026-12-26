@@ -297,8 +297,8 @@ def test_what_only_an_extra_needs_is_recorded(
 def test_a_pdm_package_of_the_runtime_and_an_extra_is_said_once(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """The extra's set of versions differs from the runtime one: the runtime
-    closure's is the one said and recorded."""
+    """The extra's set of versions differs from the runtime one: one line and
+    one record, of both."""
     groups = ('["default", "x"]', '["default", "x"]', '["x"]')
     entries = [
         _TWICE.format("b", str(number), f"groups = {group}")
@@ -308,7 +308,7 @@ def test_a_pdm_package_of_the_runtime_and_an_extra_is_said_once(
     metadata, lines = _said(tmp_path, caplog, "pdm.lock", lock, _PROJECT)
     origin = metadata.locked_dependencies_origin
     assert origin is not None
-    assert origin.several_versions == (SeveralVersions("b", ("1", "2")),)
+    assert origin.several_versions == (SeveralVersions("b", ("1", "2", "3")),)
     assert len(lines) == 1
 
 

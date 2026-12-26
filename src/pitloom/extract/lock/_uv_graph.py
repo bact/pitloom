@@ -186,11 +186,16 @@ def _one_version(tables: list[dict[str, Any]]) -> bool:
 
 
 def reach_entries(
-    refs: Iterable[object], by_name: dict[str, list[dict[str, Any]]]
+    root: dict[str, Any], by_name: dict[str, list[dict[str, Any]]]
 ) -> Reached:
-    """The entries of each package (by its PEP 503 name) that *refs* and,
-    in turn, the dependencies and requested extras of those entries name, in
-    the order met, silently."""
+    """The entries of each package (by its PEP 503 name) that the project's
+    entry *root* names in its ``dependencies`` and its own extras and, in
+    turn, the dependencies and requested extras of those entries, in the
+    order met, silently. The two count together: a base and its extra never
+    hold two versions in one environment, so two mean a fork."""
+    optional = root.get("optional-dependencies")
+    extras = sorted(optional) if isinstance(optional, dict) else []
+    refs = [ref for extra in (None, *extras) for ref in _stated_refs(root, extra)]
     reached: Reached = {}
     seen: set[tuple[int, str | None]] = set()
     queue: deque[object] = deque(refs)
@@ -202,15 +207,10 @@ def reach_entries(
                     continue
                 seen.add((id(entry), extra))
                 queue.extend(_stated_refs(entry, extra))
-            add_reached(reached, entry)
+            known = reached.setdefault(canonicalize_name(entry["name"]), [])
+            if not any(entry is other for other in known):
+                known.append(entry)
     return reached
-
-
-def add_reached(reached: Reached, entry: dict[str, Any]) -> None:
-    """Add *entry* to *reached*, once."""
-    entries = reached.setdefault(canonicalize_name(entry["name"]), [])
-    if not any(entry is known for known in entries):
-        entries.append(entry)
 
 
 def _requested_extras(dep_ref: Any) -> list[str]:
@@ -287,13 +287,14 @@ def resolved_entries(
 def collect_transitive_dependencies(
     root_dependencies: list[object],
     by_name: dict[str, list[dict[str, Any]]],
+    reached: Reached,
     said: Said | None = None,
 ) -> list[str]:
     """Every package reachable from the root's ``dependencies``, as exact
     pins (breadth-first).
 
     A reference that does not resolve (:func:`resolved_entries`) is skipped
-    and not walked into.
+    and not walked into. *reached*: :func:`reach_entries` of the project.
     """
     # The installed set is the closure of the graph, not its first layer;
     # canonical names guard against diamonds and cycles.
@@ -302,7 +303,6 @@ def collect_transitive_dependencies(
     visited_extras: set[tuple[int, str]] = set()
     if said is None:
         said = set()
-    reached = reach_entries(root_dependencies, by_name)
     queue: deque[object] = deque(root_dependencies)
     while queue:
         dep_ref = queue.popleft()
