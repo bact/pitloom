@@ -195,6 +195,19 @@ entries come first; fixed entries stay in the last section for history.
   options (`assemble/_generators_pypi.py:300`). `generate_wheel_sbom("")`
   does give `input-not-found`.*
 
+- [ ] **Damaged installed metadata that is still read short, unsaid (S).**
+  Found in the third review of #933, each the same or milder on `main` before it:
+  a byte that is not UTF-8, or a 300-character name, in the `SOURCES.txt` of an
+  `.egg-info` gives no files on Python 3.13; a line without a colon, or
+  `\r\r\n`, ends the headers and those after it are lost.
+- [ ] **`loom env` can say one damaged name twice (V).** When the headers have
+  a `\n\r` line before the name, or the name ends in a capital sigma, and it
+  also holds a control character: Pitloom's key then differs from pipdeptree's.
+- [ ] **A NUL in a version is stated by `wheel`, `sdist` and `project` (V).**
+  `Version: 1.0\0` is `1.0\0` in their SBOM; `loom env` states none, with a
+  `WARNING:`. Fix: read a NUL in a name or version as U+FFFD is.
+  *Found 2026-12-25, third review of #933.*
+
 ### Leads to verify
 
 Seen in past sessions, not reproduced on current `main`:

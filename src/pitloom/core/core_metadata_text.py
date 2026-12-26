@@ -1,0 +1,286 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Core Metadata (``METADATA``, ``PKG-INFO``) as text, whatever its bytes.
+
+The format is UTF-8, but old builds wrote Latin-1. The readers whose values
+an SBOM states decode through here, so one stray byte costs a character and
+not the file, and each says so through :func:`say_core_metadata`.
+
+See also: :mod:`pitloom.messages.text` (the lines) and
+:mod:`pitloom.extract.env_left_out` (packages ``pipdeptree`` passes over).
+"""
+
+from __future__ import annotations
+
+import csv
+import email.message
+import email.parser
+import logging
+import os
+import re
+from collections.abc import Iterable
+from importlib.metadata import Distribution, PackagePath
+from typing import Any, Final, NamedTuple
+
+from pitloom.core._models_wheel_types import is_dist_info_path
+from pitloom.core.internal_error import reraise_internal
+from pitloom.core.wheel_dist_info import MEMBER_READ_ERRORS
+from pitloom.messages.text import (
+    warn_identity_replaced,
+    warn_metadata_no_headers,
+    warn_metadata_not_utf8,
+)
+
+__all__ = [
+    "REPLACEMENT",
+    "CoreMetadataText",
+    "decode_core_metadata",
+    "distribution_metadata_text",
+    "installed_files",
+    "say_core_metadata",
+]
+
+#: What bytes that are not UTF-8 are read as.
+REPLACEMENT: Final = "\ufffd"
+#: A byte-order mark some editors put first; no header's name holds it.
+_BOM: Final = "\ufeff"
+#: A line as the email parser splits them: not at a form feed or U+2028.
+_LINE: Final = re.compile(r"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+")
+#: The path, hash and size of a ``RECORD``; more, for a path with a comma that
+#: is not in quotes.
+_COLUMNS: Final = 3
+#: What listing the files of a distribution raises for a damaged ``RECORD``.
+_FILES_ERRORS: Final[tuple[type[Exception], ...]] = (
+    OSError,
+    TypeError,
+    ValueError,
+    csv.Error,
+    *MEMBER_READ_ERRORS,
+)
+#: How the email parser tells a line of the headers from any other.
+_HEADER: Final = re.compile(r"From |[!-9;-~]*:|[ \t]")
+#: A line that may be one whose name did not decode.
+_MAYBE_HEADER: Final = re.compile(r"[^\s:]*:")
+#: The headers that say which release it is: no name and no version holds
+#: :data:`REPLACEMENT`, so one that does states neither.
+_IDENTITY: Final = ("name", "version")
+
+
+class CoreMetadataText(NamedTuple):
+    """Core Metadata as text, and what there is to say of it."""
+
+    text: str
+    #: A header an SBOM can hold (any but ``Description``; the body is the
+    #: description too) has a :data:`REPLACEMENT`.
+    replaced: bool = False
+    #: Those of ``name`` and ``version`` left out of the text for one, so
+    #: that it states none.
+    unstated: tuple[str, ...] = ()
+    #: There is text, and no header can be read in it.
+    no_headers: bool = False
+
+
+def decode_core_metadata(raw: bytes) -> CoreMetadataText:
+    """*raw* as text without a byte-order mark, what is not UTF-8 read as
+    :data:`REPLACEMENT`, and a ``Name`` or ``Version`` that holds one left
+    out."""
+    try:
+        return _judged(raw.decode("utf-8"), decoded=True)
+    except UnicodeDecodeError:
+        return _judged(raw.decode("utf-8", errors="replace"), decoded=False)
+
+
+def _judged(text: str, *, decoded: bool) -> CoreMetadataText:
+    """What there is to say of *text*. When all of it *decoded*, a
+    :data:`REPLACEMENT` is of the file: an earlier tool put it there. The
+    first header of a name is the one that states it, as for the parser."""
+    bare = text.removeprefix(_BOM)
+    fields, rest = _split(bare)
+    first = {_name(field): field for field in reversed(fields)}
+    dropped = [name for name in _IDENTITY if REPLACEMENT in first.get(name, "")]
+    kept = [
+        field
+        for field in fields
+        if (name := _name(field)) not in _IDENTITY
+        or not (name in dropped or REPLACEMENT in field)
+    ]
+    if rest.startswith("\n") and kept and kept[-1].endswith("\r"):
+        rest = "\n" + rest  # still an empty line, no end of the header before
+    return CoreMetadataText(
+        "".join(kept) + rest,
+        replaced=not decoded and (len(kept) < len(fields) or _touched(kept, rest)),
+        unstated=tuple(dropped),
+        no_headers=bool(text) and not _headers(bare).keys(),
+    )
+
+
+def _headers(text: str) -> email.message.Message:
+    return email.parser.HeaderParser().parsestr(text)
+
+
+def _name(field: str) -> str:
+    return field.partition(":")[0].lower()
+
+
+def _split(text: str) -> tuple[list[str], str]:
+    """The headers of *text*, each with the lines it is folded over, and the
+    rest, as the email parser has them: a line of white space continues the
+    header before it, and an empty line or one that is no header ends them."""
+    fields: list[list[str]] = []
+    rest = ""
+    for line in _LINE.finditer(text):
+        if not _HEADER.match(line[0]):
+            rest = text[line.start() :]
+            break
+        if fields and line[0][0] in " \t":
+            fields[-1].append(line[0])
+        else:
+            fields.append([line[0]])
+    return ["".join(lines) for lines in fields], rest
+
+
+def _touched(fields: list[str], rest: str) -> bool:
+    """Whether one of *fields* an SBOM can hold has a :data:`REPLACEMENT`, or
+    a header whose own name has one ended them, at the start of *rest*."""
+    lost = _MAYBE_HEADER.match(rest)
+    return bool(lost and REPLACEMENT in lost[0]) or any(
+        REPLACEMENT in value
+        for name, value in _headers("".join(fields)).items()
+        if name.lower() != "description"
+    )
+
+
+def say_core_metadata(
+    log: logging.Logger,
+    read: CoreMetadataText,
+    *,
+    file: str | None = None,
+    package: str | None = None,
+) -> None:
+    """The one ``WARNING:`` on *log* of what is wrong with *read*, if
+    anything: the Core Metadata *file*, or that of the installed *package*."""
+    if read.no_headers:
+        warn_metadata_no_headers(log, file=file, package=package)
+    elif read.replaced:
+        warn_metadata_not_utf8(log, file=file, package=package, unstated=read.unstated)
+    elif read.unstated:
+        warn_identity_replaced(log, read.unstated, file=file, package=package)
+
+
+def _read(dist: Distribution, name: str) -> CoreMetadataText:
+    """:func:`decode_core_metadata` of the file *name* of *dist*, no text
+    when it is not there or cannot be opened. A member of a ZIP archive on
+    ``sys.path`` that is damaged has no header that can be read."""
+    try:
+        return _judged(dist.read_text(name) or "", decoded=True)
+    except UnicodeDecodeError as exc:
+        # The whole file: read_text() decodes it in one piece.
+        return decode_core_metadata(bytes(exc.object))
+    except MEMBER_READ_ERRORS as exc:
+        reraise_internal(exc)
+        return CoreMetadataText("", no_headers=True)
+
+
+def distribution_metadata_text(dist: Distribution) -> CoreMetadataText:
+    """The Core Metadata of the installed *dist*, as
+    :func:`decode_core_metadata` gives it: its raw ``METADATA``, else
+    ``PKG-INFO``, else an old single-file ``.egg-info``; no text for none."""
+    for name in ("METADATA", "PKG-INFO", ""):
+        read = _read(dist, name)
+        if read != CoreMetadataText(""):
+            return read
+    return CoreMetadataText("")
+
+
+def _rows(text: str) -> tuple[list[list[str]], bool]:
+    """The rows of the ``RECORD`` *text*, the path of one :mod:`csv` cannot
+    read as it is written, and whether one under a ``.dist-info`` is lost: a
+    quote that is never closed takes the rows after it in, up to the field
+    limit of :mod:`csv` or the end, and its own path is not known."""
+    lines = text.splitlines()
+    reader = csv.reader(lines, strict=True)
+    rows: list[list[str]] = []
+    lost = False
+    while True:
+        start = reader.line_num
+        try:
+            rows.append(next(reader))
+        except StopIteration:
+            return rows, lost
+        except csv.Error:
+            rows.append([lines[start].partition(",")[0]])
+            own = 0 if lines[start].startswith('"') else 1
+            taken = lines[start + own : reader.line_num]
+            lost = lost or any(".dist-info" in line for line in taken)
+
+
+def _names_dist_info(paths: Iterable[object]) -> bool:
+    return any(is_dist_info_path(str(path)) for path in paths)
+
+
+def _record(dist: Distribution) -> str | None:
+    """The text of the ``RECORD`` of *dist*; ``None`` for a damaged member of
+    a ZIP archive."""
+    try:
+        return dist.read_text("RECORD") or ""
+    except UnicodeDecodeError as exc:
+        return bytes(exc.object).decode("utf-8", errors="replace")
+    except MEMBER_READ_ERRORS as exc:
+        reraise_internal(exc)
+        return None
+
+
+def _is_there(located: Any) -> bool:
+    """Whether the file *located* is there: :meth:`pathlib.Path.exists` raises
+    for a name too long on some versions; a file of a ZIP archive on
+    ``sys.path`` (:class:`zipfile.Path`) is no path of the system."""
+    if isinstance(located, (str, os.PathLike)):
+        return os.path.exists(located)
+    return bool(located.exists())
+
+
+def _files_by_row(dist: Distribution) -> tuple[list[PackagePath], bool]:
+    """:func:`installed_files`, each row of the ``RECORD`` on its own."""
+    record = _record(dist)
+    if record is None:
+        return [], True
+    rows, partial = _rows(record)
+    found = []
+    unread = []
+    for row in filter(None, rows):
+        path = PackagePath(row[0])
+        path.dist = dist
+        if _is_there(path.locate()):
+            found.append(path)
+        elif REPLACEMENT in row[0]:
+            unread.append(path)
+        if len(row) > _COLUMNS:  # where its path ends is not known
+            unread.append(path)
+    if _names_dist_info(unread) or (unread and not _names_dist_info(found)):
+        partial = True
+    return found, partial
+
+
+def installed_files(dist: Distribution) -> tuple[list[PackagePath], bool]:
+    """The files *dist* lists that are there
+    (:attr:`importlib.metadata.Distribution.files`, ``[]`` for none), and
+    whether its ``RECORD`` could not be read in full, so that one under its
+    ``.dist-info`` may be missing. A byte that is not UTF-8, a blank line, a
+    size that is no number, a path longer than a file may have or one over the
+    field limit of :mod:`csv` ends that property in an error; here the other
+    files are still listed. A quote never closed gives it one long path."""
+    try:
+        found = list(dist.files or ())
+    except _FILES_ERRORS as exc:
+        reraise_internal(exc)
+        found, partial = _files_by_row(dist)
+        if partial:
+            return found, True
+    record = _record(dist) or ""
+    if '"' in record and _rows(record)[1]:
+        return found, True
+    # A RECORD lists its own .dist-info: one in UTF-16 decodes, with NULs.
+    return found, not _names_dist_info(found) and "\0" in record

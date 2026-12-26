@@ -245,7 +245,7 @@ def test_a_link_that_a_distribution_lists_is_not_a_file_of_it(
     dist = SimpleNamespace(
         files=[PurePosixPath(INFO, name) for name in names],
         locate_file=lambda entry: site / entry,
-        metadata={"Name": "loomdep"},
+        read_text=lambda name: (site / INFO / name).read_text(encoding="utf-8"),
     )
     found = dist_license_files(dist, names)
     assert [str(one) for one in found] == [f"{INFO}/{name}" for name in names[1:]]

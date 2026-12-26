@@ -193,12 +193,12 @@ CASES = [
         "line",
     ),
     _header_case(
-        "read_header_block",
+        "_header_lines",
         lambda env: _header_block(env, _MANY, MAX_METADATA_BYTES=48),
         "bytes",
     ),
     _header_case(
-        "read_header_block",
+        "_header_lines",
         lambda env: _header_block(env, _MANY, MAX_METADATA_HEADERS=3),
         "headers",
     ),
