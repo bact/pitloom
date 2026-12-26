@@ -60,15 +60,15 @@ lists its open entries first, ranked as described under
 | - | -: | -: | -: | -: | -: | -: | -: | -: |
 | [AI model readers and metadata](known-bugs/ai-models-readers-and-metadata.md) | - | - | - | 32 | 9 | - | 41 | - |
 | [AI model readers and metadata, fixed](known-bugs/ai-models-readers-and-metadata-fixed.md) | - | - | - | - | - | - | - | 28 |
-| [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 4 | 3 | 10 | - | 17 | 21 |
-| [ID registry and identity](known-bugs/id-registry-and-identity.md) | - | 1 | - | - | 27 | 1 | 29 | 18 |
-| [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 2 | 30 | - | 32 | 20 |
+| [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 3 | 12 | - | 18 | 24 |
+| [ID registry and identity](known-bugs/id-registry-and-identity.md) | - | 2 | - | - | 27 | 1 | 30 | 18 |
+| [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 3 | 30 | - | 33 | 20 |
 | [Remote sources, Git LFS and datasets](known-bugs/remote-sources-lfs-and-datasets.md) | - | - | - | - | 26 | - | 26 | 12 |
 | [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 9 | 28 | - | 41 | 19 |
 | [Merging SBOMs](known-bugs/fragment-merges.md) | - | - | - | - | 7 | - | 7 | - |
-| [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 23 | 2 | 31 | 9 |
+| [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 26 | 2 | 34 | 9 |
 | [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 10 | - | 12 | 12 |
-| **Total** | **-** | **1** | **8** | **54** | **170** | **3** | **236** | **139** |
+| **Total** | **-** | **2** | **7** | **55** | **175** | **3** | **242** | **142** |
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.

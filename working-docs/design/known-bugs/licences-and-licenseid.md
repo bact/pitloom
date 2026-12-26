@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -173,6 +173,18 @@ entries come first; fixed entries stay in the last section for history.
   read as its expression, as a source file's own tag is
   (`build_file_declared_license`). The same before #569.
   *Found 2026-11-28, review of #569.*
+- [ ] **A hard link in a tar whose target name is there twice reads the last
+  copy (low).** Not the one before the link, as an unpacker does.
+  *Found 2026-12-26, review of the licence file work.*
+- [ ] **A `LICENSE` that links to `PKG-INFO` or `pyproject.toml` has no line
+  that says so (low).** *Found 2026-12-26, as above.*
+- [ ] **A list given as `license_name=` raises `TypeError` (low).** A library
+  caller's error, with no message of Pitloom's.
+  *Found 2026-12-26, as above.*
+- [ ] **A caller's licence over a `license` table (S).** Set over
+  `license = {file = ...}` or `{text = ...}`, it is declared while the file's
+  own licence is concluded; the SBOM has both.
+  *Found 2026-12-26, as above.*
 
 ## Fixed
 
