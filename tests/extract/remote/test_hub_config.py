@@ -16,11 +16,13 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import create_autospec
 
 import pytest
 
+from pitloom.extract.remote import _hub_config
 from pitloom.extract.remote._hub_config import load_hub_config
 from pitloom.extract.remote._hub_files import HUB_JSON_CAP, FileKind, HubFiles
 from pitloom.extract.remote._hub_outcomes import FileOutcomes
@@ -80,11 +82,10 @@ def test_load_hub_config_without_revision_says_nothing_itself(
     [
         (None, None),
         (b"{not json", _NOT_JSON),
-        (b"[" * 100_000, f"{_NOT_JSON}arrays and objects nested too deeply"),
         (b"[" + b"9" * 5000 + b"]", f"{_NOT_JSON}an integer of too many digits"),
         (b"[1, 2]", "not a JSON object for the model config"),
     ],
-    ids=["absent", "not-json", "too-deep", "too-long", "not-an-object"],
+    ids=["absent", "not-json", "too-long", "not-an-object"],
 )
 def test_load_hub_config_without_an_object_returns_none(
     tmp_path: Path,
@@ -105,6 +106,23 @@ def test_load_hub_config_without_an_object_returns_none(
     assert len(lines) == (said is not None)
     if said is not None:
         assert lines[0].startswith(f"FILE=org/model/config.json: {said}")
+
+
+def test_a_config_too_deep_for_the_parser_is_said_in_our_words(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """How deep the parser goes varies by interpreter and stack size."""
+
+    def deep(_raw: bytes) -> None:
+        raise RecursionError("maximum recursion depth exceeded")
+
+    monkeypatch.setattr(_hub_config, "json", SimpleNamespace(loads=deep))
+    path = tmp_path / "config.json"
+    path.write_bytes(b"{}")
+    assert load_hub_config(_hub(path), "org/model", "config.json", "1") is None
+    (record,) = caplog.records
+    said = f"{_NOT_JSON}arrays and objects nested too deeply"
+    assert record.getMessage().startswith(f"FILE=org/model/config.json: {said}")
 
 
 def test_a_config_file_the_system_refuses_is_said(
