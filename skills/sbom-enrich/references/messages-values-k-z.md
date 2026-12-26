@@ -57,6 +57,7 @@ prefix uses.
 | `<other>` | the option given before, which the one named first cannot be given with, as argparse names it (`--pretty`) |
 | `<other-digest>` | the SHA-256 the other element of that name states, in hex, on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character |
 | `<other-id>` | the spdxId of an element another input gives the same id as the one named before it, a URL's credentials masked; in quotes, escaped, when it holds a control character |
+| `'<other-path>'` | the path of a second licence file, in quotes |
 | `<outcome>` | what Pitloom kept, and what it did not read or record |
 | `<output>` | the last line the program run (the build or pipdeptree) printed that is not blank, each control character a space, a URL credential or a known token masked, cut to 200 characters (then `...`); escaped when it holds a character a terminal would act on; `(no output)` when it printed none |
 | `<package>` | a package as the lock file or the declaration names it (a valid distribution name), a URL's credentials masked, cut to 500 characters (`...` after it when cut); escaped when it holds a control character |
@@ -101,6 +102,6 @@ prefix uses.
 | `<version>` | a release version as the URL, PyPI or a lock file gives it; in quotes, escaped, when it holds a control character |
 | `<wheel-value>` | the value the wheel's METADATA states, exactly as stated (a value not text as sorted ASCII JSON), never collapsed, in quotes: masked whole (a URL's credentials, a secret-named parameter), cut to 120 characters with `...` before the closing quote, backslashes doubled, white space other than a plain space and control characters escaped; when the two sides would look alike (equal up to the cut, or either not ASCII), each also shows `(from character N: '<rest>')`, N counting characters of the masked value and the rest an ASCII literal. Raw text is compared, so a difference PEP 503 or PEP 440 ignores in the first characters can hide one past the cut |
 | `<when>` | the case the option has no effect in, or cannot be used in (`without --allow-build`, `for a remote repository (...)`, `when embedding multiple wheels`) |
-| `<why>` | why a redirect or an HF_ENDPOINT was refused, a file skipped, a release yanked (`no reason given` when PyPI gives none), or a Git URL could not be checked for a redirect (`HTTP 404`, `no answer in time`, an exception's class name); on one line, in quotes, escaped, when it holds a control character |
+| `<why>` | why a redirect or an HF_ENDPOINT was refused, a file skipped, a release yanked (`no reason given` when PyPI gives none), or a Git URL could not be checked for a redirect (`HTTP 404`, `no answer in time`, an exception's class name), or what is wrong with the metadata of an installed package (`not UTF-8`); on one line, in quotes, escaped, when it holds a control character |
 | `<skipped>` | how many wheels were skipped |
 | `<subcommand>` | the `loom` command that failed (`generate`, `fragment validate`) |

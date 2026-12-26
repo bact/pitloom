@@ -14,12 +14,36 @@
   run: wheel demo-1.0-py3-none-any.whl
   on: [cli, library]
   lines:
-    - {any_code: true, level: WARNING}
+    - {code: text-malformed/not-utf8, level: WARNING, has: [METADATA]}
   counts: {files: 1, packages: 1}
   package: {version: "1.0", declared: [], concluded: [], licence_from: [], hashed: true}
   packages: {demo: {version: "1.0"}}
-  unsettled:
-    - No page says what a METADATA that is not UTF-8 gives. The rule that a wrong input is never passed over in silence asks for a line.
+
+- id: wheel-name-not-utf8
+  problem: The Name in the METADATA of a wheel is not UTF-8.
+  docs: [message-codes-text.md#text-malformednot-utf8]
+  input:
+    wheels:
+      - {file: demo-1.0-py3-none-any.whl, metadata_hex: "4d657461646174612d56657273696f6e3a20322e340a4e616d653a2064656de90a56657273696f6e3a20312e300a"}
+  run: wheel demo-1.0-py3-none-any.whl
+  on: [cli, library]
+  lines:
+    - {code: text-malformed/not-utf8, level: WARNING, has: [METADATA, name taken as not stated]}
+  counts: {files: 1, packages: 1}
+  package: {version: "1.0", declared: [], concluded: [], licence_from: [], hashed: true}
+
+- id: wheel-metadata-no-header
+  problem: The METADATA of a wheel holds text and no header.
+  docs: [message-codes-text.md#text-malformedno-headers]
+  input:
+    wheels:
+      - {file: demo-1.0-py3-none-any.whl, metadata_hex: "6e6f2068656164657220686572650a"}
+  run: wheel demo-1.0-py3-none-any.whl
+  on: [cli, library]
+  lines:
+    - {code: text-malformed/no-headers, level: WARNING, has: [METADATA, no header can be read]}
+  counts: {files: 1, packages: 1}
+  package: {version: null, declared: [], concluded: [], licence_from: [], hashed: true}
 
 - id: wheel-no-metadata
   problem: A wheel holds no .dist-info directory.

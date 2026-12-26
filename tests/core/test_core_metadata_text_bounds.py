@@ -1,0 +1,80 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Core Metadata and a ``RECORD`` made to be slow or too long to read.
+
+See also: ``test_core_metadata_text.py`` (what is read and said).
+"""
+
+from __future__ import annotations
+
+import sys
+import time
+from importlib.metadata import distribution
+from pathlib import Path
+
+import pytest
+
+from pitloom.core.core_metadata_text import decode_core_metadata, installed_files
+
+pytestmark = pytest.mark.platform
+
+HEAD = b"Metadata-Version: 2.1\nName: loomdep\nVersion: 1.0\n"
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [HEAD + b"\xff" * 200_000, HEAD + b"Summary: s\n" + b" x\n" * 1_500_000],
+    ids=["undecodable", "folded"],
+)
+def test_reading_takes_time_in_step_with_the_size(raw: bytes) -> None:
+    """In the square of it, minutes."""
+    start = time.monotonic()
+    assert decode_core_metadata(raw).text
+    assert time.monotonic() - start < 30
+
+
+OWN = "loomdep-1.0.dist-info/METADATA,,"
+
+
+@pytest.mark.parametrize(
+    ("record", "partial"),
+    [
+        (f"{'a' * 300},,\n{OWN}\n".encode(), False),
+        (f"{'a' * 140_000},,\n{OWN}\n".encode(), False),
+        (f"a.py,,\n\n{OWN}\n".encode(), False),
+        (f"a,b.py,,\n{OWN}\n".encode(), False),
+        (f"a.py,,abc\n{OWN}\n".encode(), False),
+        (f"a.py,,{'9' * 5000}\n{OWN}\n".encode(), False),
+        (f'{OWN}\n"open,,\n{OWN}\n'.encode() + b"f.py,,\n" * 25_000, True),
+        (f'{OWN}\n"open,,\n'.encode() + b"f.py,,\n" * 25_000, False),
+        (f"{OWN}\nloomdep-1.0.dist-info/A, B,,\n".encode(), True),
+        (f"{OWN}\n".encode("utf-16-le"), True),
+        (f"\ufeff{OWN}\n".encode("utf-16-le"), True),
+        (f"caf\xe9.py,,\n{OWN}\n".encode("latin-1"), False),
+        (f"{OWN}\ncaf\xe9.py,,abc\n".encode("latin-1"), False),
+        (b"caf\xe9.py,,\n", True),
+        (f"{OWN}\nloomdep-1.0.dist-info/caf\xe9,,\n".encode("latin-1"), True),
+        (b"a.py,,\n", False),
+    ],
+    ids=(
+        "name field blank comma size digits quote quote-other comma-own utf-16 "
+        "utf-16-bom latin latin-size only-latin latin-own no-own"
+    ).split(),
+)
+def test_a_record_that_is_damaged_does_not_end_the_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, record: bytes, partial: bool
+) -> None:
+    """The files of its good rows are read; *partial* when one under the
+    ``.dist-info`` may not be. Each used to end the run, or was silent."""
+    info = tmp_path / "loomdep-1.0.dist-info"
+    info.mkdir()
+    (info / "METADATA").write_bytes(HEAD)
+    (info / "RECORD").write_bytes(record)
+    monkeypatch.setattr(sys, "path", [str(tmp_path)])
+    found, said = installed_files(distribution("loomdep"))
+    assert said is partial
+    listed = [str(one) for one in found if str(one) != "a.py"]
+    assert listed == ([OWN[:-2]] if OWN.encode() in record else [])

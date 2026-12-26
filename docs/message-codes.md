@@ -76,11 +76,11 @@ the table of prefixes.
   `config-unsafe/build-code`, `datetime-unpinned`, `source-date-epoch-invalid`
 - [Project metadata](message-codes-metadata.md): `dynamic-field-needs-build`,
   `dynamic-field-unusable`, `installed-metadata-ambiguous`,
-  `installed-metadata-unusable`, `metadata-conflict`, `metadata-invalid`,
-  `metadata-invalid/kept`, `metadata-malformed`, `metadata-no-effect`,
-  `metadata-no-effect/empty`, `metadata-no-effect/no-license-named`,
-  `metadata-no-effect/placeholder`, `project-name-missing`,
-  `project-version-missing`
+  `installed-metadata-unusable`, `installed-metadata-unusable/package`,
+  `metadata-conflict`, `metadata-invalid`, `metadata-invalid/kept`,
+  `metadata-malformed`, `metadata-no-effect`, `metadata-no-effect/empty`,
+  `metadata-no-effect/no-license-named`, `metadata-no-effect/placeholder`,
+  `project-name-missing`, `project-version-missing`
 - [Authors](message-codes-authors.md): `author-ambiguous`, `author-invalid`,
   `project-unreadable`
 - [File discovery](message-codes-file-discovery.md): `file-discovery-conflict`,
@@ -99,15 +99,16 @@ the table of prefixes.
   `over-cap/size-number-limit`
 - [Text and documents](message-codes-text.md): `card-malformed`,
   `json-malformed`, `json-malformed/bom`, `text-malformed`,
-  `text-malformed/registry`, `text-unsafe`
+  `text-malformed/no-headers`, `text-malformed/not-utf8`,
+  `text-malformed/record`, `text-malformed/registry`, `text-unsafe`
 - [Lock files](message-codes-lock-files.md): `lock-entry-conflict`,
   `lock-entry-malformed`, `lock-entry-unsupported`, `lock-file-conflict`,
   `lock-file-malformed`, `lock-file-unusable`, `lock-file-wrong-format`
 - [Dependencies](message-codes-dependencies.md): `dependency-name-ambiguous`,
   `dependency-pin-conflict`, `dependency-pin-conflict/marker`,
   `dependency-pin-conflict/placeholder`, `environment-unreadable`,
-  `extra-gate-ambiguous`, `extra-gate-unusable`, `requirement-invalid`,
-  `requirement-unusable`
+  `environment-unreadable/package`, `extra-gate-ambiguous`,
+  `extra-gate-unusable`, `requirement-invalid`, `requirement-unusable`
 - [PyPI](message-codes-pypi.md): `digest-invalid`, `file-ambiguous`,
   `pypi-response-invalid`, `pypi-url-invalid`, `pypi-url-unusable`,
   `release-file-not-found`, `release-file-not-found/compatible-wheel`,
@@ -145,9 +146,10 @@ the table of prefixes.
   `license-ambiguous/custom-text`, `license-ambiguous/family`,
   `license-ambiguous/near-miss`, `license-ambiguous/notice`,
   `license-ambiguous/several-texts`, `license-ambiguous/tie`,
-  `license-conflict`, `license-conflict/license-file`, `license-db-missing`,
-  `license-db-unusable`, `license-lfs-pointer`, `license-record-invalid`,
-  `license-relationship-invalid`
+  `license-db-missing`, `license-db-unusable`, `license-lfs-pointer`,
+  `license-record-invalid`, `license-relationship-invalid`
+- [Licence conflicts](message-codes-licence-conflicts.md): `license-conflict`,
+  `license-conflict/license-file`
 - [Licence expressions](message-codes-licence-expressions.md):
   `license-expression-invalid`, `license-expression-invalid/resolved`,
   `license-expression-malformed`

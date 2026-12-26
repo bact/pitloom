@@ -342,14 +342,14 @@ def test_find_installed_metadata_candidate_malformed_binary_rejected(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Case 12: invalid UTF-8/binary PKG-INFO never raises; Name can't be
-    recovered, so it's rejected as a mismatch with one WARNING."""
+    recovered, so it's rejected with one WARNING that says so."""
     with caplog.at_level(logging.WARNING):
         result = find_installed_metadata_candidate(
             _FIXTURES / "installed-metadata-malformed",
             "sampleproject-installed-malformed",
         )
     assert result is None
-    assert "not the project's; ignored" in caplog.text
+    assert "its name cannot be read; ignored" in caplog.text
 
 
 def test_find_installed_metadata_candidate_missing_marker_dir(

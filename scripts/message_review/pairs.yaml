@@ -13,7 +13,7 @@ reasons:
   download-network-failed: {class: fault, codes: [download-network-failed]}
   download-timeout: {class: limit, codes: [download-timeout]}
   entry-unsupported: {class: unable, codes: [lock-entry-unsupported]}
-  file-unreadable: {class: fault, codes: [file-unreadable, model-unreadable]}
+  file-unreadable: {class: fault, codes: [file-unreadable, model-unreadable, installed-metadata-unusable/package]}
   format-unsupported: {class: unable, codes: [model-unreadable]}
   lfs-pointer: {class: reference, codes: [license-lfs-pointer]}
   names-no-license: {class: inconclusive, codes: []}
@@ -25,12 +25,12 @@ reasons:
   over-hub-timeout: {class: limit, codes: [download-timeout]}
   over-license-file-limit: {class: limit, codes: [over-cap]}
   over-model-extract-size: {class: limit, codes: [over-cap/model-extract-size]}
-  over-reader-field-limit: {class: limit, codes: [over-cap/reader-field-limit]}
+  over-reader-field-limit: {class: limit, codes: [over-cap/reader-field-limit, installed-metadata-unusable/package]}
   over-reader-model-limit: {class: limit, codes: [over-cap/reader-model-limit]}
   partial-notice: {class: inconclusive, codes: [license-ambiguous/notice]}
   reader-not-run: {class: policy, codes: [reader-unsafe, reader-unsafe/remote]}
   several-texts: {class: inconclusive, codes: [license-ambiguous/several-texts]}
-  source-malformed: {class: fault, codes: [model-unreadable, json-malformed, hub-response-invalid]}
+  source-malformed: {class: fault, codes: [model-unreadable, json-malformed, hub-response-invalid, installed-metadata-unusable/package]}
   tie-unbroken: {class: inconclusive, codes: [license-ambiguous/tie]}
   tool-incompatible: {class: unable, codes: [library-unusable]}
   tool-missing: {class: unable, codes: [library-missing, license-db-missing]}
@@ -45,6 +45,7 @@ always_outcome:
   - model-unreadable
   - no-reader
   - lock-entry-unsupported
+  - installed-metadata-unusable/package
 
 # Codes whose line, in a run that writes an SBOM, has a conflict record.
 always_conflict:

@@ -47,6 +47,7 @@ from pitloom.core.model_usage import ModelUsage, UsageAccess
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from pitloom.extract.env import Environment
 from tests._assembling import build as build_doc
 from tests._assembling import build_deployed, build_model
 from tests._enrichment import card_field
@@ -250,7 +251,7 @@ def _env_cli(tmp: Path, mp: pytest.MonkeyPatch) -> dict[str, Any]:
     metadata = ProjectMetadata(name="deployed-environment", version="0")
     mp.setattr(
         "pitloom.assemble._generators_env.read_environment",
-        lambda: (metadata, _TREE),
+        lambda: Environment(metadata, _TREE, ""),
     )
     out = tmp / "env.spdx3.json"
     run_cli(["env", "--offline", "-o", str(out)], mp)

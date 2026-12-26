@@ -321,8 +321,8 @@ and this project adheres to
   names one; none concluded, `[license-ambiguous/custom-text]` ([#910])
 - The text of the file `license.file` names is declared beside any licence file, and
   the file has its line whatever its name, in an sdist too ([#910])
-- A licence file that is a Git LFS pointer is said, `[license-lfs-pointer]`
-  ([#910])
+- A licence file that is a Git LFS pointer is said, `[license-lfs-pointer]`: a
+  `WARNING:` for the project's own, else an `INFO:` ([#910], [#939])
 - `LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files, not
   only `LICENSE`, `COPYING` with `.txt`, `.rst`, `.md`; at most 32 per package.
   One of another licence (`FONT-LICENSE.txt`) leaves none concluded ([#910])
@@ -343,6 +343,15 @@ and this project adheres to
   an expression, by its place as written, not in the whole value ([#935])
 - `dependsOn`, `hasOptionalDependency` and `hasInput` are always
   `LifecycleScopedRelationship`; a merge joins one of an older SBOM ([#936])
+- `[license-ambiguous/several-texts]` is a `WARNING:` when the project or model
+  has no concluded licence ([#939])
+- `[license-conflict]` names the expression and the classifiers when these name
+  another licence; the build hook also says it when the two agree ([#939])
+- Two licence files that differ from each other and not from the metadata: one
+  `WARNING:` per package, `[license-conflict/license-file]`; none for the
+  LGPL's `COPYING.LESSER` beside `COPYING` ([#939])
+- No `[license-expression-invalid/resolved]` line for the licence that a `License ::`
+  classifier names ([#939])
 
 ### Fixed
 
@@ -485,6 +494,15 @@ and this project adheres to
 - A merge keeps what the later of two packages of one id `contains` ([#931])
 - A merge keeps two versions of a package under one id apart when their digests
   differ, whatever a third SBOM lists ([#931])
+- One byte that is not UTF-8 in an installed dependency's `METADATA` or `RECORD`
+  no longer ends the run; `METADATA`, also a wheel's or an sdist's, is read with
+  U+FFFD and a `WARNING:` ([#933])
+- A damaged row in an installed dependency's `RECORD` no longer ends the run; one
+  that hides a licence file gives a `WARNING:`, `[text-malformed/record]` ([#933])
+- Core Metadata behind a UTF-8 byte-order mark is read; text without any header
+  gives a `WARNING:`, `[text-malformed/no-headers]` ([#933])
+- `loom env` says which installed package pipdeptree passed over, and records it;
+  a package with no version has none, no longer an empty one ([#933])
 - A validation that got a sign-in or proxy page for an SPDX file says "not
   checked" (`validation-network-failed/replaced`), never valid or invalid ([#934])
 - `loom fragment validate` codes a file it cannot read (`file-unreadable`) or that
@@ -495,6 +513,13 @@ and this project adheres to
   no longer `not-combined` ([#935])
 - A merge keeps apart two dependencies, base models or licences that share one
   id but not their ends, or two relationship types; they became one ([#936])
+- A licence file that is a link to nothing has a `[file-unreadable]`
+  `WARNING:` and a source outcome, in a project, an sdist, a wheel or a
+  dependency ([#939])
+- A `LICENSE` of a `.zip` sdist that is a symbolic link is read as the member it
+  leads to; the name of its target is no longer declared ([#939])
+- A dependency imported from a ZIP archive that holds a licence file no longer
+  stops the SBOM; the file has a `[file-unreadable]` `WARNING:` ([#939])
 - A mistyped path such as `weights/x.gguf` is refused when the Hugging Face Hub
   gives no usable answer, no longer written as a Hub model of that name ([#000])
 - HTTP 401 and 403 are `[access-denied]` (`<route>.access-denied` in the library),
@@ -631,10 +656,12 @@ and this project adheres to
 [#930]: https://github.com/bact/pitloom/pull/930
 [#931]: https://github.com/bact/pitloom/pull/931
 [#932]: https://github.com/bact/pitloom/pull/932
+[#933]: https://github.com/bact/pitloom/pull/933
 [#934]: https://github.com/bact/pitloom/pull/934
 [#935]: https://github.com/bact/pitloom/pull/935
 [#936]: https://github.com/bact/pitloom/pull/936
 [#937]: https://github.com/bact/pitloom/pull/937
+[#939]: https://github.com/bact/pitloom/pull/939
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

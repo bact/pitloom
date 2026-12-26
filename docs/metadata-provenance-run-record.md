@@ -76,8 +76,10 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   `max-model-extract-bytes`; `model_reader` is `all` or `safe-only` (a wheel
   or Git route without `--trust-model-files`); `size_number_limit` is `fixed`
   (2^53-1, not a setting a user can change). `reader_field_limit` and
-  `reader_model_limit` are `fixed` too: each stands for the model readers'
-  built-in limits on one field or part of a model file, and on a whole
+  `reader_model_limit` are `fixed` too: they stand for the readers'
+  built-in limits, the first on one field or part of a file (a model file, or
+  the metadata headers of an [installed
+  package](metadata-provenance-dependencies.md)), the second on a whole
   model file ([the caps](ai-model-scan-limits-caps.md)); a
   [source outcome](metadata-provenance-source-outcomes.md) that gives one
   as its reason names the limit reached in its `Note`. So is

@@ -225,6 +225,8 @@ def metadata_conflict(
 def _side(licence: StatedLicence, main: RootRead) -> ConflictSide | None:
     """*licence* as one side of the record, *main* as it is declared."""
     if licence.source == main.source:
-        return ConflictSide(*main.licence)
+        return ConflictSide(main.licence.value, main.licence.entry)
     read = read_alone(licence, beside_stated=True)
-    return None if read is None else ConflictSide(*read.licence)
+    return (
+        None if read is None else ConflictSide(read.licence.value, read.licence.entry)
+    )
