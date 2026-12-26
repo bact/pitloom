@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -164,7 +164,7 @@ were read from the code and not run.
 | Method words | `resolved_lockfile` (five lock formats), `pinned_requirements` (`requirements.txt`); both have a row in the legacy mapping (kinds `lock-file`, `pin-file`) |
 | What a lock gives | name, exact version, one SHA-256 per package |
 | What is read from no lock | other hash algorithms, index or source address, markers, extras, groups, the lock's own graph edges |
-| Hashes in `verifiedUsing` | 5 of 5 for each lock format, none with an entry; `requirements.txt` gives none (a line with `--hash` makes the whole file refused) |
+| Hashes in `verifiedUsing` | 5 of 5 for each lock format, none with an entry; `requirements.txt` gives none (a line with `--hash` made the whole file refused; its pin is read since 2026-12-26, its hash not recorded) |
 | Direct and transitive | the same relationship (`dependsOn`, scope runtime, from the project); they differ only in their entries |
 | Entry of a direct dependency | source `pyproject.toml` with its location, the range as a free-text note, a note `Version resolved: Project lock file` |
 | Entry of a transitive dependency | source the lock file, a note `name==pin`, no `version` entry |

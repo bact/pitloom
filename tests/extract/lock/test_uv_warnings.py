@@ -252,7 +252,7 @@ _C_ENTRY = '[[package]]\nname = "c"\nversion = "1"\n'
             '{name = "c", version = "1"}',
             _C_ENTRY,
             "lock-entry-unsupported",
-            ("PACKAGE=c", "version per marker"),
+            ("PACKAGE=c", "a version of its own"),
         ),
         (
             '{name = "c", extra = 5}',

@@ -236,26 +236,6 @@ def test_dangling_continuation_at_end_of_file_still_joined() -> None:
         assert result == ["requests==2.31.0"]
 
 
-def test_hash_annotated_continuation_still_disqualifies_whole_file(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    """Joining a continuation doesn't make ``--hash=...`` tokens valid
-    PEP 508 syntax -- a pip-compile ``--generate-hashes`` file stays
-    unsupported, failing on the ``--hash`` token, not the raw backslash."""
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp_path = Path(tmp)
-        _write_requirements(
-            tmp_path,
-            "requests==2.31.0 \\\n    --hash=sha256:aaaa\n",
-        )
-
-        with caplog.at_level(logging.WARNING):
-            result = extract_pinned_requirements_dependencies(tmp_path)
-
-        assert result is None
-        said(caplog, "lock-entry-malformed", "LINE=1", "not a PEP 508 requirement")
-
-
 def test_unpinned_bare_name_disqualifies_whole_file(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -404,7 +384,7 @@ def test_malformed_url_with_credentials_redacts_credentials_in_log(
 
         assert result is None
         assert "secret_pass" not in caplog.text
-        said(caplog, "lock-entry-malformed", "LINE=1", "not a PEP 508 requirement")
+        said(caplog, "lock-entry-unsupported", "LINE=1", "a URL or path")
 
 
 def test_arbitrary_equality_operator_preserved_in_requirements(tmp_path: Path) -> None:
@@ -413,13 +393,12 @@ def test_arbitrary_equality_operator_preserved_in_requirements(tmp_path: Path) -
     assert result == ["custom-pkg===2021.01.01-legacy"]
 
 
-def test_bare_url_and_legacy_vcs_syntax_disqualify_as_malformed(
+def test_bare_url_and_legacy_vcs_syntax_is_unsupported(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A bare URL (no ``name @`` prefix) or legacy ``git+...#egg=name``
-    syntax isn't valid PEP 508 -- ``packaging.requirements.Requirement``
-    itself rejects both, which this extractor treats the same as any
-    other malformed line: disqualifying, not silently skipped."""
+    syntax is what pip accepts and no pin: disqualifying, and not called
+    malformed."""
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
         _write_requirements(
@@ -431,7 +410,7 @@ def test_bare_url_and_legacy_vcs_syntax_disqualify_as_malformed(
             result = extract_pinned_requirements_dependencies(tmp_path)
 
         assert result is None
-        said(caplog, "lock-entry-malformed", "LINE=2", "not a PEP 508 requirement")
+        said(caplog, "lock-entry-unsupported", "LINE=2", "a URL or path")
 
 
 def test_malformed_requirement_line_disqualifies_whole_file(

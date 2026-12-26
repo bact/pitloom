@@ -53,7 +53,9 @@ from pitloom.messages.lock_files import (
     FORMAT_MARKER_LINE,
     KEY_TEXT_LINE,
     MARKER_LINE,
+    TOP_GROUPS_ITEMS_LINE,
     TOP_GROUPS_LINE,
+    TOP_KEY_BLANK_LINE,
     TOP_KEY_MISSING_LINE,
     TOP_KEY_TEXT_LINE,
     VERSION_MAJOR_LINE,
@@ -107,6 +109,27 @@ def _parse_lock_version(lock_version: str) -> tuple[int, int] | None:
     return int(parts[0]), int(parts[1])
 
 
+def _names_its_creator(lock_path: Path, data: dict[str, Any]) -> bool:
+    """Whether *data* has the ``created-by`` PEP 751 requires, a text that is
+    not blank; ``False`` after a ``WARNING:``."""
+    created_by = data.get("created-by")
+    if isinstance(created_by, str):
+        if created_by.strip():
+            return True
+        say_lock_file(log, TOP_KEY_BLANK_LINE, file=lock_path, lock_key="created-by")
+    elif created_by is None:
+        say_lock_file(log, TOP_KEY_MISSING_LINE, file=lock_path, lock_key="created-by")
+    else:
+        say_lock_file(
+            log,
+            TOP_KEY_TEXT_LINE,
+            file=lock_path,
+            lock_key="created-by",
+            value_type=created_by,
+        )
+    return False
+
+
 def _extract_validated_packages(
     lock_path: Path, data: dict[str, Any]
 ) -> list[object] | None:
@@ -152,20 +175,7 @@ def _extract_validated_packages(
             lock_value=raw_lock_version,
         )
 
-    created_by = data.get("created-by")
-    if not isinstance(created_by, str) or not created_by.strip():
-        if "created-by" in data:
-            say_lock_file(
-                log,
-                TOP_KEY_TEXT_LINE,
-                file=lock_path,
-                lock_key="created-by",
-                value_type=created_by,
-            )
-        else:
-            say_lock_file(
-                log, TOP_KEY_MISSING_LINE, file=lock_path, lock_key="created-by"
-            )
+    if not _names_its_creator(lock_path, data):
         return None
 
     if "packages" not in data:
@@ -231,15 +241,18 @@ def _default_group_environment(
     key is treated as ``[]`` (no default group at all) with a
     ``WARNING:``, rather than silently keeping every group active."""
     default_groups = data.get("default-groups", [])
-    if not isinstance(default_groups, list) or not all(
-        isinstance(g, str) for g in default_groups
-    ):
+    if not isinstance(default_groups, list):
         say_lock_file(
             log,
             TOP_GROUPS_LINE,
             file=lock_path,
             lock_key="default-groups",
             value_type=default_groups,
+        )
+        default_groups = []
+    elif not all(isinstance(group, str) for group in default_groups):
+        say_lock_file(
+            log, TOP_GROUPS_ITEMS_LINE, file=lock_path, lock_key="default-groups"
         )
         default_groups = []
     return {
@@ -326,13 +339,15 @@ def _group_marker_excludes(
         return judged is False
     except (InvalidMarker, TypeError, ValueError) as exc:
         reraise_internal(exc)
+        # The parser's message goes on with the marker and a caret line: its
+        # first line says what is wrong.
         say_lock_entry(
             log,
             MARKER_LINE,
             file=_LOCK_NAME,
             package=name,
             lock_value=marker_str,
-            failure=exc,
+            failure=ValueError(str(exc).split("\n", 1)[0]),
         )
         return False
 

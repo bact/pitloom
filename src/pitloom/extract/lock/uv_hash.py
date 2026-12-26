@@ -101,4 +101,5 @@ def extract_uv_lock_hashes(
             for place, pkg in index.get((name, version_key(ver)), [])
             for candidate in _artifact_hash_candidates(pkg, ("package", place))
         ),
+        "uv.lock",
     )

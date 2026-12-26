@@ -24,6 +24,14 @@ LOCK = (
     "WARNING: PACKAGE=six: lock and declared exact pin disagree; kept the declared "
     "'1.0', dropped the locked '2.0' [dependency-pin-conflict]"
 )
+SKIPPED = (
+    "WARNING: FILE=uv.lock PACKAGE=six: source is 'git', not a registry version; "
+    "skipped [lock-entry-unsupported]"
+)
+REFUSED = (
+    "WARNING: FILE=requirements.txt LINE=1: a URL or path, not a pin; no pins read "
+    "from it [lock-entry-unsupported]"
+)
 NO_PROJECT = "'.': no Python project (pyproject.toml, setup.cfg or setup.py)"
 FAILED = f"ERROR: loom project: {NO_PROJECT} [project-not-found]"
 
@@ -195,6 +203,16 @@ UNREAD = (
             {"stderr": UNREAD},
             {"lines": [_line("no-reader", "INFO")]},
             {"rule-line-no-outcome:no-reader"},
+        ),
+        (
+            {"stderr": f"{SKIPPED}\n{REFUSED}"},
+            {"lines": [_line("lock-entry-unsupported", times=2)]},
+            {"rule-line-no-outcome:lock-entry-unsupported"},
+        ),
+        (
+            {"stderr": REFUSED},
+            {"lines": [_line("lock-entry-unsupported")]},
+            set(),
         ),
         ({"sbom": _sbom(FILE)}, {"counts": {"packages": 1}}, {"count:files"}),
         ({"sbom": _sbom(FILE)}, {"counts": {"packages": 1, "files": 1}}, set()),

@@ -162,27 +162,17 @@ def resolved_package_for_dependency(
     said: Said | None = None,
 ) -> dict[str, Any] | None:
     """The one ``[[package]]`` entry a dependency reference resolves to, else
-    ``None`` after a ``WARNING:``: malformed, carrying an inline
-    (marker-conditional) ``version``, not in the table, or present at
-    several versions. Markers are never evaluated. *said*: the memo of the
+    ``None`` after a ``WARNING:``: malformed, present at several versions
+    (one per marker: the reference then states one of them), stating a
+    version the table does not hold several of, or not in the table.
+    Markers are never evaluated. *said*: the memo of the
     walk, so a package missing from the table or at several versions is said
     once however many references name it."""
     name = dep_ref.get("name")
     if not is_usable_name(name):
         warn_missing_name(_LOCK_NAME, "dependencies", name)
         return None
-    if "version" in dep_ref:
-        # An inline version means a different version per marker.
-        note_unsupported_entry(name)
-        say_lock_entry(
-            log, REFERENCE_VERSION_LINE, file=_LOCK_NAME, package=name, said=said
-        )
-        return None
-
     candidates = by_name.get(canonicalize_name(name), [])
-    if not candidates:
-        say_lock_entry(log, NOT_IN_TABLE_LINE, file=_LOCK_NAME, package=name, said=said)
-        return None
     if len(candidates) > 1:
         versions = [c.get("version") for c in candidates]
         first_version = versions[0]
@@ -202,6 +192,16 @@ def resolved_package_for_dependency(
             return None
         # All candidates agree (PEP 440): duplicates collapse, as in the
         # sibling formats.
+    if "version" in dep_ref:
+        # Not the shape uv writes: it states a version for one of several.
+        note_unsupported_entry(name)
+        say_lock_entry(
+            log, REFERENCE_VERSION_LINE, file=_LOCK_NAME, package=name, said=said
+        )
+        return None
+    if not candidates:
+        say_lock_entry(log, NOT_IN_TABLE_LINE, file=_LOCK_NAME, package=name, said=said)
+        return None
 
     return candidates[0]
 

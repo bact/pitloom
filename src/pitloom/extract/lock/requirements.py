@@ -34,7 +34,15 @@ name) repeats with two versions that don't compare equal under PEP 440
 (see :func:`pitloom.extract.lock.common.is_same_version`, e.g.
 ``"1.0"``/``"1.0.0"`` don't conflict but ``"1.0"``/``"1.0.1"`` do); a
 repeat with the same PEP 440 version is silently collapsed to one
-entry. Its provenance ``Method`` tag is ``"pinned_requirements"``,
+entry.
+
+**The hashes a pin carries are read past, not recorded.** ``pip-compile
+--generate-hashes`` and ``uv pip compile --generate-hashes`` write one
+``--hash=sha256:...`` for each file of the release and no file name, so no
+hash can be tied to one file of it. Any other option on a requirement
+(``--config-settings``) disqualifies the file.
+
+Its provenance ``Method`` tag is ``"pinned_requirements"``,
 distinct from every other source's ``"resolved_lockfile"``, so a
 reader of the generated SBOM can tell the two kinds of evidence apart.
 
@@ -70,6 +78,7 @@ from pitloom.messages.lock_files import (
     OPTION_LINE,
     RANGE_LINE,
     REQUIREMENT_LINE,
+    URL_LINE,
     say_lock_entry,
 )
 
@@ -93,6 +102,17 @@ _COMMENT_LINE_RE = re.compile(r"\s*#")
 #: pinned list, so its presence disqualifies the whole file rather than
 #: being silently skipped.
 _OPTION_LINE_PREFIX = "-"
+
+#: Where a requirement's own options start: the first ``-`` after white
+#: space, but not inside a marker's quoted text (skipped whole).
+_OPTIONS_START_RE = re.compile(r"""'[^']*'|"[^"]*"|\s(-)""")
+
+#: The start of a URL or a path: a dot, or a slash or backslash before any
+#: white space, version operator or marker.
+_URL_OR_PATH_RE = re.compile(r"\.|[^\s=<>!~;]*[/\\]")
+
+#: The one per-requirement option read past.
+_HASH_OPTION = "--hash"
 
 
 def extract_pinned_requirements_dependencies(project_dir: Path) -> list[str] | None:
@@ -145,10 +165,6 @@ def _join_continuation_lines(raw_text: str) -> list[tuple[int, str]]:
     comment line (``#`` first on the line) never continues, but ends an
     open continuation. Unlike pip, trailing white space after the ``\\``
     is ignored (pip does not continue such a line).
-
-    Doesn't make a ``pip-compile --generate-hashes``-style file usable:
-    a ``--hash=...`` token on a joined line is not PEP 508 and disqualifies
-    the whole file like any other malformed line.
     """
     logical_lines: list[tuple[int, str]] = []
     buffer: list[str] = []
@@ -189,18 +205,17 @@ def _pinned_name_version_for_line(
             lock_value=option,
         )
         return None
+    text, options = _split_options(line)
     try:
-        requirement = parse_requirement(line)
+        requirement = parse_requirement(text)
     except InvalidRequirement as exc:
-        # The message quotes the source line and a caret line: its first
-        # line says what is wrong (the helper masks a URL's credentials).
-        say_lock_entry(
-            log,
-            REQUIREMENT_LINE,
-            file=lock_path,
-            line_number=lineno,
-            why=str(exc).split("\n", 1)[0],
-        )
+        if _is_url_or_path(text):
+            # Never the URL: it can carry a credential.
+            say_lock_entry(log, URL_LINE, file=lock_path, line_number=lineno)
+        else:
+            # The message quotes the source line and a caret line: its first
+            # line says what is wrong (the helper masks a URL's credentials).
+            _say_not_pep508(lock_path, lineno, str(exc).split("\n", 1)[0])
         return None
     if requirement.url is not None:
         # Never the URL: it can carry a credential.
@@ -222,5 +237,53 @@ def _pinned_name_version_for_line(
             package=requirement.name,
         )
         return None
+    if not _only_hash_options(lock_path, lineno, options):
+        return None
     op, version = pinned
     return requirement.name, op, version
+
+
+def _split_options(line: str) -> tuple[str, str]:
+    """*line* as ``(requirement, its options)``, as pip splits them: at the
+    first ``-`` after white space (``a==1 --hash=sha256:...``)."""
+    for match in _OPTIONS_START_RE.finditer(line):
+        if match.group(1) is not None:
+            return line[: match.start()], line[match.start(1) :]
+    return line, ""
+
+
+def _is_url_or_path(text: str) -> bool:
+    """Whether *text*, no PEP 508 requirement, is one pip takes as a URL or a
+    path (``git+https://...``, ``./x.whl``, ``C:\\x.whl``, ``.``)."""
+    return _URL_OR_PATH_RE.match(text) is not None
+
+
+def _say_not_pep508(lock_path: Path, lineno: int, why: str) -> None:
+    """The ``WARNING:`` for a line that is no requirement, and *why*."""
+    say_lock_entry(log, REQUIREMENT_LINE, file=lock_path, line_number=lineno, why=why)
+
+
+def _only_hash_options(lock_path: Path, lineno: int, options: str) -> bool:
+    """Whether *options*, a pinned requirement's, are ``--hash`` only (as
+    ``--hash=x`` or ``--hash x``); ``False`` after the ``WARNING:`` naming
+    the first that is not. A hash's own value is not checked: none is
+    recorded."""
+    tokens = iter(options.split())
+    for token in tokens:
+        option, equals, value = token.partition("=")
+        if option == _HASH_OPTION:
+            if value if equals else next(tokens, ""):
+                continue
+            _say_not_pep508(lock_path, lineno, f"its {_HASH_OPTION} has no value")
+        elif token.startswith(_OPTION_LINE_PREFIX):
+            say_lock_entry(
+                log,
+                OPTION_LINE,
+                file=lock_path,
+                line_number=lineno,
+                lock_value=option,
+            )
+        else:
+            _say_not_pep508(lock_path, lineno, "text after its options")
+        return False
+    return True

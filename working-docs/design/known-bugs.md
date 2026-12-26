@@ -66,9 +66,10 @@ lists its open entries first, ranked as described under
 | [Remote sources, Git LFS and datasets](known-bugs/remote-sources-lfs-and-datasets.md) | - | - | - | - | 26 | - | 26 | 12 |
 | [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 8 | 28 | - | 40 | 18 |
 | [Merging SBOMs](known-bugs/fragment-merges.md) | - | - | - | - | 7 | - | 7 | - |
+| [Lock and pin files](known-bugs/lock-files.md) | - | - | - | - | 6 | - | 6 | - |
 | [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 22 | 2 | 30 | 9 |
 | [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 10 | - | 12 | 12 |
-| **Total** | **-** | **1** | **8** | **53** | **169** | **3** | **234** | **138** |
+| **Total** | **-** | **1** | **8** | **53** | **175** | **3** | **240** | **138** |
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.
@@ -101,6 +102,7 @@ Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.
   model-usage scan.
 - [Merging SBOMs](known-bugs/fragment-merges.md): Two elements of one id in
   `loom merge` or a build with fragments.
+- [Lock and pin files](known-bugs/lock-files.md): odd or damaged lock files.
 - [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md): The
   surfaces (CLI, GitHub Action, library, Hatchling hook) and wheel handling:
   options, output paths, signals and platform differences.

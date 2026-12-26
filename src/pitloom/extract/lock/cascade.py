@@ -19,8 +19,9 @@ so a cascade wired only inside ``read_pyproject()`` would never see them.
 ``poetry.lock`` is registered in :data:`_LOCK_SOURCES` with an extractor so
 that Poetry 2.0+ PEP 621 projects (which lack a ``[tool.poetry]`` table) and
 ``setup.py`` projects discover ``poetry.lock`` through this cascade. When
-``_try_read_poetry()`` already applied ``poetry.lock`` during pyproject reading,
-this cascade preserves that result without redundant re-extraction.
+``_try_read_poetry()`` already read ``poetry.lock`` during pyproject reading,
+this cascade preserves its result, or that it is unusable, without reading and
+warning again (:class:`~pitloom.core.lock_origin.PriorLockRead`).
 """
 
 from __future__ import annotations
@@ -86,10 +87,18 @@ def _ignore_expected_name(
 
     Only ``uv.lock``'s extractor needs *expected_name* (to pick the project
     among a workspace lock's local packages, see
-    :func:`pitloom.extract.lock.uv.extract_uv_lock_dependencies`) and
-    *said* (the memo of one cascade run, shared with its extras pass).
+    :func:`pitloom.extract.lock.uv.extract_uv_lock_dependencies`); only a
+    lock with an extras pass needs *said* (:func:`_with_memo`).
     """
     return lambda project_dir, _expected_name, _said: extractor(project_dir)
+
+
+def _with_memo(
+    extractor: Callable[[Path, Said], list[str] | None],
+) -> _LockExtractor:
+    """:func:`_ignore_expected_name` for an extractor that takes *said*, the
+    memo of one cascade run, shared with its extras pass."""
+    return lambda project_dir, _expected_name, said: extractor(project_dir, said)
 
 
 class _LockSource(NamedTuple):
@@ -108,11 +117,11 @@ class _LockSource(NamedTuple):
 
 
 def _ignore_project_name(
-    extractor: Callable[[Path, frozenset[str]], list[str]],
+    extractor: Callable[[Path, frozenset[str], Said], list[str]],
 ) -> ExtraPinExtractor:
     """:func:`_ignore_expected_name`'s counterpart for an extras-pin
     extractor."""
-    return lambda project_dir, _name, wanted, _said: extractor(project_dir, wanted)
+    return lambda project_dir, _name, wanted, said: extractor(project_dir, wanted, said)
 
 
 #: Full priority order (highest first) across every lock/pin source. A
@@ -145,14 +154,14 @@ _LOCK_SOURCES: list[_LockSource] = [
     ),
     _LockSource(
         POETRY_LOCK_SOURCE_NAME,
-        _ignore_expected_name(extract_poetry_lock_dependencies),
+        _with_memo(extract_poetry_lock_dependencies),
         extract_poetry_lock_hashes,
         "resolved_lockfile",
         _ignore_project_name(extract_poetry_lock_extra_pins),
     ),
     _LockSource(
         "pdm.lock",
-        _ignore_expected_name(extract_pdm_lock_dependencies),
+        _with_memo(extract_pdm_lock_dependencies),
         extract_pdm_lock_hashes,
         "resolved_lockfile",
         _ignore_project_name(extract_pdm_lock_extra_pins),
@@ -205,6 +214,16 @@ def _declares_dependencies(
     )
 
 
+def _is_already_read(metadata: ProjectMetadata, project_dir: Path, name: str) -> bool:
+    """Whether the lock source *name* was read before this cascade: with
+    ``pyproject.toml`` (and is unusable, or its result would be the previous
+    one), or as the project's declared dependencies."""
+    prior = metadata.prior_lock_read
+    if prior is not None and prior.source == name:
+        return True
+    return _declares_dependencies(metadata, project_dir, name)
+
+
 def _previous_lock_source(metadata: ProjectMetadata) -> tuple[bool, str | None]:
     """``(has one, its source name)`` of the lock result *metadata* already
     carries: the typed origin a reader recorded, else (a library caller
@@ -253,7 +272,8 @@ def apply_locked_dependencies(metadata: ProjectMetadata, project_dir: Path) -> N
 
     A source the project reads its dependencies from
     (``[tool.setuptools.dynamic]`` naming ``requirements.txt``) is not a
-    lock and is not tried: nothing in it is ignored.
+    lock and is not tried: nothing in it is ignored. Neither is one read
+    before this cascade and found unusable (``prior_lock_read``).
 
     Raises:
         pitloom.core.internal_error.InternalError: *metadata*'s
@@ -262,7 +282,8 @@ def apply_locked_dependencies(metadata: ProjectMetadata, project_dir: Path) -> N
     """
     # One memo per run: the runtime walk and the extras pass of a lock say a
     # line once between them, and a later run on another project says it again.
-    said: Said = set()
+    prior = metadata.prior_lock_read
+    said: Said = set() if prior is None else set(prior.said)
     has_previous, previous_source = _previous_lock_source(metadata)
     previous_rank = next(
         (
@@ -288,7 +309,7 @@ def apply_locked_dependencies(metadata: ProjectMetadata, project_dir: Path) -> N
         _LOCK_SOURCES if previous_rank is None else _LOCK_SOURCES[:previous_rank]
     )
     for source in sources_to_try:
-        if _declares_dependencies(metadata, project_dir, source.name):
+        if _is_already_read(metadata, project_dir, source.name):
             continue
         with unsupported_entries() as skipped, several_versions_entries() as several:
             dependencies = source.extractor(project_dir, metadata.name, said)

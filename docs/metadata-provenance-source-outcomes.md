@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -260,14 +260,14 @@ the rest of the statement and says so once per fragment
 (`WARNING: ... [fragment-invalid/provenance]`).
 
 A lock or pin file whose entries were read while Pitloom does not support
-some of them (a directory, path, VCS or URL source, a version per marker, a
-`Pipfile.lock` version that is no exact pin; each said by `WARNING: ...
+some of them (a directory, path, VCS or URL source, a `Pipfile.lock` version
+that is no exact pin; each said by `WARNING: ...
 [lock-entry-unsupported]`) records one outcome per package on the main
 package, `Outcome: partial`, `Reason: entry-unsupported`, the package in
 `Note` (see [dependencies](metadata-provenance-dependencies.md)):
 
 ```text
-Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unsupported | Reason-Class: unable | Note: click
+Source: pylock.toml | Kind: lock-file | Outcome: partial | Reason: entry-unsupported | Reason-Class: unable | Note: pdfly
 ```
 
 A licence file that was read or refused and gave no licence, and a stated

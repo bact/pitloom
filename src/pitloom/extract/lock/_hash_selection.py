@@ -23,13 +23,14 @@ from collections.abc import Iterable
 
 from pitloom.core.locked_hash import HashCandidate, KeyPath
 
-__all__ = ["select_sha256_hash"]
+__all__ = ["is_sha256", "select_sha256_hash"]
 
 _SHA256_HEX_LEN = 64
 _HEX_DIGITS = frozenset("0123456789abcdefABCDEF")
 
 
-def _is_valid_sha256(digest: object) -> bool:
+def is_sha256(digest: object) -> bool:
+    """Whether *digest* is a SHA-256 in hexadecimal, of either letter case."""
     return (
         isinstance(digest, str)
         and len(digest) == _SHA256_HEX_LEN
@@ -42,10 +43,9 @@ def select_sha256_hash(candidates: Iterable[HashCandidate]) -> HashCandidate | N
 
     Its ``file`` is ``None`` when the source format doesn't associate one
     with its hash (e.g. ``Pipfile.lock``'s bare ``hashes`` list); a
-    malformed (wrong-length or non-hex) digest is treated as absent,
-    not an error -- a bad hash string in a lock file is a data-quality
-    problem in that file, not something this selection step should raise
-    on.
+    malformed (wrong-length or non-hex) digest is no candidate, and not
+    said here: a lock's is said where its package is known
+    (:func:`~pitloom.extract.lock._hash.resolve_locked_hashes`).
 
     A wheel artifact (filename ending ``.whl``) is preferred over any
     other artifact (typically an sdist); ties within a category are
@@ -65,7 +65,7 @@ def select_sha256_hash(candidates: Iterable[HashCandidate]) -> HashCandidate | N
             name if isinstance(name, str) and name else None, digest.lower(), where
         )
         for name, digest, where in candidates
-        if _is_valid_sha256(digest)
+        if is_sha256(digest)
     ]
     return min(valid, key=_preference, default=None)
 

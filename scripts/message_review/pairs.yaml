@@ -36,7 +36,8 @@ reasons:
   tool-missing: {class: unable, codes: [library-missing, license-db-missing]}
   weights-undecoded: {class: unable, codes: []}
 
-# Codes whose line, in a run that writes an SBOM, always has a source outcome.
+# Codes whose line, in a run that writes an SBOM, always has a source outcome,
+# but for a pin file refused whole (`no pins read from it`).
 always_outcome:
   - over-cap/model-extract-size
   - over-cap/reader-field-limit
@@ -81,6 +82,7 @@ claims:
   lock-file: [[declared, originator]]
   manifest: [[declared, originator]]
   package-file: [[declared, originator]]
+  pin-file: [[declared, originator]]
   pointer: [[declared, originator]]
   registry: [[declared, originator], [declared, other-party], [detected, other-party], [inferred, other-party]]
   none: [[inferred, sbom-tool], [measured, sbom-tool]]

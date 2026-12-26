@@ -32,6 +32,8 @@ PAIRS: dict[str, Any] = checked("pairs.yaml", "pairs", read_yaml(HERE / "pairs.y
 _KEPT = re.compile(r"\bkept (?:.*?\s)??(['\"])(.+?)\1(?=,| of |$)")
 #: Kinds of line whose text the scenario names (``_mr_check.py``).
 _NAMED = {"coded", "summary", "detail", "relay"}
+#: Said of a pin file refused whole: nothing of it was read, so no outcome.
+_REFUSED = "; no pins read from it"
 _TRACE = "Traceback (most recent call last)"
 
 
@@ -57,7 +59,8 @@ def _status(run: Run, said: list[Said]) -> Iterator[Difference]:
         yield Difference("rule-error-with-sbom", errors[0].text)
 
 
-def _outcomes(facts: Facts, codes: set[str]) -> Iterator[Difference]:
+def _outcomes(facts: Facts, said: list[Said]) -> Iterator[Difference]:
+    codes = {line.code for line in said if line.code}
     seen: set[str] = set()
     for one in facts.outcomes:
         reason = one.get("Reason", "")
@@ -72,7 +75,8 @@ def _outcomes(facts: Facts, codes: set[str]) -> Iterator[Difference]:
         if known["codes"] and not codes & set(known["codes"]):
             text = f"no line of {', '.join(known['codes'])}"
             yield Difference(f"rule-outcome-silent:{reason}", text)
-    for code in sorted(codes & set(PAIRS["always_outcome"]) - seen):
+    read = {line.code for line in said if line.code and _REFUSED not in line.text}
+    for code in sorted(read & set(PAIRS["always_outcome"]) - seen):
         yield Difference(f"rule-line-no-outcome:{code}", "no source outcome for it")
 
 
@@ -163,7 +167,7 @@ def on_run(
     if facts is not None:
         if not scenario.network and scenario.words[0] not in ("merge", "enrich"):
             found += on_disk(facts, run.disk)
-        found += _outcomes(facts, {line.code for line in said if line.code})
+        found += _outcomes(facts, said)
         found += _conflicts(facts, said)
         found += on_graph(facts, PAIRS["claims"], scenario.words[0] == "merge")
     return found

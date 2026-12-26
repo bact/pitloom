@@ -34,15 +34,20 @@ SKIPPED: Final = "skipped"
 PIN_KEPT: Final = "pin kept"
 
 
-def _entry(text: str) -> Line:
+#: The first release of a line newer than its entry.
+_NEW_LINE: Final = "0.26.0"
+
+
+def _entry(text: str, since: str | None = None) -> Line:
     """A ``WARNING`` line naming the lock file, then *text*."""
-    return Line(level="WARNING", template=f"FILE=%(file)s: {text}")
+    return Line(level="WARNING", template=f"FILE=%(file)s: {text}", since=since)
 
 
-def _package(text: str) -> Line:
+def _package(text: str, since: str | None = None) -> Line:
     """A ``WARNING`` line naming the lock file and the package, then
     *text*."""
-    return Line(level="WARNING", template=f"FILE=%(file)s PACKAGE=%(package)s: {text}")
+    template = f"FILE=%(file)s PACKAGE=%(package)s: {text}"
+    return Line(level="WARNING", template=template, since=since)
 
 
 def _requirement_line(text: str) -> Line:
@@ -61,7 +66,11 @@ REQUIREMENT_LINE: Final = _requirement_line("not a PEP 508 requirement: %(why)s"
 NOT_TABLE_LINE: Final = _entry(
     f"an entry of %(lock_key)s is %(value_type)s, expected a table; {SKIPPED}"
 )
-#: An entry with no name, or one that is not a valid distribution name.
+#: An entry with no name.
+ENTRY_NO_NAME_LINE: Final = _entry(
+    f"an entry of %(lock_key)s has no name; {SKIPPED}", since=_NEW_LINE
+)
+#: An entry whose name is not a valid distribution name.
 NAME_LINE: Final = _entry(
     "an entry of %(lock_key)s has name %(lock_value)s, not a valid package "
     f"name; {SKIPPED}"
@@ -121,6 +130,34 @@ NO_EXTRA_LINE: Final = _package(
     "extra %(extra_name)s requested but not in its %(lock_key)s; extra not "
     f"followed, {PIN_KEPT}"
 )
+#: The project's own ``optional-dependencies`` (``uv.lock``) that is not a
+#: table: no requirement of its extras is pinned.
+OWN_EXTRAS_TABLE_LINE: Final = _package(
+    "%(lock_key)s is %(value_type)s, expected a table; extras not pinned",
+    since=_NEW_LINE,
+)
+#: One of the project's own extras (``uv.lock``) that is not a list.
+OWN_EXTRA_LIST_LINE: Final = _package(
+    "%(lock_key)s of extra %(extra_name)s is %(value_type)s, expected a "
+    "list; extra not pinned",
+    since=_NEW_LINE,
+)
+#: ``poetry.lock``'s top-level ``extras``, which names no project: not a
+#: table.
+EXTRAS_TABLE_LINE: Final = _entry(
+    "%(lock_key)s is %(value_type)s, expected a table; extras not pinned",
+    since=_NEW_LINE,
+)
+#: One extra of ``poetry.lock``'s ``extras`` that is not a list.
+EXTRAS_LIST_LINE: Final = _entry(
+    "%(lock_key)s of extra %(extra_name)s is %(value_type)s, expected a "
+    "list; extra not pinned",
+    since=_NEW_LINE,
+)
+#: A ``sha256`` hash that is not one: 64 hexadecimal digits.
+HASH_LINE: Final = _package(
+    "hash %(lock_value)s is not a SHA-256; hash not recorded", since=_NEW_LINE
+)
 #: A marker that does not parse: the entry is kept, as if it held.
 MARKER_LINE: Final = _package(
     "marker %(lock_value)s does not parse: %(failure)s; kept, its marker read as true"
@@ -132,6 +169,7 @@ LOCK_ENTRY_MALFORMED: Final = Message(
     lines=(
         REQUIREMENT_LINE,
         NOT_TABLE_LINE,
+        ENTRY_NO_NAME_LINE,
         NAME_LINE,
         PACKAGE_NOT_TABLE_LINE,
         VERSION_LINE,
@@ -145,50 +183,62 @@ LOCK_ENTRY_MALFORMED: Final = Message(
         EXTRA_LIST_LINE,
         NOT_IN_TABLE_LINE,
         NO_EXTRA_LINE,
+        OWN_EXTRAS_TABLE_LINE,
+        OWN_EXTRA_LIST_LINE,
+        EXTRAS_TABLE_LINE,
+        EXTRAS_LIST_LINE,
+        HASH_LINE,
         MARKER_LINE,
     ),
     summary="One entry of a lock file, one dependency reference in it or one "
     "line of requirements.txt has the wrong shape (no name, no version, a "
-    "key of the wrong type, a marker that does not parse, a line that is "
-    "not PEP 508), or names what the lock does not hold (a package missing "
-    "from its table, an extra the package does not have). Most often a "
-    "stale or hand-edited lock.",
+    "key of the wrong type, a hash that is not a SHA-256, a marker that "
+    "does not parse, a line that is not PEP 508), or names what the lock "
+    "does not hold (a package missing from its table, an extra the package "
+    "does not have). Most often a stale or hand-edited lock.",
     did=f"Said by {LOCK_SURFACES}. What the line's last clause says: "
     "'skipped' left the entry's pin out; 'pin kept' recorded the entry's "
     "pin but did not follow its dependencies, or the extras a reference "
-    "requests, so pins reached only through them are missing; a "
+    "requests, so pins reached only through them are missing; 'not pinned' "
+    "left out the pins of the project's own extras; 'hash not recorded' "
+    "kept the pin without that hash (another file's hash may be recorded); a "
     "pylock.toml marker that does not parse keeps its entry, as if the "
     "marker held; a requirements.txt line reads no pins from the file, and "
-    "the next lock is tried. The rest of the lock is read. A uv.lock line "
-    "about a package is said once per package and line in one run. The "
-    "SBOM is written.",
+    "the next lock is tried. The rest of the lock is read. A line about a "
+    "package of uv.lock, poetry.lock or pdm.lock is said once per package "
+    "and line in one run. The SBOM is written.",
     effect="thinner",
     actor="user",
     advice="Tell the user which lock entry is malformed and what is wrong, "
     "as the line says, and what the SBOM lacks for it: the entry's pin "
     "('skipped'), or the pins reached only through what was not followed "
-    "('pin kept'); a marker read as true may list a package the project's "
-    "environments do not install. They regenerate "
-    "the lock with its tool ('uv lock', 'poetry lock', 'pdm lock', 'pipenv "
-    "lock', or pip-compile for requirements.txt) and run again. Do not "
+    "('pin kept'), the extras' pins ('not pinned') or a hash; a marker read "
+    "as true may list a package the project's environments do not install. "
+    "They regenerate the lock with its tool ('uv lock', 'poetry lock', 'pdm "
+    "lock', 'pipenv lock', or pip-compile for requirements.txt) and run again. Do not "
     f"regenerate or edit the lock for them; {ASK_FIRST}",
     subject_key="FILE",
     since=_SINCE,
 )
 
-#: A ``requirements.txt`` line that is a pip option (``-r``, ``-e``).
+#: A ``requirements.txt`` line that is a pip option (``-r``, ``-e``), or a
+#: requirement with an option other than ``--hash``.
 OPTION_LINE: Final = _requirement_line("pip option %(lock_value)s, not a pin")
 #: A ``requirements.txt`` line that is a direct reference.
 DIRECT_LINE: Final = _requirement_line("%(package)s is a direct reference, not a pin")
+#: A ``requirements.txt`` line that is a bare URL or path, never shown: it
+#: can carry a credential.
+URL_LINE: Final = _requirement_line("a URL or path, not a pin")
 #: A ``requirements.txt`` line that is not one exact version.
 RANGE_LINE: Final = _requirement_line("%(package)s is not one exact version")
 #: An entry from a VCS, a path, a URL or an editable source.
 SOURCE_LINE: Final = _package(
-    f"a %(source_kind)s source, not a registry version; {SKIPPED}"
+    f"source is '%(source_kind)s', not a registry version; {SKIPPED}"
 )
-#: A dependency reference stating its own version (one per marker).
+#: A ``uv.lock`` reference stating its own version, as uv writes it for a
+#: package locked at several, where the lock's table does not hold several.
 REFERENCE_VERSION_LINE: Final = _package(
-    f"its reference states a version per marker; {SKIPPED}"
+    f"its reference states a version of its own; {SKIPPED}"
 )
 #: A ``Pipfile.lock`` version that is not one exact version.
 NOT_EXACT_LINE: Final = _package(
@@ -201,6 +251,7 @@ LOCK_ENTRY_UNSUPPORTED: Final = Message(
     lines=(
         OPTION_LINE,
         DIRECT_LINE,
+        URL_LINE,
         RANGE_LINE,
         SOURCE_LINE,
         REFERENCE_VERSION_LINE,
@@ -208,8 +259,9 @@ LOCK_ENTRY_UNSUPPORTED: Final = Message(
     ),
     summary="A well-formed lock entry or requirements.txt line has no exact "
     "registry version to record: a VCS, path, URL or editable source, a "
-    "range, a version per marker (Pitloom evaluates no marker), or a pip "
-    "option. A requirements.txt is read as a lock only when every line is "
+    "range, a uv.lock reference with a version of its own where the lock "
+    "does not hold several, or a pip option (other than --hash). A "
+    "requirements.txt is read as a lock only when every line is "
     "one exact pin.",
     did=f"Said by {LOCK_SURFACES}. Skipped the entry and read the rest of "
     "the lock; for a requirements.txt line, read no pins from the file and "
@@ -220,8 +272,9 @@ LOCK_ENTRY_UNSUPPORTED: Final = Message(
     advice="Tell the user which entry has no pin in the SBOM and why, as "
     "the line says. Nothing in a lock needs fixing: a source that is not a "
     "registry has no version to pin. A requirements.txt meant as a lock "
-    "pins every line to one exact version (pip-compile writes one; "
-    "--generate-hashes output and -r includes are not read). Do not edit "
+    "pins every line to one exact version (pip-compile writes one, with or "
+    "without --generate-hashes; the hashes are not recorded, since the file "
+    "does not say which file each is of; -r includes are not read). Do not edit "
     f"the file for them; {ASK_FIRST}",
     subject_key="FILE",
     since="0.26.0",
@@ -251,13 +304,15 @@ LOCK_ENTRY_CONFLICT: Final = Message(
     summary="One lock file states one package at several versions; or (no "
     "FILE= on the line) the locked dependencies a document is assembled "
     "from do, as when two lock formats are layered by hand. Often "
-    "legitimate: pylock.toml may hold one entry per marker, uv.lock one per "
-    "Python version, and Pitloom evaluates no marker. Two spellings of one "
+    "legitimate: a project whose requirements differ by marker (a Python "
+    "version, a platform) is locked at one version per marker, in uv.lock as "
+    "in pylock.toml, and Pitloom evaluates no marker. Two spellings of one "
     "version (1.0 and 1.0.0) are one version and say nothing.",
     did=f"Said by {LOCK_SURFACES}. Recorded no pin for the package (the line "
     "lists the versions dropped); in requirements.txt, read no pins from "
-    "the file and tried the next lock. A uv.lock line about a package is "
-    "said once per package and line in one run. The SBOM is written.",
+    "the file and tried the next lock. A line about a package of uv.lock, "
+    "poetry.lock or pdm.lock is said once per package and line in one run. "
+    "The SBOM is written.",
     effect="thinner",
     actor="user",
     advice="Tell the user which package has no pin in the SBOM and the "

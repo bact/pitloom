@@ -45,12 +45,12 @@ def _copy(tmp_path: Path, fmt: str, name: str) -> Path:
 @pytest.mark.parametrize(
     ("fmt", "name", "unsupported"),
     [
-        ("uv", "flask-3.1.3", ("click",)),
+        ("uv", "flask-3.1.3", ()),
         ("pylock", "pdfly-1612f426", ("pdfly",)),
         ("pipfile", "responder-2.0.0", ("responder",)),
         ("uv", "abi3audit-0.0.26", ()),
     ],
-    ids=["uv-marker", "pylock-directory", "pipfile-path", "none"],
+    ids=["uv-several-versions", "pylock-directory", "pipfile-path", "none"],
 )
 def test_the_cascade_keeps_the_unsupported_entries(
     tmp_path: Path, fmt: str, name: str, unsupported: tuple[str, ...]

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -419,7 +419,7 @@ is renamed `entry-unsupported`, on the pattern of its sibling
 
 | Reason | Class | Meaning |
 | --- | --- | --- |
-| `entry-unsupported` (was `entry-unusable`) | `unable` | an entry of the source that Pitloom does not support (a package of a lock file with a directory or path source, or a version per marker); `Note` names the package |
+| `entry-unsupported` (was `entry-unusable`) | `unable` | an entry of the source that Pitloom does not support (a package of a lock file with a directory or path source); `Note` names the package. One version per marker is a `conflict/2` record since 2026-12-26 |
 
 Why (the owner's): `entry-unusable` reads as if the entry were at
 fault, when the shortcoming is Pitloom's, as `unable` says ("our side

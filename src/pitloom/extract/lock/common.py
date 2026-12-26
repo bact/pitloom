@@ -54,7 +54,7 @@ from pitloom.extract.lock._pins import (
     resolve_pinned_dependencies,
     single_exact_pin,
 )
-from pitloom.messages.lock_files import KEY_LIST_LINE, say_lock_entry
+from pitloom.messages.lock_files import KEY_LIST_LINE, Said, say_lock_entry
 
 log = logging.getLogger(__name__)
 
@@ -174,11 +174,13 @@ def find_first_present_key(
 
 
 def shape_validated_package(
-    pkg: object, lock_file: str, lock_key: str = "package"
+    pkg: object, lock_file: str, said: Said | None = None
 ) -> dict[str, Any] | None:
-    """*pkg* when it is a table with a usable ``name`` and ``version``, else
-    ``None`` after a ``WARNING:``. Shared by the flat ``name``/``version``
+    """*pkg*, an entry of the list ``package``, when it is a table with a
+    usable ``name`` and ``version``, else ``None`` after a ``WARNING:`` (a
+    package's once per memo *said*). Shared by the flat ``name``/``version``
     formats (``poetry.lock``, ``pdm.lock``)."""
+    lock_key = "package"
     if not isinstance(pkg, dict):
         warn_malformed_entry_not_table(lock_file, lock_key, pkg)
         return None
@@ -188,25 +190,30 @@ def shape_validated_package(
         return None
     version = pkg.get("version")
     if not is_usable_version(version):
-        warn_missing_version(lock_file, name)
+        warn_missing_version(lock_file, name, said)
         return None
     return pkg
 
 
 def default_group_included(
-    validated: Mapping[str, object], lock_file: str, default_group: str, name: str
+    validated: Mapping[str, object],
+    lock_file: str,
+    default_group: str,
+    said: Said | None = None,
 ) -> bool | None:
     """Whether *validated* (see :func:`shape_validated_package`) is in
     *default_group* per its ``groups`` list (default: just that group);
-    ``None`` after a ``WARNING:`` when ``groups`` is not a list. Shared by
-    ``poetry.lock`` (``"main"``) and ``pdm.lock`` (``"default"``)."""
+    ``None`` after a ``WARNING:`` (once per memo *said*) when ``groups`` is
+    not a list. Shared by ``poetry.lock`` (``"main"``) and ``pdm.lock``
+    (``"default"``)."""
     groups = validated.get("groups", [default_group])
     if not isinstance(groups, list):
         say_lock_entry(
             log,
             KEY_LIST_LINE,
             file=lock_file,
-            package=name,
+            said=said,
+            package=validated["name"],
             lock_key="groups",
             value_type=groups,
         )

@@ -39,7 +39,13 @@ from pitloom.extract.lock.common import (
     warn_not_genuine_lock_file,
     warn_top_level_key_wrong_type,
 )
-from pitloom.messages.lock_files import KEY_TEXT_LINE, say_lock_entry
+from pitloom.messages.lock_files import (
+    EXTRAS_LIST_LINE,
+    EXTRAS_TABLE_LINE,
+    KEY_TEXT_LINE,
+    Said,
+    say_lock_entry,
+)
 
 log = logging.getLogger(__name__)
 
@@ -47,8 +53,13 @@ __all__ = ["extract_poetry_lock_dependencies", "extract_poetry_lock_extra_pins"]
 
 _DEFAULT_GROUP = "main"
 
+#: How a line names this lock.
+_LOCK_NAME = "poetry.lock"
 
-def extract_poetry_lock_dependencies(project_dir: Path) -> list[str] | None:
+
+def extract_poetry_lock_dependencies(
+    project_dir: Path, said: Said | None = None
+) -> list[str] | None:
     """Read ``poetry.lock`` next to ``pyproject.toml`` and return its
     resolved ``main``-group packages as exact-pin PEP 508 strings.
 
@@ -63,8 +74,11 @@ def extract_poetry_lock_dependencies(project_dir: Path) -> list[str] | None:
     and similar) or marked ``optional = true`` (optional/extras dependencies)
     are excluded from the base runtime dependency set. A package listed under
     both ``main`` and another group still counts.
+
+    *said*: the memo of the run, so a line about a package is said once
+    between this pass and :func:`extract_poetry_lock_extra_pins`.
     """
-    lock_path = project_dir / "poetry.lock"
+    lock_path = project_dir / _LOCK_NAME
     data = load_lock_toml(lock_path)
     if data is None:
         return None
@@ -79,18 +93,18 @@ def extract_poetry_lock_dependencies(project_dir: Path) -> list[str] | None:
 
     main_group_packages = [
         pkg
-        for pkg in (_main_group_package_or_none(raw) for raw in packages)
+        for pkg in (_main_group_package_or_none(raw, said) for raw in packages)
         if pkg is not None
     ]
 
     pairs = [(pkg["name"], pkg["version"]) for pkg in main_group_packages]
-    return resolve_pinned_dependencies(pairs, "poetry.lock")
+    return resolve_pinned_dependencies(pairs, _LOCK_NAME, said=said)
 
 
 _NON_PEP508_SOURCE_TYPES = frozenset({"directory", "file", "git", "url"})
 
 
-def _is_main_group(validated: dict[str, Any], name: str) -> bool:
+def _is_main_group(validated: dict[str, Any], said: Said | None) -> bool:
     """Return True if package belongs to the main/default group.
 
     Modern Poetry (1.2+) locks use ``groups``; legacy pre-1.5 locks use
@@ -101,8 +115,7 @@ def _is_main_group(validated: dict[str, Any], name: str) -> bool:
     """
     if "groups" in validated:
         return (
-            default_group_included(validated, "poetry.lock", _DEFAULT_GROUP, name)
-            is True
+            default_group_included(validated, _LOCK_NAME, _DEFAULT_GROUP, said) is True
         )
     if "category" in validated:
         category = validated.get("category")
@@ -110,20 +123,19 @@ def _is_main_group(validated: dict[str, Any], name: str) -> bool:
             say_lock_entry(
                 log,
                 KEY_TEXT_LINE,
-                file="poetry.lock",
-                package=name,
+                file=_LOCK_NAME,
+                said=said,
+                package=validated["name"],
                 lock_key="category",
                 value_type=category,
             )
             return False
         return category == _DEFAULT_GROUP
-    return (
-        default_group_included(validated, "poetry.lock", _DEFAULT_GROUP, name) is True
-    )
+    return default_group_included(validated, _LOCK_NAME, _DEFAULT_GROUP) is True
 
 
 def _main_group_package_or_none(
-    pkg: object, *, allow_optional: bool = False
+    pkg: object, said: Said | None, *, allow_optional: bool = False
 ) -> dict[str, Any] | None:
     """Return *pkg* when it's a well-formed, main-group, registry-sourced
     entry, non-optional unless *allow_optional* -- ``None`` otherwise.
@@ -135,18 +147,18 @@ def _main_group_package_or_none(
     ``name @ URL`` direct reference
     (:mod:`pitloom.extract.project._poetry_requirements`), never a pin.
     """
-    validated = shape_validated_package(pkg, "poetry.lock")
+    validated = shape_validated_package(pkg, _LOCK_NAME, said)
     if validated is None:
         return None
     name = validated["name"]
 
     optional = validated.get("optional") is True and not allow_optional
-    if optional or not _is_main_group(validated, name):
+    if optional or not _is_main_group(validated, said):
         return None
     source = validated.get("source")
     source_type = source.get("type") if isinstance(source, dict) else None
     if isinstance(source_type, str) and source_type in _NON_PEP508_SOURCE_TYPES:
-        warn_non_registry_source("poetry.lock", name, source_type)
+        warn_non_registry_source(_LOCK_NAME, name, source_type, said)
         return None
     return validated
 
@@ -154,17 +166,37 @@ def _main_group_package_or_none(
 def _extras_table_names(extras: object) -> set[str]:
     """PEP 503 names listed by a ``poetry.lock`` ``[extras]`` table (extra
     -> requirement strings, e.g. ``["tomli ; python_version < '3.11'"]``);
-    an entry that is not a string or not PEP 508 is ignored."""
+    an item that is no string or not PEP 508 is ignored. A table or an extra
+    of the wrong type is left out with a ``WARNING:``; ``None`` is no table."""
     names: set[str] = set()
-    for requirements in extras.values() if isinstance(extras, dict) else []:
-        names |= requirement_names(
-            requirements if isinstance(requirements, list) else []
+    if extras is None:
+        return names
+    if not isinstance(extras, dict):
+        say_lock_entry(
+            log,
+            EXTRAS_TABLE_LINE,
+            file=_LOCK_NAME,
+            lock_key="extras",
+            value_type=extras,
         )
+        return names
+    for extra, requirements in extras.items():
+        if not isinstance(requirements, list):
+            say_lock_entry(
+                log,
+                EXTRAS_LIST_LINE,
+                file=_LOCK_NAME,
+                lock_key="extras",
+                extra_name=extra,
+                value_type=requirements,
+            )
+            continue
+        names |= requirement_names(requirements)
     return names
 
 
 def extract_poetry_lock_extra_pins(
-    project_dir: Path, wanted: frozenset[str]
+    project_dir: Path, wanted: frozenset[str], said: Said | None = None
 ) -> list[str]:
     """Exact pins for the requirements the project's own extras list
     directly (the lock's top-level ``[extras]`` table), limited to the PEP
@@ -172,17 +204,20 @@ def extract_poetry_lock_extra_pins(
 
     Such a package is a ``main``-group entry marked ``optional = true``
     (or not, when another group also needs it); one non-registry-sourced
-    or resolved to conflicting versions is skipped with a ``WARNING:``.
+    or resolved to conflicting versions is skipped with a ``WARNING:``, said
+    once between this pass and the runtime one when both share *said*.
     """
+    if not wanted:
+        return []
     # Read after the runtime pass accepted this same file.
-    data = load_lock_toml(project_dir / "poetry.lock") or {}
+    data = load_lock_toml(project_dir / _LOCK_NAME) or {}
     targets = _extras_table_names(data.get("extras")) & wanted
     pairs: list[tuple[str, str]] = []
     for raw in packages_named(data.get("package"), targets):
         # A malformed entry was already warned about by the runtime pass.
         if not is_usable_version(raw.get("version")):
             continue
-        pkg = _main_group_package_or_none(raw, allow_optional=True)
+        pkg = _main_group_package_or_none(raw, said, allow_optional=True)
         if pkg is not None:
             pairs.append((pkg["name"], pkg["version"]))
-    return resolve_pinned_dependencies(pairs, "poetry.lock") or []
+    return resolve_pinned_dependencies(pairs, _LOCK_NAME, said=said) or []

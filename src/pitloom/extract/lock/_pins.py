@@ -29,7 +29,7 @@ from pitloom.extract.lock._common_warnings import (
     warn_conflicting_versions,
 )
 from pitloom.messages.dependencies import say_locked_placeholder
-from pitloom.messages.lock_files import VERSIONS_FILE_LINE, say_lock_entry
+from pitloom.messages.lock_files import VERSIONS_FILE_LINE, Said, say_lock_entry
 
 log = logging.getLogger(__name__)
 
@@ -169,6 +169,7 @@ def resolve_pinned_dependencies(
     lock_file: str | Path,
     *,
     on_conflict: Literal["skip", "abort"] = "skip",
+    said: Said | None = None,
 ) -> list[str] | None:
     """Group pins by canonical name and format each as ``name<op>version``
     (``==`` for a ``(name, version)`` pair).
@@ -184,6 +185,8 @@ def resolve_pinned_dependencies(
             versions: ``"skip"`` warns and omits that package (lock files);
             ``"abort"`` warns and returns ``None``, disqualifying the whole
             file (``requirements.txt``).
+        said: A per-run memo: a package skipped with the same versions in
+            two passes over one lock is said once.
     """
     file_label = lock_file.name if isinstance(lock_file, Path) else str(lock_file)
     dependencies: list[str] = []
@@ -208,7 +211,7 @@ def resolve_pinned_dependencies(
                     dropped=frozenset(all_versions),
                 )
                 return None
-            warn_conflicting_versions(file_label, name, all_versions)
+            warn_conflicting_versions(file_label, name, all_versions, said=said)
             note_several_versions(name, distinct_versions(group))
             continue
         dependencies.append(f"{name}{op}{version}")

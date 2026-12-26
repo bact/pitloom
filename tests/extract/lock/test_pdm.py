@@ -253,7 +253,12 @@ def test_malformed_package_entry_skipped_and_warns(
             result = extract_pdm_lock_dependencies(tmp_path)
 
         assert result == ["complete-pkg==2.0.0"]
-        said(caplog, "lock-entry-malformed", "FILE=pdm.lock", "name None")
+        said(
+            caplog,
+            "lock-entry-malformed",
+            "FILE=pdm.lock",
+            "an entry of package has no name",
+        )
 
 
 def test_non_dict_package_entry_warns(caplog: pytest.LogCaptureFixture) -> None:
@@ -298,7 +303,11 @@ def test_non_registry_sourced_package_excluded(
             result = extract_pdm_lock_dependencies(tmp_path)
 
         assert not result
-        said(caplog, "lock-entry-unsupported", f"PACKAGE=local-dep: a {source_key}")
+        said(
+            caplog,
+            "lock-entry-unsupported",
+            f"PACKAGE=local-dep: source is {source_key!r}",
+        )
 
 
 def test_same_name_same_version_duplicate_entries_deduped() -> None:

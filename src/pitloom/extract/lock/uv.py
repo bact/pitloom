@@ -47,12 +47,18 @@ from pitloom.extract.lock.common import (
 )
 from pitloom.messages.lock_files import (
     NO_ROOT_LINE,
+    OWN_EXTRA_LIST_LINE,
+    OWN_EXTRAS_TABLE_LINE,
     ROOT_KEY_LINE,
     Said,
+    say_lock_entry,
     say_lock_file,
 )
 
 log = logging.getLogger(__name__)
+
+#: How a line names this lock.
+_LOCK_NAME = "uv.lock"
 
 __all__ = ["extract_uv_lock_dependencies", "extract_uv_lock_extra_pins"]
 
@@ -79,7 +85,7 @@ def _read_root_package(
     its root entry is unusable -- see :func:`extract_uv_lock_dependencies`.
     *warn_entries* false: a malformed package entry is skipped silently
     (a second read of a lock whose first read warned of it)."""
-    lock_path = project_dir / "uv.lock"
+    lock_path = project_dir / _LOCK_NAME
     data = load_lock_toml(lock_path)
     if data is None:
         return None
@@ -129,7 +135,7 @@ def extract_uv_lock_dependencies(
         say_lock_file(
             log,
             ROOT_KEY_LINE,
-            file=project_dir / "uv.lock",
+            file=project_dir / _LOCK_NAME,
             lock_key="dependencies",
             value_type=root_dependencies,
         )
@@ -148,8 +154,9 @@ def extract_uv_lock_extra_pins(
     directly (the root entry's ``optional-dependencies`` table), limited
     to the PEP 503 names in *wanted*; no transitive walk.
 
-    A reference resolves as in the runtime walk: an ambiguous or
-    non-registry one is skipped with its ``WARNING:``, said once between
+    A table or an extra of the wrong type is left out with a ``WARNING:``. A
+    reference resolves as in the runtime walk: an ambiguous or non-registry
+    one is skipped with its ``WARNING:``, said once between
     this pass and the runtime walk when both share *said*.
     """
     if not wanted:
@@ -159,11 +166,8 @@ def extract_uv_lock_extra_pins(
     root, by_name = _read_root_package(
         project_dir, expected_name, warn_entries=False
     ) or ({}, {})
-    optional = root.get("optional-dependencies")
-    if not isinstance(optional, dict):
-        return []
     pins: list[str] = []
-    for ref in _wanted_refs(optional, wanted):
+    for ref in _wanted_refs(root, wanted):
         pkg = resolved_package_for_dependency(ref, by_name, said=said)
         pin = pinned_dep_for_package(pkg, said) if pkg is not None else None
         if pin is not None:
@@ -171,16 +175,45 @@ def extract_uv_lock_extra_pins(
     return pins
 
 
-def _wanted_refs(
-    optional: dict[str, Any], wanted: frozenset[str]
-) -> Iterator[dict[str, Any]]:
-    """The first reference to each name in *wanted* among *optional*'s
-    lists (extra -> references), extras in sorted order; anything else is
-    skipped silently."""
-    seen: set[str] = set()
+def _own_extras(root: dict[str, Any]) -> Iterator[list[Any]]:
+    """The references of each of the project's own extras in its entry
+    *root*'s ``optional-dependencies``, extras in sorted order;
+    a table or an extra of the wrong type is left out with a ``WARNING:``."""
+    optional = root.get("optional-dependencies", {})
+    if not isinstance(optional, dict):
+        say_lock_entry(
+            log,
+            OWN_EXTRAS_TABLE_LINE,
+            file=_LOCK_NAME,
+            package=root["name"],
+            lock_key="optional-dependencies",
+            value_type=optional,
+        )
+        return
     for extra in sorted(optional):
         refs = optional[extra]
-        for ref in refs if isinstance(refs, list) else []:
+        if isinstance(refs, list):
+            yield refs
+            continue
+        say_lock_entry(
+            log,
+            OWN_EXTRA_LIST_LINE,
+            file=_LOCK_NAME,
+            package=root["name"],
+            lock_key="optional-dependencies",
+            extra_name=extra,
+            value_type=refs,
+        )
+
+
+def _wanted_refs(
+    root: dict[str, Any], wanted: frozenset[str]
+) -> Iterator[dict[str, Any]]:
+    """The first reference to each name in *wanted* among the project's own
+    extras (:func:`_own_extras`); anything else is skipped silently."""
+    seen: set[str] = set()
+    for refs in _own_extras(root):
+        for ref in refs:
             name = ref.get("name") if isinstance(ref, dict) else None
             canonical = canonicalize_name(name) if isinstance(name, str) else ""
             if canonical in wanted and canonical not in seen:

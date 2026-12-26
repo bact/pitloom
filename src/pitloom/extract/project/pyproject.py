@@ -21,14 +21,14 @@ fields read from :class:`pyproject_metadata.StandardMetadata`.
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 from typing import Any
 
 from pitloom.core._project_toml import load_project_toml
 from pitloom.core.config import PitloomConfig, parse_pitloom_config
 from pitloom.core.internal_error import InternalError
-from pitloom.core.lock_origin import LockOrigin
-from pitloom.core.locked_conflict import SeveralVersions
+from pitloom.core.lock_origin import LockOrigin, PriorLockRead
 from pitloom.core.project import ProjectMetadata, merge_project_metadata
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.extract._extract_utils import field_declared
@@ -72,6 +72,7 @@ from pitloom.extract.project._setuptools_dynamic import read_setuptools_dynamic
 from pitloom.extract.project.poetry import extract_poetry_metadata
 from pitloom.extract.project.pyproject_dynamic import prepare_dynamic_version
 from pitloom.messages import CodedValueError
+from pitloom.messages.lock_files import Said
 from pitloom.messages.metadata import (
     METADATA_INVALID,
     METADATA_USE,
@@ -316,7 +317,8 @@ def _try_read_poetry(
     """Return poetry metadata when ``[tool.poetry]`` is present, else ``None``.
 
     Without *read_fields*, ``[tool.poetry]``'s own fields are not read:
-    only ``poetry.lock`` (``None`` when it is not read either).
+    only ``poetry.lock`` (:func:`_read_poetry_lock`; ``None`` when it is not
+    read either).
 
     When *include_locked_dependencies* is true, also reads a sibling
     ``poetry.lock`` for the resolved transitive-dependency graph
@@ -339,32 +341,49 @@ def _try_read_poetry(
     poetry = read_poetry_section(data, project_dir / "pyproject.toml", quiet=quiet)
     if poetry is None or poetry == {}:
         return None
-    locked_dependencies: list[str] | None = None
-    skipped: list[str] = []
-    several: list[SeveralVersions] = []
-    if include_locked_dependencies:
-        with unsupported_entries() as skipped, several_versions_entries() as several:
-            locked_dependencies = extract_poetry_lock_dependencies(project_dir)
+    lock = _read_poetry_lock(project_dir) if include_locked_dependencies else None
     if not read_fields:
-        if locked_dependencies is None:
-            return None
-        metadata = ProjectMetadata(name="")
-    else:
-        try:
-            metadata = extract_poetry_metadata(data, project_dir, quiet=quiet)
-        except InternalError:
-            raise  # a bug, not a gap-fill failure (an InternalError is a ValueError)
-        except ValueError as exc:
-            if locked_dependencies is None:
-                return None
-            # Not quiet-gated: reachable only with include_locked_dependencies,
-            # which resolve_project_with_lockfile()'s peek never passes, so
-            # this is the warning's one emission, never a repeat. The
-            # skipped gap-fill and the applied poetry.lock are the entry's
-            # `did`. A non-table [tool.poetry] was said by extract itself.
-            if is_table(poetry):
-                relay_coded_warning(log, exc, quiet=False)
-            metadata = ProjectMetadata(name="")
+        return lock
+    try:
+        metadata = extract_poetry_metadata(data, project_dir, quiet=quiet)
+    except InternalError:
+        raise  # a bug, not a gap-fill failure (an InternalError is a ValueError)
+    except ValueError as exc:
+        # Not quiet-gated: reachable only with include_locked_dependencies,
+        # which resolve_project_with_lockfile()'s peek never passes, so
+        # this is the warning's one emission, never a repeat. The
+        # skipped gap-fill and the applied poetry.lock are the entry's
+        # `did`. A non-table [tool.poetry] was said by extract itself.
+        if (
+            lock is not None
+            and lock.locked_dependencies_origin is not None
+            and is_table(poetry)
+        ):
+            relay_coded_warning(log, exc, quiet=False)
+        return lock
+    if lock is not None:
+        metadata.prior_lock_read = lock.prior_lock_read
+        if lock.locked_dependencies_origin is not None:
+            metadata.locked_dependencies = lock.locked_dependencies
+            metadata.record_lock_origin(lock.locked_dependencies_origin)
+            metadata.locked_dependency_hashes = lock.locked_dependency_hashes
+    return metadata
+
+
+def _read_poetry_lock(project_dir: Path) -> ProjectMetadata | None:
+    """What *project_dir*'s ``poetry.lock`` gives, as metadata with no name:
+    its pins, their origin and hashes, or none of them for a lock that is
+    unusable (said); either way ``prior_lock_read``, so that the cascade does
+    not read it again. ``None`` with no ``poetry.lock``."""
+    if not os.path.lexists(project_dir / POETRY_LOCK_SOURCE_NAME):
+        return None
+    said: Said = set()
+    with unsupported_entries() as skipped, several_versions_entries() as several:
+        locked_dependencies = extract_poetry_lock_dependencies(project_dir, said)
+    metadata = ProjectMetadata(
+        name="",
+        prior_lock_read=PriorLockRead(POETRY_LOCK_SOURCE_NAME, frozenset(said)),
+    )
     if locked_dependencies is not None:
         metadata.locked_dependencies = locked_dependencies
         metadata.record_lock_origin(

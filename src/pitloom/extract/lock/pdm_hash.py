@@ -70,4 +70,5 @@ def extract_pdm_lock_hashes(
                 pkg.get("files"), ("package", place, "files")
             )
         ),
+        "pdm.lock",
     )

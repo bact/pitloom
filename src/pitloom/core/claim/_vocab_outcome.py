@@ -156,7 +156,7 @@ REASONS: Final[tuple[str, ...]] = (
 )
 #: An entry of a source that Pitloom does not support: the entry is there
 #: and readable, and Pitloom cannot interpret its shape (a lock entry with
-#: a directory, path or VCS source, or a version per marker), so the source
+#: a directory, path or VCS source), so the source
 #: is ``partial``; ``Note`` names the entry (ruled 2026-12-09).
 REASON_ENTRY_UNSUPPORTED: Final = "entry-unsupported"
 

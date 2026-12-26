@@ -32,6 +32,7 @@ from pitloom.core.locked_conflict import SeveralVersions, several_versions_confl
 __all__ = [
     "LOCKED_DEPENDENCIES",
     "LockOrigin",
+    "PriorLockRead",
     "lock_claim",
     "lock_conflicts",
     "lock_outcomes",
@@ -58,8 +59,8 @@ class LockOrigin(NamedTuple):
         supersedes: The lower-priority source whose result this one
             replaced, ``None`` when there was none.
         unsupported: The packages of its entries Pitloom does not support (a
-            directory, path or VCS source, a version per marker), sorted,
-            each once; empty when every entry was used.
+            directory, path or VCS source), sorted, each once; empty when
+            every entry was used.
         several_versions: Its packages pinned at several releases (no pin
             kept), sorted by PEP 503 name, each once; empty for none.
     """
@@ -69,6 +70,21 @@ class LockOrigin(NamedTuple):
     supersedes: str | None = None
     unsupported: tuple[str, ...] = ()
     several_versions: tuple[SeveralVersions, ...] = ()
+
+
+class PriorLockRead(NamedTuple):
+    """A lock read before the cascade, with ``pyproject.toml``, whether it
+    gave pins or was unusable.
+
+    Attributes:
+        source: The source's name in the lock cascade (``"poetry.lock"``).
+        said: The memo of that read's lines about a package
+            (:data:`pitloom.messages.lock_files.Said`), so that the cascade
+            says none of them again.
+    """
+
+    source: str
+    said: frozenset[tuple[str, ...]] = frozenset()
 
 
 def _lock_source(origin: LockOrigin) -> cm.SourceRef:

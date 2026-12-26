@@ -513,6 +513,14 @@ and this project adheres to
   stops the SBOM; the file has a `[file-unreadable]` `WARNING:` ([#939])
 - A merge keeps apart two licences of one id; a package got the licence of
   another SBOM ([#941])
+- A `requirements.txt` with `--hash` options (`pip-compile --generate-hashes`)
+  gives its pins; the hashes are not recorded ([#000])
+- A package `uv.lock` holds at one version per marker is a
+  `[lock-entry-conflict]` with a conflict record, as in `pylock.toml` ([#000])
+- Extras of the wrong type in `uv.lock` or `poetry.lock`, and a `sha256` hash that
+  is not one, are said, `[lock-entry-malformed]` ([#000])
+- Each line about `poetry.lock` or a package of `pdm.lock` is said once; a URL in
+  `requirements.txt` is `[lock-entry-unsupported]` ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -647,6 +655,7 @@ and this project adheres to
 [#937]: https://github.com/bact/pitloom/pull/937
 [#939]: https://github.com/bact/pitloom/pull/939
 [#941]: https://github.com/bact/pitloom/pull/941
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

@@ -16,6 +16,7 @@ hash resolution across every per-format hash extractor companion
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
@@ -24,11 +25,14 @@ from packaging.version import Version
 
 from pitloom.core.field_origin import toml_path
 from pitloom.core.locked_hash import HashCandidate, KeyPath, LockedHash
-from pitloom.extract.lock._hash_selection import select_sha256_hash
+from pitloom.extract.lock._hash_selection import is_sha256, select_sha256_hash
 from pitloom.extract.lock.common import (
     canonical_name_and_pinned_version,
     version_key,
 )
+from pitloom.messages.lock_files import HASH_LINE, Said, say_lock_entry
+
+log = logging.getLogger(__name__)
 
 __all__ = [
     "index_packages_by_name_and_version",
@@ -116,6 +120,7 @@ def package_artifacts(
 def resolve_locked_hashes(
     locked_dependencies: Iterable[str],
     candidate_lookup: Callable[[str, str], Iterable[HashCandidate]],
+    lock_file: str,
     location: Callable[[KeyPath], str] = toml_path,
 ) -> dict[str, LockedHash]:
     """Resolve a hex SHA-256 digest per canonicalized package name for each
@@ -125,15 +130,29 @@ def resolve_locked_hashes(
     candidates, and selects the winning one via
     :func:`~pitloom.extract.lock._hash_selection.select_sha256_hash`; its
     keys are written by *location*, the notation of the lock's format. A dependency
-    with no selectable candidate is omitted from the return mapping.
+    with no selectable candidate is omitted from the return mapping. A
+    ``sha256`` value of *lock_file* that is not a SHA-256 is no candidate:
+    one ``WARNING:`` for each distinct one of a package.
     """
+    said: Said = set()
     hashes: dict[str, LockedHash] = {}
     for dep in locked_dependencies:
         parsed = canonical_name_and_pinned_version(dep)
         if parsed is None:
             continue
         canon_name, version = parsed
-        chosen = select_sha256_hash(candidate_lookup(canon_name, version))
+        candidates = list(candidate_lookup(canon_name, version))
+        for candidate in candidates:
+            if not is_sha256(candidate.digest):
+                say_lock_entry(
+                    log,
+                    HASH_LINE,
+                    file=lock_file,
+                    said=said,
+                    package=canon_name,
+                    lock_value=f"sha256:{candidate.digest}",
+                )
+        chosen = select_sha256_hash(candidates)
         if chosen is not None:
             hashes[canon_name] = LockedHash(chosen.digest, location(chosen.where))
     return hashes

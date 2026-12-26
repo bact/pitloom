@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-04
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -156,11 +156,11 @@ that maps an extra to a scope the project states is planned.
 | Priority | Format | File | What's included |
 | :---: | :--- | :--- | :--- |
 | 1 (highest) | PEP 751 | `pylock.toml` | Every resolved package the file records for its declared `default-groups` (a package needed only for a non-default dependency-group/extra, per its own `marker` field, is excluded). An own extra's requirement is pinned only when the exporter put its package in the file: `uv export` and `pip lock` write only the selected packages. |
-| 2 | uv | `uv.lock` | Your project's own main/runtime dependencies, walked transitively (dependencies of dependencies, and so on), including any extra a real dependency requests on another package (e.g. `uvicorn[standard]` pulls in `uvicorn`'s own `standard` extra). Your project's *own* extras (e.g. `pip install yourpkg[dev]`) add the exact pin of each requirement they list directly, not the extras' transitive closure; `dev-dependencies` groups are not included. A dependency pinned to more than one version for different Python versions is skipped, not guessed at, and nothing depending only on it is walked into either -- see below. |
+| 2 | uv | `uv.lock` | Your project's own main/runtime dependencies, walked transitively (dependencies of dependencies, and so on), including any extra a real dependency requests on another package (e.g. `uvicorn[standard]` pulls in `uvicorn`'s own `standard` extra). Your project's *own* extras (e.g. `pip install yourpkg[dev]`) add the exact pin of each requirement they list directly, not the extras' transitive closure; `dev-dependencies` groups are not included. A dependency locked at several versions, one per marker, is skipped, not guessed at, and nothing only it depends on is walked into. |
 | 3 | Poetry | `poetry.lock` | Packages in the `main` dependency group only (not `[tool.poetry.group.*]` groups), plus the pins of requirements your own `[tool.poetry.extras]` list directly. |
 | 4 | PDM | `pdm.lock` | Packages in the `default` dependency group only, plus the pins of requirements your own extras list directly (needs static `[project.optional-dependencies]` keys). |
 | 5 | Pipenv | `Pipfile.lock` | Packages in the `default` section only (not `develop`; no extras). A package whose resolved `version` isn't a single exact `==`/`===` pin is skipped, not guessed at. |
-| 6 (lowest) | -- | pinned `requirements.txt` | Not a real lock file -- only used when *every* line in the file is already a single exact `==`/`===` pin (no extras). If even one line is unpinned, ranged, a pip option (`-e`, `-r`, `--hash`, ...), a URL-based requirement (even one that looks like it points at a tagged release), or one package name is pinned to two conflicting versions, the **whole file** is skipped, not just that line -- see below. |
+| 6 (lowest) | -- | pinned `requirements.txt` | Not a real lock file -- only used when *every* line in the file is already a single exact `==`/`===` pin (no extras). If even one line is unpinned, ranged, a pip option (`-e`, `-r`, ...; `--hash` after a pin is read past, its hash not recorded), a URL or path, or one package name is pinned to two conflicting versions, the **whole file** is skipped, not just that line -- see below. |
 
 `requirements.txt`'s entry is of the kind `pin-file` in its provenance
 (see "How to tell which source was used" below), not `lock-file` like
@@ -296,7 +296,7 @@ in place of each `<name>`:
 | :--- | :--- |
 | `lock-entry-conflict` | `WARNING: FILE=<file> PACKAGE=<package>: pinned to several versions; skipped, dropped <dropped> [lock-entry-conflict]` |
 | `lock-entry-malformed` | `WARNING: FILE=<file> PACKAGE=<package>: referenced but not in the lock's package table; skipped [lock-entry-malformed]` |
-| `lock-entry-unsupported` | `WARNING: FILE=<file> PACKAGE=<package>: a <source-kind> source, not a registry version; skipped [lock-entry-unsupported]` |
+| `lock-entry-unsupported` | `WARNING: FILE=<file> PACKAGE=<package>: source is '<source-kind>', not a registry version; skipped [lock-entry-unsupported]` |
 | `lock-file-conflict` | `WARNING: two lock files hold resolved dependencies; kept <kept>, dropped <dropped> [lock-file-conflict]` |
 | `lock-file-malformed` | `WARNING: FILE=<file>: does not parse: <failure>; no pins read from it [lock-file-malformed]` |
 | `lock-file-unusable` | `WARNING: FILE=<file>: no entry for the project (no editable or virtual source); no pins read from it [lock-file-unusable]` |
@@ -466,8 +466,8 @@ see [Configuration](configuration.md)) is unrelated to lock-file
 reading: it only controls whether Pitloom's own PyPI JSON API lookups
 (used to fill in a dependency package's originator, licence and hash gaps)
 are attempted. A lock file is always read from disk regardless of this
-setting -- there's no network involved in reading it. When a supported lock
-file contains SHA-256 digests, Pitloom uses them for `verifiedUsing`
+setting -- there's no network involved in reading it. When a lock
+file (not `requirements.txt`) contains SHA-256 digests, Pitloom uses them for `verifiedUsing`
 checksums across both online and offline builds, taking priority over
 PyPI JSON API lookups and eliminating the need for network access.
 

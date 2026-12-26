@@ -19,9 +19,9 @@ values pages.
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`lock-entry-conflict`](#lock-entry-conflict) | WARNING | One lock file states one package at several versions; or (no FILE= on the line) the locked dependencies a document is assembled from do, as when two lock formats are layered by hand. Often legitimate: pylock.toml may hold one entry per marker, uv.lock one per Python version, and Pitloom evaluates no marker. Two spellings of one version (1.0 and 1.0.0) are one version and say nothing. | 0.25.0 |
-| [`lock-entry-malformed`](#lock-entry-malformed) | WARNING | One entry of a lock file, one dependency reference in it or one line of requirements.txt has the wrong shape (no name, no version, a key of the wrong type, a marker that does not parse, a line that is not PEP 508), or names what the lock does not hold (a package missing from its table, an extra the package does not have). Most often a stale or hand-edited lock. | 0.25.0 |
-| [`lock-entry-unsupported`](#lock-entry-unsupported) | WARNING | A well-formed lock entry or requirements.txt line has no exact registry version to record: a VCS, path, URL or editable source, a range, a version per marker (Pitloom evaluates no marker), or a pip option. A requirements.txt is read as a lock only when every line is one exact pin. | 0.26.0 |
+| [`lock-entry-conflict`](#lock-entry-conflict) | WARNING | One lock file states one package at several versions; or (no FILE= on the line) the locked dependencies a document is assembled from do, as when two lock formats are layered by hand. Often legitimate: a project whose requirements differ by marker (a Python version, a platform) is locked at one version per marker, in uv.lock as in pylock.toml, and Pitloom evaluates no marker. Two spellings of one version (1.0 and 1.0.0) are one version and say nothing. | 0.25.0 |
+| [`lock-entry-malformed`](#lock-entry-malformed) | WARNING | One entry of a lock file, one dependency reference in it or one line of requirements.txt has the wrong shape (no name, no version, a key of the wrong type, a hash that is not a SHA-256, a marker that does not parse, a line that is not PEP 508), or names what the lock does not hold (a package missing from its table, an extra the package does not have). Most often a stale or hand-edited lock. | 0.25.0 |
+| [`lock-entry-unsupported`](#lock-entry-unsupported) | WARNING | A well-formed lock entry or requirements.txt line has no exact registry version to record: a VCS, path, URL or editable source, a range, a uv.lock reference with a version of its own where the lock does not hold several, or a pip option (other than --hash). A requirements.txt is read as a lock only when every line is one exact pin. | 0.26.0 |
 | [`lock-file-conflict`](#lock-file-conflict) | WARNING | Two lock files hold the project's resolved dependencies: a poetry.lock read with pyproject.toml, and a lock earlier in the fixed order (pylock.toml, uv.lock, poetry.lock, pdm.lock, Pipfile.lock, then a requirements.txt that pins every line) found after it. Two locks where the first one tried applies say nothing. | 0.25.0 |
 | [`lock-file-malformed`](#lock-file-malformed) | WARNING | A lock file was read and decoded, but does not parse, or lacks the shape its format has at the top level or in the project's own entry: a key missing, or of the wrong type. Most often a hand edit, a merge of two versions, or a lock written by a tool's version Pitloom does not know. | 0.25.0 |
 | [`lock-file-unusable`](#lock-file-unusable) | WARNING | A well-formed uv.lock holds no entry Pitloom can tell is this project's own: no editable or virtual entry, or a workspace's entries of which none has the project's name, or several and no name to choose by. Taking another member's entry would credit its dependencies to this project. | 0.25.0 |
@@ -32,8 +32,9 @@ values pages.
 - **Level**: WARNING.
 - **Means**: One lock file states one package at several versions; or (no FILE=
   on the line) the locked dependencies a document is assembled from do, as when
-  two lock formats are layered by hand. Often legitimate: pylock.toml may hold
-  one entry per marker, uv.lock one per Python version, and Pitloom evaluates no
+  two lock formats are layered by hand. Often legitimate: a project whose
+  requirements differ by marker (a Python version, a platform) is locked at one
+  version per marker, in uv.lock as in pylock.toml, and Pitloom evaluates no
   marker. Two spellings of one version (1.0 and 1.0.0) are one version and say
   nothing.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
@@ -42,8 +43,8 @@ values pages.
   enrich_model, and a Git URL's checkout (never the build hook, loom wheel, loom
   env or an sdist). Recorded no pin for the package (the line lists the versions
   dropped); in requirements.txt, read no pins from the file and tried the next
-  lock. A uv.lock line about a package is said once per package and line in one
-  run. The SBOM is written.
+  lock. A line about a package of uv.lock, poetry.lock or pdm.lock is said once
+  per package and line in one run. The SBOM is written.
 - **Tell the user**: which package has no pin in the SBOM and the versions the
   line drops. When the versions are per environment (markers, Python versions),
   nothing is to fix. Otherwise the lock is stale or hand-edited; they regenerate
@@ -62,9 +63,10 @@ values pages.
 - **Level**: WARNING.
 - **Means**: One entry of a lock file, one dependency reference in it or one
   line of requirements.txt has the wrong shape (no name, no version, a key of
-  the wrong type, a marker that does not parse, a line that is not PEP 508), or
-  names what the lock does not hold (a package missing from its table, an extra
-  the package does not have). Most often a stale or hand-edited lock.
+  the wrong type, a hash that is not a SHA-256, a marker that does not parse, a
+  line that is not PEP 508), or names what the lock does not hold (a package
+  missing from its table, an extra the package does not have). Most often a
+  stale or hand-edited lock.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Said by loom project, loom generate on a project directory,
   loom enrich --project-dir, the library's generate_project_sbom and
@@ -72,23 +74,27 @@ values pages.
   env or an sdist). What the line's last clause says: 'skipped' left the entry's
   pin out; 'pin kept' recorded the entry's pin but did not follow its
   dependencies, or the extras a reference requests, so pins reached only through
-  them are missing; a pylock.toml marker that does not parse keeps its entry, as
-  if the marker held; a requirements.txt line reads no pins from the file, and
-  the next lock is tried. The rest of the lock is read. A uv.lock line about a
-  package is said once per package and line in one run. The SBOM is written.
+  them are missing; 'not pinned' left out the pins of the project's own extras;
+  'hash not recorded' kept the pin without that hash (another file's hash may be
+  recorded); a pylock.toml marker that does not parse keeps its entry, as if the
+  marker held; a requirements.txt line reads no pins from the file, and the next
+  lock is tried. The rest of the lock is read. A line about a package of
+  uv.lock, poetry.lock or pdm.lock is said once per package and line in one run.
+  The SBOM is written.
 - **Tell the user**: which lock entry is malformed and what is wrong, as the
   line says, and what the SBOM lacks for it: the entry's pin ('skipped'), or the
-  pins reached only through what was not followed ('pin kept'); a marker read as
-  true may list a package the project's environments do not install. They
-  regenerate the lock with its tool ('uv lock', 'poetry lock', 'pdm lock',
-  'pipenv lock', or pip-compile for requirements.txt) and run again. Do not
-  regenerate or edit the lock for them; ask first, and with nobody to ask,
-  report it only.
+  pins reached only through what was not followed ('pin kept'), the extras' pins
+  ('not pinned') or a hash; a marker read as true may list a package the
+  project's environments do not install. They regenerate the lock with its tool
+  ('uv lock', 'poetry lock', 'pdm lock', 'pipenv lock', or pip-compile for
+  requirements.txt) and run again. Do not regenerate or edit the lock for them;
+  ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
   WARNING: FILE=<file> LINE=<line>: not a PEP 508 requirement: <why>; no pins read from it [lock-entry-malformed]
   WARNING: FILE=<file>: an entry of <lock-key> is <type>, expected a table; skipped [lock-entry-malformed]
+  WARNING: FILE=<file>: an entry of <lock-key> has no name; skipped [lock-entry-malformed]
   WARNING: FILE=<file>: an entry of <lock-key> has name <lock-value>, not a valid package name; skipped [lock-entry-malformed]
   WARNING: FILE=<file> PACKAGE=<package>: entry is <type>, expected a table; skipped [lock-entry-malformed]
   WARNING: FILE=<file> PACKAGE=<package>: version missing or not a version; skipped [lock-entry-malformed]
@@ -102,16 +108,24 @@ values pages.
   WARNING: FILE=<file> PACKAGE=<package>: <lock-key> of extra <extra> is <type>, expected a list; extra not followed, pin kept [lock-entry-malformed]
   WARNING: FILE=<file> PACKAGE=<package>: referenced but not in the lock's package table; skipped [lock-entry-malformed]
   WARNING: FILE=<file> PACKAGE=<package>: extra <extra> requested but not in its <lock-key>; extra not followed, pin kept [lock-entry-malformed]
+  WARNING: FILE=<file> PACKAGE=<package>: <lock-key> is <type>, expected a table; extras not pinned [lock-entry-malformed]
+  WARNING: FILE=<file> PACKAGE=<package>: <lock-key> of extra <extra> is <type>, expected a list; extra not pinned [lock-entry-malformed]
+  WARNING: FILE=<file>: <lock-key> is <type>, expected a table; extras not pinned [lock-entry-malformed]
+  WARNING: FILE=<file>: <lock-key> of extra <extra> is <type>, expected a list; extra not pinned [lock-entry-malformed]
+  WARNING: FILE=<file> PACKAGE=<package>: hash <lock-value> is not a SHA-256; hash not recorded [lock-entry-malformed]
   WARNING: FILE=<file> PACKAGE=<package>: marker <lock-value> does not parse: <failure>; kept, its marker read as true [lock-entry-malformed]
   ```
+
+- **Since**: 0.25.0; lines 3, 17-21: 0.26.0
 
 ### `lock-entry-unsupported`
 
 - **Level**: WARNING.
 - **Means**: A well-formed lock entry or requirements.txt line has no exact
   registry version to record: a VCS, path, URL or editable source, a range, a
-  version per marker (Pitloom evaluates no marker), or a pip option. A
-  requirements.txt is read as a lock only when every line is one exact pin.
+  uv.lock reference with a version of its own where the lock does not hold
+  several, or a pip option (other than --hash). A requirements.txt is read as a
+  lock only when every line is one exact pin.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Said by loom project, loom generate on a project directory,
   loom enrich --project-dir, the library's generate_project_sbom and
@@ -123,7 +137,8 @@ values pages.
 - **Tell the user**: which entry has no pin in the SBOM and why, as the line
   says. Nothing in a lock needs fixing: a source that is not a registry has no
   version to pin. A requirements.txt meant as a lock pins every line to one
-  exact version (pip-compile writes one; --generate-hashes output and -r
+  exact version (pip-compile writes one, with or without --generate-hashes; the
+  hashes are not recorded, since the file does not say which file each is of; -r
   includes are not read). Do not edit the file for them; ask first, and with
   nobody to ask, report it only.
 - **Lines**:
@@ -131,9 +146,10 @@ values pages.
   ```text
   WARNING: FILE=<file> LINE=<line>: pip option <lock-value>, not a pin; no pins read from it [lock-entry-unsupported]
   WARNING: FILE=<file> LINE=<line>: <package> is a direct reference, not a pin; no pins read from it [lock-entry-unsupported]
+  WARNING: FILE=<file> LINE=<line>: a URL or path, not a pin; no pins read from it [lock-entry-unsupported]
   WARNING: FILE=<file> LINE=<line>: <package> is not one exact version; no pins read from it [lock-entry-unsupported]
-  WARNING: FILE=<file> PACKAGE=<package>: a <source-kind> source, not a registry version; skipped [lock-entry-unsupported]
-  WARNING: FILE=<file> PACKAGE=<package>: its reference states a version per marker; skipped [lock-entry-unsupported]
+  WARNING: FILE=<file> PACKAGE=<package>: source is '<source-kind>', not a registry version; skipped [lock-entry-unsupported]
+  WARNING: FILE=<file> PACKAGE=<package>: its reference states a version of its own; skipped [lock-entry-unsupported]
   WARNING: FILE=<file> PACKAGE=<package>: version <lock-value> is not one exact version; skipped [lock-entry-unsupported]
   ```
 
@@ -193,9 +209,13 @@ values pages.
   WARNING: FILE=<file>: top-level <lock-key> is <type>, expected a list; no pins read from it [lock-file-malformed]
   WARNING: FILE=<file>: top-level <lock-key> is <type>, expected a table; no pins read from it [lock-file-malformed]
   WARNING: FILE=<file>: top-level <lock-key> is <type>, expected a non-empty string; no pins read from it [lock-file-malformed]
+  WARNING: FILE=<file>: top-level <lock-key> is blank; no pins read from it [lock-file-malformed]
   WARNING: FILE=<file>: top-level <lock-key> is <type>, expected a list of strings; read as empty [lock-file-malformed]
+  WARNING: FILE=<file>: top-level <lock-key> holds an item that is not a string; read as empty [lock-file-malformed]
   WARNING: FILE=<file>: the project's own entry: <lock-key> is <type>, expected a list; no pins read from it [lock-file-malformed]
   ```
+
+- **Since**: 0.25.0; lines 7, 9: 0.26.0
 
 ### `lock-file-unusable`
 
