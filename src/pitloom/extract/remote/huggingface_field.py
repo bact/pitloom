@@ -55,16 +55,14 @@ from pitloom.extract.remote._hub_claims import (
     HubRepo,
     card_claim,
     hub_entry,
-    name_claim,
+    named_claim,
     tag_claim,
 )
 from pitloom.extract.remote._hub_config_fields import populate_tokenizer_info
 from pitloom.extract.remote._hub_domain_tags import DOMAIN_TAGS as _DOMAIN_TAGS
 from pitloom.extract.remote._hub_part_claims import (
-    EXTRA_DATA,
     extra_data_claims,
     extra_lists_claims,
-    table_entry,
 )
 
 log = logging.getLogger(__name__)
@@ -333,15 +331,13 @@ def _build_extra_data(
     """Build the ``extra_data`` mapping with HF-specific fields. Each part
     has its own claim and entry
     (:func:`~pitloom.extract.remote._hub_part_claims.extra_data_claims`),
-    but ``hf.url``, which Pitloom composes, kept under today's one entry for the table
-    (:func:`~pitloom.extract.remote._hub_part_claims.table_entry`)."""
+    but ``hf.url``, which Pitloom composes and the run record's default
+    covers."""
     card_data: dict[str, Any] = hf_data.get("card_data") or {}
     hub_info: dict[str, Any] = hf_data.get("hub_info") or {}
     # The parts that repeat a field of the model, each with its claim.
     shared: dict[str, cm.Claim] = {}
-    named = name_claim(model_id, hub_info)
-    if named is not None:
-        shared["hf.model_id"] = named
+    shared["hf.model_id"] = named_claim(model_id, hub_info)
 
     extra_data: dict[str, Any] = {"hf.model_id": model_id, "hf.url": repo.url}
 
@@ -374,8 +370,6 @@ def _build_extra_data(
         # one of all their claims.
         if claim.field not in ("name", BASE_MODEL_FIELD, BASE_MODEL_RELATION_FIELD):
             provenance[claim.field] = hub_entry(claim)
-    # Every table holds hf.url, which has no claim of its own.
-    provenance[EXTRA_DATA] = table_entry()
     for part in extra_data_claims(extra_data, shared, repo):
         provenance[part.field] = hub_entry(part)
     return extra_data

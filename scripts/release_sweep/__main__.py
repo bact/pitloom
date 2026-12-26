@@ -23,7 +23,8 @@ whose differences are others than those is told by a ``WARNING:``.
 Stdout: a line ``PR=<n or -> RUNS=<n> RUN=<one> KIND=<kind>`` for each kind
 that no rule names in these runs.
 ``OUT`` (empty or absent): ``kinds.jsonl``, ``differences.jsonl``,
-``sweep.json``, ``report.md`` and the files of every run. Exit status: 0 every
+``sweep.json``, ``report.md``, ``unshown.txt`` (the change log lines no run
+shows) and the files of every run. Exit status: 0 every
 kind has a rule, no rule is stale and the differences are those read
 (``WARNING:`` lines say which are not); 1 not so; 2 the sweep could not be made.
 
@@ -61,6 +62,7 @@ from _rs_report import (  # noqa: E402
     report,
     stale_rules,
     unruled,
+    unshown,
     write_report,
 )  # noqa: E402
 from _rs_seen import changed, write_seen  # noqa: E402
@@ -199,6 +201,15 @@ def _write(out: Path, sweep: Sweep) -> None:
                 file.write(json.dumps(asdict(one)) + "\n")
 
 
+def _write_report(out: Path, page: Path | None, sweep: Sweep, changelog: str) -> None:
+    text = report(sweep, changelog)
+    (out / "report.md").write_bytes(text.encode("utf-8"))
+    lines = "".join(f"{one}\n" for one in unshown(sweep, changelog))
+    (out / "unshown.txt").write_bytes(lines.encode("utf-8"))
+    if page:
+        write_report(page, text)
+
+
 def main() -> int:
     """Run the sweep; return the exit status."""
     parser = _parser()
@@ -231,10 +242,7 @@ def main() -> int:
         return 2
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     if not args.unread:
-        text = report(sweep, changelog)
-        (out / "report.md").write_bytes(text.encode("utf-8"))
-        if args.report:
-            write_report(args.report, text)
+        _write_report(out, args.report, sweep, changelog)
     left = sweep.kinds if args.unread else unruled(sweep.kinds)
     for kind, found in left.items():
         pull = sweep.pulls.get(kind)

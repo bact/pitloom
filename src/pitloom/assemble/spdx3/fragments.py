@@ -36,6 +36,7 @@ from pitloom.assemble.spdx3._fragments_errors import (
     FragmentLicenseRangeError,
     FragmentMergeError,
 )
+from pitloom.assemble.spdx3._fragments_events import UnificationEvents
 from pitloom.assemble.spdx3._fragments_ids import mint_extra_id
 from pitloom.assemble.spdx3._fragments_license_ranges import (
     find_license_range_violations,
@@ -79,8 +80,6 @@ from pitloom.assemble.spdx3._fragments_unify import (
     _canonical_merge_key,
     _merge_fragment_set,
     _MergeIndex,
-    _record_unification,
-    _UnificationEvents,
 )
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
 from pitloom.assemble.spdx3._run_record_merge import fold_run_records
@@ -117,7 +116,6 @@ __all__ = [
     "_SKIP_MERGE_PROPS",
     "_STRUCTURAL_TYPES",
     "_MergeIndex",
-    "_UnificationEvents",
     "_add_fragment_imports",
     "_add_model_sbom",
     "_as_element",
@@ -141,7 +139,6 @@ __all__ = [
     "_normalize_value",
     "_paths_suffix_match",
     "_raise_on_dangling_references",
-    "_record_unification",
     "_signature",
     "_canonical_merge_key",
     "_update_profile_conformance",
@@ -261,11 +258,12 @@ def _add_fragment_imports(
 
 
 def _emit_unification_annotations(
-    events: _UnificationEvents,
+    events: UnificationEvents,
     main_doc: spdx3.SpdxDocument,
     exporter: Spdx3JsonExporter,
 ) -> None:
-    """Emit one ``unification`` Annotation per (survivor, criterion) in *events*."""
+    """Emit one ``unification`` Annotation per (survivor, criterion) in *events*,
+    for each survivor still there: a licence can have gone with a conclusion."""
     if not events:
         return
     namespace = main_doc.spdxId
@@ -274,7 +272,7 @@ def _emit_unification_annotations(
         return
     existing_ids = set(exporter.object_set.obj_by_id.keys())
     prefix, numbers = annotation_id_prefix("unification"), count(1)
-    for survivor_id in sorted(events):
+    for survivor_id in sorted(events.keys() & existing_ids):
         for criterion in sorted(events[survivor_id]):
             rec = events[survivor_id][criterion]
             exporter.add_annotation(
@@ -412,8 +410,7 @@ def merge_fragments(
     main_doc_id = str(main_doc.spdxId) if main_doc and main_doc.spdxId else None
     if fragments:
         mask_object_values(exporter.object_set)
-    index = _MergeIndex(exporter, main_doc_id, ties=adopt_fragment_roots)
-    events: _UnificationEvents = {}
+    events: UnificationEvents = {}
     fragment_imports: list[spdx3.ExternalMap] = []
     unmet_required: list[str] = []
     profiles: set[str] = set()
@@ -430,10 +427,16 @@ def merge_fragments(
             if frag.required:
                 unmet_required.append(frag.path)
             continue
-        # Noted for every fragment before the first merge: which id is
-        # registry-pinned must not depend on the order.
-        index.note_source(str(fragment_file(project_dir, frag)), loaded[0].objects)
         loaded_fragments.append((frag, *loaded))
+    index = _MergeIndex(
+        exporter,
+        main_doc_id,
+        ties=adopt_fragment_roots,
+        fragments=[
+            (str(fragment_file(project_dir, frag)), part.objects)
+            for frag, part, _ in loaded_fragments
+        ],
+    )
     # Before an id folds: a merged SBOM may hold a fragment's id, joined.
     join_base_stubs(exporter.object_set, [part for _, part, _ in loaded_fragments])
 

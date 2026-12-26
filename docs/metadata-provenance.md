@@ -233,9 +233,9 @@ A content fact is a number, hash or other value Pitloom reads from the content
 of a file, or states for it: a model's parameter count, a GGUF array's
 length, a ZIP model archive's member count, the Hub's parameter count, the
 hash and size of a `loom` dataset, the hash of a file Git LFS stands in for.
-Every entry of the Hugging Face Hub route but its licence entries and the
-one `extra_data` entry for the whole table, and the [download record](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url) of a file
-read from a PyPI URL, take the same form. Each one has a claim record
+Every entry of the Hugging Face Hub route but its licence entries, and the
+[download record](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url)
+of a file read from a PyPI URL, take the same form. Each one has a claim record
 under `field` in a [`fields/2` statement](#provenance-examples) and a claim
 string in the `Metadata provenance/2` line of the comment. An AI model
 reader writes every value it records in this form, not only its content
@@ -267,7 +267,7 @@ Both say the same things, in this order of segments:
 | `tensor-element-sum` | An AI model's parameter count: the sum of the element counts of its tensors (GGUF `tensor_infos`, Safetensors tensor shapes, ONNX `graph.initializer` and `graph.sparse_initializer`, PT2 `data/weights/model_weights_config.json` sizes, TensorFlow Lite tensor shapes over `subgraphs.tensors, buffers`, each buffer once, Core ML ML Program constant tensor shapes, settings left out, each weight blob once). All stored tensors count, but for Core ML: [what that means](ai-model-formats.md#what-the-count-counts). |
 | `element-count` | A count of things Pitloom met one by one (`Basis: measured`): the length (`<key>.length`) of a GGUF array of strings or of arrays, a ZIP model archive's member count (`archive_member_count`, central directory). |
 | `stated-count` | A count a header states, taken as it is (`Asserter: originator`, `Basis: declared`; Pitloom counted nothing): the length of a GGUF array of numbers or booleans, or of an array not read to its end; a CRFsuite model's parameter count (`FEAT` feature count, one weight each). |
-| `content-hash` | A hash of the content. A hash Pitloom measured has no entry of its own where [the run record](metadata-provenance-run-record.md#the-run-record) says so; an entry says it was not measured or came from elsewhere, or names in its `Value` the hashes that were (a `loom` run, whose `Tool` is `pitloom.loom`, or a merge). |
+| `content-hash` | A hash of the content. A hash Pitloom measured has no entry of its own where [the run record](metadata-provenance-run-record.md#the-run-record) says so; an entry says it was not measured or came from elsewhere, or names in its `Value` the hashes that were (a `loom` run, whose `Tool` is `pitloom.loom`, a merge, or [the SBOM of a wheel or sdist file](wheel-sbom.md#package-hash)). |
 | `merkle-root` | A project's or a wheel's own hash: the SHA-256 Merkle root over its files' hashes, each measured by Pitloom ([Package hash](wheel-sbom.md#package-hash)); it has no `Source`. Also a `loom` dataset directory's, whose `Source` is the directory; a Git LFS pointer in it gives the digest it states (`Basis: declared`). |
 | `byte-count` | A size counted from the bytes read. |
 | `file-stat` | A size taken from the file system without reading the content. |

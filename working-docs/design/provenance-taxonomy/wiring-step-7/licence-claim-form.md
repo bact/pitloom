@@ -67,7 +67,9 @@ has no licence default.
 4. **A change of form alone** (`mit`, another order of operands) is
    `change: ["form"]` with no `written`: a rule of the claim model. The value
    as written was in `Normalized-From` before, so the SBOM no longer holds it.
-   An invisible character dropped (`MIT\u200b`, Unicode category `Cf`) is
+   Words left out (`MIT (MIT License)`, LicenseID's `trailing_name` and
+   `trove_path`) are `respelled` with `written` and the step (**taken, owner to
+   confirm**, 2026-12-26). An invisible character dropped (`MIT\u200b`, Unicode category `Cf`) is
    `respelled` with `written`, and no `resolution`: LicenseID calls the step
    `trim`, as for blank space.
 5. **One `tool` for a claim**: LicenseID's, where it changed the value, before

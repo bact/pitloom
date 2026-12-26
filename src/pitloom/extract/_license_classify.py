@@ -24,7 +24,6 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
-from pitloom.core.claim import ClaimText
 from pitloom.core.legacy_licence_entry import with_segments
 from pitloom.core.value_strength import (
     LICENCE_NOASSERTION,
@@ -142,7 +141,9 @@ def empty_blank_lines(text: str) -> str:
     return _BLANK_LINE_RE.sub("", text)
 
 
-def classify_license(raw: str | None, *, warn: bool = True) -> ClassifiedLicense | None:
+def classify_license(
+    raw: str | None, *, warn: bool = True, is_classifier: bool = False
+) -> ClassifiedLicense | None:
     """Sort *raw* into an SPDX expression, licence text, ``NOASSERTION`` or
     ``NONE``; ``None`` when it states no licence (absent, blank).
 
@@ -158,8 +159,10 @@ def classify_license(raw: str | None, *, warn: bool = True) -> ClassifiedLicense
     has an operator or parenthesis and a known id, so looks like a broken
     expression, also gets one ``WARNING:`` per value per process, unless
     *warn* is false (a comparison, not a record of the value).
+    *is_classifier*: *raw* is the name of a ``License ::`` classifier, whose
+    own meaning the expression is: that LicenseID reads one is not said.
     """
-    return _classify(raw, warn)[0]
+    return _classify(raw, warn, is_classifier=is_classifier)[0]
 
 
 def is_broken_expression(value: str) -> bool:
@@ -178,13 +181,18 @@ def is_broken_expression(value: str) -> bool:
 
 
 def _classify(
-    raw: str | None, warn: bool, field: str | None = None
+    raw: str | None,
+    warn: bool,
+    field: str | None = None,
+    *,
+    is_classifier: bool = False,
 ) -> tuple[ClassifiedLicense | None, Refusal]:
     """:func:`classify_license` and, for text, why it is not an expression
     (:class:`~pitloom.extract._license_resolve.Refusal`);
     :data:`_NO_REFUSAL` for any other kind. A value LicenseID re-spells is said once
     (:func:`~pitloom.extract._license_resolve.say_resolved`) when it is
-    recorded: *warn*, or the *field* it was read from is given."""
+    recorded: *warn*, or the *field* it was read from is given; not the name
+    of a classifier (*is_classifier*)."""
     if raw and _SURROGATE_RE.search(raw):
         raw = _replace_surrogates(raw, warn)
     stated = classify("licence", raw)
@@ -203,22 +211,19 @@ def _classify(
         )
         text = ClassifiedLicense("text", empty_blank_lines(stripped), raw)
         return text, Refusal(reason)
-    return _expression_or_text(stripped, raw, warn, field)
-
-
-def _expression_or_text(
-    stripped: str, raw: str, warn: bool, field: str | None
-) -> tuple[ClassifiedLicense, Refusal]:
-    """The reading of the single-line *stripped* value: the expression
-    LicenseID reads in it (said once when it differs from *stripped* and
-    the value is recorded: *warn*, or a *field* is given), else text with
-    why it is not one."""
     resolved = resolve_value(stripped)
-    if resolved is not None:
-        if (warn or field is not None) and resolved.expression != stripped:
-            say_resolved(stripped, resolved, field)
-        read = ClassifiedLicense("expression", resolved.expression, raw, resolved)
-        return read, _NO_REFUSAL
+    if resolved is None:
+        return _text_of(stripped, raw, warn)
+    is_recorded = warn or field is not None
+    if is_recorded and not is_classifier and resolved.expression != stripped:
+        say_resolved(stripped, resolved, field)
+    read = ClassifiedLicense("expression", resolved.expression, raw, resolved)
+    return read, _NO_REFUSAL
+
+
+def _text_of(stripped: str, raw: str, warn: bool) -> tuple[ClassifiedLicense, Refusal]:
+    """The single-line *stripped* value, in which LicenseID reads no
+    expression, as text, with why it is not one."""
     refused = refusal(stripped)
     if warn and _looks_like_expression(stripped):
         _warn_refused(stripped, refused)
@@ -317,10 +322,7 @@ def tag_license_normalization(
     ``Normalized-From``, and the resolver's keys from *resolved*, its
     reading of *raw* (:func:`~pitloom.extract._license_change.\
 normalization_notes`; ``None``, which the caller says, when no reading
-    was involved, as for ``UNKNOWN`` -> ``NOASSERTION``). A claim string
-    takes no note: its claim holds the change."""
-    if isinstance(provenance, ClaimText):
-        return provenance
+    was involved, as for ``UNKNOWN`` -> ``NOASSERTION``)."""
     notes = normalization_notes(raw, normalized, resolved)
     return with_segments(provenance, notes)
 
@@ -330,7 +332,5 @@ def tag_deprecated_license_ids(provenance: str, expression: str) -> str:
     whose successors are ambiguous (``GPL-2.0 (GPL-2.0-only or
     GPL-2.0-or-later)``, as LicenseID names them), in the order of
     *expression*, the recorded value: read from it, not from the value as
-    written. The id itself is kept as written. A claim string takes none."""
-    if isinstance(provenance, ClaimText):
-        return provenance
+    written. The id itself is kept as written."""
     return with_segments(provenance, deprecated_notes(resolve_value(expression)))

@@ -24,6 +24,7 @@ Fixtures and helpers shared by multiple modules in this directory:
 from __future__ import annotations
 
 import base64
+import gzip
 import hashlib
 import io
 import json
@@ -193,6 +194,11 @@ class _FakeDistribution:
 
     def locate_file(self, path: str) -> Path:
         return self._root / path
+
+    def read_text(self, filename: str) -> str | None:
+        if filename != "RECORD" or self.files is None:
+            return None
+        return "".join(f"{path},,\n" for path in self.files)
 
 
 def _spdx3_json_with_subject(
@@ -366,8 +372,9 @@ def _make_sdist(
     *pyproject_tail* is appended to its ``pyproject.toml`` (e.g. a
     ``[tool.pitloom]`` table); *members* adds or replaces members by path
     under ``demo-1.0.0/`` (a name with ``/`` nests; a leading ``/`` puts it
-    at the archive root instead; ``None`` drops it). *fmt* is ``"tar"`` (``.tar.gz``) or
-    ``"zip"``.
+    at the archive root instead; ``None`` drops it). *fmt* is ``"tar"``
+    (``.tar.gz``) or ``"zip"``. The same arguments give the same bytes: the
+    SBOM states the file's hash.
     """
     entries = {
         "PKG-INFO": b"Metadata-Version: 2.1\nName: demo\nVersion: 1.0.0\n",
@@ -385,10 +392,13 @@ def _make_sdist(
         sdist_path = tmp_path / "demo-1.0.0.zip"
         with zipfile.ZipFile(sdist_path, "w") as zf:
             for name, data in names.items():
-                zf.writestr(name, data)
+                zf.writestr(zipfile.ZipInfo(name), data)
         return sdist_path
     sdist_path = tmp_path / "demo-1.0.0.tar.gz"
-    with tarfile.open(sdist_path, "w:gz") as tf:
+    with (
+        gzip.GzipFile(sdist_path, "wb", mtime=0) as packed,
+        tarfile.open(fileobj=packed, mode="w") as tf,
+    ):
         for name, data in names.items():
             info = tarfile.TarInfo(name=name)
             info.size = len(data)

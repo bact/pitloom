@@ -108,6 +108,18 @@ _ALLOWED = {
         "a comparison: deeper JSON is not read as the same, and the plain merge "
         "reports a differing value"
     ),
+    "assemble/spdx3/_fragments_package_groups.py:_MAX_APART": (
+        "a comparison bound: packages past it stay apart, and nothing is lost"
+    ),
+    "assemble/spdx3/_fragments_package_groups.py:_MAX_RELEASES": (
+        "a comparison bound: packages past it stay apart, and nothing is lost"
+    ),
+    "extract/_license_link.py:_LINKS_MAX": (
+        "validity: more links than a system follows is a loop, and is said so"
+    ),
+    "extract/_license_link.py:_PATH_MAX": (
+        "validity: a longer path is none of a system's, and the link is said so"
+    ),
     "extract/remote/_card_description.py:MAX_DESCRIPTION_CHARS": _SUMMARY,
     "core/run_settings.py:RUN_RECORD_TEXT_MAX": (
         "validity: a scope naming a longer id is malformed, and the record "
@@ -144,7 +156,6 @@ _ALLOWED = {
     "core/claim/numbered_keys.py:_MAX_NUMBER_DIGITS": (
         "over it: the parser gives a problem"
     ),
-    "core/claim/numbered_keys.py:_MAX_PLACE": "over it: the parser gives a problem",
     "core/canonical_json.py:MAX_SAFE_INTEGER": _NOT_INPUT,
     "core/given_file.py:FETCH_MAX_BYTES": "over it: the reader's own warning",
     "extract/ai_model/coreml_package.py:_MAX_PARTS": (

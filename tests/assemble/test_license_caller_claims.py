@@ -101,13 +101,12 @@ def test_the_change_of_a_callers_value_is_whole() -> None:
     assert declared["change"] == ["respelled", "expanded"]
     assert declared["written"] == "Apache2 OR GPL-2.0+ OR GPL-2.0"
     assert declared["tool"] == TOOL
-    assert declared["resolution"] == [
-        "Apache2 -> Apache-2.0 (separator, version_spelling)"
-    ]
-    assert declared["expansion"] == [
-        "",
-        "GPL-2.0+ -> GPL-2.0-or-later (plus_to_or_later)",
-    ]
+    assert declared["resolution"] == {
+        "1": "Apache2 -> Apache-2.0 (separator, version_spelling)"
+    }
+    assert declared["expansion"] == {
+        "2": "GPL-2.0+ -> GPL-2.0-or-later (plus_to_or_later)"
+    }
     assert declared["superseded"].startswith("GPL-2.0 (")
 
 
@@ -136,8 +135,11 @@ _SOUND: dict[str, tuple[cm.Claim, _Facets]] = {
     "change": (claim_of("a", change=_STEPS), _CHANGE),
     "by-name": (claim_of("a", change=_STEPS, **_BY_NAME), {**_BY_NAME, **_CHANGE}),
     "matched": (claim_of("a", **_BY_TEXT), _BY_TEXT),
-    "resolution": (claim_of("a", resolutions=("p > q",)), {"resolution": ["p > q"]}),
-    "expansion": (claim_of("a", expansions=("p",)), {"expansion": ["p"]}),
+    "resolution": (
+        claim_of("a", resolutions=((2, "p > q"),)),
+        {"resolution": {"2": "p > q"}},
+    ),
+    "expansion": (claim_of("a", expansions=((1, "p"),)), {"expansion": {"1": "p"}}),
     "superseded": (claim_of("a", superseded="zz"), {"superseded": "zz"}),
 }
 _VALUES = ("Apache-2.0", "Apache 2.0", "apache-2.0", "GPL-2.0", "GPL-2.0+", "UNKNOWN")
@@ -170,7 +172,7 @@ _RESPELT_BESIDE = {"tool": "foo 1", "change": ["respelled"]}
         (
             "Apache 2.0",
             _SOUND["tool"][0],
-            {**_RESPELT_BESIDE, "written": "Apache 2.0", "resolution": [_STEP]},
+            {**_RESPELT_BESIDE, "written": "Apache 2.0", "resolution": {"1": _STEP}},
         ),
         (
             "MIT OR Apache2",
@@ -178,10 +180,9 @@ _RESPELT_BESIDE = {"tool": "foo 1", "change": ["respelled"]}
             {
                 **_RESPELT_BESIDE,
                 "written": "MIT OR Apache2",
-                "resolution": [
-                    "",
-                    "Apache2 -> Apache-2.0 (separator, version_spelling)",
-                ],
+                "resolution": {
+                    "2": "Apache2 -> Apache-2.0 (separator, version_spelling)"
+                },
             },
         ),
         # The sign between the operands: no operand has a step.
@@ -191,7 +192,7 @@ _RESPELT_BESIDE = {"tool": "foo 1", "change": ["respelled"]}
         (
             "Apache 2.0",
             _SOUND["matched"][0],
-            {**_RESPELT_BESIDE, "resolution": [_STEP]},
+            {**_RESPELT_BESIDE, "resolution": {"1": _STEP}},
         ),
         # A change of form has no tool.
         ("apache-2.0", _SOUND["tool"][0], {"tool": "foo 1", "change": ["form"]}),
@@ -202,7 +203,7 @@ _RESPELT_BESIDE = {"tool": "foo 1", "change": ["respelled"]}
                 "tool": TOOL,
                 "change": ["respelled"],
                 "written": "Apache 2.0",
-                "resolution": [_STEP],
+                "resolution": {"1": _STEP},
             },
         ),
     ],

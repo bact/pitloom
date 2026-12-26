@@ -7,7 +7,8 @@
 ``WARNING:`` (``license-conflict/license-file``) on each route, for the
 project and for a dependency.
 
-See also: tests/assemble/test_root_licences.py and
+See also: tests/assemble/test_license_files_differ.py (two files that differ),
+tests/assemble/test_root_licences.py and
 tests/assemble/test_dependency_licences.py (what is declared and concluded).
 """
 
@@ -24,7 +25,7 @@ from tests._code_records import coded
 from tests._installed_dependency import ROUTES as DEPENDENCY_ROUTES
 from tests._installed_dependency import install
 from tests._license_graph import project_graph
-from tests._root_licence import APACHE_TEXT, MIT_TEXT, ROUTES, Sources, said
+from tests._root_licence import MIT_TEXT, ROUTES, Sources, said
 
 pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
 
@@ -128,14 +129,10 @@ _ISC = {"COPYING": b"ISC\n"}
             {"LICENSE": MIT_TEXT},
         ),
         Sources(*_text("Dual"), {"LICENSE": MIT_TEXT}),
-        # two files, and nothing in the metadata
-        Sources("", "", {"LICENSE": MIT_TEXT, **_ISC}),
-        # the metadata holds the text of one: only the files differ
-        Sources(
-            'license = {file = "LICENSE"}\n',
-            "",
-            {"LICENSE": APACHE_TEXT, "COPYING": MIT_TEXT},
-        ),
+        # two files: the same, one more precise, or an expression of both
+        Sources("", "", {"LICENSE": MIT_TEXT, "COPYING": b"MIT\n"}),
+        Sources("", "", {"LICENSE": b"GPL-3.0\n", "COPYING": b"GPL-3.0-only\n"}),
+        Sources('license = "MIT OR ISC"\n', "", {"LICENSE": MIT_TEXT, **_ISC}),
         # two sources of the metadata: said by metadata-conflict
         Sources(
             _text("Apache-2.0")[0] + _classified("MIT License")[0],
@@ -168,8 +165,9 @@ _ISC = {"COPYING": b"ISC\n"}
         "same",
         "list",
         "no-licence",
-        "files-only",
-        "files-only-one-held",
+        "files-same",
+        "files-less-precise",
+        "files-of-an-expression",
         "metadata",
         "metadata-less-precise",
         "metadata-a-family",

@@ -111,7 +111,9 @@ def test_ruled_example_string_and_record() -> None:
     record = claim_record(claim)
     assert record == {**_STATED_RECORD, "agrees": [_MATCH_RECORD]}
     assert list(record) == sorted(record)
-    first = record["agrees"][0]
+    agrees = record["agrees"]
+    assert isinstance(agrees, list)
+    first = agrees[0]
     assert isinstance(first, dict)
     assert list(first) == sorted(_MATCH_RECORD)
     assert not claim_problems(claim)

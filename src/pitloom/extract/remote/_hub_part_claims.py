@@ -10,10 +10,9 @@ Each part has one source (the API answer, the card, the tokenizer's file),
 so each has its own claim and its own entry, under ``extra_data.<key>`` or
 ``extra_list.<key>`` (a key is singular).
 
-The one part with no claim: ``hf.url``, which Pitloom composes from the id
-(its run-record default is ruled and not built yet). As every table holds
-``hf.url``, every table keeps today's one entry beside its parts'
-(:func:`table_entry`).
+The one part with no claim: ``hf.url``, which Pitloom composes from the id;
+the run record's default says so
+(:data:`pitloom.assemble.spdx3._run_record.DEFAULTS`).
 
 See also: :mod:`pitloom.extract.remote._hub_claims` (the claims of one
 source each) and :mod:`pitloom.extract.remote.huggingface_field` (the
@@ -35,14 +34,12 @@ from pitloom.extract.remote._hub_claims import (
     card_claim,
     file_claim,
     tag_claim,
-    todays_entry,
 )
 
 __all__ = [
     "EXTRA_DATA",
     "extra_data_claims",
     "extra_lists_claims",
-    "table_entry",
 ]
 
 #: The field of the ``extra_data`` table, and the prefix of its parts'.
@@ -102,12 +99,6 @@ def extra_data_claims(
                 file_claim(field, TOKENIZER_CONFIG_FILE, _TOKENIZER_PARTS[key], repo)
             )
     return claims
-
-
-def table_entry() -> str:
-    """Today's one entry of the ``extra_data`` table: the entry of its
-    part with no claim of its own (``hf.url``)."""
-    return todays_entry("hub API / model card / tokenizer_config.json")
 
 
 def extra_lists_claims(keys: Iterable[str], repo: HubRepo) -> list[cm.Claim]:

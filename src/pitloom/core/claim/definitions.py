@@ -262,9 +262,9 @@ _REASON: Final = {
     "download-network-failed": "A request over the network failed.",
     "lfs-pointer": "The file is a Git LFS pointer, its content not fetched.",
     "file-unreadable": (
-        "A file was not read: the system gave an error, or it is a link "
-        "Pitloom does not follow, or it is not among the files listed for its "
-        "package."
+        "A file was not read: the system gave an error, or it is a link to "
+        "nothing or one Pitloom does not follow, or it is not among the files "
+        "listed for its package."
     ),
     "dir-unlistable": "The system refused to list the directory.",
     "reader-not-run": "A model reader did not run, by the `model_reader` setting.",
@@ -287,7 +287,7 @@ _REASON: Final = {
         "`HF_ENDPOINT` set for a model comparison, which then was not started."
     ),
     "over-reader-field-limit": (
-        "A built-in limit of a model reader on one field or part of the file "
+        "A built-in limit of a Pitloom reader on one field or part of the file "
         "was passed."
     ),
     "over-reader-model-limit": (

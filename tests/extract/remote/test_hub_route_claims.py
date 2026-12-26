@@ -60,9 +60,6 @@ def _file(name: str, pointer: str) -> str:
     )
 
 
-_TABLE = (
-    "Source: Hugging Face Hub | Field: hub API / model card / tokenizer_config.json"
-)
 _CARD_DATA = _make_card_data(
     tags=["text-classification", "demo"],
     language=["en"],
@@ -105,7 +102,6 @@ _MODEL: dict[str, str] = {
     "base_model": _card("#/base_model/0") + "\n" + _card("#/base_model/1"),
     "base_model_relation": _API + "#/tags/2" + _TAG_INFERS,
     "doi": _API + "#/tags/1" + _TAG_SAYS,
-    "extra_data": _TABLE,
     "extra_data.hf.model_id": _API + "#/id" + _HUB_SAYS,
     "extra_data.hf.author": _API + "#/author" + _HUB_SAYS,
     "extra_data.hf.sha": _API + "#/sha" + _OWNER_SAYS + " | Rule: default-branch",
@@ -156,9 +152,6 @@ def test_each_model_entry_is_its_claim() -> None:
     plural = {"datasets", "originators", "hyperparameters", "extra_lists"}
     assert not {field.split(".")[0] for field in provenance} & plural
     for field, entry in provenance.items():
-        if field == "extra_data":
-            assert not isinstance(entry, cm.ClaimText)
-            continue
         assert isinstance(entry, cm.ClaimText), field
         # An entry of several claims (the base models) is one per line.
         for text in entry.split("\n"):
@@ -167,17 +160,15 @@ def test_each_model_entry_is_its_claim() -> None:
             assert not cm.claim_problems(parsed.claim), field
 
 
-def test_a_composed_part_keeps_todays_table_entry() -> None:
+def test_a_composed_part_has_no_entry() -> None:
     """Each part of the two tables held has its own entry, but ``hf.url``,
-    which Pitloom composes: its run-record default needs a technique not
-    registered, so today's one entry of the ``extra_data`` table stays;
-    ``extra_lists`` has none."""
+    which Pitloom composes and the run record's default covers: neither
+    table has an entry of its own."""
     meta = _read()
     held = {f"extra_data.{key}" for key in meta.extra_data}
     held |= {f"extra_list.{key}" for key in meta.extra_lists}
     assert held - set(meta.provenance) == {"extra_data.hf.url"}
-    assert meta.provenance["extra_data"] == _TABLE
-    assert "extra_lists" not in meta.provenance
+    assert not {"extra_data", "extra_lists"} & set(meta.provenance)
 
 
 @pytest.mark.parametrize(
@@ -190,12 +181,11 @@ def test_a_composed_part_keeps_todays_table_entry() -> None:
 )
 def test_a_licence_part_has_the_cards_claim(card: dict[str, Any]) -> None:
     """The licence as the card wrote it, and the name the card gives it, are
-    parts of the table with a claim, after the table's one entry."""
+    parts of the table with a claim."""
     provenance = _read(card_data=card).provenance
     (part,) = (key for key in provenance if key.startswith("extra_data.hf.license"))
     key = "license" if part.endswith("_raw") else "license_name"
     assert provenance[part] == _card(f"#/{key}")
-    assert list(provenance).index("extra_data") < list(provenance).index(part)
 
 
 def test_each_dataset_entry_is_its_claim() -> None:
@@ -235,7 +225,7 @@ def test_each_dataset_entry_is_its_claim() -> None:
     [
         ({"hub_info": {"author": "acme"}}, "name", _TYPED),
         ({"hub_info": {**_INFO, "id": "other/name"}}, "name", _TYPED),
-        ({"hub_info": {"author": "acme"}}, "extra_data.hf.model_id", None),
+        ({"hub_info": {"author": "acme"}}, "extra_data.hf.model_id", _TYPED),
         (
             {"hub_info": {"id": "acme/model"}},
             "extra_data.hf.model_id",

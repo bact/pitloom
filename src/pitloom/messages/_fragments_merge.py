@@ -42,10 +42,10 @@ _KEPT_DROPPED: Final = "kept %(kept)s, dropped %(dropped)s"
 _BOTH_KEPT_RENAMED: Final = "both kept, the later is now %(new_id)s"
 
 
-def _merge_line(level: str, text: str) -> Line:
+def _merge_line(level: str, text: str, since: str | None = None) -> Line:
     """A line at *level* about one merged element: the prefix, the
     element, then *text*."""
-    return Line(level=level, template=f"{_ELEMENT}{text}")
+    return Line(level=level, template=f"{_ELEMENT}{text}", since=since)
 
 
 #: Two values of a single-valued property.
@@ -96,6 +96,23 @@ ID_OTHER_CONTENT_LINE: Final = _merge_line(
     f"digests; {_BOTH_KEPT_RENAMED}",
 )
 
+#: A licence element of another licence holds the id.
+ID_OTHER_LICENCE_LINE: Final = Line(
+    level="WARNING",
+    template=f"{_ELEMENT}id held by two %(element_type)s elements of different "
+    f"licences; {_BOTH_KEPT_RENAMED}",
+    since="0.26.0",
+)
+
+#: A package holds the id, and nothing the two state digests of tells more: they
+#: are of two releases, or one with packages that are.
+ID_NO_COMMON_DIGEST_LINE: Final = _merge_line(
+    "WARNING",
+    "id held by two %(element_type)s elements with no digest algorithm in common; "
+    f"{_BOTH_KEPT_RENAMED}",
+    since="0.26.0",
+)
+
 #: Another input refers to an id two inputs give two elements.
 AMBIGUOUS_REFERENCE_LINE: Final = Line(
     level="WARNING",
@@ -144,11 +161,19 @@ FRAGMENT_ID_CONFLICT_REFERENCE: Final = Message(
 FRAGMENT_ID_CONFLICT: Final = Message(
     code="fragment-id-conflict",
     condition="conflict",
-    lines=(ID_OTHER_TYPE_LINE, ID_OTHER_CONTENT_LINE),
+    lines=(
+        ID_OTHER_TYPE_LINE,
+        ID_OTHER_CONTENT_LINE,
+        ID_NO_COMMON_DIGEST_LINE,
+        ID_OTHER_LICENCE_LINE,
+    ),
     summary="An element a fragment brings has the spdxId of an element "
     "already merged but is not that element: one of another type holds the "
-    "id, or one of the same type whose digests of one algorithm share no "
-    "value (two artefacts).",
+    "id, or one of the same type whose digests of one algorithm and kind (see "
+    "fragment-hash-conflict) share no value (two artefacts), or a package of "
+    "another version or package URL, or one with packages that are, both with "
+    "digests and none shared (two releases), or a licence element that states "
+    "another licence (two runs of Pitloom can number their licences differently).",
     did="Kept both: the later element gets a new id in the document's "
     "namespace (the line names it), and every reference to it follows. The "
     "SBOM states both, but the later one's id is not the one its fragment "
@@ -158,7 +183,9 @@ FRAGMENT_ID_CONFLICT: Final = Message(
     advice="Tell the user a fragment reuses the id of another element, as "
     "the line says. They give the fragment's element an id of its own "
     "(write the fragment again against the current base SBOM), so the id "
-    f"is stable across runs. Do not edit the fragment for them; {ASK_FIRST}",
+    "is stable across runs. Two Pitloom SBOMs can each number their "
+    "own licences alike: then nothing needs fixing. Do not edit the fragment for "
+    f"them; {ASK_FIRST}",
     subject_key="ELEMENT",
     since=_SINCE,
 )
@@ -175,9 +202,10 @@ FRAGMENT_HASH_CONFLICT: Final = Message(
     condition="conflict",
     lines=(HASH_CONFLICT_LINE,),
     summary="Two elements of one type in the merged document share a name "
-    "but state different SHA-256 digests: two files of one name with "
-    "different content, or one artefact whose digest in one source is "
-    "stale.",
+    "but state different SHA-256 digests of one kind: two files of one name "
+    "with different content, or one artefact whose digest in one source is "
+    "stale. A package's digest is of its payload files, of its archive or of "
+    "no stated kind; two of different kinds are not compared.",
     did="Kept both as separate elements, each with its own digest.",
     effect="none",
     actor="user",
@@ -311,7 +339,10 @@ RELATIONSHIP_CONFLICT: Final = Message(
     "or that a model the document describes is while the fragment states "
     "another value of a property of it. Or a fragment gives another "
     "relationship (another type; for a dependency, a base model or a licence "
-    "also another end or scope) the same id, so it gets a new one.",
+    "also another end or scope) the same id, so it gets a new one. Or two "
+    "sources give one id to two elements (packages, files), and one id to a "
+    "relationship of each: the later one gets a new id, as its element does "
+    "(the property from).",
     did="Kept one relationship, the project's own, else the lowest id (a "
     "trailing number compared as a number), with the scope stated and "
     "the other's comment joined to its own (a part already there not again) "
@@ -340,17 +371,17 @@ RUN_RECORDS_DIFFER_LINE: Final = Line(
     level="INFO",
     template=f"{_ELEMENT}one of %(number)s element(s) in the scopes of run "
     "records that differ, or taken out of a scope by an earlier merge; now in "
-    "no scope, any hash has an entry of its own",
+    "no scope, any value a default stood for has an entry of its own",
     since="0.26.0",
 )
 
-#: As :data:`RUN_RECORDS_DIFFER_LINE`, for the elements whose hashes get no
-#: entry.
+#: As :data:`RUN_RECORDS_DIFFER_LINE`, for the elements with a value that
+#: gets no entry.
 RUN_RECORDS_UNWRITTEN_LINE: Final = Line(
     level="INFO",
     template=f"{_ELEMENT}one of %(number)s element(s) in the scopes of run "
-    "records that differ; now in no scope, no entry written for their hashes: "
-    "their defaults hold words this version does not know",
+    "records that differ; now in no scope, no entry written for some of their "
+    "values: their defaults hold words this version does not know",
     since="0.26.0",
 )
 
@@ -365,9 +396,10 @@ FRAGMENT_CONFLICT_RUN_RECORD: Final = Message(
     "hashes for it, or none, in another fragment, and a run record of this "
     "merge reaches the element again.",
     did="Took the element out of the scope of each record. The provenance entry "
-    "of its hashes, which the records' defaults stood for, is written on it "
-    "unless it had one, or only a default holding a word this version does "
-    "not know stood for them. Every run record is kept.",
+    "of each value the records' defaults stood for (its hashes, its package "
+    "URL, its Hugging Face Hub page) is written on it unless it had one, or "
+    "only a default holding a word this version does not know stood for it. "
+    "Every run record is kept.",
     effect="none",
     actor="none",
     advice="Nothing to fix. Where settings differ, one run record reaches the "

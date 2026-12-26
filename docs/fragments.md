@@ -36,7 +36,8 @@ Equal elements unify, here and in a project build with
 `[tool.pitloom.fragment]`: the same `spdxId` and type, the same SHA-256 and
 type (files, packages, datasets), the same agent or tool, and the
 same licence -- an expression or a text with the same canonical value, so
-`mit` and `MIT` are one element, while an expression and a text stay two.
+`mit` and `MIT` are one element, while an expression and a text stay two; an
+expression also with the same `customIdToUri` for the references it uses.
 Elements are never unified by name alone. The earlier one is kept (the
 project's own, then the earlier fragment, by file name for `loom merge`),
 except that for equal SHA-256 the registry-pinned `spdxId` wins: the one whose
@@ -194,18 +195,10 @@ of two model files included. Give both the same [ID registry](id-registry.md),
 or none: with one on one side only, a fragment can name another of the models,
 and the merge cannot tell.
 
-A fragment element whose `spdxId` an element of another type
-already holds is not unified with it: both are kept, and the fragment's
-element gets a new id in the merged document's namespace, with
-`WARNING: Merge: ELEMENT=<spdx-id>: id held by a '<holder-type>', also wanted by a '<type>'; both kept, the later is now <new-id> [fragment-id-conflict]`.
-The same holds for the same `spdxId` and type with a different digest of the
-same algorithm (disjoint digest sets: the content differs): the earlier
-element keeps the id, the later gets a new one, and the line says
-`id held by two '<type>' elements of different <algorithm> digests`. A digest
-differing only in case, in another algorithm, or absent is not a conflict.
-Two elements of one type that share a name but state different SHA-256 digests
-both stay, with
-`WARNING: Merge: ELEMENT=<spdx-id>: a '<type>' named <name> has SHA-256 <digest>, another of that name <other-digest>; both kept [fragment-hash-conflict]`.
+Two elements of one `spdxId` that are not one (another type, content or
+licence), two of one name with other content, and which packages are one: see
+[Two elements of one id](fragments-one-id.md).
+
 All fragments are loaded before the first merge, so a load warning can precede
 a merge warning.
 To make independent runs agree on ids in the first place, see [Loom ID
@@ -270,9 +263,11 @@ the fragment's own to keep both. Two SBOMs can number their relationships
 differently, so two of one `spdxId` can be two: those of another
 `relationshipType`, and dependencies (the types above with a lifecycle),
 `descendantOf` and licences (`hasDeclaredLicense`, `hasConcludedLicense`) of
-another `from`, `to` or `scope`. Both stay, the later under a new id that its
-`Annotation`s and references follow, with the `both kept` line. A `scope` that
-one lacks is filled in, unless they conflict as above.
+another `from`, `to` or `scope`. So are two of any type, `contains` too, whose
+`from` had one `spdxId` in two SBOMs and is two packages or files. Both stay,
+the later under a new id that its `Annotation`s and references follow, with the
+`both kept` line. A `scope` that one lacks is filled in, unless they conflict as
+above.
 
 In a project build, fragment envelopes are dropped. The document's
 `profileConformance` gains `ai`/`dataset` as

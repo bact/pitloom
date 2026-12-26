@@ -155,6 +155,10 @@ def _environment(folder: str) -> None:
     their metadata there."""
     site = str(Path(folder).resolve())
     sys.path.insert(0, site)
+    # What a program started here looks in, too.
+    os.environ["PYTHONPATH"] = os.pathsep.join(
+        filter(None, (site, os.environ.get("PYTHONPATH")))
+    )
     whole = subprocess.run
 
     def run(command: Any, *args: Any, **kwargs: Any) -> Any:

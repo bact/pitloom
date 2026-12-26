@@ -124,9 +124,13 @@ create and choose one), [messages.md](messages.md) (every line's code).
 - `WARNING: Merge: ELEMENT=<spdx-id>: id held by two '<type>' elements of
   different <algorithm> digests; both kept, the later is now <new-id>
   [fragment-id-conflict]` -- a merged fragment reused an id for other content
-  (`id held by a '<holder-type>', also wanted by a '<type>'` when the holder is
-  of another type); both elements stay. For equal content under two ids the one
-  more sources share (the registry-pinned id) survives the merge.
+  (`elements with no digest algorithm in common` for two packages that state
+  another version or package URL, or go with packages that do;
+  `id held by a '<holder-type>', also wanted by a '<type>'` when the holder is
+  of another type; `of different licences` for two licences, nothing to fix when
+  two Pitloom SBOMs numbered them differently); both elements stay. For equal
+  content under two ids the one more sources share (the registry-pinned id)
+  survives the merge.
 - `INFO: Merge: ELEMENT=<spdx-id>: name replaced by the one the fragments
   agree on; kept <kept>, dropped <dropped> [generated-value-conflict]` -- a
   project build merged a fragment whose `set_model()`/`use_model()` named the

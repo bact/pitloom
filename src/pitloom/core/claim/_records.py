@@ -47,6 +47,7 @@ from pitloom.core.claim._vocab import (
     StandInTechnique,
 )
 from pitloom.core.claim._vocab_outcome import Outcome
+from pitloom.core.claim.numbered_keys import NumberedValues, check_numbered
 from pitloom.core.internal_error import InternalError
 
 __all__ = [
@@ -157,8 +158,13 @@ class Claim:
     (``Superseded``), *rule* (a selection or conclusion rule, checked
     against the registry), *value*, *note*; for a licence only,
     *resolutions* and *expansions*, the values of ``Resolution-<n>`` and
-    ``Expansion-<n>``, each at its place *n* from 1, empty for a number
-    not used (an operand with no step)."""
+    ``Expansion-<n>``, pairs of the number *n* and its value, the numbers
+    ascending from 1; an operand with no step has none.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: *resolutions* or
+            *expansions* could not be written and read back
+            (:func:`~pitloom.core.claim.numbered_keys.check_numbered`)."""
 
     field: str
     element: str | None = None
@@ -178,9 +184,13 @@ class Claim:
     rule: str | None = None
     value: str | None = None
     note: str | None = None
-    resolutions: tuple[str, ...] = ()
-    expansions: tuple[str, ...] = ()
+    resolutions: NumberedValues = ()
+    expansions: NumberedValues = ()
     agrees: tuple[Agreeing, ...] = ()
+
+    def __post_init__(self) -> None:
+        check_numbered(self.resolutions)
+        check_numbered(self.expansions)
 
     @property
     def kind(self) -> SourceKind | None:

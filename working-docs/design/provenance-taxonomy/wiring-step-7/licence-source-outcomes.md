@@ -48,7 +48,7 @@ conclusion made again without each file: every file whose removal lets a licence
 be concluded is in it, or is a claim (a second licence, a broken expression).
 Two files that each stop it alone are both in it.
 
-## Taken, owner to confirm
+## Confirmed (owner, 2026-12-25)
 
 1. **The files past the 32-file cap are one record**, as they are one
    `WARNING:`, under the first of them with no record or claim of its own, with
@@ -114,6 +114,15 @@ Two files that each stop it alone are both in it.
 19. **A Git LFS pointer past the cap that `license.file` names** has its record
     and no line of its own: the `WARNING:` of the cap is the only one, as before.
 
+20. **A licence file that is a link to nothing** (dangling, a loop, an overlong
+    target) is a file not read: `failed`, `file-unreadable`, beside its
+    `WARNING:`, on every route, in a `.zip` sdist too. A link out of an archive
+    is `refused`, `outside-project`. A dependency's file in a ZIP archive on
+    `sys.path` is `failed`, `file-unreadable`. The reader is `_license_link.say_unread`,
+    which says the line and gives the reason. One of code the package bundles has
+    a record only when the package lists it (it is opened for its notices).
+    A tar link to a member of the archive is not read, nor said, nor recorded.
+
 ## Found, not changed
 
 - Without the LicenseID database, a file that says "Licensed under either of
@@ -125,3 +134,14 @@ Two files that each stop it alone are both in it.
 - Models, Hub cards and datasets, and a `CITATION.cff` or `codemeta.json` that
   cannot be parsed (no line names a licence for it).
 - `scripts/content_sweep` rule tables describe earlier runs and are unchanged.
+
+## Links of an archive: found, not changed
+
+- `ArchiveLinks.follow` collapses `nodir/..`, a directory the archive has not,
+  and the last `/` of `real.txt/`, as Windows does. Both dangle once unpacked on
+  Linux, and a `.zip` sdist's `LICENSE` that is such a link is read. To tell needs
+  the set of the archive's directories.
+- A `LICENSE` of a `.zip` sdist that links to `PKG-INFO` has no line, outcome or
+  licence: the member is read as metadata alone.
+- A `LICENSE` of a tar sdist that links to a member of it is not read, and
+  nothing says so; `is_read` turns it on.

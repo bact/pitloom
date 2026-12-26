@@ -169,8 +169,8 @@ def test_a_notice_beside_another_licence_text_is_several_texts(
 def test_a_reading_with_no_licence_is_said_once_per_file(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Several licences or a notice: one ``INFO:`` per file and text; a
-    licence, or no reading, says nothing."""
+    """One line per file and text: a ``WARNING:`` for several licences, an
+    ``INFO:`` for a notice; a licence, or no reading, says nothing."""
     with caplog.at_level(logging.INFO, logger="pitloom"):
         for reading, file in [
             (_SEVERAL, "LICENSE"),
@@ -181,8 +181,12 @@ def test_a_reading_with_no_licence_is_said_once_per_file(
             (LicenseTextReading(None), "README"),
         ]:
             say_reading(reading, "the text", file)
-    assert [(getattr(r, CODE_ATTR), r.getMessage()) for r in caplog.records] == [
+    lines = [
+        (r.levelname, getattr(r, CODE_ATTR), r.getMessage()) for r in caplog.records
+    ]
+    assert lines == [
         (
+            "WARNING",
             _SEVERAL_CODE,
             f"FILE={name}: holds several licences "
             "(Apache-2.0, BSD-3-Clause); none concluded from it",
@@ -190,6 +194,7 @@ def test_a_reading_with_no_licence_is_said_once_per_file(
         for name in ("LICENSE", "COPYING")
     ] + [
         (
+            "INFO",
             "license-ambiguous/notice",
             "FILE=NOTICE: only a notice or fragment of Apache-2.0; not "
             "concluded without a stated licence that agrees",

@@ -1,0 +1,108 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Core Metadata and a ``RECORD`` made to be slow or too long to read.
+
+See also: ``test_core_metadata_text.py`` (what is read and said).
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+import time
+from importlib.metadata import distribution
+from pathlib import Path
+
+import pytest
+
+from pitloom.core.core_metadata_text import decode_core_metadata, installed_files
+
+pytestmark = pytest.mark.platform
+
+HEAD = b"Metadata-Version: 2.1\nName: loomdep\nVersion: 1.0\n"
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [HEAD + b"\xff" * 200_000, HEAD + b"Summary: s\n" + b" x\n" * 1_500_000],
+    ids=["undecodable", "folded"],
+)
+def test_reading_takes_time_in_step_with_the_size(raw: bytes) -> None:
+    """In the square of it, minutes."""
+    start = time.monotonic()
+    assert decode_core_metadata(raw).text
+    assert time.monotonic() - start < 30
+
+
+OWN = "loomdep-1.0.dist-info/METADATA,,"
+LICENCE = "loomdep-1.0.dist-info/licenses/LICENSE,,"
+
+
+@pytest.mark.parametrize(
+    ("record", "partial"),
+    [
+        (f"{'a' * 300},,\n{OWN}\n".encode(), False),
+        (f"{'a' * 140_000},,\n{OWN}\n".encode(), False),
+        (f"a.py,,\n\n{OWN}\n".encode(), False),
+        (f"a,b.py,,\n{OWN}\n".encode(), False),
+        (f"a.py,,abc\n{OWN}\n".encode(), False),
+        (f"a.py,,{'9' * 5000}\n{OWN}\n".encode(), False),
+        (f'{OWN}\n"open,,\n{OWN}\n'.encode() + b"f.py,,\n" * 25_000, True),
+        (f'{OWN}\n"open,,\n'.encode() + b"f.py,,\n" * 25_000, False),
+        (f"{OWN}\nloomdep-1.0.dist-info/A, B,,\n".encode(), True),
+        (f"{OWN}\n".encode("utf-16-le"), True),
+        (f"\ufeff{OWN}\n".encode("utf-16-le"), True),
+        (f"caf\xe9.py,,\n{OWN}\n".encode("latin-1"), False),
+        (f"{OWN}\ncaf\xe9.py,,abc\n".encode("latin-1"), False),
+        (b"caf\xe9.py,,\n", True),
+        (f"{OWN}\nloomdep-1.0.dist-info/caf\xe9,,\n".encode("latin-1"), True),
+        (b"a.py,,\n", False),
+        (f'{OWN}\n"{LICENCE}\n'.encode() + b"f.py,,\n" * 25_000, True),
+        (f'{OWN}\n"open,,\n{LICENCE}\n'.encode(), True),
+        (f'{OWN}\n"{LICENCE}\n'.encode(), True),
+        (f'{OWN}\n"open,,\nf.py,,\n'.encode(), False),
+        (f'{OWN}\n"a,b.py",,\n"{LICENCE[:-2]}",,\n'.encode(), False),
+        (f"{OWN}\n{OWN[:-2]},old,sha256=a,3\n".encode(), True),
+        (f'{OWN}\n{OWN}"3\n'.encode(), False),
+        (f'{OWN}\n"open.py,,\n{LICENCE}\n",x.py",,\n'.encode(), True),
+        (f'{OWN}\n"open.py,,\n{LICENCE}\nz.py,h"\n'.encode(), True),
+        (f'{OWN}\n"{LICENCE}\na.py,h"\n'.encode(), True),
+        (f'{OWN}\n"open.py,,\na.py,h"\n'.encode(), False),
+    ],
+    ids=(
+        "name field blank comma size digits quote quote-other comma-own utf-16 "
+        "utf-16-bom latin latin-size only-latin latin-own no-own quote-own "
+        "quote-short quote-last quote-short-other quote-closed comma-there "
+        "quote-size quote-later quote-later-end quote-own-later quote-other-later"
+    ).split(),
+)
+def test_a_record_that_is_damaged_does_not_end_the_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, record: bytes, partial: bool
+) -> None:
+    """The files of its good rows are read; *partial* when one under the
+    ``.dist-info`` may not be. Each used to end the run, or was silent."""
+    info = tmp_path / "loomdep-1.0.dist-info"
+    info.mkdir()
+    (info / "METADATA").write_bytes(HEAD)
+    (info / "RECORD").write_bytes(record)
+    monkeypatch.setattr(sys, "path", [str(tmp_path)])
+    found, said = installed_files(distribution("loomdep"))
+    assert said is partial
+    listed = sorted({str(one) for one in found} - {"a.py"})
+    assert listed == ([OWN[:-2]] if OWN.encode() in record else [])
+
+
+@pytest.mark.skipif(os.name == "nt", reason="no such file name")
+def test_a_name_of_two_lines_is_no_damage(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    info = tmp_path / "loomdep-1.0.dist-info"
+    info.mkdir()
+    (info / "METADATA").write_bytes(HEAD)
+    (info / "a\nb").write_bytes(b"")
+    (info / "RECORD").write_bytes(f'{OWN}\n"{info.name}/a\nb",,\n'.encode())
+    monkeypatch.setattr(sys, "path", [str(tmp_path)])
+    assert not installed_files(distribution("loomdep"))[1]

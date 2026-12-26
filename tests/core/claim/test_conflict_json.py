@@ -391,8 +391,8 @@ def _full_claim() -> Claim:
         rule="explicit-pin",
         value=_HOSTILE,
         note="n|m",
-        resolutions=("r1", "r2"),
-        expansions=("e1",),
+        resolutions=((2, "r1"), (10, "r2")),
+        expansions=((1, "e1"),),
         agrees=(
             Agreeing(
                 source="q|r",

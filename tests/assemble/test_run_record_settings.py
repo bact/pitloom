@@ -43,6 +43,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.embed import ConfigOverrides, embed_wheel_sbom
 from pitloom.extract import _file_headers
+from pitloom.extract.env import Environment
 from pitloom.extract.remote.git import GitCheckout
 from tests._fake_kit import install_fake_launch, write_fake_kit
 from tests._model_fixtures import fixture_path
@@ -113,7 +114,7 @@ def _clone(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Path]:
 
 def _env(tmp: Path, monkeypatch: pytest.MonkeyPatch, config: PitloomConfig) -> str:
     del tmp
-    found: tuple[ProjectMetadata, list[Any]] = (ProjectMetadata(name="env"), [])
+    found = Environment(ProjectMetadata(name="env"), [], "")
     monkeypatch.setattr(_generators_env, "read_environment", lambda: found)
     return generate_env_sbom(pitloom_config=config)
 
