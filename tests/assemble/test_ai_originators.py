@@ -229,7 +229,7 @@ def test_one_name_is_one_agent_whoever_it_is_for(
     surface: str, originators: list[str], creators: list[str], agents: list[str]
 ) -> None:
     """A model's originator and a dataset's creator of one name are one
-    generic Agent, linked by ``originatedBy`` and by ``publishedBy``."""
+    generic Agent, the ``originatedBy`` of both."""
     model = _model(
         originators,
         datasets=[_dataset(c, f"d{i}") for i, c in enumerate(creators)],
@@ -237,12 +237,8 @@ def test_one_name_is_one_agent_whoever_it_is_for(
     graph = _SURFACES[surface](model)
     assert sorted(e["name"] for e in _of_type(graph, "Agent")) == sorted(agents)
     by_name = {e["name"]: e["spdxId"] for e in _of_type(graph, "Agent")}
-    published = [
-        e["to"][0]
-        for e in _of_type(graph, "Relationship")
-        if e["relationshipType"] == "publishedBy"
-    ]
-    assert sorted(published) == sorted(by_name[c.strip()] for c in creators)
+    made_by = [e["originatedBy"] for e in _of_type(graph, "dataset_DatasetPackage")]
+    assert sorted(made_by) == sorted([by_name[c.strip()]] for c in creators)
     if originators:
         (package,) = _of_type(graph, "ai_AIPackage")
         assert package["originatedBy"] == [by_name[originators[0]]]
@@ -286,12 +282,8 @@ def test_a_dataset_creator_is_stripped_and_a_blank_one_names_no_one(
     assert [e["name"] for e in _of_type(graph, "Agent")] == agents
     ids = {e["spdxId"] for e in _of_type(graph, "Agent")}
     assert all("%20" not in i for i in ids)  # " Alice " would be Agent-%20Alice%20-1
-    published = [
-        e
-        for e in _of_type(graph, "Relationship")
-        if e["relationshipType"] == "publishedBy"
-    ]
-    assert len(published) == len(agents)
+    (dataset,) = _of_type(graph, "dataset_DatasetPackage")
+    assert len(dataset.get("originatedBy", [])) == len(agents)
 
 
 def test_adding_an_originator_adds_one_agent_and_shifts_no_other_id() -> None:

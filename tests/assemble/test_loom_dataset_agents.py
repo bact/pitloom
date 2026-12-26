@@ -30,11 +30,11 @@ from pitloom.export.spdx3_json import Spdx3JsonExporter
 _CROISSANT = Path(__file__).resolve().parents[1] / "fixtures" / "croissant"
 
 
-def test_two_datasets_of_one_creator_are_published_by_one_agent(
+def test_two_datasets_of_one_creator_originate_from_one_agent(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The Croissant creator of both datasets is "Test Author": one Agent,
-    two ``publishedBy`` relationships to it."""
+    both ``originatedBy`` it, and no relationship to it."""
     monkeypatch.chdir(tmp_path)
     (tmp_path / "train.py").write_bytes(b"run()\n")
     monkeypatch.setattr(
@@ -49,13 +49,12 @@ def test_two_datasets_of_one_creator_are_published_by_one_agent(
         "@graph"
     ]
     agents = [e for e in graph if e["type"] == "Agent" and e["name"] == "Test Author"]
-    published = [
-        e
-        for e in graph
-        if e["type"] == "Relationship" and e["relationshipType"] == "publishedBy"
-    ]
-    assert len(agents) == 1 and len(published) == 2
-    assert {t for r in published for t in r["to"]} == {agents[0]["spdxId"]}
+    datasets = [e for e in graph if e["type"] == "dataset_DatasetPackage"]
+    assert len(agents) == 1
+    # The run's own document mints it, not one named after a dataset.
+    assert "/spdxdocs/loom-" in agents[0]["spdxId"]
+    assert [d["originatedBy"] for d in datasets] == [[agents[0]["spdxId"]]] * 2
+    assert not [e for e in graph if agents[0]["spdxId"] in e.get("to", [])]
 
 
 def test_a_creator_name_with_a_bidi_control_is_escaped_and_reported(
@@ -85,7 +84,12 @@ def test_a_creator_name_with_a_bidi_control_is_escaped_and_reported(
         if e["type"] == "Agent" and e["name"].startswith("Eve")
     ]
     assert agent["name"] == "Eve\\u202eAdmin"
-    assert "dataset creator" in caplog.text
+    (notice,) = [
+        r
+        for r in caplog.records
+        if str(getattr(r, "pitloom_code", "")).startswith("text-unsafe")
+    ]
+    assert "dataset creator name" in notice.getMessage()
 
 
 def test_a_padded_creator_name_is_stripped(

@@ -115,7 +115,8 @@ def test_a_wheel_pypi_could_not_name_has_no_purl(tmp_path: Path) -> None:
     ],
     ids=["name", "version", "both", "fills-name", "fills-version", "unused"],
 )
-def test_an_sdist_manifest_an_earlier_tool_replaced_is_not_stated(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_an_sdist_manifest_an_earlier_tool_replaced_is_not_stated(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
     project: str,
