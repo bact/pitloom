@@ -245,11 +245,7 @@ def resolve_git_url(
                 line=REDIRECT_REFUSED_WARNING_LINE,
                 frame=GIT_FRAME,
                 url=shown_url(current),
-                target=(
-                    shown_url(target.geturl())
-                    if _origin(target) is not None
-                    else _shown_without_authority(target)
-                ),
+                target=_shown_target(target),
                 why=refusal,
                 outcome=GIT_REDIRECT_OUTCOME,
             )
@@ -305,6 +301,13 @@ def _carried_userinfo(source: str, target: SplitResult) -> str:
     if origin is None or origin != _origin(target):
         return ""
     return parts.netloc.rpartition("@")[0]
+
+
+def _shown_target(target: SplitResult) -> str:
+    """The *target* of a redirect not followed, as a message shows it."""
+    if _origin(target) is None:
+        return _shown_without_authority(target)
+    return shown_url(target.geturl())
 
 
 def _not_followed(target: SplitResult) -> str | None:
