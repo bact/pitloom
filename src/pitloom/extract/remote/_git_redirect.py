@@ -31,8 +31,10 @@ from urllib.parse import SplitResult, urljoin, urlsplit, urlunsplit
 
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.extract._redirects import Redirects
+from pitloom.extract.remote._git_read_url import host_as_typed, names_host
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote.git_url import scheme_allowed
+from pitloom.extract.remote.pypi_url import is_pypi_url
 from pitloom.messages import GIT_FRAME, emit
 from pitloom.messages.git import (
     GIT_REDIRECT_UNUSABLE,
@@ -100,7 +102,7 @@ def _probe_url(url: str) -> str:
     if ":" in host:
         host = f"[{host}]"
     try:
-        port = f":{parts.port}" if parts.port else ""
+        port = "" if parts.port is None else f":{parts.port}"
     except ValueError as exc:
         reraise_internal(exc)
         # *exc* quotes the authority: it is dropped.
@@ -208,7 +210,8 @@ def resolve_git_url(
     any other.
 
     A redirect that does not lead to another repository's ``/info/refs`` (a
-    sign-in page), or whose port is not valid, is not followed. All probes
+    sign-in page), or whose host or port the first URL
+    could not have, is not followed. All probes
     together take at most :data:`PROBE_BUDGET_SECONDS`. Each redirect is one
     line naming both URLs, said by *redirects* where one fetch asks for two
     URLs (:func:`git_redirects`).
@@ -235,6 +238,7 @@ def resolve_git_url(
                     why=found.failure,
                 )
             return current
+        # A Location that is no valid URL is a failed probe: urllib refuses it.
         target = urlsplit(urljoin(probe, found.location))
         refusal = _not_followed(target)
         if refusal:
@@ -307,15 +311,34 @@ def _shown_target(target: SplitResult) -> str:
     """The *target* of a redirect not followed, as a message shows it."""
     if _origin(target) is None:
         return _shown_without_authority(target)
+    if not target.netloc and target.path.startswith("//"):
+        # Older Pythons put ``https:////h/x`` back together as ``https://h/x``,
+        # which names a host.
+        return shown_url(f"{target.scheme}://{target.path}")
     return shown_url(target.geturl())
+
+
+def _host_fault(target: SplitResult) -> str | None:
+    """Why *target*'s host or port is not followed, or ``None``: the rules of
+    the first URL's (:func:`~pitloom.extract.remote._git_read_url.read_git_url`)."""
+    if not names_host(target):
+        return "it names no host"
+    if not host_as_typed(target):
+        return "its host is not a plain host name"
+    if is_pypi_url(target.geturl()):
+        return "a PyPI host is never cloned"
+    if _origin(target) is None:
+        return "its port is not valid"
+    return None
 
 
 def _not_followed(target: SplitResult) -> str | None:
     """Why the redirect to *target* is not followed, or ``None`` when it is."""
     if not scheme_allowed(target.geturl()):
         return "only http and https are followed"
-    if _origin(target) is None:
-        return "its port is not valid"
+    fault = _host_fault(target)
+    if fault is not None:
+        return fault
     if not target.path.endswith(_INFO_REFS):
         return "it does not lead to a repository (a sign-in page?)"
     return None

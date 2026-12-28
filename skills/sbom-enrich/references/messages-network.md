@@ -27,7 +27,7 @@ values pages.
 | [`hub-revision-unpinned/url`](#hub-revision-unpinnedurl) | WARNING | The Hugging Face model URL given names a revision after a page kind (/tree/<rev>, /blob/<rev>/<file>, /commit/<sha>) other than main. Pitloom reads a model's files at its default branch only, so they can differ from that revision's. | 0.25.1 |
 | [`offline-unusable`](#offline-unusable) | ERROR, WARNING | Offline mode is on and the target must be fetched: a Git URL, a PyPI URL or a Hugging Face repository. Offline mode is --offline, the offline key of --config, or offline=True; for a file of a Hugging Face repository, or the Hub API's model_info() and dataset_info(), also huggingface_hub's own HF_HUB_OFFLINE. | 0.24.0 |
 | [`query-no-effect`](#query-no-effect) | INFO | The PyPI or Git URL given holds a query or a fragment (a tab of the page) that names no project, release, branch, tag or commit; or a Git page URL's version query names none of them. | 0.24.0 |
-| [`url-unsafe`](#url-unsafe) | ERROR, WARNING | Pitloom would have to send a request somewhere it does not: a redirect to a URL that is not https or not on a host it reads PyPI or a Hugging Face file from, a Git URL's redirect to a URL that is not http or https, not a repository's or whose port is not valid, a redirect of a dependency's authors file that leaves the file (the sign-in page of a private GitLab project), more redirects than it follows, or a file whose download URL PyPI gives on another host. | 0.24.0 |
+| [`url-unsafe`](#url-unsafe) | ERROR, WARNING | Pitloom would have to send a request somewhere it does not: a redirect to a URL that is not https or not on a host it reads PyPI or a Hugging Face file from, a Git URL's redirect to a URL that is not http or https, not a repository's or not valid (no host, a host that is not a plain host name, an invalid port) or on a PyPI host, a redirect of a dependency's authors file that leaves the file (the sign-in page of a private GitLab project), more redirects than it follows, or a file whose download URL PyPI gives on another host. | 0.24.0 |
 | [`url-unsafe/hf-endpoint`](#url-unsafehf-endpoint) | WARNING | huggingface_hub's HF_ENDPOINT names a Hub that is not an https URL, or one holding user information, a query or a fragment. The Hugging Face token must not be sent over plain http. | 0.24.0 |
 | [`url-unsafe/host-spelling`](#url-unsafehost-spelling) | ERROR | A Git URL's host holds a non-ASCII character (a full-width or ideographic dot, a full-width letter, an international name not in its xn-- form) or a percent-encoding. git (through curl) maps it to another host than the URL's text names, past every check that reads that text (a PyPI host is never cloned). Or it holds a character no host name holds (=, !, ;, white space, a leading - or .), the shape of an option or a setting smuggled into git's command line, or is a name in brackets ([v1.x]), which would lose them and name a DNS host. An IPv6 zone id ([fe80::1%25eth0]) is refused too. | 0.24.0 |
 | [`validation-network-failed`](#validation-network-failed) | ERROR | An SBOM was not checked: spdx3-validate downloads the SPDX 3 context, schema and shapes on every run, from spdx.org, which redirects to spdx.github.io, and one of them did not arrive (no network, a proxy that refuses, a server error), or the SBOM names a further @context that did not. Says nothing about the rest of the SBOM, which may be valid; one that fails the check is sbom-invalid. The validator's text comes before, each line after spdx3-validate: . | 0.26.0 |
@@ -255,10 +255,11 @@ values pages.
 - **Means**: Pitloom would have to send a request somewhere it does not: a
   redirect to a URL that is not https or not on a host it reads PyPI or a
   Hugging Face file from, a Git URL's redirect to a URL that is not http or
-  https, not a repository's or whose port is not valid, a redirect of a
-  dependency's authors file that leaves the file (the sign-in page of a private
-  GitLab project), more redirects than it follows, or a file whose download URL
-  PyPI gives on another host.
+  https, not a repository's or not valid (no host, a host that is not a plain
+  host name, an invalid port) or on a PyPI host, a redirect of a dependency's
+  authors file that leaves the file (the sign-in page of a private GitLab
+  project), more redirects than it follows, or a file whose download URL PyPI
+  gives on another host.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Did not follow the redirect or fetch the file, and wrote no
   SBOM (the error: git.too-many-redirects for a Git URL); for a Hugging Face

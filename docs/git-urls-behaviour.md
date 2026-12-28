@@ -103,7 +103,9 @@ every message the Git route prints.
   as `git clone` reads it (`HOME`, `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_SYSTEM`,
   `GIT_CONFIG_NOSYSTEM` are kept), and so are your ask-pass programs
   (`GIT_ASKPASS`, `SSH_ASKPASS`, `core.askPass`) unless the URL carries
-  credentials.
+  credentials. One setting does not apply: `http.followRedirects`, also when it
+  is set for one URL (with git 2.31 or later, and unless your
+  `url.<x>.insteadOf` rewrites the URL).
 - **Git LFS files are pointers.** LFS is off, so a file kept in LFS is a small
   pointer file in the checkout, and Pitloom never fetches its content. The SBOM
   lists it with the pointer's `oid` as its SHA-256 (no SHA-512; the hash
@@ -252,7 +254,7 @@ Every URL that is changed, refused or not followed is said, never silently:
 | `INFO:` | `Git source: URL=<url>: the server rejected the blob filter; fetching without it [git-filter-unusable]` | the server cannot leave out large blobs (Azure DevOps) |
 | `INFO:` | `Git source: URL=<url>: could not be checked for a redirect (<why>); git asked directly [git-redirect-unusable]` | the redirect probe failed |
 | `INFO:` | `Git source: $ git ...` | each `git` call (a summary: no code); a URL's credentials are not among its arguments |
-| `WARNING:` | `Git source: URL=<url>: redirects to <target>; not followed (<why>); the URL itself asked of git [url-unsafe]` | a redirect to a scheme other than `http` and `https`, to a page that is not a repository, or whose port is not valid: git is run on the URL as given and follows no redirect |
+| `WARNING:` | `Git source: URL=<url>: redirects to <target>; not followed (<why>); the URL itself asked of git [url-unsafe]` | a redirect to a scheme other than `http` and `https`, to a page that is not a repository, or that is not valid (no host, a host that is not a plain host name, an invalid port), or on a PyPI host: git is run on the URL as given and follows no redirect |
 | `WARNING:` | `Git source: URL=<url>: <n> symbolic link(s) leading out of the repository, into its .git directory or to a directory; removed, not followed [git-link-unsafe]` | such links were removed |
 | `ERROR:` | `URL=<url>: only http and https URLs are fetched (not ssh, git, file or scp-style addresses); nothing fetched [git-url-invalid]` | an ssh, git, file or scp-style address |
 | `ERROR:` | `URL=<url>: the port is not a number; nothing fetched [git-url-invalid]` | a malformed port |
