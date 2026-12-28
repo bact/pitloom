@@ -201,6 +201,17 @@ def _escape_statements(objects: spdx3.SHACLObjectSet) -> bool:
     return lone
 
 
+def _shape_fault(data: object) -> ValueError | None:
+    """What is wrong with the shape of *data*, a fragment's JSON the bindings
+    do not read (they read an object, or an array of them): their own words
+    for it are of Python types. ``None`` when the fault is another."""
+    if isinstance(data, list):
+        if all(isinstance(item, dict) for item in data):
+            return None
+        return ValueError("an array holding an element that is not an object")
+    return None if isinstance(data, dict) else ValueError("not a JSON object")
+
+
 def parse_fragment(raw: bytes, *, file: str | os.PathLike[str]) -> ParsedFragment:
     """The fragment *raw* (the bytes of *file*, which a lone-surrogate
     ``WARNING:`` names) as JSON and as SPDX 3 objects.
@@ -229,9 +240,7 @@ def parse_fragment(raw: bytes, *, file: str | os.PathLike[str]) -> ParsedFragmen
     except (InternalError, MemoryError):
         raise
     except Exception as exc:
-        # The bindings' own words for it are of Python types.
-        shape = None if isinstance(data, dict) else ValueError("not a JSON object")
-        raise FragmentReadError("spdx", shape or exc) from exc
+        raise FragmentReadError("spdx", _shape_fault(data) or exc) from exc
     _check_decimals(objects)
     lone = _escape_statements(objects) or lone
     if lone:

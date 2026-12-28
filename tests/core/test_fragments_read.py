@@ -67,9 +67,23 @@ def test_an_unserialisable_optional_fragment_is_skipped(
     exporter.to_json(pretty=pretty)
 
 
-@pytest.mark.parametrize("text", ["[1]", "3", "null", '"@graph"'])
-def test_a_fragment_that_is_no_object_is_said_so(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture, text: str
+@pytest.mark.parametrize(
+    ("text", "why"),
+    [
+        ("3", "not a JSON object"),
+        ("null", "not a JSON object"),
+        ('"@graph"', "not a JSON object"),
+        ("[1]", "an array holding an element that is not an object"),
+        # An array of objects is read, so another fault keeps its own reason.
+        (
+            '[{"dataset_datasetSize": 9007199254740993}]',
+            "9007199254740993 exceeds safe integer domain for JSON floats",
+        ),
+    ],
+    ids=["number", "null", "string", "array", "array-of-objects"],
+)
+def test_a_fragment_of_another_shape_is_said_so(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, text: str, why: str
 ) -> None:
     """Not in the words of the bindings' own failure (``'int' is not
     iterable``)."""
@@ -80,7 +94,7 @@ def test_a_fragment_that_is_no_object_is_said_so(
     assert merged == 0
     assert caplog.messages == [
         "FILE=f.json: SBOM fragment is not SPDX 3 JSON-LD Pitloom can merge "
-        "(not a JSON object); not merged"
+        f"({why}); not merged"
     ]
 
 

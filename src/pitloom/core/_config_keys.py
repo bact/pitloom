@@ -29,6 +29,9 @@ log = logging.getLogger(__name__)
 
 _CUTOFF = 0.75
 
+#: What a key negated by hand starts with, misspelt (``n-``, ``on-``) or not.
+_NEGATIONS = ("no-", "no", "not-", "non-", "n-", "o-", "on-")
+
 #: Every key by table, ``""`` being ``[tool.pitloom]`` itself, both
 #: spellings where a reader takes two.
 KNOWN_KEYS: dict[str, frozenset[str]] = {
@@ -153,24 +156,40 @@ def _same_key(key: str) -> str:
     return key.replace("_", "-")
 
 
+def _alike(one: str, two: str) -> float:
+    """How alike two keys are, as :func:`difflib.get_close_matches` counts."""
+    return difflib.SequenceMatcher(None, two, one).ratio()
+
+
+def _negates(key: str, name: str) -> bool:
+    """Whether *key* is *name*, well spelt or not, after a word like ``no``:
+    without the word it is closer to *name*."""
+    return any(
+        _alike(key.removeprefix(word), name) > _alike(key, name)
+        for word in _NEGATIONS
+        if key.startswith(word)
+    )
+
+
 def _opposite(key: str, candidate: str) -> bool:
-    """Whether one of the two is negated and the other is not (``no-offline``,
-    or misspelt ``no-ofline``, and ``offline``): close in spelling, opposite in
-    meaning."""
-    one, two = _same_key(key), _same_key(candidate)
-    return one.startswith("no-") != two.startswith("no-")
+    """Whether one of the two is the other negated (``no-offline``, misspelt
+    ``no-ofline`` or ``nooffline``, and ``offline``): close in spelling,
+    opposite in meaning."""
+    one, two = _same_key(key).lower(), _same_key(candidate)
+    name = two.removeprefix("no-")
+    return _negates(one, name) != (name != two)
 
 
 def _hint(
     key: str, known: frozenset[str], owners: tuple[ConfigPlace, ...], table_known: bool
 ) -> tuple[str | None, tuple[ConfigPlace, ...]]:
     """What to tell the user about the unknown *key*: the table(s) *owners*
-    that know it, else the closest *known* key, else nothing. Never both."""
+    that know it, else the closest *known* key, else nothing. Never both. A
+    key closest to its opposite gets no hint: the next key is another setting."""
     if table_known and owners:
         return None, owners
-    candidates = sorted(c for c in known if not _opposite(key, c))
-    close = difflib.get_close_matches(key, candidates, n=1, cutoff=_CUTOFF)
-    return (close[0] if close else None), ()
+    close = difflib.get_close_matches(key, sorted(known), n=1, cutoff=_CUTOFF)
+    return (close[0] if close and not _opposite(key, close[0]) else None), ()
 
 
 def _warn_unknown(

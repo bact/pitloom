@@ -677,9 +677,9 @@ and this project adheres to
   `[over-cap]` `WARNING:` and a source outcome say so ([#974])
 - Thousands of licences in a model card or a project's metadata no longer
   make Pitloom slow ([#974])
-- An unknown setting with a misspelt `no-` (`no-ofline`) is not said to mean its
-  opposite (`offline`) (`[config-unknown-key]`); a fragment that is no JSON
-  object is said to be none (`[fragment-invalid]`) ([#000])
+- A misspelt negative setting (`no-ofline`) gets no hint at its opposite
+  (`offline`) (`[config-unknown-key]`); a fragment that is JSON of another shape
+  (a number, a list of them) is said so (`[fragment-invalid]`) ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -837,6 +837,7 @@ and this project adheres to
 [#971]: https://github.com/bact/pitloom/pull/971
 [#973]: https://github.com/bact/pitloom/pull/973
 [#974]: https://github.com/bact/pitloom/pull/974
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

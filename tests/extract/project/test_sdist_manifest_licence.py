@@ -183,7 +183,13 @@ def test_a_family_takes_the_member_the_other_names(
     assert metadata.license_name == "BSD-3-Clause"
     assert metadata.provenance["license"].startswith(_MANIFEST)
     assert not metadata.field_conflicts
-    assert [c for c, _ in coded(caplog)] == ["license-ambiguous/family"]
+    assert coded(caplog) == [
+        (
+            "license-ambiguous/family",
+            "ARCHIVE='demo-1.0.tar.gz': license: 'BSD License' names only a family "
+            "of licences; used BSD-3-Clause, a licence of it, from another source",
+        )
+    ]
 
 
 def test_a_text_that_was_not_read_is_no_difference(

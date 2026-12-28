@@ -139,8 +139,8 @@ INSTALLED_METADATA_UNUSABLE: Final = Message(
     summary="A .dist-info or .egg-info directory in the project directory, "
     "read to complete the declared metadata, is not this project's: it has "
     "no METADATA (or PKG-INFO), or its metadata names no project, names "
-    "another one (a renamed project, a stale install), or gives a name that "
-    "cannot be read (not UTF-8). One whose file cannot be opened says "
+    "another one (a renamed project, a stale install), or is damaged, so its "
+    "name cannot be read (not UTF-8, no headers). One whose file cannot be opened says "
     "file-unreadable, for the project metadata.",
     did="Ignored that directory: the SBOM takes nothing from it.",
     effect="thinner",
@@ -201,8 +201,7 @@ INSTALLED_LINE: Final = Line(
 SDIST_MANIFEST_LINE: Final = Line(
     level="WARNING",
     template="ARCHIVE=%(archive)s: %(field)s: PKG-INFO and pyproject.toml "
-    "disagree; "
-    "kept %(kept)s of PKG-INFO, dropped %(dropped)s of pyproject.toml",
+    "disagree; kept %(kept)s of PKG-INFO, dropped %(dropped)s of pyproject.toml",
     since="0.26.0",
 )
 

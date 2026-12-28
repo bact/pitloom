@@ -46,10 +46,7 @@ from pitloom.extract.project._pyproject_license import (
 from pitloom.extract.project._sdist_scan import read_named_member
 from pitloom.messages import emit
 from pitloom.messages.metadata import METADATA_CONFLICT, SDIST_MANIFEST_LINE
-from pitloom.messages.metadata_no_effect import (
-    LICENCE_PLACEHOLDER_SDIST_LINE,
-    METADATA_NO_EFFECT_PLACEHOLDER,
-)
+from pitloom.messages.metadata_no_effect import METADATA_NO_EFFECT_PLACEHOLDER
 
 __all__ = ["apply_manifest_licence", "named_licence_file"]
 
@@ -139,7 +136,6 @@ def apply_manifest_licence(
                 log,
                 METADATA_NO_EFFECT_PLACEHOLDER,
                 logging.INFO,
-                line=LICENCE_PLACEHOLDER_SDIST_LINE,
                 once=f"licence-placeholder|{archive}|{held}",
                 archive=archive,
                 field=_KEY,
@@ -163,7 +159,7 @@ def _compare(
     dropped = _side(manifest)
     kept = ConflictSide(str(metadata.license_name), metadata.provenance[_KEY])
     if dropped is None or settle_family(
-        metadata, (kept, dropped), archive, quiet=False
+        metadata, (kept, dropped), archive, quiet=False, sdist=True
     ):
         return
     if not disagree("license_name", kept.value, dropped.value):
