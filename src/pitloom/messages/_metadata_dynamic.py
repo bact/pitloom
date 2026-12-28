@@ -44,15 +44,26 @@ SDIST_DYNAMIC_LINE: Final = Line(
     "PKG-INFO; skipped",
 )
 
+#: A version no reader finds without a build.
+VERSION_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: dynamic version (%(field)s) not read without a "
+    "build; the SBOM states none, one of a built wheel does",
+    since="0.26.0",
+)
+
 DYNAMIC_FIELD_NEEDS_BUILD: Final = Message(
     code="dynamic-field-needs-build",
     condition="needs-build",
-    lines=(PDM_SOURCE_LINE, SDIST_DYNAMIC_LINE),
+    lines=(PDM_SOURCE_LINE, SDIST_DYNAMIC_LINE, VERSION_LINE),
     summary="A [project] field is dynamic and only a build computes it: a "
     "PDM version source other than a file or SCM tag (a call into the "
-    "project's code), or an sdist's dynamic fields when the archive holds no "
-    "PKG-INFO to state them. Pitloom never runs project code to read "
-    "metadata.",
+    "project's code), an sdist's dynamic fields when the archive holds no "
+    "PKG-INFO to state them, or a version of an SCM tag (hatch-vcs, "
+    "uv-dynamic-versioning, setuptools-scm, poetry-dynamic-versioning), an "
+    "environment variable or a file or attribute that holds no plain one. "
+    "Pitloom never runs project code to read metadata; --allow-build builds "
+    "for the file list only.",
     did="Read the project without the value: the SBOM records no version "
     "(or no such field) for it.",
     effect="thinner",

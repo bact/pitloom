@@ -92,6 +92,7 @@ name: Source: pyproject.toml | Kind: manifest | Location: project.name | Asserte
 | `setup.cfg` | `manifest` | the section and option (`metadata.author`) |
 | `setup.py` | `manifest` | the keyword of `setup()` (`author`), with `Method: parsed`, `Technique: call-keyword` |
 | `PKG-INFO` of an sdist, `METADATA` of a wheel, `Container` the archive's canonical name (below) | `core-metadata` | the header (`Summary`, `Project-URL`) |
+| `PKG-INFO` beside the `pyproject.toml` of an unpacked sdist (a dynamic version), no `Container` | `core-metadata` | `Version` |
 | `PKG-INFO` or `METADATA` of an `.egg-info` or `.dist-info` folder beside a project, `Container` the folder | `core-metadata` | the header |
 | `Hatchling build backend` (the Hatchling build hook), `Tool: hatchling <version>` | `build-backend` | the `[project]` key |
 | a project file named by a version directive or a backend (`pkg/__init__.py`, `VERSION`) | `package-file` | the attribute (`__version__`), none for a whole file |

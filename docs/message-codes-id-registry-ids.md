@@ -66,11 +66,13 @@ values pages.
   project, wheel, env, embed-wheel, the build hook, the library) and loom.Run.
   The first element in document order keeps the id; the second gets a new one.
   The SBOM is written.
-- **Tell the user**: which id two elements claim, as the line names them.
-  Expected on every run after an ambiguous-name pin. Otherwise the registry
-  holds a stale entry: 'loom id generate' re-indexes the project, or 'loom id
-  generate -e' pins the two elements apart. Do not edit the registry for them;
-  ask first, and with nobody to ask, report it only.
+- **Tell the user**: which id two elements claim, as the line names them. A
+  package bundled twice, or a model a script declares twice: one key names both,
+  so it is said on every run. Two files of the project's package: a run that
+  saves the registry ('loom project') gives the second its own id. Two datasets,
+  model files or other files of a script: 'loom id import' of its fragment does.
+  'loom id generate' does not. Do not edit the registry for them; ask first, and
+  with nobody to ask, report it only.
 - **Lines**:
 
   ```text
@@ -178,9 +180,11 @@ values pages.
 - **Means**: A loom.Run script looks up an element the ID registry holds no
   entry for: expected on a first run, or for an element new since.
 - **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Minted a new id; a run that saves the registry records it.
-- **Nothing to do**: Nothing to do on a first run. Otherwise 'loom id generate'
-  or a saving run records the element, and the next run reuses its id.
+- **Pitloom did**: Minted a new id, which this run does not record.
+- **Nothing to do**: Nothing to do on a first run. For the next run to reuse an
+  id, 'loom id generate PATH' records a file or a model file; a dataset package,
+  or a model with no file, is recorded only by 'loom id generate -e NAME:TYPE'
+  or 'loom id import FRAGMENT'.
 - **Lines**:
 
   ```text
@@ -235,11 +239,14 @@ values pages.
   SHA-256 differs, or (a model) the entry records none. Changed bytes are
   another element, so they get another id.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
-- **Pitloom did**: Said by every command that reads an ID registry (generate,
-  project, wheel, env, embed-wheel, model, enrich, id generate, id import), the
-  build hook, the library and loom.Run. Minted a new id; 'loom id generate' and
-  a saving run replace the entry (one held in another letter case of a model's
-  key is left as it is, the new id recorded under the key). The SBOM is written.
+- **Pitloom did**: Said by generate, project, wheel, embed-wheel, model, enrich,
+  id generate, the build hook, the library and loom.Run. Minted a new id. 'loom
+  id generate PATH', and a 'loom project' that saves the registry, replace a
+  file's or a model's entry; a loom.Run that saves it replaces a model's only
+  (an entry in another letter case of a model's key is left as it is, the new id
+  recorded under the key). A dataset package's entry is a pin: only 'loom id
+  generate -e NAME:TYPE' run again, or 'loom id import', replaces it. The SBOM
+  is written.
 - **Tell the user**: which element changed, as the line names it. Expected after
   a retrain, a new download or an edit; if the content should not have changed,
   they check the file. Do not restore files for them; ask first, and with nobody
@@ -279,11 +286,11 @@ values pages.
   element's content was not hashed (no file, a file gone, or over the hashing
   cap), or the pin records no hash. A pin given its hash later keeps its id.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
-- **Pitloom did**: Said by every command that reads an ID registry (generate,
-  project, wheel, env, embed-wheel, model, enrich, id generate, id import), the
-  build hook, the library and loom.Run. An entry recording a hash is not vouched
-  for without one: a new id is minted. Otherwise the element is looked up or
-  pinned by its key alone, its content not checked. The SBOM is written.
+- **Pitloom did**: Said by loom.Run, 'loom id generate -e' and the library's
+  IdRegistry.register(). A model with no content hashed, whose entry records a
+  hash, gets a new id. Any other element is looked up or pinned by its key
+  alone, its content not checked: a dataset not hashed keeps the id pinned for
+  it, whatever hash the pin records. The SBOM is written.
 - **The caller may fix**: The caller may give the element a file the run can
   hash (a loom path= that exists at exit, a dataset below the project root, a
   larger --max-dataset-hash-bytes) so its id is gated by its content.
@@ -336,9 +343,12 @@ values pages.
 - **Pitloom did**: Neither stands for the key: 'loom id generate' indexes none
   of the files, a lookup reuses no alias, 'loom id import' imports none of the
   elements. Each gets an id of its own; the SBOM is written.
-- **Tell the user**: which key is ambiguous, as the line names it. They rename
-  one of the files, or pin each element with 'loom id generate -e'. Do not
-  rename files for them; ask first, and with nobody to ask, report it only.
+- **Tell the user**: which key is ambiguous, as the line names it. Files of one
+  name: they rename one, then run 'loom id generate'; a pin (-e) holds only the
+  last. Several layout aliases: a run that saves the registry records the file's
+  own key. A name several elements hold: they give each its own name; a pin (-e)
+  serves the first only. Do not rename anything for them; ask first, and with
+  nobody to ask, report it only.
 - **Lines**:
 
   ```text
@@ -355,10 +365,9 @@ values pages.
   the layout alias keeps its id, and 'loom id generate' moves the entry to the
   file's own key.
 - **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Said by every command that reads an ID registry (generate,
-  project, wheel, env, embed-wheel, model, enrich, id generate, id import), the
-  build hook, the library and loom.Run. Reused the id held under the other
-  spelling of the path, and counted the files.
+- **Pitloom did**: Said by generate, project, wheel, embed-wheel, model, enrich,
+  id generate, id import, the build hook, the library and loom.Run. Reused the
+  id held under the other spelling of the path, and counted the files.
 - **Nothing to do**: Nothing to do: each file keeps one id.
 - **Lines**:
 
@@ -377,13 +386,20 @@ values pages.
   with no unique file holding its SHA-256, or files whose path leads outside the
   root. The line says why.
 - **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Said by every command that reads an ID registry (generate,
-  project, wheel, env, embed-wheel, model, enrich, id generate, id import), the
-  build hook, the library and loom.Run. Keyed the element by its name (a
-  loom.Run file outside the root gets a new id; a hashed model with no unique
-  file is not recorded). The SBOM is written.
-- **Nothing to do**: Nothing to do: the id stays stable under the name. A path
-  key needs the file below the registry's project root.
+- **Pitloom did**: Said by generate, project, wheel, embed-wheel, model, enrich,
+  id generate, id import, the build hook, the library and loom.Run. Keyed the
+  element by its name (a loom.Run file outside the root gets a new id; a hashed
+  model with no unique file is not recorded). The SBOM is written.
+- **Nothing to do**: Nothing to do where the line says keyed or stored by name
+  and the registry holds that name: the id stays the same. Nor for a model not
+  recorded: it keeps the id its fragment gives. Where the registry does not hold
+  the name, 'loom id generate -e NAME:TYPE' pins a dataset, or a model with no
+  file; 'loom id import', or a loom.Run that saves the registry, records a model
+  file outside the project root. For a model file below the root, run 'loom id
+  generate PATH' before 'loom id import': loom.Run does not find an id imported
+  under the name. A loom.Run file outside the root gets a new id on every run:
+  to keep one, place it below the root and record it with 'loom id generate
+  PATH'.
 - **Lines**:
 
   ```text

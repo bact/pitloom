@@ -18,6 +18,7 @@ that runs the project's own code).
 from __future__ import annotations
 
 import os
+import re
 import sys
 import tempfile
 from collections.abc import Iterator
@@ -29,9 +30,11 @@ from pitloom.core import temp_dirs
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.program_lookup import path_entries
 
-__all__ = ["child_environ", "empty_dir"]
+__all__ = ["child_environ", "empty_dir", "full_path"]
 
 _RETRY_SECONDS: Final = 0.05
+#: A path up to its last ``..``.
+_TO_PARENT_RE: Final = re.compile(r".*/\.\.(?=/|\Z)", re.DOTALL)
 #: How Windows writes a device's name in full.
 _DEVICE: Final = "\\\\.\\"
 #: Variables of the programs Pitloom starts that name one file or directory.
@@ -85,8 +88,14 @@ def _is_current(entry: str) -> bool:
     """Whether *entry* of a list means whatever directory is the current one.
     One that names it in full is the user's own choice of a directory; one
     that comes to it another way (``C:`` on Windows, ``../here``) is not."""
-    if not entry or os.path.normpath(entry) == os.curdir:
+    if not entry:
         return True
+    if os.path.normpath(entry) == os.curdir:
+        # Not by its text alone: a ``..`` after a link comes to another one.
+        try:
+            return os.path.realpath(entry) == os.path.realpath(os.curdir)
+        except OSError:  # the current directory is gone
+            return True
     if os.path.isabs(entry) or entry[0] in "/\\":
         return False
     try:
@@ -96,13 +105,31 @@ def _is_current(entry: str) -> bool:
         return False
 
 
+def full_path(path: str) -> str:
+    """*path* made absolute, up to its last ``..`` as the system reads it:
+    after a symbolic link that is the parent of the link's target, which no
+    text shows, and Python drops the two names from its own path as text.
+    What follows it keeps its links (an environment's interpreter is one).
+    Windows drops them as text itself.
+
+    Raises:
+        OSError: *path* is relative, and the current directory is gone.
+    """
+    found = _TO_PARENT_RE.match(path)
+    if found is not None and os.name != "nt":
+        path = os.path.realpath(found[0]) + path[found.end() :]
+    return os.path.abspath(path)
+
+
 def _in_full(path: str) -> str:
-    """*path* made absolute, ``\\tools`` with the current drive on Windows; one
-    that starts with ``/`` stays as it is, as ``/dev/null`` and Git Bash's
-    ``/c/Users`` are no drive's to Windows, and so does a Windows device
-    (``nul``), which is in no directory: git cannot open the ``\\\\.\\nul`` it
-    is in full."""
-    full = path if path[0] == "/" else os.path.abspath(path)
+    """:func:`full_path` of *path*, ``\\tools`` with the current drive on
+    Windows; one that starts with ``/`` and has no ``..`` stays as it is, as
+    ``/dev/null`` and Git Bash's ``/c/Users`` are no drive's to Windows, and
+    so does a Windows device (``nul``), which is in no directory: git cannot
+    open the ``\\\\.\\nul`` it is in full."""
+    if path[0] == "/" and (os.name == "nt" or "/.." not in path):
+        return path
+    full = full_path(path)
     return path if full.startswith(_DEVICE) else full
 
 

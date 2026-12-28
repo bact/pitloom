@@ -26,9 +26,10 @@ from importlib.metadata import PackageNotFoundError
 from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.child_cwd import child_environ, empty_dir
+from pitloom.core.child_cwd import child_environ, empty_dir, full_path
 from pitloom.core.claim.technique_names import TECHNIQUE_INSTALLED_REQUIREMENT_MATCH
 from pitloom.core.core_metadata_text import REPLACEMENT
+from pitloom.core.current_dir import current_dir
 from pitloom.core.dependency_claims import DEPENDENCY, environment_version_claim
 from pitloom.core.field_origin import backend_tool
 from pitloom.core.internal_error import reraise_internal
@@ -311,16 +312,21 @@ def _active_python() -> str | None:
         pitloom.messages.CodedRuntimeError: The directory a variable names is
             not there (``environment-unreadable``): no other is described in
             its place.
+        pitloom.messages.CodedValueError: The folder is relative, and the
+            current directory is gone (``file-unreadable``).
     """
     for variable in ("VIRTUAL_ENV", "CONDA_PREFIX"):
         folder = os.environ.get(variable)
         if not folder:
             continue
+        if not os.path.isabs(folder):
+            current_dir()  # gone: what the folder holds is not known
         if not os.path.isdir(folder):
             raise environment_gone(variable, folder)
         for inner in INTERPRETERS:
-            if os.path.isfile(python := os.path.join(folder, inner)):
-                return os.path.abspath(python)
+            # A directory too: pipdeptree tries it, and fails.
+            if os.path.exists(python := os.path.join(folder, inner)):
+                return full_path(python)
         warn_environment_passed_over(log, variable=variable, folder=folder)
     return None
 
@@ -359,6 +365,9 @@ def read_environment() -> Environment:
             output is not the expected ``--json`` list, or the directory of
             the active environment is not there
             (``environment-unreadable``, a :class:`RuntimeError`).
+        pitloom.messages.CodedValueError: The active environment is given by
+            a relative path, and the current directory is gone
+            (``file-unreadable``).
     """
     active = _active_python()
     with _failures_coded():

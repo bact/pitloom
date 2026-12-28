@@ -293,3 +293,36 @@ def test_the_next_one_is_described(
     monkeypatch.setenv("VIRTUAL_ENV", str(Path(other).parent.parent))
     monkeypatch.setenv("CONDA_PREFIX", broken)
     assert not [one for one in _run(monkeypatch, capsys)[2] if "passed over" in one]
+
+
+def test_a_folder_where_the_python_is_expected_is_not_passed_over(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``pipdeptree`` tries whatever is there, and fails."""
+    python = tmp_path / "odd" / env.INTERPRETERS[0]
+    python.mkdir(parents=True)
+    monkeypatch.setenv("VIRTUAL_ENV", str(tmp_path / "odd"))
+    _answers(monkeypatch, None, 1)
+    status, _, lines = _run(monkeypatch, capsys)
+    assert status == 1
+    assert lines[0] == _OTHER.format(python)
+    assert not any("passed over" in line for line in lines)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows keeps a current directory")
+@pytest.mark.parametrize("variable", ["VIRTUAL_ENV", "CONDA_PREFIX"])
+def test_a_relative_environment_in_a_directory_that_is_gone(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    variable: str,
+) -> None:
+    """What it holds is not known: no line says that it has no Python."""
+    gone = tmp_path / "gone"
+    gone.mkdir()
+    monkeypatch.chdir(gone)
+    gone.rmdir()
+    monkeypatch.setenv(variable, "other")
+    status, _, (line,) = _run(monkeypatch, capsys)
+    assert status == 1
+    assert line.startswith("ERROR: loom env: DIR=.: could not read for resolving")

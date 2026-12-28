@@ -112,6 +112,15 @@ def excerpt(value: object) -> str:
     return literal + ("..." if len(text) > EXCERPT_CHARS else "")
 
 
+def cut_text(text: str, limit: int) -> str:
+    """*text* masked (:func:`~pitloom.log_masking.masked_text`), then cut to
+    *limit* characters with ``...`` after a cut: masked first, as a cut that
+    takes away the ``@host`` of a URL would show the start of its password.
+    Not escaped."""
+    shown = masked_text(text)
+    return shown if len(shown) <= limit else f"{shown[:limit]}..."
+
+
 def one_line(
     value: object,
     limit: int | None = None,

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-16
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -150,6 +150,10 @@ A **dataset package** has a hybrid gate:
 - An entry with no SHA-256 is a pin made before the data existed (or by an
   older registry) and hits any content, with `INFO: ID registry: dataset <x>
   matched a pin without SHA-256; content not checked`.
+- A dataset Pitloom did not hash (over the hashing cap, unreadable or not
+  there) has no content to check: it keeps the pinned id, even of an entry
+  with a SHA-256 (`INFO: ID registry: dataset <x> looked up ungated: not
+  hashed`). A model with no hash gets a new id instead.
 
 Scenario. `loom id generate -e data/train.csv:dataset_DatasetPackage` before
 `data/train.csv` exists pins the name with no hash: the first run that writes
