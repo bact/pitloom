@@ -198,7 +198,7 @@ def test_another_format_is_stored_under_its_own_extension(
     "body",
     [
         json.dumps({"@context": _CONTEXT, "bomFormat": "CycloneDX"}).encode(),
-        b"[" * 200_000,
+        b"[" * 1_000_000,
         b"{",
         b"[]",
     ],
