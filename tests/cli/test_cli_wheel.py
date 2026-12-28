@@ -153,6 +153,7 @@ def test_embed_wheel_prints_one_clean_line_for_a_hostile_metadata_name(
         zf.writestr(
             "pkg-1.0.dist-info/METADATA", "Name: ev\x1b[31mil\n x\nVersion: 1.0\n"
         )
+        zf.writestr("pkg-1.0.dist-info/RECORD", "")
     monkeypatch.setattr(sys, "argv", ["loom", "embed-wheel", str(wheel)])
 
     assert __main__.main() == 0

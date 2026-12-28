@@ -24,11 +24,14 @@ from pitloom.core.url_masking._headers import mask_secret_headers
 from pitloom.core.url_masking._hits import (
     PURL_DECODE_ROUNDS,
     purl_qualifiers,
+    purl_version,
     qualifier_hits,
     qualifier_levels,
     subpath_hits,
+    version_hits,
     without_format,
 )
+from pitloom.core.url_masking._netloc import mask_netlocs
 from pitloom.core.url_masking._params import mask_free_params
 from pitloom.core.url_masking._scan import masked_once
 from pitloom.core.url_masking._spaces import (
@@ -74,6 +77,10 @@ def _masked_purl_text(purl: str) -> str:
     before, mark, _ = purl.partition("#")
     if mark and subpath_hits(purl, scp=True, account=False):
         purl = f"{before}#***"
+    if version_hits(purl):
+        version = purl_version(re.split("[?#]", purl, maxsplit=1)[0])
+        if version is not None:  # else masked at the decode depth showing it
+            purl = f"{purl[: version.start(1)]}***{purl[version.end() :]}"
     head, qualifiers = purl_qualifiers(purl)
     if not qualifiers:
         return purl
@@ -292,7 +299,7 @@ def _masked_unformatted(text: str, *, line: bool, free_params: bool) -> str:
 
 def _masked(text: str, *, line: bool, free_params: bool) -> str:
     """:func:`masked_given_path` of *text* as it is."""
-    text = mask_scp(mask_tokens(_masked_purls(text)))
+    text = mask_netlocs(mask_scp(mask_tokens(_masked_purls(text))))
     text = mask_secret_headers(mask_auth_schemes(text))
     masked = masked_once(text, line=line)
     passes = 1

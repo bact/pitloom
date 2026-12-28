@@ -87,15 +87,17 @@ def test_a_parse_failure_is_malformed_whatever_the_category(
     assert got == code
 
 
-def test_a_url_credential_in_the_reason_is_masked(
+def test_a_url_credential_is_masked_and_not_repeated_in_the_reason(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """The reason repeats the operand LicenseID could not resolve."""
+    """The reason is said without the operand LicenseID quotes in it, which it
+    may have cut where the masker no longer reads the credential."""
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         classify_license("MIT OR https://u:hunter2@h.example/x")
     ((_, message),) = coded(caplog)
     assert "hunter2" not in message
-    assert message.count("***:***@h.example") == 2  # the value and the reason
+    assert message.count("***:***@h.example") == 1  # the value alone
+    assert message.endswith("(operand not resolved); recorded as licence text")
 
 
 def test_an_empty_field_name_is_no_field(caplog: pytest.LogCaptureFixture) -> None:

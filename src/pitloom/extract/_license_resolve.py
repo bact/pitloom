@@ -37,6 +37,7 @@ from licenseid import DatabaseNotReadyError, Operand, Resolution, Step, resolve
 from pitloom.core.installed_tool import versioned_tool
 from pitloom.core.internal_error import reraise_internal
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings, say
+from pitloom.log_masking import masked_text
 from pitloom.logging_config import loggable
 from pitloom.messages.licence_expressions import say_license_resolved
 
@@ -267,7 +268,9 @@ _PARSE_FAILED = "parse failed:"
 
 def refusal(value: str) -> Refusal:
     """Why LicenseID names no expression in the single-line *value*
-    (:class:`Refusal`)."""
+    (:class:`Refusal`). Of a *value* that holds a credential, without what the
+    reason quotes: LicenseID collapses its white space and cuts it, so the
+    masker may not read the credential there."""
     if len(value.splitlines()) > 1:
         return Refusal("more than one line")
     found = resolve_declared_value(value)
@@ -276,6 +279,8 @@ def refusal(value: str) -> Refusal:
     category = found["category"]
     reason = found["reason"] or ""
     malformed = category == _MALFORMED or reason.startswith(_PARSE_FAILED)
+    if masked_text(value) != value:
+        reason = reason.partition(": ")[0]
     return Refusal(loggable(reason or category), malformed)
 
 

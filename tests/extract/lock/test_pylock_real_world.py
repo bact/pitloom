@@ -99,7 +99,7 @@ def _expected(
             continue
         source = next((key for key in _NON_REGISTRY if key in pkg), None)
         if source:
-            warned[pkg["name"]] = f"{source} source"
+            warned[pkg["name"]] = f"source is {source!r}"
             continue
         name = canonicalize_name(pkg["name"])
         versions.setdefault(name, set()).add(Version(pkg["version"]))

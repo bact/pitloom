@@ -47,6 +47,7 @@ from pitloom.core.url_masking._detect import (
 from pitloom.core.url_masking._headers import secret_header_spans
 from pitloom.core.url_masking._hits import without_format
 from pitloom.core.url_masking._mask import masked_given_path
+from pitloom.core.url_masking._netloc import cut_urls
 from pitloom.core.url_masking._normalise import normalised
 from pitloom.core.url_masking._params import (
     PARAM_RE,
@@ -77,6 +78,7 @@ __all__ = [
     "HUB_DIR_PREFIX",
     "TOKEN_RE",
     "URL_AS_PATH_RE",
+    "cut_urls",
     "find_url_credentials",
     "header_secret_spans",
     "is_credential_word",

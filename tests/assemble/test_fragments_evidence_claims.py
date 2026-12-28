@@ -305,17 +305,18 @@ def test_a_version_2_claim_for_a_superseded_absence_is_dropped(
     assert not [e for e in json.loads(merged)["@graph"] if e["type"] == "Annotation"]
 
 
-def test_a_credential_in_a_claim_records_note_is_not_found() -> None:
+def test_a_credential_in_a_claim_records_note_is_found() -> None:
     """The credential scan reads each string of a version 2 claim record
-    whole (no notes split); a version 1 entry's notes are split. A
-    credential URL in a version 2 ``note`` is not found: a known gap of the
-    present reader, pinned as it is, not wanted behaviour."""
+    whole (no notes split); a version 1 entry's notes are split."""
     annotation = _v2_annotation()
     url = "https://u:S3CRET@h.example/x"
     statement = json.loads(annotation["statement"])
     statement["field"]["verified_using"]["note"] = f"a | {url}"
     annotation["statement"] = json.dumps(statement)
-    assert not find_graph_credentials([annotation])  # one string: prose
+    found = find_graph_credentials([annotation])  # one string
+    assert [(one.pointer, one.value) for one in found] == [
+        ("/statement/field/verified_using/note", f"a | {url}")
+    ]
     statement["schema"] = FIELDS_SCHEMA_V1
     statement["fields"] = statement.pop("field")
     annotation["statement"] = json.dumps(statement)

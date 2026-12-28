@@ -189,6 +189,16 @@ def _embed(_corpus: Path) -> Steps:
     ]
 
 
+def _credentials(meta: str, *flags: str) -> Callable[[Path], Steps]:
+    """A wheel whose METADATA has *meta*, a URL with a made-up password in
+    it: a line about it that goes, or a refusal, is a difference."""
+
+    def make(_corpus: Path) -> Steps:
+        return [["wheel", _wheel({}, meta), "--offline", *flags, *_OUT]]
+
+    return make
+
+
 def _libraries(_corpus: Path) -> Steps:
     names = (
         "demo.libs/libz-1a2b3c.so.1",
@@ -280,6 +290,8 @@ def _run_script(corpus: Path) -> Steps:
 
 
 _HEADER = "# SPDX-FileCopyrightText: 2026 A\n# SPDX-License-Identifier: MIT\n"
+_BARE_URL = "Requires-Dist: https://u:FAKEpw12345@ex.org/x.whl\n"
+_HOME_URL = "Project-URL: Homepage, https://u:FAKEpw12345@ex.org/x\n"
 _CLASSIFIERS = """classifiers = [
   "License :: OSI Approved :: MIT License",
   "License :: OSI Approved :: ISC License (ISCL)",
@@ -291,6 +303,10 @@ SCENARIOS: dict[str, Callable[[Path], Steps]] = {
         '\n[tool.pitloom.content-type]\nmethod = "magika"\n'
     ),
     "config-schema-old": _config('\n[tool.pitloom.provenance]\nschema = "pitloom/1"\n'),
+    "credential-home": _credentials(_HOME_URL),
+    "credential-home-refused": _credentials(_HOME_URL, "--refuse-url-credentials"),
+    "credential-nameless": _credentials(_BARE_URL),
+    "credential-nameless-refused": _credentials(_BARE_URL, "--refuse-url-credentials"),
     "embed-wheel": _embed,
     "enrich-merge": _enrich,
     "flag-detector": _config(

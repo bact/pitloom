@@ -119,7 +119,7 @@ def _located(wheel: Path) -> tuple[str, str]:
     """What verify-wheel and embed's selector and read say it is."""
     with zipfile.ZipFile(wheel) as zf:
         prefix = find_dist_info_prefix(zf, wheel)
-        name, version = read_wheel_name_version(zf, prefix)
+        name, version = read_wheel_name_version(zf, prefix) or (None, None)
     return str(name), str(version)
 
 
@@ -142,14 +142,22 @@ def _embedded(wheel: Path) -> tuple[str, str]:
         # real one.
         (
             "x.whl",
-            [("extra.dist-info/", ""), ("demo-1.0.dist-info/METADATA", REAL)],
+            [
+                ("extra.dist-info/", ""),
+                ("demo-1.0.dist-info/METADATA", REAL),
+                ("demo-1.0.dist-info/RECORD", ""),
+            ],
             ("demo", "1.0"),
         ),
         # A directory entry alone is no dist-info: the file name does not
         # make one of it, and the only real one is the wheel's own.
         (
             WHEEL,
-            [("demo-1.0.dist-info/", ""), ("evil-9.dist-info/METADATA", _EVIL)],
+            [
+                ("demo-1.0.dist-info/", ""),
+                ("evil-9.dist-info/METADATA", _EVIL),
+                ("evil-9.dist-info/RECORD", ""),
+            ],
             ("evil", "9"),
         ),
         # Names no reader may take at face value: the identity is the same,
@@ -181,6 +189,7 @@ def test_every_reader_of_one_wheel_names_one_identity(
         assert not list(tmp_path.glob("*.tmp"))
 
 
+_TWICE = "(duplicate member name|same install name as later entry .*); wheel refused"
 _DUPLICATE_ENTRIES = [
     [("demo-1.0.dist-info/METADATA", REAL), ("demo-1.0.dist-info/METADATA", _EVIL)],
     # The hijack: one install location under two names, either way round.
@@ -226,7 +235,7 @@ def test_a_wheel_holding_one_name_twice_is_refused_by_every_reader(
     wheel = raw_wheel(tmp_path / WHEEL, entries)
     before = wheel.read_bytes()
 
-    with pytest.raises(ValueError, match="duplicate member name; wheel refused") as e:
+    with pytest.raises(ValueError, match=_TWICE) as e:
         call(wheel)
 
     assert f"ARCHIVE={WHEEL!r} ENTRY=" in str(e.value) and "\n" not in str(e.value)
@@ -263,7 +272,7 @@ def test_a_metadata_over_a_cap_is_not_read(
     path = _wheel(tmp_path / "foo-1.0-py3-none-any.whl", ["foo-1.0.dist-info"])
 
     with zipfile.ZipFile(path) as zf:
-        assert read_wheel_name_version(zf, "foo-1.0.dist-info/") == (None, None)
+        assert read_wheel_name_version(zf, "foo-1.0.dist-info/") is None
 
     (record,) = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert record.getMessage() == (
@@ -308,7 +317,7 @@ def test_a_metadata_that_cannot_be_read_is_said_only_when_asked(
     monkeypatch.setattr(wheel_dist_info, "MAX_METADATA_BYTES", 10)
     path = raw_wheel(tmp_path / WHEEL, entries)
 
-    assert read_wheel_name_version_from_path(path, report=report) == (None, None)
+    assert read_wheel_name_version_from_path(path, report=report) is None
 
     warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
     assert len(warnings) == int(report)
@@ -333,6 +342,7 @@ def test_the_members_are_listed_once_per_open_wheel(
         tmp_path / WHEEL,
         [
             ("demo-1.0.dist-info/METADATA", REAL),
+            ("demo-1.0.dist-info/RECORD", ""),
             ("demo-1.0.dist-info/sboms/demo-1.0.spdx3.json", "{}"),
         ],
     )
@@ -350,7 +360,11 @@ def test_the_default_file_name_is_made_from_both_name_and_version(
 ) -> None:
     """The ``.dist-info`` directory says ``1.0``; ``METADATA``, which the name
     is made from, says ``2.0``."""
-    wheel = raw_wheel(tmp_path / "pkg.whl", [("demo-1.0.dist-info/METADATA", _DEMO_2)])
+    entries = [
+        ("demo-1.0.dist-info/METADATA", _DEMO_2),
+        ("demo-1.0.dist-info/RECORD", ""),
+    ]
+    wheel = raw_wheel(tmp_path / "pkg.whl", entries)
 
     arcname = embed_wheel_sbom(wheel)[1]
 

@@ -72,10 +72,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "none the one the file name names",
     ),
     "dist-info-conflict": ("the file name names no top-level",),
-    "dist-info-missing": (
-        "no top-level .dist-info directory",
-        "not in the wheel; ",
-    ),
+    "dist-info-missing": ("no top-level .dist-info ", "not in the wheel; identity"),
     "access-denied": ("access denied: ",),
     "download-network-failed": ("URL=", "; nothing fetched"),
     "download-timeout": ("no complete answer within ", "did not finish within "),
@@ -465,18 +462,20 @@ MARKERS: dict[str, tuple[str, ...]] = {
     "wheel-invalid": (
         "NUL in member name",
         "duplicate member name",
+        "same install name as later entry",
     ),
     "wheel-name-conflict": ("not the file name its metadata gives",),
     "wheel-sbom-ambiguous": ("SBOMs under .dist-info/sboms/",),
     "wheel-sbom-conflict": (
         "differs from the wheel's METADATA",
         "a Pitloom SBOM, not a build",
+        "a Pitloom SBOM whose name or version",
         "an earlier Pitloom SBOM",
     ),
     "wheel-sbom-missing": ("no SBOM under .dist-info/sboms/",),
     "wheel-sbom-unusable": (
         "not cross-checked",
-        "extension not checked",
+        "extension, name and version not checked",
         "not validated",
     ),
     "wheel-sbom-wrong-format": ("SBOM does not end in",),
@@ -488,5 +487,6 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "signs the RECORD the embed rewrites",
         "signature removed",
         "member under a non-conforming name",
+        "not in the wheel; wheel refused",
     ),
 }

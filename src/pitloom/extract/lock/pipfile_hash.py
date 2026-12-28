@@ -131,5 +131,6 @@ def extract_pipfile_lock_hashes(
             for key, entry in index.get((name, version_key(ver)), [])
             for candidate in _hash_candidates(entry.get("hashes"), key)
         ),
+        "Pipfile.lock",
         location=lambda where: "#" + json_pointer(*where),
     )
