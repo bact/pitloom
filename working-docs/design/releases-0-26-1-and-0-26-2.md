@@ -24,12 +24,12 @@ there.
   warning on `main` (0.25.2 gives one).
 - [x] `loom env` runs a module of the current directory that has a standard
   name, such as `tempfile.py`. *Done 2026-12-26 (#955).*
-- [ ] A URL field is read for credentials from its first word only:
-  [messages-and-provenance.md](known-bugs/messages-and-provenance.md).
-- [ ] An import failure's text is printed unmasked:
-  [messages-and-provenance.md](known-bugs/messages-and-provenance.md).
-- [ ] A name like `https:u:secret@h` (no `//`) is shown unmasked:
-  [surfaces-hook-and-wheel.md](known-bugs/surfaces-hook-and-wheel.md).
+- [x] A URL field is read for credentials from its first word only. *Done
+  2026-12-28 (`credentials-in-lines`).*
+- [x] An import failure's text is printed unmasked. *Done 2026-12-28
+  (`credentials-in-lines`).*
+- [x] A name like `https:u:secret@h` (no `//`) is shown unmasked. *Done
+  2026-12-28 (`credentials-in-lines`).*
 - [ ] An installed setuptools file finder still runs `git` in the clone:
   [remote-sources-lfs-and-datasets.md](known-bugs/remote-sources-lfs-and-datasets.md).
 - [ ] The fastText layout walk has no cap on the dictionary's entry count, so
@@ -62,3 +62,5 @@ there.
 - [ ] The conflict record of a model file's licence and its card's grades every
   pair of licences: a card that lists 240 takes 1 to 4 s, one that lists 800
   about 45 s. Without a licence in the model file, 800 take 1 s.
+- [ ] `mask_split_tokens` takes about 15 s for 1 MB of token prefixes that
+  each end in a tab. The time is linear.

@@ -101,6 +101,13 @@ _ADVERSARIAL: dict[str, Callable[[int], str]] = {
     "cookie-quote-run": lambda n: 'Cookie: a="' + "b " * (n // 2),
     "empty-values-lines": lambda n: "https://h/x" + "?token=\n" * (n // 8),
     "empty-value-spaces": lambda n: "https://h/x?token=" + " " * n + "x",
+    "loose-spaces": lambda n: "https://u:a " * (n // 12),
+    "loose-slashes": lambda n: "https://u:b/" * (n // 12),
+    "loose-no-slash": lambda n: "https:a:b" * (n // 9),
+    "loose-ats": lambda n: "https://u:a " + "@b " * (n // 3),
+    "loose-one-word": lambda n: "https:" + "a" * n,
+    "split-token-heads": lambda n: "ghp_\t" * (n // 5),
+    "split-token-body": lambda n: ("g\\thp_" + "a1\t" * 200) * (n // 607),
     "empty-value-spaces-lines": lambda n: "https://h/x" + "&token= \t\n" * (n // 10),
 }
 
@@ -128,8 +135,9 @@ def test_a_noisy_ratio_is_measured_again_but_a_quadratic_one_fails(
 #: The first short size of each shape, a sixteenth of 400k characters
 #: unless named here: the run of header names grows in steps of four from
 #: 8k, so it is timed at about 128k on a runner four times slower than a
-#: 2026 laptop, not 400k (51.8 s for its test there).
-_FIRST = {"header-name-run": 8_000}
+#: 2026 laptop, not 400k (51.8 s for its test there). Each head of a split
+#: token is read to its limit, so that shape is short too.
+_FIRST = {"header-name-run": 8_000, "split-token-heads": 4_000}
 
 
 @pytest.mark.parametrize("line", [False, True], ids=["path", "line"])
