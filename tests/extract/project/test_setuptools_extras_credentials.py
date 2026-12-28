@@ -31,7 +31,7 @@ def test_the_marker_error_quotes_no_password(
     """The entry is dropped with one line that masks the key and, when the
     key holds a password, does not quote the half after the ``:``."""
     unconditional, extras = split_extra_table({key: ["foo"]}, quiet=False)
-    assert unconditional == [] and not any(extras.values())
+    assert not unconditional and not any(extras.values())
     (record,) = caplog.records
     assert shown in record.getMessage()
     if hidden is not None:

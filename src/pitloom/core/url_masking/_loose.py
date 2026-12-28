@@ -88,7 +88,7 @@ _REST_RE = re.compile(r"\S*")
 #: ``:``, no port.
 _NO_PORT_RE = re.compile(
     r"(?P<head>\s*(?i:(?:[a-z][a-z0-9]{0,15}\+)?(?:https?|ftps?|sftp|ssh)):"
-    rf"/{{0,3}}{_USER}:)(?!\d{{1,5}}(?:[\s/?#]|\Z)|{_PORT_NAME})"
+    rf"/{{0,3}}{_USER}:)(?!\d{{1,5}}(?:[\s/?#]|\Z)|{_PORT_NAME}|:*(?:[/?#]|\Z))"
     r"(?P<rest>[^/@?#]+)(?=[/?#]|\Z)"
 )
 
@@ -146,8 +146,6 @@ def mask_loose(text: str) -> str:
     parts: list[str] = []
     done = 0
     for _, start, at in loose_userinfos(text):
-        if text[start:at] == "***:***":
-            continue
         parts += (text[done:start], "***:***")
         done = at
     return "".join((*parts, text[done:]))

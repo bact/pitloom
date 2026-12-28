@@ -164,6 +164,7 @@ def test_a_loose_url_ends_at_white_space_after_its_host() -> None:
         ("https://h:PORT/x", "https://h:PORT/x"),
         ("https://h:{port}/x", "https://h:{port}/x"),
         ("https://h:/x", "https://h:/x"),
+        ("https://h::/x", "https://h::/x"),
         ("https://h/a:b", "https://h/a:b"),
         ("docker://image:tag", "docker://image:tag"),
         ("https://u:***/x", "https://u:***/x"),
@@ -192,8 +193,9 @@ def test_a_split_token_is_masked(space: str, at: int) -> None:
         "hf_model\nabcdefghijklmnopqrst\nabcdefghijklmn",
         "ghp_\tcolumn\tsecond\tthird",
         "g\thp_short",
+        f"ghp_\t{'a' * 36}",
     ],
-    ids=["words-of-one-kind", "table", "short"],
+    ids=["words-of-one-kind", "table", "short", "one-kind"],
 )
 def test_words_a_break_parts_are_no_token(text: str) -> None:
     """Words of one kind of character, or too short, are not joined."""

@@ -44,7 +44,7 @@ _SPLIT_RE: Final = re.compile(
     + rf")(?:[A-Za-z0-9_.-]|{SPACE}){{1,{_MOST_BODY}}}"
 )
 #: The kinds of character of which a token's body holds two.
-_KINDS: Final = tuple(map(re.compile, ("[0-9]", "[A-Z]", "[a-z]")))
+_KINDS: Final = (re.compile("[0-9]"), re.compile("[A-Z]"), re.compile("[a-z]"))
 
 
 def _split_token(text: str) -> tuple[str, int] | None:
