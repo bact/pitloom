@@ -33,9 +33,6 @@ MODEL_NAME_CUT_MARK = "..."
 #: ``~``: two long names sharing their first characters still differ.
 MODEL_NAME_DIGEST_CHARS = 8
 
-#: The ``Note`` added to the ``name`` provenance of a cut name.
-MODEL_NAME_CUT_NOTE = f"cut to {MAX_MODEL_NAME_CHARS} characters"
-
 
 def cap_model_name(name: str) -> str:
     """*name* as is when it has at most :data:`MAX_MODEL_NAME_CHARS` code

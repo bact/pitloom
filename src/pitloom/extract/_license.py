@@ -32,12 +32,11 @@ import logging
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import PurePath
 
-from pitloom.core.claim import ClaimText, location_text
-from pitloom.core.claim.entry import entry_claims
+from pitloom.core.claim import LICENSE_FIELD, location_text
+from pitloom.core.invalid_claim import given_claims
 from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.license_text_ref import is_plain_text
 from pitloom.core.project import ProjectMetadata
-from pitloom.core.provenance import parse_provenance_value
 from pitloom.core.stated_licence import (
     LicenceFilesTried,
     joined_licences,
@@ -213,11 +212,10 @@ def stating_file(entry: str | None) -> str:
     known), ``PKG-INFO`` for an sdist's, ``pyproject.toml``
     for a key of its tables (the Hatchling hook names its backend as the
     source), else the source (``setup.py``)."""
-    claims = entry_claims(entry) if isinstance(entry, ClaimText) else None
+    claims = given_claims(entry, LICENSE_FIELD)
     source = claims[0].source if claims else None
     if source is None:
-        # A library caller's words, or none.
-        return parse_provenance_value(entry or "").get("source") or _UNNAMED_SOURCE
+        return _UNNAMED_SOURCE
     if source.container and source.container.endswith((".egg-info", ".dist-info")):
         return f"{source.container}/{source.label}"
     if (location_text(source.location) or "").startswith(_PYPROJECT_TABLES):

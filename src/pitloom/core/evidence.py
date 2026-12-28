@@ -247,8 +247,8 @@ def count_fact(value: int, level: str, source: str, field: str) -> Fact[int]:
 def _entry_rank(entry: str) -> int:
     """The precedence of a provenance *entry* already recorded: of its
     ``Basis`` for a claim string (:class:`pitloom.core.claim.ClaimText`). A
-    claim string with none, or that cannot be read, and any other string (a
-    statement with no claim, whatever its text says) rank as declared."""
+    claim string with none, or that cannot be read, and any other string (the
+    mark of a stand-in) rank as declared."""
     if not isinstance(entry, claim.ClaimText):
         return _RANK[DECLARED]
     basis = readable_basis(claim.parse_claim_string(entry, field=""))

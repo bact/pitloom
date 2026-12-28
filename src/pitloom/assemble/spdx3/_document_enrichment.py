@@ -21,6 +21,7 @@ from pitloom.assemble.spdx3._ai_weight_match import fragment_lineage
 from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3._document_finish import finish_built_document
 from pitloom.assemble.spdx3._document_model import _ai_model_identity
+from pitloom.assemble.spdx3._given_provenance import with_model_claims
 from pitloom.assemble.spdx3.ai import _LineageContext, finish_display_text
 from pitloom.assemble.spdx3.creation_info import (
     build_creation_info,
@@ -108,7 +109,7 @@ def build_enrichment_fragment(
     requirement (see :func:`build_enrichment_creation_info`) holds even
     though the ids themselves differ pre-merge.
     """
-    model = with_caller_bases(model)
+    model = with_caller_bases(*with_model_claims([model]))
     doc_name, _, ai_package_spdx_id = _ai_model_identity(
         model,
         doc_identity=base_doc_identity,

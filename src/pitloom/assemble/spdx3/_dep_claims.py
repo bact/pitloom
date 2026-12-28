@@ -25,10 +25,7 @@ Pitloom runs in (``importlib.metadata``) is ``sbom-tool``, ``measured``,
 entry.
 
 No entry for the requirement text: no element holds it (ruled 2026-12-08:
-an entry is about a value the SBOM holds). An entry of today's form, set
-by a library caller (no claims), is copied as given; a declared package's
-version from a lock of that form names the caller, and a package only such a
-lock lists has no ``version`` entry.
+an entry is about a value the SBOM holds).
 
 See also: :func:`pitloom.assemble.spdx3.deps.add_dependencies` (the
 writer), :mod:`pitloom.assemble.spdx3._dep_version_record` (the ``version``
@@ -66,6 +63,8 @@ __all__ = [
     "set_package_version",
 ]
 
+#: The provenance key of the declared list.
+_DECLARED: Final = "dependencies"
 #: The source kinds of a list a lock or pin file gives.
 _LOCK_KINDS: Final = frozenset({cm.KIND_LOCK_FILE, cm.KIND_PIN_FILE})
 
@@ -73,7 +72,7 @@ _LOCK_KINDS: Final = frozenset({cm.KIND_LOCK_FILE, cm.KIND_PIN_FILE})
 def is_lock_listing(entry: str) -> bool:
     """Whether *entry*, the entry of a dependency list, is a lock or pin
     file's: every claim it keeps is of such a source."""
-    claims = entry_claims_of(entry)
+    claims = entry_claims_of(entry, _DECLARED)
     if not claims:
         return False
     for claim in claims:
@@ -87,7 +86,7 @@ def _is_locked_list(entry: str) -> bool:
     pin file's (:func:`is_lock_listing`), or that of a library caller that
     gave the list
     (:func:`~pitloom.assemble.spdx3.deps_installed.caller_list_entry`)."""
-    claims = entry_claims_of(entry) or ()
+    claims = entry_claims_of(entry, _DECLARED)
     return is_lock_listing(entry) or LOCKED_DEPENDENCIES in {c.field for c in claims}
 
 
@@ -102,9 +101,7 @@ def _edge(listing: str, group: DependencyGroup) -> str:
     lock or pin file's claim, or a locked list's, with ``Package: <name>``;
     of a list read from two files, the claims of the files that state the
     package (:func:`_stating`); any other entry as it is."""
-    claims = entry_claims_of(listing)
-    if claims is None:
-        return listing
+    claims = entry_claims_of(listing, _DECLARED)
     if not _is_locked_list(listing):
         stating = _stating(group)
         return caller_entry(*stating, of="dependencies") if stating else listing

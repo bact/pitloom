@@ -21,26 +21,36 @@ entries) and :mod:`pitloom.core.claim.conflict` (the statement).
 
 from __future__ import annotations
 
+import logging
 from dataclasses import replace
 from itertools import chain
+from typing import Final
 
 from pitloom.core import claim as cm
 from pitloom.core.agrees_left_out import kept_record
 from pitloom.core.claim.conflict import ordered_conflict
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.field_conflict import FieldConflict, record_of
-from pitloom.core.invalid_claim import caller_entry
-from pitloom.core.invocation import caller_claim
+from pitloom.core.field_conflict import FieldConflict, broken_rules, record_of
+from pitloom.core.invalid_claim import caller_entry, given_claims
 from pitloom.core.legacy_entry import claims_entry
+from pitloom.messages import emit
+from pitloom.messages.claims import CLAIM_INVALID_RECORD
 
 __all__ = [
     "StandingRules",
     "as_written",
+    "record_to_write",
     "with_agrees",
     "with_note",
     "with_rule",
     "written_record",
 ]
+
+log = logging.getLogger(__name__)
+
+#: The word for a conflict one of whose sides is no one claim, so that no
+#: record can be made of it.
+_NOT_ONE_CLAIM: Final = "not-one-claim"
 
 
 def _renamed(record: cm.ConflictRecord, field: str) -> cm.ConflictRecord:
@@ -80,6 +90,10 @@ def as_written(held: cm.ConflictRecord) -> cm.ConflictRecord:
     return ordered_conflict(replace(held, candidates=found))
 
 
+def _of_field(held: cm.ConflictRecord, field: str) -> cm.ConflictRecord:
+    return held if held.field == field else _renamed(held, field)
+
+
 def written_record(conflict: FieldConflict, field: str) -> cm.ConflictRecord | None:
     """The record of *conflict* to write, of the field the SBOM names
     *field* (``author`` for the reader's ``authors``), :func:`as_written`.
@@ -88,10 +102,30 @@ def written_record(conflict: FieldConflict, field: str) -> cm.ConflictRecord | N
     held = record_of(conflict)
     if held is None:
         return None
-    if held.field != field:
-        held = _renamed(held, field)
-    record = as_written(kept_record(held))
+    record = as_written(kept_record(_of_field(held, field)))
     return None if cm.conflict_problems(record) else record
+
+
+def record_to_write(
+    conflict: FieldConflict, field: str, package: str
+) -> cm.ConflictRecord | None:
+    """:func:`written_record` of *conflict*, of *package*; with one
+    ``WARNING:`` (``claim-invalid/record``) when there is none, what a
+    library caller gave making no whole record."""
+    record = written_record(conflict, field)
+    if record is None:
+        held = record_of(conflict)
+        emit(
+            log,
+            CLAIM_INVALID_RECORD,
+            logging.WARNING,
+            package=package,
+            claim_field=field,
+            broken_rules=_NOT_ONE_CLAIM
+            if held is None
+            else broken_rules(as_written(kept_record(_of_field(held, field)))),
+        )
+    return record
 
 
 def _locations(source: cm.SourceRef) -> set[str | None]:
@@ -189,13 +223,8 @@ def with_agrees(entry: str, claim: cm.Claim) -> str:
 def with_note(entry: str, claim: cm.Claim, note: str) -> str:
     """*entry*, the element's own (``""``: none), with *note* after the
     ``Note`` of the first of its claims read from where *claim* was, else
-    of *claim*, put after them. An entry of a library caller that is no claim
-    becomes the caller's, with its words as the ``Note``."""
-    if isinstance(entry, ClaimEntry):
-        claims = list(entry.claims)
-    else:
-        words = entry.strip()
-        claims = [caller_claim(claim.field, words)] if words else []
+    of *claim*, put after them."""
+    claims = list(given_claims(entry, claim.field))
     for at, held in enumerate(claims):
         if _same_source(held, claim):
             claims[at] = _noted(held, note)

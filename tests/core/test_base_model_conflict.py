@@ -34,6 +34,7 @@ from pitloom.core.base_model_conflict import (
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_model_statements import BaseStatement
 from pitloom.core.base_models import CARD_BASE_MODELS_CAP
+from pitloom.core.claim.entry import entry_claims
 from pitloom.core.field_conflict import agreeing_of
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich._readme_base_conflict import FILE_ONLY_NOTE
@@ -47,6 +48,7 @@ from tests._base_model_steps import (
     read_model,
     records_of,
 )
+from tests._claim_entries import words_entry
 
 _ALL, _ONE, _GONE = cm.COEXISTING, cm.SELECTED, cm.PASSED_OVER
 _FILE, _CARD, _CALLER = "m.gguf", "README.md", "tests/_base_model_steps.py"
@@ -344,7 +346,8 @@ def test_those_that_agree_with_either_of_two_written_alike_are_listed(
     model.base_model_details = {
         at: BaseDetail(True, version=str(at + 1)) for at in (0, 1)
     }
-    model.provenance["base_model"] = _WORDS
+    (own,) = entry_claims(words_entry("base_model", _WORDS, _CALLER)) or ()
+    model.provenance["base_model"] = claims_entry(held=(own, own))
     found = records_of(met(tmp_path, model))
     rows: list[Row] = [(_ONE, "M", _CALLER, [_FILE]), (_GONE, "org/a", _FILE, [])]
     assert found == [("base_model", "source-order", rows)]

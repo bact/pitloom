@@ -119,9 +119,8 @@ type](metadata-provenance-project.md#files), of the main package's
 description, authors, URLs) and [licences](metadata-provenance-licence-claims.md)
 and copyright text, of the dependencies, of the Hub and PyPI URL
 routes' entries and of
-[a dataset](python-api-tracking.md#where-a-datasets-values-come-from); a field of several claims has a list of them. `legacy` holds the
-entries with no claim record yet (a text a library caller gave, a model's
-value read at several keys), each with its `source` and `location`.
+[a dataset](python-api-tracking.md#where-a-datasets-values-come-from); a field of several claims has a list of them. `legacy` holds
+entries of an older form that a merge keeps; Pitloom writes no other there.
 `stand_in` marks a value Pitloom made up where the format wants one
 ([stand-ins](metadata-provenance-project.md#stand-ins)). A source that
 gave nothing adds a list, `source_outcome`
@@ -412,12 +411,14 @@ PURL is PEP 503.
 
 ## Conflict candidate roles
 
-Each candidate of a `conflict/1` Annotation (for `conflict/2`, see
-[Project metadata](metadata-provenance-project.md#conflicts) and
-[Dependencies](metadata-provenance-dependencies.md#version-conflicts)) has a `role`: whose
-determination it is, from the asserter of the candidate's own claim.
+An earlier version wrote its conflict records as `conflict/1`; this one writes
+`conflict/2` only ([project metadata](metadata-provenance-project.md#conflicts),
+[dependencies](metadata-provenance-dependencies.md#version-conflicts),
+[licences](metadata-provenance-licences.md#the-conflict-record)). Each
+candidate of a `conflict/1` Annotation has a `role`: whose determination it
+is.
 
-| Asserter of the claim | `role` |
+| `asserter` now | `role` then |
 | --- | --- |
 | `originator` | `declared` |
 | `sbom-tool` (Pitloom), on any basis | `detected` |
@@ -425,15 +426,7 @@ determination it is, from the asserter of the candidate's own claim.
 | `sbom-author` | `sbomAuthorSupplied` |
 | `ai-agent` | `inferred` |
 
-The asserter alone decides the role; the claim's basis and method do
-not. A claim with no asserter is `declared`, and an `originator` claim is
-`declared` even where its field's provenance basis reads `detected` (a
-value read as stated).
-
-A candidate whose source is no single claim (an entry string not in the
-claim form, or one that keeps several claims) is `declared`. An SBOM of
-0.25.2 has records of licences in this form too; now they are `conflict/2`
-([the conflict record](metadata-provenance-licences.md#the-conflict-record)).
+The first column is the asserter that a `conflict/2` candidate has for it.
 
 ## See also
 

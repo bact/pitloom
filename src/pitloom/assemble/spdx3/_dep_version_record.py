@@ -42,22 +42,19 @@ from pitloom.assemble.spdx3._dep_groups import Declared, DependencyGroup
 from pitloom.assemble.spdx3.deps_installed import (
     VERSION_FROM_LOCK,
     VERSION_FROM_PIN,
-    caller_list_entry,
 )
 from pitloom.assemble.spdx3.provenance import INSTALLED_DEPENDENCY_SOURCE
 from pitloom.core import claim as cm
 from pitloom.core.agrees_left_out import kept_agrees
-from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.dependency_claims import environment_version_claim
 from pitloom.core.field_conflict import (
-    ConflictCandidate,
     FieldConflict,
     UntypedConflict,
     agreeing_of,
     claim_candidate,
-    entry_role,
+    distinct_candidates,
 )
-from pitloom.core.invalid_claim import caller_entry, invalid_entry
+from pitloom.core.invalid_claim import caller_entry, given_claims, invalid_entry
 from pitloom.core.legacy_entry import claims_entry
 
 __all__ = [
@@ -76,17 +73,15 @@ VERSION_FIELD: Final = "version"
 _SPECIFIER: Final = "specifier"
 #: The key of a lock record that holds its version.
 _LOCK_VERSION_KEY: Final = "version"
+_DECLARED: Final = "dependencies"
 _LOCKED: Final = "locked_dependencies"
 
 
-def entry_claims_of(entry: str) -> tuple[cm.Claim, ...] | None:
+def entry_claims_of(entry: str, field: str) -> tuple[cm.Claim, ...]:
     """The claims *entry* keeps, to copy to another entry or record, each
     less a bad entry of ``agrees`` (a library caller's own,
-    :func:`~pitloom.core.agrees_left_out.kept_agrees`); ``None`` for an
-    entry of today's form."""
-    if isinstance(entry, ClaimEntry):
-        return tuple(kept_agrees(claim) for claim in entry.claims)
-    return None
+    :func:`~pitloom.core.agrees_left_out.kept_agrees`); none of no entry."""
+    return tuple(kept_agrees(claim) for claim in given_claims(entry, field))
 
 
 def claim_source(claim: cm.Claim) -> cm.SourceRef:
@@ -104,9 +99,9 @@ def claim_source(claim: cm.Claim) -> cm.SourceRef:
 def _lock_claims(entry: str, package: str) -> tuple[cm.Claim, ...]:
     """The claims of *package*'s version in the lock whose entry is *entry*:
     each at its record's version (a lock file's ``version`` key; a pin file
-    names none), its note kept; none for an entry of today's form."""
+    names none), its note kept."""
     found = []
-    for claim in entry_claims_of(entry) or ():
+    for claim in entry_claims_of(entry, _LOCKED):
         source = claim_source(claim)
         if source.kind == cm.KIND_LOCK_FILE:
             source = dataclasses.replace(source, location=_LOCK_VERSION_KEY)
@@ -125,14 +120,16 @@ def _declared_claim(declared: Declared, listing: str) -> cm.Claim | None:
     claim; ``parsed``. ``None`` when the list keeps several claims and the
     string none (which file holds it is not known), or no claim."""
     own = declared.claims
-    claims = own[:1] or entry_claims_of(listing) or ()
+    claims = own[:1] or entry_claims_of(listing, _DECLARED)
     if len(claims) != 1:
         return None
     agreeing = (found for claim in own[1:] for found in agreeing_of(claim))
+    # One who parses nothing (a library caller's ``sbom-author``) has no method.
+    parses = claims[0].asserter not in (cm.SBOM_AUTHOR, cm.AI_AGENT)
     return dataclasses.replace(
         claims[0],
         field=VERSION_FIELD,
-        method=cm.PARSED,
+        method=cm.PARSED if parses else None,
         technique=None,
         agrees=(*claims[0].agrees, *agreeing),
     )
@@ -141,18 +138,16 @@ def _declared_claim(declared: Declared, listing: str) -> cm.Claim | None:
 def lock_version_entry(entry: str, package: str, rule: str | None = None) -> str:
     """The ``version`` entry of *package* from the lock whose entry is
     *entry*, with *rule*. The note of the lock's own entry is left to that
-    entry. An entry that keeps no claim is a library caller's own words (every
-    lock reader writes claims): the version is that caller's, as for a list
-    given with no entry, and the words are not repeated in it.
+    entry.
 
     Raises:
         pitloom.messages.CodedValueError: A claim of *entry* breaks a rule
             (``claim-invalid/entry``)."""
-    claims = _lock_claims(entry, package) or _lock_claims(
-        caller_list_entry(_LOCKED), package
-    )
     return caller_entry(
-        *(dataclasses.replace(claim, rule=rule, note=None) for claim in claims),
+        *(
+            dataclasses.replace(claim, rule=rule, note=None)
+            for claim in _lock_claims(entry, package)
+        ),
         of=_LOCKED,
     )
 
@@ -209,9 +204,6 @@ def version_entry(group: DependencyGroup, listing: str, lock_entry: str) -> str 
     if claim is None:
         return None
     agrees = (*claim.agrees, *_agreeing_lock(group, lock_entry))
-    # One who parses nothing (a library caller's ``sbom-author``) has no method.
-    if claim.asserter in (cm.SBOM_AUTHOR, cm.AI_AGENT):
-        claim = dataclasses.replace(claim, method=None)
     # The lock's claim may be one that cannot agree (a library caller's).
     return caller_entry(
         dataclasses.replace(claim, rule=rule, agrees=agrees), of="dependencies"
@@ -222,11 +214,17 @@ def _passed_over(
     group: DependencyGroup, listing: str, lock_entry: str
 ) -> Iterator[cm.Candidate | None]:
     """Each candidate of *group* that gave way, ``None`` for one whose entry
-    keeps no one claim."""
+    keeps no one claim.
+
+    Raises:
+        pitloom.messages.CodedValueError: The claim of one, a library
+            caller's, breaks a rule (``claim-invalid/entry``).
+    """
     for declared in group.declared:
         if declared.conflict is None:
             continue
         locked, constraint = declared.conflict
+        of = _LOCKED if constraint is None else _DECLARED
         if constraint is None:
             claims = _lock_claims(lock_entry, group.name)
             claim = claims[0] if len(claims) == 1 else None
@@ -237,36 +235,12 @@ def _passed_over(
             if claim is None
             else claim_candidate(
                 VERSION_FIELD,
-                claim,
+                caller_entry(claim, of=of).claims[0],
                 locked if constraint is None else constraint,
                 cm.PASSED_OVER,
                 None if constraint is None else _SPECIFIER,
             )
         )
-
-
-def _as_conflict_1(
-    group: DependencyGroup, listing: str, lock_entry: str
-) -> UntypedConflict:
-    """The conflict of *group* as ``conflict/1`` states it: for each string
-    that disagrees, its version or range, then the lock's, each once."""
-    found: list[ConflictCandidate] = []
-    for declared in group.declared:
-        if declared.conflict is None:
-            continue
-        locked, constraint = declared.conflict
-        for value, entry in (
-            (constraint or declared.version, listing),
-            (locked, lock_entry),
-        ):
-            side: ConflictCandidate = {
-                "value": value,
-                "role": entry_role(entry),
-                "source": entry,
-            }
-            if side not in found:
-                found.append(side)
-    return UntypedConflict(tuple(found))
 
 
 def version_conflict(
@@ -277,29 +251,33 @@ def version_conflict(
     :func:`version_entry` with the version as its source spells it (the
     package has the spelling of its first string), and a lock's with its
     note. A list a library caller claims from a lock is no pin's own entry:
-    that alone names no rule. Where an entry keeps no one claim (a library
-    caller's: one of today's form, or of several claims), or the record
-    breaks a rule of :func:`~pitloom.core.claim.conflict_problems`, the
-    candidates as ``conflict/1`` states them, so none is lost."""
+    that alone names no rule. Two strings of one source written alike once
+    sanitised are one candidate. Where an entry keeps no one claim (a library
+    caller's of several), there is no record to make
+    (:class:`~pitloom.core.field_conflict.UntypedConflict`).
+
+    Raises:
+        pitloom.messages.CodedValueError: The claim of a side, also of one that
+            gave way, breaks a rule (``claim-invalid/entry``).
+    """
     standing = group.standing
     passed = list(_passed_over(group, listing, lock_entry))
     if standing is None or not passed:
         return None
-    claims = entry_claims_of(version_entry(group, listing, lock_entry) or "") or ()
+    claims = entry_claims_of(
+        version_entry(group, listing, lock_entry) or "", VERSION_FIELD
+    )
     typed = [found for found in passed if found is not None]
     locks = _lock_claims(lock_entry, group.name)
-    if not locks or len(claims) != 1 or len(typed) != len(passed):
-        return _as_conflict_1(group, listing, lock_entry)
+    if len(claims) != 1 or len(typed) != len(passed):
+        return UntypedConflict(())
     claim = claims[0]
     if standing.version_from == VERSION_FROM_LOCK:
         claim = dataclasses.replace(claim, note=locks[0].note)
     value = _overriding_pin(group) or standing.version
     stands = claim_candidate(VERSION_FIELD, claim, value, cm.SELECTED)
-    record = cm.ConflictRecord(
+    return cm.ConflictRecord(
         field=VERSION_FIELD,
-        candidates=(stands, *dict.fromkeys(typed)),
+        candidates=distinct_candidates((stands, *typed)),
         rules=((VERSION_FIELD, cm.RULE_EXPLICIT_PIN),),
     )
-    if cm.conflict_problems(record):
-        return _as_conflict_1(group, listing, lock_entry)
-    return record

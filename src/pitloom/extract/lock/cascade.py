@@ -29,16 +29,14 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from pathlib import Path
-from typing import NamedTuple
+from typing import Final, NamedTuple
 
-from pitloom.core.claim import ClaimText
-from pitloom.core.claim.entry import entry_claims
 from pitloom.core.file_identity import file_id
 from pitloom.core.internal_error import InternalError
+from pitloom.core.invalid_claim import given_claims, invalid_entry
 from pitloom.core.lock_origin import LockOrigin
 from pitloom.core.locked_hash import LockedHash
 from pitloom.core.project import ProjectMetadata
-from pitloom.core.provenance import parse_provenance_value
 from pitloom.extract.lock._extra_pins import ExtraPinExtractor, apply_extra_pins
 from pitloom.extract.lock.common import (
     POETRY_LOCK_SOURCE_NAME,
@@ -99,6 +97,13 @@ def _with_memo(
     """:func:`_ignore_expected_name` for an extractor that takes *said*, the
     memo of one cascade run, shared with its extras pass."""
     return lambda project_dir, _expected_name, said: extractor(project_dir, said)
+
+
+#: The provenance key of the locked list.
+_LOCKED: Final = "locked_dependencies"
+#: The rule an entry of the locked list breaks that names none of
+#: :data:`_LOCK_SOURCES`.
+_NO_LOCK_FILE: Final = "source-no-lock-file"
 
 
 class _LockSource(NamedTuple):
@@ -236,24 +241,31 @@ def _is_already_read(metadata: ProjectMetadata, project_dir: Path, name: str) ->
     return _declares_dependencies(metadata, project_dir, name)
 
 
+def _lock_names() -> set[str]:
+    return {source.name for source in _LOCK_SOURCES}
+
+
 def _previous_lock_source(metadata: ProjectMetadata) -> tuple[bool, str | None]:
     """``(has one, its source name)`` of the lock result *metadata* already
     carries: the typed origin a reader recorded, else (a library caller
     that set or changed the entry) the source of the entry's first claim;
-    no entry is no earlier result."""
+    no entry is no earlier result.
+
+    Raises:
+        pitloom.messages.CodedValueError: The caller's entry is text, or
+            names no lock source (``claim-invalid/entry``).
+    """
     origin = metadata.stated_lock_origin()
     if origin is not None:
         return True, origin.source
-    previous = metadata.provenance.get("locked_dependencies")
-    if previous is None:
+    previous = metadata.provenance.get(_LOCKED)
+    claims = given_claims(previous, _LOCKED)
+    if not claims:
         return False, None
-    claims = entry_claims(previous) if isinstance(previous, ClaimText) else None
-    if claims:
-        source = claims[0].source
-        return True, None if source is None else source.label
-    # Only a library caller's text gets here: every lock reader records an
-    # origin. It goes when such text is refused.
-    return True, parse_provenance_value(previous).get("source")
+    source = claims[0].source
+    if source is None or source.label not in _lock_names():
+        raise invalid_entry(_LOCKED, _NO_LOCK_FILE, "" if not source else source.label)
+    return True, source.label
 
 
 def apply_locked_dependencies(metadata: ProjectMetadata, project_dir: Path) -> None:
@@ -288,9 +300,11 @@ def apply_locked_dependencies(metadata: ProjectMetadata, project_dir: Path) -> N
     before this cascade and found unusable (``prior_lock_read``).
 
     Raises:
-        pitloom.core.internal_error.InternalError: *metadata*'s
-            ``locked_dependencies`` provenance names a source that is none of
+        pitloom.core.internal_error.InternalError: The recorded origin of
+            *metadata*'s locked list names a source that is none of
             :data:`_LOCK_SOURCES` (a table that has drifted).
+        pitloom.messages.CodedValueError: A library caller's entry of it does
+            (``claim-invalid/entry``), or is text.
     """
     # One memo per run: the runtime walk and the extras pass of a lock say a
     # line once between them, and a later run on another project says it again.

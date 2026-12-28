@@ -12,6 +12,7 @@ that re-exports :func:`build_deployed`.
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Sequence
 from typing import Any
 
@@ -23,6 +24,7 @@ from pitloom.assemble.spdx3._document_main_package import (
     add_creation_bundle,
     build_main_package,
 )
+from pitloom.assemble.spdx3._given_provenance import with_claims
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
 from pitloom.assemble.spdx3._main_package_provenance import held_project_provenance
 from pitloom.assemble.spdx3._package_ids import DEPENDENCY_LABEL, resolve_package_id
@@ -345,6 +347,7 @@ def build_deployed(
     the licence concluded for each package, and which of its licence files
     are read.
     """
+    doc = dataclasses.replace(doc, project=with_claims(doc.project))
     metadata = doc.project
     prov_cfg = provenance or ProvenanceConfig()
     encoder: ProvenanceEncoder = resolve_encoder(prov_cfg.schema)

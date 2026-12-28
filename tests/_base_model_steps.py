@@ -22,6 +22,7 @@ from pitloom.core.base_model_card import CardRelation
 from pitloom.core.base_model_conflict import base_model_conflicts
 from pitloom.core.base_model_key import own_name_key
 from pitloom.core.claim.entry import entry_claims
+from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich.provenance_kit import _enricher
 from pitloom.enrich.readme import ReadmeEnricher
@@ -72,12 +73,15 @@ class Steps:
 
     @staticmethod
     def caller(bases: list[str] | None, words: str | None = None) -> Step:
-        """A library caller sets *bases*, with its own provenance *words*."""
+        """A library caller sets *bases*, with a claim of each that has its
+        own *words* as the ``Note``."""
 
         def step(model: AiModelMetadata, _: Path) -> None:
             model.base_models = None if bases is None else list(bases)
             if words is not None:
-                model.provenance["base_model"] = words
+                claim = caller_claim("base_model", words)
+                each = (claim,) * max(len(bases or ()), 1)
+                model.provenance["base_model"] = claims_entry(held=each)
 
         return step
 

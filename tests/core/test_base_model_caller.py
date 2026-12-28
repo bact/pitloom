@@ -33,6 +33,7 @@ from pitloom.core.base_model_statements import BaseStatement
 from pitloom.core.base_models import CARD_NO_BASE_DRAWN_NOTE
 from pitloom.core.claim.entry import entry_claims
 from pitloom.core.legacy_entry import claims_entry
+from tests._claim_entries import words_entry
 from tests._conflicts import base_candidates
 
 _CONFLICT = "model-field-conflict/card-base-models"
@@ -215,7 +216,7 @@ def test_what_the_caller_states_beside_its_base_models_stands() -> None:
 def test_a_caller_s_own_words_are_the_note(texts: list[str]) -> None:
     model = _read("org/a")
     model.base_models = texts
-    model.provenance["base_model"] = " from my paper "
+    model.provenance["base_model"] = words_entry("base_model", "from my paper")
     settle_caller_bases(model)
     entry = model.provenance["base_model"]
     assert isinstance(entry, cm.ClaimText)
@@ -292,15 +293,15 @@ def test_the_claim_of_a_dropped_base_s_relation_goes_with_it(
     assert [c.source for c in held or ()] == [c.source for c in claims]
 
 
-def test_a_relation_claim_that_is_of_no_base_or_the_caller_s_stays() -> None:
-    model = _read("org/a")
+def test_a_relation_claim_that_is_of_no_base_stays() -> None:
+    model, mine = _read("org/a"), words_entry(_FT, "my own words")
     model.provenance[_FT] = claims_entry(_CONVERTED, _UNAPPLIED)
     model.base_models = ["org/z"]
     settle_caller_bases(model)
     assert model.provenance[_FT] == claims_entry(_UNAPPLIED)
-    model.base_models, model.provenance[_FT] = ["org/y"], "my own words"
+    model.base_models, model.provenance[_FT] = ["org/y"], mine  # no relation is stated
     settle_caller_bases(model)
-    assert model.provenance[_FT] == "my own words"
+    assert _FT not in model.provenance
 
 
 def test_a_caller_after_a_recorded_conflict_repeats_no_candidate() -> None:
@@ -395,6 +396,6 @@ def test_an_entry_no_base_model_is_left_of_goes() -> None:
     """Placeholders alone: an entry the caller wrote of them is no claim
     of what stands."""
     model = AiModelMetadata(name="m", base_models=["N/A"])
-    model.provenance["base_model"] = "mine"
+    model.provenance["base_model"] = words_entry("base_model", "mine")
     settle_caller_bases(model)
     assert model.base_models is None and "base_model" not in model.provenance

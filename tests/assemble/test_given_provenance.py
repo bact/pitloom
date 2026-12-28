@@ -1,0 +1,217 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""What a library caller gives in ``provenance`` and ``field_conflicts``: a
+text is refused in every place, a claim string is as good as an entry, and a
+conflict record that cannot be whole is left out, with a warning.
+
+See also: :mod:`pitloom.assemble.spdx3._given_provenance`,
+tests/core/test_invalid_claim.py (a claim that breaks a rule).
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from typing import Any
+
+import pytest
+
+from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
+from pitloom.assemble.spdx3._provenance_encoders import fields_statement
+from pitloom.assemble.spdx3._provenance_minimal import filter_high_signal
+from pitloom.assemble.spdx3.document import build_enrichment_fragment
+from pitloom.core import claim as cm
+from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.creation import CreationMetadata
+from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
+from pitloom.core.document import DocumentModel
+from pitloom.core.invalid_claim import given_claims, refuse_text
+from pitloom.core.legacy_entry import claims_entry, stand_in_mark
+from pitloom.core.model_name_entry import cut_name_entry
+from pitloom.core.project import ProjectMetadata
+from pitloom.export.spdx3_json import Spdx3JsonExporter
+from pitloom.messages import CodedValueError
+from tests._assembling import build, build_deployed, build_model
+from tests._code_records import coded
+
+#: What the documentation of an earlier release told a caller to write.
+_WORDS = "Source: my notes | Field: x"
+_CREATED = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
+
+
+def _left_out(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [text for code, text in coded(caplog) if code == "claim-invalid/record"]
+
+
+def _claim(field: str, **facets: Any) -> cm.Claim:
+    return cm.Claim(
+        field=field,
+        **{
+            "source": cm.SourceRef(label="my.lock", kind=cm.KIND_LOCK_FILE),
+            "asserter": cm.ORIGINATOR,
+            "basis": cm.DECLARED,
+            **facets,
+        },
+    )
+
+
+def _document(*models: AiModelMetadata, **project: Any) -> DocumentModel:
+    return DocumentModel(
+        project=ProjectMetadata(name="demo", version="1", **project),
+        ai_models=list(models),
+        creation_metadata=_CREATED,
+    )
+
+
+def _sbom(**project: Any) -> str:
+    return build(_document(**project), offline=True).to_json()
+
+
+def _statements(text: str, kind: str) -> list[dict[str, Any]]:
+    held = (e.get("statement") for e in json.loads(text)["@graph"])
+    found = [json.loads(one) for one in held if one]
+    return [one for one in found if one["kind"] == kind]
+
+
+def _model(provenance: Any) -> AiModelMetadata:
+    return AiModelMetadata(name="m", provenance=provenance)
+
+
+def _dataset(provenance: Any) -> AiModelMetadata:
+    held = DatasetReference("trainedOn", DatasetMetadata("d", provenance=provenance))
+    return AiModelMetadata(name="m", datasets=[held])
+
+
+_PLACES: dict[str, Callable[[Any], object]] = {
+    "project": lambda given: build(_document(provenance=given)),
+    "environment": lambda given: build_deployed(_document(provenance=given), []),
+    "model": lambda given: build(_document(_model(given))),
+    "dataset": lambda given: build(_document(_dataset(given))),
+    "model alone": lambda given: build_model(_model(given), _CREATED),
+    "enrichment": lambda given: build_enrichment_fragment(_model(given), []),
+    "statement": lambda given: fields_statement("urn:x", given),
+    "comment": build_provenance_comment,
+    "minimal": filter_high_signal,
+    "check": refuse_text,
+}
+
+
+@pytest.mark.parametrize("given", [_WORDS, "notes", 3], ids=["old", "words", "number"])
+@pytest.mark.parametrize("place", _PLACES)
+def test_a_text_is_refused_in_every_place(place: str, given: object) -> None:
+    """Also of a field no element gets: the caller hears of each."""
+    entries = {"keywords": given}
+    with pytest.raises(CodedValueError, match="keywords: .*claim_text") as raised:
+        _PLACES[place](entries)
+    assert raised.value.pitloom_code == "claim-invalid/entry"
+    assert "my notes" not in str(raised.value)
+
+
+@pytest.mark.parametrize("place", _PLACES)
+def test_a_blank_entry_is_none(place: str) -> None:
+    made = _PLACES[place]({"keywords": ""})
+    text = made.to_json() if isinstance(made, Spdx3JsonExporter) else str(made)
+    assert "keywords" not in text
+
+
+def test_the_error_names_the_model_file_and_an_unread_claim_its_rule() -> None:
+    model = _model({"base_model": _WORDS})
+    model.format_info.file_name = "a.onnx"
+    with pytest.raises(CodedValueError, match="FILE=a.onnx: base_model: "):
+        build_model(model, _CREATED)
+    unread = cm.ClaimText("Source: a | Asserter: nobody")
+    with pytest.raises(CodedValueError, match=r"FILE=a: keywords: .*value-not-in"):
+        _sbom(provenance={"keywords": unread})
+
+
+def test_given_claims_and_a_cut_name() -> None:
+    claim = _claim("name")
+    assert given_claims(None, "name") == given_claims(" ", "name") == ()
+    assert given_claims(cm.claim_text(claim), "name") == (claim,)
+    mark = stand_in_mark(
+        cm.StandIn(field="name", technique=cm.STAND_IN_NAME, value="unknown")
+    )
+    assert cut_name_entry(mark) is mark
+    with pytest.raises(CodedValueError, match=": name: "):
+        cut_name_entry(_WORDS)
+
+
+def test_a_claim_given_as_its_string_is_as_good_as_an_entry() -> None:
+    """The conflict of a dependency has its typed record either way."""
+    lists = {"dependencies": ["idna==3.7"], "locked_dependencies": ["idna==3.8"]}
+    claim = _claim("locked_dependencies")
+    texts = [
+        _sbom(provenance={"locked_dependencies": entry}, **lists)
+        for entry in (cm.claim_text(claim), claims_entry(claim))
+    ]
+    assert texts[0] == texts[1]
+    (record,) = _statements(texts[0], "conflict")
+    assert [c["value"] for c in record["candidate"]] == ["3.7", "3.8"]
+
+
+@pytest.mark.parametrize("key", ["dependencies", "locked_dependencies"])
+def test_a_list_of_several_claims_has_no_record_of_a_conflict(
+    key: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    entry = claims_entry(_claim(key), _claim(key, note="again"))
+    text = _sbom(
+        dependencies=["idna==3.7"],
+        locked_dependencies=["idna==3.8"],
+        provenance={key: entry},
+    )
+    assert not _statements(text, "conflict")
+    assert '"software_packageVersion":"3.7"' in text
+    (line,) = _left_out(caplog)
+    assert "PACKAGE=idna: version: " in line and "(not-one-claim)" in line
+
+
+def test_two_strings_written_alike_are_one_candidate(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The control character is written as its escape, which the second is."""
+    text = _sbom(
+        dependencies=["idna===1*\u202e", "idna===1*\\u202e"],
+        locked_dependencies=["idna==3.7"],
+    )
+    (record,) = _statements(text, "conflict")
+    assert [c["status"] for c in record["candidate"]] == ["selected", "passed-over"]
+    assert not _left_out(caplog)
+
+
+def _record(*values: str) -> cm.ConflictRecord:
+    return cm.ConflictRecord(
+        field="description",
+        candidates=tuple(
+            cm.Candidate(
+                claim=_claim("description", value=value),
+                status=cm.PASSED_OVER if at else cm.SELECTED,
+                slot=None if at else "description",
+            )
+            for at, value in enumerate(values)
+        ),
+        rules=(("description", cm.RULE_SOURCE_ORDER),),
+    )
+
+
+def test_a_given_record_that_breaks_a_rule_is_left_out(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The whole one beside it is written."""
+    held = (_record("a"), _record("a", "b"))
+    text = _sbom(description="a", field_conflicts={"description": held})
+    assert len(_statements(text, "conflict")) == 1
+    (line,) = _left_out(caplog)
+    assert "PACKAGE=demo: description: " in line and "(candidates-too-few)" in line
+
+
+def test_a_claim_of_the_url_table_is_that_of_each_label() -> None:
+    text = _sbom(
+        urls={"Homepage": "https://a.example", "Docs": "https://b.example"},
+        provenance={"urls": cm.claim_text(_claim("urls"))},
+    )
+    comments = [e.get("comment", "") for e in json.loads(text)["@graph"]]
+    (line,) = [one for one in comments if "project_url." in one]
+    assert "project_url.Homepage: Source: my.lock" in line

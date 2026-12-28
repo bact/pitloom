@@ -18,24 +18,20 @@ See also: :mod:`pitloom.assemble.spdx3._dep_version_record` and
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._conflict_written import written_record
+from pitloom.assemble.spdx3._conflict_written import record_to_write
+from pitloom.assemble.spdx3._dep_version_record import VERSION_FIELD
 from pitloom.assemble.spdx3.provenance import (
-    build_conflict_annotation,
     build_conflict_record_annotation,
 )
 from pitloom.core.annotation_id import annotation_id
 from pitloom.core.claim import CONFLICT_KIND
-from pitloom.core.field_conflict import FieldConflict, conflict_candidates, record_of
+from pitloom.core.field_conflict import FieldConflict
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
 __all__ = ["attach_dependency_conflicts"]
-
-#: What ``conflict/1`` calls the field of a dependency's version.
-_CONFLICT_1_VERSION: Final = "dependency_version"
 
 
 def attach_dependency_conflicts(
@@ -45,27 +41,20 @@ def attach_dependency_conflicts(
     exporter: Spdx3JsonExporter,
 ) -> None:
     """Add to *exporter* an Annotation on *package* for each of *conflicts*
-    that is not ``None``, in their order. A dependency's version with no
-    typed record is written as ``conflict/1``, so it is not lost. *doc* is
-    the creation info, document name and uuid."""
+    that is not ``None``, in their order, each of the version of a package.
+    One with no whole record to write (a library caller's) is left out, with a
+    ``WARNING:``
+    (:func:`~pitloom.assemble.spdx3._conflict_written.record_to_write`).
+    *doc* is the creation info, document name and uuid."""
     creation_info, doc_name, doc_uuid = doc
     subject = require_spdx_id(package)
     for conflict in conflicts:
         if conflict is None:
             continue
+        record = record_to_write(conflict, VERSION_FIELD, str(package.name))
+        if record is None:
+            continue
         spdx_id = annotation_id(CONFLICT_KIND, doc_name, doc_uuid)
-        held = record_of(conflict)
-        record = None if held is None else written_record(conflict, held.field)
-        if record is not None:
-            annotation = build_conflict_record_annotation(
-                subject, record, creation_info, spdx_id
-            )
-        else:
-            annotation = build_conflict_annotation(
-                subject_spdx_id=subject,
-                field=_CONFLICT_1_VERSION,
-                candidates=conflict_candidates([conflict]),
-                creation_info=creation_info,
-                annotation_spdx_id=spdx_id,
-            )
-        exporter.add_annotation(annotation)
+        exporter.add_annotation(
+            build_conflict_record_annotation(subject, record, creation_info, spdx_id)
+        )

@@ -57,6 +57,7 @@ from pitloom.assemble.spdx3._document_model import (
     _ai_model_identity,
     build_model,
 )
+from pitloom.assemble.spdx3._given_provenance import with_claims, with_model_claims
 from pitloom.assemble.spdx3._license_conclusion import attach_package_licenses
 from pitloom.assemble.spdx3._license_package_claims import with_licence_claims
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
@@ -154,7 +155,13 @@ def _prepared(doc: DocumentModel) -> DocumentModel:
     """*doc* with canonical dependencies and a library caller's base models
     settled (:func:`~pitloom.core.base_model_caller.with_caller_bases`), its
     Git LFS pointers reported (once per document: every surface builds
-    through here)."""
+    through here), every provenance entry of it a claim
+    (:mod:`pitloom.assemble.spdx3._given_provenance`)."""
+    doc = dataclasses.replace(
+        doc,
+        project=with_claims(doc.project),
+        ai_models=with_model_claims(doc.ai_models),
+    )
     report_lfs_pointers(doc.project.files)
     models = [with_caller_bases(model) for model in doc.ai_models]
     return _with_canonical_dependencies(dataclasses.replace(doc, ai_models=models))

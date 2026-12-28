@@ -83,14 +83,6 @@ def mark_read(model: AiModelMetadata) -> None:
     )
 
 
-def _own_words(model: AiModelMetadata) -> str | None:
-    """The caller's own words on where the base models of *model* are from:
-    a provenance entry that is no claim (Pitloom writes none); ``None``
-    when there is none."""
-    entry = model.provenance.get(BASE_MODEL_FIELD, "")
-    return None if isinstance(entry, cm.ClaimText) else entry.strip() or None
-
-
 def _is_callers(model: AiModelMetadata) -> bool:
     """Whether *model* states base models, or that it has none, other than
     Pitloom read, or an entry of its own that holds no claim of each."""
@@ -172,9 +164,8 @@ def _claims(
     source states (none when Pitloom read none, or no claim of each): the
     caller's own claims (:func:`_of_texts`), when it gave an entry that
     holds one of each; else
-    the caller's (:func:`~pitloom.core.invocation.caller_claim`), with its
-    own words as the ``Note``, or, when it gave none, the source's of one
-    the source states too."""
+    the source's of one the source states too, and the caller's
+    (:func:`~pitloom.core.invocation.caller_claim`) of any other."""
     entry = model.provenance.get(BASE_MODEL_FIELD)
     read = model.base_models_read
     if entry is not None and (read is None or entry != read.entry):
@@ -186,11 +177,9 @@ def _claims(
         sources = claims_of_bases(read.entry, len(read.texts)) or ()
     if own is not None:
         return list(_of_texts(own, texts, model.shown_source)), sources
-    words = _own_words(model)
-    caller = caller_claim(BASE_MODEL_FIELD, words)
+    caller = caller_claim(BASE_MODEL_FIELD)
     claims = [
-        sources[source] if sources and words is None and source is not None else caller
-        for source in at
+        sources[source] if sources and source is not None else caller for source in at
     ]
     return claims or [caller], sources
 

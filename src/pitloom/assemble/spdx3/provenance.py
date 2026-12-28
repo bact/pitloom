@@ -70,6 +70,7 @@ from pitloom.core.claim.conflict import conflict_statement, record_escaped
 from pitloom.core.claim.entry import ClaimEntry, joined_records
 from pitloom.core.claim.text_edit import classed_claim_text
 from pitloom.core.internal_error import InternalError, reraise_internal
+from pitloom.core.invalid_claim import given_claims
 from pitloom.core.project import ConflictCandidate
 from pitloom.core.provenance import (
     VALID_PROVENANCE_DETAIL,
@@ -324,13 +325,20 @@ def build_provenance_annotation(
         ) from exc
 
 
-def _sound_entry(entry: str) -> str:
+def _sound_entry(field: str, entry: str) -> str:
     """*entry* with each bad entry of ``agrees`` left out of its claims
     (:func:`~pitloom.core.agrees_left_out.kept_agrees`); a claim string with
     the class of its reason, said once when it had another or none
     (:func:`~pitloom.core.claim.text_edit.classed_claim_text`); any other
-    entry as it is."""
+    entry as it is.
+
+    Raises:
+        pitloom.messages.CodedValueError: *entry*, a library caller's of
+            *field*, is a claim string that does not read whole
+            (``claim-invalid/entry``).
+    """
     if isinstance(entry, ClaimText) and not isinstance(entry, ClaimEntry):
+        given_claims(entry, field)
         classed, rules = classed_claim_text(entry)
         if rules:
             say_bad_reason_class(parse_claim_string(classed, field="").claim, rules)
@@ -371,7 +379,7 @@ def emit_provenance(
         raise InternalError(f"unknown provenance detail {provenance_detail!r}")
 
     # A library caller's entry may reach here as given.
-    provenance = {field: _sound_entry(src) for field, src in provenance.items()}
+    provenance = {field: _sound_entry(field, src) for field, src in provenance.items()}
     if provenance_detail == "minimal":
         provenance = filter_high_signal(provenance, of_dataset=is_dataset(subject))
 

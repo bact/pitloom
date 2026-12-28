@@ -40,6 +40,7 @@ from tests._base_model_steps import (
     read_model,
     records_of,
 )
+from tests._claim_entries import words_entry
 
 _ALL, _ONE, _GONE = cm.COEXISTING, cm.SELECTED, cm.PASSED_OVER
 _CARD, _HUB, _GGUF = "README.md", "Hugging Face Hub API", "m.gguf"
@@ -52,7 +53,9 @@ caller, card, related, tags = Steps.caller, Steps.card, Steps.related, Steps.tag
 
 
 def entered(entry: str) -> Step:
-    """A library caller's own *entry* of the relation."""
+    """A library caller's own *entry* of the relation, or the words of it."""
+    if not isinstance(entry, cm.ClaimText):
+        entry = words_entry("base_model_relation", entry, _CALLER)
 
     def step(model: AiModelMetadata, _: Path) -> None:
         model.provenance["base_model_relation"] = entry
@@ -224,8 +227,8 @@ def test_the_record_of_the_relation(
 
 
 def test_a_caller_s_relation_stands_by_the_caller_s_claim(tmp_path: Path) -> None:
-    """The one its entry has, or, with none, one made for it, with the
-    caller's own words; never the claim of a card that states another."""
+    """The one its entry has, or, with none, one made for it; never the claim
+    of a card that states another."""
     own = caller_claim("base_model_relation", "own")
     for entry, note in ((None, None), ("words", "words"), (claims_entry(own), "own")):
         steps: list[Step] = [
@@ -267,7 +270,9 @@ def test_a_model_file_s_relation_stands_by_the_file_s_claim(
     source = cm.SourceRef(label="m.gguf", kind=cm.KIND_ARTIFACT_CONTENT)
     of_file = replace(tag, source=source, asserter=cm.ORIGINATOR, basis=cm.DECLARED)
     model.provenance["base_model_relation"] = (
-        "mine" if replaced else claims_entry(tag, of_file)
+        words_entry("base_model_relation", "mine", _CALLER)
+        if replaced
+        else claims_entry(tag, of_file)
     )
     _, rule, rows = records_of(with_caller_bases(model))[-1]
     label = _CALLER if replaced else "m.gguf"

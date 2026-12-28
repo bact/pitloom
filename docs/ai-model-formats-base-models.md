@@ -175,7 +175,7 @@ provenance entry, but for `no-rule`. Four claims do not:
 Where the sources turn out to state one base model, there is no record: its
 claim names the others in `Agrees`, at every detail level. This is rare. It
 takes a library caller that names two releases of one display name
-(`base_model_details`) with its own words as the provenance entry, where the
+(`base_model_details`) with claims of its own for them, where the
 model file names one of them: the two are written alike, and the file agrees.
 Sources that spell one base model in two ways never differ, and have no
 `Agrees`. Sources that state one relation of a base model have neither.

@@ -18,9 +18,8 @@ from typing import Final, Protocol
 from pitloom.core import claim as cm
 from pitloom.core.claim.technique_names import TECHNIQUE_FILE_NAME_STEM
 from pitloom.core.claim.text_edit import cut_claim_text
+from pitloom.core.invalid_claim import refuse_text
 from pitloom.core.legacy_entry import claim_entry
-from pitloom.core.model_name_cap import MODEL_NAME_CUT_NOTE
-from pitloom.core.provenance import provenance_segment
 
 __all__ = [
     "RENAMED_NOTE",
@@ -102,8 +101,11 @@ def stem_name_entry(
 
 def cut_name_entry(entry: str) -> str:
     """*entry*, the entry of a name shown cut: a claim string with ``cut``
-    as the last step of its ``Change``, an entry of today's form with
-    ``Note:`` :data:`~pitloom.core.model_name_cap.MODEL_NAME_CUT_NOTE`."""
-    if isinstance(entry, cm.ClaimText):
-        return cut_claim_text(entry)
-    return provenance_segment(entry, "Note", MODEL_NAME_CUT_NOTE)
+    as the last step of its ``Change``.
+
+    Raises:
+        pitloom.messages.CodedValueError: *entry*, a library caller's, is no
+            claim (``claim-invalid/entry``).
+    """
+    refuse_text({"name": entry})
+    return cut_claim_text(entry) if isinstance(entry, cm.ClaimText) else entry

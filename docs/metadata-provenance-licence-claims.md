@@ -56,7 +56,7 @@ declared, then one for the licence concluded.
   argument that gave it (`license_name`, `license_concluded`).
   A claim the caller gave is kept as it is,
   with the licence as recorded in `value`, and how a whole licence text was
-  matched when it says nothing of it; one that cannot be read, that breaks a
+  matched when it says nothing of it; one that is text, that cannot be read, that breaks a
   rule or is of another licence than the argument's stops the run
   ([`claim-invalid/entry`](message-codes-claims.md#claim-invalidentry)).
 - **A package with no licence** (a blank value, a licence file that is a Git

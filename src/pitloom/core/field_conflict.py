@@ -36,6 +36,7 @@ from dataclasses import dataclass, replace
 from typing import Any, NamedTuple, TypeAlias, TypedDict
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.conflict import candidate_text
 from pitloom.core.claim.entry import ClaimEntry, ReadEntry
 from pitloom.core.internal_error import InternalError
 from pitloom.logging_config import loggable
@@ -51,6 +52,7 @@ __all__ = [
     "candidate_role",
     "claim_candidate",
     "conflict_candidates",
+    "distinct_candidates",
     "entry_role",
     "held_conflict",
     "record_of",
@@ -341,6 +343,17 @@ def record_of(conflict: FieldConflict) -> cm.ConflictRecord | None:
     return None if isinstance(conflict, UntypedConflict) else conflict
 
 
+def distinct_candidates(
+    candidates: Iterable[cm.Candidate],
+) -> tuple[cm.Candidate, ...]:
+    """*candidates*, the first of those the SBOM writes alike (two values of
+    one source that differ only by what the sanitiser changes)."""
+    found: dict[str, cm.Candidate] = {}
+    for candidate in candidates:
+        found.setdefault(candidate_text(candidate), candidate)
+    return tuple(found.values())
+
+
 def _joined(last: FieldConflict, new: FieldConflict) -> FieldConflict | None:
     """*last* and *new* as one: the candidates of *last*, then those of
     *new* it has not. ``None`` unless both hold a typed record of one field
@@ -351,11 +364,8 @@ def _joined(last: FieldConflict, new: FieldConflict) -> FieldConflict | None:
         return None
     if (first.field, first.rules) != (second.field, second.rules):
         return None
-    candidates = list(first.candidates)
-    for candidate in second.candidates:
-        if candidate not in candidates:
-            candidates.append(candidate)
-    joined = replace(first, candidates=tuple(candidates))
+    both = distinct_candidates((*first.candidates, *second.candidates))
+    joined = replace(first, candidates=both)
     if cm.conflict_problems(joined):
         return None
     return _held(joined, tuple(conflict_candidates([last, new])))

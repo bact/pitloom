@@ -326,8 +326,8 @@ def with_stated_licences(
     lists, in the one entry ``license``: the claims that entry has, with the
     values the SBOM records, of several licences each with its own
     (:func:`_shared_out`). Every reader records where a licence is from, so
-    an entry of today's form, or none, is a library caller's, who gave the
-    licence as ``license``. No claim is made up when it has no entry and no
+    no entry is that of a library caller, who gave the licence as
+    ``license``. No claim is made up when it has no entry and no
     caller's script can be told, and none is left when it states no licence.
     The licences *beside*, which another source states, have its claim.
 

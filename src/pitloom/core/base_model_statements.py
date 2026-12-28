@@ -27,7 +27,7 @@ from pitloom.core import claim as cm
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_model_key import own_name_key
 from pitloom.core.base_models import BASE_MODEL_FIELD, model_bases
-from pitloom.core.claim.entry import entry_claims
+from pitloom.core.invalid_claim import given_claims
 from pitloom.core.invocation import caller_claim
 
 if TYPE_CHECKING:
@@ -64,23 +64,22 @@ class RelationStatements(NamedTuple):
 def claims_of_bases(entry: str, count: int) -> tuple[cm.Claim, ...] | None:
     """The claims of a ``base_model`` provenance *entry* of *count* base
     models, one of each in order (of none, the one of the statement that
-    there is none); ``None`` when the entry is no claim or holds another
+    there is none); ``None`` when there is no entry or it holds another
     number of them."""
-    claims = entry_claims(entry) if isinstance(entry, cm.ClaimText) else None
-    return claims if claims is not None and len(claims) == max(count, 1) else None
+    claims = given_claims(entry, BASE_MODEL_FIELD)
+    return claims if len(claims) == max(count, 1) else None
 
 
 def settled_claims(entry: str, count: int) -> tuple[cm.Claim, ...]:
     """The claims of a settled ``base_model`` provenance *entry*
     (:func:`~pitloom.core.base_model_caller.settle_caller_bases` leaves one
-    of each of *count* base models); any other is a library caller's words,
-    and each claim the caller's
+    of each of *count* base models); with none, or another number of claims,
+    each is the library caller's
     (:func:`~pitloom.core.invocation.caller_claim`)."""
     claims = claims_of_bases(entry, count)
     if claims is not None:
         return claims
-    words = None if isinstance(entry, cm.ClaimText) else entry.strip() or None
-    return (caller_claim(BASE_MODEL_FIELD, words),) * max(count, 1)
+    return (caller_claim(BASE_MODEL_FIELD),) * max(count, 1)
 
 
 def _sides(

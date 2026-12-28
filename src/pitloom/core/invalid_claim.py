@@ -16,21 +16,28 @@ writers).
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+import dataclasses
+from collections.abc import Iterable, Mapping
 
 from pitloom.core import claim as cm
 from pitloom.core.agrees_left_out import kept_agrees
 from pitloom.core.claim.class_problems import blocking
-from pitloom.core.claim.entry import ClaimEntry, entry_claims
+from pitloom.core.claim.entry import ClaimEntry, StandInText, entry_claims
 from pitloom.core.legacy_entry import claims_entry, needs_source
 from pitloom.messages import CodedValueError
-from pitloom.messages.claims import CLAIM_INVALID_ENTRY, ENTRY_CONTRADICTS_LINE
+from pitloom.messages.claims import (
+    CLAIM_INVALID_ENTRY,
+    ENTRY_CONTRADICTS_LINE,
+    ENTRY_NO_CLAIM_LINE,
+)
 
-__all__ = ["NO_CLAIM", "caller_entry", "contradicting_entry", "given_claims"]
-__all__ += ["invalid_entry"]
-
-#: The rule an entry with no claim breaks, where one is needed.
-NO_CLAIM = "no-claim"
+__all__ = [
+    "caller_entry",
+    "contradicting_entry",
+    "given_claims",
+    "invalid_entry",
+    "refuse_text",
+]
 
 
 def invalid_entry(claim_field: str, rules: str, file: str = "") -> CodedValueError:
@@ -59,13 +66,49 @@ def contradicting_entry(
     )
 
 
-def given_claims(entry: cm.ClaimText, claim_field: str) -> tuple[cm.Claim, ...]:
-    """The claims of *entry*, a library caller's of *claim_field*.
+def _is_no_entry(entry: object) -> bool:
+    """Whether *entry* states nothing: ``None`` or blank, as no entry at
+    all."""
+    return entry is None or (isinstance(entry, str) and not entry.strip())
+
+
+def refuse_text(provenance: Mapping[str, object], file: str = "") -> None:
+    """Refuse a library caller's free text: check that each entry of
+    *provenance* (of what *file* describes) is a claim string or the mark of a
+    stand-in; a blank one is no entry.
 
     Raises:
-        pitloom.messages.CodedValueError: *entry* is a claim string that does
-            not read whole, or holds no claim (``claim-invalid/entry``).
+        pitloom.messages.CodedValueError: One is not (``claim-invalid/entry``).
     """
+    for field, entry in provenance.items():
+        if isinstance(entry, (cm.ClaimText, StandInText)) or _is_no_entry(entry):
+            continue
+        raise _text_entry(field, file)
+
+
+def _text_entry(claim_field: str, file: str = "") -> CodedValueError:
+    """The error of an entry of *claim_field* that is no claim."""
+    return CodedValueError(
+        CLAIM_INVALID_ENTRY,
+        line=ENTRY_NO_CLAIM_LINE,
+        file=file or "-",
+        claim_field=claim_field,
+    )
+
+
+def given_claims(entry: str | None, claim_field: str) -> tuple[cm.Claim, ...]:
+    """The claims of *entry*, of *claim_field*, which a library caller may
+    have set, each of one given as its string of that field; none of no entry
+    (``None`` or blank).
+
+    Raises:
+        pitloom.messages.CodedValueError: *entry* is text, or a claim string
+            that does not read whole (``claim-invalid/entry``).
+    """
+    if _is_no_entry(entry):
+        return ()
+    if not isinstance(entry, cm.ClaimText):
+        raise _text_entry(claim_field)
     claims = entry_claims(entry)
     if not claims:
         parsed = cm.parse_claim_string(entry, field=claim_field)
@@ -73,6 +116,8 @@ def given_claims(entry: cm.ClaimText, claim_field: str) -> tuple[cm.Claim, ...]:
         source = parsed.claim.source
         file = source.label if source else ""
         raise invalid_entry(claim_field, ", ".join(sorted(codes)), file)
+    if not isinstance(entry, ClaimEntry):  # a string does not say its field
+        return tuple(dataclasses.replace(one, field=claim_field) for one in claims)
     return claims
 
 
