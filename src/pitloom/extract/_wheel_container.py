@@ -27,9 +27,10 @@ from pitloom.core.wheel_canonical_name import (
     same_wheel_name,
     wheel_canonical_name,
 )
+from pitloom.core.wheel_dist_info import resolve_own_dist_info
 from pitloom.messages import cut_name, emit
 from pitloom.messages.files import Cap, warn_over_cap
-from pitloom.messages.wheels import WHEEL_NAME_CONFLICT
+from pitloom.messages.wheels import DIST_INFO_OTHER, WHEEL_NAME_CONFLICT
 
 __all__ = ["WheelContainer", "say_container", "say_name", "wheel_container"]
 
@@ -46,6 +47,10 @@ class WheelContainer(NamedTuple):
     name: str
     #: The canonical name, when it is over :data:`_NAME_CAP`.
     over_cap: str | None = None
+    #: Whether the file name given names no ``.dist-info`` of the wheel and
+    #: another is read: said as ``dist-info-conflict``, so not again as
+    #: ``wheel-name-conflict``.
+    other_dist_info: bool = False
 
     @property
     def note(self) -> str | None:
@@ -69,7 +74,8 @@ def wheel_container(
         return WheelContainer(WHEEL_KIND)
     if len(canonical) > _NAME_CAP.limit:
         return WheelContainer(WHEEL_KIND, canonical)
-    return WheelContainer(canonical)
+    choice = resolve_own_dist_info(archive, [name for name, _ in members])
+    return WheelContainer(canonical, other_dist_info=choice.problem == DIST_INFO_OTHER)
 
 
 def say_container(
@@ -91,13 +97,18 @@ def say_name(given: str, container: WheelContainer, named: str) -> None:
     than the name its metadata gives, as the ecosystem compares them
     (:func:`~pitloom.core.wheel_canonical_name.same_wheel_name`: tags in
     another order are the same name); none for the kind word (the wheel's
-    reader says why). *named*: what names the wheel (``the source outcome
-    names it``), before the kind word. Each once per wheel and process."""
+    reader says why), nor where ``dist-info-conflict`` says it. *named*: what
+    names the wheel (``the source outcome names it``), before the kind word.
+    Each once per wheel and process."""
     if container.over_cap is not None:
         cut = cut_name(container.over_cap)
         outcome = f"{named} {WHEEL_KIND}"
         warn_over_cap(log, _NAME_CAP, cut, outcome, once=True, key=given)
-    elif container.name != WHEEL_KIND and not same_wheel_name(given, container.name):
+    elif not (
+        container.name == WHEEL_KIND
+        or container.other_dist_info
+        or same_wheel_name(given, container.name)
+    ):
         emit(
             log,
             WHEEL_NAME_CONFLICT,

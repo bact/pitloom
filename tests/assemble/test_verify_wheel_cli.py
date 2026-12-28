@@ -170,7 +170,7 @@ def test_verify_wheel_unrecognized_format_warns(
 
     captured = capsys.readouterr()
     assert "WARNING: " in captured.err
-    assert "SBOM format not recognised; extension not checked" in captured.err
+    assert "not SPDX 3 JSON-LD; extension, name and version not checked" in captured.err
     assert "[wheel-sbom-unusable]" in captured.err
     assert statuses(captured.out) == ["ok"]
 

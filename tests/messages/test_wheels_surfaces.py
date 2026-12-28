@@ -91,7 +91,11 @@ _REFUSALS: dict[str, tuple[Callable[[Path], Path], str, str]] = {
         " ENTRY='demo/__\\x00nit__.py': NUL in member name",
         "wheel-invalid",
     ),
-    "duplicate": (_duplicate, " ENTRY='d/M': duplicate member name", "wheel-invalid"),
+    "duplicate": (
+        _duplicate,
+        " ENTRY='d/M': same install name as later entry 'd\\M'",
+        "wheel-invalid",
+    ),
     "no-dist-info": (
         _no_dist_info,
         ": no top-level .dist-info directory",
@@ -168,7 +172,11 @@ def test_wheel_and_generate_only_warn_when_the_identity_is_unknown(
 
 
 def _renamed(directory: Path) -> Path:
-    members = {"bar-2.0.dist-info/METADATA": metadata("bar", "2.0"), "bar/a.py": b""}
+    members = {
+        "bar-2.0.dist-info/METADATA": metadata("bar", "2.0"),
+        "bar-2.0.dist-info/RECORD": b"",
+        "bar/a.py": b"",
+    }
     return write_wheel(directory / "foo-1.0-py3-none-any.whl", members)
 
 
@@ -314,6 +322,7 @@ def test_a_member_that_cannot_be_read_is_a_refusal_naming_it(
 
 _MEMBERS = {
     f"{DIST_INFO}/METADATA": metadata(),
+    f"{DIST_INFO}/RECORD": b"",
     "demo\\a.py": b"x",
     "../evil.py": b"y",
     "demo/dir": b"",

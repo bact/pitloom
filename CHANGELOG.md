@@ -574,6 +574,14 @@ and this project adheres to
   is not one, are said, `[lock-entry-malformed]` ([#960])
 - Each line about `poetry.lock` or a package of `pdm.lock` is said once; a URL in
   `requirements.txt` is `[lock-entry-unsupported]` ([#960])
+- `embed-wheel` and `wheel --embed` refuse a wheel with no `RECORD`, which got
+  one listing only the SBOM: exit 1, wheel unchanged ([#961])
+- A second embed in a wheel with no name or no PEP 440 version replaces the first
+  SBOM, no longer keeps both ([#961])
+- The ZIP entries an embed writes have the date of `--creation-datetime`, before
+  `SOURCE_DATE_EPOCH` ([#961])
+- `verify-wheel` says one line per cause, `embed-wheel --sbom` none of an SBOM it
+  does not make; a `Name: UNKNOWN` does not name the wheel ([#961])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -719,6 +727,7 @@ and this project adheres to
 [#957]: https://github.com/bact/pitloom/pull/957
 [#958]: https://github.com/bact/pitloom/pull/958
 [#960]: https://github.com/bact/pitloom/pull/960
+[#961]: https://github.com/bact/pitloom/pull/961
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
