@@ -30,7 +30,7 @@ from unittest import mock
 
 import pytest
 
-from pitloom.core import _models_wheel_unlistable
+from pitloom.core import _models_wheel_unlistable, file_identity
 from pitloom.core._models_wheel_types import IncludedFile
 from pitloom.core._models_wheel_unlistable import (
     _project_relative,
@@ -108,6 +108,31 @@ def test_a_path_that_only_its_own_look_refuses_is_named_itself(
     ):
         note_refused(named, root)
     assert [m.partition(":")[0] for m in dir_warnings(caplog)] == ["DIR=src/a"]
+
+
+@pytest.mark.platform
+def test_a_refused_directory_named_in_two_letter_cases_is_said_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Hatchling asks for the project's name as given and normalised: where the
+    file system ignores letter case both are one directory, said as it is
+    spelt on disk. Elsewhere a link the listing hides stands in for that."""
+    inside = tmp_path / "src" / "demo" / "__init__.py"
+    inside.parent.mkdir(parents=True)
+    inside.write_bytes(b"")
+    other = tmp_path / "src" / "DEMO"
+    if not other.exists():
+        other.symlink_to(inside.parent, target_is_directory=True)
+        names = mock.Mock(side_effect=lambda d: {*os.listdir(d)} - {other.name})
+        monkeypatch.setattr(file_identity, "_listdir", names)
+    named = [str(other / inside.name), str(inside)]
+    with (
+        caplog.at_level(logging.WARNING),
+        refused(inside.parent, monkeypatch),
+        warn_unlistable_dirs(tmp_path),
+    ):
+        assert note_refused(named, tmp_path) is not None
+    assert [m.partition(":")[0] for m in dir_warnings(caplog)] == ["DIR=src/demo"]
 
 
 @pytest.mark.skipif(not POSIX_NON_ROOT, reason="needs POSIX permissions, non-root")
