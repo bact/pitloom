@@ -199,6 +199,9 @@ def test_is_plain_file_name(name: str, plain: bool) -> None:
         ("con", "1.0", "con-1.0"),
         ("https://u:S3CRET@h/x", "1.0", "sbom-1.0"),
         ("demo", "https://u:S3CRET@h/x", "demo"),
+        ("x?token=S3CRET", "1.0", "sbom-1.0"),
+        ("https://u:S3CRET/x", "1.0", "sbom-1.0"),
+        ("urn:x:https://u:S3CRET@h", "1.0", "sbom-1.0"),
         ("https://h.example/x", None, "https___h.example_x"),
     ],
 )

@@ -280,3 +280,11 @@ def test_a_stated_count_over_the_cap_is_over_cap() -> None:
     with pytest.raises(ParameterCountRejected) as caught:
         stated_parameter_count(_MAX + 1)
     assert caught.value.over_cap
+
+
+def test_a_rejected_dimension_shown_cut_is_masked_first() -> None:
+    """The cut would take away the ``@host`` that tells the password."""
+    dimension: Any = f"https://user:S3CRET{'x' * 60}@h/x"
+    with pytest.raises(ParameterCountRejected) as caught:
+        tensor_elements([dimension])
+    assert "https://***:***@h/x" in str(caught.value)

@@ -24,13 +24,16 @@ from pitloom.log_masking import masked_text
 __all__ = ["split_extra_table"]
 
 
-def _shown_failure(exc: InvalidMarker, key: str) -> InvalidMarker:
-    """*exc*, the failure to read the marker of the extra *key*, without the
-    marker it quotes when *key* holds a credential: the ``:`` that starts the
-    marker may be the one of ``user:password@host``."""
-    if masked_text(key) == key:
-        return exc
-    return InvalidMarker(str(exc).partition("\n")[0])
+def _shown(exc: InvalidMarker, key: str) -> tuple[str, InvalidMarker]:
+    """*key* and *exc*, the failure to read its marker, as a message shows
+    them when *key* holds a credential, as a whole or after its first ``:``,
+    which may be the one of ``user:password@host``: *exc* without the marker
+    it quotes."""
+    extra, _, marker = key.partition(":")
+    shown = f"{extra}:{masked_text(marker)}"
+    if shown == key and masked_text(key) == key:
+        return key, exc
+    return shown, InvalidMarker(str(exc).partition("\n")[0])
 
 
 def _extra_requirements(
@@ -54,9 +57,9 @@ def _extra_requirements(
             )
             continue
         except InvalidMarker as exc:
-            shown = _shown_failure(exc, key)
+            name, failure = _shown(exc, key)
             warn_skipped_extra_entry(
-                "extras_require", key, text, "marker", failure=shown, quiet=quiet
+                "extras_require", name, text, "marker", failure=failure, quiet=quiet
             )
             continue
         merged.append(str(req))

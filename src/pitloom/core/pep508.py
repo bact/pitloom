@@ -18,8 +18,8 @@ digits is refused the same way: ``packaging`` raises a plain ``ValueError``
 on one past Python's int digit limit, while building the requirement
 (``packaging`` 25) or when comparing or printing it (26).
 
-No Pitloom imports but :mod:`pitloom.logging_config` and
-:mod:`pitloom.core.pep440`.
+No Pitloom imports but :mod:`pitloom.logging_config`,
+:mod:`pitloom.messages` and :mod:`pitloom.core.pep440`.
 
 See also: :mod:`pitloom.core.requirements`, :mod:`pitloom.core.extra_gate`.
 """

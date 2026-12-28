@@ -14,16 +14,21 @@ tests/extract/project/test_sdist_config.py (the sdist member).
 
 from __future__ import annotations
 
+import configparser
 import json
 import subprocess  # nosec B404
 import sys
+import traceback
 from pathlib import Path
 
 import pytest
 
 from pitloom import __main__
 from pitloom.assemble import generate_project_sbom
-from pitloom.extract.project.setup_cfg_interpolation import read_uninterpolated
+from pitloom.extract.project.setup_cfg_interpolation import (
+    interpolation_problem,
+    read_uninterpolated,
+)
 from pitloom.extract.project.setuptools_cfg import (
     read_setup_cfg,
     read_setup_cfg_options,
@@ -68,11 +73,6 @@ def _write(tmp_path: Path, body: str) -> Path:
     ("body", "where", "reason"),
     [
         ("description = 50% faster", "[metadata] description", "found: '% faster'"),
-        (
-            "url = https://u:S3C%zzRET@h.example/x",
-            "[metadata] url",
-            "'%' must be followed by '%' or '('; setuptools",
-        ),
         ("author = R%D Team", "[metadata] author", "'%' must be followed"),
         (
             "project_urls =\n    Docs = https://x.org/a%20b",
@@ -111,7 +111,6 @@ def _write(tmp_path: Path, body: str) -> Path:
     ],
     ids=[
         "description",
-        "url-with-password",
         "author",
         "urls-multiline",
         "classifiers-multiline",
@@ -144,6 +143,37 @@ def test_a_bad_percent_fails_as_setuptools_does_naming_section_and_key(
     )
     assert "\n" not in message
     assert "error" in _setuptools_read(setup_cfg)
+
+
+@pytest.mark.parametrize(
+    ("body", "reason"),
+    [
+        ("url = https://u:S3C%RETPW@h.example/x", "must be followed by '%' or '('; "),
+        ("url = https://u:S3C%(RETPW@h.example/x", "bad interpolation variable ref"),
+        ("url = https://u:S3C%(RETPW)s@h.example/x", "a %(...)s reference names no"),
+        ("url = %(b)s/x\nb = https://u:S3C%RETPW@h.example", "must be followed by"),
+        ("[DEFAULT]\nurl = https://u:S3C%RETPW@h.example/x", "must be followed by"),
+        ("[tool:pitloom]\nx = https://u:S3C%RETPW@h.example", "must be followed by"),
+    ],
+    ids=["stray", "unclosed", "reference", "other-key", "default", "tool-pitloom"],
+)
+def test_a_bad_percent_in_a_password_quotes_nothing_of_it(
+    tmp_path: Path, body: str, reason: str
+) -> None:
+    """Nor does a traceback (``-v``): the parser's error is no cause."""
+    _write(tmp_path, body)
+    with pytest.raises(ValueError) as caught:
+        read_setup_cfg(tmp_path)
+    assert reason in str(caught.value)
+    shown = "".join(traceback.format_exception(caught.value))
+    assert "retpw" not in shown.lower()
+
+
+def test_a_bad_percent_of_an_unknown_file_quotes_nothing() -> None:
+    """setuptools' own parser raised, and there is no file to ask."""
+    exc = configparser.InterpolationSyntaxError("url", "metadata", "x, found: 'S3C'")
+    for cfg in (None, configparser.ConfigParser()):
+        assert "S3C" not in interpolation_problem(cfg, exc)
 
 
 @pytest.mark.parametrize(

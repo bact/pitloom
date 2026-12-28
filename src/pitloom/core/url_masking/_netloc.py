@@ -23,6 +23,11 @@ __all__ = ["cut_urls", "mask_netlocs", "netloc_userinfos"]
 
 #: The separator of a URL with no scheme: after no scheme, path or name.
 _NETLOC_RE = re.compile(r"(?<![\w.:/\\%])//+")
+#: Its user name and password when percent-encoded as one part of a path.
+_ENCODED_NETLOC_RE = re.compile(
+    r"(?<=/)(?P<slashes>(?:%(?:25){0,5}2[Ff]){2})"
+    r"[^\s/@%:]{0,256}:(?:(?!%(?:25){0,5}2[Ff])[^\s/@]){1,256}(?=@)"
+)
 _STOP_RE = re.compile(r"[/\s]")
 #: A URL with a user information, to white space, whose password holds a
 #: quote, ``<``, ``>``, ``,`` or ``;``; a ``:`` and a port before one is a
@@ -51,7 +56,9 @@ def netloc_userinfos(text: str, *, bare: bool = False) -> Iterator[tuple[int, in
 
 def mask_netlocs(text: str) -> str:
     """*text* with the user information of each URL with no scheme written as
-    ``***:***``."""
+    ``***:***``, also one percent-encoded in an id made of a name
+    (``https://h/%2F%2Fu:p@h``)."""
+    text = _ENCODED_NETLOC_RE.sub(r"\g<slashes>***:***", text)
     parts: list[str] = []
     done = 0
     for start, at in netloc_userinfos(text, bare=True):

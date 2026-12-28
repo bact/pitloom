@@ -76,10 +76,11 @@ def mask_split_tokens(text: str) -> str:
     if _SPACES_RE.search(text) is None:
         return text
     parts: list[str] = []
-    done = 0
-    for found in _SPLIT_RE.finditer(text):
+    done = start = 0
+    while (found := _SPLIT_RE.search(text, start)) is not None:
         token = _split_token(found[0])
+        start = found.start() + 1
         if token is not None:
             parts += (text[done : found.start()], f"{token[0]}***")
-            done = found.start() + token[1]
+            done = start = found.start() + token[1]
     return "".join((*parts, text[done:]))

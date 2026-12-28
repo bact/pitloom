@@ -195,6 +195,11 @@ def test_derive_wheel_sbom_filename_fallbacks(tmp_path: Path) -> None:
         fn4 = _derive_wheel_sbom_filename(zf, ".dist-info/")
         assert fn4 == "sbom.spdx3.json"
 
+    # 5. A directory's name that holds a password
+    with zipfile.ZipFile(p1, "r") as zf:
+        fn5 = _derive_wheel_sbom_filename(zf, "https:u:S3CRET@h-1.0.dist-info/")
+        assert fn5 == "sbom.spdx3.json"
+
 
 @pytest.mark.parametrize(
     ("name", "version", "expected"),

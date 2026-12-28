@@ -17,15 +17,19 @@ See also: :mod:`pitloom.extract.project.setuptools_cfg`.
 from __future__ import annotations
 
 import configparser
+import re
 from pathlib import Path
 
-from pitloom.log_masking import masked_text
 from pitloom.logging_config import loggable, one_line
 
 #: What every interpolation error says, and the fix for a stray '%' only: a
 #: missing key or a reference cycle is not mended by '%%'.
 _FAILS_TOO = "setuptools fails on it too"
 _PERCENT_FIX = "; write a literal '%' as '%%'"
+#: What a URL or an address holds.
+_ADDRESS_RE = re.compile(r"@|:/|https?:")
+#: The text a ``configparser`` message quotes, at its end.
+_QUOTED_RE = re.compile(r"(?:, found:|(?<= reference)) .*\Z", re.DOTALL)
 
 
 def section_declares_key(
@@ -54,19 +58,18 @@ def read_uninterpolated(path: Path) -> configparser.ConfigParser | None:
     return cfg
 
 
-def _syntax_reason(
+def _may_quote(
     cfg: configparser.ConfigParser | None, exc: configparser.InterpolationError
-) -> str:
-    """The message of *exc*, a stray ``%``, without the rest of the value it
-    quotes (``found: '%2Fword@host'``) when the value of *cfg* holds a
-    credential, or cannot be asked: from the ``%`` on, nothing shows that the
-    text is a password's."""
-    value = None
-    if cfg is not None:
-        value = cfg.get(exc.section, exc.option, raw=True, fallback=None)
-    if value is not None and masked_text(value) == value:
-        return exc.message
-    return exc.message.partition(", found: ")[0]
+) -> bool:
+    """Whether a message may quote what *exc* says of a ``%`` in a value of
+    *cfg*: not when it may be a password's (``found: '%2Fword@host'``), which
+    nothing in the quoted text shows. The value may be one that the failing
+    one refers to, so no value of the section with a ``%`` holds a URL or an
+    address."""
+    if cfg is None or not cfg.has_section(exc.section):
+        return False
+    values = [value or "" for _, value in cfg.items(exc.section, raw=True)]
+    return not any("%" in value and _ADDRESS_RE.search(value) for value in values)
 
 
 def interpolation_problem(
@@ -84,15 +87,17 @@ def interpolation_problem(
     ):
         section = configparser.DEFAULTSECT
     fix = ""
+    quote = _may_quote(cfg, exc)
     if isinstance(exc, configparser.InterpolationMissingOptionError):
-        reason = f"%({exc.reference})s names no key of [{exc.section}] or [DEFAULT]"
+        reference = f"%({exc.reference})s" if quote else "a %(...)s reference"
+        reason = f"{reference} names no key of [{exc.section}] or [DEFAULT]"
     elif isinstance(exc, configparser.InterpolationDepthError):
         reason = (
             f"%(...)s references nest deeper than "
             f"{configparser.MAX_INTERPOLATION_DEPTH} levels"
         )
     else:
-        reason = _syntax_reason(cfg, exc)
+        reason = exc.message if quote else _QUOTED_RE.sub("", exc.message)
         fix = _PERCENT_FIX
     where = loggable(f"[{section}] {exc.option}")
     return f"{where}: {one_line(reason)}; {_FAILS_TOO}{fix}"

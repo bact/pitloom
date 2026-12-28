@@ -104,7 +104,8 @@ def _derive_wheel_sbom_filename(
     it), the ``.dist-info`` directory's name is used, as with no name/version
     (a blank name or the legacy ``UNKNOWN`` is none:
     :func:`~pitloom.core.document.stated_name`), or with one that holds a
-    credential (:func:`~pitloom.core.file_names.holds_no_credential`)."""
+    credential (:func:`~pitloom.core.file_names.holds_no_credential`);
+    ``sbom`` where that name holds one too."""
     meta_name, meta_version = (
         identity
         if identity is not None
@@ -117,7 +118,8 @@ def _derive_wheel_sbom_filename(
         )
         if len(derived) <= MAX_NAME_CHARS:
             return derived
-    prefix = escape_file_name_part(dist_info.rstrip("/").removesuffix(".dist-info"))
+    folder = dist_info.rstrip("/").removesuffix(".dist-info")
+    prefix = escape_file_name_part(folder) if holds_no_credential(folder) else ""
     return (
         f"{prefix}{SPDX3_JSONLD_EXTENSION}"
         if prefix

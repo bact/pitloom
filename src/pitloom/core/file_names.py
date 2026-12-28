@@ -16,7 +16,7 @@ import logging
 import unicodedata
 
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
-from pitloom.core.url_masking import holds_url_credentials
+from pitloom.core.url_masking import holds_url_credentials, sanitize_url
 from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.messages import emit
 from pitloom.messages.config import ConfigPlace, Parameter, invalid_value
@@ -162,10 +162,13 @@ def escape_file_name_part(part: str) -> str:
 
 def holds_no_credential(part: str | None) -> bool:
     """Whether *part*, a name or version (``None``: none), holds no
-    credential (:func:`~pitloom.core.url_masking.holds_url_credentials`), so
+    credential (:func:`~pitloom.core.url_masking.holds_url_credentials`, or
+    masked by :func:`~pitloom.core.url_masking.sanitize_url`), so
     a file may be named by it: replacing its unsafe characters would leave
     the password readable, in a form no check finds."""
-    return part is None or not holds_url_credentials(part, embedded=True)
+    if part is None:
+        return True
+    return sanitize_url(part) == part and not holds_url_credentials(part, embedded=True)
 
 
 def default_sbom_basename(name: str | None, version: str | None) -> str:

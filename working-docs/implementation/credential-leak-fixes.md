@@ -129,8 +129,8 @@ Since PR 2 a gap of the detector is "not detected": the value is neither
 refused nor rewritten, so it reaches the SBOM or registry file as written,
 silently. Rechecked against the PR 2 tree on 2026-11-16.
 
-- Not detected, and not masked: a `/` in a password after a dotted user name
-  (after any other it is, `core/url_masking/_loose.py`); an scp-style
+- Not detected, and not masked: a `/` in a password where it may be a path
+  (elsewhere it is, `core/url_masking/_loose.py`); an scp-style
   `S3CRET@host:o/r` (no `user:`). `@[::1]` hosts and `;jsessionid=`
   path parameters are read by the detector and the masker.
 - Not detected (PR 3), the masker hides it: a credential in a query

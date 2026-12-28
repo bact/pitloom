@@ -180,10 +180,11 @@ def sanitize_url(url: str, *, weak: bool = True) -> str:
     a ``;``, a quote or white space. With *weak* false, a parameter whose
     name holds a secret only sometimes (``code``, ``sort_key``: one the
     detector does not refuse) keeps its value: a text compared in memory,
-    never one written out. What follows the ``:`` of an authority without
-    ``@`` is masked when it is no port (``https://u:password/o/r``: the
+    never one written out. With *weak*, what follows the ``:`` of an authority
+    without ``@`` is masked when it is no port (``https://u:password/o/r``: the
     ``@host`` left out)."""
-    url = mask_no_port(url)
+    if weak:
+        url = mask_no_port(url)
     mask = functools.partial(mask_param, weak=weak)
     masked = _replaced_userinfo(url, _WHOLE_OPENER, "://***:***@", whole=True)
     if masked != url:

@@ -56,7 +56,8 @@ A value of a [field read](#fields-read) holds a credential when it holds:
   after any scheme (`s3:/user:pw@host/x`, `ftp://...`), also a password that
   starts with `?` or `#` (`https://user:?pw@host/x`, which a client reads as
   host `user` and a query), holds a space or a `/`
-  (`https://user:pass word@host/x`), or follows a scheme with no `//`
+  (`https://user:pass word@host/x`; not where it reads as a port and
+  [ordinary text](url-credentials-not-detected.md)), or follows a scheme with no `//`
   (`https:user:password@host`);
 - a query or fragment parameter named like a secret (`token`, `access_token`,
   `api_key`, `client_key`, `password`, `secret`, `signature`, `key`,
@@ -322,24 +323,8 @@ an escape sequence Pitloom writes for a control character (`\t`, `\n`, `\r`,
 after white space.
 A token glued to plain letters (`abghp_...`, `2mghp_...`) is not masked.
 
-Over-masked, as a credential shown costs more than a word hidden: a backslash
-typed before a letter (a Windows folder `C:\tghp_...`) reads as an escape, so
-the name after it may be masked; after `Bearer` or `Basic`, a word that mixes
-letters and digits as a key does (`Bearer x86_64-linux`, `Bearer
-iPhone15Pro`, `Bearer t5-small`, `Bearer eCommerceSite`: one lower-case letter
-before capitals or digits) is masked. A word after a listed header name is
-masked as after `Authorization:` (`the X-Api-Key: header must be set` prints
-`X-Api-Key: *** must be set`). After `Authorization: Bearer` and a line break,
-the first word of the next line is masked even after a blank line, or when it
-is a quoted JSON key (`"next": 1`). A multi-line text is read whole before it
-is put on one line, so a URL on one line and an `@` on the next can read as
-one address (`https://example.org` then `admin@example.org` prints
-`https://***:***@example.org`; so do words joined only by no-break spaces),
-and a secret-named parameter with an empty value at a line end takes the next
-line as its value (`https://h/x?token=` then `fatal: repository not found`
-prints `https://h/x?token=***`), since that line may be the secret wrapped.
-Prose quoting a listed header name before another quoted word loses that word
-(`the "X-Api-Key", "Accept" headers` prints `"X-Api-Key", "***"`).
+What is masked though it is no secret:
+[Masked, but no secret](url-credentials-not-detected.md#masked-but-no-secret).
 
 ## What you see
 

@@ -22,49 +22,73 @@ from pitloom.core.url_masking import (
 )
 from pitloom.core.url_masking._loose import loose_urls, mask_loose, mask_no_port
 from pitloom.log_masking import masked_text
+from tests._linear_time import assert_linear_time
 
 _BODY = "a1B2c3D4e5" * 3 + "a1B2c3"
 
 #: A text with a password, and what a message shows of it.
 _LOOSE = {
     "no-slash": ("https:u:S3CRET@h/x", "https:***:***@h/x"),
-    "no-slash-one-word": ("https:S3CRET@h/x", "https:***:***@h/x"),
+    "no-slash-one-word": ("https:S3CRET@h.example/x", "https:***:***@h.example/x"),
     "no-slash-prefix": ("see git+https:u:S3CRET@h", "see git+https:***:***@h"),
     "no-slash-ssh": ("ssh:u:S3CRET@h", "ssh:***:***@h"),
     "no-slash-upper": ("HTTPS:u:S3CRET@h", "HTTPS:***:***@h"),
+    "no-slash-space": ("https:u:S3C RET@h", "https:***:***@h"),
+    "one-slash": ("https:/u:S3C RET@h/x", "https:/***:***@h/x"),
     "space": ("https://u:S3C RET@h/x y", "https://***:***@h/x y"),
+    "phrase": ("https://u:a b c S3CRET@h", "https://***:***@h"),
     "space-digits-first": ("https://u:12ab S3CRET@h", "https://***:***@h"),
     "space-dotted-user": ("https://a.b:S3C RET@h", "https://***:***@h"),
     "space-second-at": ("https://u:S3C RET@S3CRET@h/x", "https://***:***@h/x"),
-    "slash": ("https://u:S3C/RET@h/x", "https://***:***@h/x"),
+    "slash": ("https://u:S3C/RET@h.org/x", "https://***:***@h.org/x"),
+    "slash-address": ("https://u:S3C/RET@10.0.0.1/x", "https://***:***@10.0.0.1/x"),
     "in-parentheses": ("(https://u:S3C RET@h/x)", "(https://***:***@h/x)"),
-    "ipv6": ("https://u:S3C RET@[::1]/x", "https://***:***@[::1]/x"),
+    "ipv6": ("https://u:S3C/RET@[::1]/x", "https://***:***@[::1]/x"),
+    "after-escape": ("a\\nhttps://u:S3C RET@h", "a\\nhttps://***:***@h"),
+    "after-colour": ("\x1b[31mhttps:u:S3CRET@h", "\x1b[31mhttps:***:***@h"),
+    "after-an-ordinary-one": (
+        "https://a.b:x y z https://u:S3C RET@h",
+        "https://a.b:x y z https://***:***@h",
+    ),
 }
 
 #: Ordinary text a rule of the module could take for a password.
 _ORDINARY = {
     "port-then-address": "https://h:443 or a@b.org",
     "port-comma": "https://h:80, a@b.org",
-    "port-path-version": "http://localhost:8080/x@y",
+    "port-bold": "**http://localhost:8080** by a@b.org",
+    "port-range": "http://h:8000-8010 or a@b.org",
+    "port-any": "http://localhost:* a@b.org",
+    "port-path-version": "http://localhost:8080/x@y.org",
     "digits-then-space": "https://u:12 ab@h",
     "nothing-after-colon": "https://h: ask a@b.org",
     "port-word": "http://h:PORT or a@b.org",
     "port-word-lower": "http://h:port or a@b.org",
     "port-name": "http://h:MY_PORT or a@b.org",
-    "port-variable": "http://h:$PORT a@b.org",
+    "port-number": "http://h:port_number/ a@b.org",
+    "port-x": "http://h:XXXX/ a@b.org",
+    "port-variable": "http://h:$port a@b.org",
     "port-braces": "http://h:${port} a@b.org",
     "port-angle": "http://h:<port> a@b.org",
     "port-percent": "http://%s:%d/ a@b.org",
     "port-percent-name": "http://%(h)s:%(p)s/ a@b.org",
     "port-windows": "http://%H%:%P% a@b.org",
-    "host-and-path": "https://github.com:owner/repo@v1",
+    "host-and-path": "https://github.com:owner/repo@v1.example",
+    "localhost-and-path": "https://localhost:owner/repo@h.org",
+    "alias-and-path": "git+ssh://gitlab:group/repo.git@v1.2",
+    "host-and-digest": "https://registry:latest/app@sha256:abc",
+    "dotted-host-and-words": "https://example.org:see README or a@b.org",
+    "host-and-words": "https://myhost:beta is down now, ask a@b.org",
     "ssh-account": "ssh:git@github.com:o/r",
     "scheme-then-address": "https: a@b.org",
+    "scheme-then-line": "http, https:\na@b.org",
+    "package-version": "http:parser@2.9 http:server@v1",
+    "port-mapping": "http:80@balancer http:80@b.org",
     "quoted-apart": "'https:','a@b.org'",
     "quoted-space": "'https://u:a' b@h",
     "line-break": "https://u:pw9\nmail a@b.org",
     "other-scheme": "docker://image:tag a@b.org",
-    "glued-scheme": "xhttps:u@h",
+    "glued-scheme": "xhttps:u:p@h",
     "no-host": "https://u:S3C RET@ x",
     "path-colon": "https://h/a:b c@d",
 }
@@ -86,7 +110,15 @@ def test_ordinary_text_is_left_as_it_is(case: str) -> None:
     """A port, its placeholder or a path is no password to this rule."""
     text = _ORDINARY[case]
     assert mask_loose(text) == text
-    assert loose_urls(text) == []
+    assert not loose_urls(text)
+
+
+def test_a_password_in_an_encoded_id_is_masked() -> None:
+    """An id made of a name that is a URL with no scheme encodes its ``/``."""
+    text = "https://spdx.org/d/%2F%2Fu:S3CRET@h%2Fx-1#P"
+    assert masked_text(text) == "https://spdx.org/d/%2F%2F***:***@h%2Fx-1#P"
+    plain = "https://spdx.org/d/%2F%2Fh:80%2Fx@1"
+    assert masked_text(plain) == plain
 
 
 def test_a_loose_url_ends_at_white_space_after_its_host() -> None:
@@ -103,7 +135,13 @@ def test_a_loose_url_ends_at_white_space_after_its_host() -> None:
         ("git+ssh://git:S3CRET/o/r", "git+ssh://git:***/o/r"),
         ("https://u:80S3CRET/x", "https://u:***/x"),
         ("https://u:S3CRET?a=b", "https://u:***?a=b"),
+        ("https://u:80,S3CRET/x", "https://u:***/x"),
+        ("https://u:20240115/x", "https://u:***/x"),
+        ("https://u:S3C RET/x", "https://u:***/x"),
+        ("https:/u:S3CRET/x", "https:/u:***/x"),
+        ("https:u:S3CRET/x", "https:u:***/x"),
         ("https://h:8080/x", "https://h:8080/x"),
+        ("see https://h:v2/x", "see https://h:v2/x"),
         ("https://h:8080", "https://h:8080"),
         ("https://h:PORT/x", "https://h:PORT/x"),
         ("https://h:{port}/x", "https://h:{port}/x"),
@@ -155,3 +193,25 @@ def test_a_token_of_more_parts_than_a_slip_makes_is_text() -> None:
     assert masked_text("ghp_" + "\t".join(parts[:4]) + "x9Yz") == "ghp_***"
     text = "ghp_" + "\t".join(parts)
     assert masked_text(text) == text
+
+
+def test_each_split_token_of_a_text_is_masked() -> None:
+    """One right after another, or after a prefix that starts none."""
+    split = f"ghp_{_BODY[:7]}\t{_BODY[7:]}"
+    assert masked_text(f"{split}\t{split}") == "ghp_***\tghp_***"
+    assert masked_text(f"npm_x\n{split}") == "npm_x\nghp_***"
+
+
+def test_a_line_break_ends_a_loose_url_for_the_detector_too() -> None:
+    """It drops tabs and line breaks elsewhere; here the masker reads them."""
+    assert not find_url_credentials("http, https:\na@b.org", embedded=True)
+
+
+@pytest.mark.parametrize("piece", ["(https:b:c@d)", "https://u:p/x@h.org,"])
+def test_the_detector_reads_many_loose_urls_in_linear_time(piece: str) -> None:
+    """Each URL of one long word ends where the next starts."""
+    assert_linear_time(
+        lambda text: find_url_credentials(text, embedded=True),
+        lambda size: piece * (size // len(piece)),
+        8_000,
+    )

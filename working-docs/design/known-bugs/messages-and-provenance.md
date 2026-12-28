@@ -48,6 +48,12 @@ entries stay in the last section for history.
   the pair rules (R3, R4) of `claim_problems` there too, with a line of its own
   in `fragment-invalid/claim-string` ("cannot be read" would be untrue).
   *Found 2026-12-25, fresh read of the skills.*
+- [ ] **A model name over the cap, or a CRFsuite label, that is a URL is cut
+  inside its password (security, low).** `cap_model_name`
+  (`core/model_name_cap.py`) and `_shown` (`extract/ai_model/crfsuite.py`) cut
+  a value the SBOM states: the start of the password stays, with no `@host` to
+  tell it by. Masking first changes an identity, so it needs a ruling.
+  *Found 2026-12-28, review of the loose forms.*
 - [ ] **`file-unreadable` is not in the generated model table (S), decided
   2026-10-30: later (not done in 0.22.x or 0.23.0).** The model header line
   drops the model, and the model hash leaves no `verifiedUsing`; add the code
