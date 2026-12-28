@@ -328,9 +328,6 @@ def generate_project_sbom(
             target_path, use_lockfile, pitloom_config
         )
 
-    update_id_registry = settle_registry_update(
-        update_id_registry, id_registry, pitloom_config, target_path
-    )
     overrides = ConfigOverrides(
         provenance=provenance,
         enrich=enrich,
@@ -343,7 +340,9 @@ def generate_project_sbom(
         offline=offline,
         pretty=pretty,
         describe_relationship=describe_relationship,
-        update_id_registry=update_id_registry,
+        update_id_registry=settle_registry_update(
+            update_id_registry, id_registry, pitloom_config, target_path
+        ),
         max_source_metadata_bytes=max_source_metadata_bytes,
         credentials=credentials,
         provenance_scan=scan_given,

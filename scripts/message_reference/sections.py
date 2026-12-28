@@ -184,7 +184,7 @@ def section(message: Message) -> list[str]:
 _SUMMARY_RULE: Final = (
     "A summary is an `INFO:` line that reports what a run did under its own "
     "rule (a count, the key it wrote), with no condition to name: it carries "
-    "no code, and there is nothing to do."
+    "no code, and there is usually nothing to do."
 )
 
 
