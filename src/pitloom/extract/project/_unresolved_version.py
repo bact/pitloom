@@ -18,9 +18,8 @@ import ast
 from pathlib import Path
 from typing import Any
 
-from packaging.version import InvalidVersion, Version
-
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.pep440 import parse_version
 from pitloom.extract.project.setuptools_py import iter_setup_calls
 
 __all__ = [
@@ -77,10 +76,8 @@ def poetry_version_is_stand_in(data: dict[str, object], version: str) -> bool:
         return False
     if table_at(data, "build-system").get("build-backend") == _POETRY_BACKEND:
         return True
-    try:
-        return not any(Version(version).release)
-    except InvalidVersion:
-        return False
+    parsed = parse_version(version)
+    return parsed is not None and not any(parsed.release)
 
 
 def pyproject_version_setting(data: dict[str, object], backend: str | None) -> str:

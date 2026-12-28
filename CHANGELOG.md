@@ -649,9 +649,9 @@ and this project adheres to
 - A default SBOM file name leaves out a name or version that holds a credential
   ([#969])
 - A Croissant URL, or a dependency's PyPI record, redirected to `ftp` is not
-  read, `[url-unsafe]`; it was, silently ([#000])
+  read, `[url-unsafe]`; it was, silently ([#970])
 - `WARNING:` lines about dependencies' PyPI records come in the order of the
-  names ([#000])
+  names ([#970])
 - A dynamic version only a build gives (hatch-vcs, setuptools-scm, ...) is said;
   the stand-in of `poetry-dynamic-versioning` is no longer recorded ([#000])
 - A dynamic version is read from `setup.cfg` or `setup.py` (setuptools) and from
@@ -813,6 +813,7 @@ and this project adheres to
 [#967]: https://github.com/bact/pitloom/pull/967
 [#968]: https://github.com/bact/pitloom/pull/968
 [#969]: https://github.com/bact/pitloom/pull/969
+[#970]: https://github.com/bact/pitloom/pull/970
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

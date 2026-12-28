@@ -19,11 +19,11 @@ from pathlib import Path
 from typing import Any
 
 from packaging.utils import canonicalize_name
-from packaging.version import InvalidVersion, Version
 
 from pitloom.core import claim as cm
 from pitloom.core.field_origin import stated_claim
 from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.pep440 import parse_version
 from pitloom.extract._core_metadata import CORE_METADATA_HEADERS
 from pitloom.extract.project._setup_cfg_directives import read_listed_file
 from pitloom.extract.project._setuptools_dynamic import read_setup_options
@@ -33,16 +33,6 @@ from pitloom.extract.project._unresolved_version import has_scm_table, table_at
 __all__ = ["pkg_info_version", "version_beside"]
 
 _PKG_INFO = "PKG-INFO"
-
-
-def _is_version(text: object) -> bool:
-    """Whether *text* is a version: ``UNKNOWN`` is none, nor is another
-    text, which the metadata standard refuses."""
-    try:
-        Version(str(text))
-    except InvalidVersion:
-        return False
-    return True
 
 
 def _from_setup_files(
@@ -56,7 +46,8 @@ def _from_setup_files(
     ):
         return None, None
     option = read_setup_options(project_dir, quiet=True).get("version")
-    if option is None or not _is_version(option.value):
+    # ``UNKNOWN`` is no version, nor is another text the standard refuses.
+    if option is None or parse_version(option.value) is None:
         return None, None
     return str(option.value), option_claim_entry(option, "version")
 
@@ -70,7 +61,7 @@ def pkg_info_version(project_dir: Path, name: object) -> tuple[str | None, str |
     same = canonicalize_name(str(stated.get("Name", ""))) == canonicalize_name(
         str(name)
     )
-    if not same or not _is_version(version):
+    if not same or parse_version(version) is None:
         return None, None
     source = cm.SourceRef(
         label=_PKG_INFO,
