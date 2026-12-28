@@ -25,7 +25,6 @@ stderr as tagged log records).
 
 from __future__ import annotations
 
-import ast
 import configparser
 import logging
 import os
@@ -315,11 +314,17 @@ def _setup_py_packaging_kwargs(
     # pylint: disable-next=import-outside-toplevel
     from pitloom.extract.project.setuptools_py import iter_setup_calls
 
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.extract.python_parse import parse_source
+
     try:
-        tree = ast.parse(
-            setup_py_path.read_text(encoding="utf-8"), filename=str(setup_py_path)
+        tree = parse_source(
+            setup_py_path.read_text(encoding="utf-8"), str(setup_py_path)
         )
-    except (OSError, SyntaxError, UnicodeDecodeError):
+    # ValueError: not UTF-8, or a null byte before Python 3.12;
+    # RecursionError and MemoryError: a too deeply nested expression.
+    except (OSError, SyntaxError, ValueError, RecursionError, MemoryError) as exc:
+        reraise_internal(exc)
         return None
     calls = list(iter_setup_calls(tree))
     if not calls:

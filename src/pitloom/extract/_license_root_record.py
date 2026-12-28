@@ -62,9 +62,15 @@ from pitloom.extract._license_root_sides import (
     place_of,
     side_of,
 )
+from pitloom.extract._license_ungraded import GRADES_CAP, are_graded
 from pitloom.extract._license_words import is_name_of
 
-__all__ = ["Group", "Statements", "conflict_grade", "licence_record"]
+__all__ = [
+    "Group",
+    "Statements",
+    "conflict_grade",
+    "licence_record",
+]
 
 #: The licence that excludes any licence (a grade of its own).
 _NONE: Final = "NONE"
@@ -387,7 +393,8 @@ def licence_record(found: Statements) -> cm.ConflictRecord | None:
         _values_of_none(found, sides), sides, [*sides, *gave_way.sides.values()]
     )
     candidates = _in_declared_slot(standing, chosen) + passed
-    grades = _grades(sides)
+    # Of too many to grade, the first say whether any two differ.
+    grades = _grades(sides[: GRADES_CAP.limit])
     rules = [(cm.LICENSE_DECLARED_SLOT, cm.RULE_SOURCE_ORDER)] if chosen else []
     differ = found.conflict and gave_way.sides or grades and found.disagree
     if concluded is not None:
@@ -400,7 +407,7 @@ def licence_record(found: Statements) -> cm.ConflictRecord | None:
         cm.ConflictRecord(
             field=cm.LICENSE_FIELD,
             candidates=tuple(candidates),
-            grades=grades,
+            grades=grades if are_graded(sides) else (),
             rules=tuple(sorted(rules)),
             no_conclusion=(
                 None

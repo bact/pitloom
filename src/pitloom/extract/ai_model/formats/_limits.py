@@ -59,6 +59,10 @@ class Limits:
             ``maxn`` 6). The bound is on work, not memory: the loader keeps
             each n-gram's id, up to about 1.7 bytes per unit (``maxn`` 1,
             measured), so a file near the bound can need about 17 GB.
+        max_fasttext_entries: Most dictionary entries (words and labels)
+            the fastText layout check walks, about 1 us each: a sparse file
+            takes no disk space and can hold 2**31 - 1 of them. The
+            largest published models hold two million words.
         max_coreml_features: Most feature descriptions (inputs, outputs,
             states, training inputs) and function descriptions read in one
             Core ML model, each list on its own; the rest are passed over.
@@ -149,6 +153,7 @@ class Limits:
     max_gguf_total_string_bytes: int = 64 * 1024 * 1024
     max_gguf_nesting: int = 4
     max_fasttext_subword_units: int = 10**10
+    max_fasttext_entries: int = 10_000_000
     max_coreml_features: int = 4096
     max_coreml_user_defined: int = 4096
     max_coreml_string_bytes: int = 1 << 20
@@ -186,6 +191,7 @@ class Limits:
             "max_gguf_total_string_bytes",
             "max_gguf_nesting",
             "max_fasttext_subword_units",
+            "max_fasttext_entries",
             "max_coreml_features",
             "max_coreml_user_defined",
             "max_coreml_string_bytes",

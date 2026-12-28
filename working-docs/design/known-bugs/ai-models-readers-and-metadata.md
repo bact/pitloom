@@ -255,11 +255,13 @@ index. Fixed entries are in
   strips the note by exact match, so keep the old text in a strip list,
   else a merged old fragment carries both. Every golden changes: batch it
   with another comment-changing release.
-- [ ] **The fastText layout walk has no cap on the dictionary's entry count
+- [x] **The fastText layout walk has no cap on the dictionary's entry count
   (S).** `check_fasttext_layout` (`extract/ai_model/formats/fasttext_layout.py`)
   bounds the entry count only by the file size (at least 10 bytes an entry),
   and `MAX_FASTTEXT_SUBWORD_UNITS` counts n-gram work, so a sparse file with
   `maxn` 0 (no n-grams) that declares about 2**31 empty entries passes the
   size check and the walk reads every one: slow, though bounded in memory.
   Cap the walk (entries or time) as the layout check does for subword units.
+  *Done 2026-12-28 (#000): at most 10,000,000 entries walked, about 1 s a
+  million.*
   *Found 2026-12-02, review of #634.*

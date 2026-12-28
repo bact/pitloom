@@ -32,6 +32,7 @@ from pitloom.extract.project._setuptools_options import (
     placeholder_option,
     stated_option,
 )
+from pitloom.extract.python_parse import parse_source
 from pitloom.messages import CodedValueError, Line, emit
 from pitloom.messages.files import file_unreadable_error
 from pitloom.messages.metadata import (
@@ -314,7 +315,7 @@ def read_setup_py_options(project_dir: Path, *, quiet: bool = False) -> SetupOpt
         raise input_not_found("setup.py", setup_py_path)
     try:
         # Bytes: the parser honours a BOM and a PEP 263 coding line.
-        tree = ast.parse(setup_py_path.read_bytes(), filename="setup.py")
+        tree = parse_source(setup_py_path.read_bytes(), "setup.py")
     except FileNotFoundError:  # gone since the check
         raise input_not_found("setup.py", setup_py_path) from None
     except OSError as exc:

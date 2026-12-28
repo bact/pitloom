@@ -48,9 +48,12 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.warning_capture import WARNINGS_LOCK
 
 __all__ = [
+    "CHECKS_DEPTH",
     "PARSE_ERRORS",
     "decode_python",
     "decode_text",
+    "fits_a_stack",
+    "on_stack_for",
     "parse_python",
     "python_encoding",
     "python_version",
@@ -73,7 +76,7 @@ _PARSE_STACK_PER_CHAR: Final = 128
 _PARSE_STACK_FLOOR: Final = 8 * _MIB
 _PARSE_STACK_CEILING: Final = 255 * _MIB
 #: Whether this Python checks the depth of the tree it builds (3.11 or later).
-_CHECKS_DEPTH: Final = sys.version_info >= (3, 11)
+CHECKS_DEPTH: Final = sys.version_info >= (3, 11)
 #: ``threading.stack_size`` is process-wide: one caller sets it at a time.
 _STACK_SIZE_LOCK: Final = Lock()
 _CALL: Final = methodcaller("__call__")
@@ -108,7 +111,7 @@ def _parse(source: str) -> ast.Module:
         return ast.parse(source)
 
 
-def stack_bytes(chars: int, *, checks_depth: bool = _CHECKS_DEPTH) -> int:
+def stack_bytes(chars: int, *, checks_depth: bool = CHECKS_DEPTH) -> int:
     """The parse thread's stack for a text of *chars* characters, in whole
     MiB between the floor and the ceiling; the floor on a Python that
     *checks_depth*."""
@@ -116,6 +119,12 @@ def stack_bytes(chars: int, *, checks_depth: bool = _CHECKS_DEPTH) -> int:
         return _PARSE_STACK_FLOOR
     wanted = -(-chars * _PARSE_STACK_PER_CHAR // _MIB) * _MIB
     return min(max(wanted, _PARSE_STACK_FLOOR), _PARSE_STACK_CEILING)
+
+
+def fits_a_stack(chars: int) -> bool:
+    """Whether a thread can have the stack :func:`stack_bytes` wants for a text
+    of *chars* characters on a Python that checks no depth."""
+    return chars * _PARSE_STACK_PER_CHAR <= _PARSE_STACK_CEILING
 
 
 def _in_order(*calls: Callable[[], object]) -> Callable[[], object]:
@@ -316,15 +325,51 @@ def decode_python(raw: bytes) -> str:
     return decode_text(raw, python_encoding(raw))
 
 
+def on_stack_for(call: Callable[[], _T], chars: int) -> _T:
+    """What *call*, which parses a text of *chars* characters, returns or
+    raises, made on a stack sized to that text (see the module docstring).
+    When the stack or the thread is refused, a text that wants more than the
+    floor (Python 3.10) is tried on a thread with the floor's stack and else
+    refused as too deep, since the caller's own stack could overflow; any
+    other call is made on the caller's stack.
+
+    Raises:
+        MemoryError: The text wants a larger stack than any thread could be
+            started with.
+    """
+    outcome: list[_T | BaseException] = []
+    done = allocate_lock()
+    done.acquire()
+    begun: list[None] = []
+
+    def made() -> _T:
+        begun.append(None)  # first: a hook can abort the call before it
+        return call()
+
+    work = partial(_hooked_outcome, made, partial(bool, begun), outcome, done)
+    size = stack_bytes(chars)
+    # More than the floor only on Python 3.10, which would crash, not raise,
+    # on a stack too small for the text.
+    beyond_floor = size > _PARSE_STACK_FLOOR
+    started = _start_with_stack(work, size) or (
+        beyond_floor and _start_with_stack(work, _PARSE_STACK_FLOOR)
+    )
+    if not started:
+        if beyond_floor:
+            raise MemoryError
+        return call()
+    done.acquire()
+    result = outcome.pop()
+    if isinstance(result, BaseException):
+        raise result
+    return result
+
+
 def parse_python(text: str) -> ast.Module:
-    """*text* as a module tree, parsed on a stack sized to it (see the module
-    docstring). A leading byte-order mark is dropped. An invalid escape
-    (``"data\\model.ftz"``) only warns on the way, whatever the user's
-    warning filters say, so the warning is dropped. When the stack or the
-    thread is refused, a text that wants more than the floor (Python 3.10)
-    is tried on a thread with the floor's stack and else refused as too
-    deep, since the caller's own stack could overflow; any other text is
-    parsed on the caller's stack.
+    """*text* as a module tree, parsed on a stack sized to it
+    (:func:`on_stack_for`). A leading byte-order mark is dropped. An invalid
+    escape (``"data\\model.ftz"``) only warns on the way, whatever the user's
+    warning filters say, so the warning is dropped.
 
     Raises:
         SyntaxError: Not Python of this interpreter's grammar (or, after
@@ -335,29 +380,4 @@ def parse_python(text: str) -> ast.Module:
         RecursionError: The source nests too deeply for the compiler.
     """
     source = text.removeprefix("\ufeff")
-    outcome: list[ast.Module | BaseException] = []
-    done = allocate_lock()
-    done.acquire()
-    begun: list[None] = []
-
-    def parse() -> ast.Module:
-        begun.append(None)  # first: a hook can abort the call before it
-        return _parse(source)
-
-    work = partial(_hooked_outcome, parse, partial(bool, begun), outcome, done)
-    size = stack_bytes(len(source))
-    # More than the floor only on Python 3.10, which would crash, not raise,
-    # on a stack too small for the text.
-    beyond_floor = size > _PARSE_STACK_FLOOR
-    started = _start_with_stack(work, size) or (
-        beyond_floor and _start_with_stack(work, _PARSE_STACK_FLOOR)
-    )
-    if not started:
-        if beyond_floor:
-            raise MemoryError
-        return _parse(source)
-    done.acquire()
-    result = outcome.pop()
-    if isinstance(result, BaseException):
-        raise result
-    return result
+    return on_stack_for(partial(_parse, source), len(source))

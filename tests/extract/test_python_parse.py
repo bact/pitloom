@@ -1,0 +1,136 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A project's own Python is parsed where a deep expression cannot end the
+process: on a thread with room on a Python that checks no depth, in place on
+any other.
+
+See also: :mod:`tests.extract.scanner.test_usage_parse` (the stack's size).
+"""
+
+# pylint: disable=missing-function-docstring
+
+from __future__ import annotations
+
+import ast
+import threading
+from contextvars import ContextVar
+from functools import partial
+from pathlib import Path
+
+import pytest
+
+from pitloom.core._models_wheel_setuptools import _setup_py_packaging_kwargs
+from pitloom.extract import python_parse
+from pitloom.extract.project.flit import resolve_flit_dynamic_metadata
+from pitloom.extract.project.setuptools_py import read_setup_py
+from pitloom.extract.python_parse import (
+    parse_source,
+    with_room_to_parse,
+    with_room_to_parse_files,
+)
+
+pytestmark = pytest.mark.platform  # threads, stacks and files
+
+_LONG = 2049
+_VARIABLE: ContextVar[str] = ContextVar("_VARIABLE", default="unset")
+
+
+@pytest.mark.parametrize(
+    ("size", "checks_depth", "in_place"),
+    [(2048, False, True), (_LONG, False, False), (10**9, True, True)],
+    ids=["short", "long", "checked-depth"],
+)
+def test_a_thread_is_used_only_where_the_stack_could_overflow(
+    size: int, checks_depth: bool, in_place: bool
+) -> None:
+    ran = with_room_to_parse(threading.get_ident, size, checks_depth=checks_depth)
+    assert (ran == threading.get_ident()) is in_place
+
+
+def test_the_callers_context_and_errors_cross_the_thread() -> None:
+    token = _VARIABLE.set("caller's")
+    try:
+        assert with_room_to_parse(_VARIABLE.get, _LONG, checks_depth=False) == (
+            "caller's"
+        )
+    finally:
+        _VARIABLE.reset(token)
+    with pytest.raises(SyntaxError):
+        with_room_to_parse(lambda: ast.parse("("), _LONG, checks_depth=False)
+
+
+def test_a_text_no_stack_fits_is_refused_unparsed() -> None:
+    ran: list[None] = []
+    with pytest.raises(MemoryError):
+        with_room_to_parse(partial(ran.append, None), 10**8, checks_depth=False)
+    assert not ran
+
+
+def test_the_largest_file_decides(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[int] = []
+
+    def noted(call: object, size: int) -> str:
+        del call
+        asked.append(size)
+        return "made"
+
+    monkeypatch.setattr(python_parse, "with_room_to_parse", noted)
+    small, large = tmp_path / "a.py", tmp_path / "b.py"
+    small.write_bytes(b"x")
+    large.write_bytes(b"xyz")
+    files = [large, tmp_path / "absent.py", small]
+    assert with_room_to_parse_files(str, files) == "made"
+    assert with_room_to_parse_files(str, []) == "made"
+    assert asked == [3, 0]
+
+
+def test_bytes_keep_their_coding_line() -> None:
+    tree = parse_source(b"# coding: latin-1\nx = '\xe9'\n", "m.py")
+    assert ast.literal_eval(tree.body[0].value) == "\xe9"  # type: ignore[attr-defined]
+
+
+#: Deep enough to end a Python 3.10 process, which later ones refuse.
+_DEEP = "x = a" + ".f()" * 60_000 + "\n"
+
+
+def test_a_deep_setup_py_ends_no_process(tmp_path: Path) -> None:
+    path = tmp_path / "setup.py"
+    path.write_text(f"from setuptools import setup\n{_DEEP}setup(name='demo')\n")
+    try:
+        assert read_setup_py(tmp_path)[0].name == "demo"
+    except ValueError as exc:
+        assert "setup.py" in str(exc)
+    _setup_py_packaging_kwargs(path)
+
+
+@pytest.mark.parametrize(
+    "error", [ValueError("null"), RecursionError(), MemoryError(), SyntaxError("x")]
+)
+def test_packaging_arguments_are_none_when_the_parse_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: Exception
+) -> None:
+    def refuse(*_: object) -> ast.Module:
+        raise error
+
+    path = tmp_path / "setup.py"
+    path.write_text("setup(packages=['a'])\n")
+    assert _setup_py_packaging_kwargs(path) is not None
+    monkeypatch.setattr(python_parse, "parse_source", refuse)
+    assert _setup_py_packaging_kwargs(path) is None
+
+
+def test_a_deep_flit_module_ends_no_process(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").write_text(
+        '[build-system]\nrequires = ["flit_core"]\n'
+        'build-backend = "flit_core.buildapi"\n'
+        '[project]\nname = "demo"\ndynamic = ["version", "description"]\n'
+    )
+    (tmp_path / "demo.py").write_text(f'"""D."""\n__version__ = "1.2"\n{_DEEP}')
+    project = tmp_path / "pyproject.toml"
+    found = resolve_flit_dynamic_metadata(project, ["version"], quiet=True)
+    assert found.get("version", ("1.2",))[0] == "1.2"

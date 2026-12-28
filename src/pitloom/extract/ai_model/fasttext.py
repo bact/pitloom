@@ -64,6 +64,9 @@ _LABELS_CAP = Cap(MAX_MODEL_ENTRIES, "label", "label-count")
 #: Most work the native loader may do computing a dictionary's character
 #: n-grams, as the layout check bounds it: a model over it is not loaded.
 MAX_FASTTEXT_SUBWORD_UNITS = _LIMITS.max_fasttext_subword_units
+#: Most dictionary entries the layout check walks: a model of more is not
+#: loaded.
+MAX_FASTTEXT_ENTRIES = _LIMITS.max_fasttext_entries
 #: Where the format version sits: the ``int32`` after the magic number.
 _VERSION_AT = "header/version[bytes 4-7]"
 
@@ -99,18 +102,23 @@ def _check_layout(model_path: Path) -> int:
     """The file's format version, once the file is known to be one the
     native loader can load safely: whole (the loader never checks, and on a
     truncated file reports uninitialised values or reads without end),
-    holding no value that crashes or hangs it, and its dictionary's
-    character n-grams within :data:`MAX_FASTTEXT_SUBWORD_UNITS`.
+    holding no value that crashes or hangs it, its dictionary's entries
+    within :data:`MAX_FASTTEXT_ENTRIES` and their character n-grams within
+    :data:`MAX_FASTTEXT_SUBWORD_UNITS`.
 
     Raises:
-        pitloom.extract.ai_model.limits.ModelOverCap: The n-grams are over
-            :data:`MAX_FASTTEXT_SUBWORD_UNITS`.
+        pitloom.extract.ai_model.limits.ModelOverCap: The entries or the
+            n-grams are over their bound.
         ValueError: The file is not such a model, or cannot be read.
     """
     try:
         with model_path.open("rb") as handle:
             return check_fasttext_layout(handle, _LIMITS)
-    except LimitExceeded:
+    except LimitExceeded as exc:
+        if exc.bound == "max_fasttext_entries":
+            raise ModelOverCap(
+                Cap(MAX_FASTTEXT_ENTRIES, "entry", "fastText-dictionary")
+            ) from None
         raise ModelOverCap(
             Cap(MAX_FASTTEXT_SUBWORD_UNITS, "unit", "fastText-subword")
         ) from None

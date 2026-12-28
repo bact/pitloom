@@ -43,6 +43,7 @@ __all__ = [
     "names_none",
     "place_of",
     "side_of",
+    "standing_key",
 ]
 
 
@@ -59,6 +60,13 @@ def licence_key(value: str) -> tuple[str, str] | None:
     when it states no licence."""
     found = classify_license(empty_blank_lines(value).strip(), warn=False)
     return None if found is None else (found.kind, found.value)
+
+
+def standing_key(value: str) -> tuple[str, str] | None:
+    """:func:`licence_key` of a *value* that can stand in a record; ``None``
+    for ``NOASSERTION`` too, which is no claim."""
+    key = licence_key(value)
+    return None if key is None or key[0] == "noassertion" else key
 
 
 def claim_of_entry(entry: str, key: str = DECLARED_KEY) -> cm.Claim | None:
@@ -116,8 +124,8 @@ class Licences:
     def add(self, read: RootRead) -> None:
         """Take *read* as a licence of its own, else as a source that agrees
         with the one it states; ``NOASSERTION`` is no claim."""
-        key = licence_key(read.licence.value)
-        if key is not None and key[0] != "noassertion" and not self.agree(read):
+        key = standing_key(read.licence.value)
+        if key is not None and not self.agree(read):
             self.sides[key] = side_of(read)
 
     def agree(self, read: RootRead) -> bool:

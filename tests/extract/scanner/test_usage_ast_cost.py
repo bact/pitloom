@@ -16,7 +16,9 @@ See also: :mod:`tests.extract.scanner.test_usage_ast_edges` (the caps).
 from __future__ import annotations
 
 import ast
+from collections import Counter
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 
@@ -24,6 +26,7 @@ from pitloom.core.model_usage import UsageAccess
 from pitloom.extract._usage_ast import _Scan, find_usages
 from pitloom.extract._usage_match import UsageModel
 from pitloom.extract._usage_parse import parse_python
+from pitloom.extract._usage_paths import PATH_NODES, PathReader
 from tests._bounded import run_bounded
 
 _MODEL = UsageModel("model.onnx", ("pkg/model.onnx",))
@@ -135,3 +138,31 @@ def test_constants_built_from_each_other_end() -> None:
     )
     found = run_bounded(lambda: find_usages(parse_python(source), [_MODEL]))
     assert found == [frozenset({UsageAccess.READ})]
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "x = a" + '.f("b")' * 200 + "\n",
+        "x = " + "f(" * 90 + "a" + ")" * 90 + "\n",
+        "x = " + "+".join(["a"] * 200) + "\n",
+        "x = " + "a if b else " * 60 + "f(g(h(1)))\n",
+    ],
+    ids=["method-chain", "nested-calls", "sum", "conditionals"],
+)
+def test_each_path_expression_is_read_once_after_the_names(source: str) -> None:
+    """A chain longer than the depth cap was read again from each of its
+    links; the names' own pass reads each once more at most."""
+    tree = parse_python(source)
+    exprs = sum(isinstance(node, PATH_NODES) for node in ast.walk(tree))
+    read: Counter[ast.AST] = Counter()
+    plain = PathReader._eval_static
+
+    def counted(self: PathReader, node: ast.AST) -> str | None:
+        read[node] += 1
+        return plain(self, node)
+
+    with patch.object(PathReader, "_eval_static", counted):
+        _Scan(tree, [_MODEL]).run(tree)
+    assert 3 < exprs <= len(read)
+    assert max(read.values()) <= 2

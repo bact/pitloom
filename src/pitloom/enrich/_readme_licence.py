@@ -21,12 +21,18 @@ from typing import NamedTuple
 
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.beside_licences import BesideLicences
-from pitloom.core.claim import LICENSE_FIELD, SBOM_AUTHOR
+from pitloom.core.claim import (
+    KIND_CARD,
+    LICENSE_FIELD,
+    SBOM_AUTHOR,
+    SourceRef,
+)
 from pitloom.core.legacy_entry import record_claim
 from pitloom.core.licence_claims import licence_claims
 from pitloom.enrich._readme_claims import card_claim
 from pitloom.enrich.base import EnrichedField
 from pitloom.extract._license import stating_file
+from pitloom.extract._license_ungraded import say_ungraded
 from pitloom.extract._model_licence_conflict import (
     differing_licences,
     names_no_licence_value,
@@ -101,4 +107,6 @@ def add_card_licences(
         license=values[0],
         file_license=values[1],
     )
+    shown = SourceRef(label=card.name, kind=KIND_CARD)
+    model.source_outcome += say_ungraded((*own, *differing), shown, card.path)
     return [EnrichedField.of(claim.field, claim, text) for text in differing]

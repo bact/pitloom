@@ -90,6 +90,7 @@ from pitloom.extract._license_statement import (
     StatementSource,
     read_statement,
 )
+from pitloom.extract._license_ungraded import ungraded_statements
 
 __all__ = ["CONCLUDED_KEY", "DECLARED_KEY", "LICENCE_ARGUMENTS", "RootLicence"]
 __all__ += ["RootLicences", "read_root_licences"]
@@ -395,16 +396,15 @@ def _with_record(
     differ: Sequence[FieldConflict],
     outcomes: tuple[SourceOutcome, ...],
 ) -> RootLicences:
-    """The licences declared for *metadata*, with the *outcomes* and the
-    conflict record of all *said* of them; the classifiers *left_out* named, and
-    what is of its conflicts (*differ*) or in dispute masked wherever stated."""
+    """The licences declared for *metadata*, with the *outcomes* and the record of
+    all *said*; the classifiers *left_out* named, conflicts (*differ*) masked."""
     caller = _caller_concluded(metadata)
     licences, concluded = _noted(said.declared, said.concluded, left_out, caller)
     texts = [one.value for one in (*licences, concluded) if one is not None]
     disputed = disputed_texts(differ, texts if said.disagree else ())
-    return RootLicences(
-        licences, concluded, licence_record(said), disputed, outcomes=outcomes
-    )
+    outcomes += ungraded_statements(said.declared)
+    record = licence_record(said)
+    return RootLicences(licences, concluded, record, disputed, outcomes=outcomes)
 
 
 def read_root_licences(

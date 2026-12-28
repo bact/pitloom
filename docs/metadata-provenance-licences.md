@@ -118,6 +118,8 @@ metadata](metadata-provenance-project.md#conflicts), and:
 - `grade` is about two licences that both stand: `compatible` when both can be
   true, as a file's licence beside the project's, `incompatible` when not.
   It says nothing of whether two licences may legally be combined.
+  A record of more than 100 licences has none
+  ([why](metadata-provenance-source-outcomes.md)).
 - `eligibility_rule: not-comparable` marks a text that names no SPDX licence
   (`Dual`), which cannot be compared; it is listed once, as first written.
   `reason` marks a licence that only a

@@ -22,8 +22,8 @@ file-discovery module, sharing the same ``flit_core.config.read_flit_config``
 
 from __future__ import annotations
 
-import ast
 import logging
+from functools import partial
 from pathlib import Path
 from typing import Any, cast
 
@@ -35,6 +35,7 @@ from pitloom.extract.project._setup_cfg_directives import (
     listed_file_readable,
     project_file_source,
 )
+from pitloom.extract.python_parse import parse_source, with_room_to_parse_files
 from pitloom.messages import emit
 from pitloom.messages.metadata import DYNAMIC_FIELD_UNUSABLE, FLIT_FAILED_LINE
 
@@ -67,7 +68,7 @@ def _version_file(module: Any) -> Path:
     files: list[Path] = list(module.version_files)
     found = files[-1]
     for path in files:
-        tree = ast.parse(path.read_bytes())
+        tree = parse_source(path.read_bytes(), path.name)
         if any(is_version_str_assignment(child) for child in tree.body):
             found = path
     return found
@@ -153,7 +154,9 @@ def resolve_flit_dynamic_metadata(
         module = Module(cast("str", loaded_cfg.module), project_dir)
         if not _version_files_inside(module.version_files, project_dir):
             return {}
-        docstring, version = get_docstring_and_version_via_ast(module)
+        docstring, version = with_room_to_parse_files(
+            partial(get_docstring_and_version_via_ast, module), module.version_files
+        )
         version_path = _version_file(module)
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:

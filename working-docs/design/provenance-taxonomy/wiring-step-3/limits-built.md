@@ -47,7 +47,7 @@ that says why. After: the same line with the code
 | M5 | `archive_member.py:296` | `M5-zip-entries` | `1-entry ZIP-archive` | `ZIP archive, entry limit 100000` |
 | M6 | `pytorch.py:170` | `M6-first-pickle` (a raw pickle written by hand) | `16-byte first-pickle` | `first pickle, byte limit 8388608` |
 | M7 | `_pickle_bounds.py:68` | `M7-pickle-opcodes` | `5-opcode pickle` | `pickle, opcode limit 250000`; `pickle decimal, digit limit 4300`; `pickle decimal, byte limit 4302` |
-| M8 | `fasttext.py:111` | `M8-fasttext-subword` | `1-unit fastText-subword` | `fastText subword, unit limit 10000000000` |
+| M8 | `fasttext.py:111` | `M8-fasttext-subword` | `1-unit fastText-subword` | `fastText subword, unit limit 10000000000`; added 2026-12-28, `M8-fasttext-dictionary`: `fastText dictionary, entry limit 10000000` |
 
 The `Note` of a limit has one writer, `pitloom.messages.files.Cap.note`
 (the wheel name's cap uses it too): what the limit is on (the cap's

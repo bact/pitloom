@@ -566,6 +566,14 @@ and this project adheres to
 - A model card that is not valid YAML leaves a source outcome; so does a Hugging
   Face model's config file that is not JSON, now with a `WARNING:` ([#957])
 - With `--enrich`, a model file's `unknown` licence gives way to the card's ([#958])
+- A fastText file of over 10,000,000 dictionary entries is not read
+  (`[over-cap/reader-model-limit]`), whatever its header says ([#000])
+- A long chain of method calls no longer makes the scan of scripts slow ([#000])
+- A very deep expression in `setup.py` or a Flit module no longer ends Python
+  3.10 ([#000])
+- A licence text that several files hold is matched once ([#000])
+- A conflict record of more than 100 licences grades no pair of them; an
+  `[over-cap]` `WARNING:` and a source outcome say so ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

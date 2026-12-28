@@ -18,7 +18,8 @@ from __future__ import annotations
 
 import ast
 import collections
-from collections.abc import Sequence
+import enum
+from collections.abc import Iterable, Sequence
 from typing import Any, Final
 
 from pitloom.extract._usage_match import (
@@ -63,6 +64,12 @@ _TYPE_PARAMS: Final[tuple[type[Any], ...]] = tuple(
 
 class _UsageOverCap(Exception):
     """A path expression is deeper or longer than the caps allow."""
+
+
+class _PathOverCap(enum.Enum):
+    """What is remembered of such an expression."""
+
+    YES = enum.auto()
 
 
 def _import_aliases(tree: ast.AST) -> dict[str, str]:
@@ -119,7 +126,11 @@ class PathReader:
         self._aliases = _import_aliases(tree)
         self._consts: dict[str, str] = {}
         self._defaults: dict[ast.AST, str] = {}
-        self._cache: dict[ast.AST, str | None] = {}
+        self._cache: dict[ast.AST, str | _PathOverCap | None] = {}
+        # The levels of path expressions read below a node, and those below
+        # the node being read so far.
+        self._heights: dict[ast.AST, int] = {}
+        self._levels = 0
         # The names and expressions whose path is a bytes object: a path
         # where Python takes one, not where it would format or refuse it.
         self._bytes_consts: set[str] = set()
@@ -128,7 +139,9 @@ class PathReader:
         self._callees: dict[ast.AST, tuple[str | None, str | None]] = {}
         self._track_constants(tree)
         self._cache.clear()
+        self._heights.clear()
         self._bytes.clear()
+        self._settle(reversed(self._parents))  # walked parents first
 
     def _track_constants(self, tree: ast.Module) -> None:
         """Remember each name that is bound to a path once, in source order
@@ -173,6 +186,8 @@ class PathReader:
 
     def _bind(self, name: str, value: ast.AST) -> bool:
         """Remember *name* as the path *value* spells; whether it spells one."""
+        if isinstance(value, PATH_NODES):
+            self._settle(reversed(list(ast.walk(value))))
         text = self._static(value)
         if text is None:
             return False
@@ -191,31 +206,49 @@ class PathReader:
         """The path *node* spells, or the end of it when its start is not
         known; ``None`` when it is no path of this file or is over the caps."""
         try:
-            return self._sub(node, 0)
+            return self._sub(node)
         except _UsageOverCap:
             return None
 
-    def _sub(self, node: ast.AST, depth: int) -> str | None:
-        """:meth:`_static` for a part of an expression, *depth* levels in.
+    def _sub(self, node: ast.AST) -> str | None:
+        """:meth:`_static` for a part of an expression, each node read once.
 
         Raises:
             _UsageOverCap: The expression is too deep or too long to follow.
         """
-        if depth > _MAX_DEPTH:
+        if node not in self._cache:
+            outer, self._levels = self._levels, 0
+            self._cache[node] = self._settled(node)
+            self._heights[node], self._levels = self._levels, outer
+        value = self._cache[node]
+        if isinstance(value, _PathOverCap):
             raise _UsageOverCap
-        if node in self._cache:
-            return self._cache[node]
-        value = self._eval_static(node, depth + 1)
-        if value is not None and len(value) > _MAX_PATH_CHARS:
-            raise _UsageOverCap
-        self._cache[node] = value
+        self._levels = max(self._levels, self._heights[node] + 1)
         return value
 
-    def _text(self, node: ast.AST, depth: int) -> str | None:
+    def _settled(self, node: ast.AST) -> str | _PathOverCap | None:
+        """What to remember of *node*: its path, or that it is over a cap.
+        :attr:`_levels` is then the levels of expressions read below it."""
+        try:
+            value = self._eval_static(node)
+        except _UsageOverCap:
+            return _PathOverCap.YES
+        too_long = value is not None and len(value) > _MAX_PATH_CHARS
+        return _PathOverCap.YES if too_long or self._levels > _MAX_DEPTH else value
+
+    def _settle(self, nodes: Iterable[ast.AST]) -> None:
+        """Read each path expression of *nodes*, given parts first: a long
+        chain of calls is then read a link at a time, each link once, not
+        from each of its links down to the depth cap."""
+        for node in nodes:
+            if isinstance(node, PATH_NODES):
+                self._static(node)
+
+    def _text(self, node: ast.AST) -> str | None:
         """:meth:`_sub` where Python takes a ``str`` only (an f-string
         value, a ``%`` or ``str.format`` operand, a ``Path`` part): ``None``
         for a bytes object, which is formatted as its ``repr`` or refused."""
-        text = self._sub(node, depth)
+        text = self._sub(node)
         return None if node in self._bytes else text
 
     def _same_kind(self, node: ast.AST, parts: Sequence[ast.AST]) -> bool:
@@ -238,8 +271,8 @@ class PathReader:
             self._bytes.add(node)
         return self._consts.get(node.id)
 
-    def _eval_static(self, node: ast.AST, depth: int) -> str | None:
-        """Compute the static path string for *node* at *depth*."""
+    def _eval_static(self, node: ast.AST) -> str | None:
+        """Compute the static path string for *node*."""
         if isinstance(node, ast.Constant):
             if isinstance(node.value, bytes):
                 self._bytes.add(node)
@@ -247,14 +280,14 @@ class PathReader:
         if isinstance(node, ast.Name):
             return self._name(node)
         if isinstance(node, ast.JoinedStr):
-            return self._fstring(node, depth)
+            return self._fstring(node)
         if isinstance(node, ast.BinOp):
-            return self._binop(node, depth)
+            return self._binop(node)
         if isinstance(node, ast.Call):
-            return self._call_path(node, depth)
+            return self._call_path(node)
         return None
 
-    def _fstring_part(self, part: ast.expr, depth: int) -> str | None:
+    def _fstring_part(self, part: ast.expr) -> str | None:
         """The text of one part of an f-string; ``None`` when not known."""
         if isinstance(part, ast.Constant):
             return literal_text(part.value)
@@ -263,15 +296,15 @@ class PathReader:
             and part.conversion in _PLAIN_CONVERSIONS
             and part.format_spec is None
         ):
-            return self._text(part.value, depth)
+            return self._text(part.value)
         return None
 
-    def _fstring(self, node: ast.JoinedStr, depth: int) -> str | None:
+    def _fstring(self, node: ast.JoinedStr) -> str | None:
         """An f-string as a path; after a part that is not known, only what
         follows its last one, from the first separator on."""
         text, restarted = "", False
         for part in node.values:
-            piece = self._fstring_part(part, depth)
+            piece = self._fstring_part(part)
             if piece is None:
                 text, restarted = "", True
             else:
@@ -280,19 +313,19 @@ class PathReader:
             return after_first_separator(text)
         return text or None
 
-    def _values(self, nodes: Sequence[ast.expr], depth: int) -> list[str | None]:
+    def _values(self, nodes: Sequence[ast.expr]) -> list[str | None]:
         """The paths of *nodes*, up to the first ``*iterable`` (what follows
         it has no known position)."""
         values: list[str | None] = []
         for node in nodes:
             if isinstance(node, ast.Starred):
                 break
-            values.append(self._text(node, depth))
+            values.append(self._text(node))
         return values
 
-    def _percent(self, node: ast.BinOp, depth: int) -> str | None:
+    def _percent(self, node: ast.BinOp) -> str | None:
         """``template % values`` as a path."""
-        template = self._text(node.left, depth)
+        template = self._text(node.left)
         if template is None:
             return None
         operand = node.right
@@ -303,24 +336,24 @@ class PathReader:
                     # ``**d`` or a computed key may replace any earlier key.
                     named.update(dict.fromkeys(named))
                 elif isinstance(key.value, str):
-                    named[key.value] = self._text(value, depth)
+                    named[key.value] = self._text(value)
             return percent_template(template, named)
         elts = operand.elts if isinstance(operand, ast.Tuple) else [operand]
-        return percent_template(template, self._values(elts, depth))
+        return percent_template(template, self._values(elts))
 
-    def _binop(self, node: ast.BinOp, depth: int) -> str | None:
+    def _binop(self, node: ast.BinOp) -> str | None:
         """``a + b``, ``a / b`` (``Path``) and ``a % b`` as a path."""
         if isinstance(node.op, ast.Mod):
-            return self._percent(node, depth)
+            return self._percent(node)
         if isinstance(node.op, ast.Div):
-            right = self._text(node.right, depth)
-            left = self._sub(node.left, depth)
+            right = self._text(node.right)
+            left = self._sub(node.left)
             refused = node.left in self._bytes
             return None if right is None or refused else join_path(left, right)
-        right = self._sub(node.right, depth)
+        right = self._sub(node.right)
         if right is None or not isinstance(node.op, ast.Add):
             return None
-        left = self._sub(node.left, depth)
+        left = self._sub(node.left)
         if not self._same_kind(node, (node.left, node.right)):
             return None
         if left is None:
@@ -349,52 +382,48 @@ class PathReader:
         dotted = ".".join([self._aliases.get(names[0], names[0]), *names[1:]])
         return dotted, dotted.rsplit(".", 1)[-1]
 
-    def _call_path(self, call: ast.Call, depth: int) -> str | None:
+    def _call_path(self, call: ast.Call) -> str | None:
         """What a call that builds or passes on a path gives, else ``None``."""
         dotted, last = self._callee(call.func)
         if dotted in _JOINS:
-            parts = [self._sub(arg, depth) for arg in call.args]
+            parts = [self._sub(arg) for arg in call.args]
             if not self._same_kind(call, call.args):
                 return None
             return join_paths(parts) if parts else None
         if last == "str" or last not in _PATH_FUNCTIONS or len(call.args) != 1:
-            return self._text_call_path(call, last, depth)
-        path = self._sub(call.args[0], depth)
+            return self._text_call_path(call, last)
+        path = self._sub(call.args[0])
         self._same_kind(call, call.args)
         return path
 
-    def _text_call_path(
-        self, call: ast.Call, last: str | None, depth: int
-    ) -> str | None:
+    def _text_call_path(self, call: ast.Call, last: str | None) -> str | None:
         """:meth:`_call_path` for a call that takes no bytes object."""
-        parts = [self._text(arg, depth) for arg in call.args]
+        parts = [self._text(arg) for arg in call.args]
         if last in _PATH_TYPES:
             refused = any(arg in self._bytes for arg in call.args)
             return join_paths(parts) if parts and not refused else None
         if last == "str" and len(parts) == 1:
             return parts[0]
         if isinstance(call.func, ast.Attribute):
-            return self._method_path(call, call.func, depth)
+            return self._method_path(call, call.func)
         return None
 
-    def _method_path(
-        self, call: ast.Call, func: ast.Attribute, depth: int
-    ) -> str | None:
+    def _method_path(self, call: ast.Call, func: ast.Attribute) -> str | None:
         """What a method call on a path, or ``str.format``, gives."""
-        receiver = self._text(func.value, depth)
+        receiver = self._text(func.value)
         if func.attr == "format" and receiver is not None:
             kwargs = {
-                kw.arg: self._text(kw.value, depth)
+                kw.arg: self._text(kw.value)
                 for kw in call.keywords
                 if kw.arg is not None
             }
-            return format_template(receiver, self._values(call.args, depth), kwargs)
+            return format_template(receiver, self._values(call.args), kwargs)
         if func.value in self._bytes or any(arg in self._bytes for arg in call.args):
             return None
         if func.attr in _SAME_PATH_METHODS:
             return receiver
         if func.attr == "joinpath":
-            return join_paths([receiver, *(self._text(a, depth) for a in call.args)])
+            return join_paths([receiver, *(self._text(a) for a in call.args)])
         return None
 
     def _is_path_call(self, call: ast.Call) -> bool:
