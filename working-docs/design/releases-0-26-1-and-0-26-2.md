@@ -20,16 +20,18 @@ there.
 
 ## 0.26.0: security
 
-- [ ] A password in a dependency's URL is written into the SBOM, with no
-  warning on `main` (0.25.2 gives one).
+- [x] A password in a dependency's URL is written into the SBOM, with no
+  warning. *Done 2026-12-28 (#962).*
 - [x] `loom env` runs a module of the current directory that has a standard
   name, such as `tempfile.py`. *Done 2026-12-26 (#955).*
 - [x] A URL field is read for credentials from its first word only. *Done
-  2026-12-28 (`credentials-in-lines`).*
+  2026-12-28 (#969).*
 - [x] An import failure's text is printed unmasked. *Done 2026-12-28
-  (`credentials-in-lines`).*
+  (#969).*
 - [x] A name like `https:u:secret@h` (no `//`) is shown unmasked. *Done
-  2026-12-28 (`credentials-in-lines`).*
+  2026-12-28 (#969).*
+- [x] A redirect of a Git server is held to the rules of the URL given, and one
+  to `ftp` is refused. *Done 2026-12-28 (#968, #970).*
 - [ ] An installed setuptools file finder still runs `git` in the clone:
   [remote-sources-lfs-and-datasets.md](known-bugs/remote-sources-lfs-and-datasets.md).
 - [x] The fastText layout walk has no cap on the dictionary's entry count, so

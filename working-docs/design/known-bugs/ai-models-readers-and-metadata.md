@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -26,6 +26,10 @@ index. Fixed entries are in
 
 ### P3: after 0.20.0
 
+- [ ] **A model name or a CRFsuite label that is shortened in the middle of a
+  URL's password is not masked (S, low).** The masker reads the shortened text,
+  which no longer looks like a URL with a credential. Mask before shortening.
+  *Found 2026-12-28, review of #969.*
 - [ ] **`AiModelUsage` has no producer (M).** `limitations`,
   `safety_risk_assessment`, `known_biases`, `intended_use` and
   `unintended_use` are assembled (`_ai_package.py`) but no reader or Hugging
