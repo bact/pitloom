@@ -349,7 +349,10 @@ def test_two_datasets_of_one_id_are_told_apart_by_the_fragment(
 ) -> None:
     """``registry-conflict``: a saving ``loom project`` leaves two datasets
     of one id; ``id import`` of the script's fragment gives each its own."""
-    assert "import' of the script's fragment" in MESSAGES["registry-conflict"].advice
+    assert (
+        "of a script: 'loom id import' of its fragment"
+        in MESSAGES["registry-conflict"].advice
+    )
     names = (_DATASET, "data/u.csv")
     Path(names[1]).write_bytes(b"c,d\n")
     entries: dict[tuple[str, str], tuple[str, str | None]] = {
