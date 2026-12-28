@@ -72,7 +72,7 @@ values pages.
   as the line says. They regenerate the lock file (or fix the declaration) and
   generate again. For an installed version, they install one the declaration
   allows where Pitloom runs (a build hook's is the build environment, so without
-  build isolation), or, for 'loom project' only, add a lock file. Do not run the
+  build isolation), or add a lock file (a build hook reads none). Do not run the
   lock tool, install a package or edit the project for them; ask first, and with
   nobody to ask, report it only.
 - **Lines**:
