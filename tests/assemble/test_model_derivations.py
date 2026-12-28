@@ -220,7 +220,7 @@ def test_a_statement_naming_several_relates_each() -> None:
             {"org/renamed": "quantized", "org/gone": "merge"},
             [
                 "FORMAT=unknown FILE=m: 2 Hub relation tag(s) name no base model "
-                "the model states, the first org/renamed; relation not recorded"
+                "the model states, the first org/renamed; not linked"
             ],
         ),
     ],

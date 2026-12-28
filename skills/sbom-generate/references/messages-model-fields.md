@@ -164,15 +164,16 @@ values pages.
   base model its card does not state: in most such repositories the base model
   was renamed on the Hub after the card named it. Said once per model.
 - **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Did not record the tag's relation: a tag adds no base model
-  of its own, and no stated base model is the one it names. The line counts such
+- **Pitloom did**: Linked no base model for the tag: a tag adds none of its own,
+  and no stated base model is the one it names. The Note of the model's
+  base_model_relation provenance can name its relation. The line counts such
   tags and names the first, credentials masked.
-- **Nothing to do**: Nothing to do: the base models the card states are linked;
-  a relation the tag alone gives is not recorded.
+- **Nothing to do**: Nothing to do: a base model the card states is linked, and
+  one that only a tag names is not.
 - **Lines**:
 
   ```text
-  INFO: FORMAT=<format> FILE=<file>: <number> Hub relation tag(s) name no base model the model states, the first <base>; relation not recorded [model-field-conflict/base-relation-tag]
+  INFO: FORMAT=<format> FILE=<file>: <number> Hub relation tag(s) name no base model the model states, the first <base>; not linked [model-field-conflict/base-relation-tag]
   ```
 
 ### `model-field-conflict/base-relation-tags`

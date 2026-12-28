@@ -182,8 +182,7 @@ MODEL_FIELD_CONFLICT_BASE_MODEL_PATH: Final = Message(
 BASE_RELATION_TAG_LINE: Final = Line(
     level="INFO",
     template="FORMAT=%(format)s FILE=%(file)s: %(number)s Hub relation tag(s) "
-    "name no base model the model states, the first %(base)s; relation not "
-    "recorded",
+    "name no base model the model states, the first %(base)s; not linked",
 )
 MODEL_FIELD_CONFLICT_BASE_RELATION_TAG: Final = Message(
     code="model-field-conflict/base-relation-tag",
@@ -193,13 +192,14 @@ MODEL_FIELD_CONFLICT_BASE_RELATION_TAG: Final = Message(
     "names a base model its card does not state: in most such repositories "
     "the base model was renamed on the Hub after the card named it. Said "
     "once per model.",
-    did="Did not record the tag's relation: a tag adds no base model of "
-    "its own, and no stated base model is the one it names. The "
-    "line counts such tags and names the first, credentials masked.",
+    did="Linked no base model for the tag: a tag adds none of its own, and "
+    "no stated base model is the one it names. The Note of the model's "
+    "base_model_relation provenance can name its relation. The line counts "
+    "such tags and names the first, credentials masked.",
     effect="none",
     actor="none",
-    advice="Nothing to do: the base models the card states are linked; a "
-    "relation the tag alone gives is not recorded.",
+    advice="Nothing to do: a base model the card states is linked, and one "
+    "that only a tag names is not.",
     subject_key="FILE",
     since="0.26.0",
 )
