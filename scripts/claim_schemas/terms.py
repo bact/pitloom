@@ -22,6 +22,7 @@ from typing import Final
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.definitions import DEFINITIONS
+from pitloom.core.claim.outcome_names import OUTCOME_UNAVAILABLE, OUTCOME_USED
 from pitloom.core.claim.technique_names import TECHNIQUE_TEMPLATE_COMPOSITION
 
 __all__ = [
@@ -47,6 +48,8 @@ UNWRITTEN: Final[Mapping[str, frozenset[str]]] = {
     "asserter": frozenset({cm.AI_AGENT}),
     "basis": frozenset({cm.LOWER_BOUND}),
     "change-kind": frozenset({cm.CHANGE_ESCAPED}),
+    "method-class": frozenset({cm.READ}),
+    "outcome": frozenset({OUTCOME_UNAVAILABLE, OUTCOME_USED}),
     "selection-rule": frozenset({cm.RULE_SYNTHESIZED_YIELDS}),
     "source-kind": frozenset({cm.KIND_LINKED_DOCUMENT, cm.KIND_SESSION}),
     "stand-in-technique": frozenset({cm.STAND_IN_CREATED, cm.STAND_IN_VERSION}),

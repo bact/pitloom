@@ -196,10 +196,10 @@ def test_a_term_pitloom_does_not_write_says_so_on_its_page() -> None:
         }
         assert words <= known, vocabulary
     text = (_DOCS / "metadata-provenance-terms.md").read_text(encoding="utf-8")
-    rows = [line for line in text.splitlines() if UNWRITTEN_MARK in line]
-    assert rows
-    for word in (row.split("`")[1] for row in rows):
-        assert word in marked or word in cm.KEY_ORDER, word
+    said = re.compile(r"\b(Not written by Pitloom|Never written|Not recorded)\b")
+    rows = {row.split("`")[1] for row in text.splitlines() if said.search(row)}
+    listed = set(re.findall(r"^\| `([a-z-]+)`", text, re.M))
+    assert rows - set(cm.KEY_ORDER) == marked & listed
 
 
 def test_no_code_uses_the_constant_of_an_unwritten_word() -> None:
