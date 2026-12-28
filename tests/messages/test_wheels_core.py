@@ -19,7 +19,6 @@ from __future__ import annotations
 import io
 import logging
 import pickle
-import warnings
 import zipfile
 from collections.abc import Callable
 from pathlib import Path
@@ -52,6 +51,7 @@ from pitloom.messages import wheels as w
 from pitloom.messages._templates import template_names
 from pitloom.messages._types import template_problem
 from tests._message_drift import SAMPLES
+from tests._raw_archive import write_raw_zip
 
 pytestmark = pytest.mark.platform  # ZIP archives, member names
 
@@ -86,18 +86,9 @@ _NEW = frozenset(
 
 
 def _zip(path: Path, *names: str, data: bytes = b"x") -> Path:
-    """A ZIP archive at *path* holding *names*, each dated 1980 (no clock).
-
-    ``ZipInfo`` turns a ``\\`` into ``/`` on Windows, so ``d/M`` and ``d\\M``
-    are one name there and ``zipfile`` warns of the duplicate: it is the
-    point of a test that writes both."""
-    with zipfile.ZipFile(path, "w") as zf, warnings.catch_warnings():
-        warnings.filterwarnings(
-            "ignore", message="Duplicate name", category=UserWarning
-        )
-        for name in names:
-            zf.writestr(zipfile.ZipInfo(name), data)
-    return path
+    """A ZIP archive at *path* holding *names* as given (``\\`` kept on
+    Windows too), each dated 1980 (no clock)."""
+    return write_raw_zip(path, dict.fromkeys(names, data))
 
 
 def _said(caplog: pytest.LogCaptureFixture) -> list[str]:
