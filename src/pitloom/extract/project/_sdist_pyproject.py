@@ -25,6 +25,7 @@ from pitloom.extract._extract_utils import field_declared
 from pitloom.extract.project._optional_dependencies import (
     add_optional_dependencies,
     extras_table,
+    static_extras,
 )
 from pitloom.extract.project._pyproject_fields import (
     PROJECT_DEPENDENCIES_ORIGIN,
@@ -104,18 +105,19 @@ def _base_dependencies(proj: dict[str, Any], where: str) -> list[str] | None:
 
 def _optional_dependencies_table(
     proj: dict[str, Any], where: str
-) -> dict[str, list[str]] | None:
-    """``[project.optional-dependencies]`` as extra -> requirement strings.
+) -> tuple[dict[str, list[str]] | None, bool]:
+    """``[project.optional-dependencies]`` as extra -> requirement strings,
+    and whether they are all the extras: none ignored, none ``dynamic``.
 
     A table that is not a table, an extra that is not a list, or an item
     that is not a string is ignored with one ``WARNING:``; the other
     entries stay. ``None`` when not declared or not a table."""
     table = proj.get("optional-dependencies")
     if table is None:
-        return None
+        return None, static_extras(proj.get("dynamic"))
     if not isinstance(table, dict):
         _warn_ignored(where, "project.optional-dependencies", table, "table")
-        return None
+        return None, False
     usable: dict[str, list[str]] = {}
     for extra, items in table.items():
         if isinstance(items, list) and all(isinstance(i, str) for i in items):
@@ -123,7 +125,7 @@ def _optional_dependencies_table(
             continue
         key = f"project.optional-dependencies.{extra}"
         _warn_ignored(where, key, items, "array-of-strings")
-    return usable
+    return usable, len(usable) == len(table) and static_extras(proj.get("dynamic"))
 
 
 def metadata_from_pyproject(
@@ -155,12 +157,13 @@ def metadata_from_pyproject(
         metadata.provenance["name"] = pyproject_name_entry(container)
     if dependencies is not None:
         metadata.record_dependencies_origin(PROJECT_DEPENDENCIES_ORIGIN)
-    optional = _optional_dependencies_table(proj, where)
+    optional, complete = _optional_dependencies_table(proj, where)
     add_optional_dependencies(
         metadata,
         optional,
         declared=optional is not None,  # a non-table is ignored: not credited
         own=extras_table("pyproject.toml"),
+        complete=complete,
     )
     if license_prov:
         metadata.provenance["license"] = license_prov

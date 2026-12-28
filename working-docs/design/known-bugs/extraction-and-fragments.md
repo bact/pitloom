@@ -325,6 +325,9 @@ the one list.
   absolute temp paths" for deterministic output. Run on the branch of #703,
   which changes none of this code.
   *Found 2026-12-09, building #703.*
+- [ ] **"names no package" is said for a `Name` that holds U+FFFD or a
+  control character (low).** `_left_out` (`extract/env_left_out.py`) gives it
+  the line of a blank name.
 
 ## Fixed
 
@@ -471,3 +474,6 @@ release ships.
   object of another fragment of the wrong type, which the bindings refuse to
   read back, fails the merge: `reference-type-invalid`.
   *Found 2026-12-24, review of #876.*
+- [ ] **A number as a Poetry `branch`, `tag`, `rev` or `subdirectory` is taken
+  silently (low).** It goes into the requirement's URL as it is.
+  *Found 2026-12-26, review of the dependency message lines.*

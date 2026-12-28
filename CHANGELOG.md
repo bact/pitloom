@@ -660,6 +660,11 @@ and this project adheres to
   its dependencies and files too ([#971])
 - `loom env` finds an active environment whose path has a `..` after a link, and
   no longer calls one it cannot look at empty ([#971])
+- An extra or base requirement on the project itself naming undeclared extras is
+  said in one line naming them; a skipped table of a Poetry list says so
+  ([#973])
+- `loom env` says plainly that pipdeptree is not installed or its output is not
+  UTF-8; a bad Poetry value's cause names the key, not Python text ([#973])
 - A fastText file of over 30,000,000 dictionary entries is not read
   (`[over-cap/reader-model-limit]`), whatever its header says ([#000])
 - A long chain of method calls, `os.path.join` of many parts or `%` with many
@@ -827,6 +832,7 @@ and this project adheres to
 [#969]: https://github.com/bact/pitloom/pull/969
 [#970]: https://github.com/bact/pitloom/pull/970
 [#971]: https://github.com/bact/pitloom/pull/971
+[#973]: https://github.com/bact/pitloom/pull/973
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

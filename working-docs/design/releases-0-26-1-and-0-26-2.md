@@ -37,16 +37,16 @@ there.
 - [x] The fastText layout walk has no cap on the dictionary's entry count, so
   a hostile file is slow:
   [ai-models-readers-and-metadata.md](known-bugs/ai-models-readers-and-metadata.md).
-  *Done 2026-12-28 (#000).*
+  *Done 2026-12-28 (#974).*
 - [x] A long method-call chain in a script makes the usage scan slow:
   [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
-  *Done 2026-12-28 (#000).*
+  *Done 2026-12-28 (#974).*
 - [x] `setup.py` and `setup.cfg` parsing may crash on a deep chain on
   Python 3.10:
   [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
-  *Done 2026-12-28 (#000), but for setuptools' own read of an `attr:` module.*
+  *Done 2026-12-28 (#974), but for setuptools' own read of an `attr:` module.*
 - [x] A small tar can link to one licence text many times, and each is matched
-  again (below, 0.26.2). *Done 2026-12-28 (#000).*
+  again (below, 0.26.2). *Done 2026-12-28 (#974).*
 
 ## 0.26.2: performance
 
@@ -62,17 +62,17 @@ there.
   [surfaces-hook-and-wheel.md](known-bugs/surfaces-hook-and-wheel.md).
 - [x] Identical licence files are each matched again: 32 copies of a 260 KB
   file take about 44 s. Match each text once by its digest.
-  *Done 2026-12-28 (#000), in 0.26.0.*
+  *Done 2026-12-28 (#974), in 0.26.0.*
 - [ ] `installed_files` parses a `RECORD` that holds a quote twice and asks the
   disk for each row: at most 1.4 s for 100,000 rows.
 - [x] The conflict record of a model file's licence and its card's grades every
   pair of licences: a card that lists 240 takes 1 to 4 s, one that lists 800
   about 45 s. Without a licence in the model file, 800 take 1 s.
-  *Done 2026-12-28 (#000), in 0.26.0: no pair of more than 100 is graded.*
+  *Done 2026-12-28 (#974), in 0.26.0: no pair of more than 100 is graded.*
 - [x] A project or a card with thousands of licences compared every pair of
   them, and a project searched its list once for each: 600 words of no licence
   took 259 s in a project, 84 s as broken expressions in a card.
-  *Done 2026-12-28 (#000), in 0.26.0: found by licence id
+  *Done 2026-12-28 (#974), in 0.26.0: found by licence id
   (`_license_many.py`).*
 - [ ] Each licence of a project's classifiers is read several times: about 5 ms
   each, and more past the 4,096 answers of LicenseID that are kept.

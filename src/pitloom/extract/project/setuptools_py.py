@@ -31,6 +31,7 @@ from pitloom.extract.project._setuptools_options import (
     SetupOptions,
     placeholder_option,
     stated_option,
+    unread_extras,
 )
 from pitloom.extract.python_parse import parse_source, python_limit
 from pitloom.messages import CodedValueError, Line, emit
@@ -296,9 +297,23 @@ def _option(key: str, raw: Any, file: Path, quiet: bool) -> SetupOption | None:
     return stated_option(value, origin, key, given=given)
 
 
+def _hides_extras(tree: ast.Module) -> bool:
+    """Whether *tree* may declare extras that cannot be read: its
+    ``setup()`` call has an ``extras_require`` other than ``None``, or a
+    ``**`` unpacking; or there is no such call to be found."""
+    node = next(iter_setup_calls(tree), None)
+    return node is None or any(
+        kw.arg is None
+        or (kw.arg == "extras_require" and _ast_literal(kw.value) is not None)
+        for kw in node.keywords
+    )
+
+
 def read_setup_py_options(project_dir: Path, *, quiet: bool = False) -> SetupOptions:
     """The setuptools options ``setup.py``'s ``setup()`` call states as
     literals (see :func:`_extract_setup_kwargs`), ``name`` not required.
+    Extras it may declare but that cannot be read are marked
+    (:func:`~pitloom.extract.project._setuptools_options.unread_extras`).
 
     ``quiet`` suppresses this read's own ``WARNING:`` lines (default
     ``False``) -- for a caller re-reading the same file a second time; see
@@ -338,7 +353,10 @@ def read_setup_py_options(project_dir: Path, *, quiet: bool = False) -> SetupOpt
         for key in _OPTIONS
         if key in kwargs
     }
-    return {key: option for key, option in options.items() if option is not None}
+    read = {key: option for key, option in options.items() if option is not None}
+    if "extras_require" not in read and _hides_extras(tree):
+        read.update(unread_extras())
+    return read
 
 
 def read_setup_py(

@@ -99,6 +99,16 @@ def defer_to_poetry_lists(
     return True
 
 
+def poetry_lists_read(metadata: ProjectMetadata, data: dict[str, Any]) -> bool:
+    """Whether *metadata*, read from ``[project]`` and what fills it, leaves
+    its base list for ``[tool.poetry]`` to fill: the list is empty, and
+    ``[project]`` does not state it so where Poetry reads ``[project]``'s
+    lists (:func:`project_lists_used`)."""
+    if metadata.dependencies:
+        return False
+    return not (project_lists_used(data) and "dependencies" in metadata.provenance)
+
+
 def drop_ignored_extras(
     poetry: dict[str, Any],
     data: dict[str, Any],
