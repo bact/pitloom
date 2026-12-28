@@ -447,3 +447,14 @@ release ships.
   `Author-email: "X https:/<TAB>/bob:pw@h.example/x" <a@b.example>`: the tab is
   a space by the time the name is checked, so the password is in the SBOM,
   unsaid. *Found 2026-12-26, second review of the requirement credentials.*
+- [ ] **The message pages say the advice heading twice (S).** `**Nothing to
+  do**: Nothing to do: ...`, about 45 times; a plain strip reads badly where a
+  sentence goes on from the words. *Found 2026-12-28, message review.*
+- [ ] **`SOURCE='Hugging Face model card'` does not name the model (S).** The
+  dataset lines of a Hub card; siblings name the repository. *Found 2026-12-28,
+  message review.*
+- [ ] **An unreadable Core ML package is `model-unreadable` (S).** With no
+  permission to read it; another format's file is `file-unreadable`. *Found
+  2026-12-28, message review.*
+- [ ] **`dataset-conflict` does not show the two values (S).** It names the field
+  and that the first is kept. *Found 2026-12-28, message review.*

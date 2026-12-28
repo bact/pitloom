@@ -52,6 +52,7 @@ from pitloom.messages._text_malformed_warning import (
     warn_record_partial,
     warn_registry_file_name,
     warn_registry_name_skipped,
+    warn_run_surrogates,
     warn_same_spelling,
 )
 from pitloom.messages._text_unsafe import (
@@ -98,6 +99,7 @@ __all__ = [
     "warn_record_partial",
     "warn_registry_file_name",
     "warn_registry_name_skipped",
+    "warn_run_surrogates",
     "warn_same_spelling",
     "warn_text_unsafe",
 ]

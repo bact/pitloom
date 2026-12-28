@@ -50,52 +50,52 @@ __all__ = [
 ]
 
 
-def warn_report_not_json(log: logging.Logger, file: str, failure: Exception) -> None:
-    """The ``WARNING:`` for the run *file* whose output is no JSON
+def warn_report_not_json(log: logging.Logger, run: str, failure: Exception) -> None:
+    """The ``WARNING:`` for the *run* whose output is no JSON
     (*failure*: what the parser raised)."""
     emit(
         log,
         PROVENANCE_REPORT_MALFORMED,
         logging.WARNING,
         line=REPORT_NOT_JSON_LINE,
-        file=file,
+        run=run,
         failure=failure,
     )
 
 
-def warn_report_not_object(log: logging.Logger, file: str) -> None:
-    """The ``WARNING:`` for the run *file* whose output is no JSON object."""
+def warn_report_not_object(log: logging.Logger, run: str) -> None:
+    """The ``WARNING:`` for the *run* whose output is no JSON object."""
     emit(
         log,
         PROVENANCE_REPORT_MALFORMED,
         logging.WARNING,
         line=REPORT_NOT_OBJECT_LINE,
-        file=file,
+        run=run,
     )
 
 
-def warn_report_too_deep(log: logging.Logger, file: str, levels: int) -> None:
-    """The ``WARNING:`` for the run *file* whose output nests deeper than
+def warn_report_too_deep(log: logging.Logger, run: str, levels: int) -> None:
+    """The ``WARNING:`` for the *run* whose output nests deeper than
     *levels* levels."""
     emit(
         log,
         PROVENANCE_REPORT_MALFORMED,
         logging.WARNING,
         line=REPORT_TOO_DEEP_LINE,
-        file=file,
+        run=run,
         number=levels,
     )
 
 
-def warn_not_a_report(log: logging.Logger, file: str, report_key: str) -> None:
-    """The ``WARNING:`` for the run *file* whose output lacks *report_key*
+def warn_not_a_report(log: logging.Logger, run: str, report_key: str) -> None:
+    """The ``WARNING:`` for the *run* whose output lacks *report_key*
     (a path of known keys), or holds another type there."""
     emit(
         log,
         PROVENANCE_REPORT_MALFORMED,
         logging.WARNING,
         line=NOT_A_REPORT_LINE,
-        file=file,
+        run=run,
         report_key=report_key,
     )
 
