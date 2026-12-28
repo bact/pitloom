@@ -185,7 +185,7 @@ streamed the weights of a model too large to load whole, or it loaded
 other weights):
 `WARNING: FILE=<file>: cannot tell that provenancekit loaded this file of its directory, not other weights beside it: <why> (provenancekit <subcommand>); that run's findings not recorded [base-model-ambiguous]`.
 A record over Pitloom's 64 MiB cap is not read, said first:
-`WARNING: FILE=<file>: larger than the 67108864-byte provenance-kit-record cap; not read [over-cap]`.
+`WARNING: RUN=<run>: larger than the 67108864-byte provenance-kit-record cap; not read [over-cap]`.
 A known limitation: on Windows, for a model directory on another drive
 than Pitloom's temporary directory, the kit writes no such record (the
 name it gives the record keeps the directory's drive letter, as in
@@ -290,7 +290,7 @@ Pitloom's 8 MiB cap is said once:
   (on Windows, its job) is killed, and its report is read (a helper that
   still holds its output open is waited for 5 seconds at most; one that
   left the group or the job may still be running, and is said:
-  `WARNING: FILE=<file>: a process it started still held its output <duration> after it exited, and may still be running [provenance-scan-unsafe]`).
+  `WARNING: RUN=<run>: a process it started still held its output <duration> after it exited, and may still be running [provenance-scan-unsafe]`).
   A kill the system refuses is waited for
   5 seconds, then said, and the run goes on.
 - **A private place.** Each run gets a new temporary directory, readable by
@@ -325,21 +325,21 @@ A kit that ran and gave no report is said once per run, and the model is
 still listed with everything else it states; the exit status does not
 change:
 
-- `WARNING: FILE=<file>: stopped after <duration>, the time allowed; no report read [provenance-scan-unusable]`
-- `WARNING: FILE=<file>: exited <exit-code>; no report read [provenance-scan-unusable]`
-- `WARNING: FILE=<file>: wrote no report; nothing read [provenance-scan-unusable]`
-- `WARNING: FILE=<file>: failed while it ran: <failure>; no report read [provenance-scan-unusable]`
-- `WARNING: FILE=<file>: could not be stopped: <failure>; no report read [provenance-scan-unusable]`
+- `WARNING: RUN=<run>: stopped after <duration>, the time allowed; no report read [provenance-scan-unusable]`
+- `WARNING: RUN=<run>: exited <exit-code>; no report read [provenance-scan-unusable]`
+- `WARNING: RUN=<run>: wrote no report; nothing read [provenance-scan-unusable]`
+- `WARNING: RUN=<run>: failed while it ran: <failure>; no report read [provenance-scan-unusable]`
+- `WARNING: RUN=<run>: could not be stopped: <failure>; no report read [provenance-scan-unusable]`
 - a report saying the kit computed no weight signals for the model
   (`has_weight_signals` false: no weights loaded, their extraction failed,
   or a quantisation it skips, such as FP8), whose matches then rest on no
   weights; a `compare` is then not run:
-  `WARNING: FILE=<file>: its report says it computed no weight signals for the model; no match read [provenance-scan-unusable]`
+  `WARNING: RUN=<run>: its report says it computed no weight signals for the model; no match read [provenance-scan-unusable]`
 - output that is no report, one of:
-  `WARNING: FILE=<file>: output could not be parsed as JSON; <failure>; nothing read [provenance-report-malformed]`,
-  `WARNING: FILE=<file>: output nests objects and lists deeper than <number> levels; nothing read [provenance-report-malformed]`,
-  `WARNING: FILE=<file>: output holds no JSON object at its top level; nothing read [provenance-report-malformed]`,
-  `WARNING: FILE=<file>: output is not a provenancekit compare or scan report; <key> is missing or of the wrong type; nothing read [provenance-report-malformed]`.
+  `WARNING: RUN=<run>: output could not be parsed as JSON; <failure>; nothing read [provenance-report-malformed]`,
+  `WARNING: RUN=<run>: output nests objects and lists deeper than <number> levels; nothing read [provenance-report-malformed]`,
+  `WARNING: RUN=<run>: output holds no JSON object at its top level; nothing read [provenance-report-malformed]`,
+  `WARNING: RUN=<run>: output is not a provenancekit compare or scan report; <key> is missing or of the wrong type; nothing read [provenance-report-malformed]`.
 
 Each of these is recorded: the model's source outcome is `failed` (below),
 or `inconclusive`, reason `no-weight-signals`, for a report of no weight

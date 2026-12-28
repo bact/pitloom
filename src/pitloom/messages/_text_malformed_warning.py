@@ -39,6 +39,7 @@ from pitloom.messages._text_malformed import (
     REGISTRY_FILE_NAME_LINE,
     REGISTRY_NAME_LINE,
     REGISTRY_NAME_SKIPPED_LINE,
+    RUN_LINE,
     SAME_SPELLING_LINE,
     TEXT_MALFORMED,
     TEXT_MALFORMED_NO_HEADERS,
@@ -79,6 +80,13 @@ def warn_lone_surrogates(
             file=file,
             format=model_format,
         )
+
+
+def warn_run_surrogates(log: logging.Logger, *, run: str) -> None:
+    """The one ``WARNING:`` on *log* that the report of the Model Provenance
+    Kit's *run* (raw: the line escapes it) held lone surrogates, now written
+    as text, ``[text-malformed]``; said once per run."""
+    emit(log, TEXT_MALFORMED, logging.WARNING, line=RUN_LINE, run=run)
 
 
 def warn_element_surrogates(log: logging.Logger, *, spdx_id: str) -> None:

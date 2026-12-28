@@ -20,7 +20,8 @@ values pages.
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`installed-metadata-ambiguous`](#installed-metadata-ambiguous) | WARNING | More than one .dist-info or .egg-info directory in the project directory names the project (an old install left beside a new one). | 0.25.0 |
-| [`installed-metadata-unusable`](#installed-metadata-unusable) | WARNING | A .dist-info or .egg-info directory in the project directory, read to complete the declared metadata, is not this project's: it has no METADATA (or PKG-INFO), or its metadata names no project, names another one (a renamed project, a stale install), or is damaged, so its name cannot be read (not UTF-8, no headers). One whose file cannot be opened says file-unreadable, for the project metadata. | 0.25.0 |
+| [`installed-metadata-ambiguous/package`](#installed-metadata-ambiguouspackage) | WARNING | A package is installed more than once in the environment 'loom env' describes: in two directories of its search path (a user's and the system's), or twice in one (an old .dist-info an interrupted upgrade left). pipdeptree lists one of them, silently. | 0.26.0 |
+| [`installed-metadata-unusable`](#installed-metadata-unusable) | WARNING | A .dist-info or .egg-info directory in the project directory, read to complete the declared metadata, is not this project's: it has no METADATA (or PKG-INFO), or its metadata names no project, names another one (a renamed project, a stale install), or is damaged, so its name cannot be read (not UTF-8, no headers). One whose file cannot be opened says file-unreadable, for the project metadata. Or the .dist-info or .egg-info found by its name for a dependency installed where Pitloom runs names another package (the last line). | 0.25.0 |
 | [`installed-metadata-unusable/package`](#installed-metadata-unusablepackage) | WARNING | The metadata file of a package installed in the environment 'loom env' describes (METADATA of its .dist-info, PKG-INFO of its .egg-info) could not be opened, is not there, or has headers that are not UTF-8 or name no package; pipdeptree omits it silently. One with headers over Pitloom's cap is named too, its cause not always known. Or the file of a dependency installed where Pitloom runs could not be opened, is not there or is empty, or its RECORD could not be opened. | 0.26.0 |
 | [`metadata-conflict`](#metadata-conflict) | WARNING | Two sources of the project's metadata give one field two real values: setup.py and setup.cfg (a setup() keyword overrides the setup.cfg option, as setuptools does), the declared metadata and an installed .dist-info or .egg-info (a stale install), an sdist's PKG-INFO and its pyproject.toml (the ARCHIVE= line), or one source's licence field and its License :: classifiers (the FILE= line; PACKAGE= for a dependency's metadata). The DIR= line with 'names project' is an embed with a project directory (embed-wheel --project-dir) whose project is not the wheel's, by PEP 503 name; it prints since 0.25.0. | 0.25.0 |
 | [`metadata-invalid`](#metadata-invalid) | ERROR, WARNING | A project metadata value is not what its format allows: a [project] that pyproject-metadata refuses (its words), a [project] or [tool.poetry] that is no table, a name that is no string, a version with a number too long to parse, a [project] with no name, a value of the wrong type, a setup() keyword Pitloom cannot read statically, a tool.setuptools.dynamic entry that is no {file = ...} table, or a requirements file a setting lists that is not there. | 0.25.0 |
@@ -46,6 +47,28 @@ values pages.
   WARNING: DIR=<dir>: several installed-metadata candidates (<files>); used <entry> [installed-metadata-ambiguous]
   ```
 
+### `installed-metadata-ambiguous/package`
+
+- **Level**: WARNING.
+- **Means**: A package is installed more than once in the environment 'loom env'
+  describes: in two directories of its search path (a user's and the system's),
+  or twice in one (an old .dist-info an interrupted upgrade left). pipdeptree
+  lists one of them, silently.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Described the copy pipdeptree lists, the first Python finds,
+  and left each other one, named by the line, out of the SBOM. The .egg-info of
+  a source tree (its name has no version), as an editable install leaves beside
+  its .dist-info, is not said.
+- **Tell the user**: which package is installed more than once, which copy the
+  SBOM describes and which it leaves out, as the line says. They uninstall the
+  one they do not mean and run again. Do not uninstall or delete it for them;
+  ask first, and with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: FILE=<file>: metadata of another installed copy of <package>; <entry> in <dir> is described, this copy is left out [installed-metadata-ambiguous/package]
+  ```
+
 ### `installed-metadata-unusable`
 
 - **Level**: WARNING.
@@ -54,13 +77,16 @@ values pages.
   (or PKG-INFO), or its metadata names no project, names another one (a renamed
   project, a stale install), or is damaged, so its name cannot be read (not
   UTF-8, no headers). One whose file cannot be opened says file-unreadable, for
-  the project metadata.
+  the project metadata. Or the .dist-info or .egg-info found by its name for a
+  dependency installed where Pitloom runs names another package (the last line).
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Ignored that directory: the SBOM takes nothing from it.
+- **Pitloom did**: Ignored that directory: the SBOM takes nothing from it. A
+  dependency has the version and the details of the next copy installed under
+  its own name, else none from an installed copy.
 - **Tell the user**: which directory was ignored and why, as the line says. A
-  stale one is removed, or the project reinstalled (pip install -e .), and the
-  SBOM generated again. Do not delete or install anything for them; ask first,
-  and with nobody to ask, report it only.
+  stale one is removed, or the project (pip install -e .) or the dependency
+  reinstalled, and the SBOM generated again. Do not delete or install anything
+  for them; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
@@ -68,9 +94,10 @@ values pages.
   WARNING: DIR=<dir>: <entry> declares name <name>, not the project's; ignored [installed-metadata-unusable]
   WARNING: DIR=<dir>: <entry> declares no name; ignored [installed-metadata-unusable]
   WARNING: DIR=<dir>: <entry> is damaged, its name cannot be read; ignored [installed-metadata-unusable]
+  WARNING: DIR=<dir>: the installed metadata of <package> declares name <name>, not the dependency's; ignored [installed-metadata-unusable]
   ```
 
-- **Since**: 0.25.0; line 4: 0.26.0
+- **Since**: 0.25.0; lines 4-5: 0.26.0
 
 ### `installed-metadata-unusable/package`
 

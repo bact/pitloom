@@ -228,7 +228,7 @@ def test_output_that_is_no_report_is_one_warning(
     assert read_report(raw, _SHOWN) is None
     ((level, code, line),) = _said(caplog)
     assert (level, code) == ("WARNING", _MALFORMED)
-    assert line.startswith(f"FILE={_SHOWN}: ") and said in line
+    assert line.startswith(f"RUN={_SHOWN}: ") and said in line
 
 
 @pytest.mark.parametrize(
@@ -313,6 +313,9 @@ def test_a_lone_surrogate_is_written_as_text_numbers_kept(
     (candidate,) = report.candidates
     assert (candidate.family_id, candidate.verification) == ("\\ud800", "\\udc00x")
     assert candidate.scores["mfi_score"] == "0.9181"
+    assert [r.getMessage() for r in caplog.records] == [
+        f"RUN={_SHOWN}: lone surrogates written as \\uXXXX"
+    ]
     assert [code for _, code, _ in _said(caplog)] == ["text-malformed"]
     caplog.clear()
     assert _read({"model_info": {"model_path": "\ud800"}, "matches": "x"}) is None

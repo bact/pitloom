@@ -55,7 +55,7 @@ from pitloom.messages.provenance_match import (
     warn_report_not_object,
     warn_report_too_deep,
 )
-from pitloom.messages.text import warn_lone_surrogates
+from pitloom.messages.text import warn_run_surrogates
 
 __all__ = [
     "PROVENANCE_REPORT_CAP",
@@ -71,7 +71,7 @@ log = logging.getLogger(__name__)
 PROVENANCE_REPORT_MAX_BYTES: Final = 16 * 1024 * 1024
 #: :data:`PROVENANCE_REPORT_MAX_BYTES` as an ``over-cap`` line names it.
 PROVENANCE_REPORT_CAP: Final = Cap(
-    PROVENANCE_REPORT_MAX_BYTES, "byte", "provenance-report"
+    PROVENANCE_REPORT_MAX_BYTES, "byte", "provenance-report", "RUN"
 )
 
 #: The most characters of a score kept: a number the kit writes is a few
@@ -196,5 +196,5 @@ def read_report(raw: bytes, shown: str, *, base: str | None = None) -> KitReport
         warn_report_not_json(log, shown, exc)
         return None
     if lone:  # said of a report read, never before a refusal
-        warn_lone_surrogates(log, file=shown)
+        warn_run_surrogates(log, run=shown)
     return report

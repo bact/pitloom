@@ -219,8 +219,9 @@ _GENERAL: Final[Mapping[str, Field]] = MappingProxyType(
             plain_text,
             "<key>",
             "the key naming the input: `FILE`, `DIR`, `FIELD` (a metadata field "
-            "or table), `DATASET`, `MARKER`, `REQUIREMENT`, `WHEEL` or `SDIST` "
-            "(the file name a wheel's or an sdist's metadata gives)",
+            "or table), `DATASET`, `MARKER`, `REQUIREMENT`, `RUN` (a run of the "
+            "Model Provenance Kit), `WHEEL` or `SDIST` (the file name a wheel's "
+            "or an sdist's metadata gives)",
         ),
         "limit": Field(
             r"0|[1-9][0-9]*", number_text, "<limit>", "the cap, in its unit"

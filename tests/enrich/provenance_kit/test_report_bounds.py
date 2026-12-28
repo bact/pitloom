@@ -33,7 +33,7 @@ from pitloom.logging_config import CODE_ATTR
 _MALFORMED = "provenance-report-malformed"
 _SHOWN = "provenancekit scan m"
 _TOO_DEEP = (
-    f"FILE={_SHOWN}: output nests objects and lists deeper than "
+    f"RUN={_SHOWN}: output nests objects and lists deeper than "
     f"{REPORT_DEPTH_MAX} levels; nothing read"
 )
 
@@ -200,7 +200,7 @@ def test_a_scan_keeps_its_first_matches_only(
     ((level, code, line),) = _said(caplog)
     assert (level, code) == ("WARNING", "over-cap")
     assert line == (
-        f"FILE={_SHOWN}: larger than the {SCAN_MATCHES_MAX}-entry "
+        f"RUN={_SHOWN}: larger than the {SCAN_MATCHES_MAX}-entry "
         f"provenance-report cap; the first {SCAN_MATCHES_MAX} of matches kept"
     )
 

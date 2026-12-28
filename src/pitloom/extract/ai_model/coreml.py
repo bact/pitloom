@@ -226,14 +226,7 @@ def _parameter_count(
         )
         return None
     if program.ambiguous:
-        emit(
-            log,
-            PARAMETER_COUNT_INVALID,
-            logging.WARNING,
-            line=BLOB_COUNTS_LINE,
-            format=source.model_format,
-            file=source.where,
-        )
+        emit(log, PARAMETER_COUNT_INVALID, logging.WARNING, line=BLOB_COUNTS_LINE)
         _not_counted(
             provenance,
             source,

@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -376,6 +376,8 @@ and this project adheres to
   does the sdist hint of `loom generate` on a PyPI URL ([#967])
 - An empty Git repository, one whose default branch does not exist and a URL
   that is not valid each say so ([#967])
+- A GGUF file's own key `x.length` beside its array `x` is an `INFO:`, no longer
+  a `WARNING:`: nothing is lost ([#000])
 
 ### Fixed
 
@@ -677,6 +679,16 @@ and this project adheres to
   `[over-cap]` `WARNING:` and a source outcome say so ([#974])
 - Thousands of licences in a model card or a project's metadata no longer
   make Pitloom slow ([#974])
+- `loom env` stops with `[environment-unreadable]` when the active environment's
+  folder cannot be used, and names each second installed copy ([#975])
+- An installed version outside a declared range is said,
+  `[dependency-pin-conflict]`; where an exact pin meets it, the pin is kept
+  ([#975])
+- A range whose marker is false here is not compared with the lock ([#975])
+- An installed `.dist-info` that names another package than its folder gives a
+  dependency nothing, with a `WARNING:` ([#975])
+- An entry of an extra stays optional when its own extra marker cannot be read;
+  one line names all the extras that list such an entry ([#975])
 - An unknown negative setting (`no-ofline`) gets no hint at its opposite
   (`offline`) (`[config-unknown-key]`); a fragment that is JSON of another shape
   (a number, a list of them) is said so (`[fragment-invalid]`) ([#000])
@@ -837,6 +849,7 @@ and this project adheres to
 [#971]: https://github.com/bact/pitloom/pull/971
 [#973]: https://github.com/bact/pitloom/pull/973
 [#974]: https://github.com/bact/pitloom/pull/974
+[#975]: https://github.com/bact/pitloom/pull/975
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
