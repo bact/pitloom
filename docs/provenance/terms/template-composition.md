@@ -15,4 +15,6 @@ A word of `technique`: the exact procedure that got a value.
 
 Text built from values by a fixed template.
 
+*Not written by Pitloom.*
+
 Method: [`synthesized`](synthesized.md).

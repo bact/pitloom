@@ -19,12 +19,11 @@ from typing import Any
 from pitloom.core import claim as cm
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.json_encoding import failed_as_utf8
-from pitloom.extract._json_io import said_json_failure
 from pitloom.extract._model_sidecars import CONFIG_USE
 from pitloom.extract.remote._hub_files import HUB_JSON_CAP, FileKind, HubFiles
 from pitloom.messages import emit
 from pitloom.messages.files import warn_file_unreadable
-from pitloom.messages.text import JSON_MALFORMED
+from pitloom.messages.text import JSON_MALFORMED, json_failure
 
 log = logging.getLogger(__name__)
 
@@ -61,7 +60,7 @@ def load_hub_config(
                 log,
                 JSON_MALFORMED,
                 logging.WARNING,
-                failure=said_json_failure(exc),
+                **json_failure(exc, "WARNING"),
                 **said,
             )
     else:

@@ -37,8 +37,9 @@ SBOM_NAME_INVALID: Final = Message(
     summary="An SBOM base name (sbom-basename in a configuration file, "
     "--sbom-basename, a library caller's sbom_basename) has white space "
     "around it or ends in .spdx3.json (any case), which every writer adds "
-    "itself. Said once per value and process.",
-    did="Used the base name the line names (white space and one trailing "
+    "itself. Said once per value and process, and only by a run that names "
+    "a file with it: not with -o, nor by a command that writes another name.",
+    did="Used the base name the line names (white space and every trailing "
     ".spdx3.json taken off): the SBOM file is named <value>.spdx3.json.",
     effect="none",
     actor="none",

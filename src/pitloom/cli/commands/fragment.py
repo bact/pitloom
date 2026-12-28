@@ -55,7 +55,7 @@ from pitloom.messages.targets import (
     say_input_not_found,
     warn_fragment_not_found,
 )
-from pitloom.messages.text import JSON_MALFORMED
+from pitloom.messages.text import JSON_MALFORMED, json_failure
 
 log = logging.getLogger(__name__)
 
@@ -80,7 +80,9 @@ def _is_json_or_say(path: Path) -> bool:
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         report_error_line(
-            CodedValueError(JSON_MALFORMED, file=path, use=SBOM_USE, failure=exc)
+            CodedValueError(
+                JSON_MALFORMED, file=path, use=SBOM_USE, **json_failure(exc)
+            )
         )
         return False
     if not isinstance(data, dict):
