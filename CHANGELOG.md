@@ -369,13 +369,13 @@ and this project adheres to
 - A `loom enrich` fragment declares the licences the card adds ([#958])
 - A followed redirect from https to http is a `WARNING:`
   (`url-moved/downgrade`), once per fetch: Git, a Croissant URL, a dependency's
-  PyPI record, the Hub API; the last three said nothing ([#000])
+  PyPI record, the Hub API; the last three said nothing ([#967])
 - `release-unpinned` lines name a release that came first but has no usable
-  file ([#000])
+  file ([#967])
 - `release-file-not-found` names another command only when it reads a file; so
-  does the sdist hint of `loom generate` on a PyPI URL ([#000])
+  does the sdist hint of `loom generate` on a PyPI URL ([#967])
 - An empty Git repository, one whose default branch does not exist and a URL
-  that is not valid each say so ([#000])
+  that is not valid each say so ([#967])
 
 ### Fixed
 
@@ -621,21 +621,21 @@ and this project adheres to
 - `loom generate -v` on a model prints what `loom model -v` prints; an
   `sbom-basename` `WARNING:` is said once ([#965])
 - A local model card's `datasets` given as one name is read, as on the Hub, and
-  a value in it that is not text has its `dataset-field-invalid` line ([#000])
+  a value in it that is not text has its `dataset-field-invalid` line ([#967])
 - A `none`, `unknown` or `n/a` in a model card's `datasets` is no dataset
-  ([#000])
+  ([#967])
 - A `download_url` or `croissant_url` of a library `DatasetMetadata` that is no
-  URL is left out of the SBOM, with a line ([#000])
+  URL is left out of the SBOM, with a line ([#967])
 - A fault in a local model card, or a model's link out of its folder, is said for
-  each file, also where two projects' files have one relative path ([#000])
-- `registry-file-missing` is not said for a run that adds no id ([#000])
+  each file, also where two projects' files have one relative path ([#967])
+- `registry-file-missing` is not said for a run that adds no id ([#967])
 - The advice for lines about an ID registry names the command that records a
-  dataset package, or tells two entries of one id apart ([#000])
+  dataset package, or tells two entries of one id apart ([#967])
 - A cgit summary page (`<repo>.git/?h=<branch>`) is read at that branch, not at
-  the default one ([#000])
+  the default one ([#967])
 - A Git redirect to an invalid port is said to be not followed, never first
-  followed ([#000])
-- `url-moved/hf-endpoint` is not said with `HF_HUB_OFFLINE=1` ([#000])
+  followed ([#967])
+- `url-moved/hf-endpoint` is not said with `HF_HUB_OFFLINE=1` ([#967])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -786,7 +786,7 @@ and this project adheres to
 [#963]: https://github.com/bact/pitloom/pull/963
 [#964]: https://github.com/bact/pitloom/pull/964
 [#965]: https://github.com/bact/pitloom/pull/965
-[#000]: https://github.com/bact/pitloom/pull/000
+[#967]: https://github.com/bact/pitloom/pull/967
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
