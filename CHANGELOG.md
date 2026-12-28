@@ -566,6 +566,14 @@ and this project adheres to
 - A model card that is not valid YAML leaves a source outcome; so does a Hugging
   Face model's config file that is not JSON, now with a `WARNING:` ([#957])
 - With `--enrich`, a model file's `unknown` licence gives way to the card's ([#958])
+- A `requirements.txt` with `--hash` options (`pip-compile --generate-hashes`)
+  gives its pins; the hashes are not recorded ([#960])
+- A package `uv.lock` pins at several versions for the project or its extras is a
+  `[lock-entry-conflict]` with a conflict record ([#960])
+- Extras of the wrong type in `uv.lock` or `poetry.lock`, and a `sha256` hash that
+  is not one, are said, `[lock-entry-malformed]` ([#960])
+- Each line about `poetry.lock` or a package of `pdm.lock` is said once; a URL in
+  `requirements.txt` is `[lock-entry-unsupported]` ([#960])
 - `embed-wheel` and `wheel --embed` refuse a wheel with no `RECORD`, which got
   one listing only the SBOM: exit 1, wheel unchanged ([#000])
 - A second embed in a wheel with no name or no PEP 440 version replaces the first
@@ -718,6 +726,7 @@ and this project adheres to
 [#956]: https://github.com/bact/pitloom/pull/956
 [#957]: https://github.com/bact/pitloom/pull/957
 [#958]: https://github.com/bact/pitloom/pull/958
+[#960]: https://github.com/bact/pitloom/pull/960
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

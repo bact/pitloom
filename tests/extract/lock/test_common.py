@@ -298,7 +298,7 @@ def test_shape_validated_package_missing_name_returns_none_and_warns(
     assert result is None
     [(code, text)] = coded(caplog)
     assert code == "lock-entry-malformed"
-    assert has_parts(text, "FILE=poetry.lock", "package", "name None")
+    assert has_parts(text, "FILE=poetry.lock", "an entry of package has no name")
 
 
 @pytest.mark.parametrize(
@@ -331,21 +331,15 @@ def test_shape_validated_package_missing_version_returns_none_and_warns(
 
 
 def test_default_group_included_defaults_when_groups_absent() -> None:
-    assert default_group_included(
-        {"name": "requests"}, "poetry.lock", "main", "requests"
-    )
+    assert default_group_included({"name": "requests"}, "poetry.lock", "main")
 
 
 def test_default_group_included_true_when_present_in_list() -> None:
-    assert default_group_included(
-        {"groups": ["main", "dev"]}, "poetry.lock", "main", "requests"
-    )
+    assert default_group_included({"groups": ["main", "dev"]}, "poetry.lock", "main")
 
 
 def test_default_group_included_false_when_absent_from_list() -> None:
-    assert not default_group_included(
-        {"groups": ["dev"]}, "poetry.lock", "main", "requests"
-    )
+    assert not default_group_included({"groups": ["dev"]}, "poetry.lock", "main")
 
 
 def test_default_group_included_not_a_list_returns_none_and_warns(
@@ -353,7 +347,7 @@ def test_default_group_included_not_a_list_returns_none_and_warns(
 ) -> None:
     with caplog.at_level(logging.WARNING):
         result = default_group_included(
-            {"groups": "main"}, "poetry.lock", "main", "requests"
+            {"name": "requests", "groups": "main"}, "poetry.lock", "main"
         )
 
     assert result is None
@@ -433,7 +427,7 @@ def test_warn_non_registry_source_logs_expected_message(
 
     [(code, text)] = coded(caplog)
     assert code == "lock-entry-unsupported"
-    assert has_parts(text, "FILE=uv.lock", "PACKAGE=requests", "git source")
+    assert has_parts(text, "FILE=uv.lock", "PACKAGE=requests", "source is 'git'")
 
 
 def test_warn_top_level_key_wrong_type_logs_expected_message(
@@ -479,4 +473,4 @@ def test_warn_missing_name_logs_expected_message(
 
     [(code, text)] = coded(caplog)
     assert code == "lock-entry-malformed"
-    assert has_parts(text, "FILE=poetry.lock", "name None")
+    assert has_parts(text, "FILE=poetry.lock", "an entry of package has no name")
