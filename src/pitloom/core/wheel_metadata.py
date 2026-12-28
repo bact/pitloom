@@ -52,8 +52,8 @@ def read_metadata_headers(
     :data:`~pitloom.core.wheel_dist_info.MAX_METADATA_HEADERS`; none with
     *report* false, for a caller whose own message says so. A byte that is
     not UTF-8 is read as U+FFFD; that, and a member without headers, gets a
-    ``WARNING:`` with *say_malformed* (the one reader that writes the values
-    into an SBOM).
+    ``WARNING:`` with *say_malformed* (the one reader whose
+    command writes a wheel or an SBOM).
 
     Raises:
         WheelRefused: The member cannot be read.

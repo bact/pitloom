@@ -110,6 +110,7 @@ def wheel_bytes(name: str = NAME, version: str = VERSION) -> bytes:
             "License-Expression: MIT\n"
         ).encode(),
         f"{dist_info}/WHEEL": b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\n",
+        f"{dist_info}/RECORD": b"",
     }
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
