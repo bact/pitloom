@@ -363,13 +363,20 @@ def _environment(
     return env
 
 
+def _blocks(stream: IO[bytes] | None) -> Iterator[bytes]:
+    """The bytes of *stream*, a pipe ``subprocess.PIPE`` set, to its end."""
+    pipe = cast(IO[bytes], stream)
+    while block := pipe.read(_READ_CHUNK):
+        yield block
+
+
 def _drain(stream: IO[bytes], keep: list[bytes]) -> None:
     """Read *stream* to its end and close it, keeping the first
     :data:`MAX_OUTPUT_BYTES` bytes: a server cannot fill the disk or memory
     with its messages."""
     kept = 0
     with stream:
-        while block := stream.read(_READ_CHUNK):
+        for block in _blocks(stream):
             if kept < MAX_OUTPUT_BYTES:
                 keep.append(block[: MAX_OUTPUT_BYTES - kept])
                 kept += len(block)
@@ -451,17 +458,16 @@ def _capture(
         timer = threading.Timer(seconds, expire)
         err_chunks: list[bytes] = []
         drain = threading.Thread(
-            target=_drain, args=(cast(IO[bytes], proc.stderr), err_chunks), daemon=True
+            target=_drain, args=(proc.stderr, err_chunks), daemon=True
         )
         chunks: list[bytes] = []
         size = 0
-        stdout = cast(IO[bytes], proc.stdout)  # a pipe: set by PIPE
         try:
             # Started inside the try: a Ctrl-C landing in start() must kill git.
             timer.start()
             drain.start()
             with _size_watch(proc, cap):
-                while block := stdout.read(_READ_CHUNK):
+                for block in _blocks(proc.stdout):
                     size += len(block)
                     if size > MAX_OUTPUT_BYTES:
                         kill_tree(proc)
