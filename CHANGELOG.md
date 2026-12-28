@@ -364,6 +364,9 @@ and this project adheres to
   writes no `hasInput` ([#954])
 - `git-link-unsafe` and `release-unpinned/yanked` are a `WARNING:`, no longer an
   `INFO:`; `registry-entry-missing` is an `INFO:`, no longer a `WARNING:` ([#956])
+- With `--enrich`, a card's licence that differs from the model file's is declared
+  beside it, with a conflict record and `[license-conflict/license-file]` ([#958])
+- A `loom enrich` fragment declares the licences the card adds ([#958])
 
 ### Fixed
 
@@ -562,6 +565,7 @@ and this project adheres to
   `PKG-INFO` does; it was written as read ([#957])
 - A model card that is not valid YAML leaves a source outcome; so does a Hugging
   Face model's config file that is not JSON, now with a `WARNING:` ([#957])
+- With `--enrich`, a model file's `unknown` licence gives way to the card's ([#958])
 - `embed-wheel` and `wheel --embed` refuse a wheel with no `RECORD`, which got
   one listing only the SBOM: exit 1, wheel unchanged ([#000])
 - A second embed in a wheel with no name or no PEP 440 version replaces the first
@@ -713,6 +717,7 @@ and this project adheres to
 [#955]: https://github.com/bact/pitloom/pull/955
 [#956]: https://github.com/bact/pitloom/pull/956
 [#957]: https://github.com/bact/pitloom/pull/957
+[#958]: https://github.com/bact/pitloom/pull/958
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
