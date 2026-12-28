@@ -22,6 +22,7 @@ import pytest
 from pitloom.enrich.readme import MODEL_CARD_CAP
 from pitloom.extract.remote._card_description import card_description
 from pitloom.extract.remote._hub_files import FileKind, HubFiles
+from pitloom.extract.remote._hub_outcomes import FileOutcomes
 from pitloom.extract.remote.huggingface_fetch import _load_model_card
 from pitloom.logging_config import CODE_ATTR
 
@@ -31,6 +32,7 @@ def _card(tmp_path: Path, text: bytes) -> tuple[str | None, dict[str, Any]]:
     card = tmp_path / "README.md"
     card.write_bytes(text)
     hub = create_autospec(HubFiles, instance=True)
+    hub.outcomes = FileOutcomes()
     hub.read.return_value = card
     got = _load_model_card(hub, "org/model", "1")
     hub.read.assert_called_once_with(

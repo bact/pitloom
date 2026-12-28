@@ -312,9 +312,10 @@ def build_model(
         )
     related += add_model_license(
         model,
-        require_spdx_id(ai_pkg),
+        (require_spdx_id(ai_pkg), str(ai_pkg.name)),
         (spdx_ci, doc_name, doc_uuid),
         exporter,
+        escapes,
     )
     add_member_files(
         model,

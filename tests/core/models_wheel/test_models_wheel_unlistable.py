@@ -12,6 +12,7 @@ absence.
 
 See also: tests/_unreadable.py (``unlistable()``, ``refused()``),
 tests/test_unreadable_file_surfaces.py (every surface),
+test_models_wheel_hatchling_refused.py (what Hatchling's settings name),
 tests/core/models_wheel/test_models_wheel_unreadable.py (one file).
 """
 
@@ -23,7 +24,6 @@ import os
 import sys
 import threading
 from collections.abc import Iterator
-from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -43,6 +43,13 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.models import get_wheel_files
 from pitloom.logging_config import CODE_ATTR
 from tests._unreadable import POSIX_NON_ROOT, refused, unlistable, unlistable_with
+from tests.core.models_wheel._unlistable_shared import (
+    HIDDEN,
+    KEPT,
+    dir_warnings,
+    discovered,
+    project_of,
+)
 
 #: Whether a file name may hold a line break (Windows refuses one).
 _NEWLINE_NAMES = sys.platform != "win32"
@@ -56,40 +63,6 @@ _BACKENDS = {
     # No static module: the Hatchling-heuristic fallback.
     "uv_build": "uv_build",
 }
-_HIDDEN = "pkg/sub/a.py"
-_KEPT = "pkg/ok/b.py"
-_PREFIX = "DIR="
-
-
-def _project(tmp_path: Path, build_backend: str) -> Path:
-    root = tmp_path / "proj"
-    for name in ("pkg/__init__.py", "pkg/sub/__init__.py", _HIDDEN):
-        (root / name).parent.mkdir(parents=True, exist_ok=True)
-        (root / name).write_text('"""Doc."""\n', encoding="utf-8")
-    (root / "pkg/ok").mkdir()
-    (root / "pkg/ok/__init__.py").write_text("", encoding="utf-8")
-    (root / _KEPT).write_text("", encoding="utf-8")
-    (root / "pyproject.toml").write_text(
-        f'[build-system]\nrequires = ["x"]\nbuild-backend = "{build_backend}"\n\n'
-        '[project]\nname = "pkg"\nversion = "1.0.0"\ndescription = "Doc."\n',
-        encoding="utf-8",
-    )
-    return root
-
-
-def _dir_warnings(caplog: pytest.LogCaptureFixture) -> list[str]:
-    return [
-        r.getMessage()
-        for r in caplog.records
-        if getattr(r, CODE_ATTR, None) == "dir-unlistable"
-        and r.getMessage().startswith(_PREFIX)
-    ]
-
-
-def _discovered(root: Path) -> set[str]:
-    _, files, cleanup = get_wheel_files(root, skip_merkle_root=True)
-    cleanup()
-    return {f.physical_path for f in files}
 
 
 @pytest.mark.skipif(not POSIX_NON_ROOT, reason="needs POSIX permissions, non-root")
@@ -97,121 +70,20 @@ def _discovered(root: Path) -> set[str]:
 def test_unlistable_dir_warns_once_and_keeps_the_rest(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, backend: str
 ) -> None:
-    root = _project(tmp_path, _BACKENDS[backend])
+    root = project_of(tmp_path, _BACKENDS[backend])
     # Not vacuous: listable, the backend discovers the hidden file.
-    assert {_HIDDEN, _KEPT} <= _discovered(root)
+    assert {HIDDEN, KEPT} <= discovered(root)
 
     with unlistable(root / "pkg/sub"), caplog.at_level(logging.WARNING):
-        discovered = _discovered(root)
+        found = discovered(root)
 
-    assert _KEPT in discovered
-    assert _HIDDEN not in discovered
-    (message,) = _dir_warnings(caplog)
+    assert KEPT in found
+    assert HIDDEN not in found
+    (message,) = dir_warnings(caplog)
     assert message.startswith("DIR=pkg/sub: could not list for file discovery; ")
     assert str(tmp_path) not in message
     (record,) = [r for r in caplog.records if r.getMessage() == message]
     assert getattr(record, CODE_ATTR) == "dir-unlistable"
-
-
-def _hatch_project(tmp_path: Path, settings: str) -> Path:
-    root = _project(tmp_path, "hatchling.build")
-    for name in ("src/demo/__init__.py", "src/two/__init__.py", "kept.py"):
-        (root / name).parent.mkdir(parents=True, exist_ok=True)
-        (root / name).write_text("", encoding="utf-8")
-    with (root / "pyproject.toml").open("a", encoding="utf-8") as file:
-        file.write(f"[tool.hatch.build.targets.wheel]\n{settings}\n")
-    return root
-
-
-@pytest.mark.platform
-@pytest.mark.parametrize(
-    ("settings", "refuse", "said"),
-    [
-        ('packages = ["src/demo", "src/two", "pkg"]', "src", ["src"]),
-        ('only-include = ["src/demo/__init__.py", "kept.py"]', "src", ["src"]),
-        ('only-include = ["src/demo", "pkg"]', "src/demo", ["src/demo"]),
-        ('packages = ["src/gone", "pkg"]', "src/demo", []),
-        ('packages = ["pkg"]', "src", []),
-    ],
-    ids=["packages", "file", "itself", "absent", "not-named"],
-)
-def test_a_directory_above_a_named_path_is_said_once(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
-    settings: str,
-    refuse: str,
-    said: list[str],
-) -> None:
-    """Hatchling asks ``os.path.isdir()`` of a path its settings name and
-    lists nothing when the system refuses: said as a listing that fails, the
-    rest still found; an absent one is quiet."""
-    root = _hatch_project(tmp_path, settings)
-    with caplog.at_level(logging.WARNING), refused(root / refuse, monkeypatch):
-        found = _discovered(root)
-    named = [message.partition(":")[0] for message in _dir_warnings(caplog)]
-    assert named == [f"{_PREFIX}{name}" for name in said]
-    assert found
-    assert not any(path.startswith(refuse) for path in found)
-
-
-@pytest.mark.platform
-@pytest.mark.parametrize("refuse", ["src", None])
-def test_a_forced_include_the_system_refuses_is_not_said_to_be_missing(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
-    refuse: str | None,
-) -> None:
-    """Hatchling stops as if it were not there. The line gives the cause
-    alone, as another names the directory; one that is missing keeps
-    Hatchling's words, which name it."""
-    source = "src/demo" if refuse else "src/gone"
-    root = _hatch_project(tmp_path, f'force-include = {{"{source}" = "demo"}}')
-    held = refused(root / "src", monkeypatch) if refuse else nullcontext()
-    with caplog.at_level(logging.WARNING), held:
-        _discovered(root)
-    assert [m.partition(":")[0] for m in _dir_warnings(caplog)] == (
-        ["DIR=src"] if refuse else []
-    )
-    (failed,) = [m for m in caplog.messages if "Hatchling file discovery failed" in m]
-    cause = failed.partition("discovery failed; ")[2]
-    if refuse:
-        assert cause == os.strerror(errno.EACCES)
-    else:
-        assert "not found" in cause and "gone" in cause
-
-
-@pytest.mark.platform
-@pytest.mark.parametrize(
-    ("name", "refuse"),
-    [("demo", "src"), ("Demo", "src/demo"), ("other", "src/demo"), ("two", "src/demo")],
-    ids=["above", "itself-by-pep-503", "not-there", "another"],
-)
-def test_the_default_package_the_system_refuses_is_why_none_is_found(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
-    name: str,
-    refuse: str,
-) -> None:
-    """With no ``packages``, Hatchling looks for the project's name in the
-    root and in ``src``, and says a refused one is not there."""
-    root = _hatch_project(tmp_path, "")
-    config = root / "pyproject.toml"
-    text = config.read_text(encoding="utf-8")
-    config.write_text(text.replace('"pkg"', f'"{name}"'), encoding="utf-8")
-    with caplog.at_level(logging.WARNING), refused(root / refuse, monkeypatch):
-        _discovered(root)
-    failed = [m for m in caplog.messages if "Hatchling file discovery failed" in m]
-    hidden = name.lower() == "demo"
-    assert [m.partition(":")[0] for m in _dir_warnings(caplog)] == (
-        [f"{_PREFIX}{refuse}"] if hidden else []
-    )
-    causes = [m.partition("discovery failed; ")[2] for m in failed]
-    assert [cause == os.strerror(errno.EACCES) for cause in causes] == (
-        [] if name == "two" else [hidden]
-    )
 
 
 @pytest.mark.platform
@@ -235,7 +107,7 @@ def test_a_path_that_only_its_own_look_refuses_is_named_itself(
         warn_unlistable_dirs(root),
     ):
         note_refused(named, root)
-    assert [m.partition(":")[0] for m in _dir_warnings(caplog)] == ["DIR=src/a"]
+    assert [m.partition(":")[0] for m in dir_warnings(caplog)] == ["DIR=src/a"]
 
 
 @pytest.mark.skipif(not POSIX_NON_ROOT, reason="needs POSIX permissions, non-root")
@@ -245,13 +117,13 @@ def test_project_dir_in_another_letter_case(
     """setuptools lists relative to its chdir(); os.getcwd() gives the
     on-disk case, so the warning must survive *project_dir* spelled
     otherwise. (pdm-backend lists from its own ``location`` here.)"""
-    root = _project(tmp_path, _BACKENDS["setuptools"])
+    root = project_of(tmp_path, _BACKENDS["setuptools"])
     other_case = root.with_name(root.name.upper())
     if not other_case.exists():
         pytest.skip("case-sensitive file system")
     with unlistable(root / "pkg/sub"), caplog.at_level(logging.WARNING):
         get_wheel_files(other_case, skip_merkle_root=True)[2]()
-    (message,) = _dir_warnings(caplog)
+    (message,) = dir_warnings(caplog)
     assert message.startswith("DIR=pkg/sub: could not list")
 
 
@@ -285,7 +157,7 @@ def test_denied_listing_is_named_project_relative(
     deny_scandir.add(os.path.abspath(target))
     with caplog.at_level(logging.WARNING), warn_unlistable_dirs(tmp_path):
         os.listdir(target)
-    (message,) = _dir_warnings(caplog)
+    (message,) = dir_warnings(caplog)
     assert message.startswith(f"DIR={expected}: could not list for file discovery")
 
 
@@ -323,7 +195,7 @@ def test_relative_listing_resolves_against_cwd_at_call_time(
         with monkeypatch.context() as patch:
             patch.chdir(tmp_path)
             os.listdir("sub")
-    assert [m.split(":", 1)[0] for m in _dir_warnings(caplog)] == ["DIR=sub"]
+    assert [m.split(":", 1)[0] for m in dir_warnings(caplog)] == ["DIR=sub"]
 
 
 def test_quiet_cases(
@@ -344,7 +216,7 @@ def test_quiet_cases(
         thread = threading.Thread(target=os.listdir, args=(other,))
         thread.start()
         thread.join()
-    assert not _dir_warnings(caplog)
+    assert not dir_warnings(caplog)
 
 
 def test_block_that_raises_logs_nothing(
@@ -358,7 +230,7 @@ def test_block_that_raises_logs_nothing(
     ):
         os.listdir(tmp_path)
         raise RuntimeError("boom")
-    assert not _dir_warnings(caplog)
+    assert not dir_warnings(caplog)
 
 
 @pytest.mark.parametrize("args", [(), (3,), (object(),), (b"bytes-name",)])
@@ -368,7 +240,7 @@ def test_hook_never_fails_the_audited_call(
     """An exception in an audit hook would fail the listing call itself."""
     with caplog.at_level(logging.WARNING), warn_unlistable_dirs(tmp_path):
         sys.audit("os.scandir", *args)
-    assert not _dir_warnings(caplog)
+    assert not dir_warnings(caplog)
 
 
 def test_multi_line_error_is_one_line(
@@ -380,7 +252,7 @@ def test_multi_line_error_is_one_line(
     with caplog.at_level(logging.WARNING), warn_unlistable_dirs(tmp_path):
         os.listdir(tmp_path)
         monkeypatch.setattr(os, "scandir", _scandir)
-    (message,) = _dir_warnings(caplog)
+    (message,) = dir_warnings(caplog)
     assert "\n" not in message
     assert message.endswith("denied second line")
 
@@ -399,7 +271,7 @@ def test_path_through_another_spelling_of_the_project(
     deny_scandir.add(os.path.abspath(alias / "sub"))
     with caplog.at_level(logging.WARNING), warn_unlistable_dirs(project):
         os.listdir(alias / "sub")
-    assert [m.split(":", 1)[0] for m in _dir_warnings(caplog)] == ["DIR=sub"]
+    assert [m.split(":", 1)[0] for m in dir_warnings(caplog)] == ["DIR=sub"]
 
 
 def test_unstattable_project_dir_matches_nothing(tmp_path: Path) -> None:

@@ -31,6 +31,7 @@ from pitloom.extract.project import read_project
 from pitloom.extract.remote import huggingface_fetch
 from pitloom.extract.remote._hub_claims import HubRepo
 from pitloom.extract.remote._hub_files import HubFiles
+from pitloom.extract.remote._hub_outcomes import FileOutcomes
 from tests._installed_dependency import install, library_graph, package_id
 from tests._root_licence import APACHE_TEXT, MIT_TEXT, ROUTES, Sources, said
 
@@ -96,6 +97,7 @@ def _hub(tmp_path: Path, card: dict[str, object], files: list[str]) -> list[str]
     for name in files:
         (tmp_path / name).write_bytes(_FILES[name])
     hub = create_autospec(HubFiles, instance=True)
+    hub.outcomes = FileOutcomes()
     hub.asks_hub = True
     hub.read.side_effect = lambda _model, name, **_kwargs: tmp_path / name
     data = {"card_data": card, "hub_info": {"license_files": files}}

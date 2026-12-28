@@ -133,12 +133,18 @@ def _confine_pyproject(config: dict[str, Any], ignored: _Ignored) -> None:
         (config.get("project", {}), "license-files"),
     ):
         if isinstance(table.get(key), list):
-            table[key] = ignored.kept(table[key], ignored.pattern_outside)
+            table[key] = ignored.kept(
+                table[key], ignored.pattern_outside, payload=key != "license-files"
+            )
     for key in ("package-data", "exclude-package-data", "data-files"):
         patterns = tool.get(key)
         if isinstance(patterns, dict):
             tool[key] = {
-                name: ignored.kept(listed, ignored.pattern_outside)
+                name: ignored.kept(
+                    listed,
+                    ignored.pattern_outside,
+                    payload=key != "exclude-package-data",
+                )
                 for name, listed in patterns.items()
             }
 
@@ -161,7 +167,7 @@ def _confine_dynamic(dynamic: dict[str, Any], ignored: _Ignored) -> None:
         if isinstance(directive, dict) and "file" in directive:
             files = directive["file"]
             listed = [files] if isinstance(files, str) else list(files)
-            directive["file"] = ignored.kept(listed, ignored.outside)
+            directive["file"] = ignored.kept(listed, ignored.outside, payload=False)
 
 
 def apply_setup_cfg(dist: Distribution, path: Path, project_dir: Path) -> None:
@@ -227,7 +233,7 @@ def _confine_setup_cfg(
             if value.strip().startswith(_FILE_DIRECTIVE):
                 spec = value.strip()[len(_FILE_DIRECTIVE) :]
                 files = [part.strip() for part in spec.split(",") if part.strip()]
-                kept = ignored.kept(files, ignored.outside)
+                kept = ignored.kept(files, ignored.outside, payload=False)
                 # A value of no file left is unset: setuptools would warn of
                 # the folder itself as a file it cannot find.
                 if kept:
@@ -258,7 +264,7 @@ def _confine_cfg_paths(
             "\n".join(ignored.kept(_items(value), ignored.outside)),
         )
     patterns = [
-        (options.get(name, {}), key)
+        (options.get(name, {}), key, name != "options.exclude_package_data")
         for name in (
             "options.package_data",
             "options.exclude_package_data",
@@ -266,14 +272,14 @@ def _confine_cfg_paths(
         )
         for key in options.get(name, {})
     ]
-    patterns += [(section, "packages"), (section, "py_modules")]
+    patterns += [(section, "packages", True), (section, "py_modules", True)]
     metadata = options.get("metadata", {})
-    patterns += [(metadata, "license_files"), (metadata, "license_file")]
-    for table, key in patterns:
+    patterns += [(metadata, "license_files", False), (metadata, "license_file", False)]
+    for table, key, payload in patterns:
         # ``find:`` reads as a name, never as a path out of the clone.
         if key in table:
             source, value = table[key]
-            kept = ignored.kept(_items(value), ignored.pattern_outside)
+            kept = ignored.kept(_items(value), ignored.pattern_outside, payload=payload)
             table[key] = (source, "\n".join(kept))
 
 

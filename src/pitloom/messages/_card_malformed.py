@@ -128,7 +128,9 @@ CARD_MALFORMED: Final = Message(
     "that is no text, read no license from the card (the licence files of a "
     "Hugging Face repository are still looked at); of a list, declared each "
     "text and left out the rest; of a datasets or tags of another shape, "
-    "read nothing from it.",
+    "read nothing from it. A model's card, or a Hugging Face dataset's, "
+    "whose frontmatter does not parse is a source outcome of it in the SBOM "
+    "(Outcome failed, Reason source-malformed).",
     effect="thinner",
     actor="user",
     advice="Tell the user which card's frontmatter is not valid YAML and what "

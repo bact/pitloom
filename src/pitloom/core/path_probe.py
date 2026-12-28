@@ -15,7 +15,8 @@ failure identically.
 
 A present path that cannot be read or listed is reported through the
 catalogue (:func:`pitloom.messages.files.warn_file_unreadable`,
-:func:`pitloom.messages.files.warn_dir_unlistable`), which refuses an absent one.
+:func:`pitloom.messages.file_discovery.warn_dir_unlistable`), which refuses
+an absent one.
 """
 
 from __future__ import annotations

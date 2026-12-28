@@ -7,7 +7,8 @@
 (``files`` in :data:`~pitloom.messages.TOPIC_TITLES`): their
 entries, their lines and the helpers that say them.
 
-See also: :mod:`pitloom.messages` (the mechanism),
+See also: :mod:`pitloom.messages.file_discovery` (a directory that cannot be
+listed), :mod:`pitloom.messages` (the mechanism),
 :mod:`pitloom.messages.text` (the page split from this one) and
 :mod:`pitloom.messages._topics` (which family is on which page).
 """
@@ -29,7 +30,6 @@ from pitloom.messages._field_tables import (
 )
 from pitloom.messages._file_unreadable import (
     DIR_READ_LINE,
-    DIR_UNLISTABLE,
     FILE_UNREADABLE,
     FILE_UNREADABLE_LINKED_HUB_REPO,
     FILE_UNREADABLE_NOT_DECLARED_ENCODING,
@@ -40,8 +40,12 @@ from pitloom.messages._file_unreadable import (
     LINKED_HUB_ERROR_LINE,
     OUTSIDE_MODEL_ERROR_LINE,
     OUTSIDE_MODEL_LINE,
+    OUTSIDE_REPOSITORY_COUNT_LINE,
+    OUTSIDE_REPOSITORY_LINE,
     OUTSIDE_SCANNED_ERROR_LINE,
     OUTSIDE_SCANNED_LINE,
+    PAYLOAD_OUTSIDE_COUNT_LINE,
+    PAYLOAD_OUTSIDE_LINE,
 )
 from pitloom.messages._file_unreadable_warning import (
     current_dir_error,
@@ -53,7 +57,6 @@ from pitloom.messages._file_unreadable_warning import (
     sbom_not_utf8_error,
     sbom_not_utf8_text,
     system_failure,
-    warn_dir_unlistable,
     warn_file_unreadable,
     warn_payload_unreadable,
 )
@@ -86,7 +89,6 @@ __all__ = [
     "COMPANION_NOT_READ",
     "Cap",
     "DIR_READ_LINE",
-    "DIR_UNLISTABLE",
     "DISCOVERY_USE",
     "DOWNLOAD_LINE",
     "FILE_UNREADABLE",
@@ -103,6 +105,10 @@ __all__ = [
     "OUTSIDE_MODEL_LINE",
     "OUTSIDE_SCANNED_ERROR_LINE",
     "OUTSIDE_SCANNED_LINE",
+    "OUTSIDE_REPOSITORY_COUNT_LINE",
+    "OUTSIDE_REPOSITORY_LINE",
+    "PAYLOAD_OUTSIDE_COUNT_LINE",
+    "PAYLOAD_OUTSIDE_LINE",
     "OVER_CAP",
     "OVER_CAP_DATASET_HASH_SIZE",
     "OVER_CAP_MODEL_EXTRACT_SIZE",
@@ -134,7 +140,6 @@ __all__ = [
     "system_failure",
     "warn_archive_member_over_cap",
     "warn_metadata_budget",
-    "warn_dir_unlistable",
     "warn_payload_unreadable",
     "warn_file_unreadable",
     "warn_over_cap",

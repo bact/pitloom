@@ -73,7 +73,7 @@ that may be rare or impermanent in the wild.
 
 | Patched function | Replaced with | What it simulates |
 | :--- | :--- | :--- |
-| `_safe_load_json` | `MagicMock(side_effect=...)` keyed on filename | Returns inline dict for `config.json`, `tokenizer_config.json`, `generation_config.json`; `None` for 401/missing |
+| `load_hub_config` | `MagicMock(side_effect=...)` keyed on filename | Returns inline dict for `config.json`, `tokenizer_config.json`, `generation_config.json`; `None` for 401/missing |
 | `_load_model_card` | `MagicMock(return_value=(text, data))` | Returns model card prose + YAML frontmatter as a `(str, dict)` tuple; `(None, {})` for inaccessible/absent cards |
 | `_load_model_info` | `MagicMock(return_value={...})` | Returns Hub API metadata: `author`, `sha`, `created_at`, `last_modified`, and computed `tags` list |
 | `_detect_license_from_hf_files` | `MagicMock(return_value=(None, None))` | Suppresses real network calls for license-file detection; overridden per-test when detection is under test |

@@ -65,10 +65,11 @@ from pitloom.extract._model_link_out import (
     say_outside,
 )
 from pitloom.messages import emit
+from pitloom.messages.file_discovery import warn_dir_unlistable
 from pitloom.messages.files import (
     FILE_UNREADABLE_OUTSIDE_REPOSITORY,
+    OUTSIDE_REPOSITORY_LINE,
     Cap,
-    warn_dir_unlistable,
     warn_file_unreadable,
     warn_over_cap,
 )
@@ -339,7 +340,11 @@ def _hashed(
             say_outside(path, shown)
         elif not quiet:
             emit(
-                logger, FILE_UNREADABLE_OUTSIDE_REPOSITORY, logging.WARNING, file=shown
+                logger,
+                FILE_UNREADABLE_OUTSIDE_REPOSITORY,
+                logging.WARNING,
+                line=OUTSIDE_REPOSITORY_LINE,
+                file=shown,
             )
         return ListedFile(
             name, unmeasured=LINK_OUT_OF_FOLDER if left else OUTSIDE_CLONE

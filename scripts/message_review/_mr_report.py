@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from _mr_check import Difference, against_expectation
+from _mr_graph import names_outside
 from _mr_load import HERE, Scenario, ScenarioError, checked, read_yaml
 from _mr_read import Said, facts_of, read_lines
 from _mr_rules import across_surfaces, on_run
@@ -72,7 +73,10 @@ def _judge_runs(scenarios: list[Scenario], runs: list[Run], jobs: int) -> Judged
         said = read_lines(run.stderr, run.raised)
         facts = None if run.sbom is None else facts_of(run.sbom)
         found = [] if run.broken else against_expectation(scenario, run, said, facts)
-        found += [Difference("rule-spdx", one) for one in spdx.get(run.sbom or "", [])]
+        graph = [Difference("rule-spdx", one) for one in spdx.get(run.sbom or "", [])]
+        found += [
+            one for one in graph if not (scenario.is_fragment and names_outside(one))
+        ]
         judged.found[run.scenario, run.surface] = sorted(
             {*found, *on_run(scenario, run, said, facts)}
         )

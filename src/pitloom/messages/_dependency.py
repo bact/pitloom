@@ -120,7 +120,8 @@ REQUIREMENT_INVALID: Final = Message(
     "dependencies (a cycle: dropped where it closes, the rest of the "
     "extras kept): the 'skipped' lines, of a project's own files. One that "
     "is not PEP 508 in a wheel's or sdist's METADATA, or given by a library "
-    "caller, is 'recorded as required': a dependency named as written. One "
+    "caller, is 'recorded as required': a dependency named as written, with "
+    "no package URL when its name cannot be read. One "
     "a lock file pins is recorded at the locked version, unchecked against "
     "it. The SBOM is written.",
     effect="thinner",

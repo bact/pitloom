@@ -8,6 +8,8 @@ input can make.
 - ``missing``, ``broken``: a library that is not there, or fails to import;
 - ``environment``: the folder of the only packages ``loom env`` finds;
 - ``unreadable``: a file the operating system refuses to open;
+- ``unlistable``: a directory it refuses to list;
+- ``clone``: the folder to read as the clone of a Git URL;
 - ``validator``: what ``spdx3-validate`` gets for the files it downloads.
   ``no-network`` (no host is found), ``offline-copy`` (the test suite's copy of
   the SPDX model), or a fault and the files it hits, as ``html context`` or
@@ -184,6 +186,25 @@ def _unreadable(name: str) -> None:
     os.open = guard(os.open)
 
 
+#: What must live as long as the process.
+_HELD: list[object] = []
+
+
+def _unlistable(name: str) -> None:
+    """Refuse to list the directory *name*, telling an audit hook first, as
+    the real call does."""
+    refused = str(Path(name).resolve())
+    whole = os.scandir
+
+    def listed(path: Any = ".") -> Any:
+        if not isinstance(path, int) and os.path.realpath(path) == refused:
+            sys.audit("os.scandir", path)
+            raise PermissionError(errno.EACCES, "Permission denied", str(path))
+        return whole(path)
+
+    os.scandir = listed  # type: ignore[assignment]
+
+
 class _Moved(type(datetime.datetime)):  # type: ignore[misc]
     """Takes every datetime for one of the class it stands for."""
 
@@ -227,3 +248,12 @@ def stand_in(given: dict[str, str]) -> None:
         _environment(given["environment"])
     if "unreadable" in given:
         _unreadable(given["unreadable"])
+    if "unlistable" in given:
+        _unlistable(given["unlistable"])
+    if "clone" in given:
+        # pylint: disable-next=import-outside-toplevel
+        from pitloom.core.clone_mark import reading_remote_clone
+
+        clone = reading_remote_clone(str(Path(given["clone"]).resolve()))
+        clone.__enter__()  # pylint: disable=unnecessary-dunder-call
+        _HELD.append(clone)  # one that is collected ends

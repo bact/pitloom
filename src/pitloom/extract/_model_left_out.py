@@ -27,11 +27,11 @@ from typing import Final
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.path_confine import NotRegularFileError, OutsideRootError
 from pitloom.core.path_probe import is_missing_errno
+from pitloom.messages.file_discovery import warn_dir_unlistable
 from pitloom.messages.files import (
     DISCOVERY_USE,
     dir_unlistable_error,
     file_unreadable_error,
-    warn_dir_unlistable,
     warn_file_unreadable,
 )
 

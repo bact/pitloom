@@ -23,16 +23,24 @@ from __future__ import annotations
 import logging
 import ntpath
 import os
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path, PurePath
 
 from pitloom.core._models_wheel_types import IncludedFile
 from pitloom.core.clone_mark import in_remote_clone, remote_clone_root
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_confine import inside_clone_but_not_git
+from pitloom.core.unseen_payload import UnseenPayload, collected_payload
 from pitloom.messages import emit
 from pitloom.messages.config import CONFIG_UNSAFE_BUILD_CODE
-from pitloom.messages.files import FILE_UNREADABLE_OUTSIDE_REPOSITORY
+from pitloom.messages.files import (
+    FILE_UNREADABLE_OUTSIDE_REPOSITORY,
+    OUTSIDE_REPOSITORY_COUNT_LINE,
+    OUTSIDE_REPOSITORY_LINE,
+    PAYLOAD_OUTSIDE_COUNT_LINE,
+    PAYLOAD_OUTSIDE_LINE,
+)
 
 log = logging.getLogger(__name__)
 
@@ -57,17 +65,27 @@ def left_out(path: str, root: PurePath) -> bool:
     return not inside_clone_but_not_git(real, root)
 
 
-def warn_entries_left_out(project_dir: Path, entries: Iterable[str]) -> None:
+def warn_entries_left_out(
+    project_dir: Path, entries: Iterable[str], payload: Collection[str]
+) -> None:
     """One ``WARNING:`` (``file-unreadable/outside-repository``) per
     setting entry of *project_dir* left out before discovery, named as the
-    configuration writes it (never a host file's name), each once."""
+    configuration writes it (never a host file's name), each once. One
+    of *payload*, those that would have added files to the wheel, leaves the
+    package without a hash (:func:`~pitloom.core.unseen_payload.collecting`).
+    """
+    unseen = collected_payload()
     for entry in sorted(set(entries)):
+        costs_hash = unseen is not None and entry in payload
+        if unseen is not None and costs_hash:
+            unseen.outside = True
         emit(
             log,
             FILE_UNREADABLE_OUTSIDE_REPOSITORY,
             logging.WARNING,
+            line=PAYLOAD_OUTSIDE_LINE if costs_hash else OUTSIDE_REPOSITORY_LINE,
             file=entry,
-            once=f"outside-entry:{project_dir}\x00{entry}",
+            once=f"outside-entry:{project_dir}\x00{costs_hash}\x00{entry}",
         )
 
 
@@ -99,13 +117,32 @@ class LeftOut:
         self.root = clone_root(project_dir)
         self.code: list[str] = []
         self.entries: list[str] = []
+        #: Those of the entries that would have added files to the wheel.
+        self.payload: set[str] = set()
+        self._adds_files = True
+
+    def _leave(self, entry: str) -> None:
+        self.entries.append(entry)
+        if self._adds_files:
+            self.payload.add(entry)
+
+    @contextmanager
+    def adding(self, files: bool) -> Iterator[None]:
+        """Within the block, whether an entry left out would have added
+        *files* to the wheel: not an exclusion, a file whose text gives a
+        value, a licence file or an entry for the sdist only."""
+        before, self._adds_files = self._adds_files, files
+        try:
+            yield
+        finally:
+            self._adds_files = before
 
     def outside(self, path: str) -> bool:
         """Whether the directory or file *path* (relative to the project) is
         out of the clone or in its ``.git`` (:func:`left_out`), added to the
         entries left out when it is."""
         if left_out(os.path.join(self.project_dir, path), self.root):
-            self.entries.append(path)
+            self._leave(path)
             return True
         return False
 
@@ -122,39 +159,51 @@ class LeftOut:
             or ".." in parts
             or any(part.casefold() == ".git" for part in parts)
         ):
-            self.entries.append(pattern)
+            self._leave(pattern)
             return True
         return False
 
-    def kept(self, listed: list[str], test: Callable[[str], bool]) -> list[str]:
+    def kept(
+        self, listed: list[str], test: Callable[[str], bool], *, payload: bool = True
+    ) -> list[str]:
         """The entries of *listed* that *test* (:meth:`outside`,
-        :meth:`pattern_outside`) keeps."""
-        return [entry for entry in listed if not test(entry)]
+        :meth:`pattern_outside`) keeps. *payload*: :meth:`adding`."""
+        with self.adding(payload):
+            return [entry for entry in listed if not test(entry)]
 
     def warn(self, file: str) -> None:
         """Say what *file* had left out."""
         warn_build_code_ignored(self.project_dir, file, self.code)
-        warn_entries_left_out(self.project_dir, self.entries)
+        warn_entries_left_out(self.project_dir, self.entries, self.payload)
 
 
 def drop_outside_clone(
-    included_files: list[IncludedFile], project_dir: Path
+    included_files: list[IncludedFile],
+    project_dir: Path,
+    unseen: UnseenPayload | None = None,
 ) -> list[IncludedFile]:
     """*included_files* without those :func:`left_out` of the clone being
     read (its root, else *project_dir*), said in one ``WARNING:``
     (``file-unreadable/outside-repository``) giving how many, never a
     name; every file outside a clone, and a file a build extracted (a
     library caller's own ``--allow-build`` within the clone), is kept.
-    Nothing is opened."""
+    Nothing is opened. *unseen*, when given, is told of any left out."""
     if not in_remote_clone():
         return included_files
     root = clone_root(project_dir)
     kept = [f for f in included_files if f.built or not left_out(f.path, root)]
     if len(kept) < len(included_files):
+        if unseen is not None:
+            unseen.outside = True
         emit(
             log,
             FILE_UNREADABLE_OUTSIDE_REPOSITORY,
             logging.WARNING,
+            line=(
+                OUTSIDE_REPOSITORY_COUNT_LINE
+                if unseen is None
+                else PAYLOAD_OUTSIDE_COUNT_LINE
+            ),
             count=len(included_files) - len(kept),
         )
     return kept

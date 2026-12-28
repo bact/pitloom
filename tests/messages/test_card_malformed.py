@@ -27,10 +27,12 @@ import pytest
 
 from pitloom import __main__, loom
 from pitloom.assemble import enrich_model
+from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.enrich.readme import (
     DATASET_CARD,
     MODEL_CARD,
     CardKind,
+    ReadmeEnricher,
     _parse_frontmatter,
     find_card_file,
     read_card,
@@ -75,7 +77,7 @@ def test_a_frontmatter_that_is_not_yaml_is_card_malformed(
     """Named by the card, the kind, what the parser reported; no list of
     fields after it (the entry says what each kind loses)."""
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        assert _parse_frontmatter(_BAD, kind, shown="d/README.md") is None
+        assert _parse_frontmatter(_BAD, kind, shown="d/README.md").frontmatter is None
     (record,) = _said(caplog)
     text = record.getMessage()
     assert text.startswith(f"FILE=d/README.md: {kind.label} {_NOT_YAML}")
@@ -96,7 +98,7 @@ def test_a_card_that_is_not_yaml_is_said_once_per_card_and_kind(
             ("e/README.md", MODEL_CARD),
             ("d/README.md", DATASET_CARD),
         ]:
-            assert _parse_frontmatter(_BAD, kind, shown=shown) is None
+            assert _parse_frontmatter(_BAD, kind, shown=shown).frontmatter is None
     said = [r.getMessage().split(" frontmatter ")[0] for r in _said(caplog)]
     assert said == [
         "FILE=d/README.md: model card",
@@ -112,7 +114,7 @@ def test_a_frontmatter_that_states_no_mapping_is_quiet(
     caplog: pytest.LogCaptureFixture, text: str
 ) -> None:
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        assert _parse_frontmatter(text, shown="README.md") is None
+        assert _parse_frontmatter(text, shown="README.md").frontmatter is None
     assert not caplog.records
 
 
@@ -277,3 +279,21 @@ def test_a_loom_dataset_card_record_carries_the_code(
         f"FILE={Path('corpus') / 'README.md'}: dataset card {_NOT_YAML}"
     )
     assert getattr(record, CODE_ATTR) == "card-malformed"
+
+
+@pytest.mark.parametrize(
+    ("text", "malformed"),
+    [("---\nlicense: [mit\n---\n", True), ("---\nlicense: 3\n---\n", False)],
+    ids=["not-yaml", "yaml"],
+)
+def test_a_card_that_is_not_yaml_is_a_source_outcome_of_the_model(
+    tmp_path: Path, text: str, malformed: bool
+) -> None:
+    (tmp_path / "README.md").write_text(text, encoding="utf-8")
+    model = AiModelMetadata()
+    ReadmeEnricher().enrich(model, model_dir=tmp_path)
+    stated = [
+        (found.source.label, found.source.kind, found.outcome, found.reason)
+        for found in model.source_outcome
+    ]
+    assert stated == [("README.md", "card", "failed", "source-malformed")] * malformed
