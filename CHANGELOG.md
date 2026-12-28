@@ -653,13 +653,13 @@ and this project adheres to
 - `WARNING:` lines about dependencies' PyPI records come in the order of the
   names ([#970])
 - A dynamic version only a build gives (hatch-vcs, setuptools-scm, ...) is said;
-  the stand-in of `poetry-dynamic-versioning` is no longer recorded ([#000])
+  the stand-in of `poetry-dynamic-versioning` is no longer recorded ([#971])
 - A dynamic version is read from `setup.cfg` or `setup.py` (setuptools) and from
-  an unpacked sdist's `PKG-INFO` ([#000])
+  an unpacked sdist's `PKG-INFO` ([#971])
 - A project built by `poetry_dynamic_versioning.backend` is read as a Poetry one:
-  its dependencies and files too ([#000])
+  its dependencies and files too ([#971])
 - `loom env` finds an active environment whose path has a `..` after a link, and
-  no longer calls one it cannot look at empty ([#000])
+  no longer calls one it cannot look at empty ([#971])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -814,7 +814,7 @@ and this project adheres to
 [#968]: https://github.com/bact/pitloom/pull/968
 [#969]: https://github.com/bact/pitloom/pull/969
 [#970]: https://github.com/bact/pitloom/pull/970
-[#000]: https://github.com/bact/pitloom/pull/000
+[#971]: https://github.com/bact/pitloom/pull/971
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
