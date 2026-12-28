@@ -207,9 +207,10 @@ EXTRA_GATE_AMBIGUOUS: Final = Message(
     "relationship states one optional scope, not a set of extras that must "
     "all be asked for.",
     did="Recorded the dependency as optional, its comment naming every "
-    "extra it needs. Said once per declared entry: other extras that include "
-    "its extra are in the comment too, not in a line of their own. The SBOM "
-    "is written.",
+    "extra it needs. An entry listed alike under several extras, as under each "
+    "that includes the one it is declared in, has one line that names them "
+    "all, though one of those is enough with the entry's own. The SBOM is "
+    "written.",
     effect="weaker",
     actor="none",
     advice="Nothing to do: the SBOM names the dependency as optional, with "
@@ -253,8 +254,9 @@ EXTRA_GATE_UNUSABLE: Final = Message(
     did="Recorded the dependency (for a self-reference, the requirements of "
     "the extras it requests) as required, not optional. An entry of an extra "
     "keeps the gate of that extra: it is optional for the extras the last "
-    "line names, its other extra condition ignored. Said once per declared "
-    "entry, also when other extras include its extra. The SBOM is written.",
+    "line names, its other extra condition ignored. An entry listed "
+    "alike under several extras has one line that names them all. The SBOM is "
+    "written.",
     effect="weaker",
     actor="user",
     advice="Tell the user which dependency is recorded as required though "

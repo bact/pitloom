@@ -90,7 +90,8 @@ def test_metadata_of_another_package_is_ignored_and_said(
     assert [one for one in coded(caplog) if one[0] != "dependency-pin-conflict"] == [
         (
             "installed-metadata-unusable",
-            f"DIR={tmp_path / 'site'}: the installed metadata of loom-dep declares "
+            f"DIR={tmp_path / 'site' / 'loom_dep-1.0.dist-info'}: the installed "
+            "metadata of loom-dep declares "
             "name 'notloom\\x1b', not the dependency's; ignored",
         )
     ]

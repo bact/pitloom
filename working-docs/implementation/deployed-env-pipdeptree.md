@@ -100,7 +100,8 @@ saw it.
   search path, of two in one directory the first `os.listdir()` gives, and says
   nothing with `--json` under any `--warn`. Each other copy gets a line
   (`say_other_copies`); it is no source outcome, as nothing failed. An
-  `.egg-info` of the same version beside a `.dist-info` is one editable install.
+  `.egg-info` whose name has no version is of a source tree, one editable install
+  with the `.dist-info` beside it (which may be of another version).
 - **Open (#236 review).** An unmet requirement (`installed_version: "?"`) loses
   its `dependsOn` edge silently; two installs sharing one pipdeptree `key`
   collide. See [known-bugs.md](../design/known-bugs/extraction-and-fragments.md#p3-after-0200).

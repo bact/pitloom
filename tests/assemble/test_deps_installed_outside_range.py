@@ -103,6 +103,47 @@ def test_an_installed_version_outside_the_range_is_kept_and_said(
     assert (group.declared[0].conflict is None) is (dropped is None)
 
 
+@pytest.mark.parametrize(
+    ("deps", "said", "conflicts"),
+    [
+        # Said once per range, of any spelling of the name and any marker.
+        (
+            ["loomdep<1", "LoomDep<1", 'loomdep<1; extra == "a"', "loomdep<2"],
+            ["loomdep<1", "loomdep<2"],
+            4,
+        ),
+        # The pin is what the project asks for.
+        (["loomdep<1", "loomdep==0.5"], [], 0),
+        (["loomdep==0.5", "loomdep<1"], [], 0),
+        # A pin that does not meet the range, is of another environment, of an
+        # extra or a placeholder, or of another package, says nothing of it.
+        (["loomdep<1", "loomdep==1.5"], ["loomdep<1"], 1),
+        (['loomdep==0.5; python_version < "3"', "loomdep<1"], ["loomdep<1"], 1),
+        (['loomdep==0.5; extra == "a"', "loomdep<1"], ["loomdep<1"], 1),
+        (["loomdep===UNKNOWN", "loomdep<1"], ["loomdep<1"], 1),
+        (["other==0.5", "loomdep<1"], ["loomdep<1"], 1),
+    ],
+)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_a_range_beside_its_siblings(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    deps: list[str],
+    said: list[str],
+    conflicts: int,
+) -> None:
+    _install(tmp_path, "6.0.5")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        found = group_dependencies(deps, "demo")
+    lines = [text for code, text in coded(caplog) if code == _CODE]
+    assert [text.rpartition(" ")[2] for text in lines] == [repr(one) for one in said]
+    held = [one for group in found.groups for one in group.declared if one.conflict]
+    assert len(held) == conflicts
+    assert sum(one.conflict is not None for one in found.resolved) == conflicts
+
+
 def test_the_record_names_no_lock(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

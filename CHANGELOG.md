@@ -609,7 +609,7 @@ and this project adheres to
 - An installed `.dist-info` that names another package than its folder gives a
   dependency nothing, with a `WARNING:` ([#000])
 - An entry of an extra stays optional when its own extra marker cannot be read;
-  a line about such an entry is said once ([#000])
+  one line names all the extras that list such an entry ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

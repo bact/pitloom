@@ -22,7 +22,11 @@ import pytest
 
 from pitloom.assemble import generate_env_sbom
 from pitloom.core.installed_packages import installed_packages_on
-from pitloom.extract.env_left_out import packages_left_out, say_other_copies
+from pitloom.extract.env_left_out import (
+    packages_left_out,
+    say_other_copies,
+    unread_metadata,
+)
 from tests._code_records import coded
 
 pytestmark = pytest.mark.platform
@@ -88,22 +92,48 @@ def test_two_in_one_directory(tmp_path: Path, caplog: pytest.LogCaptureFixture) 
 
 
 @pytest.mark.parametrize(
-    ("versions", "count"), [(("1.0", "1.0"), 0), (("1.0", "2.0"), 1)]
+    ("egg", "count"),
+    [("acme.egg-info", 0), ("acme-1.0.egg-info", 1), ("acme-1.0-py3.8.egg-info", 1)],
 )
+@pytest.mark.parametrize("egg_version", ["0.9", "1.0"])
 @pytest.mark.parametrize("egg_first", [False, True])
-def test_the_egg_info_of_an_editable_install_is_no_copy(
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_the_egg_info_of_a_source_tree_is_no_copy(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
-    versions: tuple[str, str],
+    egg: str,
     count: int,
+    egg_version: str,
     egg_first: bool,
 ) -> None:
+    """Beside the editable install made of it, also when it is of an earlier
+    version; one named with a version is of an install."""
     site, source = tmp_path / "site", tmp_path / "src"
-    _install(site, f"acme-{versions[0]}.dist-info", versions[0])
-    _install(source, "acme.egg-info", versions[1])
+    _install(site, "acme-1.0.dist-info", "1.0")
+    _install(source, egg, egg_version)
     order = (source, site) if egg_first else (site, source)
-    listed = versions[1] if egg_first else versions[0]
-    assert len(_said(caplog, listed, *order)) == count
+    assert len(_said(caplog, egg_version if egg_first else "1.0", *order)) == count
+
+
+@pytest.mark.parametrize("one_folder", [False, True])
+def test_a_folder_an_uninstall_left_is_said_once(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    one_folder: bool,
+) -> None:
+    """The details are read from the copy that is described, though the folder
+    is listed first."""
+    real = os.listdir
+    monkeypatch.setattr(os, "listdir", lambda path=".": sorted(real(path)))
+    first, second = tmp_path / "a", tmp_path / ("a" if one_folder else "b")
+    left = _install(first, "acme-1.0.dist-info", "1.0")
+    left.unlink()
+    kept = _install(second, "acme-2.0.dist-info", "2.0")
+    sites = [first] if one_folder else [first, second]
+    assert _said(caplog, "2.0", *sites) == [_line(left, kept)]
+    with installed_packages_on([str(one) for one in sites]):
+        assert unread_metadata("acme") is None
 
 
 @pytest.mark.parametrize("damaged_first", [False, True])
@@ -118,6 +148,25 @@ def test_a_damaged_copy_of_a_listed_package_is_said(
     order = (bad, good) if damaged_first else (good, bad)
     assert _said(caplog, "1.0", *order) == [_line(damaged, kept)]
     assert not packages_left_out(_tree("1.0"), [str(one) for one in order])
+
+
+def test_a_copy_whose_name_does_not_decode_is_known_by_its_folder(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    kept = _install(tmp_path / "a", "acme-1.0.dist-info", "1.0")
+    other = _install(tmp_path / "b", "acme-2.0.dist-info", "2.0")
+    other.write_bytes(b"Name: acm\xe9\nVersion: 2.0\n")
+    said = _said(caplog, "1.0", tmp_path / "a", tmp_path / "b")
+    assert said == [_line(other, kept)]
+
+
+def test_the_key_of_the_list_is_read_in_any_spelling(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    kept = _install(tmp_path / "a", "acme_kit-1.0.dist-info", "1.0", "Acme_Kit")
+    other = _install(tmp_path / "b", "acme_kit-2.0.dist-info", "2.0", "Acme_Kit")
+    said = _said(caplog, "1.0", tmp_path / "a", tmp_path / "b", name="Acme_Kit")
+    assert said == [_line(other, kept, "acme-kit")]
 
 
 def test_a_copy_that_is_one_file(

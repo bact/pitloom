@@ -26,7 +26,6 @@ from pitloom.assemble.spdx3._dep_declared_pin import (
 from pitloom.assemble.spdx3._deps_license_files import dist_licences
 from pitloom.assemble.spdx3._deps_pin_checks import (
     is_exact_pin_conflict,
-    is_outside_range,
     satisfies_constraint,
 )
 from pitloom.assemble.spdx3.deps_license import WeakLicense, apply_dependency_license
@@ -47,13 +46,12 @@ from pitloom.core import claim as cm
 from pitloom.core.core_metadata_text import (
     CoreMetadataText,
     distribution_metadata_text,
-    located,
     say_core_metadata,
 )
 from pitloom.core.installed_packages import (
     installed_distribution as distribution,
 )
-from pitloom.core.installed_packages import misnamed_distributions
+from pitloom.core.installed_packages import misnamed_folders
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
@@ -79,7 +77,6 @@ from pitloom.messages import emit
 from pitloom.messages.dependencies import (
     DEPENDENCY_PIN_CONFLICT,
     EXACT_PIN_KEPT_LINE,
-    INSTALLED_KEPT_LINE,
     LOCKED_KEPT_LINE,
     LOCKED_OVER_PLACEHOLDER_LINE,
     LOCKED_UNCHECKED_LINE,
@@ -138,12 +135,8 @@ def get_pkg_metadata(dep_name: str) -> email.message.Message[str, str]:
 def say_misnamed(dep_name: str) -> None:
     """The ``WARNING:`` of each folder named for the package *dep_name* that
     is ignored, as its metadata states the name of another
-    (:func:`~pitloom.core.installed_packages.misnamed_distributions`)."""
-    said = {
-        (str(located(dist, "") or "unknown"), stated)
-        for dist, stated in misnamed_distributions(dep_name)
-    }
-    for folder, stated in sorted(said):
+    (:func:`~pitloom.core.installed_packages.misnamed_folders`)."""
+    for folder, stated in misnamed_folders(dep_name):
         warn_dependency_metadata_other_name(
             log, folder=folder, package=dep_name, stated=stated
         )
@@ -279,7 +272,9 @@ def _resolve_version(
 
     The installed-environment lookup is a fallback for the case where neither
     pins an exact version. The installed version stands over a constraint in
-    *dep* it does not meet, with a warning.
+    *dep* it does not meet; its warning is left to the caller that knows the
+    package's other strings
+    (:func:`~pitloom.assemble.spdx3._dep_groups.group_dependencies`).
     """
     declared = _declared_pin(dep, locked_version)
     req, pinned = declared.req, declared.pinned
@@ -319,16 +314,6 @@ def _resolve_version(
         say_declared_placeholder(log, dep_name, declared.dropped, said=memo)
     installed = _environment_version(dep_name)
     if installed is not None:
-        if warn and is_outside_range(req, installed):
-            emit(
-                log,
-                DEPENDENCY_PIN_CONFLICT,
-                logging.WARNING,
-                line=INSTALLED_KEPT_LINE,
-                package=dep_name,
-                kept=installed,
-                dropped=declared.compared(dep),
-            )
         return installed, VERSION_FROM_ENVIRONMENT
     return UNKNOWN_VERSION, None
 

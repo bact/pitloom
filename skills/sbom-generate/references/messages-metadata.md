@@ -56,9 +56,9 @@ values pages.
   lists one of them, silently.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Described the copy pipdeptree lists, the first Python finds,
-  and left each other one, named by the line, out of the SBOM. The .egg-info
-  beside an installed .dist-info of the same version, as an editable install
-  leaves, is not said.
+  and left each other one, named by the line, out of the SBOM. The .egg-info of
+  a source tree (its name has no version), as an editable install leaves beside
+  its .dist-info, is not said.
 - **Tell the user**: which package is installed more than once, which copy the
   SBOM describes and which it leaves out, as the line says. They uninstall the
   one they do not mean and run again. Do not uninstall or delete it for them;

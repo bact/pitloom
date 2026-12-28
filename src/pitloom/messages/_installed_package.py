@@ -113,9 +113,9 @@ INSTALLED_METADATA_AMBIGUOUS_PACKAGE: Final = Message(
     "system's), or twice in one (an old .dist-info an interrupted upgrade "
     "left). pipdeptree lists one of them, silently.",
     did="Described the copy pipdeptree lists, the first Python finds, and left "
-    "each other one, named by the line, out of the SBOM. The .egg-info beside "
-    "an installed .dist-info of the same version, as an editable install "
-    "leaves, is not said.",
+    "each other one, named by the line, out of the SBOM. The .egg-info of a "
+    "source tree (its name has no version), as an editable install leaves "
+    "beside its .dist-info, is not said.",
     effect="thinner",
     actor="user",
     advice="Tell the user which package is installed more than once, which copy "

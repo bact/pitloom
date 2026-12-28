@@ -33,7 +33,7 @@ import logging
 import os
 import re
 import subprocess  # nosec B404
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Sequence
 from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import Any, Final, NamedTuple
@@ -50,6 +50,14 @@ from pitloom.core.core_metadata_text import (
     REPLACEMENT,
     distribution_metadata_text,
     located,
+)
+from pitloom.core.installed_folders import (
+    entry_of,
+    files_named,
+    folder_name,
+    is_source_egg_info,
+    metadata_files,
+    of_folder,
 )
 from pitloom.core.installed_packages import installed_distribution, is_other_name
 from pitloom.core.internal_error import reraise_internal
@@ -70,10 +78,6 @@ from pitloom.messages.metadata import (
 
 log = logging.getLogger(__name__)
 
-#: The metadata file of each kind of folder an install writes.
-_METADATA_FILE: Final = {".dist-info": "METADATA", ".egg-info": "PKG-INFO"}
-#: The project in the name of such a folder: ``acme-1.0``, ``acme-1.0-py3.8``.
-_FOLDER_NAME: Final = re.compile(r"(.+)-\d[^-]*(?:-py[\d.]+.*)?")
 #: How ``pipdeptree`` reads a ``Name`` (:func:`_given_name`).
 _EMPTY_LINE: Final = re.compile(r"\n\r?\n")
 _NAME: Final = re.compile(r"^name:((?:[^\n]|\n[ \t])*)", re.IGNORECASE | re.MULTILINE)
@@ -106,28 +110,6 @@ def search_path(python: str) -> list[str]:
         log.debug("no search path of %s: %s", python, type(exc).__name__)
         return []
     return [one for one in found if isinstance(one, str)]
-
-
-def _metadata_files(folders: Iterable[str]) -> Iterator[Path]:
-    """The metadata file, there or not, of each package installed in
-    *folders*, the folders in their order, once each, and their packages by
-    name. A folder ``~acme`` is what an interrupted ``pip`` left behind."""
-    seen = set()
-    for folder in folders:
-        real = os.path.normcase(os.path.realpath(folder))
-        if real in seen:
-            continue
-        seen.add(real)
-        try:
-            names = sorted(os.listdir(folder))
-        except OSError:
-            continue  # a zip, or an entry that is not there
-        for name in names:
-            path = Path(folder, name)
-            file = _METADATA_FILE.get(path.suffix)
-            if file is not None and not name.startswith("~"):
-                # An old install writes the .egg-info as one file.
-                yield path / file if os.path.isdir(path) else path
 
 
 #: The reason of the outcome of each problem that is not of the content.
@@ -169,12 +151,6 @@ def _headers(path: Path) -> tuple[bytes, _Problem | None]:
     return block, over_cap
 
 
-def _folder_name(path: Path) -> str:
-    """The folder of the metadata file *path*, or the file itself for an
-    entry that is one."""
-    return path.name if path.suffix in _METADATA_FILE else path.parent.name
-
-
 def _given_name(headers: str) -> str:
     """The ``Name`` as ``pipdeptree`` gives it (4.2.23): of the first line that
     has one, whatever the lines before it are, up to an empty line; the lines
@@ -200,17 +176,10 @@ def _left_out(path: Path, listed: set[str]) -> tuple[_Problem, str | None] | Non
         problem = _Problem(METADATA_NO_NAME, METADATA_NO_NAME)
     if problem is None:
         return None
-    if listed & {canonicalize_name(one) for one in (name, _of_folder(path))}:
+    if listed & {canonicalize_name(one) for one in (name, of_folder(path))}:
         return None
     read = problem.why in (METADATA_NO_NAME, METADATA_OVER_CAP)
     return problem, canonicalize_name(name) if read else None
-
-
-def _of_folder(path: Path) -> str:
-    """The project the folder of the metadata file *path* is named for."""
-    stem = _folder_name(path).rpartition(".")[0]
-    of_folder = _FOLDER_NAME.fullmatch(stem)
-    return of_folder[1] if of_folder else stem
 
 
 def _stated_name(block: bytes) -> str:
@@ -233,15 +202,14 @@ def _in_use(name: str) -> Path | None:
     except (PackageNotFoundError, OSError, ValueError) as exc:
         reraise_internal(exc)
         return None
-    wanted = canonicalize_name(name)
-    found = [
-        path
-        for path in _metadata_files([os.fspath(folder)])
-        if canonicalize_name(_of_folder(path)) == wanted
-        and not is_other_name(_stated_name(_headers(path)[0]), name)
-    ]
-    # Of two in one folder, the first listed, as there.
-    return min(found, key=lambda one: order.index(_folder_name(one)), default=None)
+    found = []
+    for path in files_named(folder, name):
+        block, problem = _headers(path)
+        if not is_other_name(_stated_name(block), name):
+            is_bare = not block and (problem is None or problem.why == METADATA_ABSENT)
+            found.append((is_bare, order.index(folder_name(path)), path))
+    # Of two in one folder, the first listed that has metadata, as there.
+    return min(found)[-1] if found else None
 
 
 def unread_metadata(name: str) -> tuple[Path, str] | None:
@@ -267,7 +235,7 @@ def refused_record(name: str) -> Path | None:
     :func:`~pitloom.core.installed_packages.installed_distribution` looks, when
     the system refuses to open it; ``None`` otherwise."""
     path = _in_use(name)
-    if path is None or path.name == _folder_name(path):
+    if path is None or path.name == folder_name(path):
         return None
     record = path.with_name("RECORD")
     try:
@@ -292,7 +260,7 @@ def packages_left_out(
     listed: set[str] = {canonicalize_name(node["package"]["key"]) for node in env_tree}
     outcomes = []
     unsaid = list(unnamed)
-    for path in _metadata_files(folders):
+    for path in metadata_files(folders):
         found = _left_out(path, listed)
         if found is None:
             continue
@@ -300,7 +268,7 @@ def packages_left_out(
         if key in unsaid:
             unsaid.remove(key)
         warn_package_left_out(log, file=path, problem=problem.why)
-        folder = _folder_name(path)
+        folder = folder_name(path)
         label = folder if path.name == folder else f"{folder}/{path.name}"
         reason = _REASONS.get(problem.why, REASON_SOURCE_MALFORMED)
         outcomes.append(_failed(label, reason, problem.note))
@@ -323,9 +291,9 @@ class _Copy(NamedTuple):
 def _copies(folders: Iterable[str], names: Iterable[str]) -> dict[str, list[_Copy]]:
     """The installed copies of each of *names*, PEP 503 names, in *folders*."""
     found: dict[str, list[_Copy]] = {name: [] for name in names}
-    for path in _metadata_files(folders):
+    for path in metadata_files(folders):
         block, problem = _headers(path)
-        name = canonicalize_name(_stated_name(block) or _of_folder(path))
+        name = canonicalize_name(_stated_name(block) or of_folder(path))
         if name in found:
             headers = email.message_from_bytes(block)
             version = str(headers.get("Version", "")).strip()
@@ -344,10 +312,10 @@ def _described(name: str, version: str, copies: Sequence[_Copy]) -> _Copy:
 
 def _is_build_leftover(one: _Copy, other: _Copy) -> bool:
     """Whether *one* and *other* are of one install: the ``.egg-info`` of a
-    source tree on the search path beside the ``.dist-info`` of the editable
-    install made from it."""
-    kinds = {os.path.splitext(_folder_name(copy.path))[1] for copy in (one, other)}
-    return one.version == other.version and len(kinds) == len(_METADATA_FILE)
+    source tree on the search path
+    (:func:`~pitloom.core.installed_folders.is_source_egg_info`), which may be of
+    an earlier version, beside what the editable install made from it wrote."""
+    return is_source_egg_info(one.path) != is_source_egg_info(other.path)
 
 
 def say_other_copies(env_tree: list[dict[str, Any]], folders: Iterable[str]) -> None:
@@ -363,15 +331,14 @@ def say_other_copies(env_tree: list[dict[str, Any]], folders: Iterable[str]) -> 
         if len(copies) < 2:
             continue
         kept = _described(name, versions[name], copies)
-        folder = _folder_name(kept.path)
-        place = kept.path.parent if kept.path.name == folder else kept.path.parents[1]
+        entry = entry_of(kept.path)
         for copy in copies:
             if copy is not kept and not _is_build_leftover(copy, kept):
                 warn_other_copy(
                     log,
                     file=copy.path,
                     package=name,
-                    described=(folder, os.fspath(place)),
+                    described=(entry.name, os.fspath(entry.parent)),
                 )
 
 

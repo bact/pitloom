@@ -257,6 +257,10 @@ entries stay in the last section for history.
   *Rechecked 2026-12-10 on `main`: still open, read (`fetch_pypi_file` is at
   `extract/remote/pypi.py:423`; no `configure_logging` in that module,
   while the `assemble` generators call it).*
+- [ ] **`extra-gate-ambiguous` says several extras are needed "together" when
+  one line covers several (low).** A dependency with an extra marker of its own,
+  listed by several extras, is said once with all of their names, though any one
+  of them with the marker's extra is enough. *Found 2026-12-28, review.*
 
 ## Fixed
 

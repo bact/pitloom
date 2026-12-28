@@ -77,34 +77,12 @@ _NO_GATE: Final = GateReading(None, frozenset())
 _EXTRA_TAG: Final = re.compile(
     r"""\s+and\s+extra\s*==\s*(?:"[^"]*"|'[^']*')\s*\Z""",
 )
-_AND: Final = re.compile(r"\s+and\s")
 
 
 def _entry_text(dep: str) -> str:
     """The entry *dep* was declared as, less the test of the extra it is
     listed under (:data:`_EXTRA_TAG`)."""
     return _EXTRA_TAG.sub("", dep)
-
-
-def _once_per_entry(deps: Iterable[str]) -> set[str]:
-    """Those of *deps* to say a line of: one for each declared entry, which
-    is listed again under each extra that includes the one it is declared in
-    (``demo[a]`` in extra ``b``), the marker of that self-reference joined
-    after its own. The first of the shortest, which has no such marker."""
-    entries: set[str] = set()
-    lengths: set[int] = set()  # of the entries: no other prefix is one
-    found: set[str] = set()
-    for dep in sorted(deps, key=lambda one: len(_entry_text(one))):
-        text = _entry_text(dep)
-        ends = (m.start() for m in _AND.finditer(text))
-        if text in entries or any(
-            end in lengths and text[:end] in entries for end in ends
-        ):
-            continue
-        entries.add(text)
-        lengths.add(len(text))
-        found.add(dep)
-    return found
 
 
 def _gate(dep: str, req: Requirement | None, *, self_reference: bool) -> GateReading:
@@ -128,21 +106,29 @@ def _gate(dep: str, req: Requirement | None, *, self_reference: bool) -> GateRea
 
 def _say_ignored(ignored: dict[str, tuple[str, GateReading]]) -> None:
     """Say what of the marker of each of *ignored* (a dependency, to its
-    package and its reading) its edge leaves out, once per declared entry
-    (:func:`_once_per_entry`): that it needs several extras together
-    (:func:`~pitloom.core.requirements.warn_joined_extra_entry`), as it is
-    optional for any of them, and a condition no extra can be read from
-    (``extra-gate-unusable``)."""
-    said = _once_per_entry(ignored)
-    for dep, (package, reading) in ignored.items():
-        if dep not in said:
-            continue
-        if reading.partial and reading.gate is not None:
+    package and its reading) its edge leaves out: that it needs several extras
+    together (:func:`~pitloom.core.requirements.warn_joined_extra_entry`), as it
+    is optional for any of them, and a condition no extra can be read from
+    (``extra-gate-unusable``). An entry listed alike under several extras, as
+    under each one that includes the one it is declared in (``demo[a]`` in extra
+    ``b``), is said once, less its test of the extra, with the extras of all."""
+    entries: dict[str, list[str]] = {}
+    for dep in ignored:
+        entries.setdefault(_entry_text(dep), []).append(dep)
+    for text, deps in entries.items():
+        shown = deps[0] if len(deps) == 1 else text
+        readings = [ignored[dep][1] for dep in deps]
+        partial = [one.gate for one in readings if one.partial and one.gate]
+        if partial:
             warn_extra_gate_partial(
-                log, package=package, dependency=dep, extras=reading.gate
+                log,
+                package=ignored[deps[0]][0],
+                dependency=shown,
+                extras=frozenset().union(*partial),
             )
-        if reading.joined:
-            warn_joined_extra_entry(dep, reading.joined)
+        joined = frozenset().union(*(one.joined for one in readings))
+        if joined:
+            warn_joined_extra_entry(shown, joined)
 
 
 # pylint: disable-next=too-few-public-methods

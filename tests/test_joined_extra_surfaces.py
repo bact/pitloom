@@ -34,6 +34,8 @@ from tests._code_records import coded
 from tests._spdx3_validate import assert_spdx3_valid
 from tests.assemble.conftest import _make_sdist
 
+pytestmark = pytest.mark.platform  # files
+
 _PYPROJECT = """\
 [build-system]
 requires = ["hatchling"]

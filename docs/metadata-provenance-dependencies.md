@@ -215,8 +215,9 @@ environment is described in its place.
 
 Of a package installed more than once, the copy pipdeptree lists is described,
 the first Python finds; a `WARNING:` names each other one
-(`[installed-metadata-ambiguous/package]`). The `.egg-info` an editable install
-leaves beside its `.dist-info` of the same version is not said.
+(`[installed-metadata-ambiguous/package]`). The `.egg-info` of a source tree,
+which an editable install leaves beside its `.dist-info`, is not said. A folder
+with no metadata, as an uninstall leaves, gives way to a later copy.
 
 The entries are `name` (`Source: pipdeptree`, `Kind:
 environment`, `Asserter: originator`, `Basis: declared`) and `version`

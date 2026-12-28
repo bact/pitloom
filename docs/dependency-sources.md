@@ -133,8 +133,8 @@ instead), and so is one whose marker's extra condition cannot be isolated
 with an extra condition of its own inside an extra (`foo; extra == 'x'` in
 `dev`) is optional for both (`extras: dev, x`), its inner condition ignored with
 a `WARNING:`. If that condition cannot be isolated (`foo; extra === 'x'`), the
-entry is optional for `dev` alone, with a `WARNING:`. Each is said once per
-entry, however many extras include `dev`.
+entry is optional for `dev` alone, with a `WARNING:`. An entry alike in
+several extras has one line.
 So a transitive package, which only the lock names, is `dependsOn` too, even
 if only an extra's requirement needs it.
 
