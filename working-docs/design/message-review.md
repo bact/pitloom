@@ -120,7 +120,8 @@ Those of the expectation, and on every run (`_mr_rules.py`):
 - the exit status is not 0 exactly when there is an `ERROR:`, and no SBOM is
   written beside one;
 - a source outcome has its line and a line its outcome, by the pairs in
-  `pairs.yaml`, and the outcome's class is the reason's;
+  `pairs.yaml`, and the outcome's class is the reason's (none for a
+  `requirements.txt` refused whole);
 - a conflict record has a line and a line its record, and the value a line
   keeps is the one the record selects;
 - the levels and codes are the same on every surface of the scenario;

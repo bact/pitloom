@@ -16,7 +16,6 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.card_key import card_key
 from pitloom.core.claim import Claim
 from pitloom.core.dataset_merge import dataset_model, merge_dataset_into
 from pitloom.core.dataset_metadata import DatasetReference
@@ -38,6 +37,7 @@ from pitloom.core.model_keys import ENRICHED_DATASET_PREFIX
 from pitloom.core.repeated_objects import each_once
 from pitloom.enrich._readme_claims import card_claim
 from pitloom.enrich.base import EnrichedField
+from pitloom.logging_config import once_path
 from pitloom.messages import emit
 from pitloom.messages.model_fields import MODEL_FIELD_CONFLICT_CARD_DATASET_ROLE
 
@@ -60,7 +60,7 @@ def card_dataset_texts(value: object, card_path: Path) -> str | list[str | None]
     from pitloom.extract.dataset.values import stated_items, stated_text
 
     stated, card = each_once(value), str(card_path)
-    once = card_key(card)
+    once = once_path(card)
     if not isinstance(stated, list):
         return stated_text(stated, card, "datasets", once=once)
     texts = dict(stated_items(stated, card, "datasets", once=once))

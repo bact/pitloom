@@ -73,6 +73,7 @@ from pitloom.export._spdx3_credentials._fields import (
     STATEMENT_ID_KEYS,
     URL_FIELDS,
     VALUE_FIELDS,
+    is_text_name,
     is_url_record_field,
     is_value_key,
 )
@@ -374,19 +375,13 @@ def _is_no_value_name(element: dict[str, Any], name: str) -> bool:
     return unescape_display_controls(text).strip().startswith(start)
 
 
-def _is_text_name(parent: dict[str, Any], key: str) -> bool:
-    """Whether *key* of *parent* is the name of a licence text: its first
-    words."""
-    return key == "name" and parent.get("type") == "simplelicensing_SimpleLicensingText"
-
-
 def _string(text: str, key: str, parent: dict[str, Any], stated: Stated) -> str:
     """The string *text* of *key* in *parent*, an element or an object in
     one, as the SBOM states it."""
     statement = key == "statement" and parent.get("contentType") == JSON_CONTENT_TYPE
     if not (statement or key in _ID_FIELDS):
         text = stated.records.copied(text, url=key in URL_FIELDS)
-        if key in FREE_TEXT_FIELDS or _is_text_name(parent, key):
+        if key in FREE_TEXT_FIELDS or is_text_name(parent, key):
             text = stated.records.pieces.freed(text)
         if key == "name":
             text = stated.records.cut(text)

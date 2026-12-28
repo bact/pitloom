@@ -74,6 +74,7 @@ from pitloom.extract._model_grouping import (
     say_unlisted_containers,
 )
 from pitloom.extract._model_grouping_attach import attach_planned
+from pitloom.extract._model_left_out import LeftOut
 from pitloom.extract._model_scan_plan import plan_scan
 from pitloom.extract._model_sidecar_facts import beside_file, fill_from_sidecars
 from pitloom.extract._model_sidecars import SidecarCache
@@ -198,28 +199,24 @@ def scan_step(
     candidate: ModelCandidate,
     step: Callable[[ModelCandidate], _T],
     pointers: list[str] | None = None,
-    unreadable: list[tuple[str, OSError]] | None = None,
+    left_out: LeftOut | None = None,
 ) -> _T | None:
     """*step* (:func:`read_model_candidate`,
     :func:`~pitloom.extract._model_sniff.sniff_model_format`) on a scan's
     candidate, else ``None``, said in the scan's words: an
-    unreadable header, its path and error added to *unreadable*; a header
+    unreadable header (held in *left_out*, when given: a folder's read says
+    it once it knows whether the folder has a model); a header
     contradicting a model suffix; a whole Git LFS pointer only with
     ``--debug``, its path added to *pointers*."""
     try:
         return step(candidate)
     except OSError as e:
-        if not is_missing_errno(e):  # gone since it was found: absent
-            if unreadable is not None:
-                unreadable.append((candidate.physical_path, e))
-            warn_file_unreadable(
-                log,
-                e,
-                file=candidate.physical_path,
-                model_format=detect_ai_model_format_from_name(
-                    candidate.distribution_path
-                ),
-            )
+        shown = candidate.physical_path
+        fmt = detect_ai_model_format_from_name(candidate.distribution_path)
+        if left_out is not None:
+            left_out.unread(shown, e, fmt)
+        elif not is_missing_errno(e):  # gone since it was found: absent
+            warn_file_unreadable(log, e, file=shown, model_format=fmt)
     except NotAModel as e:
         whole = e.reason is not None and say_not_a_model(log, e, candidate)
         if whole and pointers is not None:

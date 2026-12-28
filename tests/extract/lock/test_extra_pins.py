@@ -204,7 +204,7 @@ def test_extra_pinned_once_direct_only(
     messages = [record.getMessage() for record in caplog.records]
     assert len([m for m in messages if "PACKAGE=amb" in m]) == 1  # warned, once
     assert len([m for m in messages if "PACKAGE=gone" in m]) <= 1  # not warned again
-    assert not [m for m in messages if "PACKAGE=demo" in m]  # never asked for
+    assert all("list; extra not pinned" in m for m in messages if "=demo" in m)
 
 
 @pytest.mark.parametrize("lock_name", sorted(_LOCKS), ids=["pdm", "poetry", "uv"])

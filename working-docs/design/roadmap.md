@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -61,7 +61,7 @@ review before each release tag. See
 [testing-and-review-policy.md](../implementation/testing-and-review-policy.md).
 
 **Scope (owner, 2026-12-26):** 0.26.0 takes only correctness and consistency
-fixes; security issues that are not serious go to 0.26.1, performance to 0.26.2.
+fixes, and the known security points; performance goes to 0.26.2.
 See [releases-0-26-1-and-0-26-2.md](releases-0-26-1-and-0-26-2.md).
 
 ### After 0.25.2
@@ -409,6 +409,8 @@ to G7 elements: [loom-sdk-expansion.md](loom-sdk-expansion.md).
 - [ ] **Stable ids without a registry** (each run mints under a fresh UUID4)
   and a docs line that a model without `path=` stays a separate package after
   the merge (the sentimentdemo case). Sections B4, C1.
+- [ ] **An unreadable dataset declared twice in one run says its line twice**:
+  a said-once key per path and run has to pass through `core/dataset_hash.py`.
 - [ ] **Notebook sessions, `log_*` API, IPython magic**: earlier sketch in
   [loom-sdk-and-notebooks.md](sbom-fragments/loom-sdk-and-notebooks.md).
 

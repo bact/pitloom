@@ -22,6 +22,7 @@ from pitloom._sbom_format import read_given_sbom
 from pitloom.core.internal_error import reraise_internal
 from pitloom.id_registry._harvest import _sorted_by_spdx_id
 from pitloom.messages import CodedValueError, emit
+from pitloom.messages.files import AGAIN_IMPORT
 from pitloom.messages.fragments import SBOM_INVALID, SBOM_UNREADABLE_LINE
 from pitloom.messages.text import JSON_MALFORMED_BOM
 
@@ -49,7 +50,7 @@ def read_sbom_objects(sbom_path: Path) -> list[Any]:
     reads it.
     """
     object_set = spdx3.SHACLObjectSet()
-    given = read_given_sbom(sbom_path)
+    given = read_given_sbom(sbom_path, again=AGAIN_IMPORT)
     if given.dropped_bom:
         emit(log, JSON_MALFORMED_BOM, logging.WARNING, file=sbom_path)
     raw = io.BytesIO(given.text.encode("utf-8"))

@@ -45,6 +45,7 @@ from pitloom.core.current_dir import absolute_path
 from pitloom.core.invocation import TARGET_ARGUMENT
 from pitloom.core.wheel_dist_info import looks_like_wheel_path
 from pitloom.extract.model_target import AUTO
+from pitloom.extract.project._readable import refuse_unreadable_project
 from pitloom.extract.remote.pypi import WHEEL as WHEEL_FILE
 from pitloom.logging_config import print_error
 from pitloom.messages.options import (
@@ -64,6 +65,7 @@ def _run_project_target(args: argparse.Namespace) -> int:
     if not input_exists(target_path, shown=args.target):
         say_input_not_found("target", args.target)
         return 1
+    refuse_unreadable_project(target_path, shown=args.target)
     build_options = build_options_from_args(args).settle_target(target_path)
     generate_project_from_args(args, target_path, build_options)
     _print_sbom_output_path(args.output)

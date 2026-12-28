@@ -26,6 +26,7 @@ values pages.
 | [`dependency-pin-conflict/placeholder`](#dependency-pin-conflictplaceholder) | INFO | A dependency is pinned to the placeholder UNKNOWN (===UNKNOWN, any letter case), which names no release: in a declared requirement that has another clause, a lock's real version or a sibling string pinning a real version beside it (the first three lines), or in requirements.txt or Pipfile.lock (the last). A placeholder never conflicts with a real value. | 0.26.0 |
 | [`environment-ambiguous`](#environment-ambiguous) | INFO | A virtual or conda environment is active (VIRTUAL_ENV, else CONDA_PREFIX) and Pitloom runs in another one, so 'loom env' could describe either. pipdeptree, which lists the packages, takes the active one. | 0.26.0 |
 | [`environment-unreadable`](#environment-unreadable) | ERROR | 'loom env' (the library: generate_env_sbom) could not read the installed environment: pipdeptree, which lists it, exited with an error (the line shows its last line of output: most often 'No module named pipdeptree' when it is not installed in the interpreter Pitloom runs under), could not be started, or printed what is not its flat --json list (a pipdeptree too old or too new, or a wrapper printing other text). | 0.25.0 |
+| [`environment-unreadable/no-python`](#environment-unreadableno-python) | WARNING | VIRTUAL_ENV or CONDA_PREFIX names the active environment of 'loom env', and that directory is gone, or holds no Python: an environment deleted or damaged while active, or a conda one made without Python. | 0.26.0 |
 | [`environment-unreadable/package`](#environment-unreadablepackage) | WARNING | pipdeptree lists a package of the environment 'loom env' describes with a blank name, or with U+FFFD, the replacement character, in its name or version, which none can hold. It writes a NUL or another control character so. Said when no other line names the cause. | 0.26.0 |
 | [`environment-unreadable/search-path`](#environment-unreadablesearch-path) | WARNING | pipdeptree listed the packages of the active environment, but its Python, asked for sys.path, failed or answered with something else. | 0.26.0 |
 | [`extra-gate-ambiguous`](#extra-gate-ambiguous) | WARNING | A requirement declared in one extra carries an extra marker of its own, so it is installed only with several extras together. An SBOM relationship states one optional scope, not a set of extras that must all be asked for. | 0.25.0 |
@@ -177,6 +178,27 @@ values pages.
   ERROR: pipdeptree output is not its --json list: <why> [environment-unreadable]
   ```
 
+### `environment-unreadable/no-python`
+
+- **Level**: WARNING.
+- **Means**: VIRTUAL_ENV or CONDA_PREFIX names the active environment of 'loom
+  env', and that directory is gone, or holds no Python: an environment deleted
+  or damaged while active, or a conda one made without Python.
+- **SBOM effect**: weaker: what the SBOM says is less sure.
+- **Pitloom did**: Passed it over: described the one the other variable names,
+  else the one Pitloom runs in. An INFO line names the Python of the one
+  described.
+- **Tell the user**: which directory was passed over and which environment the
+  SBOM describes instead: it may not be the one they meant. They activate the
+  right one, or none (deactivate), and run again. Do not make an environment for
+  them; ask first, and with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: DIR=<dir>: VIRTUAL_ENV names it as the active environment, but it holds no Python; passed over [environment-unreadable/no-python]
+  WARNING: DIR=<dir>: CONDA_PREFIX names it as the active environment, but it holds no Python; passed over [environment-unreadable/no-python]
+  ```
+
 ### `environment-unreadable/package`
 
 - **Level**: WARNING.
@@ -271,10 +293,13 @@ values pages.
   build hook, the library). Left the entry out of the SBOM's dependencies (a
   cycle: dropped where it closes, the rest of the extras kept): the 'skipped'
   lines, of a project's own files. One that is not PEP 508 in a wheel's or
-  sdist's METADATA, or given by a library caller, is 'recorded as required': a
-  dependency named as written, with no package URL when its name cannot be read.
-  One a lock file pins is recorded at the locked version, unchecked against it.
-  The SBOM is written.
+  sdist's METADATA, or given by a library caller, is 'recorded as required' by
+  the name it starts with, or, when it names no package, as written with no
+  package URL, or left out when it looks like an address (a bare URL): nothing
+  of its text is written. One whose version or marker holds a URL with a
+  credential is recorded by its name alone, optional when its marker names an
+  extra, else required. One a lock file pins is recorded at the locked version,
+  unchecked against it. The SBOM is written.
 - **Tell the user**: which declaration is invalid and why, as the line says, and
   that it is not in the SBOM as declared. They fix the declaration in
   pyproject.toml, setup.cfg or setup.py (a build would refuse most of these
@@ -292,8 +317,13 @@ values pages.
   WARNING: extra <extra> entry <dependency> (<declared-in>): closes a cycle of self-references; skipped [requirement-invalid]
   WARNING: extra <extra> entry <dependency> (<declared-in>): not a declared Poetry dependency; skipped [requirement-invalid]
   WARNING: dependency <dependency>: not a PEP 508 requirement; recorded as required [requirement-invalid]
+  WARNING: dependency <dependency>: not a PEP 508 requirement and names no package; not in the SBOM [requirement-invalid]
+  WARNING: dependency <dependency>: its version or marker holds a URL with a credential; recorded as required, by its name alone [requirement-invalid]
+  WARNING: dependency <dependency>: its version or marker holds a URL with a credential; recorded by its name and the marker's extras alone [requirement-invalid]
   WARNING: dependency <dependency>: not a PEP 508 requirement; locked version <version> used unchecked [requirement-invalid]
   ```
+
+- **Since**: 0.25.0; lines 10-12: 0.26.0
 
 ### `requirement-unusable`
 
@@ -313,4 +343,20 @@ values pages.
 
   ```text
   WARNING: dependency <dependency> (<declared-in>): a local <source-kind> source, not portable; skipped [requirement-unusable]
+  ```
+
+## Summaries
+
+A summary is an `INFO:` line that reports what a run did under its own rule (a
+count, the key it wrote), with no condition to name: it carries no code, and
+there is usually nothing to do.
+
+- Which environment 'loom env' describes, when it is Pitloom's own: under uvx or
+  pipx it holds Pitloom and what Pitloom needs, not the user's packages. If the
+  user's was meant, activate it, with no other active, and run again. No code,
+  as nothing is undecided. For another active environment the line is
+  environment-ambiguous.
+
+  ```text
+  INFO: FILE=<file>: the Python Pitloom runs in; its environment is described; to describe another, activate that one alone and run again
   ```

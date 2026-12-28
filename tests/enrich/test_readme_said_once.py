@@ -13,7 +13,6 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.card_key import card_key
 from pitloom.core.claim import LICENSE_FIELD
 from pitloom.core.enrich_config import EnrichConfig
 from pitloom.core.legacy_entry import record_claim
@@ -84,16 +83,6 @@ def test_a_card_is_told_by_its_absolute_path(
     assert "README.md" in said[0][0] and said[0] == said[1]
 
 
-def test_an_address_is_its_own_key(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A Hub card's page is no local path."""
-    monkeypatch.chdir(tmp_path)
-    page = "https://huggingface.co/Acme/m"
-    assert card_key(page) == page
-    assert card_key("README.md") == card_key(str(Path.cwd() / "README.md"))
-
-
 def test_a_link_out_of_a_model_is_told_by_its_absolute_path(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -107,6 +96,6 @@ def test_a_link_out_of_a_model_is_told_by_its_absolute_path(
         monkeypatch.chdir(tmp_path / project)
         caplog.clear()
         with caplog.at_level(logging.WARNING, logger="pitloom"):
-            say_outside(str(file))
+            say_outside(Path(file), str(file))
         counts.append(len(caplog.records))
     assert counts == [1, 1, 0]

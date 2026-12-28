@@ -78,6 +78,7 @@ def _wheel(folder: Path, case: str, stem: str = "aaa") -> Path:
     with zipfile.ZipFile(path, "w") as zf:
         zf.writestr("aaa/__init__.py", "")
         zf.writestr("aaa-1.0.dist-info/METADATA", _METADATA[case])
+        zf.writestr("aaa-1.0.dist-info/RECORD", "")
     return path
 
 

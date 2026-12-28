@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Callable, Iterable, Iterator, Mapping
+from pathlib import Path
 from typing import Any, NamedTuple
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -204,12 +205,14 @@ class LaterWords:
         self,
         objects: Iterable[spdx3.SHACLObject],
         about: Callable[[spdx3.SHACLObject], str],
+        project_dir: Path,
     ) -> None:
         """One ``INFO:`` for each fragment with such words that *objects*, the
         merged document, hold of the same element, and one for each with
         words they do not: each word once, sorted, and the first element (by
         id) that held one. *about*: the id in the merged document of what an
-        element of a fragment tells of."""
+        element of a fragment tells of; *project_dir*: where the files of the
+        fragments, as named, are relative to."""
         if not self._holders:
             return
         held = _words_by_element(objects)
@@ -217,7 +220,12 @@ class LaterWords:
             (one, held.get(_key(one.obj, about), set())) for one in self._holders
         )
         for file, (kept, gone) in parted.items():
+            path = project_dir / file
             if kept:
-                say_words_unknown(log, file, min(kept.values()), tuple(sorted(kept)))
+                say_words_unknown(
+                    log, path, file, min(kept.values()), tuple(sorted(kept))
+                )
             if gone:
-                say_words_superseded(log, file, min(gone.values()), tuple(sorted(gone)))
+                say_words_superseded(
+                    log, path, file, min(gone.values()), tuple(sorted(gone))
+                )

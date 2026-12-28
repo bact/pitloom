@@ -45,6 +45,8 @@ LICENCE = "loomdep-1.0.dist-info/licenses/LICENSE,,"
     ("record", "partial"),
     [
         (f"{'a' * 300},,\n{OWN}\n".encode(), False),
+        # Each name is one a file can have; the path is not.
+        (f"{'ab/' * 2_000}c,,\n{OWN}\n".encode(), False),
         (f"{'a' * 140_000},,\n{OWN}\n".encode(), False),
         (f"a.py,,\n\n{OWN}\n".encode(), False),
         (f"a,b.py,,\n{OWN}\n".encode(), False),
@@ -73,7 +75,7 @@ LICENCE = "loomdep-1.0.dist-info/licenses/LICENSE,,"
         (f'{OWN}\n"open.py,,\na.py,h"\n'.encode(), False),
     ],
     ids=(
-        "name field blank comma size digits quote quote-other comma-own utf-16 "
+        "name whole field blank comma size digits quote quote-other comma-own utf-16 "
         "utf-16-bom latin latin-size only-latin latin-own no-own quote-own "
         "quote-short quote-last quote-short-other quote-closed comma-there "
         "quote-size quote-later quote-later-end quote-own-later quote-other-later"

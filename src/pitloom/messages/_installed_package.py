@@ -6,10 +6,11 @@
 """An installed package whose own metadata file cannot be used:
 ``installed-metadata-unusable/package``, its line and the problems it names.
 
-See also: :mod:`pitloom.messages._installed_package_say` (the helper),
+See also: :mod:`pitloom.messages._installed_package_say` (the helpers),
 :mod:`pitloom.messages._metadata_dynamic` (the family's entry for the
 ``.dist-info`` in a project directory) and
-:mod:`pitloom.extract.env_left_out` (``loom env``, which says it).
+:mod:`pitloom.extract.env_left_out` (``loom env``, which says it) and
+:mod:`pitloom.assemble.spdx3.deps_installed` (a project's dependency).
 """
 
 from __future__ import annotations
@@ -40,26 +41,56 @@ PACKAGE_LEFT_OUT_LINE: Final = Line(
     "the package is left out",
 )
 
+#: One dependency whose metadata file was not read, by whether something else
+#: (a pin, the lock) gives its version.
+DEPENDENCY_NO_VERSION_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: metadata of an installed package: %(why)s; "
+    "the package is kept without a version, licence or authors from it",
+)
+DEPENDENCY_VERSION_ONLY_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: metadata of an installed package: %(why)s; "
+    "the package is kept without a licence or authors from it",
+)
+#: One dependency whose list of installed files the system refuses, so that
+#: its licence files are not found.
+DEPENDENCY_RECORD_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: list of installed files: %(why)s; "
+    "the package is kept without its licence files",
+)
+#: What :data:`DEPENDENCY_NO_VERSION_LINE` and
+#: :data:`DEPENDENCY_VERSION_ONLY_LINE` say of a file.
+UNREAD_PROBLEMS: Final = (METADATA_REFUSED, METADATA_ABSENT, METADATA_NO_NAME)
+
 INSTALLED_METADATA_UNUSABLE_PACKAGE: Final = Message(
     code="installed-metadata-unusable/package",
     condition="unusable",
-    lines=(PACKAGE_LEFT_OUT_LINE,),
-    summary="A package installed in the environment 'loom env' describes has a "
-    "metadata file (METADATA of its .dist-info, PKG-INFO of its .egg-info) "
-    "whose headers are not UTF-8 or name no package, that could not be opened, "
-    "or that is not there. pipdeptree, which lists the environment, passes over "
-    "such a package and does not say so. A package it does not list whose headers "
-    "are over the cap of Pitloom (16 MiB, 10000 headers) is named too: Pitloom "
-    "reads them up to there, and when nothing is wrong in that part it does not "
-    "know why the package is not listed.",
+    lines=(
+        PACKAGE_LEFT_OUT_LINE,
+        DEPENDENCY_NO_VERSION_LINE,
+        DEPENDENCY_VERSION_ONLY_LINE,
+        DEPENDENCY_RECORD_LINE,
+    ),
+    summary="The metadata file of a package installed in the environment "
+    "'loom env' describes (METADATA of its .dist-info, PKG-INFO of its "
+    ".egg-info) could not be opened, is not there, or has headers that are not "
+    "UTF-8 or name no package; pipdeptree omits it silently. One with "
+    "headers over Pitloom's cap is named too, its cause not always known. Or "
+    "the file of a "
+    "dependency installed where Pitloom runs could not be opened, is not there "
+    "or is empty, or its RECORD could not be opened.",
     did="Left the package and its dependency relationships out of the SBOM, and "
-    "went on: a package that only it requires is listed under the root. The root "
-    "package's provenance has a source outcome (failed) for each such file.",
+    "went on: a package that only it requires is listed under the root. The "
+    "root's provenance has a source outcome (failed) for each such file. A "
+    "project's dependency stays, without what only that file gives.",
     effect="thinner",
     actor="user",
-    advice="Tell the user which installed package is not in the SBOM: the "
-    "directory in the line names it. They reinstall it, or remove that one if "
-    "it is left from an uninstall, and run again. Do not reinstall or delete "
+    advice="Tell the user which installed package (the directory in the line "
+    "names it) is not in the SBOM, or is in it without what the line says. They "
+    "make the file readable or reinstall the package, or remove one left "
+    "from an uninstall, and run again. Do not reinstall or delete "
     f"it for them; {ASK_FIRST}",
     subject_key="FILE",
     since="0.26.0",

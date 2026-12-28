@@ -18,9 +18,14 @@ import os
 from pitloom.core.internal_error import InternalError
 from pitloom.messages._emit import emit
 from pitloom.messages._installed_package import (
+    DEPENDENCY_NO_VERSION_LINE,
+    DEPENDENCY_RECORD_LINE,
+    DEPENDENCY_VERSION_ONLY_LINE,
     INSTALLED_METADATA_UNUSABLE_PACKAGE,
+    METADATA_REFUSED,
     PACKAGE_LEFT_OUT_LINE,
     PACKAGE_PROBLEMS,
+    UNREAD_PROBLEMS,
 )
 
 
@@ -43,4 +48,49 @@ def warn_package_left_out(
         line=PACKAGE_LEFT_OUT_LINE,
         file=file,
         why=problem,
+    )
+
+
+def warn_dependency_metadata_unread(
+    log: logging.Logger,
+    *,
+    file: str | os.PathLike[str],
+    problem: str,
+    version_known: bool,
+) -> None:
+    """The ``WARNING:`` on *log* that the metadata *file* of an installed
+    dependency was not read, for *problem*, one of :data:`~UNREAD_PROBLEMS`:
+    the SBOM has it without a version, or (*version_known*: a pin or the lock
+    gives that) without what else the file states.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: *problem* is not one.
+    """
+    if problem not in UNREAD_PROBLEMS:
+        raise InternalError(f"not a dependency metadata problem: {problem!r}")
+    emit(
+        log,
+        INSTALLED_METADATA_UNUSABLE_PACKAGE,
+        logging.WARNING,
+        line=DEPENDENCY_VERSION_ONLY_LINE
+        if version_known
+        else DEPENDENCY_NO_VERSION_LINE,
+        file=file,
+        why=problem,
+    )
+
+
+def warn_dependency_record_refused(
+    log: logging.Logger, *, file: str | os.PathLike[str]
+) -> None:
+    """The ``WARNING:`` on *log* that the system refused to open the
+    ``RECORD`` *file* of an installed dependency, so that its
+    licence files are not found."""
+    emit(
+        log,
+        INSTALLED_METADATA_UNUSABLE_PACKAGE,
+        logging.WARNING,
+        line=DEPENDENCY_RECORD_LINE,
+        file=file,
+        why=METADATA_REFUSED,
     )

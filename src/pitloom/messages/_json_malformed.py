@@ -18,7 +18,7 @@ See also: :func:`pitloom.extract._extract_utils.fetch_json` (a Croissant
 document), :mod:`pitloom.extract.remote._http_fetch` (PyPI's JSON API),
 :func:`pitloom._sbom_format.refuse_unusable_given_sbom` (an SBOM to embed
 or to import into an ID registry),
-:func:`pitloom._sbom_document.refuse_broken_spdx3_member` (one embedded in a
+:func:`pitloom._sbom_document.refuse_broken_member` (one embedded in a
 wheel), :mod:`pitloom.id_registry._format` (an
 ID registry file).
 """
@@ -71,9 +71,10 @@ JSON_MALFORMED: Final = Message(
     "local model or of a Hugging Face model, said 'for the model config', or a "
     "local model's tokenizer.json, said "
     "'for the tokenizer', which is not parsed but walked for the count of "
-    "its vocabulary: the line names what the walk could not follow (a file "
-    "not in UTF-8, a string never closed, an escape JSON does not have, a "
-    "bracket that closes nothing). "
+    "its vocabulary: the line names what the walk could not follow (a "
+    "string never closed, an escape JSON does not have, a "
+    "bracket that closes nothing). A file that is not UTF-8 is "
+    "file-unreadable/not-utf8. "
     f"The lines print since {_SINCE} for a Croissant document, {_SINCE_PYPI} "
     f"for PyPI's release metadata and {_SINCE_SBOM} for an SBOM and an ID "
     "registry file.",

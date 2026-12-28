@@ -116,14 +116,15 @@ def test_a_comment_after_other_lines_is_read_and_each_note_is_a_value() -> None:
     ids=["entry-separator", "segment-bar", "line-feed-marker", "crlf-marker"],
 )
 def test_a_value_cannot_forge_an_entry_or_a_segment(dep: str) -> None:
-    """A separator or the marker inside a value stays inside it: the value
-    is read whole, in either form, so the URL after the forged separator,
-    refused as a note of its own, is no note of its own here."""
+    """A separator or the marker inside a value stays inside it: the
+    credential after the forged separator is one of the whole value, at that
+    value's own field, in either form."""
     comment = _comment(dep)
     assert "\n" not in comment and "; " not in comment
     assert _one([{"comment": _comment(_URL)}]).value == _URL
-    assert not find_graph_credentials([{"spdxId": "urn:a", "comment": comment}])
-    assert not find_graph_credentials([_annotation(dep)])
+    found = _one([{"spdxId": "urn:a", "comment": comment}])
+    assert (found.pointer, found.value) == (_POINTER, dep)
+    assert _one([_annotation(dep)]).value == dep
 
 
 def test_an_escaped_field_name_is_read_back_into_the_pointer() -> None:
@@ -203,10 +204,12 @@ def test_a_comment_value_is_read_both_ways_and_found_once(
         "entry-without-field",
     ],
 )
-def test_an_ordinary_comment_is_never_read(comment: str) -> None:
-    check_graph_credentials(
-        [{"spdxId": "urn:a", "comment": comment}], CredentialPolicy(refuse=True)
-    )
+def test_an_ordinary_comment_is_read_by_its_words(comment: str) -> None:
+    """At the comment itself, showing the URL alone."""
+    found = find_graph_credentials([{"spdxId": "urn:a", "comment": comment}])
+    masked = _URL.replace(f"u:{_SECRET}", "***:***")
+    held = [("/comment", masked)] if _SECRET in comment else []
+    assert [(item.pointer, item.shown) for item in found] == held
 
 
 @pytest.mark.platform

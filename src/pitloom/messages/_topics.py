@@ -43,6 +43,7 @@ TOPIC_TITLES: Final[Mapping[str, str]] = MappingProxyType(
         "options": "Options",
         "config": "Configuration",
         "metadata": "Project metadata",
+        "dynamic-fields": "Dynamic project fields",
         "metadata-no-effect": "Metadata with no effect",
         "authors": "Authors",
         "file-discovery": "File discovery",
@@ -134,8 +135,6 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "source-date-epoch-invalid",
         ),
         "metadata": (
-            "dynamic-field-needs-build",
-            "dynamic-field-unusable",
             "installed-metadata-ambiguous",
             "installed-metadata-unusable",
             "metadata-conflict",
@@ -143,6 +142,10 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "metadata-malformed",
             "project-name-missing",
             "project-version-missing",
+        ),
+        "dynamic-fields": (
+            "dynamic-field-needs-build",
+            "dynamic-field-unusable",
         ),
         "metadata-no-effect": ("metadata-no-effect",),
         "authors": (
@@ -162,12 +165,12 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "temp-dir-unwritable",
         ),
         "file-discovery": (
+            "dir-unlistable",
             "file-discovery-conflict",
             "file-discovery-needs-build",
             "file-discovery-unusable",
         ),
         "files": (
-            "dir-unlistable",
             "file-unreadable",
             "over-cap",
         ),

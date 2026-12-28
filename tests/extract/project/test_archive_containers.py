@@ -314,14 +314,21 @@ def test_a_renamed_wheel_is_said_once_by_both_readers(
 @pytest.mark.parametrize(
     ("given", "container"),
     [
-        ("demo-1.0-py3.py2-none-any.whl", "demo-1.0-py2.py3-none-any.whl"),
-        ("x.whl", "wheel"),
+        (
+            "demo-1.0-py3.py2-none-any.whl",
+            WheelContainer("demo-1.0-py2.py3-none-any.whl"),
+        ),
+        ("x.whl", WheelContainer("wheel")),
+        (
+            "other-1.0-py3-none-any.whl",
+            WheelContainer("demo-1.0-py3-none-any.whl", other_dist_info=True),
+        ),
     ],
-    ids=["tag-order", "kind-word"],
+    ids=["tag-order", "kind-word", "said-as-dist-info-conflict"],
 )
 def test_a_wheel_name_that_is_the_same_is_not_said(
-    given: str, container: str, caplog: pytest.LogCaptureFixture
+    given: str, container: WheelContainer, caplog: pytest.LogCaptureFixture
 ) -> None:
     with caplog.at_level(logging.INFO):
-        say_name(given, WheelContainer(container), "the SBOM names it")
+        say_name(given, container, "the SBOM names it")
     assert not _info(caplog)

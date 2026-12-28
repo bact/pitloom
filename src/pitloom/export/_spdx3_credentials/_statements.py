@@ -17,6 +17,7 @@ import re
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from pitloom.core.claim import (
+    CONFLICT_SCHEMA,
     FIELDS_SCHEMA_V2,
     SOURCE_OUTCOME_KEY,
     location_text,
@@ -28,17 +29,23 @@ from pitloom.core.model_keys import ENRICHED_DATASET_PREFIX
 from pitloom.core.provenance import unescape_provenance_value
 from pitloom.core.unkept_params import undo_escapes, unescaped_masked
 from pitloom.core.untrusted_text import unescape_display_controls_any
-from pitloom.core.url_masking import masked_given_path, normalised
+from pitloom.core.url_masking import masked_given_path, normalised, without_url_spaces
 from pitloom.export._spdx3_credentials._fields import (
     CHECKED_SCHEMA_PREFIXES,
+    COPYING_SCHEMA_PREFIXES,
     EARLIER_SCHEMA_PREFIX,
+    FREE_TEXT_RECORD_FIELDS,
     IDENTIFIER_READING,
     KEY_READING,
     NOTE_MAPS,
     NOTE_READING,
     NOTE_SEPARATOR,
+    PROSE_READING,
     STATEMENT_TEXT_READING,
+    TEXT_READING,
     Reading,
+    claim_text_reading,
+    is_value_key,
 )
 from pitloom.export._spdx3_credentials._hit import read_hit
 
@@ -279,11 +286,12 @@ def _read_values(
     find. What a repeated key hides (*hidden*; Pitloom writes none) is read
     so in any SBOM, at the statement: no pointer names it."""
     yield from _key_values(data, at, "", every_string)
-    reading = IDENTIFIER_READING if every_string else NOTE_READING
     for top in sorted(data):
         for place, node in json_nodes(data[top], At(at, top)):
             if isinstance(node, str):
-                parts = _string_parts(place, node, top, data["schema"], every_string)
+                schema = data["schema"]
+                reading = _string_reading(place, node, schema, every_string)
+                parts = _string_parts(place, node, top, schema)
                 yield from ((part, one, reading, ()) for part, one in parts)
             elif isinstance(node, dict):
                 named = top if place.parent is at else ""
@@ -292,12 +300,37 @@ def _read_values(
         yield from _hidden_values(value, at)
 
 
+def _string_reading(at: At, text: str, schema: str, every_string: bool) -> Reading:
+    """How the string *text* at *at* of a statement of *schema* is read: in one that
+    copies text of a source (:data:`COPYING_SCHEMA_PREFIXES`), as prose but
+    where the nearest key, an index of a list passed over, holds a name, a
+    version or a link
+    (:func:`~pitloom.export._spdx3_credentials._fields.is_value_key`). A
+    conflict record is prose throughout: each URL in it is masked before it
+    is written. So is what a claim holds of a field whose value is prose
+    (:data:`FREE_TEXT_RECORD_FIELDS`: a licence's text), but an expression
+    (:func:`~pitloom.export._spdx3_credentials._fields.claim_text_reading`)."""
+    if every_string:
+        return IDENTIFIER_READING
+    for key in at.keys():
+        if key in FREE_TEXT_RECORD_FIELDS:
+            return claim_text_reading(key, text)
+    keys = (key for key in reversed(at.keys()) if not key.isdigit())
+    if schema.startswith(COPYING_SCHEMA_PREFIXES) and (
+        schema == CONFLICT_SCHEMA or not is_value_key(next(keys, ""))
+    ):
+        return PROSE_READING
+    return NOTE_READING
+
+
 def _unread_values(statement: str, at: At) -> Iterator[Value]:
     """What is read of an earlier statement that cannot be read, at the
     statement: all of it as free text, its escapes undone first and then as
     written. Each part of a word is read, then a word, and last the whole,
     only where it holds a stronger credential than its parts show, so one
     URL is one finding. Each distinct text is read once."""
+    # A URL parser deletes a tab, CR or LF, which would split the URL here.
+    statement = without_url_spaces(statement)
     strengths: dict[str, int] = {}
 
     def strength(text: str) -> int:
@@ -326,7 +359,7 @@ def _unread_values(statement: str, at: At) -> Iterator[Value]:
 
     best = 0
     for word in dict.fromkeys(statement.split()):
-        plain = undo_escapes(word)
+        plain = without_url_spaces(undo_escapes(word))
         for one in plain.split():
             yield from parts_of(one)
         found = max((shown_by(one) for one in plain.split()), default=0)
@@ -360,9 +393,9 @@ def _hidden_parts(text: str) -> list[tuple[str, Reading]]:
             found.append((part, IDENTIFIER_READING))
             continue
         found.append((value, IDENTIFIER_READING))
-        whole, alone = (part, NOTE_READING), (key, IDENTIFIER_READING)
+        whole, alone = (part, PROSE_READING), (key, IDENTIFIER_READING)
         found.append(whole if _strength(*whole) >= _strength(*alone) else alone)
-    whole = (text, NOTE_READING)
+    whole = (text, PROSE_READING)
     if _strength(*whole) > max(_strength(*one) for one in found):
         found.append(whole)
     return found
@@ -387,24 +420,23 @@ def _key_values(
             name = key.removeprefix(ENRICHED_DATASET_PREFIX)
             reading = IDENTIFIER_READING if every_string else NOTE_READING
             yield At(at, key), name, reading, _forms(name)
-        elif every_string:
-            yield At(at, key), key, KEY_READING, ()
+        else:
+            reading = KEY_READING if every_string else TEXT_READING
+            yield At(at, key), key, reading, ()
 
 
-def _string_parts(
-    at: At, text: str, top: str, schema: str, every_string: bool
-) -> list[tuple[At, str]]:
+def _string_parts(at: At, text: str, top: str, schema: str) -> list[tuple[At, str]]:
     """What is read of the string *text* at *at*, under the key *top* of a
     statement of *schema*: of a note of an entry of today's form, each note
     (:data:`NOTE_MAPS`; one with a ``|`` of its own in parts too); of a source
     outcome string, each of its values
-    (:func:`outcome_values`, as its comment entry is read) and, with
-    *every_string*, the rest of its segments; else *text*."""
+    (:func:`outcome_values`, as its comment entry is read) and
+    the rest of its segments; else *text*."""
     if top == NOTE_MAPS.get(schema) and at.key == "note":
         return [(at, one) for one in text.split(NOTE_SEPARATOR)]
     if schema == FIELDS_SCHEMA_V2 and top == SOURCE_OUTCOME_KEY:
         values = outcome_values(text)
-        rest = _unread_segments(text, values) if every_string else []
+        rest = _unread_segments(text, values)
         return [*keyed(at, values), *((at, one) for one in rest)]
     return [(at, text)]
 

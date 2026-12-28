@@ -65,11 +65,11 @@ from pitloom.extract._model_link_out import (
     say_outside,
 )
 from pitloom.messages import emit
+from pitloom.messages.file_discovery import warn_dir_unlistable
 from pitloom.messages.files import (
     FILE_UNREADABLE_OUTSIDE_REPOSITORY,
     OUTSIDE_REPOSITORY_LINE,
     Cap,
-    warn_dir_unlistable,
     warn_file_unreadable,
     warn_over_cap,
 )
@@ -280,7 +280,7 @@ def confined(
             path, said = directory.joinpath(*link.split("/")), shown_in(shown, link)
             out = link_out(path, link, said, folder=(directory, shown))
             if out is None:  # a junction, or a part no check names as a link
-                say_outside(said)
+                say_outside(path, said)
                 out = ListedFile(link, unmeasured=LINK_OUT_OF_FOLDER)
             links[link] = out
     return sorted([*kept, *links.values()])
@@ -337,7 +337,7 @@ def _hashed(
     except OutsideRootError as exc:  # out of the folder once opened, or the clone
         left = isinstance(exc, LeftFolderError)
         if not quiet and left:
-            say_outside(shown)
+            say_outside(path, shown)
         elif not quiet:
             emit(
                 logger,

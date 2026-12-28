@@ -462,7 +462,8 @@ and this project adheres to
 - A URL or token credential in a statement written by 0.25.2 or older, also in
   its prose or a key, or one that cannot be read, is warned about or refused
   ([#869])
-- A password hidden by escapes in a URL is masked in printed lines ([#869])
+- A password hidden in a URL by escapes, a tab or a line break is masked in
+  printed lines and found in a statement that cannot be read ([#869], [#962])
 - `loom merge` no longer fails with `[reference-not-found]`, depending on file
   order, when an input names, or is rooted at, an id that another input drops;
   `[fragment-id-conflict/reference]` warns when two elements had it ([#876])
@@ -575,6 +576,40 @@ and this project adheres to
 - A model card that is not valid YAML leaves a source outcome; so does a Hugging
   Face model's config file that is not JSON, now with a `WARNING:` ([#957])
 - With `--enrich`, a model file's `unknown` licence gives way to the card's ([#958])
+- A `requirements.txt` with `--hash` options (`pip-compile --generate-hashes`)
+  gives its pins; the hashes are not recorded ([#960])
+- A package `uv.lock` pins at several versions for the project or its extras is a
+  `[lock-entry-conflict]` with a conflict record ([#960])
+- Extras of the wrong type in `uv.lock` or `poetry.lock`, and a `sha256` hash that
+  is not one, are said, `[lock-entry-malformed]` ([#960])
+- Each line about `poetry.lock` or a package of `pdm.lock` is said once; a URL in
+  `requirements.txt` is `[lock-entry-unsupported]` ([#960])
+- `embed-wheel` and `wheel --embed` refuse a wheel with no `RECORD`, which got
+  one listing only the SBOM: exit 1, wheel unchanged ([#961])
+- A second embed in a wheel with no name or no PEP 440 version replaces the first
+  SBOM, no longer keeps both ([#961])
+- The ZIP entries an embed writes have the date of `--creation-datetime`, before
+  `SOURCE_DATE_EPOCH` ([#961])
+- `verify-wheel` says one line per cause, `embed-wheel --sbom` none of an SBOM it
+  does not make; a `Name: UNKNOWN` does not name the wheel ([#961])
+- A requirement that is a URL with no package name no longer puts its password
+  in a package's name, PURL and comment; it is left out, with a warning
+  ([#962])
+- The credential check finds a URL with no scheme (`//user:pw@host`) and one an
+  author field, a long licence or a quote cut in its password (not after digits
+  alone, `u:12,pw@host`); an empty `?token=` is none ([#962])
+- A named file or folder that is refused, a Hatchling project's `src` too, is
+  `[file-unreadable]` or `[dir-unlistable]`, not an errno ([#963])
+- An installed dependency with a file or folder that is refused no longer stops
+  `loom project` or `loom env`; a `WARNING:` says what is lost ([#963])
+- An SBOM fragment in UTF-16 or UTF-32 is no longer merged: like any SBOM, it must
+  be UTF-8 ([#963])
+- JSON not in UTF-8 is `[file-unreadable/not-utf8]`: an SBOM in a wheel, which
+  `loom verify-wheel` fails, Croissant, `config.json` ([#963])
+- A line about a dependency over a cap, or a model card or Croissant file several
+  models share, is said once ([#963])
+- `loom env` says in one `INFO:` line which environment it describes, also when
+  that is Pitloom's own; a `WARNING:` names an active one without a Python ([#000])
 - A local model card's `datasets` given as one name is read, as on the Hub, and
   a value in it that is not text has its `dataset-field-invalid` line ([#000])
 - A `download_url` or `croissant_url` of a library `DatasetMetadata` that is no
@@ -733,6 +768,10 @@ and this project adheres to
 [#956]: https://github.com/bact/pitloom/pull/956
 [#957]: https://github.com/bact/pitloom/pull/957
 [#958]: https://github.com/bact/pitloom/pull/958
+[#960]: https://github.com/bact/pitloom/pull/960
+[#961]: https://github.com/bact/pitloom/pull/961
+[#962]: https://github.com/bact/pitloom/pull/962
+[#963]: https://github.com/bact/pitloom/pull/963
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

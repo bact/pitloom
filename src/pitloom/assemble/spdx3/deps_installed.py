@@ -3,22 +3,20 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Local installed metadata enrichment and PEP 508 parsing for dependencies.
+"""Local installed metadata enrichment and version resolution for dependencies.
 
-See also: :mod:`pitloom.assemble.spdx3.deps` for the public facade and PyPI enrichment.
+See also: :mod:`pitloom.assemble.spdx3.deps` for the public facade and PyPI
+enrichment, :mod:`pitloom.assemble.spdx3._dep_name` for a dependency's name.
 """
 
 from __future__ import annotations
 
 import email
 import logging
-import re
 from collections.abc import Collection
 from importlib.metadata import PackageNotFoundError
-from importlib.metadata import version as get_package_version
 from typing import Final, Literal
 
-from packaging.requirements import InvalidRequirement
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._dep_declared_pin import (
@@ -46,18 +44,16 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.core_metadata_text import (
-    METADATA_READ_ERRORS,
-    REPLACEMENT,
+    CoreMetadataText,
     distribution_metadata_text,
     say_core_metadata,
 )
 from pitloom.core.installed_packages import installed_distribution as distribution
-from pitloom.core.internal_error import reraise_internal
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.models import build_pypi_purl
-from pitloom.core.pep508 import parse_requirement
+from pitloom.core.pep508 import is_over_cap
 from pitloom.core.placeholder_words import stated_version
 from pitloom.core.provenance import (
     ProvenanceConfig,
@@ -72,6 +68,7 @@ from pitloom.extract._core_metadata_license import (
 from pitloom.extract._dependency_licences import DependencyLicence
 from pitloom.extract._extract_utils import pkg_meta_get
 from pitloom.extract.copyright_notices import COPYRIGHT_FIELD
+from pitloom.extract.env_left_out import unread_metadata
 from pitloom.extract.lock.common import is_same_version
 from pitloom.messages import emit
 from pitloom.messages.dependencies import (
@@ -83,6 +80,7 @@ from pitloom.messages.dependencies import (
     REQUIREMENT_INVALID,
     say_declared_placeholder,
 )
+from pitloom.messages.metadata import warn_dependency_metadata_unread
 
 #: Where a dependency's version came from (:func:`_resolve_version`): an
 #: exact pin of its requirement, the project's lock, or the environment
@@ -118,54 +116,54 @@ def get_pkg_metadata(dep_name: str) -> email.message.Message[str, str]:
     wheel and sdist readers parse theirs:
     :attr:`importlib.metadata.Distribution.metadata` dedents every
     multi-line value, which also strips a licence text's own indent when
-    it starts with a blank line (the Apache ``LICENSE``)."""
+    it starts with a blank line (the Apache ``LICENSE``). No text is said here
+    only where no file can be named (:func:`_say_unread`)."""
     read = distribution_metadata_text(distribution(dep_name))
+    if read == CoreMetadataText("") and unread_metadata(dep_name) is None:
+        # In a ZIP archive, or of a finder of its own: missing, empty or refused.
+        read = read._replace(no_headers=True)
     say_core_metadata(log, read, package=dep_name)
     return email.message_from_string(read.text)
 
 
-#: What reading an installed version raises for metadata that is damaged, or,
-#: on a later Python, that states none (``KeyError``).
-_VERSION_ERRORS: Final[tuple[type[Exception], ...]] = (KeyError, *METADATA_READ_ERRORS)
+def get_package_version(dep_name: str) -> str | None:
+    """The version the installed *dep_name*'s metadata states, as written;
+    ``None`` for none.
+
+    Raises:
+        importlib.metadata.PackageNotFoundError: It is not installed.
+    """
+    # A text that is not UTF-8 is not said here: get_pkg_metadata() reads the
+    # same file, and says it.
+    read = distribution_metadata_text(distribution(dep_name))
+    return email.message_from_string(read.text).get("Version")
 
 
 def _environment_version(dep_name: str) -> str | None:
     """The version of the installed *dep_name*; ``None`` when it is not
     installed, or its metadata states none or a placeholder."""
-    found: object
     try:
-        found = get_package_version(dep_name)
+        version = stated_version(get_package_version(dep_name))
     except PackageNotFoundError:
         return None
-    except _VERSION_ERRORS as exc:
-        reraise_internal(exc)
-        found = None
-    if found is None or REPLACEMENT in str(found):  # or behind a byte-order mark
-        # Not said here: get_pkg_metadata() reads the same file, and says it.
-        read = distribution_metadata_text(distribution(dep_name))
-        found = email.message_from_string(read.text).get("Version")
-    version = stated_version(found)
     return version if isinstance(version, str) and version.strip() else None
 
 
-#: A PEP 508 name: letters, digits, ``.``, ``_`` and ``-``, starting and ending
-#: with a letter or digit, then the end or a character that opens a specifier,
-#: extras, marker or URL (so ``invalid package name`` has no name).
-_NAME_AT_START = re.compile(
-    r"\s*([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)(?=\s*(?:[<>=!~;@(\[,]|$))"
-)
-
-
-def _parse_dep_name(dep: str) -> str:
-    """Return the bare package name from a PEP 508 dependency specifier."""
-    try:
-        return parse_requirement(dep).name
-    except InvalidRequirement:
-        pass
-    # Unparseable (an over-long number in a marker, a stray operator): the
-    # name is the run of name characters PEP 508 allows at the start.
-    named = _NAME_AT_START.match(dep)
-    return named.group(1) if named else dep.strip()
+def _say_unread(
+    pkg_meta: email.message.Message[str, str], dep_name: str, version: str | None
+) -> None:
+    """The ``WARNING:`` that the metadata file of the installed *dep_name*,
+    to be recorded with *version*, cannot be opened, if that is why
+    *pkg_meta* states nothing, not even a name."""
+    unread = None if pkg_meta_get(pkg_meta, "Name") else unread_metadata(dep_name)
+    if unread is not None:
+        file, problem = unread
+        warn_dependency_metadata_unread(
+            log,
+            file=file,
+            problem=problem,
+            version_known=version not in (None, UNKNOWN_VERSION),
+        )
 
 
 def _check_locked(
@@ -180,14 +178,15 @@ def _check_locked(
     if satisfies:
         return False
     if satisfies is None:
-        emit(
-            log,
-            REQUIREMENT_INVALID,
-            logging.WARNING,
-            line=LOCKED_UNCHECKED_LINE,
-            dependency=dep,
-            version=locked_version,
-        )
+        if not is_over_cap(dep):  # its parse said the cap
+            emit(
+                log,
+                REQUIREMENT_INVALID,
+                logging.WARNING,
+                line=LOCKED_UNCHECKED_LINE,
+                dependency=dep,
+                version=locked_version,
+            )
         return False
     emit(
         log,
@@ -332,8 +331,9 @@ def _enrich_from_installed(
     except PackageNotFoundError:
         return set()
 
-    installed_version = pkg_meta_get(pkg_meta, "Version")
     target_version = expected_version or dep_package.software_packageVersion
+    _say_unread(pkg_meta, dep_name, target_version)
+    installed_version = pkg_meta_get(pkg_meta, "Version")
     if (
         installed_version
         and target_version

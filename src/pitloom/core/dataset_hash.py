@@ -65,12 +65,8 @@ from pitloom.core.path_probe import (
 )
 from pitloom.core.run_settings import SETTING_DATASET_HASH_SIZE
 from pitloom.core.walk_rules import IGNORED_DIR_NAMES, SameFile
-from pitloom.messages.files import (
-    Cap,
-    warn_dir_unlistable,
-    warn_file_unreadable,
-    warn_over_cap,
-)
+from pitloom.messages.file_discovery import warn_dir_unlistable
+from pitloom.messages.files import Cap, warn_file_unreadable, warn_over_cap
 
 log = logging.getLogger(__name__)
 

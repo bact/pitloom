@@ -14,10 +14,9 @@ avoiding. Each one says a catalogued line of
 name here is re-exported from :mod:`pitloom.extract.lock.common`.
 
 An entry skipped because Pitloom does not support it (a source no
-registry pin states, a version per marker, a version that is not one exact
-version) is also noted, by its package, in the list
-:func:`unsupported_entries` opens around one read of a lock (the
-cascade's): the lock's ``partial`` outcomes.
+registry pin states, a version that is not one exact version) is also
+noted, by its package, in the list :func:`unsupported_entries` opens around
+one read of a lock (the cascade's): the lock's ``partial`` outcomes.
 A package pinned at several versions is noted, with them, in the list
 :func:`several_versions_entries` opens the same way: the lock's held
 conflict records (:func:`pitloom.core.lock_origin.lock_conflicts`).
@@ -36,6 +35,7 @@ from packaging.utils import canonicalize_name
 
 from pitloom.core.locked_conflict import SeveralVersions
 from pitloom.messages.lock_files import (
+    ENTRY_NO_NAME_LINE,
     FORMAT_MARKER_LINE,
     NAME_LINE,
     NOT_TABLE_LINE,
@@ -233,7 +233,10 @@ def warn_malformed_entry_not_table(
 
 
 def warn_missing_name(lock_file: str, lock_key: str, name: object) -> None:
-    """Log the shared ``WARNING:`` for an entry of *lock_key* whose name is
-    missing, not a string or no valid distribution name. *name* is
-    untrusted: written cut and escaped."""
+    """Log the shared ``WARNING:`` for an entry of *lock_key* with no name
+    (*name* ``None``), or one that is not a string or no valid distribution
+    name. *name* is untrusted: written cut and escaped."""
+    if name is None:
+        say_lock_entry(log, ENTRY_NO_NAME_LINE, file=lock_file, lock_key=lock_key)
+        return
     say_lock_entry(log, NAME_LINE, file=lock_file, lock_key=lock_key, lock_value=name)
