@@ -23,11 +23,13 @@ import pytest
 
 from pitloom.assemble import generate, generate_git_sbom
 from pitloom.extract.remote._git_redirect import resolve_git_url
+from pitloom.extract.remote._git_run import GitRunner
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.extract.remote.git import fetch_git_project
 from pitloom.messages import GIT_PREFIX, code_of, trusted_message
 from pitloom.messages.git import (
     GIT_EMPTY_LINE,
+    GIT_NO_COMMIT_LINE,
     GIT_NO_DEFAULT_LINE,
     GIT_URL_MALFORMED_LINE,
 )
@@ -78,6 +80,25 @@ class TestNoCommit:
             "git.clone-failed",
             "git-repository-unusable/empty",
         )
+
+    def test_a_server_that_lists_no_branches_the_second_time(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """What the clone found is said, not that the listing failed."""
+        make_repo(tmp_path, "g/r", {"dev": {"pyproject.toml": DEMO}}, default="gone")
+        run_git = GitRunner.run
+
+        def run(self: GitRunner, args: list[str], *rest: Any, **kwargs: Any) -> str:
+            if args[0] == "ls-remote":
+                args = [arg.replace("/g/r.git", "/g/none.git") for arg in args]
+            return run_git(self, args, *rest, **kwargs)
+
+        monkeypatch.setattr(GitRunner, "run", run)
+        with serve_git(tmp_path) as base:
+            url = f"{base}/g/r.git"
+            error = _refused(url)
+        assert str(error) == GIT_NO_COMMIT_LINE.render({"url": url})
+        assert code_of(error) == "git-repository-unusable/empty"
 
     @pytest.mark.parametrize(
         "body", [b"", b"<html>Sign in</html>"], ids=["nothing", "page"]

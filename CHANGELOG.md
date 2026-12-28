@@ -367,7 +367,7 @@ and this project adheres to
 - A followed redirect from https to http is a `WARNING:`
   (`url-moved/downgrade`), once per fetch: Git, a Croissant URL, a dependency's
   PyPI record, the Hub API; the last three said nothing ([#000])
-- `release-unpinned` lines name a newer release skipped for having no usable
+- `release-unpinned` lines name a release that came first but has no usable
   file ([#000])
 - `release-file-not-found` names another command only when it reads a file; so
   does the sdist hint of `loom generate` on a PyPI URL ([#000])

@@ -23,7 +23,7 @@ from __future__ import annotations
 import http.client
 import logging
 import urllib.request
-from typing import IO, Any, cast
+from typing import Any, cast
 
 from pitloom.messages import Frame, emit, url_text
 from pitloom.messages.url_moves import URL_DOWNGRADED, URL_MOVED
@@ -64,32 +64,27 @@ class Redirects:
             emit(self._log, URL_MOVED, logging.INFO, frame=self._frame, **shown)
 
 
-class _SaidRedirects(urllib.request.HTTPRedirectHandler):
-    """:mod:`urllib.request`'s own handling of a redirect, which says one to
-    ``http``."""
-
-    def __init__(self) -> None:
-        self._redirects = Redirects(log)
-
-    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
-    def redirect_request(
-        self,
-        req: urllib.request.Request,
-        fp: IO[bytes],
-        code: int,
-        msg: str,
-        headers: http.client.HTTPMessage,
-        newurl: str,
-    ) -> urllib.request.Request | None:
-        """The request that follows the redirect to *newurl*; one that is not
-        followed raises first."""
-        request = super().redirect_request(req, fp, code, msg, headers, newurl)
-        self._redirects.followed(req.full_url, newurl, say_move=False)
-        return request
-
-
 def open_url(url: str, timeout: float) -> http.client.HTTPResponse:
-    """The response to *url* as :func:`urllib.request.urlopen` gives it,
-    redirects followed, one from ``https`` to ``http`` said."""
-    opener = urllib.request.build_opener(_SaidRedirects)
-    return cast(http.client.HTTPResponse, opener.open(url, timeout=timeout))
+    """The response to *url* as :func:`urllib.request.urlopen` gives it (by
+    the opener the caller installed, if any), its redirects followed, one from
+    ``https`` to ``http`` said, also when what it leads to then fails."""
+    request = urllib.request.Request(url)
+    try:
+        # The scheme is the caller's to check.
+        return cast(
+            http.client.HTTPResponse,
+            urllib.request.urlopen(request, timeout=timeout),  # nosec B310
+        )
+    finally:
+        _say_downgrade(url, request)
+
+
+def _say_downgrade(url: str, request: urllib.request.Request) -> None:
+    """Say the first redirect from ``https`` to ``http`` among those
+    :mod:`urllib.request` followed from *url* for *request*. It keeps the URLs
+    led to, each once and in order, in ``redirect_dict`` (undocumented; absent
+    with no redirect, or with a redirect handler that does not keep it)."""
+    redirects = Redirects(log)
+    for target in getattr(request, "redirect_dict", None) or ():
+        redirects.followed(url, target, say_move=False)
+        url = target

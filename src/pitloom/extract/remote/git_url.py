@@ -307,11 +307,13 @@ def _query_page(
             ref=version[2:] if kind else "",
             version_ignored=bool(version) and kind is None,
         )
-    ref = (query.get("h") or query.get("id") or [""])[0]
-    if not ref or _is_forge_path(raw):
+    if _is_forge_path(raw):
         return None
     for index in range(1, len(raw)):
         if raw[index] in _CGIT_PAGES:
+            ref = _cgit_ref(parts, raw[index])
+            if not ref:
+                return None
             return GitPage(
                 _with_path(parts, raw[:index]),
                 _segments(raw[index + 1 :], url),
@@ -324,14 +326,23 @@ def _query_page(
 
 def _summary_ref(parts: SplitResult, raw: list[str]) -> str:
     """The branch or tag of a cgit repository page (``<repo>.git/?h=<ref>``),
-    the first ``h`` with a value as on cgit's other pages, or ``""``. cgit
-    reads no ``id`` there. An ``h`` beside an ``a`` or a ``p`` is gitweb's (an
-    object's hash), and one in an Azure DevOps, GitLab or Gitea path is
-    stray."""
+    or ``""``. An ``h`` beside an ``a`` or a ``p`` is gitweb's (an object's
+    hash), and one in an Azure DevOps, GitLab or Gitea path is stray."""
     query = parse_qs(parts.query)
     if "a" in query or "p" in query or "_git" in raw or _is_forge_path(raw):
         return ""
-    return query.get("h", [""])[0]
+    return _cgit_ref(parts, "summary")
+
+
+def _cgit_ref(parts: SplitResult, page: str) -> str:
+    """The ref a cgit *page* shows, or ``""``: the last ``h`` (a branch) and
+    the last ``id`` count, the ``id`` first; the summary page reads no ``id``,
+    and the ``about`` page is a branch's."""
+    query = parse_qs(parts.query, keep_blank_values=True)
+    head, oid = query.get("h", [""])[-1], query.get("id", [""])[-1]
+    if page == "summary":
+        return head
+    return head or oid if page == "about" else oid or head
 
 
 def _is_forge_path(raw: list[str]) -> bool:
@@ -444,7 +455,8 @@ def _ref_not_found(page: GitPage, ref: str) -> RemoteSourceError:
 
 def _queried_target(page: GitPage, refs: Mapping[str, frozenset[str]]) -> GitTarget:
     """The target of a page whose ref is in the query: the folder is all of
-    ``rest``; no ref is the default branch."""
+    ``rest``; no ref is the default branch, as is ``HEAD`` on a cgit page,
+    which may also name a ref in full (``refs/heads/<branch>``)."""
     folder, file = _folder(list(page.rest), page.is_file)
     if not page.ref:
         return GitTarget(subdir=folder, file=file)
@@ -454,6 +466,12 @@ def _queried_target(page: GitPage, refs: Mapping[str, frozenset[str]]) -> GitTar
         return GitTarget(ref=page.ref, subdir=folder, tag=tag, file=file)
     if _COMMIT.fullmatch(page.ref):
         return GitTarget(commit=page.ref, subdir=folder, file=file)
+    if page.kind is None and page.ref == "HEAD":
+        return GitTarget(subdir=folder, file=file)
+    for prefix, kind in (("refs/heads/", "branch"), ("refs/tags/", "tag")):
+        name = page.ref.removeprefix(prefix)
+        if page.kind is None and name != page.ref and kind in refs.get(name, ()):
+            return GitTarget(ref=name, subdir=folder, tag=kind == "tag", file=file)
     raise _ref_not_found(page, page.ref)
 
 

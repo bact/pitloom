@@ -109,7 +109,7 @@ _ENTRIES = [
     (
         GIT_REPOSITORY_EMPTY,
         ("git-repository-unusable/empty", "unusable", "not-written", "user"),
-        _shapes(*[("ERROR", "url")] * 2),
+        _shapes(*[("ERROR", "url")] * 3),
     ),
     (
         GIT_REDIRECT_UNUSABLE,

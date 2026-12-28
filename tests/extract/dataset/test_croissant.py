@@ -277,7 +277,7 @@ def test_read_croissant_url_string_sets_croissant_url() -> None:
     dataset_doc = {"@type": "Dataset", "name": "Remote Dataset"}
     url = "https://example.com/dataset.json"
     mock_resp = io.BytesIO(json.dumps(dataset_doc).encode())
-    with patch("urllib.request.OpenerDirector.open", return_value=mock_resp):
+    with patch("urllib.request.urlopen", return_value=mock_resp):
         meta = read_croissant(url)
     assert meta.croissant_url == url
     assert meta.name == "Remote Dataset"

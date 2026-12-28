@@ -21,6 +21,7 @@ import http.client
 import json
 import logging
 import sys
+import urllib.error
 import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
@@ -31,7 +32,7 @@ import pytest
 
 from pitloom.assemble.spdx3 import deps_pypi
 from pitloom.assemble.spdx3.deps_pypi import _fetch_pypi_release_info
-from pitloom.extract._redirects import Redirects
+from pitloom.extract._redirects import Redirects, _say_downgrade, open_url
 from pitloom.extract.dataset import croissant
 from pitloom.extract.remote._git_redirect import resolve_git_url
 from pitloom.extract.remote._http_fetch import Policy, fetch_json
@@ -173,11 +174,80 @@ def test_a_dependencys_pypi_record_led_to_http_is_said(
 def test_a_redirect_urllib_does_not_follow_is_not_said(
     fake: FakePypi, caplog: pytest.LogCaptureFixture
 ) -> None:
-    fake.routes["/a"] = redirect("ftp://127.0.0.1/x")
+    fake.routes["/a"] = redirect("gopher://127.0.0.1/x")
     with caplog.at_level(logging.INFO, logger="pitloom"):
         with pytest.raises(ValueError):
             croissant.read_croissant(f"https://{fake.host}/a")
     assert _said(caplog) == []
+
+
+@pytest.mark.loopback
+def test_an_installed_opener_and_the_timeout_are_used(
+    fake: FakePypi, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A library user's ``install_opener()`` (headers, a certificate, a proxy)
+    answers, and its redirects are said."""
+    fake.routes.update({"/a": redirect(fake.url("/c")), "/c": Route(body=_DOC)})
+    opener = urllib.request.build_opener()
+    opener.addheaders = [("X-Mine", "1")]
+    monkeypatch.setattr(urllib.request, "_opener", None)
+    urllib.request.install_opener(opener)
+    timeouts: list[object] = []
+    inner = opener.open
+
+    def spied(url: Any, data: Any = None, timeout: Any = None) -> Any:
+        timeouts.append(timeout)
+        return inner(url, data, timeout)
+
+    monkeypatch.setattr(opener, "open", spied)
+    url = f"https://{fake.host}/a"
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        with open_url(url, 7.5) as answer:
+            assert answer.read() == _DOC
+    assert [h["x-mine"] for h in fake.headers] == ["1", "1"]
+    assert timeouts and set(timeouts) == {7.5}
+    assert _said(caplog) == [_warning(url, fake.url("/c"))]
+
+
+@pytest.mark.loopback
+@pytest.mark.parametrize("kept", [True, False], ids=["kept", "not-kept"])
+def test_the_urls_led_to_are_read_from_the_request(
+    fake: FakePypi, kept: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    """``redirect_dict`` is not documented: each URL led to, in order. A
+    redirect handler that does not keep it is not an error, and says none."""
+    fake.routes.update(
+        {
+            "/a": redirect("/b"),
+            "/b": redirect(fake.url("/c")),
+            "/c": redirect("/d"),
+            "/d": Route(status=503),
+        }
+    )
+    url = f"https://{fake.host}/a"
+    request = urllib.request.Request(url)
+    with pytest.raises(urllib.error.HTTPError) as raised:
+        with urllib.request.urlopen(request, timeout=5):  # nosec B310
+            pytest.fail("the last URL answers 503")
+    raised.value.close()
+    led = [f"https://{fake.host}/b", fake.url("/c"), fake.url("/d")]
+    assert list(request.redirect_dict) == led  # type: ignore[attr-defined]
+    if not kept:
+        del request.redirect_dict  # type: ignore[attr-defined]
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        _say_downgrade(url, request)
+    assert _said(caplog) == ([_warning(led[0], led[1])] if kept else [])
+
+
+@pytest.mark.loopback
+def test_a_redirect_whose_target_fails_is_said(
+    fake: FakePypi, caplog: pytest.LogCaptureFixture
+) -> None:
+    fake.routes.update({"/a": redirect(fake.url("/c")), "/c": Route(status=503)})
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        with pytest.raises(ValueError):
+            croissant.read_croissant(f"https://{fake.host}/a")
+    assert len(_said(caplog)) == 1
 
 
 # pylint: disable-next=too-few-public-methods

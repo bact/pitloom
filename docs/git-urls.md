@@ -70,9 +70,11 @@ from the server's own branches and tags, longest match first.
   split from the folder, and a `?h=` or `?id=` after a cgit page name is the ref
   whatever the folder is called (`src`, `tree`), unless the path holds a GitLab
   (`-`) or Gitea (`src/commit|branch|tag`) marker, which makes the query stray.
-  After a path that ends in `.git`, only `?h=` is read, not `?id=` (cgit's own
-  rule for that page), and not beside an `a=` or `p=` (a gitweb URL, whose `h`
-  is an object id). An empty `h=` names no ref; of several, the first counts.
+  As in cgit, the last of several `h=` or `id=` counts, and an `id=` wins over
+  an `h=`; but after a path that ends in `.git`, only `?h=` is read, and not
+  beside an `a=` or `p=` (a gitweb URL, whose `h` is an object id). `HEAD` is the
+  default branch, and `refs/heads/<branch>` and `refs/tags/<tag>` name a ref in
+  full. An empty `h=` or `id=` names no ref.
   An Azure DevOps `version` that does
   not start with `GB`, `GT` or `GC` names no ref: the default branch is read and
   an `INFO:` says so (`URL=<url>: the version names no branch, tag or commit;

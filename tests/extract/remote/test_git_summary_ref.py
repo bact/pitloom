@@ -20,7 +20,7 @@ import pytest
 
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.extract.remote.git import fetch_git_project
-from pitloom.extract.remote.git_url import parse_git_page
+from pitloom.extract.remote.git_url import GitTarget, parse_git_page, split_ref
 from pitloom.messages import code_of, trusted_message
 from tests._git_http_server import serve_git
 from tests._git_say_repos import SERVER_MARKS, build_repos, printed
@@ -32,7 +32,8 @@ from tests._git_say_repos import SERVER_MARKS, build_repos, printed
         ("https://h/r.git/?h=dev", "dev"),
         ("https://h/r.git?h=dev", "dev"),
         ("https://h/pub/scm/r.git/?h=feat%2Fx&id=1", "feat/x"),
-        ("https://h/r.git/?h=&h=a&h=b", "a"),
+        ("https://h/r.git/?h=&h=a&h=b", "b"),
+        ("https://h/r.git/?h=a&h=", ""),
         ("https://h/tree/r.git/?h=dev", "dev"),
         ("https://h/r.git/?h=--upload-pack%3Dx", "--upload-pack=x"),
         ("https://h/r.git/?h=", ""),
@@ -49,7 +50,8 @@ from tests._git_say_repos import SERVER_MARKS, build_repos, printed
         "slash",
         "no-slash",
         "ref-with-slash",
-        "repeated",
+        "repeated-last",
+        "repeated-last-empty",
         "group-called-tree",
         "option-like",
         "empty",
@@ -79,6 +81,75 @@ def _served(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
         yield base
 
 
+@pytest.mark.parametrize(
+    ("page", "query", "ref"),
+    [
+        ("tree", "h=dev&id=abc", "abc"),
+        ("tree", "id=abc&h=dev", "abc"),
+        ("log", "h=dev&id=abc", "abc"),
+        ("commit", "h=dev&id=a&id=b", "b"),
+        ("plain", "h=a&h=b", "b"),
+        ("diff", "h=dev&id=", "dev"),
+        ("about", "h=dev&id=abc", "dev"),
+        ("about", "id=abc", "abc"),
+    ],
+)
+def test_the_ref_of_the_other_cgit_pages(page: str, query: str, ref: str) -> None:
+    """The last of each key; the ``id`` before the ``h``."""
+    found = parse_git_page(f"https://h/r.git/{page}/src?{query}")
+    assert (found.repo_url, found.rest, found.ref) == (
+        "https://h/r.git",
+        ("src",),
+        ref,
+    )
+
+
+_REFS = {
+    "dev": frozenset({"branch"}),
+    "v1": frozenset({"tag"}),
+    "both": frozenset({"branch", "tag"}),
+    "refs/heads/odd": frozenset({"branch"}),
+}
+
+
+@pytest.mark.parametrize(
+    ("ref", "target"),
+    [
+        ("HEAD", GitTarget()),
+        ("refs/heads/dev", GitTarget(ref="dev")),
+        ("refs/tags/v1", GitTarget(ref="v1", tag=True)),
+        ("refs/heads/both", GitTarget(ref="both")),
+        ("refs/tags/both", GitTarget(ref="both", tag=True)),
+        ("refs/heads/odd", GitTarget(ref="refs/heads/odd")),
+        ("refs/heads/v1", None),
+        ("refs/tags/dev", None),
+        ("refs/heads/", None),
+        ("refs/heads/--upload-pack=x", None),
+        ("refs/heads/" + "a" * 40, None),
+        ("heads/dev", None),
+    ],
+)
+@pytest.mark.parametrize("path", ["", "/log", "/tree"])
+def test_a_ref_named_in_full(path: str, ref: str, target: GitTarget | None) -> None:
+    """Only a ref the server lists, of the kind named; ``None`` is an error
+    that names it as given."""
+    page = parse_git_page(f"https://h/r.git{path}/?h={ref}")
+    if target is not None:
+        assert split_ref(page, _REFS) == target
+        return
+    with pytest.raises(RemoteSourceError) as raised:
+        split_ref(page, _REFS)
+    assert code_of(raised.value) == "git-ref-not-found" and ref in str(raised.value)
+
+
+@pytest.mark.parametrize("ref", ["HEAD", "refs/heads/dev"])
+def test_another_hosts_version_is_no_cgit_ref(ref: str) -> None:
+    """Azure DevOps' ``GB`` names a branch by its own name."""
+    page = parse_git_page(f"https://dev.azure.com/o/p/_git/r?version=GB{ref}")
+    with pytest.raises(RemoteSourceError):
+        split_ref(page, _REFS)
+
+
 class TestFetch:
     """The same from a local smart-HTTP server."""
 
@@ -94,6 +165,15 @@ class TestFetch:
         assert len(printed(caplog)) == 1
         assert "branch feat/x" in said
         assert said.endswith("[target-ambiguous/git-page]")
+
+    def test_head_is_the_default_branch(
+        self, served: str, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        with caplog.at_level(logging.INFO, logger="pitloom"):
+            with fetch_git_project(f"{served}/g/p.git/?h=HEAD") as checkout:
+                assert not (Path(checkout.folder) / "x.txt").exists()
+        [said] = [line for line in printed(caplog) if "git-page" in line]
+        assert "read as repository" in said and "HEAD" not in said.split("read as")[1]
 
     @pytest.mark.parametrize("ref", ["nope", "--upload-pack=x", "a\nb\x1b"])
     def test_a_ref_the_repository_lacks_is_an_error_naming_it(

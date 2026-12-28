@@ -21,6 +21,7 @@ GIT_MARKERS: dict[str, tuple[str, ...]] = {
     "git-repository-unusable": (
         "the server lists no branch and no tag",
         "the default branch has no commits",
+        "git found no commit on the default branch",
         "; nothing fetched",
     ),
     "git-swhid-unusable": ("which a SWHID cannot hold",),

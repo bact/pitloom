@@ -79,6 +79,7 @@ from pitloom.messages.config import require_text_argument
 from pitloom.messages.git import (
     GIT_EMPTY_LINE,
     GIT_FILTER_UNUSABLE,
+    GIT_NO_COMMIT_LINE,
     GIT_NO_DEFAULT_LINE,
     GIT_REPOSITORY_EMPTY,
 )
@@ -413,7 +414,7 @@ def _head(runner: GitRunner, work_dir: str, clone_url: str, shown: str) -> str:
     """The commit checked out. There is none when the server listed no
     branch or tag (an empty repository, or an empty or one-line answer that
     git reads as one), or when the default branch it names has no commits:
-    its refs, asked for again, tell which."""
+    its refs, asked for again, tell which, if the server lists them."""
     try:
         return runner.run(
             ["-C", work_dir, "rev-parse", "--verify", "HEAD"], "rev-parse", echo=False
@@ -421,7 +422,10 @@ def _head(runner: GitRunner, work_dir: str, clone_url: str, shown: str) -> str:
     except RemoteSourceError as exc:
         if exc.code != "git.clone-failed":
             raise
-        line = GIT_NO_DEFAULT_LINE if _refs(runner, clone_url) else GIT_EMPTY_LINE
+        try:
+            line = GIT_NO_DEFAULT_LINE if _refs(runner, clone_url) else GIT_EMPTY_LINE
+        except RemoteSourceError:
+            line = GIT_NO_COMMIT_LINE
         raise remote_error(
             "git.clone-failed", GIT_REPOSITORY_EMPTY, line, url=shown
         ) from exc

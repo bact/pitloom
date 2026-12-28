@@ -298,7 +298,7 @@ generate_pypi_sbom(kind='sdist') its sdist`. The
 
 | Level | Message | When |
 | :---- | :------ | :--- |
-| `INFO:` | `PYPI=<name> VERSION=<version>: no version given; using the latest stable release with a usable file that is not yanked` | the URL has no version; ends in `; skipped <skipped-version> (no usable file)` when a newer release was passed over ([`release-unpinned`](message-codes-pypi.md#release-unpinned)) |
+| `INFO:` | `PYPI=<name> VERSION=<version>: no version given; using the latest stable release with a usable file that is not yanked` | the URL has no version; ends in `; skipped <skipped-version> (no usable file)` when a release that comes first has none ([`release-unpinned`](message-codes-pypi.md#release-unpinned)) |
 | `INFO:` | `PYPI=<name> VERSION=<version>: no version given and no stable release has a usable file that is not yanked; using the newest pre-release that has one` | no stable, unyanked release with a usable file; the same ending ([`release-unpinned/prerelease`](message-codes-pypi.md#release-unpinnedprerelease)) |
 | `WARNING:` | `PYPI=<name> VERSION=<version>: no version given and every release with a usable file is yanked; using the newest of them (yanked: <reason>)` | only yanked releases with a usable file; the same ending ([`release-unpinned/yanked`](message-codes-pypi.md#release-unpinnedyanked)) |
 | `INFO:` | `PYPI=<name> VERSION=<version> FILE=<file>: the file is yanked (<reason>); reading it anyway` | the file read is yanked ([`release-unusable`](message-codes-pypi.md#release-unusable)) |

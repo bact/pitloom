@@ -89,7 +89,7 @@ URL is read by the host's conventions. Rules to state to the user:
   read the code is `[git-repository-unusable/empty]`: `the server lists no
   branch and no tag` (an empty repository, or a page that is no repository:
   have the user check the URL), or `the default branch has no commits` (ask
-  which branch). Without a `git` program the run ends
+  which branch), or `git found no commit` (either). Without a `git` program the run ends
   `ERROR: loom <command>: git is not installed or not on PATH; nothing
   fetched [git-missing]`: ask before installing anything (non-interactively,
   report only). A branch, tag or commit the repository lacks is `URL=<url>:

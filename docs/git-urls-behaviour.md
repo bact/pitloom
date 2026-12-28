@@ -169,12 +169,14 @@ every message the Git route prints.
   failures by git's own `fatal:` and `error:` lines (git runs with
   `LC_ALL=C`), never by a name, URL or server text inside them.
 - A repository with nothing to check out is an error of the code
-  `git-repository-unusable/empty`, which says one of two things. `URL=<url>: the
+  `git-repository-unusable/empty`, which says what is known. `URL=<url>: the
   server lists no branch and no tag (an empty repository, or an answer that is
   not a Git repository's); nothing read`: `git` reads an empty or one-line page as an
   empty repository, so Pitloom cannot tell the two apart. `URL=<url>: the
   default branch has no commits, but the repository has other branches or
-  tags; nothing read`: give the page URL of a branch.
+  tags; nothing read`: give the page URL of a branch. `URL=<url>: git found no
+  commit on the default branch; nothing read`: one of the two, as the server
+  did not answer when asked for its branches.
 - The output file is named from the project (or the model file), as for a
   local one, and written to the current directory. `-o -` writes the SBOM to
   stdout.
@@ -263,6 +265,7 @@ Every URL that is changed, refused or not followed is said, never silently:
 | `ERROR:` | `git <command>: <error>; nothing fetched [git-repository-unusable]` | a failed `git` call that was no network failure: the repository, branch or sign-in the server refused (`git.clone-failed`) |
 | `ERROR:` | `URL=<url>: the server lists no branch and no tag (an empty repository, or an answer that is not a Git repository's); nothing read [git-repository-unusable/empty]` | the server listed no branch and no tag |
 | `ERROR:` | `URL=<url>: the default branch has no commits, but the repository has other branches or tags; nothing read [git-repository-unusable/empty]` | the server's default branch does not exist |
+| `ERROR:` | `URL=<url>: git found no commit on the default branch; nothing read [git-repository-unusable/empty]` | as either above, but the server did not list its branches |
 | `ERROR:` | `git <command> failed: <error>; nothing fetched [download-network-failed]` | the server could not be reached |
 | `ERROR:` | `git <command> did not finish within <duration>; stopped [download-timeout]` | the 10-minute limit passed |
 | `WARNING:` | `FILE=<file>: build-time code of the downloaded repository is not run; <settings> ignored [config-unsafe/build-code]` | a cloned project's build settings would run the repository's own code (once per SBOM) |

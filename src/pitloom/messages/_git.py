@@ -213,21 +213,28 @@ GIT_NO_DEFAULT_LINE: Final = Line(
     "repository has other branches or tags; nothing read",
     since="0.26.0",
 )
+#: A repository with no commit, whose refs could not be listed.
+GIT_NO_COMMIT_LINE: Final = Line(
+    level="ERROR",
+    template="URL=%(url)s: git found no commit on the default branch; nothing read",
+    since="0.26.0",
+)
 
 #: A repository with nothing to read.
 GIT_REPOSITORY_EMPTY: Final = Message(
     code="git-repository-unusable/empty",
     condition="unusable",
-    lines=(GIT_EMPTY_LINE, GIT_NO_DEFAULT_LINE),
+    lines=(GIT_EMPTY_LINE, GIT_NO_DEFAULT_LINE, GIT_NO_COMMIT_LINE),
     summary="The Git URL names no commit to read. Either the server listed no "
     "branch or tag: the repository is empty, or the answer was not a "
     "repository's (an empty or one-line page with HTTP 200, which git reads "
     "as an empty repository). Or the repository has commits, but its default "
-    "branch, which the URL leaves Pitloom to read, has none.",
+    "branch, which the URL leaves Pitloom to read, has none. Where the server "
+    "did not list its branches, the line does not say which.",
     did="Wrote no SBOM (git.clone-failed).",
     effect="not-written",
     actor="user",
-    advice="Tell the user which of the two the line says. With no branch or "
+    advice="Tell the user what the line says. With no branch or "
     "tag listed they check that the URL is the repository's clone URL and not "
     "another page, and push to the repository if it is a new one. With no "
     "commits on the default branch they give the URL of a branch or tag, or "

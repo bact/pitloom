@@ -116,7 +116,7 @@ def test_an_absent_croissant_is_input_not_found(
 
 
 def test_a_url_that_cannot_be_fetched_is_a_download_failure() -> None:
-    with patch("urllib.request.OpenerDirector.open", side_effect=URLError("refused")):
+    with patch("urllib.request.urlopen", side_effect=URLError("refused")):
         with pytest.raises(ValueError) as raised:
             read_croissant("https://example.org/c.json")
     assert str(raised.value) == (

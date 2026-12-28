@@ -61,7 +61,7 @@ URL_DOWNGRADED: Final = Message(
     "later redirect returns to https. A PyPI URL's download, a Hugging Face "
     "file and a dependency's authors file never follow such a redirect "
     "(url-unsafe).",
-    did="Followed the redirect and read what it led to. No credentials given "
+    did="Followed the redirect. No credentials given "
     "for the https URL are sent to the http one.",
     effect="weaker",
     actor="user",
