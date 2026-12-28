@@ -23,6 +23,7 @@ import threading
 import time
 import types
 from pathlib import Path
+from typing import IO
 
 import pytest
 
@@ -163,12 +164,22 @@ def test_ctrl_c_kills_what_git_started(
     """An interrupt of the caller does not leave git (or its helpers) running."""
     pid_file = tmp_path / "pid.txt"
     _fake_git(tmp_path, monkeypatch, f"sleep 37 & echo $! > {pid_file}; wait")
+    reading = threading.Event()
+    plain = _git_run._drain  # pylint: disable=protected-access
+
+    def drain(stream: IO[bytes], chunks: list[bytes]) -> None:
+        reading.set()
+        plain(stream, chunks)
+
+    monkeypatch.setattr(_git_run, "_drain", drain)
 
     def interrupt(_signum: int, _frame: object) -> None:
         raise KeyboardInterrupt
 
     def press_ctrl_c() -> None:
-        """Interrupt the caller once git has started what must be killed."""
+        """Interrupt the caller once git has started what must be killed, and
+        the caller has the process: git runs before ``Popen()`` returns."""
+        reading.wait(60)
         deadline = time.monotonic() + 60
         while not pid_file.exists() or not pid_file.read_text(encoding="utf-8"):
             if time.monotonic() > deadline:  # pragma: no cover
