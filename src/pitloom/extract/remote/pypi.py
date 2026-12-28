@@ -27,11 +27,11 @@ file name, never the temporary path.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 from pitloom.core import claim as cm
 from pitloom.core.fetch_policy import RemoteFetchPolicy
@@ -45,7 +45,12 @@ from pitloom.extract.remote._http_fetch import (
     fetch_to_file,
     remote_error,
     shown_url,
-    url_refusal,
+)
+from pitloom.extract.remote._pypi_pick import (
+    Pick,
+    checked_file,
+    has_readable,
+    pick_file,
 )
 from pitloom.extract.remote._pypi_release import (
     NAME_SHOWN,
@@ -60,8 +65,6 @@ from pitloom.extract.remote.pypi_select import (
     WHEEL,
     YANKED,
     ReleaseFile,
-    pick_sdist,
-    pick_wheel,
     read_files,
 )
 from pitloom.extract.remote.pypi_url import (
@@ -73,12 +76,10 @@ from pitloom.extract.remote.pypi_url import (
 from pitloom.logging_config import loggable
 from pitloom.messages import PYPI_FRAME, emit
 from pitloom.messages.network import (
-    FILE_HOST_REFUSED_LINE,
     OFFLINE_LINE,
     OFFLINE_UNUSABLE,
     QUERY_LINE,
     QUERY_NO_EFFECT,
-    URL_REFUSED,
 )
 from pitloom.messages.pypi import (
     DIGEST_MISMATCH,
@@ -88,15 +89,11 @@ from pitloom.messages.pypi import (
     GENERATE_WHEEL_LINES,
     LATEST_LINE,
     LATEST_PRERELEASE_LINE,
+    LATEST_PRERELEASE_SKIPPED_LINE,
+    LATEST_SKIPPED_LINE,
     LATEST_YANKED_LINE,
-    NO_COMPATIBLE_WHEEL_LINES,
-    NO_DIGEST_LINE,
-    NO_SDIST_LINES,
-    NO_WHEEL_LINES,
+    LATEST_YANKED_SKIPPED_LINE,
     PYPI_RESPONSE_INVALID,
-    RELEASE_FILE_NOT_FOUND,
-    RELEASE_FILE_NOT_FOUND_COMPATIBLE,
-    RELEASE_FILE_NOT_FOUND_SDIST,
     RELEASE_UNPINNED,
     RELEASE_UNPINNED_PRERELEASE,
     RELEASE_UNPINNED_YANKED,
@@ -124,8 +121,6 @@ DIGEST_SOURCE: Final = f"the {PYPI_JSON_API}"
 #: claim model's rule of that name).
 RUNNING_ENVIRONMENT: Final = cm.RULE_RUNNING_ENVIRONMENT
 
-#: How many wheel file names a refusal lists before "and N more".
-_NAMES_SHOWN: Final = 10
 #: The yank reason written when PyPI gives none.
 _NO_REASON: Final = "no reason given"
 
@@ -150,7 +145,8 @@ class PypiDownload:
     (``1.0`` for a release PyPI lists as ``1.0.0``), or ``None`` when it
     named none and the latest release was read. ``url_index`` is the
     file's place in the answer's file list (``urls``); ``requested_name``
-    the project's name as the URL spelled it.
+    the project's name as the URL spelled it. ``has_sdist``: the release
+    has an sdist :data:`SDIST` would read.
     """
 
     path: Path
@@ -170,26 +166,22 @@ class PypiDownload:
     requested_version: str | None = None
     url_index: int | None = None
     requested_name: str | None = None
+    has_sdist: bool = False
 
 
-@dataclass(frozen=True)
-class _Pick:
-    """The file picked and how many of its kind were candidates."""
-
-    file: ReleaseFile
-    candidates: int
-
-
-def sdist_hint(url: str) -> None:
+def sdist_hint(url: str, download: PypiDownload) -> None:
     """Say, after ``loom generate`` or :func:`pitloom.assemble.generate`
-    read a release's wheel from the PyPI URL *url*, what reads its sdist on
-    the surface that runs: ``loom project``, or
+    read a release's wheel, *download*, from the PyPI URL *url*, what reads
+    its sdist on the surface that runs: ``loom project``, or
     :func:`pitloom.assemble.generate_pypi_sbom` with ``kind="sdist"``.
+    Nothing is said when the release has no sdist to read.
 
     Raises:
         CodedValueError: *url* is not a PyPI project or release URL (it is,
             once its wheel was read).
     """
+    if not download.has_sdist:
+        return
     target = parse_pypi_url(url)
     emit(
         log,
@@ -201,54 +193,6 @@ def sdist_hint(url: str) -> None:
     )
 
 
-def _names(files: Sequence[ReleaseFile]) -> str:
-    """The file names of *files*, comma-separated, ``and N more`` after
-    :data:`_NAMES_SHOWN`."""
-    shown = ", ".join(f.filename for f in files[:_NAMES_SHOWN])
-    more = len(files) - _NAMES_SHOWN
-    return shown + (f" and {more} more" if more > 0 else "")
-
-
-def _pick(
-    target: PypiTarget, release: Release, files: list[ReleaseFile], kind: str
-) -> _Pick:
-    """The file of *kind* to read.
-
-    Raises:
-        RemoteSourceError: ``pypi.no-wheel``, ``pypi.no-compatible-wheel``
-            or ``pypi.no-sdist``.
-    """
-    names = {"name": target.canonical, "version": loggable(release.version)}
-    url = target.project_url
-    if kind == SDIST:
-        sdist = pick_sdist(files)
-        if sdist is None:
-            raise remote_error(
-                "pypi.no-sdist",
-                RELEASE_FILE_NOT_FOUND_SDIST,
-                NO_SDIST_LINES,
-                url=url,
-                **names,
-            )
-        return _Pick(sdist.file, sdist.count)
-    wheels = [f for f in files if f.kind == WHEEL]
-    if not wheels:
-        raise remote_error(
-            "pypi.no-wheel", RELEASE_FILE_NOT_FOUND, NO_WHEEL_LINES, url=url, **names
-        )
-    wheel = pick_wheel(wheels)
-    if wheel is None:
-        raise remote_error(
-            "pypi.no-compatible-wheel",
-            RELEASE_FILE_NOT_FOUND_COMPATIBLE,
-            NO_COMPATIBLE_WHEEL_LINES,
-            url=url,
-            files=_names(wheels),
-            **names,
-        )
-    return _Pick(wheel.file, wheel.compatible)
-
-
 def _yank_reason(release: Release, file: ReleaseFile) -> str | None:
     """Why *file* was yanked, as PyPI says it, or ``None``."""
     if file.yanked_reason:
@@ -257,34 +201,52 @@ def _yank_reason(release: Release, file: ReleaseFile) -> str | None:
     return reason if isinstance(reason, str) and reason.strip() else None
 
 
-#: The message and line of each release kind picked when no version is
-#: given, but a yanked one (whose line names the reason).
+#: The message, level and lines (the second when a release is skipped) of
+#: each release kind picked when no version is given.
 _UNPINNED: Final = {
-    STABLE: (RELEASE_UNPINNED, LATEST_LINE),
-    PRERELEASE: (RELEASE_UNPINNED_PRERELEASE, LATEST_PRERELEASE_LINE),
+    STABLE: (RELEASE_UNPINNED, logging.INFO, LATEST_LINE, LATEST_SKIPPED_LINE),
+    PRERELEASE: (
+        RELEASE_UNPINNED_PRERELEASE,
+        logging.INFO,
+        LATEST_PRERELEASE_LINE,
+        LATEST_PRERELEASE_SKIPPED_LINE,
+    ),
+    YANKED: (
+        RELEASE_UNPINNED_YANKED,
+        logging.WARNING,
+        LATEST_YANKED_LINE,
+        LATEST_YANKED_SKIPPED_LINE,
+    ),
 }
 
 
-def _say_decisions(target: PypiTarget, release: Release, pick: _Pick) -> None:
+def _say_release(target: PypiTarget, release: Release, why: str) -> None:
+    """The one line that says which release was read when the URL named
+    none, and the release skipped for it, if any; *why* is the reason of a
+    yanked one."""
+    if release.choice is None:
+        return
+    message, level, line, skipped_line = _UNPINNED[release.choice]
+    values: dict[str, Any] = {
+        "name": target.canonical,
+        "version": loggable(release.version),
+    }
+    if release.choice == YANKED:
+        values["why"] = why
+    if release.skipped is not None:
+        line = skipped_line
+        values["skipped_version"] = release.skipped
+    emit(log, message, level, line=line, **values)
+
+
+def _say_decisions(target: PypiTarget, release: Release, pick: Pick) -> None:
     """One line per decision: the release when the URL named none (a
     ``WARNING:`` when every release is yanked), a yanked file, and the file
     when several were candidates (each an ``INFO:``). A pre-release the URL
     names is what was asked for: it is said in the SBOM only."""
     name, version = target.canonical, loggable(release.version)
     why = loggable(_yank_reason(release, pick.file) or _NO_REASON)
-    if release.choice == YANKED:
-        emit(
-            log,
-            RELEASE_UNPINNED_YANKED,
-            logging.WARNING,
-            line=LATEST_YANKED_LINE,
-            name=name,
-            version=version,
-            why=why,
-        )
-    elif release.choice is not None:
-        message, line = _UNPINNED[release.choice]
-        emit(log, message, logging.INFO, line=line, name=name, version=version)
+    _say_release(target, release, why)
     if pick.file.yanked and release.choice != YANKED:
         emit(
             log,
@@ -309,35 +271,6 @@ def _say_decisions(target: PypiTarget, release: Release, pick: _Pick) -> None:
         )
 
 
-def _checked_file(pick: _Pick) -> str:
-    """The SHA-256 PyPI declares for the picked file, once its digest and
-    host are checked.
-
-    Raises:
-        RemoteSourceError: ``pypi.response-invalid`` (no digest) or
-            ``pypi.url-refused`` (a download URL on another host).
-    """
-    file = pick.file
-    if file.sha256 is None:
-        raise remote_error(
-            "pypi.response-invalid",
-            PYPI_RESPONSE_INVALID,
-            NO_DIGEST_LINE,
-            file=loggable(file.filename),
-        )
-    hosts = pypi_url.FILE_HOSTS
-    if url_refusal(file.url, hosts) is not None:
-        raise remote_error(
-            "pypi.url-refused",
-            URL_REFUSED,
-            FILE_HOST_REFUSED_LINE,
-            file=loggable(file.filename),
-            target=shown_url(file.url),
-            hosts=", ".join(sorted(hosts)),
-        )
-    return file.sha256
-
-
 def _download(
     target: PypiTarget, kind: str, work_dir: Path, policy: RemoteFetchPolicy
 ) -> PypiDownload:
@@ -355,8 +288,8 @@ def _download(
             file=skipped[:NAME_SHOWN],
             why=why,
         )
-    pick = _pick(target, release, files, kind)
-    declared = _checked_file(pick)
+    pick = pick_file(target, release, files, kind)
+    declared = checked_file(pick)
     _say_decisions(target, release, pick)
     path = work_dir / pick.file.filename
     measured, size = _fetch_verified(
@@ -383,6 +316,7 @@ def _download(
         requested_version=target.version,
         url_index=file.index,
         requested_name=target.name,
+        has_sdist=has_readable(files, SDIST),
     )
 
 

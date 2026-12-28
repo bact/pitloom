@@ -26,9 +26,13 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import sys
-from collections.abc import Mapping
+import threading
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from typing import Any, Final
+from urllib.parse import urljoin
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import model_file_suffixes
@@ -36,7 +40,8 @@ from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
 from pitloom.core.http_status import is_denied
 from pitloom.core.hub_areas import is_hub_model_id
 from pitloom.core.hub_repo_id import hub_repo_key
-from pitloom.core.internal_error import InternalError
+from pitloom.core.internal_error import InternalError, reraise_internal
+from pitloom.extract._redirects import Redirects
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote._hub_files import ROUTE, hub_endpoint
 from pitloom.extract.remote._hub_outcomes import api_outcome
@@ -68,6 +73,7 @@ __all__ = [
     "reads_as_path",
     "refuse_unconfirmed",
     "repo_page_url",
+    "said_downgrade",
     "say_hub_failure",
 ]
 
@@ -81,6 +87,55 @@ TARGET_UNCONFIRMED: Final = f"{ROUTE}.target-unconfirmed"
 
 #: The HTTP clients ``huggingface_hub`` sends its API requests through.
 _HTTP_CLIENTS: Final = ("httpx", "httpx2")
+
+#: The API path of a repository, in a URL.
+_REPOSITORY_API: Final = re.compile(r"/api/(models|datasets)/")
+
+
+@contextmanager
+def said_downgrade(log: logging.Logger) -> Iterator[None]:
+    """Say, while one ``huggingface_hub`` API request runs, a redirect of it
+    from ``https`` to ``http`` on *log*
+    (:class:`~pitloom.extract._redirects.Redirects`),
+    which its HTTP client follows itself: of the request about the repository
+    alone, not of another the library sends then (a list it reads once a day),
+    nor of another thread's in the same session."""
+    # pylint: disable-next=import-outside-toplevel
+    from huggingface_hub import get_session
+
+    redirects = Redirects(log)
+    thread = threading.get_ident()
+    # Whether the last request seen is the repository's, or a redirect's of it.
+    asked = False
+    led = False
+
+    def answered(response: Any) -> None:
+        nonlocal asked, led
+        if threading.get_ident() != thread:
+            return
+        url = str(response.request.url)
+        asked = _REPOSITORY_API.search(url) is not None or (led and asked)
+        led = response.has_redirect_location
+        target = _joined(url, response.headers["Location"]) if led else None
+        if asked and target is not None:
+            redirects.followed(url, target, say_move=False)
+
+    hooks = get_session().event_hooks["response"]
+    hooks.append(answered)
+    try:
+        yield
+    finally:
+        hooks.remove(answered)
+
+
+def _joined(url: str, location: str) -> str | None:
+    """The URL *location*, of *url*'s redirect, names; ``None`` when it
+    makes none (the client then fails)."""
+    try:
+        return urljoin(url, location)
+    except ValueError as exc:
+        reraise_internal(exc)
+        return None
 
 
 def repo_page_url(repo_id: str, repo_type: str = "model") -> str:

@@ -13,7 +13,6 @@ import json
 import os
 import re
 import stat
-import urllib.request
 from importlib.metadata import PackageMetadata
 from pathlib import Path, PureWindowsPath
 from typing import TYPE_CHECKING, Any
@@ -26,6 +25,7 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.json_encoding import failed_as_utf8
 from pitloom.core.path_confine import NotRegularFileError
 from pitloom.core.path_probe import is_missing_errno
+from pitloom.extract._redirects import open_url
 from pitloom.messages import CodedValueError, recoded, url_text, whole_seconds
 from pitloom.messages.files import OVER_CAP, SOURCE_LINE, Cap, file_unreadable_error
 from pitloom.messages.network import (
@@ -179,6 +179,22 @@ def _download_error(url: str, exc: BaseException, timeout: float) -> CodedValueE
     )
 
 
+def _read_url(url: str, size: int, timeout: float) -> bytes:
+    """At most *size* bytes of *url*.
+
+    Raises:
+        pitloom.messages.CodedValueError: *url*, or a redirect's target, is no
+            valid URL (``download-network-failed``).
+        OSError: The fetch failed, or an :class:`http.client.HTTPException`.
+    """
+    try:
+        with open_url(url, timeout) as resp:
+            return resp.read(size)
+    except ValueError as exc:
+        reraise_internal(exc)
+        raise _download_error(url, exc, timeout) from exc
+
+
 def _read_local(source: str | Path, size: int, input_kind: str) -> bytes:
     """At most *size* bytes of the regular file *source*.
 
@@ -241,8 +257,7 @@ def fetch_json(
         url = source
     try:
         if url is not None:
-            with urllib.request.urlopen(url, timeout=timeout) as resp:  # nosec B310
-                raw = resp.read(max_bytes + 1)
+            raw = _read_url(url, max_bytes + 1, timeout)
         else:
             raw = _read_local(source, max_bytes + 1, input_kind)
     except (OSError, http.client.HTTPException) as exc:

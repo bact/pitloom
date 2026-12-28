@@ -23,6 +23,7 @@ import json
 import logging
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -219,16 +220,15 @@ def test_other_targets_are_no_pypi_url(target: str) -> None:
 def test_generate_forwards_every_option_to_the_pypi_generator(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """``generate()`` hands each of its options, with the caller's value, to
-    :func:`generate_pypi_sbom` (which settles what a wheel cannot use)."""
+    """``generate()`` hands on each of its options, with the caller's value."""
     called: dict[str, object] = {}
 
-    def _fake(url: str, **kwargs: object) -> str:
+    def _fake(url: str, **kwargs: object) -> SimpleNamespace:
         called.update(kwargs, url=url)
-        return "sbom"
+        return SimpleNamespace(sbom="sbom", download=None)
 
-    monkeypatch.setattr(assemble, "generate_pypi_sbom", _fake)
-    monkeypatch.setattr(assemble, "sdist_hint", lambda url: None)
+    monkeypatch.setattr(assemble, "generate_pypi_sbom_with_download", _fake)
+    monkeypatch.setattr(assemble, "sdist_hint", lambda *_args: None)
     names = [n for n in inspect.signature(generate).parameters if n != "target"]
     sentinels: dict[str, object] = {name: object() for name in names}
     # Checked before the dispatch, so a valid value of each (a path of its own).

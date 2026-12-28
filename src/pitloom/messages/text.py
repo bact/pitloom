@@ -17,7 +17,6 @@ from __future__ import annotations
 from pitloom.messages._card_malformed import (
     CARD_BASE_ITEMS_LINE,
     CARD_BASE_SHAPE_LINE,
-    CARD_DATASETS_SHAPE_LINE,
     CARD_LICENSE_ITEMS_LINE,
     CARD_LICENSE_SHAPE_LINE,
     CARD_LIMIT_LINE,
@@ -67,7 +66,6 @@ __all__ = [
     "BOM_DROPPED_LINE",
     "CARD_BASE_ITEMS_LINE",
     "CARD_BASE_SHAPE_LINE",
-    "CARD_DATASETS_SHAPE_LINE",
     "CARD_LICENSE_ITEMS_LINE",
     "CARD_LICENSE_SHAPE_LINE",
     "CARD_LIMIT_LINE",

@@ -6,7 +6,8 @@
 JSON``, in the folder of its input.
 
 *SURFACE* is ``cli`` (Pitloom's own command line), ``library`` (the public
-function of the command) or ``hook`` (a wheel built by Hatchling's own
+function of the command, or for the command ``script FILE`` that Python
+file) or ``hook`` (a wheel built by Hatchling's own
 backend, which runs Pitloom's build hook). *JSON* holds ``words`` (the
 command), ``library`` (keyword arguments), ``stand_in``, ``clock`` (seconds to
 move it by) and, for a server on 127.0.0.1, ``base`` and ``hub_timeout``.
@@ -23,6 +24,7 @@ from __future__ import annotations
 
 import json
 import os
+import runpy
 import sys
 from pathlib import Path
 from typing import Any
@@ -51,6 +53,9 @@ def _cli(words: list[str]) -> int:
 
 
 def _library(words: list[str], options: dict[str, Any]) -> int:
+    if words[0] == "script":
+        runpy.run_path(words[1], run_name="__main__")
+        return 0
     # pylint: disable=import-outside-toplevel
     from pitloom import assemble
     from pitloom.core.build_options import BuildOptions

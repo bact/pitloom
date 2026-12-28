@@ -6,8 +6,8 @@
 """What stops a Git URL fetch: ``git-url-invalid`` (a URL Pitloom does not
 hand to git), ``git-ref-not-found`` (no branch or tag of the name),
 ``git-missing`` (no git to run) and ``git-repository-unusable`` (git
-failed for a reason other than the network; with ``/empty``, a repository
-with no commits); and the git command echo, a summary. Each is a
+failed for a reason other than the network; with ``/empty``, no commit
+to read); and the git command echo, a summary. Each is a
 :class:`~pitloom.extract.remote.errors.RemoteSourceError` whose ``.code``
 (``git.url-invalid``) is unchanged; its ``pitloom_code`` is the entry's.
 
@@ -56,6 +56,12 @@ GIT_URL_HUB_AREA_LINE: Final = Line(
     "datasets/<name>; nothing fetched",
     since="0.25.2",
 )
+#: A URL no URL parser reads (``https://[::1/o/r``).
+GIT_URL_MALFORMED_LINE: Final = Line(
+    level="ERROR",
+    template="URL=%(url)s: not a valid URL; nothing fetched",
+    since="0.26.0",
+)
 #: A URL whose port is no number.
 GIT_URL_PORT_LINE: Final = Line(
     level="ERROR", template="URL=%(url)s: the port is not a number; nothing fetched"
@@ -90,12 +96,14 @@ GIT_URL_INVALID: Final = Message(
         GIT_URL_HOST_LINE,
         GIT_URL_NO_REPOSITORY_LINE,
         GIT_URL_HUB_AREA_LINE,
+        GIT_URL_MALFORMED_LINE,
         GIT_URL_PORT_LINE,
         GIT_URL_PATH_LINE,
         GIT_URL_INVISIBLE_LINE,
         GIT_URL_LONG_LINE,
     ),
-    summary="A Git URL is not one Pitloom fetches: its scheme is not http or "
+    summary="A Git URL is not one Pitloom fetches: it is not a valid URL "
+    "(https://[::1/o/r, a bracket not closed), its scheme is not http or "
     "https (ssh://, git://, file:// or an scp-style user@host:path), it names "
     "no host (https:///o/r, https://:443/o/r), it names a host but no "
     "repository (https://github.com/), it names a Hugging Face Space, "
@@ -190,25 +198,48 @@ GIT_REPOSITORY_UNUSABLE: Final = Message(
     since=_SINCE,
 )
 
-#: A repository with no commits.
+#: A server that listed no branch or tag: git reads an empty or one-line
+#: answer as an empty repository, so which it is cannot be told.
 GIT_EMPTY_LINE: Final = Line(
     level="ERROR",
-    template="URL=%(url)s: an empty repository (no commits); nothing read",
+    template="URL=%(url)s: the server lists no branch and no tag (an empty "
+    "repository, or an answer that is not a Git repository's); nothing read",
+    since="0.26.0",
+)
+#: A repository with branches or tags, whose HEAD names none of them.
+GIT_NO_DEFAULT_LINE: Final = Line(
+    level="ERROR",
+    template="URL=%(url)s: the default branch has no commits, but the "
+    "repository has other branches or tags; nothing read",
+    since="0.26.0",
+)
+#: A repository with no commit, whose refs could not be listed.
+GIT_NO_COMMIT_LINE: Final = Line(
+    level="ERROR",
+    template="URL=%(url)s: git found no commit on the default branch; nothing read",
+    since="0.26.0",
 )
 
 #: A repository with nothing to read.
 GIT_REPOSITORY_EMPTY: Final = Message(
     code="git-repository-unusable/empty",
     condition="unusable",
-    lines=(GIT_EMPTY_LINE,),
-    summary="The repository the Git URL names has no commits, so it holds no "
-    "file to read.",
+    lines=(GIT_EMPTY_LINE, GIT_NO_DEFAULT_LINE, GIT_NO_COMMIT_LINE),
+    summary="The Git URL names no commit to read. Either the server listed no "
+    "branch or tag: the repository is empty, or the answer was not a "
+    "repository's (an empty or one-line page with HTTP 200, which git reads "
+    "as an empty repository). Or the repository has commits, but its default "
+    "branch, which the URL leaves Pitloom to read, has none. Where the server "
+    "did not list its branches, the line does not say which.",
     did="Wrote no SBOM (git.clone-failed).",
     effect="not-written",
     actor="user",
-    advice="Tell the user the repository is empty. They check the URL names "
-    "the repository they meant, or push to it first. Do not pick another "
-    f"repository for them; {ASK_FIRST}",
+    advice="Tell the user what the line says. With no branch or "
+    "tag listed they check that the URL is the repository's clone URL and not "
+    "another page, and push to the repository if it is a new one. With no "
+    "commits on the default branch they give the URL of a branch or tag, or "
+    "set the default branch on the server. Do not pick a repository or branch "
+    f"for them; {ASK_FIRST}",
     subject_key="URL",
     since=_SINCE,
 )

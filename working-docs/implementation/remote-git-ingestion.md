@@ -219,6 +219,20 @@ Run against real servers (see `docs/git-urls.md`). Findings:
   and reached messages.
 - A `?h=`/`?id=` after a GitLab `-` or Gitea `src/commit` marker is a stray
   query, not cgit's.
+- cgit's own rules, from its source at commit `156e859aad4c`: `querystring_cb()`
+  (`cgit.c`) overwrites `qry.head` for each `h` and `qry.oid` for each `id`, so
+  the last counts; `log_fn()`, `commit_fn()`, `tree_fn()` and `diff_fn()`
+  (`cmd.c`) pass `qry.oid`, and `cgit_print_log()` (`ui-log.c`),
+  `cgit_print_commit()` (`ui-commit.c`) and `cgit_print_tree()` (`ui-tree.c`)
+  take `qry.head` only without one, so `id` wins; `cgit_print_summary()`
+  (`ui-summary.c`) reads `qry.head` alone. `prepare_repo_cmd()` (`cgit.c`)
+  resolves `h` as git does, so `HEAD` and `refs/heads/<branch>` are valid.
+  Ours, not from that source: `plain` and `diff` read as `tree` (`ui-plain.c`,
+  `ui-diff.c` not looked at); `about` reads `h` before `id` (cgit shows the
+  configured readme's ref); an empty value names no ref, and an unknown `h`
+  beside a good `id` is not looked at (cgit answers an error page to both); a
+  name both a branch and a tag is the branch on every page (cgit's log does so;
+  its tree leaves it to git).
 
 ## Verification
 

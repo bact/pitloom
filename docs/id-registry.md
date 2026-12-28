@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-07
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -216,7 +216,8 @@ save and still written. The registry is written through a temporary file, so
 a failure leaves it as it was; where the directory refuses a temporary file it
 is written in place, and a full disk can leave it part-written. `loom
 id generate` and `loom id import` print the same line as their one `ERROR:`
-and exit 1. A library `IdRegistry` with no file logs `WARNING: ID registry: no
+and exit 1. When a run on a library `IdRegistry` with no file adds an id or
+changes an entry, it logs `WARNING: ID registry: no
 file to save to; the ids this run added are not saved
 [registry-file-missing]`.
 

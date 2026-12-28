@@ -21,17 +21,17 @@ values pages.
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`digest-invalid`](#digest-invalid) | ERROR | The SHA-256 of the file Pitloom downloaded differs from the one PyPI declares for it: the download is corrupt or was altered on the way. | 0.24.0 |
-| [`file-ambiguous`](#file-ambiguous) | INFO | The release has several wheels that fit the Python and platform Pitloom runs on, or several sdists, or (loom generate, generate()) both a wheel and an sdist; Pitloom chose one. | 0.24.0 |
+| [`file-ambiguous`](#file-ambiguous) | INFO | The release has several wheels that fit the Python and platform Pitloom runs on, or several sdists, or (loom generate, generate()) both a wheel and an sdist to read; Pitloom chose one. | 0.24.0 |
 | [`pypi-response-invalid`](#pypi-response-invalid) | ERROR, WARNING | The answer of the PyPI JSON API is not one Pitloom reads: it is for another project, lacks a field it needs, or declares no SHA-256 digest for the file. A file of a release whose entry is not valid is left out of the choice, with a warning. | 0.24.0 |
 | [`pypi-url-invalid`](#pypi-url-invalid) | ERROR | A URL on a PyPI host is not one Pitloom reads: it is not a project or release page (https://pypi.org/project/<name>/ or .../<name>/<version>/), is not https, holds a user name or password, is on another index (test.pypi.org) or PyPI's old address (pypi.python.org), is a link to a file (files.pythonhosted.org), or names a project or version that is not valid, holds an invisible or control character, or is longer than the run record keeps. | 0.24.0 |
 | [`pypi-url-unusable`](#pypi-url-unusable) | ERROR | A PyPI URL was given to a command or option that cannot use it: loom wheel --embed (it would write into a temporary copy of the wheel), loom model or generate_model_sbom() (a release is not a model), or a library call that fetches a Git repository (generate_git_sbom(), generate_git_project_sbom(), fetch_git_project()). | 0.24.0 |
-| [`release-file-not-found`](#release-file-not-found) | ERROR | The release the URL names has no wheel for 'loom wheel' to read. | 0.24.0 |
-| [`release-file-not-found/compatible-wheel`](#release-file-not-foundcompatible-wheel) | ERROR | The release the URL names has wheels, but none whose tags this Python and platform accept. | 0.24.0 |
-| [`release-file-not-found/sdist`](#release-file-not-foundsdist) | ERROR | The release the URL names has no sdist for 'loom project' to read. | 0.24.0 |
+| [`release-file-not-found`](#release-file-not-found) | ERROR | The release the URL names has no wheel for 'loom wheel' to read. The line names the command that reads its sdist, if it has one with a SHA-256 digest. | 0.24.0 |
+| [`release-file-not-found/compatible-wheel`](#release-file-not-foundcompatible-wheel) | ERROR | The release the URL names has wheels, but none whose tags this Python and platform accept. The line names the command that reads its sdist, if it has one with a SHA-256 digest. | 0.24.0 |
+| [`release-file-not-found/sdist`](#release-file-not-foundsdist) | ERROR | The release the URL names has no sdist for 'loom project' to read. The line names the command that reads a wheel, if one with a SHA-256 digest matches this Python and platform. | 0.24.0 |
 | [`release-not-found`](#release-not-found) | ERROR | PyPI does not hold the project or the release the URL names, or (for a URL without a version) no release of the project has a wheel or sdist with a SHA-256 digest to read. | 0.24.0 |
-| [`release-unpinned`](#release-unpinned) | INFO | The URL names a project without a version, so Pitloom chose the latest stable release that is not yanked. | 0.24.0 |
-| [`release-unpinned/prerelease`](#release-unpinnedprerelease) | INFO | The URL names a project without a version and no stable release is left that is not yanked, so Pitloom chose the newest pre-release that is not yanked. | 0.24.0 |
-| [`release-unpinned/yanked`](#release-unpinnedyanked) | WARNING | The URL names a project without a version and every release is yanked, so Pitloom chose the newest one. | 0.24.0 |
+| [`release-unpinned`](#release-unpinned) | INFO | The URL names a project without a version, so Pitloom chose the latest stable release with a usable file that is not yanked. A usable file is a wheel or sdist with a valid entry and a SHA-256 digest. When a release preferred to the one read has none, the line names it (the newest stable one, else the newest pre-release, else the newest yanked one). | 0.24.0 |
+| [`release-unpinned/prerelease`](#release-unpinnedprerelease) | INFO | The URL names a project without a version and no stable release has a usable file that is not yanked, so Pitloom chose the newest pre-release that has one. A usable file is a wheel or sdist with a valid entry and a SHA-256 digest. When a release preferred to the one read has none, the line names it (the newest stable one, else the newest pre-release, else the newest yanked one). | 0.24.0 |
+| [`release-unpinned/yanked`](#release-unpinnedyanked) | WARNING | The URL names a project without a version and every release with a usable file is yanked, so Pitloom chose the newest of them. A usable file is a wheel or sdist with a valid entry and a SHA-256 digest. When a release preferred to the one read has none, the line names it (the newest stable one, else the newest pre-release, else the newest yanked one). | 0.24.0 |
 | [`release-unusable`](#release-unusable) | INFO | The file Pitloom reads is yanked: its maintainers withdrew it, with the reason shown. Either the URL names a release whose files are yanked, or every file of the kind asked for that matches this environment is yanked (the release itself still has files that are not). | 0.24.0 |
 
 ### `digest-invalid`
@@ -58,15 +58,15 @@ values pages.
 - **Level**: INFO.
 - **Means**: The release has several wheels that fit the Python and platform
   Pitloom runs on, or several sdists, or (loom generate, generate()) both a
-  wheel and an sdist; Pitloom chose one.
+  wheel and an sdist to read; Pitloom chose one.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Read the best-ranked wheel (the tag order of the running
   environment), the one sdist named, or, for loom generate and generate(), the
   wheel.
 - **Tell the user**: which file was read, as the line names it, and that the
   choice follows the running environment. A different wheel is read by running
-  Pitloom on that platform, or on a downloaded file; the sdist by the loom
-  project command (or generate_pypi_sbom() call) the line gives. Do not run
+  Pitloom on that platform, or on a downloaded file; the sdist, when the line
+  names a loom project command (or generate_pypi_sbom() call), by it. Do not run
   again for another file; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
@@ -171,60 +171,71 @@ values pages.
 - **Level**: ERROR. As an ERROR, the command stops for that input and writes
   nothing for it (exit 1).
 - **Means**: The release the URL names has no wheel for 'loom wheel' to read.
+  The line names the command that reads its sdist, if it has one with a SHA-256
+  digest.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Wrote no SBOM. The error code is pypi.no-wheel.
-- **Tell the user**: the release has no wheel, and that the command in the line
-  reads its sdist. Offer it. Do not run it for them; with nobody to ask, report
-  it only.
+- **Tell the user**: the release has no wheel. When the line names a command, it
+  reads the sdist: offer it. When the line says there is no sdist either, no
+  command reads this release; another release may have a file. Do not run a
+  command or choose a release for them; with nobody to ask, report it only.
 - **Lines**:
 
   ```text
   ERROR: PYPI=<name> VERSION=<version>: the release has no wheel; 'loom project <url>' reads its sdist [release-file-not-found]
   ERROR: PYPI=<name> VERSION=<version>: the release has no wheel; generate_pypi_sbom('<url>', kind='sdist') reads its sdist [release-file-not-found]
+  ERROR: PYPI=<name> VERSION=<version>: the release has no wheel, and no sdist Pitloom can read [release-file-not-found]
   ```
 
-- **Since**: 0.24.0; line 2: 0.25.0
+- **Since**: 0.24.0; line 2: 0.25.0; line 3: 0.26.0
 
 ### `release-file-not-found/compatible-wheel`
 
 - **Level**: ERROR. As an ERROR, the command stops for that input and writes
   nothing for it (exit 1).
 - **Means**: The release the URL names has wheels, but none whose tags this
-  Python and platform accept.
+  Python and platform accept. The line names the command that reads its sdist,
+  if it has one with a SHA-256 digest.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Wrote no SBOM. The error code is pypi.no-compatible-wheel.
 - **Tell the user**: no wheel of the release matches the Python and platform
-  Pitloom runs on, naming the wheels the line lists, and that the command in the
-  line reads the sdist instead. They may also run Pitloom on the platform of the
-  wheel they want. Offer the sdist command. Do not run it for them. With nobody
-  to ask, report it only.
+  Pitloom runs on, naming the wheels the line lists. When the line names a
+  command, it reads the sdist instead: offer it. They may also run Pitloom on
+  the platform of the wheel they want, the only way when the line says there is
+  no sdist. Do not run it for them. With nobody to ask, report it only.
 - **Lines**:
 
   ```text
   ERROR: PYPI=<name> VERSION=<version>: no wheel matches this Python and platform (wheels: <files>); 'loom project <url>' reads its sdist [release-file-not-found/compatible-wheel]
   ERROR: PYPI=<name> VERSION=<version>: no wheel matches this Python and platform (wheels: <files>); generate_pypi_sbom('<url>', kind='sdist') reads its sdist [release-file-not-found/compatible-wheel]
+  ERROR: PYPI=<name> VERSION=<version>: no wheel matches this Python and platform (wheels: <files>), and the release has no sdist Pitloom can read [release-file-not-found/compatible-wheel]
   ```
 
-- **Since**: 0.24.0; line 2: 0.25.0
+- **Since**: 0.24.0; line 2: 0.25.0; line 3: 0.26.0
 
 ### `release-file-not-found/sdist`
 
 - **Level**: ERROR. As an ERROR, the command stops for that input and writes
   nothing for it (exit 1).
 - **Means**: The release the URL names has no sdist for 'loom project' to read.
+  The line names the command that reads a wheel, if one with a SHA-256 digest
+  matches this Python and platform.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Wrote no SBOM. The error code is pypi.no-sdist.
-- **Tell the user**: the release has no sdist, and that the command in the line
-  reads a wheel. Offer it. Do not run it for them; with nobody to ask, report it
-  only.
+- **Tell the user**: the release has no sdist. When the line names a command, it
+  reads a wheel: offer it. When the line says there is no wheel for this Python
+  and platform either, running Pitloom on another one, or another release, may
+  give a file. Do not run a command or choose a release for them; with nobody to
+  ask, report it only.
 - **Lines**:
 
   ```text
   ERROR: PYPI=<name> VERSION=<version>: the release has no sdist; 'loom wheel <url>' reads a wheel [release-file-not-found/sdist]
   ERROR: PYPI=<name> VERSION=<version>: the release has no sdist; generate_pypi_sbom('<url>') reads a wheel [release-file-not-found/sdist]
+  ERROR: PYPI=<name> VERSION=<version>: the release has no sdist, and no wheel Pitloom can read on this Python and platform [release-file-not-found/sdist]
   ```
 
-- **Since**: 0.24.0; line 2: 0.25.0
+- **Since**: 0.24.0; line 2: 0.25.0; line 3: 0.26.0
 
 ### `release-not-found`
 
@@ -252,55 +263,75 @@ values pages.
 
 - **Level**: INFO.
 - **Means**: The URL names a project without a version, so Pitloom chose the
-  latest stable release that is not yanked.
+  latest stable release with a usable file that is not yanked. A usable file is
+  a wheel or sdist with a valid entry and a SHA-256 digest. When a release
+  preferred to the one read has none, the line names it (the newest stable one,
+  else the newest pre-release, else the newest yanked one).
 - **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Read the latest release.
+- **Pitloom did**: Read the release the line names.
 - **Tell the user**: which release was read, as the line names it, and that the
-  URL named no version. For a repeatable result they give the version in the URL
-  (https://pypi.org/project/<name>/<version>/). Do not run again with another
-  version; ask first, and with nobody to ask, report it only.
+  URL named no version; where the line names a release skipped, that PyPI holds
+  no file of it Pitloom can read. For a repeatable result they give the version
+  in the URL (https://pypi.org/project/<name>/<version>/). Do not run again with
+  another version; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
-  INFO: PYPI=<name> VERSION=<version>: no version given; using the latest release [release-unpinned]
+  INFO: PYPI=<name> VERSION=<version>: no version given; using the latest stable release with a usable file that is not yanked [release-unpinned]
+  INFO: PYPI=<name> VERSION=<version>: no version given; using the latest stable release with a usable file that is not yanked; skipped <skipped-version> (no usable file) [release-unpinned]
   ```
+
+- **Since**: 0.24.0; lines 1-2: 0.26.0
 
 ### `release-unpinned/prerelease`
 
 - **Level**: INFO.
-- **Means**: The URL names a project without a version and no stable release is
-  left that is not yanked, so Pitloom chose the newest pre-release that is not
-  yanked.
+- **Means**: The URL names a project without a version and no stable release has
+  a usable file that is not yanked, so Pitloom chose the newest pre-release that
+  has one. A usable file is a wheel or sdist with a valid entry and a SHA-256
+  digest. When a release preferred to the one read has none, the line names it
+  (the newest stable one, else the newest pre-release, else the newest yanked
+  one).
 - **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Read the newest pre-release.
+- **Pitloom did**: Read the pre-release the line names.
 - **Tell the user**: which release was read, as the line names it, and that the
-  URL named no version. For a repeatable result they give the version in the URL
-  (https://pypi.org/project/<name>/<version>/). Do not run again with another
-  version; ask first, and with nobody to ask, report it only.
+  URL named no version; where the line names a release skipped, that PyPI holds
+  no file of it Pitloom can read. For a repeatable result they give the version
+  in the URL (https://pypi.org/project/<name>/<version>/). Do not run again with
+  another version; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
-  INFO: PYPI=<name> VERSION=<version>: no version given and no stable release that is not yanked; using the newest pre-release [release-unpinned/prerelease]
+  INFO: PYPI=<name> VERSION=<version>: no version given and no stable release has a usable file that is not yanked; using the newest pre-release that has one [release-unpinned/prerelease]
+  INFO: PYPI=<name> VERSION=<version>: no version given and no stable release has a usable file that is not yanked; using the newest pre-release that has one; skipped <skipped-version> (no usable file) [release-unpinned/prerelease]
   ```
+
+- **Since**: 0.24.0; lines 1-2: 0.26.0
 
 ### `release-unpinned/yanked`
 
 - **Level**: WARNING.
-- **Means**: The URL names a project without a version and every release is
-  yanked, so Pitloom chose the newest one.
+- **Means**: The URL names a project without a version and every release with a
+  usable file is yanked, so Pitloom chose the newest of them. A usable file is a
+  wheel or sdist with a valid entry and a SHA-256 digest. When a release
+  preferred to the one read has none, the line names it (the newest stable one,
+  else the newest pre-release, else the newest yanked one).
 - **SBOM effect**: weaker: what the SBOM says is less sure.
-- **Pitloom did**: Read the newest release, which its maintainers withdrew.
-- **Tell the user**: every release of the project is yanked, so the newest was
-  read although its maintainers withdrew it, with the reason the line gives.
-  Whether to rely on the SBOM is their decision. Do not read another release for
-  them; report it only.
+- **Pitloom did**: Read the release the line names, which its maintainers
+  withdrew.
+- **Tell the user**: every release Pitloom could read is yanked, so the newest
+  of them was read although its maintainers withdrew it, with the reason the
+  line gives; where the line names a release skipped, that PyPI holds no file of
+  it Pitloom can read. Whether to rely on the SBOM is their decision. Do not
+  read another release for them; report it only.
 - **Lines**:
 
   ```text
-  WARNING: PYPI=<name> VERSION=<version>: no version given and every release is yanked; using the newest (yanked: <why>) [release-unpinned/yanked]
+  WARNING: PYPI=<name> VERSION=<version>: no version given and every release with a usable file is yanked; using the newest of them (yanked: <why>) [release-unpinned/yanked]
+  WARNING: PYPI=<name> VERSION=<version>: no version given and every release with a usable file is yanked; using the newest of them (yanked: <why>); skipped <skipped-version> (no usable file) [release-unpinned/yanked]
   ```
 
-- **Since**: 0.24.0; line 1: 0.26.0
+- **Since**: 0.24.0; lines 1-2: 0.26.0
 
 ### `release-unusable`
 

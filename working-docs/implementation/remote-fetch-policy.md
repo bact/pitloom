@@ -123,7 +123,7 @@ disagree with the library once it is imported. Its host (with its port when
 not 443) replaces `huggingface.co` in the allowlist, the resolve URL is
 built on it (a path prefix kept, as the library concatenates), the token
 goes to its origin only, and `cdn.hf.co` stays allowed. A Hub other than the
-default is one `INFO:` per read (`url-moved/hf-endpoint`).
+default is one `INFO:` per read (`url-moved/hf-endpoint`), not said offline.
 
 `huggingface_hub` 2.4.0 takes an `http://` endpoint as given and sends the
 token to it. Pitloom does not: an endpoint whose scheme is not in
