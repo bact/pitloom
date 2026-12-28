@@ -72,11 +72,13 @@ def _local(folder: Path, value: str, *own: DatasetMetadata) -> AiModelMetadata:
         ("[&x a/b, *x, null, '']", ["a/b"], "#/datasets/0", None),
         ("''", [], None, None),
         ("null", [], None, None),
+        ("none", [], None, None),
+        ("[None, a/b, N/A, unknown]", ["a/b"], "#/datasets/1", None),
         ("[!!binary aGk=, a/b]", ["a/b"], "#/datasets/1", "bytes"),
     ],
     ids=[
         "number-first", "list-first", "bare", "node", "number", "mapping",
-        "repeat-null-blank", "blank", "null", "bytes",
+        "repeat-null-blank", "blank", "null", "none", "placeholders", "bytes",
     ],
 )  # fmt: skip
 def test_a_local_and_a_hub_card_agree(

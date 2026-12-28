@@ -612,6 +612,8 @@ and this project adheres to
   that is Pitloom's own; a `WARNING:` names an active one without a Python ([#000])
 - A local model card's `datasets` given as one name is read, as on the Hub, and
   a value in it that is not text has its `dataset-field-invalid` line ([#000])
+- A `none`, `unknown` or `n/a` in a model card's `datasets` is no dataset
+  ([#000])
 - A `download_url` or `croissant_url` of a library `DatasetMetadata` that is no
   URL is left out of the SBOM, with a line ([#000])
 - A fault in a local model card, or a model's link out of its folder, is said for

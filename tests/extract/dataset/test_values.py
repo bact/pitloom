@@ -28,6 +28,7 @@ from pitloom.extract.dataset.values import (
     stated_version,
     url_of,
 )
+from pitloom.messages.datasets import NOT_A_URL
 
 _SRC = "src.json"
 
@@ -234,6 +235,17 @@ def test_is_stated_count_agrees_with_stated_count_and_is_silent(
 def test_a_reader_needs_a_host() -> None:
     """A URI with no host is a caller's to state; a source's text is not
     one."""
-    for text in ("doi:10.5281/zenodo.1", "file:///data/d.csv", "urn:x:y"):
+    for text in (
+        "doi:10.5281/z.1",
+        "file:///data/d.csv",
+        "urn:x:y",
+        "hdl:2027/x",
+        "tel:1",
+    ):
         assert url_of(text, any_uri=True) == (text, None)
         assert url_of(text) == (None, "not-a-url")
+
+
+@pytest.mark.parametrize("text", ["h.example:8080/d.csv", "h.example:x", "host:80/x"])
+def test_a_host_with_no_scheme_is_no_uri(text: str) -> None:
+    assert url_of(text, any_uri=True) == (None, NOT_A_URL)
