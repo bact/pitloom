@@ -24,25 +24,25 @@ from typing import Final
 
 from pitloom.core.url_masking._params import is_secret_name
 
-__all__ = ["without_spaces", "without_url_spaces", "without_value_spaces"]
+__all__ = ["SPACE", "without_spaces", "without_url_spaces", "without_value_spaces"]
 
 #: What follows the backslash of a tab, CR or LF written as an escape
 #: (JSON or ``ascii()``).
 _LETTER = r"(?:[tnr]|u000[9aAdD]|x0[9aAdD])"
 #: A tab, CR or LF, raw or escaped once or more. No run of backslashes is
 #: tried again from its middle, so a search is linear.
-_SPACE = rf"(?:[\t\r\n]|(?<!\\)\\+{_LETTER})"
-_SPACE_RE: Final = re.compile(_SPACE)
+SPACE = rf"(?:[\t\r\n]|(?<!\\)\\+{_LETTER})"
+_SPACE_RE: Final = re.compile(SPACE)
 #: A parameter's name, one in it or not.
 _NAME = r"[?&;#](?P<name>[\w.%+\[\]\\\t\r\n-]*)="
 #: Where one hides a credential: in a scheme's separator, or in a parameter's
 #: name, up to its value; or before the last letter of a scheme. A run of them
 #: before anything else is matched too, and kept, so none is searched twice.
 _PLACE_RE: Final = re.compile(
-    rf"(?P<before>{_SPACE}+(?:(?P<letter>[A-Za-z]){_SPACE}*)?)?"
+    rf"(?P<before>{SPACE}+(?:(?P<letter>[A-Za-z]){SPACE}*)?)?"
     rf"(?P<separator>:(?:[\t\r\n/\\]|(?<=\\){_LETTER})+)"
-    rf"|{_SPACE}+"
-    rf"|{_NAME}(?:{_SPACE})*"
+    rf"|{SPACE}+"
+    rf"|{_NAME}(?:{SPACE})*"
 )
 _VALUE_RE: Final = re.compile(rf"{_NAME}[\t\r\n]+(?=\S)")
 

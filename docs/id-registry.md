@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-07
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -116,7 +116,7 @@ Exceptions:
   one `INFO: ID registry: not imported (name held by several elements): <type>
   '<key>', ... [registry-key-ambiguous]` line.
 - A `project` run of a project with a dynamic version it cannot read states
-  no version and so keys its own package by name alone; a wheel or hook run of it states the
+  no version (a `WARNING:` says so) and so keys its own package by name alone; a wheel or hook run of it states the
   version: the two give that package two ids.
 - A self-referencing extra, or a bundled library named like the project or a
   dependency, never reads the registry and silently gets its own id; runs
@@ -216,7 +216,8 @@ save and still written. The registry is written through a temporary file, so
 a failure leaves it as it was; where the directory refuses a temporary file it
 is written in place, and a full disk can leave it part-written. `loom
 id generate` and `loom id import` print the same line as their one `ERROR:`
-and exit 1. A library `IdRegistry` with no file logs `WARNING: ID registry: no
+and exit 1. When a run on a library `IdRegistry` with no file adds an id or
+changes an entry, it logs `WARNING: ID registry: no
 file to save to; the ids this run added are not saved
 [registry-file-missing]`.
 

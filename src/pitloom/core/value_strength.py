@@ -80,6 +80,7 @@ FieldType = Literal[
     "version",
     "pin",
     "dataset",
+    "dataset-name",
     "base-model",
 ]
 
@@ -136,6 +137,8 @@ _WORDS: Final[dict[FieldType, _Words]] = {
     # Any text field of a dataset card or a Croissant file; ``NONE`` is
     # none of its words (for its licence that is the licence row's).
     "dataset": _Words(_NO_INFORMATION, fold=str.casefold),
+    # A dataset a model card's ``datasets`` names: ``none`` is no dataset.
+    "dataset-name": _Words(_NO_INFORMATION, frozenset({"none"}), str.casefold),
     # A stated base model, and the word a card states its relation by: the
     # dataset row's words, and ``none``, there is no base model.
     "base-model": _Words(_NO_INFORMATION, frozenset({"none"}), str.casefold),

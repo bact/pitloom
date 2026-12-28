@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -111,9 +111,6 @@ entries come first; fixed entries stay in the last section for history.
   or `Version` that is there but not UTF-8.
 - [ ] **A wheel without a `Name` takes the SBOM of a project called `unknown`
   as its own (low).** With the same version, the embed removes it.
-- [ ] **A name like `https:u:secret@h` (no `//`) is shown unmasked (low).**
-  In `ARCHIVE=`, `ENTRY=` and `FILE=` values; names with `https://u:p@h/` are
-  masked. Same on main.
 - [ ] **Uncoded leftovers of the wheel family (final sweep).**
   `--sbom-basename 'x.spdx3.json'` warning (`core/file_names.py`), raw
   `[Errno 2]` for an unwritable `-o`, `report_error_line` (`utils.py`), and

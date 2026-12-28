@@ -31,8 +31,10 @@ from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.core.value_strength import is_real
 from pitloom.export.spdx3_json import Spdx3JsonExporter, agent_key, sha256_hash
 from pitloom.extract.copyright_notices import COPYRIGHT_NOASSERTION
+from pitloom.logging_config import once_path
 from pitloom.messages import emit
 from pitloom.messages.config import Parameter
+from pitloom.messages.dynamic_fields import DYNAMIC_FIELD_NEEDS_BUILD, VERSION_LINE
 from pitloom.messages.metadata import PROJECT_VERSION_MISSING
 
 log = logging.getLogger(__name__)
@@ -116,8 +118,23 @@ def _say_version_placeholder(file: str) -> None:
         log,
         PROJECT_VERSION_MISSING,
         logging.INFO,
-        once=f"version-placeholder:{file}",
+        once=f"version-placeholder:{once_path(file)}",
         file=file,
+    )
+
+
+def _say_unresolved_version(file: str, setting: str) -> None:
+    """The one ``WARNING:`` that only a build computes the version *setting*
+    of *file* gives, and no source stated one: said once per file in a
+    process, as :func:`_say_version_placeholder`."""
+    emit(
+        log,
+        DYNAMIC_FIELD_NEEDS_BUILD,
+        logging.WARNING,
+        line=VERSION_LINE,
+        once=f"unresolved-version:{once_path(file)}",
+        file=file,
+        field=setting,
     )
 
 
@@ -162,6 +179,8 @@ def build_main_package(
     # up). The document id's own input "unknown" is apart (core.document).
     if metadata.version:
         main_package.software_packageVersion = metadata.version
+    elif metadata.unresolved_version is not None:
+        _say_unresolved_version(*metadata.unresolved_version)
     elif metadata.version_placeholder_files:
         _say_version_placeholder(metadata.version_placeholder_files[0])
     # suppliedBy names who supplied the package, so only assert it for a named

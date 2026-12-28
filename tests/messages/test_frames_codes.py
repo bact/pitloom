@@ -85,13 +85,18 @@ _GIT_FRAMED = frozenset(
         "target-ambiguous/git-page",
         "temp-dir-unwritable",
         "url-moved",
+        "url-moved/downgrade",
         "url-unsafe",
     }
 )
 #: The ``frame=`` arguments of an ``emit`` that hands on a frame its caller
 #: passed, checked where it is passed (tests/messages/test_frames_build.py).
 PASS_THROUGH = frozenset(
-    {("core/temp_dirs.py", "frame"), ("core/build_signals.py", "activity.frame")}
+    {
+        ("core/temp_dirs.py", "frame"),
+        ("core/build_signals.py", "activity.frame"),
+        ("extract/_redirects.py", "self._frame"),
+    }
 )
 #: Siblings of those codes that Git never says framed.
 _NOT_GIT_FRAMED = (

@@ -118,6 +118,12 @@ from pitloom.extract.project._pyproject_fields import (
     pyproject_urls_entry,
 )
 from pitloom.extract.project._pyproject_license import project_classifiers
+from pitloom.extract.project._unresolved_version import (
+    poetry_plugin_enabled,
+    poetry_version_is_stand_in,
+    pyproject_version_setting,
+)
+from pitloom.extract.project._version_beside import pkg_info_version
 from pitloom.messages import CodedValueError
 from pitloom.messages.metadata import (
     METADATA_INVALID,
@@ -215,8 +221,7 @@ def extract_poetry_metadata(
             PROJECT_NAME_MISSING, line=POETRY_NAME_LINE, file=pyproject_path
         )
 
-    stated = (poetry.get("version") or "").strip() or None
-    version = stated_version(stated)
+    version, sdist_entry = _poetry_version(poetry, data, pyproject_path.parent, name)
     description = (poetry.get("description") or "").strip() or None
 
     readme = _parse_poetry_readme(poetry.get("readme"))
@@ -245,6 +250,8 @@ def extract_poetry_metadata(
         license_prov=licence_files.provenance,
         python_declared=python_declared,
     )
+    if sdist_entry:
+        prov["version"] = sdist_entry
     if deps_ignored:
         prov.pop("dependencies", None)
     prov = {"name": pyproject_entry("name", name_field), **prov}
@@ -265,8 +272,8 @@ def extract_poetry_metadata(
         dependencies=dependencies,
         provenance=prov,
     )
-    if stated and version is None:
-        metadata.version_placeholder_files = (str(pyproject_path),)
+    if version is None:
+        _record_no_version(metadata, poetry, data, str(pyproject_path))
     origin = None if deps_ignored else _dependencies_origin(poetry)
     if origin is not None:
         metadata.record_dependencies_origin(origin)
@@ -276,6 +283,29 @@ def extract_poetry_metadata(
 # ---------------------------------------------------------------------------
 # Private helpers
 # ---------------------------------------------------------------------------
+
+
+def _poetry_version(
+    poetry: dict[str, Any], data: dict[str, Any], project_dir: Path, name: str
+) -> tuple[str | None, str | None]:
+    """The version *poetry*, ``[tool.poetry]`` of *data*, states, none for a
+    placeholder. For a stand-in that a plugin replaces, the one an unpacked
+    sdist's ``PKG-INFO`` states for the project *name*, with its entry."""
+    version = stated_version((poetry.get("version") or "").strip() or None)
+    if version and poetry_version_is_stand_in(data, version):
+        return pkg_info_version(project_dir, name)
+    return version, None
+
+
+def _record_no_version(
+    metadata: ProjectMetadata, poetry: dict[str, Any], data: dict[str, Any], file: str
+) -> None:
+    """Record in *metadata* why *file* states no version, for its one line."""
+    if poetry_plugin_enabled(data):
+        setting = pyproject_version_setting(data, None)
+        metadata.unresolved_version = (file, setting)
+    elif (poetry.get("version") or "").strip():
+        metadata.version_placeholder_files = (file,)
 
 
 def _project_table_name(data: dict[str, Any]) -> str:

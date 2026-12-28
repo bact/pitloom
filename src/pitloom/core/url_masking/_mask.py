@@ -31,6 +31,7 @@ from pitloom.core.url_masking._hits import (
     version_hits,
     without_format,
 )
+from pitloom.core.url_masking._loose import mask_loose
 from pitloom.core.url_masking._netloc import mask_netlocs
 from pitloom.core.url_masking._params import mask_free_params
 from pitloom.core.url_masking._scan import masked_once
@@ -38,6 +39,7 @@ from pitloom.core.url_masking._spaces import (
     without_url_spaces,
     without_value_spaces,
 )
+from pitloom.core.url_masking._split_tokens import mask_split_tokens
 from pitloom.core.url_masking._tokens import TOKEN_RE, mask_tokens
 from pitloom.core.url_masking._userinfo import mask_scp
 
@@ -177,9 +179,11 @@ def masked_given_path(
     ``backup:/u@h/x`` is read as a collapsed URL and its ``u`` masked: a
     credential shown costs more than a path's ``@`` hidden.
 
-    Out of scope: a password holding a raw ``/``, or in a *line* white space
-    other than a tab or a line break, is not a user information (RFC 3986
-    percent-encodes both), so it is not masked. Accepted partial leaks, none
+    A password holding a raw ``/``, or in a *line* white space other than a
+    tab or a line break, is no user information (RFC 3986 percent-encodes
+    both): it is masked only where nothing else can be meant
+    (:mod:`~pitloom.core.url_masking._loose`), as is the user information of
+    ``https:u:p@h``. Accepted partial leaks, none
     showing the start of a secret: in a *line*, a secret value holding a
     space in a URL that is not quoted is masked to the space (``?token=SEC
     RET`` prints ``?token=*** RET``), and the punctuation ending a sentence
@@ -299,7 +303,8 @@ def _masked_unformatted(text: str, *, line: bool, free_params: bool) -> str:
 
 def _masked(text: str, *, line: bool, free_params: bool) -> str:
     """:func:`masked_given_path` of *text* as it is."""
-    text = mask_netlocs(mask_scp(mask_tokens(_masked_purls(text))))
+    text = mask_loose(_masked_purls(text))
+    text = mask_netlocs(mask_scp(mask_split_tokens(mask_tokens(text))))
     text = mask_secret_headers(mask_auth_schemes(text))
     masked = masked_once(text, line=line)
     passes = 1

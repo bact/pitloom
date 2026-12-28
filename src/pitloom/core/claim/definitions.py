@@ -184,7 +184,10 @@ _SELECTION_RULE: Final = {
         "stands; also named where a value gave way and no other rule fits, "
         "such as a model named as its own base model."
     ),
-    "latest": "The release the index names as its latest, when none was asked for.",
+    "latest": (
+        "The newest release with a file that can be read, when none was asked "
+        "for: a stable one, else a pre-release, else a withdrawn (yanked) one."
+    ),
     "running-environment": (
         "Of the files that fit the running interpreter and platform, the one "
         "that fits them best."

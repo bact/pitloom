@@ -15,4 +15,6 @@ A word of `stand-in-technique`: how a value that no source gave was made up.
 
 A creation time of 1970, where no time is given.
 
+*Not written by Pitloom.*
+
 Method: [`synthesized`](synthesized.md).

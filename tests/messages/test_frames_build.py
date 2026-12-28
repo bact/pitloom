@@ -75,6 +75,7 @@ from pitloom.messages.build import (
 from pitloom.messages.config import CLOCK_LINE, DATETIME_UNPINNED
 from pitloom.messages.files import OVER_CAP
 from pitloom.messages.models import LIBRARY_MISSING
+from pitloom.messages.url_moves import URL_DOWNGRADED, URL_MOVED
 from tests._message_drift import SAMPLES, source_modules
 from tests.messages.test_frames_codes import (
     PASS_THROUGH,
@@ -376,10 +377,15 @@ def _member_said_at(node: ast.Call, rel: str) -> list[tuple[object, str]] | None
 def _said_at(node: ast.Call, rel: str) -> list[tuple[object, str]] | None:
     """The frame a call says codes after, and the codes: a
     :class:`GuardedActivity` made with it (``interrupted``), an ``emit``
-    with it, a temporary directory handed it (``temp-dir-unwritable``) or
-    an archive-member lister (:func:`_member_said_at`); ``None`` for any
-    other call, a frame handed on (:data:`PASS_THROUGH`) or ``None``."""
+    with it, the redirects of a fetch, a temporary directory handed it
+    (``temp-dir-unwritable``) or an archive-member lister
+    (:func:`_member_said_at`); ``None`` for any other call, a frame handed on
+    (:data:`PASS_THROUGH`) or ``None``."""
     where = f"{rel}:{node.lineno}"
+    frame = _keyword(node, "frame")
+    if _callee(node) == "Redirects":
+        codes = (URL_MOVED.code, URL_DOWNGRADED.code)
+        return [(_frame_of(frame, rel), code) for code in codes] if frame else None
     if _callee(node) == "GuardedActivity":
         name = node.args[1]
         assert isinstance(name, ast.Constant) and name.value in ACTIVITIES, where
@@ -387,7 +393,6 @@ def _said_at(node: ast.Call, rel: str) -> list[tuple[object, str]] | None:
     members = _member_said_at(node, rel)
     if members is not None:
         return members
-    frame = _keyword(node, "frame")
     emits = _callee(node) == "emit" and frame is not None
     if not (emits or _hands_temp_api(node)):
         return None

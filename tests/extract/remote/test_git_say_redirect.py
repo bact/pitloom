@@ -36,12 +36,11 @@ from pitloom.messages import GIT_PREFIX, Line, Message, code_of, trusted_message
 from pitloom.messages.git import GIT_REDIRECT_UNUSABLE, GIT_URL_PORT_LINE
 from pitloom.messages.network import (
     GIT_REDIRECT_OUTCOME,
-    REDIRECT_LINE,
     REDIRECT_REFUSED_WARNING_LINE,
     TOO_MANY_REDIRECTS_LINE,
-    URL_MOVED,
     URL_REFUSED,
 )
+from pitloom.messages.url_moves import REDIRECT_LINE, URL_MOVED
 from tests._git_say_repos import printed
 from tests._loopback_server import ThreadingLoopbackHTTPServer
 

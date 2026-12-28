@@ -15,7 +15,7 @@ URL" (<https://bact.github.io/pitloom/git-urls/>).
 fetch the repository (or the folder a pasted page URL names: GitLab `.../-/tree/main/svc`, GitHub
 `.../tree/v1/src`, Codeberg/Gitea `.../src/branch/main/svc`, Bitbucket
 `.../src/main/svc`, SourceHut `.../tree/main/item/svc`, Gitiles
-`.../+/refs/heads/main/svc`, cgit `.../tree/svc?h=main`, Azure DevOps
+`.../+/refs/heads/main/svc`, cgit `.../tree/svc?h=main` or `.../repo.git/?h=main`, Azure DevOps
 `...?path=/svc&version=GBmain`) shallowly into a temporary directory and read
 it as a project, or (see "A model file or folder" below) as an AI model. It
 needs the `git` program. Recommend the repository's **clone URL** (the host's Clone button) unless the user wants one branch, tag
@@ -63,7 +63,8 @@ URL is read by the host's conventions. Rules to state to the user:
   [credentials-unsafe/git-userinfo]`. A URL with no host (`https:///o/r`,
   `https://u:p@/o/r`) is refused with `the URL names no host`
   (`[git-url-invalid]`), a malformed port as `ERROR: ... URL=<url>: the port is
-  not a number; nothing fetched [git-url-invalid]`. Never put a credential into
+  not a number from 0 to 65535; nothing fetched [git-url-invalid]`, a text that is no URL
+  (`https://[::1/o/r`) as `URL=<url>: not a valid URL; nothing fetched`. Never put a credential into
   a URL for the user.
 - `--offline` is an error, not a fallback, for `loom project`, `loom model`
   and `loom generate` (`ERROR: loom <command>: URL=<url>: network
@@ -84,9 +85,11 @@ URL is read by the host's conventions. Rules to state to the user:
   sign-in the server refused) is `ERROR: loom <command>: git <command>:
   <git's reason>; nothing fetched [git-repository-unusable]`: relay git's
   reason, and for a private repository tell the user to clone it themselves
-  (do not sign in for them; non-interactively, report only). A repository with
-  no commits is `URL=<url>: an empty repository (no commits); nothing read
-  [git-repository-unusable/empty]`. Without a `git` program the run ends
+  (do not sign in for them; non-interactively, report only). With no commit to
+  read the code is `[git-repository-unusable/empty]`: `the server lists no
+  branch and no tag` (an empty repository, or a page that is no repository:
+  have the user check the URL), or `the default branch has no commits` (ask
+  which branch), or `git found no commit` (either). Without a `git` program the run ends
   `ERROR: loom <command>: git is not installed or not on PATH; nothing
   fetched [git-missing]`: ask before installing anything (non-interactively,
   report only). A branch, tag or commit the repository lacks is `URL=<url>:
@@ -109,7 +112,8 @@ URL is read by the host's conventions. Rules to state to the user:
   the projects below it (up to five): ask which one (non-interactively, report
   the list) and rerun with that folder's page URL.
 - Read the `INFO:` lines: each redirect followed (`Git source: URL=<url>:
-  redirects to <target>; followed [url-moved]`), and the repository, branch
+  redirects to <target>; followed [url-moved]`; one from https to http is a
+  `WARNING:`, `[url-moved/downgrade]`: tell the user), and the repository, branch
   and folder used (`Git source: URL=<url>: read as repository <target>,
   <ref-kind> <ref>, directory '<path>' [target-ambiguous/git-page]`). The `Git
   source: ` in front of an `INFO:` or `WARNING:` line is a frame, no part of

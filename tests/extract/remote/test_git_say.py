@@ -38,8 +38,6 @@ from pitloom.messages.git import GIT_FILTER_UNUSABLE, GIT_LINK_UNSAFE
 from pitloom.messages.network import (
     QUERY_LINE,
     QUERY_NO_EFFECT,
-    REDIRECT_LINE,
-    URL_MOVED,
     VERSION_IGNORED_LINE,
 )
 from pitloom.messages.targets import (
@@ -52,6 +50,7 @@ from pitloom.messages.targets import (
     GIT_PAGE_REF_LINE,
     TARGET_AMBIGUOUS_GIT_PAGE,
 )
+from pitloom.messages.url_moves import REDIRECT_LINE, URL_MOVED
 from tests._git_http_server import serve_git
 from tests._git_say_repos import (
     SERVER_MARKS,

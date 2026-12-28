@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-17
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -46,6 +46,13 @@ finds no two edges of one type from one build to join (or, for `other`, to
 keep apart). A blank role is `other` commented `no role stated`,
 with a `dataset-field-invalid` `WARNING:`. The `loom` SDK uses the same rule:
 `add_validation_dataset()` is the role `validatedOn`.
+
+Before the merge, a `download_url` or `croissant_url` that is no URI (a library
+caller's: the readers check theirs) is left out with one `dataset-field-invalid`
+`WARNING:` per dataset and field, so another reference may still state it. A
+URI with no host (`doi:`, `urn:`, `file:///`) is kept. A local card's
+`datasets:` and a Hub card's are read by the same helpers
+(`extract/dataset/values.py`), a bare text as one dataset.
 
 The Python SDK (`loom.Run`) builds its packages itself
 (`_loom_dataset.LoomElements`) and applies the same name rule: a name that is no

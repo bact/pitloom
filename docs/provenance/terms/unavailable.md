@@ -14,3 +14,5 @@ terms](../../metadata-provenance-terms.md).
 A word of `outcome`: what happened when Pitloom went to a source.
 
 There is no such source.
+
+*Not written by Pitloom.*

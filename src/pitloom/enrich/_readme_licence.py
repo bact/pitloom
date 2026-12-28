@@ -42,6 +42,7 @@ from pitloom.extract.card_licence import (
     CARD_LICENSE_POINTER,
     CardLicences,
 )
+from pitloom.logging_config import once_path
 from pitloom.messages import emit
 from pitloom.messages.licence_conflicts import FILE_DIFFERS_LINE, LICENSE_FILE_CONFLICT
 
@@ -100,7 +101,7 @@ def add_card_licences(
         LICENSE_FILE_CONFLICT,
         logging.WARNING,
         line=FILE_DIFFERS_LINE,
-        once="|".join(("model-card-licence", card.path, source, *values)),
+        once="|".join(("model-card-licence", once_path(card.path), source, *values)),
         file=card.path,
         field=LICENSE_FIELD,
         source=source,

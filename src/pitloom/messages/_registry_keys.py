@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from typing import Final
 
-from pitloom.messages._registry_conflict import LOOKUP_SURFACES
+from pitloom.messages._registry_conflict import PATH_SURFACES
 from pitloom.messages._registry_file import REGISTRY_PREFIX, registry_line
 from pitloom.messages._summary import Summary
 from pitloom.messages._types import ASK_FIRST, Line, Message
@@ -90,10 +90,12 @@ REGISTRY_HASH_MISSING: Final = Message(
     "element's content was not hashed (no file, a file gone, or over the "
     "hashing cap), or the pin records no hash. A pin given its hash later "
     "keeps its id.",
-    did=f"Said by {LOOKUP_SURFACES}. An entry recording a hash is not "
-    "vouched for without one: a new id is minted. Otherwise the element is "
-    "looked up or pinned by its key alone, its content not checked. The "
-    "SBOM is written.",
+    did="Said by loom.Run, 'loom id generate -e' and the library's "
+    "IdRegistry.register(). A model with no content hashed, whose entry "
+    "records a hash, gets a new id. Any other element is looked up or pinned "
+    "by its key alone, its content not checked: a dataset not hashed keeps "
+    "the id pinned for it, whatever hash the pin records. The SBOM is "
+    "written.",
     effect="weaker",
     actor="caller",
     advice="The caller may give the element a file the run can hash (a "
@@ -115,11 +117,13 @@ REGISTRY_ENTRY_MISSING: Final = Message(
     lines=(NOT_FOUND_LINE,),
     summary="A loom.Run script looks up an element the ID registry holds no "
     "entry for: expected on a first run, or for an element new since.",
-    did="Minted a new id; a run that saves the registry records it.",
+    did="Minted a new id, which this run does not record.",
     effect="none",
     actor="none",
-    advice="Nothing to do on a first run. Otherwise 'loom id generate' or a "
-    "saving run records the element, and the next run reuses its id.",
+    advice="Nothing to do on a first run. For the next run to reuse an id, "
+    "'loom id generate PATH' records a file or a model file; a dataset "
+    "package, or a model with no file, is recorded only by 'loom id generate "
+    "-e NAME:TYPE' or 'loom id import FRAGMENT'.",
     since=_SINCE,
 )
 
@@ -255,13 +259,21 @@ REGISTRY_PATH_KEY_UNUSABLE: Final = Message(
     "outside the registry's project root or not there, not a regular file, "
     "a model with no unique file holding its SHA-256, or files whose path "
     "leads outside the root. The line says why.",
-    did=f"Said by {LOOKUP_SURFACES}. Keyed the element by its name (a "
+    did=f"Said by {PATH_SURFACES}. Keyed the element by its name (a "
     "loom.Run file outside the root gets a new id; a hashed model with no "
     "unique file is not recorded). The SBOM is written.",
     effect="none",
     actor="none",
-    advice="Nothing to do: the id stays stable under the name. A path key "
-    "needs the file below the registry's project root.",
+    advice="Nothing to do where the line says keyed or stored by name and the "
+    "registry holds that name: the id stays the same. Nor for a model not "
+    "recorded: it keeps the id its fragment gives. Where the registry does "
+    "not hold the name, 'loom id generate -e NAME:TYPE' pins a dataset, or a "
+    "model with no file; 'loom id import', or a loom.Run that saves the "
+    "registry, records a model file outside the project root. For a model "
+    "file below the root, run 'loom id generate PATH' before 'loom id "
+    "import': loom.Run does not find an id imported under the name. A "
+    "loom.Run file outside the root gets a new id on every run: to keep one, "
+    "place it below the root and record it with 'loom id generate PATH'.",
     since=_SINCE,
 )
 
@@ -333,7 +345,7 @@ REGISTRY_KEY_MOVED: Final = Message(
     "(src/pkg/a.py and pkg/a.py) are one file to the ID registry: a lookup "
     "through the layout alias keeps its id, and 'loom id generate' moves "
     "the entry to the file's own key.",
-    did=f"Said by {LOOKUP_SURFACES}. Reused the id held under the other "
+    did=f"Said by {PATH_SURFACES}. Reused the id held under the other "
     "spelling of the path, and counted the files.",
     effect="none",
     actor="none",

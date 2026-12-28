@@ -252,7 +252,9 @@ compared the ecosystem's way, never as raw strings. Other indexes
    amendment 3: one new client.)
 2. No version: take the latest release that is neither a pre-release nor
    yanked and has at least one usable file. Say it: `INFO: PYPI=<name>
-   VERSION=<ver>: no version given; using the latest release`. If no such
+   VERSION=<ver>: no version given; using the latest stable release with a
+   usable file that is not yanked`, naming the release skipped when one had
+   no usable file. If no such
    release exists, take the newest one that has a usable file (a pre-release
    before a yanked one) and generate the SBOM anyway, with an `INFO:` naming
    which it is (`pre-release` or `yanked`, with the yank reason PyPI gives).

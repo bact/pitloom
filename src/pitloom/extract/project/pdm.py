@@ -143,12 +143,18 @@ def _version_file_inside(project_dir: Path, version_config: dict[str, Any]) -> b
     return listed_file_readable(project_dir, path, "tool.pdm.version.path")
 
 
+def _add_version(said: set[str] | None) -> None:
+    if said is not None:
+        said.add("version")
+
+
 def resolve_pdm_dynamic_version(
     project_dir: Path,
     data: dict[str, Any],
     dynamic_fields: list[str],
     *,
     quiet: bool = False,
+    said: set[str] | None = None,
 ) -> tuple[str | None, str | None]:
     """Resolve PDM's dynamic ``version`` field from ``[tool.pdm.version]``.
 
@@ -160,7 +166,8 @@ def resolve_pdm_dynamic_version(
 
     ``quiet`` suppresses this resolution's own ``WARNING:`` lines (default
     ``False``) -- for a caller re-reading the same file a second time; see
-    :func:`pitloom.extract.project.read_project`'s own ``quiet``.
+    :func:`pitloom.extract.project.read_project`'s own ``quiet``. *said*
+    gets ``"version"`` when such a line tells of it, *quiet* or not.
     """
     if "version" not in dynamic_fields:
         return None, None
@@ -179,6 +186,7 @@ def resolve_pdm_dynamic_version(
     ):
         return None, None
     if source not in _RESOLVABLE_SOURCES:
+        _add_version(said)
         if not quiet:
             emit(
                 log,
@@ -248,6 +256,7 @@ def resolve_pdm_dynamic_version(
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
+        _add_version(said)
         if not quiet:
             emit(
                 log,
