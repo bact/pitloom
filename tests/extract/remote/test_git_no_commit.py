@@ -88,12 +88,14 @@ class TestNoCommit:
         make_repo(tmp_path, "g/r", {"dev": {"pyproject.toml": DEMO}}, default="gone")
         run_git = GitRunner.run
 
-        def run(self: GitRunner, args: list[str], *rest: Any, **kwargs: Any) -> str:
+        def listed_once(
+            self: GitRunner, args: list[str], *rest: Any, **kwargs: Any
+        ) -> str:
             if args[0] == "ls-remote":
                 args = [arg.replace("/g/r.git", "/g/none.git") for arg in args]
             return run_git(self, args, *rest, **kwargs)
 
-        monkeypatch.setattr(GitRunner, "run", run)
+        monkeypatch.setattr(GitRunner, "run", listed_once)
         with serve_git(tmp_path) as base:
             url = f"{base}/g/r.git"
             error = _refused(url)
