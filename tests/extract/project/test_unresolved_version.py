@@ -137,7 +137,7 @@ def _version_lines(caplog: pytest.LogCaptureFixture) -> list[str]:
             id="poetry-plugin",
         ),
         pytest.param(
-            {"pyproject.toml": _POETRY.replace("0.0.0", "1.4.2") + _PLUGIN + '"yes"\n'},
+            {"pyproject.toml": _POETRY.replace("0.0.0", "1.4.2") + _PLUGIN + "true\n"},
             "pyproject.toml",
             "[tool.poetry-dynamic-versioning]",
             id="poetry-plugin-backend",
@@ -253,8 +253,8 @@ def test_a_version_only_a_build_computes_is_said_once(
         ),
         pytest.param(
             {"pyproject.toml": _POETRY.replace("0.0.0", "1.4.2") + _PLUGIN + "true\n"}
-            | {"PKG-INFO": "Metadata-Version: 2.1\nName: demo\nVersion: 1.4.2\n"},
-            "1.4.2",
+            | {"PKG-INFO": "Metadata-Version: 2.1\nName: demo\nVersion: 3.2.1\n"},
+            "3.2.1",
             id="poetry-plugin-unpacked-sdist",
         ),
         pytest.param(
@@ -356,17 +356,49 @@ def test_a_version_a_resolver_told_of_is_not_said_again(
     assert text in line
 
 
-def test_the_plugin_sets_the_version_of_a_project_table_too(tmp_path: Path) -> None:
-    text = _POETRY.replace("poetry_dynamic_versioning.backend", "poetry.core.api")
-    folder = _project(
-        tmp_path, {"pyproject.toml": text + _PLUGIN + "true\n" + _DYNAMIC}
-    )
-    metadata, _, _ = read_project(folder)
-    assert metadata.version is None
-    assert metadata.unresolved_version == (
-        str(folder / "pyproject.toml"),
-        "[tool.poetry-dynamic-versioning]",
-    )
+@pytest.mark.parametrize("project", ["", "[project]\nname = 'demo'\n"])
+@pytest.mark.parametrize(
+    ("backend", "enable", "stated", "read"),
+    [
+        ("poetry_dynamic_versioning.backend", "true", "1.4.2", None),
+        ("poetry_dynamic_versioning.backend", "true", "0.0.0", None),
+        ("poetry_dynamic_versioning.backend", "false", "0.0.0", "0.0.0"),
+        ("poetry_dynamic_versioning.backend", "'yes'", "1.4.2", "1.4.2"),
+        ("poetry.core.masonry.api", "true", "1.4.2", "1.4.2"),
+        ("poetry.core.masonry.api", "true", "0", None),
+        ("poetry.core.masonry.api", "true", "0.0.dev1+g1", None),
+        ("poetry.core.masonry.api", "true", "0.0.1", "0.0.1"),
+        ("poetry.core.masonry.api", "true", "0.0.x", "0.0.x"),
+        ("poetry.core.masonry.api", "1", "0.0.0", "0.0.0"),
+    ],
+)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_the_poetry_plugin_replaces_a_version_only_as_its_builds_do(
+    tmp_path: Path,
+    project: str,
+    backend: str,
+    enable: str,
+    stated: str,
+    read: str | None,
+) -> None:
+    text = _POETRY.replace("poetry_dynamic_versioning.backend", backend)
+    text = text.replace("0.0.0", stated) + _PLUGIN + f"{enable}\n"
+    text += project and f"{project}dynamic = ['version']\n"
+    metadata, _, _ = read_project(_project(tmp_path, {"pyproject.toml": text}))
+    setting = (str(tmp_path / "pyproject.toml"), "[tool.poetry-dynamic-versioning]")
+    if project and "dynamic" in backend:
+        # [tool.poetry] fills a [project] table for poetry-core alone.
+        assert metadata.version is None
+    else:
+        assert metadata.version == read
+    if read is None:
+        assert metadata.unresolved_version == setting
+
+
+def test_a_static_project_version_is_not_replaced(tmp_path: Path) -> None:
+    text = _POETRY + _PLUGIN + "true\n[project]\nname = 'demo'\nversion = '1.4.2'\n"
+    metadata, _, _ = read_project(_project(tmp_path, {"pyproject.toml": text}))
+    assert metadata.version == "1.4.2"
 
 
 @pytest.mark.parametrize("text", [None, "setup(", "x = 1\n"])

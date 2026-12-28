@@ -30,9 +30,9 @@ from pitloom.extract.project._setuptools_dynamic import read_setup_options
 from pitloom.extract.project._setuptools_options import option_claim_entry
 from pitloom.extract.project._unresolved_version import has_scm_table, table_at
 
-__all__ = ["PKG_INFO", "version_beside"]
+__all__ = ["pkg_info_version", "version_beside"]
 
-PKG_INFO = "PKG-INFO"
+_PKG_INFO = "PKG-INFO"
 
 
 def _is_version(text: object) -> bool:
@@ -61,10 +61,10 @@ def _from_setup_files(
     return str(option.value), option_claim_entry(option, "version")
 
 
-def _from_pkg_info(project_dir: Path, name: object) -> tuple[str | None, str | None]:
-    """The version of the ``PKG-INFO`` in *project_dir*, when it is of the
-    project *name*."""
-    _, text = read_listed_file(project_dir, PKG_INFO, "dynamic version")
+def pkg_info_version(project_dir: Path, name: object) -> tuple[str | None, str | None]:
+    """``(version, provenance entry)`` of the ``PKG-INFO`` in *project_dir*,
+    when it is of the project *name*, or ``(None, None)``."""
+    _, text = read_listed_file(project_dir, _PKG_INFO, "dynamic version")
     stated = email.message_from_string(text or "")
     version = str(stated.get("Version", "")).strip()
     same = canonicalize_name(str(stated.get("Name", ""))) == canonicalize_name(
@@ -73,7 +73,7 @@ def _from_pkg_info(project_dir: Path, name: object) -> tuple[str | None, str | N
     if not same or not _is_version(version):
         return None, None
     source = cm.SourceRef(
-        label=PKG_INFO,
+        label=_PKG_INFO,
         kind=cm.KIND_CORE_METADATA,
         location=CORE_METADATA_HEADERS["version"],
     )
@@ -90,4 +90,4 @@ def version_beside(
         version, entry = _from_setup_files(project_dir, data)
         if version:
             return version, entry
-    return _from_pkg_info(project_dir, table_at(data, "project").get("name"))
+    return pkg_info_version(project_dir, table_at(data, "project").get("name"))

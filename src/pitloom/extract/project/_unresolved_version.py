@@ -18,6 +18,8 @@ import ast
 from pathlib import Path
 from typing import Any
 
+from packaging.version import InvalidVersion, Version
+
 from pitloom.core.internal_error import reraise_internal
 from pitloom.extract.project.setuptools_py import iter_setup_calls
 
@@ -59,23 +61,25 @@ def has_scm_table(data: dict[str, object]) -> bool:
 
 def poetry_plugin_enabled(data: dict[str, object]) -> bool:
     """Whether ``poetry-dynamic-versioning`` is enabled in *data*, a parsed
-    ``pyproject.toml``, by the plugin's own test (any true value)."""
-    return bool(table_at(data, "tool", _POETRY_PLUGIN).get("enable"))
+    ``pyproject.toml``."""
+    return table_at(data, "tool", _POETRY_PLUGIN).get("enable") is True
 
 
-def poetry_version_is_stand_in(
-    data: dict[str, object], version: str, project_dir: Path
-) -> bool:
+def poetry_version_is_stand_in(data: dict[str, object], version: str) -> bool:
     """Whether the enabled ``poetry-dynamic-versioning`` of *data* writes the
     version of an SCM tag over *version*, the one ``[tool.poetry]`` states.
 
     The plugin's own build backend does so in every build. Another backend
-    builds *version* as stated, so there only a ``0.0.0`` is one. In an
-    unpacked sdist (a ``PKG-INFO`` beside it) it is the version built."""
-    if not poetry_plugin_enabled(data) or (project_dir / "PKG-INFO").is_file():
+    builds *version* as stated (only ``poetry build`` with the plugin does
+    not), so there only one whose release is all zeros is a stand-in."""
+    if not poetry_plugin_enabled(data):
         return False
-    backend = table_at(data, "build-system").get("build-backend")
-    return backend == _POETRY_BACKEND or not version.strip("0.")
+    if table_at(data, "build-system").get("build-backend") == _POETRY_BACKEND:
+        return True
+    try:
+        return not any(Version(version).release)
+    except InvalidVersion:
+        return False
 
 
 def pyproject_version_setting(data: dict[str, object], backend: str | None) -> str:
