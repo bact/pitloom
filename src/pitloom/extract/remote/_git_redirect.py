@@ -314,21 +314,27 @@ def _shown_target(target: SplitResult) -> str:
     return shown_url(target.geturl())
 
 
-def _not_followed(target: SplitResult) -> str | None:
-    """Why the redirect to *target* is not followed, or ``None`` when it is.
-    Its host is held to the rules of the first URL's
-    (:func:`~pitloom.extract.remote._git_read_url.read_git_url`)."""
-    url = target.geturl()
-    if not scheme_allowed(url):
-        return "only http and https are followed"
+def _host_fault(target: SplitResult) -> str | None:
+    """Why *target*'s host or port is not followed, or ``None``: the rules of
+    the first URL's (:func:`~pitloom.extract.remote._git_read_url.read_git_url`)."""
     if not names_host(target):
         return "it names no host"
     if not host_as_typed(target):
         return "its host is not a plain host name"
-    if is_pypi_url(url):
+    if is_pypi_url(target.geturl()):
         return "a PyPI host is never cloned"
     if _origin(target) is None:
         return "its port is not valid"
+    return None
+
+
+def _not_followed(target: SplitResult) -> str | None:
+    """Why the redirect to *target* is not followed, or ``None`` when it is."""
+    if not scheme_allowed(target.geturl()):
+        return "only http and https are followed"
+    fault = _host_fault(target)
+    if fault is not None:
+        return fault
     if not target.path.endswith(_INFO_REFS):
         return "it does not lead to a repository (a sign-in page?)"
     return None

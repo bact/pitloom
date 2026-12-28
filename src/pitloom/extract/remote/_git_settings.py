@@ -16,13 +16,15 @@ from typing import Final
 
 __all__ = ["SAFE_CONFIG", "no_redirect_environment", "server_url"]
 
-_NO_REDIRECT: Final = ("http", "followRedirects", "false")
+_SECTION: Final = "http"
+_KEY: Final = "followRedirects"
+_OFF: Final = "false"
 
 #: Settings every call runs with. A redirect is followed by hand (each hop
 #: checked), and git-lfs, which would fetch from an address the repository's
 #: own ``.lfsconfig`` names, is switched off.
 SAFE_CONFIG: Final = (
-    "{}.{}={}".format(*_NO_REDIRECT),
+    f"{_SECTION}.{_KEY}={_OFF}",
     "filter.lfs.smudge=",
     "filter.lfs.process=",
     "filter.lfs.required=false",
@@ -43,9 +45,8 @@ def no_redirect_environment(url: str | None) -> dict[str, str]:
     not read it."""
     if url is None:
         return {}
-    section, name, value = _NO_REDIRECT
     return {
         "GIT_CONFIG_COUNT": "1",
-        "GIT_CONFIG_KEY_0": f"{section}.{url}.{name}",
-        "GIT_CONFIG_VALUE_0": value,
+        "GIT_CONFIG_KEY_0": f"{_SECTION}.{url}.{_KEY}",
+        "GIT_CONFIG_VALUE_0": _OFF,
     }
