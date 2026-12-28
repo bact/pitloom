@@ -3,19 +3,22 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 """An interrupted run leaves the command's pipe to the thread that reads it,
-and a command that closes its output is still timed and killed.
+kills what git started, and a command that closes its output is still timed
+and killed.
 
-See also: test_git_hardening.py (an interrupt kills what git started).
+See also: test_git_hardening.py (what a server cannot do).
 """
 
 from __future__ import annotations
 
 import io
+import os
 import signal
 import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 from types import SimpleNamespace
 from typing import IO, NoReturn
 
@@ -23,7 +26,9 @@ import pytest
 
 from pitloom.core.process_kill import POSIX, kill_tree
 from pitloom.extract.remote import _git_run
-from pitloom.extract.remote._git_run import _capture, _drain
+from pitloom.extract.remote._git_run import GitRunner, _capture, _drain
+from tests._pid import wait_pid_gone
+from tests._stand_in_git import fake_git
 
 pytestmark = pytest.mark.platform
 
@@ -166,3 +171,84 @@ def test_ctrl_c_kills_a_command_that_closed_its_output(
         _capture(_CLOSES_AND_RUNS_ON, 100)
     assert time.monotonic() - start < 60
     assert started[0].wait(30) != 0
+
+
+@pytest.mark.skipif(not POSIX, reason="a shell script stands in for git")
+def test_ctrl_c_kills_what_git_started(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An interrupt of the caller does not leave git (or its helpers) running."""
+    pid_file = tmp_path / "pid.txt"
+    fake_git(tmp_path, monkeypatch, f"sleep 37 & echo $! > {pid_file}; wait")
+    reading = threading.Event()
+
+    def drain(stream: IO[bytes], chunks: list[bytes]) -> None:
+        reading.set()
+        _drain(stream, chunks)
+
+    monkeypatch.setattr(_git_run, "_drain", drain)
+
+    def interrupt(_signum: int, _frame: object) -> None:
+        raise KeyboardInterrupt
+
+    def press_ctrl_c() -> None:
+        """Interrupt the caller once git has started what must be killed, and
+        the caller has the process: git runs before ``Popen()`` returns."""
+        reading.wait(60)
+        deadline = time.monotonic() + 60
+        while not pid_file.exists() or not pid_file.read_text(encoding="utf-8"):
+            if time.monotonic() > deadline:  # pragma: no cover
+                break
+            time.sleep(0.02)
+        os.kill(os.getpid(), signal.SIGUSR1)
+
+    previous = signal.signal(signal.SIGUSR1, interrupt)
+    presser = threading.Thread(target=press_ctrl_c, daemon=True)
+    presser.start()
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            GitRunner().run(["clone"], "clone", echo=False)
+    finally:
+        signal.signal(signal.SIGUSR1, previous)
+        presser.join()
+    pid = int(pid_file.read_text(encoding="utf-8"))
+    assert wait_pid_gone(pid, 30), f"git's helper {pid} survived the interrupt"
+
+
+class _StartInterrupted(threading.Thread):
+    """A thread whose start() is where the Ctrl-C lands."""
+
+    def start(self) -> None:
+        raise KeyboardInterrupt
+
+
+@pytest.mark.skipif(not POSIX, reason="a shell script stands in for git")
+def test_ctrl_c_while_starting_the_reader_still_kills_git(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The interrupt can arrive before the read loop: git must still die."""
+    fake_git(tmp_path, monkeypatch, "sleep 37")
+    started: list[subprocess.Popen[bytes]] = []
+
+    class Recording(subprocess.Popen):  # type: ignore[type-arg]
+        """Popen that remembers the process it started."""
+
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            super().__init__(*args, **kwargs)  # type: ignore[call-overload]
+            started.append(self)
+
+    # Patch the names the module under test uses, not the shared stdlib.
+    monkeypatch.setattr(
+        _git_run,
+        "subprocess",
+        SimpleNamespace(**{**vars(subprocess), "Popen": Recording}),
+    )
+    monkeypatch.setattr(
+        _git_run,
+        "threading",
+        SimpleNamespace(**{**vars(threading), "Thread": _StartInterrupted}),
+    )
+    with pytest.raises(KeyboardInterrupt):
+        GitRunner().run(["clone"], "clone", echo=False)
+    assert started, "git was never started"
+    assert wait_pid_gone(started[0].pid, 30), "git survived the interrupt"
