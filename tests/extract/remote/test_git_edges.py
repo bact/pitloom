@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import logging
 import os
-import stat
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -44,6 +43,7 @@ from pitloom.messages.targets import (
     PROJECT_NOT_FOUND_LINE,
 )
 from tests._message_drift import raised_as
+from tests._stand_in_git import fake_git
 
 #: The URL given, as the page decisions name it.
 _URL = "https://h/o/r"
@@ -53,22 +53,12 @@ posix_only = pytest.mark.skipif(
 )
 
 
-def _fake_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, body: str) -> None:
-    """Put a ``git`` that runs the shell *body* first on ``PATH``."""
-    bin_dir = tmp_path / "bin"
-    bin_dir.mkdir(parents=True, exist_ok=True)
-    script = bin_dir / "git"
-    script.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
-    script.chmod(script.stat().st_mode | stat.S_IEXEC)
-    monkeypatch.setenv("PATH", f"{bin_dir}:/usr/bin:/bin")
-
-
 @posix_only
 def test_a_git_that_outlives_the_deadline_is_killed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """``git.timeout``, and the call returns when the deadline does."""
-    _fake_git(tmp_path, monkeypatch, "sleep 30")
+    fake_git(tmp_path, monkeypatch, "sleep 30")
     with pytest.raises(RemoteSourceError) as excinfo:
         GitRunner(seconds=0.5).run(["ls-remote"], "ls-remote")
     assert excinfo.value.code == "git.timeout"
@@ -79,7 +69,7 @@ def test_a_git_that_floods_its_output_is_killed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """More output than the cap: ``git.output-too-large``."""
-    _fake_git(tmp_path, monkeypatch, "yes | head -c 20000000")
+    fake_git(tmp_path, monkeypatch, "yes | head -c 20000000")
     with pytest.raises(RemoteSourceError) as excinfo:
         GitRunner().run(["ls-remote"], "ls-remote")
     assert excinfo.value.code == "git.output-too-large"
@@ -92,7 +82,7 @@ def test_a_failing_git_reports_its_message_without_credentials(
 ) -> None:
     """``git.clone-failed`` carries git's own stderr; a password in it is
     masked; an empty stderr says the exit status."""
-    _fake_git(
+    fake_git(
         tmp_path,
         monkeypatch,
         "echo 'fatal: unable to access https://u:secret@h/r' >&2; exit 128",
@@ -100,7 +90,7 @@ def test_a_failing_git_reports_its_message_without_credentials(
     with pytest.raises(RemoteSourceError) as excinfo:
         GitRunner().run(["clone"], "clone", echo=False)
     assert "secret" not in str(excinfo.value) and "***:***@h/r" in str(excinfo.value)
-    _fake_git(tmp_path / "again", monkeypatch, "exit 3")
+    fake_git(tmp_path / "again", monkeypatch, "exit 3")
     with pytest.raises(RemoteSourceError, match="git exited 3"):
         GitRunner().run(["clone"], "clone")
 
@@ -111,7 +101,7 @@ def test_the_command_is_echoed_in_an_info_without_credentials(
 ) -> None:
     """Each call is one ``INFO:``; a ``user:password@`` is not in it; a call made
     quietly says nothing."""
-    _fake_git(tmp_path, monkeypatch, "exit 0")
+    fake_git(tmp_path, monkeypatch, "exit 0")
     with caplog.at_level(logging.INFO):
         GitRunner().run(["ls-remote", "--", "https://u:pw@h/r"], "ls-remote")
         GitRunner().run(["rev-parse"], "rev-parse", echo=False)
