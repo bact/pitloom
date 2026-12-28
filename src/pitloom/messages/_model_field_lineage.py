@@ -198,8 +198,7 @@ MODEL_FIELD_CONFLICT_BASE_RELATION_TAG: Final = Message(
     "such tags and names the first, credentials masked.",
     effect="none",
     actor="none",
-    advice="Nothing to do: a base model the card states is linked, and one "
-    "that only a tag names is not.",
+    advice="Nothing to do: a base model that only a tag names is not linked.",
     subject_key="FILE",
     since="0.26.0",
 )

@@ -171,8 +171,8 @@ values pages.
   and no stated base model is the one it names. The Note of the model's
   base_model_relation provenance can name its relation. The line counts such
   tags and names the first, credentials masked.
-- **Nothing to do**: Nothing to do: a base model the card states is linked, and
-  one that only a tag names is not.
+- **Nothing to do**: Nothing to do: a base model that only a tag names is not
+  linked.
 - **Lines**:
 
   ```text
