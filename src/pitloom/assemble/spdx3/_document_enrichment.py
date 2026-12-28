@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 
+from pitloom.assemble.spdx3._ai_licence import add_card_license
 from pitloom.assemble.spdx3._ai_weight_match import fragment_lineage
 from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3._document_finish import finish_built_document
@@ -197,6 +198,13 @@ def build_enrichment_fragment(
                 escapes=escapes,
             )
         )
+    related += add_card_license(
+        model,
+        enrichment_results,
+        (ai_package_spdx_id, model.resolve_name()[0]),
+        ((spdx_ci, doc_name, doc_uuid), exporter),
+        escapes,
+    )
     finish_display_text(model, related, escapes=escapes)
     finish_built_document(exporter)
 

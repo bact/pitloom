@@ -39,7 +39,12 @@ from pitloom.messages.text import (
     CARD_MALFORMED,
 )
 
-__all__ = ["CARD_LICENSE_POINTER", "CardLicences", "card_licences"]
+__all__ = [
+    "CARD_LICENSE_LISTER",
+    "CARD_LICENSE_POINTER",
+    "CardLicences",
+    "card_licences",
+]
 
 log: Final = logging.getLogger(__name__)
 
@@ -47,7 +52,7 @@ log: Final = logging.getLogger(__name__)
 CARD_LICENSE_POINTER: Final = "#/license"
 _KIND: Final = "huggingface-model-card"
 #: The card, as the comment of a package with several licences names it.
-_LISTER: Final = "model card"
+CARD_LICENSE_LISTER: Final = "model card"
 
 
 class CardLicences(NamedTuple):
@@ -64,7 +69,9 @@ class CardLicences(NamedTuple):
     @property
     def further(self) -> FurtherLicences | None:
         """The licences after the first."""
-        return FurtherLicences(self.texts[1:], _LISTER) if self.texts[1:] else None
+        if not self.texts[1:]:
+            return None
+        return FurtherLicences(self.texts[1:], CARD_LICENSE_LISTER)
 
 
 def _texts(value: object, card: str) -> list[str]:

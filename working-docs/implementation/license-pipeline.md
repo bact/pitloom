@@ -1,6 +1,6 @@
 ---
 Created: 2026-05-10
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -453,6 +453,7 @@ file, so the surviving header path is proven untouched.
 | `src/pitloom/extract/project/_setup_cfg_directives.py` | `setup.cfg` `file:`/`attr:` directives; `file:` lists as setuptools reads them (wrapped, blank entries dropped), missing classified by `path_probe`, an unreadable file (a `version` file too) one `file-unreadable` warning per run |
 | `src/pitloom/extract/_license_root_list.py` | several classifiers, each a declared licence of its own |
 | `src/pitloom/extract/card_licence.py` | the `license` of a model card, a list too |
+| `src/pitloom/extract/_model_licence_conflict.py` | when a card's licence differs from the model file's, and the record of both |
 | `src/pitloom/extract/project/_pyproject_license.py` | `pyproject.toml` licence and classifiers |
 | `src/pitloom/extract/project/pyproject.py` | Python project licence extraction and detection |
 | `src/pitloom/extract/project/_sdist_scan.py` | sdist single pass: root members, licence sources (capped) |
