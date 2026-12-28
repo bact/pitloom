@@ -25,7 +25,7 @@ values pages.
 | [`dependency-pin-conflict/placeholder`](#dependency-pin-conflictplaceholder) | INFO | A dependency is pinned to the placeholder UNKNOWN (===UNKNOWN, any letter case), which names no release: in a declared requirement that has another clause, a lock's real version or a sibling string pinning a real version beside it (the first three lines), or in requirements.txt or Pipfile.lock (the last). A placeholder never conflicts with a real value. | 0.26.0 |
 | [`environment-ambiguous`](#environment-ambiguous) | INFO | A virtual or conda environment is active (VIRTUAL_ENV, else CONDA_PREFIX) and Pitloom runs in another one, so 'loom env' could describe either. pipdeptree, which lists the packages, takes the active one. | 0.26.0 |
 | [`environment-unreadable`](#environment-unreadable) | ERROR | 'loom env' (the library: generate_env_sbom) could not read the installed environment: pipdeptree, which lists it, is not installed in the interpreter Pitloom runs under, exited with an error (the line shows its last line of output), could not be started, or printed what is not its flat --json list (a pipdeptree too old or too new, or a wrapper printing other text). Or the directory VIRTUAL_ENV, else CONDA_PREFIX, names cannot be used: it is not there (an environment deleted while active), is not a directory, or cannot be looked at. | 0.25.0 |
-| [`environment-unreadable/no-python`](#environment-unreadableno-python) | WARNING | VIRTUAL_ENV or CONDA_PREFIX names the active environment of 'loom env', and that directory holds no Python: a damaged environment, or a conda one made without Python. One that is not there is environment-unreadable. | 0.26.0 |
+| [`environment-unreadable/no-python`](#environment-unreadableno-python) | WARNING | VIRTUAL_ENV or CONDA_PREFIX names the active environment of 'loom env', and that directory holds no Python: a damaged environment, or a conda one made without Python. One that cannot be used is environment-unreadable. | 0.26.0 |
 | [`environment-unreadable/package`](#environment-unreadablepackage) | WARNING | pipdeptree lists a package of the environment 'loom env' describes with a blank name, or with U+FFFD, the replacement character, in its name or version, which none can hold. It writes a NUL or another control character so. Said when no other line names the cause. | 0.26.0 |
 | [`environment-unreadable/search-path`](#environment-unreadablesearch-path) | WARNING | pipdeptree listed the packages of the active environment, but its Python, asked for sys.path, failed or answered with something else. | 0.26.0 |
 | [`extra-gate-ambiguous`](#extra-gate-ambiguous) | WARNING | A requirement declared in one extra carries an extra marker of its own, so it is installed only with several extras together. An SBOM relationship states one optional scope, not a set of extras that must all be asked for. | 0.25.0 |
@@ -175,7 +175,7 @@ values pages.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Wrote no SBOM: the command exits 1; the library raises
   RuntimeError carrying the code. No other environment is described in place of
-  one that is not there.
+  one that cannot be used.
 - **Tell the user**: what the line says. Where pipdeptree is not installed where
   Pitloom runs, they install it there (pip install pipdeptree) and run again.
   Where the environment cannot be used, they activate the right one, or none
@@ -201,7 +201,7 @@ values pages.
 - **Level**: WARNING.
 - **Means**: VIRTUAL_ENV or CONDA_PREFIX names the active environment of 'loom
   env', and that directory holds no Python: a damaged environment, or a conda
-  one made without Python. One that is not there is environment-unreadable.
+  one made without Python. One that cannot be used is environment-unreadable.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Passed it over: described the one the other variable names,
   else the one Pitloom runs in. An INFO line names the Python of the one

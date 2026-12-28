@@ -380,7 +380,7 @@ def read_environment() -> Environment:
     Raises:
         pitloom.messages.CodedRuntimeError: pipdeptree failed to run, its
             output is not the expected ``--json`` list, or the directory of
-            the active environment is not there
+            the active environment cannot be used
             (``environment-unreadable``, a :class:`RuntimeError`).
         pitloom.messages.CodedValueError: The active environment is given by
             a relative path, and the current directory is gone

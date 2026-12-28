@@ -94,6 +94,23 @@ from pitloom.messages.config import require_path_argument
 from pitloom.messages.targets import refuse_empty_input
 
 
+def _settled_project(
+    target: Path,
+    use_lockfile: bool | None,
+    metadata: ProjectMetadata | None,
+    config: PitloomConfig | None,
+) -> tuple[ProjectMetadata, PitloomConfig]:
+    """*metadata* and *config* when both are given, else both read from
+    *target*, with a ``WARNING:`` when the project has no name."""
+    if metadata is None or config is None:
+        warn_if_metadata_without_config(metadata, config, target)
+        metadata, config, _ = resolve_project_with_lockfile(
+            target, use_lockfile, config
+        )
+    warn_project_unnamed(target, metadata)
+    return metadata, config
+
+
 @checked_bools
 # pylint: disable-next=too-many-arguments,too-many-locals
 def generate_project_sbom(
@@ -323,13 +340,9 @@ def generate_project_sbom(
             },
         )
 
-    if project_metadata is None or pitloom_config is None:
-        warn_if_metadata_without_config(project_metadata, pitloom_config, target_path)
-        project_metadata, pitloom_config, _ = resolve_project_with_lockfile(
-            target_path, use_lockfile, pitloom_config
-        )
-    if kind != SDIST:
-        warn_project_unnamed(target_path, project_metadata)
+    project_metadata, pitloom_config = _settled_project(
+        target_path, use_lockfile, project_metadata, pitloom_config
+    )
 
     overrides = ConfigOverrides(
         provenance=provenance,
