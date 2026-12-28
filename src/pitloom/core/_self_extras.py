@@ -23,12 +23,35 @@ from packaging.utils import canonicalize_name
 from pitloom.core.pep508 import parse_requirement
 from pitloom.messages.dependencies import warn_undeclared_self_extras
 
-__all__ = ["warn_base_self_extras", "warn_self_extras"]
+__all__ = ["warn_self_references"]
 
 log = logging.getLogger(__name__)
 
 
-def warn_self_extras(
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def warn_self_references(
+    base: list[str],
+    by_extra: dict[str, list[Requirement]],
+    own: str,
+    sources: tuple[str | None, str],
+    moved: int,
+    complete: bool,
+    quiet: bool,
+) -> None:
+    """Warn of the extras a requirement on the project *own* names but
+    *by_extra* does not declare, in the extras and then the base list
+    *base*, whose last *moved* entries are of the second table of *sources*
+    (the extras' own) and the others of the first (``None``: not checked).
+    Nothing is said unless *by_extra* is *complete*."""
+    quiet = quiet or not complete
+    first, extras_table = sources
+    own_from = len(base) - moved
+    _warn_extras(by_extra, own, extras_table, quiet)
+    _warn_listed(base[:own_from], by_extra, own, first, quiet)
+    _warn_listed(base[own_from:], by_extra, own, extras_table, quiet)
+
+
+def _warn_extras(
     by_extra: dict[str, list[Requirement]], own: str, source: str, quiet: bool
 ) -> None:
     """Warn of the extras a requirement on the project *own* names but
@@ -47,20 +70,19 @@ def warn_self_extras(
                 )
 
 
-def warn_base_self_extras(
-    base: Iterable[str],
+def _warn_listed(
+    listed: Iterable[str],
     by_extra: Mapping[str, object],
     own: str,
     source: str | None,
     quiet: bool,
 ) -> None:
-    """:func:`warn_self_extras` for the base list *base*, of the
-    table *source* (``None``: not checked); an entry that is not PEP 508 is
-    left to who assembles it."""
+    """Warn of *listed*, of the table *source*; an entry that is not PEP 508
+    is left to who assembles it."""
     if source is None:
         return
     parsed: list[Requirement] = []
-    for text in base:
+    for text in listed:
         try:
             parsed.append(parse_requirement(text, quiet=True))
         except InvalidRequirement:

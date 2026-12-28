@@ -133,6 +133,7 @@ class SetuptoolsDynamic:
             claims = (self.dependencies_claim,)
         metadata.record_dependencies_origin(self.dependencies_source, claims=claims)
 
+    # pylint: disable-next=too-many-arguments
     def add_extras(
         self,
         metadata: ProjectMetadata,

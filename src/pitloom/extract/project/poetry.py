@@ -213,14 +213,7 @@ def extract_poetry_metadata(
         poetry, data, pyproject_path, quiet=quiet
     )
 
-    name = (poetry.get("name") or "").strip()
-    name_field = "tool.poetry.name"
-    if not name:  # Poetry 2: [project] names it, [tool.poetry] adds the rest
-        name, name_field = _project_table_name(data), "project.name"
-    if not name:
-        raise CodedValueError(
-            PROJECT_NAME_MISSING, line=POETRY_NAME_LINE, file=pyproject_path
-        )
+    name, name_field = _poetry_name(poetry, data, pyproject_path)
 
     stated = (poetry.get("version") or "").strip() or None
     version = stated_version(stated)
@@ -284,6 +277,26 @@ def extract_poetry_metadata(
 # ---------------------------------------------------------------------------
 # Private helpers
 # ---------------------------------------------------------------------------
+
+
+def _poetry_name(
+    poetry: dict[str, Any], data: dict[str, Any], pyproject_path: Path
+) -> tuple[str, str]:
+    """The project's name, stripped, and the field stating it.
+
+    Raises:
+        pitloom.messages.CodedValueError: Neither table has one
+            (``project-name-missing``).
+    """
+    name = (poetry.get("name") or "").strip()
+    if name:
+        return name, "tool.poetry.name"
+    # Poetry 2: [project] names it, [tool.poetry] adds the rest
+    if name := _project_table_name(data):
+        return name, "project.name"
+    raise CodedValueError(
+        PROJECT_NAME_MISSING, line=POETRY_NAME_LINE, file=pyproject_path
+    )
 
 
 def _project_table_name(data: dict[str, Any]) -> str:

@@ -28,7 +28,7 @@ from packaging.markers import InvalidMarker
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.utils import canonicalize_name
 
-from pitloom.core._self_extras import warn_base_self_extras, warn_self_extras
+from pitloom.core._self_extras import warn_self_references
 from pitloom.core.pep508 import MAX_MARKER_NESTING, parse_marker, parse_requirement
 from pitloom.messages.dependencies import (
     Cause,
@@ -206,11 +206,9 @@ def flatten_optional_dependencies(
     texts = {extra: [str(req) for req in reqs] for extra, reqs in by_extra.items()}
     own = canonicalize_name(project_name) if project_name else None
     if own is not None:
-        if complete:
-            own_from = len(flat) - moved
-            warn_self_extras(by_extra, own, source, quiet)
-            warn_base_self_extras(flat[:own_from], by_extra, own, base_source, quiet)
-            warn_base_self_extras(flat[own_from:], by_extra, own, source, quiet)
+        warn_self_references(
+            flat, by_extra, own, (base_source, source), moved, complete, quiet
+        )
         expansion = _Expansion(by_extra, own)
         try:
             texts = expansion.texts()
