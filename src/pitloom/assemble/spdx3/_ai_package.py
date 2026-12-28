@@ -374,7 +374,12 @@ with_stated_licences`). The one provenance every
         del provenance[MODEL_FORMAT_KEY]
     for key, entry in format_entries(ai_model.format_info).items():
         provenance.setdefault(key, entry)
-    return with_stated_licences(provenance, ai_model.license, ai_model.further_licenses)
+    return with_stated_licences(
+        provenance,
+        ai_model.license,
+        ai_model.further_licenses,
+        ai_model.beside_licences,
+    )
 
 
 def _release_time(ai_model: AiModelMetadata) -> datetime | None:

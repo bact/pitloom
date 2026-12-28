@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -28,6 +28,7 @@ pitloom/
 │       │   │   ├── _ai_lineage_ids.py  # Id prefixes of base-model stubs and lineage relationships
 │       │   │   ├── _ai_member_files.py  # Member files of an AI model: File elements and contains / hasMetadata edges
 │       │   │   ├── _ai_originators.py  # Model originators and supplier as Agents
+│       │   │   ├── _ai_licence.py  # A model's declared licences, its card's too, and their record
 │       │   │   ├── _ai_package.py  # AIPackage creation and optional field mapping
 │       │   │   ├── _ai_registry_hits.py  # Each AI model's ai_AIPackage ID registry lookup and a document's hits
 │       │   │   ├── _dep_groups.py  # Declared dependencies resolved and grouped into packages
@@ -139,6 +140,7 @@ pitloom/
 │       │   ├── _models_wheel_unlistable.py  # Warn about project directories file discovery could not list
 │       │   ├── _models_wheel_types.py # IncludedFile, BackendDiscoverer protocol, shared helpers
 │       │   ├── ai_metadata.py  # AiModelMetadata; re-exports AiModelFormat
+│       │   ├── beside_licences.py  # The licences a model card states beside the file's
 │       │   ├── archive_member_names.py # zip_file_members()/archive_members(): member -> install location
 │       │   ├── build_options.py  # BuildOptions: --allow-build flags, validation, no-effect warnings
 │       │   ├── build_signals.py  # TerminationGuard: SIGTERM/SIGHUP cleanup of a build-and-read
@@ -197,6 +199,7 @@ pitloom/
 │       │   ├── wheel_dist_info.py  # A wheel's own .dist-info: resolve_own_dist_info(), wheel_members(), open_wheel_zip(), WheelRefused
 │       │   └── wheel_metadata.py  # read_metadata_headers(): the headers of a wheel's METADATA
 │       ├── enrich/                 # Local README/model-card frontmatter enrichment
+│       │   ├── _readme_licence.py  # The card's licence, beside the model file's own
 │       │   ├── base.py  # Enricher protocol + run_enrichers_for_models()
 │       │   └── readme.py  # README.md/MODEL_CARD.md YAML frontmatter enricher
 │       ├── export/                 # Layer 4 -- serialise to physical format

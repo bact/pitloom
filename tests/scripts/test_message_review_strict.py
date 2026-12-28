@@ -362,3 +362,24 @@ def test_a_run_that_breaks_does_not_end_the_review(
     assert ("b", "line-unexpected:ERROR:input-not-found") in keys
     mr.report.write(tmp_path, [broken, good], runs, judged, [])
     assert "crash:setup" in (tmp_path / "report.md").read_text(encoding="utf-8")
+
+
+_CORE = "https://spdx.org/rdf/3.0.1/terms/Core/"
+
+
+@pytest.mark.parametrize(
+    ("key", "text", "outside"),
+    [
+        ("rule-subject", "a record is about x", True),
+        ("rule-kept-claim", "no such claim: x", True),
+        ("rule-unresolved", "hasDeclaredLicense from x", True),
+        ("rule-unresolved", "Relationship names x", False),
+        ("rule-spdx", f"sh:class <{_CORE}Element> ;", True),
+        ("rule-spdx", f"sh:class <{_CORE}Tool> ;", False),
+        ("rule-alone", "x", False),
+    ],
+)  # fmt: skip
+def test_what_a_fragment_may_leave_to_its_base(
+    mr: SimpleNamespace, key: str, text: str, outside: bool
+) -> None:
+    assert mr.graph.names_outside(mr.check.Difference(key, text)) is outside
