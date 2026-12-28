@@ -21,6 +21,7 @@ from typing import Any
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.pep440 import parse_version
 from pitloom.extract.project.setuptools_py import iter_setup_calls
+from pitloom.extract.python_parse import parse_source
 
 __all__ = [
     "dynamic_version_source",
@@ -106,7 +107,7 @@ def _uses_scm_keyword(setup_py: Path) -> bool:
     """Whether the ``setup()`` call of *setup_py* turns setuptools-scm on;
     one that cannot be parsed was said by its reader."""
     try:
-        tree = ast.parse(setup_py.read_bytes())
+        tree = parse_source(setup_py.read_bytes(), "setup.py")
     except (OSError, SyntaxError, ValueError, RecursionError, MemoryError) as exc:
         reraise_internal(exc)
         return False
