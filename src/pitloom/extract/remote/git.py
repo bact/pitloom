@@ -53,7 +53,7 @@ from pitloom.core.temp_dirs import temp_dir
 from pitloom.core.url_masking import CHECKOUT_DIR_PREFIX
 from pitloom.extract.remote._git_folder import subproject_hint
 from pitloom.extract.remote._git_read_url import read_git_url
-from pitloom.extract.remote._git_redirect import resolve_git_url
+from pitloom.extract.remote._git_redirect import git_redirects, resolve_git_url
 from pitloom.extract.remote._git_run import GitRunner
 from pitloom.extract.remote._git_say import (
     drop_outside_links,
@@ -74,7 +74,7 @@ from pitloom.extract.remote.git_url import (
 )
 from pitloom.extract.remote.pypi_url import is_pypi_url
 from pitloom.logging_config import configure_logging
-from pitloom.messages import GIT_FRAME, code_of, emit, url_text
+from pitloom.messages import GIT_FRAME, Line, code_of, emit, url_text
 from pitloom.messages.config import require_text_argument
 from pitloom.messages.git import (
     GIT_EMPTY_LINE,
@@ -265,8 +265,8 @@ def _prepare(
     say_resolution(url, clone_url, target, page)
     _checkout(runner, clone_url, work_dir, target)
     drop_outside_links(work_dir, clone_url)
-    folder, file = folder_to_read(work_dir, target, url)
     commit = _head(runner, work_dir, clone_url, shown)
+    folder, file = folder_to_read(work_dir, target, url)
     below = os.path.relpath(os.path.realpath(folder), os.path.realpath(work_dir))
     subdir = "" if below == "." else below.replace(os.sep, "/")
     state = git_state_of(url, (clone_url, page, target), commit, subdir)
@@ -291,7 +291,8 @@ def _resolve(
     A page URL whose repository part is not a repository (a group called
     ``src`` or ``tree``) is tried again with the whole URL as the repository.
     """
-    clone_url = resolve_git_url(page.repo_url, check_url)
+    redirects = git_redirects()
+    clone_url = resolve_git_url(page.repo_url, check_url, redirects)
     if not page.rest and not page.query_style:
         return clone_url, page, GitTarget()
     try:
@@ -301,7 +302,8 @@ def _resolve(
             raise
         say_not_a_repository(page)
     plain = GitPage(page.plain_url, cut=page.cut, plain_url=page.plain_url)
-    return resolve_git_url(plain.repo_url, check_url), plain, GitTarget()
+    clone_url = resolve_git_url(plain.repo_url, check_url, redirects)
+    return clone_url, plain, GitTarget()
 
 
 def _not_a_repository(exc: RemoteSourceError) -> bool:
@@ -315,8 +317,15 @@ def _not_a_repository(exc: RemoteSourceError) -> bool:
 
 def _target(runner: GitRunner, repo_url: str, page: GitPage) -> GitTarget:
     """The branch, tag or commit and the folder the page URL names, read
-    against the repository's own refs."""
-    return split_ref(page, _refs(runner, repo_url))
+    against the repository's own refs; with none, no ref is found and the
+    repository is said to be empty."""
+    refs = _refs(runner, repo_url)
+    try:
+        return split_ref(page, refs)
+    except RemoteSourceError as exc:
+        if refs or exc.code != "git.ref-not-found":
+            raise
+        raise _empty(GIT_EMPTY_LINE, shown_url(page.repo_url)) from exc
 
 
 def _refs(runner: GitRunner, repo_url: str) -> dict[str, frozenset[str]]:
@@ -426,6 +435,10 @@ def _head(runner: GitRunner, work_dir: str, clone_url: str, shown: str) -> str:
             line = GIT_NO_DEFAULT_LINE if _refs(runner, clone_url) else GIT_EMPTY_LINE
         except RemoteSourceError:
             line = GIT_NO_COMMIT_LINE
-        raise remote_error(
-            "git.clone-failed", GIT_REPOSITORY_EMPTY, line, url=shown
-        ) from exc
+        raise _empty(line, shown) from exc
+
+
+def _empty(line: Line, shown: str) -> RemoteSourceError:
+    """``git.clone-failed``: the repository *shown* has no commit to read, as
+    *line* says it."""
+    return remote_error("git.clone-failed", GIT_REPOSITORY_EMPTY, line, url=shown)

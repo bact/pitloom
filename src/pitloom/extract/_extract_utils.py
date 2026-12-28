@@ -239,8 +239,12 @@ def fetch_json(
         url = source
     try:
         if url is not None:
-            with open_url(url, timeout) as resp:
-                raw = resp.read(max_bytes + 1)
+            try:
+                with open_url(url, timeout) as resp:
+                    raw = resp.read(max_bytes + 1)
+            except ValueError as exc:  # it, or a redirect's, is no valid URL
+                reraise_internal(exc)
+                raise _download_error(url, exc, timeout) from exc
         else:
             raw = _read_local(source, max_bytes + 1, input_kind)
     except (OSError, http.client.HTTPException) as exc:

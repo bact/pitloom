@@ -56,13 +56,15 @@ values pages.
   https. A PyPI URL's download, a Hugging Face file and a dependency's authors
   file never follow such a redirect (url-unsafe).
 - **SBOM effect**: weaker: what the SBOM says is less sure.
-- **Pitloom did**: Followed the redirect. No credentials given for the https URL
-  are sent to the http one.
+- **Pitloom did**: Followed the redirect, without the credentials the https URL
+  holds.
 - **Tell the user**: the https URL led to the http one the line names, so what
   was read could have been changed on the way; the SBOM does not say so. They
   give an https URL that does not lead to http, or ask the server's owner to
-  redirect to https. Do not change the URL for them; ask first, and with nobody
-  to ask, report it only.
+  redirect to https. Where Pitloom chose the URL (a PyPI record, the Hugging
+  Face Hub), there is no other to give: the network or a proxy may have sent the
+  redirect. Do not change the URL for them; ask first, and with nobody to ask,
+  report it only.
 - **Printed after**: `Git source: <text>` (a Git URL fetch), on its WARNING
   lines; the prefix is not part of the line.
 - **Lines**:

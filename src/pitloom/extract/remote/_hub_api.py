@@ -26,7 +26,9 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import sys
+import threading
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from typing import Any, Final
@@ -86,24 +88,37 @@ TARGET_UNCONFIRMED: Final = f"{ROUTE}.target-unconfirmed"
 #: The HTTP clients ``huggingface_hub`` sends its API requests through.
 _HTTP_CLIENTS: Final = ("httpx", "httpx2")
 
+#: The API path of a repository, in a URL.
+_REPOSITORY_API: Final = re.compile(r"/api/(models|datasets)/")
+
 
 @contextmanager
 def said_downgrade(log: logging.Logger) -> Iterator[None]:
     """Say, while one ``huggingface_hub`` API request runs, a redirect of it
     from ``https`` to ``http`` on *log*
     (:class:`~pitloom.extract._redirects.Redirects`),
-    which its HTTP client follows itself."""
+    which its HTTP client follows itself: of the request about the repository
+    alone, not of another the library sends then (a list it reads once a day),
+    nor of another thread's in the same session."""
     # pylint: disable-next=import-outside-toplevel
     from huggingface_hub import get_session
 
     redirects = Redirects(log)
+    thread = threading.get_ident()
+    # Whether the last request seen is the repository's, or a redirect's of it.
+    asked = False
+    led = False
 
     def answered(response: Any) -> None:
-        if response.has_redirect_location:
-            url = str(response.request.url)
-            redirects.followed(
-                url, _joined(url, response.headers["Location"]), say_move=False
-            )
+        nonlocal asked, led
+        if threading.get_ident() != thread:
+            return
+        url = str(response.request.url)
+        asked = _REPOSITORY_API.search(url) is not None or (led and asked)
+        led = response.has_redirect_location
+        target = _joined(url, response.headers["Location"]) if led else None
+        if asked and target is not None:
+            redirects.followed(url, target, say_move=False)
 
     hooks = get_session().event_hooks["response"]
     hooks.append(answered)
@@ -113,14 +128,14 @@ def said_downgrade(log: logging.Logger) -> Iterator[None]:
         hooks.remove(answered)
 
 
-def _joined(url: str, location: str) -> str:
-    """The URL *location*, of *url*'s redirect, names; *location* itself
-    when it makes none (the client then fails)."""
+def _joined(url: str, location: str) -> str | None:
+    """The URL *location*, of *url*'s redirect, names; ``None`` when it
+    makes none (the client then fails)."""
     try:
         return urljoin(url, location)
     except ValueError as exc:
         reraise_internal(exc)
-        return location
+        return None
 
 
 def repo_page_url(repo_id: str, repo_type: str = "model") -> str:

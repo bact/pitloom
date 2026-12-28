@@ -298,7 +298,7 @@ def test_only_a_missing_repository_is_tried_as_the_whole_url(
     monkeypatch: pytest.MonkeyPatch, message: str, retried: bool
 ) -> None:
     """A failure to reach the server is the failure, not a reason to ask again."""
-    monkeypatch.setattr(git, "resolve_git_url", lambda url, _check: url)
+    monkeypatch.setattr(git, "resolve_git_url", lambda url, *_rest: url)
 
     def refuse(*_args: object) -> None:
         raise RemoteSourceError("git.clone-failed", message)

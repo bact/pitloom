@@ -81,6 +81,20 @@ class TestNoCommit:
             "git-repository-unusable/empty",
         )
 
+    @pytest.mark.parametrize(
+        "page", [".git/?h=main", ".git/?h=HEAD", "/tree/sub?h=HEAD", "/tree/main/sub"]
+    )
+    def test_a_page_of_an_empty_repository(self, tmp_path: Path, page: str) -> None:
+        """Not the branch or folder of the page: the repository is what lacks."""
+        bare = tmp_path / "g" / "r.git"
+        bare.mkdir(parents=True)
+        git(bare, "init", "-q", "--bare")
+        (tmp_path / "g" / "r").symlink_to(bare, target_is_directory=True)
+        with serve_git(tmp_path) as base:
+            error = _refused(f"{base}/g/r{page}")
+        said = GIT_EMPTY_LINE.template.partition(": ")[2]
+        assert str(error).startswith(f"URL={base}/g/r") and said in str(error)
+
     def test_a_server_that_lists_no_branches_the_second_time(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:

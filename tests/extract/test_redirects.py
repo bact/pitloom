@@ -21,6 +21,7 @@ import http.client
 import json
 import logging
 import sys
+import threading
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
@@ -250,7 +251,6 @@ def test_a_redirect_whose_target_fails_is_said(
     assert len(_said(caplog)) == 1
 
 
-# pylint: disable-next=too-few-public-methods
 class TestGit:
     """A Git URL, over a local smart-HTTP server."""
 
@@ -287,6 +287,25 @@ class TestGit:
         up = {"url": first, "target": f"https://{host}/g/p.git"}
         text = f"INFO: {GIT_PREFIX}{REDIRECT_LINE.render(up)} [{URL_MOVED.code}]"
         assert said[1:] == ([text] if second else [])
+
+    def test_two_urls_of_one_fetch_warn_once(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """``/g/h/tree/r``: a folder ``r`` of ``/g/h``, no repository, then a
+        repository of a group called ``tree``."""
+        make_repo(tmp_path, "g/p", {"main": {"pyproject.toml": DEMO}})
+        _https(monkeypatch)
+        moved = {"/g/h": "http://{host}/none", "/g/h/tree/r": "http://{host}/g/p.git"}
+        with serve_git(tmp_path, moved=moved) as base:
+            url = f"https://{base.removeprefix('http://')}/g/h/tree/r"
+            with caplog.at_level(logging.INFO, logger="pitloom"):
+                with fetch_git_project(url) as checkout:
+                    assert checkout.repo_url == f"{base}/g/p.git"
+        levels = [line.partition(":")[0] for line in _said(caplog)]
+        assert levels == ["WARNING", "INFO"]
 
 
 @pytest.fixture(name="hub_routes")
@@ -340,6 +359,48 @@ def test_a_hub_api_request_led_to_http_is_said_once(
     with caplog.at_level(logging.INFO, logger="pitloom"):
         load("o/m")
     assert _said(caplog) == [] and len(caplog.records) == 1
+
+    caplog.clear()
+    hub_routes[url] = (302, "http://[::1/x")
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        load("o/m")
+    assert _said(caplog) == [] and len(caplog.records) == 1
+
+
+def test_only_the_repositorys_own_request_is_said(
+    hub_routes: dict[str, tuple[int, str]],
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``huggingface_hub`` may ask for another list first, and another thread
+    for another repository, through the one session."""
+    base = f"{huggingface_hub.constants.ENDPOINT}/api"
+    body = json.dumps({"id": "o/m", "sha": "0" * 40})
+    hub_routes.update(
+        {
+            f"{base}/other": (302, "http://h.example/other"),
+            "http://h.example/other": (200, "{}"),
+            f"{base}/models/o/x": (302, "http://h.example/x"),
+            f"{base}/models/o/m": (302, f"{base}/models/o/n"),
+            f"{base}/models/o/n": (302, "http://h.example/x"),
+            "http://h.example/x": (200, body),
+        }
+    )
+    model_info = huggingface_hub.model_info
+    get = huggingface_hub.get_session().get
+
+    def asked(model_id: str, **kwargs: Any) -> Any:
+        get(f"{base}/other")
+        thread = threading.Thread(target=get, args=(f"{base}/models/o/x",))
+        thread.start()
+        thread.join()
+        return model_info(model_id, **kwargs)
+
+    monkeypatch.setattr(huggingface_hub, "model_info", asked)
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        _load_model_info("o/m")
+    [said] = _said(caplog)
+    assert said.startswith(f"WARNING: URL={base}/models/o/n: ")
 
 
 @pytest.mark.parametrize("route", ["pypi", "huggingface", "authors-file"])

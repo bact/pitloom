@@ -84,7 +84,8 @@ from the server's own branches and tags, longest match first.
   not have is an error naming it (`URL=<url>: no branch or tag <ref>; a commit
   needs its full 40 or 64 hex digits [git-ref-not-found]`, `git.ref-not-found`).
 - Any other query, or a fragment (`?ref_type=heads`, `#readme`), is ignored,
-  and an `INFO:` says so (`query-no-effect`).
+  and an `INFO:` says so (`query-no-effect`), unless it stands beside a query
+  that is read.
 - A tag and a branch with one name: a `src/tag` page takes the tag, any other
   page the branch.
 - A URL whose path ends in `.git` is always a repository. GitLab's `/-/` marker is

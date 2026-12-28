@@ -90,3 +90,10 @@ def test_a_path_no_file_can_have_is_not_found() -> None:
     with pytest.raises(ValueError) as raised:
         fetch_json("a\0b.json", timeout=1.0, use=_USE)
     assert code_of(raised.value) == "input-not-found"
+
+
+def test_a_url_that_is_not_valid_is_a_failed_download() -> None:
+    """The one given, or one a redirect leads to, which urllib reads alike."""
+    with pytest.raises(ValueError) as raised:
+        fetch_json("https://[::1/c.json", use=_USE)
+    assert raised_as(raised.value, DOWNLOAD_FAILED)

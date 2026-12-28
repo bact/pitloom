@@ -50,6 +50,7 @@ log = logging.getLogger(__name__)
 
 __all__ = [
     "MAX_REDIRECTS",
+    "git_redirects",
     "resolve_git_url",
 ]
 
@@ -111,6 +112,11 @@ def _probe_url(url: str) -> str:
         ) from None
     path = parts.path.rstrip("/") + _INFO_REFS
     return urlunsplit((parts.scheme, host + port, path, _PROBE_QUERY, ""))
+
+
+def git_redirects() -> Redirects:
+    """The redirects of one fetch of a Git URL, for :func:`resolve_git_url`."""
+    return Redirects(log, frame=GIT_FRAME)
 
 
 @dataclass(frozen=True)
@@ -187,7 +193,11 @@ def _probe_within(probe_url: str, seconds: float) -> _Probe:
     return answer[0]
 
 
-def resolve_git_url(url: str, check_url: Callable[[str], None] | None = None) -> str:
+def resolve_git_url(
+    url: str,
+    check_url: Callable[[str], None] | None = None,
+    redirects: Redirects | None = None,
+) -> str:
     """The URL to clone for *url*: *url* itself, or where the Git server
     redirects its ``/info/refs`` to. Each hop is passed to *check_url*, which
     raises for an address that must not be fetched, before it is requested;
@@ -200,14 +210,15 @@ def resolve_git_url(url: str, check_url: Callable[[str], None] | None = None) ->
     A redirect that does not lead to another repository's ``/info/refs`` (a
     sign-in page), or whose port is not valid, is not followed. All probes
     together take at most :data:`PROBE_BUDGET_SECONDS`. Each redirect is one
-    line naming both URLs (:class:`~pitloom.extract._redirects.Redirects`).
+    line naming both URLs, said by *redirects* where one fetch asks for two
+    URLs (:func:`git_redirects`).
 
     Raises:
         RemoteSourceError: ``git.too-many-redirects``, more than
             :data:`MAX_REDIRECTS` redirects, or ``git.url-invalid``.
     """
     current = url
-    redirects = Redirects(log, frame=GIT_FRAME)
+    redirects = redirects or git_redirects()
     deadline = time.monotonic() + PROBE_BUDGET_SECONDS
     hop = 0
     while True:

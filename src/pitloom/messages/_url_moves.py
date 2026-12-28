@@ -61,14 +61,16 @@ URL_DOWNGRADED: Final = Message(
     "later redirect returns to https. A PyPI URL's download, a Hugging Face "
     "file and a dependency's authors file never follow such a redirect "
     "(url-unsafe).",
-    did="Followed the redirect. No credentials given "
-    "for the https URL are sent to the http one.",
+    did="Followed the redirect, without the credentials the https URL holds.",
     effect="weaker",
     actor="user",
     advice="Tell the user the https URL led to the http one the line names, so "
     "what was read could have been changed on the way; the SBOM does not say "
     "so. They give an https URL that does not lead to http, or ask the "
-    f"server's owner to redirect to https. Do not change the URL for them; {ASK_FIRST}",
+    "server's owner to redirect to https. Where Pitloom chose the "
+    "URL (a PyPI record, the Hugging Face Hub), there is no other to give: the "
+    "network or a proxy may have sent the redirect. Do not change the URL for "
+    f"them; {ASK_FIRST}",
     subject_key="URL",
     since="0.26.0",
 )

@@ -169,7 +169,7 @@ def test_a_page_that_is_not_a_repository_with_the_same_url_is_not_retried(
             """Raise."""
             raise RemoteSourceError(self.code, "boom")
 
-    monkeypatch.setattr(git, "resolve_git_url", lambda url, _check: url)
+    monkeypatch.setattr(git, "resolve_git_url", lambda url, *_rest: url)
     same = GitPage("https://h/o/r", ("main",), plain_url="https://h/o/r")
     with pytest.raises(RemoteSourceError, match="boom"):
         _resolve(Failing("git.clone-failed"), same, None)  # type: ignore[arg-type]
