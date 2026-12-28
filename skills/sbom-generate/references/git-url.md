@@ -63,7 +63,7 @@ URL is read by the host's conventions. Rules to state to the user:
   [credentials-unsafe/git-userinfo]`. A URL with no host (`https:///o/r`,
   `https://u:p@/o/r`) is refused with `the URL names no host`
   (`[git-url-invalid]`), a malformed port as `ERROR: ... URL=<url>: the port is
-  not a number; nothing fetched [git-url-invalid]`, a text that is no URL
+  not a number from 0 to 65535; nothing fetched [git-url-invalid]`, a text that is no URL
   (`https://[::1/o/r`) as `URL=<url>: not a valid URL; nothing fetched`. Never put a credential into
   a URL for the user.
 - `--offline` is an error, not a fallback, for `loom project`, `loom model`

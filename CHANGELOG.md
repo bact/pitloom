@@ -648,6 +648,10 @@ and this project adheres to
   line break ([#969])
 - A default SBOM file name leaves out a name or version that holds a credential
   ([#969])
+- A Croissant URL, or a dependency's PyPI record, redirected to `ftp` is not
+  read, `[url-unsafe]`; it was, silently ([#970])
+- `WARNING:` lines about dependencies' PyPI records come in the order of the
+  names ([#970])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -801,6 +805,7 @@ and this project adheres to
 [#967]: https://github.com/bact/pitloom/pull/967
 [#968]: https://github.com/bact/pitloom/pull/968
 [#969]: https://github.com/bact/pitloom/pull/969
+[#970]: https://github.com/bact/pitloom/pull/970
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
