@@ -90,8 +90,8 @@ def pipdeptree_shape(problem: str) -> CodedRuntimeError:
 
 def environment_gone(variable: str, folder: str, problem: str) -> CodedRuntimeError:
     """The error for *folder*, the active environment by the *variable* (one
-    of :data:`~pitloom.messages._environment.GONE_LINES`), that is not
-    there."""
+    of :data:`~pitloom.messages._environment.GONE_LINES`), that cannot
+    be used."""
     return CodedRuntimeError(
         ENVIRONMENT_UNREADABLE,
         line=GONE_LINES[variable],

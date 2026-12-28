@@ -98,9 +98,15 @@ class EachLicence:
     compared with every one."""
 
     def __init__(self, statements: Iterable[LicenseStatement]) -> None:
+        # the words of one that declares an expression are not compared
         self._stated: Final = list(
             {
-                (s.expression, tuple(s.open_ids), s.written): s for s in statements
+                (
+                    s.expression,
+                    tuple(s.open_ids),
+                    s.written if s.expression is None else None,
+                ): s
+                for s in statements
             }.values()
         )
         size = len(self._stated)
@@ -203,6 +209,7 @@ class EachLicence:
             left &= self._by_word().bits(*sorted(part))
         if told.parts:
             left &= ~self._state_less(told.has_exception, told.versions)
-        for licence in listed_in(text) if left else ():
+        listed = listed_in(text)
+        while left and (licence := next(listed, None)) is not None:
             left &= ~self._differ_from(licence)
         return not left
