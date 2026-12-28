@@ -79,7 +79,7 @@ def test_only_a_limit_of_the_parser_is_one(exc: Exception, said: str | None) -> 
 
 def test_the_parser_still_raises_what_the_rule_reads() -> None:
     """What a real over-long integer and a real nesting raise."""
-    for text in ("9" * 5000, "[" * 200_000):
+    for text in ("9" * 5000, "[" * 1_000_000):
         with pytest.raises((ValueError, RecursionError)) as raised:
             json.loads(text)
         assert parser_limit(raised.value) is not None

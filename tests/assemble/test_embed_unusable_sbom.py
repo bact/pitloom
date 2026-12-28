@@ -50,7 +50,7 @@ _BAD: dict[str, tuple[str, bytes, tuple[str, str]]] = {
     ),
     "deeply-nested": (
         "a.json",
-        b"[" * 100_000,
+        b"[" * 1_000_000,
         ("JSON not parsed for the SBOM; ", "json-malformed"),
     ),
     "upper-case-name": ("A.SPDX3.JSON", _CYCLONEDX.encode(), _NOT_SPDX3),
