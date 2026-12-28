@@ -30,7 +30,7 @@ values pages.
 | [`release-not-found`](#release-not-found) | ERROR | PyPI does not hold the project or the release the URL names, or (for a URL without a version) no release of the project has a wheel or sdist with a SHA-256 digest to read. | 0.24.0 |
 | [`release-unpinned`](#release-unpinned) | INFO | The URL names a project without a version, so Pitloom chose the latest stable release that is not yanked. | 0.24.0 |
 | [`release-unpinned/prerelease`](#release-unpinnedprerelease) | INFO | The URL names a project without a version and no stable release is left that is not yanked, so Pitloom chose the newest pre-release that is not yanked. | 0.24.0 |
-| [`release-unpinned/yanked`](#release-unpinnedyanked) | INFO | The URL names a project without a version and every release is yanked, so Pitloom chose the newest one. | 0.24.0 |
+| [`release-unpinned/yanked`](#release-unpinnedyanked) | WARNING | The URL names a project without a version and every release is yanked, so Pitloom chose the newest one. | 0.24.0 |
 | [`release-unusable`](#release-unusable) | INFO | The file Pitloom reads is yanked: its maintainers withdrew it, with the reason shown. Either the URL names a release whose files are yanked, or every file of the kind asked for that matches this environment is yanked (the release itself still has files that are not). | 0.24.0 |
 
 ### `digest-invalid`
@@ -284,7 +284,7 @@ values pages.
 
 ### `release-unpinned/yanked`
 
-- **Level**: INFO.
+- **Level**: WARNING.
 - **Means**: The URL names a project without a version and every release is
   yanked, so Pitloom chose the newest one.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
@@ -296,8 +296,10 @@ values pages.
 - **Lines**:
 
   ```text
-  INFO: PYPI=<name> VERSION=<version>: no version given and every release is yanked; using the newest (yanked: <why>) [release-unpinned/yanked]
+  WARNING: PYPI=<name> VERSION=<version>: no version given and every release is yanked; using the newest (yanked: <why>) [release-unpinned/yanked]
   ```
+
+- **Since**: 0.24.0; line 1: 0.26.0
 
 ### `release-unusable`
 

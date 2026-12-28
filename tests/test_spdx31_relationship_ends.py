@@ -9,7 +9,7 @@ The expected findings record what Pitloom writes, not a verdict: the model
 is a draft. A changed list means Pitloom writes a relationship differently or
 the vendored draft changed; record it, do not silence it.
 
-``dependsOn``, ``hasOptionalDependency`` and ``hasInput`` are all written as
+``dependsOn`` and ``hasOptionalDependency`` are written as
 ``LifecycleScopedRelationship``, so no finding is of a class.
 
 See also: tests/_spdx31_relationship_ends.py,
@@ -135,15 +135,7 @@ _SBOMS: dict[str, Callable[[Path, pytest.MonkeyPatch], str]] = {
     "loom-run": _loom_run,
 }
 
-_PUBLISHED_BY = (
-    "When relationship is publishedBy, from must be a Vulnerability"
-    " | Relationship from DatasetPackage to Agent"
-)
-_HAS_INPUT = (
-    "When relationship is hasInput, from must be a Build, DefinedProcess, or Action "
-    "| LifecycleScopedRelationship from DatasetPackage to DatasetPackage"
-)
-_SCOPED = ("dependsOn", "hasOptionalDependency", "hasInput")
+_SCOPED = ("dependsOn", "hasOptionalDependency")
 # Name, the relationship types it must have, and its findings.
 _EXPECTED: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "wheel": (("dependsOn",), ()),
@@ -151,7 +143,7 @@ _EXPECTED: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "project": (("dependsOn", "hasOptionalDependency"), ()),
     "env": (("dependsOn",), ()),
     "model-folder": (("trainedOn", "hasDeclaredLicense"), ()),
-    "loom-run": (("hasInput", "publishedBy"), (_HAS_INPUT, _PUBLISHED_BY)),
+    "loom-run": (("descendantOf",), ()),
 }
 
 
@@ -173,9 +165,6 @@ def test_findings_of_an_sbom_pitloom_writes(
     present, fixed = _EXPECTED[name]
     kinds = [e.get("relationshipType") for e in graph]
     assert set(present) <= set(kinds)  # else a rule had nothing to check
-    # Like findings are one line, so another departure shows in the count only.
-    departures = kinds.count("publishedBy"), kinds.count("hasInput")
-    assert departures == ((1, 1) if name == "loom-run" else (0, 0))
     classes = {e["type"] for e in graph if e.get("relationshipType") in _SCOPED}
     assert classes <= {"LifecycleScopedRelationship"}
     assert relationship_end_findings(sbom) == sorted(fixed)

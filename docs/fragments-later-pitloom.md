@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-25
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -71,3 +71,12 @@ says.
 
 `loom fragment validate` does not check run records, so it says nothing of
 such a default, or of a malformed record.
+
+## An earlier Pitloom
+
+A dataset's creator is its `originatedBy`, and a `loom.run` output dataset is
+`descendantOf` its inputs. Two SBOMs that name different creators for one
+dataset (one `spdxId`) give one list of both. Earlier Pitloom wrote a
+`publishedBy` relationship for the creator and `hasInput` for the inputs: a
+merge keeps those as they are, beside the new form, so one fact can be said
+twice.

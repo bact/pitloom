@@ -188,7 +188,7 @@ def test_build_model_external_identifiers() -> None:
 
 def test_build_model_with_dataset_creator() -> None:
     """build_model() for a model linked to a dataset with creator metadata
-    must emit an Agent element and a publishedBy Relationship
+    must emit an Agent element, the dataset's ``originatedBy``
     (dataset creator attribution).
     """
     ds_meta = DatasetMetadata(name="squad", creator="Stanford NLP")
@@ -210,17 +210,7 @@ def test_build_model_with_dataset_creator() -> None:
 
     ds_pkgs = [e for e in graph if e.get("type") == "dataset_DatasetPackage"]
     assert len(ds_pkgs) == 1
-    ds_pkg_id = ds_pkgs[0]["spdxId"]
-
-    rels = [e for e in graph if e.get("type") == "Relationship"]
-    pub_rels = [
-        r
-        for r in rels
-        if r.get("relationshipType") == "publishedBy"
-        and r.get("from") == ds_pkg_id
-        and agent_spdx_id in r.get("to", [])
-    ]
-    assert len(pub_rels) == 1
+    assert ds_pkgs[0]["originatedBy"] == [agent_spdx_id]
 
 
 # pylint: disable-next=too-many-locals

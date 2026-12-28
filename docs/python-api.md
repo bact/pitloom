@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -19,9 +19,8 @@ Three entry points:
   `loom project`/`loom model`/`loom env` produce on the [CLI](cli.md).
 - **[Standalone enrichment](#standalone-enrichment)** -- call
   `enrich_model()` to read a local README/model-card's YAML frontmatter
-  (licence, datasets, base models) into a mergeable fragment: datasets and
-  base models with their `trainedOn` and `descendantOf` links, and the
-  licence recorded in its enrichment annotation
+  (licence, datasets, base models) into a mergeable fragment, with their
+  `hasDeclaredLicense`, `trainedOn` and `descendantOf` links
   -- no code annotation needed, the Python equivalent of `loom enrich`.
 - **[Tracking decorator](python-api-tracking.md)** -- annotate a training or
   evaluation script with `@loom.run(...)` to emit a small SPDX fragment

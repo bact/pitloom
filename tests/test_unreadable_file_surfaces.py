@@ -28,9 +28,11 @@ scan itself, tests/_unreadable.py for the deny modes.
 
 from __future__ import annotations
 
+import errno
 import json
 import logging
 import os
+import shutil
 import subprocess  # nosec B404
 import sys
 import zipfile
@@ -48,7 +50,13 @@ from pitloom.messages.files import (
     DIR_UNLISTABLE,
     FILE_UNREADABLE,
 )
-from tests._unreadable import ALL_MODES, POSIX_NON_ROOT, deny, unlistable
+from tests._unreadable import (
+    ALL_MODES,
+    POSIX_NON_ROOT,
+    deny,
+    unlistable,
+    unlistable_with,
+)
 from tests.assemble.conftest import _make_dummy_wheel
 from tests.assemble.embed_surfaces_shared import run_cli
 from tests.assemble.enrich_identity_shared import (
@@ -149,9 +157,11 @@ def _files(sbom_json: str) -> dict[str, dict[str, Any]]:
     }
 
 
-def _package_hash(sbom_json: str) -> tuple[bool, bool, bool]:
+def _package_hash(
+    sbom_json: str, source: str = _SECRET, reason: str = "file-unreadable"
+) -> tuple[bool, bool, bool]:
     """Whether the root package has a hash, a claim of one, and a failed
-    source outcome for the file."""
+    source outcome for *source*."""
     graph = json.loads(sbom_json)["@graph"]
     (package,) = [
         e
@@ -164,8 +174,8 @@ def _package_hash(sbom_json: str) -> tuple[bool, bool, bool]:
         if e.get("type") == "Annotation" and e.get("subject") == package["spdxId"]
     ]
     unread = (
-        f"Source: {_SECRET} | Kind: artifact-content | Outcome: failed | "
-        "Reason: file-unreadable"
+        f"Source: {source} | Kind: artifact-content | Outcome: failed | "
+        f"Reason: {reason}"
     )
     return (
         bool(package.get("verifiedUsing")),
@@ -269,7 +279,6 @@ def _dir_warnings(caplog: pytest.LogCaptureFixture) -> list[str]:
     ]
 
 
-@pytest.mark.skipif(not POSIX_NON_ROOT, reason="needs POSIX permissions, non-root")
 @pytest.mark.parametrize("surface", sorted(_SURFACES))
 def test_unlistable_dir_is_skipped_with_one_warning(
     tmp_path: Path,
@@ -279,29 +288,34 @@ def test_unlistable_dir_is_skipped_with_one_warning(
 ) -> None:
     project = _project(tmp_path)
     (tmp_path / "out").mkdir()
+    embed = surface in _EMBED_SURFACES
     with (
-        unlistable(project / _LOCKED_DIR),
+        unlistable_with(project / _LOCKED_DIR, errno.EACCES, monkeypatch),
         caplog.at_level(logging.WARNING, logger="pitloom"),
     ):
-        files = _files(_SURFACES[surface](project, tmp_path / "out", monkeypatch))
+        sbom = _SURFACES[surface](project, tmp_path / "out", monkeypatch)
+    files = _files(sbom)
 
+    assert _package_hash(sbom, _LOCKED_DIR, "dir-unlistable") == (
+        (True, True, False) if embed else (False, False, True)
+    )
     _assert_readable_scanned(files)
     assert _SECRET not in files
     (message,) = _dir_warnings(caplog)
     assert message.startswith(f"DIR={_LOCKED_DIR}: could not list")
+    assert message.endswith("; the package gets no hash") is not embed
     assert str(tmp_path) not in message
     (record,) = [r for r in caplog.records if r.getMessage() == message]
     assert getattr(record, CODE_ATTR) == "dir-unlistable"
 
 
-@pytest.mark.skipif(not POSIX_NON_ROOT, reason="needs POSIX permissions, non-root")
 def test_enrich_identity_matches_the_sbom_with_an_unlistable_dir(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     project = _project(tmp_path)
     readable = enrich_base_namespace(project, tmp_path / "model")
     with (
-        unlistable(project / _LOCKED_DIR),
+        unlistable_with(project / _LOCKED_DIR, errno.EACCES, monkeypatch),
         caplog.at_level(logging.WARNING, logger="pitloom"),
     ):
         sbom_json = generate_project_sbom(project, offline=True)
@@ -311,6 +325,10 @@ def test_enrich_identity_matches_the_sbom_with_an_unlistable_dir(
     # Not vacuous: the unlisted file changes the identity.
     assert namespace != readable
     assert len(_dir_warnings(caplog)) == 1
+    # Nor is it the project without the directory.
+    shutil.rmtree(project / _LOCKED_DIR)
+    without = generate_project_sbom(project, offline=True)
+    assert sbom_namespace(without) not in (namespace, readable)
 
 
 _SRC = str(Path(__file__).resolve().parents[1] / "src")

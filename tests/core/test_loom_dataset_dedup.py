@@ -142,7 +142,9 @@ def test_output_dataset_merges_declared_sources(
         loom.add_output_dataset("o", input_datasets=first)
         loom.add_output_dataset("o", input_datasets=second)
     graph = json.loads(out.read_text())["@graph"]
-    (rel,) = [r for r in _relationships(graph) if r["relationshipType"] == "hasInput"]
+    (rel,) = [
+        r for r in _relationships(graph) if r["relationshipType"] == "descendantOf"
+    ]
     assert len(rel["to"]) == count
 
 

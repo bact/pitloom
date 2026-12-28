@@ -13,7 +13,6 @@ hook-no-effect: needs --allow-build
 interrupted: needs a signal at a set moment; tests/ holds one
 "temp-dir-*": needs a temporary directory that cannot be used; the container's user may write everywhere
 "file-unwritable*": needs a refused write; the container's user may write everywhere
-dir-unlistable: needs a refused read; the container's user may read everywhere
 environment-unreadable: loom env reads the environment the tool runs in, which differs by machine
 "extra-gate-*": loom env and embed only
 "dependency-pin-conflict/marker": depends on the Python that runs

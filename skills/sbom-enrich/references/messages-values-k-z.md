@@ -106,3 +106,4 @@ prefix uses.
 | `<why>` | why a redirect or an HF_ENDPOINT was refused, a file skipped, a release yanked (`no reason given` when PyPI gives none), or a Git URL could not be checked for a redirect (`HTTP 404`, `no answer in time`, an exception's class name), or what is wrong with the metadata of an installed package (`not UTF-8`); on one line, in quotes, escaped, when it holds a control character |
 | `<skipped>` | how many wheels were skipped |
 | `<subcommand>` | the `loom` command that failed (`generate`, `fragment validate`) |
+| `<warned>` | how many wheels a WARNING was said of |

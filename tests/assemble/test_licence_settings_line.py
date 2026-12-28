@@ -27,6 +27,7 @@ from pitloom.core.document import DocumentModel
 from pitloom.core.licence_settings import LicenceSettings, LicenseVariant
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.remote._hub_files import HubFiles
+from pitloom.extract.remote._hub_outcomes import FileOutcomes
 from pitloom.extract.remote.huggingface_fetch import _detect_license_from_hf_files
 from pitloom.logging_config import detail_lines
 from tests._assembling import build
@@ -239,6 +240,7 @@ def test_a_hub_file_says_one_line(
     """The variant LicenseID guesses is said only where it is taken."""
     (tmp_path / "LICENSE").write_bytes(text)
     hub = create_autospec(HubFiles, instance=True)
+    hub.outcomes = FileOutcomes()
     hub.asks_hub = True
     hub.read.side_effect = lambda _model, name, **_kw: tmp_path / name
     with caplog.at_level(logging.INFO):

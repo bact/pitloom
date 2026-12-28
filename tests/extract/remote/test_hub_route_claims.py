@@ -204,7 +204,7 @@ def test_each_dataset_entry_is_its_claim() -> None:
         **implied,
         "name": _card("#/datasets/0"),
         "version": _API + "#/sha" + _OWNER_SAYS + " | Rule: default-branch",
-        "creator": _API + "#/author" + _HUB_SAYS,
+        "originated_by": _API + "#/author" + _HUB_SAYS,
         "description": _card(None, _DATA, _PARAGRAPH + " | Basis: declared"),
     }
     assert first.download_url == _DATA

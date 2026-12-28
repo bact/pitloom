@@ -159,7 +159,11 @@ def _load_dataset_card(
     read = read_card(Path(local_path), HUB_DATASET_CARD, name=dataset_id)
     if read is None:
         return None, {}
-    return read[0], read[1] or {}
+    if read.malformed:
+        hub.outcomes.keep_malformed(
+            ("dataset", dataset_id), cm.SourceRef(label="README.md", kind=cm.KIND_CARD)
+        )
+    return read.text, read.frontmatter or {}
 
 
 def _apply_card(

@@ -163,7 +163,7 @@ def test_a_miss_not_recorded_mints_with_one_warning(
     )
     config = PitloomConfig(update_id_registry=registry_kind != "no-update")
 
-    with caplog.at_level(logging.WARNING, logger="pitloom"):
+    with caplog.at_level(logging.INFO, logger="pitloom"):
         with loom.run(
             project / "out.json", id_registry=registry, pitloom_config=config
         ):
@@ -172,7 +172,7 @@ def test_a_miss_not_recorded_mints_with_one_warning(
     (model,) = _models(project / "out.json")
     assert not model["spdxId"].startswith(_NS)
     assert _sha_of(model) == _SHA
-    (warning,) = [r for r in caplog.records if r.levelno == logging.WARNING]
+    (warning,) = [r for r in caplog.records if needle in r.getMessage()]
     assert needle in warning.getMessage()
     # Both coded: registry-entry-missing, registry-file-missing.
     assert getattr(warning, "pitloom_code", None) is not None

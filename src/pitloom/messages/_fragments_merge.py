@@ -70,14 +70,18 @@ FRAGMENT_CONFLICT: Final = Message(
     "stated completeness values or two times conflict here (a completeness "
     "of no assertion gives way to a stated one).",
     did="Kept the value merged first (the project's, else the earlier "
-    "fragment's) and dropped the other: the SBOM states the kept value; the "
-    "dropped one is recorded nowhere.",
+    "fragment's) and dropped the other: the SBOM states the kept value, and a "
+    "conflict record (an Annotation of the element) lists each value and "
+    "where it is from. A placeholder such as UNKNOWN is not listed; when only "
+    "one other value was stated there is no record, and only this line names "
+    "the dropped value.",
     effect="thinner",
     actor="user",
-    advice="Tell the user the SBOM states the kept value and the dropped "
-    "one is not recorded, as the line says. If the kept value is the wrong "
-    "one, they fix whichever source is wrong (the project metadata or the "
-    f"fragment) and generate again. Do not edit either for them; {ASK_FIRST}",
+    advice="Tell the user the SBOM states the kept value and lists the "
+    "dropped one, if at all, in the element's conflict record only. If the "
+    "kept value is the wrong one, they fix whichever source is wrong (the "
+    "project metadata or the fragment) and generate again. Do not edit either "
+    f"for them; {ASK_FIRST}",
     subject_key="ELEMENT",
     since=_SINCE,
 )

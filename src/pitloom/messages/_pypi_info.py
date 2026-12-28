@@ -34,9 +34,10 @@ LATEST_PRERELEASE_LINE: Final = Line(
 )
 #: No version in the URL, and every release is yanked.
 LATEST_YANKED_LINE: Final = Line(
-    level="INFO",
+    level="WARNING",
     template="PYPI=%(name)s VERSION=%(version)s: no version given and every "
     "release is yanked; using the newest (yanked: %(why)s)",
+    since="0.26.0",
 )
 #: The release is yanked, and named by the URL.
 YANKED_LINE: Final = Line(

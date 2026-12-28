@@ -92,10 +92,13 @@ Five more come from the model's reader, or from there being none
   ([beside a model Pitloom reads](ai-model-formats-unread.md#beside-a-model-pitloom-reads))
   is no source of that model and has no outcome.
 
-A file of a project's package that the system refuses to read is a source of the
-package too: `Kind: artifact-content`, `Outcome: failed`, `Reason:
-file-unreadable`. The package then has
-[no hash](wheel-sbom.md).
+A part of a project's package that Pitloom did not see is a source of the
+package too, `Kind: artifact-content`: a file the system refuses to read
+(`Outcome: failed`, `Reason: file-unreadable`), a directory it refuses to list
+(`failed`, `dir-unlistable`), and, once for all of them, the files that the
+project of a Git URL lists from outside its repository (`refused`,
+`outside-project`; the `Source` is `files outside the project`,
+no path). The package then has [no hash](wheel-sbom.md#package-hash).
 
 A config or tokenizer file
 [beside a model on disk](ai-model-formats-companion-files.md#when-a-file-gives-nothing)
@@ -247,7 +250,9 @@ A file of the repository (a card, `config.json`) whose download failed
 is `failed` with `access-denied` or `download-network-failed`; one whose address was
 refused, `refused` with `address-refused`; one over the fixed cap of its
 kind, `refused` with `over-hub-fetch-limit` and a note naming the limit
-(the run record's `hub_fetch_limit`). A file past a time limit, or over
+(the run record's `hub_fetch_limit`). A card whose frontmatter is not valid
+YAML, or a config or tokenizer file that is no JSON object, is `failed` with
+`source-malformed`; so is the card beside a local model that `--enrich` reads. A file past a time limit, or over
 `max-download-bytes`, records none.
 
 A dependency's authors file fetched for its attribution text (see

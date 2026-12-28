@@ -26,6 +26,7 @@ from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3.provenance import (
     build_conflict_record_annotation,
 )
@@ -36,7 +37,7 @@ from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim.conflict import parse_conflict_statement
 from pitloom.core.field_conflict import broken_rules
 from pitloom.core.internal_error import reraise_internal
-from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
+from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._license_root_sides import licence_key
 from pitloom.messages import emit
 from pitloom.messages.licences import LICENSE_RECORD_INVALID
@@ -60,20 +61,24 @@ def _with_refs(record: cm.ConflictRecord, refs: Mapping[str, str]) -> cm.Conflic
     return replace(record, candidates=candidates)
 
 
+# pylint: disable-next=too-many-arguments
 def add_licence_record(
     record: cm.ConflictRecord | None,
     refs: Mapping[str, str],
-    package: spdx3.software_Package,
+    package: tuple[str, str],
     doc: tuple[spdx3.CreationInfo, str, str],
     exporter: Spdx3JsonExporter,
+    *,
+    escapes: StatementEscapes | None = None,
 ) -> None:
-    """Add to *exporter* the Annotation of *record* on *package*; nothing for
-    ``None``. *refs* is the element id of each licence of the package, by its
-    value as given. *doc* is the creation info, document name and
+    """Add to *exporter* the Annotation of *record* on *package*, its id and
+    its name; nothing for ``None``. *refs* is the element id of each licence of
+    the package, by its value as given. *doc* is the creation info, document name and
     uuid. A record that breaks a rule (a library caller's claim on the licence
     it gives) is left out, with one ``WARNING:``; a bad entry of a claim's
     ``agrees`` alone (:func:`~pitloom.core.agrees_left_out.kept_record`). A
-    credential in it is masked in the record, and in no licence for it."""
+    credential in it is masked in the record, and in no licence for it.
+    Display-escaped text is noted in *escapes*."""
     if record is None:
         return
     record = kept_record(record)
@@ -83,17 +88,18 @@ def add_licence_record(
             log,
             LICENSE_RECORD_INVALID,
             logging.WARNING,
-            package=str(package.name),
+            package=package[1],
             broken_rules=problems,
         )
         return
     spdx_id = annotation_id(cm.CONFLICT_KIND, doc_name, doc_uuid)
     exporter.add_annotation(
         build_conflict_record_annotation(
-            require_spdx_id(package),
+            package[0],
             _with_refs(record, refs),
             creation_info,
             spdx_id,
+            escapes=escapes,
         )
     )
     exporter.own_masked.add(spdx_id)

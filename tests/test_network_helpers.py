@@ -285,15 +285,12 @@ def test_require_reachable_accepts_any_answer_below_429(
         require_reachable("https://x.test/")
 
 
-def test_require_reachable_skips_on_transient_http_status(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    outcomes: dict[str, Exception | None] = {"https://x.test/": _http_error(503)}
-    monkeypatch.setattr(
-        "tests._network.urllib.request.urlopen", _fake_urlopen(outcomes, [])
-    )
-    with pytest.raises(pytest.skip.Exception, match="network unavailable"):
-        require_reachable("https://x.test/")
+def test_a_skip_closes_the_http_error() -> None:
+    """Its body holds the socket, which warns when collected in a later test."""
+    error = _open_http_error(429)
+    with pytest.raises(pytest.skip.Exception), skip_on_network_error():
+        raise error
+    assert error.fp.closed
 
 
 @pytest.mark.parametrize("code", [404, 503])
@@ -305,7 +302,8 @@ def test_require_reachable_closes_http_error(
         "tests._network.urllib.request.urlopen",
         _fake_urlopen({"https://x.test/": error}, []),
     )
-    with pytest.raises(pytest.skip.Exception) if code >= 500 else _no_skip():
+    skips = pytest.raises(pytest.skip.Exception, match="network unavailable")
+    with skips if code >= 500 else _no_skip():
         require_reachable("https://x.test/")
     assert error.fp.closed
 

@@ -204,12 +204,14 @@ def test_package_lookup_is_gated_by_its_digest(
     (package,) = _of(graph, "dataset_DatasetPackage")
     assert (package["spdxId"] == _PIN) is hit
     hashless = ["data/t.txt matched a pin without SHA-256; content not checked"]
-    assert _infos(caplog) == (hashless if pinned is None else [])
+    untracked = ["package data/t.txt not found; minting a new spdxId"]
+    expected = untracked if pinned == "absent" else []
+    assert _infos(caplog) == (hashless if pinned is None else expected)
     assert package["name"] == "./data/t.txt"
     missed = [w for w in _warnings(caplog) if "dataset package" in w]
-    assert len(missed) == int(not hit)
-    if needle is not None:
-        assert needle in missed[0]
+    assert len(missed) == int(not hit and pinned != "absent")
+    if missed:
+        assert needle is not None and needle in missed[0]
         assert missed[0].startswith("ID registry: dataset package data/t.txt")
 
 
@@ -305,7 +307,9 @@ def test_an_output_names_its_input_by_any_spelling(
 
     packages = {p["name"]: p["spdxId"] for p in _of(graph, "dataset_DatasetPackage")}
     assert sorted(packages) == ["data/t.txt", "out"]
-    (rel,) = [r for r in _relationships(graph) if r["relationshipType"] == "hasInput"]
+    (rel,) = [
+        r for r in _relationships(graph) if r["relationshipType"] == "descendantOf"
+    ]
     assert (rel["from"], rel["to"]) == (packages["out"], [packages["data/t.txt"]])
     assert not [w for w in _warnings(caplog) if "input_datasets" in w]
 

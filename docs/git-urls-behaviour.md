@@ -240,7 +240,7 @@ Every URL that is changed, refused or not followed is said, never silently:
 | `INFO:` | `Git source: URL=<url>: could not be checked for a redirect (<why>); git asked directly [git-redirect-unusable]` | the redirect probe failed |
 | `INFO:` | `Git source: $ git ...` | each `git` call (a summary: no code); a URL's credentials are not among its arguments |
 | `WARNING:` | `Git source: URL=<url>: redirects to <target>; not followed (<why>); the URL itself asked of git [url-unsafe]` | a redirect to another scheme, or to a page that is not a repository: git is run on the URL as given and follows no redirect |
-| `INFO:` | `Git source: URL=<url>: <n> symbolic link(s) leading out of the repository, into its .git directory or to a directory; removed, not followed [git-link-unsafe]` | such links were removed |
+| `WARNING:` | `Git source: URL=<url>: <n> symbolic link(s) leading out of the repository, into its .git directory or to a directory; removed, not followed [git-link-unsafe]` | such links were removed |
 | `ERROR:` | `URL=<url>: only http and https URLs are fetched (not ssh, git, file or scp-style addresses); nothing fetched [git-url-invalid]` | an ssh, git, file or scp-style address |
 | `ERROR:` | `URL=<url>: the port is not a number; nothing fetched [git-url-invalid]` | a malformed port |
 | `ERROR:` | `URL=<url>: a path part decodes to ., .., an empty part, a backslash, a NUL or .git; nothing fetched [git-url-invalid]` | a branch or path part that would leave the checkout or reach git's own files |
@@ -253,9 +253,9 @@ Every URL that is changed, refused or not followed is said, never silently:
 | `ERROR:` | `git <command> failed: <error>; nothing fetched [download-network-failed]` | the server could not be reached |
 | `ERROR:` | `git <command> did not finish within <duration>; stopped [download-timeout]` | the 10-minute limit passed |
 | `WARNING:` | `FILE=<file>: build-time code of the downloaded repository is not run; <settings> ignored [config-unsafe/build-code]` | a cloned project's build settings would run the repository's own code (once per SBOM) |
-| `WARNING:` | `FILE=<entry>: outside the downloaded repository; not read [file-unreadable/outside-repository]` | a build file list entry, as written, names a path outside the repository (one line per entry) |
+| `WARNING:` | `FILE=<entry>: outside the downloaded repository; not read [file-unreadable/outside-repository]`; `; the package gets no hash` before the code when an SBOM of the package is written | a build file list entry, as written, names a path outside the repository (one line per entry) |
 | `WARNING:` | `DIR=<dir>: larger than the 60-second file-discovery cap; file list not read [over-cap]` | file discovery in a clone ran over its time cap |
-| `WARNING:` | `listed files outside the downloaded repository<count>; not read [file-unreadable/outside-repository]` | files found outside after discovery (counted, not named) |
+| `WARNING:` | `listed files outside the downloaded repository<count>; not read [file-unreadable/outside-repository]`; `; the package gets no hash` before the code when an SBOM of the package is written | files found outside after discovery (counted, not named) |
 | `WARNING:` | `Build: <url>: --allow-build has no effect for a remote repository ...` | a build flag (from the library, `BuildOptions.allow`) |
 | `ERROR:` | `ERROR: loom <command>: ...` | the run could not finish (the command names itself; any Git `ERROR:` above, and any other) |
 

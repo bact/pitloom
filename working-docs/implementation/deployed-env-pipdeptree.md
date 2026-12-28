@@ -57,6 +57,16 @@ saw it.
   looks there, so a broken one there is not said with it): the
   `sys.path` of the running process differs between `loom` and `python -m
   pitloom`.
+- **Nothing of the current directory runs** (#000; 0.25.2 ran it). `-m` and
+  `-c` put the current directory first on `sys.path`, so a `tempfile.py` there
+  ran. Each interpreter is started in a new empty directory
+  (`core/child_cwd.py`), and pipdeptree's own question to another one inherits
+  it. Not chosen: `PYTHONSAFEPATH` (Python 3.11 and later), `-I` (hides the
+  user site and `PYTHONPATH`), a bootstrap that cleans `sys.path` (an empty
+  `PYTHONPATH` entry has run a `sitecustomize.py`, on 3.10 an `os.py`, before
+  it starts). An empty or `.` entry is taken out too, and relative paths are
+  made absolute; one that names the directory in full is the user's choice and
+  stays, as its packages are listed from any other directory.
 - **One environment for the list and the details** (#951). With `VIRTUAL_ENV`,
   else `CONDA_PREFIX`, set, pipdeptree describes that environment (4.2.3 and
   4.2.23 alike; a `VIRTUAL_ENV` that does not exist is passed over), while

@@ -98,7 +98,7 @@ def test_each_value_keeps_the_claim_of_its_source(project: Path) -> None:
         "license": read("corpus/README.md", "#/license", value="MIT", change=["form"]),
         "description": read("c.json", "#/description"),
         "download_url": read("c.json", "#/url"),
-        "creator": read("c.json", "#/creator/0/name"),
+        "originated_by": read("c.json", "#/creator/0/name"),
         "data_collection_process": read("c.json", "#/rai:dataCollection"),
         "data_preprocessing": read("c.json", "#/rai:dataPreprocessingProtocol"),
         "known_bias": read(

@@ -52,7 +52,7 @@ else
   echo "::notice::Installing pitloom==${derived_version}, the version of this action's pinned ref (set pitloom-version to override)"
 fi
 
-if ! "${python_bin}" -m pip install "${spec}"; then
+if ! python_module pip install "${spec}"; then
   if [ -n "${derived_version}" ]; then
     echo "::error::Cannot install pitloom==${derived_version} (see pip output above). If it is unreleased, pin a release tag or SHA, or set pitloom-version"
   fi

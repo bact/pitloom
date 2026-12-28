@@ -7,7 +7,7 @@
 
 Exercises fragment origin / ExternalMap, declared vs. concluded licence,
 ExternalIdentifier & ExternalRef, descendantOf base-model lineage, and dataset
-creator Agent + publishedBy together on a single representative input (N1,
+creator Agent + originatedBy together on a single representative input (N1,
 N2, N4, N5, N6). N3 (a second CreationInfo for an enrichment-created
 element) is exercised separately in
 ``test_enrichment_creation_info_and_annotation_present`` below, since it
@@ -196,28 +196,16 @@ def test_base_model_lineage_present() -> None:
     assert len(lineage_rels) == 1, "expected one descendantOf relationship"
 
 
-def test_dataset_creator_agent_and_published_by_present() -> None:
-    """A dataset creator Agent and publishedBy relationship are present."""
+def test_dataset_creator_agent_and_originated_by_present() -> None:
+    """A dataset creator Agent, the dataset's ``originatedBy``."""
     graph, _ = _load_graph(_build_integrated_model())
 
     agents = [e for e in graph if e.get("type") == "Agent"]
     creator_agents = [a for a in agents if a.get("name") == "Example Research Group"]
     assert len(creator_agents) == 1, "expected one creator Agent"
-    agent_id = creator_agents[0]["spdxId"]
 
-    ds_pkgs = [e for e in graph if e.get("type") == "dataset_DatasetPackage"]
-    assert len(ds_pkgs) == 1
-    ds_pkg_id = ds_pkgs[0]["spdxId"]
-
-    rels = [e for e in graph if e.get("type") == "Relationship"]
-    published_by = [
-        r
-        for r in rels
-        if r.get("relationshipType") == "publishedBy"
-        and r.get("from") == ds_pkg_id
-        and agent_id in r.get("to", [])
-    ]
-    assert len(published_by) == 1, "expected one publishedBy relationship"
+    (ds_pkg,) = [e for e in graph if e.get("type") == "dataset_DatasetPackage"]
+    assert ds_pkg["originatedBy"] == [creator_agents[0]["spdxId"]]
 
 
 def test_enrichment_creation_info_and_annotation_present() -> None:
@@ -330,7 +318,7 @@ def test_provenance_annotations_do_not_duplicate_native_values() -> None:
         assert "doi" not in fields, "DOI should be native, not in an Annotation"
         assert "arxiv" not in fields, "arXiv should be native"
         assert "url" not in fields, "model URL should be native"
-        assert "creator" not in fields, "dataset creator should be native"
+        assert "originated_by" not in fields, "dataset creator should be native"
 
     # The licence detection *method* is residual signal, but the licence value
     # itself lives in the LicenseExpression element.

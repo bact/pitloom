@@ -99,7 +99,7 @@ create and choose one), [messages.md](messages.md) (every line's code).
   the pin was made for a name several elements hold
   ([id-registry.md](id-registry.md)); otherwise two registry
   entries share one id, usually a stale one -- mention it to the user.
-- `WARNING: ID registry: <kind> X not found; minting a new spdxId
+- `INFO: ID registry: <kind> X not found; minting a new spdxId
   [registry-entry-missing]` -- a `loom.Run` dataset, file or model with no
   entry yet: expected on a first run. `<kind> X: its SHA-256 no longer
   matches the entry ... [registry-hash-conflict]` means the file changed

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -68,12 +68,14 @@ keeps the kept element's value (an empty one takes the fragment's), with a
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> differs; kept <kept>, dropped <dropped> [fragment-conflict]`
 naming the dropped one. A value is cut to its first 120 characters in the line.
 A [conflict record](#a-field-two-files-state-differently) on the element lists
-each value whole, but for a placeholder such as `UNKNOWN`.
+each value whole. A placeholder such as `UNKNOWN` is not listed, and one other value
+alone has no record, only a line.
 
 ### From a later Pitloom
 
 A merge keeps [a word it does not know](fragments-later-pitloom.md#a-word-of-a-later-pitloom)
 and leaves out [a default it does not know](fragments-later-pitloom.md#a-default-of-a-later-pitloom).
+See also [an earlier one](fragments-later-pitloom.md#an-earlier-pitloom).
 
 ### A field two files state differently
 
@@ -274,7 +276,7 @@ In a project build, fragment envelopes are dropped. The document's
 appropriate, and a second `software_Sbom` rooted at the merged `ai_AIPackage`
 is added, so the wheel ships one connected AI-pipeline graph: the packaged
 training script `generates` the model, which was `trainedOn` datasets that
-trace back via `hasInput` to the raw data.
+trace back via `descendantOf` to the raw data.
 
 A fragment that cannot be merged is left out of the SBOM with one `WARNING:`
 naming it as configured (for `loom merge`, the directory as typed joined with the
@@ -313,8 +315,8 @@ commonly a fragment merged against a stale base SBOM (see the note in
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document [reference-not-found]`,
 one per reference in sorted order, then
 `ERROR: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again; for a wheel's own SBOM (build hook, embed-wheel --project-dir) of a project with a lock or pin file, set use-lockfile = false in [tool.pitloom] first [reference-not-found]`.
-Take the fragment out, regenerate the base SBOM and re-run the fragment-producing
-step before merging again.
+`loom merge` has no base SBOM: its line ends
+with `add or repair the file that holds them, or take out the one that names them`.
 
 The SBOM of a wheel (the [build hook](hatchling-build-hook.md), `embed-wheel
 --project-dir`) reads no lock or pin file, so its ids are not those of a `loom

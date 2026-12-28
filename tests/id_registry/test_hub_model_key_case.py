@@ -74,7 +74,11 @@ def _said(caplog: pytest.LogCaptureFixture) -> list[tuple[str, str | None]]:
     return [
         (r.getMessage(), getattr(r, CODE_ATTR, None))
         for r in caplog.records
-        if r.levelno >= logging.WARNING and "has no path=" not in r.getMessage()
+        if (
+            r.levelno >= logging.WARNING
+            or getattr(r, CODE_ATTR, None) == "registry-entry-missing"
+        )
+        and "has no path=" not in r.getMessage()
     ]
 
 
@@ -126,7 +130,7 @@ def test_every_loom_declaration_path_says_once_what_it_did(
     model.write_bytes(b"weights")
     entries = {(AI_PACKAGE_TYPE, "Org-A/Llama"): (_HELD, None)}
     registry = make_registry(entries, path=root / "r.json" if saved else None)
-    caplog.set_level(logging.WARNING, logger="pitloom")
+    caplog.set_level(logging.INFO, logger="pitloom")
     config = PitloomConfig(update_id_registry=update)
     with loom.run(root / "o.json", id_registry=registry, pitloom_config=config):
         loom.set_model("org-a/llama", path=model if hashed else None)
@@ -150,7 +154,7 @@ def test_a_recording_run_says_so_after_a_lookup_that_recorded_nothing(
     entries = {(AI_PACKAGE_TYPE, "Org-A/Llama"): (_HELD, None)}
     (tmp_path / "proj").mkdir()
     registry = make_registry(entries, path=tmp_path / "proj" / "r.json")
-    caplog.set_level(logging.WARNING, logger="pitloom")
+    caplog.set_level(logging.INFO, logger="pitloom")
     with loom.run(tmp_path / "proj" / "o.json", id_registry=registry):
         loom.use_model("org-a/llama")
         loom.set_model("org-a/llama", path=model)
@@ -177,7 +181,7 @@ def test_a_model_keyed_by_its_path_has_no_key_in_another_letter_case(
         ),
     }
     registry = make_registry(entries, path=tmp_path / "r.json")
-    caplog.set_level(logging.WARNING, logger="pitloom")
+    caplog.set_level(logging.INFO, logger="pitloom")
     # Not vacuous: by that text as a name, the pin is one in another case.
     warn_registry_miss(registry, AI_PACKAGE_TYPE, "weights/foo.gguf")
     assert [said[1] for said in _said(caplog)] == [_CODE]
@@ -200,7 +204,7 @@ def test_every_variant_is_named_in_a_stable_order(
             (AI_PACKAGE_TYPE, "Org-A/Llama-2"): (f"{_NS}#AIPackage-3", None),
         }
     )
-    caplog.set_level(logging.WARNING, logger="pitloom")
+    caplog.set_level(logging.INFO, logger="pitloom")
     sessions = [IdRegistrySession(registry), IdRegistrySession(registry), None]
     for session in (*sessions, *sessions):
         warn_registry_miss(registry, AI_PACKAGE_TYPE, "Org-A/Llama", session=session)
@@ -231,7 +235,7 @@ def test_a_key_that_is_no_name_of_the_model_is_not_named(
     if on_disk:
         (tmp_path / "Org-A").mkdir()
         (tmp_path / "Org-A" / "Llama").write_bytes(b"weights")
-    caplog.set_level(logging.WARNING, logger="pitloom")
+    caplog.set_level(logging.INFO, logger="pitloom")
     warn_registry_miss(registry, AI_PACKAGE_TYPE, "org-a/llama")
     assert [code for _, code in _said(caplog)] == ["registry-entry-missing"]
 
@@ -246,7 +250,7 @@ def test_a_pin_with_no_hash_is_named_though_a_file_has_its_path(
     )
     (tmp_path / "Org-A").mkdir()
     (tmp_path / "Org-A" / "Llama").write_bytes(b"weights")
-    caplog.set_level(logging.WARNING, logger="pitloom")
+    caplog.set_level(logging.INFO, logger="pitloom")
     warn_registry_miss(registry, AI_PACKAGE_TYPE, "org-a/llama", unhashed=True)
     assert _said(caplog) == [(_line("Org-A/Llama"), _CODE)]
 
@@ -261,7 +265,7 @@ def test_an_unreadable_root_names_no_variant(
         raise FileNotFoundError("cwd deleted")
 
     monkeypatch.setattr(registry, "root_dir", gone)
-    caplog.set_level(logging.WARNING, logger="pitloom")
+    caplog.set_level(logging.INFO, logger="pitloom")
     warn_registry_miss(registry, AI_PACKAGE_TYPE, "org-a/llama")
     assert [code for _, code in _said(caplog)] == ["registry-entry-missing"]
 
@@ -306,7 +310,7 @@ def test_a_case_typo_of_a_model_files_path_never_takes_its_entry(
         (AI_PACKAGE_TYPE, "models/Foo.gguf"),
         (FILE_TYPE, "models/Foo.gguf"),
     }
-    caplog.set_level(logging.WARNING, logger="pitloom")
+    caplog.set_level(logging.INFO, logger="pitloom")
     with loom.run(tmp_path / "o.json", id_registry=pins):
         loom.use_model("models/foo.gguf")
     assert ("registry-entry-missing" in {code for _, code in _said(caplog)}) and (

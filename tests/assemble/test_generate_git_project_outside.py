@@ -100,7 +100,8 @@ def test_the_sbom_holds_nothing_of_a_file_out_of_the_repository(
     ]
     # Each entry as the configuration writes it, and no file of the host.
     assert said == [
-        f"FILE={entry}: outside the downloaded repository; not read"
+        f"FILE={entry}: outside the downloaded repository; not read; "
+        "the package gets no hash"
         for entry in sorted([(host / "secret.py").as_posix(), "../host/p.safetensors"])
     ]
     assert str(folder) not in caplog.text

@@ -19,7 +19,7 @@ Simulates the full sentimentdemo-style workflow without any ML dependency:
 The resulting SBOM inside the wheel must be one *connected* graph:
 
     Package --contains--> train.py File --generates--> AIPackage
-        --trainedOn--> processed DatasetPackage --hasInput--> raw DatasetPackage
+        --trainedOn--> processed DatasetPackage --descendantOf--> raw DatasetPackage
 """
 
 # pylint: disable=missing-function-docstring,redefined-outer-name
@@ -182,7 +182,7 @@ def test_connected_pipeline_chain(
     sbom_graph: tuple[list[dict[str, Any]], IdRegistry],
 ) -> None:
     """Package -> contains -> train.py -> generates -> model -> trainedOn ->
-    train.txt -> hasInput -> raw.txt, all through registry-stable ids."""
+    train.txt -> descendantOf -> raw.txt, all through registry-stable ids."""
     graph, registry = sbom_graph
     train_py_id = _id_of(registry, FILE_TYPE, "src/pipedemo/train.py")
     model_id = _id_of(registry, "ai_AIPackage", "pipedemo-model")
@@ -215,7 +215,7 @@ def test_connected_pipeline_chain(
     )
     assert any(
         r["from"] == train_txt_id and raw_id in r["to"]
-        for r in _rels(graph, "hasInput")
+        for r in _rels(graph, "descendantOf")
     )
     assert any(r["from"] == model_id for r in _rels(graph, "testedOn"))
 

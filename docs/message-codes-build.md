@@ -42,7 +42,9 @@ values pages.
   a fresh, isolated build environment, or in Pitloom's own with
   --no-build-isolation.
 - **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Ran the build and read the file list from the wheel it wrote.
+- **Pitloom did**: Ran the build, and read the file list from the wheel it
+  wrote. When the build failed, timed out or wrote no wheel it can read, a
+  WARNING of its own says so.
 - **Tell the user**: Pitloom ran the project's own build code, as --allow-build
   asks; run it only on a project they trust. Do not pass --allow-build for them
   on a project they have not chosen to build; ask first, and with nobody to ask,

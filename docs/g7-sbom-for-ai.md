@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-18
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -85,8 +85,9 @@ model, and most of them are missing.
 
 Share of the checked rules that are `present`, per cluster, for Pitloom's test
 models (figures of 2026-10-18, unchanged up to 0.23.0; the ONNX and NumPy
-rows of 2026-12-09, after their constant type of model went; `--`: nothing of
-that kind to check). A tiny test model
+rows of 2026-12-09, after their constant type of model went; the library row of
+2026-12-26, after a dataset's creator became its `originatedBy`; `--`: nothing
+of that kind to check). A tiny test model
 carries little metadata, so these figures are low by nature; a model with a
 card, an author and a version scores higher.
 
@@ -98,7 +99,7 @@ card, an author and a version scores higher.
 | NumPy file | 86% | 11% | 19% | -- | 29% |
 | fastText file | 86% | 44% | 62% | -- | 61% |
 | Hugging Face model | 86% | 56% | 57% | 28% | 50% |
-| Model with a licensed dataset (library) | 86% | 33% | 43% | 44% | 46% |
+| Model with a licensed dataset (library) | 86% | 33% | 43% | 56% | 50% |
 | Hatchling project with a model | 100% | 22% | 29% | -- | 39% |
 | setuptools project with a model | 100% | 22% | 29% | -- | 39% |
 | Poetry project with a model | 100% | 22% | 29% | -- | 39% |
@@ -188,7 +189,7 @@ reading, not a claim of compliance):
 | Author, format name and version, generation context, timestamp, tool name, identifiers, name | present in every scenario |
 | Hash value and algorithm | present for model files and projects (not for a project with a Git LFS pointer among its files). Missing for the Hugging Face and library-built models, because their dataset has no hash (a Hugging Face model has none either) |
 | Dependency relationship | present for projects, not for a single model |
-| Producer | missing in every scenario: a model file, a dataset and the model inside a project state none |
+| Producer | present for the library-built model (its dataset states a creator); missing elsewhere: a model file and the model inside a project state none, and the test data for the Hugging Face model names no owner for its dataset (a Hub dataset whose answer names its owner does get `originatedBy`) |
 | Version, licence | present for the Hugging Face model (its dataset's Hub card states a licence and the Hub its revision) and the library-built model; missing for model files and projects, since the file states none |
 
 The hash check accepts any real hash with a value, so a project's Merkle root

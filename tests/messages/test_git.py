@@ -124,7 +124,7 @@ _ENTRIES = [
     (
         GIT_LINK_UNSAFE,
         ("git-link-unsafe", "unsafe", "thinner", "none"),
-        _shapes(("INFO", "url number")),
+        _shapes(("WARNING", "url number")),
     ),
     (
         TARGET_AMBIGUOUS_GIT_PAGE,
@@ -334,7 +334,7 @@ def test_a_git_frame_before_the_wrong_text_is_not_trusted() -> None:
         f"INFO: {GIT_PREFIX.rstrip()}{printed} [git-filter-unusable]",
         f"WARNING: {GIT_PREFIX}{printed} [git-filter-unusable]",
         f"INFO: {GIT_PREFIX}{printed}; x [git-filter-unusable]",
-        f"INFO: {GIT_PREFIX}{printed} [git-link-unsafe]",
+        f"WARNING: {GIT_PREFIX}{printed} [git-link-unsafe]",
     ):
         assert trusted_message(forged) is None, forged
 

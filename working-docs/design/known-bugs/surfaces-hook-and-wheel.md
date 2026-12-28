@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -195,6 +195,14 @@ entries come first; fixed entries stay in the last section for history.
   options (`assemble/_generators_pypi.py:300`). `generate_wheel_sbom("")`
   does give `input-not-found`.*
 
+- **A package hash over a part, nothing said** (found 2026-12-25): two ways a
+  directory's files are missed with no line and no source outcome. (1) A
+  directory outside the project that a setting of a local project names
+  (Hatchling `force-include {"../lib" = "lib"}`, setuptools `package-dir`)
+  holds one that cannot be listed: `_models_wheel_unlistable._warn` skips a
+  directory out of the project. (2) setuptools `package-data` with a directory
+  that can be listed but not searched (mode 444): setuptools drops the files
+  its `isfile` cannot stat. The other backends report them.
 - [ ] **Damaged installed metadata that is still read short, unsaid (S).**
   Found in the third review of #933, each the same or milder on `main` before it:
   a byte that is not UTF-8, or a 300-character name, in the `SOURCES.txt` of an
@@ -212,9 +220,6 @@ entries come first; fixed entries stay in the last section for history.
 - [ ] **`loom env` can say one damaged name twice (V).** When the headers have
   a `\n\r` line before the name, or the name ends in a capital sigma, and it
   also holds a control character: Pitloom's key then differs from pipdeptree's.
-- [ ] **`loom env` runs a module of the current directory (S).** pipdeptree is
-  started with `python -m`, so a `tempfile.py` there runs; `PYTHONSAFEPATH=1`
-  in its environment stops it (not on Python 3.10). *Found 2026-12-26.*
 - [ ] **A NUL in a version is stated by `wheel`, `sdist` and `project` (V).**
   `Version: 1.0\0` is `1.0\0` in their SBOM; `loom env` states none, with a
   `WARNING:`. Fix: read a NUL in a name or version as U+FFFD is.

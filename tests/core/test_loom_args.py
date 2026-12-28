@@ -249,7 +249,7 @@ def test_an_unknown_dataset_type_is_refused(project: Path, kind: str) -> None:
 
 
 def _types_and_inputs(out: Path) -> tuple[list[list[str]], list[list[str]]]:
-    """Each dataset's types, and each ``hasInput``'s inputs, by name."""
+    """Each dataset's types, and each ``descendantOf``'s inputs, by name."""
     graph = json.loads(out.read_text(encoding="utf-8"))["@graph"]
     names = {e["spdxId"]: e.get("name") for e in graph if "spdxId" in e}
     kinds = [
@@ -260,7 +260,7 @@ def _types_and_inputs(out: Path) -> tuple[list[list[str]], list[list[str]]]:
     inputs = [
         [names[i] for i in e["to"]]
         for e in graph
-        if e.get("relationshipType") == "hasInput"
+        if e.get("relationshipType") == "descendantOf"
     ]
     return kinds, inputs
 

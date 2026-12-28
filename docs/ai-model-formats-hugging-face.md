@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -255,7 +255,7 @@ fields:
 | description | the card's first prose paragraph; a table of contents, key lines (`**Paper:** [...]`), badges, HTML, tables and code blocks are passed over | the dataset's `README.md`, `Kind: card`, `Technique: first-paragraph` |
 | keywords (not written: SPDX 3.0.1 has no dataset keyword property) | the card's `tags` | the dataset's `README.md`, `Location: #/tags` |
 | version | the repository's commit hash | `Hugging Face Hub API`, `Location: #/sha` |
-| creator (`publishedBy`) | the repository owner | `Hugging Face Hub API`, `Location: #/author`, `Asserter: other-party` |
+| creator (`originatedBy`) | the repository owner | `Hugging Face Hub API`, `Location: #/author`, `Asserter: other-party` |
 
 A field the dataset does not state is left out. A failed request (a network
 error, a gated, private or deleted dataset) is one `WARNING:` naming the

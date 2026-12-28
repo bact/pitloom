@@ -451,7 +451,7 @@ HYPERPARAMETER_CONFLICT: Final = Message(
     did="Recorded the parameter count (summed from the model's tensors, or "
     "stated by the Hugging Face Hub) under the parameters key, in place of the "
     "model's own value.",
-    effect="none",
+    effect="weaker",
     actor="none",
     advice="the parameters entry is the parameter count, as the package's "
     "comment says; the model's own value is still in the model.",

@@ -103,9 +103,8 @@ def test_add_datasets_empty_list_no_elements() -> None:
 def test_add_datasets_skips_relationships_when_build_relationship_none(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Both the dataset-creator "publishedBy" Relationship and the
-    AI-package -> dataset role Relationship must be skipped -- not added --
-    when build_relationship() returns None, rather than crashing."""
+    """The AI-package -> dataset role Relationship must be skipped -- not
+    added -- when build_relationship() returns None, rather than crashing."""
     monkeypatch.setattr(
         "pitloom.assemble.spdx3.dataset.build_relationship",
         lambda *args, **kwargs: None,
@@ -315,9 +314,7 @@ def _dataset_edges(exporter: Spdx3JsonExporter) -> list[dict[str, object]]:
     return [
         {k: e[k] for k in ("spdxId", "relationshipType", "comment") if k in e}
         for e in graph
-        if e.get("type") == "Relationship"
-        and e["to"] == [dataset_id]
-        and e["relationshipType"] != "publishedBy"
+        if e.get("type") == "Relationship" and e["to"] == [dataset_id]
     ]
 
 

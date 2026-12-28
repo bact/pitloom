@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -217,8 +217,6 @@ Each found more than one bug that a per-site fix would only move.
 
 Recorded findings; each is fixable on its own.
 
-- **G7 dataset creator**: written as `publishedBy`, the checker's `DP-006.1`
-  reads `originatedBy`. See [g7-ai-sbom-coverage.md](g7-ai-sbom-coverage.md).
 - **File discovery**: setuptools gives an absolute `physical_path` for a
   differently cased project dir (#257); four #215 follow-ups; scikit-build-core
   ([#61](https://github.com/bact/pitloom/issues/61)). See

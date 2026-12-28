@@ -162,7 +162,7 @@ python -m sentimentdemo.preprocess
   each carrying a `dataset_dataPreprocessing` array of STAV IRIs.
 - A SHA-256 and a SHA-512 on every dataset package, and a `software_File` for
   it (with the same two hashes) that the package `contains` (a `contains` `Relationship`).
-- One `LifecycleScopedRelationship` (`hasInput`) per output dataset, linking it
+- One `Relationship` (`descendantOf`) per output dataset, linking it
   back to both raw inputs. This is the **data lineage**.
 
 ---
@@ -359,7 +359,7 @@ different sources:
 | :--- | :--- | :--- | :--- |
 | Package metadata (name, version, license, description) | `pyproject.toml` | Pitloom hatch hook | 5 |
 | Runtime dependencies | `pyproject.toml` `[project.dependencies]` | Pitloom hatch hook | 5 |
-| Raw + processed datasets, with `hasInput` lineage | Preprocess script | `@loom.run` decorator + STAV IRIs | 1 |
+| Raw + processed datasets, with `descendantOf` lineage | Preprocess script | `@loom.run` decorator + STAV IRIs | 1 |
 | AI model, hyperparameters, `trainedOn` relationship | Training script | `loom.run` context manager + STAV IRIs | 2 |
 | Validation set, `testedOn` relationship | Eval script | `loom.run` context manager + STAV IRIs | 3 |
 | Architecture, file hash, vocab/dim/labels | Model file (`sentimentdemo.bin`) | `loom model` CLI extractor | 4 |

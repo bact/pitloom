@@ -18,12 +18,13 @@ import threading
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from shutil import which as _which
 from typing import IO, cast
 
 from pitloom.core.bounded_run import REFUSED_KILL_WAIT_SECONDS
+from pitloom.core.child_cwd import child_environ, empty_dir
 from pitloom.core.model_extract_limit import MAX_DOWNLOAD_BYTES_KEY
 from pitloom.core.process_kill import POSIX, contained, kill_tree
+from pitloom.core.program_lookup import path_lookup
 from pitloom.core.url_masking import (
     mask_checkout,
     sanitize_url,
@@ -63,6 +64,9 @@ from pitloom.messages.network import (
 )
 
 log = logging.getLogger(__name__)
+
+#: How git is found.
+_which = path_lookup
 
 __all__ = [
     "GIT_TIMEOUT_SECONDS",
@@ -339,7 +343,7 @@ def _environment(
     elsewhere or traces it, with no terminal prompt, no LFS download, only
     the allowed transports and English messages (:data:`_LOCALE`); with
     *reset* (a URL carried user information), no ask-pass program."""
-    env = {k: v for k, v in os.environ.items() if not _SCRUBBED_ENV.fullmatch(k)}
+    env = {k: v for k, v in child_environ().items() if not _SCRUBBED_ENV.fullmatch(k)}
     env["GIT_TERMINAL_PROMPT"] = "0"
     env["GIT_LFS_SKIP_SMUDGE"] = "1"
     if reset:
@@ -408,14 +412,22 @@ def _capture(
     :data:`MAX_OUTPUT_BYTES`, then killed) and its standard error. With *cap*,
     it is killed when it passes it (``cap.exceeded``). *credentials* go to
     its environment, and no ask-pass program when *command* resets the
-    credential helpers (one rule for its settings and its environment)."""
+    credential helpers (one rule for its settings and its environment). It
+    runs in an empty directory: the settings of a repository in the current
+    one can name a program (a credential helper), and are not its."""
     # An argv list, run without a shell.
     with (
+        empty_dir() as cwd,
         subprocess.Popen(  # nosec B603
             command,
+            cwd=cwd,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            env=_environment(credentials, reset=RESET_HELPERS in command),
+            env={
+                **_environment(credentials, reset=RESET_HELPERS in command),
+                # Nor a repository that a directory above it is in.
+                "GIT_CEILING_DIRECTORIES": os.path.dirname(os.path.realpath(cwd)),
+            },
             # Its own process group (Windows: its job), so a kill reaches what
             # git started (git-remote-https holds the pipe open).
             start_new_session=POSIX,
@@ -435,7 +447,6 @@ def _capture(
         )
         chunks: list[bytes] = []
         size = 0
-        too_large = False
         stdout = cast(IO[bytes], proc.stdout)  # a pipe: set by PIPE
         try:
             # Started inside the try: a Ctrl-C landing in start() must kill git.
@@ -445,7 +456,6 @@ def _capture(
                 while block := stdout.read(_READ_CHUNK):
                     size += len(block)
                     if size > MAX_OUTPUT_BYTES:
-                        too_large = True
                         kill_tree(proc)
                         break
                     chunks.append(block)
@@ -468,6 +478,6 @@ def _capture(
     err = b"".join(err_chunks).decode("utf-8", "replace")
     if timed_out.is_set():
         return None, None, err
-    if too_large:
+    if size > MAX_OUTPUT_BYTES:
         return status, None, err
     return status, b"".join(chunks).decode("utf-8", "replace"), err

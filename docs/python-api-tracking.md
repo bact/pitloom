@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-27
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -139,7 +139,7 @@ pinned under a later spelling is not used, with one `WARNING:`.
 A dataset can carry what its own metadata states. Pass `croissant=` (a local
 [Croissant](https://docs.mlcommons.org/croissant/) JSON-LD file) to any of the
 four dataset calls: its licence becomes the dataset's `hasDeclaredLicense`, and
-its version, description, download URL, creator (`publishedBy`) and
+its version, description, download URL, creator (`originatedBy`) and
 dataset-profile fields (collection process, preprocessing, known bias, sensitive
 personal information) are written onto the package. A dataset that is a
 directory has its card read too: the YAML frontmatter of its `README.md` gives
@@ -211,7 +211,7 @@ declares `use_model` emits it regardless.
 which lets a single run cover more than one independent output batch
 without their lineage bleeding into each other. Pass `input_datasets=` on
 `add_output_dataset()` to name exactly which `add_input_dataset()` calls a
-given output derives from:
+given output derives from (the output is `descendantOf` those inputs):
 
 ```python
 labels = ("positive", "negative")
@@ -226,7 +226,10 @@ with loom.run("fragments/preprocess.json") as run:
 ```
 
 Omit `input_datasets` (the default) when a run has exactly one output
-batch -- it then derives from every input the run declared.
+batch -- it then derives from every input the run declared. When the same
+two or more datasets are both inputs and outputs of one run (rewritten in
+place, with no `input_datasets=`), each is recorded as `descendantOf` the
+others.
 `input_datasets=` matches the string an input was declared with, not its
 resolved path: an input declared as `../data/t.txt` is not found by
 `data/t.txt` (one `WARNING: loom SDK: add_output_dataset(...) names

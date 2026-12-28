@@ -66,5 +66,6 @@ def attach_package_licenses(
         conclude = spdx3.RelationshipType.hasConcludedLicense
         add(licences.concluded, conclude)
     exporter.masked_texts += licences.disputed
-    add_licence_record(licences.record, refs, package, doc, exporter)
+    named = package_id, str(package.name)
+    add_licence_record(licences.record, refs, named, doc, exporter)
     return bool(related)

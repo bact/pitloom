@@ -10,8 +10,8 @@ BOM-G7AI2026-DP-003.2	recommendation	out-of-scope	out-of-scope	out-of-scope	out-
 BOM-G7AI2026-DP-003.3	recommendation	not-applicable	not-applicable	not-applicable	not-applicable	not-applicable	missing	present	not-applicable	not-applicable	not-applicable
 BOM-G7AI2026-DP-004	requirement	not-applicable	not-applicable	not-applicable	not-applicable	not-applicable	present	present	not-applicable	not-applicable	not-applicable
 BOM-G7AI2026-DP-005	requirement	not-applicable	not-applicable	not-applicable	not-applicable	not-applicable	missing	missing	not-applicable	not-applicable	not-applicable
-BOM-G7AI2026-DP-006	requirement	not-applicable	not-applicable	not-applicable	not-applicable	not-applicable	missing	missing	not-applicable	not-applicable	not-applicable
-BOM-G7AI2026-DP-006.1	recommendation	not-applicable	not-applicable	not-applicable	not-applicable	not-applicable	missing	missing	not-applicable	not-applicable	not-applicable
+BOM-G7AI2026-DP-006	requirement	not-applicable	not-applicable	not-applicable	not-applicable	not-applicable	missing	present	not-applicable	not-applicable	not-applicable
+BOM-G7AI2026-DP-006.1	recommendation	not-applicable	not-applicable	not-applicable	not-applicable	not-applicable	missing	present	not-applicable	not-applicable	not-applicable
 BOM-G7AI2026-DP-006.2	recommendation	not-applicable	not-applicable	not-applicable	not-applicable	not-applicable	missing	missing	not-applicable	not-applicable	not-applicable
 BOM-G7AI2026-DP-006.3	recommendation	not-applicable	not-applicable	not-applicable	not-applicable	not-applicable	missing	missing	not-applicable	not-applicable	not-applicable
 BOM-G7AI2026-DP-006.4	recommendation	out-of-scope	out-of-scope	out-of-scope	out-of-scope	out-of-scope	out-of-scope	out-of-scope	out-of-scope	out-of-scope	out-of-scope

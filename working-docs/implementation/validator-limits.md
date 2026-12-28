@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-25
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -101,15 +101,11 @@ Measured 2026-12-25 with `pyshacl` 0.25.0, 0.30.0 and 0.40.2
 | `loom wheel`, `loom project`, `loom env`, with an extra or without | none |
 | model folder with a card | none (`trainedOn` has no rule) |
 | one model file | no relationship to check |
-| `loom.run` with datasets | `hasInput` from a `DatasetPackage` (needs `Build`, `DefinedProcess` or `Action`); `publishedBy` from a `DatasetPackage` (needs `Vulnerability`) |
+| `loom.run` with datasets | none (`descendantOf` has no rule) |
 
 The rules ask for the class `LifecycleScopedRelationship` of `dependsOn` and
-`hasOptionalDependency`; Pitloom writes both, and `hasInput`, with it (a plain
-one was a finding). The `hasInput` and `publishedBy` findings are about
-`from`, not the class. Both are also departures from the released 3.0.1
-prose, where the `from` of `publishedBy` is a `Vulnerability` and that of
-`hasInput` a `Build`
-([FG-49, FG-50](../design/sbom-format-gaps-provenance.md)). A relationship
+`hasOptionalDependency`; Pitloom writes both with it (a plain one was a
+finding). A relationship
 with no `from` or no `to` is reported too.
 
 Read a finding with the draft in mind:

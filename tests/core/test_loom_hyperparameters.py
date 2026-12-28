@@ -112,7 +112,7 @@ def test_loom_set_model_hyperparameters_have_per_key_provenance() -> None:
 
 
 def test_loom_dataset_lineage() -> None:
-    """Test add_input/output_dataset creates hasInput relationship for lineage."""
+    """Test add_input/output_dataset creates a descendantOf relationship for lineage."""
     with tempfile.TemporaryDirectory() as tmpdir:
         output_file = Path(tmpdir) / "test_fragment_lineage.json"
 
@@ -145,9 +145,9 @@ def test_loom_dataset_lineage() -> None:
 
         rels = _relationships(graph)
         assert len(rels) == 2
-        has_input = [r for r in rels if r.get("relationshipType") == "hasInput"]
-        assert len(has_input) == 1
-        rel = has_input[0]
+        derived = [r for r in rels if r.get("relationshipType") == "descendantOf"]
+        assert len(derived) == 1
+        rel = derived[0]
         output_id = output_ds.get("@id", output_ds.get("spdxId"))
         assert rel["from"] == output_id
         assert len(rel["to"]) == 2
@@ -213,16 +213,16 @@ def test_loom_output_dataset_input_datasets_scopes_lineage() -> None:
         }
         assert len(datasets) == 6
 
-        has_input = [
+        derived = [
             e
             for e in graph
             if e.get("type") in ("Relationship", "LifecycleScopedRelationship")
-            and e.get("relationshipType") == "hasInput"
+            and e.get("relationshipType") == "descendantOf"
         ]
-        assert len(has_input) == 2
+        assert len(derived) == 2
 
         train_rel = next(
-            r for r in has_input if r["from"] == datasets["data/train.txt"]["spdxId"]
+            r for r in derived if r["from"] == datasets["data/train.txt"]["spdxId"]
         )
         assert set(train_rel["to"]) == {
             datasets["rawdata/train/pos.txt"]["spdxId"],
@@ -230,7 +230,7 @@ def test_loom_output_dataset_input_datasets_scopes_lineage() -> None:
         }
 
         valid_rel = next(
-            r for r in has_input if r["from"] == datasets["data/valid.txt"]["spdxId"]
+            r for r in derived if r["from"] == datasets["data/valid.txt"]["spdxId"]
         )
         assert set(valid_rel["to"]) == {
             datasets["rawdata/valid/pos.txt"]["spdxId"],

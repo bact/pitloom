@@ -21,8 +21,10 @@ if TYPE_CHECKING:
 # STUB_VERSION, STUB_VERSION_EXIT, STUB_CRLF (end version line with CRLF).
 PYTHON_STUB = """\
 case "$1" in
-  -c) exit 0 ;;
-  -m) echo "$*" >> "${STUB_LOG}"; exit "${STUB_PIP_EXIT:-0}" ;;
+  -c)
+    [ "${3:-}" = pip ] || exit 0
+    shift 2
+    echo "$*" >> "${STUB_LOG}"; exit "${STUB_PIP_EXIT:-0}" ;;
   *check_version_consistency.py)
     [ "${STUB_VERSION_EXIT:-0}" = 0 ] || exit 1
     if [ -n "${STUB_CRLF:-}" ]; then
@@ -79,7 +81,7 @@ def test_empty_version_installs_the_checkout_version(
 ) -> None:
     result = run_install("", "", STUB_VERSION="4.5.6")
     assert result.returncode == 0
-    assert result.pip_calls == ["-m pip install pitloom==4.5.6"]
+    assert result.pip_calls == ["pip install pitloom==4.5.6"]
     assert "::notice::" in result.stdout
     assert "4.5.6" in result.stdout
 
@@ -87,7 +89,7 @@ def test_empty_version_installs_the_checkout_version(
 def test_blank_version_is_treated_as_empty(run_install: Callable[..., _Run]) -> None:
     result = run_install("", "  ", STUB_VERSION="4.5.6")
     assert result.returncode == 0
-    assert result.pip_calls == ["-m pip install pitloom==4.5.6"]
+    assert result.pip_calls == ["pip install pitloom==4.5.6"]
 
 
 def test_windows_crlf_in_derived_version_is_stripped(
@@ -95,13 +97,13 @@ def test_windows_crlf_in_derived_version_is_stripped(
 ) -> None:
     result = run_install("", "", STUB_VERSION="4.5.6", STUB_CRLF="1")
     assert result.returncode == 0
-    assert result.pip_calls == ["-m pip install pitloom==4.5.6"]
+    assert result.pip_calls == ["pip install pitloom==4.5.6"]
     assert "\r" not in result.stdout
 
 
 def test_empty_version_with_extras(run_install: Callable[..., _Run]) -> None:
     result = run_install("ai,content-type", "")
-    assert result.pip_calls == ["-m pip install pitloom[ai,content-type]==1.2.3"]
+    assert result.pip_calls == ["pip install pitloom[ai,content-type]==1.2.3"]
 
 
 @pytest.mark.parametrize(
@@ -121,7 +123,7 @@ def test_explicit_version_wins_over_the_checkout_version(
 ) -> None:
     result = run_install("", version, STUB_VERSION="4.5.6")
     assert result.returncode == 0
-    assert result.pip_calls == [f"-m pip install {spec}"]
+    assert result.pip_calls == [f"pip install {spec}"]
     assert "4.5.6" not in result.stdout
     assert "::notice::" not in result.stdout
 
@@ -141,7 +143,7 @@ def test_explicit_version_pip_failure_adds_no_pin_hint(
 ) -> None:
     result = run_install("", "0.18.1", STUB_PIP_EXIT="1")
     assert result.returncode == 1
-    assert result.pip_calls == ["-m pip install pitloom==0.18.1"]
+    assert result.pip_calls == ["pip install pitloom==0.18.1"]
     assert "::error::" not in result.stdout
 
 
@@ -164,7 +166,7 @@ def test_missing_loom_after_install_fails(run_install: Callable[..., _Run]) -> N
     result = run_install("", "", with_loom=False)
     assert result.returncode == 1
     assert "::error::" in result.stdout
-    assert result.pip_calls == ["-m pip install pitloom==1.2.3"]
+    assert result.pip_calls == ["pip install pitloom==1.2.3"]
 
 
 def test_no_python_fails(run_install: Callable[..., _Run]) -> None:

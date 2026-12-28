@@ -317,14 +317,18 @@ values pages.
   that the SBOM now carries the credential: anyone who reads the SBOM reads it,
   and it is also in the project's files and their history, so they should
   consider it exposed, rotate it and remove it from the source, then generate
-  again. Offer to turn on url-credentials = "refuse" in [tool.pitloom]
-  (--refuse-url-credentials on the command line, url-credentials: refuse on the
-  GitHub Action) so that CI refuses such an SBOM from then on. Only once they
-  have confirmed that one value is no secret (an example URL in a README) do
-  they accept that value alone by its fingerprint (--accept-url-credential,
-  accept-url-credentials in [tool.pitloom], the GitHub Action's
-  accept-url-credentials input), which quiets this line. Do not edit their
-  files; ask first, and with nobody to ask, report it only.
+  again. The line names the SBOM's field, not the source's: a project's
+  software_downloadLocation or software_homePage usually comes from its
+  [project.urls] (or the url of setup.cfg or setup.py), a dependency's from that
+  package's own metadata, which its maintainers correct. Offer to turn on
+  url-credentials = "refuse" in [tool.pitloom] (--refuse-url-credentials on the
+  command line, url-credentials: refuse on the GitHub Action) so that CI refuses
+  such an SBOM from then on. Only once they have confirmed that one value is no
+  secret (an example URL in a README) do they accept that value alone by its
+  fingerprint (--accept-url-credential, accept-url-credentials in
+  [tool.pitloom], the GitHub Action's accept-url-credentials input), which
+  quiets this line. Do not edit their files; ask first, and with nobody to ask,
+  report it only.
 - **Lines**:
 
   ```text

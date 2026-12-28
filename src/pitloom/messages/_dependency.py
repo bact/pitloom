@@ -151,11 +151,13 @@ REQUIREMENT_INVALID: Final = Message(
     did=f"Said by {DECLARATION_SURFACES}. Left the entry out of the SBOM's "
     "dependencies (a cycle: dropped where it closes, the rest of the "
     "extras kept; a self-reference: only the extras not declared; a Poetry "
-    "dependency's list form: only that table, the others recorded); one that "
-    "is not PEP 508 met while assembling the "
-    "document is recorded as a required dependency; one a lock file pins is "
-    "recorded at the locked version, unchecked against it. The SBOM is "
-    "written.",
+    "dependency's list form: only that table, the others recorded): the "
+    "'skipped' lines, of a project's own files. One that "
+    "is not PEP 508 in a wheel's or sdist's METADATA, or given by a library "
+    "caller, is 'recorded as required': a dependency named as written, with "
+    "no package URL when its name cannot be read. One "
+    "a lock file pins is recorded at the locked version, unchecked against "
+    "it. The SBOM is written.",
     effect="thinner",
     actor="user",
     advice="Tell the user which declaration is invalid and why, as the line "

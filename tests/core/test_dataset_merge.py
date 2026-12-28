@@ -83,13 +83,13 @@ def test_gaps_are_filled_with_provenance_and_nothing_is_overwritten() -> None:
         creator="C",
         keywords=["k"],
         byte_size=0,
-        provenance={"version": "other", "creator": "croissant"},
+        provenance={"version": "other", "originated_by": "croissant"},
     )
     merged = _one([first, second])
     meta = merged.metadata
     assert (meta.version, meta.creator, meta.keywords) == ("1", "C", ["k"])
     assert meta.byte_size == 0  # a stated zero is a value, not a gap
-    assert meta.provenance == {"version": "card", "creator": "croissant"}
+    assert meta.provenance == {"version": "card", "originated_by": "croissant"}
 
 
 def test_licence_is_copied_with_its_further_licences() -> None:

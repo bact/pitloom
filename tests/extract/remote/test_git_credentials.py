@@ -63,10 +63,10 @@ def test_no_trace_setting_of_the_caller_reaches_git(
     ``GIT_TRACE_REDACT=0``; what is not a trace stays."""
     for name in _TRACES:
         monkeypatch.setenv(name, "0" if name.endswith("REDACT") else "1")
-    monkeypatch.setenv("GIT_SSL_CAINFO", "ca.pem")
+    monkeypatch.setenv("GIT_SSL_CAINFO", "/ca.pem")
     env = _git_run._environment()  # pylint: disable=protected-access
     assert not set(_TRACES) & set(env)
-    assert env["GIT_SSL_CAINFO"] == "ca.pem"
+    assert env["GIT_SSL_CAINFO"] == "/ca.pem"
 
 
 @pytest.mark.parametrize(
@@ -92,10 +92,10 @@ def test_a_caller_setting_that_runs_a_program_or_drops_tls_is_scrubbed(
     template hook, TLS checks off or git's output moved: none reaches the
     fetch; the files naming the user's own configuration stay."""
     kept = {
-        "GIT_CONFIG_GLOBAL": "g",
-        "GIT_CONFIG_SYSTEM": "s",
+        "GIT_CONFIG_GLOBAL": "/g",
+        "GIT_CONFIG_SYSTEM": "/s",
         "GIT_CONFIG_NOSYSTEM": "1",
-        "HOME": "h",
+        "HOME": "/h",
     }
     for key, value in {name: "x", **kept}.items():
         monkeypatch.setenv(key, value)

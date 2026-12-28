@@ -33,7 +33,7 @@ it covered.
 | DOC-001 | Creator of the SBOM | a `Person`/`Organization` in `createdBy` with an `email` identifier (or an http(s) `urlScheme`/`other` one) | **user must supply**: the default `Pitloom` software agent never counts; `--creator-name N --creator-type person\|organization --creator-email E` (any target) or `[[tool.pitloom.creator]]` with `email` (project) passes. Pitloom records an e-mail, not a URL | yes |
 | DOC-002 | Timestamp | `created` | fills | yes |
 | DOC-003 | BOM-URI | `spdxId` | always there | no |
-| COMP-001 | Component creator | a `Person`/`Organization` with e-mail or URL in `originatedBy` of every package | the main package when a `[project].authors` entry has an e-mail; a dependency when its installed metadata (also `--offline`) or PyPI gives an author e-mail; never a model (a generic `Agent`) nor a dataset (its creator is `publishedBy`, not `originatedBy`) | yes |
+| COMP-001 | Component creator | a `Person`/`Organization` with e-mail or URL in `originatedBy` of every package | the main package when a `[project].authors` entry has an e-mail; a dependency when its installed metadata (also `--offline`) or PyPI gives an author e-mail; never a model nor a dataset (the `originatedBy` of each is a generic `Agent`, with no e-mail or URL) | yes |
 | COMP-002 | Component name | `name` | fills | yes |
 | COMP-003 | Component version | `software_packageVersion` | as FSCT COMP-002 | yes |
 | COMP-004 | Filename | `hasDistributionArtifact` to a named element | **user must supply**: Pitloom writes none; a fragment can add a `software_File` named after the built archive and the relationship | yes |

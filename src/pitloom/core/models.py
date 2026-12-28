@@ -61,6 +61,7 @@ __all__ = [
     "_resolve_file_header_extras",
     "archive_base_name",
     "build_pypi_purl",
+    "is_pypi_name",
     "build_relationship",
     "compute_doc_uuid",
     "generate_spdx_id",
@@ -71,8 +72,21 @@ __all__ = [
 ]
 
 
-def build_pypi_purl(name: str, version: str | None) -> str:
-    """Return a canonical ``pkg:pypi/<name>[@<version>]`` Package URL."""
+#: A name a PyPI project can have (PEP 508), in ASCII only.
+_PYPI_NAME = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?")
+
+
+def is_pypi_name(name: str) -> bool:
+    """Whether a PyPI project can have the name *name*: not a requirement
+    whose name could not be read, nor text that did not decode."""
+    return _PYPI_NAME.fullmatch(name) is not None
+
+
+def build_pypi_purl(name: str, version: str | None) -> str | None:
+    """Return a canonical ``pkg:pypi/<name>[@<version>]`` Package URL;
+    ``None`` for a name that is none of PyPI's (:func:`is_pypi_name`)."""
+    if not is_pypi_name(name):
+        return None
     base = f"pkg:pypi/{canonicalize_name(name)}"
     if version and version != UNKNOWN_VERSION:
         return f"{base}@{version.replace('+', '%2B')}"
@@ -173,7 +187,7 @@ def compute_doc_uuid(
     locked_dependencies: list[str] | None = None,
     locked_dependencies_seed: str | None = None,
     identity_seed: str | None = None,
-    unread_files: Sequence[str] = (),
+    unseen_seed: str | None = None,
 ) -> str:
     """Compute a deterministic UUIDv5 for the SPDX document.
 
@@ -193,9 +207,9 @@ def compute_doc_uuid(
     dependencies still differs, by its source, from no lock. With both
     omitted the seed is that of a document without locked dependencies.
 
-    *unread_files*, the files *merkle_root* misses for want of a read, are
-    folded in, sorted: a project one of whose files cannot be read is not
-    the one without that file.
+    *unseen_seed*, the part of the package *merkle_root* misses (from
+    :meth:`pitloom.core.unseen_payload.UnseenPayload.seed`), is folded in:
+    a project one of whose files cannot be read is not the one without it.
     """
     normalized_deps = sorted(_normalize_dep(dep) for dep in dependencies)
     seed = "\x00".join([name, version, "\x00".join(normalized_deps)])
@@ -211,8 +225,8 @@ def compute_doc_uuid(
             seed += "\x00" + locked_dependencies_seed
     if merkle_root is not None:
         seed += "\x00" + merkle_root
-    if unread_files:
-        seed += "\x00".join(["\x00", "unread-files", *sorted(unread_files)])
+    if unseen_seed is not None:
+        seed += "\x00\x00" + unseen_seed
     if identity_seed is not None:
         seed += "\x00identity-seed\x00" + identity_seed
     return str(uuid5(PITLOOM_NS, seed))

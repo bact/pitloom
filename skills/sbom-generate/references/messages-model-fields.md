@@ -41,7 +41,7 @@ values pages.
 - **Level**: WARNING.
 - **Means**: A model states a hyperparameter named parameters, the key the SBOM
   holds its parameter count under.
-- **SBOM effect**: none: the SBOM states what the input holds.
+- **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Recorded the parameter count (summed from the model's
   tensors, or stated by the Hugging Face Hub) under the parameters key, in place
   of the model's own value.
