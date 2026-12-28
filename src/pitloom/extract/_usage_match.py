@@ -114,8 +114,9 @@ def join_paths(parts: Sequence[str | None]) -> str | None:
             known = part is not None
             pieces = [part or ""]
             continue
-        while pieces and not (head := pieces.pop().rstrip("/\\")):
-            pass
+        head = ""
+        while pieces and not head:
+            head = pieces.pop().rstrip("/\\")
         pieces += [head, "/", part]
     return "".join(pieces) if known else None
 

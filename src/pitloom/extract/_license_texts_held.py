@@ -22,6 +22,7 @@ from typing import Final
 
 from licenseid import LicenseDetector
 
+from pitloom.core.internal_error import reraise_internal
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings
 
 __all__ = ["KEPT_ANSWERS", "whole_texts"]
@@ -42,7 +43,8 @@ def _key(detector: LicenseDetector, text: str) -> _Key | None:
         return None
     try:
         found = os.stat(path)
-    except (OSError, ValueError):
+    except (OSError, ValueError) as exc:
+        reraise_internal(exc)
         return None
     digest = hashlib.sha256(text.encode("utf-8", "surrogatepass")).digest()
     return digest, str(path), found.st_ino, found.st_size, found.st_mtime_ns
