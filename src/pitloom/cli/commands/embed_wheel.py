@@ -20,6 +20,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+from pitloom._embed_given_sbom import warn_mismatch_flag
 from pitloom._wheel_sbom_location import (
     EmbeddedSbomLocation,
     read_wheel_name_version_from_path,
@@ -29,6 +30,7 @@ from pitloom.cli._path_args import non_empty_name, non_empty_path
 from pitloom.cli.commands._embed_wheel_batch import (
     EmbedBatchContext,
     batch_options,
+    check_batch_sbom,
     look_for_batch_kit,
     resolve_batch_id_registry,
     resolve_project_dir_and_config,
@@ -177,6 +179,14 @@ def _settled_build_options(args: argparse.Namespace) -> BuildOptions:
     return build_options
 
 
+def _settle_mismatch_flag(args: argparse.Namespace) -> None:
+    """Warn of an ``--allow-mismatch`` with no ``--sbom`` once for the batch:
+    cleared, so not said again for each wheel."""
+    if args.allow_mismatch and args.sbom is None:
+        warn_mismatch_flag(args.project_dir or "embed-wheel", None)
+        args.allow_mismatch = False
+
+
 @cli_error_handler
 def _run_embed_wheel_command(args: argparse.Namespace) -> int:
     """Embed an SPDX 3 SBOM into one or more built wheels (PEP 770).
@@ -206,6 +216,7 @@ def _run_embed_wheel_command(args: argparse.Namespace) -> int:
     args.sbom_basename = checked_embed_basename(args.sbom_basename)
 
     build_options = _settled_build_options(args)
+    _settle_mismatch_flag(args)
 
     # An --sbom is embedded as is: --project-dir is not even checked (the
     # batch settle warns that it has no effect).
@@ -240,6 +251,8 @@ def _run_embed_wheel_command(args: argparse.Namespace) -> int:
             file_cache=file_cache,
         )
         look_for_batch_kit(batch)
+        if len(unique_wheels) > 1:
+            check_batch_sbom(batch, args.sbom)
         for wheel_path in unique_wheels:
             output_path = args.output if len(unique_wheels) == 1 else None
             embedded = try_embed_one_wheel(wheel_path, output_path, batch, args)

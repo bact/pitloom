@@ -313,7 +313,7 @@ def _conflict_statement(element: dict[str, Any]) -> tuple[Any, list[Any]] | None
 
     try:
         data = json.loads(text, parse_int=json_int, object_pairs_hook=pairs)
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         return None
     if not isinstance(data, dict) or data.get("kind") != "conflict":

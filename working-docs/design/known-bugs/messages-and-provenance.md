@@ -22,6 +22,12 @@ entries stay in the last section for history.
 
 ### P3: after 0.20.0
 
+- [ ] **`option-no-effect` names a `setup.cfg` key as TOML does (low).** The
+  `creation-tool` beside `no-creation-tool = true` line and the `INFO:` lines
+  say `tool.pitloom.creation-tool` for a key of `[tool:pitloom]`. `ConfigPlace`
+  spells one so, with a space, but the line's `option` field is one token and
+  `PitloomConfig` does not hold which kind of file it was read from.
+  *Found 2026-12-26, a review.*
 - [ ] **`rdflib` writes untagged lines while an SBOM is loaded to validate
   (low).** A property that is a bad IRI, or a bad `XMLLiteral`, prints
   `... does not look like a valid URI ...` or a raw traceback on stderr in
@@ -79,10 +85,6 @@ entries stay in the last section for history.
   `Cannot read Croissant source ...: [Errno 40] ...`, a looping card
   directory stays quiet, while `docs/messages.md` says only an absent file
   carries no code. For PR 3 (`input-not-found`).
-  *Found 2026-11-05, review of #444.*
-- [ ] **A deep card frontmatter reads as malformed (S).** Valid YAML 5000
-  levels deep prints `... frontmatter is not valid YAML; maximum recursion
-  depth exceeded` (`card-malformed`): a depth limit, not malformed YAML.
   *Found 2026-11-05, review of #444.*
 - [ ] **An empty name raises `ValueError` in two helpers (S).**
   `warn_lone_surrogates(file='')` and `read_card(..., name='')` raise, so a

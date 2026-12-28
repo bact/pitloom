@@ -92,8 +92,6 @@ are not detected, so keep such credentials out of URLs:
   no URL field (a name, a version, a `hashValue`, a `DictionaryEntry` value, a
   key of a JSON statement), only a URL with a credential is found, no access
   token that stands alone.
-- A JSON statement nested too deeply for `json.loads` (a merged fragment can
-  hold one).
 - An `ssh` user name that looks like a value (`ssh://abcdeftokenvalue@host`) is
   only warned of, as a weak value.
 - A file name in a URL field that is scp-shaped (`meet-10:30@ab:c.txt`) is

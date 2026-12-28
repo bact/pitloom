@@ -31,6 +31,7 @@ from pitloom.assemble import (
 )
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.clone_mark import reading_remote_clone
+from pitloom.core.config import parse_pitloom_config
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.project import ProjectMetadata
@@ -313,3 +314,23 @@ def test_a_reader_warning_names_the_file_by_its_path_in_the_repository(
     assert len(warned) == 1 and "FILE=models/cut.keras" in warned[0]
     assert "'models/cut.keras'" in warned[0]
     assert str(tmp_path) not in caplog.text + sbom
+
+
+@pytest.mark.parametrize("update", [True, False])
+def test_a_configured_key_a_model_cannot_use_names_the_url_once(
+    update: bool,
+    fetched: dict[str, object],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """An ``INFO:`` naming the masked URL, never the clone; not for a key
+    that agrees with what a model gets."""
+    folder = tmp_path / "clone"
+    fetched.update(folder=folder, file=_copy(AiModelFormat.SAFETENSORS, folder).name)
+    config = parse_pitloom_config({"tool": {"pitloom": {"update-id-registry": update}}})
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        generate_git_sbom(_URL, pitloom_config=config)
+    said = [line for line in _messages(caplog) if "tool.pitloom.update" in line]
+    assert len(said) == int(update)
+    assert all("git.example.org" in line and "SECRET" not in line for line in said)
+    assert str(folder) not in " ".join(said)

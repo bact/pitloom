@@ -32,9 +32,9 @@ if TYPE_CHECKING:
 __all__ = ["hit_alone", "holds_masks_alone", "read_hit", "url_words"]
 
 #: What a line says in place of a credential that cannot be shown alone; of
-#: one in a statement of an earlier release (``hit_only``), which it names.
+#: one in a statement read as text (``hit_only``), which it names.
 _UNSHOWN: Final = "(not shown)"
-_UNSHOWN_EARLIER: Final = "(not shown, in a statement of an earlier release)"
+_UNSHOWN_TEXT: Final = "(not shown, in a statement read as text)"
 #: What ends a URL standing in JSON, prose or a list.
 _DELIMITER_RE: Final = re.compile(r"""[\s"'`<>\\,;(){}\[\]|]+""")
 _URL_START_RE: Final = re.compile(r"(?:[A-Za-z][A-Za-z0-9+.-]{0,19}:)?//")
@@ -185,4 +185,4 @@ def hit_alone(value: str, weak: bool, reading: Reading) -> str:
         shown = shown_masked(url if hit is None else hit[0])
         if "***" in shown and (weak or (hit is not None and not hit[1].weak)):
             return cut_name(shown)
-    return _UNSHOWN_EARLIER if reading.hit_only else _UNSHOWN
+    return _UNSHOWN_TEXT if reading.hit_only else _UNSHOWN
