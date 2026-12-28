@@ -35,6 +35,13 @@ _SHORT: Final = 2048
 _WORD: Final = 8
 _LONG_WORDS: Final = re.compile(rf"(\w{{{_WORD}}})\w+", re.ASCII)
 _LONG_WORDS_BYTES: Final = re.compile(rb"(\w{%d})\w+" % _WORD)
+#: What a coding line, one of the first two, may name; and the codecs that
+#: read a word as it is written. UTF-7 makes any text of one.
+_LINE_END: Final = re.compile(rb"\r\n?|\n")
+_CODING: Final = re.compile(rb"coding[:=]\s*([-\w.]+)")
+_PLAIN_CODECS: Final = frozenset(
+    (b"utf-8", b"utf8", b"utf_8", b"ascii", b"us-ascii", b"latin-1", b"iso-8859-1")
+)
 
 _T = TypeVar("_T")
 
@@ -57,12 +64,25 @@ def with_room_to_parse(
     return on_stack_for(partial(copy_context().run, call), size)
 
 
+def _keeps_words(source: bytes) -> bool:
+    """Whether every codec the first two lines of *source* may name reads a
+    word as it is written."""
+    named = [
+        name.lower()
+        for line in _LINE_END.split(source, maxsplit=2)[:2]
+        for name in _CODING.findall(line)
+    ]
+    return _PLAIN_CODECS.issuperset(named)
+
+
 def _nesting_size(source: str | bytes) -> int:
     """The size of *source* to allow a stack for: of one too large for any
-    stack, with each long word cut."""
+    stack, with each long word cut where it is read as it is written."""
     if CHECKS_DEPTH or fits_a_stack(len(source)):
         return len(source)
     if isinstance(source, bytes):
+        if not _keeps_words(source):
+            return len(source)
         return len(_LONG_WORDS_BYTES.sub(rb"\1", source))
     return len(_LONG_WORDS.sub(r"\1", source))
 

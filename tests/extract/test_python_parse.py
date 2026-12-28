@@ -172,3 +172,25 @@ def test_a_large_file_is_measured_by_its_words(
     )
     with_room_to_parse_files(str, [path])
     assert asked == [8]
+
+
+@pytest.mark.parametrize(
+    ("head", "cut"),
+    [
+        (b"# -*- coding: UTF-8 -*-\n", True),
+        (b"#!/usr/bin/python\n# coding=latin-1\n", True),
+        (b"\n\n# coding: utf-7\n", True),
+        (b"# coding: utf-7\n", False),
+        (b"\r\n# coding=UTF-7\n", False),
+        (b"#\r# vim: fileencoding=utf-7\r", False),
+        (b"# coding: utf-8 coding: utf-7\n", False),
+    ],
+)
+def test_a_word_is_cut_only_where_it_is_read_as_written(
+    monkeypatch: pytest.MonkeyPatch, head: bytes, cut: bool
+) -> None:
+    """``AC4AYQAu`` is ``.a.`` in UTF-7: one long word may nest."""
+    monkeypatch.setattr(python_parse, "CHECKS_DEPTH", False)
+    monkeypatch.setattr(python_parse, "fits_a_stack", lambda _size: False)
+    source = head + b"a" * 5000
+    assert (python_parse._nesting_size(source) < 100) is cut

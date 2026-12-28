@@ -68,7 +68,7 @@ def test_pairs_are_graded_up_to_the_cap(count: int, grades: int) -> None:
     assert record is not None
     assert len(record.candidates) == count
     assert len(record.grades) == grades
-    assert pairs == grades  # none is compared for a grade past the cap
+    assert pairs == (grades or 1)  # past the cap, up to the first that differs
     assert record.no_conclusion == cm.NO_CONCLUSION_DIFFERS
 
 
@@ -234,3 +234,47 @@ def test_a_fragment_records_it_and_its_merge_keeps_it(
     merged = out.read_text("utf-8")
     assert "grade" not in _conflict_record(merged)
     assert _NOTE in merged
+
+
+_OWN = tuple(f"LicenseRef-{n}" for n in range(4))
+
+
+@pytest.mark.parametrize(
+    ("licences", "compared", "differ"),
+    [
+        (_OWN, 0, False),
+        ((*_OWN, "NONE"), 1, True),
+        ((*_OWN, "MIT"), 4, False),
+        ((*_OWN, "MIT", "ISC"), 1, True),
+    ],
+    ids=["own", "own-none", "own-one", "own-two"],
+)
+def test_past_the_cap_the_reason_is_as_with_grades(
+    monkeypatch: pytest.MonkeyPatch,
+    licences: tuple[str, ...],
+    compared: int,
+    differ: bool,
+) -> None:
+    """Two licences of an author's own are not compared: they have no grade."""
+    given = [stated(one) for one in licences]
+    plain = _license_root_record.conflict_grade
+    with patch.object(_license_root_record, "conflict_grade", side_effect=plain) as one:
+        record = record_of(*given)
+    assert one.call_count == compared
+    monkeypatch.setattr(_license_ungraded, "GRADES_CAP", _SHIPPED)
+    graded = record_of(*given)
+    assert record is not None and graded is not None
+    assert record.no_conclusion == graded.no_conclusion
+    assert (record.no_conclusion == cm.NO_CONCLUSION_DIFFERS) is differ
+
+
+def test_a_file_of_several_texts_hides_no_difference(tmp_path: Path) -> None:
+    listed = [f"License :: OSI Approved :: {one}" for one in (*_IDS, "Zlib")]
+    root = Path(__file__).parents[2]
+    texts = (root / "LICENSE", next(root.glob("tests/**/RapidFuzz-3.14.5-LICENSE")))
+    both = "\n\n".join(one.read_text("utf-8") for one in texts)
+    (tmp_path / "COPYING").write_text(both, "utf-8")
+    sbom = _project(tmp_path, listed, "GPL-3.0-only")
+    record = _conflict_record(sbom)
+    assert "grade" not in record
+    assert record["no_conclusion"] == cm.NO_CONCLUSION_DIFFERS

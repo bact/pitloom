@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import replace
-from itertools import combinations
+from itertools import chain, combinations, product
 from types import MappingProxyType
 from typing import Final, NamedTuple
 
@@ -251,15 +251,35 @@ def conflict_grade(
     return cm.INCOMPATIBLE if spelt and variant else cm.COMPATIBLE
 
 
-def _grades(standing: Iterable[Side]) -> tuple[cm.Grade, ...]:
+def _grades(standing: Collection[Side]) -> tuple[cm.Grade, ...]:
     """The grade of each pair of those *standing* that Pitloom can grade,
-    by their places."""
+    by their places; none when they are too many."""
+    if not are_graded(standing):
+        return ()
     found: list[cm.Grade] = []
     for (i, left), (j, right) in combinations(enumerate(standing), 2):
         grade = conflict_grade(left.statement, right.statement)
         if grade is not None:
             found.append(cm.Grade((i, j), grade))
     return tuple(found)
+
+
+def _is_own(statement: typed.LicenseStatement) -> bool:
+    """Whether *statement* is one licence of its author's own."""
+    said = statement.expression or ""
+    return said.startswith("LicenseRef-") and " " not in said
+
+
+def _has_a_grade(sides: Sequence[Side], grades: Sequence[cm.Grade]) -> bool:
+    """Whether Pitloom can grade a pair of *sides*, whose *grades* are none
+    when they are too many: they are then compared up to the first. Two
+    licences of an author's own have no grade."""
+    if are_graded(sides):
+        return bool(grades)
+    known = [side.statement for side in sides if not _is_own(side.statement)]
+    own = [side.statement for side in sides if _is_own(side.statement)]
+    pairs = chain(combinations(known, 2), product(known, own))
+    return any(conflict_grade(*pair) is not None for pair in pairs)
 
 
 def _why_none(
@@ -362,19 +382,6 @@ def _chosen(
     return chosen, _nameless([kept]) if by_name else []
 
 
-def _graded(
-    found: Statements, sides: list[Side], conclusion: conclude.Conclusion | None
-) -> tuple[tuple[cm.Grade, ...], bool]:
-    """The grades of *sides*, none past the cap, and whether two are known to
-    differ: with no grade to go by, what was compared to conclude says it."""
-    if are_graded(sides):
-        grades = _grades(sides)
-        return grades, bool(grades) and found.disagree
-    return (), (
-        conclusion is not None and conclusion.reason == conclude.STATEMENTS_DIFFER
-    )
-
-
 def licence_record(found: Statements) -> cm.ConflictRecord | None:
     """The conflict record of the licence of the package *found* is of, its
     candidates in the one order; ``None`` when its sources agree, none
@@ -401,9 +408,11 @@ def licence_record(found: Statements) -> cm.ConflictRecord | None:
         _values_of_none(found, sides), sides, [*sides, *gave_way.sides.values()]
     )
     candidates = _in_declared_slot(standing, chosen) + passed
-    grades, differ = _graded(found, sides, conclusion)
+    grades = _grades(sides)
     rules = [(cm.LICENSE_DECLARED_SLOT, cm.RULE_SOURCE_ORDER)] if chosen else []
-    differ = differ or bool(found.conflict and gave_way.sides)
+    differ = bool(found.conflict and gave_way.sides) or (
+        found.disagree and _has_a_grade(sides, grades)
+    )
     if concluded is not None:
         candidates.append(_in_concluded_slot(concluded))
         if concluded.rule is not None:
