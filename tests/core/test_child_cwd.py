@@ -331,3 +331,17 @@ def test_a_parent_after_a_link_is_the_one_of_its_target(
         assert child_environ()["PATH"] == f"{root}/{found}"
     else:
         assert child_environ()["VIRTUAL_ENV"] == path
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows keeps a current directory")
+@pytest.mark.parametrize("variable", ["PATH", "PYTHONPATH"])
+@pytest.mark.parametrize("entry", ["", ".", "./", "a/.."])
+def test_the_current_directory_that_is_gone_is_dropped(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, variable: str, entry: str
+) -> None:
+    gone = tmp_path / "gone"
+    gone.mkdir()
+    monkeypatch.chdir(gone)
+    gone.rmdir()
+    monkeypatch.setenv(variable, os.pathsep.join([entry, str(tmp_path)]))
+    assert child_environ()[variable] == str(tmp_path)

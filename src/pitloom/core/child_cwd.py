@@ -92,7 +92,10 @@ def _is_current(entry: str) -> bool:
         return True
     if os.path.normpath(entry) == os.curdir:
         # Not by its text alone: a ``..`` after a link comes to another one.
-        return os.path.realpath(entry) == os.path.realpath(os.curdir)
+        try:
+            return os.path.realpath(entry) == os.path.realpath(os.curdir)
+        except OSError:  # the current directory is gone
+            return True
     if os.path.isabs(entry) or entry[0] in "/\\":
         return False
     try:

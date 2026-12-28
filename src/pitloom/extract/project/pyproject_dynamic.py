@@ -10,7 +10,8 @@ build backend uses. Tries each backend's own resolution logic first
 (:mod:`pitloom.extract.project.flit` for ``version``/``description``,
 :mod:`pitloom.extract.project.pdm` for ``version`` via ``[tool.pdm.version]``,
 :func:`_extract_setuptools_dynamic_version` for
-``[tool.setuptools.dynamic]``), falling back to a generic
+``[tool.setuptools.dynamic]``), then a file beside ``pyproject.toml`` that
+states it (:mod:`pitloom.extract.project._version_beside`), falling back to a generic
 ``__about__.py``/``__version__.py``-file heuristic
 (:func:`_extract_dynamic_version`) for ``version`` when the backend
 isn't recognised or its own resolution comes up empty.
@@ -28,6 +29,7 @@ from pitloom.extract.project._setup_cfg_directives import (
     directive_source,
     read_listed_file,
 )
+from pitloom.extract.project._version_beside import version_beside
 from pitloom.extract.project.flit import resolve_flit_dynamic_metadata
 from pitloom.extract.project.pdm import resolve_pdm_dynamic_version
 from pitloom.extract.project.setuptools import detect_build_backend
@@ -110,7 +112,9 @@ def prepare_dynamic_version(
             version_source = source
 
     if "version" in dynamic_fields:
-        version, generic_source = _extract_dynamic_version(pyproject_path.parent, data)
+        version, generic_source = _extract_dynamic_version(
+            pyproject_path.parent, data, backend
+        )
         data, project_data, dynamic_fields = _resolve_field(
             data, project_data, dynamic_fields, "version", version
         )
@@ -181,13 +185,19 @@ def _extract_setuptools_dynamic_version(
 def _extract_dynamic_version(
     project_dir: Path,
     pyproject_data: dict[str, Any],
+    backend: str | None = None,
 ) -> tuple[str | None, str | None]:
-    """Resolve a dynamic version from setuptools'/Hatchling's own dynamic-
-    version config, or common file-path conventions.
+    """Resolve a dynamic version from setuptools' own dynamic-version config,
+    a file beside ``pyproject.toml`` that states it to *backend*, Hatchling's
+    config, or common file-path conventions.
 
     Returns ``(version, provenance_source)`` or ``(None, None)`` if not found.
     """
     version, source = _extract_setuptools_dynamic_version(project_dir, pyproject_data)
+    if version:
+        return version, source
+
+    version, source = version_beside(project_dir, pyproject_data, backend)
     if version:
         return version, source
 

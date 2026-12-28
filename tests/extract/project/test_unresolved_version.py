@@ -61,10 +61,12 @@ def _generate(folder: Path, out: Path) -> str | None:
 
 
 def _version_lines(caplog: pytest.LogCaptureFixture) -> list[str]:
+    """Every line about the version, whatever its code: file discovery, which
+    fails in a project with no package, is another matter."""
     return [
-        record.getMessage()
-        for record in caplog.records
-        if getattr(record, "pitloom_code", "").startswith("dynamic-field-")
+        text
+        for text in (record.getMessage() for record in caplog.records)
+        if "ersion" in text and "file discovery" not in text
     ]
 
 
@@ -135,6 +137,51 @@ def _version_lines(caplog: pytest.LogCaptureFixture) -> list[str]:
             id="poetry-plugin",
         ),
         pytest.param(
+            {"pyproject.toml": _POETRY.replace("0.0.0", "1.4.2") + _PLUGIN + '"yes"\n'},
+            "pyproject.toml",
+            "[tool.poetry-dynamic-versioning]",
+            id="poetry-plugin-backend",
+        ),
+        pytest.param(
+            {
+                "pyproject.toml": _SETUPTOOLS + _DYNAMIC,
+                "setup.py": "from setuptools import setup\n"
+                "setup(use_scm_version=True)\n",
+            },
+            "setup.py",
+            "setup(use_scm_version=...)",
+            id="setup-py-scm-beside",
+        ),
+        pytest.param(
+            {
+                "pyproject.toml": _HATCH,
+                "PKG-INFO": "Metadata-Version: 2.4\nName: other\nVersion: 2.5.0\n",
+                "setup.cfg": "[metadata]\nversion = 5.1\n",
+            },
+            "pyproject.toml",
+            "build-backend hatchling.build",
+            id="files-of-another-project-or-backend",
+        ),
+        pytest.param(
+            {
+                "pyproject.toml": _SETUPTOOLS + _DYNAMIC + "[tool.setuptools_scm]\n",
+                "PKG-INFO": "Metadata-Version: 2.4\nName: demo\nVersion: UNKNOWN\n",
+                "setup.cfg": "[metadata]\nversion = 5.1\n",
+            },
+            "pyproject.toml",
+            "[tool.setuptools_scm]",
+            id="placeholder-and-scm",
+        ),
+        pytest.param(
+            {
+                "pyproject.toml": _SETUPTOOLS + _DYNAMIC,
+                "setup.cfg": "[metadata]\nversion = no version\n",
+            },
+            "pyproject.toml",
+            "build-backend setuptools.build_meta",
+            id="setup-cfg-invalid-version",
+        ),
+        pytest.param(
             {
                 "setup.cfg": _CFG + "version = attr: demo.__version__\n",
                 "demo/__init__.py": _COMPUTED,
@@ -203,6 +250,48 @@ def test_a_version_only_a_build_computes_is_said_once(
             {"pyproject.toml": _POETRY + _PLUGIN + "false\n"},
             "0.0.0",
             id="poetry-plugin-off",
+        ),
+        pytest.param(
+            {"pyproject.toml": _POETRY.replace("0.0.0", "1.4.2") + _PLUGIN + "true\n"}
+            | {"PKG-INFO": "Metadata-Version: 2.1\nName: demo\nVersion: 1.4.2\n"},
+            "1.4.2",
+            id="poetry-plugin-unpacked-sdist",
+        ),
+        pytest.param(
+            {
+                "pyproject.toml": _POETRY.replace("0.0.0", "1.4.2").replace(
+                    "poetry_dynamic_versioning.backend", "poetry.core.masonry.api"
+                )
+                + _PLUGIN
+                + "true\n"
+            },
+            "1.4.2",
+            id="poetry-plugin-not-the-backend",
+        ),
+        pytest.param(
+            {
+                "pyproject.toml": _SETUPTOOLS + _DYNAMIC,
+                "setup.cfg": "[metadata]\nversion = 5.1\n",
+                "demo/__about__.py": '__version__ = "9"\n',
+            },
+            "5.1",
+            id="setup-cfg-states-it",
+        ),
+        pytest.param(
+            {
+                "pyproject.toml": _SETUPTOOLS + _DYNAMIC,
+                "setup.py": 'from setuptools import setup\nsetup(version="5.1")\n',
+            },
+            "5.1",
+            id="setup-py-states-it",
+        ),
+        pytest.param(
+            {
+                "pyproject.toml": _HATCH + '[tool.hatch.version]\nsource = "vcs"\n',
+                "PKG-INFO": "Metadata-Version: 2.4\nName: Demo\nVersion: 2.5.0\n",
+            },
+            "2.5.0",
+            id="unpacked-sdist",
         ),
         pytest.param({"setup.cfg": _CFG}, None, id="setup-cfg-no-version"),
         pytest.param({"setup.cfg": _CFG + "version =\n"}, None, id="setup-cfg-blank"),
@@ -287,3 +376,13 @@ def test_a_setup_py_that_turns_no_scm_version_on(
     if text is not None:
         (tmp_path / "setup.py").write_text(text, encoding="utf-8")
     assert setuptools_version_setting(tmp_path, None, cfg_directive=False) is None
+
+
+def test_two_projects_of_one_relative_path_are_each_told_of(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    for name in ("one", "two"):
+        folder = _project(tmp_path / name, {"pyproject.toml": _HATCH})
+        monkeypatch.chdir(folder)
+        _generate(Path("."), tmp_path / "a.json")
+    assert len(_version_lines(caplog)) == 2

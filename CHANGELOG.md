@@ -654,6 +654,8 @@ and this project adheres to
   names ([#000])
 - A dynamic version only a build gives (hatch-vcs, setuptools-scm, ...) is said;
   the stand-in of `poetry-dynamic-versioning` is no longer recorded ([#000])
+- A dynamic version is read from `setup.cfg` or `setup.py` (setuptools) and from
+  an unpacked sdist's `PKG-INFO` ([#000])
 - `loom env` finds an active environment whose path has a `..` after a link, and
   no longer calls one it cannot look at empty ([#000])
 

@@ -271,7 +271,7 @@ def _directive_files(directive: object, key: str, quiet: bool) -> list[str] | No
     return None
 
 
-def _setup_options(project_dir: Path, quiet: bool) -> SetupOptions:
+def read_setup_options(project_dir: Path, quiet: bool) -> SetupOptions:
     """``setup.cfg``'s and ``setup.py``'s options merged as setuptools
     merges them; one that cannot be read is left out with one ``WARNING:``
     relaying why (:func:`~pitloom.messages.metadata.relay_coded_warning`)."""
@@ -300,7 +300,7 @@ def _from_setup_files(
     ``install_requires`` and ``extras_require`` (an ``extra:marker`` key
     with no extra unconditional), each crediting its own source. An
     option no field in *rest* takes is not read."""
-    options = _setup_options(project_dir, quiet)
+    options = read_setup_options(project_dir, quiet)
     taken = {_SETUP_OPTION[field] for field in rest}
     merged, files = read_listed_requirements(
         {key: option for key, option in options.items() if key in taken},

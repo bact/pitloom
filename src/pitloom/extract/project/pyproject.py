@@ -69,7 +69,7 @@ from pitloom.extract.project._pyproject_parse import (
     parse_standard_metadata_with_retry,
 )
 from pitloom.extract.project._setuptools_dynamic import read_setuptools_dynamic
-from pitloom.extract.project._unresolved_version import pyproject_version_setting
+from pitloom.extract.project._unresolved_version import dynamic_version_source
 from pitloom.extract.project.poetry import extract_poetry_metadata
 from pitloom.extract.project.pyproject_dynamic import prepare_dynamic_version
 from pitloom.extract.project.setuptools import detect_build_backend
@@ -245,8 +245,9 @@ def read_pyproject(
     )
     if "version" in dynamic_fields and "version" not in said:
         backend = detect_build_backend(pyproject_path.parent, pyproject_data=data)
-        setting = pyproject_version_setting(data, backend)
-        metadata.unresolved_version = (str(pyproject_path), setting)
+        metadata.unresolved_version = dynamic_version_source(
+            pyproject_path, data, backend
+        )
     if "dependencies" in provenance:
         metadata.record_dependencies_origin(PROJECT_DEPENDENCIES_ORIGIN)
     # Before the merge: a non-empty list wins it whole, as a static one.

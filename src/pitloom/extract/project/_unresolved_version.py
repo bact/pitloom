@@ -22,17 +22,23 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.extract.project.setuptools_py import iter_setup_calls
 
 __all__ = [
-    "poetry_plugin_sets_version",
+    "dynamic_version_source",
+    "has_scm_table",
+    "poetry_plugin_enabled",
+    "poetry_version_is_stand_in",
     "pyproject_version_setting",
     "setuptools_version_setting",
+    "table_at",
 ]
 
 _POETRY_PLUGIN = "poetry-dynamic-versioning"
+_SCM_KEYWORD = "setup(use_scm_version=...)"
+_POETRY_BACKEND = "poetry_dynamic_versioning.backend"
 #: The tables that turn setuptools-scm on.
 _SCM_TABLES = ("setuptools_scm", "setuptools-scm")
 
 
-def _table(data: object, *keys: str) -> dict[str, Any]:
+def table_at(data: object, *keys: str) -> dict[str, Any]:
     """The table at *keys* of *data*, empty when any level is not one."""
     for key in keys:
         data = data.get(key) if isinstance(data, dict) else None
@@ -41,16 +47,35 @@ def _table(data: object, *keys: str) -> dict[str, Any]:
 
 def _scm_table(data: dict[str, object]) -> str | None:
     """The setuptools-scm table *data* has, even empty."""
-    tool = _table(data, "tool")
+    tool = table_at(data, "tool")
     found = next((name for name in _SCM_TABLES if name in tool), None)
     return None if found is None else f"[tool.{found}]"
 
 
-def poetry_plugin_sets_version(data: dict[str, object]) -> bool:
+def has_scm_table(data: dict[str, object]) -> bool:
+    """Whether *data*, a parsed ``pyproject.toml``, turns setuptools-scm on."""
+    return _scm_table(data) is not None
+
+
+def poetry_plugin_enabled(data: dict[str, object]) -> bool:
     """Whether ``poetry-dynamic-versioning`` is enabled in *data*, a parsed
-    ``pyproject.toml``: it writes the version of an SCM tag over the one of
-    ``[tool.poetry]``, a stand-in (``0.0.0``)."""
-    return _table(data, "tool", _POETRY_PLUGIN).get("enable") is True
+    ``pyproject.toml``, by the plugin's own test (any true value)."""
+    return bool(table_at(data, "tool", _POETRY_PLUGIN).get("enable"))
+
+
+def poetry_version_is_stand_in(
+    data: dict[str, object], version: str, project_dir: Path
+) -> bool:
+    """Whether the enabled ``poetry-dynamic-versioning`` of *data* writes the
+    version of an SCM tag over *version*, the one ``[tool.poetry]`` states.
+
+    The plugin's own build backend does so in every build. Another backend
+    builds *version* as stated, so there only a ``0.0.0`` is one. In an
+    unpacked sdist (a ``PKG-INFO`` beside it) it is the version built."""
+    if not poetry_plugin_enabled(data) or (project_dir / "PKG-INFO").is_file():
+        return False
+    backend = table_at(data, "build-system").get("build-backend")
+    return backend == _POETRY_BACKEND or not version.strip("0.")
 
 
 def pyproject_version_setting(data: dict[str, object], backend: str | None) -> str:
@@ -59,19 +84,19 @@ def pyproject_version_setting(data: dict[str, object], backend: str | None) -> s
     (:func:`~pitloom.extract.project.setuptools.detect_build_backend`), that
     gives the version; the build backend itself where none is stated."""
     if backend == "hatchling":
-        source = _table(data, "tool", "hatch", "version").get("source")
+        source = table_at(data, "tool", "hatch", "version").get("source")
         if isinstance(source, str) and source:
             return f"[tool.hatch.version] source {source}"
-        if _table(data, "tool", "hatch", "version"):
+        if table_at(data, "tool", "hatch", "version"):
             return "[tool.hatch.version]"
     if backend == "setuptools":
-        if "version" in _table(data, "tool", "setuptools", "dynamic"):
+        if "version" in table_at(data, "tool", "setuptools", "dynamic"):
             return "tool.setuptools.dynamic.version"
         if (scm := _scm_table(data)) is not None:
             return scm
-    if poetry_plugin_sets_version(data):
+    if poetry_plugin_enabled(data):
         return f"[tool.{_POETRY_PLUGIN}]"
-    name = _table(data, "build-system").get("build-backend")
+    name = table_at(data, "build-system").get("build-backend")
     return f"build-backend {name if isinstance(name, str) and name else backend}"
 
 
@@ -91,6 +116,22 @@ def _uses_scm_keyword(setup_py: Path) -> bool:
     )
 
 
+def dynamic_version_source(
+    pyproject_path: Path, data: dict[str, object], backend: str | None
+) -> tuple[str, str]:
+    """The file and the setting that give the dynamic ``version`` of *data*,
+    the parsed *pyproject_path*, as :func:`pyproject_version_setting`, or
+    ``setup.py`` when setuptools takes it from an SCM there."""
+    if (
+        backend == "setuptools"
+        and "version" not in table_at(data, "tool", "setuptools", "dynamic")
+        and _scm_table(data) is None
+        and _uses_scm_keyword(setup_py := pyproject_path.parent / "setup.py")
+    ):
+        return str(setup_py), _SCM_KEYWORD
+    return str(pyproject_path), pyproject_version_setting(data, backend)
+
+
 def setuptools_version_setting(
     project_dir: Path, data: dict[str, object] | None, *, cfg_directive: bool
 ) -> tuple[str, str] | None:
@@ -107,5 +148,5 @@ def setuptools_version_setting(
         return str(project_dir / "pyproject.toml"), scm
     setup_py = project_dir / "setup.py"
     if _uses_scm_keyword(setup_py):
-        return str(setup_py), "setup(use_scm_version=...)"
+        return str(setup_py), _SCM_KEYWORD
     return None

@@ -31,6 +31,7 @@ from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.core.value_strength import is_real
 from pitloom.export.spdx3_json import Spdx3JsonExporter, agent_key, sha256_hash
 from pitloom.extract.copyright_notices import COPYRIGHT_NOASSERTION
+from pitloom.logging_config import once_path
 from pitloom.messages import emit
 from pitloom.messages.config import Parameter
 from pitloom.messages.dynamic_fields import DYNAMIC_FIELD_NEEDS_BUILD, VERSION_LINE
@@ -117,7 +118,7 @@ def _say_version_placeholder(file: str) -> None:
         log,
         PROJECT_VERSION_MISSING,
         logging.INFO,
-        once=f"version-placeholder:{file}",
+        once=f"version-placeholder:{once_path(file)}",
         file=file,
     )
 
@@ -131,7 +132,7 @@ def _say_unresolved_version(file: str, setting: str) -> None:
         DYNAMIC_FIELD_NEEDS_BUILD,
         logging.WARNING,
         line=VERSION_LINE,
-        once=f"unresolved-version:{file}",
+        once=f"unresolved-version:{once_path(file)}",
         file=file,
         field=setting,
     )

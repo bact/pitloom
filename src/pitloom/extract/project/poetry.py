@@ -119,7 +119,8 @@ from pitloom.extract.project._pyproject_fields import (
 )
 from pitloom.extract.project._pyproject_license import project_classifiers
 from pitloom.extract.project._unresolved_version import (
-    poetry_plugin_sets_version,
+    poetry_plugin_enabled,
+    poetry_version_is_stand_in,
     pyproject_version_setting,
 )
 from pitloom.messages import CodedValueError
@@ -219,7 +220,7 @@ def extract_poetry_metadata(
             PROJECT_NAME_MISSING, line=POETRY_NAME_LINE, file=pyproject_path
         )
 
-    version = _poetry_version(poetry, data)
+    version = _poetry_version(poetry, data, pyproject_path.parent)
     description = (poetry.get("description") or "").strip() or None
 
     readme = _parse_poetry_readme(poetry.get("readme"))
@@ -281,19 +282,22 @@ def extract_poetry_metadata(
 # ---------------------------------------------------------------------------
 
 
-def _poetry_version(poetry: dict[str, Any], data: dict[str, Any]) -> str | None:
+def _poetry_version(
+    poetry: dict[str, Any], data: dict[str, Any], project_dir: Path
+) -> str | None:
     """The version *poetry*, ``[tool.poetry]`` of *data*, states: none for a
     placeholder, or a stand-in that a plugin replaces."""
-    if poetry_plugin_sets_version(data):
+    version = stated_version((poetry.get("version") or "").strip() or None)
+    if version and poetry_version_is_stand_in(data, version, project_dir):
         return None
-    return stated_version((poetry.get("version") or "").strip() or None)
+    return version
 
 
 def _record_no_version(
     metadata: ProjectMetadata, poetry: dict[str, Any], data: dict[str, Any], file: str
 ) -> None:
     """Record in *metadata* why *file* states no version, for its one line."""
-    if poetry_plugin_sets_version(data):
+    if poetry_plugin_enabled(data):
         setting = pyproject_version_setting(data, None)
         metadata.unresolved_version = (file, setting)
     elif (poetry.get("version") or "").strip():
