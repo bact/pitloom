@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-22
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -202,7 +202,13 @@ package certainly applies here and differs from the lock, that pin stands, and
 this requirement joins its package. A range of the package still takes the
 lock's version, a package of its own. With no locked version the pin is kept
 as declared, and so is one whose marker cannot be decided (it names an extra);
-an extra's pin takes no other requirement with it. The SBOM of such a project can therefore differ between two Python
+an extra's pin takes no other requirement with it.
+
+A range whose marker is false here (`six<2; python_version < "3"`) is not
+compared with the lock's version, nor with the installed one: no line, no
+conflict.
+
+The SBOM of such a project can therefore differ between two Python
 versions or platforms.
 
 ### How real values are compared
@@ -216,7 +222,7 @@ versions or platforms.
 | `author`, `author_email` | not the same set of names and addresses (letter case counts), unless the two files' options together name what `setup.cfg` names alone |
 | project URL | not the same text once stripped, under one label |
 | exact dependency pin | the locked version is not allowed by the pin |
-| dependency range | the locked version does not satisfy it |
+| dependency range | the locked version does not satisfy it; with no lock, the installed one |
 | lock file entries | not the same PEP 440 release |
 | dataset download URL | not the same text ignoring letter case; two spellings of one Hub dataset page agree |
 | dataset licence | not the same licence once both are read (`mit` and `MIT` agree) |
