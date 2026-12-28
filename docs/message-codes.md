@@ -75,9 +75,10 @@ the table of prefixes.
   `config-malformed`, `config-moved`, `config-unknown-key`, `config-unsafe`,
   `config-unsafe/build-code`, `datetime-unpinned`, `source-date-epoch-invalid`
 - [Project metadata](message-codes-metadata.md): `installed-metadata-ambiguous`,
-  `installed-metadata-unusable`, `installed-metadata-unusable/package`,
-  `metadata-conflict`, `metadata-invalid`, `metadata-invalid/kept`,
-  `metadata-malformed`, `project-name-missing`, `project-version-missing`
+  `installed-metadata-ambiguous/package`, `installed-metadata-unusable`,
+  `installed-metadata-unusable/package`, `metadata-conflict`,
+  `metadata-invalid`, `metadata-invalid/kept`, `metadata-malformed`,
+  `project-name-missing`, `project-version-missing`
 - [Dynamic project fields](message-codes-dynamic-fields.md):
   `dynamic-field-needs-build`, `dynamic-field-unusable`
 - [Metadata with no effect](message-codes-metadata-no-effect.md):

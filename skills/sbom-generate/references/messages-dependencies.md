@@ -20,16 +20,16 @@ values pages.
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`dependency-name-ambiguous`](#dependency-name-ambiguous) | INFO | A dependency is a direct reference (name @ URL): its name may not be the PyPI project of that name, so PyPI's record of the name may not describe it. | 0.25.0 |
-| [`dependency-pin-conflict`](#dependency-pin-conflict) | WARNING | A project's lock file and its declared dependency disagree: the lock pins a version other than an exact declared pin (==), or one the declared constraint does not allow. A pin to the placeholder UNKNOWN (===UNKNOWN) is no version and gives way to the lock; the third line names the clauses left. An exact pin whose environment marker is false where Pitloom runs also gives way to the lock (dependency-pin-conflict/marker). A lock file not regenerated after the declaration changed is the usual cause. | 0.25.0 |
+| [`dependency-pin-conflict`](#dependency-pin-conflict) | WARNING | A project's lock file and its declared dependency disagree: the lock pins a version other than an exact declared pin (==), or one the declared constraint does not allow. A pin to the placeholder UNKNOWN (===UNKNOWN) is no version and gives way to the lock; the third line names the clauses left. An exact pin whose environment marker is false where Pitloom runs also gives way to the lock (dependency-pin-conflict/marker), and a range whose marker is false there is not compared. A lock file not regenerated after the declaration changed is the usual cause. Or, with no pin and no lock (the last line), the copy of the package installed where Pitloom runs is of a version the declared constraint does not allow. | 0.25.0 |
 | [`dependency-pin-conflict/marker`](#dependency-pin-conflictmarker) | INFO | A dependency is pinned to an exact version for another environment (six==1.10; python_version < "3"): its marker is false in the Python interpreter Pitloom runs in, and the project's lock file pins another version. The pin does not apply here, so it does not conflict with the lock. | 0.26.0 |
 | [`dependency-pin-conflict/placeholder`](#dependency-pin-conflictplaceholder) | INFO | A dependency is pinned to the placeholder UNKNOWN (===UNKNOWN, any letter case), which names no release: in a declared requirement that has another clause, a lock's real version or a sibling string pinning a real version beside it (the first three lines), or in requirements.txt or Pipfile.lock (the last). A placeholder never conflicts with a real value. | 0.26.0 |
 | [`environment-ambiguous`](#environment-ambiguous) | INFO | A virtual or conda environment is active (VIRTUAL_ENV, else CONDA_PREFIX) and Pitloom runs in another one, so 'loom env' could describe either. pipdeptree, which lists the packages, takes the active one. | 0.26.0 |
-| [`environment-unreadable`](#environment-unreadable) | ERROR | 'loom env' (the library: generate_env_sbom) could not read the installed environment: pipdeptree, which lists it, exited with an error (the line shows its last line of output: most often 'No module named pipdeptree' when it is not installed in the interpreter Pitloom runs under), could not be started, or printed what is not its flat --json list (a pipdeptree too old or too new, or a wrapper printing other text). | 0.25.0 |
-| [`environment-unreadable/no-python`](#environment-unreadableno-python) | WARNING | VIRTUAL_ENV or CONDA_PREFIX names the active environment of 'loom env', and that directory is gone, or holds no Python: an environment deleted or damaged while active, or a conda one made without Python. | 0.26.0 |
+| [`environment-unreadable`](#environment-unreadable) | ERROR | 'loom env' (the library: generate_env_sbom) could not read the installed environment: pipdeptree, which lists it, exited with an error (the line shows its last line of output: most often 'No module named pipdeptree' when it is not installed in the interpreter Pitloom runs under), could not be started, or printed what is not its flat --json list (a pipdeptree too old or too new, or a wrapper printing other text). Or the directory VIRTUAL_ENV, else CONDA_PREFIX, names is not there: an environment deleted while active. | 0.25.0 |
+| [`environment-unreadable/no-python`](#environment-unreadableno-python) | WARNING | VIRTUAL_ENV or CONDA_PREFIX names the active environment of 'loom env', and that directory holds no Python: a damaged environment, or a conda one made without Python. One that is not there is environment-unreadable. | 0.26.0 |
 | [`environment-unreadable/package`](#environment-unreadablepackage) | WARNING | pipdeptree lists a package of the environment 'loom env' describes with a blank name, or with U+FFFD, the replacement character, in its name or version, which none can hold. It writes a NUL or another control character so. Said when no other line names the cause. | 0.26.0 |
 | [`environment-unreadable/search-path`](#environment-unreadablesearch-path) | WARNING | pipdeptree listed the packages of the active environment, but its Python, asked for sys.path, failed or answered with something else. | 0.26.0 |
 | [`extra-gate-ambiguous`](#extra-gate-ambiguous) | WARNING | A requirement declared in one extra carries an extra marker of its own, so it is installed only with several extras together. An SBOM relationship states one optional scope, not a set of extras that must all be asked for. | 0.25.0 |
-| [`extra-gate-unusable`](#extra-gate-unusable) | WARNING | A dependency's marker tests an extra in a way Pitloom cannot isolate from its other clauses (it reads the marker's text, never evaluates it), so Pitloom cannot tell which extra installs it. | 0.25.0 |
+| [`extra-gate-unusable`](#extra-gate-unusable) | WARNING | A dependency's marker tests an extra in a way Pitloom cannot isolate from its other clauses (it reads the marker's text, never evaluates it): a test other than extra == "name", or one joined to a clause of another kind with 'or'. So Pitloom cannot tell which extra installs it, or, for an entry of an extra (the last line), which other condition it has. | 0.25.0 |
 | [`requirement-invalid`](#requirement-invalid) | WARNING | A declared dependency, or an entry of an extra, is not a valid declaration: not PEP 508, an extra's marker that does not parse, a Poetry table poetry-core cannot convert, a Poetry optional dependency in no extra or an extra naming one not declared, a self-reference to an extra the project does not declare, or a self-reference closing a cycle of extras. | 0.25.0 |
 | [`requirement-unusable`](#requirement-unusable) | WARNING | A Poetry dependency comes from a local path or file: valid, but it names this machine's files, so it has no portable requirement to record. | 0.25.0 |
 
@@ -59,24 +59,31 @@ values pages.
   constraint does not allow. A pin to the placeholder UNKNOWN (===UNKNOWN) is no
   version and gives way to the lock; the third line names the clauses left. An
   exact pin whose environment marker is false where Pitloom runs also gives way
-  to the lock (dependency-pin-conflict/marker). A lock file not regenerated
-  after the declaration changed is the usual cause.
+  to the lock (dependency-pin-conflict/marker), and a range whose marker is
+  false there is not compared. A lock file not regenerated after the declaration
+  changed is the usual cause. Or, with no pin and no lock (the last line), the
+  copy of the package installed where Pitloom runs is of a version the declared
+  constraint does not allow.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Recorded the version the line keeps: an exact declared pin
-  over the lock, else the locked version. The SBOM is written.
+  over the lock, else the locked version, else the installed one. The SBOM is
+  written.
 - **Tell the user**: which dependency disagrees, what was kept and what dropped,
   as the line says. They regenerate the lock file (or fix the declaration) and
-  generate again. Do not run the lock tool or edit the project for them; ask
-  first, and with nobody to ask, report it only.
+  generate again; for an installed version, they run Pitloom in the project's
+  own environment, or add a lock file. Do not run the lock tool, install a
+  package or edit the project for them; ask first, and with nobody to ask,
+  report it only.
 - **Lines**:
 
   ```text
   WARNING: PACKAGE=<package>: lock and declared exact pin disagree; kept the declared <kept>, dropped the locked <dropped> [dependency-pin-conflict]
   WARNING: PACKAGE=<package>: locked version does not satisfy the declared constraint; kept the locked <kept>, dropped the declared <dropped> [dependency-pin-conflict]
   WARNING: PACKAGE=<package>: locked version does not satisfy the declared constraint after its placeholder pin gave way; kept the locked <kept>, dropped the declared <dropped> [dependency-pin-conflict]
+  WARNING: PACKAGE=<package>: installed version does not satisfy the declared constraint; kept the installed <kept>, dropped the declared <dropped> [dependency-pin-conflict]
   ```
 
-- **Since**: 0.25.0; line 3: 0.26.0
+- **Since**: 0.25.0; lines 3-4: 0.26.0
 
 ### `dependency-pin-conflict/marker`
 
@@ -88,11 +95,12 @@ values pages.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Recorded the locked version. No conflict is recorded, and any
   other clause of that requirement (<2 of six==1.10,<2) is not compared with the
-  lock. A pin whose marker cannot be decided (it names an extra, or orders a
-  text such as platform_release), and one of a package the lock does not pin,
-  stands as declared, with no line. Not said when another exact pin of the
-  package applies here and stands over the lock: that pin's version is recorded,
-  and its own line says so. Said once per package. The SBOM is written.
+  lock, nor is a range whose marker is false. A pin whose marker cannot be
+  decided (it names an extra, or orders a text such as platform_release), and
+  one of a package the lock does not pin, stands as declared, with no line. Not
+  said when another exact pin of the package applies here and stands over the
+  lock: that pin's version is recorded, and its own line says so. Said once per
+  package. The SBOM is written.
 - **Nothing to do**: Nothing to do: the SBOM records the version locked for this
   environment. Run on another Python version or platform, Pitloom can record the
   declared pin instead.
@@ -160,14 +168,17 @@ values pages.
   line shows its last line of output: most often 'No module named pipdeptree'
   when it is not installed in the interpreter Pitloom runs under), could not be
   started, or printed what is not its flat --json list (a pipdeptree too old or
-  too new, or a wrapper printing other text).
+  too new, or a wrapper printing other text). Or the directory VIRTUAL_ENV, else
+  CONDA_PREFIX, names is not there: an environment deleted while active.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Wrote no SBOM: the command exits 1; the library raises
-  RuntimeError carrying the code.
+  RuntimeError carrying the code. No other environment is described in place of
+  one that is not there.
 - **Tell the user**: what pipdeptree reported. Most often it is not installed
   where Pitloom runs: they install it there (pip install pipdeptree) and run
-  again. Do not install it for them; ask first, and with nobody to ask, report
-  it only.
+  again. Where the environment is not there, they activate the right one, or
+  none (deactivate), and run again. Do not install or make anything for them;
+  ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
@@ -176,16 +187,18 @@ values pages.
   ERROR: pipdeptree output is not JSON; <failure> [environment-unreadable]
   ERROR: pipdeptree output not parsed; <failure> [environment-unreadable]
   ERROR: pipdeptree output is not its --json list: <why> [environment-unreadable]
+  ERROR: DIR=<dir>: VIRTUAL_ENV names it as the active environment, but there is no such directory; no environment described [environment-unreadable]
+  ERROR: DIR=<dir>: CONDA_PREFIX names it as the active environment, but there is no such directory; no environment described [environment-unreadable]
   ```
 
-- **Since**: 0.25.0; line 4: 0.26.0
+- **Since**: 0.25.0; lines 4, 6-7: 0.26.0
 
 ### `environment-unreadable/no-python`
 
 - **Level**: WARNING.
 - **Means**: VIRTUAL_ENV or CONDA_PREFIX names the active environment of 'loom
-  env', and that directory is gone, or holds no Python: an environment deleted
-  or damaged while active, or a conda one made without Python.
+  env', and that directory holds no Python: a damaged environment, or a conda
+  one made without Python. One that is not there is environment-unreadable.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Passed it over: described the one the other variable names,
   else the one Pitloom runs in. An INFO line names the Python of the one
@@ -251,7 +264,9 @@ values pages.
   asked for.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Recorded the dependency as optional, its comment naming every
-  extra it needs. The SBOM is written.
+  extra it needs. An entry listed alike under several extras, as under each that
+  includes the one it is declared in, has one line that names them all, though
+  one of those is enough with the entry's own. The SBOM is written.
 - **Nothing to do**: Nothing to do: the SBOM names the dependency as optional,
   with the extras it needs in its comment.
 - **Lines**:
@@ -265,21 +280,29 @@ values pages.
 - **Level**: WARNING.
 - **Means**: A dependency's marker tests an extra in a way Pitloom cannot
   isolate from its other clauses (it reads the marker's text, never evaluates
-  it), so Pitloom cannot tell which extra installs it.
+  it): a test other than extra == "name", or one joined to a clause of another
+  kind with 'or'. So Pitloom cannot tell which extra installs it, or, for an
+  entry of an extra (the last line), which other condition it has.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Recorded the dependency (for a self-reference, the
-  requirements of the extras it requests) as required, not optional. The SBOM is
-  written.
+  requirements of the extras it requests) as required, not optional. An entry of
+  an extra keeps the gate of that extra: it is optional for the extras the last
+  line names, its other extra condition ignored. An entry listed alike under
+  several extras has one line that names them all. The SBOM is written.
 - **Tell the user**: which dependency is recorded as required though its marker
-  names an extra, as the line says. A marker whose extra test is joined to its
-  other clauses with 'and' is read as optional. Do not edit the project for
-  them; ask first, and with nobody to ask, report it only.
+  names an extra, or as optional with a condition left out, as the line says. A
+  test written extra == "name", alone or joined to the other clauses with 'and',
+  is read in full. Do not edit the project for them; ask first, and with nobody
+  to ask, report it only.
 - **Lines**:
 
   ```text
   WARNING: PACKAGE=<package>: the extra marker of <dependency> cannot be isolated; recorded as required [extra-gate-unusable]
   WARNING: PACKAGE=<package>: the extra marker of self-reference <dependency> cannot be isolated; the extras it requests recorded as required [extra-gate-unusable]
+  WARNING: PACKAGE=<package>: the extra marker of <dependency> cannot be isolated in full; read as optional for extras <extra> [extra-gate-unusable]
   ```
+
+- **Since**: 0.25.0; line 3: 0.26.0
 
 ### `requirement-invalid`
 
@@ -292,20 +315,23 @@ values pages.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Said by every run that reads a project's declared
   dependencies (loom project, loom generate, loom enrich --project-dir, the
-  build hook, the library). Left the entry out of the SBOM's dependencies (a
-  cycle: dropped where it closes, the rest of the extras kept): the 'skipped'
-  lines, of a project's own files. One that is not PEP 508 in a wheel's or
-  sdist's METADATA, or given by a library caller, is 'recorded as required' by
-  the name it starts with, or, when it names no package, as written with no
-  package URL, or left out when it looks like an address (a bare URL): nothing
-  of its text is written. One whose version or marker holds a URL with a
+  build hook, the library), and by loom wheel and loom embed-wheel of the
+  requirements in a wheel's METADATA. Left the entry out of the SBOM's
+  dependencies (a cycle: dropped where it closes, the rest of the extras kept):
+  the 'skipped' lines, of a project's own files. One that is not PEP 508 in a
+  wheel's or sdist's METADATA, or given by a library caller, is 'recorded as
+  required' by the name it starts with, or, when it names no package, as written
+  with no package URL, or left out when it looks like an address (a bare URL):
+  nothing of its text is written. One whose version or marker holds a URL with a
   credential is recorded by its name alone, optional when its marker names an
   extra, else required. One a lock file pins is recorded at the locked version,
   unchecked against it. The SBOM is written.
 - **Tell the user**: which declaration is invalid and why, as the line says, and
-  that it is not in the SBOM as declared. They fix the declaration in
-  pyproject.toml, setup.cfg or setup.py (a build would refuse most of these
-  too). Do not edit the project for them; ask first, and with nobody to ask,
+  that it is not in the SBOM as declared. In their own project they fix the
+  declaration in pyproject.toml, setup.cfg or setup.py (a build would refuse
+  most of these too), and build a wheel or sdist again. In another project's
+  wheel or sdist there is nothing for them to edit: they can report it to that
+  project. Do not edit the project for them; ask first, and with nobody to ask,
   report it only.
 - **Lines**:
 

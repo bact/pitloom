@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 from typing import NamedTuple
 
@@ -37,13 +37,17 @@ from pitloom.assemble.spdx3._dep_version_conflict import (
     VersionConflict,
     resolve_dependency_with_conflict,
 )
-from pitloom.assemble.spdx3._deps_pin_checks import is_placeholder_pin
+from pitloom.assemble.spdx3._deps_pin_checks import (
+    is_placeholder_pin,
+    satisfies_constraint,
+)
 from pitloom.assemble.spdx3.deps_installed import (
     VERSION_FROM_ENVIRONMENT,
     VERSION_FROM_LOCK,
     VERSION_FROM_PIN,
     VersionFrom,
     caller_list_entry,
+    say_misnamed,
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
@@ -55,7 +59,13 @@ from pitloom.core.pep508 import is_direct_reference
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.lock.common import is_same_version
 from pitloom.id_registry import package_key
-from pitloom.messages.dependencies import say_declared_placeholder, say_pin_not_here
+from pitloom.messages import emit
+from pitloom.messages.dependencies import (
+    DEPENDENCY_PIN_CONFLICT,
+    INSTALLED_KEPT_LINE,
+    say_declared_placeholder,
+    say_pin_not_here,
+)
 
 log = logging.getLogger(__name__)
 
@@ -80,8 +90,8 @@ _VERSION_FROM_ORDER: tuple[VersionFrom, ...] = (
 @dataclass(frozen=True)
 class Declared:
     """One declared dependency string, resolved: its name, its version,
-    where the version came from and its conflict with the lock's version
-    (``build_dependency_version_conflict``,
+    where the version came from and its conflict with the lock's or the
+    installed version (``resolve_dependency_with_conflict``,
     :mod:`pitloom.assemble.spdx3._dep_version_conflict`)."""
 
     dep: str
@@ -183,6 +193,45 @@ def _pins_here(resolved: Sequence[Declared]) -> dict[str, Declared]:
     return _real_pins([d for d in resolved if _applies_here(d)])
 
 
+def _against_installed(resolved: Sequence[Declared]) -> tuple[Declared, ...]:
+    """*resolved*, the ``WARNING:`` said of each range the installed version
+    stands over: once per package, version and range. A range that a sibling
+    exact pin that applies here meets has no line and no conflict: that pin is
+    what the project asks for, whatever is installed."""
+    pins = [
+        (canonicalize_name(one.name), one.version)
+        for one in resolved
+        if one.version_from == VERSION_FROM_PIN and _applies_here(one)
+    ]
+    said: set[tuple[str, str]] = set()
+    settled = []
+    for one in resolved:
+        conflict, name = one.conflict, canonicalize_name(one.name)
+        if conflict is None or not conflict.is_installed or not conflict.constraint:
+            settled.append(one)
+            continue
+        wanted = _declared_pin(one.dep, None)
+        if any(
+            name == pinned and satisfies_constraint(wanted.req, version)
+            for pinned, version in pins
+        ):
+            settled.append(replace(one, conflict=None))
+            continue
+        settled.append(one)
+        if (name, conflict.constraint) not in said:
+            said.add((name, conflict.constraint))
+            emit(
+                log,
+                DEPENDENCY_PIN_CONFLICT,
+                logging.WARNING,
+                line=INSTALLED_KEPT_LINE,
+                package=one.name,
+                kept=conflict.other,
+                dropped=wanted.compared(one.dep),
+            )
+    return tuple(settled)
+
+
 def _version_in_group(
     declared: Declared,
     real_pins: dict[str, Declared],
@@ -244,8 +293,10 @@ def group_dependencies(
     real version, said once (``dependency-pin-conflict/placeholder``). One
     whose exact pin is for another environment joins the package of the pin
     that applies here, when that pin stands over the lock
-    (:func:`_version_in_group`). *claims_of*: the claims of a string, none
-    when its list's entry has them."""
+    (:func:`_version_in_group`). An installed folder that is of another
+    package than its name says has one ``WARNING:``
+    (:func:`~pitloom.assemble.spdx3.deps_installed.say_misnamed`).
+    *claims_of*: the claims of a string, none when its list's entry has them."""
     dependencies = named_dependencies(dependencies)
     scopes = DependencyScopes(dependencies, project_name)
     said: set[str] = set()  # a pin that gives way is said once per package
@@ -257,6 +308,9 @@ def group_dependencies(
         for dep in dependencies
         if not scopes.is_self_reference(dep)
     )
+    resolved = _against_installed(resolved)
+    for name in dict.fromkeys(canonicalize_name(one.name) for one in resolved):
+        say_misnamed(name)
     grouped: dict[tuple[str, str], list[Declared]] = {}
     real_pins, pins_here = _real_pins(resolved), _pins_here(resolved)
     for declared in resolved:

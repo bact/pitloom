@@ -41,6 +41,12 @@ _PASSED_OVER = (
 )
 
 
+_GONE = (
+    "ERROR: loom env: DIR={}: {} names it as the active environment, but there is "
+    "no such directory; no environment described [environment-unreadable]"
+)
+
+
 def _environment(folder: Path) -> str:
     python = folder / env.INTERPRETERS[0]
     python.parent.mkdir(parents=True)
@@ -213,17 +219,14 @@ def test_the_library_says_it_through_logging(
 
 
 @pytest.mark.parametrize("variable", ["VIRTUAL_ENV", "CONDA_PREFIX"])
-@pytest.mark.parametrize("exists", [True, False], ids=["no-python", "gone"])
 def test_an_environment_without_a_python_is_named(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     variable: str,
-    exists: bool,
 ) -> None:
     folder = tmp_path / "broken"
-    if exists:
-        folder.mkdir()
+    folder.mkdir()
     own = _environment(tmp_path / "own")
     monkeypatch.setattr(sys, "executable", own)
     monkeypatch.setenv(variable, str(folder))
@@ -235,6 +238,41 @@ def test_an_environment_without_a_python_is_named(
     )
 
 
+@pytest.mark.parametrize("before", [False, True], ids=["alone", "after-another"])
+@pytest.mark.parametrize("kind", ["gone", "file"])
+@pytest.mark.parametrize("variable", ["VIRTUAL_ENV", "CONDA_PREFIX"])
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_no_other_is_described_for_one_that_is_gone(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    other: str,
+    variable: str,
+    kind: str,
+    before: bool,
+) -> None:
+    """Neither Pitloom's own nor the one ``CONDA_PREFIX`` names, and nothing is
+    asked of ``pipdeptree``."""
+    folder = tmp_path / "broken"
+    if kind == "file":
+        folder.write_bytes(b"")
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    if variable == "VIRTUAL_ENV":
+        monkeypatch.setenv("CONDA_PREFIX", str(Path(other).parent.parent))
+    elif before:
+        monkeypatch.setenv("VIRTUAL_ENV", str(empty))
+    monkeypatch.setenv(variable, str(folder))
+    asked = _answers(monkeypatch, None, b"[]")
+    status, out, lines = _run(monkeypatch, capsys)
+    assert (status, out, asked) == (1, "", [])
+    assert lines[-1] == _GONE.format(folder, variable)
+    passed_over = variable == "CONDA_PREFIX" and before
+    assert lines[:-1] == (
+        [_PASSED_OVER.format(empty, "VIRTUAL_ENV")] if passed_over else []
+    )
+
+
 def test_the_next_one_is_described(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -243,6 +281,7 @@ def test_the_next_one_is_described(
 ) -> None:
     """Also when ``pipdeptree`` names it; one not looked at is not named."""
     broken = str(tmp_path / "broken")
+    os.mkdir(broken)
     monkeypatch.setenv("VIRTUAL_ENV", broken)
     monkeypatch.setenv("CONDA_PREFIX", str(Path(other).parent.parent))
     _answers(monkeypatch, other, b"[]")

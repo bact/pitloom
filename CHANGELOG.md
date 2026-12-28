@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -660,6 +660,15 @@ and this project adheres to
   its dependencies and files too ([#971])
 - `loom env` finds an active environment whose path has a `..` after a link, and
   no longer calls one it cannot look at empty ([#971])
+- `loom env` stops with `[environment-unreadable]` when the active environment's
+  folder is gone, and names each second installed copy of a package ([#000])
+- An installed version outside a dependency's declared range is said,
+  `[dependency-pin-conflict]`, with a conflict record ([#000])
+- A range whose marker is false here is not compared with the lock ([#000])
+- An installed `.dist-info` that names another package than its folder gives a
+  dependency nothing, with a `WARNING:` ([#000])
+- An entry of an extra stays optional when its own extra marker cannot be read;
+  one line names all the extras that list such an entry ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -815,6 +824,7 @@ and this project adheres to
 [#969]: https://github.com/bact/pitloom/pull/969
 [#970]: https://github.com/bact/pitloom/pull/970
 [#971]: https://github.com/bact/pitloom/pull/971
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

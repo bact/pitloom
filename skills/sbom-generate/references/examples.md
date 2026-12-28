@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-05
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -184,7 +184,10 @@ describe another, activate that one alone and run again` (no code). After the
 second, under `uvx`/`pipx`, the SBOM lists Pitloom's own packages: say so, and run
 again with the user's environment active, and no other. A `WARNING:` ending
 `[environment-unreadable/no-python]` names an active environment that holds no
-Python: another one was described; tell the user which.
+Python: another one was described; tell the user which. An `ERROR:` ending
+`[environment-unreadable]` that says there is no such directory means that the
+active environment was deleted: nothing was written; ask the user to activate the
+right one, or none.
 
 ## Explicit target subcommands (CI/CD, sandboxed runners)
 

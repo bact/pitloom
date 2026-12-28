@@ -45,6 +45,7 @@ from pitloom.messages.dependencies import (
     NO_OUTPUT,
     NO_PACKAGE_KEY,
     NOT_A_LIST,
+    environment_gone,
     pipdeptree_exited,
     pipdeptree_not_json,
     pipdeptree_not_run,
@@ -308,6 +309,9 @@ def _active_python() -> str | None:
     over, which holds none.
 
     Raises:
+        pitloom.messages.CodedRuntimeError: The directory a variable names is
+            not there (``environment-unreadable``): no other is described in
+            its place.
         pitloom.messages.CodedValueError: The folder is relative, and the
             current directory is gone (``file-unreadable``).
     """
@@ -317,6 +321,8 @@ def _active_python() -> str | None:
             continue
         if not os.path.isabs(folder):
             current_dir()  # gone: what the folder holds is not known
+        if not os.path.isdir(folder):
+            raise environment_gone(variable, folder)
         for inner in INTERPRETERS:
             # A directory too: pipdeptree tries it, and fails.
             if os.path.exists(python := os.path.join(folder, inner)):
@@ -325,12 +331,12 @@ def _active_python() -> str | None:
     return None
 
 
-def _say_which(stderr: bytes | None) -> tuple[str, bool]:
+def _say_which(active: str | None, stderr: bytes | None) -> tuple[str, bool]:
     """The interpreter of the environment that ``pipdeptree`` describes, said
     in the one ``INFO:`` of the run, and whether its *stderr* names it: else it
-    is the active one's, or Pitloom's own (``""`` where Python does not know
-    its own path: nothing is said)."""
-    python = _active_python() or sys.executable
+    is the *active* one's (:func:`_active_python`), or Pitloom's own (``""``
+    where Python does not know its own path: nothing is said)."""
+    python = active or sys.executable
     named = _RESOLVED.search(stderr or b"")
     if named:
         python = named[1].decode(errors="surrogateescape")
@@ -355,20 +361,22 @@ def read_environment() -> Environment:
     :mod:`pitloom.extract.env_left_out` to say.
 
     Raises:
-        pitloom.messages.CodedRuntimeError: pipdeptree failed to run, or its
-            output is not the expected ``--json`` list
+        pitloom.messages.CodedRuntimeError: pipdeptree failed to run, its
+            output is not the expected ``--json`` list, or the directory of
+            the active environment is not there
             (``environment-unreadable``, a :class:`RuntimeError`).
         pitloom.messages.CodedValueError: The active environment is given by
             a relative path, and the current directory is gone
             (``file-unreadable``).
     """
+    active = _active_python()
     with _failures_coded():
         try:
             result = _listing()
         except (subprocess.CalledProcessError, OSError) as e:
-            _say_which(getattr(e, "stderr", None))
+            _say_which(active, getattr(e, "stderr", None))
             raise
-        python, is_named = _say_which(result.stderr)
+        python, is_named = _say_which(active, result.stderr)
         if not (is_named or _is_own(python)):
             result = _listing("--python", python)
     try:

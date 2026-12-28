@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -392,6 +392,12 @@ precedence](dependency-sources.md)). The two disagree when
 
 - an exact pin (`requests==2.31.0`) is not the version the lock has, or
 - the version the lock has does not meet a declared range (`requests>=2.0`).
+
+A range whose environment marker is false for the Python that runs Pitloom is
+not compared. With no pin and no lock, the version installed where Pitloom runs
+is used, and it disagrees when it does not meet a declared range: it is kept,
+with a `WARNING:` (`dependency-pin-conflict`), unless an exact pin of the same
+package that applies here meets the range.
 
 The precedence does not change: a declared exact pin wins, unless its
 environment marker is false for the Python that runs Pitloom; otherwise the

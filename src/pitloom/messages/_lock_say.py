@@ -43,6 +43,7 @@ from pitloom.messages._dependency import (
     GATED_CREDENTIAL_LINE,
     JOINED_LINE,
     NAMELESS_LINE,
+    PARTIAL_GATE_LINE,
     REQUIRED_LINE,
     REQUIREMENT_INVALID,
     REQUIREMENT_UNUSABLE,
@@ -405,6 +406,24 @@ def warn_extra_gate_unusable(
         line=SELF_GATE_LINE if self_reference else GATE_LINE,
         package=package,
         dependency=dependency,
+    )
+
+
+def warn_extra_gate_partial(
+    log: logging.Logger, *, package: str, dependency: object, extras: Collection[str]
+) -> None:
+    """The one ``WARNING:`` on *log* that an extra condition in the marker of
+    *dependency* (as declared), a requirement on *package*, cannot be
+    isolated and is ignored, the dependency being optional for *extras*
+    (``extra-gate-unusable``)."""
+    emit(
+        log,
+        EXTRA_GATE_UNUSABLE,
+        logging.WARNING,
+        line=PARTIAL_GATE_LINE,
+        package=package,
+        dependency=dependency,
+        extra_name=frozenset(extras),
     )
 
 
