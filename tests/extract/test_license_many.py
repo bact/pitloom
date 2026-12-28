@@ -27,6 +27,7 @@ import pytest
 from pitloom.core import claim as cm
 from pitloom.extract import _license_conclude
 from pitloom.extract._license_conclude import conclude
+from pitloom.extract._license_declared import DeclaredLicences, is_name_of
 from pitloom.extract._license_many import (
     Agreeing,
     any_differ,
@@ -45,7 +46,6 @@ from pitloom.extract._license_statement import (
     LicenseStatement,
     read_statement,
 )
-from pitloom.extract._license_words import DeclaredLicences, is_name_of
 from pitloom.extract.project import read_project
 from tests.extract._license_counts import counted
 from tests.extract._license_records import root_read

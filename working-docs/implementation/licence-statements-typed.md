@@ -35,7 +35,7 @@ modules under `src/pitloom/extract/`:
 | --- | --- |
 | `_license_statement.py` | `LicenseStatement`: one statement read alone by `read_statement()`, with no stated hint |
 | `_license_relation.py` | `Relation`: `relate()` of two statements |
-| `_license_pairs.py`, `_license_many.py`, `_license_apart.py` | The relations that count for a conclusion: of every pair, or, of many statements, found by licence id with the same answer |
+| `_license_pairs.py`, `_license_many.py`, `_license_apart.py`, `_license_each.py` | The relations that count for a conclusion: of every pair, or, of many statements, found by licence id with the same answer |
 | `_license_conclude.py` | `Conclusion`: `conclude()` of the statements of one element and a convention |
 | `_license_notice.py` | a text without its copyright lines, the licence a text names, a licence file by its name |
 | `_license_variant.py` | a bare id and its `-only` and `-or-later` forms (split out of the first for size) |

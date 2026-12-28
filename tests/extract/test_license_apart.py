@@ -27,6 +27,12 @@ from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract import _license_root_conflict, _license_words
 from pitloom.extract._license_apart import Others
+from pitloom.extract._license_declared import (
+    DeclaredLicences,
+    is_name_of,
+    names_another_licence,
+    tells_another_licence,
+)
 from pitloom.extract._license_relation import DIFFERS, SAME, SILENT, relate
 from pitloom.extract._license_root_conflict import statements_differ
 from pitloom.extract._license_statement import (
@@ -34,12 +40,6 @@ from pitloom.extract._license_statement import (
     TIE,
     LicenseStatement,
     read_statement,
-)
-from pitloom.extract._license_words import (
-    DeclaredLicences,
-    is_name_of,
-    names_another_licence,
-    tells_another_licence,
 )
 from tests.extract._license_counts import counted
 from tests.extract.license_statement_rows import MANIFEST

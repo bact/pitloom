@@ -46,6 +46,7 @@ from pitloom.extract._core_metadata import (
 )
 from pitloom.extract._license import classify_license
 from pitloom.extract._license_compare import source_licences, unnamed_of
+from pitloom.extract._license_declared import tells_another_licence
 from pitloom.extract._license_detect import (
     decode_text,
     files_past_cap,
@@ -59,7 +60,6 @@ from pitloom.extract._license_relation import statement_family
 from pitloom.extract._license_root_outcomes import file_outcome
 from pitloom.extract._license_root_read import read_alone
 from pitloom.extract._license_statement import NOT_READ, READ
-from pitloom.extract._license_words import tells_another_licence
 from pitloom.extract.env_left_out import refused_record
 from pitloom.logging_config import details_wanted
 from pitloom.messages.metadata import warn_dependency_record_refused

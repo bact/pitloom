@@ -21,6 +21,7 @@ import pytest
 
 from pitloom.assemble.spdx3 import _conflict_written
 from pitloom.extract import _license_classify, _license_relation
+from pitloom.extract._license_declared import DeclaredLicences
 from pitloom.extract._license_root_read import RootRead
 
 
@@ -56,4 +57,6 @@ def counted() -> Iterator[Counter[str]]:
         # pylint: disable-next=protected-access
         place = _conflict_written._same_source
         patched.setattr(_conflict_written, "_same_source", counting("place", place))
+        made = DeclaredLicences.__init__
+        patched.setattr(DeclaredLicences, "__init__", counting("made", made))
         yield counts

@@ -23,6 +23,7 @@ from pitloom.core.licence_claims import licence_claims
 from pitloom.extract import _license_statement as typed
 from pitloom.extract._license_claims import statement_claims
 from pitloom.extract._license_classify import classify_license, empty_blank_lines
+from pitloom.extract._license_declared import DeclaredLicences, is_name_of
 from pitloom.extract._license_many import Agreeing, first_of_each
 from pitloom.extract._license_relation import (
     SAME,
@@ -32,7 +33,6 @@ from pitloom.extract._license_relation import (
     relate,
 )
 from pitloom.extract._license_root_read import DECLARED_KEY, LICENCE_ARGUMENTS, RootRead
-from pitloom.extract._license_words import DeclaredLicences, is_name_of
 
 __all__ = [
     "Beside",

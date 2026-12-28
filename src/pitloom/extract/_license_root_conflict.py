@@ -38,6 +38,11 @@ from pitloom.extract._license_compare import (
     source_licences,
     told_beside,
 )
+from pitloom.extract._license_declared import (
+    names_another_licence,
+    tells_another_licence,
+)
+from pitloom.extract._license_each import EachLicence
 from pitloom.extract._license_many import FEW
 from pitloom.extract._license_reading import is_classifier_list, statement_of
 from pitloom.extract._license_relation import (
@@ -58,13 +63,7 @@ from pitloom.extract._license_root_read import (
     subject_of,
 )
 from pitloom.extract._license_statement import NO_MATCH, NOTICE, LicenseStatement
-from pitloom.extract._license_words import (
-    DeclaredLicences,
-    names_another_licence,
-    names_licence_of,
-    tells_a_licence,
-    tells_another_licence,
-)
+from pitloom.extract._license_words import names_licence_of, tells_a_licence
 from pitloom.messages import emit
 from pitloom.messages.metadata import (
     METADATA_CONFLICT,
@@ -241,11 +240,7 @@ def _all_name_another(
     of *named*."""
     if not (silent and named):
         return True
-    declared = DeclaredLicences(named, singly=True)
-    return all(
-        declared.has_not(one) or all(names_another_licence(one, [n]) for n in named)
-        for one in silent
-    )
+    return all(map(EachLicence(named).is_none_of, silent))
 
 
 def _licences_apart(

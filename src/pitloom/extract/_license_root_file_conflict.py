@@ -21,6 +21,7 @@ from itertools import combinations
 from typing import Any, Final
 
 from pitloom.extract._license_classify import is_broken_expression
+from pitloom.extract._license_declared import names_another_licence
 from pitloom.extract._license_relation import (
     SAME,
     SILENT,
@@ -34,7 +35,7 @@ from pitloom.extract._license_statement import (
     StatementSource,
     read_statement,
 )
-from pitloom.extract._license_words import names_another_licence, names_licence_of
+from pitloom.extract._license_words import names_licence_of
 from pitloom.messages import emit
 from pitloom.messages.licence_conflicts import (
     FILE_DIFFERS_LINE,
