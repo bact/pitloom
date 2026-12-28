@@ -45,7 +45,7 @@ and exit 0. In the `refuse` mode (`[tool.pitloom] url-credentials =
   of Pitloom's own provenance (annotation statement and `Metadata
   provenance:` comment). A value's kind starts in its first word, so a
   character in front of it hides nothing (`!https://user:pass@host` is
-  found); a URL after the first white space is prose. A name, a
+  found); the later words of a URL field are read too. A name, a
   description, README text or any other prose is never read (only searched
   for a `code` or `model_key` value). A file given
   to `embed-wheel --sbom` is the exception: every string of it is read as a

@@ -101,6 +101,13 @@ _ADVERSARIAL: dict[str, Callable[[int], str]] = {
     "cookie-quote-run": lambda n: 'Cookie: a="' + "b " * (n // 2),
     "empty-values-lines": lambda n: "https://h/x" + "?token=\n" * (n // 8),
     "empty-value-spaces": lambda n: "https://h/x?token=" + " " * n + "x",
+    "loose-spaces": lambda n: "https://u:a " * (n // 12),
+    "loose-slashes": lambda n: "https://u:b/" * (n // 12),
+    "loose-no-slash": lambda n: "https:a:b" * (n // 9),
+    "loose-ats": lambda n: "https://u:a " + "@b " * (n // 3),
+    "loose-one-word": lambda n: "https:" + "a" * n,
+    "split-token-heads": lambda n: "ghp_\t" * (n // 5),
+    "split-token-body": lambda n: ("g\\thp_" + "a1\t" * 200) * (n // 607),
     "empty-value-spaces-lines": lambda n: "https://h/x" + "&token= \t\n" * (n // 10),
 }
 

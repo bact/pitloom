@@ -68,6 +68,11 @@ def _write(tmp_path: Path, body: str) -> Path:
     ("body", "where", "reason"),
     [
         ("description = 50% faster", "[metadata] description", "found: '% faster'"),
+        (
+            "url = https://u:S3C%zzRET@h.example/x",
+            "[metadata] url",
+            "'%' must be followed by '%' or '('; setuptools",
+        ),
         ("author = R%D Team", "[metadata] author", "'%' must be followed"),
         (
             "project_urls =\n    Docs = https://x.org/a%20b",
@@ -106,6 +111,7 @@ def _write(tmp_path: Path, body: str) -> Path:
     ],
     ids=[
         "description",
+        "url-with-password",
         "author",
         "urls-multiline",
         "classifiers-multiline",

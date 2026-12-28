@@ -95,19 +95,25 @@ def _may_hold(text: str) -> bool:
 _MARK_RE: Final = re.compile(r"[^ -$&-<>?A-\[\]-~]")
 
 
-def _word_hit(read: str) -> tuple[str, Finding] | None:
+def _word_hit(read: str, every: bool) -> tuple[str, Finding] | None:
     """The first word of *read* with a URL's user information or a parameter
-    named like a secret in it, at any percent-decode depth, that is no mask
+    named like a secret in it (with *every*, an access token or an scp-style
+    address with a password too), at any percent-decode depth, that is no mask
     Pitloom wrote, alone (:func:`hit_alone`: the masker reads a URL where one
     starts, not inside a PURL), and what is found; ``None`` for none."""
-    if not _may_hold(read):
+    if not every and not _may_hold(read):
         return None
+    kinds = {"secret", "token", "scp"} if every else {"secret"}
     plain = without_url_spaces(read)
     for word in (*_WORD_END_RE.split(plain), *cut_urls(plain)):
-        if not _may_hold(word):
+        if not every and not _may_hold(word):
             continue
-        for hit in find_url_credentials(word, scp=False, account=True, embedded=True):
-            if hit.kind == "secret" and not holds_masks_alone(word):
+        for hit in find_url_credentials(word, scp=every, account=True, embedded=True):
+            if hit.kind not in kinds or holds_masks_alone(word):
+                continue
+            # A token told by its shape as written: an encoded one is told in
+            # an identifier only, which is read at each decode depth.
+            if hit.kind != "token" or TOKEN_RE.search(word) is not None:
                 return hit_alone(word, hit.weak, IDENTIFIER_READING), hit
     return None
 
@@ -129,7 +135,7 @@ def _first_hit(read: str, reading: Reading) -> tuple[str, Finding] | None:
     strong = next((hit for hit in hits if not hit.weak), None)
     if strong is not None:
         return read, strong
-    found = _word_hit(read) if reading.words else None
+    found = _word_hit(read, reading.every) if reading.words else None
     if found is not None:
         return found
     return (read, hits[0]) if hits else None

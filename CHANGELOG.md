@@ -573,6 +573,14 @@ and this project adheres to
 - The credential check finds a URL with no scheme (`//user:pw@host`) and one an
   author field, a long licence or a quote cut in its password (not after digits
   alone, `u:12,pw@host`); an empty `?token=` is none ([#000])
+- A password that holds a space or a `/`, or follows `https:` with no `//`, is
+  masked in messages and found in an SBOM, as is a token in any word of a URL
+  field ([#000])
+- A message masks a Git URL's password whose `@host` was left out, one in a
+  `setup.cfg` or extras error, a cut value, and a token split by a tab or a
+  line break ([#000])
+- A default SBOM file name leaves out a name or version that holds a credential
+  ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -55,7 +55,9 @@ A value of a [field read](#fields-read) holds a credential when it holds:
 - user information in a URL (`https://user:password@host/x`, `https://token@host/x`),
   after any scheme (`s3:/user:pw@host/x`, `ftp://...`), also a password that
   starts with `?` or `#` (`https://user:?pw@host/x`, which a client reads as
-  host `user` and a query);
+  host `user` and a query), holds a space or a `/`
+  (`https://user:pass word@host/x`), or follows a scheme with no `//`
+  (`https:user:password@host`);
 - a query or fragment parameter named like a secret (`token`, `access_token`,
   `api_key`, `client_key`, `password`, `secret`, `signature`, `key`,
   `session_id`, a `;jsessionid=` path parameter), also percent-encoded in a
@@ -232,7 +234,8 @@ or `(not shown)`. The fields below are read as one whole value too, finding more
 What a value is (a URL, a PURL, an scp-style address) starts in its first
 word, before any white space: a character in front of it that cannot start
 it hides nothing (`!https://user:pw@host/x`, `(pkg:pypi/x?token=...`,
-`Docs:https://...`).
+`Docs:https://...`). Each later word of a field of the first two rows below is
+read for a URL's user information, an access token and an scp-style password.
 
 | Field | Read as |
 | :--- | :--- |

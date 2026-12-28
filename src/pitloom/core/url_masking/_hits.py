@@ -21,7 +21,9 @@ masker would read it, so a character that may not start it hides nothing
 (``!https://u:p@h``, ``(pkg:...``, ``!u:p@h:x``); what starts after white
 space is prose (``see https://u:p@h``, ``! https://u:p@h``):
 
-* a URL with no scheme (``//u:p@h/x``), for its user information;
+* a URL with no scheme (``//u:p@h/x``), or one written loosely
+  (:mod:`~pitloom.core.url_masking._loose`: ``https:u:p@h``), for its user
+  information;
 * a URL (a scheme and ``/`` or ``\\`` in its first word, as a masker reads
   one: ``s3:/u:p@h``, ``ssh:\\\\u:p@h`` and ``Docs:https://u:p@h`` too),
   read as ``urllib`` reads it
@@ -78,6 +80,7 @@ import re
 from collections.abc import Callable
 from typing import Literal, NamedTuple
 
+from pitloom.core.url_masking._loose import loose_urls
 from pitloom.core.url_masking._netloc import netloc_userinfos
 from pitloom.core.url_masking._normalise import (
     normalised,
@@ -365,10 +368,21 @@ def _value_hits(
     in its first word (this module's docstring); none for anything else."""
     value = value.strip()
     if _reads_as_url(value, scp=scp):
-        return _url_hits(value, account=account, sliced=sliced)
+        return _with_loose(
+            _url_hits(value, account=account, sliced=sliced), value, sliced=sliced
+        )
     if scp and _is_scp(value):
         return [Hit("scp", value, sliced=sliced)]
-    return _netloc_hits(value, sliced=sliced)
+    return _with_loose(_netloc_hits(value, sliced=sliced), value, sliced=sliced)
+
+
+def _with_loose(hits: list[Hit], text: str, *, sliced: bool) -> list[Hit]:
+    """*hits*, those of *text*, and when no secret is among them each URL of
+    *text* whose user information is written loosely
+    (:mod:`~pitloom.core.url_masking._loose`: ``https:user:password@h``)."""
+    if any(hit.kind == "secret" for hit in hits):
+        return hits
+    return hits + [Hit("secret", url, sliced=sliced) for url in loose_urls(text)]
 
 
 def _netloc_hits(text: str, *, sliced: bool) -> list[Hit]:
@@ -477,7 +491,8 @@ def _embedded_hits(text: str, *, scp: bool, account: bool, sliced: bool) -> list
     # Each depth of the whole text is read, so a value in it is not decoded
     # again on its own.
     hits = _url_hits(text, account=account, decode=False, sliced=sliced)
-    return hits + _netloc_hits(text, sliced=sliced)
+    hits += _netloc_hits(text, sliced=sliced)
+    return _with_loose(hits, text, sliced=sliced)
 
 
 def _whole_hits(text: str, *, scp: bool, account: bool, sliced: bool) -> list[Hit]:

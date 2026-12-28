@@ -46,6 +46,7 @@ from pitloom.core.url_masking._detect import (
 )
 from pitloom.core.url_masking._headers import secret_header_spans
 from pitloom.core.url_masking._hits import without_format
+from pitloom.core.url_masking._loose import mask_no_port
 from pitloom.core.url_masking._mask import masked_given_path
 from pitloom.core.url_masking._netloc import cut_urls
 from pitloom.core.url_masking._normalise import normalised
@@ -179,7 +180,10 @@ def sanitize_url(url: str, *, weak: bool = True) -> str:
     a ``;``, a quote or white space. With *weak* false, a parameter whose
     name holds a secret only sometimes (``code``, ``sort_key``: one the
     detector does not refuse) keeps its value: a text compared in memory,
-    never one written out."""
+    never one written out. What follows the ``:`` of an authority without
+    ``@`` is masked when it is no port (``https://u:password/o/r``: the
+    ``@host`` left out)."""
+    url = mask_no_port(url)
     mask = functools.partial(mask_param, weak=weak)
     masked = _replaced_userinfo(url, _WHOLE_OPENER, "://***:***@", whole=True)
     if masked != url:

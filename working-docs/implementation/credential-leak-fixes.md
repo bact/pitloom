@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 Created: 2026-11-15
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-28
 -->
 
 # Credential leak fixes
@@ -129,7 +129,8 @@ Since PR 2 a gap of the detector is "not detected": the value is neither
 refused nor rewritten, so it reaches the SBOM or registry file as written,
 silently. Rechecked against the PR 2 tree on 2026-11-16.
 
-- Not detected, and not masked: a `/` in a password; an scp-style
+- Not detected, and not masked: a `/` in a password after a dotted user name
+  (after any other it is, `core/url_masking/_loose.py`); an scp-style
   `S3CRET@host:o/r` (no `user:`). `@[::1]` hosts and `;jsessionid=`
   path parameters are read by the detector and the masker.
 - Not detected (PR 3), the masker hides it: a credential in a query
@@ -139,8 +140,7 @@ silently. Rechecked against the PR 2 tree on 2026-11-16.
   `#` after `user:` and holds `=` or `&` (`https://u:?a=b@h`: a query by
   its shape).
 - Not detected after PR 490 (each run through the detector on 2026-11-16): a
-  `|` in a requirement's password (Pitloom writes it as `/`); the no-slash
-  `https:u:p@h` form; a JSON statement's or metadata *key* that is a
+  `|` in a requirement's password (Pitloom writes it as `/`); a JSON statement's or metadata *key* that is a
   credentialed URL (its values are read); prose fields such as a dataset
   `name` that is a URL (by ruling); free strings not typed as a URL
   (`hashValue`, `software_attributionText`, `standardName`,

@@ -197,13 +197,17 @@ def test_is_plain_file_name(name: str, plain: bool) -> None:
         ("con", None, "sbom"),
         ("Nul", "", "sbom"),
         ("con", "1.0", "con-1.0"),
+        ("https://u:S3CRET@h/x", "1.0", "sbom-1.0"),
+        ("demo", "https://u:S3CRET@h/x", "demo"),
+        ("https://h.example/x", None, "https___h.example_x"),
     ],
 )
 def test_default_sbom_basename(
     name: str | None, version: str | None, expected: str
 ) -> None:
     """Parts are escaped, so a project cannot choose a directory; a name that
-    Windows would open as a device falls back to ``sbom``."""
+    Windows would open as a device falls back to ``sbom``. A part that holds
+    a credential is left out."""
     base = default_sbom_basename(name, version)
     assert base == expected
     assert is_plain_file_name(f"{base}.spdx3.json")

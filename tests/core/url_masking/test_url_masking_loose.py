@@ -1,0 +1,157 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Tests for :mod:`pitloom.core.url_masking._loose` (a user information
+written loosely) and :mod:`pitloom.core.url_masking._split_tokens` (a token
+with a tab or line break in it).
+
+See also: test_url_masking_userinfo.py and test_url_masking_linear_time.py
+(the time on long texts) in this folder.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from pitloom.core.url_masking import (
+    find_url_credentials,
+    masked_given_path,
+    sanitize_url,
+)
+from pitloom.core.url_masking._loose import loose_urls, mask_loose, mask_no_port
+from pitloom.log_masking import masked_text
+
+_BODY = "a1B2c3D4e5" * 3 + "a1B2c3"
+
+#: A text with a password, and what a message shows of it.
+_LOOSE = {
+    "no-slash": ("https:u:S3CRET@h/x", "https:***:***@h/x"),
+    "no-slash-one-word": ("https:S3CRET@h/x", "https:***:***@h/x"),
+    "no-slash-prefix": ("see git+https:u:S3CRET@h", "see git+https:***:***@h"),
+    "no-slash-ssh": ("ssh:u:S3CRET@h", "ssh:***:***@h"),
+    "no-slash-upper": ("HTTPS:u:S3CRET@h", "HTTPS:***:***@h"),
+    "space": ("https://u:S3C RET@h/x y", "https://***:***@h/x y"),
+    "space-digits-first": ("https://u:12ab S3CRET@h", "https://***:***@h"),
+    "space-dotted-user": ("https://a.b:S3C RET@h", "https://***:***@h"),
+    "space-second-at": ("https://u:S3C RET@S3CRET@h/x", "https://***:***@h/x"),
+    "slash": ("https://u:S3C/RET@h/x", "https://***:***@h/x"),
+    "in-parentheses": ("(https://u:S3C RET@h/x)", "(https://***:***@h/x)"),
+    "ipv6": ("https://u:S3C RET@[::1]/x", "https://***:***@[::1]/x"),
+}
+
+#: Ordinary text a rule of the module could take for a password.
+_ORDINARY = {
+    "port-then-address": "https://h:443 or a@b.org",
+    "port-comma": "https://h:80, a@b.org",
+    "port-path-version": "http://localhost:8080/x@y",
+    "digits-then-space": "https://u:12 ab@h",
+    "nothing-after-colon": "https://h: ask a@b.org",
+    "port-word": "http://h:PORT or a@b.org",
+    "port-word-lower": "http://h:port or a@b.org",
+    "port-name": "http://h:MY_PORT or a@b.org",
+    "port-variable": "http://h:$PORT a@b.org",
+    "port-braces": "http://h:${port} a@b.org",
+    "port-angle": "http://h:<port> a@b.org",
+    "port-percent": "http://%s:%d/ a@b.org",
+    "port-percent-name": "http://%(h)s:%(p)s/ a@b.org",
+    "port-windows": "http://%H%:%P% a@b.org",
+    "host-and-path": "https://github.com:owner/repo@v1",
+    "ssh-account": "ssh:git@github.com:o/r",
+    "scheme-then-address": "https: a@b.org",
+    "quoted-apart": "'https:','a@b.org'",
+    "quoted-space": "'https://u:a' b@h",
+    "line-break": "https://u:pw9\nmail a@b.org",
+    "other-scheme": "docker://image:tag a@b.org",
+    "glued-scheme": "xhttps:u@h",
+    "no-host": "https://u:S3C RET@ x",
+    "path-colon": "https://h/a:b c@d",
+}
+
+
+@pytest.mark.parametrize("case", sorted(_LOOSE))
+def test_a_loose_user_information_is_masked_and_found(case: str) -> None:
+    """The masker hides what the detector finds, and leaves a masked text
+    as it is."""
+    text, shown = _LOOSE[case]
+    assert masked_text(text) == shown
+    assert masked_given_path(text) == shown
+    assert [f.kind for f in find_url_credentials(text, embedded=True)] == ["secret"]
+    assert masked_text(shown) == shown
+
+
+@pytest.mark.parametrize("case", sorted(_ORDINARY))
+def test_ordinary_text_is_left_as_it_is(case: str) -> None:
+    """A port, its placeholder or a path is no password to this rule."""
+    text = _ORDINARY[case]
+    assert mask_loose(text) == text
+    assert loose_urls(text) == []
+
+
+def test_a_loose_url_ends_at_white_space_after_its_host() -> None:
+    """Each URL is cut out of its text, whole."""
+    text = "a https://u:S3C RET@h/x b https:v:PW@g."
+    assert loose_urls(text) == ["https://u:S3C RET@h/x", "https:v:PW@g."]
+
+
+@pytest.mark.parametrize(
+    ("url", "shown"),
+    [
+        ("https://u:S3CRET/o/r", "https://u:***/o/r"),
+        ("git+https://u:S3CRET", "git+https://u:***"),
+        ("git+ssh://git:S3CRET/o/r", "git+ssh://git:***/o/r"),
+        ("https://u:80S3CRET/x", "https://u:***/x"),
+        ("https://u:S3CRET?a=b", "https://u:***?a=b"),
+        ("https://h:8080/x", "https://h:8080/x"),
+        ("https://h:8080", "https://h:8080"),
+        ("https://h:PORT/x", "https://h:PORT/x"),
+        ("https://h:{port}/x", "https://h:{port}/x"),
+        ("https://h:/x", "https://h:/x"),
+        ("https://h/a:b", "https://h/a:b"),
+        ("docker://image:tag", "docker://image:tag"),
+        ("https://u:***/x", "https://u:***/x"),
+    ],
+)
+def test_a_password_without_its_host_is_masked_in_a_url(url: str, shown: str) -> None:
+    """A text that is one URL: after the ``:`` of an authority with no ``@``
+    stands a port, or a password whose ``@host`` was left out."""
+    assert mask_no_port(url) == shown
+    assert sanitize_url(url) == shown
+
+
+@pytest.mark.parametrize("space", ["\t", "\n", "\r\n", "\\t", "\\\\n"], ids=ascii)
+@pytest.mark.parametrize("at", [1, 9, 34], ids=["prefix", "start", "end"])
+def test_a_split_token_is_masked(space: str, at: int) -> None:
+    """A tab or line break inside a token, raw or as an escape, hides no
+    part of it; the text around stays."""
+    token = f"ghp_{_BODY}"
+    text = f"x {token[:at]}{space}{token[at:]} y"
+    assert masked_text(text) == "x ghp_*** y"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "hf_model\nabcdefghijklmnopqrst\nabcdefghijklmn",
+        "ghp_\tcolumn\tsecond\tthird",
+        "g\thp_short",
+    ],
+    ids=["words-of-one-kind", "table", "short"],
+)
+def test_words_a_break_parts_are_no_token(text: str) -> None:
+    """Words of one kind of character, or too short, are not joined."""
+    assert masked_text(text) == text
+
+
+def test_a_whole_token_before_a_line_break_keeps_the_next_word() -> None:
+    """The line after a token is not part of it."""
+    assert masked_text(f"ghp_{_BODY}\nNext a1") == "ghp_***\nNext a1"
+
+
+def test_a_token_of_more_parts_than_a_slip_makes_is_text() -> None:
+    """Three breaks are read inside a token, four are not."""
+    parts = [_BODY[i : i + 8] for i in range(0, 36, 8)]
+    assert masked_text("ghp_" + "\t".join(parts[:4]) + "x9Yz") == "ghp_***"
+    text = "ghp_" + "\t".join(parts)
+    assert masked_text(text) == text

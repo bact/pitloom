@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -17,7 +17,10 @@ how to accept a value).
 Pitloom reads the shapes [listed there](url-credentials.md#what-is-found); these
 are not detected, so keep such credentials out of URLs:
 
-- A `/` in a password (`https://u:p/w@host/x`). A `|` or a backslash in a
+- A `/` in a password after a user name with a `.`, or `localhost`
+  (`https://a.b:p/w@host/x`): it reads as a host, a wrong port and a path
+  (`https://github.com:owner/repo@v1`). After any other user name it is found.
+  A `|` or a backslash in a
   password is found: a provenance note holding
   `foo @ https://user:pa|ss@example.invalid/foo.whl` is read back as written
   and masked (`URL=foo @ https://***:***@example.invalid/foo.whl`).
@@ -26,9 +29,10 @@ are not detected, so keep such credentials out of URLs:
   Conversely, `https://host:?mirror@cdn/x` is found, and a message masks
   `host`: nothing tells a host and an empty port from a user name and an empty
   password. Accept its fingerprint.
-- A password that holds a space or a tab (`https://u:a b@host/x`) in a string
-  that is no URL field (a name, a comment, a requirement): white space ends the
-  URL.
+- A password that holds a space, in a text that is more than the URL, when it
+  starts with digits and the space (`https://u:12 pw@host/x`) or with a word for
+  a port (`https://u:PORT pw@host/x`): it reads as a host and its port, then
+  text. Any other one is found (`https://u:pass word@host/x`).
 - A password of digits, then a `,`, `;` or quote, and more
   (`https://u:12,pw@host/x`), in an author field or a licence expression: it
   reads as a host and its port, then another entry
@@ -40,7 +44,15 @@ are not detected, so keep such credentials out of URLs:
 - A licence that states a URL inside a sentence (`See https://u:p@host/x`): it
   is prose. A licence that is a URL, or an expression with one
   (`MIT OR https://u:p@host/x`), is found.
-- The no-slash form `https:u:p@host` (a client may read it as a URL).
+- The no-slash form of a scheme other than `http`, `https`, `ftp`, `ftps`,
+  `sftp` and `ssh` (`svn:u:p@host`). Of those it is found (`https:u:p@host`).
+- A tab or a line break inside a `user:password@host:path` address: the parts
+  of a table look the same. Inside an access token it is masked in a message.
+- A password whose `@host` was left out (`https://u:p/x`): a message about that
+  URL shows `***` for it, but in an SBOM or other text it reads as a host and a
+  wrong port.
+- A `setup.cfg` extras line that starts with an scp-style address
+  (`u:p@host:o/r = foo`): `configparser` reads it as an extra `u`.
 - An scp-style address whose user is a bare token (`TOKEN@host:o/r`).
 - A credential in a query value or fragment percent-encoded more than five
   times (a redirect chain may encode an ordinary URL that often, so it is not

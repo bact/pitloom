@@ -19,6 +19,7 @@ from __future__ import annotations
 import configparser
 from pathlib import Path
 
+from pitloom.log_masking import masked_text
 from pitloom.logging_config import loggable, one_line
 
 #: What every interpolation error says, and the fix for a stray '%' only: a
@@ -53,6 +54,21 @@ def read_uninterpolated(path: Path) -> configparser.ConfigParser | None:
     return cfg
 
 
+def _syntax_reason(
+    cfg: configparser.ConfigParser | None, exc: configparser.InterpolationError
+) -> str:
+    """The message of *exc*, a stray ``%``, without the rest of the value it
+    quotes (``found: '%2Fword@host'``) when the value of *cfg* holds a
+    credential, or cannot be asked: from the ``%`` on, nothing shows that the
+    text is a password's."""
+    value = None
+    if cfg is not None:
+        value = cfg.get(exc.section, exc.option, raw=True, fallback=None)
+    if value is not None and masked_text(value) == value:
+        return exc.message
+    return exc.message.partition(", found: ")[0]
+
+
 def interpolation_problem(
     cfg: configparser.ConfigParser | None, exc: configparser.InterpolationError
 ) -> str:
@@ -76,7 +92,7 @@ def interpolation_problem(
             f"{configparser.MAX_INTERPOLATION_DEPTH} levels"
         )
     else:
-        reason = exc.message
+        reason = _syntax_reason(cfg, exc)
         fix = _PERCENT_FIX
     where = loggable(f"[{section}] {exc.option}")
     return f"{where}: {one_line(reason)}; {_FAILS_TOO}{fix}"

@@ -16,6 +16,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 
+from pitloom.core.url_masking._loose import loose_urls
 from pitloom.core.url_masking._userinfo import userinfo_end
 
 __all__ = ["cut_urls", "mask_netlocs", "netloc_userinfos"]
@@ -62,5 +63,9 @@ def mask_netlocs(text: str) -> str:
 def cut_urls(text: str) -> list[str]:
     """Each URL of *text*, from its ``//`` to white space, that a reader
     ending a URL at a quote or a list at a ``,`` or ``;`` would cut inside its
-    password (``https://user:a'b@h/x``). Linear."""
-    return _CUT_URL_RE.findall(text) if "@" in text else []
+    password (``https://user:a'b@h/x``), and each written loosely, which one
+    ending a URL at white space would (``https://user:a b@h/x``,
+    :func:`~pitloom.core.url_masking._loose.loose_urls`). Linear."""
+    if "@" not in text:
+        return []
+    return [*_CUT_URL_RE.findall(text), *loose_urls(text)]

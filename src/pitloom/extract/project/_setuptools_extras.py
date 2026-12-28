@@ -19,8 +19,18 @@ from packaging.requirements import InvalidRequirement
 
 from pitloom.core.pep508 import parse_requirement
 from pitloom.core.requirements import add_marker, warn_skipped_extra_entry
+from pitloom.log_masking import masked_text
 
 __all__ = ["split_extra_table"]
+
+
+def _shown_failure(exc: InvalidMarker, key: str) -> InvalidMarker:
+    """*exc*, the failure to read the marker of the extra *key*, without the
+    marker it quotes when *key* holds a credential: the ``:`` that starts the
+    marker may be the one of ``user:password@host``."""
+    if masked_text(key) == key:
+        return exc
+    return InvalidMarker(str(exc).partition("\n")[0])
 
 
 def _extra_requirements(
@@ -44,8 +54,9 @@ def _extra_requirements(
             )
             continue
         except InvalidMarker as exc:
+            shown = _shown_failure(exc, key)
             warn_skipped_extra_entry(
-                "extras_require", key, text, "marker", failure=exc, quiet=quiet
+                "extras_require", key, text, "marker", failure=shown, quiet=quiet
             )
             continue
         merged.append(str(req))

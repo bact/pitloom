@@ -24,7 +24,7 @@ from pitloom.core.claim import KIND_CONFIG, SourceRef
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.content_type_config import ConfigOrigin, ContentTypeOverride
 from pitloom.core.source_path import source_names
-from pitloom.logging_config import one_line
+from pitloom.logging_config import cut_text, one_line
 from pitloom.messages import SURFACE_LIBRARY, CodedValueError
 from pitloom.messages.build import BUILD_TIMEOUT_NAMES
 from pitloom.messages.config import Parameter, invalid_type
@@ -395,7 +395,7 @@ def parse_build_timeout(text: str) -> int:
     upper-case units, signs, whitespace (never stripped), repeated or
     out-of-order units, and non-ASCII digits.
     """
-    shown = text if len(text) <= 40 else f"{text[:40]}..."
+    shown = cut_text(text, 40)
     invalid = ValueError(
         f"invalid duration {shown!r} (use seconds, or h/m/s units like 1h30m)"
     )
