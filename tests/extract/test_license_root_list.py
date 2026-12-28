@@ -15,7 +15,7 @@ from __future__ import annotations
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import LegacyEntry
+from pitloom.core.claim.entry import ReadEntry
 from pitloom.core.field_conflict import (
     ConflictSide,
     FieldConflict,
@@ -39,7 +39,7 @@ _STATED = stated_licence_entry(
 def test_the_classifiers_left_out_are_noted() -> None:
     licence = noted(RootLicence("MIT", _STATED), ["ISC License (ISCL)", "Zlib"])
     assert (licence.value, licence.entry) == ("MIT", f"{_STATED} | Note: {_LEFT_OUT}")
-    assert isinstance(licence.entry, LegacyEntry)
+    assert isinstance(licence.entry, ReadEntry)
     assert licence.entry.claim.note == _LEFT_OUT
 
 

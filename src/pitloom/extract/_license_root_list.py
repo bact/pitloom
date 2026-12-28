@@ -27,7 +27,6 @@ from typing import Any, Final, NamedTuple
 from pitloom.core.claim import SourceRef
 from pitloom.core.claim.entry import edited_entry
 from pitloom.core.project import ProjectMetadata
-from pitloom.core.provenance import provenance_segment
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_compare import (
     Item,
@@ -119,7 +118,6 @@ def noted(licence: RootLicence, left_out: Sequence[str]) -> RootLicence:
     entry = edited_entry(
         licence.entry,
         lambda claim: replace(claim, note=", ".join(filter(None, (claim.note, note)))),
-        lambda text: provenance_segment(text, "Note", note),
     )
     return licence._replace(entry=entry)
 

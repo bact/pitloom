@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core.field_conflict import TypedConflict, conflict_candidates
+from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
 from tests.extract.project._conflict_record_support import labels, the_record
@@ -138,11 +138,10 @@ def test_a_licence_stated_over_another_is_a_typed_record(
             (candidate.claim.value, source.label, source.kind, source.location)
         )
     assert found == expected
-    # conflict/1 as before: today's entry of the licence kept, first.
+    # The record written: the entry of the licence kept, first.
     written = conflict_candidates(held)
     assert [c["value"] for c in written] == [value for value, *_ in expected]
     assert written[0].get("source", "") == metadata.provenance["license"]
-    assert "Asserter" not in written[0].get("source", "") + written[1].get("source", "")
     assert {c["role"] for c in written} == {"declared"}
 
 
@@ -165,10 +164,14 @@ def test_three_sources_one_of_them_agreeing(tmp_path: Path) -> None:
     files = _setup("license = Apache-2.0", f"classifiers=['{_CLASSIFIER}']")
     metadata = _write(tmp_path, {**files, **_pkg_info("License: 0BSD")})
     (held,) = metadata.field_conflicts["license"]
-    assert isinstance(held, TypedConflict)
-    assert labels(held.record) == [
+    assert labels(the_record((held,))) == [
         ("Apache-2.0", "setup.cfg"),
         ("MIT License", "setup.py"),
         ("0BSD", "PKG-INFO"),
     ]
-    assert [c["value"] for c in held.written] == ["Apache-2.0", "MIT License", "0BSD"]
+    written = conflict_candidates([held])
+    assert [c["value"] for c in written] == [
+        "Apache-2.0",
+        "MIT License",
+        "0BSD",
+    ]

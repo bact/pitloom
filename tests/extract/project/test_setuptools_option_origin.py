@@ -19,9 +19,9 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.core import claim as cm
 from pitloom.core.field_origin import FieldOrigin
 from pitloom.core.internal_error import InternalError
-from pitloom.core.provenance import parse_provenance_value
 from pitloom.extract.project import read_project
 from pitloom.extract.project._setuptools_options import (
     SetupOption,
@@ -32,6 +32,7 @@ from pitloom.extract.project._setuptools_options import (
 )
 from pitloom.extract.project.setuptools_cfg import read_setup_cfg_options
 from pitloom.extract.project.setuptools_py import read_setup_py_options
+from tests._claim_entries import claim_entry
 
 pytestmark = pytest.mark.platform  # files
 
@@ -61,6 +62,7 @@ test = pytest
 """
 _PY = """\
 from setuptools import setup
+from tests._claim_entries import claim_entry
 
 setup(name="demo", version="2.0", description="d", license="MIT",
       keywords=["a"], author="A", author_email="a@example.org",
@@ -79,7 +81,7 @@ def _options(tmp_path: Path) -> list[SetupOptions]:
 
 def test_the_provenance_string_is_made_from_the_origin() -> None:
     origin = FieldOrigin("setup.cfg", "options.install_requires")
-    text = "Source: setup.cfg | Field: options.install_requires"
+    text = claim_entry("setup.cfg | Kind: manifest", "options.install_requires")
     option = stated_option(
         ["a"], origin, "install_requires", given=False, declared=False
     )
@@ -99,8 +101,12 @@ def test_every_option_read_states_its_file_and_field(tmp_path: Path) -> None:
         for option in options.values():
             if option.origin is None:
                 continue
-            parsed = parse_provenance_value(option.source)
-            assert option.origin == (parsed["source"], parsed["location"])
+            assert option.claim is not None
+            assert option.source == str(cm.claim_text(option.claim))
+            source = option.claim.source
+            assert source is not None
+            assert option.origin.file == source.label
+            assert (cm.location_text(source.location) or "") in option.origin.field
             assert option.origin.file == file
 
 

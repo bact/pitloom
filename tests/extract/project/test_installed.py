@@ -28,6 +28,7 @@ from pitloom.extract.project.installed import (
     find_installed_metadata_candidate,
     read_installed_metadata,
 )
+from tests._claim_entries import claim_entry
 
 _FIXTURES = Path(__file__).parents[2] / "fixtures" / "projects"
 _SOURCE = _cms("PKG-INFO", "pkg.egg-info")
@@ -64,7 +65,9 @@ def test_parse_installed_metadata_license_expression_preferred_over_legacy() -> 
     )
     metadata = _parse_installed_metadata(msg, _SOURCE)
     assert metadata.license_name == "MIT"
-    assert metadata.provenance["license"] == ("Source: pkg.egg-info | File: PKG-INFO")
+    assert metadata.provenance["license"] == claim_entry(
+        "PKG-INFO | Kind: core-metadata", "License-Expression", "pkg.egg-info"
+    )
 
 
 def test_parse_installed_metadata_legacy_license_fallback() -> None:

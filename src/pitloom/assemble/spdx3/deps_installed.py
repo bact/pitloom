@@ -404,7 +404,6 @@ def _enrich_from_installed(
         dep_name,
         pkg_meta,
         metadata.value,
-        installed_source,
         beside_stated=licence_settings.read_dependency_files,
     )
     if apply_dependency_license(

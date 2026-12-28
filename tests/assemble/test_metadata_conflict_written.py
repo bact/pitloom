@@ -32,7 +32,7 @@ from pitloom.assemble.spdx3.provenance import (
     build_conflict_record_annotation,
 )
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import LegacyEntry
+from pitloom.core.claim.entry import ReadEntry
 from pitloom.core.field_conflict import (
     FieldConflict,
     UntypedConflict,
@@ -144,15 +144,13 @@ def _entry(claim: cm.Claim) -> str:
         (_entry(_of("setup.py", container="q.zip")), False),
         (_entry(_of("setup.py", kind=cm.KIND_CORE_METADATA)), False),
         (_entry(_claim("setup.py", rule="variant-default")), False),
-        (LegacyEntry.of("Note: n", replace(_claim("setup.py"), source=None)), False),
-        # of a licence, whose claim is written on the package
-        (LegacyEntry.of("Source: setup.py | Field: x", _claim("setup.py")), False),
+        (ReadEntry.of((replace(_claim("setup.py"), source=None),)), False),
         ("Source: setup.py | Field: version", False),
     ],
     ids=[
         "claim", "several-locations", "other-source",
         "other-location", "other-container", "other-kind", "own-rule",
-        "no-source", "legacy", "text",
+        "no-source", "text",
     ],
 )  # fmt: skip
 def test_only_the_entry_of_the_kept_claim_names_the_rule(

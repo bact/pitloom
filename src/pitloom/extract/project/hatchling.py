@@ -150,13 +150,12 @@ def _hatch_urls_entry(urls: dict[str, str]) -> str:
     )
 
 
-def _licence_origin(key: str, *, field: str | None = None) -> LicenceOrigin:
+def _licence_origin(key: str) -> LicenceOrigin:
     """The origin of a licence Hatchling resolved from ``project.<key>``,
     in memory (a source of the kind ``build-backend``, Hatchling in
-    ``Tool``, as :func:`_hatch_claim`); *field* is today's ``Field`` text
-    where it differs from the key."""
+    ``Tool``, as :func:`_hatch_claim`)."""
     source = origin_source(_hatch_origin(key), cm.KIND_BUILD_BACKEND)
-    return LicenceOrigin(source, field=field, tool=backend_tool("hatchling"))
+    return LicenceOrigin(source, tool=backend_tool("hatchling"))
 
 
 def _hatchling_field_declared(core: Any, project_key: str) -> bool:
@@ -288,15 +287,14 @@ def _license_field(core: Any, expression: str | None) -> str:
 def _stated_origin(core: Any, expression: str | None) -> LicenceOrigin:
     """Where ``[project]`` states the licence Hatchling resolved, the key
     :func:`_license_field` names; a ``{file = ...}`` table is one source,
-    the manifest's claim at ``project.license.file``, which today's entry
-    names by the key ``project.license``."""
+    the manifest's claim at ``project.license.file``."""
     key = _license_field(core, expression)
     if key != "license":
         return _licence_origin(key)
     raw = _license_table(core)
     if raw is None or not raw.get("file"):
         return _licence_origin(key)
-    return _licence_origin("license.file", field=PEP_639_LICENSE_FIELD)
+    return _licence_origin("license.file")
 
 
 def metadata_from_hatchling(

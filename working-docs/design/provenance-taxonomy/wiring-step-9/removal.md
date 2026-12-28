@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-24
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -46,14 +46,17 @@ A data set's fields but its licence are claims since the pull request
 `Version resolved: Project lock file` (N3) went with `resolved-version-source`:
 a declared package's version names the library caller. A package only such a lock
 lists still has no `version` entry.
+A package's licence strings, once built beside each claim for `conflict/1` to
+copy, and the `LegacyEntry` of a `setup.cfg` option went with
+`licence-entries-typed` (built): a reader of Pitloom's gives a `ReadEntry`,
+which is the string of its claims, and `core/legacy_licence_entry.py` is gone.
+The type still tells what Pitloom read from what a caller gave. The Hub's
+`extra_data` entry went with 9.5b (the run record holds the default of `hf.url`).
 
 | Writer | Where | Whose |
 | --- | --- | --- |
-| a package's licence strings, built beside each claim for `conflict/1` to copy; no other licence writer is left | `core/legacy_licence_entry.py`, `extract/_license*.py`, `_core_metadata_license.py`, `extract/project/*`, `with_rule` in `A3/_conflict_written.py`, `deps_pypi.py` | step 8, slice 10 |
-| `conflict/1` of a licence | `A3/_license_conclusion.py`, `_document_conflicts.py`; a full-text licence in `core/field_conflict.py` | step 8, slice 10 |
 | `conflict/1` of a dependency's version | `_as_conflict_1` in `A3/_dep_version_record.py`: two locks, a caller's string, a record that breaks a rule. A declared list that two files state (`setup.cfg` and `setup.py` against a lock) is typed (14.1b, built), so a library caller reaches it, and a project file only through a record that breaks a rule (question 3) | 14.1c for a string; question 3 for the rest |
 | the other untyped fallbacks of `core/field_conflict.py` (`UntypedConflict`) | a candidate with no typed entry, or a typed record that breaks a rule | 14.1c for the first; question 3 for the second; checked at the start of 14.2 |
-| the rest of the Hub's `extra_data` entry | `extract/remote/_hub_part_claims.py`: kept for `hf.url`, whose run-record default is ruled and not built | 14.1b, after 7.3b and 9.5b |
 | a model's name cut from an entry that is no claim | `cut_name_entry` in `core/model_name_entry.py` | 14.1c: only a caller's string reaches it |
 | a library caller's own string | anything that is no typed claim falls into `legacy` (`A3/_provenance_encoders.py`, `fields_statement`) | 14.1c |
 
@@ -62,8 +65,7 @@ lists still has no `version` entry.
 - **Writers**: the old-form half of `core/legacy_entry.py` (named in 85
   files of `src`; `claim_entry`, `claims_entry`, `record_claim` and
   `stand_in_mark` stay, under the new name of 14.3),
-  `core/legacy_licence_entry.py` (it goes with `conflict/1` of a licence, slice 10), `core/claim/_legacy*.py`, the builders in
-  `core/provenance.py`, the old words of `core/evidence.py`, the `legacy`
+  `core/claim/_legacy*.py`, the builders in `core/provenance.py`, the old words of `core/evidence.py`, the `legacy`
   branch, the old comment line, `UntypedConflict`, `ConflictCandidate`,
   `legacy_role`. `sanitize_provenance_text` and `unescape_provenance_value`
   stay: the claim string uses both.
@@ -193,10 +195,8 @@ provenance parameter (signatures read, not tried).
 
 - The error is `claim-invalid/entry` with rule `no-claim`, as for an entry
   with no claim today. Its line does not name the claim form yet.
-- A string from Pitloom's own reader must not be refused. The ones left are
-  the licences and the copyright text (7.3b), a `LegacyEntry` of `setup.cfg`
-  (`keywords`, `readme`, `requires_python`), and `extra_data` of the Hub
-  until 9.5b.
+- A string from Pitloom's own reader must not be refused. None is left
+  (`licence-entries-typed`, the last).
 - Today `apply_locked_dependencies` raises an `InternalError` when the entry
   names no lock file of the cascade, and so does `generate_project_sbom` for
   a hand-made `ClaimText` that cannot be read. Both are a caller's input, so

@@ -406,7 +406,7 @@ def _listed_not_there(env: Env) -> Outcome:
 
     def look() -> dict[str, str]:
         with installed_packages_on([str(env.tmp)]):
-            assert dist_licences("acme", Message(), None, "x") == DistLicences()
+            assert dist_licences("acme", Message(), None) == DistLicences()
         return {}
 
     return call(env, look)

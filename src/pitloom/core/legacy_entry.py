@@ -58,7 +58,6 @@ __all__ = [
     "composed_entry",
     "claims_entry",
     "legacy_claim_entry",
-    "legacy_claim_source",
     "needs_source",
     "place_entry",
     "record_claim",
@@ -176,19 +175,6 @@ def _checked_source(claim: cm.Claim, form: LegacyForm) -> cm.SourceRef:
     if claim.source is None:
         raise InternalError("a legacy entry needs a claim with a source")
     return claim.source
-
-
-def legacy_claim_source(claim: cm.Claim, form: LegacyForm) -> cm.SourceRef:
-    """*claim*'s source, once the claim is checked as
-    :func:`legacy_claim_entry` checks one it prints: for a printer of
-    today's form that composes its own segments
-    (:mod:`pitloom.core.legacy_licence_entry`).
-
-    Raises:
-        pitloom.core.internal_error.InternalError: As
-            :func:`legacy_claim_entry`.
-    """
-    return _checked_source(claim, form)
 
 
 def _field_text(source: cm.SourceRef, form: LegacyForm) -> str | None:
@@ -362,7 +348,7 @@ def place_entry(
     keeps them, each of *old* named so."""
     if isinstance(entry, ce.ClaimEntry):
         target = inside or own or cm.SourceRef(label=name)
-        return ce.ClaimEntry.of(tuple(_placed(c, old, target) for c in entry.claims))
+        return type(entry).of(tuple(_placed(c, old, target) for c in entry.claims))
     if inside is None or not isinstance(entry, cm.ClaimText):
         return relabel_entry(entry, old, name, own)
     moved = cm.relabel_claim_text(entry, old, inside.label)

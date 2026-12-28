@@ -51,7 +51,6 @@ _MAPPED = {row.legacy for row in LEGACY_METHODS}
 #: as ``tests/test_provenance_method_rows.py``; a new file needs a look.
 _UNSEEN = {
     "core/legacy_entry.py",
-    "core/legacy_licence_entry.py",
 }
 
 
@@ -90,13 +89,14 @@ _READ_ONLY = frozenset(
 )
 
 #: No code writes these either; the docs list them, as an earlier release's.
-_READ_AND_LISTED = frozenset({"copyright_notice_lines", "yaml_frontmatter"})
+_READ_AND_LISTED = frozenset(
+    {"copyright_notice_lines", "licenseid_resolution", "yaml_frontmatter"}
+)
 
 
 def test_every_method_of_the_code_is_mapped() -> None:
     """A ``Method`` value the scan finds, or the docs list, is mapped."""
     found, unseen = source_methods(_ROOT / "src" / "pitloom")
-    assert "licenseid_resolution" in found
     assert not found & (_READ_ONLY | _READ_AND_LISTED)
     assert {where.rsplit(":", 1)[0] for where in unseen} == _UNSEEN
     assert not {normalise_legacy_method(m) for m in found} - _MAPPED

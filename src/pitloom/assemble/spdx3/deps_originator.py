@@ -48,7 +48,7 @@ from pitloom.core.installed_packages import (
     installed_distribution as get_pkg_distribution,
 )
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import NO_FIELD, claim_entry, claims_entry
+from pitloom.core.legacy_entry import claim_entry, claims_entry
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.stated_licence import LicenceFilesTried
@@ -116,15 +116,14 @@ def dependency_author_claim(label: str, package: str) -> cm.Claim:
 def dependency_licence_origin(label: str, package: str) -> LicenceOrigin:
     """The origin of the licence the metadata record *label* states for
     the dependency *package* (:func:`_dependency_source`); the header that
-    states it is the reader's to name, and today's entry writes no
-    ``Field`` for one.
+    states it is the reader's to name.
 
     Raises:
         pitloom.core.internal_error.InternalError: As
             :func:`_dependency_source`.
     """
     source = _dependency_source(label, "licence")
-    return LicenceOrigin(source, package=package, field=NO_FIELD)
+    return LicenceOrigin(source, package=package)
 
 
 def _resolve_author_or_maintainer(

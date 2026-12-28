@@ -12,9 +12,8 @@ has no pair, no segment in the string and no key in the JSON. The JSON is an
 object with the number as its key (``{"2": "..."}``); RFC 8785 sorts its keys
 as text (``"10"`` before ``"2"``), so the key gives the place, not the order.
 
-See also: :mod:`pitloom.core.claim._string` (the grammar),
-:mod:`pitloom.core.claim._fields` (the reader of a record) and
-:mod:`pitloom.core.legacy_licence_entry` (the earlier form of the entry).
+See also: :mod:`pitloom.core.claim._string` (the grammar)
+and :mod:`pitloom.core.claim._fields` (the reader of a record).
 """
 
 from __future__ import annotations

@@ -26,6 +26,7 @@ from pitloom.extract._license_detect import (
 )
 from pitloom.extract.project._pyproject_license import stated_pyproject_license
 from pitloom.logging_config import CODE_ATTR
+from tests._claim_entries import claim_entry
 from tests._code_records import coded
 from tests._lfs import lfs_pointer_bytes
 from tests._license_graph import hook_metadata
@@ -131,5 +132,5 @@ def test_a_licence_text_that_is_a_pointer_is_no_licence_text(
     table = License(text, tmp_path / "LICENSE" if with_file else None)
     result = stated_pyproject_license(table, [], tmp_path if with_dir else None)
     # a text kept as written names its field (project.license.text)
-    field = "Source: pyproject.toml | Field: project.license.text"
+    field = claim_entry("pyproject.toml | Kind: manifest", "project.license.text")
     assert result == (expected, field if expected else None)

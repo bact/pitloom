@@ -100,7 +100,7 @@ def _wheel(tmp: Path) -> list[dict[str, Any]]:
         metadata,
         metadata.provenance,
         email.message_from_string(_metadata_file(tmp)),
-        archive_metadata_source("METADATA", "demo.whl", "wheel METADATA"),
+        archive_metadata_source("METADATA", "demo.whl"),
     )
     return _built(metadata)
 

@@ -17,15 +17,20 @@ import logging
 
 import pytest
 
+from pitloom.core import claim as cm
 from pitloom.extract import _license_resolve
-from pitloom.extract._license import (
-    classify_license,
-    tag_deprecated_license_ids,
-    tag_license_normalization,
-)
+from pitloom.extract._license import classify_license
+from pitloom.extract._license_change import ValueChange, value_change
 from pitloom.extract._license_resolve import resolve_value
 
 _LOGGER = "pitloom.extract._license_resolve"
+
+
+def _change(raw: str, value: str) -> ValueChange:
+    """How *value* is recorded as read from *raw*."""
+    resolved = resolve_value(raw.strip())
+    assert resolved is not None
+    return value_change(raw, value, resolved)
 
 
 def _info(caplog: pytest.LogCaptureFixture) -> list[str]:
@@ -43,9 +48,8 @@ def test_a_licence_url_is_read_as_its_id(caplog: pytest.LogCaptureFixture) -> No
     assert got is not None and (got.kind, got.value) == ("expression", "Apache-2.0")
     assert _info(caplog) == [f"LICENSE={raw!r}: read as Apache-2.0 (license_url)"]
     assert not _license_resolve.is_licence_id(raw)
-    note = tag_license_normalization("P", raw, "Apache-2.0", resolve_value(raw.strip()))
-    assert f"Resolution-1: {raw} -> Apache-2.0 (license_url)" in note
-    assert "Method: licenseid_resolution" in note
+    found = _change(raw, "Apache-2.0")
+    assert found.resolutions == ((1, f"{raw} -> Apache-2.0 (license_url)"),)
 
 
 def test_a_url_of_a_deprecated_id_is_decided_and_noted(
@@ -56,14 +60,9 @@ def test_a_url_of_a_deprecated_id_is_decided_and_noted(
         got = classify_license(raw)
     assert got is not None and (got.kind, got.value) == ("expression", "GPL-3.0")
     assert _info(caplog) == [f"LICENSE={raw!r}: read as GPL-3.0 (license_url)"]
-    note = tag_deprecated_license_ids(
-        tag_license_normalization("P", raw, "GPL-3.0", resolve_value(raw.strip())),
-        "GPL-3.0",
-    )
-    assert f"Resolution-1: {raw} -> GPL-3.0 (license_url)" in note
-    assert note.endswith(
-        " | Deprecated-License-Id: GPL-3.0 (GPL-3.0-only or GPL-3.0-or-later)"
-    )
+    found = _change(raw, "GPL-3.0")
+    assert found.resolutions == ((1, f"{raw} -> GPL-3.0 (license_url)"),)
+    assert found.superseded == "GPL-3.0 (GPL-3.0-only or GPL-3.0-or-later)"
 
 
 @pytest.mark.parametrize(
@@ -80,6 +79,6 @@ def test_a_control_or_format_character_at_an_end_is_dropped(
         got = classify_license(raw)
     assert got is not None and (got.kind, got.value) == ("expression", "MIT")
     assert _info(caplog) == ([f"LICENSE={raw!r}: read as MIT (trim)"] if said else [])
-    note = tag_license_normalization("P", raw, "MIT", resolve_value(raw.strip()))
-    assert (" -> MIT (trim)" in note) is said
-    assert "Normalized-From: " in note  # the value as written, escaped
+    found = _change(raw, "MIT")
+    assert found.change is not None and found.change.written == raw
+    assert cm.CHANGE_RESPELLED in found.change.kinds

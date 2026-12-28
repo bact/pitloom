@@ -98,11 +98,6 @@ from pitloom.messages.targets import input_not_found, is_input_file
 log = logging.getLogger(__name__)
 
 
-#: The label of an sdist's Core Metadata in the entries not converted yet
-#: (a licence's, the dependencies').
-_LEGACY_PKG_INFO = "sdist PKG-INFO"
-
-
 def _parse_pkg_info(
     pkg_info_text: str, source: CoreMetadataSource, *, quiet_authors: bool = False
 ) -> ProjectMetadata:
@@ -425,7 +420,7 @@ def read_sdist(
     if isinstance(raw_pkg_info, bytes):
         metadata = _parse_pkg_info(
             _pkg_info_text(raw_pkg_info, f"{name}:{PKG_INFO}"),
-            archive_metadata_source(PKG_INFO, container, _LEGACY_PKG_INFO),
+            archive_metadata_source(PKG_INFO, container),
             quiet_authors=authors is not None,
         )
         _apply_manifest(metadata, pyproject, container, (name, licence))

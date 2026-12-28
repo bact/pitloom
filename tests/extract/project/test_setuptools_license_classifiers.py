@@ -26,6 +26,7 @@ from pitloom.core.field_conflict import conflict_candidates
 from pitloom.extract._core_metadata import license_or_classifier
 from pitloom.extract.project import read_project
 from pitloom.extract.project.setuptools_cfg import read_setup_cfg
+from tests._claim_entries import CALL_KEYWORD, claim_entry
 from tests._license_graph import license_targets
 
 _MIT = "License :: OSI Approved :: MIT License"
@@ -87,14 +88,17 @@ def test_classifiers_are_split_as_setuptools_splits_them(
     assert _loom_project(tmp_path, monkeypatch) == (["MIT"], ["MIT"])
 
 
-_CFG_CLASSIFIER = "setup.cfg | Field: metadata.classifiers"
-_PY_CLASSIFIER = "setup.py | Field: setup(classifiers=...)"
+_PY_FIELD = claim_entry("setup.py | Kind: manifest", "license", how=CALL_KEYWORD)
+_CFG_CLASSIFIER = claim_entry("setup.cfg | Kind: manifest", "metadata.classifiers")
+_PY_CLASSIFIER = claim_entry(
+    "setup.py | Kind: manifest", "classifiers", how=CALL_KEYWORD
+)
 
 
 @pytest.mark.parametrize(
     ("setup_py_args", "expected", "source"),
     [
-        ("license='MIT'", "MIT", "setup.py | Field: setup(license=...)"),
+        ("license='MIT'", "MIT", _PY_FIELD),
         # a placeholder field gives way to the classifier, as in a wheel
         ("license='UNKNOWN'", "BSD License", _CFG_CLASSIFIER),
         ("", "BSD License", _CFG_CLASSIFIER),
@@ -116,7 +120,7 @@ def test_setup_py_licence_beats_a_setup_cfg_classifier(
     )
     metadata = read_project(tmp_path)[0]
     assert metadata.license_name == expected
-    assert metadata.provenance["license"] == f"Source: {source}"
+    assert metadata.provenance["license"] == source
 
 
 def test_a_setup_py_licence_field_beats_setup_cfg(tmp_path: Path) -> None:

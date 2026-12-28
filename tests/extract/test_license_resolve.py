@@ -6,7 +6,7 @@
 """A declared licence value read through ``licenseid.resolve``, its only
 reader: every answer with an expression is recorded (``Apache2`` is
 ``Apache-2.0``, ``GPLv3`` is ``GPL-3.0``), how it is said (``INFO:`` once,
-the provenance keys), and what stays text (several licences, a compound
+the facets of the claim), and what stays text (several licences, a compound
 with an unreadable part, a character the resolver drops). The reading uses
 the SPDX License List packaged with LicenseID: no database.
 
@@ -32,24 +32,40 @@ from licenseid import resolve as licenseid_resolve
 
 from pitloom.__main__ import main
 from pitloom.assemble import generate_project_sbom
+from pitloom.core import claim as cm
 from pitloom.core.creation import CreationMetadata
 from pitloom.extract import _license_resolve, _license_text_match
 from pitloom.extract._license import (
     classify_license,
     clear_resolution_cache,
     resolve_declared_value,
-    tag_deprecated_license_ids,
-    tag_license_normalization,
     warn_unless_expression,
 )
-from pitloom.extract._license_change import normalization_notes
+from pitloom.extract._license_change import ValueChange, value_change
 from pitloom.extract._license_resolve import resolve_value
 from tests._license_graph import license_elements
 
 _LOGGER = "pitloom.extract._license_resolve"
 _CLASSPATH = "GPL-2.0 WITH Classpath-exception-2.0"
 _NOKIA = "GPL-2.0-or-later WITH Nokia-Qt-exception-1.1"
-_PLUS = " | Expansion-1: plus_to_or_later"
+_TOOL = f"licenseid {licenseid_resolve('MIT')['resolver']['version']}"
+
+
+def _change(raw: str, value: str) -> ValueChange:
+    """How *value* is recorded as read from *raw*."""
+    resolved = resolve_value(raw.strip())
+    assert resolved is not None
+    return value_change(raw, value, resolved)
+
+
+def _assert_respelled(raw: str, value: str) -> ValueChange:
+    """The claim of *value* names LicenseID's decision and keeps *raw*."""
+    found = _change(raw, value)
+    assert found.change is not None
+    assert cm.CHANGE_RESPELLED in found.change.kinds
+    assert (found.change.written, found.change.tool) == (raw, _TOOL)
+    assert found.resolutions
+    return found
 
 
 def _said(caplog: pytest.LogCaptureFixture, level: int) -> list[str]:
@@ -107,7 +123,7 @@ def test_a_value_the_resolver_decided_is_an_expression_said_once_at_info(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """The reading is recorded as the expression, one ``INFO:`` per value (the
-    repeats are ``DEBUG:``), and the provenance names the decision and keeps
+    repeats are ``DEBUG:``), and the claim names the decision and keeps
     the value as written."""
     with caplog.at_level(logging.DEBUG, logger=_LOGGER):
         results = [classify_license(raw) for _ in range(3)]
@@ -118,51 +134,49 @@ def test_a_value_the_resolver_decided_is_an_expression_said_once_at_info(
     (info,) = _said(caplog, logging.INFO)
     assert info == f"LICENSE={raw!r}: read as {expression} ({steps})"
     assert len(_said(caplog, logging.DEBUG)) == 2
-    note = tag_license_normalization("P", raw, expression, resolve_value(raw.strip()))
-    assert f"Normalized-From: {raw}" in note
-    assert "Method: licenseid_resolution" in note
-    assert f"Resolution-1: {raw} -> {expression} (" in note
-    assert "Tool: licenseid==" in note
+    _assert_respelled(raw, expression)
 
 
 def test_a_plus_after_a_respelling_is_an_expansion_apart_from_it() -> None:
-    note = tag_license_normalization(
-        "P", "GPLv3+", "GPL-3.0-or-later", resolve_value("GPLv3+")
-    )
-    assert "Resolution-1: GPLv3+ -> GPL-3.0-or-later (" in note
-    assert "Expansion-1: plus_to_or_later" in note
+    found = _change("GPLv3+", "GPL-3.0-or-later")
+    ((place, step),) = found.resolutions
+    assert (place, step.startswith("GPLv3+ -> GPL-3.0-or-later (")) == (1, True)
+    assert found.expansions == ((1, "GPLv3+ -> GPL-3.0-or-later (plus_to_or_later)"),)
 
 
 @pytest.mark.parametrize(
-    ("raw", "normalized", "expansion"),
+    ("raw", "normalized", "expanded"),
     [
-        ("mit", "MIT", ""),
-        ("MIT AND MIT", "MIT", ""),
-        ("GPL-2.0+", "GPL-2.0-or-later", " | Expansion-1: plus_to_or_later"),
-        ("(GPL-3.0+)", "GPL-3.0-or-later", " | Expansion-1: plus_to_or_later"),
+        ("mit", "MIT", False),
+        ("MIT AND MIT", "MIT", False),
+        ("GPL-2.0+", "GPL-2.0-or-later", True),
+        ("(GPL-3.0+)", "GPL-3.0-or-later", True),
         # a deprecated id kept as written, its spacing or "+" changed
-        ("GPL-2.0 WITH  Classpath-exception-2.0", _CLASSPATH, ""),
-        ("gpl-2.0 with  classpath-exception-2.0", _CLASSPATH, ""),
-        ("GPL-2.0+ WITH Nokia-Qt-exception-1.1", _NOKIA, _PLUS),
-        ("GPL-2.0+ WITH  Nokia-Qt-exception-1.1", _NOKIA, _PLUS),
+        ("GPL-2.0 WITH  Classpath-exception-2.0", _CLASSPATH, False),
+        ("gpl-2.0 with  classpath-exception-2.0", _CLASSPATH, False),
+        ("GPL-2.0+ WITH Nokia-Qt-exception-1.1", _NOKIA, True),
+        ("GPL-2.0+ WITH  Nokia-Qt-exception-1.1", _NOKIA, True),
     ],
     ids=["case", "dup", "plus", "plus-parens", "with-ws", "with-case", "with-plus",
          "with-plus-ws"],
 )  # fmt: skip
 def test_a_change_of_form_names_licenseid_and_no_decision(
-    raw: str, normalized: str, expansion: str, caplog: pytest.LogCaptureFixture
+    raw: str, normalized: str, expanded: bool, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """LicenseID did the rewrite, so ``Tool`` names it; it decided nothing
-    beyond form and ``+``, so there is no ``Method`` or ``Resolution-1``, and
-    nothing is said above ``DEBUG:``."""
-    tool = f"licenseid=={licenseid_resolve('MIT')['resolver']['version']}"
+    """LicenseID decided nothing beyond form and ``+``: there is no
+    ``Resolution-1``, only a ``+`` names it as the tool, and nothing is said
+    above ``DEBUG:``."""
     with caplog.at_level(logging.DEBUG, logger=_LOGGER):
         got = classify_license(raw)
     assert got is not None and got.value == normalized
     assert not _said(caplog, logging.INFO)
-    assert tag_license_normalization(
-        "P", raw, normalized, resolve_value(raw.strip())
-    ) == (f"P | Normalized-From: {raw}{expansion} | Tool: {tool}")
+    found = _change(raw, normalized)
+    assert found.change is not None
+    kind = cm.CHANGE_EXPANDED if expanded else cm.CHANGE_FORM
+    assert found.change.kinds == (kind,)
+    assert found.change.tool == (_TOOL if expanded else None)
+    assert found.resolutions == ()
+    assert [place for place, _ in found.expansions] == ([1] if expanded else [])
 
 
 @pytest.mark.parametrize(
@@ -184,9 +198,7 @@ def test_a_respelling_beside_a_change_of_form_is_still_a_decision(
     assert got is not None and got.value == expression
     (info,) = _said(caplog, logging.INFO)  # the excerpt collapses spacing
     assert f": read as {expression} (" in info
-    assert f"Resolution-1: {raw} -> {expression} (" in tag_license_normalization(
-        "P", raw, expression, resolve_value(raw.strip())
-    )
+    _assert_respelled(raw, expression)
 
 
 def _answer(category: str, operand: str = "MIT") -> Any:
@@ -231,8 +243,8 @@ def test_only_a_decision_beyond_form_is_said_at_info_and_noted(
     category: str, operand: str, decided: bool, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Case, spacing, ``+`` and a deprecated id as written are the author's
-    licence: ``DEBUG:`` and no ``Method``/``Resolution-1``; a declined step
-    is not listed; ``Tool`` names the resolver of the answer."""
+    licence: ``DEBUG:`` and no ``Resolution-1``; a declined step is not
+    listed; ``Tool`` names the resolver of the answer."""
     answer = _answer(category, operand)
     with (
         caplog.at_level(logging.DEBUG, logger=_LOGGER),
@@ -242,14 +254,15 @@ def test_only_a_decision_beyond_form_is_said_at_info_and_noted(
         assert resolved is not None and resolved.decided is decided
         assert resolved.steps == ("id_case",)
         _license_resolve.say_resolved("x", resolved, None)
-        note = normalization_notes("x", "MIT", resolved)
+        found = value_change("x", "MIT", resolved)
     assert len(_said(caplog, logging.INFO)) == int(decided)
     assert len(_said(caplog, logging.DEBUG)) == int(not decided)
-    assert ("Resolution-1: x -> MIT (id_case)" in note) is decided
-    assert ("Method: licenseid_resolution" in note) is decided
-    assert "Expansion" not in note
-    assert note.endswith(" | Tool: licenseid==9.9")
-    assert (note == " | Normalized-From: x | Tool: licenseid==9.9") is not decided
+    assert found.change is not None
+    assert found.change.kinds == (
+        (cm.CHANGE_RESPELLED,) if decided else (cm.CHANGE_FORM,)
+    )
+    assert found.change.tool == ("licenseid 9.9" if decided else None)
+    assert found.expansions == ()
 
 
 def test_the_answer_is_recorded_as_licenseid_gives_it() -> None:
@@ -340,8 +353,8 @@ def test_a_bare_deprecated_id_is_never_narrowed(
     assert got is not None
     assert (got.kind, got.value) == ("expression", raw)
     assert not caplog.records
-    assert tag_deprecated_license_ids("P", raw) == (
-        f"P | Deprecated-License-Id: {raw} ({raw}-only or {raw}-or-later)"
+    assert _change(raw, raw) == ValueChange(
+        superseded=f"{raw} ({raw}-only or {raw}-or-later)"
     )
 
 
@@ -361,21 +374,15 @@ def test_a_respelt_deprecated_id_is_read_as_that_id_not_narrowed(
     assert got is not None and (got.kind, got.value) == ("expression", expression)
     (info,) = _said(caplog, logging.INFO)
     assert info.startswith(f"LICENSE={raw!r}: read as {expression} (")
-    note = tag_deprecated_license_ids(
-        tag_license_normalization("P", raw, expression, resolve_value(raw.strip())),
-        expression,
-    )
-    assert f"Resolution-1: {raw} -> {expression} (" in note
-    assert note.endswith(
-        f" | Deprecated-License-Id: {expression}"
-        f" ({expression}-only or {expression}-or-later)"
+    assert _assert_respelled(raw, expression).superseded == (
+        f"{expression} ({expression}-only or {expression}-or-later)"
     )
 
 
 def test_a_deprecated_id_with_an_exception_is_noted_without_it() -> None:
     expression = "GPL-2.0 WITH Classpath-exception-2.0 OR MIT OR GPL-2.0"
-    assert tag_deprecated_license_ids("P", expression) == (
-        "P | Deprecated-License-Id: GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)"
+    assert _change(expression, expression).superseded == (
+        "GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)"
     )
 
 
@@ -388,7 +395,7 @@ def test_resolving_is_idempotent_and_deterministic(raw: str) -> None:
     assert classify_license(raw, warn=False) == first
     again = classify_license(first.value, warn=False)
     assert again is not None and again.value == first.value
-    assert tag_license_normalization("P", first.value, again.value, None) == "P"
+    assert _change(first.value, again.value) == ValueChange()
 
 
 def test_a_spdx_only_field_says_the_reading_and_does_not_warn(
@@ -516,13 +523,13 @@ def test_a_title_or_alias_is_a_decided_expression(
     with caplog.at_level(logging.DEBUG, logger=_LOGGER):
         got = classify_license(raw)
     assert got is not None
-    note = normalization_notes(raw, expression, resolve_value(raw.strip()))
     assert not _license_resolve.is_licence_id(raw)
     assert (got.kind, got.value) == ("expression", expression)
     assert _said(caplog, logging.INFO) == [
         f"LICENSE={raw!r}: read as {expression} ({category})"
     ]
-    assert f"Resolution-1: {raw} -> {expression} ({category})" in note
+    found = _change(raw, expression)
+    assert found.resolutions == ((1, f"{raw} -> {expression} ({category})"),)
 
 
 @pytest.mark.parametrize(

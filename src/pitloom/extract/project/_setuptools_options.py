@@ -142,7 +142,7 @@ def stated_option(
     if origin.file == SETUP_PY or location is None:
         location = key if origin.file == SETUP_PY else origin.field
     claim = option_claim(option_field(key), origin, location)
-    entry = option_entry(claim, origin)
+    entry = option_entry(claim)
     return SetupOption(value, entry, given, declared, origin, claim)
 
 

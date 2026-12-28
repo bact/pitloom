@@ -24,7 +24,6 @@ from pitloom._embed_overlay import add_project_licences
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license import (
     apply_in_package_license_files,
-    license_from_candidates,
 )
 from pitloom.extract._license_detect import LicenseCandidate
 from pitloom.extract._license_entries import file_origin
@@ -39,6 +38,7 @@ from pitloom.extract.project.sdist import read_sdist
 from pitloom.extract.remote._hub_files import HubFiles
 from pitloom.extract.remote._hub_outcomes import FileOutcomes
 from pitloom.extract.remote.huggingface_fetch import _detect_license_from_hf_files
+from tests._licence_search import first_file_licence
 from tests.fixtures.real_world import (
     REAL_WORLD_ROOT,
     load_expected,
@@ -330,34 +330,10 @@ _MIT_FILE = "RapidFuzz-3.14.5-LICENSE"
 _CODEMETA = "codemeta.json"
 
 
-@pytest.mark.parametrize("several", _SEVERAL_FILES, ids=_SEVERAL_IDS)
-@pytest.mark.parametrize(
-    ("first", "expected"),
-    [
-        # a later file names only one licence of the several: not read
-        (True, None),
-        (False, "MIT"),  # the first decides
-    ],
-    ids=["several-first", "several-second"],
-)
-def test_a_file_of_several_licence_texts_ends_the_search(
-    several: str, first: bool, expected: str | None
-) -> None:
-    files = (several, _MIT_FILE) if first else (_MIT_FILE, several)
-    candidates = [
-        LicenseCandidate(
-            (_CORPUS / name).read_bytes().decode("utf-8"), file_origin(name), name
-        )
-        for name in files
-    ]
-    found = license_from_candidates(candidates, stated="Apache-2.0")
-    assert (found[0] if found else None) == expected
-
-
 def test_a_stated_id_before_a_file_of_several_texts_still_wins() -> None:
     """``CITATION.cff`` and ``codemeta.json`` come before the licence files."""
     text = (_CORPUS / _SEVERAL_FILES[0]).read_bytes().decode("utf-8")
-    found = license_from_candidates(
+    found = first_file_licence(
         [
             LicenseCandidate(
                 "Apache-2.0", file_origin("codemeta.json"), "codemeta.json"
@@ -365,7 +341,9 @@ def test_a_stated_id_before_a_file_of_several_texts_still_wins() -> None:
             LicenseCandidate(text, file_origin("LICENSE"), "LICENSE"),
         ]
     )
-    assert found == ("Apache-2.0", "Source: codemeta.json | Rule: stated-in-file")
+    assert found is not None
+    assert found[0] == "Apache-2.0"
+    assert found[1].startswith("Source: codemeta.json | ")
 
 
 def _several_then_mit(several: str) -> dict[str, str]:

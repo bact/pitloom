@@ -21,7 +21,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable, Iterable
-from typing import Any, Final, cast
+from typing import Any, Final, TypeVar, cast
 
 from pitloom.core.agrees_left_out import say_bad_reason_class
 from pitloom.core.claim import (
@@ -36,13 +36,15 @@ from pitloom.core.claim.class_problems import blocking, class_problems
 
 __all__ = [
     "ClaimEntry",
-    "LegacyEntry",
+    "ReadEntry",
     "StandInText",
     "edited_entry",
     "entry_claims",
     "joined_records",
     "stand_in_text",
 ]
+
+_Entry = TypeVar("_Entry", bound="ClaimEntry")
 
 #: The numbers of a location, split from the text around them.
 _NUMBERS_RE: Final = re.compile(r"([0-9]+)")
@@ -58,33 +60,24 @@ class ClaimEntry(ClaimText):
     claims: tuple[Claim, ...]
 
     @classmethod
-    def of(cls, claims: tuple[Claim, ...]) -> ClaimEntry:
+    def of(cls: type[_Entry], claims: tuple[Claim, ...]) -> _Entry:
         """The entry of *claims*, at least one."""
         entry = cls("\n".join(claim_string(claim) for claim in claims))
         entry.claims = claims
         return entry
 
 
-class LegacyEntry(str):
-    """An entry of today's form (no :class:`ClaimText`: every reader of an
-    entry takes it for the plain string it is) that keeps the one *claim*
-    it was printed from, for the conflict record of its field
-    (:mod:`pitloom.core.field_conflict`), and the claims *beside* it: what
-    other sources state of the field that *claim* says more than, each with
-    its own value. A ``str`` operation gives a plain
-    ``str``, so an entry edited afterwards has no claim. Make one only with
-    :meth:`of`."""
+class ReadEntry(ClaimEntry):
+    """A :class:`ClaimEntry` of a licence one of Pitloom's own readers read:
+    the claim of the licence first (:attr:`claim`), then those *beside* it,
+    what other sources state of the field that the first says more than, each
+    with its own value. The type tells it from an entry a library caller made,
+    whose claims are taken as given. Make one only with :meth:`of`."""
 
-    claim: Claim
-    beside: tuple[Claim, ...]
-
-    @classmethod
-    def of(cls, text: str, claim: Claim, beside: tuple[Claim, ...] = ()) -> LegacyEntry:
-        """*text*, today's entry of *claim*, with those *beside* it."""
-        entry = cls(text)
-        entry.claim = claim
-        entry.beside = beside
-        return entry
+    @property
+    def claim(self) -> Claim:
+        """The claim of the licence read."""
+        return self.claims[0]
 
 
 def entry_claims(text: ClaimText) -> tuple[Claim, ...] | None:
@@ -104,20 +97,16 @@ def entry_claims(text: ClaimText) -> tuple[Claim, ...] | None:
     return (parsed.claim,)
 
 
-def edited_entry(
-    entry: str, edit: Callable[[Claim], Claim], today: Callable[[str], str]
-) -> str:
+def edited_entry(entry: str, edit: Callable[[Claim], Claim]) -> str:
     """*entry* with *edit* made to the first claim it keeps, the one of its
-    value, and *today* to the text of today's form
-    (:class:`LegacyEntry`). A library caller's plain words, and a claim
-    string that does not read whole, are given back as they are: a ``str``
-    operation on either would make other words of them."""
-    if isinstance(entry, LegacyEntry):
-        return LegacyEntry.of(today(entry), edit(entry.claim), entry.beside)
+    value; one a reader made stays a :class:`ReadEntry`. A library caller's
+    plain words, and a claim string that does not read whole, are given back as
+    they are: a ``str`` operation on either would make other words of them."""
     claims = entry_claims(entry) if isinstance(entry, ClaimText) else None
     if not claims:
         return entry
-    return ClaimEntry.of((edit(claims[0]), *claims[1:]))
+    kind = ReadEntry if isinstance(entry, ReadEntry) else ClaimEntry
+    return kind.of((edit(claims[0]), *claims[1:]))
 
 
 class StandInText(str):

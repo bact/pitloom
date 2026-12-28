@@ -44,6 +44,7 @@ from pitloom.assemble.spdx3.deps_pypi import (
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_spdx_id
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._license_detect import LICENSE_FILE_MAX_BYTES
+from tests._claim_entries import claim_entry
 from tests._symlink import CAN_SYMLINK, case_sensitive
 
 from .conftest import _FakeDistribution, _FakeMetadata, _FakePackagePath, _make_ci
@@ -354,8 +355,10 @@ def test_extract_pypi_originator_absent_returns_none() -> None:
     assert not _extract_pypi_originator({}, "p")
 
 
-_PYPI = "Source: PyPI JSON API | Package: p"
-_PYPI_CLASSIFIER = f"{_PYPI} | Field: Classifier"
+def _pypi(key: str | None = None) -> str:
+    """The entry of the licence at *key* of a PyPI record's ``info``."""
+    location = key and f"info.{key}"
+    return claim_entry("PyPI JSON API | Kind: registry", location, package="p")
 
 
 @pytest.mark.parametrize(
@@ -363,15 +366,19 @@ _PYPI_CLASSIFIER = f"{_PYPI} | Field: Classifier"
     [
         pytest.param(
             {"license_expression": "MIT", "license": "some legacy free text"},
-            ("MIT", _PYPI),
+            ("MIT", _pypi("license_expression")),
             id="expression-first",
         ),
-        pytest.param({"license": "Apache-2.0"}, ("Apache-2.0", _PYPI), id="legacy"),
+        pytest.param(
+            {"license": "Apache-2.0"}, ("Apache-2.0", _pypi("license")), id="legacy"
+        ),
         # A whole LICENSE file pasted into the free-text field is no licence id.
-        pytest.param({"license": "A" * 500}, (None, _PYPI), id="legacy-too-long"),
+        pytest.param({"license": "A" * 500}, (None, _pypi()), id="legacy-too-long"),
         # License-Expression has no length cap: a long one is still recorded.
         pytest.param(
-            {"license_expression": "A" * 201}, ("A" * 201, _PYPI), id="long-expression"
+            {"license_expression": "A" * 201},
+            ("A" * 201, _pypi("license_expression")),
+            id="long-expression",
         ),
         pytest.param(
             {
@@ -380,10 +387,10 @@ _PYPI_CLASSIFIER = f"{_PYPI} | Field: Classifier"
                     "License :: OSI Approved :: MIT License",
                 ]
             },
-            ("MIT License", _PYPI_CLASSIFIER),
+            ("MIT License", _pypi("classifiers")),
             id="classifier",
         ),
-        pytest.param({}, (None, _PYPI), id="absent"),
+        pytest.param({}, (None, _pypi()), id="absent"),
     ],
 )
 def test_extract_pypi_license(

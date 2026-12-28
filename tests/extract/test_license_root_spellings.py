@@ -20,12 +20,12 @@ import pytest
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._core_metadata import folder_metadata_source
-from pitloom.extract._license import license_from_candidates
 from pitloom.extract._license_detect import license_candidates_from_members
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
 from pitloom.extract._license_root import RootLicences, read_root_licences
 from pitloom.extract.project import read_project
 from tests._code_records import coded
+from tests._licence_search import first_file_licence
 from tests._root_licence import LGPL3_TEXT, Sources, write_project
 
 pytestmark = pytest.mark.platform
@@ -153,7 +153,7 @@ def test_a_placeholder_file_answers_only_when_no_other_file_does() -> None:
     weak = {"CITATION.cff": b"license: NOASSERTION\n"}
     other = {"codemeta.json": b'{"license": "MIT"}'}
     answers = [
-        license_from_candidates(license_candidates_from_members(members))
+        first_file_licence(license_candidates_from_members(members))
         for members in (weak, weak | other)
     ]
     assert [answer and answer[0] for answer in answers] == ["NOASSERTION", "MIT"]

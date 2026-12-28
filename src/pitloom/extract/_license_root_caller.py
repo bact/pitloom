@@ -17,7 +17,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import replace
 
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import LegacyEntry
+from pitloom.core.claim.entry import ReadEntry
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
@@ -49,7 +49,7 @@ def _is_changed(name: str, carried: StatedLicence, entry: str | None) -> bool:
     text = (licence_text(carried) or "").strip()
     if text == name.strip():
         return False
-    if not isinstance(entry, LegacyEntry) or entry.claim.method != cm.MATCHED:
+    if not isinstance(entry, ReadEntry) or entry.claim.method != cm.MATCHED:
         return True
     read = read_statement(text, StatementSource("license"))
     told = () if read is None else (read.expression, *read.candidates)

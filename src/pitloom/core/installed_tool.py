@@ -12,7 +12,7 @@ the strict lookup (fickling's): only a library with no distribution
 metadata is named alone.
 
 See also: :mod:`pitloom.extract._licenseid_tool` (LicenseID as the tool
-of a licence match, and what today's entry writes for it).
+of a licence match).
 """
 
 from __future__ import annotations

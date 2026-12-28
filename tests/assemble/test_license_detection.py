@@ -14,7 +14,6 @@ integration; test_license_detection_ties.py (when a match is decisive).
 import functools
 import logging
 import tempfile
-from importlib.metadata import version
 from pathlib import Path
 from unittest.mock import MagicMock, create_autospec, patch
 
@@ -24,7 +23,6 @@ from licenseid import LicenseDetector
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license import (
     apply_in_package_license,
-    detect_license_for_project,
 )
 from pitloom.extract._license_detect import (
     LicenseCandidate,
@@ -37,6 +35,7 @@ from pitloom.extract._license_detect import (
 )
 from pitloom.extract._license_entries import file_origin, stated_licence_entry
 from pitloom.extract._license_text_match import detect_license_from_text
+from tests._claim_entries import claim_entry
 
 _MIT_TEXT = (
     Path(__file__).resolve().parents[1]
@@ -224,8 +223,10 @@ def test_collect_candidates_priority_order() -> None:
         (p / "LICENSE").write_text("MIT License text...")
         candidates = collect_license_candidates(p)
         sources = [stated_licence_entry(c.origin) for c in candidates]
-        assert sources[0] == "Source: CITATION.cff | Field: license"
-        assert sources[1] == "Source: codemeta.json | Field: license"
+        assert sources[0] == claim_entry("CITATION.cff | Kind: package-file", "license")
+        assert sources[1] == claim_entry(
+            "codemeta.json | Kind: package-file", "license"
+        )
         assert any("LICENSE" in src for src in sources)
 
 
@@ -286,89 +287,6 @@ def test_detect_license_from_text_db_not_populated(
     assert "licenseid database not found: " in caplog.text
 
 
-# ---------------------------------------------------------------------------
-# detect_license_for_project -- mocked detection
-# ---------------------------------------------------------------------------
-
-
-def test_detect_project_spdx_license_id_passthrough() -> None:
-    """A bare SPDX License ID hint is returned unchanged without calling detection."""
-    with tempfile.TemporaryDirectory() as d:
-        result_id, prov = detect_license_for_project(Path(d), "Apache-2.0")
-        assert result_id == "Apache-2.0"
-        assert prov is None
-
-
-def test_detect_project_spdx_license_expression_passthrough() -> None:
-    """A compound SPDX License Expression hint is returned unchanged
-    without detection."""
-    with tempfile.TemporaryDirectory() as d:
-        result_id, prov = detect_license_for_project(Path(d), "MIT OR Apache-2.0")
-        assert result_id == "MIT OR Apache-2.0"
-        assert prov is None
-
-
-def test_detect_project_from_citation_cff_no_detection_needed() -> None:
-    """SPDX License ID from CITATION.cff is returned directly
-    without running detection."""
-    with tempfile.TemporaryDirectory() as d:
-        p = Path(d)
-        (p / "CITATION.cff").write_text("license: GPL-3.0-or-later\n")
-        result_id, prov = detect_license_for_project(p)
-        assert result_id == "GPL-3.0-or-later"
-        assert prov == "Source: CITATION.cff | Field: license"
-
-
-def test_detect_project_from_codemeta_json_no_detection_needed() -> None:
-    """SPDX License ID from codemeta.json is returned directly
-    without running detection."""
-    with tempfile.TemporaryDirectory() as d:
-        p = Path(d)
-        (p / "codemeta.json").write_text('{"license": "MIT"}')
-        result_id, prov = detect_license_for_project(p)
-        assert result_id == "MIT"
-        assert prov == "Source: codemeta.json | Field: license"
-
-
-@pytest.mark.usefixtures("licenseid_db_path")
-def test_detect_project_from_license_file_with_detection() -> None:
-    """License file text is passed to detection; ID and provenance are returned."""
-    with tempfile.TemporaryDirectory() as d:
-        p = Path(d)
-        (p / "LICENSE").write_bytes(_MIT_TEXT.read_bytes())
-        result_id, prov = detect_license_for_project(p)
-        assert result_id == "MIT"
-        assert prov == (
-            "Source: LICENSE | Method: licenseid_detection"
-            f" | Tool: licenseid=={version('licenseid')}"
-        )
-
-
-def test_detect_project_no_sources_returns_none() -> None:
-    """Returns (None, None) when no licence sources exist and no hint is given."""
-    with tempfile.TemporaryDirectory() as d:
-        result_id, prov = detect_license_for_project(Path(d))
-        assert result_id is None
-        assert prov is None
-
-
-@pytest.mark.usefixtures("licenseid_db_path")
-@pytest.mark.parametrize(
-    ("hint", "expected"),
-    [
-        (_MIT_TEXT.read_text(encoding="utf-8"), "MIT"),
-        # nothing matched: the raw hint string is returned
-        ("Some nonstandard license text", "Some nonstandard license text"),
-    ],
-    ids=["matched", "unmatched"],
-)
-def test_detect_project_hint_text(hint: str, expected: str) -> None:
-    """License text in a hint, not a bare SPDX License ID, is matched."""
-    with tempfile.TemporaryDirectory() as d:
-        result_id, _ = detect_license_for_project(Path(d), hint)
-        assert result_id == expected
-
-
 _FILES = [LicenseCandidate("Apache-2.0", file_origin("LICENSE"), "LICENSE")]
 
 
@@ -397,7 +315,9 @@ def test_apply_in_package_license_is_one_rule_for_every_reader(
     assert metadata.license_concluded is None
     assert [s.text for s in metadata.stated_licences] == [c.value for c in candidates]
     filled = bool(candidates) and expected != stated
-    assert metadata.provenance.get("license") == ("Source: LICENSE" if filled else None)
+    assert metadata.provenance.get("license") == (
+        claim_entry("LICENSE | Kind: package-file") if filled else None
+    )
     assert "license_concluded" not in metadata.provenance
 
 

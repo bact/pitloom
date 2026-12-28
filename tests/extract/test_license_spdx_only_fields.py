@@ -49,6 +49,7 @@ from pitloom.extract.project._pyproject_license import (
 from pitloom.extract.project.hatchling import _resolve_hatchling_license
 from pitloom.extract.project.pyproject import read_pyproject
 from tests._assembling import build_deployed
+from tests._claim_entries import claim_entry
 from tests._code_records import coded
 from tests._license_graph import license_elements
 from tests.assemble.conftest import _FakeMetadata
@@ -206,7 +207,7 @@ def test_a_placeholder_pep639_value_giving_way_to_a_classifier_is_quiet(
 def test_a_pypi_record_of_another_type_is_no_licence() -> None:
     info = {"license_expression": 5, "license": []}
     assert _extract_pypi_license(info, "p") == DependencyLicence(
-        None, "Source: PyPI JSON API | Package: p"
+        None, claim_entry("PyPI JSON API | Kind: registry", package="p")
     )
 
 

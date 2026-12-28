@@ -193,8 +193,8 @@ _CFG_ENTRIES = {
     "name": _read("setup.cfg", "metadata.name"),
     "version": _read("setup.cfg", "metadata.version"),
     "description": _read("setup.cfg", "metadata.description"),
-    "requires_python": "Source: setup.cfg | Field: options.python_requires",
-    "keywords": "Source: setup.cfg | Field: metadata.keywords",
+    "requires_python": _read("setup.cfg", "options.python_requires"),
+    "keywords": _read("setup.cfg", "metadata.keywords"),
     "dependencies": _read("setup.cfg", "options.install_requires"),
     "authors": _read("setup.cfg", "metadata.author_email"),
     "urls": _read("setup.cfg", "metadata.url"),
@@ -231,7 +231,7 @@ _WHEEL_NAME = "demo-1.0-py3-none-any.whl"
 
 
 def _sdist_entries(_root: Path) -> dict[str, str]:
-    source = archive_metadata_source("PKG-INFO", _SDIST_NAME, "sdist PKG-INFO")
+    source = archive_metadata_source("PKG-INFO", _SDIST_NAME)
     return _parse_pkg_info(_PKG_INFO, source).provenance
 
 
@@ -244,7 +244,7 @@ def _installed_entries(_root: Path) -> dict[str, str]:
 def _wheel_entries(_root: Path) -> dict[str, str]:
     metadata = ProjectMetadata(name="unknown")
     message = email.message_from_string(_PKG_INFO)
-    source = archive_metadata_source("METADATA", _WHEEL_NAME, "wheel METADATA")
+    source = archive_metadata_source("METADATA", _WHEEL_NAME)
     _populate_identity(metadata, metadata.provenance, message, source)
     _populate_metadata_from_email(metadata, metadata.provenance, message, source)
     return metadata.provenance
@@ -344,11 +344,11 @@ def _authors_entry(route: str, author: str) -> tuple[int, str]:
     entry."""
     text = f"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\nAuthor: {author}\n"
     if route == "sdist":
-        source = archive_metadata_source("PKG-INFO", "a.tar.gz", "sdist PKG-INFO")
+        source = archive_metadata_source("PKG-INFO", "a.tar.gz")
         metadata = _parse_pkg_info(text, source)
     else:
         metadata = ProjectMetadata(name="unknown")
-        source = archive_metadata_source("METADATA", _WHEEL_NAME, "wheel METADATA")
+        source = archive_metadata_source("METADATA", _WHEEL_NAME)
         _populate_metadata_from_email(
             metadata, metadata.provenance, email.message_from_string(text), source
         )

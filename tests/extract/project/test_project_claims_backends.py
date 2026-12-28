@@ -342,7 +342,7 @@ def test_the_environment_root_is_three_stand_ins() -> None:
     assert found == dict.fromkeys(("name", "version", "description"), "stand-in-root")
 
 
-_SRC = archive_metadata_source("PKG-INFO", "a.tar.gz", "sdist PKG-INFO")
+_SRC = archive_metadata_source("PKG-INFO", "a.tar.gz")
 
 
 def _claim(header: str) -> str:

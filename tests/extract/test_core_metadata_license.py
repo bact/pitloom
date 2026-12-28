@@ -280,7 +280,7 @@ def test_license_readers_agree(
     readers = {
         "sdist": _parse_pkg_info(
             _BASE + extra,
-            archive_metadata_source("PKG-INFO", "a.tgz", "sdist PKG-INFO"),
+            archive_metadata_source("PKG-INFO", "a.tgz"),
         ),
         "wheel": ProjectMetadata(name="pkg"),
         "installed": _parse_installed_metadata(
@@ -291,7 +291,7 @@ def test_license_readers_agree(
         readers["wheel"],
         readers["wheel"].provenance,
         msg,
-        archive_metadata_source("METADATA", "a.whl", "wheel METADATA"),
+        archive_metadata_source("METADATA", "a.whl"),
     )
     for metadata in readers.values():
         metadata.version = "1.0.0"
@@ -311,9 +311,9 @@ def test_license_readers_agree(
         stands = expected in _CONCLUDABLE and extra not in _DIFFER
         assert concluded == (expected if stands else [])
     from_classifier = {
-        m.provenance.get("license", "").endswith("Field: Classifier")
+        m.provenance.get("license", "").count(" | Location: Classifier | ") == 1
         for m in readers.values()
-    } | {sources[0].endswith("Field: Classifier")}
+    } | {sources[0].count(" | Location: Classifier | ") == 1}
     # The classifier is used when it is all the metadata states (its name is
     # read as the id it names, MIT): no stated licence beside it, no NONE.
     used = _MIT in extra and "License: MIT" not in extra

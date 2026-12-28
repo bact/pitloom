@@ -8,8 +8,7 @@ hook, an sdist (its ``PKG-INFO``, else its ``pyproject.toml``), a wheel
 and a metadata folder; one case per boundary of each.
 
 Only the public readers are called (``tests/_licence_route_readers.py``),
-so this module runs unchanged on the tree
-before the writers made claims: a string that differs there, or here, is
+so a string that differs is
 a writer that drifted.
 
 See also: ``test_licence_route_claims.py`` (the claims behind the
@@ -19,6 +18,7 @@ writers).
 
 from __future__ import annotations
 
+from importlib.metadata import version
 from pathlib import Path
 
 import pytest
@@ -27,6 +27,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_root import read_root_licences
 from pitloom.messages import CodedValueError
 from tests import _licence_route_readers as routes
+from tests._claim_entries import claim_entry
 from tests._licence_route_readers import (
     CLASSIFIER,
     META,
@@ -35,7 +36,6 @@ from tests._licence_route_readers import (
     POETRY,
     PROJECT,
     SEVERAL,
-    TOOL,
     Files,
     Stated,
 )
@@ -43,9 +43,12 @@ from tests._licence_route_readers import (
 # Every case reads files, archives or a directory written here.
 pytestmark = pytest.mark.platform
 
-_MATCHED = f"Method: licenseid_detection | {TOOL}"
-_FILE = f"Source: LICENSE | {_MATCHED}"
-_IN_SDIST = f"Source: LICENSE | File: demo-1.0.tar.gz | {_MATCHED}"
+_SDIST = "demo-1.0.tar.gz"
+_MANIFEST = "pyproject.toml | Kind: manifest"
+_BACKEND = "Hatchling build backend | Kind: build-backend"
+_HATCHLING = f"Tool: hatchling {version('hatchling')}"
+_FILE = claim_entry("LICENSE | Kind: package-file", matched=True)
+_IN_SDIST = claim_entry("LICENSE | Kind: package-file", None, _SDIST, matched=True)
 _NOTHING: Stated = (None, None, None, None)
 _LICENSE: Files = {"LICENSE": MIT}
 _TABLE = 'license = {file = "LICENSE"}\n'
@@ -92,17 +95,16 @@ def _assert_read(
 
 
 #: ``[project]`` cases: the table's lines, the files beside it, the
-#: licence and its entry (``{key}`` is the source and key prefix of the
-#: route, ``{file}`` the entry of the licence file), whether that file is
-#: a second licence, and the conclusion.
+#: licence and its key below ``project`` (:data:`_FILE`: the licence file
+#: itself), whether that file is a second licence, and the conclusion.
 _Case = tuple[str, Files, str | None, str | None, bool, Concluded]
 _PROJECT_CASES: dict[str, _Case] = {
-    "id": ('license = "MIT"\n', {}, "MIT", "{key}license", False, _sole("MIT")),
+    "id": ('license = "MIT"\n', {}, "MIT", "license", False, _sole("MIT")),
     "with": (
         f'license = "{_WITH}"\n',
         {},
         _WITH,
-        "{key}license",
+        "license",
         False,
         _sole(_WITH),
     ),
@@ -110,7 +112,7 @@ _PROJECT_CASES: dict[str, _Case] = {
         f'license = "{_AND_OR}"\n',
         {},
         _AND_OR,
-        "{key}license",
+        "license",
         False,
         _sole(_AND_OR),
     ),
@@ -118,7 +120,7 @@ _PROJECT_CASES: dict[str, _Case] = {
         'license = "GPL-2.0"\n',
         {},
         "GPL-2.0",
-        "{key}license",
+        "license",
         False,
         ("GPL-2.0-only", "variant-default"),
     ),
@@ -127,7 +129,7 @@ _PROJECT_CASES: dict[str, _Case] = {
         'license = {text = "My own terms"}\n',
         {},
         "My own terms",
-        "{key}license.text",
+        "license.text",
         False,
         None,
     ),
@@ -135,7 +137,7 @@ _PROJECT_CASES: dict[str, _Case] = {
         'license = {text = "UNKNOWN"}\n',
         {},
         "UNKNOWN",
-        "{key}license.text",
+        "license.text",
         False,
         None,
     ),
@@ -144,7 +146,7 @@ _PROJECT_CASES: dict[str, _Case] = {
         'license = {text = "UNKNOWN"}\n' + CLASSIFIER,
         {},
         "MIT License",
-        "{key}classifiers",
+        "classifiers",
         False,
         _sole("MIT"),
     ),
@@ -152,7 +154,7 @@ _PROJECT_CASES: dict[str, _Case] = {
         CLASSIFIER,
         {},
         "MIT License",
-        "{key}classifiers",
+        "classifiers",
         False,
         _sole("MIT"),
     ),
@@ -160,7 +162,7 @@ _PROJECT_CASES: dict[str, _Case] = {
         _TABLE,
         _LICENSE,
         "MIT",
-        "{key}license | " + _MATCHED,
+        "license.file",
         False,
         _sole("MIT"),
     ),
@@ -168,7 +170,7 @@ _PROJECT_CASES: dict[str, _Case] = {
         'license = "Apache-2.0"\n',
         _LICENSE,
         "Apache-2.0",
-        "{key}license",
+        "license",
         True,
         None,
     ),
@@ -178,7 +180,7 @@ _PROJECT_CASES: dict[str, _Case] = {
         'license = "Apache-2.0"\n',
         {"LICENSE": SEVERAL},
         "Apache-2.0",
-        "{key}license",
+        "license",
         False,
         None,
     ),
@@ -186,21 +188,36 @@ _PROJECT_CASES: dict[str, _Case] = {
         'license = "Apache-2.0"\n',
         {"LICENSE": NOT_UTF8},
         "Apache-2.0",
-        "{key}license",
+        "license",
         True,
         None,
     ),
-    "file-alone": ("", _LICENSE, "MIT", "{file}", False, _sole("MIT")),
+    "file-alone": ("", _LICENSE, "MIT", _FILE, False, _sole("MIT")),
     "several-texts-alone": ("", {"LICENSE": SEVERAL}, None, None, False, None),
 }
 _PROJECT_IDS = list(_PROJECT_CASES)
 
 
-def _assert_case(metadata: ProjectMetadata, case: str, key: str, file: str) -> None:
+def _assert_case(
+    metadata: ProjectMetadata,
+    case: str,
+    file: str,
+    source: str = _MANIFEST,
+    container: str | None = None,
+    tool: str | None = None,
+) -> None:
     """:func:`_assert_read` of *case*, for one route."""
-    _, _, name, entry, second, concluded = _PROJECT_CASES[case]
-    if entry is not None:
-        entry = entry.format(key=key, file=file)
+    _, _, name, key, second, concluded = _PROJECT_CASES[case]
+    entry = file if key == _FILE else None
+    if key is not None and entry is None:
+        # the one table whose text LicenseID matched
+        entry = claim_entry(
+            source,
+            f"project.{key}",
+            container,
+            how=tool or "",
+            matched=key == "license.file",
+        )
     _assert_read(metadata, name, entry, file if second else None, concluded)
 
 
@@ -208,50 +225,50 @@ def _assert_case(metadata: ProjectMetadata, case: str, key: str, file: str) -> N
 def test_a_pyproject_table(tmp_path: Path, case: str) -> None:
     lines, files = _PROJECT_CASES[case][:2]
     found = routes.read_pyproject(tmp_path, PROJECT + lines, files)
-    _assert_case(found, case, "Source: pyproject.toml | Field: project.", _FILE)
+    _assert_case(found, case, _FILE)
 
 
 @pytest.mark.parametrize("case", _PROJECT_IDS)
 def test_the_hatchling_hook(tmp_path: Path, case: str) -> None:
     lines, files = _PROJECT_CASES[case][:2]
     found = routes.read_hook(tmp_path, PROJECT + lines, files)
-    _assert_case(
-        found, case, "Source: Hatchling build backend | Field: project.", _FILE
-    )
+    _assert_case(found, case, _FILE, _BACKEND, tool=_HATCHLING)
 
 
 @pytest.mark.parametrize("case", _PROJECT_IDS)
 def test_the_pyproject_of_an_sdist_with_no_pkg_info(tmp_path: Path, case: str) -> None:
     lines, files = _PROJECT_CASES[case][:2]
     found = routes.read_archive(tmp_path, None, files, PROJECT + lines)
-    _assert_case(found, case, "Source: pyproject.toml | Field: project.", _IN_SDIST)
+    _assert_case(found, case, _IN_SDIST, container=_SDIST)
 
 
 def test_an_empty_text_table_is_declared_in_a_file_only(tmp_path: Path) -> None:
     """``{text = ""}`` states no licence: the field is named where the
     manifest file is read, and not by the hook."""
     body = PROJECT + 'license = {text = ""}\n'
-    entry = "Source: pyproject.toml | Field: project.license"
+    entry = claim_entry(_MANIFEST, "project.license")
     for name, read in (("file", routes.from_pyproject), ("hook", routes.from_hook)):
         (tmp_path / name).mkdir()
         found = read(tmp_path / name, body, {})
         assert found == (None, entry if name == "file" else None, None, None)
-    assert routes.from_sdist(tmp_path, None, {}, body) == (None, entry, None, None)
+    inside = claim_entry(_MANIFEST, "project.license", _SDIST)
+    assert routes.from_sdist(tmp_path, None, {}, body) == (None, inside, None, None)
 
 
 def test_a_file_table_of_several_texts_is_the_text_itself(tmp_path: Path) -> None:
     """The back-end read the file as the licence's text: no id is matched
     in it, and the file gives no second opinion."""
     body, files = PROJECT + _TABLE, {"LICENSE": SEVERAL}
-    for name, read, key in (
-        ("file", routes.from_pyproject, "Source: pyproject.toml"),
-        ("hook", routes.from_hook, "Source: Hatchling build backend"),
+    key = "project.license.file"
+    for name, read, entry in (
+        ("file", routes.from_pyproject, claim_entry(_MANIFEST, key)),
+        ("hook", routes.from_hook, claim_entry(_BACKEND, key, how=_HATCHLING)),
     ):
         (tmp_path / name).mkdir()
         licence, *rest = read(tmp_path / name, body, files)
         assert licence is not None
         assert licence.startswith("The MIT License") and "Apache License" in licence
-        assert rest == [f"{key} | Field: project.license", None, None]
+        assert rest == [entry, None, None]
 
 
 def test_a_file_table_that_is_not_utf8(tmp_path: Path) -> None:
@@ -263,7 +280,7 @@ def test_a_file_table_that_is_not_utf8(tmp_path: Path) -> None:
     _assert_read(
         routes.read_archive(tmp_path, None, files, body),
         "MIT",
-        f"Source: pyproject.toml | Field: project.license | {_MATCHED}",
+        claim_entry(_MANIFEST, "project.license.file", _SDIST, matched=True),
         None,
         _sole("MIT"),
     )
@@ -273,13 +290,13 @@ def test_a_file_table_whose_file_is_missing_from_an_sdist(tmp_path: Path) -> Non
     found = routes.from_sdist(tmp_path, None, {}, PROJECT + _TABLE)
     assert found == (
         None,
-        "Source: pyproject.toml | Field: project.license",
+        claim_entry(_MANIFEST, "project.license", _SDIST),
         None,
         None,
     )
 
 
-_POETRY_KEY = "Source: pyproject.toml | Field: tool.poetry.license"
+_POETRY_KEY = claim_entry(_MANIFEST, "tool.poetry.license")
 
 
 @pytest.mark.parametrize(
@@ -343,35 +360,37 @@ def test_a_poetry_table(
 
 
 #: Core Metadata cases: the headers after ``Version``, and the licence
-#: with ``{at}`` for the entry of the file and ``{field}`` for the
-#: classifier's key.
+#: with the header the claim names.
 _CORE_CASES: dict[str, tuple[bytes, tuple[str | None, str | None]]] = {
     "none": (b"", (None, None)),
-    "expression": (b"License-Expression: MIT\n", ("MIT", "{at}")),
-    "expression-with": (f"License-Expression: {_WITH}\n".encode(), (_WITH, "{at}")),
+    "expression": (b"License-Expression: MIT\n", ("MIT", "License-Expression")),
+    "expression-with": (
+        f"License-Expression: {_WITH}\n".encode(),
+        (_WITH, "License-Expression"),
+    ),
     "expression-and-or": (
         f"License-Expression: {_AND_OR}\n".encode(),
-        (_AND_OR, "{at}"),
+        (_AND_OR, "License-Expression"),
     ),
     # A placeholder is not a claim: the next header is read.
     "expression-placeholder": (
         b"License-Expression: UNKNOWN\nLicense: MIT\n",
-        ("MIT", "{at}"),
+        ("MIT", "License"),
     ),
-    "license": (b"License: Apache2\n", ("Apache2", "{at}")),
-    "license-deprecated": (b"License: GPL-2.0\n", ("GPL-2.0", "{at}")),
-    "license-placeholder": (b"License: UNKNOWN\n", ("UNKNOWN", "{at}")),
+    "license": (b"License: Apache2\n", ("Apache2", "License")),
+    "license-deprecated": (b"License: GPL-2.0\n", ("GPL-2.0", "License")),
+    "license-placeholder": (b"License: UNKNOWN\n", ("UNKNOWN", "License")),
     "placeholder-classifier": (
         b"License: UNKNOWN\nClassifier: License :: OSI Approved :: MIT License\n",
-        ("MIT License", "{at} | Field: Classifier"),
+        ("MIT License", "Classifier"),
     ),
     "classifier": (
         b"Classifier: License :: OSI Approved :: MIT License\n",
-        ("MIT License", "{at} | Field: Classifier"),
+        ("MIT License", "Classifier"),
     ),
     "folded": (
         b"License: My own terms\n        on two lines\n",
-        ("My own terms\non two lines", "{at}"),
+        ("My own terms\non two lines", "License"),
     ),
 }
 _CORE_IDS = list(_CORE_CASES)
@@ -379,26 +398,23 @@ _CORE_IDS = list(_CORE_CASES)
 _BLANK = {"expression-empty": b"License-Expression:\n", "license-empty": b"License:\n"}
 
 
-def _core(case: str, at: str) -> tuple[bytes, Stated]:
-    headers, (licence, entry) = _CORE_CASES[case]
-    return META + headers, (
-        licence,
-        None if entry is None else entry.format(at=at),
-        None,
-        None,
-    )
+def _core(case: str, file: str, container: str) -> tuple[bytes, Stated]:
+    headers, (licence, header) = _CORE_CASES[case]
+    source = f"{file} | Kind: core-metadata"
+    entry = claim_entry(source, header, container) if header else None
+    return META + headers, (licence, entry, None, None)
 
 
 @pytest.mark.parametrize("case", _CORE_IDS)
 def test_the_pkg_info_of_an_sdist(tmp_path: Path, case: str) -> None:
-    pkg_info, expected = _core(case, "Source: sdist PKG-INFO | File: demo-1.0.tar.gz")
+    pkg_info, expected = _core(case, "PKG-INFO", _SDIST)
     assert routes.from_sdist(tmp_path, pkg_info, {}) == expected
     # The manifest beside PKG-INFO only fills in a licence it lacks or
     # states as a placeholder.
     if case in ("none", "license-placeholder"):
         expected = (
             "0BSD",
-            "Source: pyproject.toml | File: demo-1.0.tar.gz | Field: project.license",
+            claim_entry(_MANIFEST, "project.license", _SDIST),
             None,
             None,
         )
@@ -408,15 +424,13 @@ def test_the_pkg_info_of_an_sdist(tmp_path: Path, case: str) -> None:
 
 @pytest.mark.parametrize("case", _CORE_IDS)
 def test_the_metadata_of_a_wheel(tmp_path: Path, case: str) -> None:
-    metadata, expected = _core(
-        case, "Source: wheel METADATA | File: demo-1.0-py3-none-any.whl"
-    )
+    metadata, expected = _core(case, "METADATA", "demo-1.0-py3-none-any.whl")
     assert routes.from_wheel(tmp_path, metadata, {}) == expected
 
 
 @pytest.mark.parametrize("case", _CORE_IDS)
 def test_the_pkg_info_of_a_metadata_folder(tmp_path: Path, case: str) -> None:
-    pkg_info, expected = _core(case, "Source: demo.egg-info | File: PKG-INFO")
+    pkg_info, expected = _core(case, "PKG-INFO", "demo.egg-info")
     assert routes.from_installed(tmp_path, pkg_info) == expected
 
 
@@ -430,7 +444,7 @@ def test_a_blank_header_is_declared_by_a_metadata_folder_only(
     assert routes.from_wheel(tmp_path, META + headers, {}) == _NOTHING
     assert routes.from_installed(tmp_path, META + headers) == (
         None,
-        "Source: demo.egg-info | File: PKG-INFO",
+        claim_entry("PKG-INFO | Kind: core-metadata", None, "demo.egg-info"),
         None,
         None,
     )
@@ -469,7 +483,9 @@ def test_the_licence_file_of_an_sdist(
     entry = None
     if name is not None:
         entry = (
-            "Source: sdist PKG-INFO | File: demo-1.0.tar.gz" if second else _IN_SDIST
+            claim_entry("PKG-INFO | Kind: core-metadata", "License-Expression", _SDIST)
+            if second
+            else _IN_SDIST
         )
     _assert_read(
         routes.read_archive(tmp_path, META + headers, files),

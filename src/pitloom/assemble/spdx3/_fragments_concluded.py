@@ -45,7 +45,6 @@ from pitloom.core.license_individuals import INDIVIDUAL_BY_REFERENCE
 from pitloom.core.provenance import parse_provenance_value
 from pitloom.export.spdx3_describe import property_names
 from pitloom.export.spdx3_json import Spdx3JsonExporter
-from pitloom.extract._license_entries import DETECTION_METHOD
 from pitloom.extract._license_root import CONCLUDED_KEY, DECLARED_KEY
 from pitloom.messages.fragment_merges import say_conclusion_replaced
 
@@ -53,6 +52,8 @@ __all__ = ["PitloomConclusions"]
 
 log = logging.getLogger(__name__)
 
+#: The ``Method`` of an entry of 0.25.2 whose licence text LicenseID matched.
+DETECTION_METHOD = "licenseid_detection"
 _ENTRY = CONCLUDED_KEY + ": "
 #: The fields of a claim that may be of a licence concluded.
 _FIELDS = (CONCLUDED_KEY, DECLARED_KEY)

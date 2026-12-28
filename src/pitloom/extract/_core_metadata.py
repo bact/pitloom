@@ -262,14 +262,10 @@ class CoreMetadataSource(NamedTuple):
     """A Core-Metadata file read: *file* (``PKG-INFO``, ``METADATA``) inside
     *container* (the archive, the ``.egg-info``/``.dist-info`` folder), the
     label and container of a claim (rule 7 of the claim model's source
-    page); and *legacy_label* and *legacy_container*, as the entries of a
-    licence name it until their step converts them (``sdist PKG-INFO`` and
-    the archive; the folder and the file)."""
+    page)."""
 
     file: str
     container: str
-    legacy_label: str
-    legacy_container: str
 
     def at(self, location: str | tuple[str, ...] | None) -> cm.SourceRef:
         """The file at *location* (its header), as a claim names it."""
@@ -281,21 +277,18 @@ class CoreMetadataSource(NamedTuple):
         )
 
 
-def archive_metadata_source(
-    file: str, container: str, legacy_label: str
-) -> CoreMetadataSource:
+def archive_metadata_source(file: str, container: str) -> CoreMetadataSource:
     """The Core-Metadata *file* of an archive (an sdist's ``PKG-INFO``, a
     wheel's ``METADATA``), named *container* (the canonical name its own
     metadata gives, :mod:`pitloom.core.wheel_canonical_name`, else the
-    kind word) by its claims and, with *legacy_label*, by the entries not
-    converted yet."""
-    return CoreMetadataSource(file, container, legacy_label, container)
+    kind word)."""
+    return CoreMetadataSource(file, container)
 
 
 def folder_metadata_source(file: str, folder: str) -> CoreMetadataSource:
     """The Core-Metadata *file* of the metadata folder *folder*
     (``<name>.egg-info``) beside a project."""
-    return CoreMetadataSource(file, folder, folder, file)
+    return CoreMetadataSource(file, folder)
 
 
 #: The header each field is read from. ``urls`` (``Home-page`` and
