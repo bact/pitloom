@@ -199,8 +199,9 @@ user name, in prose or under another key is not seen, and stays.
 A statement Pitloom 0.25.2 or earlier wrote is checked as text: each string
 and key of it, prose too (a description, a model card's), for a URL, an access
 token or an scp-style address anywhere. An example credential in such prose is
-therefore warned of, or refused. A current statement's strings are each read
-as one value, and prose in them is not searched.
+therefore warned of, or refused. In a current statement a URL is found anywhere
+in a string (a note's `see https://...` too), but in text copied from a source,
+a description or a model's metadata say, only when it is the whole value.
 
 An old statement that cannot be read as JSON (cut short, a stray quote or a
 wrong escape, say) is taken for an earlier release's when a `schema` key in it

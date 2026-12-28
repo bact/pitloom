@@ -58,9 +58,8 @@ are not detected, so keep such credentials out of URLs:
 - `state=` (OAuth's anti-forgery value) and CloudFront's `Policy=` and
   `Key-Pair-Id=` are no secret by decision: the `Signature=` beside them is
   found.
-- A PURL or an scp-style address after a direct reference's `@`
-  (`foo @ pkg:pypi/x?token=abc`, `foo @ alice:pw@host:o/r`); a URL there is
-  found.
+- An scp-style address after a direct reference's `@`
+  (`foo @ alice:pw@host:o/r`); a URL or a PURL there is found.
 - An access token followed by `;` or `#` in a PURL qualifier, and a token with
   a variation selector (U+FE0F) inside it.
 - An old Slack workspace or bot token without the digit groups (`xoxa-`,
@@ -68,22 +67,17 @@ are not detected, so keep such credentials out of URLs:
 - A GitLab (`glpat-`) or Google (`AIza`) key that lacks a digit, an upper-case
   or a lower-case letter: a word fits the shape otherwise. A
   legacy OpenAI key (`sk-` without `proj-`, `svcacct-` or `admin-`).
-- In a URL field or a provenance note, a URL, PURL or scp-style address
-  that starts after the first white space of the value
-  (`! https://user:pw@host`), an access token that is the whole value
-  (`ghp_...` as a home page), and a PURL qualifier with no `=`
-  (`pkg:pypi/x?a=1&https://user:pw@host`). Log lines mask them.
+- In a URL field or a provenance note, an scp-style address that starts after
+  the first white space of the value (`! user:pw@host:o/r`), and an access
+  token that is the whole value (`ghp_...` as a home page). Log lines mask
+  them.
 - A token inside prose, a README or a description: see [What is not
-  read](url-credentials.md#what-is-not-read). That includes a dataset or model `name` that is a
-  URL (a name is prose), and the free strings not typed as a URL
-  (`hashValue`, `software_attributionText`, `standardName`,
-  `software_packageVersion`), and a `DictionaryEntry` value, except in a file
-  given to `embed-wheel --sbom`, where every string is read.
-- A JSON statement's or a model's metadata *key* that is a credentialed URL
-  (its values are read), but for a dataset's name in a claim key and, in a
-  file given to `embed-wheel --sbom`, any key of a statement Pitloom writes
-  that is no scp-style address; and a JSON statement nested too deeply for
-  `json.loads` (a merged fragment can hold one).
+  read](url-credentials.md#what-is-not-read). In a string that is read but is
+  no URL field (a name, a version, a `hashValue`, a `DictionaryEntry` value, a
+  key of a JSON statement), only a URL with a credential is found, no access
+  token that stands alone.
+- A JSON statement nested too deeply for `json.loads` (a merged fragment can
+  hold one).
 - An `ssh` user name that looks like a value (`ssh://abcdeftokenvalue@host`) is
   only warned of, as a weak value.
 - A file name in a URL field that is scp-shaped (`meet-10:30@ab:c.txt`) is

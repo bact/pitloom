@@ -190,15 +190,18 @@ COPYING_SCHEMA_PREFIXES: Final = tuple(
     f"{SCHEMA_BASE}{kind}/" for kind in ("artifact-metadata", "conflict", "enrichment")
 )
 #: A licence value that is an expression, or meant as one: a
-#: ``LicenseRef-`` or an operator before a URL.
-_EXPRESSION_RE: Final = re.compile(r"\s*(?:LicenseRef-|(?:.*\s)?(?:AND|OR|WITH)\s)")
+#: ``LicenseRef-``, or an operator right before a URL or PURL. An operator
+#: elsewhere is a capital word of a licence's text (``PURPOSE AND ...``).
+_EXPRESSION_RE: Final = re.compile(
+    r"\A\s*LicenseRef-|(?<!\S)(?:AND|OR|WITH)[ \t(]+[^\s()]*[:/]"
+)
 
 
 def claim_text_reading(field: str, value: str) -> Reading:
     """How *value*, claimed of the free-text *field*, is read: a licence
     expression by its words too (``MIT OR https://u:p@h``), any other as
     prose."""
-    if field == "license" and _EXPRESSION_RE.match(value):
+    if field == "license" and _EXPRESSION_RE.search(value):
         return NOTE_READING
     return PROSE_READING
 
