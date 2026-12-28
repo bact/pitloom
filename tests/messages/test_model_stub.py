@@ -77,8 +77,14 @@ def test_the_family_has_its_eight_codes() -> None:
         "library-unusable": "0.23.0",
         "reader-unsafe/remote": "0.23.4",
     }
-    assert HYPERPARAMETER_CONFLICT.actor == HYPERPARAMETER_CONFLICT.effect == "none"
-    assert all(m.actor == "user" for m in _ENTRIES.values() if m.effect != "none")
+    # The model's own value is replaced: said, and nobody can act on it.
+    replaced = HYPERPARAMETER_CONFLICT
+    assert (replaced.effect, replaced.actor) == ("weaker", "none")
+    assert all(
+        m.actor == "user"
+        for m in _ENTRIES.values()
+        if m.effect != "none" and m is not replaced
+    )
 
 
 @pytest.mark.parametrize(

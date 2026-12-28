@@ -246,27 +246,30 @@ values pages.
   is written, the command exits 1, the build hook fails the build and the
   library raises pitloom.assemble.FragmentMergeError carrying the code.
 - **Tell the user**: which references name nothing, as the WARNING lines say.
-  They take the fragment out of [tool.pitloom.fragment] (the base cannot be
-  generated with it), regenerate the base SBOM, run the enrichment again against
-  it, and merge again; the same merge run again fails the same way. For a wheel,
-  also one built from an sdist that leaves the lock file out, use-lockfile =
-  false gives 'loom project' and the wheel the same ids, where both list the
-  same files (none a build hook makes, for 'embed-wheel' no shared data) and,
-  for 'embed-wheel', the project states its version as the wheel does (1.0 not
-  v1.0); where not, they merge in 'loom project' and give the wheel that SBOM
-  ('embed-wheel --sbom'). The setting's cost: the project's SBOM then lists only
-  the direct dependencies, at the version installed where loom runs, not the
-  locked ones. Do not write or change an ID registry to make the ids match, and
-  do not edit the fragments for them; ask first, and with nobody to ask, report
-  it only.
+  For 'loom merge', they add the file that holds the elements to the directory,
+  or take out or correct the one that names them; the rest is for a project's or
+  a wheel's SBOM. They take the fragment out of [tool.pitloom.fragment] (the
+  base cannot be generated with it), regenerate the base SBOM, run the
+  enrichment again against it, and merge again; the same merge run again fails
+  the same way. For a wheel, also one built from an sdist that leaves the lock
+  file out, use-lockfile = false gives 'loom project' and the wheel the same
+  ids, where both list the same files (none a build hook makes, for
+  'embed-wheel' no shared data) and, for 'embed-wheel', the project states its
+  version as the wheel does (1.0 not v1.0); where not, they merge in 'loom
+  project' and give the wheel that SBOM ('embed-wheel --sbom'). The setting's
+  cost: the project's SBOM then lists only the direct dependencies, at the
+  version installed where loom runs, not the locked ones. Do not write or change
+  an ID registry to make the ids match, and do not edit the fragments for them;
+  ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
   WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document [reference-not-found]
   ERROR: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again; for a wheel's own SBOM (build hook, embed-wheel --project-dir) of a project with a lock or pin file, set use-lockfile = false in [tool.pitloom] first [reference-not-found]
+  ERROR: <number> reference(s) to elements not in the merged document; add or repair the file that holds them, or take out the one that names them [reference-not-found]
   ```
 
-- **Since**: 0.25.0; lines 1-2: 0.26.0
+- **Since**: 0.25.0; lines 1-3: 0.26.0
 
 ### `reference-not-found/dataset`
 
@@ -328,8 +331,9 @@ values pages.
   As a WARNING: 'loom id import' into an empty registry finds a document id that
   cannot be a namespace: not an absolute IRI, holding '#', or holding a
   character an IRI cannot hold (a space).
-- **SBOM effect**: not-written: no SBOM is written for the input.
-- **Pitloom did**: Wrote nothing: no wheel is changed, no ID is imported. The
+- **SBOM effect**: weaker: what the SBOM says is less sure.
+- **Pitloom did**: Embedded no SBOM given (--sbom) and imported no ID; the wheel
+  with an SBOM that 'embed-wheel --validate' generated is already written. The
   command exits 1 ('loom validate-wheel' reports the wheel failed and goes on
   with the next); the library (embed_wheel_sbom with sbom_path,
   IdRegistry.import_sbom) raises ValueError carrying the code for an @graph that

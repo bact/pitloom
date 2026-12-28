@@ -225,7 +225,7 @@
   exit: 1
   lines:
     - {code: reference-not-found, level: WARNING, has: [Package-9, not in the merged document]}
-    - {code: reference-not-found, level: ERROR, has: [take the fragment out]}
+    - {code: reference-not-found, level: ERROR, has: [add or repair the file]}
 
 - id: fragment-unknown-key
   problem: A provenance statement of a fragment has a key its schema has not.

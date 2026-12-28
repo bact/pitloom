@@ -32,7 +32,11 @@ from pitloom.messages._file_unreadable import (
     FILE_UNREADABLE_OUTSIDE_MODEL,
     FILE_UNREADABLE_OUTSIDE_REPOSITORY,
     OUTSIDE_MODEL_LINE,
+    OUTSIDE_REPOSITORY_COUNT_LINE,
+    OUTSIDE_REPOSITORY_LINE,
     OUTSIDE_SCANNED_LINE,
+    PAYLOAD_OUTSIDE_COUNT_LINE,
+    PAYLOAD_OUTSIDE_LINE,
 )
 from pitloom.messages._file_unreadable_warning import (
     current_dir_error,
@@ -42,6 +46,7 @@ from pitloom.messages._file_unreadable_warning import (
     system_failure,
     warn_dir_unlistable,
     warn_file_unreadable,
+    warn_payload_dir_unlistable,
     warn_payload_unreadable,
 )
 from pitloom.messages._over_cap import (
@@ -86,6 +91,10 @@ __all__ = [
     "METADATA_NOT_READ",
     "OUTSIDE_SCANNED_LINE",
     "OUTSIDE_MODEL_LINE",
+    "OUTSIDE_REPOSITORY_COUNT_LINE",
+    "OUTSIDE_REPOSITORY_LINE",
+    "PAYLOAD_OUTSIDE_COUNT_LINE",
+    "PAYLOAD_OUTSIDE_LINE",
     "OVER_CAP",
     "OVER_CAP_DATASET_HASH_SIZE",
     "OVER_CAP_MODEL_EXTRACT_SIZE",
@@ -109,6 +118,7 @@ __all__ = [
     "warn_archive_member_over_cap",
     "warn_metadata_budget",
     "warn_dir_unlistable",
+    "warn_payload_dir_unlistable",
     "warn_payload_unreadable",
     "warn_file_unreadable",
     "warn_over_cap",

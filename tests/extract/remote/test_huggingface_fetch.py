@@ -18,7 +18,6 @@ shared mock-HF-API helpers used by the higher-level tests.
 
 from __future__ import annotations
 
-import json
 import logging
 from pathlib import Path
 from typing import Any
@@ -32,8 +31,8 @@ from pitloom.extract._license_rules import SINGLE_TEXT
 from pitloom.extract._license_text_match import LicenseTextReading
 from pitloom.extract.remote._card_description import card_description
 from pitloom.extract.remote._hub_claims import HubRepo
-from pitloom.extract.remote._hub_files import HUB_JSON_CAP, FileKind, HubFiles
-from pitloom.extract.remote._hub_outcomes import api_outcome
+from pitloom.extract.remote._hub_files import FileKind, HubFiles
+from pitloom.extract.remote._hub_outcomes import FileOutcomes, api_outcome
 from pitloom.extract.remote.huggingface_fetch import (
     MODEL_INFO_OUTCOME,
     _detect_license_from_hf_files,
@@ -42,7 +41,6 @@ from pitloom.extract.remote.huggingface_fetch import (
     _load_model_card,
     _load_model_info,
     _resolve_license,
-    _safe_load_json,
 )
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages.network import DOWNLOAD_FAILED
@@ -55,6 +53,7 @@ def _hub(path: Path | None = None) -> Any:
     repository does not hold the file)."""
     hub = create_autospec(HubFiles, instance=True)
     hub.asks_hub = True
+    hub.outcomes = FileOutcomes()
     hub.read.return_value = path
     return hub
 
@@ -67,49 +66,6 @@ def _model_info(**api_json: Any) -> ModelInfo:
     build: Any = ModelInfo
     info: ModelInfo = build(**{"id": "org/model", **api_json})
     return info
-
-
-# ---------------------------------------------------------------------------
-# _safe_load_json
-# ---------------------------------------------------------------------------
-
-
-def test_safe_load_json_with_pinned_revision_succeeds_without_warning(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    """The download at a pinned revision and the parse succeed, returning
-    the parsed JSON dict, with no warning."""
-    config_file = tmp_path / "config.json"
-    config_file.write_text(json.dumps({"model_type": "mistral"}), encoding="utf-8")
-
-    hub = _hub(config_file)
-    with caplog.at_level(logging.WARNING, logger=_LOGGER_NAME):
-        result = _safe_load_json(hub, "org/model", "config.json", revision="deadbeef")
-    hub.read.assert_called_once_with(
-        "org/model",
-        "config.json",
-        revision="deadbeef",
-        kind=FileKind(HUB_JSON_CAP, "config.json not read", "repository"),
-    )
-
-    assert result == {"model_type": "mistral"}
-    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
-
-
-def test_safe_load_json_without_revision_says_nothing_itself(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    """No revision: the file is read all the same, and the reader says
-    nothing of it (the unpinned model is said once, where the revision is
-    decided)."""
-    config_file = tmp_path / "config.json"
-    config_file.write_text(json.dumps({"a": 1}), encoding="utf-8")
-
-    with caplog.at_level(logging.WARNING, logger=_LOGGER_NAME):
-        result = _safe_load_json(_hub(config_file), "org/model", "config.json")
-
-    assert result == {"a": 1}
-    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
 
 
 # ---------------------------------------------------------------------------
@@ -414,31 +370,6 @@ def test_detect_license_from_hf_files_with_no_file_to_read_asks_and_says_nothing
     assert result == (None, None)
     hub.read.assert_not_called()
     assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
-
-
-@pytest.mark.parametrize(
-    ("content", "said"),
-    [(None, False), (b"{not json", True), (b"[1, 2]", False)],
-    ids=["absent", "not-json", "not-an-object"],
-)
-def test_safe_load_json_without_an_object_returns_none(
-    tmp_path: Path,
-    caplog: pytest.LogCaptureFixture,
-    content: bytes | None,
-    said: bool,
-) -> None:
-    """No file (the download warned, or the repository holds none), a file
-    that is not JSON (said at ``DEBUG``) or JSON that is no object: ``None``,
-    and no ``WARNING:`` of its own."""
-    path = None
-    if content is not None:
-        path = tmp_path / "config.json"
-        path.write_bytes(content)
-    with caplog.at_level(logging.DEBUG, logger=_LOGGER_NAME):
-        result = _safe_load_json(_hub(path), "org/model", "config.json", "1")
-    assert result is None
-    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
-    assert any("config.json" in r.getMessage() for r in caplog.records) is said
 
 
 def test_load_model_card_failure_logs_and_returns_empty(

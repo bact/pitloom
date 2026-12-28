@@ -141,6 +141,7 @@ def unlistable_with(
         if isinstance(path, (str, os.PathLike)) and (
             os.path.abspath(path) == denied_path
         ):
+            sys.audit("os.scandir", path)  # as the real one, before it opens
             raise OSError(code, os.strerror(code), os.fspath(path))
         return real_scandir(path)
 

@@ -92,6 +92,12 @@ class Scenario:  # pylint: disable=too-many-instance-attributes
         return shlex.split(self.run)
 
     @property
+    def is_fragment(self) -> bool:
+        """Whether its SBOM is a bare fragment, whose records and
+        relationships are about a package of another document."""
+        return self.words[0] == "enrich"
+
+    @property
     def writes_sbom(self) -> bool:
         """Whether an SBOM is expected."""
         return self.exit == 0 if self.sbom is None else self.sbom

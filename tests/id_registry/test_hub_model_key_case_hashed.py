@@ -222,7 +222,7 @@ def test_an_entry_not_proved_by_content_is_said_by_what_it_records(
     if on_disk:
         (root / "Org-A").mkdir()
         (root / "Org-A" / "Llama").write_bytes(_WEIGHTS)
-    caplog.set_level(logging.WARNING, logger="pitloom")
+    caplog.set_level(logging.INFO, logger="pitloom")
     spdx_id = _declared(root, registry, "org-a/llama", model, update=update)
     assert spdx_id not in {held_id for held_id, _ in entries.values()}
     assert entries.items() <= entries_of(registry).items()

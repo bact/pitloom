@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import argparse
 import logging
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +29,7 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.messages import say_summary
 from pitloom.messages.wheel_sboms import (
     VERIFY_WHEEL_OK,
+    VERIFY_WHEEL_WARNED,
     say_identity_mismatches,
     warn_cross_check_gaps,
     warn_format_unknown,
@@ -34,6 +37,34 @@ from pitloom.messages.wheel_sboms import (
 )
 
 log = logging.getLogger(__name__)
+
+
+class _WarningCount(logging.Handler):
+    """Counts Pitloom's ``WARNING:`` records, prints none."""
+
+    def __init__(self) -> None:
+        super().__init__(logging.WARNING)
+        self.number = 0
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.number += record.levelno == logging.WARNING and (
+            record.name.split(".", 1)[0] == "pitloom"
+        )
+
+
+@contextmanager
+def _warnings_said() -> Iterator[Callable[[], bool]]:
+    """While open, whether Pitloom said a ``WARNING:``, whichever check or
+    read of the wheel said it. On the root logger, as a read may call
+    :func:`~pitloom.logging_config.configure_logging`, which replaces the
+    handlers of ``pitloom``."""
+    counter = _WarningCount()
+    logger = logging.getLogger()
+    logger.addHandler(counter)
+    try:
+        yield lambda: counter.number > 0
+    finally:
+        logger.removeHandler(counter)
 
 
 def _check_location(
@@ -151,14 +182,19 @@ def _run_verify_wheel_command(args: argparse.Namespace) -> int:
         return 1
 
     all_ok = True
+    warned = 0
     for wheel_path in wheel_paths:
-        ok = _check_one_wheel(
-            wheel_path, args.sbom_filename, fail_on_mismatch=args.fail_on_mismatch
-        )
+        with _warnings_said() as said:
+            ok = _check_one_wheel(
+                wheel_path, args.sbom_filename, fail_on_mismatch=args.fail_on_mismatch
+            )
+        warned += said()
         print_kv(WHEEL=wheel_path.name, STATUS="ok" if ok else "failed")
         all_ok = all_ok and ok
 
-    if all_ok:
+    if all_ok and warned:
+        say_summary(log, VERIFY_WHEEL_WARNED, number=len(wheel_paths), warned=warned)
+    elif all_ok:
         say_summary(log, VERIFY_WHEEL_OK, number=len(wheel_paths))
     return 0 if all_ok else 1
 

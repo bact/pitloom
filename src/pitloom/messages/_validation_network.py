@@ -57,7 +57,7 @@ VALIDATION_NETWORK_FAILED: Final = Message(
     "validate-wheel' exit 1; 'embed-wheel --validate' exits 1 too, with no "
     "wheel written for an SBOM given (--sbom), and the wheel already written "
     "for one it generated.",
-    effect="not-written",
+    effect="weaker",
     actor="user",
     advice="Tell the user that the SBOM was not checked, never that it is "
     "invalid, and what the validator reported. They run again with access to "

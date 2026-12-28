@@ -182,6 +182,7 @@ SAMPLES: dict[str, object] = {
     "signal": "SIGTERM",
     "size": 3,
     "skipped": 1,
+    "warned": 1,
     "source": "the PyPI JSON API",
     "spdx_id": "https://example.org/ns#File-1",
     "steps": "separator, version_spelling",

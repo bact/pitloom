@@ -27,7 +27,7 @@ values pages.
 | [`registry-conflict/held`](#registry-conflictheld) | INFO | 'loom id import' meets an element whose id the registry holds under another key that no element of the SBOM moves: the held key keeps it. | 0.25.0 |
 | [`registry-conflict/spelling`](#registry-conflictspelling) | WARNING | A loom.Run script names one dataset two ways, and the ID registry pins the later spelling to another id than the first. | 0.25.0 |
 | [`registry-conflict/type`](#registry-conflicttype) | WARNING | A loom.Run script looks a model up by a name the ID registry holds only under another element type. | 0.25.0 |
-| [`registry-entry-missing`](#registry-entry-missing) | WARNING | A loom.Run script looks up an element the ID registry holds no entry for: expected on a first run, or for an element new since. | 0.25.0 |
+| [`registry-entry-missing`](#registry-entry-missing) | INFO | A loom.Run script looks up an element the ID registry holds no entry for: expected on a first run, or for an element new since. | 0.25.0 |
 | [`registry-entry-missing/key-case`](#registry-entry-missingkey-case) | WARNING, INFO | A loom.Run script looks up a Hugging Face model (owner/name) that the ID registry holds no entry of its content for under its key, the id in lower case, but holds under that id in another letter case (Org-A/Llama): an entry written by Pitloom 0.25.1 or earlier, or by IdRegistry.register() with the name as given. | 0.25.2 |
 | [`registry-hash-conflict`](#registry-hash-conflict) | WARNING, INFO | An element's content is not what its ID registry entry records: the SHA-256 differs, or (a model) the entry records none. Changed bytes are another element, so they get another id. | 0.25.0 |
 | [`registry-hash-conflict/gate`](#registry-hash-conflictgate) | INFO | An SBOM's element has another id than the ID registry entry that records its content's SHA-256, and the element states no hash or an older one. | 0.25.0 |
@@ -174,7 +174,7 @@ values pages.
 
 ### `registry-entry-missing`
 
-- **Level**: WARNING.
+- **Level**: INFO.
 - **Means**: A loom.Run script looks up an element the ID registry holds no
   entry for: expected on a first run, or for an element new since.
 - **SBOM effect**: none: the SBOM states what the input holds.
@@ -184,8 +184,10 @@ values pages.
 - **Lines**:
 
   ```text
-  WARNING: ID registry: <kind> <entity> not found; minting a new spdxId [registry-entry-missing]
+  INFO: ID registry: <kind> <entity> not found; minting a new spdxId [registry-entry-missing]
   ```
+
+- **Since**: 0.25.0; line 1: 0.26.0
 
 ### `registry-entry-missing/key-case`
 

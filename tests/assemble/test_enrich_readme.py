@@ -44,7 +44,7 @@ from tests._enrichment import found_fields
 
 def test_parse_frontmatter_basic() -> None:
     text = "---\nlicense: mit\ndatasets:\n  - foo\n---\n\nSome prose.\n"
-    assert _parse_frontmatter(text, shown="README.md") == {
+    assert _parse_frontmatter(text, shown="README.md").frontmatter == {
         "license": "mit",
         "datasets": ["foo"],
     }
@@ -52,26 +52,31 @@ def test_parse_frontmatter_basic() -> None:
 
 def test_parse_frontmatter_no_delimiters() -> None:
     assert (
-        _parse_frontmatter("Just prose, no frontmatter.\n", shown="README.md") is None
+        _parse_frontmatter(
+            "Just prose, no frontmatter.\n", shown="README.md"
+        ).frontmatter
+        is None
     )
 
 
 def test_parse_frontmatter_unclosed_block() -> None:
-    assert _parse_frontmatter("---\nlicense: mit\n", shown="README.md") is None
+    assert (
+        _parse_frontmatter("---\nlicense: mit\n", shown="README.md").frontmatter is None
+    )
 
 
 def test_parse_frontmatter_malformed_yaml() -> None:
     text = "---\nlicense: [unterminated\n---\n"
-    assert _parse_frontmatter(text, shown="README.md") is None
+    assert _parse_frontmatter(text, shown="README.md").frontmatter is None
 
 
 def test_parse_frontmatter_non_mapping_root() -> None:
     text = "---\n- just\n- a\n- list\n---\n"
-    assert _parse_frontmatter(text, shown="README.md") is None
+    assert _parse_frontmatter(text, shown="README.md").frontmatter is None
 
 
 def test_parse_frontmatter_empty_block() -> None:
-    assert _parse_frontmatter("---\n---\n", shown="README.md") is None
+    assert _parse_frontmatter("---\n---\n", shown="README.md").frontmatter is None
 
 
 # ---------------------------------------------------------------------------

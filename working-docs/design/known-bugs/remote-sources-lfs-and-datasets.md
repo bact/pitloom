@@ -62,11 +62,18 @@ entries stay in the last section for history.
   current behaviour is kept (absent is quiet, no root); skipping the member
   and hashing the rest was not chosen.
   *Found 2026-10-29, Opus review of the provenance code against evidence-levels.md.*
-- [ ] **A `404` from the Hub looks like a failure (S).** `_safe_load_json` in
+- [x] **A `404` from the Hub looks like a failure (S).** Fixed: `HubFiles.read` tells
+  them apart (#950), and a config file that is no JSON object is said and has a
+  source outcome (`extract/remote/_hub_config.py`). `_safe_load_json` in
   `extract/remote/huggingface_fetch.py` cannot tell a 404 from a failed request
   and logs DEBUG only, so no `failed` entry is possible there without the 404
   check `huggingface_dataset.py` already has.
   *Found 2026-10-29, Opus review of the provenance code against evidence-levels.md.*
+- [ ] **A card that gave nothing for another reason has no source outcome (S).**
+  A model card beside a local model that the system refuses, that is over the
+  cap or a link out of the folder, and any card of a `loom.add_dataset`
+  directory: a `WARNING:` alone. A card that is not valid YAML has one.
+  *Found 2026-12-26, with the outcome of a malformed card.*
 - [ ] **The git call's kill path may leave a child holding the output pipe
   (S).** In `test_git_hardening.py`, the `running` case of
   `test_a_call_that_writes_more_than_the_cap_is_stopped`, an unstopped

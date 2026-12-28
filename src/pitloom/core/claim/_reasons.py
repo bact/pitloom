@@ -150,6 +150,7 @@ CATALOGUE_TO_REASON: Final[Mapping[str, str]] = MappingProxyType(
         "lfs-pointer": REASON_LFS_POINTER,
         "file-unreadable": REASON_FILE_UNREADABLE,
         "file-unreadable/outside-project": REASON_OUTSIDE_PROJECT,
+        "file-unreadable/outside-repository": REASON_OUTSIDE_PROJECT,
         "dir-unlistable": REASON_DIR_UNLISTABLE,
         "library-missing": REASON_TOOL_MISSING,
         "license-db-missing": REASON_TOOL_MISSING,

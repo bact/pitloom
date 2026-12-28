@@ -121,6 +121,8 @@ def skip_on_network_error() -> Iterator[None]:
         cause = network_cause_of(exc)
         if cause is None:
             raise
+        if isinstance(exc, urllib.error.HTTPError):
+            exc.close()  # its body holds the socket
         network_unavailable(cause)
 
 

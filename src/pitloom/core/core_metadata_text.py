@@ -36,6 +36,7 @@ from pitloom.messages.text import (
 
 __all__ = [
     "METADATA_READ_ERRORS",
+    "IDENTITY",
     "REPLACEMENT",
     "CoreMetadataText",
     "decode_core_metadata",
@@ -72,7 +73,7 @@ _HEADER: Final = re.compile(r"From |[!-9;-~]*:|[ \t]")
 _MAYBE_HEADER: Final = re.compile(r"[^\s:]*:")
 #: The headers that say which release it is: no name and no version holds
 #: :data:`REPLACEMENT`, so one that does states neither.
-_IDENTITY: Final = ("name", "version")
+IDENTITY: Final = ("name", "version")
 
 
 class CoreMetadataText(NamedTuple):
@@ -106,11 +107,11 @@ def _judged(text: str, *, decoded: bool) -> CoreMetadataText:
     bare = text.removeprefix(_BOM)
     fields, rest = _split(bare)
     first = {_name(field): field for field in reversed(fields)}
-    dropped = [name for name in _IDENTITY if REPLACEMENT in first.get(name, "")]
+    dropped = [name for name in IDENTITY if REPLACEMENT in first.get(name, "")]
     kept = [
         field
         for field in fields
-        if (name := _name(field)) not in _IDENTITY
+        if (name := _name(field)) not in IDENTITY
         or not (name in dropped or REPLACEMENT in field)
     ]
     if rest.startswith("\n") and kept and kept[-1].endswith("\r"):
