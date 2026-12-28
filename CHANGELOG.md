@@ -642,12 +642,12 @@ and this project adheres to
   no longer applies to a Git URL's fetch, with git 2.31 or later ([#968])
 - A password that holds a space or a `/`, or follows `https:` with no `//`, is
   masked in messages and found in an SBOM, as is a token in any word of a URL
-  field ([#000])
+  field ([#969])
 - A message masks a Git URL's password whose `@host` was left out, one in a
   `setup.cfg` or extras error, a cut value, and a token split by a tab or a
-  line break ([#000])
+  line break ([#969])
 - A default SBOM file name leaves out a name or version that holds a credential
-  ([#000])
+  ([#969])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -800,7 +800,7 @@ and this project adheres to
 [#965]: https://github.com/bact/pitloom/pull/965
 [#967]: https://github.com/bact/pitloom/pull/967
 [#968]: https://github.com/bact/pitloom/pull/968
-[#000]: https://github.com/bact/pitloom/pull/000
+[#969]: https://github.com/bact/pitloom/pull/969
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
