@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-10
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -84,6 +84,11 @@ entries stay in the last section for history.
   changed to a 120 s sleep and a < 100 s bound (#421); watch for a `[running]`
   run near 60 s.
   *Found 2026-11-02, macOS CI leg.*
+- [ ] **Ctrl-C in the instant `git` is being started leaves it running (S).**
+  An interrupt that comes inside `subprocess.Popen()`, before the caller holds
+  the process, finds nothing to kill (`extract/remote/_git_run.py`; any other
+  program Pitloom starts too). `git` then ends by itself.
+  *Found 2026-12-28, macOS CI leg of #968.*
 - [ ] **A pulled file merged with its LFS pointer has a SHA-512 with no
   entry (S).** The pointer's SBOM has the SHA-256 and a `verified_using` entry
   of the `oid`; the pulled file's adds a measured SHA-512, but the element
