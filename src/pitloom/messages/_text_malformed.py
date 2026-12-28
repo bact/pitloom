@@ -75,8 +75,8 @@ TEXT_MALFORMED: Final = Message(
     "metadata, a model or dataset card, a Croissant document, an SBOM "
     "fragment, a licence value, the report of a Model Provenance Kit run), or a "
     "file name that is not UTF-8. For the SBOM itself, the line names the first "
-    "element holding one: a file by its name (FILE=), any other element by its spdxId (ELEMENT=; a blank "
-    "node by its @id as read, else its type); for a licence value, the "
+    "element holding one: a file by its name (FILE=), any other "
+    "element by its spdxId (ELEMENT=; a blank node by its @id as read, else its type); for a licence value, the "
     "value (LICENSE=); for a report, the run (RUN=). A second line says that a "
     "name written so is also the name of another element "
     "of the SBOM (a file literally named \\udcXX).",
