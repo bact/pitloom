@@ -311,6 +311,10 @@ def _shown_target(target: SplitResult) -> str:
     """The *target* of a redirect not followed, as a message shows it."""
     if _origin(target) is None:
         return _shown_without_authority(target)
+    if not target.netloc and target.path.startswith("//"):
+        # Older Pythons put ``https:////h/x`` back together as ``https://h/x``,
+        # which names a host.
+        return shown_url(f"{target.scheme}://{target.path}")
     return shown_url(target.geturl())
 
 
