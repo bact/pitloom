@@ -20,6 +20,7 @@ from pitloom.messages._metadata_dynamic import (
     PDM_FAILED_LINE,
     PDM_SOURCE_LINE,
     SDIST_DYNAMIC_LINE,
+    VERSION_LINE,
 )
 
 __all__ = [
@@ -29,4 +30,5 @@ __all__ = [
     "PDM_FAILED_LINE",
     "PDM_SOURCE_LINE",
     "SDIST_DYNAMIC_LINE",
+    "VERSION_LINE",
 ]

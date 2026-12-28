@@ -162,7 +162,7 @@ _PLAIN_OPTIONS: tuple[tuple[str, str, str, Callable[[str], Any]], ...] = (
 def _resolved_options(metadata: dict[str, str], project_dir: Path) -> SetupOptions:
     """The options whose value needs a directive resolved or two spellings."""
     options: SetupOptions = {}
-    if "version" in metadata:
+    if metadata.get("version", "").strip():
         version, source = _resolve_cfg_version(metadata["version"].strip(), project_dir)
         claim = None
         if isinstance(source, ce.ClaimEntry):
