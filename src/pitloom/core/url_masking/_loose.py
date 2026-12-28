@@ -51,15 +51,20 @@ _MOST_SPACES: Final = 3
 _USER = rf"[^\s/\\@:?#'\"<>`,;()\[\]{{}}|$]{{0,{_MOST}}}"
 #: A character of a password that ends no quotation or tag.
 _CHAR = r"[^\s/@'\"<>`]"
-#: A placeholder of a port: ``<port>``, ``{port}``, ``$PORT``, ``%d``,
-#: ``%PORT%``, ``*``, ``XXXX``, a word holding ``port``.
+#: A placeholder of a port, whole: ``<port>``, ``{port}``, ``${PORT:-80}``,
+#: ``$PORT``, ``MY_PORT``, ``httpPort``, ``%d``, ``%05d``, ``%(p)s``,
+#: ``%P%`` (no percent escape, ``%40``), ``*``, ``XXXX``, ``80xx``.
 _PORT_NAME = (
-    r"(?:[<{$*]|%[a-z(]|%\w{1,64}%|[Xx]{1,8}\b|[Nn]{1,8}\b"
-    r"|\w{0,64}(?i:port)\w{0,64}\b)"
+    r"(?:<[^<>\s]{1,64}>|\$?\{[^\s/@]{1,64}\}|\$\(\w{1,64}\)"
+    r"|\$?(?:(?:\w{0,64}_)?(?i:port)(?:\d{0,5}|_\w{0,64})|[a-z]{1,16}Port)"
+    r"|%0?\dd|%(?![0-9A-Fa-f]{2})(?:[a-z]|\w{1,64}%|[({][^\s/@]{1,64})"
+    r"|\*|\d{0,4}(?:[Xx]{2,8}|[Yy]{2,8})|[Nn]{1,8})(?![\w@%$!&-])"
 )
 #: What starts no password in a text: nothing, a port's digits (to a letter),
-#: punctuation that ends a sentence, a placeholder.
-_NO_PASSWORD = rf"(?:\d{{1,64}}(?![A-Za-z0-9])|[\s/?#,;:)\]}}]|\Z|{_PORT_NAME})"
+#: punctuation, a placeholder.
+_NO_PASSWORD = (
+    rf"(?:~?\d{{1,64}}(?![A-Za-z0-9])|[\s/?#,;:.()\[\]}}|\\\u2026]|\Z|{_PORT_NAME})"
+)
 #: The ``@`` and what a host starts with.
 _AT_HOST = r"@(?=[\w\[])"
 _FOUND_RE = re.compile(
@@ -75,7 +80,7 @@ _FOUND_RE = re.compile(
 #: A host with a ``.``: a domain name, or an IP address (``[``: version 6).
 _DOTTED_HOST_RE = re.compile(
     r"@(?:\[|\d{1,3}(?:\.\d{1,3}){3}(?![\w.])"
-    r"|(?:[\w-]{1,63}\.){1,16}[^\W\d_]{2,63}(?![\w-]))"
+    r"|(?:[\w-]{1,63}\.){1,16}(?:[^\W\d_]{2,63}|(?i:xn--)[\w-]{1,59})(?![\w-]))"
 )
 #: The rest of a URL in a text.
 _REST_RE = re.compile(r"\S*")
@@ -100,7 +105,9 @@ def _is_password(found: re.Match[str]) -> bool:
         )
     info, user = found["info"], found["user"]
     if "/" in info:
-        return dotted and "." not in user and user.lower() != "localhost"
+        # ``ssh://alias:o/r.git@feature.x`` names a repository.
+        path = "." in user or user.lower() == "localhost" or info.endswith(".git")
+        return dotted and not path
     spaces = info.count(" ") + info.count("\t")
     return spaces <= (1 if "." in user or user.lower() == "localhost" else _MOST_SPACES)
 

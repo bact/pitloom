@@ -26,8 +26,8 @@ from pitloom.logging_config import loggable, one_line
 #: missing key or a reference cycle is not mended by '%%'.
 _FAILS_TOO = "setuptools fails on it too"
 _PERCENT_FIX = "; write a literal '%' as '%%'"
-#: What a URL or an address holds.
-_ADDRESS_RE = re.compile(r"@|:/|https?:")
+#: What a URL, an address or a named secret holds, percent-encoded or not.
+_ADDRESS_RE = re.compile(r"[@:=]|//|%(?:25){0,5}(?:40|3[Aa]|2[Ff])")
 #: The text a ``configparser`` message quotes, at its end.
 _QUOTED_RE = re.compile(r"(?:, found:|(?<= reference)) .*\Z", re.DOTALL)
 
@@ -64,8 +64,8 @@ def _may_quote(
     """Whether a message may quote what *exc* says of a ``%`` in a value of
     *cfg*: not when it may be a password's (``found: '%2Fword@host'``), which
     nothing in the quoted text shows. The value may be one that the failing
-    one refers to, so no value of the section with a ``%`` holds a URL or an
-    address."""
+    one refers to, so no value of the section with a ``%`` may hold a URL, an
+    address or ``name: secret``."""
     if cfg is None or not cfg.has_section(exc.section):
         return False
     values = [value or "" for _, value in cfg.items(exc.section, raw=True)]

@@ -26,14 +26,13 @@ __all__ = ["split_extra_table"]
 
 def _shown(exc: InvalidMarker, key: str) -> tuple[str, InvalidMarker]:
     """*key* and *exc*, the failure to read its marker, as a message shows
-    them when *key* holds a credential, as a whole or after its first ``:``,
-    which may be the one of ``user:password@host``: *exc* without the marker
-    it quotes."""
+    them: without the marker, which *exc* quotes too, when it holds an ``@``
+    (the ``:`` before it may be the one of ``user:password@host``) or *key* a
+    credential."""
     extra, _, marker = key.partition(":")
-    shown = f"{extra}:{masked_text(marker)}"
-    if shown == key and masked_text(key) == key:
+    if "@" not in marker and masked_text(key) == key:
         return key, exc
-    return shown, InvalidMarker(str(exc).partition("\n")[0])
+    return f"{extra}:***", InvalidMarker(str(exc).partition("\n")[0])
 
 
 def _extra_requirements(

@@ -152,10 +152,23 @@ def test_a_bad_percent_fails_as_setuptools_does_naming_section_and_key(
         ("url = https://u:S3C%(RETPW@h.example/x", "bad interpolation variable ref"),
         ("url = https://u:S3C%(RETPW)s@h.example/x", "a %(...)s reference names no"),
         ("url = %(b)s/x\nb = https://u:S3C%RETPW@h.example", "must be followed by"),
+        ("url = https%3A%2F%2Fu%3ARETPW%40h.example", "must be followed by"),
+        ("url = //h.example/x?token=ab%zzRETPW", "must be followed by"),
+        ("cred = u:S3C%RETPW", "must be followed by"),
         ("[DEFAULT]\nurl = https://u:S3C%RETPW@h.example/x", "must be followed by"),
         ("[tool:pitloom]\nx = https://u:S3C%RETPW@h.example", "must be followed by"),
     ],
-    ids=["stray", "unclosed", "reference", "other-key", "default", "tool-pitloom"],
+    ids=[
+        "stray",
+        "unclosed",
+        "reference",
+        "other-key",
+        "encoded",
+        "token",
+        "named",
+        "default",
+        "tool-pitloom",
+    ],
 )
 def test_a_bad_percent_in_a_password_quotes_nothing_of_it(
     tmp_path: Path, body: str, reason: str

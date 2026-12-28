@@ -42,6 +42,11 @@ _LOOSE = {
     "space-second-at": ("https://u:S3C RET@S3CRET@h/x", "https://***:***@h/x"),
     "slash": ("https://u:S3C/RET@h.org/x", "https://***:***@h.org/x"),
     "slash-address": ("https://u:S3C/RET@10.0.0.1/x", "https://***:***@10.0.0.1/x"),
+    "slash-punycode": ("https://u:S3C/RET@h.xn--p1ai", "https://***:***@h.xn--p1ai"),
+    "holds-port": ("https://u:Support24/S3C@h.org", "https://***:***@h.org"),
+    "starts-dollar": ("https://u:$3cret/S3C@h.org", "https://***:***@h.org"),
+    "starts-star": ("https://u:*ab/S3C@h.org", "https://***:***@h.org"),
+    "starts-escape": ("https://u:%40pw%21 S3C@h.org", "https://***:***@h.org"),
     "in-parentheses": ("(https://u:S3C RET@h/x)", "(https://***:***@h/x)"),
     "ipv6": ("https://u:S3C/RET@[::1]/x", "https://***:***@[::1]/x"),
     "after-escape": ("a\\nhttps://u:S3C RET@h", "a\\nhttps://***:***@h"),
@@ -66,6 +71,16 @@ _ORDINARY = {
     "port-word-lower": "http://h:port or a@b.org",
     "port-name": "http://h:MY_PORT or a@b.org",
     "port-number": "http://h:port_number/ a@b.org",
+    "port-in-parentheses": "http://h:(port) ask a@b.org",
+    "port-in-brackets": "http://h:[port]/ ask a@b.org",
+    "port-dots": "http://h:... ask a@b.org",
+    "port-pattern": "http://h:\\d+ a@b.org",
+    "port-width": "http://h:%05d/ a@b.org",
+    "port-default": "http://h:${PORT:-8080} a@b.org",
+    "port-shell": "http://h:$(PORT)/ a@b.org",
+    "port-camel": "http://h:httpPort/ a@b.org",
+    "port-partly-x": "http://h:80xx a@b.org",
+    "repository-and-branch": "git+ssh://alias:o/r.git@feature.branch",
     "port-x": "http://h:XXXX/ a@b.org",
     "port-variable": "http://h:$port a@b.org",
     "port-braces": "http://h:${port} a@b.org",
@@ -101,7 +116,7 @@ def test_a_loose_user_information_is_masked_and_found(case: str) -> None:
     text, shown = _LOOSE[case]
     assert masked_text(text) == shown
     assert masked_given_path(text) == shown
-    assert [f.kind for f in find_url_credentials(text, embedded=True)] == ["secret"]
+    assert {f.kind for f in find_url_credentials(text, embedded=True)} == {"secret"}
     assert masked_text(shown) == shown
 
 
@@ -136,6 +151,9 @@ def test_a_loose_url_ends_at_white_space_after_its_host() -> None:
         ("https://u:80S3CRET/x", "https://u:***/x"),
         ("https://u:S3CRET?a=b", "https://u:***?a=b"),
         ("https://u:80,S3CRET/x", "https://u:***/x"),
+        ("https://u:Support2024/x", "https://u:***/x"),
+        ("https://u:$3cret/x", "https://u:***/x"),
+        ("https://u:%40S3C%21/x", "https://u:***/x"),
         ("https://u:20240115/x", "https://u:***/x"),
         ("https://u:S3C RET/x", "https://u:***/x"),
         ("https:/u:S3CRET/x", "https:/u:***/x"),

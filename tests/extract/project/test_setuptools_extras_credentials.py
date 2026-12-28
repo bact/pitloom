@@ -19,10 +19,11 @@ from pitloom.extract.project._setuptools_extras import split_extra_table
     ("key", "shown", "hidden"),
     [
         ("u:S3CRET@h:o/r", "Expected a marker variable", "S3CRET"),
-        ("dev:u:S3CRET@h:o/r", "'dev:***:***@h:o/r'", "S3CRET"),
+        ("dev:u:S3CRET@h:o/r", "'dev:***'", "S3CRET"),
+        ("u:S3CRET@h", "'u:***'", "S3CRET"),
         ("dev:nothing here", "nothing here", None),
     ],
-    ids=["scp", "scp-after-an-extra", "plain"],
+    ids=["scp", "scp-after-an-extra", "no-path", "plain"],
 )
 def test_the_marker_error_quotes_no_password(
     key: str, shown: str, hidden: str | None, caplog: pytest.LogCaptureFixture

@@ -17,10 +17,13 @@ how to accept a value).
 Pitloom reads the shapes [listed there](url-credentials.md#what-is-found); these
 are not detected, so keep such credentials out of URLs:
 
-- A `/` in a password after a user name with a `.` (`https://a.b:p/w@host/x`), or
-  before a host with none (`https://u:p/w@host`): it reads as a host, a wrong
-  port and a path (`https://github.com:owner/repo@v1`). Any other is found
-  (`https://u:p/w@host.example`). A `|` or a backslash in a password is found: a provenance note holding
+- A `/` in a password after the user name `localhost` or one with a `.`
+  (`https://a.b:p/w@host/x`), before a host with no `.` (`https://u:p/w@host`),
+  or after digits, punctuation or a word for a port
+  (`https://u:12/w@host.example`): it reads as a host, a port and a path
+  (`https://github.com:owner/repo@v1`). Any other is found
+  (`https://u:p/w@host.example`). A `|` or a backslash in a password is found:
+  a provenance note holding
   `foo @ https://user:pa|ss@example.invalid/foo.whl` is read back as written
   and masked (`URL=foo @ https://***:***@example.invalid/foo.whl`).
 - A password that starts with `?` or `#` right after `user:` and holds `=` or
@@ -30,7 +33,7 @@ are not detected, so keep such credentials out of URLs:
   password. Accept its fingerprint.
 - In a text that is more than the URL, a password with a space that reads as a
   host's port, then words: it starts with digits and no letter
-  (`https://u:12 pw@host/x`), a word for a port (`PORT`, `<port>`, `$name`) or
+  (`https://u:12 pw@host/x`), a word for a port (`PORT`, `<port>`, `$PORT`) or
   punctuation, or holds more than three spaces, or more than one after a user
   name with a `.`. Any other is found (`https://u:pass word@host/x`).
 - A password with a space or a `/` in a URL of another scheme than `http`,
@@ -50,9 +53,9 @@ are not detected, so keep such credentials out of URLs:
 - The form with no `//` of any other scheme (`svn:u:p@host`), one with a tab or
   a line break in it, and a user name alone before a host with no `.`
   (`https:TOKEN@host`, as in `http:parser@2.9`). `https:u:p@host` is found.
-- A password whose `@host` was left out (`https://u:p/x`): a message about that
-  URL shows `***` for it, but in an SBOM or other text it reads as a host and a
-  wrong port.
+- A password whose `@host` was left out (`https://u:p/x`): a `URL=` in a
+  message shows `***` for it, but in an SBOM, a `FILE=` or other text it reads
+  as a host and a wrong port.
 - A `setup.cfg` extras line that starts with an scp-style address
   (`u:p@host:o/r = foo`): `configparser` reads it as an extra `u`.
 - An scp-style address whose user is a bare token (`TOKEN@host:o/r`).
