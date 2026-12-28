@@ -365,7 +365,8 @@ def test_every_option_reaches_or_is_declared_inert(
     accepted by the delegate or declared inert for its kind -- never the
     wiring-bug ``ValueError`` -- and each inert one warns exactly once."""
     callee = getattr(assemble, callee_name)
-    options = dict.fromkeys(_caller_options(caller), object())
+    options: dict[str, object] = dict.fromkeys(_caller_options(caller), object())
+    options["pitloom_config"] = PitloomConfig()
     if kind == inert_options.GIT_MODEL:
         # The fetch consumes them (one lifts the clone's gate, the other
         # caps it); the model delegate never sees them.

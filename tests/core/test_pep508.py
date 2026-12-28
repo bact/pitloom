@@ -162,6 +162,14 @@ def test_nesting_over_the_cap_is_refused_once(
     )
 
 
+def test_a_text_shown_cut_is_masked_first(caplog: pytest.LogCaptureFixture) -> None:
+    """The cut would take away the ``@host`` that tells the password."""
+    url = f"foo @ https://user:S3CRET{'x' * 60}@h/x; "
+    with pytest.raises(InvalidRequirement):
+        parse_requirement(url + nested_marker(MAX_MARKER_NESTING + 1))
+    assert caplog.messages[0].startswith("REQUIREMENT=foo @ https://***:***@h/x; ")
+
+
 @pytest.mark.parametrize(
     ("parse", "prefix", "error", "subject"), _PARSERS, ids=["requirement", "marker"]
 )

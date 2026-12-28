@@ -23,6 +23,7 @@ import threading
 import time
 import types
 from pathlib import Path
+from typing import IO
 
 import pytest
 
@@ -163,12 +164,22 @@ def test_ctrl_c_kills_what_git_started(
     """An interrupt of the caller does not leave git (or its helpers) running."""
     pid_file = tmp_path / "pid.txt"
     _fake_git(tmp_path, monkeypatch, f"sleep 37 & echo $! > {pid_file}; wait")
+    reading = threading.Event()
+    plain = _git_run._drain  # pylint: disable=protected-access
+
+    def drain(stream: IO[bytes], chunks: list[bytes]) -> None:
+        reading.set()
+        plain(stream, chunks)
+
+    monkeypatch.setattr(_git_run, "_drain", drain)
 
     def interrupt(_signum: int, _frame: object) -> None:
         raise KeyboardInterrupt
 
     def press_ctrl_c() -> None:
-        """Interrupt the caller once git has started what must be killed."""
+        """Interrupt the caller once git has started what must be killed, and
+        the caller has the process: git runs before ``Popen()`` returns."""
+        reading.wait(60)
         deadline = time.monotonic() + 60
         while not pid_file.exists() or not pid_file.read_text(encoding="utf-8"):
             if time.monotonic() > deadline:  # pragma: no cover
@@ -298,7 +309,7 @@ def test_only_a_missing_repository_is_tried_as_the_whole_url(
     monkeypatch: pytest.MonkeyPatch, message: str, retried: bool
 ) -> None:
     """A failure to reach the server is the failure, not a reason to ask again."""
-    monkeypatch.setattr(git, "resolve_git_url", lambda url, _check: url)
+    monkeypatch.setattr(git, "resolve_git_url", lambda url, *_rest: url)
 
     def refuse(*_args: object) -> None:
         raise RemoteSourceError("git.clone-failed", message)
@@ -420,7 +431,7 @@ def test_an_empty_repository_is_said_to_be_empty(tmp_path: Path) -> None:
     root = tmp_path / "empty.git"
     root.mkdir()
     _run(root, "init", "-q", "--bare")
-    with pytest.raises(RemoteSourceError, match="empty repository"):
+    with pytest.raises(RemoteSourceError, match="no branch and no tag"):
         with fetch_git_project(f"file://{root}"):
             pytest.fail("nothing to read")
 
@@ -462,7 +473,7 @@ def test_a_timeout_reading_the_commit_is_not_an_empty_repository() -> None:
             raise RemoteSourceError("git.timeout", "late")
 
     with pytest.raises(RemoteSourceError) as excinfo:
-        _head(Late(), "w", "u")  # type: ignore[arg-type]
+        _head(Late(), "w", "u", "u")  # type: ignore[arg-type]
     assert excinfo.value.code == "git.timeout"
 
 

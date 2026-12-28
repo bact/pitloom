@@ -32,10 +32,12 @@ from pitloom.messages._fragments import (
     FRAGMENT_UNREADABLE,
     FRAGMENT_UNUSABLE,
     NOT_JSON_LINE,
+    NOT_PARSED_LINE,
     NOT_SPDX_LINE,
     REFERENCE_LINE,
     REFERENCE_NOT_FOUND,
     REQUIRED_NOT_JSON_LINE,
+    REQUIRED_NOT_PARSED_LINE,
     REQUIRED_NOT_SPDX_LINE,
     REQUIRED_SAME_DOCUMENT_LINE,
     REQUIRED_UNREADABLE_LINE,
@@ -75,11 +77,13 @@ from pitloom.messages._types import Line, Message
 #: (``spdx``).
 READ_STAGES: Final = ("read", "json", "spdx")
 
-#: Each stage's entry and its (optional, required) lines.
+#: Each stage's entry and its (optional, required) lines; ``limit``: the
+#: ``json`` stage, stopped by a limit of the parser.
 _STAGE_LINES: Final[Mapping[str, tuple[Message, Line, Line]]] = MappingProxyType(
     {
         "read": (FRAGMENT_UNREADABLE, UNREADABLE_LINE, REQUIRED_UNREADABLE_LINE),
         "json": (FRAGMENT_INVALID, NOT_JSON_LINE, REQUIRED_NOT_JSON_LINE),
+        "limit": (FRAGMENT_INVALID, NOT_PARSED_LINE, REQUIRED_NOT_PARSED_LINE),
         "spdx": (FRAGMENT_INVALID, NOT_SPDX_LINE, REQUIRED_NOT_SPDX_LINE),
     }
 )
@@ -91,7 +95,8 @@ SHOWN_FILES: Final = 10
 
 class FragmentReadError(Exception):
     """A fragment that could not be read into an object set, at *stage*
-    (one of :data:`READ_STAGES`), because of *cause*. Its text is *cause*'s
+    (one of :data:`READ_STAGES`), because of *cause*; *limit*: a limit of the
+    JSON parser, which says nothing of the JSON. Its text is *cause*'s
     as a ``failure`` field writes it (masked, on one line, cut), never the
     raw text: a fragment's keys and values are attacker text.
 
@@ -100,7 +105,9 @@ class FragmentReadError(Exception):
             :data:`READ_STAGES`.
     """
 
-    def __init__(self, stage: str, cause: BaseException) -> None:
+    def __init__(
+        self, stage: str, cause: BaseException, *, limit: bool = False
+    ) -> None:
         if stage not in READ_STAGES:
             raise InternalError(f"fragment read stage {stage!r} is not one")
         super().__init__(stage, cause)
@@ -108,6 +115,8 @@ class FragmentReadError(Exception):
         self.stage: str = stage
         #: What failed.
         self.cause: BaseException = cause
+        #: Whether a limit of the JSON parser stopped it.
+        self.limit: bool = limit
 
     def __str__(self) -> str:
         return failure_text(self.cause)
@@ -125,7 +134,7 @@ def warn_fragment_unread(
     could not be read: ``fragment-unreadable`` for the ``read`` stage,
     ``fragment-invalid`` for ``json`` and ``spdx``; not merged, or,
     *required*, the merge will fail."""
-    entry, optional, needed = _STAGE_LINES[exc.stage]
+    entry, optional, needed = _STAGE_LINES["limit" if exc.limit else exc.stage]
     line = needed if required else optional
     emit(log, entry, logging.WARNING, line=line, file=file, failure=exc.cause)
 

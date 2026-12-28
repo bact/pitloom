@@ -20,6 +20,7 @@ from typing import Any
 from spdx_python_model.bindings import v3_0_1 as spdx3_bindings
 
 from pitloom.core.acquisition import Acquisition, ArchiveFile
+from pitloom.core.config import PitloomConfig
 from pitloom.core.file_hash import sha256_digest
 from pitloom.core.given_path import TypedPath
 from pitloom.core.no_effect import warn_no_effect
@@ -34,8 +35,8 @@ from pitloom.id_registry import (
     DATASET_PACKAGE_TYPE,
     IdRegistry,
     persist_registry,
-    warn_no_registry_path,
 )
+from pitloom.logging_config import unsaid_lines
 from pitloom.messages.targets import input_not_found, is_input_dir
 
 # dataset_DatasetPackage is never harvested: a dataset id is pinned
@@ -49,6 +50,9 @@ _AUTO_HARVEST_EXCLUDED_TYPES = frozenset({DATASET_PACKAGE_TYPE})
 _PROJECT_DIR_NO_REGISTRY = (
     "without an ID registry (it only sets the registry key prefix)"
 )
+
+#: Why ``update_id_registry`` does nothing without a registry.
+_UPDATE_NO_REGISTRY = "without an ID registry (there is none to write ids to)"
 
 
 def archive_project_dir(
@@ -84,6 +88,35 @@ def archive_file_of(path: Path, acquisition: Acquisition | None) -> ArchiveFile 
     return ArchiveFile(kind=kind, sha256=sha256_digest(path).hex())
 
 
+def names_registry(
+    id_registry: str | Path | IdRegistry | None, config: PitloomConfig | None
+) -> bool:
+    """Whether a run is given an ID registry
+    (:func:`~pitloom.id_registry.resolve_registry`'s own rule): *id_registry*,
+    or *config*'s."""
+    return id_registry is not None or (
+        config is not None and config.id_registry is not None
+    )
+
+
+def settle_registry_update(
+    update: bool | None,
+    id_registry: str | Path | IdRegistry | None,
+    config: PitloomConfig | None,
+    subject: object,
+) -> bool | None:
+    """*update* (``update_id_registry`` as given, ``None`` when not); for
+    ``True``, ``None`` with one ``WARNING:`` against *subject* when no ID
+    registry is named (:func:`names_registry`): there is none to write to.
+    ``False`` asks for no write, which is what such a run does, so nothing is
+    said. A key of the configuration file is no option of this run, so it is
+    not noted."""
+    if not update or names_registry(id_registry, config):
+        return update
+    warn_no_effect(subject, (option_name("update_id_registry"),), _UPDATE_NO_REGISTRY)
+    return None
+
+
 def _harvestable(obj: Any) -> bool:
     """Return whether *obj* is safe for auto-harvest: not a dataset (see
     ``_AUTO_HARVEST_EXCLUDED_TYPES``), and an ``ai_AIPackage`` only when it
@@ -116,22 +149,35 @@ def _sync_registry(
 
     No-op when no registry was resolved or auto-update was disabled; a
     registry with no on-disk path to save to is not harvested into (the
-    no-path ``WARNING:``). Saving and its log lines are
+    no-path ``WARNING:``, when a harvest would change it: a copy is
+    harvested into, its lines unsaid). Saving and its log lines are
     :func:`~pitloom.id_registry.persist_registry`'s.
     """
     if registry is None or not update_id_registry:
         return
-    if registry.path is None:
-        warn_no_registry_path()
-        return
-
     filtered = spdx3_bindings.SHACLObjectSet()
     non_readers = exporter.registry_non_readers
     for obj in exporter.object_set.objects:
         if _harvestable(obj) and getattr(obj, "spdxId", None) not in non_readers:
             filtered.add(obj)
 
-    new_ids, changed = registry.harvest(
-        filtered, keys=exporter.registry_keys, hashes=exporter.registry_hashes
-    )
+    keys, hashes = exporter.registry_keys, exporter.registry_hashes
+    if registry.path is None:
+        with unsaid_lines():
+            new_ids, changed = _unsaved_copy(registry).harvest(
+                filtered, keys=keys, hashes=hashes
+            )
+    else:
+        new_ids, changed = registry.harvest(filtered, keys=keys, hashes=hashes)
     persist_registry(registry, new_ids, changed)
+
+
+def _unsaved_copy(registry: IdRegistry) -> IdRegistry:
+    """A copy of *registry*, with no file, to try a harvest on."""
+    return IdRegistry(
+        registry.namespace,
+        dict(registry.elements),
+        project_root=registry.project_root,
+        id_counters=registry.id_counters,
+        refuse_credentials=registry.refuse_credentials,
+    )

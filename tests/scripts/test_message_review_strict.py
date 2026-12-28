@@ -325,6 +325,36 @@ def test_a_claim_is_in_the_comment_and_the_record(
     assert all(one.startswith(start) for one, start in zip(found, said, strict=True))
 
 
+@pytest.mark.parametrize("changed", [{}, {"source": "b"}, {"name": "other"}])
+def test_a_dataset_claim_is_the_name_of_that_dataset(
+    mr: SimpleNamespace, changed: dict[str, str]
+) -> None:
+    """A model's ``dataset.<name>`` claim is the ``name`` in the comment of
+    the dataset of that name."""
+    text = f"Metadata provenance/2: name: {SAID}"
+    name = changed.get("name", "d")
+    dataset = {"type": "dataset_DatasetPackage", "name": name, "comment": text}
+    facts = mr.read.Facts(elements={"M": {"type": "ai_AIPackage"}, "D": dataset})
+    claim = {**CLAIM, "source": changed.get("source", CLAIM["source"])}
+    facts.claims = {"M": [("dataset.d", claim)], "D": [("name", CLAIM)]}
+    # pylint: disable-next=protected-access
+    found = [one.text for one in mr.graph._mirrored(facts)]
+    assert [one.startswith("not of the dataset") for one in found] == [True] * len(
+        changed
+    )
+
+
+@pytest.mark.parametrize(("field", "new"), [("byte_size", 0), ("version", 1)])
+def test_a_pair_can_be_of_one_field(mr: SimpleNamespace, field: str, new: int) -> None:
+    """A pair of three texts holds for the field it names only."""
+    claim = {"kind": "artifact-content", "asserter": "sbom-tool"}
+    facts = mr.read.Facts(elements={"D": {"type": "x"}})
+    facts.claims = {"D": [(field, {**claim, "basis": "not-measured"})]}
+    # pylint: disable-next=protected-access
+    found = list(mr.graph._pairs(facts, mr.rules.PAIRS["claims"]))
+    assert len(found) == new
+
+
 def test_a_record_alone_does_not_reach_a_package(mr: SimpleNamespace) -> None:
     """A package that only its provenance names has lost its relationship."""
     package = {"type": "software_Package", "spdxId": "d#P", "name": "p"}
@@ -383,3 +413,27 @@ def test_what_a_fragment_may_leave_to_its_base(
     mr: SimpleNamespace, key: str, text: str, outside: bool
 ) -> None:
     assert mr.graph.names_outside(mr.check.Difference(key, text)) is outside
+
+
+def test_a_script_finds_what_before_wrote(mr: SimpleNamespace, tmp_path: Path) -> None:
+    """``before`` runs first, in the same folder; one that fails breaks the
+    run."""
+    files = {
+        "a.py": "open('made', 'w').close()\n",
+        "b.py": "open('made').close()\n",
+        "c.py": "raise SystemExit(3)\n",
+    }
+    made = [
+        _scenario(
+            mr,
+            id=name,
+            run="script b.py",
+            on=["library"],
+            before=[f"script {name}.py"],
+            input={"files": files},
+        )
+        for name in ("a", "c")
+    ]
+    good, broken = mr.run.run_all(made, tmp_path / "work", 1, ("library",))
+    assert (good.exit, good.broken, good.raised) == (0, "", None)
+    assert "before: script c.py" in broken.broken

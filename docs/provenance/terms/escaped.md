@@ -15,3 +15,5 @@ A word of `change-kind`: how a recorded value differs from the one in the
 source.
 
 Characters the output cannot hold were replaced.
+
+*Not written by Pitloom.*

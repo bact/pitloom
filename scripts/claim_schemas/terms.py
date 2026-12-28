@@ -16,15 +16,19 @@ See also: ``scripts/generate_claim_schemas.py`` (the pages).
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Final
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.definitions import DEFINITIONS
+from pitloom.core.claim.outcome_names import OUTCOME_UNAVAILABLE, OUTCOME_USED
+from pitloom.core.claim.technique_names import TECHNIQUE_TEMPLATE_COMPOSITION
 
 __all__ = [
     "REASON_CLASS",
     "TECHNIQUE",
+    "UNWRITTEN",
     "Term",
     "Vocabulary",
     "undefined",
@@ -36,6 +40,21 @@ __all__ = [
 TECHNIQUE: Final = "technique"
 #: The vocabulary of the classes of a reason.
 REASON_CLASS: Final = "reason-class"
+
+#: The words a reader may meet in a statement of another tool, or of an
+#: agent or a user, and that Pitloom writes in none of its own, by their
+#: vocabulary. A writer of one takes it off here.
+UNWRITTEN: Final[Mapping[str, frozenset[str]]] = {
+    "asserter": frozenset({cm.AI_AGENT}),
+    "basis": frozenset({cm.LOWER_BOUND}),
+    "change-kind": frozenset({cm.CHANGE_ESCAPED}),
+    "method-class": frozenset({cm.READ}),
+    "outcome": frozenset({OUTCOME_UNAVAILABLE, OUTCOME_USED}),
+    "selection-rule": frozenset({cm.RULE_SYNTHESIZED_YIELDS}),
+    "source-kind": frozenset({cm.KIND_LINKED_DOCUMENT, cm.KIND_SESSION}),
+    "stand-in-technique": frozenset({cm.STAND_IN_CREATED, cm.STAND_IN_VERSION}),
+    TECHNIQUE: frozenset({cm.TECHNIQUE_LICENSE_NAME, TECHNIQUE_TEMPLATE_COMPOSITION}),
+}
 
 
 @dataclass(frozen=True)

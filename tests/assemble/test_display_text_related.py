@@ -147,8 +147,7 @@ def test_a_base_model_named_by_an_escaped_package_reuses_it(
 ) -> None:
     """Project surface: the first model's package, already escaped, is still
     found as the second one's base; each model warns once, for its own. A
-    dataset location (a library caller's; a card's is a checked Hub id) is
-    escaped in its IRI form."""
+    dataset location that holds such a character is no URL, and left out."""
     exporter = Spdx3JsonExporter()
     dataset = DatasetMetadata(
         name=f"d{_RLO}", creator=f"e{_RLO}", download_url=f"https://h/d{_RLO}"
@@ -170,10 +169,10 @@ def test_a_base_model_named_by_an_escaped_package_reuses_it(
     assert [m.rsplit(" in ", 1)[1] for m in messages] == [
         "name",
         "base model relationship comment, dataset creator name, dataset name, "
-        "dataset relationship comment, dataset software_downloadLocation",
+        "dataset relationship comment",
     ]
     (shown,) = [o for o in objects if isinstance(o, spdx3.dataset_DatasetPackage)]
-    assert shown.software_downloadLocation == f"https://h/d{_ENCODED}"
+    assert shown.software_downloadLocation is None
     for obj in objects:
         assert _RLO not in json.dumps(
             [getattr(obj, p, None) for p in ("name", "comment")], ensure_ascii=False

@@ -52,6 +52,7 @@ from pitloom.core.file_hash import sha256_digest
 from pitloom.core.file_names import (
     default_sbom_basename,
     escape_file_name_part,
+    holds_no_credential,
 )
 from pitloom.core.wheel_dist_info import (
     MAX_NAME_CHARS,
@@ -104,17 +105,21 @@ def _derive_wheel_sbom_filename(
     would exceed ``MAX_NAME_CHARS`` characters (no file system installs
     it), the ``.dist-info`` directory's name is used, as with no name/version
     (a blank name or the legacy ``UNKNOWN`` is none:
-    :func:`~pitloom.core.document.stated_name`)."""
+    :func:`~pitloom.core.document.stated_name`), or with one that holds a
+    credential (:func:`~pitloom.core.file_names.holds_no_credential`);
+    ``sbom`` where that name holds one too."""
     if identity is None:
         identity = read_wheel_name_version(zf, dist_info, members=members)
     meta_name, meta_version = identity or (None, None)
-    if meta_name and meta_version and stated_name(meta_name):
+    usable = holds_no_credential(meta_name) and holds_no_credential(meta_version)
+    if meta_name and meta_version and stated_name(meta_name) and usable:
         derived = (
             f"{default_sbom_basename(meta_name, meta_version)}{SPDX3_JSONLD_EXTENSION}"
         )
         if len(derived) <= MAX_NAME_CHARS:
             return derived
-    prefix = escape_file_name_part(dist_info.rstrip("/").removesuffix(".dist-info"))
+    folder = dist_info.rstrip("/").removesuffix(".dist-info")
+    prefix = escape_file_name_part(folder) if holds_no_credential(folder) else ""
     return (
         f"{prefix}{SPDX3_JSONLD_EXTENSION}"
         if prefix

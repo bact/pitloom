@@ -60,8 +60,8 @@ the same URL. `loom project` reads only a project: a folder with AI model files
 and no project is refused with a hint to use `loom model <url>` or `loom
 generate <url>` ([below](#generate-an-sbom)). The repository is untrusted: its own `[tool.pitloom]` is ignored
 (`--config FILE` applies) and its own build-time code is not run. `--offline` is an
-error for it. Every redirect or change of the URL is an `INFO:` naming both URLs,
-and a URL that is refused or not followed is a `WARNING:` or `ERROR:`. See
+error for it. Every redirect or change of the URL is an `INFO:` naming both URLs; a
+redirect from `https` to `http`, or a URL refused or not followed, is a `WARNING:` or `ERROR:`. See
 [SBOM from a Git URL](git-urls.md) for the URL forms, the platforms checked and
 the messages.
 
@@ -391,12 +391,11 @@ Each `--flag` also covers its `--no-flag` form where one exists (e.g.
 
 The `Hatchling build hook` row is not a command: the hook reads
 `[tool.pitloom]`, not flags, so a key set to `true` there is noted with one
-`INFO:` (same wording, the flag's spelling) rather than a warning. `false`
-agrees with what the hook does and is not noted. `embed-wheel --project-dir`
-does the same for those two keys in the project's `[tool.pitloom]`, except
-one whose flag was also given (that flag has its own warning). Other keys
-these surfaces cannot act on (`pretty`, and `use-lockfile` in the hook) are
-not noted yet.
+`INFO:` naming the key (`tool.pitloom.describe-relationship`), not a warning.
+`false` agrees with what the hook does and is not noted. Every command whose row
+lists one of those two flags does the same for its key in the configuration it
+reads, unless the flag is given too (that has its own warning). Other keys these
+surfaces cannot act on (`pretty`, and `use-lockfile` in the hook) are not noted.
 
 `--offline` on a local model file (`model`, `enrich`) warns only without
 `--provenance-scan` (the only network use there); `model`'s run record has it.
@@ -405,9 +404,10 @@ The `--describe-relationship` warning on `embed-wheel`/`enrich` is a current
 decision, not a permanent one. `--use-lockfile` is offered only by `project`,
 `generate` and `enrich`; the rows list it for the targets those commands (or
 the library's `use_lockfile=`) can reach without a lock-file cascade.
-`--allow-build`/`--no-build-isolation`/`--build-timeout` have their own
-no-effect warning: see [Building a project to discover its file
-list](allow-build.md).
+These warn when what they act on is not there: `--update-id-registry` (an ID
+registry), `embed-wheel --allow-mismatch` (`--sbom`), `id generate
+--max-dataset-hash-bytes` (a dataset given by `-e`). [The build
+flags](allow-build.md) have their own warning.
 
 ### Output
 
@@ -420,7 +420,7 @@ line, and the embed record is an `INFO:` line. Others: `verify-wheel`
 STATUS=valid|skipped|failed`; `fragment validate` `FILE=<f> STATUS=valid`
 (only when every check passed, the merged one included);
 `fragment list` one `PATH=<p> DESCRIBES=...` line per fragment ([SBOM
-fragments](fragments.md#list-configured-fragments)); `id`
+fragments](fragments-list.md)); `id`
 `PITLOOM_ID_REGISTRY_PATH=<path>`. A
 value with a non-printable character (tab, NBSP, ZWJ) prints quoted,
 ASCII-escaped. A catalogued stderr line ends in a stable `[code]`: see

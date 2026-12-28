@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -111,9 +111,6 @@ entries come first; fixed entries stay in the last section for history.
   or `Version` that is there but not UTF-8.
 - [ ] **A wheel without a `Name` takes the SBOM of a project called `unknown`
   as its own (low).** With the same version, the embed removes it.
-- [ ] **A name like `https:u:secret@h` (no `//`) is shown unmasked (low).**
-  In `ARCHIVE=`, `ENTRY=` and `FILE=` values; names with `https://u:p@h/` are
-  masked. Same on main.
 - [ ] **Uncoded leftovers of the wheel family (final sweep).**
   `--sbom-basename 'x.spdx3.json'` warning (`core/file_names.py`), raw
   `[Errno 2]` for an unwritable `-o`, `report_error_line` (`utils.py`), and
@@ -186,12 +183,12 @@ entries come first; fixed entries stay in the last section for history.
 - [ ] **`creation_metadata=` replaces the whole creation block (S).** Found
   in the 0.25.0 pre-release review (LIB-11). A library call passing only a
   date loses the project's `[[tool.pitloom.creator]]`
-  (`assemble/_generators.py:395`, `creation_metadata or ...`); the CLI's
+  (`assemble/_generators.py:433`, `creation_metadata or ...`); the CLI's
   `--creation-datetime` keeps them (`cli/options_resolve.py:141-197`).
   Merge field by field, as the CLI does. *Rechecked 2026-12-10 on `main`:
-  still open, read (`creation_metadata or cfg.creation_metadata` at
-  `assemble/_generators.py:395`, `_generators_env.py:100`,
-  `_generators_wheel.py:336`).*
+  still open, read (`creation_metadata or cfg.used_creation_metadata()` at
+  `assemble/_generators.py:433`, `_generators_env.py:110`,
+  `_generators_wheel.py:359`).*
 - [ ] **An ID registry inside the package is left out of the hook's SBOM
   (S).** Found in the 0.25.0 pre-release review (HOOK-2). With
   `src/demo/ids.json`, the wheel ships the file but the SBOM omits it

@@ -15,6 +15,7 @@ tests/id_registry/test_persist_registry_save.py (the library).
 from __future__ import annotations
 
 import errno
+import json
 import logging
 import os
 from pathlib import PureWindowsPath
@@ -47,6 +48,7 @@ from pitloom.messages.id_registry import (
     ENTITY_STORED_AS,
     HOLDS_IDS,
     MINT_LINE,
+    NO_NAMESPACE_LINE,
     NO_RELATIVE_ROOT_LINE,
     REGISTRY_FILE_MISSING,
     REGISTRY_MALFORMED,
@@ -63,7 +65,7 @@ from pitloom.messages.targets import (
     INPUT_NOT_FOUND,
     input_not_found,
 )
-from pitloom.messages.text import JSON_MALFORMED
+from pitloom.messages.text import JSON_MALFORMED, json_failure
 from pitloom.messages.url_credentials import (
     CREDENTIALS_UNSAFE_REGISTRY,
     registry_file_refused_error,
@@ -87,9 +89,7 @@ _CODED = {
         REGISTRY_UNUSABLE,
     ),
     "malformed": (
-        CodedValueError(
-            REGISTRY_MALFORMED, line=MINT_LINE, file=_FILE, name="File", namespace="u"
-        ),
+        CodedValueError(REGISTRY_MALFORMED, line=NO_NAMESPACE_LINE, file=_FILE),
         REGISTRY_MALFORMED,
     ),
     "unknown-key": (
@@ -104,7 +104,19 @@ _CODED = {
     ),
     "json": (
         CodedValueError(
-            JSON_MALFORMED, file=_FILE, use=REGISTRY_USE, failure=ValueError("x")
+            JSON_MALFORMED,
+            file=_FILE,
+            use=REGISTRY_USE,
+            **json_failure(json.JSONDecodeError("x", "", 0)),
+        ),
+        JSON_MALFORMED,
+    ),
+    "json-limit": (
+        CodedValueError(
+            JSON_MALFORMED,
+            file=_FILE,
+            use=REGISTRY_USE,
+            **json_failure(RecursionError("x")),
         ),
         JSON_MALFORMED,
     ),
@@ -288,7 +300,10 @@ def test_the_save_summaries_are_catalogued() -> None:
     ids=lambda e: e.code,
 )
 def test_every_registry_error_line_has_its_warning_twin(entry: Message) -> None:
-    errors = [ln.template for ln in entry.lines if ln.level == "ERROR"]
+    """All but the mint refusal: no run mints after its SBOM is built."""
+    errors = [
+        ln.template for ln in entry.lines if ln.level == "ERROR" and ln != MINT_LINE
+    ]
     warnings = [ln.template for ln in entry.lines if ln.level == "WARNING"]
     assert errors and errors == warnings
 

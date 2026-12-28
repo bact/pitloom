@@ -28,12 +28,15 @@ from pitloom.core import claim as cm
 from scripts.claim_schemas.layout import json_text
 from scripts.claim_schemas.pages import count, page, table, wrap
 from scripts.claim_schemas.parts import Schema
-from scripts.claim_schemas.terms import Term, vocabularies
+from scripts.claim_schemas.terms import UNWRITTEN, Term, vocabularies
 
-__all__ = ["SCHEMA_FILE", "published"]
+__all__ = ["SCHEMA_FILE", "UNWRITTEN_MARK", "published"]
 
 #: The file of a schema, beside the page of its marker.
 SCHEMA_FILE: Final = "schema.json"
+#: What the page of a word of :data:`~scripts.claim_schemas.terms.UNWRITTEN`
+#: says of it, as ``docs/metadata-provenance-terms.md`` does.
+UNWRITTEN_MARK: Final = "*Not written by Pitloom.*"
 _INDEX: Final = "index.md"
 
 #: The user page that says what the statement of each kind holds, as a
@@ -110,6 +113,8 @@ def _term_page(name: str, found: list[tuple[str, Term]]) -> str:
             raise ValueError(f"{vocabulary} {name}: no definition or no subject")
         blocks.append(wrap(f"A word of `{vocabulary}`: {about}."))
         blocks.append(wrap(_sentence(term.definition)))
+        if name in UNWRITTEN.get(vocabulary, ()):
+            blocks.append([UNWRITTEN_MARK])
         if term.group:
             label = "Reason class" if vocabulary == "reason" else "Method"
             blocks.append([f"{label}: [`{term.group}`]({term.group}.md)."])

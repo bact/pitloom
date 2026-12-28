@@ -367,6 +367,15 @@ and this project adheres to
 - With `--enrich`, a card's licence that differs from the model file's is declared
   beside it, with a conflict record and `[license-conflict/license-file]` ([#958])
 - A `loom enrich` fragment declares the licences the card adds ([#958])
+- A followed redirect from https to http is a `WARNING:`
+  (`url-moved/downgrade`), once per fetch: Git, a Croissant URL, a dependency's
+  PyPI record, the Hub API; the last three said nothing ([#967])
+- `release-unpinned` lines name a release that came first but has no usable
+  file ([#967])
+- `release-file-not-found` names another command only when it reads a file; so
+  does the sdist hint of `loom generate` on a PyPI URL ([#967])
+- An empty Git repository, one whose default branch does not exist and a URL
+  that is not valid each say so ([#967])
 
 ### Fixed
 
@@ -451,8 +460,8 @@ and this project adheres to
 - An address in `codemeta.json` such as `http://www.apache.org/licenses/LICENSE-2.0`
   gives `Apache-2.0`, not the text `LICENSE-2.0` ([#867])
 - A URL or token credential in a statement written by 0.25.2 or older, also in
-  its prose or a key, or one that cannot be read, is warned about or refused
-  ([#869])
+  its prose or a key, or one of any release that cannot be read, is warned of or
+  refused ([#869], [#965])
 - A password hidden in a URL by escapes, a tab or a line break is masked in
   printed lines and found in a statement that cannot be read ([#869], [#962])
 - `loom merge` no longer fails with `[reference-not-found]`, depending on file
@@ -601,6 +610,48 @@ and this project adheres to
   models share, is said once ([#963])
 - `loom env` says in one `INFO:` line which environment it describes, also when
   that is Pitloom's own; a `WARNING:` names an active one without a Python ([#964])
+- `--creation-tool` with `--no-creation-tool` is an error (exit 2); in a
+  configuration `no-creation-tool` wins, with a `WARNING:` ([#965])
+- An option with nothing to act on is said: `--allow-mismatch` without `--sbom`,
+  `--update-id-registry` without a registry ([#965])
+- JSON, TOML or card YAML over a nesting or integer digit limit is "not parsed",
+  no longer "not valid"; a `codemeta.json` not read is said ([#965])
+- `embed-wheel --sbom` with several wheels: a refused SBOM is refused once, not
+  once per wheel, and changes no wheel ([#965])
+- `loom generate -v` on a model prints what `loom model -v` prints; an
+  `sbom-basename` `WARNING:` is said once ([#965])
+- A local model card's `datasets` given as one name is read, as on the Hub, and
+  a value in it that is not text has its `dataset-field-invalid` line ([#967])
+- A `none`, `unknown` or `n/a` in a model card's `datasets` is no dataset
+  ([#967])
+- A `download_url` or `croissant_url` of a library `DatasetMetadata` that is no
+  URL is left out of the SBOM, with a line ([#967])
+- A fault in a local model card, or a model's link out of its folder, is said for
+  each file, also where two projects' files have one relative path ([#967])
+- `registry-file-missing` is not said for a run that adds no id ([#967])
+- The advice for lines about an ID registry names the command that records a
+  dataset package, or tells two entries of one id apart ([#967])
+- A cgit summary page (`<repo>.git/?h=<branch>`) is read at that branch, not at
+  the default one ([#967])
+- A Git redirect to an invalid port is said to be not followed, never first
+  followed ([#967])
+- `url-moved/hf-endpoint` is not said with `HF_HUB_OFFLINE=1` ([#967])
+- A Git server's redirect is held to the host rules of the URL given: one with
+  no host, not a plain host name, or a PyPI host is not followed ([#968])
+- A git setting that follows redirects for one URL (`http.<url>.followRedirects`)
+  no longer applies to a Git URL's fetch, with git 2.31 or later ([#968])
+- A password that holds a space or a `/`, or follows `https:` with no `//`, is
+  masked in messages and found in an SBOM, as is a token in any word of a URL
+  field ([#969])
+- A message masks a Git URL's password whose `@host` was left out, one in a
+  `setup.cfg` or extras error, a cut value, and a token split by a tab or a
+  line break ([#969])
+- A default SBOM file name leaves out a name or version that holds a credential
+  ([#969])
+- A Croissant URL, or a dependency's PyPI record, redirected to `ftp` is not
+  read, `[url-unsafe]`; it was, silently ([#970])
+- `WARNING:` lines about dependencies' PyPI records come in the order of the
+  names ([#970])
 - An extra or base requirement on the project itself naming undeclared extras is
   said in one line naming them; a skipped table of a Poetry list says so
   ([#000])
@@ -755,6 +806,11 @@ and this project adheres to
 [#962]: https://github.com/bact/pitloom/pull/962
 [#963]: https://github.com/bact/pitloom/pull/963
 [#964]: https://github.com/bact/pitloom/pull/964
+[#965]: https://github.com/bact/pitloom/pull/965
+[#967]: https://github.com/bact/pitloom/pull/967
+[#968]: https://github.com/bact/pitloom/pull/968
+[#969]: https://github.com/bact/pitloom/pull/969
+[#970]: https://github.com/bact/pitloom/pull/970
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

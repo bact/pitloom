@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -55,7 +55,10 @@ A value of a [field read](#fields-read) holds a credential when it holds:
 - user information in a URL (`https://user:password@host/x`, `https://token@host/x`),
   after any scheme (`s3:/user:pw@host/x`, `ftp://...`), also a password that
   starts with `?` or `#` (`https://user:?pw@host/x`, which a client reads as
-  host `user` and a query);
+  host `user` and a query), holds a space or a `/`
+  (`https://user:pass word@host/x`; not where it reads as a port and
+  [ordinary text](url-credentials-not-detected.md)), or follows a scheme with no `//`
+  (`https:user:password@host`);
 - a query or fragment parameter named like a secret (`token`, `access_token`,
   `api_key`, `client_key`, `password`, `secret`, `signature`, `key`,
   `session_id`, a `;jsessionid=` path parameter), also percent-encoded in a
@@ -203,19 +206,18 @@ therefore warned of, or refused. In a current statement a URL is found anywhere
 in a string (a note's `see https://...` too), but in text copied from a source,
 a description or a model's metadata say, only when it is the whole value.
 
-An old statement that cannot be read as JSON (cut short, a stray quote or a
-wrong escape, say) is taken for an earlier release's when a `schema` key in it
-is followed by a `pitloom.dev/` address, however it is quoted or escaped. All
-of it is read as free text, as written and with its escapes undone. Beside
-one, every conflict record's line says `a statement of an earlier release
-still states it`, whether or not that statement holds its credential: Pitloom
-cannot be sure it does not.
+A statement that cannot be read as JSON (cut short, a stray quote or a wrong
+escape, nested too deeply, an integer of too many digits) is taken for
+Pitloom's when a `schema` key in it is followed by the address of one of its
+schemas, however quoted or escaped. All of it is read as free text, as written
+and with its escapes undone. Beside one of an earlier release (`pitloom.dev/`),
+every conflict record's line says `a statement of an earlier release still
+states it`, whether or not it does: Pitloom cannot be sure.
 
-A line about an old statement shows the URL or access token alone, masked and
-cut. Where it cannot be told apart from the text around it (a password with a
-space in it, an scp-style address among other text), the line says `(not
-shown, in a statement of an earlier release)`: the element and the pointer say
-where it is.
+A line about a statement read as text shows the URL or access token alone,
+masked and cut. Where it cannot be told apart from the text around it (a
+password with a space, an scp-style address), the line says `(not shown, in a
+statement read as text)`: the element and the pointer say where it is.
 
 ## Fields read
 
@@ -233,7 +235,8 @@ or `(not shown)`. The fields below are read as one whole value too, finding more
 What a value is (a URL, a PURL, an scp-style address) starts in its first
 word, before any white space: a character in front of it that cannot start
 it hides nothing (`!https://user:pw@host/x`, `(pkg:pypi/x?token=...`,
-`Docs:https://...`).
+`Docs:https://...`). Each later word of a field of the first two rows below is
+read for a URL's user information, an access token and an scp-style password.
 
 | Field | Read as |
 | :--- | :--- |
@@ -319,24 +322,8 @@ an escape sequence Pitloom writes for a control character (`\t`, `\n`, `\r`,
 after white space.
 A token glued to plain letters (`abghp_...`, `2mghp_...`) is not masked.
 
-Over-masked, as a credential shown costs more than a word hidden: a backslash
-typed before a letter (a Windows folder `C:\tghp_...`) reads as an escape, so
-the name after it may be masked; after `Bearer` or `Basic`, a word that mixes
-letters and digits as a key does (`Bearer x86_64-linux`, `Bearer
-iPhone15Pro`, `Bearer t5-small`, `Bearer eCommerceSite`: one lower-case letter
-before capitals or digits) is masked. A word after a listed header name is
-masked as after `Authorization:` (`the X-Api-Key: header must be set` prints
-`X-Api-Key: *** must be set`). After `Authorization: Bearer` and a line break,
-the first word of the next line is masked even after a blank line, or when it
-is a quoted JSON key (`"next": 1`). A multi-line text is read whole before it
-is put on one line, so a URL on one line and an `@` on the next can read as
-one address (`https://example.org` then `admin@example.org` prints
-`https://***:***@example.org`; so do words joined only by no-break spaces),
-and a secret-named parameter with an empty value at a line end takes the next
-line as its value (`https://h/x?token=` then `fatal: repository not found`
-prints `https://h/x?token=***`), since that line may be the secret wrapped.
-Prose quoting a listed header name before another quoted word loses that word
-(`the "X-Api-Key", "Accept" headers` prints `"X-Api-Key", "***"`).
+What is masked though it is no secret:
+[Masked, but no secret](url-credentials-not-detected.md#masked-but-no-secret).
 
 ## What you see
 

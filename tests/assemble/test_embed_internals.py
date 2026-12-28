@@ -185,6 +185,11 @@ def test_derive_wheel_sbom_filename_fallbacks(tmp_path: Path) -> None:
         fn4 = _derive_wheel_sbom_filename(zf, ".dist-info/")
         assert fn4 == "sbom.spdx3.json"
 
+    # 5. A directory's name that holds a password
+    with zipfile.ZipFile(p1, "r") as zf:
+        fn5 = _derive_wheel_sbom_filename(zf, "https:u:S3CRET@h-1.0.dist-info/")
+        assert fn5 == "sbom.spdx3.json"
+
 
 @pytest.mark.parametrize(
     ("name", "version", "expected"),
@@ -202,6 +207,11 @@ def test_derive_wheel_sbom_filename_fallbacks(tmp_path: Path) -> None:
         ("a" * 242, "1", "a" * 242 + "-1.spdx3.json"),
         ("a" * 243, "1", "pkg-1.0.spdx3.json"),
         ("my-pkg", "1" * 5000, "pkg-1.0.spdx3.json"),
+        # A credential in either: the directory's own name too.
+        ("https://u:S3CRET@h/x", "1", "pkg-1.0.spdx3.json"),
+        ("https:u:S3CRET@h", "1", "pkg-1.0.spdx3.json"),
+        ("u:S3CRET@h:o/r", "1", "pkg-1.0.spdx3.json"),
+        ("my-pkg", "https://u:S3CRET@h/x", "pkg-1.0.spdx3.json"),
     ],
     ids=[
         "newline",
@@ -213,6 +223,10 @@ def test_derive_wheel_sbom_filename_fallbacks(tmp_path: Path) -> None:
         "name-255-chars",
         "name-256-chars",
         "version-5000-digits",
+        "name-url",
+        "name-no-slash",
+        "name-scp",
+        "version-url",
     ],
 )
 def test_the_default_sbom_name_replaces_only_what_is_unsafe_in_a_file_name(

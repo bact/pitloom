@@ -19,9 +19,11 @@ tests/extract/remote/test_pypi_fetch.py and test_pypi_http_fetch.py.
 from __future__ import annotations
 
 import hashlib
+import http.client
 import http.server
 import json
 import threading
+import urllib.request
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -274,3 +276,12 @@ def point_at(monkeypatch: pytest.MonkeyPatch, fake: FakePypi) -> None:
     monkeypatch.setattr(pypi_url, "API_BASE", fake.url("/pypi/"))
     monkeypatch.setattr(pypi_url, "FILE_HOSTS", frozenset({fake.host}))
     monkeypatch.setattr(_http_fetch, "ALLOWED_SCHEMES", frozenset({"http", "https"}))
+
+
+def https_without_tls(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Send :mod:`urllib.request`'s ``https`` requests without TLS."""
+    monkeypatch.setattr(
+        urllib.request.HTTPSHandler,
+        "https_open",
+        lambda self, req: self.do_open(http.client.HTTPConnection, req),
+    )

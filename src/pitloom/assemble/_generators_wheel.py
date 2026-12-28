@@ -32,6 +32,7 @@ from pitloom.assemble._generators_shared import (
     _sync_registry,
     archive_file_of,
     archive_project_dir,
+    settle_registry_update,
 )
 from pitloom.assemble.spdx3.document import build
 from pitloom.core.acquisition import Acquisition
@@ -305,6 +306,9 @@ def generate_wheel_sbom_with_metadata(
         settle_inert(WHEEL, wheel_path, {"max_download_bytes": max_download_bytes})
     wheel_path_obj = Path(wheel_path)
     require_wheel_file(wheel_path)
+    update_id_registry = settle_registry_update(
+        update_id_registry, id_registry, pitloom_config, wheel_path
+    )
     cfg = resolve_standalone_config(
         pitloom_config,
         ConfigOverrides(
@@ -352,7 +356,7 @@ def generate_wheel_sbom_with_metadata(
 
     doc = DocumentModel(
         project=project_metadata,
-        creation_metadata=creation_metadata or cfg.creation_metadata,
+        creation_metadata=creation_metadata or cfg.used_creation_metadata(),
         ai_models=ai_models,
         phantom_dependencies=phantom_deps,
         acquisition=acquisition,

@@ -76,6 +76,7 @@ from pitloom.messages._fields_licence import LICENCE_FIELDS
 from pitloom.messages._fields_lock import LOCK_FIELDS
 from pitloom.messages._fields_metadata import METADATA_FIELDS
 from pitloom.messages._fields_provenance import PROVENANCE_FIELDS
+from pitloom.messages._fields_pypi import PYPI_FIELDS
 from pitloom.messages._fields_registry import REGISTRY_FIELDS
 from pitloom.messages._fields_text import TEXT_FIELDS
 from pitloom.messages._fields_wheels import WHEEL_FIELDS
@@ -83,14 +84,6 @@ from pitloom.messages._fields_wheels import WHEEL_FIELDS
 #: The names of every family but the ID registry's.
 _GENERAL: Final[Mapping[str, Field]] = MappingProxyType(
     {
-        "answered": Field(
-            r".+",
-            free_text,
-            "<answered>",
-            "the project name PyPI answered for, as its answer gives it; in quotes, "
-            "escaped, when it holds a control character",
-            free=True,
-        ),
         "arity": Field(
             r"(?:one|at most one|at least one|[1-9][0-9]*) arguments?",
             plain_text,
@@ -213,14 +206,6 @@ _GENERAL: Final[Mapping[str, Field]] = MappingProxyType(
             joined,
             "<formats>",
             "model formats, comma-separated (`gguf, onnx`)",
-        ),
-        "hosts": Field(
-            r".+",
-            free_text,
-            "<hosts>",
-            "the hosts Pitloom fetches PyPI files from, comma-separated "
-            "(`files.pythonhosted.org`)",
-            free=True,
         ),
         "input": Field(
             one_of(INPUT_KINDS),
@@ -494,4 +479,5 @@ FIELDS: Final[Mapping[str, Field]] = _merged(
     TEXT_FIELDS,
     DIGEST_FIELDS,
     PROVENANCE_FIELDS,
+    PYPI_FIELDS,
 )

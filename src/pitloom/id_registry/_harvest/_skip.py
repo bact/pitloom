@@ -107,13 +107,18 @@ def without_placeholder_roots(
     return kept
 
 
-def unrecordable(label: str, key: tuple[str, str], spdx_id: str) -> bool:
+def unrecordable(
+    label: str, key: tuple[str, str], spdx_id: str, said: set[tuple[str, str]]
+) -> bool:
     """Whether the element, its *key* (type and name, called *label*) or
     *spdx_id* is left out of the registry: a text its UTF-8 file cannot
-    hold, or one holding credentials; says so with one ``WARNING:``."""
+    hold, or one holding credentials; says so with one ``WARNING:`` for all the
+    elements of one name in a pass (*said*: what it said before)."""
     for what, text in ((label, key[1]), ("spdxId", spdx_id)):
         if not is_utf8_text(text):
-            warn_registry_name_skipped(log, what, text)
+            if (what, text) not in said:
+                said.add((what, text))
+                warn_registry_name_skipped(log, what, text)
             return True
     for text, holds in (
         (key[1], key_holds_credentials(*key)),

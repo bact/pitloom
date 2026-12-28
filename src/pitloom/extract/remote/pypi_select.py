@@ -18,6 +18,8 @@ order, so the order of the answer never changes it.
   pre-release not yanked, then a yanked one; the newest by PEP 440 within
   that, a tie broken on the version text. A release counts when it has a
   wheel or sdist with a SHA-256 digest; it is yanked when every such file is.
+  The release that would come first if every release counted is named as
+  skipped when it is not the one read.
 - Wheel: the best rank of its tags in the running environment's tag order
   (:func:`packaging.tags.sys_tags`, the order pip uses); a file not yanked
   before a yanked one, then the rank, then the file name.
@@ -139,11 +141,13 @@ class SdistPick:
 @dataclass(frozen=True)
 class ReleaseChoice:
     """The release picked when no version is given: its version as the
-    answer lists it, and :data:`STABLE`, :data:`PRERELEASE` or
-    :data:`YANKED`."""
+    answer lists it, :data:`STABLE`, :data:`PRERELEASE` or :data:`YANKED`,
+    and the release that would have been picked had it a usable file (as the
+    answer lists it), if any."""
 
     version: str
     kind: str
+    skipped: str | None = None
 
 
 def _environment_tags() -> list[Tag]:
@@ -269,21 +273,43 @@ def read_files(
     return files, refused
 
 
-def _release_kind(
-    key: str, entries: object, canonical: str
-) -> tuple[str, Version] | None:
-    """The kind of release *key* (:data:`STABLE`, :data:`PRERELEASE` or
-    :data:`YANKED`) and its version, or ``None`` when it has no wheel or
-    sdist with a digest, or its key is no PEP 440 version."""
+#: The order in which a kind of release is preferred.
+_PREFERENCE: Final = {STABLE: 0, PRERELEASE: 1, YANKED: 2}
+
+
+def _all_yanked(entries: object) -> bool:
+    """Whether the file list *entries* holds a file and each is yanked."""
+    files = entries if isinstance(entries, list) else []
+    files = [entry for entry in files if isinstance(entry, dict)]
+    return bool(files) and all(entry.get("yanked") is True for entry in files)
+
+
+@dataclass(frozen=True)
+class _Ranked:
+    """A release: its key and version, its kind, and whether it has a wheel
+    or sdist with a digest."""
+
+    key: str
+    version: Version
+    kind: str
+    usable: bool
+
+    @property
+    def order(self) -> tuple[int, Version]:
+        """Its place: the greatest is preferred."""
+        return -_PREFERENCE[self.kind], self.version
+
+
+def _rank(key: str, entries: object, canonical: str) -> _Ranked | None:
+    """Release *key*, or ``None`` when its key is no PEP 440 version. One
+    with no usable file is ranked by every file it lists."""
     version = parse_version(key)
     if version is None:
         return None
     usable = [f for f in read_files(entries, canonical, version)[0] if f.sha256]
-    if not usable:
-        return None
-    if all(f.yanked for f in usable):
-        return YANKED, version
-    return (PRERELEASE if version.is_prerelease else STABLE), version
+    yanked = all(f.yanked for f in usable) if usable else _all_yanked(entries)
+    kind = YANKED if yanked else PRERELEASE if version.is_prerelease else STABLE
+    return _Ranked(key, version, kind, bool(usable))
 
 
 def select_release(
@@ -291,20 +317,23 @@ def select_release(
 ) -> ReleaseChoice | None:
     """The release to read when no version is given, from the ``releases``
     of the project's JSON answer, or ``None`` when none has a usable file."""
-    order = {STABLE: 0, PRERELEASE: 1, YANKED: 2}
-    found: list[tuple[int, Version, str, str]] = []
-    for key, entries in releases.items():
-        kind_version = _release_kind(key, entries, canonical)
-        if kind_version is not None:
-            kind, version = kind_version
-            found.append((order[kind], version, key, kind))
-    if not found:
+    ranked = [
+        found
+        for key, entries in releases.items()
+        if (found := _rank(key, entries, canonical)) is not None
+    ]
+    usable = [r for r in ranked if r.usable]
+    if not usable:
         return None
-    best = min(rank for rank, _version, _key, _kind in found)
-    # The newest of the best kind; keys are unique, so two equal versions
-    # (1.0 and 1.0.0) are told apart by their text.
-    _rank, _version, key, kind = max(f for f in found if f[0] == best)
-    return ReleaseChoice(version=key, kind=kind)
+    # Keys are unique, so two equal versions (1.0 and 1.0.0) are told apart
+    # by their text.
+    pick = max(usable, key=lambda r: (r.order, r.key))
+    first = max(ranked, key=lambda r: (r.order, r.usable, r.key))
+    return ReleaseChoice(
+        version=pick.key,
+        kind=pick.kind,
+        skipped=None if first.usable else first.key,
+    )
 
 
 def versions_equal_to(releases: Mapping[str, object], version: Version) -> list[str]:

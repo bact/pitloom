@@ -67,6 +67,7 @@ output does not show them yet.
 | name of a model | an exporter's default graph name | - |
 | base model (a card's `base_model`, a GGUF entry, a library caller's; a card's `base_model_relation`) | the words of the dataset row: built as the `base-model` row (2026-12-23) | `none` (any case): the model has no base model |
 | dataset text field (card, Croissant) | `unknown`, `noassertion`, `n/a` (any case): read since before this page; built as the `dataset` row (2026-12-21) | - |
+| a dataset a model card's `datasets` names | the words of the dataset row: the `dataset-name` row (2026-12-28) | `none` (any case): no dataset; left out like a placeholder, silently |
 | any other text field | none read today. `N/A`, `n/a`, `TBD`, `-` are a proposal for the code stage (ruled 2026-11-23: not adopted here; the class is the taxonomy's, the word list is data, to be added with real inputs and a before and after sweep) | - |
 
 Built (2026-12-09) for the name, the author and the version: one table,

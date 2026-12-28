@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -114,6 +114,7 @@ pitloom/
 │       │   ├── options_config.py  # args -> library kwargs/ConfigOverrides map; --config loading
 │       │   ├── options_resolve.py  # CLI > --config > pyproject.toml > default resolution
 │       │   ├── parser.py  # argparse tree: parent parser + every subcommand
+│       │   ├── _parser_creation.py  # --creator-*, --creation-* and --no-creation-tool
 │       │   ├── _parser_credentials.py  # --accept-url-credential, --refuse-url-credentials -> CredentialPolicy
 │       │   └── verbose.py  # --verbose effective-options report (project targets only)
 │       ├── core/                   # Format-neutral data models (no SBOM lib deps)
@@ -194,7 +195,7 @@ pitloom/
 │       │   ├── quote_source.py  # Quote a path or file name for a message
 │       │   ├── untrusted_text.py  # Untrusted text shown to a reader, controls made visible
 │       │   ├── temp_dirs.py  # registered_temp_dir(): temp dirs removed via TerminationGuard
-│       │   ├── url_masking/  # URL credentials: masking, the detector, the temporary Git checkout (__init__.py: public functions; _detect.py: detector; _hits.py: what it reads; _mask.py: masker; _tokens.py: token shapes; _userinfo.py: user information rule; _params.py: secret parameters; _scan.py: masker's scanner; _urls.py: detector's URL scanner)
+│       │   ├── url_masking/  # URL credentials: masking, the detector, the temporary Git checkout (__init__.py: public functions; _detect.py: detector; _hits.py: what it reads; _mask.py: masker; _tokens.py: token shapes; _userinfo.py: user information rule; _loose.py: one written loosely; _split_tokens.py: a token with a tab or line break in it; _params.py: secret parameters; _scan.py: masker's scanner; _urls.py: detector's URL scanner)
 │       │   ├── walk_rules.py  # Rules shared by every project file walk
 │       │   ├── warning_capture.py  # The one lock on Python's warning state; per-thread warning recorder
 │       │   ├── wheel_dist_info.py  # A wheel's own .dist-info: resolve_own_dist_info(), wheel_members(), open_wheel_zip(), WheelRefused
@@ -231,6 +232,7 @@ pitloom/
 │       │   ├── _license.py  # Licence facade of the project readers (uses licenseid)
 │       │   ├── _reader_log.py  # Capture of the log records an AI model reader emits
 │       │   ├── _scanner_messages.py  # Text helpers for AI model scanner messages
+│       │   ├── _license_codemeta.py  # The JSON of a codemeta.json, or the line why not
 │       │   ├── _license_detect.py  # License file and metadata scanning of a project
 │       │   ├── _license_resolve.py # A declared licence value read through licenseid.resolve
 │       │   ├── _license_text_match.py # Licence text detection with licenseid's detector
@@ -278,6 +280,7 @@ pitloom/
 │       ├── __main__.py             # Thin entry point only: logging setup + args.func dispatch
 │       ├── _embed_build_sbom.py    # embed-wheel Build SBOM: project rescan + wheel files, EmbedFileCache
 │       ├── _embed_generate.py      # Embed SBOM JSON: registry peek, batch option settling, standalone/project branch
+│       ├── _embed_given_sbom.py    # embed-wheel --sbom: read, credential check, once per batch
 │       ├── _embed_stale.py         # Which earlier SBOMs a wheel embed replaces
 │       ├── _embed_wheel.py         # Low-level ZIP rewriting: the embed itself
 │       ├── _embed_wheel_checks.py  # Embed refusals: SBOM file name, .dist-info name, signed RECORD

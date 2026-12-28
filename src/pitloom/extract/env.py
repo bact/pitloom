@@ -366,7 +366,9 @@ def read_environment() -> Environment:
     try:
         # Bytes in: json.loads detects the encoding and skips a UTF-8 BOM.
         raw = json.loads(result.stdout)
-    except ValueError as e:  # JSONDecodeError, UnicodeDecodeError
+    # Any ValueError: a JSONDecodeError, bytes that are not UTF-8, an integer
+    # over Python's digit limit; a RecursionError: nesting too deep to parse.
+    except (ValueError, RecursionError) as e:
         reraise_internal(e)
         cause = ValueError("not UTF-8 text") if isinstance(e, UnicodeDecodeError) else e
         raise pipdeptree_not_json(cause) from e

@@ -61,7 +61,6 @@ from pitloom.messages.network import (
     QUERY_NO_EFFECT,
     REDIRECT_REFUSED_WARNING_LINE,
     TOO_MANY_REDIRECTS_LINE,
-    URL_MOVED,
     URL_REFUSED,
     VERSION_IGNORED_LINE,
 )
@@ -70,6 +69,7 @@ from pitloom.messages.targets import (
     PROJECT_NOT_FOUND,
     TARGET_AMBIGUOUS_GIT_PAGE,
 )
+from pitloom.messages.url_moves import URL_MOVED
 from tests._message_drift import SAMPLES
 
 _LOG = logging.getLogger("pitloom.test_git")
@@ -89,7 +89,7 @@ _ENTRIES = [
     (
         GIT_URL_INVALID,
         ("git-url-invalid", "invalid", "not-written", "user"),
-        _shapes(*[("ERROR", "url")] * 7, ("ERROR", "url limit")),
+        _shapes(*[("ERROR", "url")] * 8, ("ERROR", "url limit")),
     ),
     (
         GIT_REF_NOT_FOUND,
@@ -109,7 +109,7 @@ _ENTRIES = [
     (
         GIT_REPOSITORY_EMPTY,
         ("git-repository-unusable/empty", "unusable", "not-written", "user"),
-        _shapes(("ERROR", "url")),
+        _shapes(*[("ERROR", "url")] * 3),
     ),
     (
         GIT_REDIRECT_UNUSABLE,
@@ -406,7 +406,7 @@ _URL = "https://u:tok@h.example/r.git"
         (GIT_URL_INVALID, GIT_URL_INVALID.lines[0], {"url": _URL}),
         (GIT_URL_INVALID, GIT_URL_INVALID.lines[1], {"url": _URL}),
         (GIT_URL_INVALID, GIT_URL_INVALID.lines[2], {"url": _URL}),
-        (GIT_REPOSITORY_EMPTY, None, {"url": _URL}),
+        (GIT_REPOSITORY_EMPTY, GIT_REPOSITORY_EMPTY.lines[0], {"url": _URL}),
         (GIT_REF_NOT_FOUND, None, {"url": _URL, "ref": "v1"}),
         (GIT_LINK_UNSAFE, None, {"url": _URL, "number": 1}),
     ],

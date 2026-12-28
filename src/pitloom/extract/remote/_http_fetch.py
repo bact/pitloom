@@ -60,6 +60,7 @@ from pitloom.core import run_settings
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.model_extract_limit import MAX_DOWNLOAD_BYTES_KEY
 from pitloom.extract._extract_utils import json_nests_over
+from pitloom.extract._redirects import Redirects
 from pitloom.extract.remote._http_body import body_chunks, capped
 from pitloom.extract.remote._http_credential import DEFAULT_PORTS, Credential
 from pitloom.extract.remote._http_errors import (
@@ -73,7 +74,6 @@ from pitloom.extract.remote._http_errors import (
 )
 from pitloom.extract.remote._http_watch import Watch, opener
 from pitloom.extract.remote.errors import RemoteSourceError
-from pitloom.messages import emit
 from pitloom.messages.build import SAVE_FAILED_LINE, TEMP_DIR_UNUSABLE
 from pitloom.messages.files import (
     DOWNLOAD_LINE,
@@ -84,10 +84,9 @@ from pitloom.messages.files import (
 from pitloom.messages.network import (
     REDIRECT_REFUSED_LINE,
     TOO_MANY_REDIRECTS_LINE,
-    URL_MOVED,
     URL_REFUSED,
 )
-from pitloom.messages.text import JSON_MALFORMED, NOT_JSON_LINE, NOT_OBJECT_LINE
+from pitloom.messages.text import JSON_MALFORMED, NOT_OBJECT_LINE, json_failure
 
 log = logging.getLogger(__name__)
 
@@ -285,6 +284,7 @@ def _open(url: str, policy: Policy, watch: Watch) -> http.client.HTTPResponse:
         raise InternalError(f"not a URL to fetch: {shown_url(url)} ({problem})")
     _checked(url, policy)
     current = url
+    redirects = Redirects(log)
     hop = 0
     while True:
         answer = _request_once(current, watch, policy)
@@ -309,14 +309,8 @@ def _open(url: str, policy: Policy, watch: Watch) -> http.client.HTTPResponse:
                 number=MAX_REDIRECTS,
             )
         _checked(target, policy)
-        if policy.is_store is None or not policy.is_store(current, target):
-            emit(
-                log,
-                URL_MOVED,
-                logging.INFO,
-                url=shown_url(current),
-                target=shown_url(target),
-            )
+        stored = policy.is_store is not None and policy.is_store(current, target)
+        redirects.followed(current, target, say_move=not stored)
         current = target
         hop += 1
 
@@ -367,10 +361,9 @@ def fetch_json(url: str, policy: Policy) -> dict[str, Any]:
         raise remote_error(
             "pypi.response-invalid",
             JSON_MALFORMED,
-            NOT_JSON_LINE,
             file=shown,
             use=JSON_USE,
-            failure=exc,
+            **json_failure(exc),
         ) from exc
     if not isinstance(data, dict):
         raise remote_error(

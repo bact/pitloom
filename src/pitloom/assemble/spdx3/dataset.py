@@ -42,6 +42,7 @@ from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.purl import build_generic_purl
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
+from pitloom.extract.dataset.caller_urls import with_usable_urls
 from pitloom.extract.dataset.values import (
     is_over_count_cap,
     is_stated_count,
@@ -321,7 +322,9 @@ def add_datasets_for_model(
     *escapes* is *ai_model*'s collector, for each statement written.
     """
     created: list[tuple[str, spdx3.Element]] = []
-    for dataset in merge_dataset_references(datasets, model=dataset_model(ai_model)):
+    for dataset in merge_dataset_references(
+        with_usable_urls(datasets), model=dataset_model(ai_model)
+    ):
         meta = dataset.metadata
         element_creation_info = next(
             (

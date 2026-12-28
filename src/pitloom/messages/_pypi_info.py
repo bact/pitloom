@@ -5,7 +5,8 @@
 
 """The decisions Pitloom makes when a PyPI URL leaves the release or the
 file open: no version given, a yanked release, several matching files.
-``INFO`` only: the SBOM is written, from what was chosen.
+``INFO``, and a ``WARNING`` when every release is yanked: the SBOM is
+written, from what was chosen.
 
 See also: :mod:`pitloom.messages._pypi` (the errors) and
 :mod:`pitloom.extract.remote.pypi_select` (the choice).
@@ -20,25 +21,42 @@ from pitloom.messages._types import ASK_FIRST, Line, Message
 
 _SINCE: Final = "0.24.0"
 
+#: How each line below ends when a release preferred to the one read has no
+#: usable file (a wheel or sdist with a valid entry and a SHA-256 digest).
+_SKIPPED: Final = "; skipped %(skipped_version)s (no usable file)"
+
+
+def _with_skipped(line: Line) -> Line:
+    """*line* that also names the release skipped."""
+    return Line(level=line.level, template=line.template + _SKIPPED, since=line.since)
+
+
 #: No version in the URL: the latest stable release is read.
 LATEST_LINE: Final = Line(
     level="INFO",
     template="PYPI=%(name)s VERSION=%(version)s: no version given; using the "
-    "latest release",
+    "latest stable release with a usable file that is not yanked",
+    since="0.26.0",
 )
-#: No version in the URL, and every release is a pre-release.
+LATEST_SKIPPED_LINE: Final = _with_skipped(LATEST_LINE)
+#: No version in the URL, and no stable release to read.
 LATEST_PRERELEASE_LINE: Final = Line(
     level="INFO",
     template="PYPI=%(name)s VERSION=%(version)s: no version given and no "
-    "stable release that is not yanked; using the newest pre-release",
+    "stable release has a usable file that is not yanked; using the newest "
+    "pre-release that has one",
+    since="0.26.0",
 )
-#: No version in the URL, and every release is yanked.
+LATEST_PRERELEASE_SKIPPED_LINE: Final = _with_skipped(LATEST_PRERELEASE_LINE)
+#: No version in the URL, and every release that can be read is yanked.
 LATEST_YANKED_LINE: Final = Line(
     level="WARNING",
     template="PYPI=%(name)s VERSION=%(version)s: no version given and every "
-    "release is yanked; using the newest (yanked: %(why)s)",
+    "release with a usable file is yanked; using the newest of them (yanked: "
+    "%(why)s)",
     since="0.26.0",
 )
+LATEST_YANKED_SKIPPED_LINE: Final = _with_skipped(LATEST_YANKED_LINE)
 #: The release is yanked, and named by the URL.
 YANKED_LINE: Final = Line(
     level="INFO",
@@ -71,10 +89,6 @@ GENERATE_WHEEL_LINES: Final = Twins.no_hook(
         "generate_pypi_sbom('%(url)s', kind='sdist') reads the sdist",
     ),
 )
-#: A redirect followed.
-REDIRECT_LINE: Final = Line(
-    level="INFO", template="URL=%(url)s: redirects to %(target)s; followed"
-)
 #: A query or fragment cut from the URL given.
 QUERY_LINE: Final = Line(
     level="INFO",
@@ -90,19 +104,28 @@ VERSION_IGNORED_LINE: Final = Line(
 
 _UNPINNED_ADVICE: Final = (
     "Tell the user which release was read, as the line names it, and that "
-    "the URL named no version. For a repeatable result they give the "
-    "version in the URL (https://pypi.org/project/<name>/<version>/). Do not "
+    "the URL named no version; where the line names a release skipped, that "
+    "PyPI holds no file of it Pitloom can read. For a repeatable result they "
+    "give the version in the URL "
+    "(https://pypi.org/project/<name>/<version>/). Do not "
     f"run again with another version; {ASK_FIRST}"
+)
+#: What the summaries below mean by a usable file and by a release skipped.
+_USABLE: Final = (
+    "A usable file is a wheel or sdist with a valid entry and a SHA-256 "
+    "digest. When a release preferred to the one read has none, the line "
+    "names it (the newest stable one, else the newest pre-release, else the "
+    "newest yanked one)."
 )
 
 #: No version in the URL: the latest stable release.
 RELEASE_UNPINNED: Final = Message(
     code="release-unpinned",
     condition="unpinned",
-    lines=(LATEST_LINE,),
+    lines=(LATEST_LINE, LATEST_SKIPPED_LINE),
     summary="The URL names a project without a version, so Pitloom chose "
-    "the latest stable release that is not yanked.",
-    did="Read the latest release.",
+    "the latest stable release with a usable file that is not yanked. " + _USABLE,
+    did="Read the release the line names.",
     effect="none",
     actor="user",
     advice=_UNPINNED_ADVICE,
@@ -113,31 +136,32 @@ RELEASE_UNPINNED: Final = Message(
 RELEASE_UNPINNED_PRERELEASE: Final = Message(
     code="release-unpinned/prerelease",
     condition="unpinned",
-    lines=(LATEST_PRERELEASE_LINE,),
+    lines=(LATEST_PRERELEASE_LINE, LATEST_PRERELEASE_SKIPPED_LINE),
     summary="The URL names a project without a version and no stable "
-    "release is left that is not yanked, so Pitloom chose the newest "
-    "pre-release that is not yanked.",
-    did="Read the newest pre-release.",
+    "release has a usable file that is not yanked, so Pitloom chose the "
+    "newest pre-release that has one. " + _USABLE,
+    did="Read the pre-release the line names.",
     effect="none",
     actor="user",
     advice=_UNPINNED_ADVICE,
     subject_key="PYPI",
     since=_SINCE,
 )
-#: No version in the URL, every release yanked.
+#: No version in the URL, every release with a usable file yanked.
 RELEASE_UNPINNED_YANKED: Final = Message(
     code="release-unpinned/yanked",
     condition="unpinned",
-    lines=(LATEST_YANKED_LINE,),
-    summary="The URL names a project without a version and every release is "
-    "yanked, so Pitloom chose the newest one.",
-    did="Read the newest release, which its maintainers withdrew.",
+    lines=(LATEST_YANKED_LINE, LATEST_YANKED_SKIPPED_LINE),
+    summary="The URL names a project without a version and every release "
+    "with a usable file is yanked, so Pitloom chose the newest of them. " + _USABLE,
+    did="Read the release the line names, which its maintainers withdrew.",
     effect="weaker",
     actor="user",
-    advice="Tell the user every release of the project is yanked, so the "
-    "newest was read although its maintainers withdrew it, with the reason "
-    "the line gives. Whether to rely on the SBOM is their decision. Do not "
-    "read another release for them; report it only.",
+    advice="Tell the user every release Pitloom could read is yanked, so the "
+    "newest of them was read although its maintainers withdrew it, with the "
+    "reason the line gives; where the line names a release skipped, that "
+    "PyPI holds no file of it Pitloom can read. Whether to rely on the SBOM "
+    "is their decision. Do not read another release for them; report it only.",
     subject_key="PYPI",
     since=_SINCE,
 )
@@ -173,7 +197,7 @@ FILE_AMBIGUOUS: Final = Message(
     ),
     summary="The release has several wheels that fit the Python and platform "
     "Pitloom runs on, or several sdists, or (loom generate, generate()) both "
-    "a wheel and an sdist; Pitloom chose one.",
+    "a wheel and an sdist to read; Pitloom chose one.",
     did="Read the best-ranked wheel (the tag order of the running "
     "environment), the one sdist named, or, for loom generate and "
     "generate(), the wheel.",
@@ -182,29 +206,13 @@ FILE_AMBIGUOUS: Final = Message(
     advice="Tell the user which file was read, as the line names it, and "
     "that the choice follows the running environment. A different wheel is "
     "read by running Pitloom on that platform, or on a downloaded file; the "
-    "sdist by the loom project command (or generate_pypi_sbom() call) the "
-    f"line gives. Do not run again for another file; {ASK_FIRST}",
+    "sdist, when the line names a loom project command (or "
+    "generate_pypi_sbom() call), by it. Do not run again for another file; "
+    f"{ASK_FIRST}",
     subject_key="PYPI",
     since=_SINCE,
 )
 
-#: A redirect of a PyPI request, followed.
-URL_MOVED: Final = Message(
-    code="url-moved",
-    condition="moved",
-    lines=(REDIRECT_LINE,),
-    summary="PyPI, or the host serving a file, redirected a request to "
-    "another URL on a host Pitloom may read it from (a renamed project, a "
-    "normalised name); or a Git URL, asked before git is run, redirects to "
-    "another https URL of a repository (a renamed or moved repository). The "
-    "Hugging Face Hub sending a file's request to its own storage is not said.",
-    did="Checked the target and followed it (for a Git URL, git is run on the target).",
-    effect="none",
-    actor="none",
-    advice="nothing to do: the line names where the answer came from.",
-    subject_key="URL",
-    since=_SINCE,
-)
 #: A query or fragment in a PyPI URL.
 QUERY_NO_EFFECT: Final = Message(
     code="query-no-effect",
@@ -229,6 +237,5 @@ ENTRIES: Final = (
     RELEASE_UNPINNED_YANKED,
     RELEASE_YANKED,
     FILE_AMBIGUOUS,
-    URL_MOVED,
     QUERY_NO_EFFECT,
 )

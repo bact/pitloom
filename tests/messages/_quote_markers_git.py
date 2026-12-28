@@ -19,7 +19,9 @@ GIT_MARKERS: dict[str, tuple[str, ...]] = {
     "git-redirect-unusable": ("could not be checked for a redirect",),
     "git-ref-not-found": ("no branch or tag ",),
     "git-repository-unusable": (
-        "an empty repository (no commits)",
+        "the server lists no branch and no tag",
+        "the default branch has no commits",
+        "git found no commit on the default branch",
         "; nothing fetched",
     ),
     "git-swhid-unusable": ("which a SWHID cannot hold",),
@@ -28,6 +30,7 @@ GIT_MARKERS: dict[str, tuple[str, ...]] = {
         "the URL names no host",
         "names a host but no repository",
         "the port is not a number",
+        "not a valid URL; nothing fetched",
         "a path part decodes to ",
     ),
 }

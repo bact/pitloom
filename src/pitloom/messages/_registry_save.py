@@ -47,6 +47,7 @@ REGISTRY_FILE_MISSING: Final = Message(
     lines=(FILE_MISSING_LINE, SAVE_PATH_MISSING_LINE),
     summary="A run that saves the ids it added to the ID registry was given "
     "a registry with no file: an IdRegistry made in memory, without a path. "
+    "Said only when the run added an id or changed an entry. "
     "The CLI and the build hook always name a file. The ERROR: line is "
     "IdRegistry.save() called with no path for such a registry (the library "
     "only).",

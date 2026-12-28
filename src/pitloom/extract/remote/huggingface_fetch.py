@@ -37,7 +37,12 @@ from pitloom.core.dataset_metadata import FurtherLicences
 from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import record_claim
-from pitloom.enrich.readme import MODEL_CARD_CAP, CardKind, read_card
+from pitloom.enrich.readme import (
+    MODEL_CARD_CAP,
+    CardKind,
+    read_card,
+    say_unread_card_tags,
+)
 from pitloom.extract._license_detect import LICENSE_FILE_CAP, read_license_file
 from pitloom.extract._license_entries import file_origin, matched_claim
 from pitloom.extract.card_licence import CARD_LICENSE_POINTER, card_licences
@@ -49,6 +54,7 @@ from pitloom.extract.remote._hub_api import (
     reads_as_path,
     refuse_unconfirmed,
     repo_page_url,
+    said_downgrade,
     say_hub_failure,
 )
 from pitloom.extract.remote._hub_claims import HubRepo, card_claim
@@ -62,10 +68,9 @@ from pitloom.extract.remote._hub_outcomes import FAILURE_KEY
 from pitloom.logging_config import field_loss_suffix
 from pitloom.messages import emit
 from pitloom.messages.network import (
-    HUB_ID_CASE,
-    HUB_ID_MOVED,
     HUB_REVISION_UNPINNED,
 )
+from pitloom.messages.url_moves import HUB_ID_CASE, HUB_ID_MOVED
 
 log = logging.getLogger(__name__)
 
@@ -145,7 +150,9 @@ def _load_model_card(
             ("model", model_id), cm.SourceRef(label="README.md", kind=cm.KIND_CARD)
         )
     card_data = dict(read.frontmatter or {})
-    if "tags" in card_data:
+    if say_unread_card_tags(card_data.get("tags"), model_id):
+        del card_data["tags"]
+    elif "tags" in card_data:
         card_data["tags"] = _unique_list(card_data["tags"])
     return read.text or None, card_data
 
@@ -210,7 +217,8 @@ def _load_model_info(model_id: str, *, as_id: bool = False) -> dict[str, Any]:
         # pylint: disable-next=import-outside-toplevel
         from huggingface_hub import model_info
 
-        info = model_info(model_id, timeout=run_settings.SOCKET_TIMEOUT_SECONDS)
+        with said_downgrade(log):
+            info = model_info(model_id, timeout=run_settings.SOCKET_TIMEOUT_SECONDS)
         result: dict[str, Any] = {}
         named = getattr(info, "id", None)
         if isinstance(named, str):

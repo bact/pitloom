@@ -11,12 +11,11 @@ See also: :mod:`pitloom.extract._license` for the public facade and
 
 from __future__ import annotations
 
-import json
 import logging
 import os
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import NamedTuple
 
 from pitloom.core.lfs_pointer import (
@@ -30,6 +29,7 @@ from pitloom.core.path_confine import open_inside
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import project_relative_or_fallback
 from pitloom.core.stated_licence import LicenceFilesTried, StatedLicence
+from pitloom.extract._license_codemeta import codemeta_object
 from pitloom.extract._license_entries import (
     LicenceOrigin,
     file_origin,
@@ -245,15 +245,13 @@ def _license_from_citation_cff(raw: bytes) -> str | None:
     return read_list("citation-cff", stated).joined
 
 
-def _license_from_codemeta_json(raw: bytes) -> str | None:
-    """Extract the ``license`` field from ``codemeta.json``."""
-    try:
-        # json.loads(bytes) strips a leading UTF-8 BOM; a decoded str would not.
-        data = json.loads(raw)
-    except (UnicodeDecodeError, json.JSONDecodeError):
-        return None
-
-    if not isinstance(data, dict):
+def _license_from_codemeta_json(
+    raw: bytes, shown: str, place: str | None = None
+) -> str | None:
+    """The ``license`` field of the ``codemeta.json`` *raw*, named *shown*
+    (:func:`~pitloom.extract._license_codemeta.codemeta_object`)."""
+    data = codemeta_object(raw, shown, place)
+    if data is None:
         return None
     value = data.get("license", "")
     if not isinstance(value, str) or not value:
@@ -298,14 +296,19 @@ def member_file(label: str, archive: str | None) -> str:
 
 
 def license_candidates_from_members(
-    members: Mapping[str, bytes], archive: str | None = None
+    members: Mapping[str, bytes],
+    archive: str | None = None,
+    *,
+    project: PurePath | str | None = None,
 ) -> list[LicenseCandidate]:
     """Every licence source among *members* (:class:`LicenseCandidate`): a
     project root's files, by exact name, to their bytes (``CITATION.cff``,
     ``codemeta.json``, the licence files of :func:`pick_license_names`;
     other names are ignored). An empty or whitespace-only licence file
     gives no candidate. *archive* names the archive the members come from
-    (``| File: <archive>`` in each source).
+    (``| File: <archive>`` in each source). *project*, the directory or
+    archive they come from, tells one project's unreadable file from
+    another's, so each is said once.
 
     See also: :func:`collect_license_candidates`, the directory adapter.
     """
@@ -323,15 +326,21 @@ def license_candidates_from_members(
         )
 
     codemeta = members.get(CODEMETA_JSON)
+    codemeta_file = member_file(CODEMETA_JSON, archive)
+    place = None
+    if project is not None:
+        place = once_path(Path(project, CODEMETA_JSON))
     codemeta_id = (
-        _license_from_codemeta_json(codemeta) if codemeta is not None else None
+        _license_from_codemeta_json(codemeta, codemeta_file, place)
+        if codemeta is not None
+        else None
     )
     if codemeta_id:
         candidates.append(
             LicenseCandidate(
                 codemeta_id,
                 file_origin(CODEMETA_JSON, archive, field="license"),
-                member_file(CODEMETA_JSON, archive),
+                codemeta_file,
             )
         )
 
@@ -468,4 +477,6 @@ def read_license_members(project_dir: Path) -> dict[str, bytes]:
 def collect_license_candidates(project_dir: Path) -> list[LicenseCandidate]:
     """Every licence source in *project_dir*
     (:func:`license_candidates_from_members`)."""
-    return license_candidates_from_members(read_license_members(project_dir))
+    return license_candidates_from_members(
+        read_license_members(project_dir), project=project_dir
+    )

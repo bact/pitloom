@@ -175,9 +175,10 @@ values pages.
   ERROR: could not run pipdeptree; <failure> [environment-unreadable]
   ERROR: pipdeptree output is not JSON; <failure> [environment-unreadable]
   ERROR: pipdeptree output is not its --json list: <why> [environment-unreadable]
+  ERROR: pipdeptree output not parsed; <failure> [environment-unreadable]
   ```
 
-- **Since**: 0.25.0; line 2: 0.26.0
+- **Since**: 0.25.0; lines 2, 6: 0.26.0
 
 ### `environment-unreadable/no-python`
 

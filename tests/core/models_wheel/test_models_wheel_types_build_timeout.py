@@ -127,14 +127,20 @@ def test_parse_build_timeout_rejects(text: str) -> None:
 
 @pytest.mark.parametrize(
     ("text", "shown"),
-    [("", ""), ("a" * 40, "a" * 40), ("a" * 40 + "b", "a" * 40 + "...")],
-    ids=["empty", "40-whole", "41-cut"],
+    [
+        ("", ""),
+        ("a" * 40, "a" * 40),
+        ("a" * 40 + "b", "a" * 40 + "..."),
+        (f"https://user:S3CRET{'x' * 40}@h/x", "https://***:***@h/x"),
+    ],
+    ids=["empty", "40-whole", "41-cut", "masked-then-cut"],
 )
 def test_parse_build_timeout_error_shows_the_value_cut_at_40(
     text: str, shown: str
 ) -> None:
     """An empty value is no duration (not a total of 0 seconds); a value is
-    shown whole up to 40 characters, then cut."""
+    shown whole up to 40 characters, then cut. A URL's credentials are
+    masked before the cut, which would take away its host."""
     with pytest.raises(ValueError) as excinfo:
         parse_build_timeout(text)
     assert f"invalid duration {shown!r} " in str(excinfo.value)

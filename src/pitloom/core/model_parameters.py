@@ -19,6 +19,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 
 from pitloom.core.internal_error import reraise_internal
+from pitloom.logging_config import cut_text
 from pitloom.messages.files import Cap
 from pitloom.messages.model_fields import (
     DIMENSION_REASON,
@@ -87,7 +88,7 @@ def _bounded_repr(value: object) -> str:
     except Exception as exc:
         reraise_internal(exc)
         return f"<{type(value).__name__}>"
-    return text if len(text) <= _REPR_CHARS else text[:_REPR_CHARS] + "..."
+    return cut_text(text, _REPR_CHARS)
 
 
 def tensor_elements(shape: Sequence[object]) -> int:

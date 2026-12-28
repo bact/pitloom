@@ -66,7 +66,7 @@ PARAM_TO_FLAG: Final[Mapping[str, str]] = MappingProxyType(
         "use_lockfile": "--use-lockfile/--no-use-lockfile",
         "id_registry": "--id-registry",
         "update_id_registry": "--update-id-registry/--no-update-id-registry",
-        "creation_metadata": "--creator-*/--creation-*",
+        "creation_metadata": "--creator-*/--creation-*/--no-creation-tool",
         "pitloom_config": "--config",
         "project_dir": "--project-dir",
     }
@@ -86,6 +86,7 @@ REASON_NAMES: Final[Mapping[str, tuple[str, str]]] = MappingProxyType(
         },
         "sbom": ("--sbom", "sbom_path"),
         "sbom_basename": ("--sbom-basename", "sbom_basename"),
+        "allow_mismatch": ("--allow-mismatch", "allow_mismatch"),
         # enrich_model() names the project it enriches project_target.
         "enrich_project_dir": ("--project-dir", "project_target"),
     }

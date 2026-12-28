@@ -44,6 +44,20 @@ REDIRECT_REFUSED_WARNING_LINE: Final = Line(
     template="URL=%(url)s: redirects to %(target)s; not followed (%(why)s); "
     "%(outcome)s",
 )
+#: A redirect to ftp, of a URL whose HTTP client follows redirects itself:
+#: a Croissant document's, or a dependency's record.
+REDIRECT_UNREAD_LINE: Final = Line(
+    level="ERROR",
+    template="URL=%(url)s: redirects to %(target)s; nothing read from it (only "
+    "http and https are read)",
+    since="0.26.0",
+)
+REDIRECT_UNREAD_WARNING_LINE: Final = Line(
+    level="WARNING",
+    template="URL=%(url)s: redirects to %(target)s; nothing read from it (only "
+    "http and https are read); the dependency's PyPI record not used",
+    since="0.26.0",
+)
 #: What a Git URL fetch does after a redirect it does not follow, as a
 #: ``url-unsafe`` warning's outcome says it.
 GIT_REDIRECT_OUTCOME: Final = "the URL itself asked of git"
@@ -85,12 +99,17 @@ URL_REFUSED: Final = Message(
         FILE_HOST_REFUSED_LINE,
         REDIRECT_REFUSED_WARNING_LINE,
         TOO_MANY_REDIRECTS_WARNING_LINE,
+        REDIRECT_UNREAD_LINE,
+        REDIRECT_UNREAD_WARNING_LINE,
     ),
     summary="Pitloom would have to send a request somewhere it does not: a "
     "redirect to a URL that is not https or not on a host it reads PyPI or "
     "a Hugging Face file from, a Git URL's redirect to a URL that is not "
-    "https or not a repository's, a redirect of a dependency's authors file "
+    "http or https, not a repository's or not valid (no host, a host that is "
+    "not a plain host name, an invalid port) or on a PyPI host, a "
+    "redirect of a dependency's authors file "
     "that leaves the file (the sign-in page of a private GitLab project), "
+    "a Croissant document's or a dependency's PyPI record's redirect to ftp, "
     "more redirects than it follows, or a file whose download URL PyPI gives "
     "on another host.",
     did="Did not follow the redirect or fetch the file, and wrote no SBOM "
@@ -99,7 +118,10 @@ URL_REFUSED: Final = Message(
     "authors file, kept no text of it and wrote a sentence naming the file "
     "as the dependency's attribution text (the warning); for a Git "
     "URL's redirect, ran git on the URL as given, which follows no redirect "
-    "(the warning).",
+    "(the warning); for a redirect to ftp, read nothing of the answer, "
+    "though the ftp address was asked, and raised the error (a Croissant "
+    "document) or wrote the SBOM without the record (a dependency; the "
+    "warning).",
     effect="not-written",
     actor="user",
     advice="Tell the user which URL was not followed and why, as the line "
@@ -138,7 +160,8 @@ ENDPOINT_MOVED: Final = Message(
     condition="moved",
     lines=(ENDPOINT_LINE,),
     summary="huggingface_hub's HF_ENDPOINT names a Hub other than "
-    "https://huggingface.co (a mirror, a private Hub).",
+    "https://huggingface.co (a mirror, a private Hub). Not said offline "
+    "(HF_HUB_OFFLINE), when nothing is fetched.",
     did="Fetched the Hugging Face files from it, the token sent to it only.",
     effect="none",
     actor="none",
@@ -167,7 +190,8 @@ DOWNLOAD_FAILED: Final = Message(
     lines=(DOWNLOAD_FAILED_LINE, GIT_NETWORK_FAILED_LINE, DOWNLOAD_FAILED_WARNING_LINE),
     summary="A request to a remote source failed. PyPI, a Hugging Face "
     "file: an HTTP status other than 404 (a 401 or 403 of the host is "
-    "access-denied), a refused or reset connection, a proxy that refuses to "
+    "access-denied; a 404 of a file PyPI itself lists counts here), a "
+    "refused or reset connection, a proxy that refuses to "
     "connect to the host (its own 403 is in the line), "
     "a name that did not resolve, or an answer cut short. A Croissant "
     "document a library caller names by URL (read_croissant): the same, any "

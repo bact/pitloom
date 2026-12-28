@@ -309,7 +309,10 @@ apply_in_package_copyright`). *members* maps a root-level name to its bytes
     archive they come from; *project* is the project directory or archive,
     which a line names."""
     apply_in_package_license(
-        metadata, license_candidates_from_members(members, archive), project, tried
+        metadata,
+        license_candidates_from_members(members, archive, project=project),
+        project,
+        tried,
     )
     apply_in_package_copyright(metadata, members, archive)
 

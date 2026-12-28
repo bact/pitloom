@@ -11,7 +11,9 @@ for whatever installed metadata doesn't cover.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+import functools
+import logging
+from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Final
 
@@ -28,9 +30,14 @@ from pitloom.extract._dependency_licences import DependencyLicence
 from pitloom.extract._extract_utils import fetch_json
 from pitloom.extract._license import warn_unless_expression
 from pitloom.extract._license_entries import stated_licence_entry
+from pitloom.extract._redirects import RedirectUnread, lines_kept_in, say_or_keep
 from pitloom.extract.dependency_authors import dependency_originator_pairs
 from pitloom.extract.lock._hash_selection import select_sha256_hash
 from pitloom.extract.remote.pypi_url import PYPI_JSON_API, pypi_json_url
+from pitloom.messages import emit, url_text
+from pitloom.messages.network import REDIRECT_UNREAD_WARNING_LINE, URL_REFUSED
+
+log = logging.getLogger(__name__)
 
 # Best-effort PyPI JSON API fetch timeout -- short enough that a blocked or
 # slow network doesn't meaningfully stall a build; see _fetch_pypi_release_info.
@@ -116,7 +123,8 @@ def _fetch_pypi_release_info(name: str, version: str | None) -> dict[str, Any] |
     pinned to *version* (the unversioned endpoint returns the latest
     release). Returns ``None`` on any failure -- no network, DNS blocked,
     timeout, non-200, or a malformed response -- so this is always a
-    silent, non-blocking enrichment layer, never a hard requirement.
+    silent, non-blocking enrichment layer, never a hard requirement. Only an
+    answer refused (a redirect to ``ftp``) is a ``WARNING:``.
 
     Delegates the actual fetch to :func:`~pitloom.extract._extract_utils.
     fetch_json` (also used for Croissant metadata) rather than a second
@@ -130,9 +138,22 @@ def _fetch_pypi_release_info(name: str, version: str | None) -> dict[str, Any] |
         return fetch_json(
             url, timeout=_PYPI_TIMEOUT_SECONDS, use="for the PyPI release metadata"
         )
+    except RedirectUnread as exc:
+        warn = functools.partial(emit, log, URL_REFUSED, logging.WARNING)
+        shown = {"url": url_text(url), "target": url_text(exc.target)}
+        say_or_keep(functools.partial(warn, line=REDIRECT_UNREAD_WARNING_LINE, **shown))
+        return None
     except ValueError as exc:
         reraise_internal(exc)
         return None
+
+
+def _fetch_keeping_lines(
+    key: tuple[str, str | None], lines: list[Callable[[], object]]
+) -> dict[str, Any] | None:
+    """:func:`_fetch_pypi_release_info` of *key*, its lines kept in *lines*."""
+    with lines_kept_in(lines):
+        return _fetch_pypi_release_info(*key)
 
 
 def _extract_release_hash(release_info: dict[str, Any]) -> HashCandidate | None:
@@ -197,31 +218,33 @@ def _prefetch_pypi_release_infos(
     :func:`_fetch_pypi_release_info`'s own "no pin -> latest release"
     semantics -- so two dependencies that both have an unresolved version
     share a single fetch instead of one per occurrence. A name no PyPI
-    project can have (a declaration that does not read) is not asked for.
+    project can have (a declaration that does not read) is not asked for. The
+    lines about them are said in the order of name and version.
     """
-    canon_keys: set[tuple[str, str | None]] = {
+    pairs: set[tuple[str, str | None]] = {
         (str(canonicalize_name(name)), version if version != UNKNOWN_VERSION else None)
         for name, version in name_versions
         if is_pypi_name(name)
     }
+    canon_keys = sorted(pairs, key=lambda key: (key[0], key[1] or ""))
     if not canon_keys:
         return {}
     results: dict[tuple[str, str | None], dict[str, Any] | None] = {}
     with ThreadPoolExecutor(
         max_workers=min(_PYPI_MAX_CONCURRENT_FETCHES, len(canon_keys))
     ) as pool:
-        futures = {
-            pool.submit(_fetch_pypi_release_info, canon_name, norm_ver): (
-                canon_name,
-                norm_ver,
-            )
-            for canon_name, norm_ver in canon_keys
-        }
-        for future, k in futures.items():
+        kept: list[list[Callable[[], object]]] = [[] for _ in canon_keys]
+        futures = [
+            pool.submit(_fetch_keeping_lines, k, lines)
+            for k, lines in zip(canon_keys, kept, strict=True)
+        ]
+        for future, k, lines in zip(futures, canon_keys, kept, strict=True):
             try:
                 results[k] = future.result()
             # pylint: disable-next=broad-exception-caught
             except Exception as exc:
                 reraise_internal(exc)
                 results[k] = None
+            for say in lines:
+                say()
     return results
