@@ -159,10 +159,12 @@ MODEL_FIELD_UNREADABLE: Final = Message(
     since="0.23.0",
 )
 
+#: ``INFO:``, which a scan puts no model name before: the line names it.
 GGUF_LENGTH_LINE: Final = Line(
-    level="WARNING",
-    template="GGUF key %(entry)s is in the file; the length of array %(name)s "
-    "is not a property",
+    level="INFO",
+    template="FORMAT=%(format)s FILE=%(file)s: GGUF key %(entry)s is in the "
+    "file; the length of array %(name)s is not a property",
+    since="0.26.0",
 )
 #: *name*: the first keys, each cut short, ``, ...`` after them when more.
 ONNX_REPEATED_LINE: Final = Line(

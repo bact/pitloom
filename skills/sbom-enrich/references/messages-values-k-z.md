@@ -26,7 +26,7 @@ prefix uses.
 | `<kept-base>` | the earlier spelling of a base model, as `<base>` names one |
 | `<kept-bases>` | the base models one statement names alike, each as `<base>` names one, with the version and organisation stated of it, comma-separated |
 | `<kept-source>` | the file that states the earlier spelling, as `<base-source>` names one |
-| `<key>` | the key naming the input: `FILE`, `DIR`, `FIELD` (a metadata field or table), `DATASET`, `MARKER`, `REQUIREMENT`, `WHEEL` or `SDIST` (the file name a wheel's or an sdist's metadata gives) |
+| `<key>` | the key naming the input: `FILE`, `DIR`, `FIELD` (a metadata field or table), `DATASET`, `MARKER`, `REQUIREMENT`, `RUN` (a run of the Model Provenance Kit), `WHEEL` or `SDIST` (the file name a wheel's or an sdist's metadata gives) |
 | `<key-reason>` | why the element is keyed by its name, or files by their path as read: `not found`, `outside the project root`, `not a regular file`, `used only by a model with no file`, `not found: if the name is a path, declare it relative to the registry root (id import --project-dir) or run id import from the directory the script ran in`, `the project is outside the registry's root`, `their path is outside the registry's root`, `their path leads outside the archive's project` |
 | `<kit-model>` | the model the Model Provenance Kit compared with (a name of its database, `gpt2`, or a Hugging Face model id), as the report states it, cut short; escaped when it holds a control character |
 | `<kit-versions>` | the Model Provenance Kit versions Pitloom was tested with, as a PEP 440 version specifier (`==1.2.*`) |
@@ -82,6 +82,7 @@ prefix uses.
 | `<key>` | the key of a run's report that is missing or of the wrong type, as a path of known keys (`matches[3].scores.eas`), or `top level` |
 | `<requirement>` | Pitloom with the extra that installs the library (`pitloom[gguf]`); `pitloom[ai]` installs every model reader |
 | `'<root>'` | the directory a path is checked against (--project-dir, a project root), in quotes like the path beside it |
+| `<run>` | a run of the Model Provenance Kit: `provenancekit`, its subcommand and its operands (a model directory, then a base model for a compare), URL credentials masked; in quotes, escaped, when it holds a control character |
 | `'<sbom-filename>'` | the file name given as --sbom-filename, in quotes, a URL's credentials masked, cut to 500 characters with `...` before the closing quote, escaped when it holds a control character |
 | `<sbom-value>` | the value the SBOM states (its subject's name or version, or its type), exactly as stated (a value not text as sorted ASCII JSON), never collapsed, in quotes: masked whole (a URL's credentials, a secret-named parameter), cut to 120 characters with `...` before the closing quote, backslashes doubled, white space other than a plain space and control characters escaped; when the two sides would look alike (equal up to the cut, or either not ASCII), each also shows `(from character N: '<rest>')`, N counting characters of the masked value and the rest an ASCII literal. Raw text is compared, so a difference PEP 503 or PEP 440 ignores in the first characters can hide one past the cut |
 | `<setting>` | a configuration setting as the file names it (`accept-url-credentials`, `url-credentials`, the known key an unknown one is closest to) |

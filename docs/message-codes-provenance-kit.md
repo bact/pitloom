@@ -173,7 +173,7 @@ values pages.
 - **Lines**:
 
   ```text
-  WARNING: FILE=<file>: a process it started still held its output <duration> after it exited, and may still be running [provenance-scan-unsafe]
+  WARNING: RUN=<run>: a process it started still held its output <duration> after it exited, and may still be running [provenance-scan-unsafe]
   ```
 
 ### `provenance-scan-unusable`
@@ -209,12 +209,12 @@ values pages.
 - **Lines**:
 
   ```text
-  WARNING: FILE=<file>: stopped after <duration>, the time allowed; no report read [provenance-scan-unusable]
-  WARNING: FILE=<file>: exited <exit-code>; no report read [provenance-scan-unusable]
-  WARNING: FILE=<file>: wrote no report; nothing read [provenance-scan-unusable]
-  WARNING: FILE=<file>: failed while it ran: <failure>; no report read [provenance-scan-unusable]
-  WARNING: FILE=<file>: could not be stopped: <failure>; no report read [provenance-scan-unusable]
-  WARNING: FILE=<file>: its report says it computed no weight signals for the model; no match read [provenance-scan-unusable]
+  WARNING: RUN=<run>: stopped after <duration>, the time allowed; no report read [provenance-scan-unusable]
+  WARNING: RUN=<run>: exited <exit-code>; no report read [provenance-scan-unusable]
+  WARNING: RUN=<run>: wrote no report; nothing read [provenance-scan-unusable]
+  WARNING: RUN=<run>: failed while it ran: <failure>; no report read [provenance-scan-unusable]
+  WARNING: RUN=<run>: could not be stopped: <failure>; no report read [provenance-scan-unusable]
+  WARNING: RUN=<run>: its report says it computed no weight signals for the model; no match read [provenance-scan-unusable]
   ```
 
 ### `provenance-scan-unusable/kit-command`

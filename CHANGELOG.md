@@ -376,6 +376,8 @@ and this project adheres to
   does the sdist hint of `loom generate` on a PyPI URL ([#967])
 - An empty Git repository, one whose default branch does not exist and a URL
   that is not valid each say so ([#967])
+- A GGUF file's own key `x.length` beside its array `x` is an `INFO:`, no longer
+  a `WARNING:`: nothing is lost ([#000])
 
 ### Fixed
 
@@ -822,6 +824,7 @@ and this project adheres to
 [#971]: https://github.com/bact/pitloom/pull/971
 [#973]: https://github.com/bact/pitloom/pull/973
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
+[#000]: https://github.com/bact/pitloom/pull/000
 
 ## [0.25.2] - 2026-12-03
 

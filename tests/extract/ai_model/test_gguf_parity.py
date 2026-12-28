@@ -87,7 +87,7 @@ def _oracle(path: Path) -> tuple[dict[str, Any], dict[str, Any], list[Any], Any]
 
 def _ours(path: Path) -> tuple[dict[str, Any], dict[str, Any], list[Any], Any]:
     header = load_gguf_header(path, {_DATASETS: 2**63})
-    read = read_fields(header)
+    read = read_fields(header, "m.gguf")
     assert header.tensors is not None
     shapes = [list(t.shape) for t in header.tensors]
     return read.fields, read.raw_metadata, shapes, listed_strings(header, _DATASETS)

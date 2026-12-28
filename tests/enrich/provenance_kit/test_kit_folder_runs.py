@@ -159,7 +159,7 @@ def test_a_report_of_no_weight_signals_gives_no_claim_and_no_compare(
         "cisco-ai-provenance-kit scan: no weight signals",
     )
     assert _coded(caplog, "provenance-scan-unusable") == [
-        f"FILE=provenancekit scan {folder}: its report says it computed no "
+        f"RUN=provenancekit scan {folder}: its report says it computed no "
         "weight signals for the model; no match read"
     ]
 

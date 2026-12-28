@@ -34,6 +34,10 @@ FILE_LINE: Final = Line(level="WARNING", template=f"FILE=%(file)s: {_WRITTEN}")
 ELEMENT_LINE: Final = Line(
     level="WARNING", template=f"ELEMENT=%(spdx_id)s: {_WRITTEN}", since="0.25.0"
 )
+#: Text read from the report of a run of the Model Provenance Kit.
+RUN_LINE: Final = Line(
+    level="WARNING", template=f"RUN=%(run)s: {_WRITTEN}", since="0.26.0"
+)
 #: Text read from a model file, its format named first.
 MODEL_LINE: Final = Line(
     level="WARNING", template=f"FORMAT=%(format)s FILE=%(file)s: {_WRITTEN}"
@@ -62,18 +66,20 @@ TEXT_MALFORMED: Final = Message(
         FILE_LINE,
         ELEMENT_LINE,
         MODEL_LINE,
+        RUN_LINE,
         SAME_SPELLING_LINE,
         LICENSE_LINE,
     ),
     summary="Text Pitloom read holds lone surrogates (U+D800 to U+DFFF), which "
     "UTF-8 cannot hold: a JSON or YAML \\ud800 escape in a file (a model's "
     "metadata, a model or dataset card, a Croissant document, an SBOM "
-    "fragment, a licence value), or a file name that is not UTF-8. For the "
-    "SBOM itself, the line names the first element holding one: a file by "
-    "its name (FILE=), any other element by its spdxId (ELEMENT=; a blank "
+    "fragment, a licence value, the report of a Model Provenance Kit run), or a "
+    "file name that is not UTF-8. For the SBOM itself, the line names the first "
+    "element holding one: a file by its name (FILE=), any other element by its spdxId (ELEMENT=; a blank "
     "node by its @id as read, else its type); for a licence value, the "
-    "value (LICENSE=). A second line says that a name written so is also the "
-    "name of another element of the SBOM (a file literally named \\udcXX).",
+    "value (LICENSE=); for a report, the run (RUN=). A second line says that a "
+    "name written so is also the name of another element "
+    "of the SBOM (a file literally named \\udcXX).",
     did="Wrote each lone surrogate as the six characters \\udXXX, in the SBOM "
     "and in its provenance, and went on; said once per file (once per SBOM "
     "for element names). In a licence value (the LICENSE= line), replaced "
@@ -81,7 +87,7 @@ TEXT_MALFORMED: Final = Message(
     "read alike stay two elements, each with its own spdxId and digests.",
     effect="weaker",
     actor="user",
-    advice="Tell the user which file (or element, or licence value) holds "
+    advice="Tell the user which file (or element, licence value or run) holds "
     "lone surrogates, as the line says, and that the SBOM shows each as "
     "\\udXXX (U+FFFD in a licence value), not as the character the source "
     "meant. If the exact text matters, they correct the "

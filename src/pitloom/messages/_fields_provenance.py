@@ -22,6 +22,7 @@ from typing import Final
 
 from pitloom.messages._field_type import Field
 from pitloom.messages._field_writers import (
+    file_text,
     free_name_text,
     plain_text,
     url_name_text,
@@ -99,6 +100,16 @@ PROVENANCE_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "the field a claim is about, as the claim names it "
             "(`base_model`, `hyperparameter.lr`); escaped when it holds a "
             "control character",
+            free=True,
+        ),
+        "run": Field(
+            r".+",
+            file_text,
+            "<run>",
+            "a run of the Model Provenance Kit: `provenancekit`, its subcommand "
+            "and its operands (a model directory, then a base model for a "
+            "compare), URL credentials masked; in quotes, escaped, when it "
+            "holds a control character",
             free=True,
         ),
         "report_key": Field(
