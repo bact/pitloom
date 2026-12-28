@@ -567,7 +567,7 @@ and this project adheres to
   Face model's config file that is not JSON, now with a `WARNING:` ([#957])
 - With `--enrich`, a model file's `unknown` licence gives way to the card's ([#958])
 - `loom env` says in one `INFO:` line which environment it describes, also when
-  that is Pitloom's own ([#000])
+  that is Pitloom's own; a `WARNING:` names an active one without a Python ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

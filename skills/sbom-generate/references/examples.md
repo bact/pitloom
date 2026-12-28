@@ -182,7 +182,9 @@ Pitloom runs in; the active environment is described [environment-ambiguous]`, o
 `FILE=<python>: the Python Pitloom runs in; its environment is described; to
 describe another, activate that one alone and run again` (no code). After the
 second, under `uvx`/`pipx`, the SBOM lists Pitloom's own packages: say so, and run
-again with the user's environment active, and no other.
+again with the user's environment active, and no other. A `WARNING:` ending
+`[environment-unreadable/no-python]` names an active environment that holds no
+Python: another one was described; tell the user which.
 
 ## Explicit target subcommands (CI/CD, sandboxed runners)
 

@@ -35,6 +35,11 @@ _OTHER = (
     "in; the active environment is described [environment-ambiguous]"
 )
 
+_PASSED_OVER = (
+    "WARNING: DIR={}: {} names it as the active environment, but it holds no "
+    "Python; passed over [environment-unreadable/no-python]"
+)
+
 
 def _environment(folder: Path) -> str:
     python = folder / env.INTERPRETERS[0]
@@ -205,3 +210,47 @@ def test_the_library_says_it_through_logging(
         generate_env_sbom(offline=True)
     said = [r for r in caplog.records if "is described" in r.getMessage()]
     assert [r.levelno for r in said] == [logging.INFO]
+
+
+@pytest.mark.parametrize("variable", ["VIRTUAL_ENV", "CONDA_PREFIX"])
+@pytest.mark.parametrize("exists", [True, False], ids=["no-python", "gone"])
+def test_an_environment_without_a_python_is_named(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    variable: str,
+    exists: bool,
+) -> None:
+    folder = tmp_path / "broken"
+    if exists:
+        folder.mkdir()
+    own = _environment(tmp_path / "own")
+    monkeypatch.setattr(sys, "executable", own)
+    monkeypatch.setenv(variable, str(folder))
+    _answers(monkeypatch, None, b"[]")
+    status, _out, lines = _run(monkeypatch, capsys)
+    assert (status, lines[:2]) == (
+        0,
+        [_PASSED_OVER.format(folder, variable), _OWN.format(own)],
+    )
+
+
+def test_the_next_one_is_described(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    other: str,
+) -> None:
+    """Also when ``pipdeptree`` names it; one not looked at is not named."""
+    broken = str(tmp_path / "broken")
+    monkeypatch.setenv("VIRTUAL_ENV", broken)
+    monkeypatch.setenv("CONDA_PREFIX", str(Path(other).parent.parent))
+    _answers(monkeypatch, other, b"[]")
+    lines = _run(monkeypatch, capsys)[2]
+    assert lines[:2] == [
+        _PASSED_OVER.format(broken, "VIRTUAL_ENV"),
+        _OTHER.format(other),
+    ]
+    monkeypatch.setenv("VIRTUAL_ENV", str(Path(other).parent.parent))
+    monkeypatch.setenv("CONDA_PREFIX", broken)
+    assert not [one for one in _run(monkeypatch, capsys)[2] if "passed over" in one]

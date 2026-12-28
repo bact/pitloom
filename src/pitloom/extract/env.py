@@ -49,6 +49,7 @@ from pitloom.messages.dependencies import (
     pipdeptree_not_run,
     pipdeptree_shape,
     say_environment,
+    warn_environment_passed_over,
     warn_search_path_unknown,
 )
 
@@ -302,12 +303,16 @@ def _is_own(python: str) -> bool:
 def _active_python() -> str | None:
     """The interpreter of the active environment, found as ``pipdeptree`` does,
     for one that does not name the interpreter it took (4.2.3 and 4.2.23 do
-    whenever an environment is active)."""
+    whenever an environment is active). A ``WARNING:`` names a folder passed
+    over, which holds none."""
     for variable in ("VIRTUAL_ENV", "CONDA_PREFIX"):
         folder = os.environ.get(variable)
+        if not folder:
+            continue
         for inner in INTERPRETERS:
-            if folder and os.path.isfile(python := os.path.join(folder, inner)):
+            if os.path.isfile(python := os.path.join(folder, inner)):
                 return os.path.abspath(python)
+        warn_environment_passed_over(log, variable=variable, folder=folder)
     return None
 
 
@@ -316,11 +321,10 @@ def _say_which(stderr: bytes | None) -> tuple[str, bool]:
     in the one ``INFO:`` of the run, and whether its *stderr* names it: else it
     is the active one's, or Pitloom's own (``""`` where Python does not know
     its own path: nothing is said)."""
+    python = _active_python() or sys.executable
     named = _RESOLVED.search(stderr or b"")
     if named:
         python = named[1].decode(errors="surrogateescape")
-    else:
-        python = _active_python() or sys.executable
     if python:
         say_environment(log, python=python, own=_is_own(python))
     return python, named is not None

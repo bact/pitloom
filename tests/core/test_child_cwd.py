@@ -152,10 +152,13 @@ def test_a_relative_path_keeps_its_meaning(
 def test_a_path_from_a_root_is_not_given_a_drive(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """But for one spelt as Windows does, which is of the current one."""
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
     monkeypatch.setenv("HOME", "/c/Users/u")
+    monkeypatch.setenv("VIRTUAL_ENV", "\\tools\\env")
     monkeypatch.setattr(os.path, "abspath", lambda path: f"C:{path}")
     found = child_environ()
+    assert found["VIRTUAL_ENV"] == "C:\\tools\\env"
     assert (found["GIT_CONFIG_GLOBAL"], found["HOME"]) == ("/dev/null", "/c/Users/u")
 
 

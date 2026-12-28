@@ -21,6 +21,7 @@ from pitloom.messages._environment import (
     ACTIVE_ENVIRONMENT_LINE,
     ENVIRONMENT_AMBIGUOUS,
     ENVIRONMENT_UNREADABLE,
+    ENVIRONMENT_UNREADABLE_NO_PYTHON,
     ENVIRONMENT_UNREADABLE_PACKAGE,
     ENVIRONMENT_UNREADABLE_SEARCH_PATH,
     EXITED_LINE,
@@ -29,6 +30,7 @@ from pitloom.messages._environment import (
     OWN_ENVIRONMENT,
     PACKAGE_NAME_LINE,
     PACKAGE_VERSION_LINE,
+    PASSED_OVER_LINES,
     SEARCH_PATH_LINE,
     SHAPE_LINE,
     SHAPE_PROBLEMS,
@@ -110,6 +112,20 @@ def say_environment(log: logging.Logger, *, python: str, own: bool) -> None:
         logging.INFO,
         line=ACTIVE_ENVIRONMENT_LINE,
         file=python,
+    )
+
+
+def warn_environment_passed_over(
+    log: logging.Logger, *, variable: str, folder: str
+) -> None:
+    """The ``WARNING:`` on *log* that *folder*, the active environment by the
+    *variable* (one of ``PASSED_OVER_LINES``), holds no Python."""
+    emit(
+        log,
+        ENVIRONMENT_UNREADABLE_NO_PYTHON,
+        logging.WARNING,
+        line=PASSED_OVER_LINES[variable],
+        dir=folder,
     )
 
 

@@ -193,9 +193,10 @@ INFO: FILE=<python>: the Python Pitloom runs in; its environment is described; t
 ```
 
 The second is what `uvx` and `pipx` give with no environment active: Pitloom's
-own packages, not yours. It is also said when a variable names a folder that holds
-no Python, which is passed over, and when `VIRTUAL_ENV` is Pitloom's own and
-`CONDA_PREFIX` another: leave the first (`deactivate`) and run again.
+own packages, not yours. It is also said when `VIRTUAL_ENV` is Pitloom's own and
+`CONDA_PREFIX` another: leave the first (`deactivate`) and run again. A variable
+that names a folder without a Python is passed over, with a `WARNING:`
+(`[environment-unreadable/no-python]`).
 
 The entries are `name` (`Source: pipdeptree`, `Kind:
 environment`, `Asserter: originator`, `Basis: declared`) and `version`

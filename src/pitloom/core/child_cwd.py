@@ -97,11 +97,12 @@ def _is_current(entry: str) -> bool:
 
 
 def _in_full(path: str) -> str:
-    """*path* made absolute; one that starts at a root stays as it is, as
-    ``/dev/null`` and Git Bash's ``/c/Users`` are no drive's to Windows, and
-    so does a Windows device (``nul``), which is in no directory: git cannot
-    open the ``\\\\.\\nul`` it is in full."""
-    full = path if path[0] in "/\\" else os.path.abspath(path)
+    """*path* made absolute, ``\\tools`` with the current drive on Windows; one
+    that starts with ``/`` stays as it is, as ``/dev/null`` and Git Bash's
+    ``/c/Users`` are no drive's to Windows, and so does a Windows device
+    (``nul``), which is in no directory: git cannot open the ``\\\\.\\nul`` it
+    is in full."""
+    full = path if path[0] == "/" else os.path.abspath(path)
     return path if full.startswith(_DEVICE) else full
 
 
