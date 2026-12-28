@@ -40,17 +40,24 @@ _UNPARSED = [
     pytest.param(b"{not valid json", "is not valid JSON (", id="invalid"),
     pytest.param(b"[1, 2]", "is not a JSON object", id="list"),
     pytest.param(b'{"a": "\xff"}', "is not valid JSON ('utf-8' codec", id="utf8"),
-    pytest.param(b"[" * _DEEP, "is not valid JSON (", id="unclosed-deep"),
+    # over the parser's limit, or, where that is higher, never closed
+    pytest.param(
+        b"[" * _DEEP, ("not parsed (", "is not valid JSON ("), id="unclosed-deep"
+    ),
 ]
 
 
 @pytest.mark.parametrize(("body", "error"), _UNPARSED)
 def test_a_config_that_does_not_parse_keeps_the_metadata(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture, body: bytes, error: str
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    body: bytes,
+    error: str | tuple[str, ...],
 ) -> None:
     meta, messages = read(tmp_path, caplog, body, META)
     (message,) = messages
-    assert message.startswith(f"config.json {error}")
+    assert message.startswith("config.json ")
+    assert message.removeprefix("config.json ").startswith(error)
     assert message.endswith(
         f"; the other archive members are read | Field(s) affected (skipped): "
         f"{_MODEL_FIELDS}"
@@ -62,11 +69,15 @@ def test_a_config_that_does_not_parse_keeps_the_metadata(
 
 @pytest.mark.parametrize(("body", "error"), _UNPARSED)
 def test_metadata_that_does_not_parse_keeps_the_config(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture, body: bytes, error: str
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    body: bytes,
+    error: str | tuple[str, ...],
 ) -> None:
     meta, messages = read(tmp_path, caplog, MODEL, body)
     (message,) = messages
-    assert message.startswith(f"metadata.json {error}")
+    assert message.startswith("metadata.json ")
+    assert message.removeprefix("metadata.json ").startswith(error)
     assert message.endswith("(skipped): framework_version, properties.date_saved")
     assert (meta.type_of_model, meta.name) == ("Sequential", "m")
     assert meta.hyperparameters == {"units": 2}
@@ -99,7 +110,9 @@ def test_a_member_too_deep_for_the_parser_is_one_warning(
     )
     meta, messages = read(tmp_path, caplog, config, metadata)
     (message,) = messages
-    assert message.startswith(f"{member} is not valid JSON (nested too deeply); ")
+    assert message.startswith(
+        f"{member} not parsed (arrays and objects nested too deeply); "
+    )
     assert "the other archive members are read" in message
     if member == "config.json":
         assert meta.format_info.framework_version == "3.5.0"

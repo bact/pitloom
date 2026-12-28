@@ -23,6 +23,7 @@ from urllib.parse import urlparse
 from pitloom.core.given_file import FETCH_MAX_BYTES
 from pitloom.core.http_status import is_denied
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.json_encoding import failed_as_utf8
 from pitloom.core.path_confine import NotRegularFileError
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.messages import CodedValueError, recoded, url_text, whole_seconds
@@ -36,7 +37,7 @@ from pitloom.messages.network import (
     DOWNLOAD_TIMEOUT_LINE,
 )
 from pitloom.messages.targets import input_not_found
-from pitloom.messages.text import JSON_MALFORMED, NOT_JSON_LINE, NOT_OBJECT_LINE
+from pitloom.messages.text import JSON_MALFORMED, NOT_OBJECT_LINE, json_failure
 
 if TYPE_CHECKING:
     #: An installed or archived package's Core Metadata: parsed from its raw
@@ -231,7 +232,8 @@ def fetch_json(
         ValueError: If the data cannot be fetched, is not valid JSON or is
             over *max_bytes* or *max_nesting*, or if the top-level value is
             not a JSON object. Each carries its ``pitloom_code``
-            (``input-not-found``, ``file-unreadable``, ``download-timeout``,
+            (``input-not-found``, ``file-unreadable``, for a local file not
+            UTF-8 ``file-unreadable/not-utf8``, ``download-timeout``,
             ``download-network-failed``, ``over-cap``, ``json-malformed``).
     """
     url: str | None = None
@@ -279,8 +281,10 @@ def fetch_json(
     # nesting too deep to parse.
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
+        if url is None and failed_as_utf8(exc):
+            raise file_unreadable_error(exc, file=source, use=use) from exc
         raise CodedValueError(
-            JSON_MALFORMED, line=NOT_JSON_LINE, file=source, use=use, failure=exc
+            JSON_MALFORMED, file=source, use=use, **json_failure(exc)
         ) from exc
 
     if not isinstance(data, dict):

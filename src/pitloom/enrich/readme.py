@@ -47,8 +47,13 @@ from pitloom.core.claim import (
     SourceRef,
 )
 from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
-from pitloom.core.frontmatter import opens_frontmatter, split_frontmatter
+from pitloom.core.frontmatter import (
+    frontmatter_failure,
+    opens_frontmatter,
+    split_frontmatter,
+)
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.json_encoding import parser_limit
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.repeated_objects import each_once
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
@@ -65,17 +70,24 @@ from pitloom.enrich._readme_licence import (
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.extract._beside import LeftFolderError, link_leaves, open_regular
 from pitloom.extract.card_licence import CardLicences, card_licences
-from pitloom.logging_config import field_loss_suffix
-from pitloom.messages import emit
+from pitloom.logging_config import field_loss_suffix, once_path
+from pitloom.messages import Line, emit
+from pitloom.messages.file_discovery import warn_dir_unlistable
 from pitloom.messages.files import (
     FILE_UNREADABLE_OUTSIDE_MODEL,
     OUTSIDE_MODEL_LINE,
     Cap,
-    warn_dir_unlistable,
     warn_file_unreadable,
     warn_over_cap,
 )
-from pitloom.messages.text import CARD_MALFORMED, warn_lone_surrogates
+from pitloom.messages.text import (
+    CARD_DATASETS_SHAPE_LINE,
+    CARD_LIMIT_LINE,
+    CARD_LINE,
+    CARD_MALFORMED,
+    CARD_TAGS_SHAPE_LINE,
+    warn_lone_surrogates,
+)
 
 log = logging.getLogger(__name__)
 
@@ -189,7 +201,7 @@ class Card(NamedTuple):
     text: str
     #: Its frontmatter; ``None`` when it has none, or none that reads.
     frontmatter: dict[str, Any] | None
-    #: Whether it has a frontmatter that is not valid YAML.
+    #: Whether it has a frontmatter that does not parse.
     malformed: bool
 
 
@@ -215,10 +227,11 @@ def _parse_frontmatter(text: str, kind: CardKind = MODEL_CARD, *, shown: str) ->
             log,
             CARD_MALFORMED,
             logging.WARNING,
-            once=f"card-malformed:{kind.label}:{shown}",
+            line=CARD_LINE if parser_limit(exc) is None else CARD_LIMIT_LINE,
+            once=f"card-malformed:{kind.label}:{once_path(shown)}",
             file=shown,
             card=kind.label,
-            failure=exc,
+            failure=frontmatter_failure(text, exc),
         )
         return Card(text, None, malformed=True)
     return Card(text, data if isinstance(data, dict) else None, malformed=False)
@@ -254,7 +267,9 @@ def _read_card(
         return None
     except OSError as exc:
         if not is_missing_errno(exc):
-            warn_file_unreadable(log, exc, file=shown, use=kind.use)
+            # Once: several models may share the card.
+            key = f"card-unreadable:{once_path(shown)}"
+            warn_file_unreadable(log, exc, file=shown, use=kind.use, once=key)
         return None
     text = raw[:MODEL_CARD_MAX_BYTES].decode("utf-8-sig", errors="replace")
     over = len(raw) > MODEL_CARD_MAX_BYTES
@@ -265,6 +280,29 @@ def _read_card(
     return text
 
 
+def _say_shape(line: Line, key: str, card: str) -> None:
+    """Say, once, by *line*, that *key* of the model card named *card* has a
+    shape nothing reads."""
+    emit(
+        log,
+        CARD_MALFORMED,
+        logging.WARNING,
+        line=line,
+        once=f"card-{key}-shape:{card}",
+        file=card,
+    )
+
+
+def say_unread_card_tags(value: object, card: str) -> bool:
+    """Whether *value*, the ``tags`` of the Hub model card *card*, holds no
+    tag: a number, a date or true/false; says so once. A text, a list and a
+    mapping (its keys are read) hold some, and ``None`` states nothing."""
+    if value is None or isinstance(value, (str, list, dict)):
+        return False
+    _say_shape(CARD_TAGS_SHAPE_LINE, "tags", card)
+    return True
+
+
 def _say_outside(shown: str) -> None:
     """Say, once, that the card named *shown* is a link out of its model's
     directory and is not read."""
@@ -273,7 +311,7 @@ def _say_outside(shown: str) -> None:
         FILE_UNREADABLE_OUTSIDE_MODEL,
         logging.WARNING,
         line=OUTSIDE_MODEL_LINE,
-        once=f"outside-model:{shown}",
+        once=f"outside-model:{once_path(shown)}",
         file=shown,
     )
 
@@ -315,8 +353,8 @@ def read_card_frontmatter(
 def _model_frontmatter(
     model: AiModelMetadata, card_path: Path, model_dir: Path
 ) -> dict[str, Any] | None:
-    """The frontmatter of the card of *model* at *card_path*; one that is not
-    valid YAML is a source outcome of the model."""
+    """The frontmatter of the card of *model* at *card_path*; one that does
+    not parse is a source outcome of the model."""
     card = read_card(card_path, MODEL_CARD, folder=model_dir)
     if card is None:
         return None
@@ -363,6 +401,8 @@ class ReadmeEnricher:
             else card_licences(frontmatter.get("license"), str(card_path))
         )
         datasets_value = frontmatter.get("datasets")
+        if datasets_value is not None and not isinstance(datasets_value, list):
+            _say_shape(CARD_DATASETS_SHAPE_LINE, "datasets", str(card_path))
         relation_value = frontmatter.get("base_model_relation")
         say_unread_card_relation(relation_value, str(card_path))
         relation = card_base_model_relation(relation_value)
@@ -379,7 +419,7 @@ class ReadmeEnricher:
         }
         read, lone = escape_lone_surrogates_in(read)
         if lone:
-            warn_lone_surrogates(log, file=card_path)
+            warn_lone_surrogates(log, file=card_path, once=True)
         datasets_value = read["datasets"]
         if relation is not None:
             relation = relation._replace(word=read["base_model_relation"])

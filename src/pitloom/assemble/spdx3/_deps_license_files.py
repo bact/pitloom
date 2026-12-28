@@ -30,7 +30,11 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from pitloom.core._models_wheel_types import is_dist_info_path
 from pitloom.core.archive_member_names import normalize_member_name
 from pitloom.core.claim import KIND_PACKAGE_FILE, SourceRef
-from pitloom.core.core_metadata_text import distribution_metadata_text, installed_files
+from pitloom.core.core_metadata_text import (
+    distribution_metadata_text,
+    installed_files,
+    located,
+)
 from pitloom.core.installed_packages import (
     installed_distribution as get_pkg_distribution,
 )
@@ -56,7 +60,9 @@ from pitloom.extract._license_root_outcomes import file_outcome
 from pitloom.extract._license_root_read import read_alone
 from pitloom.extract._license_statement import NOT_READ, READ
 from pitloom.extract._license_words import tells_another_licence
+from pitloom.extract.env_left_out import refused_record
 from pitloom.logging_config import details_wanted
+from pitloom.messages.metadata import warn_dependency_record_refused
 from pitloom.messages.text import warn_record_partial
 
 if TYPE_CHECKING:
@@ -96,11 +102,10 @@ def read_dist_info_file(
     if not is_dist_info_path(entry):
         return None
     dist_info = _on_disk(dist, entry.split("/", 1)[0])
-    if dist_info is None:
+    path = _on_disk(dist, entry)
+    if dist_info is None or path is None:
         return say_unread(NotOnDiskError(), entry, entry)
-    raw = read_license_bytes(
-        Path(candidate.locate()), dist_info, shown=entry, say_pointer=say_pointer
-    )
+    raw = read_license_bytes(path, dist_info, shown=entry, say_pointer=say_pointer)
     return decode_text(raw, "replace") if isinstance(raw, bytes) else raw
 
 
@@ -115,7 +120,7 @@ def _on_disk(dist: Any, entry: str) -> Path | None:
     """The path of the file or directory *entry* of the distribution *dist*;
     ``None`` when it is not one of the file system (a ZIP archive on
     ``sys.path``, whose paths are :class:`zipfile.Path`)."""
-    found = dist.locate_file(entry)
+    found = located(dist, entry)
     return Path(found) if isinstance(found, (str, os.PathLike)) else None
 
 
@@ -130,6 +135,18 @@ def _listed_path(dist_info: str, value: str, entries: dict[str, Any]) -> str | N
         if path in entries:
             return path
     return None
+
+
+def _record_refused(dist: Any, *, say: bool) -> bool:
+    """Whether the system refuses the ``RECORD`` of *dist*, which lists
+    nothing, unless the ``METADATA`` is unread too, which has its own line;
+    with *say*, a ``WARNING:`` says so."""
+    read = distribution_metadata_text(dist)
+    name = message_from_string(read.text).get("Name")
+    record = refused_record(name) if name else None
+    if record is not None and say:
+        warn_dependency_record_refused(log, file=record)
+    return record is not None
 
 
 class InstalledFiles(NamedTuple):
@@ -150,10 +167,12 @@ def installed_license_files(
     (:func:`~pitloom.extract._license_file_name.pick_license_names`). Only
     entries of its ``RECORD`` count; none without a ``.dist-info``. When the
     ``RECORD`` could not be read in full, a ``WARNING:`` says so of the package
-    *say_partial*, when one is given. A link that leads to no file is said
+    *say_partial*, when one is given; then one the system refuses to open is
+    said too, by its path. A link that leads to no file is said
     (:func:`_unread_links`)."""
     listed, partial = installed_files(dist)
-    if partial and say_partial is not None:
+    refused = not listed and _record_refused(dist, say=say_partial is not None)
+    if partial and not refused and say_partial is not None:
         warn_record_partial(log, package=say_partial)
     by_entry = {str(f): f for f in listed if is_dist_info_path(str(f))}
     tops = sorted({entry.split("/", 1)[0] for entry in by_entry})

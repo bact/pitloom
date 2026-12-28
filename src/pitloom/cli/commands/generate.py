@@ -13,6 +13,7 @@ from typing import Any
 
 from pitloom.assemble import (
     generate,
+    model_file_of,
     refuse_malformed_hf_target,
     target_is_environment_or_wheel,
     target_is_git_url,
@@ -21,12 +22,14 @@ from pitloom.assemble import (
 )
 from pitloom.cli.commands._remote import run_remote
 from pitloom.cli.commands._remote_pypi import run_pypi
+from pitloom.cli.commands.model import generate_model_from_args
 from pitloom.cli.commands.project import generate_project_from_args
 from pitloom.cli.commands.utils import (
     _print_sbom_output_path,
     cli_error_handler,
     refuse_non_wheel,
 )
+from pitloom.cli.kv_output import log_verbose
 from pitloom.cli.options import (
     add_allow_build_argument,
     add_build_timeout_argument,
@@ -38,13 +41,15 @@ from pitloom.cli.options import (
 from pitloom.cli.options_config import (
     add_archive_project_dir_argument,
     explicit_config_and_options,
-    warn_verbose_no_effect,
 )
 from pitloom.core.build_options import NON_PROJECT_TARGET_REASON
 from pitloom.core.current_dir import absolute_path
+from pitloom.core.inert_options import MODEL_FILE
 from pitloom.core.invocation import TARGET_ARGUMENT
 from pitloom.core.wheel_dist_info import looks_like_wheel_path
 from pitloom.extract.model_target import AUTO
+from pitloom.extract.project._readable import refuse_unreadable_project
+from pitloom.extract.remote import is_huggingface_source, require_hf_model_id
 from pitloom.extract.remote.pypi import WHEEL as WHEEL_FILE
 from pitloom.logging_config import print_error
 from pitloom.messages.options import (
@@ -64,6 +69,7 @@ def _run_project_target(args: argparse.Namespace) -> int:
     if not input_exists(target_path, shown=args.target):
         say_input_not_found("target", args.target)
         return 1
+    refuse_unreadable_project(target_path, shown=args.target)
     build_options = build_options_from_args(args).settle_target(target_path)
     generate_project_from_args(args, target_path, build_options)
     _print_sbom_output_path(args.output)
@@ -128,20 +134,23 @@ def _run_generate_command(args: argparse.Namespace) -> int:
     build_options = build_options_from_args(args).settle_not_applicable(
         target, NON_PROJECT_TARGET_REASON
     )
-    if not target_is_environment_or_wheel(target):
-        warn_verbose_no_effect(
-            args,
-            target,
-            "for a model under 'generate' ('loom model -v' prints details)",
+    installed = target_is_environment_or_wheel(target)
+    if installed or is_huggingface_source(target):
+        if args.verbose and not installed:
+            model_id = require_hf_model_id(target)
+            log_verbose(HF_MODEL=model_id, OUTPUT_PATH=args.output)
+        pitloom_config, options = explicit_config_and_options(args)
+        generate(
+            args.target,
+            output_path=args.output,
+            build_options=build_options,
+            pitloom_config=pitloom_config,
+            **options,
         )
-    pitloom_config, options = explicit_config_and_options(args)
-    generate(
-        args.target,
-        output_path=args.output,
-        build_options=build_options,
-        pitloom_config=pitloom_config,
-        **options,
-    )
+    else:
+        # A model file, or the one of a folder: as `loom model` reads it.
+        model_path = model_file_of(target)
+        generate_model_from_args(args, model_path, kind=MODEL_FILE, subject=target)
     _print_sbom_output_path(args.output)
     return 0
 
@@ -170,7 +179,8 @@ def add_parser(subparsers: Any, parent_parser: argparse.ArgumentParser) -> None:
         "exists). "
         "project dir / .whl: skip PyPI lookup, no error (local metadata "
         "already covers what it can). "
-        "local model file: no-op (no network path exists).",
+        "local model file: only keeps the Model Provenance Kit's runs "
+        "(--provenance-scan) off the network, else no-op.",
     )
     add_use_lockfile_argument(
         gen_parser,

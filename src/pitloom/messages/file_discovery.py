@@ -5,7 +5,7 @@
 
 """The families of the message reference page "File discovery"
 (``file-discovery`` in :data:`~pitloom.messages.TOPIC_TITLES`): their
-entries, their lines and the helper that says them.
+entries, their lines and the helpers that say them.
 
 See also: :mod:`pitloom.messages` (the mechanism) and
 :mod:`pitloom.messages._topics` (which family is on which page).
@@ -36,11 +36,17 @@ from pitloom.messages._file_discovery import (
     UV_OVERRIDES_LINES,
     WHEEL_PATH_LINE,
 )
+from pitloom.messages._file_unreadable import DIR_UNLISTABLE
+from pitloom.messages._file_unreadable_warning import (
+    warn_dir_unlistable,
+    warn_payload_dir_unlistable,
+)
 from pitloom.messages._metadata_say import warn_discovery
 
 __all__ = [
     "BUILD_FAILED_LINE",
     "BUILD_FAILED_NO_PROJECT_LINE",
+    "DIR_UNLISTABLE",
     "DISCOVERERS",
     "FAILED_HEURISTIC_LINE",
     "FAILED_LINE",
@@ -58,5 +64,7 @@ __all__ = [
     "PACKAGES_AMBIGUOUS_LINE",
     "UV_OVERRIDES_LINES",
     "WHEEL_PATH_LINE",
+    "warn_dir_unlistable",
     "warn_discovery",
+    "warn_payload_dir_unlistable",
 ]

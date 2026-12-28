@@ -19,50 +19,19 @@ values pages.
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`dir-unlistable`](#dir-unlistable) | ERROR, WARNING | A directory could not be listed (no read or search permission): the files under it were not seen. The ERROR line, for a directory named as a 'loom id generate' PATH, prints since 0.25.0. | 0.22.0 |
-| [`file-unreadable`](#file-unreadable) | ERROR, WARNING | A file Pitloom found or was named could not be read: the operating system refused it (no read permission, a directory above it without search permission, a file another program holds open on Windows) or the read failed (an I/O error, a file that is no regular file once opened). A licence file that is a link to nothing, in a loop, or with an overlong target (in a project, an sdist, a wheel or an installed dependency; symbolic, or hard in an archive), or that lies in a ZIP archive Python imports from, is one too. A path named for Pitloom to read (a wheel, a project, a configuration, an ID registry, an SBOM) under a directory without search permission says so 'for the input check', not that it is not found. The ERROR line for an SBOM given to 'loom id import' or to embed, for an ID registry file, for a 'loom id generate' PATH, for a configuration file and for the input check, prints since 0.25.0. A wheel given to verify-wheel, validate-wheel or embed-wheel that the system refuses is said 'for the SBOM'. The DIR= line is a loom dataset directory whose dataset card could not be read for a reason that names no file of it; as an ERROR (since 0.25.0), DIR=. is the current directory, gone or not readable, where Pitloom resolves a path against it. | 0.22.0 |
-| [`file-unreadable/linked-hub-repo`](#file-unreadablelinked-hub-repo) | WARNING | A model's directory is a snapshot of a Hugging Face hub cache repository whose directory (models--org--name) or blobs/ is itself a link, so its snapshot links could reach any file: the cache's own exception for them does not hold. Said once per model, in place of a file-unreadable/outside-model line per file. | 0.26.0 |
+| [`file-unreadable`](#file-unreadable) | ERROR, WARNING | A file Pitloom found or was named could not be read: the operating system refused it (no read permission, a directory above it without search permission, a file another program holds open on Windows) or the read failed (an I/O error, a file that is no regular file once opened). So is a licence file that is a link to nothing, in a loop, or with an overlong target (symbolic, or hard in an archive), or that lies in a ZIP archive Python imports from. A path named for Pitloom to read under a directory without search permission says so 'for the input check', not that it is not found. A refused wheel or sdist is said 'for the SBOM', a project's own metadata file 'for the project metadata', a model file by its header. The DIR= line is a loom dataset directory whose card could not be read for a reason that names no file; as an ERROR, DIR=. is the current directory, gone or not readable. | 0.22.0 |
+| [`file-unreadable/linked-hub-repo`](#file-unreadablelinked-hub-repo) | ERROR, WARNING | A model's directory is a snapshot of a Hugging Face hub cache repository whose directory (models--org--name) or blobs/ is itself a link, so its snapshot links could reach any file: the cache's own exception for them does not hold. Said once per model, in place of a file-unreadable/outside-model line per file. | 0.26.0 |
 | [`file-unreadable/not-declared-encoding`](#file-unreadablenot-declared-encoding) | WARNING | A Python file read for the model usage scan, or for its file header (for its file header), is not text of the encoding its coding cookie (a '# coding: <name>' comment in its first two lines) names, so Python could not run it either. The failure names the decoder that failed, which may be a family name such as charmap (for cp1252), not the name in the cookie. A file whose cookie names UTF-8, that has none, or that names no usable codec (ignored, and the file read as UTF-8, though Python would refuse it) says file-unreadable/not-utf8. | 0.25.2 |
-| [`file-unreadable/not-utf8`](#file-unreadablenot-utf8) | ERROR, WARNING | A text file Pitloom read is not UTF-8, the encoding it must be in: a requirements file or a file a setup.cfg directive lists, a Python file read for the model usage scan whose coding cookie names no other encoding, or names no usable codec (a cookie that names no codec Pitloom can use is ignored without a message, though Python would refuse the file; the file is read as UTF-8), a file read for its file header whose line opening (after a comment marker) with an SPDX- tag or the word copyright, in its first 30 non-blank lines, is not UTF-8 (a Python file read as for the usage scan) (a WARNING:), or an SBOM given to embed or to import into an ID registry, an ID registry file (an ERROR:, which prints since 0.25.0), or a configuration file (an ERROR:). | 0.22.0 |
-| [`file-unreadable/outside-model`](#file-unreadableoutside-model) | WARNING | A file of a model is a link (symbolic, or a junction) out of the model's directory, and not into the blobs/ of the Hugging Face hub cache the directory is a snapshot of; or a model file or model directory found in a directory or project scanned is one out of it. Hashing or reading it would confirm the content of any file the user can read. | 0.26.0 |
+| [`file-unreadable/not-utf8`](#file-unreadablenot-utf8) | ERROR, WARNING | A text file Pitloom read is not UTF-8, the encoding it must be in: a requirements file or a file a setup.cfg directive lists, a Python file read for the model usage scan whose coding cookie names no other encoding, or names no usable codec (that cookie is ignored without a message), a file read for its file header whose line opening (after a comment marker) with an SPDX- tag or the word copyright, in its first 30 non-blank lines, is not UTF-8 (a Python file read as for the usage scan) (a WARNING:), or an SBOM given to embed or to import into an ID registry, an ID registry file (an ERROR:, which prints since 0.25.0), or a configuration file (an ERROR:); since 0.26.0, also a local Croissant document (an ERROR:), a config or tokenizer file beside a model (a WARNING:; a config file in UTF-16 or UTF-32 is read), and a JSON SBOM embedded in a wheel. An SBOM's line names UTF-16 or UTF-32 when its first bytes prove it. | 0.22.0 |
+| [`file-unreadable/outside-model`](#file-unreadableoutside-model) | ERROR, WARNING | A file of a model is a link (symbolic, or a junction) out of the model's directory, and not into the blobs/ of the Hugging Face hub cache the directory is a snapshot of; or a model file or model directory found in a directory or project scanned is one out of it. Hashing or reading it would confirm the content of any file the user can read. | 0.26.0 |
 | [`file-unreadable/outside-project`](#file-unreadableoutside-project) | WARNING | A file a project setting names, or a licence file, leads outside the project directory (a .. or absolute path, or a symbolic link out), and Pitloom reads no file outside it: its content is no part of the project. For an installed dependency, the directory is its .dist-info. | 0.22.0 |
-| [`file-unreadable/outside-repository`](#file-unreadableoutside-repository) | WARNING | The build configuration of a project fetched from a Git URL lists files outside the downloaded repository (an absolute or .. path, as in a Hatchling force-include, or its .git directory), or a file beside a model links out of it, and Pitloom reads no file outside it: the repository is untrusted, and such a file is the host's. A setting entry left out before the files are listed is named as the configuration writes it, one line each; files left out once listed are only counted, never named. | 0.23.4 |
+| [`file-unreadable/outside-repository`](#file-unreadableoutside-repository) | WARNING | The build configuration of a project fetched from a Git URL lists files outside the downloaded repository (an absolute or .. path, as in a Hatchling force-include, or its .git directory), and Pitloom reads no file outside it: the repository is untrusted, and such a file is the host's (for a link: git-link-unsafe). A setting entry left out before the files are listed is named as the configuration writes it, one line each; files left out once listed are only counted, never named. | 0.23.4 |
 | [`over-cap`](#over-cap) | ERROR, WARNING | An input is larger than a cap Pitloom puts on what it reads or records, so that a crafted or unusually large input cannot exhaust time, memory or disk. | 0.22.0 |
 | [`over-cap/dataset-hash-size`](#over-capdataset-hash-size) | WARNING | A dataset is larger than the max-dataset-hash-bytes cap (the setting dataset_hash_size of the run record). | 0.26.0 |
 | [`over-cap/model-extract-size`](#over-capmodel-extract-size) | WARNING | A model file in a wheel is larger than the max-model-extract-bytes cap (the setting model_extract_size of the run record). | 0.26.0 |
 | [`over-cap/reader-field-limit`](#over-capreader-field-limit) | WARNING | One field or part of a model file is over a fixed limit of its reader. | 0.26.0 |
 | [`over-cap/reader-model-limit`](#over-capreader-model-limit) | WARNING | A model file, or a file beside one, is over a fixed limit of its reader on the whole of it. | 0.26.0 |
 | [`over-cap/size-number-limit`](#over-capsize-number-limit) | WARNING | A size or count is larger than the largest integer canonical JSON writes, 2**53-1 (the fixed setting size_number_limit of the run record). | 0.26.0 |
-
-### `dir-unlistable`
-
-- **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
-  writes nothing for it (exit 1).
-- **Means**: A directory could not be listed (no read or search permission): the
-  files under it were not seen. The ERROR line, for a directory named as a 'loom
-  id generate' PATH, prints since 0.25.0.
-- **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Went on without them: file discovery leaves them out of the
-  SBOM (a build backend that lists before it excludes can name a directory it
-  would leave out anyway); a dataset directory gets no hash (Basis: not-measured
-  | Reason: dir-unlistable); ID registry indexing leaves them out of the index;
-  a model or dataset card in it is not found. As an ERROR (a directory named as
-  a PATH to index), 'loom id generate' writes no registry and exits 1, and the
-  library raises ValueError carrying the code.
-- **Tell the user**: which directory could not be listed and what the system
-  reported, as the line says. They give the account Pitloom runs as read and
-  search access to it and generate again. Do not change permissions or
-  ownership, or copy or move files, for them; ask first, and with nobody to ask,
-  report it only.
-- **Lines**:
-
-  ```text
-  WARNING: DIR=<dir>: could not list <use>; <failure> [dir-unlistable]
-  WARNING: DIR=<dir>: could not list for file discovery; <failure>; the package gets no hash [dir-unlistable]
-  ERROR: DIR=<dir>: could not list <use>; <failure> [dir-unlistable]
-  ```
-
-- **Since**: 0.22.0; line 3: 0.25.0; line 2: 0.26.0
 
 ### `file-unreadable`
 
@@ -71,20 +40,15 @@ values pages.
 - **Means**: A file Pitloom found or was named could not be read: the operating
   system refused it (no read permission, a directory above it without search
   permission, a file another program holds open on Windows) or the read failed
-  (an I/O error, a file that is no regular file once opened). A licence file
-  that is a link to nothing, in a loop, or with an overlong target (in a
-  project, an sdist, a wheel or an installed dependency; symbolic, or hard in an
-  archive), or that lies in a ZIP archive Python imports from, is one too. A
-  path named for Pitloom to read (a wheel, a project, a configuration, an ID
-  registry, an SBOM) under a directory without search permission says so 'for
-  the input check', not that it is not found. The ERROR line for an SBOM given
-  to 'loom id import' or to embed, for an ID registry file, for a 'loom id
-  generate' PATH, for a configuration file and for the input check, prints since
-  0.25.0. A wheel given to verify-wheel, validate-wheel or embed-wheel that the
-  system refuses is said 'for the SBOM'. The DIR= line is a loom dataset
-  directory whose dataset card could not be read for a reason that names no file
-  of it; as an ERROR (since 0.25.0), DIR=. is the current directory, gone or not
-  readable, where Pitloom resolves a path against it.
+  (an I/O error, a file that is no regular file once opened). So is a licence
+  file that is a link to nothing, in a loop, or with an overlong target
+  (symbolic, or hard in an archive), or that lies in a ZIP archive Python
+  imports from. A path named for Pitloom to read under a directory without
+  search permission says so 'for the input check', not that it is not found. A
+  refused wheel or sdist is said 'for the SBOM', a project's own metadata file
+  'for the project metadata', a model file by its header. The DIR= line is a
+  loom dataset directory whose card could not be read for a reason that names no
+  file; as an ERROR, DIR=. is the current directory, gone or not readable.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Read nothing more of it and went on without what it holds, as
   the line says what it was read for: a file scan leaves the file out of the
@@ -100,25 +64,22 @@ values pages.
   header could not be read is not listed as an AI model; a model or dataset card
   (the DIR= line too) or a config or tokenizer file beside a model sets none of
   the fields it states; installed project metadata is ignored, and a setup.cfg
-  or setup.py read beside another source leaves the project read without it. As
-  an ERROR, the call that named the file raises (a Croissant document: the
-  dataset declaration fails; an SBOM to import: the ID registry is not written;
-  an SBOM to embed: no wheel is changed; an ID registry file, or a 'loom id
-  generate' PATH: no registry or SBOM is written; a configuration file, or a
-  project metadata file (a project's pyproject.toml read by the build hook says
-  for the configuration): nothing is written; the only possible model file of a
-  directory named for a model SBOM: no SBOM is written; the input check: the
-  command writes nothing and exits 1, the library raises ValueError carrying the
-  code; the current directory: the command writes nothing and exits 1, the
-  library and the loom SDK raise ValueError carrying the code; a wheel of
-  verify-wheel, validate-wheel or embed-wheel fails alone, the others go on).
+  or setup.py read beside a source that names the project leaves it read without
+  it. As an ERROR, the command writes nothing and exits 1, and the library
+  raises the error with its code: a Croissant document (the dataset declaration
+  fails), an SBOM to import or embed, an ID registry file, a 'loom id generate'
+  PATH, a configuration or project metadata file, a wheel, an sdist or a model
+  file named for its SBOM, the only possible model file, or model directory's
+  marker, of a directory named for a model SBOM, the input check, the current
+  directory. A wheel of verify-wheel, validate-wheel or embed-wheel fails alone;
+  the others go on.
 - **Tell the user**: which file could not be read and what the system reported,
   as the line says. They give the account Pitloom runs as read access to it (or
   close the program that holds it), or restore a damaged copy, and generate
-  again. For a link, they restore the file it leads to or correct the link; in a
-  published package, its maintainers do. Do not change permissions or ownership,
-  or copy, move or replace the file, for them; ask first, and with nobody to
-  ask, report it only.
+  again. For a link, they restore the file it leads to or correct the link (in a
+  published package, its maintainers do). Do not change permissions or
+  ownership, or copy, move or replace the file, for them; ask first, and with
+  nobody to ask, report it only.
 - **Lines**:
 
   ```text
@@ -136,7 +97,8 @@ values pages.
 
 ### `file-unreadable/linked-hub-repo`
 
-- **Level**: WARNING.
+- **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
+  writes nothing for it (exit 1).
 - **Means**: A model's directory is a snapshot of a Hugging Face hub cache
   repository whose directory (models--org--name) or blobs/ is itself a link, so
   its snapshot links could reach any file: the cache's own exception for them
@@ -145,7 +107,8 @@ values pages.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Listed each file of the model that links into that blobs/
   with no hash and why, and read no fact from it; such a model file of a
-  directory scanned is not read as a model.
+  directory scanned is not read as a model. As an ERROR, the directory named for
+  a model SBOM holds no other model: no SBOM is written.
 - **Tell the user**: the model was reached through a linked cache directory, as
   the line says. They scan the model by its real path and generate again; a
   linked cache root above the repository directory (a linked ~/.cache or
@@ -155,6 +118,7 @@ values pages.
 
   ```text
   WARNING: DIR=<dir>: in a Hugging Face cache whose repository directory or blobs/ is a link; its cache files not hashed; scan the model by its real path [file-unreadable/linked-hub-repo]
+  ERROR: DIR=<dir>: in a Hugging Face cache whose repository directory or blobs/ is a link; its cache files not hashed; scan the model by its real path [file-unreadable/linked-hub-repo]
   ```
 
 ### `file-unreadable/not-declared-encoding`
@@ -190,39 +154,46 @@ values pages.
 - **Means**: A text file Pitloom read is not UTF-8, the encoding it must be in:
   a requirements file or a file a setup.cfg directive lists, a Python file read
   for the model usage scan whose coding cookie names no other encoding, or names
-  no usable codec (a cookie that names no codec Pitloom can use is ignored
-  without a message, though Python would refuse the file; the file is read as
-  UTF-8), a file read for its file header whose line opening (after a comment
-  marker) with an SPDX- tag or the word copyright, in its first 30 non-blank
-  lines, is not UTF-8 (a Python file read as for the usage scan) (a WARNING:),
-  or an SBOM given to embed or to import into an ID registry, an ID registry
-  file (an ERROR:, which prints since 0.25.0), or a configuration file (an
-  ERROR:).
+  no usable codec (that cookie is ignored without a message), a file read for
+  its file header whose line opening (after a comment marker) with an SPDX- tag
+  or the word copyright, in its first 30 non-blank lines, is not UTF-8 (a Python
+  file read as for the usage scan) (a WARNING:), or an SBOM given to embed or to
+  import into an ID registry, an ID registry file (an ERROR:, which prints since
+  0.25.0), or a configuration file (an ERROR:); since 0.26.0, also a local
+  Croissant document (an ERROR:), a config or tokenizer file beside a model (a
+  WARNING:; a config file in UTF-16 or UTF-32 is read), and a JSON SBOM embedded
+  in a wheel. An SBOM's line names UTF-16 or UTF-32 when its first bytes prove
+  it.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Went on without what the file holds: the field is not set
   from it, the usage scan records no model reference from it, or no copyright,
-  contributor, file type or licence is read from its header; an sdist's
-  pyproject.toml read only for its declared authors gives them from PKG-INFO,
-  without their declared order. For an SBOM, wrote nothing: to embed, no wheel
-  is changed; to import, the ID registry is not written. For an ID registry file
-  or a configuration file, wrote nothing: no registry and no SBOM.
-- **Tell the user**: which file is not UTF-8 and what the decoder reported, as
-  the line says. They save it as UTF-8 (an SBOM: generate it again) and run
-  again. Do not convert, edit or replace the file for them; ask first, and with
-  nobody to ask, report it only.
+  contributor, file type or licence is read from its header; a file beside a
+  model sets none of the fields it states; an sdist's pyproject.toml read only
+  for its declared authors gives them from PKG-INFO, without their declared
+  order. For an SBOM, wrote nothing: to embed, no wheel; to import, no ID
+  registry; for one embedded in a wheel, the wheel is reported STATUS=failed and
+  the next is checked. For an ID registry or configuration file, wrote neither
+  registry nor SBOM. For a Croissant document, the dataset declaration fails.
+- **Tell the user**: which file is not UTF-8 and what the line says of its
+  encoding. They save it as UTF-8 (an SBOM: then embed or import it again) and
+  run again. Do not convert, edit or replace the file for them; ask first, and
+  with nobody to ask, report it only.
 - **Lines**:
 
   ```text
   WARNING: FILE=<file>: could not read <use>; not UTF-8: <failure> [file-unreadable/not-utf8]
   WARNING: FILE=<file>: could not read for <field>; not UTF-8: <failure> [file-unreadable/not-utf8]
   ERROR: FILE=<file>: could not read <use>; not UTF-8: <failure> [file-unreadable/not-utf8]
+  ERROR: FILE=<file>: SBOM is <text-encoding>, not UTF-8 as JSON requires; save it as UTF-8 and <again> it again [file-unreadable/not-utf8]
+  ERROR: FILE=<file>: SBOM is not UTF-8 as JSON requires; save it as UTF-8 and <again> it again [file-unreadable/not-utf8]
   ```
 
-- **Since**: 0.22.0; line 3: 0.25.0
+- **Since**: 0.22.0; line 3: 0.25.0; lines 4-5: 0.26.0
 
 ### `file-unreadable/outside-model`
 
-- **Level**: WARNING.
+- **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
+  writes nothing for it (exit 1).
 - **Means**: A file of a model is a link (symbolic, or a junction) out of the
   model's directory, and not into the blobs/ of the Hugging Face hub cache the
   directory is a snapshot of; or a model file or model directory found in a
@@ -235,7 +206,8 @@ values pages.
   not contain it, and the project's own file element of it keeps the digest its
   build reads (the build ships those bytes). A model file or directory scanned
   is not read as a model, nor a directory recognised by such a marker. A link
-  named as the model is read.
+  named as the model is read. As an ERROR, a directory named for a model SBOM
+  holds no other model: no SBOM is written.
 - **Tell the user**: which link leads out, as the line says. To have it read,
   they replace the link with its file, point it inside, or name the model file
   itself. Do not copy, move or relink files for them; ask first, and with nobody
@@ -245,6 +217,8 @@ values pages.
   ```text
   WARNING: FILE=<file>: a link out of the model's directory; not read [file-unreadable/outside-model]
   WARNING: FILE=<file>: a link out of the directory scanned; not read as a model [file-unreadable/outside-model]
+  ERROR: FILE=<file>: a link out of the model's directory; not read [file-unreadable/outside-model]
+  ERROR: FILE=<file>: a link out of the directory scanned; not read as a model [file-unreadable/outside-model]
   ```
 
 ### `file-unreadable/outside-project`
@@ -275,11 +249,11 @@ values pages.
 - **Level**: WARNING.
 - **Means**: The build configuration of a project fetched from a Git URL lists
   files outside the downloaded repository (an absolute or .. path, as in a
-  Hatchling force-include, or its .git directory), or a file beside a model
-  links out of it, and Pitloom reads no file outside it: the repository is
-  untrusted, and such a file is the host's. A setting entry left out before the
-  files are listed is named as the configuration writes it, one line each; files
-  left out once listed are only counted, never named.
+  Hatchling force-include, or its .git directory), and Pitloom reads no file
+  outside it: the repository is untrusted, and such a file is the host's (for a
+  link: git-link-unsafe). A setting entry left out before the files are listed
+  is named as the configuration writes it, one line each; files left out once
+  listed are only counted, never named.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Did not read them and left them out of the SBOM: no hash, no
   copyright or licence text from their headers, no AI model metadata.
@@ -312,18 +286,19 @@ values pages.
 - **Tell the user**: which input was over which cap and what the SBOM lacks for
   it. Four caps are settings, which they can raise for an input they trust and
   then generate again: max-model-extract-bytes (and with it the per-wheel
-  model-scan budget, four times it) by --max-model-extract-bytes or its
-  [tool.pitloom] key; max-download-bytes (a wheel or sdist downloaded from a
-  PyPI URL, a Git URL's checkout, or each metadata file of a Hugging Face
-  repository) by --max-download-bytes or its key (each Hugging Face file also
-  has its own fixed cap, Hub-JSON, model-card, license-detection or
-  dataset-card, which raising the setting does not lift); max-dataset-hash-bytes
-  by its key, by --max-dataset-hash-bytes of loom id generate or by the
-  max_dataset_hash_bytes argument of loom.Run; max-source-metadata-bytes (the
-  artifact-metadata annotation, the model's metadata as read) by
-  --max-source-metadata-bytes or its [tool.pitloom.provenance] key, 0 for no
-  cap. Every other cap is fixed. Do not raise a cap or generate again for them;
-  ask first, and with nobody to ask, report it only.
+  model-scan and model-marker budgets, four times it) by
+  --max-model-extract-bytes or its [tool.pitloom] key; max-download-bytes (a
+  wheel or sdist downloaded from a PyPI URL, a Git URL's checkout, or each
+  metadata file of a Hugging Face repository) by --max-download-bytes or its key
+  (each Hugging Face file also has its own fixed cap, Hub-JSON, model-card,
+  license-detection or dataset-card, which raising the setting does not lift);
+  max-dataset-hash-bytes by its key, by --max-dataset-hash-bytes of loom id
+  generate or by the max_dataset_hash_bytes argument of loom.Run;
+  max-source-metadata-bytes (the artifact-metadata annotation, the model's
+  metadata as read) by --max-source-metadata-bytes or its
+  [tool.pitloom.provenance] key, 0 for no cap. Every other cap is fixed. Do not
+  raise a cap or generate again for them; ask first, and with nobody to ask,
+  report it only.
 - **Lines**:
 
   ```text

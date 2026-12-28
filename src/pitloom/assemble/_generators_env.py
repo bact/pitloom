@@ -18,7 +18,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from pitloom._sbom_io import refuse_empty_output, write_sbom_output
-from pitloom.assemble._generators_shared import _sync_registry
+from pitloom.assemble._generators_shared import _sync_registry, settle_registry_update
 from pitloom.assemble.spdx3.document import build_deployed
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.config import PitloomConfig
@@ -61,7 +61,7 @@ def generate_env_sbom(
 ) -> str:
     """Generate a Deployed SPDX 3 SBOM for the current installed environment:
     the active one (``VIRTUAL_ENV``, else ``CONDA_PREFIX``), as ``pipdeptree``
-    finds it, else the one Pitloom runs in.
+    finds it, else the one Pitloom runs in. One ``INFO:`` says which.
 
     Settings and the registry resolve exactly as
     :func:`~pitloom.assemble.generate_wheel_sbom` describes: arguments, then
@@ -83,6 +83,9 @@ def generate_env_sbom(
     """
     configure_logging()
     refuse_empty_output(output_path)
+    update_id_registry = settle_registry_update(
+        update_id_registry, id_registry, pitloom_config, "env"
+    )
     cfg = resolve_standalone_config(
         pitloom_config,
         ConfigOverrides(
@@ -113,7 +116,7 @@ def generate_env_sbom(
 
     doc = DocumentModel(
         project=environment.metadata,
-        creation_metadata=creation_metadata or cfg.creation_metadata,
+        creation_metadata=creation_metadata or cfg.used_creation_metadata(),
         ai_models=[],
     )
     left_out = packages_left_out(environment.tree, folders, environment.unnamed)

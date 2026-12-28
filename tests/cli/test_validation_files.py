@@ -325,6 +325,7 @@ def test_every_file_that_is_no_json_object_is_named(
         "list": (b"[]", "json-malformed"),
         "deep": (b"[" * 100_000, "json-malformed"),
         "utf16": ('{"a": 1}'.encode("utf-16"), "file-unreadable/not-utf8"),
+        "utf16le": ('{"a": 1}'.encode("utf-16-le"), "file-unreadable/not-utf8"),
         "latin": (b'{"a": "\xe9"}', "file-unreadable/not-utf8"),
         "refused": (b"{}", "file-unreadable"),
     }

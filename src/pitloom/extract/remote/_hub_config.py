@@ -18,12 +18,12 @@ from typing import Any
 
 from pitloom.core import claim as cm
 from pitloom.core.internal_error import reraise_internal
-from pitloom.extract._json_io import said_json_failure
+from pitloom.core.json_encoding import failed_as_utf8
 from pitloom.extract._model_sidecars import CONFIG_USE
 from pitloom.extract.remote._hub_files import HUB_JSON_CAP, FileKind, HubFiles
 from pitloom.messages import emit
 from pitloom.messages.files import warn_file_unreadable
-from pitloom.messages.text import JSON_MALFORMED
+from pitloom.messages.text import JSON_MALFORMED, json_failure
 
 log = logging.getLogger(__name__)
 
@@ -37,9 +37,9 @@ def load_hub_config(
     and return the JSON object it holds, or ``None``: silently when the
     repository does not hold it (a model without ``generation_config.json``),
     with one ``WARNING:`` when the download fails or is over the cap
-    (:meth:`HubFiles.read`), or when it is not a JSON object
-    (``json-malformed``, as beside a local model), kept as a source
-    outcome."""
+    (:meth:`HubFiles.read`), or when it is not UTF-8
+    (``file-unreadable/not-utf8``) or no JSON object (``json-malformed``),
+    each as beside a local model and kept as a source outcome."""
     kind = FileKind(HUB_JSON_CAP, f"{filename} not read", cm.KIND_REPOSITORY)
     local_path = hub.read(model_id, filename, revision=revision, kind=kind)
     if local_path is None:
@@ -53,13 +53,16 @@ def load_hub_config(
         return None
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
-        emit(
-            log,
-            JSON_MALFORMED,
-            logging.WARNING,
-            failure=said_json_failure(exc),
-            **said,
-        )
+        if failed_as_utf8(exc):
+            warn_file_unreadable(log, exc, **said)
+        else:
+            emit(
+                log,
+                JSON_MALFORMED,
+                logging.WARNING,
+                **json_failure(exc, "WARNING"),
+                **said,
+            )
     else:
         if isinstance(data, dict):
             return data

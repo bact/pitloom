@@ -19,11 +19,13 @@ from __future__ import annotations
 
 import functools
 import logging
-import operator
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 from typing import Final
 
 from pitloom.core.lfs_pointer import refuse_named_pointer, warn_pointers_not_read
+from pitloom.core.path_probe import is_missing_errno
 from pitloom.extract._beside import shown_in
 from pitloom.extract._model_directory import DirectoryCandidate
 from pitloom.extract._model_directory_disk import (
@@ -31,6 +33,7 @@ from pitloom.extract._model_directory_disk import (
     recognise_on_disk,
 )
 from pitloom.extract._model_grouping import key_of
+from pitloom.extract._model_left_out import LeftOut
 from pitloom.extract._model_named import (
     ModelFile,
     named_plan,
@@ -38,12 +41,16 @@ from pitloom.extract._model_named import (
 )
 from pitloom.extract._model_scan_plan import plan_scan, quiet_format
 from pitloom.extract._model_sniff import sniff_model_format
-from pitloom.extract.ai_model import detect_ai_model_format_from_name
 from pitloom.extract.scan_candidates import ModelCandidate, is_model_candidate_name
 from pitloom.extract.scanner import scan_step
 from pitloom.extract.scanner_project import local_model_candidate
 from pitloom.messages import CodedValueError, emit, escaped_name
-from pitloom.messages.files import Cap, file_unreadable_error, warn_over_cap
+from pitloom.messages.files import (
+    DISCOVERY_USE,
+    Cap,
+    dir_unlistable_os_error,
+    warn_over_cap,
+)
 from pitloom.messages.models import (
     MODEL_AMBIGUOUS_OVER_CAP,
 )
@@ -75,22 +82,50 @@ _NAMES_SHOWN: Final = 5
 class FolderModels:
     """One folder read for its model: its files that could be models by
     their names, split into those of a format Pitloom reads and the others,
-    each named *shown_prefix* ``/`` its name, and what sniffing them met."""
+    each named *shown_prefix* ``/`` its name, and what sniffing them met.
+    What is left out of it is held in *left_out*.
 
-    def __init__(self, folder: Path, shown_prefix: str, subject: str | None) -> None:
+    Raises:
+        pitloom.messages.CodedOSError: The system refuses the listing of
+            *folder* (``dir-unlistable``).
+    """
+
+    def __init__(
+        self,
+        folder: Path,
+        shown_prefix: str,
+        subject: str | None,
+        left_out: LeftOut | None = None,
+    ) -> None:
         self.folder = folder
         self.shown_prefix = shown_prefix
         self.where = str(folder) if subject is None else subject
         #: How a line names the folder itself: as the user named it.
         self.shown_where = shown_prefix or self.where.rstrip("/\\") or "."
-        names = scan_candidate_names(
-            folder, functools.partial(shown_in, shown_prefix), self.shown_where
-        )
+        self.left_out = LeftOut(log) if left_out is None else left_out
+        with self._listing():
+            names = scan_candidate_names(
+                folder,
+                functools.partial(shown_in, shown_prefix),
+                self.shown_where,
+                self.left_out,
+            )
         self.read_names = [n for n in names if is_model_candidate_name(n)]
         self.unread_names = [n for n in names if not is_model_candidate_name(n)]
         self.pointers: list[str] = []
-        self.unreadable: list[tuple[str, OSError]] = []
         self.paths: dict[str, Path] = {}
+
+    @contextmanager
+    def _listing(self) -> Iterator[None]:
+        """Code an error of the block, which lists the folder."""
+        try:
+            yield
+        except OSError as exc:
+            if is_missing_errno(exc):
+                raise
+            raise dir_unlistable_os_error(
+                exc, directory=self.shown_where, use=DISCOVERY_USE
+            ) from exc
 
     def candidate(self, name: str) -> ModelCandidate:
         """The candidate of the file *name* of the folder."""
@@ -104,6 +139,7 @@ class FolderModels:
         is read."""
         if len(names) <= MAX_FOLDER_CANDIDATES:
             return
+        self.left_out.say()
         cap = Cap(MAX_FOLDER_CANDIDATES, "entry", "model-candidate", "DIR")
         warn_over_cap(log, cap, self.where, "no file read")
         raise CodedValueError(
@@ -116,9 +152,7 @@ class FolderModels:
         found: list[tuple[ModelCandidate, ModelFile]] = []
         for name in names:
             candidate = self.candidate(name)
-            fmt = scan_step(
-                candidate, sniff_model_format, self.pointers, self.unreadable
-            )
+            fmt = scan_step(candidate, sniff_model_format, self.pointers, self.left_out)
             if fmt is not None:
                 found.append(
                     (
@@ -130,13 +164,16 @@ class FolderModels:
 
     def directories(self, *, quiet: bool = False) -> list[DirectoryCandidate]:
         """The model directories directly in the folder (over the cap none,
-        said in one ``over-cap`` unless *quiet*)."""
-        return child_directories(
-            self.folder,
-            functools.partial(shown_in, self.shown_prefix),
-            MAX_FOLDER_CANDIDATES,
-            None if quiet else self.shown_where,
-        )
+        said in one ``over-cap`` unless *quiet*: they are then only named
+        beside the folder's model, which is known)."""
+        with self._listing():
+            return child_directories(
+                self.folder,
+                functools.partial(shown_in, self.shown_prefix),
+                MAX_FOLDER_CANDIDATES,
+                None if quiet else self.shown_where,
+                None if quiet else self.left_out,
+            )
 
 
 def read_models(folder: FolderModels) -> list[tuple[ModelCandidate, ModelFile]]:
@@ -202,11 +239,12 @@ def unread_models(folder: FolderModels) -> list[ModelFile]:
     found = folder.sniffed(folder.unread_names)
     directories = folder.directories()
     if found or directories:
+        folder.left_out.say()
         warn_pointers_not_read(folder.pointers)
     else:
         # The refusal of a folder of pointers names the first and says what
         # to do, so a summary warning would repeat it with other advice.
-        _refuse_unread(folder.paths, folder.pointers, folder.unreadable)
+        _refuse_unread(folder)
     return _models_of(folder.folder, found, directories)
 
 
@@ -234,14 +272,16 @@ def model_files_in(
             naming *subject* (default: *folder*), when more than
             :data:`MAX_FOLDER_CANDIDATES` names could be models of the
             formats looked at (after one ``over-cap`` warning: no file is
-            read); ``lfs-pointer``, for pointers only; ``file-unreadable``,
-            when no file is a model and one could not be read (each said in
-            its ``WARNING:`` first).
-        OSError: *folder* cannot be listed.
+            read); ``lfs-pointer``, for pointers only; when no file is a
+            model, the cause of one left out (``file-unreadable``, a link
+            out of *folder*), any other said in its ``WARNING:`` first.
+        pitloom.messages.CodedOSError: *folder* cannot be listed
+            (``dir-unlistable``).
     """
     found = FolderModels(folder, shown_prefix, subject)
     read = read_models(found)
     if read:
+        found.left_out.say()
         warn_pointers_not_read(found.pointers)
         if len(read) == 1:
             say_unlisted(found, read[0])
@@ -274,18 +314,13 @@ def _models_of(
     return sorted(models, key=lambda model: model.shown)
 
 
-def _refuse_unread(
-    paths: dict[str, Path],
-    pointers: list[str],
-    unreadable: list[tuple[str, OSError]],
-) -> None:
+def _refuse_unread(folder: FolderModels) -> None:
     """For a folder with no model file: refuse it as its first Git LFS
-    pointer, else as its first candidate that could not be read; return
-    when there is neither (*paths*: each candidate by its shown name)."""
-    if pointers:
-        first = min(pointers)
-        refuse_named_pointer(paths[first], shown=first)
-    if unreadable:
-        shown, exc = min(unreadable, key=operator.itemgetter(0))
-        model_format = detect_ai_model_format_from_name(shown)
-        raise file_unreadable_error(exc, file=shown, model_format=model_format)
+    pointer, what it leaves out said; else for the first candidate left out
+    (:meth:`~pitloom.extract._model_left_out.LeftOut.refuse`); return when
+    there is neither."""
+    if folder.pointers:
+        folder.left_out.say()
+        first = min(folder.pointers)
+        refuse_named_pointer(folder.paths[first], shown=first)
+    folder.left_out.refuse()

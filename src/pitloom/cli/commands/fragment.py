@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from pitloom._sbom_document import refuse_not_utf8
 from pitloom.assemble import project_document_id
 from pitloom.assemble.spdx3._fragments_read import (
     parse_fragment,
@@ -39,7 +40,7 @@ from pitloom.core.given_path import TypedPath
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.messages import CodedValueError, emit, say_summary
-from pitloom.messages.files import SBOM_USE, file_unreadable_error
+from pitloom.messages.files import AGAIN_VALIDATE, SBOM_USE, file_unreadable_error
 from pitloom.messages.fragments import (
     FRAGMENT_DIGEST_INVALID,
     FRAGMENT_LIST_NONE,
@@ -54,7 +55,7 @@ from pitloom.messages.targets import (
     say_input_not_found,
     warn_fragment_not_found,
 )
-from pitloom.messages.text import JSON_MALFORMED
+from pitloom.messages.text import JSON_MALFORMED, json_failure
 
 log = logging.getLogger(__name__)
 
@@ -67,14 +68,21 @@ def _is_json_or_say(path: Path) -> bool:
     if not input_file_or_say(path, "SBOM file"):
         return False
     try:
-        data = json.loads(path.read_bytes().decode("utf-8-sig"))
-    except (OSError, UnicodeDecodeError) as exc:
+        raw = path.read_bytes()
+        refuse_not_utf8(path, raw, AGAIN_VALIDATE)
+        data = json.loads(raw)
+    except OSError as exc:
         report_error_line(file_unreadable_error(exc, file=path, use=SBOM_USE))
+        return False
+    except CodedValueError as exc:
+        report_error_line(exc)
         return False
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         report_error_line(
-            CodedValueError(JSON_MALFORMED, file=path, use=SBOM_USE, failure=exc)
+            CodedValueError(
+                JSON_MALFORMED, file=path, use=SBOM_USE, **json_failure(exc)
+            )
         )
         return False
     if not isinstance(data, dict):
@@ -129,7 +137,8 @@ def _graph_length(raw: bytes) -> int | None:
     JSON: a fragment the SPDX 3 reader refused still has its element count
     listed."""
     try:
-        data = json.loads(raw)
+        # Not from bytes: json.loads() reads UTF-16 there, as no reader here does.
+        data = json.loads(raw.decode("utf-8-sig"))
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         # Not JSON (or nested too deep): the reader already said why this

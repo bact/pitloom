@@ -16,7 +16,8 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import functools
-from collections.abc import Iterator
+import logging
+from collections.abc import Iterable, Iterator, Mapping
 from pathlib import Path
 
 from pitloom._sbom_io import refuse_empty_output, write_sbom_output
@@ -45,9 +46,12 @@ from pitloom.core.given_path import TypedPath
 from pitloom.core.inert_options import (
     ENRICH_STANDALONE,
     SDIST,
+    settle_configured,
     settle_inert,
 )
 from pitloom.core.models import generate_spdx_id, get_wheel_files
+from pitloom.core.no_effect import warn_no_effect
+from pitloom.core.option_names import option_name
 from pitloom.core.project import FilesOrigin, ProjectMetadata, is_sdist_archive
 from pitloom.core.provenance_scan_options import (
     ScanArgument,
@@ -139,6 +143,41 @@ def project_document_id(project_dir: Path) -> str:
         )
 
 
+def _note_enrich_off(subject: str, config: PitloomConfig, enrich: bool | None) -> None:
+    """One ``INFO:`` for ``enrich = false`` in *config*: enriching is what
+    the caller asked for, so the key does not turn it off. None when the
+    argument *enrich* is given: it decides."""
+    if enrich is None and "enrich" in config.table_keys and not config.enrich_local:
+        warn_no_effect(
+            subject,
+            (option_name("enrich", configured=True),),
+            "for an enrichment fragment (enriching is what was asked for)",
+            level=logging.INFO,
+        )
+
+
+def _settle_options(
+    source: str,
+    project_target: Path | str | None,
+    given: Mapping[str, bool | None],
+    config: PitloomConfig | None,
+    settled_options: Iterable[str],
+) -> None:
+    """Say what of *given* (``offline``, ``use_lockfile``, ``enrich``) and of the
+    explicit *config* an enrichment fragment for *source* cannot act on. An
+    sdist *project_target* settles ``use_lockfile`` as a project; the project's
+    own config is not read yet."""
+    settle_inert(ENRICH_STANDALONE, source, {"offline": given["offline"]})
+    lockfile = {"use_lockfile": given["use_lockfile"]}
+    if project_target is None:
+        settle_inert(ENRICH_STANDALONE, source, lockfile)
+    elif is_sdist_archive(Path(project_target)):
+        settle_inert(SDIST, project_target, lockfile)
+    if config is not None:
+        settle_configured(ENRICH_STANDALONE, source, config, settled_options)
+        _note_enrich_off(source, config, given["enrich"])
+
+
 @checked_bools
 # pylint: disable-next=too-many-arguments,too-many-locals
 def enrich_model(
@@ -155,6 +194,7 @@ def enrich_model(
     pitloom_config: PitloomConfig | None = None,
     credentials: CredentialPolicy | None = None,
     provenance_scan: ScanArgument = None,
+    settled_options: Iterable[str] = (),
 ) -> str:
     """Run enrichment only for a local model file.
 
@@ -173,6 +213,13 @@ def enrich_model(
     is not). *offline* (else *pitloom_config*'s ``offline``) keeps the
     kit's runs off the network, as for :func:`generate_model_sbom`;
     without *provenance_scan* nothing here uses the network.
+
+    A ``[tool.pitloom]`` key set to ``true`` that a fragment cannot act on
+    (``describe-relationship``, ``update-id-registry``) gets one ``INFO:``,
+    from *pitloom_config* or, without one, the project's own table; not one
+    named in *settled_options* (parameter names), whose option the caller
+    was given and has warned about. ``enrich = false`` in *pitloom_config*
+    gets one too, unless *enrich* is given: the call is itself the opt-in.
 
     Raises:
         pitloom.messages.CodedTypeError: An argument is of the wrong type
@@ -197,16 +244,18 @@ def enrich_model(
     # The CLI passes use_lockfile through, so this is the one layer that
     # settles it, before any work (an sdist project target as a project).
     scan_given = provenance_scan_argument(provenance_scan)
-    # Without a scan nothing here uses the network, as for a local model.
-    settle_inert(
-        ENRICH_STANDALONE,
+    _settle_options(
         source_str,
-        {"offline": None if asks_for_scan(scan_given, pitloom_config) else offline},
+        project_target,
+        {
+            # Without a scan nothing here uses the network, as for a local model.
+            "offline": None if asks_for_scan(scan_given, pitloom_config) else offline,
+            "use_lockfile": use_lockfile,
+            "enrich": enrich,
+        },
+        pitloom_config,
+        settled_options,
     )
-    if project_target is None:
-        settle_inert(ENRICH_STANDALONE, source_str, {"use_lockfile": use_lockfile})
-    elif is_sdist_archive(Path(project_target)):
-        settle_inert(SDIST, project_target, {"use_lockfile": use_lockfile})
     cfg = resolve_standalone_config(
         pitloom_config,
         ConfigOverrides(
@@ -242,6 +291,10 @@ def enrich_model(
         base_metadata, base_config, _ = resolve_project_with_lockfile(
             project_dir, use_lockfile, pitloom_config
         )
+        if pitloom_config is None:
+            settle_configured(
+                ENRICH_STANDALONE, project_dir, base_config, settled_options
+            )
         base = project_dir, base_metadata
         # Accepted, but given for the project's SBOM, not this fragment: a
         # fingerprint of them that matches nothing here is not stale.
@@ -301,7 +354,7 @@ def enrich_model(
     exporter = build_enrichment_fragment(
         model,
         results,
-        creation_metadata or cfg.creation_metadata,
+        creation_metadata or cfg.used_creation_metadata(),
         entity_spdx_id=entity_spdx_id,
         base_doc_identity=base_doc_identity,
         registry=resolved_registry,

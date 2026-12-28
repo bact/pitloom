@@ -11,6 +11,7 @@ See also: tests/core/test_installed_packages.py (the lookup).
 
 from __future__ import annotations
 
+import contextlib
 import importlib.metadata
 import json
 import logging
@@ -25,10 +26,14 @@ from typing import Any
 
 import pytest
 
-from pitloom.assemble import generate_env_sbom
+from pitloom.assemble import generate_env_sbom, generate_project_sbom
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract import env
 from pitloom.extract.env import Environment, packages_path, read_environment
+from tests._code_records import coded
+from tests._installed_dependency import DEP, INFO, demo_project, install
+from tests._symlink import CAN_SYMLINK
+from tests._unreadable import refused
 
 pytestmark = pytest.mark.platform
 
@@ -84,7 +89,9 @@ def _python_in(folder: Path) -> str:
     return str(folder / Path(sys.executable).name)
 
 
-def _answer(site: Path, python: str, version: str) -> Callable[..., object]:
+def _answer(
+    site: Path, python: str, version: str, name: str = _NAME
+) -> Callable[..., object]:
     """``subprocess.run`` of a ``pipdeptree`` that describes the environment
     of *python*, and of that interpreter asked for its path (*site*)."""
 
@@ -95,8 +102,8 @@ def _answer(site: Path, python: str, version: str) -> Callable[..., object]:
                 argv, 0, json.dumps([str(site)]).encode()
             )
         package = {
-            "key": _NAME,
-            "package_name": _NAME,
+            "key": name,
+            "package_name": name,
             "installed_version": version,
         }
         listed = json.dumps([{"package": package, "dependencies": []}])
@@ -179,6 +186,65 @@ def test_a_licence_file_is_read_there_too(
         if "simplelicensing_licenseExpression" in e
     }
     assert found == {"ISC"}
+
+
+@pytest.mark.parametrize("broken", ["both", "own", "active"])
+@pytest.mark.parametrize(
+    "file",
+    [
+        "RECORD",
+        pytest.param(
+            "METADATA",
+            marks=pytest.mark.skipif(not CAN_SYMLINK, reason="needs symlinks"),
+        ),
+    ],
+)
+def test_an_unread_file_is_said_of_the_environment_it_is_in(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    file: str,
+    broken: str,
+) -> None:
+    """The system refuses ``RECORD``, or ``METADATA`` is a link to itself:
+    ``loom env`` names the active environment's, ``loom project`` the one of
+    where Pitloom runs, and neither the other's."""
+    sites = {one: install(tmp_path / one, "", {}) for one in ("own", "active")}
+    damaged = {
+        one: site / INFO / file
+        for one, site in sites.items()
+        if broken in (one, "both")
+    }
+    monkeypatch.syspath_prepend(str(sites["own"]))
+    python = _python_in(tmp_path / "bin")
+    answer = _answer(sites["active"], python, "1.0", DEP)
+    project = demo_project(tmp_path)
+    for path in damaged.values() if file == "METADATA" else ():
+        path.unlink()
+        path.symlink_to(path)
+
+    def blamed(sbom: Callable[[], str]) -> list[str]:
+        caplog.clear()
+        with contextlib.ExitStack() as stack:
+            for path in damaged.values() if file == "RECORD" else ():
+                stack.enter_context(refused(path, monkeypatch))
+            sbom()
+        code = "installed-metadata-unusable/package"
+        said = [message for which, message in coded(caplog) if which == code]
+        return [
+            one
+            for message in said
+            for one, site in sites.items()
+            if str(site / INFO / file) in message
+        ]
+
+    assert blamed(lambda: generate_project_sbom(project, offline=True)) == [
+        one for one in damaged if one == "own"
+    ]
+    monkeypatch.setattr(subprocess, "run", answer)
+    assert blamed(lambda: generate_env_sbom(offline=True)) == [
+        one for one in damaged if one == "active"
+    ]
 
 
 def test_an_interpreter_that_gives_no_path_is_said(
@@ -305,8 +371,8 @@ def test_live_pipdeptree_takes_the_interpreter_it_is_told(
 def test_the_active_one_can_be_pitlooms_own(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, linked: bool
 ) -> None:
-    """``pipdeptree`` names the interpreter also then: no line, and the lookup
-    of the running interpreter."""
+    """``pipdeptree`` names the interpreter also then: the lookup is of the
+    running interpreter."""
     folder = Path(sys.executable).parent
     if linked:
         link = tmp_path / "link"

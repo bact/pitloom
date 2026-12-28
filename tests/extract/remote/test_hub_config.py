@@ -82,10 +82,14 @@ def test_load_hub_config_without_revision_says_nothing_itself(
     [
         (None, None),
         (b"{not json", _NOT_JSON),
-        (b"[" + b"9" * 5000 + b"]", f"{_NOT_JSON}an integer of too many digits"),
+        (
+            b"[" + b"9" * 5000 + b"]",
+            "JSON not parsed for the model config; an integer of too many digits",
+        ),
         (b"[1, 2]", "not a JSON object for the model config"),
+        (b'{"a": "\xe9"}', "could not read for the model config; not UTF-8"),
     ],
-    ids=["absent", "not-json", "too-long", "not-an-object"],
+    ids=["absent", "not-json", "too-long", "not-an-object", "not-utf8"],
 )
 def test_load_hub_config_without_an_object_returns_none(
     tmp_path: Path,
@@ -121,7 +125,7 @@ def test_a_config_too_deep_for_the_parser_is_said_in_our_words(
     path.write_bytes(b"{}")
     assert load_hub_config(_hub(path), "org/model", "config.json", "1") is None
     (record,) = caplog.records
-    said = f"{_NOT_JSON}arrays and objects nested too deeply"
+    said = "JSON not parsed for the model config; arrays and objects nested too deeply"
     assert record.getMessage().startswith(f"FILE=org/model/config.json: {said}")
 
 

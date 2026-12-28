@@ -94,22 +94,16 @@ FILE_UNREADABLE: Final = Message(
     "operating system refused it (no read permission, a directory above it "
     "without search permission, a file another program holds open on "
     "Windows) or the read failed (an I/O error, a file that is no regular "
-    "file once opened). A licence file that is a link to nothing, in a loop, or "
-    "with an overlong target (in a project, an sdist, a wheel or an "
-    "installed dependency; symbolic, or hard in an archive), or that lies in a "
-    "ZIP archive Python imports from, is one too. A path "
-    "named for Pitloom to read (a wheel, a project, a configuration, an ID "
-    "registry, an SBOM) under a directory "
-    "without search permission says so 'for the input check', not that it "
-    "is not found. The ERROR line for an SBOM given to 'loom id import' or "
-    "to embed, for an ID registry file, for a 'loom id generate' PATH, for "
-    f"a configuration file and for the input check, prints since "
-    f"{_SINCE_SBOM}. A wheel given to verify-wheel, validate-wheel or "
-    "embed-wheel that the system refuses is said 'for the SBOM'. The DIR= "
-    "line is a loom dataset directory whose dataset card could not be read "
-    "for a reason that names no file of it; as an ERROR (since "
-    f"{_SINCE_SBOM}), DIR=. is the current directory, gone or not readable, "
-    "where Pitloom resolves a path against it.",
+    "file once opened). So is a licence file that is a link to nothing, in a "
+    "loop, or with an overlong target (symbolic, or hard in an archive), or "
+    "that lies in a ZIP archive Python imports from. A path named for Pitloom "
+    "to read under a directory without search permission says so 'for the "
+    "input check', not that it is not found. A refused wheel or sdist is said "
+    "'for the SBOM', a project's own metadata file 'for the project "
+    "metadata', a model file by its header. The DIR= line is a loom "
+    "dataset directory whose card could not be read for a reason that names "
+    "no file; as an ERROR, DIR=. is the current directory, gone or not "
+    "readable.",
     did="Read nothing more of it and went on without what it holds, as the "
     "line says what it was read for: a file scan leaves the file out of the "
     "SBOM (loom embed-wheel keeps it, with the wheel's own hash), and a "
@@ -126,39 +120,50 @@ FILE_UNREADABLE: Final = Message(
     "model; a model or dataset card (the DIR= line too) or a config or "
     "tokenizer file beside a model sets none of the fields it states; "
     "installed project metadata is ignored, and a setup.cfg or setup.py read "
-    "beside another source leaves the project read without it. As an "
-    "ERROR, the call that named the file raises (a Croissant document: the "
-    "dataset declaration fails; an SBOM to import: the ID registry is not "
-    "written; an SBOM to embed: no wheel is changed; an ID registry file, "
-    "or a 'loom id generate' PATH: no registry or SBOM is written; a "
-    "configuration file, or a project metadata file (a project's "
-    "pyproject.toml read by the build hook says for the configuration): "
-    "nothing is written; the only "
-    "possible "
-    "model file of a directory named for a model SBOM: no SBOM is written; the "
-    "input check: the command writes nothing and exits 1, the library "
-    "raises ValueError carrying the code; the current directory: the "
-    "command writes nothing and exits 1, the library and the loom SDK raise "
-    "ValueError carrying the code; a wheel of verify-wheel, "
-    "validate-wheel or embed-wheel fails alone, the others go on).",
+    "beside a source that names the project leaves it read without it. As an "
+    "ERROR, the command writes nothing and exits 1, and the library raises "
+    "the error with its code: a Croissant document (the dataset declaration "
+    "fails), an SBOM to import or embed, an ID registry file, a 'loom id "
+    "generate' PATH, a configuration or project metadata file, a wheel, an "
+    "sdist or a model file named for its SBOM, the only possible model file, "
+    "or model directory's marker, of a directory named for a model SBOM, the "
+    "input check, the current directory. A wheel of verify-wheel, "
+    "validate-wheel or embed-wheel fails alone; the others go on.",
     effect="thinner",
     actor="user",
     advice="Tell the user which file could not be read and what the system "
     "reported, as the line says. They give the account Pitloom runs as read "
     "access to it (or close the program that holds it), or restore a damaged "
     "copy, and generate again. For a link, they restore the file it leads to or "
-    "correct the link; in a published package, its maintainers do. Do not "
+    "correct the link (in a published package, its maintainers do). Do not "
     "change permissions or ownership, or copy, move or replace the file, for "
     f"them; {ASK_FIRST}",
     subject_key="FILE",
 )
 
-#: A file that must be UTF-8 where the read raises (an SBOM to embed or to
-#: import into an ID registry).
+#: A file that must be UTF-8 where the read raises (an ID registry file, a
+#: configuration file, a setup.py).
 NOT_UTF8_ERROR_LINE: Final = Line(
     level="ERROR",
     template="FILE=%(file)s: could not read %(use)s; not UTF-8: %(failure)s",
     since=_SINCE_SBOM,
+)
+
+#: The release that first prints the two lines of an SBOM.
+_SINCE_SBOM_ENCODING: Final = "0.26.0"
+_SAVE_AS_UTF8: Final = "save it as UTF-8 and %(again)s it again"
+#: An SBOM whose first bytes prove the encoding it is in.
+SBOM_ENCODING_LINE: Final = Line(
+    level="ERROR",
+    template="FILE=%(file)s: SBOM is %(text_encoding)s, not UTF-8 as JSON requires; "
+    + _SAVE_AS_UTF8,
+    since=_SINCE_SBOM_ENCODING,
+)
+#: An SBOM in an encoding its bytes do not prove.
+SBOM_NOT_UTF8_LINE: Final = Line(
+    level="ERROR",
+    template="FILE=%(file)s: SBOM is not UTF-8 as JSON requires; " + _SAVE_AS_UTF8,
+    since=_SINCE_SBOM_ENCODING,
 )
 
 FILE_UNREADABLE_NOT_UTF8: Final = Message(
@@ -175,34 +180,41 @@ FILE_UNREADABLE_NOT_UTF8: Final = Message(
             "%(failure)s",
         ),
         NOT_UTF8_ERROR_LINE,
+        SBOM_ENCODING_LINE,
+        SBOM_NOT_UTF8_LINE,
     ),
     summary="A text file Pitloom read is not UTF-8, the encoding it must be "
     "in: a requirements file or a file a setup.cfg directive lists, a "
     "Python file read for the model usage scan whose coding cookie names "
-    "no other encoding, or names no usable codec (a cookie that names no "
-    "codec Pitloom can use is ignored without a message, though Python "
-    "would refuse the file; the file is read as UTF-8), a file read for its "
+    "no other encoding, or names no usable codec (that cookie is "
+    "ignored without a message), a file read for its "
     "file header whose line opening (after a comment marker) with an SPDX- "
     "tag or the word copyright, in its first 30 non-blank lines, is not "
     "UTF-8 (a Python file read as for the usage scan) "
     "(a WARNING:), or an SBOM "
     "given to embed or to import into an ID registry, an ID registry file "
     f"(an ERROR:, which prints since {_SINCE_SBOM}), or a configuration file "
-    "(an ERROR:).",
+    f"(an ERROR:); since {_SINCE_SBOM_ENCODING}, also a local Croissant "
+    "document (an ERROR:), a config or tokenizer file beside a model (a "
+    "WARNING:; a config file in UTF-16 or UTF-32 is read), and a JSON "
+    "SBOM embedded in a wheel. An SBOM's line names UTF-16 or UTF-32 when "
+    "its first bytes prove it.",
     did="Went on without what the file holds: the field is not set from it, "
     "the usage scan records no model reference from it, or no copyright, "
-    "contributor, file type or licence is read from its header; an sdist's "
+    "contributor, file type or licence is read from its header; a file beside "
+    "a model sets none of the fields it states; an sdist's "
     "pyproject.toml read only for its declared authors gives them from "
     "PKG-INFO, without their declared order. For an SBOM, "
-    "wrote nothing: to embed, no wheel is changed; to import, the ID "
-    "registry is not written. For an ID registry file or a configuration "
-    "file, wrote nothing: no registry and no SBOM.",
+    "wrote nothing: to embed, no wheel; to import, no ID registry; for one "
+    "embedded in a wheel, the wheel is reported STATUS=failed and the next is "
+    "checked. For an ID registry or configuration file, wrote neither registry "
+    "nor SBOM. For a Croissant document, the dataset declaration fails.",
     effect="thinner",
     actor="user",
-    advice="Tell the user which file is not UTF-8 and what the decoder "
-    "reported, as the line says. They save it as UTF-8 (an SBOM: generate it "
-    "again) and run again. Do not convert, edit or replace the file for "
-    f"them; {ASK_FIRST}",
+    advice="Tell the user which file is not UTF-8 and what the line says of "
+    "its encoding. They save it as UTF-8 (an SBOM: then embed or import it "
+    "again) and run again. Do not convert, "
+    f"edit or replace the file for them; {ASK_FIRST}",
     subject_key="FILE",
 )
 
@@ -303,12 +315,11 @@ FILE_UNREADABLE_OUTSIDE_REPOSITORY: Final = Message(
     ),
     summary="The build configuration of a project fetched from a Git URL lists "
     "files outside the downloaded repository (an absolute or .. path, as in "
-    "a Hatchling force-include, or its .git directory), or a file beside a "
-    "model links out of it, and Pitloom "
+    "a Hatchling force-include, or its .git directory), and Pitloom "
     "reads no file outside it: the repository is untrusted, and such a file "
-    "is the host's. A setting entry left out before the files are listed is "
-    "named as the configuration writes it, one line each; files left out "
-    "once listed are only counted, never named.",
+    "is the host's (for a link: git-link-unsafe). A setting entry left "
+    "out before the files are listed is named as the configuration writes it, "
+    "one line each; files left out once listed are only counted, never named.",
     did="Did not read them and left them out of the SBOM: no hash, no "
     "copyright or licence text from their headers, no AI model metadata.",
     effect="thinner",
@@ -334,11 +345,24 @@ OUTSIDE_SCANNED_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: a link out of the directory scanned; not read as a model",
 )
+#: The same two, where the link left out is why the folder named for a model
+#: SBOM holds none.
+OUTSIDE_MODEL_ERROR_LINE: Final = Line(
+    level="ERROR", template=OUTSIDE_MODEL_LINE.template
+)
+OUTSIDE_SCANNED_ERROR_LINE: Final = Line(
+    level="ERROR", template=OUTSIDE_SCANNED_LINE.template
+)
 
 FILE_UNREADABLE_OUTSIDE_MODEL: Final = Message(
     code="file-unreadable/outside-model",
     condition="unreadable",
-    lines=(OUTSIDE_MODEL_LINE, OUTSIDE_SCANNED_LINE),
+    lines=(
+        OUTSIDE_MODEL_LINE,
+        OUTSIDE_SCANNED_LINE,
+        OUTSIDE_MODEL_ERROR_LINE,
+        OUTSIDE_SCANNED_ERROR_LINE,
+    ),
     summary="A file of a model is a link (symbolic, or a junction) out of "
     "the model's directory, and not into the blobs/ of the Hugging Face hub "
     "cache the directory is a snapshot of; or a model file or model "
@@ -351,7 +375,9 @@ FILE_UNREADABLE_OUTSIDE_MODEL: Final = Message(
     "does not contain it, and the project's own file element of it keeps "
     "the digest its build reads (the build ships those bytes). A model file "
     "or directory scanned is not read as a model, nor a directory "
-    "recognised by such a marker. A link named as the model is read.",
+    "recognised by such a marker. A link named as the model is read. As an "
+    "ERROR, a directory named for a model SBOM holds no other model: no SBOM is "
+    "written.",
     effect="thinner",
     actor="user",
     advice="Tell the user which link leads out, as the line says. To have it "
@@ -362,17 +388,21 @@ FILE_UNREADABLE_OUTSIDE_MODEL: Final = Message(
     since="0.26.0",
 )
 
+#: A hub cache snapshot reached through a link.
+LINKED_HUB_LINE: Final = Line(
+    level="WARNING",
+    template="DIR=%(dir)s: in a Hugging Face cache whose repository "
+    "directory or blobs/ is a link; its cache files not hashed; scan the "
+    "model by its real path",
+)
+#: The same, where the directory named for a model SBOM holds no model
+#: without those files.
+LINKED_HUB_ERROR_LINE: Final = Line(level="ERROR", template=LINKED_HUB_LINE.template)
+
 FILE_UNREADABLE_LINKED_HUB_REPO: Final = Message(
     code="file-unreadable/linked-hub-repo",
     condition="unreadable",
-    lines=(
-        Line(
-            level="WARNING",
-            template="DIR=%(dir)s: in a Hugging Face cache whose repository "
-            "directory or blobs/ is a link; its cache files not hashed; scan the "
-            "model by its real path",
-        ),
-    ),
+    lines=(LINKED_HUB_LINE, LINKED_HUB_ERROR_LINE),
     summary="A model's directory is a snapshot of a Hugging Face hub cache "
     "repository whose directory (models--org--name) or blobs/ is itself a "
     "link, so its snapshot links could reach any file: the cache's own "
@@ -380,7 +410,8 @@ FILE_UNREADABLE_LINKED_HUB_REPO: Final = Message(
     "file-unreadable/outside-model line per file.",
     did="Listed each file of the model that links into that blobs/ with no "
     "hash and why, and read no fact from it; such a model file of a directory "
-    "scanned is not read as a model.",
+    "scanned is not read as a model. As an ERROR, the directory named for a "
+    "model SBOM holds no other model: no SBOM is written.",
     effect="thinner",
     actor="user",
     advice="Tell the user the model was reached through a linked cache "
@@ -415,14 +446,17 @@ DIR_UNLISTABLE: Final = Message(
     lines=(DIR_LINE, PAYLOAD_DIR_LINE, DIR_ERROR_LINE),
     summary="A directory could not be listed (no read or search permission): "
     "the files under it were not seen. The ERROR line, for a directory named "
-    f"as a 'loom id generate' PATH, prints since {_SINCE_SBOM}.",
+    f"as a 'loom id generate' PATH, prints since {_SINCE_SBOM}; since 0.26.0 "
+    "also for a project directory, a directory named for its model and the "
+    "directory given to 'loom merge'.",
     did="Went on without them: file discovery leaves them out of the SBOM (a "
     "build backend that lists before it excludes can name a directory it "
     "would leave out anyway); a dataset directory gets no hash (Basis: "
     "not-measured | Reason: dir-unlistable); ID registry indexing leaves them "
     "out of the index; a model or dataset card in it is not found. As an "
-    "ERROR (a directory named as a PATH to index), 'loom id generate' writes "
-    "no registry and exits 1, and the library raises ValueError carrying the "
+    "ERROR, 'loom id generate' (a PATH to index) writes no registry and exits "
+    "1, and the library raises ValueError with the code; for the others, no "
+    "SBOM is written, and the library raises OSError or ValueError with the "
     "code.",
     effect="thinner",
     actor="user",

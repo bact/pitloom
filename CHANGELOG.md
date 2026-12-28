@@ -451,8 +451,8 @@ and this project adheres to
 - An address in `codemeta.json` such as `http://www.apache.org/licenses/LICENSE-2.0`
   gives `Apache-2.0`, not the text `LICENSE-2.0` ([#867])
 - A URL or token credential in a statement written by 0.25.2 or older, also in
-  its prose or a key, or one that cannot be read, is warned about or refused
-  ([#869])
+  its prose or a key, or one of any release that cannot be read, is warned of or
+  refused ([#869], [#000])
 - A password hidden in a URL by escapes, a tab or a line break is masked in
   printed lines and found in a statement that cannot be read ([#869], [#962])
 - `loom merge` no longer fails with `[reference-not-found]`, depending on file
@@ -589,6 +589,28 @@ and this project adheres to
 - The credential check finds a URL with no scheme (`//user:pw@host`) and one an
   author field, a long licence or a quote cut in its password (not after digits
   alone, `u:12,pw@host`); an empty `?token=` is none ([#962])
+- A named file or folder that is refused, a Hatchling project's `src` too, is
+  `[file-unreadable]` or `[dir-unlistable]`, not an errno ([#963])
+- An installed dependency with a file or folder that is refused no longer stops
+  `loom project` or `loom env`; a `WARNING:` says what is lost ([#963])
+- An SBOM fragment in UTF-16 or UTF-32 is no longer merged: like any SBOM, it must
+  be UTF-8 ([#963])
+- JSON not in UTF-8 is `[file-unreadable/not-utf8]`: an SBOM in a wheel, which
+  `loom verify-wheel` fails, Croissant, `config.json` ([#963])
+- A line about a dependency over a cap, or a model card or Croissant file several
+  models share, is said once ([#963])
+- `loom env` says in one `INFO:` line which environment it describes, also when
+  that is Pitloom's own; a `WARNING:` names an active one without a Python ([#964])
+- `--creation-tool` with `--no-creation-tool` is an error (exit 2); in a
+  configuration `no-creation-tool` wins, with a `WARNING:` ([#000])
+- An option with nothing to act on is said: `--allow-mismatch` without `--sbom`,
+  `--update-id-registry` without a registry ([#000])
+- JSON, TOML or card YAML over a nesting or integer digit limit is "not parsed",
+  no longer "not valid"; a `codemeta.json` not read is said ([#000])
+- `embed-wheel --sbom` with several wheels: a refused SBOM is refused once, not
+  once per wheel, and changes no wheel ([#000])
+- `loom generate -v` on a model prints what `loom model -v` prints; an
+  `sbom-basename` `WARNING:` is said once ([#000])
 - A fastText file of over 10,000,000 dictionary entries is not read
   (`[over-cap/reader-model-limit]`), whatever its header says ([#000])
 - A long chain of method calls, `os.path.join` of many parts or `%` with many
@@ -745,6 +767,9 @@ and this project adheres to
 [#960]: https://github.com/bact/pitloom/pull/960
 [#961]: https://github.com/bact/pitloom/pull/961
 [#962]: https://github.com/bact/pitloom/pull/962
+[#963]: https://github.com/bact/pitloom/pull/963
+[#964]: https://github.com/bact/pitloom/pull/964
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

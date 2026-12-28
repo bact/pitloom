@@ -10,7 +10,8 @@ See also: :mod:`pitloom._embed_wheel` for ZIP archive manipulation;
 :mod:`pitloom._embed_wheel_record` for RECORD updating;
 :mod:`pitloom._embed_build_sbom` for the Build SBOM made from a project
 directory's rescan and the wheel's own files;
-:mod:`pitloom._embed_generate` for generating the SBOM JSON to embed.
+:mod:`pitloom._embed_generate` for generating the SBOM JSON to embed,
+:mod:`pitloom._embed_given_sbom` for reading one given to embed.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from pitloom._embed_generate import (
     _generate_embed_sbom_json,
     _resolve_embed_registry,
 )
+from pitloom._embed_given_sbom import warn_mismatch_flag
 from pitloom._embed_wheel import embed_sbom_in_wheel
 from pitloom._embed_wheel_checks import RECORD_SIGNATURES, refuse_unembeddable_wheel
 from pitloom._sbom_document import embedded_extension
@@ -284,6 +286,8 @@ def embed_wheel_sbom(
     # embed reports; ``embed_sbom_in_wheel`` resolves to write.
     wheel_obj = Path(wheel_path).absolute()
     eff_overrides = overrides if overrides is not None else ConfigOverrides()
+    if allow_mismatch and sbom_path is None:
+        warn_mismatch_flag(wheel_obj.name, file_cache)
     if sbom_path is None:
         # Fails on a declared-but-bad registry before the wheel is read. An
         # external SBOM never touches the registry, so only without

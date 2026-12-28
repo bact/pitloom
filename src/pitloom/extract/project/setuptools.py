@@ -37,7 +37,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from pitloom._toml_io import TOMLDecodeError, load_toml_file
+from pitloom._toml_io import load_toml_file
 from pitloom.core.config import PitloomConfig
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata
@@ -54,6 +54,7 @@ from pitloom.extract.project._setuptools_conflicts import (
 )
 from pitloom.extract.project._setuptools_options import (
     SetupOptions,
+    option_value,
 )
 from pitloom.extract.project.setuptools_cfg import (
     _NoProjectNameError,
@@ -68,7 +69,8 @@ from pitloom.extract.project.setuptools_py import (
     read_setup_py,
     read_setup_py_options,
 )
-from pitloom.messages import CodedFileNotFoundError
+from pitloom.messages import CodedFileNotFoundError, code_of
+from pitloom.messages.files import FILE_UNREADABLE
 from pitloom.messages.metadata import (
     PROJECT_NAME_MISSING,
     SETUPTOOLS_NAME_LINE,
@@ -120,7 +122,10 @@ def read_pyproject_toml(project_dir: Path) -> dict[str, object] | None:
     pyproject_path = project_dir / "pyproject.toml"
     try:
         return load_toml_file(pyproject_path)
-    except (OSError, TOMLDecodeError) as exc:
+    # Any ValueError: TOMLDecodeError, bytes that are not UTF-8, an integer over
+    # Python's digit limit; a RecursionError: nesting too deep to parse.
+    except (OSError, ValueError, RecursionError) as exc:
+        reraise_internal(exc)
         log.debug("Failed to parse %s: %s", quote_source(pyproject_path), exc)
         return None
 
@@ -225,17 +230,20 @@ def _read_cfg_options(
         return {}, PitloomConfig()
 
 
-def _read_py_options(project_dir: Path, *, quiet: bool) -> SetupOptions:
+def _read_py_options(project_dir: Path, *, named: bool, quiet: bool) -> SetupOptions:
     """``setup.py``'s options, or none when it is absent or cannot be read
     or parsed: a ``WARNING:`` relays why
     (:func:`~pitloom.messages.metadata.relay_coded_warning`) and the read
-    goes on."""
+    goes on. Unless ``setup.cfg`` *named* the project, one the system
+    refuses is why nothing does, so its error stands."""
     try:
         return read_setup_py_options(project_dir, quiet=quiet)
     except FileNotFoundError:
         return {}
     except ValueError as exc:
         reraise_internal(exc)
+        if not named and code_of(exc) == FILE_UNREADABLE.code:
+            raise
         relay_coded_warning(log, exc, quiet=quiet)
         return {}
 
@@ -259,14 +267,15 @@ def read_setuptools(
         FileNotFoundError: neither file names the project
             (``project-name-missing``, a
             :class:`~pitloom.messages.CodedFileNotFoundError`); a
-            ``setup.py`` that could not be read or parsed was warned of
-            first.
-        ValueError: ``setup.cfg`` cannot be read or parsed, or its
+            ``setup.py`` that could not be parsed was warned of first.
+        ValueError: ``setup.cfg`` cannot be read or parsed, or cannot name
+            the project where ``setup.py`` cannot be read, or its
             ``[tool:pitloom]`` settings are invalid: a
             :class:`~pitloom.messages.CodedValueError`.
     """
     cfg_options, config = _read_cfg_options(project_dir, read_config)
-    py_options = _read_py_options(project_dir, quiet=quiet)
+    named = bool(option_value(cfg_options, "name"))
+    py_options = _read_py_options(project_dir, named=named, quiet=quiet)
     metadata, licence_from = build_setuptools_project(
         cfg_options, py_options, quiet=quiet
     )

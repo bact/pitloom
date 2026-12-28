@@ -19,6 +19,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from pitloom._embed_given_sbom import read_embedded_sbom
 from pitloom._sbom_io import is_stdout
 from pitloom.assemble import ConfigOverrides, embed_wheel_sbom
 from pitloom.cli.commands.utils import report_error_line, report_wheel_failure
@@ -40,11 +41,13 @@ from pitloom.core.inert_options import (
     EMBED_STANDALONE,
     INERT,
     overridden_by_flags,
+    settle_configured,
     settle_inert,
 )
 from pitloom.core.internal_error import InternalError
 from pitloom.embed import RECORD_SIGNATURES, EmbedFileCache
 from pitloom.extract.project import read_project
+from pitloom.extract.project._readable import refuse_unreadable_project
 from pitloom.id_registry import IdRegistry, registry_base_dir, resolve_registry
 from pitloom.messages.targets import input_exists, say_input_not_found
 from pitloom.messages.wheel_sboms import (
@@ -55,6 +58,9 @@ from pitloom.messages.wheel_sboms import (
 from pitloom.messages.wheels import say_signature_removed
 
 log = logging.getLogger(__name__)
+
+#: What a line about a batch with no project and no SBOM names.
+EMBED_SUBJECT = "embed-wheel"
 
 
 def report_embed_result(
@@ -111,6 +117,8 @@ def resolve_project_dir_and_config(
         return None
     if not read_config:
         return proj_path, None
+    # Named as typed: the read below names the resolved path.
+    refuse_unreadable_project(proj_path, shown=project_dir)
     try:
         _, pitloom_config, _ = read_project(
             proj_path,
@@ -144,7 +152,7 @@ def settle_batch_options(
     elif project_dir is not None:
         kind, subject = EMBED_PROJECT, project_dir
     else:
-        kind, subject = EMBED_STANDALONE, "embed-wheel"
+        kind, subject = EMBED_STANDALONE, EMBED_SUBJECT
     if kind == EMBED_SBOM:
         warn_verbose_no_effect(args, subject, "with --sbom (no licence file is read)")
     given = dict(options)
@@ -182,7 +190,12 @@ def batch_options(
     config = explicit_config or project_config
     if config is not None:
         # A flag that was warned about wins over the file's key: no INFO too.
-        config = overridden_by_flags(config, settled)
+        if project_dir is None:
+            # A key holds for every wheel: against the command, as the flags
+            # are, not the first wheel.
+            config = settle_configured(EMBED_STANDALONE, EMBED_SUBJECT, config, settled)
+        else:
+            config = overridden_by_flags(config, settled)
     return options, config
 
 
@@ -255,6 +268,22 @@ def look_for_batch_kit(batch: EmbedBatchContext) -> None:
         return
     config = apply_overrides(batch.pitloom_config or PitloomConfig(), batch.overrides)
     batch.file_cache.kit_runner(config.enrich)
+
+
+def check_batch_sbom(batch: EmbedBatchContext, sbom: Path | None) -> None:
+    """Read the ``--sbom`` *sbom* of a batch of several wheels, if any,
+    before its first wheel, as each wheel's embed reads it
+    (:func:`~pitloom._embed_given_sbom.read_embedded_sbom`): one it would
+    refuse for every wheel stops the batch with one ``ERROR:`` and no wheel
+    embedded, and what it warns of is said once.
+
+    Raises:
+        pitloom.messages.CodedFileNotFoundError, ValueError: as
+            :func:`~pitloom._embed_given_sbom.read_embedded_sbom`.
+    """
+    if sbom is not None:
+        credentials = batch.overrides.credentials or CredentialPolicy()
+        read_embedded_sbom(sbom, credentials, batch.file_cache)
 
 
 def try_embed_one_wheel(

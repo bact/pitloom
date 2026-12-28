@@ -44,6 +44,7 @@ from pitloom.messages._options import (
 )
 from pitloom.messages._options_say import (
     namespace_invalid,
+    not_with,
     usage_code,
     warn_option_no_effect,
 )
@@ -85,6 +86,7 @@ __all__ = [
     "VALUE_LINE",
     "namespace_conflict_line",
     "namespace_invalid",
+    "not_with",
     "usage_code",
     "warn_option_no_effect",
 ]

@@ -93,9 +93,15 @@ CAP_WORD: Final = r"[.A-Za-z][-.A-Za-z0-9]*"
 #: What an SBOM given to read (to embed, to import into an ID registry) is
 #: read for, as its lines say it: one of :data:`READ_USES`.
 SBOM_USE: Final = "for the SBOM"
+#: What a licence file (``LICENSE``, ``CITATION.cff``, ``codemeta.json``) is
+#: read for: one of :data:`READ_USES`.
+LICENSE_USE: Final = "for license files"
 #: What an ID registry file is read for, as its ``file-unreadable`` and
 #: ``json-malformed`` lines say it: one of :data:`READ_USES`.
 REGISTRY_USE: Final = "for the ID registry"
+#: What a directory is listed for, where its files are looked for: one of
+#: :data:`READ_USES`.
+DISCOVERY_USE: Final = "for file discovery"
 #: What the files of a project's package are read for: one of
 #: :data:`READ_USES`.
 SCAN_USE: Final = "for file scanning"
@@ -117,6 +123,15 @@ CWD_USE: Final = "for resolving relative paths"
 #: :data:`READ_USES`.
 FRAGMENT_USE: Final = "for the SBOM fragment"
 
+#: What the user does with an SBOM once it is saved as UTF-8, as its
+#: ``file-unreadable/not-utf8`` line says it: one of :data:`SBOM_AGAIN`.
+AGAIN_EMBED: Final = "embed"
+AGAIN_IMPORT: Final = "import"
+AGAIN_MERGE: Final = "merge"
+AGAIN_VALIDATE: Final = "validate"
+#: A closed table.
+SBOM_AGAIN: Final = (AGAIN_EMBED, AGAIN_IMPORT, AGAIN_MERGE, AGAIN_VALIDATE)
+
 #: What a file was read for, or a directory listed for, as a
 #: ``file-unreadable`` or ``dir-unlistable`` line says it after ``could not
 #: read`` or ``could not list`` (and a ``json-malformed`` or JSON ``over-cap``
@@ -125,12 +140,12 @@ FRAGMENT_USE: Final = "for the SBOM fragment"
 READ_USES: Final = (
     "for dataset hashing",
     "for dependency pins",
-    "for file discovery",
+    DISCOVERY_USE,
     SCAN_USE,
     "for its file header",
     "for ID registry indexing",
     INPUT_USE,
-    "for license files",
+    LICENSE_USE,
     CONFIG_USE,
     METADATA_USE,
     "for the Croissant document",

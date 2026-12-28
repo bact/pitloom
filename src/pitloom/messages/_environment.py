@@ -5,10 +5,11 @@
 
 """The installed environment ``loom env`` could not read,
 ``environment-unreadable``, and which one it describes,
-``environment-ambiguous``. ``pipdeptree --json`` lists what is installed;
-when it fails to run, exits with an error, or prints what is not its flat
-``--json`` list, no SBOM is written. What it printed is third-party text:
-the ``output`` field masks a credential in it, cuts it and escapes it.
+``environment-ambiguous``, or a summary when it is Pitloom's own.
+``pipdeptree --json`` lists what is installed; when it fails to run, exits
+with an error, or prints what is not its flat ``--json`` list, no SBOM is
+written. What it printed is third-party text: the ``output`` field masks a
+credential in it, cuts it and escapes it.
 
 See also: :mod:`pitloom.messages._environment_say` (the errors),
 :mod:`pitloom.extract.env` (where they are raised) and
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 from typing import Final
 
+from pitloom.messages._summary import Summary
 from pitloom.messages._types import ASK_FIRST, Line, Message
 
 #: What ``loom env`` runs, as its lines name it.
@@ -36,6 +38,12 @@ NOT_RUN_LINE: Final = Line(
 #: ``pipdeptree`` printed what is not JSON.
 NOT_JSON_LINE: Final = Line(
     level="ERROR", template=f"{_PIPDEPTREE} output is not JSON; %(failure)s"
+)
+#: ``pipdeptree`` printed what is over a limit of the parser.
+NOT_PARSED_LINE: Final = Line(
+    level="ERROR",
+    template=f"{_PIPDEPTREE} output not parsed; %(failure)s",
+    since="0.26.0",
 )
 #: ``pipdeptree`` printed JSON that is not its flat ``--json`` list.
 SHAPE_LINE: Final = Line(
@@ -56,7 +64,7 @@ NO_OUTPUT: Final = "(no output)"
 ENVIRONMENT_UNREADABLE: Final = Message(
     code="environment-unreadable",
     condition="unreadable",
-    lines=(EXITED_LINE, NOT_RUN_LINE, NOT_JSON_LINE, SHAPE_LINE),
+    lines=(EXITED_LINE, NOT_RUN_LINE, NOT_JSON_LINE, NOT_PARSED_LINE, SHAPE_LINE),
     summary="'loom env' (the library: generate_env_sbom) could not read the "
     "installed environment: pipdeptree, which lists it, exited with an error "
     "(the line shows its last line of output: most often 'No module named "
@@ -161,9 +169,53 @@ ENVIRONMENT_UNREADABLE_SEARCH_PATH: Final = Message(
     since="0.26.0",
 )
 
+#: The directory a variable names as the active environment holds no Python, by
+#: the variable.
+PASSED_OVER_LINES: Final = {
+    variable: Line(
+        level="WARNING",
+        template=f"DIR=%(dir)s: {variable} names it as the active environment, but "
+        "it holds no Python; passed over",
+    )
+    for variable in ("VIRTUAL_ENV", "CONDA_PREFIX")
+}
+
+ENVIRONMENT_UNREADABLE_NO_PYTHON: Final = Message(
+    code="environment-unreadable/no-python",
+    condition="unreadable",
+    lines=tuple(PASSED_OVER_LINES.values()),
+    summary="VIRTUAL_ENV or CONDA_PREFIX names the active environment of 'loom "
+    "env', and that directory is gone, or holds no Python: an environment deleted or "
+    "damaged while active, or a conda one made without Python.",
+    did="Passed it over: described the one the other variable names, else the one "
+    "Pitloom runs in. An INFO line names the Python of the one described.",
+    effect="weaker",
+    actor="user",
+    advice="Tell the user which directory was passed over and which environment the "
+    "SBOM describes instead: it may not be the one they meant. They activate the "
+    "right one, or none (deactivate), and run again. Do not make an environment "
+    f"for them; {ASK_FIRST}",
+    subject_key="DIR",
+    since="0.26.0",
+)
+
+#: The environment described is Pitloom's own.
+OWN_ENVIRONMENT: Final = Summary(
+    template="FILE=%(file)s: the Python Pitloom runs in; its environment is "
+    "described; to describe another, activate that one alone and run again",
+    meaning="Which environment 'loom env' describes, when it is Pitloom's own: "
+    "under uvx or pipx it holds Pitloom and what Pitloom needs, not the user's "
+    "packages. If the user's was meant, activate it, with no other active, and "
+    "run again. No code, as nothing is undecided. For another active environment "
+    "the line is environment-ambiguous.",
+    topic="dependencies",
+)
+
 ENTRIES: Final = (
+    ENVIRONMENT_UNREADABLE_NO_PYTHON,
     ENVIRONMENT_UNREADABLE_SEARCH_PATH,
     ENVIRONMENT_UNREADABLE,
     ENVIRONMENT_UNREADABLE_PACKAGE,
     ENVIRONMENT_AMBIGUOUS,
 )
+SUMMARIES: Final = (OWN_ENVIRONMENT,)

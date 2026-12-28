@@ -160,7 +160,7 @@ def test_a_required_twin_differs_from_its_line_only_in_the_outcome() -> None:
                 head = template.removesuffix(NOT_MERGED)
                 assert f"{head}{MERGE_WILL_FAIL}" in templates
                 pairs += 1
-    assert pairs == 5  # unreadable, invalid twice, unusable, not found
+    assert pairs == 6  # unreadable, invalid three times, unusable, not found
     assert INPUT_NOT_FOUND_FRAGMENT.subject_key == "FILE"
 
 
@@ -285,12 +285,6 @@ def test_each_failure_is_tagged_with_the_stage_that_raised_it(
         parse_fragment(raw, file="f.json")
     assert raised.value.stage == stage
     assert "\n" not in str(raised.value)
-
-
-def test_a_utf8_bom_and_utf16_fragment_parse() -> None:
-    body = json.dumps(_fragment())
-    for raw in (b"\xef\xbb\xbf" + body.encode(), body.encode("utf-16")):
-        assert parse_fragment(raw, file="f.json").objects.objects
 
 
 def test_a_file_that_cannot_be_read_is_the_read_stage(tmp_path: Path) -> None:

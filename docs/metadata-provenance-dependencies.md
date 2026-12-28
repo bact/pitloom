@@ -194,9 +194,20 @@ refusing mode writes the SBOM.
 `loom env` names each package and its version by pipdeptree, which reads
 the installed environment: the active one (`VIRTUAL_ENV`, else `CONDA_PREFIX`),
 else the one Pitloom runs in. The licence, author and files of each package are
-read there too. When the active one is not Pitloom's own, an `INFO:` line names
-its Python
-([`environment-ambiguous`](message-codes-dependencies.md#environment-ambiguous)).
+read there too. One `INFO:` line of every run that reads it names the Python of
+the one described:
+
+```text
+INFO: FILE=<python>: Python of the active environment, not the one Pitloom runs in; the active environment is described [environment-ambiguous]
+INFO: FILE=<python>: the Python Pitloom runs in; its environment is described; to describe another, activate that one alone and run again
+```
+
+The second is what `uvx` and `pipx` give with no environment active: Pitloom's
+own packages, not yours. It is also said when `VIRTUAL_ENV` is Pitloom's own and
+`CONDA_PREFIX` another: leave the first (`deactivate`) and run again. A variable
+that names a folder without a Python is passed over, with a `WARNING:`
+(`[environment-unreadable/no-python]`).
+
 The entries are `name` (`Source: pipdeptree`, `Kind:
 environment`, `Asserter: originator`, `Basis: declared`) and `version`
 (`Asserter: sbom-tool`, `Method: derived`, `Technique:
@@ -241,7 +252,12 @@ left out ([`text-malformed/record`](message-codes-text.md#text-malformedrecord))
 wheel's `METADATA` and an sdist's `PKG-INFO` are read so too. One without any
 header, or a damaged one in a ZIP archive Python imports from, gives no value,
 with a `WARNING:`
-([`text-malformed/no-headers`](message-codes-text.md#text-malformedno-headers)).
+([`text-malformed/no-headers`](message-codes-text.md#text-malformedno-headers)). One that
+cannot be opened, is not there or is empty leaves the dependency without a
+version, unless a pin or the project's lock gives it, and without a licence or
+authors from it; a `WARNING:` (`installed-metadata-unusable/package`) names the
+file. So does one for a `RECORD`, its list of files, that cannot be opened: the
+dependency is kept without its licence files.
 
 ## A bundled library
 

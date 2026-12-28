@@ -59,7 +59,7 @@ DETAIL_EXC = frozenset(
         "MarkerShapeError",
         "ParameterCountRejected",
         "HeaderBlockOverCap",
-        "_OverCap",
+        "ExpansionOverCap",
         "InvalidRequirement",
         "InvalidMarker",
         "InvalidSpecifier",

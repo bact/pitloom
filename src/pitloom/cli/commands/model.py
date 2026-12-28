@@ -35,6 +35,7 @@ from pitloom.core.inert_options import (
     HF,
     MODEL_FILE,
     forward_options,
+    settle_configured,
     settle_inert,
 )
 from pitloom.core.invocation import TARGET_ARGUMENT
@@ -87,13 +88,14 @@ def _write_model_sbom(
         settle_inert(
             GIT_MODEL, subject, {"provenance_scan": options.pop("provenance_scan")}
         )
+    options["pitloom_config"] = pitloom_config
+    forwarded = forward_options(kind, subject, generate_model_sbom, options)
+    if kind == GIT_MODEL:
+        # Against the URL here: the library would name the clone's file.
+        config = forwarded["pitloom_config"]
+        forwarded["pitloom_config"] = settle_configured(kind, subject, config)
     generate_model_sbom(
-        source,
-        output_path=output_path,
-        pitloom_config=pitloom_config,
-        shown=shown,
-        git_state=git_state,
-        **forward_options(kind, subject, generate_model_sbom, options),
+        source, output_path=output_path, shown=shown, git_state=git_state, **forwarded
     )
 
 
@@ -113,7 +115,7 @@ def generate_model_from_args(
 
     Shared by ``loom model`` on a file, a folder and a Git URL (*kind*
     :data:`~pitloom.core.inert_options.GIT_MODEL`, whose ``--offline`` the
-    fetch consumed) and ``loom generate`` on a Git URL. The options *kind*
+    fetch consumed) and ``loom generate`` on each of those. The options *kind*
     cannot use are said once against *subject*; messages name the file
     *shown* (default: *model_path*). *git_state* is what the Git URL
     resolved to.
@@ -212,6 +214,7 @@ def add_parser(subparsers: Any, parent_parser: argparse.ArgumentParser) -> None:
         "; effect depends on the resolved target -- "
         "HF URL/ID or Git URL: error, no fetch attempted (no local fallback "
         "exists). "
-        "local model file or folder: no-op (no network path exists).",
+        "local model file or folder: only keeps the Model Provenance Kit's runs "
+        "(--provenance-scan) off the network, else no-op.",
     )
     model_parser.set_defaults(func=_run_model_command)

@@ -61,7 +61,11 @@ from pitloom.assemble.spdx3._fragments_props import (
     _paths_suffix_match,
     _signature,
 )
-from pitloom.assemble.spdx3._fragments_read import escaped_fragment, read_fragment_set
+from pitloom.assemble.spdx3._fragments_read import (
+    escaped_fragment,
+    fragment_files,
+    read_fragment_set,
+)
 from pitloom.assemble.spdx3._fragments_reference_types import raise_on_reference_types
 from pitloom.assemble.spdx3._fragments_refs import (
     _dangling_refs_for_object,
@@ -318,17 +322,6 @@ def _add_model_sbom(main_doc: spdx3.SpdxDocument, exporter: Spdx3JsonExporter) -
     main_doc.rootElement = root_elements
 
 
-def fragment_files(fragments_dir: Path) -> list[str]:
-    """The ``*.json`` files directly in *fragments_dir* (``loom merge``'s
-    input), as names relative to it, sorted by name: the order they merge
-    in, so an earlier name wins a unification."""
-    return sorted(
-        f.relative_to(fragments_dir).as_posix()
-        for f in fragments_dir.glob("*.json")
-        if f.is_file()
-    )
-
-
 def _load_fragment(
     fragment_path: Path,
     shown: str | os.PathLike[str],
@@ -437,6 +430,7 @@ def merge_fragments(
             for frag, part, _ in loaded_fragments
         ],
     )
+    index.run_reach.project_dir = project_dir
     # Before an id folds: a merged SBOM may hold a fragment's id, joined.
     join_base_stubs(exporter.object_set, [part for _, part, _ in loaded_fragments])
 
@@ -465,6 +459,7 @@ def merge_fragments(
     index.run_reach.words.say(
         exporter.object_set.objects,
         lambda obj: index.owners.about(obj, index.conflicts.ids),
+        project_dir,
     )
 
     # Checked even when no fragment loaded (a missing required fragment may

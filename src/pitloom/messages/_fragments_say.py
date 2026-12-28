@@ -19,10 +19,12 @@ from __future__ import annotations
 import logging
 import os
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 from types import MappingProxyType
 from typing import Final
 
 from pitloom.core.internal_error import InternalError
+from pitloom.logging_config import once_path
 from pitloom.messages._emit import emit
 from pitloom.messages._field_writers import failure_text, file_text
 from pitloom.messages._fragments import (
@@ -30,10 +32,12 @@ from pitloom.messages._fragments import (
     FRAGMENT_UNREADABLE,
     FRAGMENT_UNUSABLE,
     NOT_JSON_LINE,
+    NOT_PARSED_LINE,
     NOT_SPDX_LINE,
     REFERENCE_LINE,
     REFERENCE_NOT_FOUND,
     REQUIRED_NOT_JSON_LINE,
+    REQUIRED_NOT_PARSED_LINE,
     REQUIRED_NOT_SPDX_LINE,
     REQUIRED_SAME_DOCUMENT_LINE,
     REQUIRED_UNREADABLE_LINE,
@@ -73,11 +77,13 @@ from pitloom.messages._types import Line, Message
 #: (``spdx``).
 READ_STAGES: Final = ("read", "json", "spdx")
 
-#: Each stage's entry and its (optional, required) lines.
+#: Each stage's entry and its (optional, required) lines; ``limit``: the
+#: ``json`` stage, stopped by a limit of the parser.
 _STAGE_LINES: Final[Mapping[str, tuple[Message, Line, Line]]] = MappingProxyType(
     {
         "read": (FRAGMENT_UNREADABLE, UNREADABLE_LINE, REQUIRED_UNREADABLE_LINE),
         "json": (FRAGMENT_INVALID, NOT_JSON_LINE, REQUIRED_NOT_JSON_LINE),
+        "limit": (FRAGMENT_INVALID, NOT_PARSED_LINE, REQUIRED_NOT_PARSED_LINE),
         "spdx": (FRAGMENT_INVALID, NOT_SPDX_LINE, REQUIRED_NOT_SPDX_LINE),
     }
 )
@@ -89,7 +95,8 @@ SHOWN_FILES: Final = 10
 
 class FragmentReadError(Exception):
     """A fragment that could not be read into an object set, at *stage*
-    (one of :data:`READ_STAGES`), because of *cause*. Its text is *cause*'s
+    (one of :data:`READ_STAGES`), because of *cause*; *limit*: a limit of the
+    JSON parser, which says nothing of the JSON. Its text is *cause*'s
     as a ``failure`` field writes it (masked, on one line, cut), never the
     raw text: a fragment's keys and values are attacker text.
 
@@ -98,7 +105,9 @@ class FragmentReadError(Exception):
             :data:`READ_STAGES`.
     """
 
-    def __init__(self, stage: str, cause: BaseException) -> None:
+    def __init__(
+        self, stage: str, cause: BaseException, *, limit: bool = False
+    ) -> None:
         if stage not in READ_STAGES:
             raise InternalError(f"fragment read stage {stage!r} is not one")
         super().__init__(stage, cause)
@@ -106,6 +115,8 @@ class FragmentReadError(Exception):
         self.stage: str = stage
         #: What failed.
         self.cause: BaseException = cause
+        #: Whether a limit of the JSON parser stopped it.
+        self.limit: bool = limit
 
     def __str__(self) -> str:
         return failure_text(self.cause)
@@ -123,7 +134,7 @@ def warn_fragment_unread(
     could not be read: ``fragment-unreadable`` for the ``read`` stage,
     ``fragment-invalid`` for ``json`` and ``spdx``; not merged, or,
     *required*, the merge will fail."""
-    entry, optional, needed = _STAGE_LINES[exc.stage]
+    entry, optional, needed = _STAGE_LINES["limit" if exc.limit else exc.stage]
     line = needed if required else optional
     emit(log, entry, logging.WARNING, line=line, file=file, failure=exc.cause)
 
@@ -298,9 +309,9 @@ def say_defaults_unknown(
 
 
 def say_words_unknown(
-    log: logging.Logger, file: str, spdx_id: str, words: tuple[str, ...]
+    log: logging.Logger, path: Path, file: str, spdx_id: str, words: tuple[str, ...]
 ) -> None:
-    """The one ``INFO:`` for the fragment *file* whose provenance, as
+    """The one ``INFO:`` for the fragment *path* (*file* in a line) whose provenance, as
     merged, holds *words* (``<key>=<word>``, sorted) this version does not
     know, the first on the element *spdx_id* (``fragment-unsupported/word``):
     how many, and the first :data:`SHOWN_SETTINGS` of them."""
@@ -310,7 +321,7 @@ def say_words_unknown(
         FRAGMENT_UNSUPPORTED_WORD,
         logging.INFO,
         line=WORDS_UNKNOWN_MANY_LINE if many else WORDS_UNKNOWN_LINE,
-        once=f"words-unknown|{file}|{words}",
+        once=f"words-unknown|{once_path(path)}|{words}",
         file=file,
         spdx_id=spdx_id,
         number=len(words),
@@ -319,7 +330,7 @@ def say_words_unknown(
 
 
 def say_words_superseded(
-    log: logging.Logger, file: str, spdx_id: str, words: tuple[str, ...]
+    log: logging.Logger, path: Path, file: str, spdx_id: str, words: tuple[str, ...]
 ) -> None:
     """As :func:`say_words_unknown`, for *words* the merged document no longer
     holds: the merge superseded the provenance that held them."""
@@ -329,7 +340,7 @@ def say_words_superseded(
         FRAGMENT_UNSUPPORTED_WORD,
         logging.INFO,
         line=WORDS_SUPERSEDED_MANY_LINE if many else WORDS_SUPERSEDED_LINE,
-        once=f"words-superseded|{file}|{words}",
+        once=f"words-superseded|{once_path(path)}|{words}",
         file=file,
         spdx_id=spdx_id,
         number=len(words),

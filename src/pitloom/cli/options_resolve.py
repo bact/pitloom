@@ -45,6 +45,7 @@ from pitloom.extract.project import (
     resolve_project_with_lockfile,
     sdist_config_source,
 )
+from pitloom.extract.project._readable import refuse_unreadable_project
 from pitloom.logging_config import print_error
 from pitloom.messages.targets import (
     PROJECT_NOT_FOUND,
@@ -109,6 +110,8 @@ def _resolve_project_paths(args: argparse.Namespace) -> tuple[Path | None, Path 
         say_input_not_found("project path", args.project_dir)
         return None, None
     project_dir = args.project_dir.resolve()
+    # Named as typed: the read below names the resolved path.
+    refuse_unreadable_project(project_dir, shown=args.project_dir)
 
     if project_dir.is_file():
         return project_dir, project_dir
@@ -155,10 +158,11 @@ def _resolve_creators(
 
 def _resolve_tools(
     args: argparse.Namespace,
-    config_tools: list[Tool] | None,
+    config: PitloomConfig,
     config_source: str,
 ) -> _ResolvedTools:
-    """Resolve the tool list."""
+    """Resolve the tool list, *config*'s only when no flag decides
+    (:meth:`~pitloom.core.config.PitloomConfig.used_tools`)."""
     if args.no_creation_tool:
         return _ResolvedTools(value=[], source="command-line")
     cli_tools: list[str] | None = args.creation_tools
@@ -167,6 +171,7 @@ def _resolve_tools(
             value=[Tool(name=name) for name in cli_tools],
             source="command-line",
         )
+    config_tools = config.used_tools()
     if config_tools is not None:
         return _ResolvedTools(value=config_tools, source=config_source)
     return _ResolvedTools(value=None, source="default")
@@ -182,7 +187,7 @@ def _resolve_creation_metadata(
     default_creation = CreationMetadata()
     return _ResolvedCreationMetadata(
         creators=_resolve_creators(args, pitloom_config.creators, config_source),
-        tools=_resolve_tools(args, pitloom_config.tools, config_source),
+        tools=_resolve_tools(args, pitloom_config, config_source),
         creation_datetime=_resolve_creation_field(
             args.creation_datetime,
             pitloom_config.creation_datetime,
@@ -354,8 +359,8 @@ def _resolve_output_path(
 ) -> Path:
     if explicit is not None:
         return explicit
-    if pitloom_config.sbom_basename:
-        return Path(sbom_file_name(pitloom_config.sbom_basename))
+    if used := pitloom_config.used_sbom_basename():
+        return Path(sbom_file_name(used))
     base = default_sbom_basename(document_name(metadata.name), metadata.version)
     return Path(base + SPDX3_JSONLD_EXTENSION)
 

@@ -26,6 +26,8 @@ from time import monotonic, sleep
 from typing import Final
 
 from pitloom.core import temp_dirs
+from pitloom.core.internal_error import reraise_internal
+from pitloom.core.program_lookup import path_entries
 
 __all__ = ["child_environ", "empty_dir"]
 
@@ -81,24 +83,44 @@ def empty_dir() -> Iterator[str]:
 
 def _is_current(entry: str) -> bool:
     """Whether *entry* of a list means whatever directory is the current one.
-    One that names it in full is the user's own choice of a directory."""
-    return not entry or os.path.normpath(entry) == os.curdir
+    One that names it in full is the user's own choice of a directory; one
+    that comes to it another way (``C:`` on Windows, ``../here``) is not."""
+    if not entry or os.path.normpath(entry) == os.curdir:
+        return True
+    if os.path.isabs(entry) or entry[0] in "/\\":
+        return False
+    try:
+        return os.path.samefile(entry, os.curdir)
+    except (OSError, ValueError) as exc:
+        reraise_internal(exc)
+        return False
 
 
 def _in_full(path: str) -> str:
-    """*path* made absolute; one that starts at a root stays as it is, as
-    ``/dev/null`` and Git Bash's ``/c/Users`` are no drive's to Windows, and
-    so does a Windows device (``nul``), which is in no directory: git cannot
-    open the ``\\\\.\\nul`` it is in full."""
-    full = path if path[0] in "/\\" else os.path.abspath(path)
+    """*path* made absolute, ``\\tools`` with the current drive on Windows; one
+    that starts with ``/`` stays as it is, as ``/dev/null`` and Git Bash's
+    ``/c/Users`` are no drive's to Windows, and so does a Windows device
+    (``nul``), which is in no directory: git cannot open the ``\\\\.\\nul`` it
+    is in full."""
+    full = path if path[0] == "/" else os.path.abspath(path)
     return path if full.startswith(_DEVICE) else full
 
 
-def child_environ() -> dict[str, str]:
+def _entries(name: str, value: str, windows: bool) -> list[str]:
+    """The entries of the list *value* of the variable *name*. *windows* drops
+    the spaces that end a path; only ``PATH`` may quote an entry there."""
+    if name == "PATH":
+        found = path_entries(value, windows=windows)
+    else:
+        found = value.split(os.pathsep)
+    return [one.rstrip(" ") for one in found] if windows else found
+
+
+def child_environ(*, windows: bool = os.name == "nt") -> dict[str, str]:
     """This process's environment for a program started in :func:`empty_dir`:
-    ``PATH`` and ``PYTHONPATH`` without an entry that is empty or ``.`` (the
-    current directory), and the relative paths of the variables above made
-    absolute, as they would name others there.
+    ``PATH`` and ``PYTHONPATH`` without an entry that is empty, ``.`` or another
+    relative spelling of the current directory, and the relative paths of the
+    variables above made absolute, as they would name others there.
 
     Raises:
         OSError: One is relative, and the current directory is gone.
@@ -109,8 +131,12 @@ def child_environ() -> dict[str, str]:
         if value and (name in _PATHS or os.path.dirname(value)):
             env[name] = _in_full(value)
     for name in _LISTS:
-        entries = env.pop(name, "").split(os.pathsep)
+        entries = _entries(name, env.pop(name, ""), windows)
         kept = [_in_full(one) for one in entries if not _is_current(one)]
+        # An entry that holds the separator can be written in quotes only.
+        if windows and name == "PATH":
+            kept = [f'"{one}"' if os.pathsep in one else one for one in kept]
+        kept = [one for one in kept if os.pathsep not in one or one[0] == '"']
         if kept:
             env[name] = os.pathsep.join(kept)
     return env

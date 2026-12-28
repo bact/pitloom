@@ -30,6 +30,7 @@ from pitloom.core._models_wheel_types import (
     to_posix_distribution_path,
     warn_discovery_failed,
 )
+from pitloom.core._models_wheel_unlistable import note_refused
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.unseen_payload import collected_payload
@@ -116,15 +117,62 @@ def _confine(builder: WheelBuilder, project_dir: Path) -> None:
 def _excludes(config: BuilderConfig, directory: str) -> bool:
     """Whether *config* is known to leave out every file under *directory*
     (relative to the project): an exclusion covers it, and nothing can put a
-    file of it back (a ``!`` pattern, ``artifacts``, ``force-include``)."""
-    spec = config.exclude_spec
-    if spec is None or config.force_include:
+    file of it back (a ``!`` pattern, ``artifacts``, ``force-include``).
+    Settings that do not read, or that ship no package, tell nothing."""
+    try:
+        spec = config.exclude_spec
+        added = (
+            config.force_include or config.artifact_spec or config.build_artifact_spec
+        )
+    except (TypeError, ValueError) as exc:
+        reraise_internal(exc)
         return False
-    if config.artifact_spec is not None or config.build_artifact_spec is not None:
+    if spec is None or added:
         return False
     if any(pattern.include is False for pattern in spec.patterns):
         return False
     return bool(spec.match_file(f"{directory}/any/file"))
+
+
+def _default_paths(builder: WheelBuilder) -> list[str]:
+    """The files of the project's name Hatchling looks for when no setting
+    names a package to ship, absolute; none for a project with no usable
+    name, which the listing that comes next says."""
+    try:
+        core = builder.metadata.core
+        given = (core.raw_name, core.name)
+    except (TypeError, ValueError) as exc:
+        reraise_internal(exc)
+        return []
+    names = dict.fromkeys(map(builder.normalize_file_name_component, given))
+    return [
+        os.path.join(builder.root, *above, name, "__init__.py")
+        for name in names
+        for above in ((), ("src",))
+    ]
+
+
+def _note_refused_paths(builder: WheelBuilder, project_dir: Path) -> None:
+    """Have the directory said that hides a path *builder* looks for, which
+    Hatchling skips, or says it does not find
+    (:func:`~pitloom.core._models_wheel_unlistable.note_refused`).
+
+    Raises:
+        OSError: The system refuses a ``force-include`` source, or, when
+            Hatchling finds no package to ship, a place it looks for one:
+            that is why, not what Hatchling says.
+    """
+    try:
+        listed = (*builder.config.only_include,)
+        forced = (*builder.config.force_include,)
+    except (TypeError, ValueError) as exc:
+        reraise_internal(exc)
+        listed, forced = (), (*_default_paths(builder),)
+    note_refused(listed, project_dir)
+    refused = note_refused(forced, project_dir)
+    if refused is not None:
+        raise refused
+    # Else the listing that comes next raises what the settings did.
 
 
 def discover(
@@ -164,6 +212,7 @@ def discover(
             unseen = collected_payload()
             if unseen is not None:
                 unseen.excludes = partial(_excludes, builder.config)
+            _note_refused_paths(builder, project_dir)
             return [
                 IncludedFile(
                     path=included_file.path,
