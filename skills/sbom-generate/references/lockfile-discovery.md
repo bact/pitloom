@@ -37,7 +37,8 @@ When a lock file is present:
   `hasOptionalDependency`.
 - SHA-256 package hashes are extracted directly from supported lock files
   for `verifiedUsing` integrity validation, preserved in offline builds and
-  prioritised over PyPI lookups.
+  prioritised over PyPI lookups. A `--hash` in `requirements.txt` is not
+  recorded; its pin is.
 - Relationship completeness is conservatively left unset (`None`) to
   avoid overstating completeness for partial closures (e.g. omitted
   VCS/path dependencies or marker-ambiguous variants).

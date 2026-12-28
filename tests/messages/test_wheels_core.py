@@ -19,7 +19,6 @@ from __future__ import annotations
 import io
 import logging
 import pickle
-import warnings
 import zipfile
 from collections.abc import Callable
 from pathlib import Path
@@ -52,6 +51,7 @@ from pitloom.messages import wheels as w
 from pitloom.messages._templates import template_names
 from pitloom.messages._types import template_problem
 from tests._message_drift import SAMPLES
+from tests._raw_archive import write_raw_zip
 
 pytestmark = pytest.mark.platform  # ZIP archives, member names
 
@@ -86,18 +86,9 @@ _NEW = frozenset(
 
 
 def _zip(path: Path, *names: str, data: bytes = b"x") -> Path:
-    """A ZIP archive at *path* holding *names*, each dated 1980 (no clock).
-
-    ``ZipInfo`` turns a ``\\`` into ``/`` on Windows, so ``d/M`` and ``d\\M``
-    are one name there and ``zipfile`` warns of the duplicate: it is the
-    point of a test that writes both."""
-    with zipfile.ZipFile(path, "w") as zf, warnings.catch_warnings():
-        warnings.filterwarnings(
-            "ignore", message="Duplicate name", category=UserWarning
-        )
-        for name in names:
-            zf.writestr(zipfile.ZipInfo(name), data)
-    return path
+    """A ZIP archive at *path* holding *names* as given (``\\`` kept on
+    Windows too), each dated 1980 (no clock)."""
+    return write_raw_zip(path, dict.fromkeys(names, data))
 
 
 def _said(caplog: pytest.LogCaptureFixture) -> list[str]:
@@ -150,7 +141,21 @@ _CONSTRUCTORS: list[tuple[Callable[[], w.WheelRefused], str, str]] = [
         "(zipfile.BadZipFile)",
     ),
     (lambda: w.refuse_nul_name(_WHEEL, "a\0b"), "wheel-invalid", "NUL in member"),
-    (lambda: w.refuse_duplicate_name(_WHEEL, "a"), "wheel-invalid", "duplicate"),
+    (
+        lambda: w.refuse_duplicate_name(_WHEEL, "a", "a"),
+        "wheel-invalid",
+        "ENTRY='a': duplicate member name; wheel refused",
+    ),
+    (
+        lambda: w.refuse_duplicate_name(_WHEEL, "d/a", "d\\a"),
+        "wheel-invalid",
+        r"ENTRY='d/a': same install name as later entry 'd\a'; wheel refused",
+    ),
+    (
+        lambda: w.refuse_no_record(_WHEEL, "d.dist-info/RECORD"),
+        "wheel-unusable",
+        "ENTRY='d.dist-info/RECORD': not in the wheel; wheel refused",
+    ),
     (lambda: w.refuse_non_conforming(_WHEEL, "d\\M"), "wheel-unusable", "non-conf"),
     (
         lambda: w.refuse_signed(_WHEEL, "d/RECORD.jws"),
@@ -276,7 +281,7 @@ def test_a_duplicate_member_name_refuses_the_wheel(tmp_path: Path) -> None:
     with zipfile.ZipFile(path) as zf, pytest.raises(w.WheelRefused) as caught:
         wheel_members(zf, _WHEEL)
     assert str(caught.value).endswith(
-        "ENTRY='d/M': duplicate member name; wheel refused"
+        r"ENTRY='d/M': same install name as later entry 'd\M'; wheel refused"
     )
 
 
@@ -340,8 +345,7 @@ def test_several_embedded_sboms_are_ambiguous(tmp_path: Path) -> None:
         find_embedded_sbom(path)
     assert str(caught.value) == (
         f"ARCHIVE='{_WHEEL}': 2 SBOMs under .dist-info/sboms/ "
-        "('demo-1.0.dist-info/sboms/a.spdx3.json', "
-        "'demo-1.0.dist-info/sboms/b.json'); pass sbom_filename"
+        "('a.spdx3.json', 'b.json'); pass sbom_filename"
     )
     assert code_of(caught.value) == "wheel-sbom-ambiguous"
 

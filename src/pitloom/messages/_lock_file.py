@@ -49,9 +49,13 @@ LOCK_SURFACES: Final = (
 )
 
 
-def _warning(text: str) -> Line:
+#: The first release of a line newer than its entry.
+_NEW_LINE: Final = "0.26.0"
+
+
+def _warning(text: str, since: str | None = None) -> Line:
     """A ``WARNING`` line naming the lock file, then *text*."""
-    return Line(level="WARNING", template=f"FILE=%(file)s: {text}")
+    return Line(level="WARNING", template=f"FILE=%(file)s: {text}", since=since)
 
 
 #: The file parses, but its top level is not an object (a TOML or JSON
@@ -76,10 +80,20 @@ TOP_KEY_TABLE_LINE: Final = _warning(
 TOP_KEY_TEXT_LINE: Final = _warning(
     f"top-level %(lock_key)s is %(value_type)s, expected a non-empty string; {NOT_READ}"
 )
+#: A top-level string that is empty or white space only.
+TOP_KEY_BLANK_LINE: Final = _warning(
+    f"top-level %(lock_key)s is blank; {NOT_READ}", since=_NEW_LINE
+)
 #: A top-level list of group names that is not one: no default group.
 TOP_GROUPS_LINE: Final = _warning(
     "top-level %(lock_key)s is %(value_type)s, expected a list of strings; "
     "read as empty"
+)
+#: A top-level list of group names with an item that is none: no default
+#: group.
+TOP_GROUPS_ITEMS_LINE: Final = _warning(
+    "top-level %(lock_key)s holds an item that is not a string; read as empty",
+    since=_NEW_LINE,
 )
 #: The project's own entry holds a key of the wrong shape.
 ROOT_KEY_LINE: Final = _warning(
@@ -97,7 +111,9 @@ LOCK_FILE_MALFORMED: Final = Message(
         TOP_KEY_LIST_LINE,
         TOP_KEY_TABLE_LINE,
         TOP_KEY_TEXT_LINE,
+        TOP_KEY_BLANK_LINE,
         TOP_GROUPS_LINE,
+        TOP_GROUPS_ITEMS_LINE,
         ROOT_KEY_LINE,
     ),
     summary="A lock file was read and decoded, but does not parse, or lacks "

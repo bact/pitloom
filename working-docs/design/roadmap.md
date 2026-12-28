@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -61,7 +61,7 @@ review before each release tag. See
 [testing-and-review-policy.md](../implementation/testing-and-review-policy.md).
 
 **Scope (owner, 2026-12-26):** 0.26.0 takes only correctness and consistency
-fixes; security issues that are not serious go to 0.26.1, performance to 0.26.2.
+fixes, and the known security points; performance goes to 0.26.2.
 See [releases-0-26-1-and-0-26-2.md](releases-0-26-1-and-0-26-2.md).
 
 ### After 0.25.2
