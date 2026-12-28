@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -19,7 +19,8 @@ dependency versions and direct references; fragments and `loom merge`; the
 model-usage scan (`extract/scanner.py`). Entries
 are ranked by priority tier, then by size tag; see the severity scale in the
 index. Open entries come first; fixed entries stay in the last section for
-history.
+history, the latest in
+[extraction-and-fragments-fixed.md](extraction-and-fragments-fixed.md).
 
 Follow-ups from the extras and authors work (#300): see
 [extras-parity.md](../../implementation/extras-parity.md#open-questions),
@@ -189,28 +190,15 @@ the one list.
   in the recent merges, not written there; watch it.
   *Found 2026-11-02, cold review of the merges since 0.22.0 (read from the
   code, not measured).*
-- [x] **`setup.py` and `setup.cfg` parsing probably crash on a deep chain on
-  Python 3.10 (S-M).** #432 fixed the Python 3.10 segfault of `ast.parse` on a
-  very long call or attribute chain for the usage scan, by parsing in a thread
-  with a larger stack. The other `ast.parse` callers have no such guard:
-  `extract/project/setuptools_py.py`,
-  `extract/project/_setup_cfg_directives.py` and
-  `core/_models_wheel_setuptools.py`. Not run on a 3.10 build; the repro is
-  the usage scan's (a chain of about 150,000 links under `ulimit -s 2048`).
-  *Done 2026-12-28 (#000): reproduced on 3.10 for `setup.py` and a Flit module;
-  both are parsed with `extract/python_parse.py` now. Setuptools' own read of a
-  `setup.cfg` `attr:` module still crashed there.*
-  *Found 2026-11-03, review of the 0.22.1 release.*
-- [x] **Usage scan: a long method-call chain costs about 37 us a link (S).**
-  About 40 to 48 s a MiB on Python 3.10, inside the caps, so a hostile script
-  is slow, not wrong. A three-line change to the receiver walk near
-  `_call_path` (`extract/_usage_paths.py`) was tested by a reviewer at about 4
-  times faster with identical output on 15,000 fuzz programs, but it turns
-  `_UsageOverCap` into `None` beyond the cap, which changes what the caller reports
-  there. Decide that first.
-  *Done 2026-12-28 (#000): each expression is read once, its parts first, and
-  one over a cap is remembered as such, so callers see what they saw.*
-  *Found 2026-11-03, review of the 0.22.1 release.*
+- [ ] **Usage scan: a long template used many times is slow (S).** A script of
+  14 KB that formats one template of 4,000 characters 2,500 times (`A % 1`)
+  takes about 2.5 s: linear, about 4 minutes for a 1 MiB script (extrapolated).
+  Read each template once. *Found 2026-12-28, review of #000.*
+- [ ] **On Python 3.10, a flat `setup.py` or Flit module of over 2 MB may be
+  refused (S).** Its size alone cannot tell a flat text from one that would
+  overflow the stack. Long words do not count, so an embedded base64 file is
+  read; a list of numbers of that size is said to be "not valid Python;
+  MemoryError". *Found 2026-12-28, review of #000.*
 - [ ] **Usage scan: a path used only in a name or an f-string stays `unknown
   access` (S).** `print(Path(P).name)` and `msg = f"bad {P}"; raise
   ValueError(msg)` still give `unknown access`, not a `read access` edge nor

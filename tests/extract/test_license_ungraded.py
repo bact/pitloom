@@ -21,10 +21,11 @@ from unittest.mock import patch
 
 import pytest
 
+from pitloom.__main__ import main
 from pitloom.assemble import generate_model_sbom, generate_project_sbom
 from pitloom.core import claim as cm
 from pitloom.extract import _license_root_record, _license_ungraded
-from pitloom.extract._license_ungraded import say_ungraded, ungraded_statements
+from pitloom.extract._license_ungraded import ungraded_card, ungraded_package
 from pitloom.messages.files import Cap
 from tests.extract._license_records import record_of, root_read
 from tests.extract.license_statement_rows import stated
@@ -41,7 +42,6 @@ _NOTE = "licence grades, entry limit 3"
 def _three(monkeypatch: pytest.MonkeyPatch) -> None:
     cap = Cap(3, "entry", "licence-grades")
     monkeypatch.setattr(_license_ungraded, "GRADES_CAP", cap)
-    monkeypatch.setattr(_license_root_record, "GRADES_CAP", cap)
 
 
 def _lines(caplog: pytest.LogCaptureFixture) -> list[str]:
@@ -68,7 +68,7 @@ def test_pairs_are_graded_up_to_the_cap(count: int, grades: int) -> None:
     assert record is not None
     assert len(record.candidates) == count
     assert len(record.grades) == grades
-    assert pairs == 3  # the first three say that they differ, whatever the count
+    assert pairs == grades  # none is compared for a grade past the cap
     assert record.no_conclusion == cm.NO_CONCLUSION_DIFFERS
 
 
@@ -86,8 +86,8 @@ def test_only_the_licences_that_stand_count(
     licences: tuple[str, ...], said: bool, caplog: pytest.LogCaptureFixture
 ) -> None:
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        found = say_ungraded(licences, _SOURCE, "a/setup.cfg")
-        assert say_ungraded(licences, _SOURCE, "a/setup.cfg") == found
+        found = ungraded_card(licences, _SOURCE, "a/setup.cfg")
+        assert ungraded_card(licences, _SOURCE, "a/setup.cfg") == found
     if not said:
         assert (found, _lines(caplog)) == ((), [])
         return
@@ -113,9 +113,61 @@ def test_the_outcome_is_of_the_source_that_states_the_most() -> None:
     reads = [
         root_read(stated(one), place) for one, place in zip(_IDS, places, strict=True)
     ]
-    (outcome,) = ungraded_statements(reads)
+    record = record_of(*map(stated, _IDS))
+    (outcome,) = ungraded_package(record, reads, ("demo", None))
     assert outcome.source == cm.SourceRef(label="s", kind=cm.KIND_MANIFEST)
-    assert not ungraded_statements(reads[:3])
+    assert not ungraded_package(record, reads[:3], ("demo", None))
+    assert not ungraded_package(None, reads, ("demo", None))
+
+
+def test_each_package_has_its_line(caplog: pytest.LogCaptureFixture) -> None:
+    """Every wheel has a METADATA: the package tells one from another."""
+    record = record_of(*map(stated, _IDS))
+    source = cm.SourceRef(label="METADATA", kind=cm.KIND_MANIFEST)
+    reads = [root_read(stated(one), source) for one in _IDS]
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        for package in (("a", "1"), ("a", "2"), ("b", "1"), ("a", "1")):
+            assert ungraded_package(record, reads, package)
+    said = [line.split(":")[0] for line in _lines(caplog)]
+    assert said == ["PACKAGE=a FILE=METADATA"] * 2 + ["PACKAGE=b FILE=METADATA"]
+
+
+@pytest.mark.parametrize("names", [("Foo", "Bar", "MIT"), ("MIT", "Foo", "Bar")])
+def test_licences_past_the_cap_still_differ(
+    tmp_path: Path, names: tuple[str, ...]
+) -> None:
+    """Whether two differ is not told from the first few: here only the last
+    can be compared with the file's."""
+    listed = [f"License :: OSI Approved :: LicenseRef-{n}" for n in names if n != "MIT"]
+    listed.insert(names.index("MIT"), "License :: OSI Approved :: MIT License")
+    listed.append("License :: OSI Approved :: MIT OR Foo")
+    sbom = _project(tmp_path, listed, "Apache-2.0")
+    record = _conflict_record(sbom)
+    assert "grade" not in record
+    assert record["no_conclusion"] == cm.NO_CONCLUSION_DIFFERS
+
+
+def test_classifiers_alone_have_no_record_and_no_line(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    listed = [f"License :: OSI Approved :: {one}" for one in (*_IDS, "Zlib")]
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        sbom = _project(tmp_path, listed, None)
+    assert '\\"candidate\\"' not in sbom
+    assert (_lines(caplog), sbom.count(_NOTE)) == ([], 0)
+
+
+def _project(folder: Path, classifiers: list[str], licence: str | None) -> str:
+    """The SBOM of a project of *classifiers*, its file one of *licence*."""
+    (folder / "pyproject.toml").write_text(
+        '[project]\nname = "demo"\nversion = "1"\n'
+        f"classifiers = {json.dumps(classifiers)}\n",
+        "utf-8",
+    )
+    if licence is not None:
+        text = f"SPDX-License-Identifier: {licence}\n" * 5
+        (folder / "LICENSE").write_text(text, "utf-8")
+    return generate_project_sbom(folder)
 
 
 def _conflict_record(sbom: str) -> dict[str, Any]:
@@ -150,15 +202,35 @@ def test_a_package_whose_classifiers_differ_from_its_file(
 ) -> None:
     names = ("ISC", "Zlib", "0BSD", "X11")[: 3 if over else 2]
     listed = [f"License :: OSI Approved :: {name}" for name in names]
-    (tmp_path / "pyproject.toml").write_text(
-        '[project]\nname = "demo"\nversion = "1"\n'
-        f"classifiers = {json.dumps(listed)}\n",
-        "utf-8",
-    )
-    (tmp_path / "LICENSE").write_text("SPDX-License-Identifier: MIT\n" * 5, "utf-8")
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        sbom = generate_project_sbom(tmp_path)
+        sbom = _project(tmp_path, listed, "MIT")
     record = _conflict_record(sbom)
     assert ("grade" in record, len(_lines(caplog))) == (not over, int(over))
     assert record["no_conclusion"] == cm.NO_CONCLUSION_DIFFERS
     assert sbom.count(_NOTE) == (2 if over else 0)
+
+
+def test_a_fragment_records_it_and_its_merge_keeps_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def loom(*given: object) -> None:
+        monkeypatch.setattr("sys.argv", ["loom", *map(str, given)])
+        assert main() == 0
+
+    save_file = pytest.importorskip("safetensors.numpy").save_file
+    zeros = pytest.importorskip("numpy").zeros
+    model, parts = tmp_path / "m.safetensors", tmp_path / "parts"
+    parts.mkdir()
+    base, piece = parts / "b.json", parts / "f.json"
+    save_file({"a": zeros(1)}, model, metadata={"license": "MIT"})
+    names = "".join(f"- {one.lower()}\n" for one in _IDS[1:])
+    (tmp_path / "README.md").write_text(f"---\nlicense:\n{names}---\n", "utf-8")
+    loom("model", model, "-o", base)
+    loom("enrich", model, "-o", piece)
+    assert _NOTE not in base.read_text("utf-8")
+    assert piece.read_text("utf-8").count(_NOTE) == 1
+    out = tmp_path / "merged.json"
+    loom("merge", parts, "-o", out)
+    merged = out.read_text("utf-8")
+    assert "grade" not in _conflict_record(merged)
+    assert _NOTE in merged

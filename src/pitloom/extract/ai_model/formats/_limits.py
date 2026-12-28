@@ -62,7 +62,7 @@ class Limits:
         max_fasttext_entries: Most dictionary entries (words and labels)
             the fastText layout check walks, about 1 us each: a sparse file
             takes no disk space and can hold 2**31 - 1 of them. The
-            largest published models hold two million words.
+            published models hold a few million words.
         max_coreml_features: Most feature descriptions (inputs, outputs,
             states, training inputs) and function descriptions read in one
             Core ML model, each list on its own; the rest are passed over.

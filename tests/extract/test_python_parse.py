@@ -10,7 +10,7 @@ any other.
 See also: :mod:`tests.extract.scanner.test_usage_parse` (the stack's size).
 """
 
-# pylint: disable=missing-function-docstring
+# pylint: disable=missing-function-docstring,protected-access
 
 from __future__ import annotations
 
@@ -134,3 +134,41 @@ def test_a_deep_flit_module_ends_no_process(tmp_path: Path) -> None:
     project = tmp_path / "pyproject.toml"
     found = resolve_flit_dynamic_metadata(project, ["version"], quiet=True)
     assert found.get("version", ("1.2",))[0] == "1.2"
+
+
+@pytest.mark.parametrize(
+    ("text", "size"),
+    [
+        ("x = '" + "Ab9_" * 100 + "'", 14),
+        ("f()." * 100, 400),
+        ("exactly8 ninechars", 17),
+    ],
+    ids=["embedded-file", "chain", "boundary"],
+)
+def test_a_long_word_asks_for_no_more_stack(
+    monkeypatch: pytest.MonkeyPatch, text: str, size: int
+) -> None:
+    """A flat text too large for any stack, such as one that holds a file in
+    base64, was refused on Python 3.10."""
+    monkeypatch.setattr(python_parse, "CHECKS_DEPTH", False)
+    assert python_parse._nesting_size(text) == len(text)
+    monkeypatch.setattr(python_parse, "fits_a_stack", lambda _size: False)
+    assert python_parse._nesting_size(text) == size
+    assert python_parse._nesting_size(text.encode()) == size
+    monkeypatch.setattr(python_parse, "CHECKS_DEPTH", True)
+    assert python_parse._nesting_size(text) == len(text)
+
+
+def test_a_large_file_is_measured_by_its_words(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "m.py"
+    path.write_bytes(b"x" * 5000)
+    asked: list[int] = []
+    monkeypatch.setattr(python_parse, "CHECKS_DEPTH", False)
+    monkeypatch.setattr(python_parse, "fits_a_stack", lambda size: size < 5000)
+    monkeypatch.setattr(
+        python_parse, "with_room_to_parse", lambda _call, size: asked.append(size)
+    )
+    with_room_to_parse_files(str, [path])
+    assert asked == [8]

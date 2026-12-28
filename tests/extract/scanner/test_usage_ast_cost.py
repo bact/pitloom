@@ -16,15 +16,18 @@ See also: :mod:`tests.extract.scanner.test_usage_ast_edges` (the caps).
 from __future__ import annotations
 
 import ast
+import itertools
 from collections import Counter
+from collections.abc import Iterator
 from typing import Any
 from unittest.mock import patch
 
 import pytest
 
 from pitloom.core.model_usage import UsageAccess
+from pitloom.extract import _usage_match
 from pitloom.extract._usage_ast import _Scan, find_usages
-from pitloom.extract._usage_match import UsageModel
+from pitloom.extract._usage_match import UsageModel, join_path, join_paths
 from pitloom.extract._usage_parse import parse_python
 from pitloom.extract._usage_paths import PATH_NODES, PathReader
 from tests._bounded import run_bounded
@@ -166,3 +169,37 @@ def test_each_path_expression_is_read_once_after_the_names(source: str) -> None:
         _Scan(tree, [_MODEL]).run(tree)
     assert 3 < exprs <= len(read)
     assert max(read.values()) <= 2
+
+
+def test_joining_many_parts_is_joining_each_in_turn() -> None:
+    parts = (None, "", "a", "b/", "c//", "/r", "d\\", "C:", "C:/x", "/")
+    for given in itertools.product(parts, repeat=4):
+        joined: str | None = None
+        for part in given:
+            joined = None if part is None else join_path(joined, part)
+        assert join_paths(given) == joined, given
+    assert join_paths([]) is None
+
+
+def test_joining_many_parts_copies_no_joined_path_again() -> None:
+    """Each step used to copy all that was joined before it."""
+    with patch.object(_usage_match, "join_path") as step:
+        joined = join_paths(["a"] * _N)
+    step.assert_not_called()
+    assert joined == "/".join("a" * _N)
+
+
+def test_each_unknown_mapping_clears_only_the_keys_since_the_last() -> None:
+    cleared: list[int] = []
+
+    class _Keys(set[str]):
+        def __iter__(self) -> Iterator[str]:
+            cleared.append(len(self))
+            return super().__iter__()
+
+    items = "".join(f'"k{n}": "a", **d, ' for n in range(50))
+    source = f'x = "%(k0)s/%(last)s" % {{{items} "last": "model.onnx"}}\n'
+    with patch("pitloom.extract._usage_paths.set", _Keys, create=True):
+        reader = PathReader(parse_python(source))
+    assert reader._consts == {"x": "model.onnx"}
+    assert set(cleared) == {1}

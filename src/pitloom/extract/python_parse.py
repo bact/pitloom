@@ -16,6 +16,7 @@ always parses on a thread of its own).
 from __future__ import annotations
 
 import ast
+import re
 from collections.abc import Callable, Iterable
 from contextvars import copy_context
 from functools import partial
@@ -26,9 +27,14 @@ from pitloom.extract._usage_parse import CHECKS_DEPTH, fits_a_stack, on_stack_fo
 
 __all__ = ["parse_source", "with_room_to_parse", "with_room_to_parse_files"]
 
-#: A text of at most this many characters cannot overflow the stack a caller
-#: has left: at 128 bytes of stack a character, 256 KiB.
+#: A text of at most this many characters is parsed in place: the deepest that
+#: long were parsed within a stack of 512 KiB (Python 3.10, Linux).
 _SHORT: Final = 2048
+#: A longer word nests no deeper than its first characters: an embedded file
+#: in base64 is flat, whatever its size.
+_WORD: Final = 8
+_LONG_WORDS: Final = re.compile(rf"(\w{{{_WORD}}})\w+", re.ASCII)
+_LONG_WORDS_BYTES: Final = re.compile(rb"(\w{%d})\w+" % _WORD)
 
 _T = TypeVar("_T")
 
@@ -51,13 +57,26 @@ def with_room_to_parse(
     return on_stack_for(partial(copy_context().run, call), size)
 
 
+def _nesting_size(source: str | bytes) -> int:
+    """The size of *source* to allow a stack for: of one too large for any
+    stack, with each long word cut."""
+    if CHECKS_DEPTH or fits_a_stack(len(source)):
+        return len(source)
+    if isinstance(source, bytes):
+        return len(_LONG_WORDS_BYTES.sub(rb"\1", source))
+    return len(_LONG_WORDS.sub(r"\1", source))
+
+
 def with_room_to_parse_files(call: Callable[[], _T], files: Iterable[Path]) -> _T:
     """:func:`with_room_to_parse` for a *call* that parses each of *files*,
     one by one; one whose size cannot be asked is left to *call*."""
     sizes = [0]
     for path in files:
         try:
-            sizes.append(path.stat().st_size)
+            size = path.stat().st_size
+            if not CHECKS_DEPTH and not fits_a_stack(size):
+                size = _nesting_size(path.read_bytes())
+            sizes.append(size)
         except OSError:
             continue
     return with_room_to_parse(call, max(sizes))
@@ -68,6 +87,6 @@ def parse_source(source: str | bytes, filename: str) -> ast.Module:
     (:func:`with_room_to_parse`): :func:`ast.parse`, which honours a
     byte-order mark and a coding line in bytes, and raises what it raises."""
     tree: ast.Module = with_room_to_parse(
-        partial(ast.parse, source, filename), len(source)
+        partial(ast.parse, source, filename), _nesting_size(source)
     )
     return tree

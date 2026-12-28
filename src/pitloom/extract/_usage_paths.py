@@ -331,12 +331,15 @@ class PathReader:
         operand = node.right
         if isinstance(operand, ast.Dict):
             named: dict[str, str | None] = {}
+            told: set[str] = set()  # those named since the last ``**d``
             for key, value in zip(operand.keys, operand.values, strict=True):
                 if not isinstance(key, ast.Constant):
                     # ``**d`` or a computed key may replace any earlier key.
-                    named.update(dict.fromkeys(named))
+                    named.update(dict.fromkeys(told))
+                    told.clear()
                 elif isinstance(key.value, str):
                     named[key.value] = self._text(value)
+                    told.add(key.value)
             return percent_template(template, named)
         elts = operand.elts if isinstance(operand, ast.Tuple) else [operand]
         return percent_template(template, self._values(elts))

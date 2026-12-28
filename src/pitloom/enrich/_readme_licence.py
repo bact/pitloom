@@ -32,7 +32,7 @@ from pitloom.core.licence_claims import licence_claims
 from pitloom.enrich._readme_claims import card_claim
 from pitloom.enrich.base import EnrichedField
 from pitloom.extract._license import stating_file
-from pitloom.extract._license_ungraded import say_ungraded
+from pitloom.extract._license_ungraded import ungraded_card
 from pitloom.extract._model_licence_conflict import (
     differing_licences,
     names_no_licence_value,
@@ -108,5 +108,5 @@ def add_card_licences(
         file_license=values[1],
     )
     shown = SourceRef(label=card.name, kind=KIND_CARD)
-    model.source_outcome += say_ungraded((*own, *differing), shown, card.path)
+    model.source_outcome += ungraded_card((*own, *differing), shown, card.path)
     return [EnrichedField.of(claim.field, claim, text) for text in differing]

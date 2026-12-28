@@ -67,3 +67,5 @@ there.
   pair of licences: a card that lists 240 takes 1 to 4 s, one that lists 800
   about 45 s. Without a licence in the model file, 800 take 1 s.
   *Done 2026-12-28 (#000), in 0.26.0: no pair of more than 100 is graded.*
+- [ ] A project with thousands of licence classifiers is still slow, as each
+  pair is compared to conclude: 1,200 take about 14 s, 2,400 about 44 s.

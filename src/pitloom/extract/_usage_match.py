@@ -105,11 +105,19 @@ def join_path(left: str | None, right: str) -> str:
 
 def join_paths(parts: Sequence[str | None]) -> str | None:
     """*parts* joined; what comes after the last part that is not known.
-    ``None`` when the last part is not known."""
-    joined: str | None = None
+    ``None`` when the last part is not known. As :func:`join_path` of each in
+    turn, in time in the length of them all: what is joined is kept in pieces."""
+    pieces: list[str] = []
+    known = False
     for part in parts:
-        joined = None if part is None else join_path(joined, part)
-    return joined
+        if part is None or not known or _ROOT_START.match(part):
+            known = part is not None
+            pieces = [part or ""]
+            continue
+        while pieces and not (head := pieces.pop().rstrip("/\\")):
+            pass
+        pieces += [head, "/", part]
+    return "".join(pieces) if known else None
 
 
 def _filled(rendered: str) -> str | None:

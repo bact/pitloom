@@ -568,7 +568,8 @@ and this project adheres to
 - With `--enrich`, a model file's `unknown` licence gives way to the card's ([#958])
 - A fastText file of over 10,000,000 dictionary entries is not read
   (`[over-cap/reader-model-limit]`), whatever its header says ([#000])
-- A long chain of method calls no longer makes the scan of scripts slow ([#000])
+- A long chain of method calls, `os.path.join` of many parts or `%` with many
+  `**mapping` no longer makes the scan of scripts slow ([#000])
 - A very deep expression in `setup.py` or a Flit module no longer ends Python
   3.10 ([#000])
 - A licence text that several files hold is matched once ([#000])
