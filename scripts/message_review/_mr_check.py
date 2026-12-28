@@ -209,8 +209,12 @@ def _conflict(wanted: dict[str, Any], held: dict[str, Any]) -> Iterator[Differen
 
 def _conflicts(scenario: Scenario, facts: Facts) -> Iterator[Difference]:
     """Each record is one of the scenario's: the same field of the same
-    element (``of``, the root where it is not given)."""
-    left = [(_subject(facts, one), one) for one in facts.conflicts]
+    element (``of``, the root where it is not given; every record of a bare
+    fragment is of the one package it is for)."""
+    left = [
+        ("root" if scenario.is_fragment else _subject(facts, one), one)
+        for one in facts.conflicts
+    ]
     for wanted in scenario.conflict:
         about = (wanted.get("of", "root"), wanted["field"])
         held = [one for one in left if (one[0], one[1].get("field")) == about]

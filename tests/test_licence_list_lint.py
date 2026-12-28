@@ -123,6 +123,8 @@ _FIELDS_OF: dict[str, tuple[str, ...]] = {
 }
 #: The module -> why no row is asked of it.
 _NO_ROW = {
+    "assemble/spdx3/_ai_licence.py": "writes what a reader recorded",
+    "enrich/_readme_licence.py": "adds what extract/card_licence.py reads",
     "core/_config_parse_scan.py": "reads the setting of a variant, no licence",
     "core/dataset_merge.py": "merges what a reader recorded",
     "core/placeholder_merge.py": "merges what a reader recorded",
