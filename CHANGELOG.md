@@ -454,7 +454,7 @@ and this project adheres to
   its prose or a key, or one that cannot be read, is warned about or refused
   ([#869])
 - A password hidden in a URL by escapes, a tab or a line break is masked in
-  printed lines and found in a statement that cannot be read ([#869], [#000])
+  printed lines and found in a statement that cannot be read ([#869], [#962])
 - `loom merge` no longer fails with `[reference-not-found]`, depending on file
   order, when an input names, or is rooted at, an id that another input drops;
   `[fragment-id-conflict/reference]` warns when two elements had it ([#876])
@@ -585,10 +585,10 @@ and this project adheres to
   does not make; a `Name: UNKNOWN` does not name the wheel ([#961])
 - A requirement that is a URL with no package name no longer puts its password
   in a package's name, PURL and comment; it is left out, with a warning
-  ([#000])
+  ([#962])
 - The credential check finds a URL with no scheme (`//user:pw@host`) and one an
   author field, a long licence or a quote cut in its password (not after digits
-  alone, `u:12,pw@host`); an empty `?token=` is none ([#000])
+  alone, `u:12,pw@host`); an empty `?token=` is none ([#962])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -735,7 +735,7 @@ and this project adheres to
 [#958]: https://github.com/bact/pitloom/pull/958
 [#960]: https://github.com/bact/pitloom/pull/960
 [#961]: https://github.com/bact/pitloom/pull/961
-[#000]: https://github.com/bact/pitloom/pull/000
+[#962]: https://github.com/bact/pitloom/pull/962
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
