@@ -160,8 +160,8 @@ def test_a_credential_is_in_neither_the_text_nor_the_record_args(
     )
     with caplog.at_level(logging.WARNING):
         assert extract_pinned_requirements_dependencies(tmp_path) is None
-    text = _only_line(caplog, "lock-entry-malformed")
-    assert has_parts(text, "FILE=requirements.txt LINE=2")
+    text = _only_line(caplog, "lock-entry-unsupported")
+    assert has_parts(text, "FILE=requirements.txt LINE=2", "a URL or path")
     assert "secret_pass" not in text
     assert "secret_pass" not in repr([r.args for r in caplog.records])
 
