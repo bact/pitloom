@@ -92,6 +92,7 @@ _LISTED, _ALONE, _CLOSED = range(3)
 _EXPRESSED, _WITH, _VERSIONED = range(3)
 
 
+# pylint: disable-next=too-few-public-methods
 class EachLicence:
     """Each of *statements*, which name a licence, for the values that are
     compared with every one."""

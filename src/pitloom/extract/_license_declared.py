@@ -80,6 +80,7 @@ def names_another_licence(
     return DeclaredLicences(declared).has_not(statement)
 
 
+# pylint: disable-next=too-few-public-methods
 class _Unread:
     """Values that are no expression, for each licence that one may name."""
 
