@@ -108,6 +108,8 @@ _KNOWN_BACKEND_ALIASES = {
     "hatchling": "hatchling",
     "flit_core": "flit",
     "poetry": "poetry",
+    # The plugin's backend is poetry-core's, with the version patched.
+    "poetry_dynamic_versioning": "poetry",
     "pdm": "pdm",
 }
 

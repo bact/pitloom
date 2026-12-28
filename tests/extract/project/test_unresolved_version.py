@@ -363,13 +363,17 @@ def test_a_version_a_resolver_told_of_is_not_said_again(
         ("poetry_dynamic_versioning.backend", "true", "1.4.2", None),
         ("poetry_dynamic_versioning.backend", "true", "0.0.0", None),
         ("poetry_dynamic_versioning.backend", "false", "0.0.0", "0.0.0"),
-        ("poetry_dynamic_versioning.backend", "'yes'", "1.4.2", "1.4.2"),
+        ("poetry_dynamic_versioning.backend", "'yes'", "1.4.2", None),
+        ("poetry_dynamic_versioning.backend", "'false'", "1.4.2", None),
+        ("poetry_dynamic_versioning.backend", "1", "1.4.2", None),
+        ("poetry_dynamic_versioning.backend", "''", "1.4.2", "1.4.2"),
+        ("poetry_dynamic_versioning.backend", "0", "1.4.2", "1.4.2"),
         ("poetry.core.masonry.api", "true", "1.4.2", "1.4.2"),
         ("poetry.core.masonry.api", "true", "0", None),
         ("poetry.core.masonry.api", "true", "0.0.dev1+g1", None),
         ("poetry.core.masonry.api", "true", "0.0.1", "0.0.1"),
         ("poetry.core.masonry.api", "true", "0.0.x", "0.0.x"),
-        ("poetry.core.masonry.api", "1", "0.0.0", "0.0.0"),
+        ("poetry.core.masonry.api", "1", "0.0.0", None),
     ],
 )
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
@@ -386,13 +390,31 @@ def test_the_poetry_plugin_replaces_a_version_only_as_its_builds_do(
     text += project and f"{project}dynamic = ['version']\n"
     metadata, _, _ = read_project(_project(tmp_path, {"pyproject.toml": text}))
     setting = (str(tmp_path / "pyproject.toml"), "[tool.poetry-dynamic-versioning]")
-    if project and "dynamic" in backend:
-        # [tool.poetry] fills a [project] table for poetry-core alone.
-        assert metadata.version is None
-    else:
-        assert metadata.version == read
+    assert metadata.version == read
     if read is None:
         assert metadata.unresolved_version == setting
+
+
+def test_the_poetry_plugin_backend_reads_what_poetry_core_reads(tmp_path: Path) -> None:
+    """Its dependencies fill a ``[project]`` table, and it lists the files."""
+    text = (
+        _POETRY
+        + 'description = "d"\n[tool.poetry.dependencies]\nrequests = "^2.31"\n'
+        + "[project]\nname = 'demo'\ndynamic = ['version', 'dependencies']\n"
+    )
+    found = []
+    for backend in ("poetry_dynamic_versioning.backend", "poetry.core.masonry.api"):
+        stated = text.replace("poetry_dynamic_versioning.backend", backend)
+        files = {"pyproject.toml": stated, "demo/__init__.py": ""}
+        folder = _project(tmp_path / backend, files)
+        version = _generate(folder, tmp_path / "a.json")
+        graph = json.loads((tmp_path / "a.json").read_text("utf-8"))["@graph"]
+        listed = {one["name"] for one in graph if one["type"] == "software_File"}
+        found.append((version, read_project(folder)[0].dependencies, listed))
+    assert found[0] == found[1]
+    assert found[0][0] == "0.0.0" and "demo/__init__.py" in found[0][2]
+    (requirement,) = found[0][1]
+    assert requirement.startswith("requests")
 
 
 def test_a_static_project_version_is_not_replaced(tmp_path: Path) -> None:

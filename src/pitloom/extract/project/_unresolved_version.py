@@ -61,8 +61,9 @@ def has_scm_table(data: dict[str, object]) -> bool:
 
 def poetry_plugin_enabled(data: dict[str, object]) -> bool:
     """Whether ``poetry-dynamic-versioning`` is enabled in *data*, a parsed
-    ``pyproject.toml``."""
-    return table_at(data, "tool", _POETRY_PLUGIN).get("enable") is True
+    ``pyproject.toml``, by the plugin's own test: any value true to Python,
+    so the text ``"false"`` too."""
+    return bool(table_at(data, "tool", _POETRY_PLUGIN).get("enable"))
 
 
 def poetry_version_is_stand_in(data: dict[str, object], version: str) -> bool:

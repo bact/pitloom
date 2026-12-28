@@ -288,9 +288,10 @@ case for Poetry support (issue [#62]).  It has:
   `poetry_dynamic_versioning.backend` (its builds replace any version) or the
   version's release is all zeros. Another backend builds any other version as
   stated; a static `[project].version` is never replaced; an unpacked sdist's
-  `PKG-INFO` gives the version built (plugin 1.10.2, both ways built). The
-  plugin also takes a non-boolean `enable` that is true to Python, even
-  `"false"`; Pitloom takes only `true`.
+  `PKG-INFO` gives the version built (plugin 1.10.2, both ways built). As the
+  plugin, Pitloom takes any `enable` true to Python, even the text `"false"`.
+  The plugin's backend is poetry-core's with a patched version, so it is read
+  as Poetry: `[tool.poetry]` fields and the file list.
 - **Path / git / URL dependencies** -- entries with `path`, `git`, or `url`
   sources are skipped because they cannot be expressed as PEP 508
   specifiers, logging a `WARNING:` naming the dependency and the source
