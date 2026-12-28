@@ -148,11 +148,13 @@ def _entry(claim: cm.Claim) -> str:
         # of a licence, whose claim is written on the package
         (LegacyEntry.of("Source: setup.py | Field: x", _claim("setup.py")), False),
         ("Source: setup.py | Field: version", False),
+        # one a library caller wrote by hand, with no source to match by
+        (claims_entry(held=(replace(_claim("setup.py"), source=None),)), False),
     ],
     ids=[
         "claim", "several-locations", "other-source",
         "other-location", "other-container", "other-kind", "own-rule",
-        "no-source", "legacy", "text",
+        "no-source", "legacy", "text", "claim-of-no-source",
     ],
 )  # fmt: skip
 def test_only_the_entry_of_the_kept_claim_names_the_rule(

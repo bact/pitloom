@@ -103,7 +103,7 @@ ENVIRONMENT_UNREADABLE: Final = Message(
     "a directory, or cannot be looked at.",
     did="Wrote no SBOM: the command exits 1; the library raises RuntimeError "
     "carrying the code. No other environment is described in place of one that "
-    "is not there.",
+    "cannot be used.",
     effect="not-written",
     actor="user",
     advice="Tell the user what the line says. Where pipdeptree is not "
@@ -218,7 +218,7 @@ ENVIRONMENT_UNREADABLE_NO_PYTHON: Final = Message(
     lines=tuple(PASSED_OVER_LINES.values()),
     summary="VIRTUAL_ENV or CONDA_PREFIX names the active environment of 'loom "
     "env', and that directory holds no Python: a damaged environment, or a conda "
-    "one made without Python. One that is not there is environment-unreadable.",
+    "one made without Python. One that cannot be used is environment-unreadable.",
     did="Passed it over: described the one the other variable names, else the one "
     "Pitloom runs in. An INFO line names the Python of the one described.",
     effect="weaker",

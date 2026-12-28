@@ -262,6 +262,9 @@ entries stay in the last section for history.
   (low).** With `foo>=2` and `foo==5` declared (or `foo` and `foo==5`), no lock
   and foo 3.0 installed where Pitloom runs, the SBOM lists both foo 3.0 and
   foo 5. A range that 3.0 does not meet joins foo 5. *Found 2026-12-28, review.*
+- [ ] **`loom env` warns of a second copy whose `METADATA` links to the
+  described one (low).** A real `.dist-info` folder whose `METADATA` is a
+  link to the described copy's file is one record, said as two.
 
 ## Fixed
 
