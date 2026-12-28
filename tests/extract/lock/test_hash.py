@@ -119,7 +119,7 @@ def test_resolve_locked_hashes_basic() -> None:
             return [HashCandidate(None, hash_b, ("a.b", 0))]
         return []
 
-    hashes = resolve_locked_hashes(deps, candidate_lookup)
+    hashes = resolve_locked_hashes(deps, candidate_lookup, "uv.lock")
     assert hashes == {
         "foo": LockedHash(hash_a, "files[3]"),
         "bar": LockedHash(hash_b, '"a.b"[0]'),
@@ -128,5 +128,5 @@ def test_resolve_locked_hashes_basic() -> None:
 
 def test_resolve_locked_hashes_skips_unparseable_or_no_candidates() -> None:
     deps = ["invalid requirement !!!", "foo>=1.0", "bar==2.0"]
-    hashes = resolve_locked_hashes(deps, lambda name, ver: [])
+    hashes = resolve_locked_hashes(deps, lambda name, ver: [], "uv.lock")
     assert hashes == {}
