@@ -216,6 +216,13 @@ def test_the_extras_of_a_marker_with_a_credential_stay(
     assert named_dependencies([kept]) == [kept]
 
 
+def test_one_name_has_each_line_once(caplog: pytest.LogCaptureFixture) -> None:
+    """The line shows the name alone, not what the two differ in."""
+    gated = f'foo; extra == "e" and {_CRED}'
+    named_dependencies([f"foo; {_CRED}", f"foo>=1; {_CRED}", gated, gated])
+    assert len(caplog.messages) == 2 == len(set(caplog.messages))
+
+
 def _optional(sbom: str) -> tuple[list[str], list[str]]:
     """The names an optional edge of *sbom* leads to, and a required one."""
     graph = json.loads(sbom)["@graph"]
