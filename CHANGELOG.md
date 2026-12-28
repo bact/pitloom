@@ -599,6 +599,8 @@ and this project adheres to
   `loom verify-wheel` fails, Croissant, `config.json` ([#963])
 - A line about a dependency over a cap, or a model card or Croissant file several
   models share, is said once ([#963])
+- `loom env` says in one `INFO:` line which environment it describes, also when
+  that is Pitloom's own; a `WARNING:` names an active one without a Python ([#964])
 - A password that holds a space or a `/`, or follows `https:` with no `//`, is
   masked in messages and found in an SBOM, as is a token in any word of a URL
   field ([#000])
@@ -755,6 +757,7 @@ and this project adheres to
 [#961]: https://github.com/bact/pitloom/pull/961
 [#962]: https://github.com/bact/pitloom/pull/962
 [#963]: https://github.com/bact/pitloom/pull/963
+[#964]: https://github.com/bact/pitloom/pull/964
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

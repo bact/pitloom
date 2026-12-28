@@ -123,8 +123,10 @@ def test_cli_env_malformed_output_is_one_error_line(
         code = __main__.main()
 
     captured = capsys.readouterr()
-    error_lines = [line for line in captured.err.splitlines() if line]
+    which, *error_lines = [line for line in captured.err.splitlines() if line]
     assert code == 1
+    # Said before the environment is read.
+    assert which.startswith("INFO: FILE=")
     assert len(error_lines) == 1
     assert error_lines[0] == (
         "ERROR: loom env: pipdeptree output is not its --json list: expected "

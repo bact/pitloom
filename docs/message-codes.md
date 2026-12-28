@@ -110,9 +110,10 @@ the table of prefixes.
 - [Dependencies](message-codes-dependencies.md): `dependency-name-ambiguous`,
   `dependency-pin-conflict`, `dependency-pin-conflict/marker`,
   `dependency-pin-conflict/placeholder`, `environment-ambiguous`,
-  `environment-unreadable`, `environment-unreadable/package`,
-  `environment-unreadable/search-path`, `extra-gate-ambiguous`,
-  `extra-gate-unusable`, `requirement-invalid`, `requirement-unusable`
+  `environment-unreadable`, `environment-unreadable/no-python`,
+  `environment-unreadable/package`, `environment-unreadable/search-path`,
+  `extra-gate-ambiguous`, `extra-gate-unusable`, `requirement-invalid`,
+  `requirement-unusable`
 - [PyPI](message-codes-pypi.md): `digest-invalid`, `file-ambiguous`,
   `pypi-response-invalid`, `pypi-url-invalid`, `pypi-url-unusable`,
   `release-file-not-found`, `release-file-not-found/compatible-wheel`,
