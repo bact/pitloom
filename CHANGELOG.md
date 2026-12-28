@@ -611,12 +611,13 @@ and this project adheres to
   once per wheel, and changes no wheel ([#000])
 - `loom generate -v` on a model prints what `loom model -v` prints; an
   `sbom-basename` `WARNING:` is said once ([#000])
-- A fastText file of over 10,000,000 dictionary entries is not read
+- A fastText file of over 30,000,000 dictionary entries is not read
   (`[over-cap/reader-model-limit]`), whatever its header says ([#000])
 - A long chain of method calls, `os.path.join` of many parts or `%` with many
   `**mapping` no longer makes the scan of scripts slow ([#000])
 - A very deep expression in `setup.py` or a Flit module no longer ends Python
-  3.10 ([#000])
+  3.10; a `setup.py` over a limit of the parser is "not parsed", no longer "not
+  valid Python" ([#000])
 - A licence text that several files hold is matched once ([#000])
 - A conflict record of more than 100 licences grades no pair of them; an
   `[over-cap]` `WARNING:` and a source outcome say so ([#000])

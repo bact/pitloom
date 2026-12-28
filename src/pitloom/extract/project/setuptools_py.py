@@ -32,7 +32,7 @@ from pitloom.extract.project._setuptools_options import (
     placeholder_option,
     stated_option,
 )
-from pitloom.extract.python_parse import parse_source
+from pitloom.extract.python_parse import parse_source, python_limit
 from pitloom.messages import CodedValueError, Line, emit
 from pitloom.messages.files import file_unreadable_error
 from pitloom.messages.metadata import (
@@ -44,6 +44,7 @@ from pitloom.messages.metadata import (
     METADATA_MALFORMED,
     METADATA_USE,
     PROJECT_NAME_MISSING,
+    PYTHON_LIMIT_LINE,
     PYTHON_LINE,
     SETUP_PY_NAME_LINE,
 )
@@ -324,8 +325,12 @@ def read_setup_py_options(project_dir: Path, *, quiet: bool = False) -> SetupOpt
     # MemoryError: a too deeply nested expression.
     except (SyntaxError, ValueError, RecursionError, MemoryError) as exc:
         reraise_internal(exc)
+        limit = python_limit(exc)
         raise CodedValueError(
-            METADATA_MALFORMED, line=PYTHON_LINE, file=setup_py_path, failure=exc
+            METADATA_MALFORMED,
+            line=PYTHON_LINE if limit is None else PYTHON_LIMIT_LINE,
+            file=setup_py_path,
+            failure=limit or exc,
         ) from exc
     kwargs = _extract_setup_kwargs(tree, file=setup_py_path, quiet=quiet)
     options = {

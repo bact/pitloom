@@ -46,10 +46,16 @@ def _setup_keyword(condition: str) -> Line:
     )
 
 
-#: A setup.py the parser refuses (a syntax error, a NUL byte, an expression
-#: nested too deeply for it).
+#: A setup.py the parser refuses (a syntax error, a NUL byte).
 PYTHON_LINE: Final = Line(
     level="ERROR", template="FILE=%(file)s: not valid Python; %(failure)s"
+)
+#: A setup.py over a limit of the parser (nesting, size, the digits of an
+#: integer), which may be valid Python.
+PYTHON_LIMIT_LINE: Final = Line(
+    level="ERROR",
+    template="FILE=%(file)s: Python not parsed; %(failure)s",
+    since="0.26.0",
 )
 #: An attribute line of a ``file:``/``attr:`` directive's module nested
 #: too deeply to parse.
@@ -62,10 +68,12 @@ NESTED_LINE: Final = Line(
 METADATA_MALFORMED: Final = Message(
     code="metadata-malformed",
     condition="malformed",
-    lines=(*warning_twins((PYTHON_LINE,)), NESTED_LINE),
+    lines=(*warning_twins((PYTHON_LINE, PYTHON_LIMIT_LINE)), NESTED_LINE),
     summary="A setup.py is not Python the parser of the Python Pitloom runs on "
-    "can read: a syntax error, a NUL byte, or an expression nested too deeply "
-    "for it. The failure is the parser's. The nested line is the line of a "
+    "can read: a syntax error or a NUL byte; the failure is the parser's. The "
+    "'Python not parsed' line is a setup.py over a limit of the parser (nested "
+    "too deeply, too long, an integer of too many digits), which may be valid "
+    "Python. The nested line is the line of a "
     "module that a setup.cfg attr: directive names, too deeply nested to "
     "parse alone.",
     did=f"{_NOT_WRITTEN} As a WARNING, read the project without it: a "
@@ -76,7 +84,8 @@ METADATA_MALFORMED: Final = Message(
     effect="not-written",
     actor="user",
     advice="Tell the user which file does not parse and the parser's failure, "
-    "as the line says. They fix the syntax (setup.py runs as Python 3) or "
+    "as the line says. They fix the syntax (setup.py runs as Python 3), try a "
+    "newer Python for a file over a limit of the parser, or "
     f"write the value as a literal, and generate again. {_NO_EDIT}",
     subject_key="FILE",
     since=_SINCE,

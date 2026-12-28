@@ -345,8 +345,8 @@ def test_read_setup_py_options_directory_is_no_setup_py(tmp_path: Path) -> None:
     [
         (PermissionError("denied"), "could not read for the project metadata"),
         (FileNotFoundError(), "setup.py"),  # gone since the check
-        (RecursionError(), "not valid Python"),
-        (MemoryError(), "not valid Python"),
+        (RecursionError(), "Python not parsed; nested"),
+        (MemoryError(), "Python not parsed; too long or nested"),
     ],
     ids=["unreadable", "vanished", "recursion", "memory"],
 )

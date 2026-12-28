@@ -28,6 +28,7 @@ from pitloom.extract.project.flit import resolve_flit_dynamic_metadata
 from pitloom.extract.project.setuptools_py import read_setup_py
 from pitloom.extract.python_parse import (
     parse_source,
+    python_limit,
     with_room_to_parse,
     with_room_to_parse_files,
 )
@@ -194,3 +195,28 @@ def test_a_word_is_cut_only_where_it_is_read_as_written(
     monkeypatch.setattr(python_parse, "fits_a_stack", lambda _size: False)
     source = head + b"a" * 5000
     assert (python_parse._nesting_size(source) < 100) is cut
+
+
+@pytest.mark.parametrize(
+    ("source", "said"),
+    [
+        ("x = " + "(" * 300 + "1" + ")" * 300, "nested too deeply"),
+        ("".join(" " * n + "if x:\n" for n in range(150)), "nested too deeply"),
+        ("x = " + "-" * 100_000 + "1", "nested too deeply"),
+        ("x = " + "9" * 5_000, "an integer of too many digits"),
+        ("x = (", None),
+        ("raise 'too many nested parentheses' 1", None),
+        ("x = 1\0", None),
+    ],
+    ids=["brackets", "blocks", "signs", "digits", "syntax", "quoted", "nul"],
+)
+def test_a_limit_of_the_parser_is_no_fault_of_the_text(
+    source: str, said: str | None
+) -> None:
+    """What this Python raises, not a stand-in: its text is what is told."""
+    with pytest.raises(
+        (SyntaxError, ValueError, RecursionError, MemoryError)
+    ) as raised:
+        parse_source(source, "setup.py")
+    limit = python_limit(raised.value)
+    assert (limit is None) if said is None else (said in str(limit))

@@ -197,8 +197,7 @@ the one list.
 - [ ] **On Python 3.10, a flat `setup.py` or Flit module of over 2 MB may be
   refused (S).** Its size alone cannot tell a flat text from one that would
   overflow the stack. Long words do not count, so an embedded base64 file is
-  read; a list of numbers of that size is said to be "not valid Python;
-  MemoryError". *Found 2026-12-28, review of #000.*
+  read; a list of numbers of that size is said to be "not parsed". *Found 2026-12-28, review of #000.*
 - [ ] **Usage scan: a path used only in a name or an f-string stays `unknown
   access` (S).** `print(Path(P).name)` and `msg = f"bad {P}"; raise
   ValueError(msg)` still give `unknown access`, not a `read access` edge nor
