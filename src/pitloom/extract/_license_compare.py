@@ -18,7 +18,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import replace
-from itertools import combinations, product
+from itertools import combinations, islice, product
 from typing import Final, NamedTuple
 
 from pitloom.core.claim import SourceRef
@@ -62,6 +62,7 @@ __all__ = [
     "differing_within",
     "each_statement",
     "same_place",
+    "told_beside",
     "source_licences",
     "unnamed_by_broken",
     "unnamed_of",
@@ -82,6 +83,12 @@ def as_classified(
         return classifier
     told = expression.replace("LGPL-2.0", _LGPL_21)
     return read_statement(told, StatementSource("license")) or classifier
+
+
+def told_beside(others: Iterable[LicenseStatement]) -> list[LicenseStatement]:
+    """Those of *others* that a classifier beside all of them reads by
+    (:func:`as_classified`): two, as from the second on it reads the same."""
+    return list(islice((o for o in others if _LGPL_21 in (o.expression or "")), 2))
 
 
 class Item(NamedTuple):

@@ -67,8 +67,13 @@ there.
   pair of licences: a card that lists 240 takes 1 to 4 s, one that lists 800
   about 45 s. Without a licence in the model file, 800 take 1 s.
   *Done 2026-12-28 (#000), in 0.26.0: no pair of more than 100 is graded.*
-- [ ] A project with thousands of licence classifiers is still slow, as each
-  pair is compared to conclude: 1,200 take about 14 s, 2,400 about 44 s.
+- [x] A project or a card with thousands of licences compared every pair of
+  them, and a project searched its list once for each: 600 words of no licence
+  took 259 s in a project, 84 s as broken expressions in a card.
+  *Done 2026-12-28 (#000), in 0.26.0: found by licence id
+  (`_license_many.py`).*
+- [ ] Each licence of a project's classifiers is read several times: about 5 ms
+  each, and more past the 4,096 answers of LicenseID that are kept.
 - [ ] The usage scan reads a long template again each time it is used:
   [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
 - [ ] LicenseID keeps no answer over 64 KB, so such a text held by several

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from itertools import combinations, product
 from typing import Final
@@ -27,6 +28,7 @@ from pitloom.core.field_conflict import (
 )
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
+from pitloom.extract._license_apart import Others, without_expression
 from pitloom.extract._license_classify import is_broken_expression
 from pitloom.extract._license_compare import (
     as_classified,
@@ -34,7 +36,9 @@ from pitloom.extract._license_compare import (
     each_statement,
     same_place,
     source_licences,
+    told_beside,
 )
+from pitloom.extract._license_many import FEW
 from pitloom.extract._license_reading import is_classifier_list, statement_of
 from pitloom.extract._license_relation import (
     DIFFERS,
@@ -55,6 +59,7 @@ from pitloom.extract._license_root_read import (
 )
 from pitloom.extract._license_statement import NO_MATCH, NOTICE, LicenseStatement
 from pitloom.extract._license_words import (
+    DeclaredLicences,
     names_another_licence,
     names_licence_of,
     tells_a_licence,
@@ -71,6 +76,8 @@ __all__ = ["differ", "metadata_conflict", "statements_differ"]
 
 log = logging.getLogger(__name__)
 
+#: Up to this many pairs of two lists are each compared.
+FEW_PAIRS: Final = FEW * FEW
 #: An expression that offers a choice of licences.
 _CHOICE: Final = re.compile(r"\bOR\b")
 
@@ -171,11 +178,99 @@ def _two_licences(first: StatedLicence, second: StatedLicence) -> bool:
             and is_broken_expression(side[0].written or "")
         ):
             return tells_another_licence(side[0], facing)
+    if len(ones) * len(others) > FEW_PAIRS:
+        return _all_differ(first, second)
     pairs = list(product(ones, others))
     return bool(pairs) and all(
         differ(_told(first, one, other), _told(second, other, one))
         for one, other in pairs
     )
+
+
+def _all_differ(first: StatedLicence, second: StatedLicence) -> bool:
+    """Whether each statement of *first* differs from each of *second*, with
+    no comparison of every pair. What a classifier says depends on whether the
+    other names LGPL 2.1 (:func:`as_classified`), and on no more of it."""
+    ones, others = map(_by_lgpl, (each_statement(first), each_statement(second)))
+    return all(
+        _each_apart(
+            [_told(first, one, facing[0]) for one in side],
+            [_told(second, one, side[0]) for one in facing],
+        )
+        for side, facing in product(ones, others)
+        if side and facing
+    )
+
+
+def _by_lgpl(side: list[LicenseStatement]) -> list[list[LicenseStatement]]:
+    """Those of *side* that do not name LGPL 2.1, and those that do."""
+    return [
+        [one for one in side if bool(told_beside([one])) is n] for n in (True, False)
+    ]
+
+
+def _each_apart(
+    ones: Sequence[LicenseStatement], others: Sequence[LicenseStatement]
+) -> bool:
+    """Whether each of *ones* and each of *others* :func:`differ`."""
+    silent, named = _silent_and_named(ones)
+    unnamed, facing = _silent_and_named(others)
+    if not {one.written for one in silent}.isdisjoint(one.written for one in unnamed):
+        return False
+    return (
+        _all_name_another(silent, facing)
+        and _all_name_another(unnamed, named)
+        and _licences_apart(named, facing)
+    )
+
+
+def _silent_and_named(
+    side: Iterable[LicenseStatement],
+) -> tuple[list[LicenseStatement], list[LicenseStatement]]:
+    """Those of *side* that name no licence, and those that do."""
+    found: tuple[list[LicenseStatement], list[LicenseStatement]] = ([], [])
+    for one in side:
+        found[not names_no_licence(one)].append(_as_noticed(one))
+    return found
+
+
+def _all_name_another(
+    silent: Sequence[LicenseStatement], named: Sequence[LicenseStatement]
+) -> bool:
+    """Whether each of *silent* names a licence that is not that of any one
+    of *named*."""
+    if not (silent and named):
+        return True
+    declared = DeclaredLicences(named, singly=True)
+    return all(
+        declared.has_not(one) or all(names_another_licence(one, [n]) for n in named)
+        for one in silent
+    )
+
+
+def _licences_apart(
+    ones: Sequence[LicenseStatement], others: Sequence[LicenseStatement]
+) -> bool:
+    """:func:`_each_apart` of statements that each name a licence, or are of
+    a text that tells none."""
+    if not (ones and others):
+        return True
+    if any(s.expression is None and s.outcome != NO_MATCH for s in (*ones, *others)):
+        return False
+    broken = {one.written for one in ones if _is_broken(one)}
+    if not broken.isdisjoint(one.written for one in others):
+        return False
+    told, facing = ([s for s in side if not _is_broken(s)] for side in (ones, others))
+    apart = Others(facing)
+    return (
+        not any(apart.agree(one) for one in told if one.expression is not None)
+        and all(differ(one, s) for one in without_expression(told) for s in facing)
+        and all(differ(one, s) for one in without_expression(facing) for s in told)
+    )
+
+
+def _is_broken(statement: LicenseStatement) -> bool:
+    return is_broken_expression(statement.written or "")
 
 
 def _are_apart(first: StatedLicence, second: StatedLicence, settled: SourceRef) -> bool:

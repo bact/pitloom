@@ -29,7 +29,6 @@ from pitloom.extract._license_relation import (
 )
 from pitloom.extract._license_root_read import DECLARED_KEY, RootRead, same_words
 from pitloom.extract._license_root_record import conflict_grade
-from pitloom.extract._license_root_values import licence_of
 from pitloom.extract._license_statement import (
     LicenseStatement,
     StatementSource,
@@ -120,7 +119,7 @@ def say_differing_file(
     A statement of the metadata that is the whole text of a file, one of
     those *held*, says what that file does. Whether the line is due, said now
     or before (:func:`say_differing_files`)."""
-    values = {licence_of(r.licence.value) for r in declared}
+    values = {r.names for r in declared}
     if recorded and values <= set(recorded):
         return False
     texts = {same_words(r.text) for r in held}

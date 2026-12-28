@@ -25,10 +25,11 @@ from pitloom.__main__ import main
 from pitloom.assemble import generate_model_sbom, generate_project_sbom
 from pitloom.core import claim as cm
 from pitloom.extract import _license_root_record, _license_ungraded
+from pitloom.extract._license_statement import read_statement
 from pitloom.extract._license_ungraded import ungraded_card, ungraded_package
 from pitloom.messages.files import Cap
 from tests.extract._license_records import record_of, root_read
-from tests.extract.license_statement_rows import stated
+from tests.extract.license_statement_rows import MANIFEST, stated
 
 pytestmark = pytest.mark.platform  # projects and cards written and read
 
@@ -68,7 +69,7 @@ def test_pairs_are_graded_up_to_the_cap(count: int, grades: int) -> None:
     assert record is not None
     assert len(record.candidates) == count
     assert len(record.grades) == grades
-    assert pairs == (grades or 1)  # past the cap, up to the first that differs
+    assert pairs == grades
     assert record.no_conclusion == cm.NO_CONCLUSION_DIFFERS
 
 
@@ -240,28 +241,25 @@ _OWN = tuple(f"LicenseRef-{n}" for n in range(4))
 
 
 @pytest.mark.parametrize(
-    ("licences", "compared", "differ"),
+    ("licences", "differ"),
     [
-        (_OWN, 0, False),
-        ((*_OWN, "NONE"), 1, True),
-        ((*_OWN, "LicenseRef-a-only", "LicenseRef-a-or-later"), 1, True),
-        ((*_OWN, "MIT"), 4, False),
-        ((*_OWN, "MIT", "ISC"), 1, True),
+        (_OWN, False),
+        ((*_OWN, "NONE"), True),
+        ((*_OWN, "LicenseRef-a-only", "LicenseRef-a-or-later"), True),
+        ((*_OWN, "MIT"), False),
+        ((*_OWN, "MIT", "ISC"), True),
+        ((*_OWN, "MIT", "BSD License"), True),
+        ((*_OWN, "MIT", "Proprietary"), True),
     ],
-    ids=["own", "own-none", "own-twins", "own-one", "own-two"],
+    ids=["own", "none", "twins", "one", "two", "family", "proprietary"],
 )
 def test_past_the_cap_the_reason_is_as_with_grades(
-    monkeypatch: pytest.MonkeyPatch,
-    licences: tuple[str, ...],
-    compared: int,
-    differ: bool,
+    monkeypatch: pytest.MonkeyPatch, licences: tuple[str, ...], differ: bool
 ) -> None:
-    """Two licences of an author's own are not compared: they have no grade."""
-    given = [stated(one) for one in licences]
-    plain = _license_root_record.conflict_grade
-    with patch.object(_license_root_record, "conflict_grade", side_effect=plain) as one:
-        record = record_of(*given)
-    assert one.call_count == compared
+    read = (read_statement(one, MANIFEST) for one in licences)
+    given = [one for one in read if one is not None]
+    assert len(given) == len(licences)
+    record = record_of(*given)
     monkeypatch.setattr(_license_ungraded, "GRADES_CAP", _SHIPPED)
     graded = record_of(*given)
     assert record is not None and graded is not None

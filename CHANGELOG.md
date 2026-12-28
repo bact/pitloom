@@ -621,6 +621,8 @@ and this project adheres to
 - A licence text that several files hold is matched once ([#000])
 - A conflict record of more than 100 licences grades no pair of them; an
   `[over-cap]` `WARNING:` and a source outcome say so ([#000])
+- Thousands of licences in a model card or a project's metadata no longer
+  make Pitloom slow ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
