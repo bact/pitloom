@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import ast
 import logging
-import types
 from collections.abc import Callable
 from pathlib import Path
 
@@ -227,8 +226,7 @@ def test_a_setup_py_fault_is_coded_and_relayable(
     elif which in {"py-recursion", "py-memory"}:
         error = RecursionError() if which == "py-recursion" else MemoryError()
         monkeypatch.setattr(
-            "pitloom.extract.project.setuptools_py.ast",
-            types.SimpleNamespace(parse=_refuse(error)),
+            "pitloom.extract.project.setuptools_py.parse_source", _refuse(error)
         )
     with pytest.raises(ValueError) as exc:
         read_setup_py_options(root)

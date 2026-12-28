@@ -16,6 +16,7 @@ Core-Metadata file states, and its entry).
 from __future__ import annotations
 
 import email.message
+from bisect import bisect_left
 from collections.abc import Iterable, Sequence
 from importlib.metadata import PackageMetadata
 from types import MappingProxyType
@@ -173,8 +174,13 @@ def stated_licence_classifiers(classifiers: Iterable[object]) -> tuple[str, ...]
         and c.startswith("License ::")
         and c != _CATEGORY_CLASSIFIER
     }
-    named = (c for c in found if not any(o.startswith(c + " ::") for o in found))
-    return tuple(sorted(named))
+    ordered = sorted(found)
+
+    def is_parent(one: str) -> bool:
+        first = bisect_left(ordered, f"{one} ::")
+        return first < len(ordered) and ordered[first].startswith(f"{one} ::")
+
+    return tuple(one for one in ordered if not is_parent(one))
 
 
 def _classifier_names(classifiers: Iterable[str]) -> list[str]:

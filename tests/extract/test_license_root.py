@@ -28,6 +28,7 @@ from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract import _license_text_match, _license_words
+from pitloom.extract._license_declared import names_another_licence
 from pitloom.extract._license_detect import license_candidates_from_members
 from pitloom.extract._license_entries import file_origin
 from pitloom.extract._license_root import (
@@ -40,7 +41,6 @@ from pitloom.extract._license_statement import (
     StatementSource,
     read_statement,
 )
-from pitloom.extract._license_words import names_another_licence
 from pitloom.extract.project import read_project
 from tests._code_records import coded
 from tests._root_licence import APACHE_TEXT, MIT_TEXT, Sources, write_project

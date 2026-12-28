@@ -149,10 +149,7 @@ def test_a_setup_py_nested_too_deeply_is_malformed(
     def fail(*_args: object, **_kwargs: object) -> object:
         raise error
 
-    monkeypatch.setattr(
-        "pitloom.extract.project.setuptools_py.ast",
-        types.SimpleNamespace(**{**vars(ast), "parse": fail}),
-    )
+    monkeypatch.setattr("pitloom.extract.project.setuptools_py.parse_source", fail)
     with pytest.raises(ValueError) as exc:
         read_setup_py_options(root)
     assert code_of(exc.value) == "metadata-malformed"

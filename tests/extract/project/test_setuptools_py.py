@@ -16,7 +16,6 @@ from __future__ import annotations
 import ast
 import tempfile
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
@@ -346,8 +345,8 @@ def test_read_setup_py_options_directory_is_no_setup_py(tmp_path: Path) -> None:
     [
         (PermissionError("denied"), "could not read for the project metadata"),
         (FileNotFoundError(), "setup.py"),  # gone since the check
-        (RecursionError(), "not valid Python"),
-        (MemoryError(), "not valid Python"),
+        (RecursionError(), "Python not parsed; nested"),
+        (MemoryError(), "Python not parsed; too long or nested"),
     ],
     ids=["unreadable", "vanished", "recursion", "memory"],
 )
@@ -371,6 +370,6 @@ def test_read_setup_py_options_unreadable_file(
         project_dir: Path = _Path(tmp_path)
     else:
         project_dir = tmp_path
-        monkeypatch.setattr(setuptools_py, "ast", SimpleNamespace(parse=fail))
+        monkeypatch.setattr(setuptools_py, "parse_source", fail)
     with pytest.raises((ValueError, FileNotFoundError), match=message):
         read_setup_py_options(project_dir)

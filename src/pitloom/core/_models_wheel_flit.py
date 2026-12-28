@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import logging
 import os
+from functools import partial
 from pathlib import Path
 from typing import cast
 
@@ -46,6 +47,10 @@ def _flit_files(project_dir: Path) -> list[IncludedFile]:
     # pylint: disable-next=import-outside-toplevel
     from flit_core.config import read_flit_config
 
+    # Imported here: pitloom.extract imports this package's modules.
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.extract.python_parse import with_room_to_parse_files
+
     loaded_cfg = read_flit_config(project_dir / "pyproject.toml")
     # flit-core's LoadedConfig starts with module = None; read_flit_config
     # always sets it.
@@ -71,7 +76,10 @@ def _flit_files(project_dir: Path) -> list[IncludedFile]:
             # pitloom.extract.project.flit's own approach -- never falls
             # back to importing the module the way flit-core's own
             # get_info_from_module()/make_metadata() would.
-            _, version = get_docstring_and_version_via_ast(module)
+            _, version = with_room_to_parse_files(
+                partial(get_docstring_and_version_via_ast, module),
+                module.version_files,
+            )
 
         if version is None:
             warn_discovery(log, FLIT_EXTERNAL_DATA_LINE, dir=project_dir)

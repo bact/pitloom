@@ -13,6 +13,7 @@ statements of the metadata that differ).
 
 from __future__ import annotations
 
+import functools
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from types import MappingProxyType
@@ -31,7 +32,7 @@ from pitloom.extract._license_classify import (
     is_broken_expression,
     is_weak_licence,
 )
-from pitloom.extract._license_compare import as_classified
+from pitloom.extract._license_compare import as_classified, told_beside
 from pitloom.extract._license_detect import _looks_like_spdx_license_id, member_file
 from pitloom.extract._license_entries import (
     LicenceOrigin,
@@ -58,7 +59,9 @@ __all__ = [
     "LICENCE_ARGUMENTS",
     "RootLicence",
     "RootRead",
+    "apart_from",
     "is_project_file",
+    "licence_of",
     "metadata_read",
     "other_metadata",
     "read_alone",
@@ -85,6 +88,13 @@ class RootLicence(NamedTuple):
     value: str
     entry: str
     is_classifier: bool = False
+
+
+def licence_of(value: str) -> str:
+    """The licence *value* reads as, else *value*: two spellings of one
+    licence are one side of a conflict."""
+    read = read_statement(value, StatementSource(DECLARED_KEY))
+    return value.strip() if read is None or read.expression is None else read.expression
 
 
 @dataclass(frozen=True)
@@ -115,15 +125,21 @@ class RootRead:
         """The statement as its source writes it."""
         return self.first or self.statement
 
-    def beside(self, others: Iterable[RootRead]) -> RootRead:
-        """It as it reads beside *others* (:func:`as_classified`)."""
+    def beside(self, others: Iterable[LicenseStatement]) -> RootRead:
+        """It as it reads beside *others*, those that tell it
+        (:func:`~pitloom.extract._license_compare.told_beside`)."""
         statement = self.statement
         if self.classified:
             for other in others:
-                statement = as_classified(statement, other.statement)
+                statement = as_classified(statement, other)
         if statement is self.statement:
             return self
         return replace(self, statement=statement, first=self.alone)
+
+    @functools.cached_property
+    def names(self) -> str:
+        """The licence its value reads as (:func:`licence_of`)."""
+        return licence_of(self.licence.value)
 
     @property
     def is_of_file(self) -> bool:
@@ -301,7 +317,7 @@ def other_metadata(main: RootRead, metadata: ProjectMetadata) -> Iterator[RootRe
             continue
         read = read_alone(carried, beside_stated=True)
         if read is not None:
-            yield read.beside([main])
+            yield read.beside([main.statement])
 
 
 def _caller_entry(statement: LicenseStatement) -> str:
@@ -324,8 +340,15 @@ def _caller_entry(statement: LicenseStatement) -> str:
     return claims_entry(claim)
 
 
+def apart_from(reads: Iterable[RootRead], others: Iterable[RootRead]) -> list[RootRead]:
+    """Those of *reads* that are none of *others*."""
+    held = set(others)
+    return [read for read in reads if read not in held]
+
+
 def read_beside(
     stated: Sequence[RootRead], others: Sequence[RootRead]
 ) -> list[RootRead]:
     """Each of *stated* as it reads beside the rest and *others*."""
-    return [one.beside([*stated, *others]) for one in stated]
+    told = told_beside(one.statement for one in (*stated, *others))
+    return [one.beside(told) for one in stated]

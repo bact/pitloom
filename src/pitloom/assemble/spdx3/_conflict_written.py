@@ -22,6 +22,7 @@ entries) and :mod:`pitloom.core.claim.conflict` (the statement).
 from __future__ import annotations
 
 from dataclasses import replace
+from itertools import chain
 
 from pitloom.core import claim as cm
 from pitloom.core.agrees_left_out import kept_record
@@ -32,7 +33,14 @@ from pitloom.core.invalid_claim import caller_entry
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 
-__all__ = ["as_written", "with_agrees", "with_note", "with_rule", "written_record"]
+__all__ = [
+    "StandingRules",
+    "as_written",
+    "with_agrees",
+    "with_note",
+    "with_rule",
+    "written_record",
+]
 
 
 def _renamed(record: cm.ConflictRecord, field: str) -> cm.ConflictRecord:
@@ -92,6 +100,16 @@ def _locations(source: cm.SourceRef) -> set[str | None]:
     return set(held) if isinstance(held, tuple) else {held}
 
 
+#: A source with none of its locations, and one of them.
+_Place = tuple[cm.SourceRef, str | None]
+
+
+def _places(source: cm.SourceRef) -> list[_Place]:
+    """*source* by each of its locations."""
+    file = replace(source, location=None)
+    return [(file, one) for one in _locations(source)]
+
+
 def _same_source(entry: cm.Claim, stands: cm.Claim) -> bool:
     """Whether *entry*, a claim of the element's entry, is read from where
     *stands*, the claim of a candidate, was: one source, and the
@@ -105,24 +123,53 @@ def _same_source(entry: cm.Claim, stands: cm.Claim) -> bool:
     return _locations(second) <= _locations(first)
 
 
-def with_rule(entry: str, record: cm.ConflictRecord) -> str:
-    """*entry*, the element's own of the field of *record*, its claim that
-    stands in the record naming the rule it stands by. *entry* as it is
-    when it is not of that claim, or names a rule already."""
-    for found in record.candidates:
-        stands = found.claim
-        if found.slot is None or stands.rule is None:
-            continue
-        if isinstance(entry, ClaimEntry):
-            entry = claims_entry(
-                held=(
-                    replace(claim, rule=stands.rule)
-                    if claim.rule is None and _same_source(claim, stands)
-                    else claim
-                    for claim in entry.claims
-                )
+# pylint: disable-next=too-few-public-methods
+class StandingRules:
+    """The rule that each claim that stands in *record*, the conflict record
+    of one field, stands by, for the entries of its elements."""
+
+    def __init__(self, record: cm.ConflictRecord) -> None:
+        self._stands: dict[_Place, list[tuple[int, cm.Claim]]] = {}
+        met: set[cm.SourceRef] = set()
+        for place, found in enumerate(record.candidates):
+            stands = found.claim
+            if found.slot is None or stands.rule is None or stands.source is None:
+                continue
+            # the first of one source is the one that names its rule
+            if stands.source in met:
+                continue
+            met.add(stands.source)
+            key = min(_places(stands.source), key=str)
+            self._stands.setdefault(key, []).append((place, stands))
+
+    def _rule_of(self, claim: cm.Claim) -> str | None:
+        """The rule of the first that *claim* is read from where it was."""
+        if claim.source is None:
+            return None
+        near = (self._stands.get(key, ()) for key in _places(claim.source))
+        found = (one for one in chain(*near) if _same_source(claim, one[1]))
+        first = min(found, key=lambda one: one[0], default=None)
+        return None if first is None else first[1].rule
+
+    def named_in(self, entry: str) -> str:
+        """*entry*, the element's own, its claims that stand in the record
+        naming the rule they stand by; as it is when it is not of claims.
+        One that names a rule already keeps it."""
+        if not self._stands or not isinstance(entry, ClaimEntry):
+            return entry
+        return claims_entry(
+            held=(
+                claim
+                if claim.rule is not None
+                else replace(claim, rule=self._rule_of(claim))
+                for claim in entry.claims
             )
-    return entry
+        )
+
+
+def with_rule(entry: str, record: cm.ConflictRecord) -> str:
+    """*entry* with the rules of *record* (:class:`StandingRules`)."""
+    return StandingRules(record).named_in(entry)
 
 
 def with_agrees(entry: str, claim: cm.Claim) -> str:

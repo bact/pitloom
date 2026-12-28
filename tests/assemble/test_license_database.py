@@ -21,6 +21,7 @@ import logging
 import shutil
 import sqlite3
 from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -159,8 +160,8 @@ def test_hostile_input_is_never_a_database_failure(
     shutil.copyfile(licenseid_db_path, db)
     built: list[LicenseDetector] = []
 
-    def build() -> LicenseDetector:
-        built.append(LicenseDetector(db_path=str(db)))
+    def build(**settings: Any) -> LicenseDetector:
+        built.append(LicenseDetector(db_path=str(db), **settings))
         return built[-1]
 
     with patch.object(_license_text_match, "LicenseDetector", build):

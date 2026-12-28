@@ -21,11 +21,13 @@ and :mod:`pitloom.core.dataset_merge` (two references to a dataset).
 
 from __future__ import annotations
 
+import functools
 from typing import Final, NamedTuple
 
 from licenseid import in_family
 
 from pitloom.extract._license_classify import classify_license
+from pitloom.extract._license_resolve import forget_with_resolutions, shared_resolution
 
 __all__ = [
     "Narrowing",
@@ -37,6 +39,8 @@ __all__ = [
 #: Any one SPDX id: LicenseID answers ``None`` about it only for a name
 #: that is no family, or one with no members (``Public Domain``).
 _PROBE_ID: Final = "MIT"
+#: The longest value whose family is kept: longer than any name of one.
+_MAX_NAME: Final = 200
 
 
 class Narrowing(NamedTuple):
@@ -54,11 +58,24 @@ def named_family(value: str | None) -> str | None:
     knows and no licence (``BSD License``, or the whole classifier), else
     ``None``: a name that is also one licence (``MIT License``), a
     placeholder and a text are none."""
+    if value is None or len(value) > _MAX_NAME or shared_resolution(value) is None:
+        return _family_of(value)
+    return _family_kept(value)
+
+
+def _family_of(value: str | None) -> str | None:
+    """:func:`named_family`, looked up."""
     classified = classify_license(value, warn=False)
     if classified is None or classified.kind != "text":
         return None
     name = classified.value
     return None if in_family(_PROBE_ID, name) is None else name
+
+
+#: :func:`_family_of`, its answers kept: many statements are each asked of
+#: several times. Of a value LicenseID could be asked about only.
+_family_kept = functools.lru_cache(maxsize=4096)(_family_of)
+forget_with_resolutions(_family_kept.cache_clear)
 
 
 def in_named_family(family: str, licence: str) -> bool | None:

@@ -272,7 +272,7 @@ def test_detection_relays_the_warning_of_building_the_detector(
     LicenseID built warns there)."""
 
     class _Outdated:
-        def __init__(self) -> None:
+        def __init__(self, **_kept: int) -> None:
             _outdated()
 
         def detect(self, text: str) -> list[object]:
@@ -298,6 +298,8 @@ def test_detection_relays_what_detect_itself_warns(
 
     # pylint: disable-next=too-few-public-methods
     class _Guessing:
+        def __init__(self, **_kept: int) -> None: ...
+
         def detect(self, text: str) -> list[object]:
             del text
             warn_from_pitloom(
@@ -330,6 +332,8 @@ def test_no_licence_in_a_short_text_is_quiet(
     short = "version https://git-lfs.github.com/spec/v1 " + "x" * 200
 
     class _TooShort:
+        def __init__(self, **_kept: int) -> None: ...
+
         def detect(self, text: str) -> list[object]:
             warn_from_pitloom("input", "too few words for text", f"not found: {text}")
             return []

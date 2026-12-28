@@ -25,6 +25,8 @@ _MINIMUM = 100
 class _Detector:
     """Finds MIT in any text."""
 
+    def __init__(self, **_kept: int) -> None: ...
+
     def detect(self, text: str) -> list[dict[str, object]]:
         del text
         return [{"expression": "MIT", "score": 1.0}]
