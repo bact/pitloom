@@ -97,7 +97,11 @@ def _flit_claim(
 
 
 def resolve_flit_dynamic_metadata(
-    pyproject_path: Path, dynamic_fields: list[str], *, quiet: bool = False
+    pyproject_path: Path,
+    dynamic_fields: list[str],
+    *,
+    quiet: bool = False,
+    said: set[str] | None = None,
 ) -> dict[str, tuple[str, str]]:
     """Resolve Flit's dynamic ``version``/``description`` fields.
 
@@ -130,7 +134,8 @@ def resolve_flit_dynamic_metadata(
 
     ``quiet`` suppresses this resolution's own ``WARNING:`` line (default
     ``False``) -- for a caller re-reading the same file a second time; see
-    :func:`pitloom.extract.project.read_project`'s own ``quiet``.
+    :func:`pitloom.extract.project.read_project`'s own ``quiet``. *said*
+    gets the fields that line tells of, *quiet* or not.
     """
     wanted = [f for f in ("version", "description") if f in dynamic_fields]
     if not wanted:
@@ -147,10 +152,11 @@ def resolve_flit_dynamic_metadata(
 
     project_dir = pyproject_path.parent.absolute()
     try:
-        loaded_cfg = read_flit_config(pyproject_path)
         # flit-core's LoadedConfig starts with module = None;
         # read_flit_config always sets it.
-        module = Module(cast("str", loaded_cfg.module), project_dir)
+        module = Module(
+            cast("str", read_flit_config(pyproject_path).module), project_dir
+        )
         if not _version_files_inside(module.version_files, project_dir):
             return {}
         docstring, version = get_docstring_and_version_via_ast(module)
@@ -158,6 +164,7 @@ def resolve_flit_dynamic_metadata(
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
+        (said if said is not None else set()).update(wanted)
         if not quiet:
             emit(
                 log,

@@ -307,7 +307,7 @@ def test_a_pipdeptree_that_names_no_interpreter_is_told_which(
     python = tmp_path / "active" / inner
     python.parent.mkdir(parents=True)
     python.write_bytes(b"")
-    (tmp_path / "none" / inner).mkdir(parents=True)
+    (tmp_path / "none" / inner).parent.mkdir(parents=True)
     monkeypatch.setenv("VIRTUAL_ENV", str(tmp_path / "none"))
     monkeypatch.chdir(tmp_path / "active")
     if active == "VIRTUAL_ENV":

@@ -652,6 +652,14 @@ and this project adheres to
   read, `[url-unsafe]`; it was, silently ([#970])
 - `WARNING:` lines about dependencies' PyPI records come in the order of the
   names ([#970])
+- A dynamic version only a build gives (hatch-vcs, setuptools-scm, ...) is said;
+  the stand-in of `poetry-dynamic-versioning` is no longer recorded ([#971])
+- A dynamic version is read from `setup.cfg` or `setup.py` (setuptools) and from
+  an unpacked sdist's `PKG-INFO` ([#971])
+- A project built by `poetry_dynamic_versioning.backend` is read as a Poetry one:
+  its dependencies and files too ([#971])
+- `loom env` finds an active environment whose path has a `..` after a link, and
+  no longer calls one it cannot look at empty ([#971])
 - An extra or base requirement on the project itself naming undeclared extras is
   said in one line naming them; a skipped table of a Poetry list says so
   ([#000])
@@ -811,6 +819,7 @@ and this project adheres to
 [#968]: https://github.com/bact/pitloom/pull/968
 [#969]: https://github.com/bact/pitloom/pull/969
 [#970]: https://github.com/bact/pitloom/pull/970
+[#971]: https://github.com/bact/pitloom/pull/971
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

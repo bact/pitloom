@@ -3,8 +3,9 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 """What an untrusted Git server or repository cannot do: reach another host
-through git-lfs, forge a log line, leak a credential, outlive Ctrl-C, fill the
-disk, or point Pitloom at a host file; and that every refusal is said.
+through git-lfs, forge a log line, leak a credential, fill the disk, or point
+Pitloom at a host file; and that every refusal is said. See also:
+test_git_interrupt.py (Ctrl-C).
 
 A stand-in ``git`` script plays the server's side where a real one cannot, and
 local repositories (``file://``, allowed for these tests only) elsewhere.
@@ -15,15 +16,10 @@ from __future__ import annotations
 import logging
 import os
 import shutil
-import signal
-import stat
 import subprocess
 import sys
-import threading
 import time
-import types
 from pathlib import Path
-from typing import IO
 
 import pytest
 
@@ -48,7 +44,7 @@ from pitloom.messages import code_of, trusted_message
 from pitloom.messages.files import OVER_CAP
 from pitloom.messages.git import GIT_REPOSITORY_UNUSABLE
 from tests._message_drift import raised_as
-from tests._pid import wait_pid_gone
+from tests._stand_in_git import fake_git
 
 posix_only = pytest.mark.skipif(
     sys.platform == "win32", reason="a shell script stands in for git"
@@ -65,16 +61,6 @@ _ENV = {
 }
 
 
-def _fake_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, body: str) -> None:
-    """Put a ``git`` that runs the shell *body* first on ``PATH``."""
-    bin_dir = tmp_path / "bin"
-    bin_dir.mkdir(exist_ok=True)
-    script = bin_dir / "git"
-    script.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
-    script.chmod(script.stat().st_mode | stat.S_IEXEC)
-    monkeypatch.setenv("PATH", f"{bin_dir}:/usr/bin:/bin")
-
-
 @posix_only
 def test_git_runs_without_lfs_and_with_a_clean_environment(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -84,7 +70,7 @@ def test_git_runs_without_lfs_and_with_a_clean_environment(
     point git at another repository; a language of the caller's would
     translate the messages the network classifier reads."""
     seen = tmp_path / "seen.txt"
-    _fake_git(tmp_path, monkeypatch, f'echo "$@" > {seen}; env >> {seen}')
+    fake_git(tmp_path, monkeypatch, f'echo "$@" > {seen}; env >> {seen}')
     monkeypatch.setenv("GIT_DIR", "/elsewhere/.git")
     for name, value in (
         ("LC_ALL", "de_DE.UTF-8"),
@@ -136,7 +122,7 @@ def test_git_stderr_becomes_one_plain_line(
     command or a terminal escape; it is one line, without the temporary path."""
     script = tmp_path / "err.txt"
     script.write_text(stderr, encoding="utf-8")
-    _fake_git(tmp_path, monkeypatch, f"cat {script} >&2; exit 128")
+    fake_git(tmp_path, monkeypatch, f"cat {script} >&2; exit 128")
     with pytest.raises(RemoteSourceError) as excinfo:
         GitRunner().run(["clone"], "clone", echo=False)
     message = str(excinfo.value)
@@ -151,92 +137,10 @@ def test_git_stderr_becomes_one_plain_line(
 def test_git_stderr_is_capped(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """A server that talks without end fills neither disk nor memory."""
     monkeypatch.setattr(_git_run, "MAX_OUTPUT_BYTES", 1000)
-    _fake_git(tmp_path, monkeypatch, "yes remote | head -c 2000000 >&2; exit 1")
+    fake_git(tmp_path, monkeypatch, "yes remote | head -c 2000000 >&2; exit 1")
     with pytest.raises(RemoteSourceError) as excinfo:
         GitRunner().run(["clone"], "clone", echo=False)
     assert len(str(excinfo.value)) <= 1100
-
-
-@posix_only
-def test_ctrl_c_kills_what_git_started(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """An interrupt of the caller does not leave git (or its helpers) running."""
-    pid_file = tmp_path / "pid.txt"
-    _fake_git(tmp_path, monkeypatch, f"sleep 37 & echo $! > {pid_file}; wait")
-    reading = threading.Event()
-    plain = _git_run._drain  # pylint: disable=protected-access
-
-    def drain(stream: IO[bytes], chunks: list[bytes]) -> None:
-        reading.set()
-        plain(stream, chunks)
-
-    monkeypatch.setattr(_git_run, "_drain", drain)
-
-    def interrupt(_signum: int, _frame: object) -> None:
-        raise KeyboardInterrupt
-
-    def press_ctrl_c() -> None:
-        """Interrupt the caller once git has started what must be killed, and
-        the caller has the process: git runs before ``Popen()`` returns."""
-        reading.wait(60)
-        deadline = time.monotonic() + 60
-        while not pid_file.exists() or not pid_file.read_text(encoding="utf-8"):
-            if time.monotonic() > deadline:  # pragma: no cover
-                break
-            time.sleep(0.02)
-        os.kill(os.getpid(), signal.SIGUSR1)
-
-    previous = signal.signal(signal.SIGUSR1, interrupt)
-    presser = threading.Thread(target=press_ctrl_c, daemon=True)
-    presser.start()
-    try:
-        with pytest.raises(KeyboardInterrupt):
-            GitRunner().run(["clone"], "clone", echo=False)
-    finally:
-        signal.signal(signal.SIGUSR1, previous)
-        presser.join()
-    pid = int(pid_file.read_text(encoding="utf-8"))
-    assert wait_pid_gone(pid, 30), f"git's helper {pid} survived the interrupt"
-
-
-class _StartInterrupted(threading.Thread):
-    """A thread whose start() is where the Ctrl-C lands."""
-
-    def start(self) -> None:
-        raise KeyboardInterrupt
-
-
-@posix_only
-def test_ctrl_c_while_starting_the_reader_still_kills_git(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The interrupt can arrive before the read loop: git must still die."""
-    _fake_git(tmp_path, monkeypatch, "sleep 37")
-    started: list[subprocess.Popen[bytes]] = []
-
-    class Recording(subprocess.Popen):  # type: ignore[type-arg]
-        """Popen that remembers the process it started."""
-
-        def __init__(self, *args: object, **kwargs: object) -> None:
-            super().__init__(*args, **kwargs)  # type: ignore[call-overload]
-            started.append(self)
-
-    # Patch the names the module under test uses, not the shared stdlib.
-    monkeypatch.setattr(
-        _git_run,
-        "subprocess",
-        types.SimpleNamespace(**{**vars(subprocess), "Popen": Recording}),
-    )
-    monkeypatch.setattr(
-        _git_run,
-        "threading",
-        types.SimpleNamespace(**{**vars(threading), "Thread": _StartInterrupted}),
-    )
-    with pytest.raises(KeyboardInterrupt):
-        GitRunner().run(["clone"], "clone", echo=False)
-    assert started, "git was never started"
-    assert wait_pid_gone(started[0].pid, 30), "git survived the interrupt"
 
 
 def test_a_message_never_carries_the_credentials_of_the_url() -> None:
@@ -507,7 +411,7 @@ def test_a_call_that_writes_more_than_the_cap_is_stopped(
     watched.mkdir()
     monkeypatch.setattr(_git_run, "_SIZE_POLL_SECONDS", 0.1)
     monkeypatch.setenv("PITLOOM_TEST_DIR", str(watched))
-    _fake_git(tmp_path, monkeypatch, body)
+    fake_git(tmp_path, monkeypatch, body)
     started = time.monotonic()
     runner = GitRunner(max_bytes=100_000)
     if stopped:
@@ -530,7 +434,7 @@ def test_nothing_is_watched_without_a_directory_or_a_cap(
     watched = tmp_path / "checkout"
     watched.mkdir()
     monkeypatch.setenv("PITLOOM_TEST_DIR", str(watched))
-    _fake_git(tmp_path, monkeypatch, 'head -c 200000 /dev/zero > "$PITLOOM_TEST_DIR/p"')
+    fake_git(tmp_path, monkeypatch, 'head -c 200000 /dev/zero > "$PITLOOM_TEST_DIR/p"')
     GitRunner(max_bytes=100).run(["clone"], "clone", echo=False)
     GitRunner().run(["clone"], "clone", echo=False, watch=str(watched))
 

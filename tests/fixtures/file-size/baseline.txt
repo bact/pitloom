@@ -36,7 +36,6 @@
 534 tests/extract/remote/hf_patches/_hf_patches_speech_audio.py
 531 tests/extract/remote/hf_patches/_hf_patches_text_generation_instruct.py
 583 tests/extract/remote/hf_patches/_hf_patches_text_generation_regional.py
-574 tests/extract/remote/test_git_hardening.py
 514 tests/extract/remote/test_git_redirect.py
 727 tests/extract/remote/test_git_url.py
 531 tests/extract/scanner/test_scanner.py

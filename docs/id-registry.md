@@ -116,7 +116,7 @@ Exceptions:
   one `INFO: ID registry: not imported (name held by several elements): <type>
   '<key>', ... [registry-key-ambiguous]` line.
 - A `project` run of a project with a dynamic version it cannot read states
-  no version and so keys its own package by name alone; a wheel or hook run of it states the
+  no version (a `WARNING:` says so) and so keys its own package by name alone; a wheel or hook run of it states the
   version: the two give that package two ids.
 - A self-referencing extra, or a bundled library named like the project or a
   dependency, never reads the registry and silently gets its own id; runs
