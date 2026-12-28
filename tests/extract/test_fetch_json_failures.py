@@ -22,6 +22,7 @@ import pytest
 
 from pitloom.extract._extract_utils import fetch_json
 from pitloom.messages import Message as Entry
+from pitloom.messages import code_of
 from pitloom.messages.network import DOWNLOAD_FAILED, DOWNLOAD_TIMEOUT
 from tests._message_drift import raised_as
 
@@ -83,3 +84,9 @@ def test_a_missing_file_error_hides_the_os_error_behind_it(tmp_path: Path) -> No
         fetch_json(tmp_path / "absent.json", use=_USE)
     assert raised.value.__cause__ is None
     assert raised.value.__suppress_context__ is True
+
+
+def test_a_path_no_file_can_have_is_not_found() -> None:
+    with pytest.raises(ValueError) as raised:
+        fetch_json("a\0b.json", timeout=1.0, use=_USE)
+    assert code_of(raised.value) == "input-not-found"

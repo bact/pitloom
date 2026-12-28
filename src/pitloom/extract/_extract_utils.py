@@ -13,7 +13,6 @@ import json
 import os
 import re
 import stat
-import urllib.request
 from importlib.metadata import PackageMetadata
 from pathlib import Path, PureWindowsPath
 from typing import TYPE_CHECKING, Any
@@ -25,6 +24,7 @@ from pitloom.core.http_status import is_denied
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_confine import NotRegularFileError
 from pitloom.core.path_probe import is_missing_errno
+from pitloom.extract._redirects import open_url
 from pitloom.messages import CodedValueError, recoded, url_text, whole_seconds
 from pitloom.messages.files import OVER_CAP, SOURCE_LINE, Cap, file_unreadable_error
 from pitloom.messages.network import (
@@ -239,7 +239,7 @@ def fetch_json(
         url = source
     try:
         if url is not None:
-            with urllib.request.urlopen(url, timeout=timeout) as resp:  # nosec B310
+            with open_url(url, timeout) as resp:
                 raw = resp.read(max_bytes + 1)
         else:
             raw = _read_local(source, max_bytes + 1, input_kind)

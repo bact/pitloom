@@ -367,6 +367,15 @@ and this project adheres to
 - With `--enrich`, a card's licence that differs from the model file's is declared
   beside it, with a conflict record and `[license-conflict/license-file]` ([#958])
 - A `loom enrich` fragment declares the licences the card adds ([#958])
+- A followed redirect from https to http is a `WARNING:`
+  (`url-moved/downgrade`), once per fetch: Git, a Croissant URL, a dependency's
+  PyPI record, the Hub API; the last three said nothing ([#000])
+- `release-unpinned` lines name a release that came first but has no usable
+  file ([#000])
+- `release-file-not-found` names another command only when it reads a file; so
+  does the sdist hint of `loom generate` on a PyPI URL ([#000])
+- An empty Git repository, one whose default branch does not exist and a URL
+  that is not valid each say so ([#000])
 
 ### Fixed
 
@@ -575,6 +584,11 @@ and this project adheres to
 - `registry-file-missing` is not said for a run that adds no id ([#000])
 - The advice for lines about an ID registry names the command that records a
   dataset package, or tells two entries of one id apart ([#000])
+- A cgit summary page (`<repo>.git/?h=<branch>`) is read at that branch, not at
+  the default one ([#000])
+- A Git redirect to an invalid port is said to be not followed, never first
+  followed ([#000])
+- `url-moved/hf-endpoint` is not said with `HF_HUB_OFFLINE=1` ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

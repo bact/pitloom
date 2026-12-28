@@ -466,7 +466,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "cannot be encoded as UTF-8",
         "lone surrogates replaced with U+FFFD",
     ),
-    "url-moved": ("; followed",),
+    "url-moved": ("; followed", "redirects from https to http, "),
     "url-unsafe": ("redirects to ", "; not fetched", " redirects; "),
     "usage-unparseable": ("could not parse as Python ",),
     "usage-unusable": ("not scanned for usage",),

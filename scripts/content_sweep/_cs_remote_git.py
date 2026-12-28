@@ -4,7 +4,7 @@
 
 """The Git repositories of the remote-route sweep (``--remote``).
 
-Two bare repositories made at run time below the sweep's stage folder
+Bare repositories made at run time below the sweep's stage folder
 (nothing of Git is checked in) and served over smart HTTP on
 ``127.0.0.1`` by ``git http-backend``, through
 ``tests/_git_http_server.py``: ``g/demo`` (a project: a
@@ -12,7 +12,8 @@ Two bare repositories made at run time below the sweep's stage folder
 project in the folder ``sub``; the server says ``g/old-demo`` moved to
 it) and ``g/models`` (a
 folder ``models`` holding one synthetic Safetensors file of 8 data
-bytes). The commits carry a fixed identity and date, so two sweeps make
+bytes), and for ``scripts/message_review`` the repositories of
+:data:`REVIEW_REPOS`. The commits carry a fixed identity and date, so two sweeps make
 the same commit ids. Without ``git`` or its ``http-backend`` the Git
 cases are left out and the report says so.
 
@@ -46,6 +47,7 @@ __all__ = [
     "MODEL_PATH",
     "MOVED",
     "REPOS",
+    "REVIEW_REPOS",
     "SOURCE_URL",
     "SUBFOLDER",
     "TAG",
@@ -56,6 +58,9 @@ __all__ = [
 
 #: The repositories, by the path a URL names them with.
 REPOS = ("g/demo", "g/models")
+#: A repository with a second branch, ``dev``; one whose default branch does not
+#: exist, though ``dev`` does; and one with no commit.
+REVIEW_REPOS = ("g/branches", "g/no-default", "g/empty")
 #: The model file of ``g/models``, as a path in the repository.
 MODEL_PATH = "models/tiny.safetensors"
 #: A tag of ``g/demo``, and the folder of its second project.
@@ -143,6 +148,19 @@ def serving_git(root: Path) -> Iterator[str]:
             REPOS[1],
             {"main": {MODEL_PATH: safetensors_bytes(), "README.md": b"models\n"}},
         )
+        project = '[project]\nname = "{}"\nversion = "1.0"\n'.format
+        branches, no_default, empty = REVIEW_REPOS
+        dev, main = (
+            {
+                "pyproject.toml": project(f"on-{name}").encode("ascii"),
+                f"src/on_{name}/__init__.py": b"X = 1\n",
+            }
+            for name in ("dev", "main")
+        )
+        make_repo(root, branches, {"main": main, "dev": dev})
+        make_repo(root, no_default, {"dev": dev}, default="gone")
+        (root / f"{empty}.git").mkdir()
+        git(root / f"{empty}.git", "init", "-q", "--bare")
     moved = {f"/{MOVED}": f"/{REPOS[0]}.git"}
     with serve_git(root, gitlab_style=True, moved=moved) as base:
         yield base

@@ -48,7 +48,7 @@ class RemoteSourceError(Exception):
     ``offline-unusable`` for each ``.offline``; ``download-timeout`` for
     ``git.timeout``; ``download-network-failed`` for a ``git.clone-failed``
     whose cause is the network, ``git-repository-unusable`` for any other
-    (``git-repository-unusable/empty`` for an empty repository); every
+    (``git-repository-unusable/empty`` for one with no commit to read); every
     ``pypi.*``, ``huggingface.*`` and ``git.*`` code has one. It is read by
     :func:`pitloom.messages.code_of`.
     """

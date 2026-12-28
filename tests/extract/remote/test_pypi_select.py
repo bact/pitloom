@@ -265,7 +265,35 @@ def _release(*names: str, **extra: Any) -> list[dict[str, Any]]:
                 "latest": _release("x-latest.tar.gz"),
                 "1.0": _release("x-1.0.tar.gz"),
             },
+            ReleaseChoice("1.0", STABLE, skipped="4.0"),
+        ),
+        (
+            {"1.0": _release("x-1.0.tar.gz"), "1.0.0": [], "0.9": []},
             ReleaseChoice("1.0", STABLE),
+        ),
+        (
+            {"1.0b1": _release("x-1.0b1.tar.gz"), "0.1": [], "2.0b1": []},
+            ReleaseChoice("1.0b1", PRERELEASE, skipped="0.1"),
+        ),
+        (
+            {
+                "1.0b1": _release("x-1.0b1.tar.gz"),
+                "2.0b1": [],
+                "3.0": _release("y-3.0.tar.gz", yanked=True),
+            },
+            ReleaseChoice("1.0b1", PRERELEASE, skipped="2.0b1"),
+        ),
+        (
+            {
+                "1.0": _release("x-1.0.tar.gz", yanked=True),
+                "2.0": _release("y-2.0.tar.gz", yanked=True),
+                "0.5": _release("y-0.5.tar.gz", yanked=True),
+            },
+            ReleaseChoice("1.0", YANKED, skipped="2.0"),
+        ),
+        (
+            {"1.0": _release("x-1.0.tar.gz", yanked=True), "0.1b1": ["egg"]},
+            ReleaseChoice("1.0", YANKED, skipped="0.1b1"),
         ),
         (
             {"1.0": _release("x-1.0.tar.gz"), "1.0.0": _release("x-1.0.0.tar.gz")},
@@ -283,6 +311,11 @@ def _release(*names: str, **extra: Any) -> list[dict[str, Any]]:
         "yanked-only",
         "partly-yanked",
         "unusable-skipped",
+        "skipped-not-older-nor-equal",
+        "skipped-stable-before-prerelease",
+        "skipped-prerelease",
+        "skipped-yanked",
+        "skipped-prerelease-before-yanked",
         "tie-on-key",
         "none-usable",
     ],

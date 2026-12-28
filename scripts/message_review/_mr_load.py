@@ -210,9 +210,10 @@ def _scenario(kind: str, raw: Any) -> Scenario:
         raise ScenarioError(f"{where}: secret_in without a secret")
     if made.words[0] == "script" and made.on != ["library"]:
         raise ScenarioError(f"{where}: a script is run on library only")
-    if any(name in ("hook", "action") for name in made.on):
-        if made.words != ["project", "demo"]:
-            raise ScenarioError(f"{where}: hook and action run 'project demo' only")
+    if "hook" in made.on and made.words != ["project", "demo"]:
+        raise ScenarioError(f"{where}: hook runs 'project demo' only")
+    if "action" in made.on and (made.words[0] != "project" or len(made.words) != 2):
+        raise ScenarioError(f"{where}: action runs 'project <target>' only")
     return made
 
 

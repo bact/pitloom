@@ -27,8 +27,10 @@ from __future__ import annotations
 import logging
 import os
 import sys
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from typing import Any, Final
+from urllib.parse import urljoin
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import model_file_suffixes
@@ -36,7 +38,8 @@ from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
 from pitloom.core.http_status import is_denied
 from pitloom.core.hub_areas import is_hub_model_id
 from pitloom.core.hub_repo_id import hub_repo_key
-from pitloom.core.internal_error import InternalError
+from pitloom.core.internal_error import InternalError, reraise_internal
+from pitloom.extract._redirects import Redirects
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote._hub_files import ROUTE, hub_endpoint
 from pitloom.extract.remote._hub_outcomes import api_outcome
@@ -68,6 +71,7 @@ __all__ = [
     "reads_as_path",
     "refuse_unconfirmed",
     "repo_page_url",
+    "said_downgrade",
     "say_hub_failure",
 ]
 
@@ -81,6 +85,42 @@ TARGET_UNCONFIRMED: Final = f"{ROUTE}.target-unconfirmed"
 
 #: The HTTP clients ``huggingface_hub`` sends its API requests through.
 _HTTP_CLIENTS: Final = ("httpx", "httpx2")
+
+
+@contextmanager
+def said_downgrade(log: logging.Logger) -> Iterator[None]:
+    """Say, while one ``huggingface_hub`` API request runs, a redirect of it
+    from ``https`` to ``http`` on *log*
+    (:class:`~pitloom.extract._redirects.Redirects`),
+    which its HTTP client follows itself."""
+    # pylint: disable-next=import-outside-toplevel
+    from huggingface_hub import get_session
+
+    redirects = Redirects(log)
+
+    def answered(response: Any) -> None:
+        if response.has_redirect_location:
+            url = str(response.request.url)
+            redirects.followed(
+                url, _joined(url, response.headers["Location"]), say_move=False
+            )
+
+    hooks = get_session().event_hooks["response"]
+    hooks.append(answered)
+    try:
+        yield
+    finally:
+        hooks.remove(answered)
+
+
+def _joined(url: str, location: str) -> str:
+    """The URL *location*, of *url*'s redirect, names; *location* itself
+    when it makes none (the client then fails)."""
+    try:
+        return urljoin(url, location)
+    except ValueError as exc:
+        reraise_internal(exc)
+        return location
 
 
 def repo_page_url(repo_id: str, repo_type: str = "model") -> str:

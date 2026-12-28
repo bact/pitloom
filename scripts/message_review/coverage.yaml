@@ -21,11 +21,11 @@ index-path-no-effect: ID registry
 text-malformed/registry: ID registry
 credentials-unsafe/registry: ID registry
 option-missing/project-dir: ID registry
-"git-*": needs a repository served by git; the remote sweep (scripts/content_sweep) runs those
+"git-*": the remote sweep (scripts/content_sweep) runs those not here
 "credentials-unsafe/git-*": needs a repository served by git
 "file-unreadable/outside-*": needs a repository served by git, or links out of the project
-target-ambiguous/git-page: needs a repository served by git
 "project-not-found/*": needs a repository served by git
+url-moved/downgrade: needs a server that speaks TLS; tests/extract/test_redirects.py holds each route
 "url-*": the remote sweep runs those of the Hub and PyPI
 "file-unreadable/linked-hub-repo": the remote sweep
 hub-revision-unpinned/url: the remote sweep

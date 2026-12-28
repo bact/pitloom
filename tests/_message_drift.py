@@ -72,6 +72,7 @@ SAMPLES: dict[str, object] = {
     "lock_key": "package",
     "lock_value": "==1.*",
     "package": "flask",
+    "skipped_version": "3.0",
     "source_kind": "git",
     "value_type": [],
     "dir": "m/sub",

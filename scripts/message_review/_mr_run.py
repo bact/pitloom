@@ -8,7 +8,8 @@ own, and keep what it said and wrote.
 The environment is the licence sweep's (:func:`_sweep_run.child_env`): the
 checkout's ``src`` first, the creation time pinned, every connection refused.
 A scenario with ``network: loopback`` gets the remote sweep's server and
-environment, where 127.0.0.1 alone answers.
+environment, where 127.0.0.1 alone answers; ``{git}`` in its ``run`` is the
+base URL of that sweep's Git server.
 
 See also: ``_mr_driver.py`` (the child), ``_mr_read.py`` (what is read).
 """
@@ -52,7 +53,7 @@ __all__ = ["ROOT", "Run", "fresh", "run_all"]
 
 _DRIVER = HERE / "_mr_driver.py"
 _HOOK_TABLE = "\n[tool.hatch.build.hooks.pitloom]\n"
-_GENERATE = ("project", "wheel", "model", "enrich", "env")
+_GENERATE = ("project", "generate", "wheel", "model", "enrich", "env")
 _TIMEOUT = 300
 #: The file that says a folder was made here, so that it may be emptied.
 _MARK = ".message-review"
@@ -62,6 +63,8 @@ _POINTER = re.compile(
 #: The creation time and the clock's move, in seconds, of a run made twice.
 _CREATED = "2026-01-15T10:00:00Z"
 _LATER = 400 * 24 * 3600 + 1
+#: The base URL of the Git server, in a scenario's ``run``.
+_GIT = "{git}"
 _FENCE = re.compile(r"^::stop-commands::(\S+)$", re.M)
 
 
@@ -112,8 +115,9 @@ def _start(command: list[str], folder: Path, env: dict[str, str]) -> Any:
     )
 
 
-def _action(folder: Path, env: dict[str, str]) -> Any:
-    """The Action's own ``generate`` step, its ``loom`` the driver's."""
+def _action(folder: Path, env: dict[str, str], target: str, offline: bool) -> Any:
+    """The Action's own ``generate`` step with *target* as its ``project-path``,
+    its ``loom`` the driver's."""
     steps = read_yaml(ROOT / "action.yml")["runs"]["steps"]
     step = next(one for one in steps if one.get("id") == "generate")
     tools = folder / "tools"
@@ -125,7 +129,8 @@ def _action(folder: Path, env: dict[str, str]) -> Any:
     script = tools / "generate.sh"
     script.write_text(step["run"], encoding="utf-8")
     inputs = dict.fromkeys(step["env"], "")
-    inputs |= {"PL_PROJECT_PATH": "demo", "PL_OUTPUT": SBOM, "PL_OFFLINE": "true"}
+    inputs |= {"PL_PROJECT_PATH": target, "PL_OUTPUT": SBOM}
+    inputs["PL_OFFLINE"] = "true" if offline else ""
     env = {
         **env,
         **inputs,
@@ -259,13 +264,16 @@ def _one(scenario: Scenario, surface: str, work: Path, servers: Servers | None) 
         del env["SOURCE_DATE_EPOCH"]
     if servers is not None:
         env = loopback_env(env, servers)
+        if _GIT in scenario.run and not servers.git:
+            raise RuntimeError("no git or git http-backend to serve a repository")
+        given["words"] = [w.replace(_GIT, servers.git) for w in given["words"]]
         given |= {"base": servers.base, "hub_timeout": scenario.hub_timeout}
         replaced += masks(servers)
     _prepare(scenario, surface, folder, env)
     disk = _disk(folder, scenario.words[0] == "project" and surface != "hook")
     before = {name: _digest(folder / name) for name in scenario.unchanged}
     if surface == "action":
-        done = _action(folder, env)
+        done = _action(folder, env, given["words"][1], servers is None)
     else:
         done = _start(_driver(surface, given), folder, env)
     raised = folder / RAISED
@@ -303,8 +311,11 @@ def _whole(scenario: Scenario, surface: str, work: Path, servers: Any) -> Run:
 
 
 @contextmanager
-def _servers(work: Path, wanted: bool) -> Iterator[Servers | None]:
-    with serving_corpus(work / "served", False) if wanted else nullcontext() as made:
+def _servers(work: Path, runs: list[str]) -> Iterator[Servers | None]:
+    """The servers of the *runs* that need one, a Git server only if named."""
+    served = work / "served"
+    with_git = any(_GIT in run for run in runs)
+    with serving_corpus(served, with_git) if runs else nullcontext() as made:
         yield made
 
 
@@ -331,7 +342,7 @@ def run_all(
     *surfaces*, *jobs* at once, below *work* (:func:`fresh`)."""
     fresh(work)
     held = [(one, name) for one in scenarios for name in one.on if name in surfaces]
-    with _servers(work, any(one.network for one, _ in held)) as servers:
+    with _servers(work, [one.run for one, _ in held if one.network]) as servers:
         with ThreadPoolExecutor(jobs) as pool:
             waiting = [
                 pool.submit(_whole, one, name, work, servers if one.network else None)

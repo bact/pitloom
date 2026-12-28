@@ -14,10 +14,6 @@ See also: :mod:`pitloom.messages` (the mechanism) and
 from __future__ import annotations
 
 from pitloom.messages._hub import (
-    HUB_ID_CASE,
-    HUB_ID_CASE_LINE,
-    HUB_ID_MOVED,
-    HUB_ID_MOVED_LINE,
     HUB_RESPONSE_INVALID,
     HUB_RESPONSE_LINE,
     HUB_REVISION_UNPINNED,
@@ -28,8 +24,6 @@ from pitloom.messages._hub import (
 from pitloom.messages._pypi_info import (
     QUERY_LINE,
     QUERY_NO_EFFECT,
-    REDIRECT_LINE,
-    URL_MOVED,
     VERSION_IGNORED_LINE,
 )
 from pitloom.messages._remote_fetch import (
@@ -41,8 +35,6 @@ from pitloom.messages._remote_fetch import (
     DOWNLOAD_TIMEOUT,
     DOWNLOAD_TIMEOUT_LINE,
     DOWNLOAD_TIMEOUT_WARNING_LINE,
-    ENDPOINT_LINE,
-    ENDPOINT_MOVED,
     ENDPOINT_REFUSED,
     ENDPOINT_REFUSED_LINE,
     FILE_HOST_REFUSED_LINE,
@@ -80,8 +72,6 @@ __all__ = [
     "DOWNLOAD_TIMEOUT",
     "DOWNLOAD_TIMEOUT_LINE",
     "DOWNLOAD_TIMEOUT_WARNING_LINE",
-    "ENDPOINT_LINE",
-    "ENDPOINT_MOVED",
     "ENDPOINT_REFUSED",
     "ENDPOINT_REFUSED_LINE",
     "FILE_HOST_REFUSED_LINE",
@@ -89,10 +79,6 @@ __all__ = [
     "GIT_NETWORK_FAILED_LINE",
     "GIT_REDIRECT_OUTCOME",
     "GIT_TIMEOUT_LINE",
-    "HUB_ID_CASE",
-    "HUB_ID_CASE_LINE",
-    "HUB_ID_MOVED",
-    "HUB_ID_MOVED_LINE",
     "HUB_RESPONSE_INVALID",
     "HUB_RESPONSE_LINE",
     "HUB_REVISION_UNPINNED",
@@ -104,13 +90,11 @@ __all__ = [
     "OFFLINE_WARNING_LINE",
     "QUERY_LINE",
     "QUERY_NO_EFFECT",
-    "REDIRECT_LINE",
     "REDIRECT_REFUSED_LINE",
     "REDIRECT_REFUSED_WARNING_LINE",
     "TOO_MANY_REDIRECTS_LINE",
     "TOO_MANY_REDIRECTS_WARNING_LINE",
     "URL_HOST_SPELLING",
-    "URL_MOVED",
     "URL_REFUSED",
     "VERSION_IGNORED_LINE",
     "GIVEN_SBOM_NOT_RUN_LINE",

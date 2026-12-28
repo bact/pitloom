@@ -23,7 +23,7 @@ and removes the directory. The command, not the URL, decides which file:
 | :------ | :---- | :-------- |
 | `loom wheel <url>` | the wheel that fits the running Python and platform | Analyzed SBOM |
 | `loom project <url>` | the release's sdist | Source SBOM |
-| `loom generate <url> -o FILE` | as `loom wheel`; an `INFO:` names `loom project <url>` for the sdist | Analyzed SBOM |
+| `loom generate <url> -o FILE` | as `loom wheel`; an `INFO:` names `loom project <url>` when there is an sdist | Analyzed SBOM |
 
 Rules to state to the user:
 
@@ -46,11 +46,15 @@ Rules to state to the user:
   that names `loom project <url>`; no sdist is the mirror
   (`[release-file-not-found/sdist]`, naming `loom wheel <url>`). Offer the
   command the line names; do not run it unasked (non-interactively, report
-  only). There is no flag yet to pick another platform's wheel.
+  only). A line that names none (`..., and no sdist Pitloom can read`) means
+  the other command fails too: say so, offer neither. There is no flag yet to pick another platform's wheel.
 - A URL without a version reads the latest release: a stable release that is
   not yanked, else a pre-release, else a yanked one (`[release-unpinned]`,
   `[release-unpinned/prerelease]`: an `INFO:` naming the version read;
-  `[release-unpinned/yanked]`: a `WARNING:`, so tell the user). Recommend the versioned URL for a
+  `[release-unpinned/yanked]`: a `WARNING:`, so tell the user). Only a release
+  with a usable file (a wheel or sdist with a SHA-256) counts: a line ending
+  in `; skipped <skipped-version> (no usable file)` means PyPI lists a release
+  that would have come first; say so. Recommend the versioned URL for a
   repeatable SBOM. The pick looks at the release first, so `loom project <url>`
   without a version fails with `[release-file-not-found/sdist]` when the
   latest release has no sdist, even if an older one has: give the versioned

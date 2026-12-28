@@ -33,7 +33,11 @@ from pitloom.extract.remote._http_fetch import (
     remote_error,
 )
 from pitloom.extract.remote.errors import RemoteSourceError
-from pitloom.extract.remote.pypi_select import select_release, versions_equal_to
+from pitloom.extract.remote.pypi_select import (
+    ReleaseChoice,
+    select_release,
+    versions_equal_to,
+)
 from pitloom.extract.remote.pypi_url import PypiTarget, pypi_json_url
 from pitloom.logging_config import loggable
 from pitloom.messages.pypi import (
@@ -55,7 +59,8 @@ NAME_SHOWN: Final = 255
 @dataclass(frozen=True)
 class Release:
     """A release's JSON answer: its version as PyPI lists it, its files, its
-    ``info`` and how it was chosen (``None``: the URL named it)."""
+    ``info``, how it was chosen (``None``: the URL named it) and the release
+    skipped for it."""
 
     version: str
     #: :attr:`version`, parsed.
@@ -63,6 +68,8 @@ class Release:
     urls: object
     info: dict[str, Any]
     choice: str | None
+    #: The release that would have been chosen had it a usable file.
+    skipped: str | None = None
 
 
 def hosts_of(base: str) -> frozenset[str]:
@@ -146,7 +153,7 @@ def _releases(target: PypiTarget, policy: Policy) -> dict[str, Any]:
 
 
 def _versioned(
-    target: PypiTarget, version: str, policy: Policy, choice: str | None
+    target: PypiTarget, version: str, policy: Policy, choice: ReleaseChoice | None
 ) -> Release:
     """Release *version*'s JSON answer.
 
@@ -165,7 +172,12 @@ def _versioned(
     if not isinstance(data.get("urls"), list):
         raise _shape(target, "urls")
     return Release(
-        version=listed, parsed=parsed, urls=data["urls"], info=info, choice=choice
+        version=listed,
+        parsed=parsed,
+        urls=data["urls"],
+        info=info,
+        choice=None if choice is None else choice.kind,
+        skipped=None if choice is None else choice.skipped,
     )
 
 
@@ -173,6 +185,7 @@ def resolve_release(target: PypiTarget, policy: Policy) -> Release:
     """The release to read: the one the URL names (a PEP 440 equal
     spelling of it when PyPI lists it so), else the latest by
     :func:`~pitloom.extract.remote.pypi_select.select_release`."""
+    choice: ReleaseChoice | None = None
     if target.version is None:
         choice = select_release(_releases(target, policy), target.canonical)
         if choice is None:
@@ -182,7 +195,7 @@ def resolve_release(target: PypiTarget, policy: Policy) -> Release:
                 NO_USABLE_RELEASE_LINE,
                 name=target.canonical,
             )
-        key, kind = choice.version, choice.kind
+        key = choice.version
     else:
         try:
             return _versioned(target, target.version, policy, None)
@@ -194,8 +207,8 @@ def resolve_release(target: PypiTarget, policy: Policy) -> Release:
         )
         if not keys:
             raise _not_found(target, target.version)
-        key, kind = keys[0], None
+        key = keys[0]
     try:
-        return _versioned(target, key, policy, kind)
+        return _versioned(target, key, policy, choice)
     except NotFoundError:
         raise _not_found(target, key) from None

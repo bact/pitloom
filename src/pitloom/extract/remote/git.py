@@ -79,6 +79,8 @@ from pitloom.messages.config import require_text_argument
 from pitloom.messages.git import (
     GIT_EMPTY_LINE,
     GIT_FILTER_UNUSABLE,
+    GIT_NO_COMMIT_LINE,
+    GIT_NO_DEFAULT_LINE,
     GIT_REPOSITORY_EMPTY,
 )
 from pitloom.messages.network import (
@@ -264,7 +266,7 @@ def _prepare(
     _checkout(runner, clone_url, work_dir, target)
     drop_outside_links(work_dir, clone_url)
     folder, file = folder_to_read(work_dir, target, url)
-    commit = _head(runner, work_dir, shown)
+    commit = _head(runner, work_dir, clone_url, shown)
     below = os.path.relpath(os.path.realpath(folder), os.path.realpath(work_dir))
     subdir = "" if below == "." else below.replace(os.sep, "/")
     state = git_state_of(url, (clone_url, page, target), commit, subdir)
@@ -314,6 +316,12 @@ def _not_a_repository(exc: RemoteSourceError) -> bool:
 def _target(runner: GitRunner, repo_url: str, page: GitPage) -> GitTarget:
     """The branch, tag or commit and the folder the page URL names, read
     against the repository's own refs."""
+    return split_ref(page, _refs(runner, repo_url))
+
+
+def _refs(runner: GitRunner, repo_url: str) -> dict[str, frozenset[str]]:
+    """The branch and tag names of the repository, each with its kinds
+    (``"branch"``, ``"tag"``)."""
     listing = runner.run(
         ["ls-remote", "--heads", "--tags", "--refs", "--", repo_url], "ls-remote"
     )
@@ -324,7 +332,7 @@ def _target(runner: GitRunner, repo_url: str, page: GitPage) -> GitTarget:
             kinds.setdefault(name.removeprefix("refs/heads/"), set()).add("branch")
         elif name.startswith("refs/tags/"):
             kinds.setdefault(name.removeprefix("refs/tags/"), set()).add("tag")
-    return split_ref(page, {n: frozenset(k) for n, k in kinds.items()})
+    return {name: frozenset(found) for name, found in kinds.items()}
 
 
 def _checkout(
@@ -402,8 +410,11 @@ def _fetch(
     )
 
 
-def _head(runner: GitRunner, work_dir: str, shown: str) -> str:
-    """The commit checked out; an empty repository has none."""
+def _head(runner: GitRunner, work_dir: str, clone_url: str, shown: str) -> str:
+    """The commit checked out. There is none when the server listed no
+    branch or tag (an empty repository, or an empty or one-line answer that
+    git reads as one), or when the default branch it names has no commits:
+    its refs, asked for again, tell which, if the server lists them."""
     try:
         return runner.run(
             ["-C", work_dir, "rev-parse", "--verify", "HEAD"], "rev-parse", echo=False
@@ -411,6 +422,10 @@ def _head(runner: GitRunner, work_dir: str, shown: str) -> str:
     except RemoteSourceError as exc:
         if exc.code != "git.clone-failed":
             raise
+        try:
+            line = GIT_NO_DEFAULT_LINE if _refs(runner, clone_url) else GIT_EMPTY_LINE
+        except RemoteSourceError:
+            line = GIT_NO_COMMIT_LINE
         raise remote_error(
-            "git.clone-failed", GIT_REPOSITORY_EMPTY, GIT_EMPTY_LINE, url=shown
+            "git.clone-failed", GIT_REPOSITORY_EMPTY, line, url=shown
         ) from exc

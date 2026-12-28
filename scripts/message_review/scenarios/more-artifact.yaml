@@ -154,7 +154,7 @@
   run: wheel https://pypi.org/project/demo-one/
   on: [cli]
   lines:
-    - {code: release-unpinned, level: INFO, has: [using the latest release]}
+    - {code: release-unpinned, level: INFO, has: [using the latest stable release with a usable file]}
   counts: {files: 1, packages: 1}
   package: {version: "1.0.0", declared: [MIT], concluded: [MIT], licence_from: [METADATA], hashed: true}
 

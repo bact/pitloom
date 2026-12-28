@@ -120,3 +120,9 @@ def test_a_folder_with_neither_is_refused(tmp_path: Path) -> None:
     with pytest.raises(CodedValueError) as excinfo:
         generate(tmp_path)
     assert code_of(excinfo.value) == NO_SBOM_TARGET.code
+
+
+def test_a_blank_target_is_not_the_current_folder() -> None:
+    with pytest.raises(FileNotFoundError) as raised:
+        generate("  ")
+    assert code_of(raised.value) == "input-not-found"

@@ -86,6 +86,11 @@ PROJECTS = (
         yanked_reason="broken metadata",
     ),
     Project("demo-pre", (("2.0.0rc1", (_wheel("demo-pre", "2.0.0rc1"),)),)),
+    # For scripts/message_review: the newest release holds no file.
+    Project(
+        "demo-no-file",
+        (("1.0.0", (_wheel("demo-no-file", "1.0.0"),)), ("2.0.0", ())),
+    ),
 )
 
 

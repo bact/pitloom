@@ -56,7 +56,7 @@ from the server's own branches and tags, longest match first.
 | Bitbucket Cloud | `…/src/<ref>/<folder>`, `…/raw/<ref>/<file>`, `…/branch/<ref>`, `…/commits/branch/<ref>`, `…/commits/tag/<ref>`, `…/commits/<sha>` | branch, tag, commit; folder, file |
 | SourceHut | `…/tree/<ref>/item/<folder>`, `…/log/<ref>` | branch, tag; folder |
 | Gitiles (Gerrit's code browser, `*.googlesource.com`) | `…/+/refs/heads/<ref>/<folder>`, `…/+/refs/tags/<ref>/<folder>`, `…/+/<ref>/<folder>` | branch, tag; folder |
-| cgit (kernel.org, Launchpad) | `…/tree/<folder>?h=<ref>`, `…/log/?h=<ref>`, `…/commit/?id=<sha>` | branch, tag, commit; folder |
+| cgit (kernel.org, Launchpad) | `…/tree/<folder>?h=<ref>`, `…/log/?h=<ref>`, `…/commit/?id=<sha>`, `…/<repo>.git/?h=<ref>` | branch, tag, commit; folder |
 | Azure DevOps | `…/_git/<repo>?path=/<folder>&version=GB<branch>` (`GT` tag, `GC` commit) | branch, tag, commit; folder |
 | Hugging Face Space, dataset or kernel | `huggingface.co/spaces/<org>/<name>`, `…/datasets/<org>/<name>`, `…/kernels/<org>/<name>`, with `…/tree/<ref>/<folder>` or `…/blob/<ref>/<file>` | branch, tag, commit; folder |
 
@@ -70,6 +70,11 @@ from the server's own branches and tags, longest match first.
   split from the folder, and a `?h=` or `?id=` after a cgit page name is the ref
   whatever the folder is called (`src`, `tree`), unless the path holds a GitLab
   (`-`) or Gitea (`src/commit|branch|tag`) marker, which makes the query stray.
+  As in cgit, the last of several `h=` or `id=` counts, and an `id=` wins over
+  an `h=`; but after a path that ends in `.git`, only `?h=` is read, and not
+  beside an `a=` or `p=` (a gitweb URL, whose `h` is an object id). `HEAD` is the
+  default branch, and `refs/heads/<branch>` and `refs/tags/<tag>` name a ref in
+  full. An empty `h=` or `id=` names no ref.
   An Azure DevOps `version` that does
   not start with `GB`, `GT` or `GC` names no ref: the default branch is read and
   an `INFO:` says so (`URL=<url>: the version names no branch, tag or commit;
@@ -78,10 +83,11 @@ from the server's own branches and tags, longest match first.
   be asked for an abbreviated id. A branch, tag or commit the repository does
   not have is an error naming it (`URL=<url>: no branch or tag <ref>; a commit
   needs its full 40 or 64 hex digits [git-ref-not-found]`, `git.ref-not-found`).
-- A query or fragment (`?ref_type=heads`, `#readme`) is ignored.
+- Any other query, or a fragment (`?ref_type=heads`, `#readme`), is ignored,
+  and an `INFO:` says so (`query-no-effect`).
 - A tag and a branch with one name: a `src/tag` page takes the tag, any other
   page the branch.
-- A URL ending in `.git` is always a repository. GitLab's `/-/` marker is
+- A URL whose path ends in `.git` is always a repository. GitLab's `/-/` marker is
   read first, so a group called `src` or `tree` is no problem there; elsewhere,
   for a group or project called `src`, `tree` or `blob` after the second path
   segment, Pitloom tries the page reading first and then, when the server says

@@ -49,6 +49,7 @@ from pitloom.extract.remote._hub_api import (
     reads_as_path,
     refuse_unconfirmed,
     repo_page_url,
+    said_downgrade,
     say_hub_failure,
 )
 from pitloom.extract.remote._hub_claims import HubRepo, card_claim
@@ -62,10 +63,9 @@ from pitloom.extract.remote._hub_outcomes import FAILURE_KEY
 from pitloom.logging_config import field_loss_suffix
 from pitloom.messages import emit
 from pitloom.messages.network import (
-    HUB_ID_CASE,
-    HUB_ID_MOVED,
     HUB_REVISION_UNPINNED,
 )
+from pitloom.messages.url_moves import HUB_ID_CASE, HUB_ID_MOVED
 
 log = logging.getLogger(__name__)
 
@@ -210,7 +210,8 @@ def _load_model_info(model_id: str, *, as_id: bool = False) -> dict[str, Any]:
         # pylint: disable-next=import-outside-toplevel
         from huggingface_hub import model_info
 
-        info = model_info(model_id, timeout=run_settings.SOCKET_TIMEOUT_SECONDS)
+        with said_downgrade(log):
+            info = model_info(model_id, timeout=run_settings.SOCKET_TIMEOUT_SECONDS)
         result: dict[str, Any] = {}
         named = getattr(info, "id", None)
         if isinstance(named, str):
