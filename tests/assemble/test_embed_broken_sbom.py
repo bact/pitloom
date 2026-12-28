@@ -25,7 +25,7 @@ pytestmark = pytest.mark.platform
 _NOT_JSON = "not valid JSON for the SBOM; "
 _NOT_OBJECT = "not a JSON object for the SBOM [json-malformed]"
 _HALF = spdx3_sbom()[: len(spdx3_sbom()) // 2]
-_DEEP = b"[" * 200_000
+_DEEP = b"[" * 1_000_000
 
 #: What a ``.spdx3.json`` member holds, and what its line says.
 _BROKEN = {

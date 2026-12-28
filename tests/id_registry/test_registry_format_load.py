@@ -259,7 +259,7 @@ _NOT_UTF8 = (
         (b"{not valid json", _JSON),
         (b"\xff\xfe\x00\x01not json at all", _JSON),
         (b"\x80{}", _NOT_UTF8),
-        (b"[" * 200_000 + b"]" * 200_000, _LIMIT),
+        (b"[" * 1_000_000 + b"]" * 1_000_000, _LIMIT),
         (
             b"[1, 2, 3]",
             ("FILE=", ": not a JSON object for the ID registry", "json-malformed"),
