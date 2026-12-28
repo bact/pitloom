@@ -29,8 +29,8 @@ log = logging.getLogger(__name__)
 
 _CUTOFF = 0.75
 
-#: What a key negated by hand starts with, misspelt (``n-``, ``on-``) or not.
-_NEGATIONS = ("no-", "no", "not-", "non-", "n-", "o-", "on-")
+#: The words but ``no`` that negate a key written by hand.
+_NEGATIONS = frozenset({"disable", "dont", "without"})
 
 #: Every key by table, ``""`` being ``[tool.pitloom]`` itself, both
 #: spellings where a reader takes two.
@@ -162,13 +162,13 @@ def _alike(one: str, two: str) -> float:
 
 
 def _negates(key: str, name: str) -> bool:
-    """Whether *key* is *name*, well spelt or not, after a word like ``no``:
+    """Whether *key* is *name*, well spelt or not, after a negating word
+    (``no``, also misspelt, as in ``n0-`` or ``on-``, or with no hyphen):
     without the word it is closer to *name*."""
-    return any(
-        _alike(key.removeprefix(word), name) > _alike(key, name)
-        for word in _NEGATIONS
-        if key.startswith(word)
-    )
+    word, _, rest = key.partition("-")
+    if not (word in _NEGATIONS or (len(word) <= 3 and set("no") & set(word))):
+        rest = key.removeprefix("no")
+    return rest != key and _alike(rest, name) > _alike(key, name)
 
 
 def _opposite(key: str, candidate: str) -> bool:

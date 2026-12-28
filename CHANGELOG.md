@@ -677,7 +677,7 @@ and this project adheres to
   `[over-cap]` `WARNING:` and a source outcome say so ([#974])
 - Thousands of licences in a model card or a project's metadata no longer
   make Pitloom slow ([#974])
-- A misspelt negative setting (`no-ofline`) gets no hint at its opposite
+- An unknown negative setting (`no-ofline`) gets no hint at its opposite
   (`offline`) (`[config-unknown-key]`); a fragment that is JSON of another shape
   (a number, a list of them) is said so (`[fragment-invalid]`) ([#000])
 

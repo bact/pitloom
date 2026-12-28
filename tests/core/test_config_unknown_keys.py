@@ -222,8 +222,8 @@ def test_the_hint_comes_before_the_error_it_causes(
                 "no-ofline",
                 "nooffline",
                 "No-offline",
-                "not-offline",
-                "non-offline",
+                "dont-offline",
+                "n0-offline",
             )
         ),
         # The first closest to its opposite, the second to another's.
