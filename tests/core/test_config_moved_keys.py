@@ -169,7 +169,7 @@ def test_pitloom_config_helper_properties(monkeypatch: pytest.MonkeyPatch) -> No
     enrich = cfg.enrich
     assert enrich.local is True
 
-    creation = cfg.creation_metadata
+    creation = cfg.used_creation_metadata()
     assert len(creation.creators) == 1
     assert creation.creators[0].name == "Alice"
     assert creation.tools is not None and len(creation.tools) == 1

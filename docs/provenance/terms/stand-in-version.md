@@ -15,4 +15,6 @@ A word of `stand-in-technique`: how a value that no source gave was made up.
 
 The version unknown, where a version is required.
 
+*Not written by Pitloom.*
+
 Method: [`synthesized`](synthesized.md).

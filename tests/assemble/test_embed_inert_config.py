@@ -3,8 +3,9 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""``[tool.pitloom]`` keys an embed with ``--project-dir`` never acts on get
-one ``INFO:`` each (the flags of the same names warn).
+"""``[tool.pitloom]`` keys an embed or an enrichment fragment with
+``--project-dir`` never acts on get one ``INFO:`` each (the flags of the same
+names warn).
 
 See also: tests/core/test_inert_options.py (the table) and
 tests/extract/project/test_hatch_hook_real_build.py (the Hatchling hook,
@@ -124,3 +125,80 @@ def test_the_cli_flag_and_the_same_key_note_once(
     noted = _notes(caplog, logging.INFO)
     assert len(warned) == 1 and f"--{name}" in warned[0]
     assert len(noted) == 1 and f"--{name}" not in noted[0]
+
+
+_GGUF = Path(__file__).parents[1] / "fixtures/aimodels/gguf/ggml-vocab-phi-3.gguf"
+
+
+@pytest.mark.parametrize(
+    ("keys", "argv", "info", "warn"),
+    [
+        (_BOTH, [], 2, 0),
+        ("update-id-registry = false\n", [], 0, 0),
+        (_BOTH, ["--describe-relationship"], 1, 1),
+        (_BOTH, ["--no-update-id-registry"], 1, 1),
+    ],
+    ids=["both", "false-agrees", "describe-flag", "registry-flag"],
+)
+@pytest.mark.parametrize("by_config", [False, True], ids=["own", "--config"])
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_enrich_notes_the_projects_keys_once(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    keys: str,
+    argv: list[str],
+    info: int,
+    warn: int,
+    by_config: bool,
+) -> None:
+    """``enrich --project-dir`` notes the project's own keys as those of
+    ``--config``, which replaces them; a flag given wins over its key."""
+    project = _project(tmp_path / "proj", keys)
+    config = ["--config", str(project / "pyproject.toml")] if by_config else []
+    out = ["-o", str(tmp_path / "o.json")]
+    monkeypatch.setattr(
+        "sys.argv",
+        ["loom", "enrich", str(_GGUF), "--project-dir", str(project)]
+        + [*config, *argv, *out],
+    )
+    with caplog.at_level(logging.INFO):
+        assert __main__.main() == 0
+    noted = _notes(caplog, logging.INFO)
+    assert len(noted) == info
+    assert all((str(project) in n) is not by_config for n in noted)
+    assert len(_notes(caplog, logging.WARNING)) == warn
+
+
+@pytest.mark.parametrize(
+    ("keys", "argv", "said"),
+    [
+        ("enrich = false\n", [], 1),
+        ("enrich = false\n", ["--no-enrich"], 0),
+        ("enrich = false\n", ["--enrich"], 0),
+        ("enrich = true\n", [], 0),
+        ("", [], 0),
+    ],
+    ids=["false", "no-flag", "flag", "true", "unset"],
+)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_enrich_notes_enrich_off_in_the_config(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    keys: str,
+    argv: list[str],
+    said: int,
+) -> None:
+    """``loom enrich`` is the request to enrich: ``enrich = false`` in
+    ``--config`` does not stop it, and is said."""
+    config = _project(tmp_path / "proj", keys) / "pyproject.toml"
+    out = ["-o", str(tmp_path / "o.json")]
+    monkeypatch.setattr(
+        "sys.argv", ["loom", "enrich", str(_GGUF), "--config", str(config), *argv, *out]
+    )
+    with caplog.at_level(logging.INFO):
+        assert __main__.main() == 0
+    noted = _notes(caplog, logging.INFO)
+    assert len(noted) == said
+    assert all("tool.pitloom.enrich has no effect" in line for line in noted)

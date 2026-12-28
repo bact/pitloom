@@ -129,7 +129,7 @@ def add_project_licences(metadata: ProjectMetadata, project_dir: Path) -> None:
     """
     if project_dir.is_dir():
         found = read_license_sources(project_dir)
-        candidates = license_candidates_from_members(found.members)
+        candidates = license_candidates_from_members(found.members, project=project_dir)
         apply_in_package_license(metadata, candidates, project_dir, found.tried)
 
 

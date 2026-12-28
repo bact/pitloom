@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -31,7 +31,8 @@ under its path key with its content hash, other names by name, each with an
 `INFO:` ([`-e` rules](id-registry-keys.md#-e-nametype)).
 `--max-dataset-hash-bytes BYTES` (an integer of at least 1; `0` is a usage
 error) caps the bytes read to hash one dataset, else the project's own
-`max-dataset-hash-bytes`, else 4 GiB.
+`max-dataset-hash-bytes`, else 4 GiB; with no dataset to hash it has no effect,
+said in a `WARNING:`.
 `--entity NAME@VERSION:software_Package` pins one release of a dependency, or
 of the project's own package (a `NAME` with no `@VERSION` holds only a package
 that states no version; see [Package keys](id-registry-keys.md#package-keys)).

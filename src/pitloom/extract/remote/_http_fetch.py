@@ -86,7 +86,7 @@ from pitloom.messages.network import (
     TOO_MANY_REDIRECTS_LINE,
     URL_REFUSED,
 )
-from pitloom.messages.text import JSON_MALFORMED, NOT_JSON_LINE, NOT_OBJECT_LINE
+from pitloom.messages.text import JSON_MALFORMED, NOT_OBJECT_LINE, json_failure
 
 log = logging.getLogger(__name__)
 
@@ -361,10 +361,9 @@ def fetch_json(url: str, policy: Policy) -> dict[str, Any]:
         raise remote_error(
             "pypi.response-invalid",
             JSON_MALFORMED,
-            NOT_JSON_LINE,
             file=shown,
             use=JSON_USE,
-            failure=exc,
+            **json_failure(exc),
         ) from exc
     if not isinstance(data, dict):
         raise remote_error(

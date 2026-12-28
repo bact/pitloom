@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-17
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -171,11 +171,11 @@ recorded in the model's provenance as a
 
 | The file | On stderr | Source outcome |
 | :--- | :--- | :--- |
-| does not parse as JSON (an empty file too), or its top level is no object; for `tokenizer.json`, is broken (see below) | `WARNING:` [`json-malformed`](message-codes-text.md#json-malformed) | `failed`, reason `source-malformed` |
+| does not parse as JSON (an empty file too), is over a limit of the parser (`JSON not parsed`: nested too deeply, an integer of too many digits), or its top level is no object; for `tokenizer.json`, is broken (see below) | `WARNING:` [`json-malformed`](message-codes-text.md#json-malformed) | `failed`, reason `source-malformed` |
 | is not UTF-8 (but a config file in UTF-16 or UTF-32) | `WARNING:` [`file-unreadable/not-utf8`](message-codes-files.md#file-unreadablenot-utf8) | `failed`, reason `source-malformed` |
 | is over a limit of the table above (for `tokenizer.json`, its bytes or the tokens walked) | `WARNING:` [`over-cap/reader-model-limit`](message-codes-files.md#over-capreader-model-limit) | `refused`, reason `over-reader-model-limit`; `Note` names the limit |
 | cannot be read | `WARNING:` [`file-unreadable`](message-codes-files.md#file-unreadable) | `failed`, reason `file-unreadable` |
-| is a link out of a repository read from a Git URL | `WARNING:` [`file-unreadable/outside-repository`](message-codes-files.md#file-unreadableoutside-repository) | none; the file is not listed |
+| is a link out of a repository read from a Git URL | `INFO:` [`git-link-unsafe`](message-codes-git.md#git-link-unsafe): the link is removed with the checkout's others, before any file is read | none; the file is not listed |
 | is a Git LFS pointer | nothing | none |
 | holds a value of another type than expected | nothing | none: the file was read |
 

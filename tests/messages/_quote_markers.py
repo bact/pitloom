@@ -7,6 +7,7 @@
 quotes.
 
 See also: tests/messages/test_drift_quotes.py (the guard),
+tests/messages/_quote_markers_config.py (the configuration's),
 tests/messages/_quote_markers_git.py (the Git families) and
 tests/messages/_quote_markers_kit.py (the kit's, and the whole table).
 """
@@ -39,18 +40,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
     ),
     "build-processes-unsafe": ("the build left processes running",),
     "build-timeout": ("the build timed out after",),
-    "card-malformed": ("frontmatter is not valid YAML",),
-    "config-invalid": (": must be ",),
-    "config-malformed": ("not valid TOML; ", "not valid INI"),
-    "config-moved": (": moved to ",),
-    "config-unknown-key": (
-        "unknown key",
-        "only enabled and Hatchling's own hook keys",
-    ),
-    "config-unsafe": (
-        "[tool.pitloom] settings are ignored",
-        "build-time code of the downloaded",
-    ),
+    "card-malformed": ("frontmatter is not valid YAML", "frontmatter not parsed; "),
     "credentials-unsafe": (
         "are not sent to git",
         "credentials are sent in clear",
@@ -95,6 +85,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "pipdeptree exited with code",
         "could not run pipdeptree",
         "pipdeptree output is not",
+        "pipdeptree output not parsed; ",
     ),
     "author-ambiguous": (
         "a name field is never cut between names",
@@ -159,6 +150,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
     "fragment-id-conflict": ("id held by a ", "id held by two "),
     "fragment-invalid": (
         "SBOM fragment is not valid JSON",
+        "SBOM fragment not parsed as JSON",
         "is not SPDX 3 JSON-LD Pitloom",
     ),
     "fragment-missing": (

@@ -3,8 +3,10 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Whether JSON text is UTF-8, as RFC 8259 section 8.1 requires, and the
-other encoding its bytes prove. :func:`json.loads` reads UTF-16 and UTF-32
+"""What a failure of :func:`json.loads` says of the text: past a limit of the
+parser (:func:`parser_limit`), no statement on the JSON itself; and whether
+JSON text is UTF-8, as RFC 8259 section 8.1 requires, and the other encoding
+its bytes prove. :func:`json.loads` reads UTF-16 and UTF-32
 bytes too, so its success says neither.
 
 See also: :mod:`pitloom.messages._file_unreadable` (the lines that say it).
@@ -60,6 +62,22 @@ def encoded_as_utf8(data: bytes) -> bool:
     except UnicodeDecodeError:
         return False
     return True
+
+
+#: In the interpreter's own text for an integer over its digit limit.
+_DIGIT_ADVICE = "set_int_max_str_digits"
+
+
+def parser_limit(exc: BaseException) -> ValueError | None:
+    """*exc*, what a JSON or YAML parser raised, in Pitloom's words when a
+    limit of this Python stopped it, not the text: nesting over its recursion
+    limit, or an integer over its digit limit, whose own text
+    (:data:`_DIGIT_ADVICE`) is advice on the interpreter; else ``None``."""
+    if isinstance(exc, RecursionError):
+        return ValueError("arrays and objects nested too deeply")
+    if isinstance(exc, ValueError) and _DIGIT_ADVICE in str(exc):
+        return ValueError("an integer of too many digits")
+    return None
 
 
 def failed_as_utf8(exc: BaseException) -> bool:
