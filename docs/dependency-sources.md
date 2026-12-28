@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-04
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -127,13 +127,14 @@ A lock does not make an extra's requirement `dependsOn`, even when another
 dependency needs it: Pitloom reads which packages a lock resolved, not which
 package needs which. A requirement that is not valid PEP 508 (one whose
 marker nests over 64 parentheses deep, or with a version number over 640
-digits, counts as one), or whose marker's
-extra condition cannot be isolated (`extra == "a" or python_version <
-"3.9"`), is recorded as required, with a `WARNING:` (an extra's entry is skipped
-instead, with a `WARNING:`). One with an extra
-condition of its own inside an extra (`foo; extra == 'x'` in `dev`) is
-optional for both (`extras: dev, x`), its inner condition ignored with a
-`WARNING:`.
+digits, counts as one) is recorded as required (an extra's entry is skipped
+instead), and so is one whose marker's extra condition cannot be isolated
+(`extra == "a" or python_version < "3.9"`), each with a `WARNING:`. One
+with an extra condition of its own inside an extra (`foo; extra == 'x'` in
+`dev`) is optional for both (`extras: dev, x`), its inner condition ignored with
+a `WARNING:`. If that condition cannot be isolated (`foo; extra === 'x'`), the
+entry is optional for `dev` alone, with a `WARNING:`. Each is said once per
+entry, however many extras include `dev`.
 So a transitive package, which only the lock names, is `dependsOn` too, even
 if only an extra's requirement needs it.
 
@@ -227,10 +228,9 @@ two places:
   of the transitive list entirely rather than guessed at.
 - **A declared range vs. the lock file's resolved version.** When a
   direct dependency is unpinned or declared as a range, the lock file's
-  resolved version is used (see above); when it's already pinned
-  exactly (e.g. `requests==2.31.0`) and the lock file separately
-  resolved it to a version that doesn't normalise the same way (e.g.
-  `2.31.1`), Pitloom logs a `WARNING:` but keeps the *declared* pin.
+  resolved version is used (see above); when it's pinned exactly
+  (`requests==2.31.0`) and the lock file has another version (`2.31.1`),
+  Pitloom logs a `WARNING:` but keeps the *declared* pin.
   [A pin for another environment](stated-values.md#a-pin-for-another-environment)
   gives way. A pin to the placeholder `UNKNOWN`
   (`six===UNKNOWN`, or `six===unknown`: `===` ignores letter case) is no
@@ -256,14 +256,12 @@ two places:
   `six===UNKNOWN` (in `requirements.txt` or `Pipfile.lock`, any letter
   case) is no locked version. It is dropped, with one `INFO:` per
   package (the same code), so a real pin for `six` in the same file
-  stands with no `lock-entry-conflict`, and with none the declared
-  requirement stands, with no `WARNING:` and no conflict, as if the lock
-  did not name `six`. `pylock.toml`, `uv.lock`, `poetry.lock` and
+  stands with no `lock-entry-conflict`, and with none it is as if the
+  lock did not name `six`. `pylock.toml`, `uv.lock`, `poetry.lock` and
   `pdm.lock` hold a PEP 440 version, so `UNKNOWN` there is a malformed
   entry: skipped with a `WARNING:` (`lock-entry-malformed`), with the
   same result. A genuine disagreement also
-  adds a `conflict` Annotation (`field: "version"`), not just a stderr
-  `WARNING:`: [how to read
+  adds a `conflict` Annotation (`field: "version"`): [how to read
   it](metadata-provenance-dependencies.md#version-conflicts).
   See [How Pitloom reads a stated value](stated-values.md).
 

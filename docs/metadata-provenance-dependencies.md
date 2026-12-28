@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -120,6 +120,9 @@ It is read as [any `conflict/2` record](metadata-provenance-project.md#conflicts
 - `explicit-pin`: one exact version stands over what was passed over: the
   project's own pin over the lock's version, or the version the lock pins over
   a range. It does not say that the version meets the range.
+- `source-order`: the installed version stands over a range it does not meet,
+  as no pin and no lock gives one. That candidate is the installed one
+  (`Source: installed metadata`, `Kind: environment`).
 - `value_type: specifier` marks a range; a candidate with none is a version.
 - Where a pin and the lock agree, and another requirement of the package is a
   range that version does not meet (`idna==3.6` and `idna[x]>=4`), the pin is
@@ -206,7 +209,14 @@ The second is what `uvx` and `pipx` give with no environment active: Pitloom's
 own packages, not yours. It is also said when `VIRTUAL_ENV` is Pitloom's own and
 `CONDA_PREFIX` another: leave the first (`deactivate`) and run again. A variable
 that names a folder without a Python is passed over, with a `WARNING:`
-(`[environment-unreadable/no-python]`).
+(`[environment-unreadable/no-python]`). One that names a folder that is not
+there ends the run with an `ERROR:` (`[environment-unreadable]`): no other
+environment is described in its place.
+
+Of a package installed more than once, the copy pipdeptree lists is described,
+the first Python finds; a `WARNING:` names each other one
+(`[installed-metadata-ambiguous/package]`). The `.egg-info` an editable install
+leaves beside its `.dist-info` of the same version is not said.
 
 The entries are `name` (`Source: pipdeptree`, `Kind:
 environment`, `Asserter: originator`, `Basis: declared`) and `version`
@@ -257,7 +267,10 @@ cannot be opened, is not there or is empty leaves the dependency without a
 version, unless a pin or the project's lock gives it, and without a licence or
 authors from it; a `WARNING:` (`installed-metadata-unusable/package`) names the
 file. So does one for a `RECORD`, its list of files, that cannot be opened: the
-dependency is kept without its licence files.
+dependency is kept without its licence files. Metadata installed under the
+dependency's name that states another (`other-1.0.dist-info` with `Name:
+notother`) is ignored, with a `WARNING:` (`installed-metadata-unusable`); a
+later copy that states the dependency's own is used.
 
 ## A bundled library
 

@@ -310,6 +310,128 @@ def test_self_reference_closure_is_bounded() -> None:
     assert len(comment.split(", ")) == length + 1
 
 
+#: A term whose extra cannot be isolated beside the extra ``dev`` that declares
+#: the entry: (marker, comment, lines said, by the end of their code).
+_PARTIAL = {
+    "arbitrary-equal": (
+        'extra === "x" and extra == "dev"',
+        "extras: dev",
+        ["unusable"],
+    ),
+    "not-equal": ('extra == "dev" and extra != "x"', "extras: dev", ["unusable"]),
+    "or-python": (
+        '(extra == "x" or python_version < "3.9") and extra == "dev"',
+        "extras: dev",
+        ["unusable"],
+    ),
+    "blank": ('extra == " " and extra == "dev"', "extras: dev", ["unusable"]),
+    # What a term ignored needs together is ignored too.
+    "joined-inside": (
+        '((extra == "a" and extra == "b" and extra != "c") or os_name == "nt") '
+        'and extra == "dev"',
+        "extras: dev",
+        ["unusable"],
+    ),
+    "joined-beside": (
+        'extra == "x" and extra != "y" and extra == "dev"',
+        "extras: dev, x",
+        ["unusable", "ambiguous"],
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    ("marker", "comment", "said"), _PARTIAL.values(), ids=list(_PARTIAL)
+)
+def test_an_entry_keeps_the_extra_that_declares_it(
+    marker: str, comment: str, said: list[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    """Whatever its own marker: it is never installed without that extra."""
+    dep = f"foo; {marker}"
+    with caplog.at_level("WARNING"):
+        edge = dependency_edge([dep, dep], "demo")
+
+    assert (edge.rel_type, edge.comment) == (_OPT, comment)
+    lines = coded(caplog)
+    assert [code for code, _ in lines] == [f"extra-gate-{word}" for word in said]
+    names = ", ".join(repr(x) for x in comment.removeprefix("extras: ").split(", "))
+    assert lines[0][1].startswith("PACKAGE=foo: ")
+    assert lines[0][1].endswith(
+        f"cannot be isolated in full; read as optional for extras {names}"
+    )
+
+
+@pytest.mark.parametrize(
+    ("declared", "shown"),
+    [
+        # Listed under an extra that includes its own, as Pitloom, Hatchling.
+        (
+            [
+                'foo; extra == "q" and extra == "a"',
+                'foo; extra == "q" and extra == "b"',
+            ],
+            [0],
+        ),
+        (
+            [
+                "foo; (extra == 'q') and extra == 'a'",
+                "foo; (extra == 'q') and extra == 'b'",
+            ],
+            [0],
+        ),
+        # The marker of the self-reference is joined after its own.
+        (
+            [
+                'foo; extra == "q" and os_name == "nt" and extra == "a"',
+                'foo; extra == "q" and extra == "z"',
+                'foo; extra == "q" and extra == "zz"',
+            ],
+            [1],
+        ),
+        (
+            [
+                'foo; extra != "q" and extra == "a"',
+                'foo; extra != "q" and extra == "b"',
+            ],
+            [0],
+        ),
+        # Two entries.
+        (
+            [
+                'foo; extra == "q" and extra == "a"',
+                'foo; extra == "r" and extra == "a"',
+            ],
+            [0, 1],
+        ),
+        (
+            [
+                'foo>1; extra == "q" and extra == "a"',
+                'foo; extra == "q" and extra == "a"',
+            ],
+            [0, 1],
+        ),
+        (
+            [
+                "foo ; extra == \"a\" and ( extra == 'q')",
+                "foo ; extra == \"a\" and ( extra == 'r')",
+            ],
+            [0, 1],
+        ),
+    ],
+    ids=["pitloom", "hatchling", "ref-marker", "partial", "two", "versions", "flit"],
+)
+def test_a_declared_entry_is_said_once(
+    declared: list[str], shown: list[int], caplog: pytest.LogCaptureFixture
+) -> None:
+    """However many extras include the one it is declared in."""
+    with caplog.at_level("WARNING"):
+        dependency_edge(declared, "demo")
+    lines = [text for _, text in coded(caplog)]
+    assert len(lines) == len(shown)
+    for index, text in zip(shown, lines, strict=True):
+        assert repr(declared[index]) in text
+
+
 def _reference_closure(
     gate: Gate, includes: Sequence[tuple[Gate, frozenset[str]]]
 ) -> Gate:

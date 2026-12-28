@@ -300,9 +300,10 @@ _GATE_CASES = [
     _gate_case("_GateParser.__init__", _gate("x; extra == 'a'", " ~")),
     _gate_case("_GateParser.parse", _gate("x; extra == 'a'", " )")),
     _gate_case("_GateParser._next", _gate("x; extra == 'a'", " and")),
-    _gate_case("_GateParser._or", _gate("x; extra == 'a' or os_name == 'b'")),
-    _gate_case("_GateParser._atom", _gate("x; extra != 'a'"), "operator"),
-    _gate_case("_GateParser._atom", _gate("x; extra == ''"), "empty"),
+    _gate_case("_GateParser.parse", _gate("x; extra == 'a' or os_name == 'b'"), "or"),
+    _gate_case("_GateParser.parse", _gate("x; extra != 'a'"), "operator"),
+    _gate_case("_GateParser.parse", _gate("x; extra == ''"), "empty"),
+    _gate_case("_GateParser._atom", _gate("x; extra == 'a'", " and (extra == 'b' 'c'")),
     _gate_case("read_gate", _gate_over_nesting, "nesting"),
     _gate_case("read_gate", _gate_recursion, "recursion"),
 ]

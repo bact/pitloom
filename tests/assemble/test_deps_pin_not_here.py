@@ -5,7 +5,8 @@
 
 """An exact pin whose environment marker is false here leaves the version
 cascade: the lock's version is used, with no conflict and one ``INFO:``
-(ruled 2026-12-23).
+(ruled 2026-12-23). A range whose marker is false here is not compared, with
+no line.
 
 See also: tests/core/test_marker_here.py (when a marker is false here),
 test_deps_resolution_pins.py (the other pins), test_deps_placeholders.py
@@ -66,9 +67,18 @@ def _codes(caplog: pytest.LogCaptureFixture) -> list[str]:
             ("1.16", VERSION_FROM_LOCK),
             [_INFO],
         ),
-        # The requirement leaves whole; a range alone is compared.
+        # The requirement leaves whole; so does a range alone, silently.
         (f"six==1.10,<2; {_NOT_HERE}", "2.1", ("2.1", VERSION_FROM_LOCK), [_INFO]),
-        (f"six<2; {_NOT_HERE}", "2.1", ("2.1", VERSION_FROM_LOCK), [_WARNING]),
+        (f"six<2; {_NOT_HERE}", "2.1", ("2.1", VERSION_FROM_LOCK), []),
+        (f"six==1.*; {_NOT_HERE}", "2.1", ("2.1", VERSION_FROM_LOCK), []),
+        (f"six<2; {_HERE}", "2.1", ("2.1", VERSION_FROM_LOCK), [_WARNING]),
+        ('six<2; extra == "x"', "2.1", ("2.1", VERSION_FROM_LOCK), [_WARNING]),
+        (
+            f"six===UNKNOWN,<2; {_NOT_HERE}",
+            "2.1",
+            ("2.1", VERSION_FROM_LOCK),
+            [f"{_WARNING}/placeholder"],
+        ),
         # A placeholder pin gives way whatever its marker.
         (
             f"six===UNKNOWN; {_NOT_HERE}",
@@ -186,6 +196,8 @@ def test_the_requirement_leaves_whole() -> None:
         (f"six==1.10; {_NOT_HERE}", False),
         (f"six==1.10; {_HERE}", True),
         (f"six==1.10,<1.12; {_NOT_HERE}", False),
+        (f"six<1.12; {_NOT_HERE}", False),
+        (f"six<1.12; {_HERE}", True),
     ],
 )
 def test_a_pin_not_here_is_no_conflict_candidate(dep: str, conflicts: bool) -> None:

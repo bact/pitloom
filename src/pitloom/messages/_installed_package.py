@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """An installed package whose own metadata file cannot be used:
-``installed-metadata-unusable/package``, its line and the problems it names.
+``installed-metadata-unusable/package``, its line and the problems it names,
+and one of a package installed twice (``installed-metadata-ambiguous/package``).
 
 See also: :mod:`pitloom.messages._installed_package_say` (the helpers),
 :mod:`pitloom.messages._metadata_dynamic` (the family's entry for the
@@ -96,4 +97,36 @@ INSTALLED_METADATA_UNUSABLE_PACKAGE: Final = Message(
     since="0.26.0",
 )
 
-ENTRIES: Final = (INSTALLED_METADATA_UNUSABLE_PACKAGE,)
+#: One installed copy of a package that ``pipdeptree`` lists from another.
+OTHER_COPY_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: metadata of another installed copy of %(package)s; "
+    "%(entry)s in %(dir)s is described, this copy is left out",
+)
+
+INSTALLED_METADATA_AMBIGUOUS_PACKAGE: Final = Message(
+    code="installed-metadata-ambiguous/package",
+    condition="ambiguous",
+    lines=(OTHER_COPY_LINE,),
+    summary="A package is installed more than once in the environment 'loom env' "
+    "describes: in two directories of its search path (a user's and the "
+    "system's), or twice in one (an old .dist-info an interrupted upgrade "
+    "left). pipdeptree lists one of them, silently.",
+    did="Described the copy pipdeptree lists, the first Python finds, and left "
+    "each other one, named by the line, out of the SBOM. The .egg-info beside "
+    "an installed .dist-info of the same version, as an editable install "
+    "leaves, is not said.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user which package is installed more than once, which copy "
+    "the SBOM describes and which it leaves out, as the line says. They "
+    "uninstall the one they do not mean and run again. Do not uninstall or "
+    f"delete it for them; {ASK_FIRST}",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
+ENTRIES: Final = (
+    INSTALLED_METADATA_AMBIGUOUS_PACKAGE,
+    INSTALLED_METADATA_UNUSABLE_PACKAGE,
+)

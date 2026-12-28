@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from pitloom.messages._field_tables import METADATA_USE
 from pitloom.messages._installed_package import (
+    INSTALLED_METADATA_AMBIGUOUS_PACKAGE,
     INSTALLED_METADATA_UNUSABLE_PACKAGE,
     METADATA_ABSENT,
     METADATA_NO_NAME,
@@ -24,8 +25,10 @@ from pitloom.messages._installed_package import (
     METADATA_REFUSED,
 )
 from pitloom.messages._installed_package_say import (
+    warn_dependency_metadata_other_name,
     warn_dependency_metadata_unread,
     warn_dependency_record_refused,
+    warn_other_copy,
     warn_package_left_out,
 )
 from pitloom.messages._metadata_dynamic import (
@@ -86,6 +89,7 @@ __all__ = [
     "EMBED_PROJECT_LINE",
     "INSTALLED_LINE",
     "INSTALLED_METADATA_AMBIGUOUS",
+    "INSTALLED_METADATA_AMBIGUOUS_PACKAGE",
     "INSTALLED_METADATA_UNUSABLE",
     "INSTALLED_METADATA_UNUSABLE_PACKAGE",
     "INSTALLED_NAME_UNREAD_LINE",
@@ -131,7 +135,9 @@ __all__ = [
     "TYPE_LINE",
     "VERSION_PLACEHOLDER_LINE",
     "relay_coded_warning",
+    "warn_dependency_metadata_other_name",
     "warn_dependency_metadata_unread",
     "warn_dependency_record_refused",
+    "warn_other_copy",
     "warn_package_left_out",
 ]

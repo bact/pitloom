@@ -16,6 +16,9 @@ says which one is missing, and the root package's provenance records it.
 ``.dist-info`` that is a file, a folder in capitals, a ``Name`` on a line of its
 own, bare CR line ends). Pitloom does not look for these.
 
+Of a package installed twice it lists one, the first Python finds, and is
+silent too: each other copy is said (:func:`say_other_copies`).
+
 The metadata file of one dependency, not read either, is found the same way
 (:func:`unread_metadata`).
 
@@ -24,6 +27,7 @@ See also: :mod:`pitloom.extract.env` (the list itself).
 
 from __future__ import annotations
 
+import email
 import json
 import logging
 import os
@@ -47,7 +51,7 @@ from pitloom.core.core_metadata_text import (
     distribution_metadata_text,
     located,
 )
-from pitloom.core.installed_packages import installed_distribution
+from pitloom.core.installed_packages import installed_distribution, is_other_name
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
 from pitloom.messages.dependencies import (
@@ -60,6 +64,7 @@ from pitloom.messages.metadata import (
     METADATA_NOT_UTF8,
     METADATA_OVER_CAP,
     METADATA_REFUSED,
+    warn_other_copy,
     warn_package_left_out,
 )
 
@@ -208,6 +213,13 @@ def _of_folder(path: Path) -> str:
     return of_folder[1] if of_folder else stem
 
 
+def _stated_name(block: bytes) -> str:
+    """The ``Name`` in the header *block* of a metadata file, ``""`` for none
+    that can be read."""
+    name = _given_name(block.decode("utf-8", errors="replace")).strip()
+    return "" if REPLACEMENT in name else name
+
+
 def _in_use(name: str) -> Path | None:
     """The metadata file, there or not, of the package *name* that
     :func:`~pitloom.core.installed_packages.installed_distribution` finds, never
@@ -226,6 +238,7 @@ def _in_use(name: str) -> Path | None:
         path
         for path in _metadata_files([os.fspath(folder)])
         if canonicalize_name(_of_folder(path)) == wanted
+        and not is_other_name(_stated_name(_headers(path)[0]), name)
     ]
     # Of two in one folder, the first listed, as there.
     return min(found, key=lambda one: order.index(_folder_name(one)), default=None)
@@ -297,6 +310,69 @@ def packages_left_out(
             _failed("pipdeptree", REASON_SOURCE_MALFORMED, METADATA_NO_NAME)
         )
     return tuple(outcomes)
+
+
+class _Copy(NamedTuple):
+    """One installed copy of a package: its metadata file, and the version it
+    states; ``None`` when ``pipdeptree`` cannot read the file."""
+
+    path: Path
+    version: str | None
+
+
+def _copies(folders: Iterable[str], names: Iterable[str]) -> dict[str, list[_Copy]]:
+    """The installed copies of each of *names*, PEP 503 names, in *folders*."""
+    found: dict[str, list[_Copy]] = {name: [] for name in names}
+    for path in _metadata_files(folders):
+        block, problem = _headers(path)
+        name = canonicalize_name(_stated_name(block) or _of_folder(path))
+        if name in found:
+            headers = email.message_from_bytes(block)
+            version = str(headers.get("Version", "")).strip()
+            found[name].append(_Copy(path, None if problem else version))
+    return found
+
+
+def _described(name: str, version: str, copies: Sequence[_Copy]) -> _Copy:
+    """The one of *copies* of the package *name* that ``pipdeptree`` lists, at
+    *version*: the first that states it, but the one its details are read from
+    (:func:`_in_use`) where that is one of them."""
+    listed = [one for one in copies if one.version == version] or copies
+    in_use = _in_use(name)
+    return next((one for one in listed if one.path == in_use), listed[0])
+
+
+def _is_build_leftover(one: _Copy, other: _Copy) -> bool:
+    """Whether *one* and *other* are of one install: the ``.egg-info`` of a
+    source tree on the search path beside the ``.dist-info`` of the editable
+    install made from it."""
+    kinds = {os.path.splitext(_folder_name(copy.path))[1] for copy in (one, other)}
+    return one.version == other.version and len(kinds) == len(_METADATA_FILE)
+
+
+def say_other_copies(env_tree: list[dict[str, Any]], folders: Iterable[str]) -> None:
+    """One ``WARNING:`` for each installed copy, in *folders*, of a package of
+    *env_tree* but the one ``pipdeptree`` lists (:func:`_described`)."""
+    versions: dict[str, str] = {
+        canonicalize_name(node["package"]["key"]): str(
+            node["package"].get("installed_version", "")
+        )
+        for node in env_tree
+    }
+    for name, copies in _copies(folders, versions).items():
+        if len(copies) < 2:
+            continue
+        kept = _described(name, versions[name], copies)
+        folder = _folder_name(kept.path)
+        place = kept.path.parent if kept.path.name == folder else kept.path.parents[1]
+        for copy in copies:
+            if copy is not kept and not _is_build_leftover(copy, kept):
+                warn_other_copy(
+                    log,
+                    file=copy.path,
+                    package=name,
+                    described=(folder, os.fspath(place)),
+                )
 
 
 def _failed(label: str, reason: str, note: str) -> cm.SourceOutcome:

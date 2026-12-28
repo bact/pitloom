@@ -25,6 +25,7 @@ from pitloom.messages._environment import (
     ENVIRONMENT_UNREADABLE_PACKAGE,
     ENVIRONMENT_UNREADABLE_SEARCH_PATH,
     EXITED_LINE,
+    GONE_LINES,
     NOT_JSON_LINE,
     NOT_RUN_LINE,
     OWN_ENVIRONMENT,
@@ -75,6 +76,15 @@ def pipdeptree_shape(problem: str) -> CodedRuntimeError:
     if problem not in SHAPE_PROBLEMS:
         raise InternalError(f"not a pipdeptree shape problem: {problem!r}")
     return CodedRuntimeError(ENVIRONMENT_UNREADABLE, line=SHAPE_LINE, why=problem)
+
+
+def environment_gone(variable: str, folder: str) -> CodedRuntimeError:
+    """The error for *folder*, the active environment by the *variable* (one
+    of :data:`~pitloom.messages._environment.GONE_LINES`), that is not
+    there."""
+    return CodedRuntimeError(
+        ENVIRONMENT_UNREADABLE, line=GONE_LINES[variable], dir=folder
+    )
 
 
 def _warn_package(log: logging.Logger, line: Line, package: str) -> None:

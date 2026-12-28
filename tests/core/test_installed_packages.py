@@ -15,6 +15,8 @@ import pytest
 from pitloom.core.installed_packages import (
     installed_distribution,
     installed_packages_on,
+    is_other_name,
+    misnamed_distributions,
 )
 
 pytestmark = pytest.mark.platform
@@ -55,3 +57,54 @@ def test_none_is_the_running_interpreter() -> None:
     with installed_packages_on([]):
         with pytest.raises(importlib.metadata.PackageNotFoundError):
             installed_distribution("packaging")
+
+
+def _misnamed(folder: Path, name: str, stated: str) -> str:
+    """The folder of *name* 1.0 in *folder*, whose metadata states *stated*."""
+    site = _install(folder, name, "1.0")
+    file = folder / f"{name}-1.0.dist-info" / "METADATA"
+    text = file.read_text("utf-8")
+    file.write_bytes(text.replace(f"Name: {name}", f"Name: {stated}").encode())
+    return site
+
+
+@pytest.mark.parametrize("here", [False, True], ids=["given", "running"])
+def test_a_folder_of_another_package_is_passed_over(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, here: bool
+) -> None:
+    """For the next copy under its own name."""
+    first = _misnamed(tmp_path / "a", "acme", "NotAcme")
+    second = _install(tmp_path / "b", "acme", "2.0")
+    if here:
+        monkeypatch.syspath_prepend(second)
+        monkeypatch.syspath_prepend(first)
+    with installed_packages_on(None if here else [first, second]):
+        assert _version("acme") == "2.0"
+        assert [stated for _, stated in misnamed_distributions("acme")] == ["NotAcme"]
+    with installed_packages_on([first]):
+        with pytest.raises(importlib.metadata.PackageNotFoundError):
+            installed_distribution("acme")
+        assert len(misnamed_distributions("acme")) == 1
+    with installed_packages_on([second, first]):
+        assert not misnamed_distributions("acme")
+
+
+@pytest.mark.parametrize(
+    ("stated", "other"),
+    [
+        ("Acme.Kit", False),
+        ("acme-kit", False),
+        ("", False),
+        (" ", False),
+        ("UNKNOWN", False),
+        ("acme", True),
+    ],
+)
+def test_which_name_is_of_another_package(stated: str, other: bool) -> None:
+    assert is_other_name(stated, "acme_kit") is other
+
+
+def test_no_name_finds_nothing(tmp_path: Path) -> None:
+    with installed_packages_on([_install(tmp_path, "acme", "1.0")]):
+        with pytest.raises(importlib.metadata.PackageNotFoundError):
+            installed_distribution("")

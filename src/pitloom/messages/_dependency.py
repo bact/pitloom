@@ -143,8 +143,9 @@ REQUIREMENT_INVALID: Final = Message(
     "or an extra naming one not declared, a self-reference to an extra the "
     "project does not declare, or a self-reference closing a cycle of "
     "extras.",
-    did=f"Said by {DECLARATION_SURFACES}. Left the entry out of the SBOM's "
-    "dependencies (a cycle: dropped where it closes, the rest of the "
+    did=f"Said by {DECLARATION_SURFACES}, and by loom wheel and loom "
+    "embed-wheel of the requirements in a wheel's METADATA. Left the entry out "
+    "of the SBOM's dependencies (a cycle: dropped where it closes, the rest of the "
     "extras kept): the 'skipped' lines, of a project's own files. One that "
     "is not PEP 508 in a wheel's or sdist's METADATA, or given by a library "
     "caller, is 'recorded as required' by the name it starts with, or, "
@@ -158,9 +159,12 @@ REQUIREMENT_INVALID: Final = Message(
     effect="thinner",
     actor="user",
     advice="Tell the user which declaration is invalid and why, as the line "
-    "says, and that it is not in the SBOM as declared. They fix the "
-    "declaration in pyproject.toml, setup.cfg or setup.py (a build would "
-    f"refuse most of these too). Do not edit the project for them; {ASK_FIRST}",
+    "says, and that it is not in the SBOM as declared. In their own project "
+    "they fix the declaration in pyproject.toml, setup.cfg or setup.py (a "
+    "build would refuse most of these too), and build a wheel or sdist "
+    "again. In another project's wheel or sdist there is nothing for them to "
+    "edit: they can report it to that project. Do not edit the project for "
+    f"them; {ASK_FIRST}",
     since=_SINCE,
 )
 
@@ -203,7 +207,9 @@ EXTRA_GATE_AMBIGUOUS: Final = Message(
     "relationship states one optional scope, not a set of extras that must "
     "all be asked for.",
     did="Recorded the dependency as optional, its comment naming every "
-    "extra it needs. The SBOM is written.",
+    "extra it needs. Said once per declared entry: other extras that include "
+    "its extra are in the comment too, not in a line of their own. The SBOM "
+    "is written.",
     effect="weaker",
     actor="none",
     advice="Nothing to do: the SBOM names the dependency as optional, with "
@@ -225,21 +231,36 @@ SELF_GATE_LINE: Final = Line(
     "required",
 )
 
+#: A dependency of an extra, another extra condition of whose marker cannot
+#: be isolated.
+PARTIAL_GATE_LINE: Final = Line(
+    level="WARNING",
+    template="PACKAGE=%(package)s: the extra marker of %(dependency)s cannot "
+    "be isolated in full; read as optional for extras %(extra_name)s",
+    since="0.26.0",
+)
+
 EXTRA_GATE_UNUSABLE: Final = Message(
     code="extra-gate-unusable",
     condition="unusable",
-    lines=(GATE_LINE, SELF_GATE_LINE),
+    lines=(GATE_LINE, SELF_GATE_LINE, PARTIAL_GATE_LINE),
     summary="A dependency's marker tests an extra in a way Pitloom cannot "
     "isolate from its other clauses (it reads the marker's text, never "
-    "evaluates it), so Pitloom cannot tell which extra installs it.",
+    'evaluates it): a test other than extra == "name", or one joined to a '
+    "clause of another kind with 'or'. So Pitloom cannot tell which extra "
+    "installs it, or, for an entry of an extra (the last line), which other "
+    "condition it has.",
     did="Recorded the dependency (for a self-reference, the requirements of "
-    "the extras it requests) as required, not optional. The SBOM is "
-    "written.",
+    "the extras it requests) as required, not optional. An entry of an extra "
+    "keeps the gate of that extra: it is optional for the extras the last "
+    "line names, its other extra condition ignored. Said once per declared "
+    "entry, also when other extras include its extra. The SBOM is written.",
     effect="weaker",
     actor="user",
     advice="Tell the user which dependency is recorded as required though "
-    "its marker names an extra, as the line says. A marker whose extra "
-    "test is joined to its other clauses with 'and' is read as optional. "
+    "its marker names an extra, or as optional with a condition left out, as "
+    'the line says. A test written extra == "name", alone or joined to '
+    "the other clauses with 'and', is read in full. "
     f"Do not edit the project for them; {ASK_FIRST}",
     subject_key="PACKAGE",
     since=_SINCE,
@@ -294,25 +315,46 @@ LOCKED_OVER_PLACEHOLDER_LINE: Final = Line(
     since="0.26.0",
 )
 
+#: The installed version, used where neither a pin nor a lock gives one, does
+#: not satisfy the declared constraint.
+INSTALLED_KEPT_LINE: Final = Line(
+    level="WARNING",
+    template="PACKAGE=%(package)s: installed version does not satisfy the "
+    "declared constraint; kept the installed %(kept)s, dropped the declared "
+    "%(dropped)s",
+    since="0.26.0",
+)
+
 DEPENDENCY_PIN_CONFLICT: Final = Message(
     code="dependency-pin-conflict",
     condition="conflict",
-    lines=(EXACT_PIN_KEPT_LINE, LOCKED_KEPT_LINE, LOCKED_OVER_PLACEHOLDER_LINE),
+    lines=(
+        EXACT_PIN_KEPT_LINE,
+        LOCKED_KEPT_LINE,
+        LOCKED_OVER_PLACEHOLDER_LINE,
+        INSTALLED_KEPT_LINE,
+    ),
     summary="A project's lock file and its declared dependency disagree: the "
     "lock pins a version other than an exact declared pin (==), or one the "
     "declared constraint does not allow. A pin to the placeholder UNKNOWN "
     "(===UNKNOWN) is no version and gives way to the lock; the third line "
     "names the clauses left. An exact pin whose environment marker is false "
     "where Pitloom runs also gives way to the lock "
-    "(dependency-pin-conflict/marker). A lock file not regenerated after "
-    "the declaration changed is the usual cause.",
+    "(dependency-pin-conflict/marker), and a range whose marker is false there "
+    "is not compared. A lock file not regenerated after "
+    "the declaration changed is the usual cause. Or, with no pin and no lock "
+    "(the last line), the copy of the package installed where Pitloom runs is "
+    "of a version the declared constraint does not allow.",
     did="Recorded the version the line keeps: an exact declared pin over the "
-    "lock, else the locked version. The SBOM is written.",
+    "lock, else the locked version, else the installed one. The SBOM is "
+    "written.",
     effect="weaker",
     actor="user",
     advice="Tell the user which dependency disagrees, what was kept and what "
     "dropped, as the line says. They regenerate the lock file (or fix the "
-    "declaration) and generate again. Do not run the lock tool or edit the "
+    "declaration) and generate again; for an installed version, they run "
+    "Pitloom in the project's own environment, or add a lock file. Do not run "
+    "the lock tool, install a package or edit the "
     f"project for them; {ASK_FIRST}",
     subject_key="PACKAGE",
     since=_SINCE,
@@ -400,7 +442,7 @@ DEPENDENCY_PIN_NOT_HERE: Final = Message(
     "conflict with the lock.",
     did="Recorded the locked version. No conflict is recorded, and any "
     "other clause of that requirement (<2 of six==1.10,<2) is not compared "
-    "with the lock. A pin whose "
+    "with the lock, nor is a range whose marker is false. A pin whose "
     "marker cannot be decided (it names an extra, or orders a text such as "
     "platform_release), and one of a package the lock does not pin, stands "
     "as declared, with no line. Not said when another exact pin of the package applies "

@@ -33,6 +33,7 @@ from pitloom.core.run_route import run_settings_of
 from pitloom.extract.env import packages_path, read_environment
 from pitloom.extract.env_left_out import (
     packages_left_out,
+    say_other_copies,
     say_versions_left_out,
     search_path,
 )
@@ -118,6 +119,7 @@ def generate_env_sbom(
     )
     left_out = packages_left_out(environment.tree, folders, environment.unnamed)
     with installed_packages_on(path):
+        say_other_copies(environment.tree, folders)
         say_versions_left_out(environment.unversioned)
         exporter = build_deployed(
             doc,

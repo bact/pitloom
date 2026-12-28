@@ -44,6 +44,7 @@ from pitloom.assemble.spdx3.deps_installed import (
     VERSION_FROM_PIN,
     VersionFrom,
     caller_list_entry,
+    say_misnamed,
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
@@ -80,8 +81,8 @@ _VERSION_FROM_ORDER: tuple[VersionFrom, ...] = (
 @dataclass(frozen=True)
 class Declared:
     """One declared dependency string, resolved: its name, its version,
-    where the version came from and its conflict with the lock's version
-    (``build_dependency_version_conflict``,
+    where the version came from and its conflict with the lock's or the
+    installed version (``resolve_dependency_with_conflict``,
     :mod:`pitloom.assemble.spdx3._dep_version_conflict`)."""
 
     dep: str
@@ -244,8 +245,10 @@ def group_dependencies(
     real version, said once (``dependency-pin-conflict/placeholder``). One
     whose exact pin is for another environment joins the package of the pin
     that applies here, when that pin stands over the lock
-    (:func:`_version_in_group`). *claims_of*: the claims of a string, none
-    when its list's entry has them."""
+    (:func:`_version_in_group`). An installed folder that is of another
+    package than its name says has one ``WARNING:``
+    (:func:`~pitloom.assemble.spdx3.deps_installed.say_misnamed`).
+    *claims_of*: the claims of a string, none when its list's entry has them."""
     dependencies = named_dependencies(dependencies)
     scopes = DependencyScopes(dependencies, project_name)
     said: set[str] = set()  # a pin that gives way is said once per package
@@ -257,6 +260,8 @@ def group_dependencies(
         for dep in dependencies
         if not scopes.is_self_reference(dep)
     )
+    for name in dict.fromkeys(canonicalize_name(one.name) for one in resolved):
+        say_misnamed(name)
     grouped: dict[tuple[str, str], list[Declared]] = {}
     real_pins, pins_here = _real_pins(resolved), _pins_here(resolved)
     for declared in resolved:
