@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -215,7 +215,9 @@ a wheel, its path in the installed package, and `Container` the wheel's
 file name as its own `METADATA` and `WHEEL` give it (PEP 427: name, version,
 build, tags), never the name the file was given or a local path, so a
 renamed wheel gives the same record (one `INFO: ...
-[wheel-name-conflict]` line says which name the model's records use). Its
+[wheel-name-conflict]` line says which name the model's records use; where
+the file name names no `.dist-info` directory of the wheel, one `WARNING: ...
+[dist-info-conflict]` line says that instead). Its
 compressed tags are sorted and lower-case, so it can list them in another
 order or case than the file name an index publishes (the same wheel: no
 line; nor for build tags of the same number, `01` and `1`). A wheel whose
@@ -275,14 +277,14 @@ the rest of the statement and says so once per fragment
 (`WARNING: ... [fragment-invalid/provenance]`).
 
 A lock or pin file whose entries were read while Pitloom does not support
-some of them (a directory, path, VCS or URL source, a version per marker, a
-`Pipfile.lock` version that is no exact pin; each said by `WARNING: ...
+some of them (a directory, path, VCS or URL source, a `Pipfile.lock` version
+that is no exact pin; each said by `WARNING: ...
 [lock-entry-unsupported]`) records one outcome per package on the main
 package, `Outcome: partial`, `Reason: entry-unsupported`, the package in
 `Note` (see [dependencies](metadata-provenance-dependencies.md)):
 
 ```text
-Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unsupported | Reason-Class: unable | Note: click
+Source: pylock.toml | Kind: lock-file | Outcome: partial | Reason: entry-unsupported | Reason-Class: unable | Note: pdfly
 ```
 
 A licence file that was read or refused and gave no licence, and a stated

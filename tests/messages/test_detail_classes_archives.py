@@ -180,7 +180,7 @@ CASES = [
     Case(
         "on_duplicate",
         ("pitloom.messages._wheels_say", "WheelRefused"),
-        ("src/pitloom/core/archive_member_names.py", "archive_members"),
+        ("src/pitloom/core/archive_member_names.py", "_refuse_duplicate"),
         "detail",
         _duplicate,
         code="wheel-invalid",

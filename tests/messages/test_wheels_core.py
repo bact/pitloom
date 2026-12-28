@@ -150,7 +150,21 @@ _CONSTRUCTORS: list[tuple[Callable[[], w.WheelRefused], str, str]] = [
         "(zipfile.BadZipFile)",
     ),
     (lambda: w.refuse_nul_name(_WHEEL, "a\0b"), "wheel-invalid", "NUL in member"),
-    (lambda: w.refuse_duplicate_name(_WHEEL, "a"), "wheel-invalid", "duplicate"),
+    (
+        lambda: w.refuse_duplicate_name(_WHEEL, "a", "a"),
+        "wheel-invalid",
+        "ENTRY='a': duplicate member name; wheel refused",
+    ),
+    (
+        lambda: w.refuse_duplicate_name(_WHEEL, "d/a", "d\\a"),
+        "wheel-invalid",
+        r"ENTRY='d/a': same install name as later entry 'd\a'; wheel refused",
+    ),
+    (
+        lambda: w.refuse_no_record(_WHEEL, "d.dist-info/RECORD"),
+        "wheel-unusable",
+        "ENTRY='d.dist-info/RECORD': not in the wheel; wheel refused",
+    ),
     (lambda: w.refuse_non_conforming(_WHEEL, "d\\M"), "wheel-unusable", "non-conf"),
     (
         lambda: w.refuse_signed(_WHEEL, "d/RECORD.jws"),
@@ -276,7 +290,7 @@ def test_a_duplicate_member_name_refuses_the_wheel(tmp_path: Path) -> None:
     with zipfile.ZipFile(path) as zf, pytest.raises(w.WheelRefused) as caught:
         wheel_members(zf, _WHEEL)
     assert str(caught.value).endswith(
-        "ENTRY='d/M': duplicate member name; wheel refused"
+        r"ENTRY='d/M': same install name as later entry 'd\M'; wheel refused"
     )
 
 
@@ -340,8 +354,7 @@ def test_several_embedded_sboms_are_ambiguous(tmp_path: Path) -> None:
         find_embedded_sbom(path)
     assert str(caught.value) == (
         f"ARCHIVE='{_WHEEL}': 2 SBOMs under .dist-info/sboms/ "
-        "('demo-1.0.dist-info/sboms/a.spdx3.json', "
-        "'demo-1.0.dist-info/sboms/b.json'); pass sbom_filename"
+        "('a.spdx3.json', 'b.json'); pass sbom_filename"
     )
     assert code_of(caught.value) == "wheel-sbom-ambiguous"
 

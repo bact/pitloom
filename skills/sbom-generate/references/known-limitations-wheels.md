@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -52,7 +52,8 @@ A wheel's name and version come from its own top-level `.dist-info` only.
 they cannot read (damaged, encrypted, a name that is not UTF-8:
 `wheel-unreadable`; `verify-wheel` and `validate-wheel` read the names and the
 embedded SBOM only, so a damaged or encrypted other member does not fail them:
-no check of the payload), two members of one name or a NUL in a name
+no check of the payload), two members of one name (or of one install name,
+`a/M` and `a\M`: `same install name as later entry '<later>'`) or a NUL in a name
 (`wheel-invalid`): one `ERROR:`, exit 1, nothing written (in a batch the other
 wheels run). It ends `; wheel refused` and the code, and reads (each command
 puts its own name before `ARCHIVE=`)
@@ -64,7 +65,9 @@ one, what it means and what to tell the user.
 `verify-wheel`, `validate-wheel` and the two embeds also refuse a wheel with no
 single own `.dist-info` (`dist-info-missing`, `dist-info-ambiguous`); the
 embeds also refuse one whose own `.dist-info` has a member stored under a
-non-conforming name (`./`, `\`: `wheel-unusable`). `wheel` and `generate`
+non-conforming name (`./`, `\`), or no `RECORD`
+(`not in the wheel; wheel refused`; both `wheel-unusable`): tell the user to
+build the wheel again, and never write a `RECORD` for them. `wheel` and `generate`
 refuse neither: with no single own `.dist-info`, or a `METADATA` that is
 missing or over a cap, they only warn (`WARNING: ARCHIVE='<archive>': no
 top-level .dist-info directory; identity unknown [dist-info-missing]`) and

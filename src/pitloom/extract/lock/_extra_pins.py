@@ -12,7 +12,9 @@ resolved that requirement for an extra, its exact pin is appended to
 document layer applies it to the declared range as it does for a required
 dependency. Only names the project declares are pinned, never an extra's
 transitive closure, and a name the runtime closure already pins keeps that
-pin.
+pin, unless an extra needs it at another version: each format's runtime pass
+counts those versions with its own (:func:`extra_pairs`,
+:func:`pitloom.extract.lock._uv_graph.reach_entries`) and pins none.
 
 See also: :mod:`pitloom.extract.lock.cascade` (the one caller of
 :func:`apply_extra_pins`) and the per-format ``extract_*_extra_pins``
@@ -34,6 +36,7 @@ from pitloom.core.extra_gate import is_extra_gated
 from pitloom.core.locked_hash import LockedHash
 from pitloom.core.pep508 import parse_requirement
 from pitloom.core.project import ProjectMetadata
+from pitloom.extract.lock.common import is_usable_version
 from pitloom.messages.lock_files import Said
 
 log = logging.getLogger(__name__)
@@ -41,6 +44,7 @@ log = logging.getLogger(__name__)
 __all__ = [
     "ExtraPinExtractor",
     "apply_extra_pins",
+    "extra_pairs",
     "packages_named",
     "requirement_names",
 ]
@@ -64,6 +68,23 @@ def packages_named(packages: object, wanted: Set[str]) -> Iterator[dict[str, Any
             and canonicalize_name(raw["name"]) in wanted
         ):
             yield raw
+
+
+def extra_pairs(
+    packages: object,
+    runtime: list[tuple[str, str]],
+    for_extra: Callable[[dict[str, Any]], bool],
+) -> list[tuple[str, str]]:
+    """The ``(name, version)`` pairs of the entries that *for_extra* says one
+    of the project's extras needs, of the packages in *runtime* (the runtime
+    closure's pairs). They count with those: a base and its extra never hold
+    two versions in one environment, so two mean a fork."""
+    names = {canonicalize_name(name) for name, _ in runtime}
+    return [
+        (raw["name"], raw["version"])
+        for raw in packages_named(packages, names)
+        if is_usable_version(raw.get("version")) and for_extra(raw)
+    ]
 
 
 def requirement_names(
@@ -97,15 +118,18 @@ def apply_extra_pins(
 
     Asked for: every name an extra gates, except the project's own, a
     required one (the runtime closure's pass read, pinned or warned about
-    it: a required dependency wins and is pinned or warned about once) and
-    those ``locked_dependencies`` already pins. Running twice adds nothing
-    the second time. *said*: the memo of the run, shared with the runtime
-    pass.
+    it: a required dependency wins and is pinned or warned about once),
+    those ``locked_dependencies`` already pins and those the runtime closure
+    holds at several versions. Running twice adds nothing the second time.
+    *said*: the memo of the run, shared with the runtime pass.
     """
+    origin = metadata.stated_lock_origin()
+    several = () if origin is None else origin.several_versions
     wanted = frozenset(
         requirement_names(metadata.dependencies, gated=True)
         - requirement_names(metadata.dependencies, gated=False)
         - requirement_names(metadata.locked_dependencies)
+        - {canonicalize_name(entry.package) for entry in several}
         - {canonicalize_name(metadata.name)}
     )
     pins = sorted(

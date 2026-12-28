@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-11-05
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -89,7 +89,7 @@ all -- a `requirements.txt` is just lines a human or `pip freeze` wrote,
 with no resolver metadata guaranteed. Its policy is **all-or-nothing**:
 every real dependency line must already be a single exact `==` pin, or
 the *entire file* is ignored with one `WARNING:` naming the first
-disqualifying line (an option line like `-e`/`-r`/`--hash`, an unpinned
+disqualifying line (an option line like `-e`/`-r`, an unpinned
 or ranged specifier, or a malformed line) -- never partially included,
 since a subset of a `requirements.txt` carries no more confidence than
 the subset itself would on its own. This is why it's ranked lowest and
@@ -112,11 +112,18 @@ matching pip's own preprocessing: a leading UTF-8 BOM (`encoding=
 (`_join_continuation_lines()` merges a physical line ending in `\` with
 the next, with nothing between them, before splitting on `#`; a line that is
 only a comment never continues; trailing white space after the `\` is
-tolerated, which pip does not). Continuation-joining doesn't extend
-to `pip-compile --generate-hashes` output specifically -- a joined line
-still carries `--hash=...` tokens, which aren't valid PEP 508 syntax
-and correctly disqualify the file the same as any other malformed
-line, just for that reason instead of failing on the raw backslash.
+tolerated, which pip does not).
+
+A requirement's own options are split off as pip does, at the first `-`
+after white space outside a marker's quotes. `--hash` is read past, so the
+output of `pip-compile --generate-hashes` and `uv pip compile
+--generate-hashes` gives its pins; any other option refuses the file. The
+hashes are not recorded, and not said: there is one for each file of the
+release and no file name, so none can be tied to one file, and an online run
+takes the digest of a named file from PyPI instead. `Pipfile.lock` states
+hashes the same way and does record its lowest
+([lock-hash-preservation.md](lock-hash-preservation.md)); the two differ on
+purpose until that rule is looked at again.
 
 **A URL-based requirement line (`name @ https://...`, or the legacy
 `git+https://...#egg=name` pip also accepts) always disqualifies, even
