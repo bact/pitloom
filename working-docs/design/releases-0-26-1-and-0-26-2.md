@@ -69,3 +69,11 @@ there.
   *Done 2026-12-28 (#000), in 0.26.0: no pair of more than 100 is graded.*
 - [ ] A project with thousands of licence classifiers is still slow, as each
   pair is compared to conclude: 1,200 take about 14 s, 2,400 about 44 s.
+- [ ] The usage scan reads a long template again each time it is used:
+  [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
+- [ ] LicenseID keeps no answer over 64 KB, so such a text held by several
+  files is matched again for each.
+- [ ] Lower the memory a hostile fastText file can take in fastText's own
+  loader: 3.8 GB measured at 10 million entries, about 11 GB at the cap of 30
+  million (extrapolated), and up to about 17 GB at the subword cap. Bound the
+  vocabulary and the subwords together, maybe against the memory available.

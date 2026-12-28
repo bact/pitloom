@@ -204,14 +204,28 @@ def test_a_word_is_cut_only_where_it_is_read_as_written(
         ("".join(" " * n + "if x:\n" for n in range(150)), "nested too deeply"),
         ("x = " + "-" * 100_000 + "1", "nested too deeply"),
         ("x = " + "9" * 5_000, "an integer of too many digits"),
+        ("x = f'{" + "(" * 250 + "1" + ")" * 250 + "}'", "nested too deeply"),
+        ("x = f'{1:" + "{1:" * 200 + "}" * 200 + "}'", "nested too deeply"),
         ("x = (", None),
+        (b"# coding: set_int_max_str_digits\n", None),
         ("raise 'too many nested parentheses' 1", None),
         ("x = 1\0", None),
     ],
-    ids=["brackets", "blocks", "signs", "digits", "syntax", "quoted", "nul"],
+    ids=[
+        "brackets",
+        "blocks",
+        "signs",
+        "digits",
+        "f-string-brackets",
+        "f-string-specs",
+        "syntax",
+        "codec",
+        "quoted",
+        "nul",
+    ],
 )
 def test_a_limit_of_the_parser_is_no_fault_of_the_text(
-    source: str, said: str | None
+    source: str | bytes, said: str | None
 ) -> None:
     """What this Python raises, not a stand-in: its text is what is told."""
     with pytest.raises(

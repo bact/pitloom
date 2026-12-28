@@ -63,6 +63,7 @@ from pitloom.extract._license_root_sides import (
     side_of,
 )
 from pitloom.extract._license_ungraded import are_graded
+from pitloom.extract._license_variant import variant_twins
 from pitloom.extract._license_words import is_name_of
 
 __all__ = ["Group", "Statements", "conflict_grade", "licence_record"]
@@ -265,9 +266,12 @@ def _grades(standing: Collection[Side]) -> tuple[cm.Grade, ...]:
 
 
 def _is_own(statement: typed.LicenseStatement) -> bool:
-    """Whether *statement* is one licence of its author's own."""
+    """Whether *statement* is one licence of its author's own, not spelt as
+    a variant (``-only``), which differs from its twin."""
     said = statement.expression or ""
-    return said.startswith("LicenseRef-") and " " not in said
+    if " " in said or variant_twins(said):
+        return False
+    return said.startswith("LicenseRef-")
 
 
 def _has_a_grade(sides: Sequence[Side], grades: Sequence[cm.Grade]) -> bool:

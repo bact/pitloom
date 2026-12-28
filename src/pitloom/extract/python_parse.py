@@ -48,10 +48,14 @@ _PLAIN_CODECS: Final = frozenset(
     (b"utf-8", b"utf8", b"utf_8", b"ascii", b"us-ascii", b"latin-1", b"iso-8859-1")
 )
 
-#: In the parser's own text for an integer over the digit limit, and for
-#: brackets and blocks over its fixed depths (Python 3.10 to 3.14).
-_DIGITS: Final = "set_int_max_str_digits"
-_DEPTHS: Final = ("too many nested parentheses", "too many levels of indentation")
+#: How the parser's own text starts for an integer over the digit limit, and
+#: for brackets, f-strings and blocks over its fixed depths (Python 3.10 to
+#: 3.14).
+_DIGITS: Final = "Exceeds the limit ("
+_DEPTHS: Final = re.compile(
+    r"(?:f-string: )?(?:too many nested |expressions nested too deeply)"
+    r"|too many levels of indentation"
+)
 
 _T = TypeVar("_T")
 
@@ -120,9 +124,9 @@ def python_limit(exc: BaseException) -> ValueError | None:
     if isinstance(exc, MemoryError):
         return ValueError("too long or nested too deeply for this Python's parser")
     said = str(exc)
-    if isinstance(exc, RecursionError) or said.startswith(_DEPTHS):
+    if isinstance(exc, RecursionError) or _DEPTHS.match(said):
         return ValueError("nested too deeply for this Python's parser")
-    if _DIGITS in said:
+    if said.startswith(_DIGITS):
         return ValueError("an integer of too many digits")
     return None
 

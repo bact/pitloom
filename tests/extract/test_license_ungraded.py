@@ -244,10 +244,11 @@ _OWN = tuple(f"LicenseRef-{n}" for n in range(4))
     [
         (_OWN, 0, False),
         ((*_OWN, "NONE"), 1, True),
+        ((*_OWN, "LicenseRef-a-only", "LicenseRef-a-or-later"), 1, True),
         ((*_OWN, "MIT"), 4, False),
         ((*_OWN, "MIT", "ISC"), 1, True),
     ],
-    ids=["own", "own-none", "own-one", "own-two"],
+    ids=["own", "own-none", "own-twins", "own-one", "own-two"],
 )
 def test_past_the_cap_the_reason_is_as_with_grades(
     monkeypatch: pytest.MonkeyPatch,
