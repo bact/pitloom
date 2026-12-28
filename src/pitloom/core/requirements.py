@@ -149,7 +149,7 @@ def normalize_dependency_specifier(dep: str, *, quiet: bool = False) -> str:
     return str(req)
 
 
-# pylint: disable-next=too-many-locals
+# pylint: disable-next=too-many-arguments,too-many-locals
 def flatten_optional_dependencies(
     base: Iterable[str],
     optional: Mapping[str, Iterable[str]] | None,
@@ -157,6 +157,8 @@ def flatten_optional_dependencies(
     *,
     source: str,
     base_source: str | None = None,
+    moved: int = 0,
+    complete: bool = True,
     quiet: bool = False,
 ) -> list[str]:
     """*base* followed by each extra's requirements, tagged ``extra == "x"``.
@@ -178,8 +180,10 @@ def flatten_optional_dependencies(
     marker joined to theirs. It names no extra: it adds nothing. It names
     an extra not declared: that extra is skipped with a ``WARNING:``, one
     line for all an entry names. The same is said of a requirement in
-    *base* when *base_source* names its table (``None``: *base* is not
-    checked, being checked elsewhere or its extras not all known). A
+    *base* when *base_source* names its table (``None``: *base* is checked
+    elsewhere); its last *moved* requirements are of *source*'s table.
+    Neither is said unless *optional* is *complete*, every extra the
+    project declares: one that could not be read may be the one named. A
     cycle of self-references is dropped where it closes (an extra already
     being expanded adds nothing again), with one ``WARNING:`` per cycle.
     An expansion over :data:`MAX_EXPANSION_ENTRIES` or
@@ -202,8 +206,11 @@ def flatten_optional_dependencies(
     texts = {extra: [str(req) for req in reqs] for extra, reqs in by_extra.items()}
     own = canonicalize_name(project_name) if project_name else None
     if own is not None:
-        warn_self_extras(by_extra, own, source, quiet)
-        warn_base_self_extras(flat, by_extra, own, base_source, quiet)
+        if complete:
+            own_from = len(flat) - moved
+            warn_self_extras(by_extra, own, source, quiet)
+            warn_base_self_extras(flat[:own_from], by_extra, own, base_source, quiet)
+            warn_base_self_extras(flat[own_from:], by_extra, own, source, quiet)
         expansion = _Expansion(by_extra, own)
         try:
             texts = expansion.texts()

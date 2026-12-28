@@ -24,7 +24,11 @@ from pitloom.extract.project._poetry_extras import (
     extras_requirements,
     requirements_per_table,
 )
-from pitloom.extract.project._poetry_requirements import poetry_requirement
+from pitloom.extract.project._poetry_requirements import (
+    SkippedTable,
+    poetry_requirement,
+    say_skipped_tables,
+)
 
 
 # pylint: disable-next=too-many-locals
@@ -54,8 +58,8 @@ def parse_poetry_deps(
     requirement on *project_name* in an extra is expanded
     (:func:`~pitloom.core.requirements.flatten_optional_dependencies`), and
     one in the base list naming an extra not declared is said unless
-    *check_base* is false (``[project]``'s lists are used, so these are
-    checked with its extras).
+    *check_base* is false (``[project]``'s extras are used, so these are
+    checked with them, or *extras* could not be read).
 
     Returns:
         ``(dependencies, requires_python, python_declared)`` --
@@ -84,9 +88,11 @@ def parse_poetry_deps(
             requires_python = _poetry_constraint_to_pep440(constraint)
             python_declared = True
             continue
+        skipped: list[SkippedTable] = []
         every, required = requirements_per_table(
-            constraint, partial(poetry_requirement, pkg, quiet=quiet)
+            constraint, partial(poetry_requirement, pkg, skipped=skipped)
         )
+        say_skipped_tables(pkg, skipped, listed=bool(every), quiet=quiet)
         if not every:
             continue
         key = canonicalize_name(pkg)

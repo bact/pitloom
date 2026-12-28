@@ -12,9 +12,11 @@ the caller.
 
 from __future__ import annotations
 
+import copy
 import logging
 from collections.abc import Iterable, Mapping
 
+from hatchling.metadata.utils import normalize_requirement
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.utils import canonicalize_name
 
@@ -31,10 +33,9 @@ def warn_self_extras(
 ) -> None:
     """Warn of the extras a requirement on the project *own* names but
     *by_extra* does not declare: one line per entry of the extra listing
-    it, a repeated entry once."""
+    it, an entry repeated in any spelling once."""
     for extra in sorted(by_extra):
-        entries = {str(req): req for req in by_extra[extra]}
-        for entry, req in entries.items():
+        for entry, req in _distinct(by_extra[extra]):
             if missing := _undeclared_of(req, own, by_extra):
                 warn_undeclared_self_extras(
                     log,
@@ -58,18 +59,28 @@ def warn_base_self_extras(
     left to who assembles it."""
     if source is None:
         return
-    entries: dict[str, Requirement] = {}
+    parsed: list[Requirement] = []
     for text in base:
         try:
-            req = parse_requirement(text, quiet=True)
+            parsed.append(parse_requirement(text, quiet=True))
         except InvalidRequirement:
             continue
-        entries[str(req)] = req
-    for entry, req in entries.items():
+    for entry, req in _distinct(parsed):
         if missing := _undeclared_of(req, own, by_extra):
             warn_undeclared_self_extras(
                 log, missing, dependency=entry, declared_in=source, quiet=quiet
             )
+
+
+def _distinct(reqs: Iterable[Requirement]) -> list[tuple[str, Requirement]]:
+    """``(text, requirement)`` of each of *reqs* as first spelt, one per
+    normalised requirement (``demo[nope]`` and ``Demo[Nope]`` are one)."""
+    found: dict[str, tuple[str, Requirement]] = {}
+    for req in reqs:
+        same = copy.copy(req)  # normalising rebinds its attributes
+        normalize_requirement(same)
+        found.setdefault(str(same), (str(req), req))
+    return list(found.values())
 
 
 def _undeclared_of(

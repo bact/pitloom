@@ -153,6 +153,7 @@ def extract_poetry_metadata(
     project_dir: Path,
     *,
     quiet: bool = False,
+    lists_read: bool = True,
 ) -> ProjectMetadata:
     """Extract :class:`~pitloom.core.project.ProjectMetadata` from pre-loaded data.
 
@@ -171,6 +172,9 @@ def extract_poetry_metadata(
             ``False``) -- for a caller re-reading the same, already-read
             *data* a second time; see
             :func:`pitloom.extract.project.read_project`'s own ``quiet``.
+        lists_read: Whether the caller takes the dependency list
+            (:func:`~pitloom.extract.project._poetry_extras.poetry_lists_read`);
+            if not, nothing is said of its entries.
 
     Returns:
         A populated :class:`~pitloom.core.project.ProjectMetadata`.
@@ -199,8 +203,10 @@ def extract_poetry_metadata(
         # _try_read_poetry, the one caller, returns before it for an absent
         # or empty table.
         raise InternalError("extract_poetry_metadata: [tool.poetry] is absent")
+    stated_extras = "extras" in poetry
     poetry = drop_wrong_typed_fields(poetry, pyproject_path, quiet=quiet)
     had_extras = "extras" in poetry
+    extras_read = had_extras or not stated_extras
     poetry = drop_ignored_extras(poetry, data, pyproject_path, quiet=quiet)
     extras_ignored = had_extras and "extras" not in poetry
     poetry, deps_ignored = drop_ignored_dependencies(
@@ -233,9 +239,9 @@ def extract_poetry_metadata(
         poetry.get("dependencies", {}),
         extras=poetry.get("extras"),
         project_name=name,
-        quiet=quiet,
+        quiet=quiet or not lists_read,
         warn_unlisted=not extras_ignored,
-        check_base=not project_lists_used(data),
+        check_base=extras_read and not project_lists_used(data),
     )
     if is_table(poetry.get("group")):
         log.debug("[tool.poetry.group.*] dependencies are not listed")

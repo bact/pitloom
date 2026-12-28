@@ -54,6 +54,7 @@ from pitloom.extract.project._setuptools_conflicts import (
 )
 from pitloom.extract.project._setuptools_options import (
     SetupOptions,
+    unread_extras,
 )
 from pitloom.extract.project.setuptools_cfg import (
     _NoProjectNameError,
@@ -237,7 +238,7 @@ def _read_py_options(project_dir: Path, *, quiet: bool) -> SetupOptions:
     except ValueError as exc:
         reraise_internal(exc)
         relay_coded_warning(log, exc, quiet=quiet)
-        return {}
+        return unread_extras()
 
 
 def read_setuptools(

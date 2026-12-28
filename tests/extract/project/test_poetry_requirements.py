@@ -48,6 +48,8 @@ from tests._code_records import coded
 
 from ..conftest import write_pyproject
 
+pytestmark = pytest.mark.platform  # reads project files
+
 FIXTURES = Path(__file__).parent.parent.parent / "fixtures" / "real-world-extras"
 _HEAD = (
     '[build-system]\nbuild-backend = "poetry.core.masonry.api"\n'
@@ -306,10 +308,8 @@ def test_a_value_of_no_known_key_has_a_plain_cause(
             '[{path="../a"}, {file="b.whl"}]',
             [],
             [
-                "dependency 'a' (Poetry): one of its tables is a local path "
-                "source, not portable; that table skipped",
-                "dependency 'a' (Poetry): one of its tables is a local file "
-                "source, not portable; that table skipped",
+                "dependency 'a' (Poetry): a local path source, not portable; skipped",
+                "dependency 'a' (Poetry): a local file source, not portable; skipped",
             ],
         ),
         (
@@ -326,8 +326,32 @@ def test_a_value_of_no_known_key_has_a_plain_cause(
             [],
             ["dependency 'a' (Poetry): a local path source, not portable; skipped"],
         ),
+        (
+            '[{version=3}, {version="1", python=3}, {version="2"}]',
+            ["a==2"],
+            [
+                f"dependency 'a' (Poetry): one of its tables is not convertible "
+                f"to PEP 508: '{key}' is int, expected a string; that table skipped"
+                for key in ("version", "python")
+            ],
+        ),
+        (
+            '[{version=3}, {version=3, python=">=3.11"}]',
+            [],
+            [
+                "dependency 'a' (Poetry): not convertible to PEP 508: 'version' is "
+                "int, expected a string; skipped"
+            ],
+        ),
     ],
-    ids=["local-and-kept", "two-kinds", "unconvertible", "one-table"],
+    ids=[
+        "local-and-kept",
+        "two-kinds",
+        "unconvertible",
+        "one-table",
+        "two-causes",
+        "none-converts",
+    ],
 )
 def test_a_table_of_a_list_form_is_said_as_one_table(
     tables: str,
@@ -426,3 +450,30 @@ def test_moved_poetry_core_internal_skips_with_one_warning(
         assert poetry_requirement("b", {"version": "1"}) is None
     (line,) = caplog.messages
     assert "required library API not found: poetry-core: " in line
+
+
+@pytest.mark.parametrize(
+    ("table", "cause"),
+    [
+        ("{version=0}", "'version' is int, expected a string"),
+        ('{version="1", platform=3}', "'platform' is int, expected a string"),
+        ("{git=3}", "'git' is int, expected a string"),
+        ("{url=3}", "'url' is int, expected a string"),
+        # poetry-core accepts an int `source`: `extras` is what it refuses.
+        ('{version="1", source=3, extras=3}', "'extras' is not a list of strings"),
+    ],
+    ids=["zero-version", "platform", "git", "url", "unread-source"],
+)
+def test_the_cause_names_the_key_poetry_refuses(
+    table: str, cause: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    write_pyproject(
+        tmp_path,
+        '[tool.poetry]\nname="demo"\nversion="1"\n'
+        f"[tool.poetry.dependencies]\na={table}\n",
+    )
+    with caplog.at_level(logging.WARNING):
+        assert not read_project(tmp_path)[0].dependencies
+    assert [message for _, message in coded(caplog)] == [
+        f"dependency 'a' (Poetry): not convertible to PEP 508: {cause}; skipped"
+    ]

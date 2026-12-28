@@ -32,7 +32,7 @@ from __future__ import annotations
 
 import functools
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any, NamedTuple
 
 from pitloom.core.internal_error import reraise_internal
@@ -55,24 +55,22 @@ _SHOWN_CHARS = 200
 _LOCAL_SOURCES = ("path", "file")
 #: Keys of a dependency table that are not part of its base requirement.
 _NOT_BASE = ("markers", "python", "platform", "optional")
-#: Keys of a dependency table that take a string.
-_TEXT_KEYS = (
-    "version",
-    "python",
-    "platform",
-    "git",
-    "url",
-    "branch",
-    "tag",
-    "rev",
-    "subdirectory",
-    "source",
-)
+#: The keys of a dependency table naming its source: poetry-core reads the
+#: first one stated and ignores the others.
+_SOURCE_KEYS = ("git", "url", "version")
 
 
 class _MarkersTypeError(TypeError):
     """A table's ``markers`` is not a string: the reason a conversion is
     skipped, said by its text."""
+
+
+class SkippedTable(NamedTuple):
+    """Why a dependency table is not converted: a local source of the kind
+    *local*, else the *failure* of its conversion."""
+
+    local: str | None = None
+    failure: Exception | None = None
 
 
 class _PoetryCore(NamedTuple):
@@ -130,7 +128,7 @@ def poetry_requirement(
     constraint: Any,
     *,
     quiet: bool = False,
-    tables_said: set[tuple[str, str]] | None = None,
+    skipped: list[SkippedTable] | None = None,
 ) -> str | None:
     """*constraint*, one Poetry dependency table (or version string) of
     *name*, as a PEP 508 requirement, its name canonicalised.
@@ -140,53 +138,63 @@ def poetry_requirement(
     poetry-core cannot read or that is not valid PEP 508; and ``None``
     when poetry-core's functions are not found (:func:`_poetry_core`).
 
-    *tables_said* is given for one table of a list form: the line then says
-    that only this table is skipped, once per distinct cause in the set.
+    With *skipped*, the reason is added there and nothing is said: the
+    caller says it once it has every table (:func:`say_skipped_tables`).
     """
+    reasons: list[SkippedTable] = []
+    found = _converted(name, constraint, reasons)
+    if skipped is None:
+        say_skipped_tables(name, reasons, listed=False, quiet=quiet)
+    else:
+        skipped += reasons
+    return found
+
+
+def say_skipped_tables(
+    name: str, skipped: Iterable[SkippedTable], *, listed: bool, quiet: bool
+) -> None:
+    """One ``WARNING:`` per distinct reason of the tables *skipped* of the
+    Poetry dependency *name*: that only the table is skipped when another
+    is *listed*, else that the dependency is."""
+    for local, failure in {(s.local, str(s.failure)): s for s in skipped}.values():
+        if local is not None:
+            warn_skipped_dependency(
+                "Poetry",
+                name,
+                "table-local-source" if listed else "local-source",
+                source_kind=local,
+                quiet=quiet,
+            )
+        else:
+            warn_skipped_dependency(
+                "Poetry",
+                name,
+                "table-not-convertible" if listed else "not-convertible",
+                failure=failure,
+                quiet=quiet,
+            )
+
+
+def _converted(name: str, constraint: Any, reasons: list[SkippedTable]) -> str | None:
+    """:func:`poetry_requirement`, its reason to skip added to *reasons*."""
     if isinstance(constraint, dict):
         local = next((key for key in _LOCAL_SOURCES if key in constraint), None)
         if local is not None:
-            if _first_time(tables_said, "local-source", local):
-                warn_skipped_dependency(
-                    "Poetry",
-                    name,
-                    "local-source" if tables_said is None else "table-local-source",
-                    source_kind=local,
-                    quiet=quiet,
-                )
+            reasons.append(SkippedTable(local=local))
             return None
     core = _poetry_core()
     if core is None:
         return None
     try:
-        # The skip line below carries the refusal's reason: no second WARNING.
+        # The skip line carries the refusal's reason: no second WARNING.
         req = parse_requirement(_base_requirement(core, name, constraint), quiet=True)
         for marker in _markers(core, constraint):
             add_marker(req, marker)
     except (ValueError, TypeError, AttributeError) as exc:
         reraise_internal(exc)
-        failure = _plain_cause(constraint, exc)
-        if _first_time(tables_said, "not-convertible", str(failure)):
-            warn_skipped_dependency(
-                "Poetry",
-                name,
-                "not-convertible" if tables_said is None else "table-not-convertible",
-                failure=failure,
-                quiet=quiet,
-            )
+        reasons.append(SkippedTable(failure=_plain_cause(constraint, exc)))
         return None
     return normalize_dependency_specifier(str(req))
-
-
-def _first_time(said: set[tuple[str, str]] | None, cause: str, detail: str) -> bool:
-    """Whether *cause* with *detail* is not in *said* yet; adds it. ``True``
-    without a set."""
-    if said is None:
-        return True
-    if (cause, detail) in said:
-        return False
-    said.add((cause, detail))
-    return True
 
 
 def _plain_cause(constraint: Any, exc: Exception) -> Exception:
@@ -202,7 +210,10 @@ def _plain_cause(constraint: Any, exc: Exception) -> Exception:
             f"it is {type(constraint).__name__}, expected a string or a table"
         )
     table = constraint if isinstance(constraint, dict) else {}
-    for key in _TEXT_KEYS:
+    source = next((key for key in _SOURCE_KEYS if key in table), "version")
+    # A falsy python or platform is no constraint, whatever its type.
+    markers = [key for key in ("python", "platform") if table.get(key)]
+    for key in (source, *markers):
         value = table.get(key, "")
         if not isinstance(value, str):
             return ValueError(f"'{key}' is {type(value).__name__}, expected a string")

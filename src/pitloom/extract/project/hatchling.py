@@ -59,7 +59,7 @@ from pitloom.extract.project._pyproject_license import (
     license_table_file,
 )
 from pitloom.extract.project._pyproject_parse import say_same_licence
-from pitloom.extract.project.pyproject import fill_from_poetry
+from pitloom.extract.project.pyproject import PoetryFill, fill_from_poetry
 from pitloom.messages.metadata import METADATA_USE
 
 _SOURCE_NAME = "Hatchling build backend"
@@ -67,11 +67,10 @@ _SOURCE_NAME = "Hatchling build backend"
 
 def _poetry_fallback_metadata(
     metadata: ProjectMetadata, project_dir: Path
-) -> tuple[ProjectMetadata, bool]:
+) -> PoetryFill:
     """*metadata* with gaps filled from *project_dir*'s ``[tool.poetry]``
     as :func:`~pitloom.extract.project.pyproject.read_pyproject` fills them
-    (:func:`~pitloom.extract.project.pyproject.fill_from_poetry`), and
-    whether its dependency lists replace ``[project]``'s. *metadata* is
+    (:func:`~pitloom.extract.project.pyproject.fill_from_poetry`),
     returned as is when ``pyproject.toml`` is missing.
 
     Passes ``include_locked_dependencies=False``: this path runs from the
@@ -82,7 +81,7 @@ def _poetry_fallback_metadata(
     """
     pyproject_path = project_dir / "pyproject.toml"
     if not pyproject_path.exists():
-        return metadata, False
+        return PoetryFill(metadata)
     data: dict[str, Any] = load_project_toml(
         pyproject_path, kind="pyproject.toml", use=METADATA_USE
     )
@@ -385,7 +384,9 @@ def metadata_from_hatchling(
 
     # Fill any remaining gaps from [tool.poetry], exactly mirroring what
     # read_pyproject() does for the CLI path (project fields always win).
-    metadata, from_poetry = _poetry_fallback_metadata(metadata, project_dir)
+    metadata, from_poetry, base_source = _poetry_fallback_metadata(
+        metadata, project_dir
+    )
     # Once every metadata source is settled: a licence file never fills a
     # placeholder that [tool.poetry] states a licence for.
     found = read_license_sources(project_dir)
@@ -402,7 +403,7 @@ def metadata_from_hatchling(
             _SOURCE_NAME, OPTIONAL_DEPENDENCIES_FIELD, cm.KIND_BUILD_BACKEND
         ),
         read=ExtrasClaim(_hatch_claim("dependencies", OPTIONAL_DEPENDENCIES_FIELD)),
-        base_source=None if from_poetry else "dependencies",
+        base_source=None if from_poetry else base_source or "dependencies",
     )
 
     return metadata

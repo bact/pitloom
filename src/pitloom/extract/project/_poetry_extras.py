@@ -99,6 +99,16 @@ def defer_to_poetry_lists(
     return True
 
 
+def poetry_lists_read(metadata: ProjectMetadata, data: dict[str, Any]) -> bool:
+    """Whether *metadata*, read from ``[project]`` and what fills it, leaves
+    its base list for ``[tool.poetry]`` to fill: the list is empty, and
+    ``[project]`` does not state it so where Poetry reads ``[project]``'s
+    lists (:func:`project_lists_used`)."""
+    if metadata.dependencies:
+        return False
+    return not (project_lists_used(data) and "dependencies" in metadata.provenance)
+
+
 def drop_ignored_extras(
     poetry: dict[str, Any],
     data: dict[str, Any],
@@ -218,20 +228,17 @@ def warn_ignored_poetry_table(
 
 
 def requirements_per_table(
-    constraint: Any, convert: Callable[..., str | None]
+    constraint: Any, convert: Callable[[Any], str | None]
 ) -> tuple[list[str], list[str]]:
     """``(every, required)`` PEP 508 strings of one Poetry dependency, each
     once: *convert* of each table of the list form (one per environment,
     each ``optional = true`` or not), else of *constraint*; *required*
-    leaves out the optional ones. *convert* returns ``None`` to skip one; for
-    a list of several it gets ``tables_said``, the set it says each skip
-    once in."""
+    leaves out the optional ones. *convert* returns ``None`` to skip one."""
     tables = constraint if isinstance(constraint, list) else [constraint]
-    said: set[tuple[str, str]] | None = set() if len(tables) > 1 else None
     every: dict[str, None] = {}
     required: dict[str, None] = {}
     for table in tables:
-        dep = convert(table, tables_said=said)
+        dep = convert(table)
         if dep is not None:
             every[dep] = None
             if not (isinstance(table, dict) and table.get("optional") is True):

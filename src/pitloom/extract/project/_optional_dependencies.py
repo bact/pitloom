@@ -53,18 +53,11 @@ def extras_table(
     return cm.SourceRef(label=label, kind=kind, location=location)
 
 
-def base_dependencies_source(
-    dynamic: object, extras_read: bool, from_poetry: bool
-) -> str | None:
-    """The table to name for the base dependency list, for
-    :func:`add_optional_dependencies`:
-    ``None`` when the list is ``[tool.poetry]``'s (*from_poetry*, checked
-    there) or *dynamic* lists ``optional-dependencies`` and they are not
-    *extras_read*, so which extras are declared is not known."""
-    unknown = isinstance(dynamic, list) and "optional-dependencies" in dynamic
-    if from_poetry or (unknown and not extras_read):
-        return None
-    return "dependencies"
+def static_extras(dynamic: object) -> bool:
+    """Whether ``[project]``, with *dynamic* as its ``dynamic``, states all
+    its extras itself: ``optional-dependencies`` is not listed, so no build
+    step adds one."""
+    return not (isinstance(dynamic, list) and "optional-dependencies" in dynamic)
 
 
 # pylint: disable-next=too-many-arguments
@@ -76,6 +69,7 @@ def add_optional_dependencies(
     own: cm.SourceRef,
     read: ExtrasClaim | None = None,
     base_source: str | None = "dependencies",
+    complete: bool = True,
     quiet: bool = False,
 ) -> None:
     """Append *optional* to *metadata*'s dependencies, tagged as a built
@@ -90,16 +84,20 @@ def add_optional_dependencies(
     without its ``project.`` prefix; *quiet* silences it. *base_source*
     names the base list's table in the line for a self-reference to an
     extra *optional* does not declare; ``None`` when that list is checked
-    where it is read (``[tool.poetry]``) or *optional* is not all the extras.
+    where it is read (``[tool.poetry]``). No such line is said when
+    *optional* is not *complete*: an extra could not be read.
     """
     field = cm.location_text(own.location) or OPTIONAL_DEPENDENCIES_FIELD
-    stated_by_base = len(metadata.dependencies) - (read.moved if read else 0)
+    moved = read.moved if read else 0
+    stated_by_base = len(metadata.dependencies) - moved
     metadata.dependencies = flatten_optional_dependencies(
         metadata.dependencies,
         optional,
         metadata.name,
         source=field.removeprefix("project."),
         base_source=base_source,
+        moved=moved,
+        complete=complete,
         quiet=quiet,
     )
     if declared:
