@@ -80,6 +80,34 @@ def test_a_card_the_system_refuses_is_said_once_per_card(
     assert [code for code, _ in coded(caplog)] == ["file-unreadable"] * 2
 
 
+@pytest.mark.parametrize(
+    ("datasets", "said"),
+    [
+        ("5", 1),
+        ("false", 1),
+        ("{a: 1}", 1),
+        ("o/d", 0),
+        ("null", 0),
+        ("[]", 0),
+        ("[o/d]", 0),
+    ],
+)
+def test_datasets_that_is_no_text_is_said_once_per_card(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, datasets: str, said: int
+) -> None:
+    """A local card's ``tags`` are not read at all, so not said."""
+    folders = _cards(tmp_path, f"---\ndatasets: {datasets}\ntags: 5\n---\n")
+    for folder in folders:
+        for model in _enrich_twice(folder):
+            assert len(model.datasets) == ("o/d" in datasets)
+    lines = coded(caplog)
+    assert [code for code, _ in lines] == ["dataset-field-invalid"] * 2 * said
+    # One line per card.
+    assert all(
+        str(folder) in text for folder, (_, text) in zip(folders, lines, strict=False)
+    )
+
+
 def test_a_croissant_document_read_twice_says_its_bad_text_once(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

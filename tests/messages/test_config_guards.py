@@ -16,7 +16,7 @@ tests/core/test_config_load_file.py (``load_config_file``).
 from __future__ import annotations
 
 import re
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 import pytest
@@ -28,13 +28,14 @@ from pitloom.core.config_cascade import load_config_file
 from pitloom.core.creation import creator_type_problem
 from pitloom.core.internal_error import InternalError
 from pitloom.extract.project.setuptools_cfg import setup_cfg_pitloom_config
-from pitloom.messages import code_of
+from pitloom.messages import code_of, trusted_message
 from pitloom.messages._config_place import expected_text, place_text, tables_text
 from pitloom.messages._fields_config import keys_text
 from pitloom.messages._templates import template_pattern
 from pitloom.messages.config import (
     CONFIG_INVALID,
     CONFIG_MALFORMED,
+    CONFIG_MOVED,
     INTERPOLATION_LINE,
     UNKNOWN_ELSEWHERE_LINE,
     ConfigError,
@@ -291,3 +292,19 @@ def test_both_tool_spellings_read_the_hyphen_one() -> None:
     pitloom = {"creation-tool": [{"name": "a"}], "creation_tool": [{"name": "b"}]}
     tools = parse_pitloom_config({"tool": {"pitloom": pitloom}}).tools
     assert [t.name for t in tools or []] == ["a"]
+
+
+def test_file_is_built_with_str_path_and_a_windows_path_reads_back() -> None:
+    """A drive colon before the ``: `` separator: the line is still one entry
+    of the catalogue."""
+    path = PureWindowsPath(r"C:\p\pyproject.toml")
+    data = {"tool": {"pitloom": {"pretty": "maybe"}}}
+    with pytest.raises(ValueError) as caught:
+        parse_pitloom_config(data, source=str(path))
+    text = str(caught.value)
+    assert text.startswith(r"FILE=C:\p\pyproject.toml: [tool.pitloom] pretty: ")
+    assert trusted_message(f"ERROR: {text} [config-invalid]") is CONFIG_INVALID
+    moved = {"tool": {"pitloom": {"ids-file": "x"}}}
+    with pytest.raises(ValueError) as caught:
+        parse_pitloom_config(moved, source=str(path))
+    assert trusted_message(f"ERROR: {caught.value} [config-moved]") is CONFIG_MOVED

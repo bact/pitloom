@@ -50,7 +50,8 @@ frontmatter `license` the model file does not state has its licence element and
 are declared after the merge, with a conflict record of `license` (`WARNING: ...
 [license-conflict/license-file]`): tell the user, and conclude neither. Read the fragment's `@graph` to see what it filled. A
 card whose frontmatter does not parse fills nothing: `WARNING: FILE=<path>:
-model card frontmatter is not valid YAML; <failure> [card-malformed]`
+model card frontmatter is not valid YAML; <failure> [card-malformed]`, or
+`... not parsed; <failure>` over a parser limit (nesting, integer digits)
 (`messages.md` links the page that says what to tell the user).
 
 Skip it when the base run used `--enrich`, or `enrich = true` in its config

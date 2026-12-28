@@ -14,3 +14,5 @@ terms](../../metadata-provenance-terms.md).
 A word of `method-class`: what Pitloom did to get a value from the source.
 
 The source states the value, and Pitloom took it as it is.
+
+*Not written by Pitloom.*

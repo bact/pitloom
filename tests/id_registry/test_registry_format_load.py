@@ -244,6 +244,7 @@ def _registry_text(override: str) -> bytes:
 
 
 _JSON = ("FILE=", ": not valid JSON for the ID registry; ", "json-malformed")
+_LIMIT = ("FILE=", ": JSON not parsed for the ID registry; ", "json-malformed")
 _MALFORMED = ("ID registry: FILE=", ": " + _DUP, "registry-malformed")
 _NOT_UTF8 = (
     "FILE=",
@@ -258,7 +259,7 @@ _NOT_UTF8 = (
         (b"{not valid json", _JSON),
         (b"\xff\xfe\x00\x01not json at all", _JSON),
         (b"\x80{}", _NOT_UTF8),
-        (b"[" * 200_000 + b"]" * 200_000, _JSON),
+        (b"[" * 200_000 + b"]" * 200_000, _LIMIT),
         (
             b"[1, 2, 3]",
             ("FILE=", ": not a JSON object for the ID registry", "json-malformed"),

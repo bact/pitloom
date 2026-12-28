@@ -37,6 +37,7 @@ from pitloom.assemble._generators_shared import (
     _sync_registry,
     archive_file_of,
     archive_project_dir,
+    settle_registry_update,
 )
 from pitloom.assemble.spdx3.document import build
 from pitloom.assemble.spdx3.fragments import merge_fragments
@@ -339,7 +340,9 @@ def generate_project_sbom(
         offline=offline,
         pretty=pretty,
         describe_relationship=describe_relationship,
-        update_id_registry=update_id_registry,
+        update_id_registry=settle_registry_update(
+            update_id_registry, id_registry, pitloom_config, target_path
+        ),
         max_source_metadata_bytes=max_source_metadata_bytes,
         credentials=credentials,
         provenance_scan=scan_given,
@@ -429,7 +432,7 @@ def generate_project_sbom(
             cleanup_discovery()
 
     doc = DocumentModel(
-        creation_metadata=creation_metadata or cfg.creation_metadata,
+        creation_metadata=creation_metadata or cfg.used_creation_metadata(),
         ai_models=ai_models,
         acquisition=acquisition,
         archive_file=archive_file_of(target_path, acquisition),

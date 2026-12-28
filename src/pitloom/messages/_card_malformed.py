@@ -24,6 +24,14 @@ CARD_LINE: Final = Line(
     template="FILE=%(file)s: %(card)s frontmatter is not valid YAML; %(failure)s",
 )
 
+#: A card whose frontmatter is over a limit of the parser (nesting, the digits
+#: of an integer): maybe valid YAML.
+CARD_LIMIT_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: %(card)s frontmatter not parsed; %(failure)s",
+    since="0.26.0",
+)
+
 #: A model card's ``base_model`` (beside a local model or on the Hub) that is
 #: neither a text nor a list.
 CARD_BASE_SHAPE_LINE: Final = Line(
@@ -65,16 +73,27 @@ CARD_LICENSE_ITEMS_LINE: Final = Line(
     since="0.26.0",
 )
 
+#: The ``tags`` of a Hugging Face model's card that is neither a text nor a
+#: list.
+CARD_TAGS_SHAPE_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: model card tags is neither a text nor a list; "
+    "no tag read from it",
+    since="0.26.0",
+)
+
 CARD_MALFORMED: Final = Message(
     code="card-malformed",
     condition="malformed",
     lines=(
         CARD_LINE,
+        CARD_LIMIT_LINE,
         CARD_BASE_SHAPE_LINE,
         CARD_BASE_ITEMS_LINE,
         CARD_RELATION_SHAPE_LINE,
         CARD_LICENSE_SHAPE_LINE,
         CARD_LICENSE_ITEMS_LINE,
+        CARD_TAGS_SHAPE_LINE,
     ),
     summary="The YAML frontmatter at the top of a card (the block between "
     "two --- lines) does not parse: a model card beside a local model, a "
@@ -85,7 +104,9 @@ CARD_MALFORMED: Final = Message(
     "no reader takes: a mapping, a number or true/false, or a list holding "
     "such items (or null); or a base_model_relation that is no text; or a "
     "license that is no text (a number, true/false or a mapping), or a list "
-    "holding such items. "
+    "holding such items (a datasets that is no text: "
+    "dataset-field-invalid); or, a Hugging Face model's, a tags that is a "
+    "number, a date or true/false. "
     "Each line is said once per card.",
     did="Used nothing of the frontmatter and went on: a model card beside a "
     "local model sets no license or datasets; a Hugging Face model card "
@@ -98,16 +119,18 @@ CARD_MALFORMED: Final = Message(
     "base_model_relation that is no text, read no relation; of a license "
     "that is no text, read no license from the card (the licence files of a "
     "Hugging Face repository are still looked at); of a list, declared each "
-    "text and left out the rest. A model's card, or a Hugging Face dataset's, "
-    "whose frontmatter is not valid YAML is a source outcome of it in the SBOM "
+    "text and left out the rest; of a tags of another shape, read "
+    "nothing from it. A model's card, or a Hugging Face dataset's, "
+    "whose frontmatter does not parse is a source outcome of it in the SBOM "
     "(Outcome failed, Reason source-malformed).",
     effect="thinner",
     actor="user",
     advice="Tell the user which card's frontmatter is not valid YAML and what "
-    "the parser reported, or which card's base_model, base_model_relation or "
-    "license was not read whole, as the line says. They fix the card and generate "
-    "again; a Hugging Face dataset card only its maintainers can fix. Do not "
-    f"edit the card for them; {ASK_FIRST}",
+    "the parser reported, or which card's base_model, base_model_relation, "
+    "license or tags was not read whole, as the line says. They "
+    "fix the card and generate again; a Hugging Face dataset card only its "
+    "maintainers can fix. Do not edit the card for them; "
+    f"{ASK_FIRST}",
     subject_key="FILE",
     since="0.23.0",
 )
