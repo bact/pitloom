@@ -101,6 +101,7 @@ Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.
   model-usage scan.
 - [Merging SBOMs](known-bugs/fragment-merges.md): Two elements of one id in
   `loom merge` or a build with fragments.
+- [Lock and pin files](known-bugs/lock-files.md): odd or damaged lock files.
 - [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md): The
   surfaces (CLI, GitHub Action, library, Hatchling hook) and wheel handling:
   options, output paths, signals and platform differences.

@@ -28,6 +28,7 @@ from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.lfs_pointer import LfsPointer
 from pitloom.core.lock_origin import (
     LockOrigin,
+    PriorLockRead,
     lock_outcomes,
     lock_provenance,
     lock_seed_facts,
@@ -292,9 +293,10 @@ class ProjectMetadata:
     dependency_files: list[str] = field(default_factory=list)
     locked_dependencies: list[str] = field(default_factory=list)
     locked_dependency_hashes: dict[str, LockedHash] = field(default_factory=dict)
-    #: Which lock gave ``locked_dependencies``, set with its provenance by
-    #: :meth:`record_lock_origin` only; ``None`` when no reader set it.
+    #: Which lock gave ``locked_dependencies``; :meth:`record_lock_origin` sets it.
     locked_dependencies_origin: LockOrigin | None = None
+    #: The lock read, usable or not, before the cascade, which skips it.
+    prior_lock_read: PriorLockRead | None = None
     provenance: dict[str, str] = field(default_factory=dict)
     files: list[ProjectFile] = field(default_factory=list)
     #: What the file scan did not see of the package, set with ``files``:

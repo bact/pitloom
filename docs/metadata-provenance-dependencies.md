@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -138,15 +138,22 @@ It is read as [any `conflict/2` record](metadata-provenance-project.md#conflicts
   `dependency_version`, each candidate with a
   [`role`](metadata-provenance.md#conflict-candidate-roles).
 
-A package the lock pins at several versions is left out of the lock's
-versions, with a `WARNING:` (`lock-entry-conflict`). Its package then has the
-version installed where Pitloom runs, or none. The main package has a
+A package the lock pins at several versions, for the project's dependencies or
+for its extras, is left out of the lock's versions, with a `WARNING:`
+(`lock-entry-conflict`). Its package then has the version installed where
+Pitloom runs, or none. The main package has a
 `conflict/2` record of it, field `locked_dependency`: each version is a
 `passed-over` candidate with `value_type: version` and the package's name in
 `package`, no candidate is `selected`, and the `rule` is `no-rule`. A
 `requirements.txt` with such a package is not used at all, so it has no
 record. Two versions that differ only in a credential, which the SBOM masks,
-are one; a package left with one version has no record.
+are one; a package left with one version has no record. The versions for the
+project's dependencies and for its extras count together: a project and its
+extra never hold two versions in one environment, so two mean the lock forks by
+marker. In `uv.lock` the candidates are the versions the project's own
+references state, directly or through another package, whatever their markers:
+one that only a dependency group's own reference states is none. One version
+from two indexes is pinned, with no hash from the lock.
 
 ## A package's hash
 
@@ -166,7 +173,10 @@ or not. It is a TOML key (`packages[0].wheels[0].hashes.sha256` in
 Pointer in a JSON document (`#/default/requests/hashes/0` in `Pipfile.lock`).
 The digest is as stated there: Pitloom does not download the file to check
 it. A lock's hash is used only with the lock's version; with another version,
-no hash and no entry come from the lock.
+no hash and no entry come from the lock. A `sha256` value that is no SHA-256 is
+not used, with a `WARNING:` (`lock-entry-malformed`). A `--hash` in a
+`requirements.txt` is not recorded: the file does not say which file of the
+release it is of.
 
 ## The requirement text
 
@@ -274,13 +284,15 @@ Source SBOM and the hook's Build SBOM of one directory differ here.
 ## A lock entry Pitloom does not support
 
 A lock entry with no registry pin to record (a directory, path, VCS or URL
-source, a version per marker, a `Pipfile.lock` version that is no exact pin)
+source, a `Pipfile.lock` version that is no exact pin)
 is skipped with its `WARNING:` (`lock-entry-unsupported`), and the lock source
 records it on the main package: one `partial` [source
 outcome](metadata-provenance-source-outcomes.md) per package (by its PEP 503
 name), reason `entry-unsupported`, the package in `Note`. A
 `requirements.txt` with such a line is not read at all, so it records none.
-A package pinned at several versions in one lock is not this outcome.
+A package pinned at several versions in one lock (one per marker, say) is not
+this outcome but a [conflict record](#version-conflicts); a `uv.lock` reference
+to a version the lock has no entry of is only said (`lock-entry-malformed`).
 
 ## Examples
 
@@ -290,7 +302,6 @@ From the offline run of `real-world-locks/uv/flask-3.1.3` (`uv.lock`),
 ```json
 "dependency": {"asserter": "originator", "basis": "declared", "kind": "manifest", "location": ["project.dependencies", "project.optional-dependencies"], "source": "pyproject.toml"},
 "locked_dependency": {"asserter": "originator", "basis": "declared", "kind": "lock-file", "source": "uv.lock"}
-"source_outcome": ["Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unsupported | Reason-Class: unable | Note: click"]
 ```
 
 Its dependency `jinja2`, declared `jinja2>=3.1.2`, its version from the

@@ -102,7 +102,7 @@ def test_empty_created_by_returns_none_and_warns(
             result = extract_pylock_dependencies(tmp_path)
 
         assert result is None
-        said(caplog, "lock-file-malformed", "FILE=pylock.toml", "created-by is str")
+        said(caplog, "lock-file-malformed", "FILE=pylock.toml", "created-by is blank")
 
 
 def test_missing_packages_key_returns_none_and_warns(
@@ -346,7 +346,7 @@ def test_malformed_package_entry_skipped_and_warns(
             result = extract_pylock_dependencies(tmp_path)
 
         assert result == ["complete-pkg==2.0.0"]
-        said(caplog, "lock-entry-malformed", "FILE=pylock.toml", "name None")
+        said(caplog, "lock-entry-malformed", "FILE=pylock.toml", "has no name")
 
 
 def test_missing_version_skipped_and_warns(caplog: pytest.LogCaptureFixture) -> None:
@@ -404,7 +404,7 @@ def test_non_registry_sourced_package_excluded(
             result = extract_pylock_dependencies(tmp_path)
 
         assert not result
-        said(caplog, "lock-entry-unsupported", f"PACKAGE=local-dep: a {source_key}")
+        said(caplog, "lock-entry-unsupported", f"local-dep: source is {source_key!r}")
 
 
 @pytest.mark.parametrize("source_key", ["vcs", "directory", "archive"])

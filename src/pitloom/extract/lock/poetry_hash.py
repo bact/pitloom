@@ -243,4 +243,4 @@ def extract_poetry_lock_hashes(
             ]
         return candidates
 
-    return resolve_locked_hashes(locked_dependencies, _lookup_candidates)
+    return resolve_locked_hashes(locked_dependencies, _lookup_candidates, "poetry.lock")
