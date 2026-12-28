@@ -620,12 +620,6 @@ and this project adheres to
   once per wheel, and changes no wheel ([#965])
 - `loom generate -v` on a model prints what `loom model -v` prints; an
   `sbom-basename` `WARNING:` is said once ([#965])
-<<<<<<< HEAD
-- A dynamic version only a build gives (hatch-vcs, setuptools-scm, ...) is said;
-  the stand-in of `poetry-dynamic-versioning` is no longer recorded ([#000])
-- `loom env` finds an active environment whose path has a `..` after a link, and
-  no longer calls one it cannot look at empty ([#000])
-=======
 - A local model card's `datasets` given as one name is read, as on the Hub, and
   a value in it that is not text has its `dataset-field-invalid` line ([#967])
 - A `none`, `unknown` or `n/a` in a model card's `datasets` is no dataset
@@ -658,7 +652,10 @@ and this project adheres to
   read, `[url-unsafe]`; it was, silently ([#000])
 - `WARNING:` lines about dependencies' PyPI records come in the order of the
   names ([#000])
->>>>>>> origin/redirect-to-ftp
+- A dynamic version only a build gives (hatch-vcs, setuptools-scm, ...) is said;
+  the stand-in of `poetry-dynamic-versioning` is no longer recorded ([#000])
+- `loom env` finds an active environment whose path has a `..` after a link, and
+  no longer calls one it cannot look at empty ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -809,12 +806,9 @@ and this project adheres to
 [#963]: https://github.com/bact/pitloom/pull/963
 [#964]: https://github.com/bact/pitloom/pull/964
 [#965]: https://github.com/bact/pitloom/pull/965
-<<<<<<< HEAD
-=======
 [#967]: https://github.com/bact/pitloom/pull/967
 [#968]: https://github.com/bact/pitloom/pull/968
 [#969]: https://github.com/bact/pitloom/pull/969
->>>>>>> origin/redirect-to-ftp
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
