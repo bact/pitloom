@@ -623,6 +623,10 @@ and this project adheres to
   the default one ([#000])
 - A Git redirect to an invalid port is said to be not followed, never first
   followed ([#000])
+- A Git server's redirect is held to the host rules of the URL given: one with
+  no host, not a plain host name, or a PyPI host is not followed ([#000])
+- A git setting that follows redirects for one URL (`http.<url>.followRedirects`)
+  no longer applies to a Git URL's fetch, with git 2.31 or later ([#000])
 - `url-moved/hf-endpoint` is not said with `HF_HUB_OFFLINE=1` ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683

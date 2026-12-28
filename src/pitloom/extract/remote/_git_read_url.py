@@ -6,13 +6,15 @@
 """The Git URL a fetch is given, read and refused before any request.
 
 See also: :mod:`pitloom.extract.remote.git_url` (what the URL names) and
-:mod:`pitloom.extract.remote.git` (the fetch).
+:mod:`pitloom.extract.remote.git` (the fetch) and
+:mod:`pitloom.extract.remote._git_redirect` (which holds the target of a
+redirect to the same rules of a host).
 """
 
 from __future__ import annotations
 
 import posixpath
-from urllib.parse import urlsplit
+from urllib.parse import SplitResult, urlsplit
 
 from pitloom.core.asked_address import asked_address, asked_target
 from pitloom.core.hub_areas import hub_area_url_short, hub_url_dot_segment
@@ -36,7 +38,7 @@ from pitloom.messages.git import (
 )
 from pitloom.messages.network import GIT_HOST_SPELLING_LINE, URL_HOST_SPELLING
 
-__all__ = ["read_git_url"]
+__all__ = ["host_as_typed", "names_host", "read_git_url"]
 
 
 def read_git_url(url: str, shown: str) -> GitPage:
@@ -52,7 +54,7 @@ def read_git_url(url: str, shown: str) -> GitPage:
             part or an area URL short of
             ``<area>/<owner>/<name>`` (``git-url-invalid``), a host that
             is not plain
-            (:func:`_host_as_typed`, ``url-unsafe/host-spelling``) or a path
+            (:func:`host_as_typed`, ``url-unsafe/host-spelling``) or a path
             that leaves the checkout.
     """
     if not url.strip().isprintable():
@@ -69,11 +71,11 @@ def read_git_url(url: str, shown: str) -> GitPage:
         raise remote_error(
             "git.url-invalid", GIT_URL_INVALID, GIT_URL_SCHEME_LINE, url=shown
         )
-    if not _names_host(url.strip()):
+    if not names_host(urlsplit(url.strip())):
         raise remote_error(
             "git.url-invalid", GIT_URL_INVALID, GIT_URL_HOST_LINE, url=shown
         )
-    if not _host_as_typed(url.strip()):
+    if not host_as_typed(urlsplit(url.strip())):
         raise RemoteSourceError(
             "git.url-invalid",
             GIT_HOST_SPELLING_LINE.render({"url": shown}),
@@ -123,27 +125,22 @@ def _parses(url: str) -> bool:
     return True
 
 
-def _names_host(url: str) -> bool:
-    """Whether *url* names a host, or is a ``file:`` URL, which names none
+def names_host(parts: SplitResult) -> bool:
+    """Whether the URL *parts* names a host, or is a ``file:`` URL, which names none
     by design (allowed by tests alone): git would resolve a host a URL with
-    none (``https://``, ``https://u@/o/r``) does not spell. *url* is one
-    :func:`scheme_allowed` accepted, so it parses."""
-    parts = urlsplit(url)
+    none (``https://``, ``https://u@/o/r``) does not spell. The parts, not
+    a text rebuilt from them, which may differ."""
     return bool(parts.hostname) or parts.scheme.lower() == "file"
 
 
-def _host_as_typed(url: str) -> bool:
-    """Whether the host of *url* is plain (:func:`host_is_plain`); a
-    ``file:`` URL, which names none (:func:`_names_host`), is. curl maps
+def host_as_typed(parts: SplitResult) -> bool:
+    """Whether the host of the URL *parts* is plain (:func:`host_is_plain`); a
+    ``file:`` URL, which names none (:func:`names_host`), is. curl maps
     another spelling (``pypi%2Eorg``, a full-width dot) to a host the URL's
     text does not name, which no check of that text (a PyPI host is never
     cloned) would see; a host holding ``=``, ``!`` or white space, or
     starting with ``-``, names none; and a bracketed name (``[v1.x]``)
-    would lose its brackets in the clone URL and name a DNS host.
-
-    *url* is one :func:`scheme_allowed` accepted, so it parses: a URL
-    ``urlsplit`` refuses never reaches here."""
-    parts = urlsplit(url)
+    would lose its brackets in the clone URL and name a DNS host."""
     if not parts.hostname:
         return parts.scheme.lower() == "file"
     return host_is_plain(parts)

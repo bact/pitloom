@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-11-10
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -59,7 +59,13 @@ missing directory.
   `http.followRedirects=false` so a redirect to an internal host cannot skip an
   address check; Pitloom follows each hop itself and calls the caller's
   `check_url` before asking it. A redirect to a scheme other than http(s), or to
-  a page that is not a repository, is not followed and is a `WARNING:`.
+  a page that is not a repository, is not followed and is a `WARNING:`; nor is
+  one whose host the first URL could not have (none, not plain, PyPI's), by the
+  same functions (`_git_read_url.py`), asked of the split URL, never of a text
+  rebuilt from it. `http.<url>.followRedirects` is set for the URL itself too (`_git_settings.py`; not read by git before 2.31, and not for a
+  URL the user's `url.<x>.insteadOf` rewrites, which Pitloom never checks). The other clients need no such rule: the
+  PyPI and Hub downloads have a list of hosts; `urllib` and `httpx` take a
+  target with no host as one on the same server, or fail.
 - **The repository is untrusted.** Its `[tool.pitloom]` is ignored unless the
   caller supplies a config (a repository must not name host paths such as an
   ID registry or fragments); its build backend never runs (`--allow-build` is a
