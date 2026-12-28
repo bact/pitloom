@@ -186,18 +186,41 @@ NO_COMPATIBLE_WHEEL_LINES: Final = _twins(_NO_COMPATIBLE, _SDIST_CLI, _SDIST_LIB
 #: The release has no sdist.
 NO_SDIST_LINES: Final = _twins(_NO_SDIST, _WHEEL_CLI, _WHEEL_LIBRARY)
 
+#: The same, when the other command would find no file to read either.
+NO_FILE_LINE: Final = Line(
+    level="ERROR",
+    template=f"{_RELEASE}the release has no wheel, and no sdist Pitloom can read",
+    since="0.26.0",
+)
+NO_COMPATIBLE_FILE_LINE: Final = Line(
+    level="ERROR",
+    template=f"{_RELEASE}no wheel matches this Python and platform (wheels: "
+    "%(files)s), and the release has no sdist Pitloom can read",
+    since="0.26.0",
+)
+NO_SDIST_OR_WHEEL_LINE: Final = Line(
+    level="ERROR",
+    template=f"{_RELEASE}the release has no sdist, and no wheel Pitloom can "
+    "read on this Python and platform",
+    since="0.26.0",
+)
+
 #: The release has no wheel at all.
 RELEASE_FILE_NOT_FOUND: Final = Message(
     code="release-file-not-found",
     condition="not-found",
-    lines=NO_WHEEL_LINES.members,
-    summary="The release the URL names has no wheel for 'loom wheel' to read.",
+    lines=(*NO_WHEEL_LINES.members, NO_FILE_LINE),
+    summary="The release the URL names has no wheel for 'loom wheel' to read. "
+    "The line names the command that reads its sdist, if it has one with a "
+    "SHA-256 digest.",
     did="Wrote no SBOM. The error code is pypi.no-wheel.",
     effect="not-written",
     actor="user",
-    advice="Tell the user the release has no wheel, and that the command in "
-    "the line reads its sdist. Offer it. Do not run it for them; with "
-    "nobody to ask, report it only.",
+    advice="Tell the user the release has no wheel. When the line names a "
+    "command, it reads the sdist: offer it. When the line says there is no "
+    "sdist either, no command reads this release; another release may have a "
+    "file. Do not run a command or choose a release for them; with nobody to "
+    "ask, report it only.",
     subject_key="PYPI",
     since=_SINCE,
 )
@@ -205,17 +228,19 @@ RELEASE_FILE_NOT_FOUND: Final = Message(
 RELEASE_FILE_NOT_FOUND_COMPATIBLE: Final = Message(
     code="release-file-not-found/compatible-wheel",
     condition="not-found",
-    lines=NO_COMPATIBLE_WHEEL_LINES.members,
+    lines=(*NO_COMPATIBLE_WHEEL_LINES.members, NO_COMPATIBLE_FILE_LINE),
     summary="The release the URL names has wheels, but none whose tags this "
-    "Python and platform accept.",
+    "Python and platform accept. The line names the command that reads its "
+    "sdist, if it has one with a SHA-256 digest.",
     did="Wrote no SBOM. The error code is pypi.no-compatible-wheel.",
     effect="not-written",
     actor="user",
     advice="Tell the user no wheel of the release matches the Python and "
-    "platform Pitloom runs on, naming the wheels the line lists, and that the "
-    "command in the line reads the sdist instead. They may also run Pitloom "
-    "on the platform of the wheel they want. Offer the sdist command. Do not "
-    "run it for them. With nobody to ask, report it only.",
+    "platform Pitloom runs on, naming the wheels the line lists. When the "
+    "line names a command, it reads the sdist instead: offer it. They may "
+    "also run Pitloom on the platform of the wheel they want, the only way "
+    "when the line says there is no sdist. Do not run it for them. With "
+    "nobody to ask, report it only.",
     subject_key="PYPI",
     since=_SINCE,
 )
@@ -223,14 +248,18 @@ RELEASE_FILE_NOT_FOUND_COMPATIBLE: Final = Message(
 RELEASE_FILE_NOT_FOUND_SDIST: Final = Message(
     code="release-file-not-found/sdist",
     condition="not-found",
-    lines=NO_SDIST_LINES.members,
-    summary="The release the URL names has no sdist for 'loom project' to read.",
+    lines=(*NO_SDIST_LINES.members, NO_SDIST_OR_WHEEL_LINE),
+    summary="The release the URL names has no sdist for 'loom project' to "
+    "read. The line names the command that reads a wheel, if one with a "
+    "SHA-256 digest matches this Python and platform.",
     did="Wrote no SBOM. The error code is pypi.no-sdist.",
     effect="not-written",
     actor="user",
-    advice="Tell the user the release has no sdist, and that the command in "
-    "the line reads a wheel. Offer it. Do not run it for them; with "
-    "nobody to ask, report it only.",
+    advice="Tell the user the release has no sdist. When the line names a "
+    "command, it reads a wheel: offer it. When the line says there is no "
+    "wheel for this Python and platform either, running Pitloom on another "
+    "one, or another release, may give a file. Do not run a command or "
+    "choose a release for them; with nobody to ask, report it only.",
     subject_key="PYPI",
     since=_SINCE,
 )

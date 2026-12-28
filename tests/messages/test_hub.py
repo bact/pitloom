@@ -31,10 +31,6 @@ from pitloom.messages.network import (
     DOWNLOAD_FAILED_WARNING_LINE,
     DOWNLOAD_TIMEOUT,
     DOWNLOAD_TIMEOUT_WARNING_LINE,
-    HUB_ID_CASE,
-    HUB_ID_CASE_LINE,
-    HUB_ID_MOVED,
-    HUB_ID_MOVED_LINE,
     HUB_RESPONSE_INVALID,
     HUB_RESPONSE_LINE,
     HUB_REVISION_UNPINNED,
@@ -43,6 +39,12 @@ from pitloom.messages.network import (
     OFFLINE_WARNING_LINE,
 )
 from pitloom.messages.targets import HF_URL_REWRITE_LINE, TARGET_AMBIGUOUS_HF_URL
+from pitloom.messages.url_moves import (
+    HUB_ID_CASE,
+    HUB_ID_CASE_LINE,
+    HUB_ID_MOVED,
+    HUB_ID_MOVED_LINE,
+)
 from tests._message_drift import SAMPLES
 
 pytestmark = pytest.mark.platform  # escapes in the printed line
@@ -94,7 +96,7 @@ def test_each_entry_says_what_the_plan_names(
     ],
     ids=["moved", "case"],
 )
-def test_the_hub_id_entries_are_of_the_network_topic(
+def test_the_hub_id_entries_are_of_the_url_moves_topic(
     message: Message, lines: tuple[Line, ...], level: str, actor: str
 ) -> None:
     """A moved model keeps the id given, a ``WARNING:``: the user may want
@@ -107,7 +109,7 @@ def test_the_hub_id_entries_are_of_the_network_topic(
         actor,
         "0.25.2",
     )
-    assert FAMILY_TOPICS[message.family] == "network"
+    assert FAMILY_TOPICS[message.family] == "url-moves"
     assert {(line.level, frozenset(line.fields)) for line in lines} == {
         (level, frozenset({"url", "target"}))
     }

@@ -13,4 +13,5 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `selection-rule`: the rule by which one candidate was selected.
 
-The release the index names as its latest, when none was asked for.
+The newest release with a file that can be read, when none was asked for: a
+stable one, else a pre-release, else a withdrawn (yanked) one.

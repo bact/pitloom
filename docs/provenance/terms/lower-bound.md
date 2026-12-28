@@ -14,3 +14,5 @@ terms](../../metadata-provenance-terms.md).
 A word of `basis`: what a value rests on.
 
 A read stopped at its limit: "at least this many".
+
+*Not written by Pitloom.*

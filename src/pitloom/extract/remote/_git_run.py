@@ -37,6 +37,11 @@ from pitloom.extract.remote._git_credentials import (
     credential_config,
     split_credentials,
 )
+from pitloom.extract.remote._git_settings import (
+    SAFE_CONFIG,
+    no_redirect_environment,
+    server_url,
+)
 from pitloom.extract.remote._git_size import SizeCap, tree_bytes
 from pitloom.extract.remote._http_errors import remote_error
 from pitloom.extract.remote.errors import RemoteSourceError
@@ -85,16 +90,6 @@ _READ_CHUNK = 64 * 1024
 
 #: Seconds between looks at how much a running call has written.
 _SIZE_POLL_SECONDS = 0.25
-
-#: Settings every call runs with. A redirect is followed by hand (each hop
-#: checked), and git-lfs, which would fetch from an address the repository's
-#: own ``.lfsconfig`` names, is switched off.
-_SAFE_CONFIG = (
-    "http.followRedirects=false",
-    "filter.lfs.smudge=",
-    "filter.lfs.process=",
-    "filter.lfs.required=false",
-)
 
 #: The git subcommands that contact the server, so need the credential
 #: (``checkout`` of a partial clone fetches the blobs it lacks).
@@ -190,6 +185,9 @@ class GitRunner:
     credentials: GitCredentials | None = None
     #: Whether a URL a call named carried user information (sent or not).
     userinfo_given: bool = False
+    #: The URL a call named, without user information: a later ``checkout``
+    #: fetches from it.
+    server: str | None = None
 
     def remaining(self) -> float:
         """Seconds left of the shared deadline."""
@@ -233,7 +231,7 @@ class GitRunner:
         cap = None
         if watch is not None and self.max_bytes is not None:
             cap = SizeCap(watch, self.max_bytes)
-        status, out, err = _capture(command, left, cap, sent)
+        status, out, err = _capture(command, left, cap, sent, self.server)
         if cap is not None and (cap.exceeded or tree_bytes(watch or "") > cap.limit):
             reason = Cap(cap.limit, "byte", MAX_DOWNLOAD_BYTES_KEY).reason_values()
             raise RemoteSourceError(
@@ -260,13 +258,14 @@ class GitRunner:
         information taken out and kept, and the credentials it sends."""
         plain, found = split_credentials(args)
         self.credentials = found or self.credentials
+        self.server = server_url(plain) or self.server
         self.userinfo_given = self.userinfo_given or plain != args
         # Only a call that talks to the server gets the credential, in its
         # helper and its environment: not a hook or helper of a local call.
         sent = self.credentials if _TALKS_TO_SERVER.intersection(plain) else None
         command = [git]
         settings = credential_config(sent, reset=self.userinfo_given)
-        for setting in (*_SAFE_CONFIG, *settings):
+        for setting in (*SAFE_CONFIG, *settings):
             command += ["-c", setting]
         return command + plain, sent
 
@@ -337,12 +336,16 @@ def _failure(err: str, status: int) -> str:
 
 
 def _environment(
-    credentials: GitCredentials | None = None, *, reset: bool = False
+    credentials: GitCredentials | None = None,
+    *,
+    reset: bool = False,
+    server: str | None = None,
 ) -> dict[str, str]:
     """The environment git runs in: the caller's, without what points git
     elsewhere or traces it, with no terminal prompt, no LFS download, only
     the allowed transports and English messages (:data:`_LOCALE`); with
-    *reset* (a URL carried user information), no ask-pass program."""
+    *reset* (a URL carried user information), no ask-pass program; and no
+    redirect of *server*'s followed (:func:`no_redirect_environment`)."""
     env = {k: v for k, v in child_environ().items() if not _SCRUBBED_ENV.fullmatch(k)}
     env["GIT_TERMINAL_PROMPT"] = "0"
     env["GIT_LFS_SKIP_SMUDGE"] = "1"
@@ -352,11 +355,19 @@ def _environment(
         env["SSH_ASKPASS"] = ""
     if credentials is not None:
         env.update(credentials.environment())
+    env.update(no_redirect_environment(server))
     env["GIT_ALLOW_PROTOCOL"] = ":".join(sorted(git_url.ALLOWED_SCHEMES))
     for name in _LOCALE_ENV:
         env.pop(name, None)
     env["LC_ALL"] = _LOCALE
     return env
+
+
+def _blocks(stream: IO[bytes] | None) -> Iterator[bytes]:
+    """The bytes of *stream*, a pipe ``subprocess.PIPE`` set, to its end."""
+    pipe = cast(IO[bytes], stream)
+    while block := pipe.read(_READ_CHUNK):
+        yield block
 
 
 def _drain(stream: IO[bytes], keep: list[bytes]) -> None:
@@ -365,7 +376,7 @@ def _drain(stream: IO[bytes], keep: list[bytes]) -> None:
     with its messages."""
     kept = 0
     with stream:
-        while block := stream.read(_READ_CHUNK):
+        for block in _blocks(stream):
             if kept < MAX_OUTPUT_BYTES:
                 keep.append(block[: MAX_OUTPUT_BYTES - kept])
                 kept += len(block)
@@ -405,6 +416,7 @@ def _capture(
     seconds: float,
     cap: SizeCap | None = None,
     credentials: GitCredentials | None = None,
+    server: str | None = None,
 ) -> tuple[int | None, str | None, str]:
     """Run *command* for at most *seconds*, until it has exited and nothing it
     started holds its output: its exit status (``None`` when killed for
@@ -412,9 +424,10 @@ def _capture(
     :data:`MAX_OUTPUT_BYTES`, then killed) and its standard error. With *cap*,
     it is killed when it passes it (``cap.exceeded``). *credentials* go to
     its environment, and no ask-pass program when *command* resets the
-    credential helpers (one rule for its settings and its environment). It
-    runs in an empty directory: the settings of a repository in the current
-    one can name a program (a credential helper), and are not its."""
+    credential helpers (one rule for its settings and its environment);
+    *server* is the URL it asks. It runs in an empty directory: the settings
+    of a repository in the current one can name a program (a credential
+    helper), and are not its."""
     # An argv list, run without a shell.
     with (
         empty_dir() as cwd,
@@ -424,7 +437,9 @@ def _capture(
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             env={
-                **_environment(credentials, reset=RESET_HELPERS in command),
+                **_environment(
+                    credentials, reset=RESET_HELPERS in command, server=server
+                ),
                 # Nor a repository that a directory above it is in.
                 "GIT_CEILING_DIRECTORIES": os.path.dirname(os.path.realpath(cwd)),
             },
@@ -443,17 +458,16 @@ def _capture(
         timer = threading.Timer(seconds, expire)
         err_chunks: list[bytes] = []
         drain = threading.Thread(
-            target=_drain, args=(cast(IO[bytes], proc.stderr), err_chunks), daemon=True
+            target=_drain, args=(proc.stderr, err_chunks), daemon=True
         )
         chunks: list[bytes] = []
         size = 0
-        stdout = cast(IO[bytes], proc.stdout)  # a pipe: set by PIPE
         try:
             # Started inside the try: a Ctrl-C landing in start() must kill git.
             timer.start()
             drain.start()
             with _size_watch(proc, cap):
-                while block := stdout.read(_READ_CHUNK):
+                for block in _blocks(proc.stdout):
                     size += len(block)
                     if size > MAX_OUTPUT_BYTES:
                         kill_tree(proc)

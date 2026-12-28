@@ -90,18 +90,23 @@ def _field_line(kind: str, value: object) -> Line:
 
 
 # One value per part of the line.
+# pylint: disable-next=too-many-arguments
 def warn_dataset_field(
     log: logging.Logger,
     kind: str,
     source: str,
     field: str,
     value: object = None,
+    *,
+    once: str | None = None,
 ) -> None:
     """The one ``WARNING:`` (``dataset-field-invalid``) that *field* of
     *source* holds *value*, of the *kind* its field cannot hold
     (:data:`NOT_TEXT`, :data:`UNQUOTED_VERSION`, :data:`NOT_A_URL`,
     :data:`NOT_A_COUNT`, :data:`BLANK_ROLE`, :data:`NOT_TEXT_ROLE`); a typed
-    kind names *value*'s type, never the value.
+    kind names *value*'s type, never the value. *once*: once in this
+    process for the *field* of the source known by that key (the absolute
+    path of a card several models share).
 
     Raises:
         pitloom.core.internal_error.InternalError: *kind* is not a kind.
@@ -114,6 +119,7 @@ def warn_dataset_field(
         DATASET_FIELD_INVALID,
         logging.WARNING,
         line=line,
+        once=None if once is None else f"dataset-field:{once}:{field}",
         dataset_source=source,
         dataset_field=field,
         **typed,

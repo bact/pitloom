@@ -1,0 +1,105 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: CC0-1.0
+
+# An ID registry that holds no usable entry for an element, and what the
+# catalogue's advice then does. Format: working-docs/design/message-review.md.
+
+- id: registry-dataset-not-pinned
+  problem: A script adds a dataset whose file the ID registry holds, but not the dataset package.
+  docs: [id-registry.md, id-registry-keys.md#content-gates, message-codes-id-registry-ids.md#registry-entry-missing]
+  input:
+    files: &pinned
+      data/t.csv: "a,b\n1,2\n"
+      s.py: "from pitloom import loom\n\nwith loom.run('sbom.json', id_registry='ids.json') as run:\n    loom.set_model('m')\n    loom.add_dataset('data/t.csv')\n"
+  before: ["id generate data s.py -e m:ai_AIPackage -o ids.json"]
+  run: script s.py
+  on: [library]
+  counts: {files: 2, models: 1, datasets: 1}
+  lines:
+    - {code: registry-entry-missing, level: INFO, has: [dataset package, data/t.csv]}
+    - {code: registry-hash-missing, level: WARNING, has: ["model m has no path="]}
+
+- id: registry-dataset-pinned
+  problem: The same dataset, its package pinned by the command the advice names.
+  docs: [id-registry.md, message-codes-id-registry-ids.md#registry-entry-missing]
+  input: {files: *pinned}
+  before: ["id generate data s.py -e m:ai_AIPackage -e data/t.csv:dataset_DatasetPackage -o ids.json"]
+  run: script s.py
+  on: [library]
+  counts: {files: 2, models: 1, datasets: 1}
+  lines:
+    - {code: registry-hash-missing, level: WARNING, has: ["model m has no path="]}
+
+- id: registry-dataset-over-cap
+  problem: A pinned dataset is over the hashing cap of the run.
+  docs: [id-registry-keys.md#content-gates, message-codes-id-registry-ids.md#registry-hash-missing]
+  input:
+    files:
+      data/t.csv: "a,b\n1,2\n"
+      s.py: "from pitloom import loom\n\nwith loom.run('sbom.json', id_registry='ids.json', max_dataset_hash_bytes=1) as run:\n    loom.set_model('m')\n    loom.add_dataset('data/t.csv')\n"
+      ids.json: '{"version": 4, "namespace": "https://spdx.org/spdxdocs/demo-1", "project_root": ".", "id_counters": {}, "elements": {"dataset_DatasetPackage": {"data/t.csv": {"spdxId": "https://spdx.org/spdxdocs/demo-1#DatasetPackage-77", "sha256": "0000000000000000000000000000000000000000000000000000000000000000"}}}}'
+  run: script s.py
+  on: [library]
+  counts: {files: 1, models: 1, datasets: 1}
+  holds: ["https://spdx.org/spdxdocs/demo-1#DatasetPackage-77"]
+  lines:
+    - {code: over-cap/dataset-hash-size, level: WARNING, has: [data/t.csv, dataset hash omitted]}
+    - {code: registry-hash-missing, level: WARNING, has: ["model m has no path="]}
+    - {code: registry-entry-missing, level: INFO, has: [model m, file s.py], times: 2}
+    - {code: registry-hash-missing, level: INFO, has: [dataset data/t.csv looked up ungated]}
+
+- id: registry-model-outside-root
+  problem: A model file outside the ID registry's project root, which the registry does not hold.
+  docs: [id-registry-keys.md, message-codes-id-registry-ids.md#registry-path-key-unusable]
+  input: &outside
+    demo: {}
+    safetensors: {ext.safetensors: {metadata: {note: one}}}
+  before: ["id generate demo/demo --project-dir demo -o demo/ids.json"]
+  run: model ext.safetensors --id-registry demo/ids.json
+  on: [cli]
+  counts: {models: 1}
+  lines:
+    - {code: registry-path-key-unusable, level: INFO, has: [model ext, keyed by its name, outside the project root]}
+
+- id: registry-two-files-one-id
+  problem: Two files of a project hold one id in the ID registry.
+  docs: [message-codes-id-registry-ids.md#registry-conflict]
+  input: &two_files
+    demo: {}
+    files:
+      demo/demo/a.py: "A = 1\n"
+      demo/demo/b.py: "B = 1\n"
+      demo/ids.json: '{"version": 4, "namespace": "https://spdx.org/spdxdocs/demo-1", "project_root": ".", "id_counters": {}, "elements": {"software_File": {"demo/a.py": {"spdxId": "https://spdx.org/spdxdocs/demo-1#File-7", "sha256": "06edbcf4336165a271e6524025a6439c3caa3246fd0796f116772279707a5325"}, "demo/b.py": {"spdxId": "https://spdx.org/spdxdocs/demo-1#File-7", "sha256": "19a6b15e8c83894248caf09d1736c2b637fa827829913c72fc3c637f7f5cec40"}}}}'
+  run: project demo --id-registry demo/ids.json
+  on: [cli]
+  counts: {files: 3, packages: 1}
+  package: &demo {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
+  lines:
+    - {code: registry-conflict, level: WARNING, has: ["#File-7", demo/a.py, demo/b.py]}
+  says: ["ID registry: added"]
+
+- id: registry-two-files-one-id-saved
+  problem: The same registry, once a run saved it.
+  docs: [message-codes-id-registry-ids.md#registry-conflict]
+  input: *two_files
+  before: ["project demo --offline --id-registry demo/ids.json -o first.json"]
+  run: project demo --id-registry demo/ids.json
+  on: [cli]
+  counts: {files: 3, packages: 1}
+  package: *demo
+
+- id: registry-names-one-in-nfc
+  problem: Two file names are one once NFC-normalised.
+  docs: [message-codes-id-registry-ids.md#registry-key-ambiguous]
+  input:
+    files:
+      "data/caf\u00e9.csv": "a\n"
+      "data/cafe\u0301.csv": "b\n"
+  run: id generate data -o ids.json
+  on: [cli]
+  sbom: false
+  stdout: ["PITLOOM_ID_REGISTRY_PATH=./ids.json"]
+  lines:
+    - {code: registry-key-ambiguous, level: WARNING, has: [2 files have one key]}
+  says: ["ID registry: holds 0 id(s)", "ID registry: to use this registry"]

@@ -23,6 +23,8 @@ import pytest
 import yaml
 
 from pitloom.core import claim as cm
+from scripts.claim_schemas.publish import UNWRITTEN_MARK
+from scripts.claim_schemas.terms import UNWRITTEN, vocabularies
 from tests._docs_scan import REPO_ROOT
 from tests.scripts import _claim_schemas as cs
 from tests.test_docs_links import _anchors
@@ -180,3 +182,42 @@ def test_the_site_is_not_written_with_a_text_missing(
     monkeypatch.setattr(cs.part(module), name, {})
     with pytest.raises(ValueError, match=said):
         gen.published_files()
+
+
+def test_a_term_pitloom_does_not_write_says_so_on_its_page() -> None:
+    """The mark is that of the page of all terms, which holds the same words
+    for the vocabularies it lists, and on no other term."""
+    pages = (_DOCS / "provenance" / "terms").glob("*.md")
+    marked = {p.stem for p in pages if UNWRITTEN_MARK in p.read_text(encoding="utf-8")}
+    assert marked == set().union(*UNWRITTEN.values())
+    for vocabulary, words in UNWRITTEN.items():
+        known = {
+            t.name for v in vocabularies() if v.name == vocabulary for t in v.terms
+        }
+        assert words <= known, vocabulary
+    text = (_DOCS / "metadata-provenance-terms.md").read_text(encoding="utf-8")
+    said = re.compile(r"\b(Not written by Pitloom|Never written|Not recorded)\b")
+    rows = {row.split("`")[1] for row in text.splitlines() if said.search(row)}
+    listed = set(re.findall(r"^\| `([a-z-]+)`", text, re.M))
+    assert rows - set(cm.KEY_ORDER) == marked & listed
+
+
+def test_no_code_uses_the_constant_of_an_unwritten_word() -> None:
+    """Whoever adds a writer takes the word off the list. The words
+    of the other vocabularies have readers or an uncalled helper."""
+    looked_at = ("change-kind", "selection-rule", "stand-in-technique", "technique")
+    words = set().union(*(UNWRITTEN[vocabulary] for vocabulary in looked_at))
+    claim = _DOCS.parent / "src/pitloom/core/claim"
+    names = {
+        name
+        for path in claim.glob("*.py")
+        for name, word in re.findall(
+            r'^([A-Z_]+): Final = "([a-z-]+)"$', path.read_text(encoding="utf-8"), re.M
+        )
+        if word in words
+    }
+    assert len(names) == len(words)
+    used = re.compile(rf"\b({'|'.join(sorted(names))})\b")
+    for path in (claim.parents[1]).rglob("*.py"):
+        if path.parent != claim:
+            assert not used.search(path.read_text(encoding="utf-8")), path

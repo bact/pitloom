@@ -263,8 +263,10 @@ _UNSAID: ContextVar[bool] = ContextVar("pitloom_unsaid", default=False)
 def unsaid_lines() -> Iterator[None]:
     """Within the block, the handler of :func:`configure_logging` writes no
     record: for work another run says all there is to say of. A handler of the
-    program that uses Pitloom gets the records. It is per context: what a
-    worker thread logs is written."""
+    program that uses Pitloom gets the records, also of a harvest tried on a
+    copy of a registry with no file (``model ... not recorded``), which
+    changes nothing. It is per context: what a worker thread logs is
+    written."""
     token = _UNSAID.set(True)
     try:
         yield

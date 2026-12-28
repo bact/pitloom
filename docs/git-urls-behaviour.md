@@ -73,7 +73,9 @@ every message the Git route prints.
     [credentials-unsafe/git-userinfo]`. So is a user name or password
     holding a NUL (`%00`), which cannot be handed to `git`. A malformed host
     or port is refused as an invalid URL (`git.url-invalid`; for the port,
-    `URL=<url>: the port is not a number; nothing fetched [git-url-invalid]`). Other control
+    `URL=<url>: the port is not a number; nothing fetched [git-url-invalid]`),
+    and so is a text that is no URL (`https://[::1/o/r`: `URL=<url>: not a
+    valid URL; nothing fetched [git-url-invalid]`). Other control
     characters (a tab, an escape) are sent as typed.
   - A URL with a host and no path (`https://github.com/`, or a path such
     as `/./` or `/..` that collapses to the root) names no repository and
@@ -85,7 +87,10 @@ every message the Git route prints.
   checkout does not need (a server without partial clone sends them) and never
   follows a redirect on its own: Pitloom follows the Git server's redirect itself, one hop at a time
   (at most 5, 60 s for all probes), and a caller can check each hop first
-  (`check_url=` in the Python API; Lumina uses it as its address guard).
+  (`check_url=` in the Python API; Lumina uses it as its address guard). A
+  redirect from `https` to `http` is followed, with a `WARNING:`
+  ([`url-moved/downgrade`](message-codes-url-moves.md#url-moveddowngrade)):
+  the clone could be changed on the way.
 - `git` has 10 minutes for all its calls together and 8 MiB of output (and of
   error text) per call. Ctrl-C stops `git` and what it started. `git` runs
   with only the http(s) transports, git-lfs off (a repository's LFS settings
@@ -98,7 +103,9 @@ every message the Git route prints.
   as `git clone` reads it (`HOME`, `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_SYSTEM`,
   `GIT_CONFIG_NOSYSTEM` are kept), and so are your ask-pass programs
   (`GIT_ASKPASS`, `SSH_ASKPASS`, `core.askPass`) unless the URL carries
-  credentials.
+  credentials. One setting does not apply: `http.followRedirects`, also when it
+  is set for one URL (with git 2.31 or later, and unless your
+  `url.<x>.insteadOf` rewrites the URL).
 - **Git LFS files are pointers.** LFS is off, so a file kept in LFS is a small
   pointer file in the checkout, and Pitloom never fetches its content. The SBOM
   lists it with the pointer's `oid` as its SHA-256 (no SHA-512; the hash
@@ -163,8 +170,15 @@ every message the Git route prints.
   `error:` and `remote:` lines as the reason. Network failures are told from other git
   failures by git's own `fatal:` and `error:` lines (git runs with
   `LC_ALL=C`), never by a name, URL or server text inside them.
-- An empty repository is an error that says so (`URL=<url>: an empty
-  repository (no commits); nothing read [git-repository-unusable/empty]`).
+- A repository with nothing to check out is an error of the code
+  `git-repository-unusable/empty`, which says what is known. `URL=<url>: the
+  server lists no branch and no tag (an empty repository, or an answer that is
+  not a Git repository's); nothing read`: `git` reads an empty or one-line page as an
+  empty repository, so Pitloom cannot tell the two apart. `URL=<url>: the
+  default branch has no commits, but the repository has other branches or
+  tags; nothing read`: give the page URL of a branch. `URL=<url>: git found no
+  commit on the default branch; nothing read`: one of the two, as the server
+  did not answer when asked for its branches.
 - The output file is named from the project (or the model file), as for a
   local one, and written to the current directory. `-o -` writes the SBOM to
   stdout.
@@ -220,6 +234,7 @@ Every URL that is changed, refused or not followed is said, never silently:
 | Level | Message | When |
 | :---- | :------ | :--- |
 | `INFO:` | `Git source: URL=<url>: redirects to <target>; followed [url-moved]` | the server redirected: both URLs |
+| `WARNING:` | `Git source: URL=<url>: redirects from https to http, <target>; followed without encryption, so the answer could be changed on the way [url-moved/downgrade]` | the first redirect from `https` to `http`, said once |
 | `INFO:` | `Git source: URL=<url>: read as repository <target>, <ref-kind> <ref>, directory '<path>' [target-ambiguous/git-page]` | the URL named more than a repository (or was cleaned); the ref and the folder are left out of the line when the URL names none |
 | `INFO:` | `Git source: URL=<url>: not a repository; read as repository <target> [target-ambiguous/git-page]` | a group called `src`/`tree`/`blob`: the whole URL is tried |
 | `INFO:` | `Git source: URL=<url>: '<path>' is a directory, not a file; reading it [target-ambiguous/git-page]` | a file page whose path is a folder |
@@ -239,17 +254,20 @@ Every URL that is changed, refused or not followed is said, never silently:
 | `INFO:` | `Git source: URL=<url>: the server rejected the blob filter; fetching without it [git-filter-unusable]` | the server cannot leave out large blobs (Azure DevOps) |
 | `INFO:` | `Git source: URL=<url>: could not be checked for a redirect (<why>); git asked directly [git-redirect-unusable]` | the redirect probe failed |
 | `INFO:` | `Git source: $ git ...` | each `git` call (a summary: no code); a URL's credentials are not among its arguments |
-| `WARNING:` | `Git source: URL=<url>: redirects to <target>; not followed (<why>); the URL itself asked of git [url-unsafe]` | a redirect to another scheme, or to a page that is not a repository: git is run on the URL as given and follows no redirect |
+| `WARNING:` | `Git source: URL=<url>: redirects to <target>; not followed (<why>); the URL itself asked of git [url-unsafe]` | a redirect to a scheme other than `http` and `https`, to a page that is not a repository, or that is not valid (no host, a host that is not a plain host name, an invalid port), or on a PyPI host: git is run on the URL as given and follows no redirect |
 | `WARNING:` | `Git source: URL=<url>: <n> symbolic link(s) leading out of the repository, into its .git directory or to a directory; removed, not followed [git-link-unsafe]` | such links were removed |
 | `ERROR:` | `URL=<url>: only http and https URLs are fetched (not ssh, git, file or scp-style addresses); nothing fetched [git-url-invalid]` | an ssh, git, file or scp-style address |
 | `ERROR:` | `URL=<url>: the port is not a number; nothing fetched [git-url-invalid]` | a malformed port |
+| `ERROR:` | `URL=<url>: not a valid URL; nothing fetched [git-url-invalid]` | a text no URL parser reads (a `[` not closed) |
 | `ERROR:` | `URL=<url>: a path part decodes to ., .., an empty part, a backslash, a NUL or .git; nothing fetched [git-url-invalid]` | a branch or path part that would leave the checkout or reach git's own files |
 | `ERROR:` | `URL=<url>: network access is forbidden (offline mode); nothing fetched [offline-unusable]` | `--offline` |
 | `ERROR:` | `URL=<url>: more than 5 redirects; not followed [url-unsafe]` | too many redirects (`git.too-many-redirects`) |
 | `ERROR:` | `URL=<url>: no branch or tag <ref>; a commit needs its full 40 or 64 hex digits [git-ref-not-found]` | an unknown branch, tag or commit (`git.ref-not-found`) |
 | `ERROR:` | `git is not installed or not on PATH; nothing fetched [git-missing]` | no `git` program (`git.not-found`) |
 | `ERROR:` | `git <command>: <error>; nothing fetched [git-repository-unusable]` | a failed `git` call that was no network failure: the repository, branch or sign-in the server refused (`git.clone-failed`) |
-| `ERROR:` | `URL=<url>: an empty repository (no commits); nothing read [git-repository-unusable/empty]` | a repository with no commits |
+| `ERROR:` | `URL=<url>: the server lists no branch and no tag (an empty repository, or an answer that is not a Git repository's); nothing read [git-repository-unusable/empty]` | the server listed no branch and no tag |
+| `ERROR:` | `URL=<url>: the default branch has no commits, but the repository has other branches or tags; nothing read [git-repository-unusable/empty]` | the server's default branch does not exist |
+| `ERROR:` | `URL=<url>: git found no commit on the default branch; nothing read [git-repository-unusable/empty]` | as either above, but the server did not list its branches |
 | `ERROR:` | `git <command> failed: <error>; nothing fetched [download-network-failed]` | the server could not be reached |
 | `ERROR:` | `git <command> did not finish within <duration>; stopped [download-timeout]` | the 10-minute limit passed |
 | `WARNING:` | `FILE=<file>: build-time code of the downloaded repository is not run; <settings> ignored [config-unsafe/build-code]` | a cloned project's build settings would run the repository's own code (once per SBOM) |

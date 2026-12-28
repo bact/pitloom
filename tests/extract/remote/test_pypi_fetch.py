@@ -20,6 +20,7 @@ import logging
 import re
 import tempfile
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -371,6 +372,7 @@ def test_stderr_never_names_the_download_directory(
     assert ("<download>" in err) is (not sha256)
 
 
+@pytest.mark.loopback
 @pytest.mark.parametrize(
     ("surface", "said"),
     [
@@ -388,10 +390,15 @@ def test_stderr_never_names_the_download_directory(
     ids=["cli", "library"],
 )
 def test_sdist_hint_names_what_reads_the_sdist(
-    surface: str, said: str, caplog: pytest.LogCaptureFixture
+    fake: FakePypi, surface: str, said: str, caplog: pytest.LogCaptureFixture
 ) -> None:
+    release = {"1.0": [Dist(_ANY), Dist("x-1.0.tar.gz")]}
+    publish(fake, "x", release)
+    with fetch_pypi_file(f"{_PAGE}x/1.0/", kind=WHEEL) as got:
+        pass
     with caplog.at_level(logging.INFO), advice_surface(surface):
-        sdist_hint("https://pypi.org/project/X_y/1.0/?tab=files")
+        sdist_hint("https://pypi.org/project/X_y/1.0/?tab=files", got)
+        sdist_hint("https://pypi.org/", replace(got, has_sdist=False))
     assert caplog.messages == [said]
     assert _codes(caplog) == [FILE_AMBIGUOUS.code]
 

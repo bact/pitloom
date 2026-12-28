@@ -45,9 +45,9 @@ from pitloom.extract.remote._hub_files import (
 )
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages.network import (
-    ENDPOINT_MOVED,
     ENDPOINT_REFUSED,
 )
+from pitloom.messages.url_moves import ENDPOINT_MOVED
 from tests._fake_hub import (
     TOKEN,
     FakeHub,
@@ -110,6 +110,22 @@ def test_files_come_from_the_endpoint_with_the_token_said_once(
         f"URL={fake.hub.base}: the Hub HF_ENDPOINT names; Hugging Face files "
         "are fetched from it"
     )
+
+
+@pytest.mark.parametrize("offline", [False, True])
+def test_the_endpoint_is_not_said_when_nothing_is_fetched(
+    fake: FakeHub,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    offline: bool,
+) -> None:
+    """``huggingface_hub``'s own offline mode fetches no file."""
+    monkeypatch.setattr(_hub_files, "hub_offline", lambda: offline)
+    with caplog.at_level(logging.INFO):
+        assert hub_base() == fake.hub.base
+        _read_two()
+    assert bool(fake.hub.seen) is not offline
+    assert (ENDPOINT_MOVED.code in _codes(caplog)) is not offline
 
 
 def test_a_non_https_endpoint_is_refused_once_and_fetches_nothing(

@@ -89,7 +89,9 @@ URL_REFUSED: Final = Message(
     summary="Pitloom would have to send a request somewhere it does not: a "
     "redirect to a URL that is not https or not on a host it reads PyPI or "
     "a Hugging Face file from, a Git URL's redirect to a URL that is not "
-    "https or not a repository's, a redirect of a dependency's authors file "
+    "http or https, not a repository's or not valid (no host, a host that is "
+    "not a plain host name, an invalid port) or on a PyPI host, a "
+    "redirect of a dependency's authors file "
     "that leaves the file (the sign-in page of a private GitLab project), "
     "more redirects than it follows, or a file whose download URL PyPI gives "
     "on another host.",
@@ -138,7 +140,8 @@ ENDPOINT_MOVED: Final = Message(
     condition="moved",
     lines=(ENDPOINT_LINE,),
     summary="huggingface_hub's HF_ENDPOINT names a Hub other than "
-    "https://huggingface.co (a mirror, a private Hub).",
+    "https://huggingface.co (a mirror, a private Hub). Not said offline "
+    "(HF_HUB_OFFLINE), when nothing is fetched.",
     did="Fetched the Hugging Face files from it, the token sent to it only.",
     effect="none",
     actor="none",
@@ -167,7 +170,8 @@ DOWNLOAD_FAILED: Final = Message(
     lines=(DOWNLOAD_FAILED_LINE, GIT_NETWORK_FAILED_LINE, DOWNLOAD_FAILED_WARNING_LINE),
     summary="A request to a remote source failed. PyPI, a Hugging Face "
     "file: an HTTP status other than 404 (a 401 or 403 of the host is "
-    "access-denied), a refused or reset connection, a proxy that refuses to "
+    "access-denied; a 404 of a file PyPI itself lists counts here), a "
+    "refused or reset connection, a proxy that refuses to "
     "connect to the host (its own 403 is in the line), "
     "a name that did not resolve, or an answer cut short. A Croissant "
     "document a library caller names by URL (read_croissant): the same, any "

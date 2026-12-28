@@ -87,6 +87,7 @@ prefix uses.
 | `<settings>` | the build settings left out, comma-separated, as the file names them (`tool.hatch.metadata.hooks`, `tool.setuptools.cmdclass`, `metadata.version`) |
 | `<signal>` | the signal that ended Pitloom: `SIGTERM`, `SIGHUP`, `SIGBREAK` |
 | `<size>` | a size in bytes (`1 byte`, `N bytes`) |
+| `<skipped-version>` | the release that would have been read had it a usable file, as PyPI lists it, cut when it is long; escaped when it holds a control character |
 | `<source>` | its source (`the PyPI JSON API`, `setup.py`) |
 | `<source-kind>` | the kind of source that gives no registry version: `archive`, `bzr`, `directory`, `editable`, `file`, `git`, `hg`, `path`, `svn`, `url`, `vcs`, `virtual` |
 | `<spdx-id>` | an element's spdxId, as held or read, a URL's credentials masked; in quotes, escaped, when it holds a control character |

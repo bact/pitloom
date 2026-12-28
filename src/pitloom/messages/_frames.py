@@ -160,6 +160,7 @@ GIT_FRAME: Final = Frame(
             "target-ambiguous/git-page",
             "temp-dir-unwritable",
             "url-moved",
+            "url-moved/downgrade",
             "url-unsafe",
         }
     ),
