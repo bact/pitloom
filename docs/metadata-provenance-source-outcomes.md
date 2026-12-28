@@ -92,6 +92,12 @@ Five more come from the model's reader, or from there being none
   ([beside a model Pitloom reads](ai-model-formats-unread.md#beside-a-model-pitloom-reads))
   is no source of that model and has no outcome.
 
+A conflict record of more than 100 licences grades no pair of them, as the
+pairs grow with the square of the licences: every licence is in the record, and
+the source that states the most of them (a model's card, a project's list of
+classifiers) has `Outcome: partial`, reason `over-reader-field-limit`, `Note:
+licence grades, entry limit 100`, on stderr `[over-cap]`.
+
 A part of a project's package that Pitloom did not see is a source of the
 package too, `Kind: artifact-content`: a file the system refuses to read
 (`Outcome: failed`, `Reason: file-unreadable`), a directory it refuses to list

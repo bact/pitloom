@@ -23,6 +23,7 @@ from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.extract._license_classify import is_vague_license_value, is_weak_licence
+from pitloom.extract._license_declared import is_name_of
 from pitloom.extract._license_relation import relate
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
@@ -37,7 +38,6 @@ from pitloom.extract._license_statement import (
     StatementSource,
     read_statement,
 )
-from pitloom.extract._license_words import is_name_of
 
 __all__ = ["differing_licences", "model_licence_record", "names_no_licence_value"]
 

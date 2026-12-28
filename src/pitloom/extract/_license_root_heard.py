@@ -37,7 +37,7 @@ from pitloom.extract._license_root_read import (
     other_metadata,
     read_beside,
 )
-from pitloom.extract._license_root_values import licence_of, licences_recorded
+from pitloom.extract._license_root_values import licences_recorded
 from pitloom.extract._license_words import tells_a_licence
 
 __all__ = ["Heard", "heard_of", "passed_lists"]
@@ -118,7 +118,7 @@ def heard_of(
     # another source that names a licence goes before the list
     if beside is None or main.classified:
         own = own_standing(main, said) or own
-    if licence_of(main.licence.value) in recorded:
+    if main.names in recorded:
         beside = None
     if beside is None and own == Standing():
         own = _list_beside(main, metadata, recorded)

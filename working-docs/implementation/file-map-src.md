@@ -235,7 +235,7 @@ pitloom/
 │       │   ├── _license_codemeta.py  # The JSON of a codemeta.json, or the line why not
 │       │   ├── _license_detect.py  # License file and metadata scanning of a project
 │       │   ├── _license_resolve.py # A declared licence value read through licenseid.resolve
-│       │   ├── _license_text_match.py # Licence text detection with licenseid's detector
+│       │   ├── _license_text_match.py, _license_texts_held.py # Licence text detection with licenseid's detector, each text once
 │       │   ├── _licenseid_relay.py # What licenseid says, relayed as tagged records
 │       │   ├── authors.py  # The one reading of a free-text author field, on every surface
 │       │   ├── copyright_notices.py  # Copyright notices in a package's own licence files
@@ -244,7 +244,7 @@ pitloom/
 │       │   ├── env.py  # Deployed SBOM: installed-environment dependency tree
 │       │   ├── env_left_out.py  # Deployed SBOM: the installed packages pipdeptree passes over
 │       │   ├── _license_root_list.py  # Several License:: classifiers, each a declared licence
-│       │   ├── _license_root_record.py, _license_root_sides.py, _license_root_statements.py  # The one conflict record of a package's licences
+│       │   ├── _license_root_record.py, _license_root_sides.py, _license_root_statements.py, _license_ungraded.py  # The one conflict record of a package's licences
 │       │   ├── card_licence.py  # The license of a model card, one or a list
 │       │   ├── _beside.py, scan_candidates.py, _unread_entry.py  # Files beside a model; the scanner's candidate types; the entry of a format with no reader
 │       │   ├── _model_directory.py, _model_directory_disk.py, _model_directory_walk.py, _scanner_wheel_directories.py  # A model that is a directory: recognition, bounded listing, wheel members
@@ -254,6 +254,7 @@ pitloom/
 │       │   ├── scanner_project.py  # Project-directory producer for the AI model scanner
 │       │   ├── scanner_wheel.py  # Built-wheel producer for the AI model scanner
 │       │   ├── stderr_capture.py  # Per-thread capture of what third-party code writes to sys.stderr
+│       │   ├── python_parse.py      # A project's own Python parsed with room on 3.10
 │       │   ├── _usage_ast.py, _usage_attach.py, _usage_match.py, _usage_parse.py, _usage_paths.py, _usage_table.py  # AI model usage scan of Python files
 │       │   └── wheel.py  # Analyzed SBOM: project metadata + file records from a built .whl
 │       ├── id_registry/             # Loom ID registry (loom-id-registry.json)

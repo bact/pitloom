@@ -95,7 +95,8 @@ Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.
   datasets](known-bugs/remote-sources-lfs-and-datasets.md): Git and Hugging
   Face sources, Git LFS pointers, dataset size and hashing, and the size
   ceilings and clone cap.
-- [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md):
+- [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md)
+  ([fixed](known-bugs/extraction-and-fragments-fixed.md)):
   Reading project, environment, lock-file and installed-package metadata;
   dependency versions and direct references; fragments and `loom merge`; the
   model-usage scan.

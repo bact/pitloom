@@ -48,6 +48,7 @@ from pitloom.extract._license_rules import (
     TEXT_VARIANT,
     VARIANT_DEFAULT,
 )
+from pitloom.extract._license_texts_held import KEPT_ANSWERS, whole_texts
 from pitloom.extract._license_variant import open_name
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings, say_guesses
 from pitloom.messages.licences import (
@@ -74,11 +75,14 @@ __all__ = [
 def _get_detector() -> LicenseDetector:
     """Return a process-wide shared detector instead of one per lookup --
     each construction opens a sqlite3 connection, wasteful at project scale.
+    It keeps its last answers, each by its text's digest and the state of the
+    database, so a text met again is not matched again, and gives their
+    warnings again.
     A failed construction raises and is not cached: :func:`_detector` retries
     it on the next lookup. What LicenseID warns while building it (a
     database built by an older release) is relayed."""
     with relay_licenseid_warnings():
-        return LicenseDetector()
+        return LicenseDetector(keep_answers=KEPT_ANSWERS)
 
 
 #: The memo key of the ``WARNING:`` about the database: one per process,
@@ -336,16 +340,14 @@ def _held_texts(
 ) -> list[str] | None:
     """The List texts LicenseID finds whole in *text*, in file order: the
     ``texts`` its matches *results* carry (the same list on each), or, with
-    no match, :meth:`licenseid.LicenseDetector.texts`, as LicenseID answers
-    no match for some texts of several licences (numpy's); ``None`` when it
-    finds none. A match that is not a text match (an
+    no match, :func:`~pitloom.extract._license_texts_held.whole_texts`, as
+    LicenseID answers no match for some texts of several licences (numpy's);
+    ``None`` when it finds none. A match that is not a text match (an
     ``SPDX-License-Identifier`` tag, a name) carries none and is not asked
     again: what it names stands."""
-    if results:
-        held: object = results[0].get("texts")
-    else:
-        with relay_licenseid_warnings(guesses=False):
-            held = detector.texts(text)
+    if not results:
+        return whole_texts(detector, text)
+    held: object = results[0].get("texts")
     return held if isinstance(held, list) else None
 
 

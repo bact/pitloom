@@ -25,6 +25,7 @@ from pitloom.core.field_conflict import (
 )
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
+from pitloom.extract._license_compare import told_beside
 from pitloom.extract._license_root_caller import callers_own
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
@@ -115,12 +116,13 @@ def _groups(
     *passed* over gave way, as a side does, and so did each name *left_out*."""
     found: list[Group] = []
     sides = list(dropped)
+    told = told_beside(one.statement for one in heard)
     for carried in metadata.stated_licences:
         if is_project_file(carried):
             continue
         mine = [s for s in sides if s[1] and s[1].source == carried.source]
         sides = [one for one in sides if one not in mine]
-        reads = [one.beside(heard) for one in _each_alone(carried, heard)]
+        reads = [one.beside(told) for one in _each_alone(carried, heard)]
         apart = [r for r in reads if not mine and _name_of(r) in left_out]
         gave_way = bool(mine) or carried in passed
         found.append(Group([r for r in reads if r not in apart], gave_way))

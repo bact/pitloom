@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
+from typing import Final
 
 from pitloom.core import claim as cm
 from pitloom.core.field_conflict import agreeing_of
@@ -22,6 +23,8 @@ from pitloom.core.licence_claims import licence_claims
 from pitloom.extract import _license_statement as typed
 from pitloom.extract._license_claims import statement_claims
 from pitloom.extract._license_classify import classify_license, empty_blank_lines
+from pitloom.extract._license_declared import DeclaredLicences, is_name_of
+from pitloom.extract._license_many import Agreeing, first_of_each
 from pitloom.extract._license_relation import (
     SAME,
     SILENT,
@@ -30,19 +33,17 @@ from pitloom.extract._license_relation import (
     relate,
 )
 from pitloom.extract._license_root_read import DECLARED_KEY, LICENCE_ARGUMENTS, RootRead
-from pitloom.extract._license_words import is_name_of, names_another_licence
 
 __all__ = [
+    "Beside",
     "Licences",
     "Side",
     "claim_of_entry",
-    "is_said",
     "licence_key",
-    "lists_the_terms",
     "names_a_term",
-    "names_none",
     "place_of",
     "side_of",
+    "standing_key",
 ]
 
 
@@ -59,6 +60,13 @@ def licence_key(value: str) -> tuple[str, str] | None:
     when it states no licence."""
     found = classify_license(empty_blank_lines(value).strip(), warn=False)
     return None if found is None else (found.kind, found.value)
+
+
+def standing_key(value: str) -> tuple[str, str] | None:
+    """:func:`licence_key` of a *value* that can stand in a record; ``None``
+    for ``NOASSERTION`` too, which is no claim."""
+    key = licence_key(value)
+    return None if key is None or key[0] == "noassertion" else key
 
 
 def claim_of_entry(entry: str, key: str = DECLARED_KEY) -> cm.Claim | None:
@@ -116,8 +124,8 @@ class Licences:
     def add(self, read: RootRead) -> None:
         """Take *read* as a licence of its own, else as a source that agrees
         with the one it states; ``NOASSERTION`` is no claim."""
-        key = licence_key(read.licence.value)
-        if key is not None and key[0] != "noassertion" and not self.agree(read):
+        key = standing_key(read.licence.value)
+        if key is not None and not self.agree(read):
             self.sides[key] = side_of(read)
 
     def agree(self, read: RootRead) -> bool:
@@ -152,13 +160,6 @@ class Licences:
         return named, bool(named)
 
 
-def is_said(read: RootRead, standing: Iterable[Side]) -> bool:
-    """Whether a licence *standing* says all that *read* does: a family
-    beside its member. Not one term of an expression of several."""
-    relations = (relate(side.statement, read.statement) for side in standing)
-    return any(one.kind in (SAME, SILENT) and one.term is None for one in relations)
-
-
 def names_a_term(statement: typed.LicenseStatement, read: RootRead) -> bool:
     """Whether *read* states one term of the expression of *statement*, or
     its family, in a more or a less exact form."""
@@ -166,26 +167,43 @@ def names_a_term(statement: typed.LicenseStatement, read: RootRead) -> bool:
     return any(relate(one, read.statement).kind in (SAME, SILENT) for one in terms)
 
 
-def lists_the_terms(group: Sequence[RootRead], standing: Iterable[Side]) -> bool:
-    """Whether *group*, one source's classifiers, names the terms of one
-    licence *standing*, an expression of several, and nothing else."""
-    for side in standing:
-        terms = each_term(side.statement)
-        said = (any(names_a_term(term, read) for read in group) for term in terms)
-        if len(terms) > 1 and all(said):
-            if all(names_a_term(side.statement, read) for read in group):
+class Beside:
+    """The licences *standing*, for each other statement of the package that
+    is compared with them."""
+
+    def __init__(self, standing: Iterable[Side]) -> None:
+        self._said: Final = [side.statement for side in standing]
+        self._declared: Final = DeclaredLicences(self._said)
+        self._nameless: Final = DeclaredLicences(filter(names_no_licence, self._said))
+        self._agreeing: Final = Agreeing(self._said)
+
+    def says(self, read: RootRead) -> bool:
+        """Whether one says all that *read* does: a family beside its member.
+        Not one term of an expression of several."""
+        return self._agreeing.has(read.statement)
+
+    def is_named_by(self, value: str) -> bool:
+        """Whether *value* is the name of one, less exact (``BSD``)."""
+        return self._declared.are_named_by(value)
+
+    def lists_the_terms(self, group: Sequence[RootRead]) -> bool:
+        """Whether *group*, one source's classifiers, names the terms of one,
+        an expression of several, and nothing else."""
+        reads = [group[i] for i in first_of_each([one.statement for one in group])]
+        for said in self._said:
+            terms = each_term(said)
+            if len(terms) < 2 or not all(names_a_term(said, read) for read in reads):
+                continue
+            if all(any(names_a_term(term, read) for read in reads) for term in terms):
                 return True
-    return False
-
-
-def names_none(read: RootRead, standing: Iterable[Side]) -> bool:
-    """Whether *read* is a value that names no licence but, less exact, one
-    of those *standing* (``Dual``; ``BSD`` beside ``BSD-3-Clause``). Of two
-    names of one licence (``GPL``, ``GPL+``), each names one."""
-    if not read.is_value or read.is_broken:
         return False
-    said = [side.statement for side in standing]
-    names = [one for one in said if names_no_licence(one)]
-    if any(is_name_of(read.statement.written or "", one) for one in names):
-        return False
-    return not names_another_licence(read.statement, said)
+
+    def names_none(self, read: RootRead) -> bool:
+        """Whether *read* is a value that names no licence but, less exact, one
+        of these (``Dual``; ``BSD`` beside ``BSD-3-Clause``). Of two names of
+        one licence (``GPL``, ``GPL+``), each names one."""
+        if not read.is_value or read.is_broken:
+            return False
+        if self._nameless.are_named_by(read.statement.written or ""):
+            return False
+        return not self._declared.has_not(read.statement)

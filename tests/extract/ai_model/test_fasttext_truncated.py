@@ -16,6 +16,7 @@ layout check itself) and test_fasttext_mocked.py.
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, create_autospec, patch
@@ -23,6 +24,7 @@ from unittest.mock import MagicMock, create_autospec, patch
 import pytest
 
 from pitloom.assemble import generate_model_sbom
+from pitloom.extract.ai_model import fasttext as fasttext_reader
 from pitloom.extract.ai_model.fasttext import (
     MAX_FASTTEXT_SUBWORD_UNITS,
     read_fasttext,
@@ -130,6 +132,24 @@ def test_ngrams_over_the_subword_cap_are_over_cap(tmp_path: Path) -> None:
         "larger than the 10000000000-unit fastText-subword cap"
     )
     assert caught.value.__cause__ is None
+
+
+def test_a_dictionary_over_the_entry_cap_is_over_cap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "many.bin"
+    path.write_bytes(fasttext_file(words=(b"", b"", b"")))
+    # pylint: disable-next=protected-access
+    limits = replace(fasttext_reader._LIMITS, max_fasttext_entries=3)
+    monkeypatch.setattr(fasttext_reader, "_LIMITS", limits)
+    monkeypatch.setattr(fasttext_reader, "MAX_FASTTEXT_ENTRIES", 3)
+    mock_fasttext = MagicMock()
+    with patch.dict("sys.modules", {"fasttext": mock_fasttext}):
+        with pytest.raises(ModelOverCap) as caught:
+            read_fasttext(path)
+    mock_fasttext.load_model.assert_not_called()
+    assert caught.value.reason == "larger than the 3-entry fastText-dictionary cap"
+    assert caught.value.cap.note == "fastText dictionary, entry limit 3"
 
 
 def test_a_file_that_cannot_be_opened_is_a_value_error(tmp_path: Path) -> None:

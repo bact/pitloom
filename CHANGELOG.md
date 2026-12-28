@@ -665,6 +665,18 @@ and this project adheres to
   ([#973])
 - `loom env` says plainly that pipdeptree is not installed or its output is not
   UTF-8; a bad Poetry value's cause names the key, not Python text ([#973])
+- A fastText file of over 30,000,000 dictionary entries is not read
+  (`[over-cap/reader-model-limit]`), whatever its header says ([#974])
+- A long chain of method calls, `os.path.join` of many parts or `%` with many
+  `**mapping` no longer makes the scan of scripts slow ([#974])
+- A very deep expression in `setup.py` or a Flit module no longer ends Python
+  3.10; a `setup.py` over a limit of the parser is "not parsed", no longer "not
+  valid Python" ([#974])
+- A licence text that several files hold is matched once ([#974])
+- A conflict record of more than 100 licences grades no pair of them; an
+  `[over-cap]` `WARNING:` and a source outcome say so ([#974])
+- Thousands of licences in a model card or a project's metadata no longer
+  make Pitloom slow ([#974])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -821,6 +833,7 @@ and this project adheres to
 [#970]: https://github.com/bact/pitloom/pull/970
 [#971]: https://github.com/bact/pitloom/pull/971
 [#973]: https://github.com/bact/pitloom/pull/973
+[#974]: https://github.com/bact/pitloom/pull/974
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

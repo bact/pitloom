@@ -37,6 +37,7 @@ from pitloom.extract._license_claims import (
     licenseid_tool,
     statement_facets,
 )
+from pitloom.extract._license_many import any_differ
 from pitloom.extract._license_relation import (
     DIFFERS,
     VARIANT,
@@ -51,18 +52,16 @@ from pitloom.extract._license_root_read import (
     same_words,
 )
 from pitloom.extract._license_root_sides import (
+    Beside,
     Licences,
     Side,
     claim_of_entry,
-    is_said,
     licence_key,
-    lists_the_terms,
     names_a_term,
-    names_none,
     place_of,
     side_of,
 )
-from pitloom.extract._license_words import is_name_of
+from pitloom.extract._license_ungraded import are_graded
 
 __all__ = ["Group", "Statements", "conflict_grade", "licence_record"]
 
@@ -138,15 +137,20 @@ def _gave_way(found: Statements, standing: Licences) -> tuple[Licences, list[Roo
     2026-12-24). And the values that name none, of those in a conflict."""
     passed = Licences()
     nameless: list[RootRead] = []
-    sides = standing.sides.values()
+    beside = Beside(standing.sides.values())
     for reads, conflicts in found.metadata:
         left = [read for read in reads if not standing.agree(read)]
-        none = [read for read in left if names_none(read, sides)]
-        left = [read for read in left if read not in none]
-        apart = [read for read in left if not is_said(read, sides)]
+        if not left:
+            continue
+        none: list[RootRead] = []
+        rest: list[RootRead] = []
+        for read in left:
+            (none if beside.names_none(read) else rest).append(read)
+        left = rest
+        apart = [read for read in left if not beside.says(read)]
         if conflicts:
             nameless += none
-        elif lists_the_terms(reads, sides):
+        elif beside.lists_the_terms(reads):
             continue
         else:
             apart = [one for one in apart if _is_apart(one, found.kept)]
@@ -169,13 +173,13 @@ def _nameless(
     selection, one for all of the same :func:`_words`; not one the record
     *held* already, nor the name of a licence *standing*, less exact
     (``BSD``), which does not differ."""
-    said = [side.statement for side in standing]
+    named = Beside(standing)
     there = {_words(str(side.claim.value)) for side in held}
     found: dict[str, cm.Candidate] = {}
     for read in reads:
         value = (read.statement.written or "").strip()
         words = _words(value)
-        if words in ("", *there, *found) or any(is_name_of(value, one) for one in said):
+        if words in ("", *there, *found) or named.is_named_by(value):
             continue
         made = claim_candidate(
             cm.LICENSE_FIELD, side_of(read).claim, value, cm.PASSED_OVER
@@ -187,7 +191,8 @@ def _nameless(
 def _values_of_none(found: Statements, standing: Collection[Side]) -> list[RootRead]:
     """Every value stated that names no licence, beside those *standing*."""
     values = (read for group in found.metadata for read in group.reads)
-    return [*(v for v in values if names_none(v, standing)), *found.nameless]
+    beside = Beside(standing)
+    return [*(v for v in values if beside.names_none(v)), *found.nameless]
 
 
 def _named_only(
@@ -250,15 +255,27 @@ def conflict_grade(
     return cm.INCOMPATIBLE if spelt and variant else cm.COMPATIBLE
 
 
-def _grades(standing: Iterable[Side]) -> tuple[cm.Grade, ...]:
+def _grades(standing: Collection[Side]) -> tuple[cm.Grade, ...]:
     """The grade of each pair of those *standing* that Pitloom can grade,
-    by their places."""
+    by their places; none when they are too many."""
+    if not are_graded(standing):
+        return ()
     found: list[cm.Grade] = []
     for (i, left), (j, right) in combinations(enumerate(standing), 2):
         grade = conflict_grade(left.statement, right.statement)
         if grade is not None:
             found.append(cm.Grade((i, j), grade))
     return tuple(found)
+
+
+def _has_a_grade(sides: Sequence[Side], grades: Sequence[cm.Grade]) -> bool:
+    """Whether Pitloom can grade a pair of *sides*, whose *grades* are none
+    when they are too many (:func:`conflict_grade`)."""
+    if are_graded(sides):
+        return bool(grades)
+    said = [side.statement for side in sides]
+    is_none = {one.expression == _NONE for one in said}
+    return len(is_none) > 1 or any_differ(said)
 
 
 def _why_none(
@@ -345,8 +362,11 @@ def _passed_over(
     others = (one for group in found.metadata for one in group.reads)
     texts = [*found.read, *(one for one in others if one.source not in read)]
     held = {same_words(one) for one in (*values, *(str(p.claim.value) for p in passed))}
-    own = [one for one in texts if same_words(one.licence.value) in held]
-    passed += _named_only((one for one in texts if one not in own), values, only)
+    own: list[RootRead] = []
+    rest: list[RootRead] = []
+    for one in texts:
+        (own if same_words(one.licence.value) in held else rest).append(one)
+    passed += _named_only(rest, values, only)
     return passed, bool(_named_only(own, values, only))
 
 
@@ -389,7 +409,9 @@ def licence_record(found: Statements) -> cm.ConflictRecord | None:
     candidates = _in_declared_slot(standing, chosen) + passed
     grades = _grades(sides)
     rules = [(cm.LICENSE_DECLARED_SLOT, cm.RULE_SOURCE_ORDER)] if chosen else []
-    differ = found.conflict and gave_way.sides or grades and found.disagree
+    differ = bool(found.conflict and gave_way.sides) or (
+        found.disagree and _has_a_grade(sides, grades)
+    )
     if concluded is not None:
         candidates.append(_in_concluded_slot(concluded))
         if concluded.rule is not None:
@@ -403,9 +425,7 @@ def licence_record(found: Statements) -> cm.ConflictRecord | None:
             grades=grades,
             rules=tuple(sorted(rules)),
             no_conclusion=(
-                None
-                if conclusion is None
-                else _why_none(found, conclusion, bool(differ))
+                None if conclusion is None else _why_none(found, conclusion, differ)
             ),
         )
     )

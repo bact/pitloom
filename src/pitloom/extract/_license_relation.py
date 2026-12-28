@@ -108,7 +108,7 @@ class Relation:
         return self.kind in (DIFFERS, UNKNOWN)
 
 
-class _Term(NamedTuple):
+class Term(NamedTuple):
     """One term of an expression: its *text*; *ids*, the licence ids it may
     be (several when it does not say which); *group*, the ids known to
     differ from them only in the variant; its *exception*; *listed*,
@@ -121,7 +121,7 @@ class _Term(NamedTuple):
     listed: bool
 
 
-def _term(operand: Operand, open_ids: tuple[str, ...]) -> _Term:
+def _term(operand: Operand, open_ids: tuple[str, ...]) -> Term:
     """*operand*, one leaf of a resolved expression, as a term; *open_ids*:
     the other ids its statement supports as well."""
     text = operand["expression"] or ""
@@ -130,10 +130,10 @@ def _term(operand: Operand, open_ids: tuple[str, ...]) -> _Term:
     ids = frozenset(may_be or {licence}) | frozenset(open_ids)
     group = ids.union(*(variant_twins(i) for i in ids))
     listed = not licence.startswith(_REFERENCE_PREFIXES)
-    return _Term(text, ids, group, exception or None, listed)
+    return Term(text, ids, group, exception or None, listed)
 
 
-def _terms(statement: LicenseStatement) -> tuple[_Term, ...]:
+def terms_of(statement: LicenseStatement) -> tuple[Term, ...]:
     """The terms of *statement*'s expression; none when it declares no
     expression LicenseID reads. The ids a matched text shares count for a
     statement of one term."""
@@ -146,7 +146,7 @@ def _terms(statement: LicenseStatement) -> tuple[_Term, ...]:
 
 
 @functools.lru_cache(maxsize=4096)
-def _terms_read(expression: str, open_ids: tuple[str, ...]) -> tuple[_Term, ...]:
+def _terms_read(expression: str, open_ids: tuple[str, ...]) -> tuple[Term, ...]:
     """The terms of *expression*, which LicenseID reads: two lists are
     compared pair by pair."""
     found = shared_resolution(expression)
@@ -160,13 +160,13 @@ forget_with_resolutions(_terms_read.cache_clear)
 
 def each_term(statement: LicenseStatement) -> list[LicenseStatement]:
     """*statement*, or one for each term of an expression of several."""
-    terms = _terms(statement)
+    terms = terms_of(statement)
     if len(terms) < 2:
         return [statement]
     return [replace(statement, expression=t.text, candidates=()) for t in terms]
 
 
-def _licences(left: _Term, right: _Term) -> Relation:
+def _licences(left: Term, right: Term) -> Relation:
     """How the licences of two terms relate, their exceptions aside."""
     if left.ids == right.ids:
         return Relation(SAME)
@@ -182,7 +182,7 @@ def _licences(left: _Term, right: _Term) -> Relation:
     return Relation(DIFFERS, (FAMILY, MEMBER))
 
 
-def _compare(left: _Term, right: _Term) -> Relation:
+def _compare(left: Term, right: Term) -> Relation:
     """How two terms relate: their licences, then their exceptions. Both
     are SPDX terms, so an exception one side lacks ``differs``."""
     licences = _licences(left, right)
@@ -202,7 +202,7 @@ def _nearness(relation: Relation) -> tuple[int, int]:
     return _NEARNESS.index(relation.kind), _LEVEL_NEARNESS.index(level)
 
 
-def _against_expression(one: _Term, several: Sequence[_Term], whole: Side) -> Relation:
+def _against_expression(one: Term, several: Sequence[Term], whole: Side) -> Relation:
     """How the single term *one* relates to an expression of *several*,
     the *whole* side: its nearest term. A term it is the same as, or says
     less than, corroborates the expression, which is the side to conclude;
@@ -248,7 +248,7 @@ def names_no_licence(statement: LicenseStatement) -> bool:
     return not is_broken_expression(statement.written or "")
 
 
-def _family_against_term(family: str, term: _Term, side: Side) -> Relation:
+def _family_against_term(family: str, term: Term, side: Side) -> Relation:
     """How *family* relates to the one *term* of the statement on *side*."""
     if not term.listed:
         return Relation(UNKNOWN, reason=NOT_ON_THE_LIST)
@@ -272,13 +272,13 @@ def _against_family(family: str, other: LicenseStatement, side: Side) -> Relatio
         )
     if other.expression == _NO_LICENCE:
         return Relation(DIFFERS, (FAMILY,))
-    terms = _terms(other)
+    terms = terms_of(other)
     if len(terms) == 1:
         return _family_against_term(family, terms[0], side)
     return Relation(UNKNOWN, reason=MEMBER_NOT_TOLD if terms else NO_LICENCE_NAMED)
 
 
-def _relate_terms(ours: Sequence[_Term], theirs: Sequence[_Term]) -> Relation:
+def _relate_terms(ours: Sequence[Term], theirs: Sequence[Term]) -> Relation:
     """How two expressions relate, by their terms *ours* (left) and *theirs*."""
     if not ours or not theirs:
         return Relation(UNKNOWN, reason=NO_LICENCE_NAMED)
@@ -318,7 +318,7 @@ def relate(left: LicenseStatement, right: LicenseStatement) -> Relation:
         return _between(_against_family(family, right, RIGHT), left, right)
     if (family := statement_family(right)) is not None:
         return _between(_against_family(family, left, LEFT), left, right)
-    return _between(_relate_terms(_terms(left), _terms(right)), left, right)
+    return _between(_relate_terms(terms_of(left), terms_of(right)), left, right)
 
 
 def holds_licence(expression: str, licence: str) -> bool:
@@ -328,7 +328,7 @@ def holds_licence(expression: str, licence: str) -> bool:
     or that LicenseID does not read, is not held. An expression of several
     terms is held only by itself."""
     whole, parts = (
-        _terms(LicenseStatement(value, READ, ID, expression=value))
+        terms_of(LicenseStatement(value, READ, ID, expression=value))
         for value in (expression, licence)
     )
     if len(parts) != 1:
@@ -371,9 +371,11 @@ __all__ = [
     "Level",
     "Relation",
     "Side",
+    "Term",
     "each_term",
     "holds_licence",
     "relate",
     "statement_family",
     "states_proprietary",
+    "terms_of",
 ]

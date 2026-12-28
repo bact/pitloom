@@ -15,8 +15,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from pitloom.core.field_conflict import FieldConflict, conflict_candidates
-from pitloom.extract._license_root_read import DECLARED_KEY, RootLicence
-from pitloom.extract._license_statement import StatementSource, read_statement
+from pitloom.extract._license_root_read import RootLicence, licence_of
 
 __all__ = ["licence_of", "licences_recorded", "value_of"]
 
@@ -24,13 +23,6 @@ __all__ = ["licence_of", "licences_recorded", "value_of"]
 def value_of(licence: RootLicence | None) -> str | None:
     """The value of *licence*, if there is one."""
     return None if licence is None else licence.value
-
-
-def licence_of(value: str) -> str:
-    """The licence *value* reads as, else *value*: two spellings of one
-    licence are one side of a conflict."""
-    read = read_statement(value, StatementSource(DECLARED_KEY))
-    return value.strip() if read is None or read.expression is None else read.expression
 
 
 def licences_recorded(conflicts: Iterable[FieldConflict]) -> set[str]:

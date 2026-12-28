@@ -192,6 +192,28 @@ def test_the_subword_bound_is_inclusive_and_named() -> None:
     )
 
 
+@pytest.mark.parametrize("empty", [False, True], ids=["words", "empty-words"])
+def test_the_entry_bound_is_inclusive_and_counts_what_is_walked(empty: bool) -> None:
+    """Three words and a label: four entries read, whatever they hold; an
+    empty word costs no subword unit, so only this bound ends a walk of them."""
+    words = (b"", b"", b"") if empty else (b"a", b"b", b"c")
+    data = fasttext_file(words=words)
+    assert _check(data, Limits(max_fasttext_entries=4)) == 12
+    with pytest.raises(LimitExceeded) as caught:
+        _check(data, Limits(max_fasttext_entries=3))
+    assert caught.value.bound == "max_fasttext_entries"
+    assert caught.value.reason == "dictionary of more than 3 entries"
+
+
+def test_a_count_only_declared_reaches_no_entry_bound() -> None:
+    """The header says more entries than the bound, the file ends before it:
+    the file is cut, which is what is said."""
+    data = bytearray(fasttext_file(words=(b"a",)))
+    struct.pack_into("<iii", data, DICTIONARY_OFFSET, 50, 49, 1)
+    reason = _reason(bytes(data), Limits(max_fasttext_entries=40))
+    assert "entries" not in reason
+
+
 @pytest.mark.parametrize(
     ("minn", "length"),
     [(0, 3000), (2**31 - 1, 80_000)],

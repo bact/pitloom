@@ -165,6 +165,16 @@ def test_only_the_entry_of_the_kept_claim_names_the_rule(
     assert (after == entry) is not ruled
 
 
+def test_a_claim_read_from_two_places_has_the_rule_of_the_first_candidate() -> None:
+    entry = _entry(_claim("setup.py", ("version", "other")))
+    found = [
+        _candidate("setup.py", "2", cm.SELECTED, location="other", rule="r1"),
+        _candidate("setup.py", "3", cm.SELECTED, rule="r2"),
+    ]
+    assert with_rule(entry, _record(*found)).endswith(" | Rule: r1")
+    assert with_rule(entry, _record(*found[::-1])).endswith(" | Rule: r2")
+
+
 def _attached(conflicts: tuple[FieldConflict, ...]) -> dict[str, dict[str, Any]]:
     metadata = ProjectMetadata(name="p", field_conflicts={"version": conflicts})
     package = spdx3.software_Package(

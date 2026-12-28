@@ -241,6 +241,14 @@ CASES: dict[str, OutcomeCase] = {
             (_AI + "fasttext", "MAX_FASTTEXT_SUBWORD_UNITS", "", 1),
         ),
     ),
+    "M8-fasttext-dictionary": OutcomeCase(
+        "M",
+        _fixture(*_FTZ),
+        (
+            (_AI + "fasttext", "_LIMITS", "max_fasttext_entries", 1),
+            (_AI + "fasttext", "MAX_FASTTEXT_ENTRIES", "", 1),
+        ),
+    ),
     "F1-entries": OutcomeCase(
         "F",
         _fixture("gguf", "ggml-vocab-phi-3.gguf"),

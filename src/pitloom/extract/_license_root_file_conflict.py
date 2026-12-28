@@ -21,6 +21,7 @@ from itertools import combinations
 from typing import Any, Final
 
 from pitloom.extract._license_classify import is_broken_expression
+from pitloom.extract._license_declared import names_another_licence
 from pitloom.extract._license_relation import (
     SAME,
     SILENT,
@@ -29,13 +30,12 @@ from pitloom.extract._license_relation import (
 )
 from pitloom.extract._license_root_read import DECLARED_KEY, RootRead, same_words
 from pitloom.extract._license_root_record import conflict_grade
-from pitloom.extract._license_root_values import licence_of
 from pitloom.extract._license_statement import (
     LicenseStatement,
     StatementSource,
     read_statement,
 )
-from pitloom.extract._license_words import names_another_licence, names_licence_of
+from pitloom.extract._license_words import names_licence_of
 from pitloom.messages import emit
 from pitloom.messages.licence_conflicts import (
     FILE_DIFFERS_LINE,
@@ -120,7 +120,7 @@ def say_differing_file(
     A statement of the metadata that is the whole text of a file, one of
     those *held*, says what that file does. Whether the line is due, said now
     or before (:func:`say_differing_files`)."""
-    values = {licence_of(r.licence.value) for r in declared}
+    values = {r.names for r in declared}
     if recorded and values <= set(recorded):
         return False
     texts = {same_words(r.text) for r in held}
