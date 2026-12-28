@@ -48,7 +48,10 @@ from pitloom.core.core_metadata_text import (
     distribution_metadata_text,
     say_core_metadata,
 )
-from pitloom.core.installed_packages import installed_distribution as distribution
+from pitloom.core.installed_packages import (
+    installed_distribution as distribution,
+)
+from pitloom.core.installed_packages import misnamed_folders
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
@@ -80,7 +83,10 @@ from pitloom.messages.dependencies import (
     REQUIREMENT_INVALID,
     say_declared_placeholder,
 )
-from pitloom.messages.metadata import warn_dependency_metadata_unread
+from pitloom.messages.metadata import (
+    warn_dependency_metadata_other_name,
+    warn_dependency_metadata_unread,
+)
 
 #: Where a dependency's version came from (:func:`_resolve_version`): an
 #: exact pin of its requirement, the project's lock, or the environment
@@ -124,6 +130,16 @@ def get_pkg_metadata(dep_name: str) -> email.message.Message[str, str]:
         read = read._replace(no_headers=True)
     say_core_metadata(log, read, package=dep_name)
     return email.message_from_string(read.text)
+
+
+def say_misnamed(dep_name: str) -> None:
+    """The ``WARNING:`` of each folder named for the package *dep_name* that
+    is ignored, as its metadata states the name of another
+    (:func:`~pitloom.core.installed_packages.misnamed_folders`)."""
+    for folder, stated in misnamed_folders(dep_name):
+        warn_dependency_metadata_other_name(
+            log, folder=folder, package=dep_name, stated=stated
+        )
 
 
 def get_package_version(dep_name: str) -> str | None:
@@ -255,7 +271,10 @@ def _resolve_version(
     said instead.
 
     The installed-environment lookup is a fallback for the case where neither
-    pins an exact version.
+    pins an exact version. The installed version stands over a constraint in
+    *dep* it does not meet; its warning is left to the caller that knows the
+    package's other strings
+    (:func:`~pitloom.assemble.spdx3._dep_groups.group_dependencies`).
     """
     declared = _declared_pin(dep, locked_version)
     req, pinned = declared.req, declared.pinned

@@ -65,6 +65,7 @@ _QUOTING_CALLS = frozenset(
         "_interpolation_error",
         "dir_unlistable_error",
         "dir_unlistable_os_error",
+        "environment_gone",
         "file_unreadable_error",
         "file_unreadable_os_error",
         "input_not_found",

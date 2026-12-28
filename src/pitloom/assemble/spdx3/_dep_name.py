@@ -82,7 +82,7 @@ def _gate_marker(marker: str) -> str:
     reads *marker*; empty when there is none, it cannot be isolated, or an
     extra in it holds a credential."""
     try:
-        gate, joined = read_gate(marker)
+        gate, joined, _ = read_gate(marker)
     except MarkerShapeError:
         return ""
     if gate is None or any(map(_holds_credential, gate)):
