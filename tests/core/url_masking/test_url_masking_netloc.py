@@ -35,6 +35,7 @@ _NETLOC = f"//u:{_SECRET}@h.example/x"
         (f"a {_NETLOC} {_NETLOC}", "a " + " ".join(["//***:***@h.example/x"] * 2)),
         (f"pkg:pypi/foo@alice:{_SECRET}@h:o/r?a=b#c", "pkg:pypi/foo@***?a=b#c"),
         (f"pkg:pypi/foo@alice%3A{_SECRET}%40h%3Ao%2Fr", "pkg:pypi/foo@***"),
+        (f"pkg:pypi/foo%40alice%3A{_SECRET}%40h%3Ao%2Fr", "pkg:pypi/foo@***"),
         (f"pkg:npm/%40s/n@alice:{_SECRET}@h:o/r", "pkg:npm/@s/n@***"),
     ],
 )
@@ -93,6 +94,10 @@ def test_a_url_a_mark_cuts_in_its_password_is_whole(mark: str) -> None:
         "https://h.example: a,b@c.example",
         "https://u:pw@h.example/a,b",
         "https://u:a'b",
+        '{"ci":"https://ci.example","ok":true,"by":"a@b.example"}',
+        '{"r":"https://r.example","n":null,"dep":"react@18.0"}',
+        '{"r":"https://r.example","n":-1,"l":["a@b.example"]}',
+        "https://h.example,tel:+1-555,a@b.example",
     ],
 )
 def test_a_mark_after_a_host_cuts_nothing(text: str) -> None:

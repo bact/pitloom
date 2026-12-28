@@ -124,8 +124,8 @@ def named_dependencies(
     (:func:`dependency_name`), in order, a version or marker that holds a
     credential taken off (:func:`_without_credential`); each other one is
     left out of the SBOM. Either has one ``WARNING:``
-    (``requirement-invalid``) per distinct text in the memo *said* (one of
-    its own when ``None``)."""
+    (``requirement-invalid``) per distinct text, or per name for one whose
+    line shows no more, in the memo *said* (one of its own when ``None``)."""
     memo = set() if said is None else said
     named: list[str] = []
     for dep in dependencies:
@@ -133,12 +133,13 @@ def named_dependencies(
         kept = None if name is None else _without_credential(dep, name)
         if kept is not None:
             named.append(kept)
-        if kept == dep or dep in memo:
+        gated = kept is not None and " ; " in kept
+        shown = dep if name is None else f"{name}\n{gated}"
+        if kept == dep or shown in memo:
             continue
-        memo.add(dep)
+        memo.add(shown)
         if name is None:
             warn_nameless_dependency(log, dep)
         else:
-            gated = kept is not None and " ; " in kept
             warn_dependency_credential(log, name, gated=gated)
     return named

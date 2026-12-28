@@ -218,6 +218,8 @@ def test_an_empty_secret_parameter_is_no_credential(field: str, name: str) -> No
 
 
 _LONG = f"https://u:{_SECRET}{'a' * 200}@h.example"
+#: A licence's text on one line, a URL with a parameter named like a secret.
+_MIT = "MIT License (see https://h.example/licence?key=mit) FOR A PARTICULAR"
 
 
 @pytest.mark.parametrize(
@@ -226,11 +228,22 @@ _LONG = f"https://u:{_SECRET}{'a' * 200}@h.example"
         (_LONG, f"{_LONG[:57]}...", True),
         (f"MIT OR {_LONG}", f"MIT OR {_LONG[:50]}...", True),
         (f"See {_LONG}", f"See {_LONG[:50]}...", False),  # prose
+        (f"{_MIT} PURPOSE AND NONINFRINGEMENT.", "MIT", False),
+        (f"MIT AND ({_LONG})", "MIT", True),
         (f"{_LONG}\nMore.", f"{_LONG[:57]}...", False),
         (_LONG, _LONG, True),
         (f"\n{_LONG}\n", None, True),
     ],
-    ids=["url", "expression", "prose", "lines", "whole", "unnamed"],
+    ids=[
+        "url",
+        "expression",
+        "prose",
+        "one-line-text",
+        "group",
+        "lines",
+        "whole",
+        "unnamed",
+    ],
 )
 def test_a_licence_of_one_line_is_read_whole(
     text: str, name: str | None, found: bool

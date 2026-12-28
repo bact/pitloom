@@ -26,9 +26,10 @@ _NETLOC_RE = re.compile(r"(?<![\w.:/\\%])//+")
 _STOP_RE = re.compile(r"[/\s]")
 #: A URL with a user information, to white space, whose password holds a
 #: quote, ``<``, ``>``, ``,`` or ``;``; a ``:`` and a port before one is a
-#: host's (``"https://h:80","a@b.org"``).
+#: host's (``"https://h:80","a@b.org"``), and one of these before the ``:``
+#: ends the URL (``"https://h","ok":true,"by":"a@b.org"``).
 _CUT_URL_RE = re.compile(
-    r"""//[^/?#@\[\s:]*:(?!\d*["'`<>,;])[^/@\s"'`<>,;]*["'`<>,;][^/\s]*@[^\s]+"""
+    r"""//[^/?#@\[\s:"'`<>,;]*:(?!\d*["'`<>,;])[^/@\s"'`<>,;]*["'`<>,;][^/\s]*@[^\s]+"""
 )
 
 

@@ -347,13 +347,13 @@ def test_the_module_runner_is_looked_up_and_never_imported(
 def test_a_credential_in_a_hyperparameter_key_is_still_found(
     here: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """The check of an SBOM's credentials reads the values of a claim, not
-    its field name: the key is one of them."""
+    """In the element, and in the claim of the field named by it."""
     with loom.run(here / "f.json"):
         loom.set_model("m", hyperparameters={"https://u:hunter2pw@h.example/x": "1"})
     said = [r.getMessage() for r in caplog.records if "credential" in r.getMessage()]
-    assert len(said) == 1 and "/comment/hyperparameter." in said[0]
-    assert "hunter2pw" not in said[0]
+    assert ["/ai_hyperparameter/0/key" in line for line in said] == [True, False]
+    assert "hyperparameter." in said[1]
+    assert "hunter2pw" not in "".join(said)
 
 
 _OLD = (
