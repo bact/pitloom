@@ -208,6 +208,9 @@ _ALLOWED = {
     "extract/_interrupt_hold.py:HOLD_LIMIT": _NOT_INPUT,
     "extract/_usage_paths.py:_MAX_DEPTH": "over it: the expression gives no edge",
     "extract/_usage_paths.py:_MAX_PATH_CHARS": "over it: the expression gives no edge",
+    "extract/_license_family.py:_MAX_NAME": (
+        "a memory bound of a cache: a longer value is looked up each time"
+    ),
     "extract/_license_resolve.py:_MAX_RESOLUTIONS": (
         "a cache size: answers are asked again"
     ),

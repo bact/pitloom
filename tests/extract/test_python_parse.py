@@ -24,6 +24,7 @@ import pytest
 
 from pitloom.core._models_wheel_setuptools import _setup_py_packaging_kwargs
 from pitloom.extract import python_parse
+from pitloom.extract._usage_parse import CHECKS_DEPTH
 from pitloom.extract.project._unresolved_version import setuptools_version_setting
 from pitloom.extract.project.flit import resolve_flit_dynamic_metadata
 from pitloom.extract.project.setuptools_py import read_setup_py
@@ -117,7 +118,7 @@ def test_a_deep_setup_py_asked_for_its_version_setting_ends_no_process(
     path.write_text(f"{_DEEP}setup(use_scm_version=True)\n")
     found = setuptools_version_setting(tmp_path, None, cfg_directive=False)
     # a Python that checks the depth refuses the file
-    refused = python_parse.CHECKS_DEPTH and found is None
+    refused = CHECKS_DEPTH and found is None
     assert refused or found == (str(path), "setup(use_scm_version=...)")
 
 
