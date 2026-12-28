@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-26
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -8,24 +8,22 @@ SPDX-License-Identifier: CC0-1.0
 
 # Releases 0.26.1 and 0.26.2
 
-Ruled by the owner on 2026-12-26, so that 0.26.0 comes sooner:
+Ruled by the owner:
 
-- **0.26.0**: correctness and consistency only.
-- **0.26.1**: security issues that are not serious.
-- **0.26.2**: performance issues.
-
-A serious security issue still goes into 0.26.0:
-
-- [ ] a password in a dependency's URL is written into the SBOM, with no
-  warning on `main` (0.25.2 gives one)
-- [ ] `loom env` runs a module of the current directory that has a standard
-  name, such as `tempfile.py` (owner, 2026-12-26)
+- **0.26.0**: correctness, consistency and (2026-12-28) the security points
+  first put off to 0.26.1.
+- **0.26.1**: what is found too late for 0.26.0.
+- **0.26.2**: performance issues (2026-12-26).
 
 See also: [roadmap.md](roadmap.md). An item with a link is described
 there.
 
-## 0.26.1: security
+## 0.26.0: security
 
+- [ ] A password in a dependency's URL is written into the SBOM, with no
+  warning on `main` (0.25.2 gives one).
+- [x] `loom env` runs a module of the current directory that has a standard
+  name, such as `tempfile.py`. *Done 2026-12-26 (#955).*
 - [ ] A URL field is read for credentials from its first word only:
   [messages-and-provenance.md](known-bugs/messages-and-provenance.md).
 - [ ] An import failure's text is printed unmasked:
@@ -61,3 +59,6 @@ there.
   file take about 44 s. Match each text once by its digest.
 - [ ] `installed_files` parses a `RECORD` that holds a quote twice and asks the
   disk for each row: at most 1.4 s for 100,000 rows.
+- [ ] The conflict record of a model file's licence and its card's grades every
+  pair of licences: a card that lists 240 takes 1 to 4 s, one that lists 800
+  about 45 s. Without a licence in the model file, 800 take 1 s.

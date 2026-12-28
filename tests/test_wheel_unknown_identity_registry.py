@@ -41,6 +41,7 @@ def _wheel(tmp_path: Path, stem: str, metadata: str | None = _NAMELESS) -> Path:
     path = tmp_path / f"{stem}-1.0-py3-none-any.whl"
     with zipfile.ZipFile(path, "w") as zf:
         zf.writestr(f"{stem}/__init__.py", "")
+        zf.writestr(f"{stem}-1.0.dist-info/RECORD", "")
         if metadata is not None:
             zf.writestr(f"{stem}-1.0.dist-info/METADATA", metadata)
     return path

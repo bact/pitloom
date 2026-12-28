@@ -81,6 +81,7 @@ def write_wheel(
     wheel = tmp_path / f"demo-{version}-py3-none-any.whl"
     with zipfile.ZipFile(wheel, "w") as zf:
         zf.writestr(f"demo-{version}.dist-info/METADATA", metadata)
+        zf.writestr(f"demo-{version}.dist-info/RECORD", "")
         for name, data in (dist_info or {}).items():
             zf.writestr(f"demo-{version}.dist-info/{name}", data)
         zf.writestr("demo/__init__.py", "")

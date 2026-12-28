@@ -64,6 +64,7 @@ def write_wheel(tmp_path: Path, metadata: str, name: str = "demo") -> Path:
         zf.writestr(
             f"{name}-1.0.dist-info/METADATA", f"Metadata-Version: 2.1\n{metadata}\n"
         )
+        zf.writestr(f"{name}-1.0.dist-info/RECORD", "")
         zf.writestr("demo/__init__.py", "")
     return wheel
 

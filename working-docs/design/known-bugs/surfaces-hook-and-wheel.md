@@ -99,7 +99,18 @@ entries come first; fixed entries stay in the last section for history.
   a reader.
 - [ ] **`--verify` repeats the mismatch lines `--allow-mismatch` just said
   (low).** `embed-wheel --sbom X --allow-mismatch --verify` prints each part
-  twice (four lines for a name and version): skip what the embed said.
+  twice (four lines for a name and version): skip what the embed said. The
+  same for a part `--sbom` could not compare (`wheel-sbom-unusable`).
+- [ ] **A `RECORD` that is empty or lacks rows is embedded into without a word
+  (low).** Only a wheel without one is refused; the result lists the SBOM and
+  what the old one did.
+- [ ] **`embed_sbom_in_wheel()` says one missing `METADATA` twice (low).** The
+  library call without an identity, on a wheel with none, or one over the cap,
+  that holds a Pitloom SBOM.
+- [ ] **`verify-wheel` says "states none" of a damaged name (low).** A `Name`
+  or `Version` that is there but not UTF-8.
+- [ ] **A wheel without a `Name` takes the SBOM of a project called `unknown`
+  as its own (low).** With the same version, the embed removes it.
 - [ ] **A name like `https:u:secret@h` (no `//`) is shown unmasked (low).**
   In `ARCHIVE=`, `ENTRY=` and `FILE=` values; names with `https://u:p@h/` are
   masked. Same on main.

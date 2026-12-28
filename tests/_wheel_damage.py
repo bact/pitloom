@@ -127,6 +127,7 @@ def damaged_wheel(tmp_path: Path, kind: str, *, in_metadata: bool = False) -> Pa
         zf.writestr(member, (REAL if in_metadata else "x = 1\n") * 40, compression)
         if not in_metadata:
             zf.writestr(METADATA, REAL)
+        zf.writestr("demo-1.0.dist-info/RECORD", "")
     damage(wheel, member)
     return wheel
 

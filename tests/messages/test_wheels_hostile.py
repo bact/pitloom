@@ -101,7 +101,8 @@ def test_a_member_line_prints_one_safe_line_for_a_hostile_name(
 ) -> None:
     raw = f"/{name}" if kind == "unsafe" else f"d\\{name}"
     wheel = write_wheel(
-        tmp_path / WHEEL_FILE, {f"{DIST_INFO}/METADATA": metadata(), raw: b"x"}
+        tmp_path / WHEEL_FILE,
+        {f"{DIST_INFO}/METADATA": metadata(), f"{DIST_INFO}/RECORD": b"", raw: b"x"},
     )
     extra = ["-o", tmp_path / "o.json"] if command == "wheel" else []
     done = run_cli(monkeypatch, capsys, command, wheel, *extra)
@@ -127,7 +128,8 @@ def test_a_duplicate_name_is_one_safe_error_naming_the_member(
     done = run_cli(monkeypatch, capsys, "verify-wheel", wheel)
     assert done.status == 1
     line = _only(done, "wheel-invalid", cut=name == _NAMES["long"])
-    assert line.endswith("duplicate member name; wheel refused [wheel-invalid]")
+    assert ": same install name as later entry 'd" in line
+    assert line.endswith("'; wheel refused [wheel-invalid]")
 
 
 def test_a_nul_in_a_member_name_is_escaped_and_refuses_the_wheel(
