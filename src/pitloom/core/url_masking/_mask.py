@@ -24,13 +24,20 @@ from pitloom.core.url_masking._headers import mask_secret_headers
 from pitloom.core.url_masking._hits import (
     PURL_DECODE_ROUNDS,
     purl_qualifiers,
+    purl_version,
     qualifier_hits,
     qualifier_levels,
     subpath_hits,
+    version_hits,
     without_format,
 )
+from pitloom.core.url_masking._netloc import mask_netlocs
 from pitloom.core.url_masking._params import mask_free_params
 from pitloom.core.url_masking._scan import masked_once
+from pitloom.core.url_masking._spaces import (
+    without_url_spaces,
+    without_value_spaces,
+)
 from pitloom.core.url_masking._tokens import TOKEN_RE, mask_tokens
 from pitloom.core.url_masking._userinfo import mask_scp
 
@@ -70,6 +77,10 @@ def _masked_purl_text(purl: str) -> str:
     before, mark, _ = purl.partition("#")
     if mark and subpath_hits(purl, scp=True, account=False):
         purl = f"{before}#***"
+    if version_hits(purl):
+        version = purl_version(re.split("[?#]", purl, maxsplit=1)[0])
+        if version is not None:  # else masked at the decode depth showing it
+            purl = f"{purl[: version.start(1)]}***{purl[version.end() :]}"
     head, qualifiers = purl_qualifiers(purl)
     if not qualifiers:
         return purl
@@ -152,6 +163,11 @@ def masked_given_path(
     mask (``https\\u200b://u:p@h``), so one inside a URL hides nothing
     (:func:`~pitloom.core.url_masking._hits.without_format`); else it is
     kept, so a message can still show it (a bidirectional override).
+
+    A tab, CR or LF, raw or as an escape, is dropped the same way where a URL
+    parser's deleting it shows a credential to mask, in a separator or a
+    parameter's name or before its value (``https:/\\t/u:p@h``,
+    :mod:`~pitloom.core.url_masking._spaces`).
 
     After one separator (``https:/u:p@h``, a ``//`` a path collapsed) a
     scheme has a user information unless a ``/`` or ``\\`` comes before it
@@ -257,8 +273,22 @@ def _first_masked_level(
 
 
 def _masked_formats(text: str, *, line: bool, free_params: bool) -> str:
-    """:func:`masked_given_path` of *text* as written: a format character
-    dropped when that shows a credential."""
+    """:func:`masked_given_path` of *text* as written: a format character,
+    then a tab, CR or LF in a URL
+    (:func:`~pitloom.core.url_masking._spaces.without_url_spaces`), dropped
+    when that shows a credential."""
+    if line or free_params:
+        text = without_value_spaces(text)
+    masked = _masked_unformatted(text, line=line, free_params=free_params)
+    plain = without_url_spaces(masked)
+    if plain == masked:
+        return masked
+    more = _masked(plain, line=line, free_params=free_params)
+    return masked if more == plain else more
+
+
+def _masked_unformatted(text: str, *, line: bool, free_params: bool) -> str:
+    """:func:`_masked_formats` for a format character alone."""
     plain = without_format(text)
     if plain != text:
         masked = _masked(plain, line=line, free_params=free_params)
@@ -269,7 +299,7 @@ def _masked_formats(text: str, *, line: bool, free_params: bool) -> str:
 
 def _masked(text: str, *, line: bool, free_params: bool) -> str:
     """:func:`masked_given_path` of *text* as it is."""
-    text = mask_scp(mask_tokens(_masked_purls(text)))
+    text = mask_netlocs(mask_scp(mask_tokens(_masked_purls(text))))
     text = mask_secret_headers(mask_auth_schemes(text))
     masked = masked_once(text, line=line)
     passes = 1

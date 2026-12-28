@@ -7,10 +7,8 @@
 resolve, the per-batch option settling, and the standalone (wheel-only)
 or project-backed SBOM.
 
-See also: :mod:`pitloom.embed` (the public embed API, which calls
-:func:`_resolve_embed_registry` and :func:`_generate_embed_sbom_json`)
-and :mod:`pitloom._embed_build_sbom` (the project-backed Build SBOM and
-:class:`~pitloom._embed_build_sbom.EmbedFileCache`).
+See also: :mod:`pitloom.embed` (the public embed API, which calls this) and
+:mod:`pitloom._embed_build_sbom` (the project-backed Build SBOM).
 """
 
 from __future__ import annotations

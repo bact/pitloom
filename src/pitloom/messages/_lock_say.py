@@ -8,8 +8,8 @@
 dependency by its cause (:func:`warn_skipped_dependency`,
 :func:`warn_skipped_extra_entry`), an extra gate
 (:func:`warn_extra_gate_ambiguous`, :func:`warn_extra_gate_unusable`,
-:func:`warn_required_not_pep508`) and a direct reference
-(:func:`say_direct_reference`).
+:func:`warn_nameless_dependency`, :func:`warn_dependency_credential`,
+:func:`warn_required_not_pep508`) and a direct reference (:func:`say_direct_reference`).
 
 A memo here is per run: a set the caller makes and passes down, never
 :func:`~pitloom.logging_config.log_once`, so a second library call on
@@ -40,11 +40,14 @@ from pitloom.messages._dependency import (
     EXTRA_GATE_AMBIGUOUS,
     EXTRA_GATE_UNUSABLE,
     GATE_LINE,
+    GATED_CREDENTIAL_LINE,
     JOINED_LINE,
+    NAMELESS_LINE,
     REQUIRED_LINE,
     REQUIREMENT_INVALID,
     REQUIREMENT_UNUSABLE,
     SELF_GATE_LINE,
+    WITH_CREDENTIAL_LINE,
 )
 from pitloom.messages._emit import emit
 from pitloom.messages._lock_entry import (
@@ -354,6 +357,36 @@ def warn_required_not_pep508(log: logging.Logger, dependency: object) -> None:
         REQUIREMENT_INVALID,
         logging.WARNING,
         line=REQUIRED_LINE,
+        dependency=dependency,
+    )
+
+
+def warn_nameless_dependency(log: logging.Logger, dependency: object) -> None:
+    """The one ``WARNING:`` on *log* that *dependency*, met while
+    assembling the document, is not PEP 508 and names no package, so it is
+    not in the SBOM (``requirement-invalid``)."""
+    emit(
+        log,
+        REQUIREMENT_INVALID,
+        logging.WARNING,
+        line=NAMELESS_LINE,
+        dependency=dependency,
+    )
+
+
+def warn_dependency_credential(
+    log: logging.Logger, dependency: object, *, gated: bool = False
+) -> None:
+    """The one ``WARNING:`` on *log* that the version or marker of the
+    package *dependency*, its name alone (no masker finds a password that
+    holds a space), holds a URL with a credential, so nothing else of it is
+    used but, when *gated*, the extras its marker names
+    (``requirement-invalid``)."""
+    emit(
+        log,
+        REQUIREMENT_INVALID,
+        logging.WARNING,
+        line=GATED_CREDENTIAL_LINE if gated else WITH_CREDENTIAL_LINE,
         dependency=dependency,
     )
 

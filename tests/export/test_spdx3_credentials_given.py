@@ -300,12 +300,12 @@ def test_a_string_that_names_no_outcome_is_read_by_segment(every_string: bool) -
 
 
 def test_the_line_of_a_segment_s_value_shows_nothing_of_its_key() -> None:
-    """``//u:p@h`` is no URL the detector or the masker reads."""
+    """The key, a URL with no scheme, is a finding of its own."""
     text = f"Source: a | Outcome: failed | //u:HIDDEN@h.example/d: {_URL}"
     data = {"schema": SCHEMA_BASE + "fields/2", "source_outcome": [text]}
     element = {"contentType": "application/json", "statement": json.dumps(data)}
     found = find_graph_credentials([element], every_string=True)
-    assert [item.shown for item in found] == [_URL]
+    assert [item.shown for item in found] == ["//u:HIDDEN@h.example/d", _URL]
 
 
 _SCP = "u:S3CRET@h.example:o/r"
