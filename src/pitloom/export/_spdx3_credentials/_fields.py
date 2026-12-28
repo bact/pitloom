@@ -71,6 +71,9 @@ class Reading:
     #: (:func:`~pitloom.export._spdx3_credentials._hit.read_hit`): the PURL
     #: ``pkg:pypi/https://u:p@h/x``, ``-e git+https://u:p@h/x``.
     words: bool = False
+    #: With *words*, an access token and an scp-style address with a password
+    #: in a word are told too, in a field that holds a URL and no prose.
+    every: bool = False
     #: Only a URL's credential is told: no access token's shape and nothing
     #: weak, in a field whose type is no URL.
     urls_only: bool = False
@@ -89,7 +92,7 @@ IDENTIFIER_READING: Final = Reading(embedded=True)
 #: Text of an earlier release's statement, read as free text.
 STATEMENT_TEXT_READING: Final = Reading(embedded=True, hit_only=True)
 #: A URL field of an SBOM.
-URL_READING: Final = Reading(words=True)
+URL_READING: Final = Reading(words=True, every=True)
 #: A name or a version, which a source may make a URL: as one value and by
 #: its words. No scp-style address: ``meet-10:30@ab:c.json`` names a file.
 NAME_READING: Final = Reading(scp=False, words=True, urls_only=True)

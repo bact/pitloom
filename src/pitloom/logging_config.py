@@ -35,6 +35,9 @@ from pitloom._log_text import EXCERPT_CHARS as EXCERPT_CHARS  # noqa: F401
 from pitloom._log_text import collapsed as collapsed  # noqa: F401
 
 # pylint: disable-next=useless-import-alias,unused-import
+from pitloom._log_text import cut_text as cut_text  # noqa: F401
+
+# pylint: disable-next=useless-import-alias,unused-import
 from pitloom._log_text import escaped_literal as escaped_literal  # noqa: F401
 
 # pylint: disable-next=useless-import-alias,unused-import

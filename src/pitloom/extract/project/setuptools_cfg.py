@@ -236,7 +236,7 @@ def read_setup_cfg_options(
         sections = {s: _section_dict(cfg, s) for s in ("metadata", "options")}
         extras = extras_option(cfg, text, project_dir)
     except configparser.InterpolationError as exc:
-        raise _interpolation_error(cfg, setup_cfg_path, exc) from exc
+        raise _interpolation_error(cfg, setup_cfg_path, exc) from None
     except FileNotFoundError:  # gone since the check
         raise input_not_found("setup.cfg", setup_cfg_path) from None
     except (OSError, UnicodeDecodeError) as exc:
@@ -270,7 +270,7 @@ def read_setup_cfg_options(
     try:
         config = _config_if_read(cfg, read_config and named, setup_cfg_path)
     except configparser.InterpolationError as exc:  # a bad % in [tool:pitloom]
-        raise _interpolation_error(cfg, setup_cfg_path, exc) from exc
+        raise _interpolation_error(cfg, setup_cfg_path, exc) from None
     return options, config
 
 
@@ -278,7 +278,8 @@ def _interpolation_error(
     cfg: configparser.ConfigParser, path: Path, exc: configparser.InterpolationError
 ) -> CodedValueError:
     """The ``config-malformed`` error for a bad ``%`` in a value of *cfg*,
-    read from *path*."""
+    read from *path*. Raised from ``None``: *exc* quotes the value, which may
+    hold a password."""
     return CodedValueError(
         CONFIG_MALFORMED,
         line=INTERPOLATION_FILE_LINE,
