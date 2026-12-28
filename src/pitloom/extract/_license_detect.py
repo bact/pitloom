@@ -44,6 +44,7 @@ from pitloom.extract._license_outcomes import (
     tried_files,
 )
 from pitloom.extract._license_resolve import resolve_value
+from pitloom.logging_config import once_path
 from pitloom.messages.files import (
     Cap,
     warn_over_cap,
@@ -366,7 +367,7 @@ def _read_capped(
     except OSError as exc:
         name = _shown(path, root) if shown is None else shown
         failure = link_failure(path) if is_missing_errno(exc) else exc
-        return None if failure is None else say_unread(failure, name, str(path))
+        return None if failure is None else say_unread(failure, name, once_path(path))
     if len(raw) > LICENSE_FILE_MAX_BYTES:
         warn_over_cap(
             log,

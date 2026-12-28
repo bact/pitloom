@@ -260,7 +260,7 @@ GGUF), else left as they are, said in one
   beside a model (`config.json`, the tokenizer's files, another
   serialisation), with the model file's folder in place of the directory:
   nothing is read from such a link. Any other link, a dangling one
-  included, a file that cannot be read and a Git LFS pointer are listed
+  included (one that loops counts as dangling, here and everywhere), a file that cannot be read and a Git LFS pointer are listed
   with no hash, and the element's `comment` says why. A project or
   wheel lists the files its own file list holds under the directory, and
   reads the marker that list places in it; a file its list reaches through

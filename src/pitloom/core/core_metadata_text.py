@@ -18,6 +18,7 @@ from __future__ import annotations
 import csv
 import email.message
 import email.parser
+import errno
 import logging
 import os
 import re
@@ -27,7 +28,7 @@ from typing import Any, Final, NamedTuple
 
 from pitloom.core._models_wheel_types import is_dist_info_path
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.wheel_dist_info import MEMBER_READ_ERRORS
+from pitloom.core.path_probe import stat_if_present
 from pitloom.messages.text import (
     warn_identity_replaced,
     warn_metadata_no_headers,
@@ -35,13 +36,13 @@ from pitloom.messages.text import (
 )
 
 __all__ = [
-    "METADATA_READ_ERRORS",
     "IDENTITY",
     "REPLACEMENT",
     "CoreMetadataText",
     "decode_core_metadata",
     "distribution_metadata_text",
     "installed_files",
+    "located",
     "say_core_metadata",
 ]
 
@@ -54,19 +55,6 @@ _LINE: Final = re.compile(r"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+")
 #: The path, hash and size of a ``RECORD``; more, for a path with a comma that
 #: is not in quotes.
 _COLUMNS: Final = 3
-#: What reading a metadata file raises for one that is damaged: a file (a loop
-#: of links), or a member of a ZIP archive (the start of one cut off, too).
-METADATA_READ_ERRORS: Final[tuple[type[Exception], ...]] = (
-    OSError,
-    ValueError,
-    *MEMBER_READ_ERRORS,
-)
-#: What listing the files of a distribution raises for a damaged ``RECORD``.
-_FILES_ERRORS: Final[tuple[type[Exception], ...]] = (
-    TypeError,
-    csv.Error,
-    *METADATA_READ_ERRORS,
-)
 #: How the email parser tells a line of the headers from any other.
 _HEADER: Final = re.compile(r"From |[!-9;-~]*:|[ \t]")
 #: A line that may be one whose name did not decode.
@@ -177,19 +165,33 @@ def say_core_metadata(
         warn_identity_replaced(log, read.unstated, file=file, package=package)
 
 
+def _text(dist: Distribution, name: str) -> str | None:
+    """The text of the file *name* of *dist*, ``""`` for none, ``None`` for what
+    a finder that is not Python's gives as text and is none."""
+    text: object = dist.read_text(name) or ""
+    return text if isinstance(text, str) else None
+
+
 def _read(dist: Distribution, name: str) -> CoreMetadataText:
     """:func:`decode_core_metadata` of the file *name* of *dist*, no text
-    when it is not there or the system refuses it. One that cannot be read
-    for another reason, as a damaged member of a ZIP archive on ``sys.path``,
-    has no header that can be."""
+    when it is not there or cannot be opened. One that is not read for another
+    reason has no header that can be read: a member of a ZIP archive on
+    ``sys.path`` that is damaged, or an error of its finder, which may be any
+    package's own."""
     try:
-        return _judged(dist.read_text(name) or "", decoded=True)
+        text = _text(dist, name)
+    except OSError:  # what read_text() lets through: a looped link, an I/O error
+        return CoreMetadataText("")
     except UnicodeDecodeError as exc:
         # The whole file: read_text() decodes it in one piece.
         return decode_core_metadata(bytes(exc.object))
-    except METADATA_READ_ERRORS as exc:
+    # pylint: disable-next=broad-exception-caught
+    except Exception as exc:
         reraise_internal(exc)
         return CoreMetadataText("", no_headers=True)
+    if text is None:
+        return CoreMetadataText("", no_headers=True)
+    return _judged(text, decoded=True)
 
 
 def distribution_metadata_text(dist: Distribution) -> CoreMetadataText:
@@ -231,38 +233,64 @@ def _names_dist_info(paths: Iterable[object]) -> bool:
 
 
 def _record(dist: Distribution) -> str | None:
-    """The text of the ``RECORD`` of *dist*, ``""`` for none; ``None`` for one
-    that cannot be read."""
+    """The text of the ``RECORD`` of *dist*, ``""`` for none; ``None`` for a
+    damaged member of a ZIP archive, or what ends its read (a looped link, an
+    I/O error, an error of its finder)."""
     try:
-        return dist.read_text("RECORD") or ""
+        return _text(dist, "RECORD")
     except UnicodeDecodeError as exc:
         return bytes(exc.object).decode("utf-8", errors="replace")
-    except METADATA_READ_ERRORS as exc:
+    # pylint: disable-next=broad-exception-caught
+    except Exception as exc:
         reraise_internal(exc)
         return None
 
 
-def _is_there(located: Any) -> bool:
-    """Whether the file *located* is there: :meth:`pathlib.Path.exists` raises
-    for a name too long on some versions; a file of a ZIP archive on
-    ``sys.path`` (:class:`zipfile.Path`) is no path of the system."""
-    if isinstance(located, (str, os.PathLike)):
-        return os.path.exists(located)
-    return bool(located.exists())
+def located(dist: Distribution, path: str | os.PathLike[str]) -> Any:
+    """Where the finder of *dist*, which may be any package's own, says the
+    installed file *path* is: a path of the system (no bytes), or another
+    object (a :class:`zipfile.Path` in a ZIP archive on ``sys.path``);
+    ``None`` when it cannot say."""
+    try:
+        place = dist.locate_file(path)
+    # pylint: disable-next=broad-exception-caught
+    except Exception as exc:
+        reraise_internal(exc)
+        return None
+    return os.fsdecode(place) if isinstance(place, bytes) else place
 
 
-def _files_by_row(dist: Distribution) -> tuple[list[PackagePath], bool]:
-    """:func:`installed_files`, each row of the ``RECORD`` on its own."""
-    record = _record(dist)
-    if record is None:
-        return [], True
+def _is_there(dist: Distribution, path: PackagePath) -> bool:
+    """Whether the installed file *path* of *dist* is there, one the system
+    refuses to look at included: its reader says so. One no file can have is
+    not, nor one its finder cannot place (:func:`located`)."""
+    place = located(dist, path)
+    try:
+        if isinstance(place, (str, os.PathLike)):
+            return _on_system(place)
+        return bool(place.exists())
+    # pylint: disable-next=broad-exception-caught
+    except Exception as exc:  # a NUL, or no path
+        reraise_internal(exc)
+        return False
+
+
+def _on_system(place: str | os.PathLike[str]) -> bool:
+    try:
+        return stat_if_present(place) is not None
+    except OSError as exc:
+        return exc.errno not in (errno.ENAMETOOLONG, errno.EINVAL)
+
+
+def _files_by_row(dist: Distribution, record: str) -> tuple[list[PackagePath], bool]:
+    """:func:`installed_files`, each row of the ``RECORD`` text on its own."""
     rows, partial = _rows(record)
     found = []
     unread = []
     for row in filter(None, rows):
         path = PackagePath(row[0])
         path.dist = dist
-        if _is_there(path.locate()):
+        if _is_there(dist, path):
             found.append(path)
         elif REPLACEMENT in row[0] or "\n" in row[0]:
             unread.append(path)
@@ -274,22 +302,27 @@ def _files_by_row(dist: Distribution) -> tuple[list[PackagePath], bool]:
 
 
 def installed_files(dist: Distribution) -> tuple[list[PackagePath], bool]:
-    """The files *dist* lists that are there
-    (:attr:`importlib.metadata.Distribution.files`, ``[]`` for none), and
-    whether its ``RECORD`` could not be read in full, so that one under its
-    ``.dist-info`` may be missing. A byte that is not UTF-8, a blank line, a
-    size that is no number, a path longer than a file may have or one over the
-    field limit of :mod:`csv` ends that property in an error; here the other
-    files are still listed. A quote never closed gives it one long path."""
+    """The files *dist* lists that are there, and whether its ``RECORD`` could
+    not be read, or not in full, so that one under its ``.dist-info`` may be
+    missing. One the system refuses to open is as none: ``[]``, and not said
+    here (:func:`~pitloom.extract.env_left_out.refused_record`).
+
+    :attr:`importlib.metadata.Distribution.files` is asked only without a
+    ``RECORD``: a byte that is not UTF-8, a blank line, a size that is no
+    number, a path longer than a file may have or one over the field limit of
+    :mod:`csv` ends it in an error, and so does a file the system refuses to
+    look at (Python 3.13; 3.14 leaves it out). A quote never closed gives it
+    one long path."""
+    record = _record(dist)
+    if record is None:
+        return [], True
+    if record:
+        found, partial = _files_by_row(dist, record)
+        # It lists its own .dist-info: one in UTF-16 decodes, with NULs.
+        return found, partial or (not _names_dist_info(found) and "\0" in record)
     try:
-        found = list(dist.files or ())
-    except _FILES_ERRORS as exc:
+        return list(dist.files or ()), False
+    # pylint: disable-next=broad-exception-caught
+    except Exception as exc:
         reraise_internal(exc)
-        found, partial = _files_by_row(dist)
-        if partial:
-            return found, True
-    record = _record(dist) or ""
-    if '"' in record and _files_by_row(dist)[1]:
-        return found, True
-    # A RECORD lists its own .dist-info: one in UTF-16 decodes, with NULs.
-    return found, not _names_dist_info(found) and "\0" in record
+        return [], False

@@ -25,6 +25,7 @@ from pitloom.core.base_models import hub_relation
 from pitloom.core.model_name_cap import MODEL_NAME_CAP, cap_model_name
 from pitloom.core.repeated_objects import first_of_each
 from pitloom.core.value_strength import is_real, strength_of
+from pitloom.logging_config import once_path
 from pitloom.messages import emit
 from pitloom.messages.files import warn_over_cap
 from pitloom.messages.model_fields import (
@@ -120,7 +121,7 @@ def say_unread_card_bases(value: object, card: str) -> None:
                 CARD_MALFORMED,
                 logging.WARNING,
                 line=CARD_BASE_ITEMS_LINE,
-                once=f"card-base-items:{card}",
+                once=f"card-base-items:{once_path(card)}",
                 file=card,
                 number=unread,
             )
@@ -130,7 +131,7 @@ def say_unread_card_bases(value: object, card: str) -> None:
             CARD_MALFORMED,
             logging.WARNING,
             line=CARD_BASE_SHAPE_LINE,
-            once=f"card-base-shape:{card}",
+            once=f"card-base-shape:{once_path(card)}",
             file=card,
         )
 
@@ -166,13 +167,14 @@ def say_unread_card_relation(value: object, card: str) -> None:
             CARD_MALFORMED,
             logging.WARNING,
             line=CARD_RELATION_SHAPE_LINE,
-            once=f"card-base-relation-shape:{card}",
+            once=f"card-base-relation-shape:{once_path(card)}",
             file=card,
         )
         return
     if is_real("base-model", value):
         if cap_model_name(word := " ".join(str(value).split())) != word:
-            warn_over_cap(log, MODEL_NAME_CAP, card, "base_model_relation cut")
+            outcome = "base_model_relation cut"
+            warn_over_cap(log, MODEL_NAME_CAP, card, outcome, once=True)
         return
     if strength_of("base-model", value) is None:
         return
@@ -181,7 +183,7 @@ def say_unread_card_relation(value: object, card: str) -> None:
         MODEL_FIELD_INVALID_BASE_PLACEHOLDER,
         logging.INFO,
         line=BASE_RELATION_PLACEHOLDER_LINE,
-        once=f"base-relation-placeholder:{card}",
+        once=f"base-relation-placeholder:{once_path(card)}",
         file=card,
         entry=str(value).strip(),
     )

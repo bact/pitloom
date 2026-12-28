@@ -16,6 +16,9 @@ says which one is missing, and the root package's provenance records it.
 ``.dist-info`` that is a file, a folder in capitals, a ``Name`` on a line of its
 own, bare CR line ends). Pitloom does not look for these.
 
+The metadata file of one dependency, not read either, is found the same way
+(:func:`unread_metadata`).
+
 See also: :mod:`pitloom.extract.env` (the list itself).
 """
 
@@ -39,7 +42,11 @@ from pitloom.core.claim.outcome_names import (
     REASON_OVER_READER_FIELD_LIMIT,
     REASON_SOURCE_MALFORMED,
 )
-from pitloom.core.core_metadata_text import REPLACEMENT, distribution_metadata_text
+from pitloom.core.core_metadata_text import (
+    REPLACEMENT,
+    distribution_metadata_text,
+    located,
+)
 from pitloom.core.installed_packages import installed_distribution
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
@@ -188,13 +195,75 @@ def _left_out(path: Path, listed: set[str]) -> tuple[_Problem, str | None] | Non
         problem = _Problem(METADATA_NO_NAME, METADATA_NO_NAME)
     if problem is None:
         return None
-    stem = _folder_name(path).rpartition(".")[0]
-    of_folder = _FOLDER_NAME.fullmatch(stem)
-    named = {name, of_folder[1] if of_folder else stem}
-    if listed & {canonicalize_name(one) for one in named}:
+    if listed & {canonicalize_name(one) for one in (name, _of_folder(path))}:
         return None
     read = problem.why in (METADATA_NO_NAME, METADATA_OVER_CAP)
     return problem, canonicalize_name(name) if read else None
+
+
+def _of_folder(path: Path) -> str:
+    """The project the folder of the metadata file *path* is named for."""
+    stem = _folder_name(path).rpartition(".")[0]
+    of_folder = _FOLDER_NAME.fullmatch(stem)
+    return of_folder[1] if of_folder else stem
+
+
+def _in_use(name: str) -> Path | None:
+    """The metadata file, there or not, of the package *name* that
+    :func:`~pitloom.core.installed_packages.installed_distribution` finds, never
+    that of a later copy; ``None`` for one that is in no folder (in a ZIP
+    archive, or of a finder of its own)."""
+    try:
+        folder = located(installed_distribution(name), "")
+        if not isinstance(folder, (str, os.PathLike)):  # listdir(None) lists "."
+            return None
+        order = os.listdir(folder)
+    except (PackageNotFoundError, OSError, ValueError) as exc:
+        reraise_internal(exc)
+        return None
+    wanted = canonicalize_name(name)
+    found = [
+        path
+        for path in _metadata_files([os.fspath(folder)])
+        if canonicalize_name(_of_folder(path)) == wanted
+    ]
+    # Of two in one folder, the first listed, as there.
+    return min(found, key=lambda one: order.index(_folder_name(one)), default=None)
+
+
+def unread_metadata(name: str) -> tuple[Path, str] | None:
+    """The metadata file of the package *name*, where
+    :func:`~pitloom.core.installed_packages.installed_distribution` looks, when
+    it cannot be opened or is empty, and why
+    (:data:`~pitloom.messages.metadata.METADATA_REFUSED`,
+    :data:`~pitloom.messages.metadata.METADATA_ABSENT`, or for an empty one
+    :data:`~pitloom.messages.metadata.METADATA_NO_NAME`); ``None`` otherwise."""
+    path = _in_use(name)
+    if path is None:
+        return None
+    block, problem = _headers(path)
+    if problem is None and not block:
+        return path, METADATA_NO_NAME
+    if problem is not None and problem.why in (METADATA_REFUSED, METADATA_ABSENT):
+        return path, problem.why
+    return None
+
+
+def refused_record(name: str) -> Path | None:
+    """The list of installed files (``RECORD``) of the package *name*, where
+    :func:`~pitloom.core.installed_packages.installed_distribution` looks, when
+    the system refuses to open it; ``None`` otherwise."""
+    path = _in_use(name)
+    if path is None or path.name == _folder_name(path):
+        return None
+    record = path.with_name("RECORD")
+    try:
+        record.open("rb").close()
+    except FileNotFoundError:
+        return None
+    except OSError:  # a looped link too
+        return record
+    return None
 
 
 def packages_left_out(

@@ -61,7 +61,7 @@ from pitloom.extract.project._setup_cfg_directives import (
     read_listed_file,
 )
 from pitloom.messages import emit
-from pitloom.messages.metadata import (
+from pitloom.messages.dynamic_fields import (
     DYNAMIC_FIELD_NEEDS_BUILD,
     DYNAMIC_FIELD_UNUSABLE,
     PDM_FAILED_LINE,

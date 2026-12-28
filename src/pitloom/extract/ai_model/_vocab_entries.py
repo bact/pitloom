@@ -73,6 +73,10 @@ class TokenizerMalformed(ValueError):
     text says why, in Pitloom's words."""
 
 
+class TokenizerNotUtf8(TokenizerMalformed):
+    """``tokenizer.json`` is not UTF-8; the text says how that shows."""
+
+
 def _out_of_place(where: str) -> TokenizerMalformed:
     return TokenizerMalformed(f"a comma, colon or value out of place in {where}")
 

@@ -35,6 +35,7 @@ from pitloom.cli.options_config import (
     explicit_config_and_options,
 )
 from pitloom.core.current_dir import absolute_path, current_dir
+from pitloom.core.given_file import require_readable
 from pitloom.core.inert_options import (
     EMBED_STANDALONE,
     EMBEDDED_SBOM_PARAMS,
@@ -50,6 +51,7 @@ from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.extract.remote.pypi import WHEEL as WHEEL_FILE
 from pitloom.extract.remote.pypi_url import is_pypi_url
 from pitloom.extract.wheel import wheel_identity
+from pitloom.messages.files import SBOM_USE
 
 
 def _run_pypi_wheel(args: argparse.Namespace, url: str) -> int:
@@ -88,6 +90,9 @@ def _run_wheel_command(args: argparse.Namespace) -> int:
     # A regular file only: a directory named .whl is not a wheel.
     if not input_file_or_say(wheel_path, "wheel file", shown=target):
         return 1
+
+    # Before --embed looks at the wheel: named as given, on both paths.
+    require_readable(wheel_path, use=SBOM_USE, shown=target)
 
     pitloom_config, options = explicit_config_and_options(args)
 

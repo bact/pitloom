@@ -32,7 +32,11 @@ from collections.abc import Iterator
 from json import detect_encoding, loads
 from typing import Final
 
-from pitloom.extract.ai_model._vocab_entries import TokenizerMalformed, VocabEntries
+from pitloom.extract.ai_model._vocab_entries import (
+    TokenizerMalformed,
+    TokenizerNotUtf8,
+    VocabEntries,
+)
 from pitloom.extract.ai_model.hf_config import TOKENIZER_CONFIG_FILE, is_utf8_json
 from pitloom.messages.files import Cap
 
@@ -48,6 +52,7 @@ __all__ = [
     "NotAnObject",
     "TokensOverCap",
     "TokenizerMalformed",
+    "TokenizerNotUtf8",
     "count_vocabulary",
 ]
 
@@ -342,7 +347,7 @@ def _walked(raw: bytes, at: int) -> int | None:
 
 
 def _check_utf8(raw: bytes) -> None:
-    """Raise :class:`TokenizerMalformed` unless *raw* is UTF-8 throughout:
+    """Raise :class:`TokenizerNotUtf8` unless *raw* is UTF-8 throughout:
     decoded a slice at a time, the text dropped."""
     decoder = getincrementaldecoder("utf-8")()
     view = memoryview(raw)
@@ -351,7 +356,7 @@ def _check_utf8(raw: bytes) -> None:
             decoder.decode(view[start : start + _DECODE_BYTES])
         decoder.decode(b"", final=True)
     except UnicodeDecodeError as exc:
-        raise TokenizerMalformed(f"not UTF-8: {exc.reason}") from None
+        raise TokenizerNotUtf8(exc.reason) from None
 
 
 def count_vocabulary(raw: bytes) -> int | None:
@@ -383,16 +388,15 @@ def count_vocabulary(raw: bytes) -> int | None:
       read, where :func:`json.loads` refuses it.
 
     Raises:
-        TokenizerMalformed: The walk cannot follow the file: not UTF-8
-            (UTF-16 and UTF-32, which a parser also reads, are not walked),
-            empty, or broken as above.
+        TokenizerNotUtf8: It is not UTF-8 (UTF-16 and UTF-32, which a
+            parser also reads, are not walked).
+        TokenizerMalformed: The walk cannot follow the file: empty, or
+            broken as above.
         NotAnObject: Its top level is no JSON object.
         TokensOverCap: It holds more tokens than the walk takes.
     """
     if not is_utf8_json(raw):
-        raise TokenizerMalformed(
-            f"encoded as {detect_encoding(raw)}; JSON text exchanged must be UTF-8"
-        )
+        raise TokenizerNotUtf8(f"encoded as {detect_encoding(raw)}")
     _check_utf8(raw)
     first = _NOT_SPACE.search(raw, len(BOM_UTF8) if raw.startswith(BOM_UTF8) else 0)
     if first is None:

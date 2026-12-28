@@ -27,6 +27,7 @@ from typing import IO, Final, NamedTuple
 from pitloom.core.archive_member_names import file_members
 from pitloom.core.file_hash import DigestHasher, FileDigests, digest_fields
 from pitloom.core.lfs_pointer import say_license_pointer
+from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import ProjectFile
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
 from pitloom.extract._license_detect import (
@@ -43,7 +44,9 @@ from pitloom.extract._license_link import (
 )
 from pitloom.extract._license_outcomes import POINTER, PastCap, Unread, over_cap
 from pitloom.messages.files import (
+    SBOM_USE,
     Cap,
+    file_unreadable_os_error,
     warn_archive_member_over_cap,
 )
 from pitloom.messages.wheels import warn_shared_paths
@@ -138,22 +141,47 @@ def _keep_for(basename: str) -> _Keep:
     return functools.partial(_read_capped, cap=cap)
 
 
-def _read_member(
-    stream: IO[bytes], keep: _Keep | None
-) -> tuple[bytes | Cap | None, FileDigests]:
-    """Hash *stream* in chunks; with *keep*, return what it reads too."""
-    reader = _HashingReader(stream)
-    kept: bytes | Cap | None = None
-    with stream:
-        if keep is not None:
-            kept = keep(reader)
-        while reader.read(_CHUNK_BYTES):
-            pass
-    return kept, reader.digests()
-
-
+#: Opens one archive file; ``None`` for one with no content of its own.
+_Opener = Callable[[], IO[bytes] | None]
 #: One archive file: (install-location name, opener).
-_Entry = tuple[str, Callable[[], IO[bytes] | None]]
+_Entry = tuple[str, _Opener]
+
+
+@contextmanager
+def _refused(sdist_path: str | Path) -> Iterator[None]:
+    """Say an :class:`OSError` the system raised in the block, which only
+    reads the archive *sdist_path*, as a refusal of it.
+
+    Raises:
+        pitloom.messages.CodedOSError: The system refuses to open or read it
+            (``file-unreadable``).
+    """
+    try:
+        yield
+    except OSError as exc:
+        # No errno: a damaged archive (gzip.BadGzipFile), not the system.
+        if exc.errno is None or is_missing_errno(exc):
+            raise
+        raise file_unreadable_os_error(exc, file=sdist_path, use=SBOM_USE) from exc
+
+
+def _read_member(
+    open_member: _Opener, keep: _Keep | None, archive: str | Path
+) -> tuple[bytes | Cap | None, FileDigests] | None:
+    """Hash the member of *archive* in chunks; with *keep*, return what it
+    reads too. ``None`` for one *open_member* does not open."""
+    with _refused(archive):
+        stream = open_member()
+        if stream is None:
+            return None
+        reader = _HashingReader(stream)
+        kept: bytes | Cap | None = None
+        with stream:
+            if keep is not None:
+                kept = keep(reader)
+            while reader.read(_CHUNK_BYTES):
+                pass
+    return kept, reader.digests()
 
 
 def _root_parts(name: str) -> tuple[str, str] | None:
@@ -288,13 +316,14 @@ def _scan(
     for name, open_member in entries:
         basename = name.rsplit("/", 1)[-1]
         wanted = _wanted_root(name, basename, members)
-        kept_as = sources.get(name, [])
-        stream = open_member() if wanted or not root_only else None
-        if stream is None:
+        if root_only and not wanted:
             continue
-        content, digest = _read_member(
-            stream, _keep_for(basename) if wanted or kept_as else None
-        )
+        kept_as = sources.get(name, [])
+        keep = _keep_for(basename) if wanted or kept_as else None
+        read = _read_member(open_member, keep, archive)
+        if read is None:
+            continue
+        content, digest = read
         if wanted and content is not None:
             members.root[basename] = content
         elif content is not None:
@@ -356,13 +385,28 @@ def _opened(
     sdist_path: Path, logger: logging.Logger | None
 ) -> Iterator[tuple[list[_Entry], ArchiveLinks]]:
     """The files of the archive *sdist_path*, open while in the context, and
-    its links."""
-    if sdist_path.name.lower().endswith(".zip"):
-        with zipfile.ZipFile(sdist_path, "r") as zf:
-            yield list(_zip_entries(zf, logger, sdist_path.name)), zip_links(zf)
-        return
-    with tarfile.open(sdist_path, "r:*") as tf:
-        yield list(_tar_entries(tf, logger, sdist_path.name)), tar_links(tf)
+    its links.
+
+    Raises:
+        pitloom.messages.CodedOSError: The system refuses to open or read it
+            (``file-unreadable``).
+    """
+    archive: zipfile.ZipFile | tarfile.TarFile
+    with _refused(sdist_path):
+        if sdist_path.name.lower().endswith(".zip"):
+            archive = zipfile.ZipFile(sdist_path, "r")
+        else:
+            archive = tarfile.open(sdist_path, "r:*")
+    with archive:
+        with _refused(sdist_path):
+            if isinstance(archive, zipfile.ZipFile):
+                entries = list(_zip_entries(archive, logger, sdist_path.name))
+                links = zip_links(archive)
+            else:
+                entries = list(_tar_entries(archive, logger, sdist_path.name))
+                links = tar_links(archive)
+        # Outside: an error of the caller's own is not the sdist's.
+        yield entries, links
 
 
 def scan_archive(sdist_path: Path, *, root_only: bool = False) -> ArchiveMembers:
@@ -386,11 +430,12 @@ def read_named_member(sdist_path: Path, file: str) -> bytes | Unread | None:
         if name in failed:
             return failed[name]
         member = next(iter(linked), name)
-        stream = entries[member]() if member in entries else None
-        if stream is None:
-            return None
+        opener = entries.get(member, lambda: None)
         keep = functools.partial(_read_capped, cap=LICENSE_FILE_CAP)
-        content, _ = _read_member(stream, keep)
+        read = _read_member(opener, keep, sdist_path)
+    if read is None:
+        return None
+    content, _ = read
     if isinstance(content, Cap):
         warn_archive_member_over_cap(log, content, str(sdist_path), name)
         return over_cap(content)

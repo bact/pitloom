@@ -98,9 +98,9 @@ FRAGMENT_INVALID: Final = Message(
         REQUIRED_NOT_SPDX_LINE,
     ),
     summary="An SBOM fragment was read but is not one Pitloom can merge. "
-    "Not valid JSON: a syntax error, bytes that are not UTF-8, UTF-16 or "
-    "UTF-32, or nesting too deep to parse. Not SPDX 3 JSON-LD Pitloom can "
-    "merge: JSON the SPDX 3.0.1 bindings do not read (not an object, an "
+    "Not valid JSON: a syntax error, bytes that are not UTF-8, or "
+    "nesting too deep to parse. Not SPDX 3 JSON-LD Pitloom can merge: JSON "
+    "the SPDX 3.0.1 bindings do not read (not an object, an "
     "unknown property or type, a value of the wrong type), or a number with "
     "no RFC 8785 spelling (an integer beyond +-(2**53 - 1), a number past "
     "a double), or a NaN or infinite value of a decimal property "

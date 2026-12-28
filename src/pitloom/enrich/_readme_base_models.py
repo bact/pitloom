@@ -207,6 +207,7 @@ def _add_card_bases(
         # A GGUF display name is no spelling of the card's text.
         held=_spelt(model),
         say_on=log,
+        once=True,
     )
     claims: tuple[Claim, ...] = ()
     bases = held
@@ -328,7 +329,9 @@ def _card_statements(
 ) -> list[tuple[str, Claim]]:
     """Each base model the card states, once, at most the cap, with its
     claim: the card's side of a difference."""
-    bases, _ = distinct_bases(stated, CARD_BASE_MODELS_CAP, str(card_path))
+    bases, _ = distinct_bases(
+        stated, CARD_BASE_MODELS_CAP, str(card_path), say_on=log, once=True
+    )
     return [
         (base.text, card_claim(card_path.name, base.location, BASE_MODEL_FIELD))
         for base in bases

@@ -589,6 +589,18 @@ and this project adheres to
 - The credential check finds a URL with no scheme (`//user:pw@host`) and one an
   author field, a long licence or a quote cut in its password (not after digits
   alone, `u:12,pw@host`); an empty `?token=` is none ([#962])
+- A named file or folder that is refused, a Hatchling project's `src` too, is
+  `[file-unreadable]` or `[dir-unlistable]`, not an errno ([#963])
+- An installed dependency with a file or folder that is refused no longer stops
+  `loom project` or `loom env`; a `WARNING:` says what is lost ([#963])
+- An SBOM fragment in UTF-16 or UTF-32 is no longer merged: like any SBOM, it must
+  be UTF-8 ([#963])
+- JSON not in UTF-8 is `[file-unreadable/not-utf8]`: an SBOM in a wheel, which
+  `loom verify-wheel` fails, Croissant, `config.json` ([#963])
+- A line about a dependency over a cap, or a model card or Croissant file several
+  models share, is said once ([#963])
+- `loom env` says in one `INFO:` line which environment it describes, also when
+  that is Pitloom's own; a `WARNING:` names an active one without a Python ([#964])
 - An extra or base requirement on the project itself naming undeclared extras is
   said in one line naming them; a skipped table of a Poetry list says so
   ([#000])
@@ -741,6 +753,8 @@ and this project adheres to
 [#960]: https://github.com/bact/pitloom/pull/960
 [#961]: https://github.com/bact/pitloom/pull/961
 [#962]: https://github.com/bact/pitloom/pull/962
+[#963]: https://github.com/bact/pitloom/pull/963
+[#964]: https://github.com/bact/pitloom/pull/964
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

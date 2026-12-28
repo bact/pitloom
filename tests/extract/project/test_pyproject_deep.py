@@ -28,10 +28,9 @@ _DEEP = DEEP_REQUIREMENT
 def test_a_deep_requirement_is_put_back_in_place(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, quiet: bool
 ) -> None:
-    """A required one back at its index, refused as not PEP 508 later; an
-    extra's skipped as one that is not PEP 508, with its ``WARNING:``, as
-    on every route; one cap ``WARNING:`` for the text; *quiet* silences
-    them."""
+    """A required one back at its index; an extra's skipped, as on every
+    route; one cap ``WARNING:`` for the text and none that calls it not PEP
+    508, which nothing read; *quiet* silences it."""
     pyproject = tmp_path / "pyproject.toml"
     pyproject.write_text(
         '[project]\nname = "demo"\nversion = "1.0"\n'
@@ -46,4 +45,4 @@ def test_a_deep_requirement_is_put_back_in_place(
     ]  # fmt: skip
     capped = [m for m in caplog.messages if "marker-nesting cap" in m]
     skipped = [m for c, m in coded(caplog) if c == "requirement-invalid"]
-    assert (len(capped), len(skipped)) == ((0, 0) if quiet else (1, 1))
+    assert (len(capped), skipped) == (0 if quiet else 1, [])

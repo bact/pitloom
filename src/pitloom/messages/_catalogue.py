@@ -187,6 +187,7 @@ MESSAGES: Final = _by_code(
 SUMMARIES: Final[tuple[Summary, ...]] = (
     *_registry_keys.SUMMARIES,
     *_registry_save.SUMMARIES,
+    *_environment.SUMMARIES,
     *_git.SUMMARIES,
     *_hook.SUMMARIES,
     *_fragments_merge.SUMMARIES,

@@ -384,7 +384,10 @@ def _project_directory(
     # By its name in the distribution: a force-include may rename it.
     name = PurePosixPath(prefix).name
     recognised = recognise_said(
-        name, _listed_marker(listed, members, prefix, shown), shown
+        name,
+        _listed_marker(listed, members, prefix, shown),
+        shown,
+        path or listed.project_dir / prefix,
     )
     if recognised is None:
         return None

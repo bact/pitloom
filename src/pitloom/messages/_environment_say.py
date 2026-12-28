@@ -3,8 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The errors of ``environment-unreadable``, the lines of its variants and the one
-of ``environment-ambiguous``, each error a
+"""The errors of ``environment-unreadable``, the lines of its variants, and the
+line that says which environment is described. Each error is a
 :class:`~pitloom.messages.CodedRuntimeError`: a library caller of
 ``generate_env_sbom`` catches the :class:`RuntimeError` it always did.
 
@@ -21,18 +21,22 @@ from pitloom.messages._environment import (
     ACTIVE_ENVIRONMENT_LINE,
     ENVIRONMENT_AMBIGUOUS,
     ENVIRONMENT_UNREADABLE,
+    ENVIRONMENT_UNREADABLE_NO_PYTHON,
     ENVIRONMENT_UNREADABLE_PACKAGE,
     ENVIRONMENT_UNREADABLE_SEARCH_PATH,
     EXITED_LINE,
     NOT_INSTALLED_LINE,
     NOT_JSON_LINE,
     NOT_RUN_LINE,
+    OWN_ENVIRONMENT,
     PACKAGE_NAME_LINE,
     PACKAGE_VERSION_LINE,
+    PASSED_OVER_LINES,
     SEARCH_PATH_LINE,
     SHAPE_LINE,
     SHAPE_PROBLEMS,
 )
+from pitloom.messages._summary import say_summary
 from pitloom.messages._types import Line
 
 
@@ -102,15 +106,32 @@ def warn_package_version_unusable(log: logging.Logger, *, package: str) -> None:
     _warn_package(log, PACKAGE_VERSION_LINE, package)
 
 
-def say_active_environment(log: logging.Logger, *, python: str) -> None:
+def say_environment(log: logging.Logger, *, python: str, own: bool) -> None:
     """The ``INFO:`` on *log* that the environment described is that of the
-    interpreter *python*, not the one Pitloom runs in."""
+    interpreter *python*: the one Pitloom runs in (*own*), or another."""
+    if own:
+        say_summary(log, OWN_ENVIRONMENT, file=python)
+        return
     emit(
         log,
         ENVIRONMENT_AMBIGUOUS,
         logging.INFO,
         line=ACTIVE_ENVIRONMENT_LINE,
         file=python,
+    )
+
+
+def warn_environment_passed_over(
+    log: logging.Logger, *, variable: str, folder: str
+) -> None:
+    """The ``WARNING:`` on *log* that *folder*, the active environment by the
+    *variable* (one of ``PASSED_OVER_LINES``), holds no Python."""
+    emit(
+        log,
+        ENVIRONMENT_UNREADABLE_NO_PYTHON,
+        logging.WARNING,
+        line=PASSED_OVER_LINES[variable],
+        dir=folder,
     )
 
 

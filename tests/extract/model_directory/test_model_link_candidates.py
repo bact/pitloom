@@ -40,6 +40,7 @@ from pitloom.extract._model_directory_walk import (
 from pitloom.extract._model_link_out import first_link_out
 from pitloom.extract.model_target import model_files_in, resolve_sbom_target
 from pitloom.extract.scanner_project import project_directories
+from pitloom.messages import code_of
 from tests._model_fixtures import copy_directory_fixture
 from tests._symlink import CAN_SYMLINK
 from tests.extract.model_grouping._grouping_fixtures import codes, put_read, scan
@@ -95,10 +96,10 @@ def test_a_folders_model_directory_that_links_out_is_none(
     folder.mkdir()
     (folder / source.name).symlink_to(source, target_is_directory=True)
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        assert not model_files_in(folder, "c3")
-        assert not model_files_in(folder, "c3")  # said once
-    assert codes(caplog.records) == [_OUT]
-    assert caplog.messages[0].startswith(f"FILE=c3/{source.name}: a link out")
+        with pytest.raises(ValueError) as caught:  # why the folder has no model
+            model_files_in(folder, "c3")
+    assert (code_of(caught.value), caplog.records) == (_OUT, [])
+    assert str(caught.value).startswith(f"FILE=c3/{source.name}: a link out")
 
 
 def test_a_projects_model_file_and_directory_that_link_out_are_none(

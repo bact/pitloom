@@ -61,7 +61,7 @@ OVER_SIZE_NUMBER_LIMIT = "over-size-number-limit"
 #: The reason codes of a fact whose file could not be read, or whose
 #: directory could not be listed: the codes of the catalogue's messages too
 #: (:data:`pitloom.messages.files.FILE_UNREADABLE`,
-#: :data:`pitloom.messages.files.DIR_UNLISTABLE`).
+#: :data:`pitloom.messages.file_discovery.DIR_UNLISTABLE`).
 FILE_UNREADABLE = "file-unreadable"
 DIR_UNLISTABLE = "dir-unlistable"
 #: The reason codes of a fact whose download did not finish in time, or
