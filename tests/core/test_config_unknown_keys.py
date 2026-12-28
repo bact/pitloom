@@ -219,11 +219,8 @@ def test_the_hint_comes_before_the_error_it_causes(
         *(
             pytest.param({key: True}, f"[tool.pitloom]: unknown key {key}", id=key)
             for key in (
-                "no-ofline",
-                "nooffline",
-                "No-offline",
-                "dont-offline",
-                "n0-offline",
+                *("no-ofline", "nooffline", "No-offline", "n0-offline"),
+                *("dont-offline", "never-use-lockfile", "skip-use-lockfile"),
             )
         ),
         # The first closest to its opposite, the second to another's.

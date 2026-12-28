@@ -284,12 +284,13 @@ values pages.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: As an ERROR, wrote nothing: the command exits 1 (the Action
   step fails), the library raises ValueError carrying the code. The setuptools
-  line raises FileNotFoundError, also carrying the code. As a WARNING, for a
-  Poetry project (one with package-mode = false needs no name) and for a
-  pyproject.toml with neither table: wrote the SBOM of a package with an empty
-  name, with nothing of [tool.poetry] but what poetry.lock pins, said once.
-  'loom fragment list' says any line but the last as a WARNING and lists the
-  fragments with SAME_DOCUMENT=-.
+  line raises FileNotFoundError, also carrying the code. As a WARNING, said
+  once, for a Poetry project (one with package-mode = false needs no name) and
+  for a pyproject.toml with neither table: wrote the SBOM of a package with an
+  empty name, or the name in setup.cfg or setup.py, with nothing of
+  [tool.poetry] but what poetry.lock pins. 'loom fragment list' says the lines
+  of a [project] or a setuptools project as a WARNING and lists the fragments
+  with SAME_DOCUMENT=-.
 - **Tell the user**: that the project has no name Pitloom can read, and where it
   looked, as the line says. They declare name in [project] (or [tool.poetry],
   setup.cfg [metadata], or setup() as a string literal) and generate again. Do

@@ -266,7 +266,8 @@ entries stay in the last section for history.
   project named in neither `[tool.poetry]` nor `[project]`, or a
   `pyproject.toml` with neither table: exit 0 and a package with an empty name.
   0.26.0 says it (`project-name-missing`, a `WARNING:`). Make it the `ERROR:` a
-  nameless `[project]` is; decide `package-mode = false`, which needs no name.
+  nameless `[project]` is; decide `package-mode = false`, which needs no name. An
+  sdist with no `Name` anywhere is a package named `unknown`, with no line.
   *Found 2026-12-28, message review.*
 - [ ] **A file given as a project is "no Python project" (S, 0.26.1).**
   `loom project pyproject.toml` says `project-not-found`; the cause is that it is

@@ -53,9 +53,14 @@ def warn_project_unnamed(project_dir: Path, metadata: ProjectMetadata) -> None:
     path = project_dir / "pyproject.toml"
     if metadata.name or not os.path.isfile(path):
         return
-    data: dict[str, Any] = load_project_toml(
-        path, kind="pyproject.toml", use=METADATA_USE
-    )
+    try:
+        data: dict[str, Any] = load_project_toml(
+            path, kind="pyproject.toml", use=METADATA_USE
+        )
+    except (OSError, ValueError) as exc:
+        # A caller who gave the metadata and the config needs no such file.
+        reraise_internal(exc)
+        return
     tool = data.get("tool")
     poetry = tool.get("poetry") if isinstance(tool, dict) else None
     if poetry and is_table(poetry):

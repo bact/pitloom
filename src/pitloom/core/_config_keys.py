@@ -30,7 +30,9 @@ log = logging.getLogger(__name__)
 _CUTOFF = 0.75
 
 #: The words but ``no`` that negate a key written by hand.
-_NEGATIONS = frozenset({"disable", "dont", "without"})
+_NEGATIONS = frozenset(
+    {"disable", "disabled", "dont", "never", "skip", "stop", "without"}
+)
 
 #: Every key by table, ``""`` being ``[tool.pitloom]`` itself, both
 #: spellings where a reader takes two.

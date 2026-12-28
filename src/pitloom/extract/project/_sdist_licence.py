@@ -44,6 +44,7 @@ from pitloom.extract.project._pyproject_license import (
     license_table_file,
 )
 from pitloom.extract.project._sdist_scan import read_named_member
+from pitloom.logging_config import once_path
 from pitloom.messages import emit
 from pitloom.messages.metadata import METADATA_CONFLICT, SDIST_MANIFEST_LINE
 from pitloom.messages.metadata_no_effect import METADATA_NO_EFFECT_PLACEHOLDER
@@ -136,7 +137,7 @@ def apply_manifest_licence(
                 log,
                 METADATA_NO_EFFECT_PLACEHOLDER,
                 logging.INFO,
-                once=f"licence-placeholder|{archive}|{held}",
+                once=f"licence-placeholder|{once_path(archive)}|{held}",
                 archive=archive,
                 field=_KEY,
                 license=held,
@@ -173,7 +174,7 @@ def _compare(
         logging.WARNING,
         line=SDIST_MANIFEST_LINE,
         # an embed reads the project for its config, then for its authors
-        once=f"sdist-licence|{archive}|{kept.value}|{dropped.value}",
+        once=f"sdist-licence|{once_path(archive)}|{kept.value}|{dropped.value}",
         archive=archive,
         field=_KEY,
         kept=kept.value,

@@ -215,6 +215,13 @@ entries come first; fixed entries stay in the last section for history.
   0.26.1).** For the file above it says `LICENSE='...'` and names no file, beside
   the `INFO:` that already says how the file was read. Drop it for a file's own
   text, with the entry above. *Found 2026-12-28, message review.*
+- [ ] **A licence text with altered terms is read as the licence (M).** The MIT
+  text with "for a small fee" for "free of charge" (LicenseID 0.10.6 score
+  0.992), with "never sell" (1.0) or with a no-commercial-use sentence added
+  (1.0) is declared and concluded as `MIT`, with no line. A score over the gate
+  says "close", not "the text". Recommended: ask LicenseID for the words that
+  differ, or say `license-ambiguous/near-miss` when a word of the terms differs.
+  *Found 2026-12-28, message review.*
 
 ## Fixed
 

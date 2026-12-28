@@ -125,3 +125,19 @@ def test_a_read_for_its_metadata_alone_says_nothing(
     with caplog.at_level(logging.INFO, logger="pitloom"):
         assert not read_project(_project(tmp_path / "p", _POETRY))[0].name
     assert _CODE not in [code for code, _ in coded(caplog)]
+
+
+def test_metadata_given_beside_a_broken_pyproject_still_gives_an_sbom(
+    tmp_path: Path,
+) -> None:
+    """The look for a cause ends no run."""
+    root = _project(tmp_path / "p", "[[[")
+    out = tmp_path / "o.json"
+    generate_project_sbom(
+        root,
+        output_path=out,
+        project_metadata=ProjectMetadata(name=""),
+        pitloom_config=PitloomConfig(),
+        offline=True,
+    )
+    assert out.is_file()

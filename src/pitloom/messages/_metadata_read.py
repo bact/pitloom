@@ -267,11 +267,12 @@ PROJECT_NAME_MISSING: Final = Message(
     "setup(name=...) string literal (a name computed by code is not read). A "
     "setup.py that does not parse says metadata-malformed first.",
     did=f"{_NOT_WRITTEN} The setuptools line raises FileNotFoundError, also "
-    "carrying the code. As a WARNING, for a Poetry project (one with package-mode "
-    "= false needs no name) and for a pyproject.toml with neither table: wrote "
-    "the SBOM of a package with an empty name, with nothing of [tool.poetry] "
-    "but what poetry.lock pins, said once. 'loom fragment list' says any line "
-    "but the last as a WARNING and lists the fragments with SAME_DOCUMENT=-.",
+    "carrying the code. As a WARNING, said once, for a Poetry project (one with "
+    "package-mode = false needs no name) and for a pyproject.toml with neither "
+    "table: wrote the SBOM of a package with an empty name, or the name in "
+    "setup.cfg or setup.py, with nothing of [tool.poetry] but what poetry.lock "
+    "pins. 'loom fragment list' says the lines of a [project] or a setuptools "
+    "project as a WARNING and lists the fragments with SAME_DOCUMENT=-.",
     effect="not-written",
     actor="user",
     advice="Tell the user that the project has no name Pitloom can read, and "
