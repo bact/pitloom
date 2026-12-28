@@ -68,10 +68,11 @@ values pages.
   The SBOM is written.
 - **Tell the user**: which id two elements claim, as the line names them. A
   package bundled twice, or a model a script declares twice: one key names both,
-  so it is said on every run. Two files: a run that saves the registry ('loom
-  project') gives the second its own id. Two datasets: 'loom id import' of the
-  script's fragment does. 'loom id generate' does not. Do not edit the registry
-  for them; ask first, and with nobody to ask, report it only.
+  so it is said on every run. Two files of the project's package: a run that
+  saves the registry ('loom project') gives the second its own id. Two datasets,
+  model files or other files of a script: 'loom id import' of its fragment does.
+  'loom id generate' does not. Do not edit the registry for them; ask first, and
+  with nobody to ask, report it only.
 - **Lines**:
 
   ```text

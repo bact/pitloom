@@ -24,6 +24,7 @@ from pitloom.core.dataset_names import dataset_key, distinct_dataset_names
 from pitloom.core.hub_areas import first_part_reserved, is_hub_host
 from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.value_strength import is_real
 from pitloom.messages.files import Cap
 
 __all__ = [
@@ -139,11 +140,14 @@ def hub_card_datasets(
     located by the first that locates it (a page and its id are one
     dataset), as
     :func:`~pitloom.core.dataset_names.distinct_dataset_names` keeps them
-    (*cap*, *where*)."""
+    (*cap*, *where*). A placeholder or ``none`` names no dataset, and is
+    left out silently (:mod:`pitloom.core.value_strength`)."""
     first: dict[str, DatasetMetadata] = {}
 
     def named() -> Iterator[str]:
         for text in texts:
+            if not is_real("dataset-name", text):
+                continue
             meta = hub_card_dataset(text, card)
             kept = first.setdefault(dataset_key(meta.name), meta)
             if kept.download_url is None and meta.download_url is not None:

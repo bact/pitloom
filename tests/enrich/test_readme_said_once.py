@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.assemble import generate
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim import LICENSE_FIELD
 from pitloom.core.enrich_config import EnrichConfig
@@ -23,6 +24,11 @@ from pitloom.extract._model_link_out import say_outside
 from pitloom.logging_config import CODE_ATTR
 
 pytestmark = pytest.mark.platform
+
+_PYPROJECT = (
+    '[project]\nname = "demo"\nversion = "1"\n'
+    '[build-system]\nrequires = ["hatchling"]\nbuild-backend = "hatchling.build"\n'
+)
 
 
 def _model() -> AiModelMetadata:
@@ -99,3 +105,20 @@ def test_a_link_out_of_a_model_is_told_by_its_absolute_path(
             say_outside(Path(file), str(file))
         counts.append(len(caplog.records))
     assert counts == [1, 1, 0]
+
+
+def test_two_projects_each_say_their_link_out(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Named alike in the line, each by its path in its project."""
+    weights = tmp_path / "w.safetensors"
+    weights.write_bytes(b"")
+    for project in ("one", "two"):
+        folder = tmp_path / project / "demo"
+        folder.mkdir(parents=True)
+        (folder / "__init__.py").touch()
+        (folder / "k.safetensors").symlink_to(weights)
+        (folder.parent / "pyproject.toml").write_text(_PYPROJECT, encoding="utf-8")
+        generate(folder.parent)
+    lines = [line for line in caplog.messages if "k.safetensors" in line]
+    assert len(lines) == 2 and lines[0] == lines[1]

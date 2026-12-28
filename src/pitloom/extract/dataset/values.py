@@ -66,6 +66,8 @@ __all__ = [
 #: A URL a download can name: a scheme, then a host (``https://``, ``s3://``,
 #: ``hf://``), and no whitespace or control character.
 _URL_SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*")
+#: A port and a path, read as the path of a URI.
+_PORT = re.compile(r"[0-9]+/")
 
 #: A size or count over the largest integer canonical JSON (RFC 8785) can
 #: write: the SBOM could not be serialised with it.
@@ -233,7 +235,14 @@ def _is_url(text: str, any_uri: bool) -> bool:
     if parts.netloc:
         return True
     # A one-letter scheme is a Windows drive; urlsplit lower-cases it.
-    hosted = len(parts.scheme) == 1 or parts.scheme in ("http", "https")
+    # A dot or a port's digits: a host with no scheme ("h.example:8080/x"), but
+    # not a Handle ("hdl:2027/x").
+    hosted = (
+        len(parts.scheme) == 1
+        or parts.scheme in ("http", "https")
+        or "." in parts.scheme
+        or (parts.scheme != "hdl" and _PORT.match(parts.path) is not None)
+    )
     return any_uri and not hosted and bool(parts.path or parts.query)
 
 
