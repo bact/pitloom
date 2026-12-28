@@ -25,7 +25,9 @@ from pitloom.extract import _license_text_match
 from pitloom.extract._license_root import read_root_licences
 from tests._code_records import coded
 from tests._licence_route_readers import META, PROJECT, read_archive
+from tests._raw_archive import write_raw_tar
 from tests._root_licence import MIT_TEXT
+from tests._wheel_fixtures import make_wheel, run_cli
 
 pytestmark = pytest.mark.platform
 
@@ -331,3 +333,18 @@ def test_every_two_statements_are_compared(
     assert found.record is not None or not conflict
     why = None if found.record is None else found.record.no_conclusion
     assert (why is not None) == conflict
+
+
+def test_an_embed_that_reads_the_sdist_twice_says_the_difference_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """For its config, then for its authors."""
+    members = {
+        "demo-1.0/PKG-INFO": META + b"License-Expression: MIT\n",
+        "demo-1.0/pyproject.toml": f'{PROJECT}license = "Apache-2.0"\n'.encode(),
+    }
+    sdist = write_raw_tar(tmp_path / "demo-1.0.tar.gz", members)
+    wheel = make_wheel(tmp_path / "dist")
+    run = run_cli(monkeypatch, capsys, "embed-wheel", wheel, "--project-dir", sdist)
+    assert run.status == 0
+    assert run.codes.count("metadata-conflict") == 1

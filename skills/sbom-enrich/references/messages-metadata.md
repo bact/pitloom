@@ -27,7 +27,7 @@ values pages.
 | [`metadata-invalid`](#metadata-invalid) | ERROR, WARNING | A project metadata value is not what its format allows: a [project] that pyproject-metadata refuses (its words), a [project] or [tool.poetry] that is no table, a name that is no string, a version with a number too long to parse, a [project] with no name, a value of the wrong type, a setup() keyword Pitloom cannot read statically, a tool.setuptools.dynamic entry that is no {file = ...} table, or a requirements file a setting lists that is not there. | 0.25.0 |
 | [`metadata-invalid/kept`](#metadata-invalidkept) | WARNING | pyproject-metadata warns about a [project] value it still accepts (its words): any warning it gives while reading pyproject.toml, such as a description of several lines, an invalid extra name, or License :: classifiers beside license-files. | 0.26.0 |
 | [`metadata-malformed`](#metadata-malformed) | ERROR, WARNING | A setup.py is not Python the parser of the Python Pitloom runs on can read: a syntax error or a NUL byte; the failure is the parser's. The 'Python not parsed' line is a setup.py over a limit of the parser (nested too deeply, too long, an integer of too many digits), which may be valid Python. The nested line is the line of a module that a setup.cfg attr: directive names, too deeply nested to parse alone. | 0.25.0 |
-| [`project-name-missing`](#project-name-missing) | ERROR, WARNING | No project name is found where the project's build backend reads it: a Poetry project names it in neither [tool.poetry] nor [project]; a [project] table without name, and no setup.cfg or setup.py to read instead; a setuptools project in neither setup.cfg [metadata] nor a setup(name=...) string literal (a name computed by code is not read). A setup.py that does not parse says metadata-malformed first. | 0.25.0 |
+| [`project-name-missing`](#project-name-missing) | ERROR, WARNING | No project name is found where the project's build backend reads it: a Poetry project names it in neither [tool.poetry] nor [project]; a [project] table without name, and no setup.cfg or setup.py to read instead; a pyproject.toml with neither table; a setuptools project in neither setup.cfg [metadata] nor a setup(name=...) string literal (a name computed by code is not read). A setup.py that does not parse says metadata-malformed first. | 0.25.0 |
 | [`project-version-missing`](#project-version-missing) | INFO | The project states its version only as UNKNOWN, the word legacy setuptools writes for a missing one, in setup.py, setup.cfg, [tool.poetry], an sdist's PKG-INFO or pyproject.toml, a wheel's METADATA or a .dist-info or .egg-info beside the project, and no other source gives a version. The line names the first such file. | 0.26.0 |
 
 ### `installed-metadata-ambiguous`
@@ -277,16 +277,18 @@ values pages.
 - **Means**: No project name is found where the project's build backend reads
   it: a Poetry project names it in neither [tool.poetry] nor [project]; a
   [project] table without name, and no setup.cfg or setup.py to read instead; a
-  setuptools project in neither setup.cfg [metadata] nor a setup(name=...)
-  string literal (a name computed by code is not read). A setup.py that does not
-  parse says metadata-malformed first.
+  pyproject.toml with neither table; a setuptools project in neither setup.cfg
+  [metadata] nor a setup(name=...) string literal (a name computed by code is
+  not read). A setup.py that does not parse says metadata-malformed first.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: As an ERROR, wrote nothing: the command exits 1 (the Action
   step fails), the library raises ValueError carrying the code. The setuptools
-  line raises FileNotFoundError, also carrying the code. As a WARNING, a Poetry
-  read for poetry.lock's pins skipped Poetry's gap-fill and still applied the
-  pins; 'loom fragment list' says any of them and lists the fragments with
-  SAME_DOCUMENT=-.
+  line raises FileNotFoundError, also carrying the code. As a WARNING, for a
+  Poetry project (one with package-mode = false needs no name) and for a
+  pyproject.toml with neither table: wrote the SBOM of a package with an empty
+  name, with nothing of [tool.poetry] but what poetry.lock pins, said once.
+  'loom fragment list' says any line but the last as a WARNING and lists the
+  fragments with SAME_DOCUMENT=-.
 - **Tell the user**: that the project has no name Pitloom can read, and where it
   looked, as the line says. They declare name in [project] (or [tool.poetry],
   setup.cfg [metadata], or setup() as a string literal) and generate again. Do
@@ -305,9 +307,10 @@ values pages.
   WARNING: FILE=<file>: [metadata] has no project name [project-name-missing]
   WARNING: FILE=<file>: no project name: setup(name=...) is not a string literal [project-name-missing]
   WARNING: FILE=<file>: [project] has no name (PEP 621 requires it) [project-name-missing]
+  WARNING: FILE=<file>: no project name: it has no [project] table and no [tool.poetry] settings [project-name-missing]
   ```
 
-- **Since**: 0.25.0; lines 6, 10: 0.25.2
+- **Since**: 0.25.0; lines 6, 10: 0.25.2; line 11: 0.26.0
 
 ### `project-version-missing`
 

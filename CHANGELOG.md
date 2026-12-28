@@ -692,6 +692,9 @@ and this project adheres to
 - An unknown negative setting (`no-ofline`) gets no hint at its opposite
   (`offline`) (`[config-unknown-key]`); a fragment that is JSON of another shape
   (a number, a list of them) is said so (`[fragment-invalid]`) ([#000])
+- A project with no name gets a `WARNING:` (`[project-name-missing]`) when its
+  SBOM is written without one: a Poetry project, or a `pyproject.toml` with
+  neither `[project]` nor `[tool.poetry]` ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

@@ -172,6 +172,8 @@ def _compare(
         METADATA_CONFLICT,
         logging.WARNING,
         line=SDIST_MANIFEST_LINE,
+        # an embed reads the project for its config, then for its authors
+        once=f"sdist-licence|{archive}|{kept.value}|{dropped.value}",
         archive=archive,
         field=_KEY,
         kept=kept.value,

@@ -77,6 +77,7 @@ from pitloom.core.unseen_payload import UnseenPayload
 from pitloom.core.walk_rules import without_registry_copies
 from pitloom.enrich import kit_runner, run_enrichers_for_models, without_scan
 from pitloom.extract.project import resolve_project_with_lockfile
+from pitloom.extract.project._project_unnamed import warn_project_unnamed
 from pitloom.extract.remote.huggingface import refuse_hub_model_target
 from pitloom.extract.remote.pypi import SDIST as SDIST_FILE
 from pitloom.extract.remote.pypi_url import is_pypi_url
@@ -327,6 +328,8 @@ def generate_project_sbom(
         project_metadata, pitloom_config, _ = resolve_project_with_lockfile(
             target_path, use_lockfile, pitloom_config
         )
+    if kind != SDIST:
+        warn_project_unnamed(target_path, project_metadata)
 
     overrides = ConfigOverrides(
         provenance=provenance,

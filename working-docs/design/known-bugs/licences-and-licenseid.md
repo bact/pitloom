@@ -205,6 +205,16 @@ entries come first; fixed entries stay in the last section for history.
 - [ ] **A model enriched twice reports the card's licence twice (low).** Library
   only: a second `ReadmeEnricher().enrich()` of one object returns the
   differing licence again. *Found 2026-12-26, as above.*
+- [ ] **A dual-licence sentence on one line is declared as a licence text (S,
+  0.26.1).** `Licensed under either of Apache License, Version 2.0 or MIT
+  license at your option.` as a whole `LICENSE` is a custom licence text; on two
+  lines it "names licences but holds the text of none". Two rows of
+  `docs/licence-files.md` match the first. Read one line as two; it changes the
+  SBOM. *Found 2026-12-28, message review.*
+- [ ] **`license-expression-invalid` is said of a licence file's text (low,
+  0.26.1).** For the file above it says `LICENSE='...'` and names no file, beside
+  the `INFO:` that already says how the file was read. Drop it for a file's own
+  text, with the entry above. *Found 2026-12-28, message review.*
 
 ## Fixed
 
