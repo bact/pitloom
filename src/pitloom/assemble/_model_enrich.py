@@ -17,7 +17,7 @@ import contextlib
 import dataclasses
 import functools
 import logging
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from pathlib import Path
 
 from pitloom._sbom_io import refuse_empty_output, write_sbom_output
@@ -156,6 +156,28 @@ def _note_enrich_off(subject: str, config: PitloomConfig, enrich: bool | None) -
         )
 
 
+def _settle_options(
+    source: str,
+    project_target: Path | str | None,
+    given: Mapping[str, bool | None],
+    config: PitloomConfig | None,
+    settled_options: Iterable[str],
+) -> None:
+    """Say what of *given* (``offline``, ``use_lockfile``, ``enrich``) and of the
+    explicit *config* an enrichment fragment for *source* cannot act on. An
+    sdist *project_target* settles ``use_lockfile`` as a project; the project's
+    own config is not read yet."""
+    settle_inert(ENRICH_STANDALONE, source, {"offline": given["offline"]})
+    lockfile = {"use_lockfile": given["use_lockfile"]}
+    if project_target is None:
+        settle_inert(ENRICH_STANDALONE, source, lockfile)
+    elif is_sdist_archive(Path(project_target)):
+        settle_inert(SDIST, project_target, lockfile)
+    if config is not None:
+        settle_configured(ENRICH_STANDALONE, source, config, settled_options)
+        _note_enrich_off(source, config, given["enrich"])
+
+
 @checked_bools
 # pylint: disable-next=too-many-arguments,too-many-locals
 def enrich_model(
@@ -222,21 +244,18 @@ def enrich_model(
     # The CLI passes use_lockfile through, so this is the one layer that
     # settles it, before any work (an sdist project target as a project).
     scan_given = provenance_scan_argument(provenance_scan)
-    # Without a scan nothing here uses the network, as for a local model.
-    settle_inert(
-        ENRICH_STANDALONE,
+    _settle_options(
         source_str,
-        {"offline": None if asks_for_scan(scan_given, pitloom_config) else offline},
+        project_target,
+        {
+            # Without a scan nothing here uses the network, as for a local model.
+            "offline": None if asks_for_scan(scan_given, pitloom_config) else offline,
+            "use_lockfile": use_lockfile,
+            "enrich": enrich,
+        },
+        pitloom_config,
+        settled_options,
     )
-    if project_target is None:
-        settle_inert(ENRICH_STANDALONE, source_str, {"use_lockfile": use_lockfile})
-    elif is_sdist_archive(Path(project_target)):
-        settle_inert(SDIST, project_target, {"use_lockfile": use_lockfile})
-    if pitloom_config is not None:
-        settle_configured(
-            ENRICH_STANDALONE, source_str, pitloom_config, settled_options
-        )
-        _note_enrich_off(source_str, pitloom_config, enrich)
     cfg = resolve_standalone_config(
         pitloom_config,
         ConfigOverrides(
