@@ -215,7 +215,7 @@ values pages.
 
 A summary is an `INFO:` line that reports what a run did under its own rule (a
 count, the key it wrote), with no condition to name: it carries no code, and
-there is nothing to do.
+there is usually nothing to do.
 
 - 'loom id generate -e' stored NAME under the key every lookup uses (a path key,
   a package's normalised NAME@VERSION), spelt otherwise than typed. Said once
