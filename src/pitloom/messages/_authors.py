@@ -164,7 +164,7 @@ PROJECT_UNREADABLE: Final = Message(
     condition="unreadable",
     lines=(PROJECT_UNREADABLE_LINE,),
     summary="An embed with a project directory (embed-wheel --project-dir, "
-    "wheel --embed with --project-dir, the library's embed_wheel_sbom) "
+    "or the library's embed_wheel_sbom) "
     "reads the project's metadata only for its declared authors, which keep "
     "their order there; the metadata could not be read: a configuration or "
     "metadata file that does not parse, is not UTF-8 or cannot be opened. "

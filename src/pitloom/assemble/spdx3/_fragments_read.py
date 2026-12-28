@@ -229,7 +229,9 @@ def parse_fragment(raw: bytes, *, file: str | os.PathLike[str]) -> ParsedFragmen
     except (InternalError, MemoryError):
         raise
     except Exception as exc:
-        raise FragmentReadError("spdx", exc) from exc
+        # The bindings' own words for it are of Python types.
+        shape = None if isinstance(data, dict) else ValueError("not a JSON object")
+        raise FragmentReadError("spdx", shape or exc) from exc
     _check_decimals(objects)
     lone = _escape_statements(objects) or lone
     if lone:

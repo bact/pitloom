@@ -67,6 +67,23 @@ def test_an_unserialisable_optional_fragment_is_skipped(
     exporter.to_json(pretty=pretty)
 
 
+@pytest.mark.parametrize("text", ["[1]", "3", "null", '"@graph"'])
+def test_a_fragment_that_is_no_object_is_said_so(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, text: str
+) -> None:
+    """Not in the words of the bindings' own failure (``'int' is not
+    iterable``)."""
+    (tmp_path / "f.json").write_text(text, encoding="utf-8")
+    merged = merge_fragments(
+        tmp_path, [FragmentConfig(path="f.json")], Spdx3JsonExporter()
+    )
+    assert merged == 0
+    assert caplog.messages == [
+        "FILE=f.json: SBOM fragment is not SPDX 3 JSON-LD Pitloom can merge "
+        "(not a JSON object); not merged"
+    ]
+
+
 @pytest.mark.parametrize("size", _BAD_SIZES, ids=["integer", "float"])
 def test_an_unserialisable_required_fragment_is_an_error(
     tmp_path: Path, size: str

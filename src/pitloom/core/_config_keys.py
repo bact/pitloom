@@ -154,10 +154,11 @@ def _same_key(key: str) -> str:
 
 
 def _opposite(key: str, candidate: str) -> bool:
-    """Whether one of the two is the other negated (``no-creation-tool`` and
-    ``creation-tool``): close in spelling, opposite in meaning."""
+    """Whether one of the two is negated and the other is not (``no-offline``,
+    or misspelt ``no-ofline``, and ``offline``): close in spelling, opposite in
+    meaning."""
     one, two = _same_key(key), _same_key(candidate)
-    return one == f"no-{two}" or two == f"no-{one}"
+    return one.startswith("no-") != two.startswith("no-")
 
 
 def _hint(

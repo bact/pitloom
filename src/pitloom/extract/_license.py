@@ -34,7 +34,7 @@ from pathlib import Path, PurePath
 
 from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.license_text_ref import is_plain_text
-from pitloom.core.project import ProjectMetadata
+from pitloom.core.project import ProjectMetadata, is_sdist_archive
 from pitloom.core.provenance import parse_provenance_value
 from pitloom.core.stated_licence import (
     LicenceFilesTried,
@@ -73,7 +73,11 @@ from pitloom.extract._license_text_match import read_license_text, say_reading
 from pitloom.extract._licenseid_tool import with_tool
 from pitloom.extract.copyright_notices import apply_in_package_copyright
 from pitloom.messages import emit
-from pitloom.messages.metadata_no_effect import METADATA_NO_EFFECT_PLACEHOLDER
+from pitloom.messages.metadata_no_effect import (
+    LICENCE_PLACEHOLDER_LINE,
+    LICENCE_PLACEHOLDER_SDIST_LINE,
+    METADATA_NO_EFFECT_PLACEHOLDER,
+)
 
 log = logging.getLogger(__name__)
 
@@ -244,12 +248,16 @@ def apply_in_package_license(
     if stated and is_weak_licence(detected.strip()):
         return
     if placeholder:
+        is_sdist = is_sdist_archive(Path(project))
         emit(
             log,
             METADATA_NO_EFFECT_PLACEHOLDER,
             logging.INFO,
+            line=LICENCE_PLACEHOLDER_SDIST_LINE
+            if is_sdist
+            else LICENCE_PLACEHOLDER_LINE,
             once=f"licence-placeholder|{project}|{file}|{stated}",
-            dir=project,
+            **{"archive" if is_sdist else "dir": project},
             field="license",
             license=stated,
             source=stating_file(metadata.provenance.get("license")),

@@ -202,6 +202,17 @@ def test_the_hint_comes_before_the_error_it_causes(
             id="negation-is-no-hint",
         ),
         pytest.param(
+            {"no-ofline": True},
+            "[tool.pitloom]: unknown key no-ofline",
+            id="misspelt-negation-is-no-hint",
+        ),
+        pytest.param(
+            {"creation": {"no-creation-tol": True}},
+            "[tool.pitloom.creation]: unknown key no-creation-tol; "
+            "did you mean no-creation-tool?",
+            id="misspelt-negative-key",
+        ),
+        pytest.param(
             {"provenance": {"no-schema": 1}},
             "[tool.pitloom.provenance]: unknown key no-schema",
             id="negation-in-sub-table",

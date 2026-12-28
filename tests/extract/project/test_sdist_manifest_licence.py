@@ -104,9 +104,9 @@ def test_a_difference_keeps_pkg_info_and_is_recorded(
     assert metadata.provenance["license"].startswith(_AT)
     ((code, message),) = coded(caplog)
     assert code == "metadata-conflict"
-    assert message.endswith(
-        "demo-1.0.tar.gz: license: PKG-INFO and pyproject.toml disagree; kept 'MIT' "
-        "of PKG-INFO, dropped 'Apache-2.0' of pyproject.toml"
+    assert message == (
+        "ARCHIVE='demo-1.0.tar.gz': license: PKG-INFO and pyproject.toml disagree; "
+        "kept 'MIT' of PKG-INFO, dropped 'Apache-2.0' of pyproject.toml"
     )
     assert list(metadata.field_conflicts) == ["license"]
     # The first source is declared; the record made lists both.
@@ -238,10 +238,10 @@ def test_a_placeholder_of_pkg_info_is_said(
 ) -> None:
     with caplog.at_level(logging.INFO, logger="pitloom"):
         _read(tmp_path, "License: UNKNOWN\n", 'license = "MIT"\n')
-    where = tmp_path / "demo-1.0.tar.gz"
     assert [m for c, m in coded(caplog) if c == "metadata-no-effect/placeholder"] == [
-        f"DIR={where}: license: stated as the placeholder 'UNKNOWN' in "
-        "PKG-INFO, which states nothing; used MIT, read from pyproject.toml"
+        "ARCHIVE='demo-1.0.tar.gz': license: stated as the placeholder "
+        "'UNKNOWN' in PKG-INFO, which states nothing; used MIT, read "
+        "from pyproject.toml"
     ]
 
 

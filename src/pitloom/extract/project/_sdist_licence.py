@@ -46,7 +46,10 @@ from pitloom.extract.project._pyproject_license import (
 from pitloom.extract.project._sdist_scan import read_named_member
 from pitloom.messages import emit
 from pitloom.messages.metadata import METADATA_CONFLICT, SDIST_MANIFEST_LINE
-from pitloom.messages.metadata_no_effect import METADATA_NO_EFFECT_PLACEHOLDER
+from pitloom.messages.metadata_no_effect import (
+    LICENCE_PLACEHOLDER_SDIST_LINE,
+    METADATA_NO_EFFECT_PLACEHOLDER,
+)
 
 __all__ = ["apply_manifest_licence", "named_licence_file"]
 
@@ -136,8 +139,9 @@ def apply_manifest_licence(
                 log,
                 METADATA_NO_EFFECT_PLACEHOLDER,
                 logging.INFO,
+                line=LICENCE_PLACEHOLDER_SDIST_LINE,
                 once=f"licence-placeholder|{archive}|{held}",
-                dir=archive,
+                archive=archive,
                 field=_KEY,
                 license=held,
                 source=stating_file(entry),
@@ -172,7 +176,7 @@ def _compare(
         METADATA_CONFLICT,
         logging.WARNING,
         line=SDIST_MANIFEST_LINE,
-        dir=archive,
+        archive=archive,
         field=_KEY,
         kept=kept.value,
         dropped=dropped.value,
