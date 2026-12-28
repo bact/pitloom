@@ -39,6 +39,7 @@ from pitloom.core.clone_mark import (
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.model_format_recognition import FormatRecognition
 from pitloom.core.path_confine import is_inside
+from pitloom.core.path_probe import entry_is
 from pitloom.extract._beside import folder_shown
 from pitloom.extract._model_directory import (
     DirectoryCandidate,
@@ -49,12 +50,14 @@ from pitloom.extract._model_directory_walk import (
     ListedFile,
     walk_directory,
 )
+from pitloom.extract._model_left_out import LeftOut
 from pitloom.extract._model_link_out import candidate_out, read_marker
 from pitloom.extract.ai_model.directory_formats import (
     bundle_format,
     container_marker_names,
 )
 from pitloom.extract.ai_model.unread_formats import beside
+from pitloom.logging_config import once_path
 from pitloom.messages.files import Cap, warn_over_cap
 
 __all__ = [
@@ -83,21 +86,32 @@ def listed_names(folder: Path) -> frozenset[str]:
         return frozenset()
 
 
-def read_on_disk(directory: Path, name: str, limit: int, shown: str) -> bytes | None:
+def read_on_disk(
+    directory: Path,
+    name: str,
+    limit: int,
+    shown: str,
+    left_out: LeftOut | None = None,
+) -> bytes | None:
     """At most *limit* bytes of the regular file *name* directly in
     *directory* (named *shown*), spelt exactly; ``None`` when it is not
     there as one, or cannot be read (quietly: the directory is then not
-    recognised by it, and its listing says what could not be read), or is
+    recognised by it, and its listing says what could not be read; with
+    *left_out*, no listing follows and it is held there), or is
     a link out of *directory* (said once, so the user knows why it is not
     recognised by it:
     :func:`~pitloom.extract._model_link_out.read_marker`)."""
     if name not in listed_names(directory):
         return None
-    return read_marker(directory / name, limit, directory, shown)
+    return read_marker(directory / name, limit, directory, shown, left_out)
 
 
 def recognise_on_disk(
-    path: Path, shown: str, name: str | None = None
+    path: Path,
+    shown: str,
+    name: str | None = None,
+    *,
+    left_out: LeftOut | None = None,
 ) -> FormatRecognition | None:
     """The directory format of the directory *path* (named *shown*), or
     ``None``: not a directory (in a Git URL's clone a link is not followed),
@@ -106,17 +120,23 @@ def recognise_on_disk(
     suffix is asked of *name*, its name in the distribution, when given (a
     force-include can map ``assets/m`` to ``pkg/m.mlpackage``), else of its
     own name (:func:`model_directory_name`: a Git URL's clone root is asked
-    by its repository's name, ``x.mlpackage.git``)."""
+    by its repository's name, ``x.mlpackage.git``). *left_out* (a folder
+    named for its model) holds why a marker of it was not read, or the
+    directory not listed."""
     if in_remote_clone() and os.path.islink(path):
         return None
     if not os.path.isdir(path):
         return None
     path = Path(os.path.abspath(path))
-    return recognise_said(
+    found = recognise_said(
         model_directory_name(path) if name is None else name,
-        lambda marker: read_on_disk(path, marker.name, marker.limit, shown),
+        lambda marker: read_on_disk(path, marker.name, marker.limit, shown, left_out),
         shown,
+        path,
     )
+    if found is None and left_out is not None:
+        left_out.unlisted(path, shown)
+    return found
 
 
 def _clone_root(path: str) -> bool:
@@ -237,7 +257,11 @@ def _could_be_model_directory(folder: Path, name: str) -> bool:
 
 
 def child_directories(
-    folder: Path, shown_of: Callable[[str], str], limit: int, where: str | None
+    folder: Path,
+    shown_of: Callable[[str], str],
+    limit: int,
+    where: str | None,
+    left_out: LeftOut | None = None,
 ) -> list[DirectoryCandidate]:
     """The model directories directly in *folder*, in name order, each named
     *shown_of* its name: each subdirectory (in a Git URL's clone a link is
@@ -248,7 +272,7 @@ def child_directories(
     *limit* such subdirectories none is confirmed, said once in an
     ``over-cap`` line naming the folder *where* (as the user named it;
     ``None``: quietly, where a model file of a format Pitloom reads is
-    listed alone).
+    listed alone). *left_out*: as for :func:`recognise_on_disk`.
 
     Raises:
         OSError: *folder* cannot be listed.
@@ -256,7 +280,9 @@ def child_directories(
     follow = not in_remote_clone()
     with os.scandir(folder) as entries:
         names = sorted(
-            entry.name for entry in entries if entry.is_dir(follow_symlinks=follow)
+            entry.name
+            for entry in entries
+            if entry_is(entry.is_dir, follow_symlinks=follow)
         )
     names = [name for name in names if _could_be_model_directory(folder, name)]
     if len(names) > limit:
@@ -264,14 +290,15 @@ def child_directories(
             log.debug("over %d model directories; none looked into", limit)
             return []
         cap = Cap(limit, "entry", "model-candidate", "DIR")
-        warn_over_cap(log, cap, where, "no subdirectory looked into", once=True)
+        outcome, key = "no subdirectory looked into", once_path(folder)
+        warn_over_cap(log, cap, where, outcome, once=True, key=key)
         return []
     found: list[DirectoryCandidate] = []
     for name in names:
         path, shown = folder / name, shown_of(name)
-        if candidate_out(folder, name, shown, folder_shown(shown)):
+        if candidate_out(folder, name, shown, folder_shown(shown), left_out):
             continue
-        recognised = recognise_on_disk(path, shown)
+        recognised = recognise_on_disk(path, shown, left_out=left_out)
         if recognised is not None:
             found.append(local_directory_candidate(path, shown, recognised))
     return found

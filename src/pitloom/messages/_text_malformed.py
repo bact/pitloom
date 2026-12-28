@@ -170,11 +170,12 @@ TEXT_MALFORMED_NO_HEADERS: Final = Message(
     code="text-malformed/no-headers",
     condition="malformed",
     lines=(NO_HEADERS_FILE_LINE, NO_HEADERS_PACKAGE_LINE),
-    summary="The Core Metadata Pitloom read is not empty, and its first line is "
-    "no header (Name: value), so none can be read in it: a wheel's METADATA or "
-    "an sdist's PKG-INFO (FILE=), or the installed metadata of a dependency "
-    "(PACKAGE=). It is damaged, also as a member of a ZIP archive on sys.path, "
-    "in another encoding (UTF-16), or not Core Metadata. A UTF-8 "
+    summary="The first line of the Core Metadata Pitloom read is no header "
+    "(Name: value), so none can be read in it: a wheel's METADATA or an "
+    "sdist's PKG-INFO (FILE=), or the installed metadata of a dependency "
+    "(PACKAGE=). It is damaged, in another encoding (UTF-16), or not Core "
+    "Metadata; that of a dependency in a ZIP archive on sys.path may also be "
+    "a damaged member, empty or not there. A UTF-8 "
     "byte-order mark alone does not cause it.",
     did="Took no value from it and went on: a wheel is 'unknown' in the SBOM, "
     "without a version or package URL, and so is an sdist whose pyproject.toml "

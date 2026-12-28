@@ -274,7 +274,7 @@
 
 - id: package-folder-unlistable
   problem: The operating system refuses to list a folder of the package (a mocked listing).
-  docs: [message-codes-files.md#dir-unlistable, wheel-sbom.md#package-hash]
+  docs: [message-codes-file-discovery.md#dir-unlistable, wheel-sbom.md#package-hash]
   stand_in: {unlistable: demo/demo/data}
   input:
     demo: {}

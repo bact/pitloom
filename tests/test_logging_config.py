@@ -343,3 +343,15 @@ def test_warn_once_keys_are_scoped_to_their_logger(
         ("b.once", logging.WARNING),
         ("a.once", logging.DEBUG),
     ]
+
+
+def test_once_path_with_the_current_directory_gone_is_the_path_given(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def gone(path: object) -> str:
+        raise FileNotFoundError(path)
+
+    monkeypatch.setattr("pitloom.logging_config.os.path.abspath", gone)
+    given = logging_config.once_path("README.md")
+    monkeypatch.undo()
+    assert given == "README.md"

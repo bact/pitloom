@@ -589,6 +589,16 @@ and this project adheres to
 - The credential check finds a URL with no scheme (`//user:pw@host`) and one an
   author field, a long licence or a quote cut in its password (not after digits
   alone, `u:12,pw@host`); an empty `?token=` is none ([#962])
+- A named file or folder that is refused, a Hatchling project's `src` too, is
+  `[file-unreadable]` or `[dir-unlistable]`, not an errno ([#963])
+- An installed dependency with a file or folder that is refused no longer stops
+  `loom project` or `loom env`; a `WARNING:` says what is lost ([#963])
+- An SBOM fragment in UTF-16 or UTF-32 is no longer merged: like any SBOM, it must
+  be UTF-8 ([#963])
+- JSON not in UTF-8 is `[file-unreadable/not-utf8]`: an SBOM in a wheel, which
+  `loom verify-wheel` fails, Croissant, `config.json` ([#963])
+- A line about a dependency over a cap, or a model card or Croissant file several
+  models share, is said once ([#963])
 - A password that holds a space or a `/`, or follows `https:` with no `//`, is
   masked in messages and found in an SBOM, as is a token in any word of a URL
   field ([#000])
@@ -744,6 +754,7 @@ and this project adheres to
 [#960]: https://github.com/bact/pitloom/pull/960
 [#961]: https://github.com/bact/pitloom/pull/961
 [#962]: https://github.com/bact/pitloom/pull/962
+[#963]: https://github.com/bact/pitloom/pull/963
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

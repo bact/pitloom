@@ -171,7 +171,8 @@ recorded in the model's provenance as a
 
 | The file | On stderr | Source outcome |
 | :--- | :--- | :--- |
-| does not parse as JSON (an empty file too), or its top level is no object; for `tokenizer.json`, is not UTF-8 or is broken (see below) | `WARNING:` [`json-malformed`](message-codes-text.md#json-malformed) | `failed`, reason `source-malformed` |
+| does not parse as JSON (an empty file too), or its top level is no object; for `tokenizer.json`, is broken (see below) | `WARNING:` [`json-malformed`](message-codes-text.md#json-malformed) | `failed`, reason `source-malformed` |
+| is not UTF-8 (but a config file in UTF-16 or UTF-32) | `WARNING:` [`file-unreadable/not-utf8`](message-codes-files.md#file-unreadablenot-utf8) | `failed`, reason `source-malformed` |
 | is over a limit of the table above (for `tokenizer.json`, its bytes or the tokens walked) | `WARNING:` [`over-cap/reader-model-limit`](message-codes-files.md#over-capreader-model-limit) | `refused`, reason `over-reader-model-limit`; `Note` names the limit |
 | cannot be read | `WARNING:` [`file-unreadable`](message-codes-files.md#file-unreadable) | `failed`, reason `file-unreadable` |
 | is a link out of a repository read from a Git URL | `WARNING:` [`file-unreadable/outside-repository`](message-codes-files.md#file-unreadableoutside-repository) | none; the file is not listed |
@@ -201,7 +202,7 @@ parser also reads, every `[` and `{` byte counts, inside a string too.
 A `tokenizer.json` is never parsed, so its count costs no memory beyond
 the file's own bytes, whatever it holds. It must be UTF-8 (a byte order
 mark is allowed): in UTF-16 or UTF-32 it gives no count, with
-`json-malformed`. Its bytes are checked as a parser checks them: each
+`file-unreadable/not-utf8`. Its bytes are checked as a parser checks them: each
 string closed, with only the escapes JSON has and no control character;
 its arrays and objects balanced and no more than 64 deep; no byte outside
 a string that JSON text cannot hold there; nothing after the top level.

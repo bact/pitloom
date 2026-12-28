@@ -154,7 +154,7 @@ create and choose one), [messages.md](messages.md) (every line's code).
 - `WARNING: DIR=<dir>: could not list for ID registry indexing; <failure>
   [dir-unlistable]` -- `id generate` left out the files of a directory it
   could not list; if you see it, relay the advice of
-  [messages-files.md](messages-files.md#dir-unlistable).
+  [messages-file-discovery.md](messages-file-discovery.md#dir-unlistable).
 - `WARNING: ID registry: FILE=<path>: inside the project's file set; left
   out of it [registry-conflict/file-set]` -- expected for a registry kept in
   the package tree; the user may keep it outside to drop the line
