@@ -110,10 +110,34 @@ EXTRA_CYCLE_LINE: Final = _extra_entry("closes a cycle of self-references")
 EXTRA_UNDECLARED_DEPENDENCY_LINE: Final = _extra_entry(
     "not a declared Poetry dependency"
 )
-#: A dependency that is not PEP 508, met while assembling the document.
+#: A dependency that is not PEP 508 but starts with a package name, met while
+#: assembling the document.
 REQUIRED_LINE: Final = Line(
     level="WARNING",
     template=f"dependency %(dependency)s: {_NOT_PEP_508}; recorded as required",
+)
+#: A dependency that is not PEP 508 and names no package (a bare URL), met
+#: while assembling the document.
+NAMELESS_LINE: Final = Line(
+    level="WARNING",
+    template=f"dependency %(dependency)s: {_NOT_PEP_508} and names no package; "
+    "not in the SBOM",
+    since="0.26.0",
+)
+#: A dependency whose version or marker holds a URL with a credential, met
+#: while assembling the document.
+WITH_CREDENTIAL_LINE: Final = Line(
+    level="WARNING",
+    template="dependency %(dependency)s: its version or marker holds a URL with a "
+    "credential; recorded as required, by its name alone",
+    since="0.26.0",
+)
+#: The same, its marker naming the extras it is for.
+GATED_CREDENTIAL_LINE: Final = Line(
+    level="WARNING",
+    template="dependency %(dependency)s: its version or marker holds a URL with a "
+    "credential; recorded by its name and the marker's extras alone",
+    since="0.26.0",
 )
 #: A dependency that is not PEP 508, given a locked version.
 LOCKED_UNCHECKED_LINE: Final = Line(
@@ -139,6 +163,9 @@ REQUIREMENT_INVALID: Final = Message(
         EXTRA_CYCLE_LINE,
         EXTRA_UNDECLARED_DEPENDENCY_LINE,
         REQUIRED_LINE,
+        NAMELESS_LINE,
+        WITH_CREDENTIAL_LINE,
+        GATED_CREDENTIAL_LINE,
         LOCKED_UNCHECKED_LINE,
     ),
     summary="A declared dependency, or an entry of an extra, is not a valid "
@@ -154,10 +181,14 @@ REQUIREMENT_INVALID: Final = Message(
     "dependency's list form: only that table, the others recorded): the "
     "'skipped' lines, of a project's own files. One that "
     "is not PEP 508 in a wheel's or sdist's METADATA, or given by a library "
-    "caller, is 'recorded as required': a dependency named as written, with "
-    "no package URL when its name cannot be read. One "
-    "a lock file pins is recorded at the locked version, unchecked against "
-    "it. The SBOM is written.",
+    "caller, is 'recorded as required' by the name it starts with, or, "
+    "when it names no package, as written with no package URL, or left out "
+    "when it looks like an address (a bare URL): nothing of its text is "
+    "written. One whose version or marker holds a URL with a credential is "
+    "recorded by its name alone, optional when its marker names an extra, "
+    "else required. One a lock file pins is "
+    "recorded at the locked version, unchecked against it. The SBOM is "
+    "written.",
     effect="thinner",
     actor="user",
     advice="Tell the user which declaration is invalid and why, as the line "

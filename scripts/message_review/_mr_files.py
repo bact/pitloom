@@ -123,12 +123,13 @@ def _dist_info(spec: dict[str, Any]) -> dict[str, bytes]:
 
 def wheel(spec: dict[str, Any], copies: dict[str, bytes]) -> bytes:
     """The wheel *spec* describes, with the files *copies*; with ``bare``, no
-    ``.dist-info``."""
+    ``.dist-info``, and with ``record: false`` no ``RECORD`` in it."""
     held = {"demo/__init__.py": b"X = 1\n", **copies}
     held |= {name: pointer(word) for name, word in spec.get("lfs", {}).items()}
     held |= {name: text.encode() for name, text in spec.get("files", {}).items()}
     if not spec.get("bare"):
         held |= _dist_info(spec)
+    if not spec.get("bare") and spec.get("record", True):
         names = [*held, "demo-1.0.dist-info/RECORD"]
         held["demo-1.0.dist-info/RECORD"] = "".join(f"{n},,\n" for n in names).encode()
     buffer = io.BytesIO()

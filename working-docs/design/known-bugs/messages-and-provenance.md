@@ -440,3 +440,12 @@ release ships.
   any other segment is a note. The writer put requirement text and the
   AUTHORS sentence after `Note:` when they hold a `:`.
   *Found 2026-10-29, Opus review of the provenance code against evidence-levels.md.*
+- [ ] **The credential check finds a URL in text that is none (S).** A user name
+  alone after a `//` in a name, comment or hyperparameter: `//div[@class="a"]`,
+  `https://h.example,a@b.example`, and Azure's `abfss://container@account/x`.
+  A `WARNING:`, or a refusal with `--refuse-url-credentials`; accept its
+  fingerprint. *Found 2026-12-26, second review of the requirement credentials.*
+- [ ] **A tab inside a URL's separator in an author name (S).**
+  `Author-email: "X https:/<TAB>/bob:pw@h.example/x" <a@b.example>`: the tab is
+  a space by the time the name is checked, so the password is in the SBOM,
+  unsaid. *Found 2026-12-26, second review of the requirement credentials.*

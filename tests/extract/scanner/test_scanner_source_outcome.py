@@ -92,17 +92,23 @@ def test_two_files_of_one_name_are_told_apart(tmp_path: Path) -> None:
     ]
 
 
+#: *_WHEEL* under another build tag, and under another project's name.
+_REBUILT = _WHEEL.replace("-py", "-7-py", 1)
+_OTHER = "pub-2.0-py3-none-any.whl"
+
+
 @pytest.mark.parametrize(
     ("given", "said"),
-    [(None, False), ("pub-2.0-py3-none-any.whl", True), ("x.whl", True)],
-    ids=["canonical", "downloaded-as", "renamed"],
+    [(None, False), (_REBUILT, True), (_OTHER, False), ("x.whl", True)],
+    ids=["canonical", "downloaded-as", "other-dist-info", "renamed"],
 )
 def test_the_wheel_is_named_by_its_metadata(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, given: str | None, said: bool
 ) -> None:
     """The container is the file name the wheel's METADATA and WHEEL give,
     whatever name the file is given (a download's, a rename); one ``INFO:``
-    says so when they differ, none when they agree."""
+    says so when they differ, none when they agree, or when the metadata reader
+    has a line of its own, as the given name is of another ``.dist-info``."""
     data = (_GGUF / "stories260K.gguf").read_bytes()
     wheel = write_model_wheel(tmp_path / "w", {_MEMBER: data}, tags=_TAGS)
     if given == "x.whl":

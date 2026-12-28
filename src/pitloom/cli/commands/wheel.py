@@ -147,6 +147,7 @@ def _run_wheel_command(args: argparse.Namespace) -> int:
             # Already read (and warned about) by the generation above.
             identity=wheel_identity(wheel_metadata),
             allow_signed_wheel=args.allow_signed_wheel,
+            creation_datetime=options["creation_metadata"].creation_datetime,
         )
         write_sbom_output(sbom_json, output_path)
         report_embed_result(arcname, wheel_path.name, removed, floored, output_path)

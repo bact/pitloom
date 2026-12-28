@@ -51,6 +51,7 @@ _BESIDE_A_FIELD = re.compile(
 
 #: (file, function) -> why its operator joins no list of licences.
 _ALLOWED = {
+    ("assemble/spdx3/_dep_name.py", "_gate_marker"): "conditions of a marker",
     ("extract/_license_resolve.py", "_ambiguous"): "one id or its successor",
     ("extract/_model_folder.py", "names_text"): _PROSE,
     ("extract/remote/_git_folder.py", "folders_text"): _PROSE,

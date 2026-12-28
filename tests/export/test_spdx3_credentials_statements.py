@@ -148,6 +148,21 @@ def test_each_string_of_a_pitloom_statement_is_refused_with_its_place(
     "statement",
     [
         {"schema": _SCHEMAS["artifact-metadata"], "metadata": {"d": f"See {_URL}"}},
+        {"schema": _SCHEMAS["enrichment"], "field": {"description": f"See {_URL}"}},
+        {"schema": CONFLICT_SCHEMA, "field": "summary", "summary": f"See {_URL}"},
+        {"schema": _SCHEMAS["fields"], "field": {"license": {"value": f"See {_URL}"}}},
+    ],
+    ids=["metadata", "enrichment", "conflict", "claim"],
+)
+def test_copied_prose_is_never_read(statement: dict[str, Any]) -> None:
+    assert not find_graph_credentials([_element(statement)])
+    fields = {"schema": _SCHEMAS["fields"], "field": {"name": f"See {_URL}"}}
+    assert find_graph_credentials([_element(fields)])
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
         {"schema": _SCHEMAS["artifact-metadata"], "metadata": {_URL: "key only"}},
         {"schema": "https://example.com/other/1", "metadata": {"u": _URL}},
         {"schema": f"x{PITLOOM_SCHEMA_PREFIX}", "metadata": {"u": _URL}},
@@ -156,7 +171,6 @@ def test_each_string_of_a_pitloom_statement_is_refused_with_its_place(
         {"schema": "https://pitloom.dev.example/x/1", "metadata": {"u": _URL}},
     ],
     ids=[
-        "prose",
         "key",
         "other-schema",
         "prefix-mid",
@@ -165,10 +179,13 @@ def test_each_string_of_a_pitloom_statement_is_refused_with_its_place(
         "look-alike-host",
     ],
 )
-def test_prose_a_key_or_another_schema_is_never_read(
+def test_a_key_or_a_statement_of_another_schema_is_read(
     statement: dict[str, Any],
 ) -> None:
-    assert not find_graph_credentials([_element(statement)])
+    """Of another schema, as text: at the statement, the URL alone shown."""
+    found = _one([_element(statement)])
+    assert found.pointer.startswith("/statement")
+    assert found.shown == _URL.replace(f"u:{_SECRET}", "***:***")
 
 
 #: The base of the markers of Pitloom 0.25.2 and earlier.
@@ -284,10 +301,10 @@ def test_masking_leaves_an_earlier_statement_as_written() -> None:
     assert url in stated.as_written
 
 
-def test_a_json_text_statement_that_is_not_an_object_is_not_read() -> None:
+def test_a_json_text_statement_that_is_not_an_object_is_read_as_text() -> None:
     element = _element({})
     element["statement"] = json.dumps([_URL])
-    assert not find_graph_credentials([element])
+    assert _one([element]).pointer == "/statement"
 
 
 #: A realistic value of each ``externalIdentifierType`` but ``urlScheme``.
@@ -349,3 +366,23 @@ def test_a_model_metadata_url_is_refused_end_to_end(
     assert not out.exists() and _SECRET not in caplog.text
     assert caplog.text.count("holds a credential") == 1
     assert "/statement/metadata/source_url" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "found"),
+    [
+        ("license", f"MIT OR {_URL}", True),
+        ("license", f"LicenseRef-{_URL}", True),
+        ("license", f"See {_URL}", False),
+        ("license", f"MIT ORE {_URL}", False),
+        ("description", f"MIT OR {_URL}", False),
+    ],
+)
+def test_a_licence_expression_is_read_by_its_words(
+    field: str, value: str, found: bool
+) -> None:
+    """In its claim and in the comment that states the claim."""
+    claim = {"schema": _SCHEMAS["fields"], "field": {field: {"value": value}}}
+    assert bool(find_graph_credentials([_element(claim)])) is found
+    comment = f"Metadata provenance/2: {field}: Source: a | Value: {value}"
+    assert bool(find_graph_credentials([{"comment": comment}])) is found

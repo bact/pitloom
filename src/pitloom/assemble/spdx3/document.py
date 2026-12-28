@@ -30,6 +30,7 @@ from pitloom.assemble.spdx3._ai_batches import ModelBatches, settled_model_ids
 from pitloom.assemble.spdx3._archive_hash import add_archive_hash
 from pitloom.assemble.spdx3._dep_conflicts import attach_dependency_conflicts
 from pitloom.assemble.spdx3._dep_groups import project_dependencies
+from pitloom.assemble.spdx3._dep_name import named_dependencies
 from pitloom.assemble.spdx3._document_conflicts import attach_metadata_field_conflicts
 from pitloom.assemble.spdx3._document_deployed import build_deployed
 from pitloom.assemble.spdx3._document_enrichment import build_enrichment_fragment
@@ -120,9 +121,18 @@ def _canonical(dependencies: list[str]) -> list[str]:
 
 
 def _with_canonical_dependencies(doc: DocumentModel) -> DocumentModel:
-    """*doc* with its project's dependencies :func:`_canonical`."""
+    """*doc* with its project's dependencies :func:`_canonical`, the
+    declared and the locked ones that name no package left out, each said
+    once (:func:`~pitloom.assemble.spdx3._dep_name.named_dependencies`)."""
+    said: set[str] = set()
     project = dataclasses.replace(
-        doc.project, dependencies=_canonical(doc.project.dependencies)
+        doc.project,
+        dependencies=_canonical(
+            named_dependencies(doc.project.dependencies, said=said)
+        ),
+        locked_dependencies=named_dependencies(
+            doc.project.locked_dependencies, said=said
+        ),
     )
     return dataclasses.replace(doc, project=project)
 

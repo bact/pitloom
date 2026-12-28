@@ -303,8 +303,8 @@ def test_equivalent_versions_for_same_package_not_conflicted() -> None:
 def test_main_group_package_or_none_non_dict_entry_returns_none() -> None:
     """A ``[[package]]`` entry that isn't a table (defensive guard against
     a malformed lock file) is skipped, not a crash."""
-    assert _main_group_package_or_none("not-a-dict") is None
-    assert _main_group_package_or_none(["still", "not", "a", "dict"]) is None
+    assert _main_group_package_or_none("not-a-dict", None) is None
+    assert _main_group_package_or_none(["still", "not", "a", "dict"], None) is None
 
 
 def test_malformed_package_entry_skipped() -> None:
@@ -350,7 +350,12 @@ def test_missing_name_skipped_and_warns(caplog: pytest.LogCaptureFixture) -> Non
             result = extract_poetry_lock_dependencies(tmp_path)
 
         assert not result
-        said(caplog, "lock-entry-malformed", "FILE=poetry.lock", "name None")
+        said(
+            caplog,
+            "lock-entry-malformed",
+            "FILE=poetry.lock",
+            "an entry of package has no name",
+        )
 
 
 def test_malformed_package_entry_empty_version_skipped() -> None:
