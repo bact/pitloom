@@ -246,7 +246,9 @@ _SURFACES: dict[str, _Surface] = {
 
 
 @pytest.mark.parametrize("surface", sorted(_SURFACES))
-@pytest.mark.parametrize("base", ["x.spdx3.json", "x.SPDX3.Json"])
+@pytest.mark.parametrize(
+    "base", ["x.spdx3.json", "x.SPDX3.Json", "x.spdx3.json.spdx3.json"]
+)
 def test_base_name_with_the_extension_is_not_doubled(
     surface: str,
     base: str,
@@ -308,6 +310,19 @@ def test_a_built_config_refuses_an_empty_base_name() -> None:
         "PitloomConfig.sbom_basename: must be a non-empty string, got a string ''"
     )
     assert PitloomConfig(sbom_basename=None).sbom_basename is None
+
+
+def test_a_base_name_replaced_after_the_config_is_built_is_used_quietly(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The name first given, whose extension was dropped, is no longer used."""
+    config = PitloomConfig(sbom_basename="x.spdx3.json")
+    config.sbom_basename = "y"
+    assert config.used_sbom_basename() == "y"
+    assert not caplog.records
+    config.sbom_basename = "x"
+    assert config.used_sbom_basename() == "x"
+    assert len(caplog.records) == 1
 
 
 def test_an_empty_configured_base_name_is_refused_by_the_cli(

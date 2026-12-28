@@ -18,7 +18,7 @@ from __future__ import annotations
 import logging
 from collections import Counter
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, TypeGuard
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -219,6 +219,9 @@ class _Pass:
     index: SpdxIdIndex
     kept: _KeptBy
     ambiguous: frozenset[tuple[str, str]]
+    #: The names :func:`~pitloom.id_registry._harvest._skip.unrecordable`
+    #: said it left out.
+    said: set[tuple[str, str]] = field(default_factory=set)
 
     @classmethod
     def of(
@@ -458,10 +461,10 @@ def _import_sbom_element(
     # Reserved even when the element is skipped: its id is never minted.
     registry.reserve_id(spdx_id)
     label = "key" if written.recorded else "name"
-    if unrecordable(label, key, spdx_id):
-        return
     if state is None:
         state = _Pass.of(registry, [obj], keys)
+    if unrecordable(label, key, spdx_id, state.said):
+        return
     if key in state.ambiguous:
         return
     if (held := state.kept.get((spdx_id, key))) is not None:

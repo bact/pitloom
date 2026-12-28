@@ -225,7 +225,8 @@ class _Walk:
         """An array or object (*kind*, its opening byte) opens."""
         depth = len(self.stack)
         if depth >= MAX_DEPTH:
-            raise TokenizerMalformed("arrays and objects nested too deeply")
+            # The walk's own limit: said as the parser's.
+            raise TokenizerMalformed("nested too deeply") from RecursionError()
         if depth == 1:
             model = self._key(1) == "model"
             self.in_model = model and kind == _OPENING[1]

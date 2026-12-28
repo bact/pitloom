@@ -62,7 +62,7 @@ def test_license_from_citation_cff_edge_cases(raw: bytes) -> None:
 )
 def test_license_from_codemeta_json_edge_cases(raw: bytes) -> None:
     """_license_from_codemeta_json handles non-string values and decode errors."""
-    assert _license_from_codemeta_json(raw) is None
+    assert _license_from_codemeta_json(raw, "codemeta.json") is None
 
 
 def test_collect_license_candidates_file_read_oserror() -> None:

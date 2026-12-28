@@ -16,6 +16,7 @@ from __future__ import annotations
 import logging
 
 from pitloom.core.internal_error import InternalError
+from pitloom.core.json_encoding import parser_limit
 from pitloom.messages._emit import CodedRuntimeError, emit
 from pitloom.messages._environment import (
     ACTIVE_ENVIRONMENT_LINE,
@@ -27,6 +28,7 @@ from pitloom.messages._environment import (
     EXITED_LINE,
     GONE_LINES,
     NOT_JSON_LINE,
+    NOT_PARSED_LINE,
     NOT_RUN_LINE,
     OWN_ENVIRONMENT,
     PACKAGE_NAME_LINE,
@@ -59,11 +61,13 @@ def pipdeptree_not_run(exc: OSError) -> CodedRuntimeError:
     return CodedRuntimeError(ENVIRONMENT_UNREADABLE, line=NOT_RUN_LINE, failure=exc)
 
 
-def pipdeptree_not_json(exc: ValueError) -> CodedRuntimeError:
-    """The error for ``pipdeptree`` output that *exc* (a
-    :class:`json.JSONDecodeError` or :class:`UnicodeDecodeError`) says is
-    not JSON."""
-    return CodedRuntimeError(ENVIRONMENT_UNREADABLE, line=NOT_JSON_LINE, failure=exc)
+def pipdeptree_not_json(exc: ValueError | RecursionError) -> CodedRuntimeError:
+    """The error for ``pipdeptree`` output that *exc*, what
+    :func:`json.loads` raised, says is not JSON, or is over a limit of the
+    parser (:func:`~pitloom.core.json_encoding.parser_limit`)."""
+    limit = parser_limit(exc)
+    line = NOT_JSON_LINE if limit is None else NOT_PARSED_LINE
+    return CodedRuntimeError(ENVIRONMENT_UNREADABLE, line=line, failure=limit or exc)
 
 
 def pipdeptree_shape(problem: str) -> CodedRuntimeError:

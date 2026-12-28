@@ -8,10 +8,10 @@
 A no-effect warning on the command line names an option by its spelling in
 :data:`pitloom.core.option_names.PARAM_TO_FLAG` -- both halves of a
 ``BooleanOptionalAction`` (``--pretty/--no-pretty``) or a glob for a
-group (``--creator-*/--creation-*``); from the library, by its parameter
-(``pretty``). :func:`names_option` decides whether one such spelling covers
-one option string as typed, so a test can count warnings per option without
-restating the table.
+group (``--creator-*/--creation-*/--no-creation-tool``); from the library, by
+its parameter (``pretty``). :func:`names_option` decides whether one such
+spelling covers one option string as typed, so a test can count warnings per
+option without restating the table.
 
 See also: :mod:`tests.cli.test_cli_option_reach` and
 :mod:`tests.cli.test_cli_no_implicit_config`, the two users.
@@ -34,16 +34,11 @@ _FILE_FIELD = re.compile(r"FILE=(\S+): ")
 
 def names_option(spelling: str, option: str) -> bool:
     """Whether the warning *spelling* (e.g. ``--pretty/--no-pretty``) names
-    *option* as typed. A ``--no-`` option matches a glob for its positive
-    form, so ``--no-creation-tool`` is covered by ``--creation-*``. A
+    *option* as typed: one of its parts is *option*, or a glob for it. A
     library parameter (``pretty``) is named by itself only."""
     if not option.startswith("-"):
         return spelling == option
-    positive = f"--{option[5:]}" if option.startswith("--no-") else option
-    return any(
-        fnmatch.fnmatchcase(option, part) or fnmatch.fnmatchcase(positive, part)
-        for part in spelling.split("/")
-    )
+    return any(fnmatch.fnmatchcase(option, part) for part in spelling.split("/"))
 
 
 def option_warning_spellings(messages: Iterable[str]) -> list[str]:

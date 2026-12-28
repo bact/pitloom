@@ -105,10 +105,10 @@ def test_external_sbom_options_warn_with_the_external_reason(
 
 
 @pytest.mark.parametrize(
-    "argv",
+    ("argv", "warned"),
     [
-        ["generate", "{model}", "-o", "{out}"],
-        ["embed-wheel", "{wheel}", "--sbom", "{sbom}", "--allow-mismatch"],
+        (["generate", "{model}", "-o", "{out}"], 0),  # prints the resolved settings
+        (["embed-wheel", "{wheel}", "--sbom", "{sbom}", "--allow-mismatch"], 1),
     ],
     ids=["generate-model", "embed-given-sbom"],
 )
@@ -117,6 +117,7 @@ def test_verbose_without_verbose_output_warns_once(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     argv: list[str],
+    warned: int,
 ) -> None:
     wheel = _make_dummy_wheel(tmp_path / "w", "demo", "1.0.0")
     sbom = tmp_path / "given.spdx3.json"
@@ -132,7 +133,7 @@ def test_verbose_without_verbose_output_warns_once(
     command = [part.format(**fields) for part in argv]
 
     assert _loom([*command, "--offline", "-v"], monkeypatch) == 0
-    assert count_naming(stderr_warnings(capsys.readouterr().err), "-v") == 1
+    assert count_naming(stderr_warnings(capsys.readouterr().err), "-v") == warned
     # Non-vacuous: without -v, nothing warns about it.
     assert _loom([*command, "--offline"], monkeypatch) == 0
     assert count_naming(stderr_warnings(capsys.readouterr().err), "-v") == 0

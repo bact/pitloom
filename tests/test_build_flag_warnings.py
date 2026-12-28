@@ -381,8 +381,12 @@ def _stub_heavy_paths(mp: pytest.MonkeyPatch) -> tuple[list[object], list[object
     """Stub the env/model/HF generators (slow or networked), record any
     real PEP 517 build attempt (no case here may trigger one), and record
     the build settings each file-discovery call receives."""
-    for name in ("generate_env_sbom", "generate_model_sbom"):
-        mp.setattr(f"pitloom.assemble.{name}", lambda *_a, **_k: "{}")
+    for name in (
+        "assemble.generate_env_sbom",
+        "assemble.generate_model_sbom",
+        "cli.commands.model.generate_model_sbom",
+    ):
+        mp.setattr(f"pitloom.{name}", lambda *_a, **_k: "{}")
     builds: list[object] = []
 
     def _no_build(*args: object, **_kwargs: object) -> None:

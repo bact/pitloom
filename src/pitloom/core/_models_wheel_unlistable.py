@@ -18,7 +18,7 @@ current context. When the block ends, each recorded directory under the
 project is opened again, and one ``WARNING:`` is logged for each that
 fails for a reason other than absence (per
 :func:`~pitloom.core.path_probe.is_missing_errno`), ``dir-unlistable``,
-the directory's name escaped. The warning names only
+the directory's name as it is on disk, escaped. The warning names only
 directories the backend tried to list. Every backend can list a directory
 before it applies an exclusion, so an excluded one can still be named even
 though no file under it would have been included. The wording therefore
@@ -57,6 +57,7 @@ from pathlib import Path, PurePath
 
 from pitloom.core.file_identity import FileId, file_id
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.path_below import on_disk_parts
 from pitloom.core.path_probe import is_missing_errno, stat_if_present
 from pitloom.core.unseen_payload import UnseenPayload
 from pitloom.messages.file_discovery import (
@@ -189,6 +190,7 @@ def is_said_unlistable(path: str | bytes | os.PathLike[str], project_dir: Path) 
 
 def _warn(attempted: set[str], project_dir: Path, unseen: UnseenPayload | None) -> None:
     cache: dict[PurePath, _DirId | None] = {}
+    said: set[str] = set()
     for path in sorted(attempted):
         relative = _project_relative(path, project_dir, cache)
         if relative is None:
@@ -199,6 +201,12 @@ def _warn(attempted: set[str], project_dir: Path, unseen: UnseenPayload | None) 
         except OSError as exc:
             if is_missing_errno(exc):
                 continue
+            # One directory asked for in two letter cases is said once.
+            parts = on_disk_parts(project_dir, PurePath(relative).parts)
+            relative = "/".join(parts) or relative
+            if relative in said:
+                continue
+            said.add(relative)
             if unseen is None or (unseen.excludes and unseen.excludes(relative)):
                 warn_dir_unlistable(log, exc, directory=relative, use=DISCOVERY_USE)
                 continue

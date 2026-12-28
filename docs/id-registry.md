@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-07
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -248,7 +248,8 @@ resolved absolute path; one that's unreadable or invalid raises
 `ValueError` carrying its code (`registry-malformed`, `registry-wrong-format`,
 `registry-unknown-key`, `json-malformed`, `file-unreadable`: `ID registry:
 FILE=<path>: <reason>` or `FILE=<path>: not valid JSON for the ID registry;
-<reason>`), naming the path as given too. See
+<reason>`, or `JSON not parsed for the ID registry; <reason>` for a document
+over a limit of the parser), naming the path as given too. See
 [ID registry message codes](message-codes-id-registry.md).
 Neither is silently skipped or replaced. `loom.run` reads no `[tool.pitloom]` unless given one
 as `pitloom_config=`; its own `id_registry=` resolves against the current

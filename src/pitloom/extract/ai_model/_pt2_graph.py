@@ -21,6 +21,7 @@ from typing import NamedTuple
 from zipfile import ZipFile
 
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.json_encoding import parser_limit
 from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_keys import INPUT_KEY, OUTPUT_KEY
 from pitloom.extract.ai_model._content_claims import (
@@ -63,7 +64,7 @@ def warn_pt2_unread(
         logging.WARNING,
         line=line,
         entry=entry,
-        error=one_line(exc),
+        error=one_line(parser_limit(exc) or exc),
         fields=lost,
     )
 

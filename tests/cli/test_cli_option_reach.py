@@ -265,6 +265,13 @@ def _cells() -> list[Any]:
             if _key(action) in _OUTSIDE:
                 continue
             for form in _forms(action):
+                if form.dest == "update_id_registry" and not _documented_no_effect(
+                    target, "--id-registry"
+                ):
+                    # With no registry declared it has no effect anywhere:
+                    # tests/cli/test_cli_options_silently_ignored.py.
+                    argv = ("--id-registry", _REGISTRY, *form.argv)
+                    form = form._replace(argv=argv)
                 cells.append(pytest.param(target, form, id=f"{target}:{form.option}"))
     return cells
 
