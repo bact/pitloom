@@ -354,8 +354,10 @@ DEPENDENCY_PIN_CONFLICT: Final = Message(
     actor="user",
     advice="Tell the user which dependency disagrees, what was kept and what "
     "dropped, as the line says. They regenerate the lock file (or fix the "
-    "declaration) and generate again; for an installed version, they run "
-    "Pitloom in the project's own environment, or add a lock file. Do not run "
+    "declaration) and generate again. For an installed version, they install "
+    "one the declaration allows where Pitloom runs (a build hook's is the "
+    "build environment, so without build isolation), or, for 'loom project' "
+    "only, add a lock file. Do not run "
     "the lock tool, install a package or edit the "
     f"project for them; {ASK_FIRST}",
     subject_key="PACKAGE",

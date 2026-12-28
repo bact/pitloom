@@ -23,8 +23,10 @@ import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from functools import partial
-from typing import NamedTuple
+from typing import NamedTuple, cast
 
+from packaging.requirements import Requirement
+from packaging.specifiers import SpecifierSet
 from packaging.utils import canonicalize_name
 
 from pitloom.assemble.spdx3._dep_declared_pin import (
@@ -196,14 +198,15 @@ def _pins_here(resolved: Sequence[Declared]) -> dict[str, Declared]:
 def _against_installed(resolved: Sequence[Declared]) -> tuple[Declared, ...]:
     """*resolved*, the ``WARNING:`` said of each range the installed version
     stands over: once per package, version and range. A range that a sibling
-    exact pin that applies here meets has no line and no conflict: that pin is
-    what the project asks for, whatever is installed."""
+    exact pin that applies here meets takes the pin's version instead, so it
+    joins the pin's package, with no line and no conflict: the pin is what the
+    project asks for, whatever is installed."""
     pins = [
         (canonicalize_name(one.name), one.version)
         for one in resolved
         if one.version_from == VERSION_FROM_PIN and _applies_here(one)
     ]
-    said: set[tuple[str, str]] = set()
+    said: set[tuple[str, SpecifierSet]] = set()
     settled = []
     for one in resolved:
         conflict, name = one.conflict, canonicalize_name(one.name)
@@ -211,15 +214,22 @@ def _against_installed(resolved: Sequence[Declared]) -> tuple[Declared, ...]:
             settled.append(one)
             continue
         wanted = _declared_pin(one.dep, None)
-        if any(
-            name == pinned and satisfies_constraint(wanted.req, version)
-            for pinned, version in pins
-        ):
-            settled.append(replace(one, conflict=None))
+        met = next(
+            (
+                version
+                for pinned, version in pins
+                if name == pinned and satisfies_constraint(wanted.req, version)
+            ),
+            None,
+        )
+        if met is not None:
+            settled.append(replace(one, version=met, version_from=None, conflict=None))
             continue
         settled.append(one)
-        if (name, conflict.constraint) not in said:
-            said.add((name, conflict.constraint))
+        # A conflict was found, so the string parses.
+        ranged = (name, cast(Requirement, wanted.req).specifier)
+        if ranged not in said:
+            said.add(ranged)
             emit(
                 log,
                 DEPENDENCY_PIN_CONFLICT,

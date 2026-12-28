@@ -28,8 +28,11 @@ from pitloom.extract.env_left_out import (
     unread_metadata,
 )
 from tests._code_records import coded
+from tests._symlink import CAN_SYMLINK
 
 pytestmark = pytest.mark.platform
+
+symlinks = pytest.mark.skipif(not CAN_SYMLINK, reason="needs symlinks")
 
 _CODE = "installed-metadata-ambiguous/package"
 
@@ -116,24 +119,34 @@ def test_the_egg_info_of_a_source_tree_is_no_copy(
 
 
 @pytest.mark.parametrize("one_folder", [False, True])
-def test_a_folder_an_uninstall_left_is_said_once(
+def test_a_folder_an_uninstall_left_is_no_copy(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     one_folder: bool,
 ) -> None:
-    """The details are read from the copy that is described, though the folder
-    is listed first."""
+    """Nothing is installed there, and the details are read from the copy
+    that is, though the folder is listed first."""
     real = os.listdir
     monkeypatch.setattr(os, "listdir", lambda path=".": sorted(real(path)))
     first, second = tmp_path / "a", tmp_path / ("a" if one_folder else "b")
     left = _install(first, "acme-1.0.dist-info", "1.0")
     left.unlink()
-    kept = _install(second, "acme-2.0.dist-info", "2.0")
+    _install(second, "acme-2.0.dist-info", "2.0")
     sites = [first] if one_folder else [first, second]
-    assert _said(caplog, "2.0", *sites) == [_line(left, kept)]
+    assert _said(caplog, "2.0", *sites) == []
     with installed_packages_on([str(one) for one in sites]):
         assert unread_metadata("acme") is None
+
+
+@symlinks
+def test_a_link_to_the_folder_described_is_no_other_copy(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    kept = _install(tmp_path / "a", "acme-1.0.dist-info", "1.0")
+    (tmp_path / "b").mkdir()
+    (tmp_path / "b" / "acme-1.0.dist-info").symlink_to(kept.parent)
+    assert _said(caplog, "1.0", tmp_path / "a", tmp_path / "b") == []
 
 
 @pytest.mark.parametrize("damaged_first", [False, True])

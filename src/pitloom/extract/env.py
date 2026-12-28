@@ -18,6 +18,7 @@ import json
 import logging
 import os
 import re
+import stat
 import subprocess  # nosec B404
 import sys
 from collections.abc import Iterable, Iterator, Sequence
@@ -302,6 +303,18 @@ def _is_own(python: str) -> bool:
     return own == other
 
 
+def _unusable(folder: str) -> str | None:
+    """Why *folder* cannot be an environment's directory, ``None`` when it is
+    one."""
+    try:
+        status = os.stat(folder)
+    except FileNotFoundError:
+        return "there is no such directory"
+    except OSError as exc:
+        return f"it cannot be looked at ({exc.strerror})"
+    return None if stat.S_ISDIR(status.st_mode) else "it is not a directory"
+
+
 def _active_python() -> str | None:
     """The interpreter of the active environment, found as ``pipdeptree`` does,
     for one that does not name the interpreter it took (4.2.3 and 4.2.23 do
@@ -310,8 +323,8 @@ def _active_python() -> str | None:
 
     Raises:
         pitloom.messages.CodedRuntimeError: The directory a variable names is
-            not there (``environment-unreadable``): no other is described in
-            its place.
+            not there, is no directory or cannot be looked at
+            (``environment-unreadable``): no other is described in its place.
         pitloom.messages.CodedValueError: The folder is relative, and the
             current directory is gone (``file-unreadable``).
     """
@@ -321,8 +334,8 @@ def _active_python() -> str | None:
             continue
         if not os.path.isabs(folder):
             current_dir()  # gone: what the folder holds is not known
-        if not os.path.isdir(folder):
-            raise environment_gone(variable, folder)
+        if problem := _unusable(folder):
+            raise environment_gone(variable, folder, problem)
         for inner in INTERPRETERS:
             # A directory too: pipdeptree tries it, and fails.
             if os.path.exists(python := os.path.join(folder, inner)):

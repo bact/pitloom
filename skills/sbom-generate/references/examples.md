@@ -185,9 +185,10 @@ second, under `uvx`/`pipx`, the SBOM lists Pitloom's own packages: say so, and r
 again with the user's environment active, and no other. A `WARNING:` ending
 `[environment-unreadable/no-python]` names an active environment that holds no
 Python: another one was described; tell the user which. An `ERROR:` ending
-`[environment-unreadable]` that says there is no such directory means that the
-active environment was deleted: nothing was written; ask the user to activate the
-right one, or none.
+`[environment-unreadable]` that names `VIRTUAL_ENV` or `CONDA_PREFIX` means that
+the active environment cannot be used (deleted, not a directory, or not
+readable): nothing was written; ask the user to activate the right one, or
+none.
 
 ## Explicit target subcommands (CI/CD, sandboxed runners)
 

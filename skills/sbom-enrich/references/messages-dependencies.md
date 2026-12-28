@@ -24,7 +24,7 @@ values pages.
 | [`dependency-pin-conflict/marker`](#dependency-pin-conflictmarker) | INFO | A dependency is pinned to an exact version for another environment (six==1.10; python_version < "3"): its marker is false in the Python interpreter Pitloom runs in, and the project's lock file pins another version. The pin does not apply here, so it does not conflict with the lock. | 0.26.0 |
 | [`dependency-pin-conflict/placeholder`](#dependency-pin-conflictplaceholder) | INFO | A dependency is pinned to the placeholder UNKNOWN (===UNKNOWN, any letter case), which names no release: in a declared requirement that has another clause, a lock's real version or a sibling string pinning a real version beside it (the first three lines), or in requirements.txt or Pipfile.lock (the last). A placeholder never conflicts with a real value. | 0.26.0 |
 | [`environment-ambiguous`](#environment-ambiguous) | INFO | A virtual or conda environment is active (VIRTUAL_ENV, else CONDA_PREFIX) and Pitloom runs in another one, so 'loom env' could describe either. pipdeptree, which lists the packages, takes the active one. | 0.26.0 |
-| [`environment-unreadable`](#environment-unreadable) | ERROR | 'loom env' (the library: generate_env_sbom) could not read the installed environment: pipdeptree, which lists it, exited with an error (the line shows its last line of output: most often 'No module named pipdeptree' when it is not installed in the interpreter Pitloom runs under), could not be started, or printed what is not its flat --json list (a pipdeptree too old or too new, or a wrapper printing other text). Or the directory VIRTUAL_ENV, else CONDA_PREFIX, names is not there: an environment deleted while active. | 0.25.0 |
+| [`environment-unreadable`](#environment-unreadable) | ERROR | 'loom env' (the library: generate_env_sbom) could not read the installed environment: pipdeptree, which lists it, exited with an error (the line shows its last line of output: most often 'No module named pipdeptree' when it is not installed in the interpreter Pitloom runs under), could not be started, or printed what is not its flat --json list (a pipdeptree too old or too new, or a wrapper printing other text). Or the directory VIRTUAL_ENV, else CONDA_PREFIX, names cannot be used: it is not there (an environment deleted while active), is not a directory, or cannot be looked at. | 0.25.0 |
 | [`environment-unreadable/no-python`](#environment-unreadableno-python) | WARNING | VIRTUAL_ENV or CONDA_PREFIX names the active environment of 'loom env', and that directory holds no Python: a damaged environment, or a conda one made without Python. One that is not there is environment-unreadable. | 0.26.0 |
 | [`environment-unreadable/package`](#environment-unreadablepackage) | WARNING | pipdeptree lists a package of the environment 'loom env' describes with a blank name, or with U+FFFD, the replacement character, in its name or version, which none can hold. It writes a NUL or another control character so. Said when no other line names the cause. | 0.26.0 |
 | [`environment-unreadable/search-path`](#environment-unreadablesearch-path) | WARNING | pipdeptree listed the packages of the active environment, but its Python, asked for sys.path, failed or answered with something else. | 0.26.0 |
@@ -70,10 +70,11 @@ values pages.
   written.
 - **Tell the user**: which dependency disagrees, what was kept and what dropped,
   as the line says. They regenerate the lock file (or fix the declaration) and
-  generate again; for an installed version, they run Pitloom in the project's
-  own environment, or add a lock file. Do not run the lock tool, install a
-  package or edit the project for them; ask first, and with nobody to ask,
-  report it only.
+  generate again. For an installed version, they install one the declaration
+  allows where Pitloom runs (a build hook's is the build environment, so without
+  build isolation), or, for 'loom project' only, add a lock file. Do not run the
+  lock tool, install a package or edit the project for them; ask first, and with
+  nobody to ask, report it only.
 - **Lines**:
 
   ```text
@@ -169,7 +170,8 @@ values pages.
   when it is not installed in the interpreter Pitloom runs under), could not be
   started, or printed what is not its flat --json list (a pipdeptree too old or
   too new, or a wrapper printing other text). Or the directory VIRTUAL_ENV, else
-  CONDA_PREFIX, names is not there: an environment deleted while active.
+  CONDA_PREFIX, names cannot be used: it is not there (an environment deleted
+  while active), is not a directory, or cannot be looked at.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Wrote no SBOM: the command exits 1; the library raises
   RuntimeError carrying the code. No other environment is described in place of
@@ -187,8 +189,8 @@ values pages.
   ERROR: pipdeptree output is not JSON; <failure> [environment-unreadable]
   ERROR: pipdeptree output not parsed; <failure> [environment-unreadable]
   ERROR: pipdeptree output is not its --json list: <why> [environment-unreadable]
-  ERROR: DIR=<dir>: VIRTUAL_ENV names it as the active environment, but there is no such directory; no environment described [environment-unreadable]
-  ERROR: DIR=<dir>: CONDA_PREFIX names it as the active environment, but there is no such directory; no environment described [environment-unreadable]
+  ERROR: DIR=<dir>: VIRTUAL_ENV names it as the active environment, but <why>; no environment described [environment-unreadable]
+  ERROR: DIR=<dir>: CONDA_PREFIX names it as the active environment, but <why>; no environment described [environment-unreadable]
   ```
 
 - **Since**: 0.25.0; lines 4, 6-7: 0.26.0

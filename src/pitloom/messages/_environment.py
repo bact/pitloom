@@ -61,13 +61,13 @@ SHAPE_PROBLEMS: Final = (NOT_A_LIST, NO_PACKAGE_KEY, NO_DEPENDENCY_KEY)
 #: What :data:`EXITED_LINE` says when ``pipdeptree`` printed nothing.
 NO_OUTPUT: Final = "(no output)"
 
-#: The directory a variable names as the active environment is not there, by
-#: the variable.
+#: The directory a variable names as the active environment cannot be used, by
+#: the variable and why.
 GONE_LINES: Final = {
     variable: Line(
         level="ERROR",
         template=f"DIR=%(dir)s: {variable} names it as the active environment, but "
-        "there is no such directory; no environment described",
+        "%(why)s; no environment described",
         since="0.26.0",
     )
     for variable in ("VIRTUAL_ENV", "CONDA_PREFIX")
@@ -90,8 +90,9 @@ ENVIRONMENT_UNREADABLE: Final = Message(
     "pipdeptree' when it is not installed in the interpreter Pitloom runs "
     "under), could not be started, or printed what is not its flat --json "
     "list (a pipdeptree too old or too new, or a wrapper printing other "
-    "text). Or the directory VIRTUAL_ENV, else CONDA_PREFIX, names is not "
-    "there: an environment deleted while active.",
+    "text). Or the directory VIRTUAL_ENV, else CONDA_PREFIX, names cannot "
+    "be used: it is not there (an environment deleted while active), is not "
+    "a directory, or cannot be looked at.",
     did="Wrote no SBOM: the command exits 1; the library raises RuntimeError "
     "carrying the code. No other environment is described in place of one that "
     "is not there.",

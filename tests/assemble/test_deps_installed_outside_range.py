@@ -104,24 +104,38 @@ def test_an_installed_version_outside_the_range_is_kept_and_said(
 
 
 @pytest.mark.parametrize(
-    ("deps", "said", "conflicts"),
+    ("deps", "said", "conflicts", "versions"),
     [
-        # Said once per range, of any spelling of the name and any marker.
+        # Said once per range, of any spelling of the name, the version and
+        # any marker.
         (
-            ["loomdep<1", "LoomDep<1", 'loomdep<1; extra == "a"', "loomdep<2"],
+            ["loomdep<1", "LoomDep<1.0", 'loomdep<1; extra == "a"', "loomdep<2"],
             ["loomdep<1", "loomdep<2"],
             4,
+            ["6.0.5"],
         ),
-        # The pin is what the project asks for.
-        (["loomdep<1", "loomdep==0.5"], [], 0),
-        (["loomdep==0.5", "loomdep<1"], [], 0),
+        # The pin is what the project asks for: the range joins its package.
+        (["loomdep<1", "loomdep==0.5"], [], 0, ["0.5"]),
+        (["loomdep==0.5", "loomdep<1"], [], 0, ["0.5"]),
+        (["loomdep==0.5", 'loomdep<1; extra == "b"'], [], 0, ["0.5"]),
+        (["loomdep==0.6", "loomdep==0.5", "loomdep<1"], [], 0, ["0.6", "0.5"]),
         # A pin that does not meet the range, is of another environment, of an
         # extra or a placeholder, or of another package, says nothing of it.
-        (["loomdep<1", "loomdep==1.5"], ["loomdep<1"], 1),
-        (['loomdep==0.5; python_version < "3"', "loomdep<1"], ["loomdep<1"], 1),
-        (['loomdep==0.5; extra == "a"', "loomdep<1"], ["loomdep<1"], 1),
-        (["loomdep===UNKNOWN", "loomdep<1"], ["loomdep<1"], 1),
-        (["other==0.5", "loomdep<1"], ["loomdep<1"], 1),
+        (["loomdep<1", "loomdep==1.5"], ["loomdep<1"], 1, ["6.0.5", "1.5"]),
+        (
+            ['loomdep==0.5; python_version < "3"', "loomdep<1"],
+            ["loomdep<1"],
+            1,
+            ["0.5", "6.0.5"],
+        ),
+        (
+            ['loomdep==0.5; extra == "a"', 'loomdep<1; extra == "b"'],
+            ['loomdep<1; extra == "b"'],
+            1,
+            ["0.5", "6.0.5"],
+        ),
+        (["loomdep===UNKNOWN", "loomdep<1"], ["loomdep<1"], 1, None),
+        (["other==0.5", "loomdep<1"], ["loomdep<1"], 1, None),
     ],
 )
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
@@ -132,16 +146,20 @@ def test_a_range_beside_its_siblings(
     deps: list[str],
     said: list[str],
     conflicts: int,
+    versions: list[str] | None,
 ) -> None:
     _install(tmp_path, "6.0.5")
     monkeypatch.syspath_prepend(str(tmp_path))
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         found = group_dependencies(deps, "demo")
     lines = [text for code, text in coded(caplog) if code == _CODE]
-    assert [text.rpartition(" ")[2] for text in lines] == [repr(one) for one in said]
+    dropped = [text.partition("dropped the declared ")[2] for text in lines]
+    assert dropped == [repr(one) for one in said]
     held = [one for group in found.groups for one in group.declared if one.conflict]
     assert len(held) == conflicts
     assert sum(one.conflict is not None for one in found.resolved) == conflicts
+    if versions is not None:
+        assert [group.version for group in found.groups] == versions
 
 
 def test_the_record_names_no_lock(

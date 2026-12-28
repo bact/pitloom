@@ -294,7 +294,9 @@ def _copies(folders: Iterable[str], names: Iterable[str]) -> dict[str, list[_Cop
     for path in metadata_files(folders):
         block, problem = _headers(path)
         name = canonicalize_name(_stated_name(block) or of_folder(path))
-        if name in found:
+        # A folder with no metadata file holds no installed copy.
+        absent = problem is not None and problem.why == METADATA_ABSENT
+        if name in found and not absent:
             headers = email.message_from_bytes(block)
             version = str(headers.get("Version", "")).strip()
             found[name].append(_Copy(path, None if problem else version))
@@ -332,8 +334,12 @@ def say_other_copies(env_tree: list[dict[str, Any]], folders: Iterable[str]) -> 
             continue
         kept = _described(name, versions[name], copies)
         entry = entry_of(kept.path)
+        same = os.path.realpath(entry)
         for copy in copies:
-            if copy is not kept and not _is_build_leftover(copy, kept):
+            if _is_build_leftover(copy, kept):
+                continue
+            # A link to the folder described is no other copy.
+            if os.path.realpath(entry_of(copy.path)) != same:
                 warn_other_copy(
                     log,
                     file=copy.path,
