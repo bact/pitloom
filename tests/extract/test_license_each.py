@@ -148,6 +148,11 @@ def test_no_licence_listed_is_read_once_none_is_left(
     assert read == [0]
 
 
+def test_each_licence_listed_is_compared_while_some_are_left() -> None:
+    each = EachLicence(map(_value, ["GPL-2.0-only", "GPL-3.0-only"]))
+    assert each.is_none_of(_value("foo, GPL-2.0-only, GPL-3.0-only"))
+
+
 def test_the_answers_kept_are_few_and_the_same(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
