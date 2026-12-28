@@ -14,3 +14,5 @@ terms](../../metadata-provenance-terms.md).
 A word of `source-kind`: what kind of thing a source is.
 
 An answer the user gave in a conversation.
+
+*Not written by Pitloom.*

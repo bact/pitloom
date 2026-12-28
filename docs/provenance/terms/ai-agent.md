@@ -14,3 +14,5 @@ terms](../../metadata-provenance-terms.md).
 A word of `asserter`: who says a value.
 
 An AI agent that worked the value out from text.
+
+*Not written by Pitloom.*

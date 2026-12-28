@@ -14,3 +14,5 @@ terms](../../metadata-provenance-terms.md).
 A word of `selection-rule`: the rule by which one candidate was selected.
 
 A synthesized value gave way to another claim.
+
+*Not written by Pitloom.*
