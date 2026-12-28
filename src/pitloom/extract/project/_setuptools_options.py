@@ -92,11 +92,38 @@ class SetupOption:
     placeholder: bool = False
 
 
+#: A file's options, keyed by setuptools option name.
+SetupOptions = dict[str, SetupOption]
+
+
 def placeholder_option() -> SetupOption:
     """An option a file states as the placeholder ``UNKNOWN``: no value, not
     given (the other file's stands), not declared, no source; only
     :attr:`SetupOption.placeholder` says the file stated it."""
     return SetupOption(None, "", given=False, declared=False, placeholder=True)
+
+
+#: The key of an option that is no setuptools option: the file may declare
+#: extras that could not be read (:func:`unread_extras`).
+_UNREAD_EXTRAS = "extras_require (not read)"
+
+
+def unread_extras() -> SetupOptions:
+    """The options of a file whose ``extras_require`` could not be read (not
+    a literal, in ``**kwargs``, or the whole file): a mark
+    :func:`extras_complete` reads, that states nothing."""
+    return {_UNREAD_EXTRAS: SetupOption(None, "", given=False, declared=False)}
+
+
+def extras_complete(merged: SetupOptions) -> bool:
+    """Whether *merged*'s ``extras_require`` holds every extra setuptools
+    reads: no file's could not be read, or ``setup.py``'s, read, overrides
+    it."""
+    extras = merged.get("extras_require")
+    if extras is not None and extras.given and extras.origin is not None:
+        if extras.origin.file == SETUP_PY:
+            return True
+    return _UNREAD_EXTRAS not in merged
 
 
 def stated_option(
@@ -165,10 +192,6 @@ def option_origin(option: SetupOption) -> FieldOrigin:
     if option.origin is None:
         raise InternalError(f"setuptools option without an origin: {option.source}")
     return option.origin
-
-
-#: A file's options, keyed by setuptools option name.
-SetupOptions = dict[str, SetupOption]
 
 
 def merge_setup_options(cfg: SetupOptions, py: SetupOptions) -> SetupOptions:

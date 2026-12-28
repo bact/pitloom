@@ -103,6 +103,7 @@ from pitloom.extract.project._poetry_deps import parse_poetry_deps
 from pitloom.extract.project._poetry_extras import (
     drop_ignored_dependencies,
     drop_ignored_extras,
+    project_lists_used,
 )
 from pitloom.extract.project._poetry_fields import (
     drop_wrong_typed_fields,
@@ -158,6 +159,7 @@ def extract_poetry_metadata(
     project_dir: Path,
     *,
     quiet: bool = False,
+    lists_read: bool = True,
 ) -> ProjectMetadata:
     """Extract :class:`~pitloom.core.project.ProjectMetadata` from pre-loaded data.
 
@@ -176,6 +178,9 @@ def extract_poetry_metadata(
             ``False``) -- for a caller re-reading the same, already-read
             *data* a second time; see
             :func:`pitloom.extract.project.read_project`'s own ``quiet``.
+        lists_read: Whether the caller takes the dependency list
+            (:func:`~pitloom.extract.project._poetry_extras.poetry_lists_read`);
+            if not, nothing is said of its entries.
 
     Returns:
         A populated :class:`~pitloom.core.project.ProjectMetadata`.
@@ -204,22 +209,17 @@ def extract_poetry_metadata(
         # _try_read_poetry, the one caller, returns before it for an absent
         # or empty table.
         raise InternalError("extract_poetry_metadata: [tool.poetry] is absent")
+    stated_extras = "extras" in poetry
     poetry = drop_wrong_typed_fields(poetry, pyproject_path, quiet=quiet)
     had_extras = "extras" in poetry
+    extras_read = had_extras or not stated_extras
     poetry = drop_ignored_extras(poetry, data, pyproject_path, quiet=quiet)
     extras_ignored = had_extras and "extras" not in poetry
     poetry, deps_ignored = drop_ignored_dependencies(
         poetry, data, pyproject_path, quiet=quiet
     )
 
-    name = (poetry.get("name") or "").strip()
-    name_field = "tool.poetry.name"
-    if not name:  # Poetry 2: [project] names it, [tool.poetry] adds the rest
-        name, name_field = _project_table_name(data), "project.name"
-    if not name:
-        raise CodedValueError(
-            PROJECT_NAME_MISSING, line=POETRY_NAME_LINE, file=pyproject_path
-        )
+    name, name_field = _poetry_name(poetry, data, pyproject_path)
 
     version, sdist_entry = _poetry_version(poetry, data, pyproject_path.parent, name)
     description = (poetry.get("description") or "").strip() or None
@@ -237,8 +237,9 @@ def extract_poetry_metadata(
         poetry.get("dependencies", {}),
         extras=poetry.get("extras"),
         project_name=name,
-        quiet=quiet,
+        quiet=quiet or not lists_read,
         warn_unlisted=not extras_ignored,
+        check_base=extras_read and not project_lists_used(data),
     )
     if is_table(poetry.get("group")):
         log.debug("[tool.poetry.group.*] dependencies are not listed")
@@ -283,6 +284,26 @@ def extract_poetry_metadata(
 # ---------------------------------------------------------------------------
 # Private helpers
 # ---------------------------------------------------------------------------
+
+
+def _poetry_name(
+    poetry: dict[str, Any], data: dict[str, Any], pyproject_path: Path
+) -> tuple[str, str]:
+    """The project's name, stripped, and the field stating it.
+
+    Raises:
+        pitloom.messages.CodedValueError: Neither table has one
+            (``project-name-missing``).
+    """
+    name = (poetry.get("name") or "").strip()
+    if name:
+        return name, "tool.poetry.name"
+    # Poetry 2: [project] names it, [tool.poetry] adds the rest
+    if name := _project_table_name(data):
+        return name, "project.name"
+    raise CodedValueError(
+        PROJECT_NAME_MISSING, line=POETRY_NAME_LINE, file=pyproject_path
+    )
 
 
 def _poetry_version(

@@ -53,6 +53,14 @@ def extras_table(
     return cm.SourceRef(label=label, kind=kind, location=location)
 
 
+def static_extras(dynamic: object) -> bool:
+    """Whether ``[project]``, with *dynamic* as its ``dynamic``, states all
+    its extras itself: ``optional-dependencies`` is not listed, so no build
+    step adds one."""
+    return not (isinstance(dynamic, list) and "optional-dependencies" in dynamic)
+
+
+# pylint: disable-next=too-many-arguments
 def add_optional_dependencies(
     metadata: ProjectMetadata,
     optional: Mapping[str, Iterable[str]] | None,
@@ -60,6 +68,8 @@ def add_optional_dependencies(
     declared: bool,
     own: cm.SourceRef,
     read: ExtrasClaim | None = None,
+    base_source: str | None = "dependencies",
+    complete: bool = True,
     quiet: bool = False,
 ) -> None:
     """Append *optional* to *metadata*'s dependencies, tagged as a built
@@ -71,36 +81,59 @@ def add_optional_dependencies(
     list came from, of *own*'s kind. *read*: their claim, ``None``
     for the plain one, that *own* states them. The
     ``WARNING:`` for an entry that cannot be used names the location
-    without its ``project.`` prefix; *quiet* silences it.
+    without its ``project.`` prefix; *quiet* silences it. *base_source*
+    names the base list's table in the line for a self-reference to an
+    extra *optional* does not declare; ``None`` when that list is checked
+    where it is read (``[tool.poetry]``). No such line is said when
+    *optional* is not *complete*: an extra could not be read.
     """
     field = cm.location_text(own.location) or OPTIONAL_DEPENDENCIES_FIELD
-    stated_by_base = len(metadata.dependencies) - (read.moved if read else 0)
+    moved = read.moved if read else 0
+    stated_by_base = len(metadata.dependencies) - moved
     metadata.dependencies = flatten_optional_dependencies(
         metadata.dependencies,
         optional,
         metadata.name,
         source=field.removeprefix("project."),
+        base_source=base_source,
+        moved=moved,
+        complete=complete,
         quiet=quiet,
     )
     if declared:
-        kind = own.kind or cm.KIND_MANIFEST
-        if read is not None:
-            mine = read.claim
-        else:
-            source = dataclasses.replace(own, kind=kind, location=field)
-            mine = stated_claim("dependencies", source)
-        base = _base_claims(metadata)
-        claims = _joined(base, mine)
-        labels = dict.fromkeys(_source(c).label for c in claims)
-        keys = dict.fromkeys(k for c in claims for k in _keys(_source(c)))
-        metadata.record_dependencies_origin(
-            FieldOrigin(", ".join(labels), ", ".join(keys)), kind, claims=claims
+        _record_origin(
+            metadata,
+            dataclasses.replace(own, location=field),
+            read,
+            stated_by_base,
         )
-        if len(claims) > 1 and len(base) == 1:
-            listed = metadata.dependencies
-            metadata.dependency_claims = requirement_claims(
-                ((base[0], listed[:stated_by_base]), (mine, listed[stated_by_base:]))
-            )
+
+
+def _record_origin(
+    metadata: ProjectMetadata,
+    own: cm.SourceRef,
+    read: ExtrasClaim | None,
+    stated_by_base: int,
+) -> None:
+    """Record the ``dependencies`` origin of a list with *own*'s extras
+    appended after its first *stated_by_base* entries."""
+    kind = own.kind or cm.KIND_MANIFEST
+    if read is not None:
+        mine = read.claim
+    else:
+        mine = stated_claim("dependencies", dataclasses.replace(own, kind=kind))
+    base = _base_claims(metadata)
+    claims = _joined(base, mine)
+    labels = dict.fromkeys(_source(c).label for c in claims)
+    keys = dict.fromkeys(k for c in claims for k in _keys(_source(c)))
+    metadata.record_dependencies_origin(
+        FieldOrigin(", ".join(labels), ", ".join(keys)), kind, claims=claims
+    )
+    if len(claims) > 1 and len(base) == 1:
+        listed = metadata.dependencies
+        metadata.dependency_claims = requirement_claims(
+            ((base[0], listed[:stated_by_base]), (mine, listed[stated_by_base:]))
+        )
 
 
 def _source(claim: cm.Claim) -> cm.SourceRef:

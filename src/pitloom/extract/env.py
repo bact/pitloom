@@ -46,6 +46,7 @@ from pitloom.messages.dependencies import (
     NO_PACKAGE_KEY,
     NOT_A_LIST,
     pipdeptree_exited,
+    pipdeptree_not_installed,
     pipdeptree_not_json,
     pipdeptree_not_run,
     pipdeptree_shape,
@@ -284,8 +285,11 @@ def _failures_coded() -> Iterator[None]:
     try:
         yield
     except subprocess.CalledProcessError as e:
-        # The last stderr line names the cause (e.g. "No module named pipdeptree").
-        raise pipdeptree_exited(e.returncode, _last_line(e.stderr)) from e
+        last = _last_line(e.stderr)
+        if last.endswith(": No module named pipdeptree"):
+            raise pipdeptree_not_installed() from e
+        # The last stderr line names the cause.
+        raise pipdeptree_exited(e.returncode, last) from e
     except OSError as e:
         raise pipdeptree_not_run(e) from e
 
@@ -378,7 +382,8 @@ def read_environment() -> Environment:
     # over Python's digit limit; a RecursionError: nesting too deep to parse.
     except (ValueError, RecursionError) as e:
         reraise_internal(e)
-        raise pipdeptree_not_json(e) from e
+        cause = ValueError("not UTF-8 text") if isinstance(e, UnicodeDecodeError) else e
+        raise pipdeptree_not_json(cause) from e
     nodes = _validated_node_list(raw)
     named = [one for one in nodes if _names_one(one)]
     tree = _canonical_order([_stated(one) for one in named])

@@ -218,7 +218,11 @@ def test_self_reference_adds_no_package_and_root_is_pinned_on_run_two(
     assert second == first
     assert third == second
     assert registry_path.read_bytes() == registry_bytes
-    assert not _warnings(caplog)
+    # The fixture's self-reference names an extra the project does not
+    # declare: said of the project's own list, not of a wheel's METADATA.
+    said = _warnings(caplog)
+    assert len(said) == (3 if surface == "project" else 0)
+    assert all("does not declare: 'x'" in line for line in said)
 
 
 def test_hook_pins_the_root_a_project_run_harvested_beside_a_self_reference(

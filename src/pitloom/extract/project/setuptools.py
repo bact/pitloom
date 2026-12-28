@@ -55,6 +55,7 @@ from pitloom.extract.project._setuptools_conflicts import (
 from pitloom.extract.project._setuptools_options import (
     SetupOptions,
     option_value,
+    unread_extras,
 )
 from pitloom.extract.project._unresolved_version import setuptools_version_setting
 from pitloom.extract.project.setuptools_cfg import (
@@ -248,7 +249,7 @@ def _read_py_options(project_dir: Path, *, named: bool, quiet: bool) -> SetupOpt
         if not named and code_of(exc) == FILE_UNREADABLE.code:
             raise
         relay_coded_warning(log, exc, quiet=quiet)
-        return {}
+        return unread_extras()
 
 
 def read_setuptools(

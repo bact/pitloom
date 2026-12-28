@@ -174,6 +174,14 @@ LOCK_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             f"a value as the lock file or the line states it, {EXCERPT_MEANING}",
             free=True,
         ),
+        "missing_extras": Field(
+            r".+",
+            excerpts_text,
+            "<missing-extras>",
+            "the extras a self-reference names that the project does not "
+            f"declare, sorted, comma-separated, each {EXCERPT_MEANING}",
+            free=True,
+        ),
         "package": Field(
             r".+",
             free_name_text,
