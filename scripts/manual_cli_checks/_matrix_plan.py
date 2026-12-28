@@ -403,7 +403,10 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
         ),
     ],
     "--sbom-basename": [_v("custom", "any", "--sbom-basename", "custom")],
-    "--allow-mismatch": [_v("--allow-mismatch", "same", "--allow-mismatch")],
+    # Without --sbom, as in the matrix, there is no given SBOM to compare.
+    "--allow-mismatch": [
+        _v("--allow-mismatch", "warns:--allow-mismatch", "--allow-mismatch")
+    ],
     "--allow-signed-wheel": [
         _v("--allow-signed-wheel", "same", "--allow-signed-wheel")
     ],
