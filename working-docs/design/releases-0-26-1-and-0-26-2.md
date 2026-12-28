@@ -62,3 +62,5 @@ there.
 - [ ] The conflict record of a model file's licence and its card's grades every
   pair of licences: a card that lists 240 takes 1 to 4 s, one that lists 800
   about 45 s. Without a licence in the model file, 800 take 1 s.
+- [ ] `mask_split_tokens` takes about 15 s for 1 MB of token prefixes that
+  each end in a tab. The time is linear.

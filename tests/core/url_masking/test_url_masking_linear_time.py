@@ -135,8 +135,9 @@ def test_a_noisy_ratio_is_measured_again_but_a_quadratic_one_fails(
 #: The first short size of each shape, a sixteenth of 400k characters
 #: unless named here: the run of header names grows in steps of four from
 #: 8k, so it is timed at about 128k on a runner four times slower than a
-#: 2026 laptop, not 400k (51.8 s for its test there).
-_FIRST = {"header-name-run": 8_000}
+#: 2026 laptop, not 400k (51.8 s for its test there). Each head of a split
+#: token is read to its limit, so that shape is short too.
+_FIRST = {"header-name-run": 8_000, "split-token-heads": 4_000}
 
 
 @pytest.mark.parametrize("line", [False, True], ids=["path", "line"])
