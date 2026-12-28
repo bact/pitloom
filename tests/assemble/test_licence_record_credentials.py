@@ -204,11 +204,10 @@ def test_one_licence_is_in_no_dispute() -> None:
 
 
 def test_the_refuse_mode_refuses_nothing_for_the_record(tmp_path: Path) -> None:
-    """A licence that is one URL is text; so is it in the record, masked."""
-    url = _TEXT.removeprefix("see ")
+    """A licence that states a URL is text; so is it in the record, masked."""
     files = {
         "pyproject.toml": '[project]\nname = "demo"\nversion = "1"\n'
-        + licence_text(url),
+        + licence_text(_TEXT),
         "LICENSE": _PART.decode(),
     }
     in_directory(files)(tmp_path)
@@ -217,8 +216,8 @@ def test_the_refuse_mode_refuses_nothing_for_the_record(tmp_path: Path) -> None:
         generate_project_sbom(tmp_path, offline=True, credentials=policy)
     )
     (record,) = _records(graph)
-    assert _MASKED.removeprefix("see ") in {c["value"] for c in record["candidate"]}
-    assert url in json.dumps(_licences(graph))
+    assert _MASKED in {c["value"] for c in record["candidate"]}
+    assert _TEXT in json.dumps(_licences(graph))
 
 
 @pytest.mark.parametrize("concluding", [False, True])
