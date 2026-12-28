@@ -19,7 +19,7 @@ from typing import Literal
 
 from packaging.utils import canonicalize_name
 
-from pitloom.messages._dependency import (
+from pitloom.messages._dependency_pins import (
     DECLARED_PIN_OVER_PLACEHOLDER_LINE,
     DECLARED_PLACEHOLDER_LINE,
     DEPENDENCY_PIN_NOT_HERE,

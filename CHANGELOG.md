@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -677,6 +677,16 @@ and this project adheres to
   `[over-cap]` `WARNING:` and a source outcome say so ([#974])
 - Thousands of licences in a model card or a project's metadata no longer
   make Pitloom slow ([#974])
+- `loom env` stops with `[environment-unreadable]` when the active environment's
+  folder cannot be used, and names each second installed copy ([#975])
+- An installed version outside a declared range is said,
+  `[dependency-pin-conflict]`; where an exact pin meets it, the pin is kept
+  ([#975])
+- A range whose marker is false here is not compared with the lock ([#975])
+- An installed `.dist-info` that names another package than its folder gives a
+  dependency nothing, with a `WARNING:` ([#975])
+- An entry of an extra stays optional when its own extra marker cannot be read;
+  one line names all the extras that list such an entry ([#975])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -834,6 +844,7 @@ and this project adheres to
 [#971]: https://github.com/bact/pitloom/pull/971
 [#973]: https://github.com/bact/pitloom/pull/973
 [#974]: https://github.com/bact/pitloom/pull/974
+[#975]: https://github.com/bact/pitloom/pull/975
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

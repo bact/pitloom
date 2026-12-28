@@ -68,6 +68,18 @@ SHAPE_PROBLEMS: Final = (NOT_A_LIST, NO_PACKAGE_KEY, NO_DEPENDENCY_KEY)
 #: What :data:`EXITED_LINE` says when ``pipdeptree`` printed nothing.
 NO_OUTPUT: Final = "(no output)"
 
+#: The directory a variable names as the active environment cannot be used, by
+#: the variable and why.
+GONE_LINES: Final = {
+    variable: Line(
+        level="ERROR",
+        template=f"DIR=%(dir)s: {variable} names it as the active environment, but "
+        "%(why)s; no environment described",
+        since="0.26.0",
+    )
+    for variable in ("VIRTUAL_ENV", "CONDA_PREFIX")
+}
+
 ENVIRONMENT_UNREADABLE: Final = Message(
     code="environment-unreadable",
     condition="unreadable",
@@ -76,8 +88,9 @@ ENVIRONMENT_UNREADABLE: Final = Message(
         NOT_INSTALLED_LINE,
         NOT_RUN_LINE,
         NOT_JSON_LINE,
-        SHAPE_LINE,
         NOT_PARSED_LINE,
+        SHAPE_LINE,
+        *GONE_LINES.values(),
     ),
     summary="'loom env' (the library: generate_env_sbom) could not read the "
     "installed environment: pipdeptree, which lists it, is not installed "
@@ -85,15 +98,20 @@ ENVIRONMENT_UNREADABLE: Final = Message(
     "shows its last line of output), could not be started, or printed what "
     "is not its flat --json "
     "list (a pipdeptree too old or too new, or a wrapper printing other "
-    "text).",
+    "text). Or the directory VIRTUAL_ENV, else CONDA_PREFIX, names cannot "
+    "be used: it is not there (an environment deleted while active), is not "
+    "a directory, or cannot be looked at.",
     did="Wrote no SBOM: the command exits 1; the library raises RuntimeError "
-    "carrying the code.",
+    "carrying the code. No other environment is described in place of one that "
+    "is not there.",
     effect="not-written",
     actor="user",
     advice="Tell the user what the line says. Where pipdeptree is not "
     "installed where Pitloom runs, they install it there (pip install "
-    "pipdeptree) and run again. Do not install it for them; ask first, and "
-    "with nobody to ask, report it only.",
+    "pipdeptree) and run again. Where the environment cannot be used, they "
+    "activate the right one, or none (deactivate), and run again. Do not "
+    "install or make anything for them; ask first, and with nobody to ask, "
+    "report it only.",
     since="0.25.0",
 )
 
@@ -199,8 +217,8 @@ ENVIRONMENT_UNREADABLE_NO_PYTHON: Final = Message(
     condition="unreadable",
     lines=tuple(PASSED_OVER_LINES.values()),
     summary="VIRTUAL_ENV or CONDA_PREFIX names the active environment of 'loom "
-    "env', and that directory is gone, or holds no Python: an environment deleted or "
-    "damaged while active, or a conda one made without Python.",
+    "env', and that directory holds no Python: a damaged environment, or a conda "
+    "one made without Python. One that is not there is environment-unreadable.",
     did="Passed it over: described the one the other variable names, else the one "
     "Pitloom runs in. An INFO line names the Python of the one described.",
     effect="weaker",

@@ -254,6 +254,14 @@ entries stay in the last section for history.
   `(options.install_requires)` beside `(extras_require)`, and
   `(install_requires)` for a self-reference (`_setuptools_build.py`,
   `_setuptools_extras.py`).
+- [ ] **`extra-gate-ambiguous` says several extras are needed "together" when
+  one line covers several (low).** A dependency with an extra marker of its own,
+  listed by several extras, is said once with all of their names, though any one
+  of them with the marker's extra is enough. *Found 2026-12-28, review.*
+- [ ] **A range with an exact pin of the same package can give two packages
+  (low).** With `foo>=2` and `foo==5` declared (or `foo` and `foo==5`), no lock
+  and foo 3.0 installed where Pitloom runs, the SBOM lists both foo 3.0 and
+  foo 5. A range that 3.0 does not meet joins foo 5. *Found 2026-12-28, review.*
 
 ## Fixed
 

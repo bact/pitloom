@@ -72,6 +72,31 @@ def _graph(tmp_path: Path, *dependencies: str) -> list[dict[str, Any]]:
     return [e for e in graph if e["type"] == "software_Package"]
 
 
+def test_metadata_of_another_package_is_ignored_and_said(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Named twice and on the path twice, said once; nothing is taken of it."""
+    stated = _WHOLE.replace(b"Loom.Dep", b"notloom\x1b")
+    _install(tmp_path / "site", stated, "loom_dep-1.0.dist-info")
+    monkeypatch.syspath_prepend(str(tmp_path / "site"))
+    monkeypatch.syspath_prepend(str(tmp_path / "site"))
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        packages = _graph(tmp_path, "Loom_Dep", "loom-dep>=0")
+    (package,) = [p for p in packages if p["name"] == "loom-dep"]
+    assert "software_packageVersion" not in package
+    assert "installed metadata" not in package.get("comment", "")
+    assert [one for one in coded(caplog) if one[0] != "dependency-pin-conflict"] == [
+        (
+            "installed-metadata-unusable",
+            f"DIR={tmp_path / 'site' / 'loom_dep-1.0.dist-info'}: the installed "
+            "metadata of loom-dep declares "
+            "name 'notloom\\x1b', not the dependency's; ignored",
+        )
+    ]
+
+
 def _failing(file: Path, code: int) -> AbstractContextManager[Any]:
     """Each read of *file* ends in the errno *code*, as a looped link
     (``ELOOP``) or a bad disk (``EIO``) does; ``importlib.metadata`` lets

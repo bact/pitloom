@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-30
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -69,7 +69,7 @@ saw it.
   stays, as its packages are listed from any other directory.
 - **One environment for the list and the details** (#951). With `VIRTUAL_ENV`,
   else `CONDA_PREFIX`, set, pipdeptree describes that environment (4.2.3 and
-  4.2.23 alike; a `VIRTUAL_ENV` that does not exist is passed over), while
+  4.2.23 alike; it passes over a `VIRTUAL_ENV` that does not exist), while
   licence, author and files came from `importlib.metadata` in Pitloom's own:
   the wrong copy at the same version, none at another. Now each lookup of a
   described package is `core/installed_packages.py`, and `generate_env_sbom()`
@@ -91,6 +91,17 @@ saw it.
   summary without a code, as Pitloom's own is what the rule gives and nothing is
   undecided. It does not claim that no other is active: `CONDA_PREFIX` may be, after
   a `VIRTUAL_ENV` that is Pitloom's own.
+- **An active environment that is not there** (#000). Pitloom ends the run with
+  `environment-unreadable` before it asks pipdeptree, which would describe
+  `CONDA_PREFIX` or its own: not the one the user has active. A directory that is
+  there without a Python (a conda one made without it) is still passed over, with
+  a `WARNING:`.
+- **A second installed copy** (#000). pipdeptree (4.2.23) lists the first on the
+  search path, of two in one directory the first `os.listdir()` gives, and says
+  nothing with `--json` under any `--warn`. Each other copy gets a line
+  (`say_other_copies`); it is no source outcome, as nothing failed. An
+  `.egg-info` whose name has no version is of a source tree, one editable install
+  with the `.dist-info` beside it (which may be of another version).
 - **Open (#236 review).** An unmet requirement (`installed_version: "?"`) loses
   its `dependsOn` edge silently; two installs sharing one pipdeptree `key`
   collide. See [known-bugs.md](../design/known-bugs/extraction-and-fragments.md#p3-after-0200).

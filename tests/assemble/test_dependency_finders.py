@@ -15,6 +15,7 @@ from __future__ import annotations
 import errno
 import logging
 import os
+import re
 import shutil
 import sys
 import zipfile
@@ -346,3 +347,21 @@ def test_of_two_versions_in_one_folder_the_one_in_use_is_blamed(
     for info, blamed in ((used, site / used / "RECORD"), (other, None)):
         with refused(site / info / "RECORD", monkeypatch):
             assert refused_record(DEP) == blamed
+
+
+def test_a_folder_of_another_package_is_not_blamed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Though it is listed before the one in use."""
+    misnamed = "loomdep-0.9.dist-info"
+    site = install(tmp_path, "", {})
+    (site / INFO).rename(site / misnamed)
+    file = site / misnamed / "METADATA"
+    file.write_bytes(re.sub(rb"(?m)^Name: .*$", b"Name: other", file.read_bytes()))
+    install(tmp_path, "", {})
+    real = os.listdir
+    monkeypatch.setattr(os, "listdir", lambda path=".": sorted(real(path)))
+    monkeypatch.syspath_prepend(str(site))
+    assert sorted((misnamed, INFO)) == [misnamed, INFO]
+    with refused(site / INFO / "RECORD", monkeypatch):
+        assert refused_record(DEP) == site / INFO / "RECORD"

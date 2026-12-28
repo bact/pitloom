@@ -34,6 +34,8 @@ from tests._code_records import coded
 from tests._spdx3_validate import assert_spdx3_valid
 from tests.assemble.conftest import _make_sdist
 
+pytestmark = pytest.mark.platform  # files
+
 _PYPROJECT = """\
 [build-system]
 requires = ["hatchling"]
@@ -129,6 +131,26 @@ def _edge(sbom: str, name: str) -> tuple[str, str | None]:
         if node.get("from") == root and names.get(node.get("to", [""])[0]) == name
     ]
     return edge["relationshipType"], edge.get("comment")
+
+
+def test_an_entry_of_an_included_extra_is_said_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """``full`` includes ``dev`` by a self-reference; ``bar`` keeps the gate of
+    ``dev``, whose own test Pitloom cannot isolate."""
+    listed = """dev = ["foo; extra == 'x'", "bar; extra === 'x'"]
+full = ["demo[dev]"]"""
+    old = """dev = ["foo; extra == 'x'"]"""
+    assert old in _PYPROJECT
+    run = _project({"pyproject.toml": _PYPROJECT.replace(old, listed)})
+    with caplog.at_level(logging.WARNING):
+        sbom = run(tmp_path)
+    assert _edge(sbom, "foo") == ("hasOptionalDependency", "extras: dev, full, x")
+    assert _edge(sbom, "bar") == ("hasOptionalDependency", "extras: dev, full")
+    assert [code for code, _ in coded(caplog)] == [
+        "extra-gate-ambiguous",
+        "extra-gate-unusable",
+    ]
 
 
 @pytest.mark.parametrize("route", sorted(_ROUTES))

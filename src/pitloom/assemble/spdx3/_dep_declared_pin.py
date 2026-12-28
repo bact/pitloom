@@ -127,16 +127,15 @@ class DeclaredPin(NamedTuple):
 def _declared_pin(dep: str, locked_version: str | None) -> DeclaredPin:
     """The requirement and exact pin of *dep* that stand beside the lock's
     *locked_version*: a placeholder pin is no claim
-    (:func:`_without_placeholder`), and an exact pin whose environment
+    (:func:`_without_placeholder`), and a requirement whose environment
     marker is false here (:func:`~pitloom.core.marker_here.is_false_here`)
-    is not the version this environment takes, so its requirement states no
-    constraint here when the lock states a real version. With none it is
+    is not of this environment, so it states no constraint here, pin or
+    range, when the lock states a real version. With none a pin is
     held as declared: the environment Pitloom runs in does not stand over it."""
     declared = _without_placeholder(dep, locked_version)
     req, pinned = declared.req, declared.pinned
     if (
         req is None
-        or pinned is None
         or not is_real_version(locked_version)
         or not is_false_here(req.marker)
     ):
