@@ -179,6 +179,22 @@ def _download_error(url: str, exc: BaseException, timeout: float) -> CodedValueE
     )
 
 
+def _read_url(url: str, size: int, timeout: float) -> bytes:
+    """At most *size* bytes of *url*.
+
+    Raises:
+        pitloom.messages.CodedValueError: *url*, or a redirect's target, is no
+            valid URL (``download-network-failed``).
+        OSError: The fetch failed, or an :class:`http.client.HTTPException`.
+    """
+    try:
+        with open_url(url, timeout) as resp:
+            return resp.read(size)
+    except ValueError as exc:
+        reraise_internal(exc)
+        raise _download_error(url, exc, timeout) from exc
+
+
 def _read_local(source: str | Path, size: int, input_kind: str) -> bytes:
     """At most *size* bytes of the regular file *source*.
 
@@ -241,12 +257,7 @@ def fetch_json(
         url = source
     try:
         if url is not None:
-            try:
-                with open_url(url, timeout) as resp:
-                    raw = resp.read(max_bytes + 1)
-            except ValueError as exc:  # it, or a redirect's, is no valid URL
-                reraise_internal(exc)
-                raise _download_error(url, exc, timeout) from exc
+            raw = _read_url(url, max_bytes + 1, timeout)
         else:
             raw = _read_local(source, max_bytes + 1, input_kind)
     except (OSError, http.client.HTTPException) as exc:
