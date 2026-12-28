@@ -21,6 +21,7 @@ from __future__ import annotations
 import logging
 from typing import Final, NamedTuple
 
+from pitloom.core.card_key import card_key
 from pitloom.core.dataset_metadata import FurtherLicences
 from pitloom.core.licence_list import read_list
 from pitloom.core.repeated_objects import each_once
@@ -83,7 +84,7 @@ def _texts(value: object, card: str) -> list[str]:
                 CARD_MALFORMED,
                 logging.WARNING,
                 line=CARD_LICENSE_SHAPE_LINE,
-                once=f"card-license-shape:{card}",
+                once=f"card-license-shape:{card_key(card)}",
                 file=card,
             )
         return [] if text is None else [text]
@@ -97,7 +98,7 @@ def _texts(value: object, card: str) -> list[str]:
             CARD_MALFORMED,
             logging.WARNING,
             line=CARD_LICENSE_ITEMS_LINE,
-            once=f"card-license-items:{card}",
+            once=f"card-license-items:{card_key(card)}",
             file=card,
             number=refused,
         )
@@ -137,7 +138,7 @@ def card_licences(value: object, card: str) -> CardLicences:
         log,
         METADATA_NO_EFFECT_NO_LICENSE_NAMED,
         logging.INFO,
-        once=f"card-license-left-out:{card}:{left_out}",
+        once=f"card-license-left-out:{card_key(card)}:{left_out}",
         file=card,
         field="license",
         license=left_out,

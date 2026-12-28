@@ -160,6 +160,7 @@ $defs:
       problem: {$ref: "#/$defs/text"}
       docs: {$ref: "#/$defs/texts"}
       run: {$ref: "#/$defs/text"}
+      before: {$ref: "#/$defs/texts"}
       on: {$ref: "#/$defs/surfaces"}
       input: {$ref: "#/$defs/input"}
       library: {type: object, minProperties: 1}
@@ -255,5 +256,5 @@ $defs:
       always_outcome: {$ref: "#/$defs/codes"}
       always_conflict: {$ref: "#/$defs/codes"}
       may_conflict: {$ref: "#/$defs/codes"}
-      claims: {type: object, additionalProperties: {type: array, minItems: 1, items: {type: array, minItems: 2, maxItems: 2, items: {$ref: "#/$defs/text"}}}}
+      claims: {type: object, additionalProperties: {type: array, minItems: 1, items: {type: array, minItems: 2, maxItems: 3, items: {$ref: "#/$defs/text"}}}}
       relay_details: {$ref: "#/$defs/texts"}

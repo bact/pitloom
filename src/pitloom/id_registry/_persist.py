@@ -192,18 +192,18 @@ def persist_registry(registry: IdRegistry, new_ids: int, changed: bool) -> None:
     """Save what a run added to *registry* and log the outcome.
 
     *new_ids* counts the distinct ids the run added; *changed* says whether
-    it changed anything at all. With no file path: the no-path ``WARNING:``.
-    Nothing changed: nothing. Else :func:`save_registry`, and one ``INFO:``
+    it changed anything at all. Nothing changed: nothing. With no file path:
+    the no-path ``WARNING:``. Else :func:`save_registry`, and one ``INFO:``
     summary when it wrote, counting the new ids the save adds to the file,
     at most *new_ids* (so neither another run's ids nor a refused one
     count). A failure, the re-read included, is its own line as one
     ``WARNING:`` (:func:`~pitloom.messages.id_registry.say_save_failure`)
     and otherwise ignored: the run's own output is already built.
     """
+    if not changed:
+        return
     if registry.path is None:
         warn_no_registry_path()
-        return
-    if not changed:
         return
     try:
         rebased = save_registry(registry)

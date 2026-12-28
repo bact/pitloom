@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -26,7 +26,9 @@ create and choose one), [messages.md](messages.md) (every line's code).
   its entry gets a new id (`id generate` re-indexing or `-e`, a `loom.Run`
   model with `path=`, a model file in a project run); normal after an edit or
   a retrain (a `project` run reports a changed file as `updated stale
-  entries` above).
+  entries` above). Re-indexing and a `project` run never replace a dataset
+  package's pin: run the same `id generate -e NAME:TYPE` again, or `id
+  import` the new fragment.
 - `INFO: ID registry: model X: no registry entry records its SHA-256;
   minting a new spdxId` -- `project`, `model`, `wheel` and the like: the model's entry
   has no hash (an old or imported one) or another; it never hits and the run
@@ -66,8 +68,10 @@ create and choose one), [messages.md](messages.md) (every line's code).
   `stored without a version: holds only a package that states none` --
   `id generate -e` ([id-registry.md](id-registry.md)). `INFO: ID
   registry: <kind> X keyed by
-  its name: <why>` -- `id import`/`loom` kept a name key because no file
-  below the root matched (`dataset X keyed by its path: KEY` only when `id
+  its name: <why>` -- `id import`/`loom`/`loom model` used a name key because
+  no file below the root matched; the id is stable only while the registry
+  holds that name (else pin a dataset with `-e`, and record a model file with
+  `id import` or a saving `loom.Run`) (`dataset X keyed by its path: KEY` only when `id
   import` found a path other than the name); `model X imported under its
   name: no unique file with its SHA-256`, `model X keyed by the registry's
   file with its SHA-256: KEY` -- `id import` of a model.
@@ -75,7 +79,8 @@ create and choose one), [messages.md](messages.md) (every line's code).
   -- `id import` leaves an id held under another key of its type where it is.
   `INFO: ID registry: model X not recorded: no unique file with its SHA-256`
   -- a run's harvest does not record a hashed fragment model with no file of
-  that hash (nothing is rolled back).
+  that hash (nothing is rolled back); it is recorded once its file lies below
+  the registry's project root.
 - `INFO: ID registry: content gate dropped for '<type>' X: imported id <id>
   replaces <id>` -- `id import` only; the SBOM's element has no hash and
   another id, which wins, so the entry is no longer checked against content
@@ -91,17 +96,22 @@ create and choose one), [messages.md](messages.md) (every line's code).
   own line as a `WARNING:` with its code. `id generate`/`id import` print the
   same text as their one `ERROR:`, exit 1, the file left as it was.
   `WARNING: ID registry: no file to save to; the ids this run added are not
-  saved [registry-file-missing]` -- a library `IdRegistry` with no path.
+  saved [registry-file-missing]` -- a library `IdRegistry` with no path, in
+  a run that added an id or changed an entry.
 - `WARNING: ID registry: <id> is registered for both X and Y; the second
   gets a new id [registry-conflict]` -- two elements matched entries
   carrying one id. The first claimant keeps the pinned id and the second
   mints a fresh one; it does not fail the run. Expected on every run when
   the pin was made for a name several elements hold
   ([id-registry.md](id-registry.md)); otherwise two registry
-  entries share one id, usually a stale one -- mention it to the user.
+  entries share one id -- mention it to the user. A saving run (`loom
+  project`) gives the second file its new id, `id import` of the script's
+  fragment does so for a dataset; `id generate`, with `-e` too, does not.
 - `INFO: ID registry: <kind> X not found; minting a new spdxId
   [registry-entry-missing]` -- a `loom.Run` dataset, file or model with no
-  entry yet: expected on a first run. `<kind> X: its SHA-256 no longer
+  entry yet: expected on a first run. `id generate PATH` records a file or a
+  model file; a dataset package, or a model with no file, needs `id generate
+  -e NAME:TYPE` or `id import` of the fragment. `<kind> X: its SHA-256 no longer
   matches the entry ... [registry-hash-conflict]` means the file changed
   since it was pinned. Either way a fresh id is used.
 - `WARNING: ID registry: file X is outside the project root '<root>';

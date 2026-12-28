@@ -47,6 +47,7 @@ from pitloom.messages.id_registry import (
     ENTITY_STORED_AS,
     HOLDS_IDS,
     MINT_LINE,
+    NO_NAMESPACE_LINE,
     NO_RELATIVE_ROOT_LINE,
     REGISTRY_FILE_MISSING,
     REGISTRY_MALFORMED,
@@ -87,9 +88,7 @@ _CODED = {
         REGISTRY_UNUSABLE,
     ),
     "malformed": (
-        CodedValueError(
-            REGISTRY_MALFORMED, line=MINT_LINE, file=_FILE, name="File", namespace="u"
-        ),
+        CodedValueError(REGISTRY_MALFORMED, line=NO_NAMESPACE_LINE, file=_FILE),
         REGISTRY_MALFORMED,
     ),
     "unknown-key": (
@@ -288,7 +287,10 @@ def test_the_save_summaries_are_catalogued() -> None:
     ids=lambda e: e.code,
 )
 def test_every_registry_error_line_has_its_warning_twin(entry: Message) -> None:
-    errors = [ln.template for ln in entry.lines if ln.level == "ERROR"]
+    """All but the mint refusal: no run mints after its SBOM is built."""
+    errors = [
+        ln.template for ln in entry.lines if ln.level == "ERROR" and ln != MINT_LINE
+    ]
     warnings = [ln.template for ln in entry.lines if ln.level == "WARNING"]
     assert errors and errors == warnings
 

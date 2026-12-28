@@ -26,6 +26,7 @@ from pitloom.extract.dataset.values import (
     stated_text,
     stated_texts,
     stated_version,
+    url_of,
 )
 
 _SRC = "src.json"
@@ -228,3 +229,11 @@ def test_is_stated_count_agrees_with_stated_count_and_is_silent(
 ) -> None:
     assert is_stated_count(value) is (stated_count(value, _SRC, "size") is not None)
     assert len(_warned(caplog)) == int(not is_stated_count(value) and value is not None)
+
+
+def test_a_reader_needs_a_host() -> None:
+    """A URI with no host is a caller's to state; a source's text is not
+    one."""
+    for text in ("doi:10.5281/zenodo.1", "file:///data/d.csv", "urn:x:y"):
+        assert url_of(text, any_uri=True) == (text, None)
+        assert url_of(text) == (None, "not-a-url")

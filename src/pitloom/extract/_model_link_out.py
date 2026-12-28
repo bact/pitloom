@@ -25,6 +25,7 @@ from collections.abc import Callable
 from os.path import islink, realpath
 from pathlib import Path, PurePath, PurePosixPath
 
+from pitloom.core.card_key import card_key
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.path_confine import is_inside
 from pitloom.extract._beside import in_linked_hub, link_leaves, read_head, shown_in
@@ -84,7 +85,7 @@ def say_outside(file: str, *, scanned: bool = False) -> None:
         FILE_UNREADABLE_OUTSIDE_MODEL,
         logging.WARNING,
         line=OUTSIDE_SCANNED_LINE if scanned else OUTSIDE_MODEL_LINE,
-        once=f"outside-model:{file}",
+        once=f"outside-model:{card_key(file)}",
         file=file,
     )
 

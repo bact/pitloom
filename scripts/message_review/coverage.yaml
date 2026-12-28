@@ -16,7 +16,7 @@ interrupted: needs a signal at a set moment; tests/ holds one
 environment-unreadable: loom env reads the environment the tool runs in, which differs by machine
 "extra-gate-*": loom env and embed only
 "dependency-pin-conflict/marker": depends on the Python that runs
-"registry-*": an ID registry is a subject of its own; json-malformed is said for one here
+"registry-*": an ID registry is a subject of its own; its advice is tried in scenarios/id-registry.yaml
 index-path-no-effect: ID registry
 text-malformed/registry: ID registry
 credentials-unsafe/registry: ID registry
@@ -30,7 +30,7 @@ target-ambiguous/git-page: needs a repository served by git
 "file-unreadable/linked-hub-repo": the remote sweep
 hub-revision-unpinned/url: the remote sweep
 query-no-effect: the remote sweep
-"dataset-*": datasets are a subject of their own; not covered yet
+"dataset-*": datasets are a subject of their own; only dataset-field-invalid of a card is covered
 caller-info-unreadable: datasets; not covered yet
 model-file-missing: loom enrich; not covered yet
 reference-not-found/dataset: loom enrich; not covered yet
@@ -39,7 +39,6 @@ reference-not-found/dataset: loom enrich; not covered yet
 parameter-count-invalid: library callers; not covered yet
 hyperparameter-conflict: library callers; not covered yet
 "claim-invalid/*": library callers; caller provenance is changing now
-over-cap/dataset-hash-size: needs a file over 4 GiB
 over-cap/size-number-limit: a size no file here has
 model-ambiguous/over-cap: needs a directory of very many files
 library-unusable/hatchling: needs a broken Hatchling, which every other project scenario uses

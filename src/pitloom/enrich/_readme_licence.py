@@ -21,6 +21,7 @@ from typing import NamedTuple
 
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.beside_licences import BesideLicences
+from pitloom.core.card_key import card_key
 from pitloom.core.claim import LICENSE_FIELD, SBOM_AUTHOR
 from pitloom.core.legacy_entry import record_claim
 from pitloom.core.licence_claims import licence_claims
@@ -94,7 +95,7 @@ def add_card_licences(
         LICENSE_FILE_CONFLICT,
         logging.WARNING,
         line=FILE_DIFFERS_LINE,
-        once="|".join(("model-card-licence", card.path, source, *values)),
+        once="|".join(("model-card-licence", card_key(card.path), source, *values)),
         file=card.path,
         field=LICENSE_FIELD,
         source=source,

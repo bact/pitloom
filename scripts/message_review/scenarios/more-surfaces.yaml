@@ -313,3 +313,75 @@
   outcome:
     - {source: files outside the project, outcome: refused, reason: outside-project, class: policy}
   package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: false}
+
+- id: card-datasets-not-text
+  problem: The model card beside a model lists a number and a list among its datasets.
+  docs: [ai-model-formats-hugging-face.md, message-codes-datasets.md#dataset-field-invalid]
+  input:
+    demo: {}
+    safetensors: {demo/demo/m.safetensors: {metadata: {note: one}}}
+    files:
+      demo/demo/README.md: "---\ndatasets: [5, acme/one, [acme/two]]\n---\n# M\n"
+  run: project demo --enrich
+  on: [cli, library]
+  library: {enrich: true}
+  says: [Found 1 AI model file(s)]
+  counts: {files: 3, packages: 1, models: 1, datasets: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
+  holds: [acme/one, "#/datasets/1"]
+  never: [acme/two]
+  lines:
+    - {code: dataset-field-invalid, level: WARNING, has: [README.md, FIELD=datasets, type int, not text]}
+
+- id: card-datasets-bare
+  problem: The model card beside a model states its one dataset as a text, not a list.
+  docs: [ai-model-formats-hugging-face.md]
+  input:
+    demo: {}
+    safetensors: {demo/demo/m.safetensors: {metadata: {note: one}}}
+    files:
+      demo/demo/README.md: "---\ndatasets: acme/one\n---\n# M\n"
+  run: project demo --enrich
+  on: [cli, library]
+  library: {enrich: true}
+  says: [Found 1 AI model file(s)]
+  counts: {files: 3, packages: 1, models: 1, datasets: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
+  holds: [acme/one]
+
+- id: library-dataset-urls
+  problem: A library caller states a download_url and a croissant_url that are no URL.
+  docs: [message-codes-datasets.md#dataset-field-invalid]
+  input:
+    files:
+      s.py: |
+        from pathlib import Path
+
+        from pitloom.assemble.spdx3.document import build_model
+        from pitloom.core.ai_metadata import AiModelMetadata
+        from pitloom.core.config import PitloomConfig
+        from pitloom.core.creation import CreationMetadata
+        from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
+        from pitloom.core.inert_options import PROJECT
+        from pitloom.core.run_route import run_settings_of
+        from pitloom.logging_config import configure_logging
+
+        configure_logging()
+        bad = DatasetMetadata("acme", download_url="nope", croissant_url="no url")
+        good = DatasetMetadata("other", download_url="doi:10.5281/zenodo.1")
+        model = AiModelMetadata(name="m", datasets=[
+            DatasetReference(relationship_type="trainedOn", metadata=one)
+            for one in (bad, good)
+        ])
+        settings = run_settings_of(
+            PitloomConfig(), PROJECT, has_registry=False, build_options=None
+        )
+        made = build_model(model, CreationMetadata(), run_settings=settings)
+        Path("sbom.json").write_text(made.to_json(), encoding="utf-8")
+  run: script s.py
+  on: [library]
+  counts: {models: 1, datasets: 2}
+  holds: ["doi:10.5281/zenodo.1"]
+  never: [nope, no url]
+  lines:
+    - {code: dataset-field-invalid, level: WARNING, has: [SOURCE='acme', FIELD=download_url, FIELD=croissant_url, not a URL], times: 2}

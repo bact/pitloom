@@ -59,6 +59,7 @@ __all__ = [
     "stated_url",
     "stated_version",
     "text_of",
+    "url_of",
     "warn_not_text",
 ]
 
@@ -82,10 +83,13 @@ MAX_VERSION_DIGITS = 64
 _VERSION_CAP = Cap(MAX_VERSION_DIGITS, "digit", "dataset-version", "FIELD")
 
 
-def warn_not_text(source: str, field: str, value: object) -> None:
+def warn_not_text(
+    source: str, field: str, value: object, *, once: str | None = None
+) -> None:
     """The one ``WARNING:`` (``dataset-field-invalid``) for a *field* of
-    *source* holding *value*, of a type that is not text."""
-    warn_dataset_field(log, NOT_TEXT, source, field, value)
+    *source* holding *value*, of a type that is not text; with *once*, one
+    in this process for the *field* of the source known by that key."""
+    warn_dataset_field(log, NOT_TEXT, source, field, value, once=once)
 
 
 def _is_blank(item: object) -> bool:
@@ -113,14 +117,16 @@ def text_of(value: object) -> tuple[str | None, bool]:
     return None, False
 
 
-def stated_text(value: object, source: str, field: str) -> str | None:
+def stated_text(
+    value: object, source: str, field: str, *, once: str | None = None
+) -> str | None:
     """*value*, a source's *field*, as stripped text (:func:`text_of`).
     ``None`` when absent or blank (``[None]`` and ``[""]`` too), silently;
     for any other shape (a number, another mapping, several items) also
-    ``None``, with one ``WARNING:``."""
+    ``None``, with one ``WARNING:`` (*once*: :func:`warn_not_text`)."""
     text, holds_text = text_of(value)
     if not holds_text:
-        warn_not_text(source, field, value)
+        warn_not_text(source, field, value, once=once)
     return text
 
 
@@ -155,10 +161,11 @@ def stated_texts_split(
 
 
 def stated_items(
-    items: Sequence[object], source: str, field: str
+    items: Sequence[object], source: str, field: str, *, once: str | None = None
 ) -> list[tuple[int, str]]:
     """The stripped text of each of *items* that reads as text, with its
-    place; one ``WARNING:`` for those of another shape."""
+    place; one ``WARNING:`` for those of another shape (*once*:
+    :func:`warn_not_text`)."""
     found: list[tuple[int, str]] = []
     refused: list[object] = []
     for place, item in enumerate(items):
@@ -168,7 +175,7 @@ def stated_items(
         elif not holds_text:
             refused.append(item)
     if refused:
-        warn_not_text(source, field, refused[0])
+        warn_not_text(source, field, refused[0], once=once)
     return found
 
 
@@ -211,23 +218,48 @@ def _not_placeholder(text: str | None) -> str | None:
     return None if text is not None and is_placeholder(text) else text
 
 
-def stated_url(value: object, source: str, field: str) -> str | None:
-    """A URL a *field* such as a download location states: text with a
-    scheme and a host, no whitespace. ``None`` when absent, blank or a
-    placeholder (:func:`is_placeholder`), silently; for any other text, or
-    another shape, with one ``WARNING:``."""
-    text = _not_placeholder(stated_text(value, source, field))
-    if text is None:
-        return None
+def _is_url(text: str, any_uri: bool) -> bool:
+    """Whether *text* is a URL with a scheme and a host, or, with
+    *any_uri*, another absolute URI (:func:`url_of`)."""
+    if any(c.isspace() or not c.isprintable() for c in text):
+        return False
     try:
         parts = urlsplit(text)
-        valid = bool(parts.netloc) and _URL_SCHEME.fullmatch(parts.scheme) is not None
     except ValueError as exc:
         reraise_internal(exc)
-        valid = False
-    if not valid or any(c.isspace() or not c.isprintable() for c in text):
-        warn_dataset_field(log, NOT_A_URL, source, field)
-        return None
+        return False
+    if _URL_SCHEME.fullmatch(parts.scheme) is None:
+        return False
+    if parts.netloc:
+        return True
+    # A one-letter scheme is a Windows drive; urlsplit lower-cases it.
+    hosted = len(parts.scheme) == 1 or parts.scheme in ("http", "https")
+    return any_uri and not hosted and bool(parts.path or parts.query)
+
+
+def url_of(value: object, *, any_uri: bool = False) -> tuple[str | None, str | None]:
+    """The URL *value* states, and why it states none
+    (:data:`~pitloom.messages.datasets.NOT_TEXT` or
+    :data:`~pitloom.messages.datasets.NOT_A_URL`); neither when it is
+    absent, blank or a placeholder (:func:`is_placeholder`). A URL is text
+    with a scheme and a host, no whitespace; with *any_uri*, a URI with no
+    host too (``doi:10.1/x``, ``file:///data``, ``urn:x:y``)."""
+    text, holds_text = text_of(value)
+    if not holds_text:
+        return None, NOT_TEXT
+    text = _not_placeholder(text)
+    if text is None or _is_url(text, any_uri):
+        return text, None
+    return None, NOT_A_URL
+
+
+def stated_url(value: object, source: str, field: str) -> str | None:
+    """A URL a *field* such as a download location states (:func:`url_of`).
+    ``None`` when absent, blank or a placeholder, silently; for any other
+    text, or another shape, with one ``WARNING:``."""
+    text, problem = url_of(value)
+    if problem is not None:
+        warn_dataset_field(log, problem, source, field, value)
     return text
 
 

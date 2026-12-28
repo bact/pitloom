@@ -34,8 +34,8 @@ from pitloom.id_registry import (
     DATASET_PACKAGE_TYPE,
     IdRegistry,
     persist_registry,
-    warn_no_registry_path,
 )
+from pitloom.logging_config import unsaid_lines
 from pitloom.messages.targets import input_not_found, is_input_dir
 
 # dataset_DatasetPackage is never harvested: a dataset id is pinned
@@ -116,22 +116,35 @@ def _sync_registry(
 
     No-op when no registry was resolved or auto-update was disabled; a
     registry with no on-disk path to save to is not harvested into (the
-    no-path ``WARNING:``). Saving and its log lines are
+    no-path ``WARNING:``, when a harvest would change it: a copy is
+    harvested into, its lines unsaid). Saving and its log lines are
     :func:`~pitloom.id_registry.persist_registry`'s.
     """
     if registry is None or not update_id_registry:
         return
-    if registry.path is None:
-        warn_no_registry_path()
-        return
-
     filtered = spdx3_bindings.SHACLObjectSet()
     non_readers = exporter.registry_non_readers
     for obj in exporter.object_set.objects:
         if _harvestable(obj) and getattr(obj, "spdxId", None) not in non_readers:
             filtered.add(obj)
 
-    new_ids, changed = registry.harvest(
-        filtered, keys=exporter.registry_keys, hashes=exporter.registry_hashes
-    )
+    keys, hashes = exporter.registry_keys, exporter.registry_hashes
+    if registry.path is None:
+        with unsaid_lines():
+            new_ids, changed = _unsaved_copy(registry).harvest(
+                filtered, keys=keys, hashes=hashes
+            )
+    else:
+        new_ids, changed = registry.harvest(filtered, keys=keys, hashes=hashes)
     persist_registry(registry, new_ids, changed)
+
+
+def _unsaved_copy(registry: IdRegistry) -> IdRegistry:
+    """A copy of *registry*, with no file, to try a harvest on."""
+    return IdRegistry(
+        registry.namespace,
+        dict(registry.elements),
+        project_root=registry.project_root,
+        id_counters=registry.id_counters,
+        refuse_credentials=registry.refuse_credentials,
+    )
