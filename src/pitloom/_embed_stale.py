@@ -13,13 +13,27 @@ from __future__ import annotations
 
 import logging
 import zipfile
+from typing import TYPE_CHECKING
+
+from packaging.utils import canonicalize_name
 
 from pitloom._sbom_document import parsed_sbom
-from pitloom._sbom_format import check_spdx3_name_version, detect_sbom_format
+from pitloom._sbom_format import extract_spdx3_subject_identity
 from pitloom._wheel_sbom_location import read_wheel_member, read_wheel_name_version
+from pitloom.core.document import UNKNOWN_NAME, stated_name
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.pep440 import parse_version
+from pitloom.core.placeholder_words import stated_version
 from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
-from pitloom.messages.wheel_sboms import KEPT_LINE, SAME_NAME_LINE, say_held_sbom
+from pitloom.messages.wheel_sboms import (
+    KEPT_LINE,
+    NOT_COMPARABLE_LINE,
+    SAME_NAME_LINE,
+    say_held_sbom,
+)
+
+if TYPE_CHECKING:
+    from pitloom.messages import Line
 
 log = logging.getLogger(__name__)
 
@@ -60,12 +74,39 @@ def _stem(name: str) -> str | None:
 _REPLACEABLE_SBOM_TYPES = frozenset({"build", "analyzed"})
 
 
-def _is_replaceable_sbom(content: bytes, name: str | None, version: str | None) -> bool:
-    """Whether *content*, a Pitloom SBOM (:func:`looks_like_pitloom_sbom`),
-    is of type build or analyzed and for the wheel *name* and *version*: the
-    SBOM a new embed supersedes. One of another type, or of another project
-    or version (or one whose subject cannot be told), is somebody's own,
-    shipped on purpose."""
+def _same_name(wheel: str | None, sbom: str | None) -> bool | None:
+    """Whether the wheel's ``Name`` *wheel* and the subject's *sbom* are one
+    name (PEP 503), or neither side states one (``UNKNOWN`` is none, and
+    Pitloom names the package of such a wheel ``unknown``); ``None`` when only
+    one does."""
+    wheel, sbom = stated_name(wheel), stated_name(sbom)
+    if wheel and sbom:
+        return canonicalize_name(wheel) == canonicalize_name(sbom)
+    if wheel is None and sbom in (None, UNKNOWN_NAME):
+        return True
+    return None
+
+
+def _same_version(wheel: str | None, sbom: str | None) -> bool | None:
+    """Whether the wheel's ``Version`` *wheel* and the subject's *sbom* are
+    one version: equal text, PEP 440 versions that compare equal, or none on
+    either side (``UNKNOWN`` is none); ``None`` when they cannot be
+    compared."""
+    wheel_text = (stated_version(wheel) or "").strip()
+    sbom_text = (stated_version(sbom) or "").strip()
+    if wheel_text == sbom_text:
+        return True
+    wheel_v, sbom_v = parse_version(wheel_text), parse_version(sbom_text)
+    return None if wheel_v is None or sbom_v is None else wheel_v == sbom_v
+
+
+def _kept_because(content: bytes, name: str | None, version: str | None) -> Line | None:
+    """Why a new embed keeps *content*, a Pitloom SBOM
+    (:func:`looks_like_pitloom_sbom`): the line that says so, or ``None`` for
+    one it supersedes, of type build or analyzed and for the wheel *name* and
+    *version*. One of another type, or of another project or version, is
+    somebody's own, shipped on purpose; one that cannot be compared with the
+    wheel may be."""
     graph = parsed_sbom(content).value["@graph"]
     stated = [
         node.get("software_sbomType")
@@ -80,11 +121,14 @@ def _is_replaceable_sbom(content: bytes, name: str | None, version: str | None) 
         if isinstance(t, str)
     }
     if not types & _REPLACEABLE_SBOM_TYPES:
-        return False
-    mismatches, warnings = check_spdx3_name_version(
-        name, version, content, detect_sbom_format(content)
-    )
-    return not mismatches and not warnings
+        return KEPT_LINE
+    subject = extract_spdx3_subject_identity(content)
+    if subject is None or subject.gap is not None:
+        return NOT_COMPARABLE_LINE
+    same = (_same_name(name, subject.name), _same_version(version, subject.version))
+    if False in same:
+        return KEPT_LINE
+    return NOT_COMPARABLE_LINE if None in same else None
 
 
 def stale_sboms(
@@ -97,7 +141,7 @@ def stale_sboms(
     archive: str,
 ) -> frozenset[str]:
     """The Pitloom SBOMs under ``<dist_info>sboms/`` (other than *keep*) a
-    new embed removes: those :func:`_is_replaceable_sbom` accepts. Any other
+    new embed removes: those :func:`_kept_because` gives no reason for. Any other
     Pitloom SBOM stays, with one ``WARNING:`` each
     (``wheel-sbom-conflict/held``), naming the wheel by *archive*, its file
     name as the caller was given it. So does an SBOM of *keep*'s name in
@@ -119,11 +163,12 @@ def stale_sboms(
         if wheel_id is None:
             wheel_id = read_wheel_name_version(
                 zf, dist_info, members=list(members.items())
-            )
-        if _is_replaceable_sbom(content, *wheel_id):
+            ) or (None, None)
+        kept = _kept_because(content, *wheel_id)
+        if kept is None:
             stale.add(name)
         else:
-            say_held_sbom(log, archive, name, KEPT_LINE)
+            say_held_sbom(log, archive, name, kept)
             said.add(name)
     stem = _stem(keep)  # with its folder, <dist_info>sboms/
     for name in members if stem is not None else ():

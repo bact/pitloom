@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-30
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -42,12 +42,16 @@ modified_wheel, arcname, removed, floored = embed_sbom_in_wheel(
     wheel_path=Path("dist/mypackage-1.0.0-py3-none-any.whl"),
     sbom_content=sbom_json_string,
     sbom_filename="custom.spdx3.json",  # optional
+    creation_datetime="2026-01-15T10:00:00Z",  # optional: dates the ZIP entries
 )
 ```
 
 `removed` lists any prior Pitloom-embedded SBOM entries cleaned up as part
 of the embed; `floored` is `True` when the wheel's ZIP entry timestamp had
 to be floored to 1980-01-01 (see [Configuration](configuration-subtables.md#toolpitloomcreation)).
+`creation_datetime` (ISO 8601) dates the entries written, before
+`SOURCE_DATE_EPOCH`; with neither, they keep the date of the wheel's `RECORD`.
+The SBOM itself is not changed.
 
 With `sbom_path=` (form 2, the equivalent of the CLI's `embed-wheel --sbom`),
 the SBOM's declared subject name/version (PEP 503/440-normalised) is
@@ -85,7 +89,8 @@ archive (and the member, where one is at fault), and nothing is written:
 - a NUL in a member name;
 - a file that is not a ZIP archive, or that `zipfile` cannot open;
 - no single own `.dist-info`;
-- (embed only) a member of its own `.dist-info` under a non-conforming name.
+- (embed only) a member of its own `.dist-info` under a non-conforming name,
+  or no `RECORD` in it.
 
 From the generate and embed functions, a wheel that is not there, an empty
 `wheel_path` included, raises `FileNotFoundError` (`input-not-found`); an empty `project_dir=""` raises

@@ -12,6 +12,7 @@ import io
 import json
 import sys
 import tarfile
+from importlib import metadata
 from importlib.metadata import PathDistribution, distribution
 from pathlib import Path
 from typing import Any
@@ -396,8 +397,7 @@ def test_a_version_python_raises_for_is_read_here(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Python announces a ``KeyError`` where it gives ``None`` now."""
-    get_version = "pitloom.assemble.spdx3.deps_installed.get_package_version"
-    monkeypatch.setattr(get_version, Mock(side_effect=KeyError("Version")))
+    monkeypatch.setattr(metadata, "version", Mock(side_effect=KeyError("Version")))
     *_, package = _three_routes(tmp_path, monkeypatch, HEAD)
     assert package["software_packageVersion"] == "1.0"
 

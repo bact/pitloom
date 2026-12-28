@@ -39,6 +39,7 @@ from pitloom.core.hub_model_url import (
     url_revision,
 )
 from pitloom.core.hub_repo_id import is_hub_repo_id
+from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.quote_source import quote_source
 from pitloom.core.run_settings import RUN_RECORD_TEXT_MAX
 from pitloom.core.url_masking import sanitize_url
@@ -103,13 +104,26 @@ def log_hf_url_rewrite(source: str, model_id: str) -> None:
         )
 
 
+def _on_disk(source: str) -> bool:
+    """Whether a local path has the name *source*, a dangling link included.
+    So has one the system will not look at (a directory in it cannot be
+    searched): the check of the input then says why, and no name of a local
+    path is sent to the Hub."""
+    try:
+        os.lstat(source)
+    except OSError as exc:
+        return not is_missing_errno(exc)
+    return True
+
+
 def parse_hf_model_id(source: str) -> str | None:
     """Return the HF model ID (``owner/name``) from a URL or direct ID.
 
     Returns ``None`` when *source* does not look like a Hugging Face reference.
     The check is intentionally conservative: the ``owner/name`` pattern is
     only accepted when nothing is at that path on the local file system (not
-    even a dangling symbolic link), to avoid misidentifying relative project
+    even a dangling symbolic link, or one the system refuses to look at:
+    :func:`_on_disk`), to avoid misidentifying relative project
     paths like ``models/my_model``.
     Surrounding white space is no part of it, as
     :func:`~pitloom.extract.remote.git_url.is_hub_model_url` and
@@ -138,11 +152,7 @@ def parse_hf_model_id(source: str) -> str | None:
         return model_id if is_hub_model_id(model_id) else None
 
     # Accept bare owner/name that has no local counterpart
-    if (
-        source.count("/") == 1
-        and is_hub_model_id(source)
-        and not os.path.lexists(source)
-    ):
+    if source.count("/") == 1 and is_hub_model_id(source) and not _on_disk(source):
         return source
 
     return None
@@ -156,7 +166,7 @@ def _reserved_bare_id(source: str) -> bool:
         source.count("/") == 1
         and is_hub_repo_id(source)
         and first_part_reserved(source)
-        and not os.path.lexists(source)
+        and not _on_disk(source)
     )
 
 

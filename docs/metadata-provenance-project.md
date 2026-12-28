@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -70,7 +70,9 @@ wheel (`METADATA` and `WHEEL`), PEP 625 for an sdist
 (`{name}-{version}.tar.gz`, from `PKG-INFO`, else its `pyproject.toml`),
 never by the file name it was given, so a renamed archive gives the same
 SBOM; one `INFO:` line (`wheel-name-conflict`,
-`wheel-name-conflict/sdist`) says so when the two differ. Metadata that
+`wheel-name-conflict/sdist`) says so when the two differ. Where a wheel's
+file name names no `.dist-info` directory of the wheel, one `WARNING:` line
+(`dist-info-conflict`) says so instead. Metadata that
 gives no such name gives the word `wheel` or `sdist`, and so does a name
 longer than 255 characters, with one `WARNING:` line (`over-cap`).
 

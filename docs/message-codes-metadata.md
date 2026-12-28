@@ -20,59 +20,15 @@ values pages.
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`dynamic-field-needs-build`](#dynamic-field-needs-build) | WARNING | A [project] field is dynamic and only a build computes it: a PDM version source other than a file or SCM tag (a call into the project's code), or an sdist's dynamic fields when the archive holds no PKG-INFO to state them. Pitloom never runs project code to read metadata. | 0.25.0 |
-| [`dynamic-field-unusable`](#dynamic-field-unusable) | WARNING | A dynamic [project] field's backend resolver failed: pdm-backend reading the version from a file or SCM tag, or flit-core reading the version and description from the module without importing it. The failure is the resolver's. | 0.25.0 |
 | [`installed-metadata-ambiguous`](#installed-metadata-ambiguous) | WARNING | More than one .dist-info or .egg-info directory in the project directory names the project (an old install left beside a new one). | 0.25.0 |
 | [`installed-metadata-unusable`](#installed-metadata-unusable) | WARNING | A .dist-info or .egg-info directory in the project directory, read to complete the declared metadata, is not this project's: it has no METADATA (or PKG-INFO), or names no project or another one (a renamed project, a stale install), or one that cannot be read (not UTF-8). One whose file cannot be read says file-unreadable, for the project metadata. | 0.25.0 |
-| [`installed-metadata-unusable/package`](#installed-metadata-unusablepackage) | WARNING | A package installed in the environment 'loom env' describes has a metadata file (METADATA of its .dist-info, PKG-INFO of its .egg-info) whose headers are not UTF-8 or name no package, that could not be opened, or that is not there. pipdeptree, which lists the environment, passes over such a package and does not say so. A package it does not list whose headers are over the cap of Pitloom (16 MiB, 10000 headers) is named too: Pitloom reads them up to there, and when nothing is wrong in that part it does not know why the package is not listed. | 0.26.0 |
+| [`installed-metadata-unusable/package`](#installed-metadata-unusablepackage) | WARNING | The metadata file of a package installed in the environment 'loom env' describes (METADATA of its .dist-info, PKG-INFO of its .egg-info) could not be opened, is not there, or has headers that are not UTF-8 or name no package; pipdeptree omits it silently. One with headers over Pitloom's cap is named too, its cause not always known. Or the file of a dependency installed where Pitloom runs could not be opened, is not there or is empty, or its RECORD could not be opened. | 0.26.0 |
 | [`metadata-conflict`](#metadata-conflict) | WARNING | Two sources of the project's metadata give one field two real values: setup.py and setup.cfg (a setup() keyword overrides the setup.cfg option, as setuptools does), the declared metadata and an installed .dist-info or .egg-info (a stale install), an sdist's PKG-INFO and its pyproject.toml, or one source's licence field and its License :: classifiers (the FILE= line; PACKAGE= for a dependency's metadata). The DIR= line with 'names project' is an embed with a project directory (embed-wheel --project-dir) whose project is not the wheel's, by PEP 503 name; it prints since 0.25.0. | 0.25.0 |
 | [`metadata-invalid`](#metadata-invalid) | ERROR, WARNING | A project metadata value is not what its format allows: a [project] that pyproject-metadata refuses (its words), a [project] or [tool.poetry] that is no table, a name that is no string, a version with a number too long to parse, a [project] with no name, a value of the wrong type, a setup() keyword Pitloom cannot read statically, a tool.setuptools.dynamic entry that is no {file = ...} table, or a requirements file a setting lists that is not there. | 0.25.0 |
 | [`metadata-invalid/kept`](#metadata-invalidkept) | WARNING | pyproject-metadata warns about a [project] value it still accepts (its words): any warning it gives while reading pyproject.toml, such as a description of several lines, an invalid extra name, or License :: classifiers beside license-files. | 0.26.0 |
 | [`metadata-malformed`](#metadata-malformed) | ERROR, WARNING | A setup.py is not Python the parser of the Python Pitloom runs on can read: a syntax error, a NUL byte, or an expression nested too deeply for it. The failure is the parser's. The nested line is the line of a module that a setup.cfg attr: directive names, too deeply nested to parse alone. | 0.25.0 |
 | [`project-name-missing`](#project-name-missing) | ERROR, WARNING | No project name is found where the project's build backend reads it: a Poetry project names it in neither [tool.poetry] nor [project]; a [project] table without name, and no setup.cfg or setup.py to read instead; a setuptools project in neither setup.cfg [metadata] nor a setup(name=...) string literal (a name computed by code is not read). A setup.py that does not parse says metadata-malformed first. | 0.25.0 |
 | [`project-version-missing`](#project-version-missing) | INFO | The project states its version only as UNKNOWN, the word legacy setuptools writes for a missing one, in setup.py, setup.cfg, [tool.poetry], an sdist's PKG-INFO or pyproject.toml, a wheel's METADATA or a .dist-info or .egg-info beside the project, and no other source gives a version. The line names the first such file. | 0.26.0 |
-
-### `dynamic-field-needs-build`
-
-- **Level**: WARNING.
-- **Means**: A [project] field is dynamic and only a build computes it: a PDM
-  version source other than a file or SCM tag (a call into the project's code),
-  or an sdist's dynamic fields when the archive holds no PKG-INFO to state them.
-  Pitloom never runs project code to read metadata.
-- **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Read the project without the value: the SBOM records no
-  version (or no such field) for it.
-- **Tell the user**: which field is not recorded and why, as the line says. A
-  built wheel or sdist states the value: an SBOM of it (loom wheel, an sdist
-  with PKG-INFO) records it. Do not build or run the project for them; ask
-  first, and with nobody to ask, report it only.
-- **Lines**:
-
-  ```text
-  WARNING: FILE=<file>: PDM version source <value> is not resolvable without running project code; version not recorded [dynamic-field-needs-build]
-  WARNING: FILE=<file>: dynamic <metadata-fields> not resolved without PKG-INFO; skipped [dynamic-field-needs-build]
-  ```
-
-### `dynamic-field-unusable`
-
-- **Level**: WARNING.
-- **Means**: A dynamic [project] field's backend resolver failed: pdm-backend
-  reading the version from a file or SCM tag, or flit-core reading the version
-  and description from the module without importing it. The failure is the
-  resolver's.
-- **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Read the project without the value: the SBOM records no
-  version (Flit: no version and no description) from the resolver.
-- **Tell the user**: which resolver failed and its failure, as the line says.
-  The file the backend reads is often missing or malformed (a version file, a
-  module docstring); they fix it and generate again. Do not edit the project for
-  them; ask first, and with nobody to ask, report it only.
-- **Lines**:
-
-  ```text
-  WARNING: FILE=<file>: PDM dynamic version not resolved; <failure> [dynamic-field-unusable]
-  WARNING: FILE=<file>: Flit dynamic metadata not resolved; <failure> [dynamic-field-unusable]
-  ```
 
 ### `installed-metadata-ambiguous`
 
@@ -119,27 +75,30 @@ values pages.
 ### `installed-metadata-unusable/package`
 
 - **Level**: WARNING.
-- **Means**: A package installed in the environment 'loom env' describes has a
-  metadata file (METADATA of its .dist-info, PKG-INFO of its .egg-info) whose
-  headers are not UTF-8 or name no package, that could not be opened, or that is
-  not there. pipdeptree, which lists the environment, passes over such a package
-  and does not say so. A package it does not list whose headers are over the cap
-  of Pitloom (16 MiB, 10000 headers) is named too: Pitloom reads them up to
-  there, and when nothing is wrong in that part it does not know why the package
-  is not listed.
+- **Means**: The metadata file of a package installed in the environment 'loom
+  env' describes (METADATA of its .dist-info, PKG-INFO of its .egg-info) could
+  not be opened, is not there, or has headers that are not UTF-8 or name no
+  package; pipdeptree omits it silently. One with headers over Pitloom's cap is
+  named too, its cause not always known. Or the file of a dependency installed
+  where Pitloom runs could not be opened, is not there or is empty, or its
+  RECORD could not be opened.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Left the package and its dependency relationships out of the
   SBOM, and went on: a package that only it requires is listed under the root.
-  The root package's provenance has a source outcome (failed) for each such
-  file.
-- **Tell the user**: which installed package is not in the SBOM: the directory
-  in the line names it. They reinstall it, or remove that one if it is left from
-  an uninstall, and run again. Do not reinstall or delete it for them; ask
-  first, and with nobody to ask, report it only.
+  The root's provenance has a source outcome (failed) for each such file. A
+  project's dependency stays, without what only that file gives.
+- **Tell the user**: which installed package (the directory in the line names
+  it) is not in the SBOM, or is in it without what the line says. They make the
+  file readable or reinstall the package, or remove one left from an uninstall,
+  and run again. Do not reinstall or delete it for them; ask first, and with
+  nobody to ask, report it only.
 - **Lines**:
 
   ```text
   WARNING: FILE=<file>: metadata of an installed package: <why>; the package is left out [installed-metadata-unusable/package]
+  WARNING: FILE=<file>: metadata of an installed package: <why>; the package is kept without a version, licence or authors from it [installed-metadata-unusable/package]
+  WARNING: FILE=<file>: metadata of an installed package: <why>; the package is kept without a licence or authors from it [installed-metadata-unusable/package]
+  WARNING: FILE=<file>: list of installed files: <why>; the package is kept without its licence files [installed-metadata-unusable/package]
   ```
 
 ### `metadata-conflict`

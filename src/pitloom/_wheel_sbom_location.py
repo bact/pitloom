@@ -103,12 +103,12 @@ def name_version_from_email_message(
 
     The single source of truth for "what does the wheel declare as its own
     name/version" -- shared by :func:`read_wheel_name_version` below and by
-    :func:`pitloom.extract.wheel._populate_metadata_from_email`, so the two
+    :func:`pitloom.extract.wheel._populate_identity`, so the two
     can't silently disagree on this specific extraction. Each header is as
     the wheel states it: whether the ``Name`` is one is
     :func:`pitloom.core.document.stated_name`'s to say (the legacy
     ``UNKNOWN`` is not), which every reader of it goes through --
-    ``_populate_metadata_from_email`` (the sentinel ``"unknown"`` is then
+    ``_populate_identity`` (the sentinel ``"unknown"`` is then
     `ProjectMetadata.name`), the SBOM cross-check
     (:func:`pitloom._sbom_format.compare_name_version`) and the default
     SBOM file name
@@ -123,10 +123,10 @@ def read_wheel_name_version(
     *,
     members: list[tuple[str, zipfile.ZipInfo]] | None = None,
     report: bool = True,
-) -> tuple[str | None, str | None]:
+) -> tuple[str | None, str | None] | None:
     """Read ``Name``/``Version`` from *dist_info*'s ``METADATA`` entry.
 
-    Returns ``(None, None)`` if the entry is absent, or its headers are over
+    Returns ``None`` if the entry is absent, or its headers are over
     a cap (see :func:`pitloom.core.wheel_metadata.read_metadata_headers`:
     one ``WARNING:``, none with *report* false); either element may
     independently be ``None`` if the corresponding header is missing.
@@ -143,12 +143,12 @@ def read_wheel_name_version(
     if members is None:
         members = wheel_members(zf, archive)
     msg = read_metadata_headers(zf, members, dist_info, archive, report=report)
-    return (None, None) if msg is None else name_version_from_email_message(msg)
+    return None if msg is None else name_version_from_email_message(msg)
 
 
 def read_wheel_name_version_from_path(
     wheel_path: Path, *, report: bool = False
-) -> tuple[str | None, str | None]:
+) -> tuple[str | None, str | None] | None:
     """Open *wheel_path*, resolve its ``.dist-info`` prefix, and read
     ``Name``/``Version`` from its ``METADATA`` entry -- the "just tell me
     the wheel's declared name/version" convenience both `verify-wheel`
@@ -160,7 +160,9 @@ def read_wheel_name_version_from_path(
     already has one open for another reason, e.g. `find_embedded_sbom`).
     *report* is :func:`find_dist_info_prefix`'s, and also says whether a
     ``METADATA`` that cannot be read is warned about: a caller that reports
-    the wheel's identity itself leaves it off.
+    the wheel's identity itself leaves it off. ``None`` is a ``METADATA``
+    not read: there is nothing to compare an SBOM with, and the reader has
+    said why.
     """
     with open_wheel_zip(wheel_path) as zf:
         members = wheel_members(zf, wheel_path.name)
@@ -228,7 +230,9 @@ def find_embedded_sbom(
         if not candidates:
             return None
         if len(candidates) > 1:
-            raise wheel_sbom_ambiguous(wheel_path.name, sorted(candidates))
+            # As sbom_filename takes them: without the directory.
+            names = sorted(name.removeprefix(sboms_prefix) for name in candidates)
+            raise wheel_sbom_ambiguous(wheel_path.name, names)
         arcname = candidates[0]
         return EmbeddedSbomLocation(
             arcname=arcname, data=read_wheel_member(zf, members[arcname])

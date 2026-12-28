@@ -36,7 +36,7 @@ def read(cap):
     raise ArgumentTypeError("bare: no value")  # in: bare-type
     raise ArgumentError(None, "bare: no action")  # in: bare-action
     raise MarkerShapeError("m: no gate")  # out: listed
-    raise _OverCap(cap, "o: over")  # out: listed-private
+    raise ExpansionOverCap(cap, "o: over")  # out: listed-private
     raise Malformed("r: bad header")  # in: reader-malformed
     raise ConfigShapeError("r: bad config")  # in: reader-config
     raise LimitExceeded("r: over a limit")  # in: reader-limit

@@ -65,13 +65,13 @@ from pitloom.enrich._readme_licence import (
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.extract._beside import LeftFolderError, link_leaves, open_regular
 from pitloom.extract.card_licence import CardLicences, card_licences
-from pitloom.logging_config import field_loss_suffix
+from pitloom.logging_config import field_loss_suffix, once_path
 from pitloom.messages import emit
+from pitloom.messages.file_discovery import warn_dir_unlistable
 from pitloom.messages.files import (
     FILE_UNREADABLE_OUTSIDE_MODEL,
     OUTSIDE_MODEL_LINE,
     Cap,
-    warn_dir_unlistable,
     warn_file_unreadable,
     warn_over_cap,
 )
@@ -215,7 +215,7 @@ def _parse_frontmatter(text: str, kind: CardKind = MODEL_CARD, *, shown: str) ->
             log,
             CARD_MALFORMED,
             logging.WARNING,
-            once=f"card-malformed:{kind.label}:{shown}",
+            once=f"card-malformed:{kind.label}:{once_path(shown)}",
             file=shown,
             card=kind.label,
             failure=exc,
@@ -254,7 +254,9 @@ def _read_card(
         return None
     except OSError as exc:
         if not is_missing_errno(exc):
-            warn_file_unreadable(log, exc, file=shown, use=kind.use)
+            # Once: several models may share the card.
+            key = f"card-unreadable:{once_path(shown)}"
+            warn_file_unreadable(log, exc, file=shown, use=kind.use, once=key)
         return None
     text = raw[:MODEL_CARD_MAX_BYTES].decode("utf-8-sig", errors="replace")
     over = len(raw) > MODEL_CARD_MAX_BYTES
@@ -273,7 +275,7 @@ def _say_outside(shown: str) -> None:
         FILE_UNREADABLE_OUTSIDE_MODEL,
         logging.WARNING,
         line=OUTSIDE_MODEL_LINE,
-        once=f"outside-model:{shown}",
+        once=f"outside-model:{once_path(shown)}",
         file=shown,
     )
 
@@ -379,7 +381,7 @@ class ReadmeEnricher:
         }
         read, lone = escape_lone_surrogates_in(read)
         if lone:
-            warn_lone_surrogates(log, file=card_path)
+            warn_lone_surrogates(log, file=card_path, once=True)
         datasets_value = read["datasets"]
         if relation is not None:
             relation = relation._replace(word=read["base_model_relation"])

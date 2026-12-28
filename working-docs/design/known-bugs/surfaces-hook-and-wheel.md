@@ -45,6 +45,37 @@ entries come first; fixed entries stay in the last section for history.
 
 ### Found in review rounds, not yet prioritised
 
+- [ ] **A `site-packages` folder that cannot be listed is not said (S).** The
+  dependencies installed in it have no version, licence or author in the SBOM,
+  as if not installed (`importlib.metadata` skips the folder), and no line says
+  why. Fix: list each folder of `sys.path` once and say a refusal
+  (`dir-unlistable`). *Found 2026-12-25, review of #000.*
+- [ ] **A PDM project's package folder that cannot be listed under `src` gives
+  an empty file list without a line (S).** pdm-backend finds no package there
+  and lists nothing. Fix: as for Hatchling, give the places it looks in to
+  `note_refused` (`_models_wheel_pdm.py`). *Found 2026-12-25, review of #000.*
+- [ ] **PDM `includes` under a folder that cannot be opened lists nothing
+  without a line (S).** `pdm-backend` globs each pattern of
+  `[tool.pdm.build] includes`, and `glob` passes over a refused `src`. Fix: as
+  above. *Found 2026-12-26, review of #000.*
+- [ ] **setuptools `package-data` in a subfolder that can be listed but not
+  searched is left out without a line (S).** Each match of the glob is asked for
+  with `os.path.isfile()`, which answers `False` there, and no listing fails.
+  Fix: give the matches to `note_refused` (`_models_wheel_setuptools.py`).
+  *Found 2026-12-26, review of #000.*
+- [ ] **A Poetry project whose `src` cannot be opened is said to have no package
+  on Python 3.14 (S).** `Path.is_dir()` answers `False` there, so the line says
+  "not found", not the refusal. *Found 2026-12-26, review of #000.*
+- [ ] **`loom env` leaves out a package installed in a ZIP archive without a
+  line (S).** `pipdeptree` (4.2.23) does not list one, damaged or not. *Found
+  2026-12-26, review of #000.*
+- [ ] **A damaged `METADATA` in a ZIP archive on `PYTHONPATH` ends every command
+  at import (S).** `rdflib` asks `importlib.metadata` for every entry point
+  before Pitloom starts. *Found 2026-12-26, review of #000.*
+- [ ] **A dependency whose own finder cannot say where its files are has no
+  licence from them, without a line (S).** `installed_files`
+  (`core_metadata_text.py`) takes each file as not there. *Found 2026-12-26,
+  review of #000.*
 - [ ] **`verify-wheel` compares no file hash (S).** `embed-wheel --sbom` warns
   when the SBOM lists a file of the wheel with another SHA-256 or SHA-512
   (`wheel-sbom-conflict`); `verify-wheel` on the same wheel later prints
@@ -68,7 +99,18 @@ entries come first; fixed entries stay in the last section for history.
   a reader.
 - [ ] **`--verify` repeats the mismatch lines `--allow-mismatch` just said
   (low).** `embed-wheel --sbom X --allow-mismatch --verify` prints each part
-  twice (four lines for a name and version): skip what the embed said.
+  twice (four lines for a name and version): skip what the embed said. The
+  same for a part `--sbom` could not compare (`wheel-sbom-unusable`).
+- [ ] **A `RECORD` that is empty or lacks rows is embedded into without a word
+  (low).** Only a wheel without one is refused; the result lists the SBOM and
+  what the old one did.
+- [ ] **`embed_sbom_in_wheel()` says one missing `METADATA` twice (low).** The
+  library call without an identity, on a wheel with none, or one over the cap,
+  that holds a Pitloom SBOM.
+- [ ] **`verify-wheel` says "states none" of a damaged name (low).** A `Name`
+  or `Version` that is there but not UTF-8.
+- [ ] **A wheel without a `Name` takes the SBOM of a project called `unknown`
+  as its own (low).** With the same version, the embed removes it.
 - [ ] **A name like `https:u:secret@h` (no `//`) is shown unmasked (low).**
   In `ARCHIVE=`, `ENTRY=` and `FILE=` values; names with `https://u:p@h/` are
   masked. Same on main.

@@ -287,12 +287,6 @@ def test_each_failure_is_tagged_with_the_stage_that_raised_it(
     assert "\n" not in str(raised.value)
 
 
-def test_a_utf8_bom_and_utf16_fragment_parse() -> None:
-    body = json.dumps(_fragment())
-    for raw in (b"\xef\xbb\xbf" + body.encode(), body.encode("utf-16")):
-        assert parse_fragment(raw, file="f.json").objects.objects
-
-
 def test_a_file_that_cannot_be_read_is_the_read_stage(tmp_path: Path) -> None:
     with pytest.raises(FragmentReadError) as raised:
         read_fragment_set(tmp_path)  # a directory

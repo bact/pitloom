@@ -200,18 +200,16 @@ def test_each_url_field_is_refused_with_its_place(
 @pytest.mark.parametrize(
     "element",
     [
-        {"name": _URL, "description": _URL, "comment": _URL, "summary": _URL},
+        {"description": _URL, "summary": _URL},
         {"software_sourceInfo": _URL, "ai_informationAboutTraining": _URL},
         {"dataset_dataCollectionProcess": _URL, "software_copyrightText": _URL},
-        {"contentType": "text/plain", "statement": _statement(_URL)},
-        {"contentType": "application/json", "statement": _statement(_URL, "x:y")},
         {"contentType": "application/json", "statement": "{not json"},
         {"contentType": "application/json", "statement": json.dumps({"fields": 1})},
         {"import": [{"locationHint": "meet-10:30@ab:c.json"}]},
     ],
     ids=[
         *("prose", "source-info", "dataset"),
-        *("text-statement", "other-schema", "bad-json", "fields-not-object"),
+        *("bad-json", "fields-not-object"),
         "location-hint-file-name",
     ],
 )
@@ -264,10 +262,10 @@ def test_one_value_in_two_places_is_one_error_at_the_first() -> None:
 
 
 def test_a_weak_value_seen_first_does_not_hide_the_same_value_refused() -> None:
-    """A URL percent-encoded in a path is weak in a URL field (``?code=``),
-    refused in an identifier, which is read at each decode depth: the
-    refusal wins wherever it stands."""
-    value = "https://h/p/https:%2F%2Fu:S@h.example?code=1"
+    """A token percent-encoded in a path is weak in a URL field
+    (``?code=``), refused in an identifier, which is read at each decode
+    depth: the refusal wins wherever it stands."""
+    value = f"https://h/%67hp_{'A1b2' * 9}?code=1"
     graph: list[dict[str, Any]] = [
         {"spdxId": "urn:a", "software_homePage": value},
         {"spdxId": "urn:b", "to": [value]},

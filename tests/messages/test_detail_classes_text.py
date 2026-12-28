@@ -28,7 +28,7 @@ from packaging.requirements import Requirement
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3 import _dep_scope
 from pitloom.assemble.spdx3._deps_license_files import DistLicences, dist_licences
-from pitloom.core import extra_gate, pep508, requirements
+from pitloom.core import _extra_expansion, extra_gate, pep508
 from pitloom.core.installed_packages import installed_packages_on
 from pitloom.core.pep440 import MAX_VERSION_NUMBER_DIGITS
 from pitloom.core.project import ProjectMetadata
@@ -57,7 +57,7 @@ _OPTIONS = "src/pitloom/cli/options.py"
 _ID_ARGS = "src/pitloom/cli/_id_args.py"
 _GATE = "src/pitloom/core/extra_gate.py"
 _PEP508 = "src/pitloom/core/pep508.py"
-_REQS = "src/pitloom/core/requirements.py"
+_REQS = "src/pitloom/core/_extra_expansion.py"
 _HATCHLING = (
     '[build-system]\nrequires = ["hatchling"]\nbuild-backend = "hatchling.build"\n\n'
     '[project]\nname = "demo"\nversion = "1.0"'
@@ -133,7 +133,7 @@ def _self_reference(env: Env) -> Outcome:
 
 
 def _expansion_markers(env: Env) -> Outcome:
-    env.monkeypatch.setattr(requirements, "MAX_EXPANSION_MARKERS", 1)
+    env.monkeypatch.setattr(_extra_expansion, "MAX_EXPANSION_MARKERS", 1)
     return _read(
         env,
         "[project.optional-dependencies]\n"
@@ -144,7 +144,7 @@ def _expansion_markers(env: Env) -> Outcome:
 
 
 def _expansion_entries(env: Env) -> Outcome:
-    env.monkeypatch.setattr(requirements, "MAX_EXPANSION_ENTRIES", 1)
+    env.monkeypatch.setattr(_extra_expansion, "MAX_EXPANSION_ENTRIES", 1)
     return _read(
         env,
         '[project.optional-dependencies]\nall = ["demo[dev]"]\ndev = ["x", "y"]\n',
@@ -205,8 +205,8 @@ def _packaging(
 
 def _over_cap(function: str, trigger: Trigger, tag: str) -> Case:
     return Case(
-        "_OverCap",
-        ("pitloom.core.requirements", "_OverCap"),
+        "ExpansionOverCap",
+        ("pitloom.core._extra_expansion", "ExpansionOverCap"),
         (_REQS, function),
         "carrier",
         trigger,
@@ -248,9 +248,9 @@ _REQUIREMENT_CASES = [
         "signal",
         _pipfile,
     ),
-    _over_cap("_Expansion._walk", _self_reference, "nesting"),
-    _over_cap("_Expansion._walk", _expansion_markers, "markers"),
-    _over_cap("_Expansion._count", _expansion_entries, "entries"),
+    _over_cap("Expansion._walk", _self_reference, "nesting"),
+    _over_cap("Expansion._walk", _expansion_markers, "markers"),
+    _over_cap("Expansion._count", _expansion_entries, "entries"),
 ]
 
 # -- extra gates ---------------------------------------------------------------

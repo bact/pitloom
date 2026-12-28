@@ -97,24 +97,26 @@ the table of prefixes.
 - [Configuration](messages-config.md): `config-invalid`, `config-malformed`,
   `config-moved`, `config-unknown-key`, `config-unsafe`,
   `config-unsafe/build-code`, `datetime-unpinned`, `source-date-epoch-invalid`
-- [Project metadata](messages-metadata.md): `dynamic-field-needs-build`,
-  `dynamic-field-unusable`, `installed-metadata-ambiguous`,
+- [Project metadata](messages-metadata.md): `installed-metadata-ambiguous`,
   `installed-metadata-unusable`, `installed-metadata-unusable/package`,
   `metadata-conflict`, `metadata-invalid`, `metadata-invalid/kept`,
   `metadata-malformed`, `project-name-missing`, `project-version-missing`
+- [Dynamic project fields](messages-dynamic-fields.md):
+  `dynamic-field-needs-build`, `dynamic-field-unusable`
 - [Metadata with no effect](messages-metadata-no-effect.md):
   `metadata-no-effect`, `metadata-no-effect/caller-license`,
   `metadata-no-effect/empty`, `metadata-no-effect/no-license-named`,
   `metadata-no-effect/placeholder`
 - [Authors](messages-authors.md): `author-ambiguous`, `author-invalid`,
   `project-unreadable`
-- [File discovery](messages-file-discovery.md): `file-discovery-conflict`,
-  `file-discovery-needs-build`, `file-discovery-unusable`
+- [File discovery](messages-file-discovery.md): `dir-unlistable`,
+  `file-discovery-conflict`, `file-discovery-needs-build`,
+  `file-discovery-unusable`
 - [Builds and temporary directories](messages-build.md): `build-code-unsafe`,
   `build-failed`, `build-processes-unsafe`, `build-timeout`, `file-unwritable`,
   `file-unwritable/mode`, `hook-no-effect`, `interrupted`, `temp-dir-unusable`,
   `temp-dir-unwritable`
-- [Files and size caps](messages-files.md): `dir-unlistable`, `file-unreadable`,
+- [Files and size caps](messages-files.md): `file-unreadable`,
   `file-unreadable/linked-hub-repo`, `file-unreadable/not-declared-encoding`,
   `file-unreadable/not-utf8`, `file-unreadable/outside-model`,
   `file-unreadable/outside-project`, `file-unreadable/outside-repository`,

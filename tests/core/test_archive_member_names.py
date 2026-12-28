@@ -184,14 +184,14 @@ def test_archive_members_without_logger_is_silent(
 def test_archive_members_on_duplicate_refuses_before_logging(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """With *on_duplicate*, the first member a later one repeats (by its raw
-    name) is handed over and its exception raised; nothing is logged first,
-    not even for the non-conforming member that precedes it. Without a
-    duplicate, it changes nothing."""
-    seen: list[str] = []
+    """With *on_duplicate*, the first member a later one repeats and the last
+    such one (by their raw names) are handed over and its exception raised;
+    nothing is logged first, not even for the non-conforming member that
+    precedes it. Without a duplicate, it changes nothing."""
+    seen: list[tuple[str, str]] = []
 
-    def refuse(raw: str) -> Exception:
-        seen.append(raw)
+    def refuse(raw: str, later: str) -> Exception:
+        seen.append((raw, later))
         return LookupError(raw)
 
     with caplog.at_level(logging.WARNING):
@@ -202,7 +202,7 @@ def test_archive_members_on_duplicate_refuses_before_logging(
                 _LOG,
                 on_duplicate=refuse,
             )
-        assert seen == ["pkg/a"] and not caplog.records
+        assert seen == [("pkg/a", "pkg\\a")] and not caplog.records
         kept = archive_members(
             [("./x", 0), ("pkg/a", 1)], "a.zip", _LOG, on_duplicate=refuse
         )

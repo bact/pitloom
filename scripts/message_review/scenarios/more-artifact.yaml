@@ -19,14 +19,13 @@
 
 - id: wheel-other-name
   problem: The wheel's file name names another package than its .dist-info.
-  docs: [message-codes-wheels.md#dist-info-conflict, message-codes-wheels.md#wheel-name-conflict]
+  docs: [message-codes-wheels.md#dist-info-conflict]
   input:
     wheels: [{file: other-3.0-py3-none-any.whl}]
   run: wheel other-3.0-py3-none-any.whl
   on: [cli, library]
   lines:
     - {code: dist-info-conflict, level: WARNING, has: [demo-1.0.dist-info]}
-    - {code: wheel-name-conflict, level: INFO, has: [demo-1.0-py3-none-any.whl]}
   counts: {files: 1, packages: 1}
   package: {name: demo, version: "1.0", declared: [], concluded: [], licence_from: [], hashed: true}
   questions:
