@@ -191,19 +191,19 @@ MODEL_FIELD_CONFLICT: Final = Message(
 CARD_BASES_DIFFER_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: model card and model file differ on %(number)s "
-    "base model(s); each either names linked, the difference recorded",
+    "base model(s); all linked, the difference recorded",
 )
 #: A local model card and a library caller state different base models.
 CARD_CALLER_BASES_DIFFER_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: model card and library caller differ on %(number)s "
-    "base model(s); each either names linked, the difference recorded",
+    "base model(s); all linked, the difference recorded",
 )
 #: Two model cards (the Hub's and a local one) state different base models.
 CARDS_BASES_DIFFER_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: model card and the card read before it differ on "
-    "%(number)s base model(s); each either names linked, the difference recorded",
+    "%(number)s base model(s); all linked, the difference recorded",
 )
 #: A library caller states other base models than the model Pitloom read.
 CALLER_BASES_DIFFER_LINE: Final = Line(

@@ -182,8 +182,8 @@ MODEL_FIELD_CONFLICT_BASE_MODEL_PATH: Final = Message(
 BASE_RELATION_TAG_LINE: Final = Line(
     level="INFO",
     template="FORMAT=%(format)s FILE=%(file)s: %(number)s Hub relation tag(s) "
-    "name no base model the model states, the first %(base)s; its relation "
-    "is on no edge",
+    "name no base model the model states, the first %(base)s; relation not "
+    "recorded",
 )
 MODEL_FIELD_CONFLICT_BASE_RELATION_TAG: Final = Message(
     code="model-field-conflict/base-relation-tag",
@@ -193,8 +193,8 @@ MODEL_FIELD_CONFLICT_BASE_RELATION_TAG: Final = Message(
     "names a base model its card does not state: in most such repositories "
     "the base model was renamed on the Hub after the card named it. Said "
     "once per model.",
-    did="Put the tag's relation on no relationship: a tag names no base "
-    "model of its own, and no stated base model is the one it names. The "
+    did="Did not record the tag's relation: a tag adds no base model of "
+    "its own, and no stated base model is the one it names. The "
     "line counts such tags and names the first, credentials masked.",
     effect="none",
     actor="none",

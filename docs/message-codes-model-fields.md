@@ -165,15 +165,15 @@ values pages.
   base model its card does not state: in most such repositories the base model
   was renamed on the Hub after the card named it. Said once per model.
 - **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Put the tag's relation on no relationship: a tag names no
-  base model of its own, and no stated base model is the one it names. The line
-  counts such tags and names the first, credentials masked.
+- **Pitloom did**: Did not record the tag's relation: a tag adds no base model
+  of its own, and no stated base model is the one it names. The line counts such
+  tags and names the first, credentials masked.
 - **Nothing to do**: Nothing to do: the base models the card states are linked;
   a relation the tag alone gives is not recorded.
 - **Lines**:
 
   ```text
-  INFO: FORMAT=<format> FILE=<file>: <number> Hub relation tag(s) name no base model the model states, the first <base>; its relation is on no edge [model-field-conflict/base-relation-tag]
+  INFO: FORMAT=<format> FILE=<file>: <number> Hub relation tag(s) name no base model the model states, the first <base>; relation not recorded [model-field-conflict/base-relation-tag]
   ```
 
 ### `model-field-conflict/base-relation-tags`
@@ -228,9 +228,9 @@ values pages.
 - **Lines**:
 
   ```text
-  WARNING: FILE=<file>: model card and model file differ on <number> base model(s); each either names linked, the difference recorded [model-field-conflict/card-base-models]
-  WARNING: FILE=<file>: model card and library caller differ on <number> base model(s); each either names linked, the difference recorded [model-field-conflict/card-base-models]
-  WARNING: FILE=<file>: model card and the card read before it differ on <number> base model(s); each either names linked, the difference recorded [model-field-conflict/card-base-models]
+  WARNING: FILE=<file>: model card and model file differ on <number> base model(s); all linked, the difference recorded [model-field-conflict/card-base-models]
+  WARNING: FILE=<file>: model card and library caller differ on <number> base model(s); all linked, the difference recorded [model-field-conflict/card-base-models]
+  WARNING: FILE=<file>: model card and the card read before it differ on <number> base model(s); all linked, the difference recorded [model-field-conflict/card-base-models]
   WARNING: FILE=<file>: library caller and model source differ on <number> base model(s); the caller's linked, the difference recorded [model-field-conflict/card-base-models]
   ```
 
@@ -418,7 +418,7 @@ values pages.
   ```text
   WARNING: tensor dimension <value> is not a non-negative integer; parameter count not recorded [parameter-count-invalid]
   WARNING: FORMAT=<format> FILE=<file>: stated parameter count is not a non-negative integer; parameter count not recorded [parameter-count-invalid]
-  WARNING: FORMAT=<format> FILE=<file>: an ML Program weight blob is stated with two element counts; parameter count not recorded [parameter-count-invalid]
+  WARNING: an ML Program weight blob is stated with two element counts; parameter count not recorded [parameter-count-invalid]
   ```
 
 - **Since**: 0.22.0; line 3: 0.26.0
