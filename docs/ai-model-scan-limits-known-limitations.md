@@ -40,8 +40,8 @@ it free. Figures are approximate, from measurements on one machine.
   than its header declares (a 308-byte cut once reached 5 GB), one holding
   a value known to crash or hang the loader (a `bucket` of 0 with
   character n-grams, a dictionary count of 10**15 or more, a pruned index
-  larger than `bucket`), and one whose n-grams are over the
-  [subword cap](ai-model-scan-limits-caps.md#size-and-count-caps). A file
+  larger than `bucket`), and one whose dictionary or n-grams are over
+  [their caps](ai-model-scan-limits-caps.md#size-and-count-caps). A file
   that passes is then loaded in full, weights included, so its memory grows
   with its size: the dictionary's n-grams take 5 to 43 times its size
   (`maxn` 1 to 10, measured; 16 times at 3). The cap bounds the n-gram

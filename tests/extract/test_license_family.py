@@ -20,6 +20,7 @@ from pitloom.extract._license_family import (
     named_family,
     narrowing,
 )
+from pitloom.extract._license_resolve import clear_resolution_cache
 
 _BSD_CLASSIFIER = "License :: OSI Approved :: BSD License"
 
@@ -96,3 +97,15 @@ def test_a_pair_licenseid_cannot_tell_is_no_member(
     )
     assert named_family("BSD License") == "BSD License"
     assert narrowing("BSD License", "BSD-3-Clause") is None
+
+
+def test_a_family_not_known_yet_is_asked_again(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The kept answers go with the resolutions they were read from."""
+    clear_resolution_cache()
+    monkeypatch.setattr(_license_family, "in_family", lambda *_: None)
+    assert named_family("BSD License") is None
+    monkeypatch.undo()
+    clear_resolution_cache()
+    assert named_family("BSD License") == "BSD License"

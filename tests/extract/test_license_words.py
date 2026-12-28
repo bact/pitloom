@@ -16,6 +16,7 @@ import pytest
 from licenseid import LicenseDetector
 
 from pitloom.extract import _license_relation, _license_text_match, _license_words
+from pitloom.extract._license_declared import tells_another_licence
 from pitloom.extract._license_resolve import (
     clear_resolution_cache,
     shared_resolution,
@@ -141,4 +142,4 @@ def test_an_exception_is_more_than_an_expression_only(
 ) -> None:
     """``GPL`` has no expression, so nothing to say that it lacks one."""
     words = _read("GPL with a linking exception")
-    assert _license_words.tells_another_licence(words, [_read(declared)]) is another
+    assert tells_another_licence(words, [_read(declared)]) is another

@@ -66,7 +66,9 @@ The loader also computes every entry's character n-grams, in time and
 memory growing with the word's length times ``maxn``: the walk sums an
 upper bound of that work (:func:`subword_units`) and stops at
 ``Limits.max_fasttext_subword_units``
-(:class:`~pitloom.extract.ai_model.formats.LimitExceeded`).
+(:class:`~pitloom.extract.ai_model.formats.LimitExceeded`). It stops at
+``Limits.max_fasttext_entries`` entries too: an empty one is 10 bytes, which
+a sparse file holds for nothing.
 
 See also: :mod:`pitloom.extract.ai_model.fasttext` (Pitloom's reader).
 """
@@ -322,7 +324,11 @@ def _check_dictionary(cursor: _Cursor, size: int, args: _Args, limits: Limits) -
     (:func:`_check_dictionary_header`) and walking its entries."""
     header = _check_dictionary_header(cursor, size, args)
     labels = units = 0
-    for _ in range(header.entries):
+    for walked in range(header.entries):
+        if walked == limits.max_fasttext_entries:
+            raise LimitExceeded(
+                f"dictionary of more than {walked} entries", "max_fasttext_entries"
+            )
         length, continuation = cursor.skip_word()
         count, kind = _ENTRY_TAIL.unpack(cursor.take(_ENTRY_TAIL.size))
         if count not in _COUNTS:
@@ -350,8 +356,8 @@ def check_fasttext_layout(handle: IO[bytes], limits: Limits | None = None) -> in
 
     Args:
         handle: A binary file object, at its start, that can seek.
-        limits: The bounds of the walk (``max_fasttext_subword_units``);
-            the defaults when ``None``.
+        limits: The bounds of the walk (``max_fasttext_subword_units``,
+            ``max_fasttext_entries``); the defaults when ``None``.
 
     Returns:
         The file's format version (11 or 12).
@@ -363,7 +369,8 @@ def check_fasttext_layout(handle: IO[bytes], limits: Limits | None = None) -> in
         pitloom.extract.ai_model.formats.UnsupportedVersion: Its version
             is not 11 or 12.
         pitloom.extract.ai_model.formats.LimitExceeded: Its dictionary's
-            subwords are over ``limits.max_fasttext_subword_units``.
+            subwords are over ``limits.max_fasttext_subword_units``, or its
+            entries over ``limits.max_fasttext_entries``.
     """
     size = handle.seek(0, os.SEEK_END)
     handle.seek(0)

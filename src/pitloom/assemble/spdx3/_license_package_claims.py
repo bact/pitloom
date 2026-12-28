@@ -27,7 +27,7 @@ from dataclasses import replace
 from typing import Final
 
 from pitloom.__about__ import __version__
-from pitloom.assemble.spdx3._conflict_written import with_rule
+from pitloom.assemble.spdx3._conflict_written import StandingRules
 from pitloom.assemble.spdx3._license_elements import element_name, recorded_licence
 from pitloom.core import claim as cm
 from pitloom.core.beside_licences import BesideLicences
@@ -204,17 +204,25 @@ def _agreed(claims: Sequence[cm.Claim]) -> cm.Claim:
     return replace(stands, agrees=tuple(agrees), rule=rule)
 
 
-def _ruled(
-    claims: tuple[cm.Claim, ...], record: cm.ConflictRecord | None
-) -> tuple[cm.Claim, ...]:
-    """*claims*, of a licence declared, one that stands in the declared slot
-    of *record*, the package's conflict record, with the rule it was chosen
-    by: that of the licence concluded is no rule of theirs."""
-    if record is None or not claims:
-        return claims
+def _rules_of(record: cm.ConflictRecord | None) -> StandingRules | None:
+    """The rules by which those in the declared slot of *record*, the
+    package's conflict record, were chosen: that of the licence concluded is
+    no rule of theirs."""
+    if record is None:
+        return None
     slot = cm.LICENSE_DECLARED_SLOT
     stands = tuple(one for one in record.candidates if one.slot == slot)
-    entry = with_rule(claims_entry(held=claims), replace(record, candidates=stands))
+    return StandingRules(replace(record, candidates=stands))
+
+
+def _ruled(
+    claims: tuple[cm.Claim, ...], rules: StandingRules | None
+) -> tuple[cm.Claim, ...]:
+    """*claims*, of a licence declared, each with the one of *rules* it was
+    chosen by, if any."""
+    if rules is None or not claims:
+        return claims
+    entry = rules.named_in(claims_entry(held=claims))
     return entry.claims if isinstance(entry, ClaimEntry) else claims
 
 
@@ -225,10 +233,9 @@ def _declared(
     was stated beside each that says less (``BSD License``) or has no value."""
     by_value: dict[str, list[cm.Claim]] = {}
     beside: list[cm.Claim] = []
+    rules = _rules_of(record)
     for licence in licences:
-        for place, claim in enumerate(
-            _ruled(_claims_of(licence, DECLARED_KEY), record)
-        ):
+        for place, claim in enumerate(_ruled(_claims_of(licence, DECLARED_KEY), rules)):
             if place == 0 and claim.value is not None:
                 by_value.setdefault(claim.value, []).append(claim)
             elif claim not in beside:

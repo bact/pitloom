@@ -250,6 +250,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
     ),
     "metadata-malformed": (
         "not valid Python; ",
+        "Python not parsed; ",
         "too deeply nested to parse",
     ),
     "metadata-no-effect": (

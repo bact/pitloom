@@ -19,15 +19,12 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from itertools import accumulate
 from typing import TYPE_CHECKING, Final, NamedTuple
 
 from pitloom.extract._license_relation import (
-    DIFFERS,
-    UNKNOWN,
     names_no_licence,
-    relate,
 )
 from pitloom.extract._license_statement import (
     LicenseStatement,
@@ -40,16 +37,21 @@ if TYPE_CHECKING:
     from licenseid import LicenseDetector
 
 __all__ = [
-    "is_name_of",
+    "Told",
     "joins_licences",
+    "licence_names",
+    "listed_in",
     "names_a_licence",
-    "names_another_licence",
     "names_licence_of",
+    "naming_words",
     "operands_of",
     "plain_words",
     "respelled",
     "tells_a_licence",
-    "tells_another_licence",
+    "told_by_value",
+    "told_words",
+    "versions_of",
+    "words_that_name",
 ]
 
 _OPERATOR: Final = re.compile(r"\s(?:AND|OR|WITH)\s")
@@ -220,34 +222,20 @@ def _less_old_name(told: list[set[str]]) -> list[set[str]]:
     return [t for t in told if t != {"x11"}] if {"mit"} in told else told
 
 
-def _parts_tell_another(text: str, held: list[LicenseStatement]) -> bool:
-    """Whether a part of *text* is itself a licence, and none of *held*
-    (``Zlib`` of ``MIT, Zlib``)."""
+def _parts_of(text: str) -> list[str]:
+    """The licences that *text* lists, when several (``MIT`` and ``Zlib`` of
+    ``MIT, Zlib``); not the X11 of ``MIT, X11``."""
     parts = [one.strip() for one in _PART.split(_ADDRESS.sub(" ", text))]
     if len(parts) < 2:
-        return False
+        return []
     if "mit" in (one.casefold() for one in parts):
         parts = [one for one in parts if one.casefold() != "x11"]
-    read = (read_statement(one, StatementSource("license")) for one in parts)
-    return any(
-        one is not None
-        and one.expression is not None
-        and all(relate(one, other).kind == DIFFERS for other in held)
-        for one in read
-    )
+    return parts
 
 
-def _states_more(text: str, declared: Iterable[LicenseStatement]) -> bool:
-    """Whether *text* states an exception, or a version, that no expression
-    of *declared* has."""
-    held = " ".join(one.expression or "" for one in declared)
-    if not held.strip():
-        return False
-    if _EXCEPTION.search(text) and " WITH " not in held:
-        return True
-    versions = {v.removesuffix(".0") for v in _ID_VERSION.findall(held)}
-    stated = {v.removesuffix(".0") for v in _STATED_VERSION.findall(text)}
-    return bool(versions) and not stated <= versions
+def _told_by(text: str, names: _Names) -> set[str]:
+    """The first parts of the ids of the licences *text* names."""
+    return set().union(*_less_old_name(_own_words(text, names)))
 
 
 def names_a_licence(text: str, *, quiet: bool = False) -> bool:
@@ -263,25 +251,6 @@ def names_a_licence(text: str, *, quiet: bool = False) -> bool:
         return True
     ids = {one for one in names.listed if one.isupper() or "-" in one}
     return not ids.isdisjoint(one.strip(".,;:()'\"") for one in text.split())
-
-
-def tells_another_licence(
-    statement: LicenseStatement, declared: Iterable[LicenseStatement]
-) -> bool:
-    """Whether the words of *statement* name a licence that is none of those
-    *declared*. ``MIT/X11``, the old name of one licence, is ``MIT``.
-    ``False`` when nothing is declared, and with no LicenseID database,
-    which holds the list."""
-    held = list(declared)
-    names = ask_detector(_names, declared=True) if held else None
-    if names is None:
-        return False
-    text = statement.written or ""
-    told = _less_old_name(_own_words(text, names))
-    known = set().union(*(_held_by(one, names) for one in held))
-    if any(not parts & known for parts in told) or _parts_tell_another(text, held):
-        return True
-    return bool(told) and _states_more(text, held)
 
 
 def tells_a_licence(statement: LicenseStatement) -> bool:
@@ -329,53 +298,91 @@ def operands_of(text: str) -> list[str]:
     return [one.strip() for one in parts if not _LATER.match(one)]
 
 
+def _told_words(text: str) -> set[str]:
+    """The words of *text* that may name a licence, with no database."""
+    own = {one for one in _words(text) if not one.isdigit()} - _COMMON_WORDS
+    return own - _JOINING_WORDS - ({"x11"} if "mit" in own else set())
+
+
+def _written_words(statement: LicenseStatement) -> set[str]:
+    """The words of *statement* as written, and each without its version."""
+    written = set(_words(statement.written or ""))
+    return written | {_VERSION.sub("", word) for word in written}
+
+
+def licence_names() -> object | None:
+    """The names of the SPDX licences, one object as long as they are the same;
+    ``None`` with no LicenseID database, which holds them."""
+    return ask_detector(_names, declared=True)
+
+
+def words_that_name(statement: LicenseStatement) -> set[str]:
+    """The words that may name the licence of *statement*; with no LicenseID
+    database, those of it as written."""
+    names = ask_detector(_names, declared=True)
+    return _written_words(statement) if names is None else _held_by(statement, names)
+
+
+def told_words(text: str) -> tuple[set[str], set[str]]:
+    """The words of *text*, less those that any name has, and those that tell
+    of a licence: all of them with no LicenseID database."""
+    names = ask_detector(_names, declared=True)
+    if names is None:
+        own = _told_words(text)
+        return own, own
+    own = set(_words(text)) - _COMMON_WORDS
+    own -= {"x11"} if "mit" in own else set()
+    return own, _told_by(text, names)
+
+
+def naming_words(text: str) -> list[frozenset[str]]:
+    """Sets of the words of *text*: it names a licence that has every word of
+    one (:func:`words_that_name`). With no LicenseID database, the X11 of
+    ``MIT/X11`` and :data:`_JOINING_WORDS` are no such words."""
+    names = ask_detector(_names, declared=True)
+    if names is None:
+        return [frozenset(own)] if (own := _told_words(text)) else []
+    return [frozenset({word}) for word in sorted(_told_by(text, names))]
+
+
 def names_licence_of(text: str, statement: LicenseStatement) -> bool:
     """Whether the words of *text* name the licence *statement* does, its
     version aside; with no LicenseID database, whether each is a word of
     *statement* as written, or one before its version (``GPL`` of
-    ``GPLv3``), the X11 of ``MIT/X11`` and :data:`_JOINING_WORDS` aside."""
+    ``GPLv3``)."""
+    held = words_that_name(statement)
+    return any(words <= held for words in naming_words(text))
+
+
+class Told(NamedTuple):
+    """What the words of a value tell of licences: for each it names, the
+    first *parts* of ids that may be it; whether it states an exception; and
+    the *versions* it states."""
+
+    parts: list[set[str]]
+    has_exception: bool
+    versions: set[str]
+
+
+def told_by_value(text: str) -> Told | None:
+    """What the words of *text* tell; ``None`` with no LicenseID database,
+    which holds the list. The X11 of ``MIT/X11`` is no licence."""
     names = ask_detector(_names, declared=True)
     if names is None:
-        own = {one for one in _words(text) if not one.isdigit()} - _COMMON_WORDS
-        own -= _JOINING_WORDS | ({"x11"} if "mit" in own else set())
-        written = set(_words(statement.written or ""))
-        return bool(own) and own <= written | {_VERSION.sub("", w) for w in written}
-    told: set[str] = set().union(*_less_old_name(_own_words(text, names)))
-    return bool(told & _held_by(statement, names))
+        return None
+    return Told(
+        _less_old_name(_own_words(text, names)),
+        _EXCEPTION.search(text) is not None,
+        {v.removesuffix(".0") for v in _STATED_VERSION.findall(text)},
+    )
 
 
-def is_name_of(text: str, statement: LicenseStatement) -> bool:
-    """Whether *text* is the name of the licence *statement* states, less
-    exact, and no more (``LGPL`` or ``GNU LGPL`` of ``LGPL-3.0-or-later``,
-    ``BSD`` of ``BSD License``; not ``MIT, but not for evil``)."""
-    if not names_licence_of(text, statement):
-        return False
-    names = ask_detector(_names, declared=True)
-    if names is None:
-        return True
-    own = set(_words(text)) - _COMMON_WORDS
-    return own - ({"x11"} if "mit" in own else set()) <= _held_by(statement, names)
+def listed_in(text: str) -> Iterator[LicenseStatement]:
+    """The expressions among those that *text* lists, when several."""
+    read = (read_statement(p, StatementSource("license")) for p in _parts_of(text))
+    return (one for one in read if one is not None and one.expression is not None)
 
 
-def _may_be(statement: LicenseStatement, licence: LicenseStatement) -> bool:
-    """Whether *statement* names *licence*, or that cannot be told; the words
-    of a name that is not read tell."""
-    kind = relate(licence, statement).kind
-    if kind == UNKNOWN and statement.expression is None:
-        return names_licence_of(statement.written or "", licence)
-    return kind != DIFFERS
-
-
-def names_another_licence(
-    statement: LicenseStatement, declared: Iterable[LicenseStatement]
-) -> bool:
-    """Whether *statement*, a value read as no licence and no family, names
-    a licence (``GPL``) that is none of those *declared*
-    (:func:`tells_another_licence`)."""
-    held = list(declared)
-    if not held or not names_no_licence(statement):
-        return False
-    again = respelled(statement)
-    if again is not None:
-        return not any(_may_be(one, again) for one in held)
-    return tells_another_licence(statement, held)
+def versions_of(expression: str) -> set[str]:
+    """The versions of the ids of *expression*, ``2`` for ``2.0``."""
+    return {one.removesuffix(".0") for one in _ID_VERSION.findall(expression)}

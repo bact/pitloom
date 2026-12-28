@@ -113,7 +113,7 @@ def test_only_a_named_missing_file_is_missing(
     database is unusable, stated licence or not."""
     error = DatabaseNotReadyError(f"database: not found: {detail}", "not found", detail)
 
-    def refused() -> None:
+    def refused(**_kept: int) -> None:
         raise error
 
     with patch.object(_license_text_match, "LicenseDetector", refused):
@@ -231,7 +231,7 @@ def test_a_missing_database_names_the_path_not_the_error(
         "database: not found: licenses.db", "not found", "licenses.db"
     )
 
-    def refused() -> None:
+    def refused(**_kept: int) -> None:
         raise error
 
     with patch.object(_license_text_match, "LicenseDetector", refused):

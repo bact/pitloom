@@ -27,18 +27,28 @@ which are rules of a conclusion here).
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
-from itertools import combinations
 from typing import Final, NamedTuple
 
 from pitloom.core import licence_settings
 from pitloom.core.internal_error import InternalError
+from pitloom.extract._license_many import (
+    FEW,
+    conflict_among,
+    corroborating,
+    two_of_each,
+)
+from pitloom.extract._license_pairs import (
+    counted,
+    is_untold,
+    related_pairs,
+    relations_of,
+    winner_of,
+)
 from pitloom.extract._license_relation import (
     DIFFERS,
     EXCEPTION,
-    LEFT,
-    RIGHT,
     SAME,
     UNKNOWN,
     VARIANT,
@@ -109,6 +119,9 @@ NOT_COMBINED: Final = "not-combined"
 #: with the one the others conclude (:attr:`Conclusion.blocked_by`).
 STATEMENT_BLOCKS: Final = "statement-blocks"
 
+#: Why nothing is concluded of claims that conflict, by how they do.
+_CONFLICTS: Final = {DIFFERS: STATEMENTS_DIFFER, UNKNOWN: RELATION_UNKNOWN}
+
 #: The outcomes that declare no licence and name candidates.
 _WEAK: Final = frozenset({NOTICE, TIE, NEAR_MISS})
 
@@ -135,14 +148,6 @@ class Conclusion:
     left_out: tuple[str, ...] = ()
 
 
-class _Pair(NamedTuple):
-    """Two statements, by their place among the claims, and their relation."""
-
-    first: int
-    second: int
-    relation: Relation
-
-
 def _names_nothing(statement: LicenseStatement) -> bool:
     """Whether *statement* is a value, short or long, that names no
     licence LicenseID reads and no family of licences (``Public Domain``,
@@ -158,94 +163,10 @@ def _names_nothing(statement: LicenseStatement) -> bool:
     )
 
 
-def _part(pair: _Pair) -> tuple[int, int] | None:
-    """The claim of *pair* that corroborates one term of the other, a stated
-    expression, and that other; ``None`` when neither does."""
-    relation = pair.relation
-    if relation.term is None or relation.specific is None:
-        return None
-    if relation.specific == LEFT:
-        return pair.second, pair.first
-    return pair.first, pair.second
-
-
-def _pairs(claims: Sequence[LicenseStatement]) -> list[_Pair]:
-    """Every pair of *claims* with its relation, but for what a family of
-    licences (``BSD License``) says nothing about: a claim LicenseID cannot
-    compare it with (``BSD-2-Clause OR Apache-2.0``), and a licence outside
-    it that corroborates a term of that claim (the ``Apache-2.0`` file)."""
-    pairs = [
-        _Pair(i, j, relate(claims[i], claims[j]))
-        for i, j in combinations(range(len(claims)), 2)
-    ]
-    families = {i for i, c in enumerate(claims) if statement_family(c) is not None}
-    untold = {
-        frozenset((p.first, p.second))
-        for p in pairs
-        if p.relation.kind == UNKNOWN and families & {p.first, p.second}
-    }
-    parts = [part for part in map(_part, pairs) if part is not None]
-    excused = {
-        frozenset((family, single))
-        for family in families
-        for single, whole in parts
-        if frozenset((family, whole)) in untold
-    }
-    return [
-        p
-        for p in pairs
-        if frozenset((p.first, p.second)) not in untold
-        and not (
-            p.relation.kind == DIFFERS and frozenset((p.first, p.second)) in excused
-        )
-    ]
-
-
-def _untold(family: LicenseStatement, claims: Sequence[LicenseStatement]) -> bool:
-    """Whether *family*, a value that names a family of licences, says
-    nothing of any of *claims* (:func:`_pairs`): it is left out, as a name
-    of no licence is."""
-    last = len(claims)
-    return bool(claims) and all(p.second != last for p in _pairs([*claims, family]))
-
-
-def _counted(pairs: Sequence[_Pair]) -> list[_Pair]:
-    """*pairs* without those of two claims that each corroborate a term of
-    a stated expression: the licence files of ``MIT OR Apache-2.0`` differ
-    from each other and agree with it (D6)."""
-    corroborating = {part[0] for part in map(_part, pairs) if part is not None}
-    return [
-        pair
-        for pair in pairs
-        if not (pair.first in corroborating and pair.second in corroborating)
-    ]
-
-
 def _as_claim(notice: LicenseStatement) -> LicenseStatement:
     """*notice*, a notice that declares nothing alone, as a claim of the
     licence it names."""
     return replace(notice, expression=notice.candidates[0])
-
-
-def _prevails(index: int, pair: _Pair) -> bool:
-    """Whether the claim at *index* holds all that both sides of *pair*,
-    which do not conflict, say: the relation takes its side, or is a
-    ``same`` that takes none. A ``silent`` that takes no side (a file
-    narrower than one term of a stated expression) has no such claim."""
-    relation = pair.relation
-    if relation.specific is None:
-        return relation.kind == SAME
-    return relation.specific == (LEFT if pair.first == index else RIGHT)
-
-
-def _winner(count: int, pairs: Sequence[_Pair]) -> int | None:
-    """The first of *count* claims that holds all every other says;
-    ``None`` when none does."""
-    for index in range(count):
-        mine = [p for p in pairs if index in (p.first, p.second)]
-        if all(_prevails(index, p) for p in mine):
-            return index
-    return None
 
 
 def _rule_of(
@@ -309,7 +230,9 @@ class _Joined(NamedTuple):
 
 
 def _join_notices(
-    claims: Sequence[LicenseStatement], statements: Sequence[LicenseStatement]
+    claims: Sequence[LicenseStatement],
+    statements: Sequence[LicenseStatement],
+    held: Collection[int],
 ) -> _Joined:
     """*claims* and each notice of *statements* that declares nothing
     alone and agrees with a claim (``same`` or ``silent``): it is then a
@@ -317,15 +240,14 @@ def _join_notices(
     differs from a claim in the variant or the exception blocks; one that
     agrees with none (another licence, an unknown relation) gives
     nothing. A notice of one term of a stated expression is not compared
-    with the claims of its other terms (:func:`_counted`)."""
+    with the claims of its other terms, which those *held* corroborate too."""
     joined = list(claims)
     for statement in statements:
         weak = statement.outcome == NOTICE and statement.expression is None
         if not (weak and statement.candidates):
             continue
         notice = _as_claim(statement)
-        pairs = _counted(_pairs([*claims, notice]))
-        relations = [p.relation for p in pairs if p.second == len(claims)]
+        relations = relations_of(notice, claims, held)
         for relation in relations:
             if relation.kind == DIFFERS and relation.levels[0] in _NOTICE_BLOCKS:
                 return _Joined(joined, relation)
@@ -367,14 +289,19 @@ def _decide(
     among those of its relations and of the ties it settles, then the
     convention for a variant none states. Two claims that each corroborate
     a term of a third are not compared with each other."""
-    pairs = _counted(_pairs(claims))
+    if len(claims) > FEW:
+        conflict = conflict_among(claims)
+        if conflict is not None:
+            return Conclusion(None, reason=_CONFLICTS[conflict]), None
+        claims = two_of_each(claims)
+    pairs = counted(related_pairs(claims))
     relations = [pair.relation for pair in pairs]
     kinds = {relation.kind for relation in relations}
     if kinds & {DIFFERS, UNKNOWN}:
         # whatever the order of the statements: a differs before an unknown
-        reason = STATEMENTS_DIFFER if DIFFERS in kinds else RELATION_UNKNOWN
+        reason = _CONFLICTS[DIFFERS if DIFFERS in kinds else UNKNOWN]
         return Conclusion(None, None, tuple(relations), reason), None
-    index = _winner(len(claims), pairs)
+    index = winner_of(len(claims), pairs)
     if index is None:
         return Conclusion(None, None, tuple(relations), NOT_COMBINED), None
     winner = claims[index]
@@ -434,19 +361,28 @@ def conclude(
     if convention not in CONVENTIONS:
         raise InternalError(f"unknown licence variant convention: {convention!r}")
     claims = [s for s in statements if s.expression is not None]
-    left_out = tuple(
-        s.label
-        for s in statements
-        if _names_nothing(s) or (statement_family(s) and _untold(s, claims))
-    )
-    return replace(_concluded(statements, convention), left_out=left_out)
+    held = corroborating(claims)
+    families: list[LicenseStatement] = []
+    left_out: list[str] = []
+    for one in statements:
+        is_family = statement_family(one) is not None
+        if _names_nothing(one) or (is_family and is_untold(one, claims, held)):
+            left_out.append(one.label)
+        elif is_family:
+            families.append(one)
+    found = _concluded(statements, families, held, convention)
+    return replace(found, left_out=tuple(left_out))
 
 
 def _concluded(
-    statements: Sequence[LicenseStatement], convention: Convention
+    statements: Sequence[LicenseStatement],
+    families: Sequence[LicenseStatement],
+    held: Collection[int],
+    convention: Convention,
 ) -> Conclusion:
-    """The conclusion of *statements* (:func:`conclude`), the values left
-    out not yet named."""
+    """The conclusion of *statements* (:func:`conclude`), of which the
+    *families* take part, the values left out not yet named; *held*, the
+    places of the claims that corroborate a term of another."""
     if any(statement.outcome == SEVERAL_TEXTS for statement in statements):
         return Conclusion(None, reason=SEVERAL)
     claims = [s for s in statements if s.expression is not None]
@@ -457,10 +393,9 @@ def _concluded(
         return Conclusion(None, None, apart, STATEMENTS_DIFFER)
     if not claims:
         return Conclusion(None, reason=_without_claims(statements))
-    joined = _join_notices(claims, statements)
+    joined = _join_notices(claims, statements, held)
     if joined.blocked is not None:
         return Conclusion(None, None, (joined.blocked,), STATEMENTS_DIFFER)
-    families = [s for s in statements if statement_family(s) and not _untold(s, claims)]
     decided, winner = _decide([*joined.claims, *families], statements, convention)
     blockers = () if winner is None else _blockers(winner, statements)
     if not blockers:

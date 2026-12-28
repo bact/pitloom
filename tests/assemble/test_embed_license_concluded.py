@@ -162,12 +162,12 @@ def test_embed_explicit_config_still_reads_the_project_files(tmp_path: Path) -> 
     assert _conflicts(sbom_json) == _BOTH_DIFFER
 
 
-def _database_error(message: str) -> Callable[[], object]:
+def _database_error(message: str) -> Callable[..., object]:
     """A detector build that fails as LicenseID's does: *message* worded
     ``database: CONDITION: DETAIL[; ACTION]``, its parts as attributes."""
     _, condition, rest = message.split(": ", 2)
 
-    def build() -> object:
+    def build(**_kept: int) -> object:
         raise DatabaseNotReadyError(message, condition, rest.split(";")[0])
 
     return build

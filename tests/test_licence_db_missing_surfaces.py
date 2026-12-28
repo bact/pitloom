@@ -177,7 +177,7 @@ class _OutdatedDetector:
     """A detector on a database an older LicenseID built: it warns as
     LicenseID does, through :mod:`warnings`, and detects nothing."""
 
-    def __init__(self) -> None:
+    def __init__(self, **_kept: int) -> None:
         warnings.warn(
             LicenseIdWarning(
                 "database", "build v2 outdated", "current v3", "run 'licenseid update'"

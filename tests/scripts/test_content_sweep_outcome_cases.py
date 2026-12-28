@@ -91,6 +91,10 @@ _TABLE: dict[str, tuple[str | None, str | None]] = {
         _MODEL,
         _refused("lid.176.ftz", "fastText subword, unit limit 1"),
     ),
+    "M8-fasttext-dictionary": (
+        _MODEL,
+        _refused("lid.176.ftz", "fastText dictionary, entry limit 1"),
+    ),
     "F1-entries": (
         _FIELD,
         _partial("ggml-vocab-phi-3.gguf", "per field, entry limit 3"),

@@ -18,11 +18,12 @@ from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_claims import conclusion_claims
 from pitloom.extract._license_conclude import Conclusion, Convention, conclude
+from pitloom.extract._license_declared import names_another_licence
 from pitloom.extract._license_root_files import is_own_text
 from pitloom.extract._license_root_read import RootLicence, RootRead
 from pitloom.extract._license_root_variant import variant_beside
 from pitloom.extract._license_statement import LicenseStatement
-from pitloom.extract._license_words import names_another_licence, respelled
+from pitloom.extract._license_words import respelled
 
 __all__ = ["conclude_from", "is_unsettled"]
 

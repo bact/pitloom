@@ -27,7 +27,10 @@ from pitloom.assemble.spdx3.creation_info import (
     build_enrichment_elements,
 )
 from pitloom.assemble.spdx3.dataset import add_datasets_for_model
-from pitloom.assemble.spdx3.provenance import build_enrichment_annotation
+from pitloom.assemble.spdx3.provenance import (
+    build_enrichment_annotation,
+    build_provenance_annotation,
+)
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.annotation_id import annotation_id
 from pitloom.core.base_model_caller import with_caller_bases
@@ -35,6 +38,7 @@ from pitloom.core.creation import CreationMetadata
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from pitloom.extract._license_ungraded import is_ungraded
 from pitloom.id_registry import IdRegistry
 from pitloom.messages import emit
 from pitloom.messages.model_fields_unrecordable import (
@@ -205,6 +209,18 @@ def build_enrichment_fragment(
         ((spdx_ci, doc_name, doc_uuid), exporter),
         escapes,
     )
+    # The base SBOM has the outcomes of the model's own read; this one is of
+    # the record just added.
+    ungraded = build_provenance_annotation(
+        ai_package_spdx_id,
+        {},
+        spdx_ci,
+        doc_name,
+        doc_uuid,
+        source_outcome=[one for one in model.source_outcome if is_ungraded(one)],
+    )
+    if ungraded is not None:
+        exporter.add_annotation(ungraded)
     finish_display_text(model, related, escapes=escapes)
     finish_built_document(exporter)
 
