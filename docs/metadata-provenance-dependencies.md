@@ -241,7 +241,12 @@ left out ([`text-malformed/record`](message-codes-text.md#text-malformedrecord))
 wheel's `METADATA` and an sdist's `PKG-INFO` are read so too. One without any
 header, or a damaged one in a ZIP archive Python imports from, gives no value,
 with a `WARNING:`
-([`text-malformed/no-headers`](message-codes-text.md#text-malformedno-headers)).
+([`text-malformed/no-headers`](message-codes-text.md#text-malformedno-headers)). One that
+cannot be opened, is not there or is empty leaves the dependency without a
+version, unless a pin or the project's lock gives it, and without a licence or
+authors from it; a `WARNING:` (`installed-metadata-unusable/package`) names the
+file. So does one for a `RECORD`, its list of files, that cannot be opened: the
+dependency is kept without its licence files.
 
 ## A bundled library
 

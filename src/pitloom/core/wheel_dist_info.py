@@ -40,11 +40,11 @@ from pitloom.core.given_path import TypedPath
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_probe import is_directory_error, is_missing_errno
 from pitloom.core.pep440 import parse_version
-from pitloom.messages import CodedOSError, code_of, recoded
+from pitloom.messages import code_of
 from pitloom.messages.files import (
     SBOM_USE,
     Cap,
-    file_unreadable_error,
+    file_unreadable_os_error,
 )
 from pitloom.messages.targets import (
     NOT_A_WHEEL_LINE,
@@ -263,9 +263,7 @@ def refuse_unreadable(archive: str, entry: str) -> Iterator[None]:
             raise
         if is_missing_errno(exc):
             raise input_not_found("wheel file", archive) from exc
-        raise recoded(
-            CodedOSError, file_unreadable_error(exc, file=archive, use=SBOM_USE)
-        ) from exc
+        raise file_unreadable_os_error(exc, file=archive, use=SBOM_USE) from exc
 
 
 # pylint: disable-next=too-few-public-methods

@@ -353,5 +353,5 @@ def _metadata(
     _read_rai_fields(doc, meta)
     meta.croissant_url = str(source) if _is_url(source) else None
     if escape_lone_surrogates_in(meta)[1]:
-        warn_lone_surrogates(log, file=src_label or str(source))
+        warn_lone_surrogates(log, file=src_label or str(source), once=True)
     return meta

@@ -153,15 +153,10 @@ def test_a_zip_archive_whose_start_is_cut_off(
 
 @pytest.mark.skipif(not CAN_SYMLINK, reason="needs a symlink")
 @pytest.mark.parametrize("route", ROUTES)
-@pytest.mark.parametrize(
-    ("name", "code"),
-    [("RECORD", "text-malformed/record"), ("METADATA", "text-malformed/no-headers")],
-)
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+@pytest.mark.parametrize("name", ["RECORD", "METADATA"])
 def test_a_file_that_is_a_link_to_itself_is_said_once(
     route: str,
     name: str,
-    code: str,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
@@ -171,7 +166,7 @@ def test_a_file_that_is_a_link_to_itself_is_said_once(
     os.symlink(name, site / INFO / name)
     monkeypatch.syspath_prepend(str(site))
     assert package_id(ROUTES[route](tmp_path))
-    assert _codes(caplog) == [code]
+    assert _codes(caplog) == ["installed-metadata-unusable/package"]
 
 
 @pytest.mark.skipif(not CAN_SYMLINK, reason="needs a symlink")

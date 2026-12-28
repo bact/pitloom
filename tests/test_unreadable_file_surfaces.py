@@ -46,10 +46,8 @@ from pitloom.assemble import generate, generate_project_sbom
 from pitloom.embed import embed_wheel_sbom
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import trusted_message
-from pitloom.messages.files import (
-    DIR_UNLISTABLE,
-    FILE_UNREADABLE,
-)
+from pitloom.messages.file_discovery import DIR_UNLISTABLE
+from pitloom.messages.files import FILE_UNREADABLE
 from tests._unreadable import (
     ALL_MODES,
     POSIX_NON_ROOT,

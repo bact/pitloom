@@ -43,6 +43,7 @@ log = logging.getLogger(__name__)
 __all__ = [
     "MAX_MARKER_NESTING",
     "is_direct_reference",
+    "is_over_cap",
     "is_over_nesting_cap",
     "is_over_number_cap",
     "marker_nesting",
@@ -148,6 +149,17 @@ def _refusal(text: str, *, marker: bool, quiet: bool) -> str | None:
     if is_over_number_cap(text, marker=marker, quiet=quiet):
         return _number_cap(marker).reason
     return None
+
+
+def is_over_cap(text: str) -> bool:
+    """Whether *text*, a requirement, is over a cap here, so it is refused
+    unparsed: the ``over-cap`` ``WARNING:`` is then the one line of it, as
+    nothing says whether it is a PEP 508 requirement. Logs nothing.
+
+    Raises:
+        TypeError: *text* is not a string.
+    """
+    return _refusal(text, marker=False, quiet=True) is not None
 
 
 def parse_requirement(text: str, *, quiet: bool = False) -> Requirement:

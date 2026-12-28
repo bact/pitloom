@@ -20,13 +20,14 @@ import os
 import shutil
 from collections.abc import Callable
 from pathlib import Path
+from types import ModuleType
 from unittest import mock
 
 import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.path_confine import OutsideRootError
-from pitloom.extract import _beside, _model_named
+from pitloom.extract import _beside, _model_named, _model_named_check
 from pitloom.extract._beside import open_regular
 from pitloom.extract._model_grouping import ScanPlan
 from pitloom.extract._model_named import (
@@ -54,14 +55,16 @@ pytestmark = pytest.mark.platform
 _F = AiModelFormat
 
 
-def _failing_os(monkeypatch: pytest.MonkeyPatch, **raises: object) -> None:
+def _failing_os(
+    monkeypatch: pytest.MonkeyPatch, module: ModuleType = _model_named, **raises: object
+) -> None:
     """Make ``os.<name>`` (``path_<name>`` for ``os.path``) of the module under
     test fail as given; the rest of ``os`` is the real one."""
     fake = mock.MagicMock(spec=os, wraps=os)
     for name, effect in raises.items():
         target = fake.path if name.startswith("path_") else fake
         getattr(target, name.removeprefix("path_")).side_effect = effect
-    monkeypatch.setattr(_model_named, "os", fake)
+    monkeypatch.setattr(module, "os", fake)
 
 
 def test_a_file_that_cannot_be_looked_at_is_not_called_missing(
@@ -70,9 +73,12 @@ def test_a_file_that_cannot_be_looked_at_is_not_called_missing(
     model = tmp_path / "m.safetensors"
     model.write_bytes(b"x")
     require_model_file(model, "m.safetensors")  # the control: it is there
-    _failing_os(monkeypatch, stat=PermissionError(13, "Permission denied"))
-    with pytest.raises(PermissionError):
+    denied = PermissionError(13, "Permission denied")
+    _failing_os(monkeypatch, _model_named_check, stat=denied)
+    with pytest.raises(OSError) as caught:
         require_model_file(model, "m.safetensors")
+    assert code_of(caught.value) == "file-unreadable"
+    assert str(caught.value).startswith("FILE=m.safetensors: ")
 
 
 def test_a_folder_that_is_no_model_directory_is_refused(tmp_path: Path) -> None:

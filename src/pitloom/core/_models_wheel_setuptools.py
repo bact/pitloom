@@ -422,7 +422,7 @@ def discover(
             log,
             PACKAGES_AMBIGUOUS_LINE,
             dir=project_dir,
-            error=discovery_failure_text(exc),
+            error=discovery_failure_text(exc, project_dir),
         )
         mark_discovery_failed()
         return None

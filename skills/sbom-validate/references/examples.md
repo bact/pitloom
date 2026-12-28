@@ -106,8 +106,8 @@ loom fragment validate "${TMPDIR:-/tmp}/embedded.spdx3.json"
 ```
 
 `No @context found` means it is not SPDX 3: say which format it is, not that it
-is invalid. An entry `validate-wheel` already failed (`[json-malformed]`) is
-damaged: the user embeds the SBOM again (`sbom-generate`, "Embed an SBOM into a
+is invalid. An entry `validate-wheel` already failed (`[json-malformed]`,
+`[file-unreadable/not-utf8]`) is damaged: the user embeds the SBOM again (`sbom-generate`, "Embed an SBOM into a
 wheel"; never unasked).
 
 ## See also

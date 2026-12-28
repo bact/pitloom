@@ -53,7 +53,7 @@ _BAD: dict[str, tuple[str, bytes, tuple[str, str]]] = {
     "non-utf8": (
         "a.spdx3.json",
         b'{"@graph": "\xff"}',
-        ("could not read for the SBOM; not UTF-8: ", "file-unreadable/not-utf8"),
+        ("SBOM is not UTF-8 as JSON requires; ", "file-unreadable/not-utf8"),
     ),
 }
 

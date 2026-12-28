@@ -166,7 +166,7 @@ def test_each_carrier_of_a_bad_class_is_said(
     carrier: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.WARNING)
-    warn_bad_reason_class([_CARRIERS[carrier]], "f.json")
+    warn_bad_reason_class([_CARRIERS[carrier]], "f.json", Path())
     codes = [getattr(r, CODE_ATTR, None) for r in caplog.records]
     assert codes == ["claim-invalid/reason-class"]
 
@@ -184,7 +184,7 @@ def test_an_annotation_of_no_claims_is_not_read(
     statement: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.WARNING)
-    warn_bad_reason_class([spdx3.Annotation(statement=statement)], "f.json")
+    warn_bad_reason_class([spdx3.Annotation(statement=statement)], "f.json", Path())
     assert not caplog.records
 
 

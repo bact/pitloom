@@ -44,7 +44,7 @@ def _run_merge_command(args: argparse.Namespace) -> int:
         say_input_not_found("fragments directory", args.fragments_dir)
         return 1
 
-    files = fragment_files(fragments_dir)
+    files = fragment_files(fragments_dir, shown=args.fragments_dir)
     if not files:
         print_error(
             NO_FRAGMENT_FILE_LINE.render({"path": args.fragments_dir}),

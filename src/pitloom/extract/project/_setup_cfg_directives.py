@@ -28,6 +28,7 @@ from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import project_relative_or_fallback
 from pitloom.core.source_path import SourceNames, label_names
 from pitloom.extract._license_detect import decode_text
+from pitloom.logging_config import once_path
 from pitloom.messages import emit
 from pitloom.messages.files import (
     Cap,
@@ -86,7 +87,7 @@ def _read_listed_bytes(
 
 
 def _once_key(path: Path, what: str) -> str:
-    return f"setup-cfg-file:{path}\x00{what}"
+    return f"setup-cfg-file:{once_path(path)}\x00{what}"
 
 
 def _warn_unread(path: Path, name: str, what: str, exc: Exception) -> None:
@@ -152,7 +153,11 @@ def resolve_attr_directive(
         f"src/{module_rel}/__init__.py",
     ):
         _, text = read_listed_file(project_dir, name, what)
-        version = _read_version_attr(text, attr_name, name, what) if text else None
+        version = (
+            _read_version_attr(text, attr_name, project_dir, name, what)
+            if text
+            else None
+        )
         if version:
             source = directive_source(name, "attr_directive", attr_name, project_dir)
             return version, source
@@ -313,10 +318,12 @@ def _logical_line(source: str, start: int) -> str | None:
     return line if len(line) <= MAX_ATTR_LINE_CHARS else None
 
 
-def _read_version_attr(source: str, attr_name: str, name: str, what: str) -> str | None:
+def _read_version_attr(
+    source: str, attr_name: str, project_dir: Path, name: str, what: str
+) -> str | None:
     """The string first assigned to *attr_name* in the Python *source* (the
-    file *name*, read for *what*), never the whole file parsed: only each
-    logical line assigning it (:func:`_assignment_starts`,
+    file *name* of *project_dir*, read for *what*), never the whole file
+    parsed: only each logical line assigning it (:func:`_assignment_starts`,
     :func:`_logical_line`), one at a time (:func:`_assigned_string`). One
     longer than :data:`MAX_ATTR_LINE_CHARS` is skipped with one
     ``WARNING:`` per file and *what*, per process."""
@@ -326,9 +333,10 @@ def _read_version_attr(source: str, attr_name: str, name: str, what: str) -> str
             if len(source) - start > MAX_ATTR_LINE_CHARS:
                 cap = Cap(MAX_ATTR_LINE_CHARS, "character", "attr-directive-line")
                 outcome = f"{attr_name} line skipped for {what}"
-                warn_over_cap(log, cap, name, outcome, once=True)
+                once = _once_key(project_dir / name, what)
+                warn_over_cap(log, cap, name, outcome, once=True, key=once)
             continue
-        value = _assigned_string(line, attr_name, name, what)
+        value = _assigned_string(line, attr_name, project_dir, name, what)
         if value is not None:
             return value
     return None
@@ -344,9 +352,11 @@ def _targets(node: ast.AST) -> list[ast.expr]:
     return []
 
 
-def _assigned_string(line: str, attr_name: str, name: str, what: str) -> str | None:
-    """The string *line* (from the file *name*) assigns to *attr_name*, as
-    one target of an assignment or an annotated one, or ``None``; a line
+def _assigned_string(
+    line: str, attr_name: str, project_dir: Path, name: str, what: str
+) -> str | None:
+    """The string *line* (from the file *name* of *project_dir*) assigns to
+    *attr_name*, as one target of an assignment or an annotated one, or ``None``; a line
     the parser cannot hold (``RecursionError``, ``MemoryError``) is skipped
     with one ``WARNING:``."""
     try:
@@ -360,7 +370,7 @@ def _assigned_string(line: str, attr_name: str, name: str, what: str) -> str | N
             METADATA_MALFORMED,
             logging.WARNING,
             line=NESTED_LINE,
-            once=f"attr-line:{name}\x00{what}",
+            once=f"attr-line:{_once_key(project_dir / name, what)}",
             file=name,
             name=attr_name,
             field=what,

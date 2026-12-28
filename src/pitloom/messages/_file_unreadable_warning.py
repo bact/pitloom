@@ -23,7 +23,7 @@ import os
 from pitloom.core.internal_error import InternalError
 from pitloom.core.path_confine import OutsideRootError
 from pitloom.core.path_probe import is_missing_errno
-from pitloom.messages._emit import CodedOSError, CodedValueError, emit
+from pitloom.messages._emit import CodedOSError, CodedValueError, emit, system_error
 from pitloom.messages._field_tables import CWD_USE
 from pitloom.messages._file_unreadable import (
     DIR_ERROR_LINE,
@@ -38,6 +38,8 @@ from pitloom.messages._file_unreadable import (
     NOT_UTF8_ERROR_LINE,
     PAYLOAD_DIR_LINE,
     PAYLOAD_LINE,
+    SBOM_ENCODING_LINE,
+    SBOM_NOT_UTF8_LINE,
 )
 from pitloom.messages._file_unwritable import FILE_UNWRITABLE, WRITE_ERROR_LINE
 from pitloom.messages._types import Message
@@ -54,6 +56,35 @@ def system_failure(exc: BaseException) -> BaseException:
         return type(exc)()
     except TypeError:
         return OSError()
+
+
+def sbom_not_utf8_error(
+    file: str | os.PathLike[str], *, encoding: str | None, again: str
+) -> CodedValueError:
+    """The error to raise for the SBOM *file* (as the line names it), not in
+    UTF-8 (``file-unreadable/not-utf8``) but in *encoding*
+    (:func:`pitloom.core.json_encoding.proven_encoding`; ``None``: not
+    known). *again*: what the user does once it is saved as UTF-8, one of
+    :data:`~pitloom.messages._field_tables.SBOM_AGAIN`."""
+    if encoding is None:
+        return CodedValueError(
+            FILE_UNREADABLE_NOT_UTF8, line=SBOM_NOT_UTF8_LINE, file=file, again=again
+        )
+    return CodedValueError(
+        FILE_UNREADABLE_NOT_UTF8,
+        line=SBOM_ENCODING_LINE,
+        file=file,
+        text_encoding=encoding,
+        again=again,
+    )
+
+
+def sbom_not_utf8_text(*, encoding: str | None, again: str) -> str:
+    """What :func:`sbom_not_utf8_error` says, without the file: the failure
+    of a line of its own that names it."""
+    line = SBOM_NOT_UTF8_LINE if encoding is None else SBOM_ENCODING_LINE
+    values = {"file": "", "text_encoding": encoding, "again": again}
+    return (line.template % values).removeprefix("FILE=: ")
 
 
 def file_unwritable_error(
@@ -288,6 +319,21 @@ def file_unreadable_error(
     )
 
 
+def file_unreadable_os_error(
+    exc: OSError,
+    *,
+    file: str | os.PathLike[str],
+    use: str | None = None,
+    model_format: str | None = None,
+) -> CodedOSError:
+    """:func:`file_unreadable_error` where an :class:`OSError` is the
+    documented class: still one, and a :class:`PermissionError` when *exc*
+    is, with its ``errno`` and ``filename``."""
+    return system_error(
+        file_unreadable_error(exc, file=file, use=use, model_format=model_format), exc
+    )
+
+
 def dir_unlistable_error(
     exc: BaseException, *, directory: str | os.PathLike[str], use: str
 ) -> CodedValueError:
@@ -304,6 +350,14 @@ def dir_unlistable_error(
     return CodedValueError(
         DIR_UNLISTABLE, line=DIR_ERROR_LINE, dir=directory, use=use, failure=exc
     )
+
+
+def dir_unlistable_os_error(
+    exc: OSError, *, directory: str | os.PathLike[str], use: str
+) -> CodedOSError:
+    """:func:`dir_unlistable_error` where an :class:`OSError` is the
+    documented class, as :func:`file_unreadable_os_error`."""
+    return system_error(dir_unlistable_error(exc, directory=directory, use=use), exc)
 
 
 def current_dir_error(exc: OSError) -> CodedValueError:
