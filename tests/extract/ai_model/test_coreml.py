@@ -256,7 +256,7 @@ def test_the_scanner_records_partial_for_a_count_it_cannot_make(
         ("m.mlmodel", "m.mlmodel"),
         pytest.param(
             "m\nx.mlmodel",
-            "m\\nx.mlmodel'",
+            "'m\\nx.mlmodel'",
             marks=pytest.mark.skipif(_WINDOWS, reason="no newline in a name"),
         ),
     ],
@@ -269,16 +269,14 @@ def test_a_blob_of_two_counts_is_said_once_and_the_model_kept(
     data = model(description(metadata(lfield(1, "about"))), ml_program(*counts))
     path = _write(tmp_path, data, name)
     with caplog.at_level(logging.WARNING):
-        meta = read_coreml(path)
+        meta = read_model_file(path, shown=name)
     [record] = caplog.records
     assert getattr(record, CODE_ATTR) == "parameter-count-invalid"
-    text = record.getMessage()
-    assert text.startswith("FORMAT=coreml FILE=")
-    assert text.endswith(
-        f"{shown}: an ML Program weight blob is stated with two element counts;"
-        " parameter count not recorded"
+    # The model is named once: the scan names it before the reader's line.
+    assert record.getMessage() == (
+        f"FORMAT=coreml FILE={shown}: an ML Program weight blob is stated with"
+        " two element counts; parameter count not recorded"
     )
-    assert "\n" not in text
     assert meta.parameter_count is None
     assert meta.description == "about"
     assert (

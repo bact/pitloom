@@ -133,7 +133,7 @@ the Hatchling hook).
 models are the union of the file's and the card's. Where both state a
 set and the folded sets differ, a `conflict/1` annotation records each
 side and `WARNING: FILE=...: model card and model file differ on <n> base
-model(s); each either names linked, the difference recorded
+model(s); all linked, the difference recorded
 [model-field-conflict/card-base-models]`.
 
 - Absent on either side is no conflict; a count of 0 is a statement (a
@@ -251,7 +251,7 @@ and datasets](open-rulings/lineage-and-datasets.md)).
 A relation tag whose repository is no base the model states is on no
 edge. Coded INFO, once per model:
 `INFO: FORMAT=... FILE=...: <n> Hub relation tag(s) name no base model
-the model states, the first <repo>; its relation is on no edge
+the model states, the first <repo>; not linked
 [model-field-conflict/base-relation-tag]`. A fragment route says nothing
 (the model's own document said it).
 

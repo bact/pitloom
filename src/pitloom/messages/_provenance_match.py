@@ -31,25 +31,24 @@ TOPIC: Final = "provenance-match"
 #: Output that is not JSON.
 REPORT_NOT_JSON_LINE: Final = Line(
     level="WARNING",
-    template="FILE=%(file)s: output could not be parsed as JSON; %(failure)s; "
+    template="RUN=%(run)s: output could not be parsed as JSON; %(failure)s; "
     "nothing read",
 )
 #: Output whose top level is no JSON object.
 REPORT_NOT_OBJECT_LINE: Final = Line(
     level="WARNING",
-    template="FILE=%(file)s: output holds no JSON object at its top level; "
-    "nothing read",
+    template="RUN=%(run)s: output holds no JSON object at its top level; nothing read",
 )
 #: Output nested deeper than a report of the kit is.
 REPORT_TOO_DEEP_LINE: Final = Line(
     level="WARNING",
-    template="FILE=%(file)s: output nests objects and lists deeper than "
+    template="RUN=%(run)s: output nests objects and lists deeper than "
     "%(number)s levels; nothing read",
 )
 #: Output whose shape is not the kit's.
 NOT_A_REPORT_LINE: Final = Line(
     level="WARNING",
-    template="FILE=%(file)s: output is not a provenancekit compare or scan "
+    template="RUN=%(run)s: output is not a provenancekit compare or scan "
     "report; %(report_key)s is missing or of the wrong type; nothing read",
 )
 PROVENANCE_REPORT_MALFORMED: Final = Message(
@@ -84,7 +83,7 @@ PROVENANCE_REPORT_MALFORMED: Final = Message(
     "cause: they install a supported version in its own environment and "
     "generate again. Do not install, upgrade or downgrade the kit for them; "
     f"{ASK_FIRST}",
-    subject_key="FILE",
+    subject_key="RUN",
     since=_SINCE,
 )
 

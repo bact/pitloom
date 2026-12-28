@@ -59,7 +59,7 @@ log = logging.getLogger(__name__)
 #: report listing millions is cut, the first ones kept in report order.
 REPORT_ENTRIES_MAX: Final = 1000
 #: :data:`REPORT_ENTRIES_MAX` as an ``over-cap`` line names it.
-REPORT_ENTRIES_CAP: Final = Cap(REPORT_ENTRIES_MAX, "entry", "provenance-report")
+REPORT_ENTRIES_CAP: Final = Cap(REPORT_ENTRIES_MAX, "entry", "provenance-report", "RUN")
 
 #: The most matches of a ``scan`` report read, its first ones in report
 #: order (the kit sorts them by descending score). Kit 1.2.0 lists at most
@@ -68,7 +68,7 @@ REPORT_ENTRIES_CAP: Final = Cap(REPORT_ENTRIES_MAX, "entry", "provenance-report"
 #: 10 leaves room for a later default, and a report listing more is cut.
 SCAN_MATCHES_MAX: Final = 10
 #: :data:`SCAN_MATCHES_MAX` as an ``over-cap`` line names it.
-SCAN_MATCHES_CAP: Final = Cap(SCAN_MATCHES_MAX, "entry", "provenance-report")
+SCAN_MATCHES_CAP: Final = Cap(SCAN_MATCHES_MAX, "entry", "provenance-report", "RUN")
 
 #: The most levels of objects and lists a report nests, its top-level
 #: object the first. A report of kit 1.2.0 nests four (a match's

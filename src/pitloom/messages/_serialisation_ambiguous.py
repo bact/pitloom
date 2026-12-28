@@ -42,31 +42,34 @@ SERIALISATIONS_NAMED_LINE: Final = Line(
 #: reads, with no evidence they are one model: no model directory.
 CONTAINER_NOT_GROUPED_LINE: Final = Line(
     level="INFO",
-    template="FILE=%(file)s: holds a %(format)s marker beside a model file of a "
-    "format Pitloom reads, and no Hugging Face config.json makes them one "
-    "model; not listed as a model, its files left as they are",
+    template="FILE=%(file)s: holds a marker of the format %(format)s "
+    "beside a model file of a format Pitloom reads, and no Hugging Face "
+    "config.json makes them one model; not listed as a model, its files left "
+    "as they are",
 )
 #: The same marker beside model files Pitloom reads that each describe
 #: themselves (GGUF): the folder's Hugging Face config.json describes none.
 CONTAINER_BESIDE_SELF_DESCRIBING_LINE: Final = Line(
     level="INFO",
-    template="FILE=%(file)s: holds a %(format)s marker beside a model file of a "
-    "format that describes itself (GGUF), which the directory's config.json "
-    "does not describe; not listed as a model, its files left as they are",
+    template="FILE=%(file)s: holds a marker of the format %(format)s "
+    "beside a model file of a format that describes itself (GGUF), which the "
+    "directory's config.json does not describe; not listed as a model, its "
+    "files left as they are",
 )
 #: The same marker beside the read model file that would list its files,
 #: whose read gave no entry (said after the read).
 CONTAINER_PRIMARY_NO_ENTRY_LINE: Final = Line(
     level="INFO",
-    template="FILE=%(file)s: holds a %(format)s marker beside %(files)s, whose "
-    "model would list its files but gave no entry; not listed as a model, its "
-    "files left as they are",
+    template="FILE=%(file)s: holds a marker of the format %(format)s "
+    "beside %(files)s, whose model would list its files but gave no entry; "
+    "not listed as a model, its files left as they are",
 )
 #: The same marker in a Python package or project directory.
 CONTAINER_IN_PACKAGE_LINE: Final = Line(
     level="INFO",
-    template="FILE=%(file)s: holds a %(format)s marker but is a Python package "
-    "or project directory; not listed as a model, its files left as they are",
+    template="FILE=%(file)s: holds a marker of the format %(format)s "
+    "but is a Python package or project directory; not listed as a model, its "
+    "files left as they are",
 )
 SERIALISATION_AMBIGUOUS: Final = Message(
     code="serialization-ambiguous",
