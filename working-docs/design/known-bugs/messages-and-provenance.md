@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -54,17 +54,12 @@ entries stay in the last section for history.
   the pair rules (R3, R4) of `claim_problems` there too, with a line of its own
   in `fragment-invalid/claim-string` ("cannot be read" would be untrue).
   *Found 2026-12-25, fresh read of the skills.*
-- [ ] **A URL-field value is read for credentials from its first word only
-  (S).** In a URL field or a provenance note, a URL, PURL or scp-style
-  address after the first white space (`! https://u:S3CRET@h/x`), an access
-  token that is the whole value (`ghp_...` as a home page) and a PURL
-  qualifier with no `=` (`pkg:pypi/x?a=1&https://u:S3CRET@h/x`) are written
-  to the SBOM with no `credentials-unsafe` line and not refused; the log
-  masker masks each. Planned closure for the URL fields (`URL_FIELDS`, not
-  notes or `embed-wheel --sbom` prose): read them as identifiers are
-  (`IDENTIFIER_READING`: a URL or token anywhere, percent-decoded), and read
-  a PURL qualifier with no `=` as a value.
-  *Found 2026-11-26, the first-word ruling (Opus second opinion).*
+- [ ] **A model name over the cap, or a CRFsuite label, that is a URL is cut
+  inside its password (security, low).** `cap_model_name`
+  (`core/model_name_cap.py`) and `_shown` (`extract/ai_model/crfsuite.py`) cut
+  a value the SBOM states: the start of the password stays, with no `@host` to
+  tell it by. Masking first changes an identity, so it needs a ruling.
+  *Found 2026-12-28, review of the loose forms.*
 - [ ] **`file-unreadable` is not in the generated model table (S), decided
   2026-10-30: later (not done in 0.22.x or 0.23.0).** The model header line
   drops the model, and the model hash leaves no `verifiedUsing`; add the code
@@ -105,13 +100,6 @@ entries stay in the last section for history.
   `JSON-document` and the 64-level `Croissant-nesting` caps; no page lists
   the dataset readers' caps.
   *Found 2026-11-05, review of #444.*
-- [ ] **An import failure's text is printed unmasked (S).** The
-  `library-unusable` line quotes what the import raised, through
-  `one_line`/`loggable` only: an `OSError` naming a URL with credentials
-  (`https://user:pw@host/...`, from a site hook or a `.pth` file) prints
-  them. Mask credentials where the error text is built (URL masking, as
-  for a Git URL).
-  *Found 2026-11-05, review of #446.*
 - [ ] **The Hub dataset reader imports `huggingface_hub` on its own (S).**
   `extract/remote/huggingface_dataset.py` (the `dataset_info` and
   `hf_hub_download` imports) does not go through
@@ -316,8 +304,8 @@ release ships.
   Rejected: stripping more leading characters in `normalised` (a guess
   that breaks `urllib` parity and misses letters and marks), and a finding
   wherever the masker changes a value (the masker hides a `git@` account
-  the detector calls weak, and reads prose). The residual is the open
-  entry "read from its first word only". The `_URLLIB_LEADING` (`0x21`)
+  the detector calls weak, and reads prose). Later words of a URL field
+  are read by `Reading.words` and `Reading.every`. The `_URLLIB_LEADING` (`0x21`)
   mutant is killed by a boundary test on `normalised`; of 21 hand mutants
   of the new helpers, 19 are killed and 2 are equivalent (the first word's
   end moved past its white space, and a URL and an scp address that cannot

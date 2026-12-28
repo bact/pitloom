@@ -18,8 +18,8 @@ digits is refused the same way: ``packaging`` raises a plain ``ValueError``
 on one past Python's int digit limit, while building the requirement
 (``packaging`` 25) or when comparing or printing it (26).
 
-No Pitloom imports but :mod:`pitloom.logging_config` and
-:mod:`pitloom.core.pep440`.
+No Pitloom imports but :mod:`pitloom.logging_config`,
+:mod:`pitloom.messages` and :mod:`pitloom.core.pep440`.
 
 See also: :mod:`pitloom.core.requirements`, :mod:`pitloom.core.extra_gate`.
 """
@@ -33,6 +33,7 @@ from packaging.markers import InvalidMarker, Marker
 from packaging.requirements import InvalidRequirement, Requirement
 
 from pitloom.core.pep440 import MAX_VERSION_NUMBER_DIGITS, has_overlong_number
+from pitloom.logging_config import cut_text
 from pitloom.messages.files import (
     Cap,
     warn_over_cap,
@@ -219,5 +220,5 @@ def _number_cap(marker: bool) -> Cap:
 
 
 def _shown(text: str) -> str:
-    """The start of *text* a ``WARNING:`` shows."""
-    return text[:_SHOWN_CHARS] + ("..." if len(text) > _SHOWN_CHARS else "")
+    """The start of *text* a ``WARNING:`` shows, masked."""
+    return cut_text(text, _SHOWN_CHARS)

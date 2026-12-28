@@ -122,25 +122,28 @@ MINT_LINE: Final = _line("no %(name)s id left to mint in %(namespace)s")
 REGISTRY_MALFORMED: Final = Message(
     code="registry-malformed",
     condition="malformed",
-    lines=warning_twins(
-        (
-            DUPLICATE_KEY_LINE,
-            NO_NAMESPACE_LINE,
-            NAMESPACE_LINE,
-            MISSING_KEY_LINE,
-            COUNTER_PREFIX_LINE,
-            COUNTER_NUMBER_LINE,
-            COUNTERS_LINE,
-            PROJECT_ROOT_LINE,
-            ELEMENTS_LINE,
-            TYPE_TABLE_LINE,
-            UNENCODABLE_LINE,
-            DUPLICATE_ENTRY_LINE,
-            ENTRY_LINE,
-            SPDX_ID_LINE,
-            SHA256_LINE,
-            MINT_LINE,
-        )
+    # No run mints after its SBOM is built, so MINT_LINE has no WARNING.
+    lines=(
+        MINT_LINE,
+        *warning_twins(
+            (
+                DUPLICATE_KEY_LINE,
+                NO_NAMESPACE_LINE,
+                NAMESPACE_LINE,
+                MISSING_KEY_LINE,
+                COUNTER_PREFIX_LINE,
+                COUNTER_NUMBER_LINE,
+                COUNTERS_LINE,
+                PROJECT_ROOT_LINE,
+                ELEMENTS_LINE,
+                TYPE_TABLE_LINE,
+                UNENCODABLE_LINE,
+                DUPLICATE_ENTRY_LINE,
+                ENTRY_LINE,
+                SPDX_ID_LINE,
+                SHA256_LINE,
+            )
+        ),
     ),
     summary="An ID registry file is a JSON object but not a registry: a "
     "key named twice, a namespace, id counter, project root or entry of the "

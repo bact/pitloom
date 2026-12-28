@@ -117,7 +117,7 @@ def test_a_failed_write_leaves_the_old_file_and_no_temporary(
 
 @pytest.mark.parametrize(
     ("registry_path", "changed", "warns"),
-    [(False, True, True), (False, False, True), (True, False, False)],
+    [(False, True, True), (False, False, False), (True, False, False)],
     ids=["no-path", "no-path-unchanged", "unchanged"],
 )
 def test_nothing_is_saved(
@@ -127,8 +127,8 @@ def test_nothing_is_saved(
     changed: bool,
     warns: bool,
 ) -> None:
-    """No file path: the no-path WARNING, whatever changed. Unchanged: no
-    write and no line."""
+    """No file path: the no-path WARNING, when something changed. Unchanged:
+    no write and no line."""
     path = _registry_file(tmp_path)
     before = path.read_bytes()
     registry = IdRegistry.load(path) if registry_path else make_registry()

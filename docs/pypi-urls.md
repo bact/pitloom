@@ -67,9 +67,9 @@ a valid one is then refused for `--offline`.
 
 | Command | Fetches | SBOM kind | If the release lacks that file |
 | :------ | :------ | :-------- | :----------------------------- |
-| `loom wheel <url>` | the one wheel that fits the running Python and platform | Analyzed SBOM (the payload, as for a local wheel) | `ERROR:`, naming `loom project <url>` |
-| `loom project <url>` | the release's sdist | Source SBOM (as for a local sdist) | `ERROR:`, naming `loom wheel <url>` |
-| `loom generate <url>` | the same wheel as `loom wheel` | Analyzed SBOM | as `loom wheel`; an `INFO:` says `loom project <url>` reads the sdist |
+| `loom wheel <url>` | the one wheel that fits the running Python and platform | Analyzed SBOM (the payload, as for a local wheel) | `ERROR:`, naming `loom project <url>` when the release has an sdist to read |
+| `loom project <url>` | the release's sdist | Source SBOM (as for a local sdist) | `ERROR:`, naming `loom wheel <url>` when the release has a wheel to read here |
+| `loom generate <url>` | the same wheel as `loom wheel` | Analyzed SBOM | as `loom wheel`; when the wheel is read and the release has an sdist too, an `INFO:` says `loom project <url>` reads it |
 
 There is **no fallback between kinds**: `loom wheel` never takes the sdist and
 `loom project` never takes a wheel, because the SBOM kind would change without
@@ -97,7 +97,8 @@ follows the running interpreter and platform:
 5. With no candidate, the read fails and lists the release's wheel files. There
    is **no fallback to another platform's wheel**: it would contradict the
    running environment, and the payload differs per platform. The error names
-   `loom project <url>`, which reads the sdist.
+   `loom project <url>` when the release has an sdist Pitloom can read (one
+   with a SHA-256 digest), and says there is none when it has not.
 
 The sdist is chosen by `loom project`: a release normally has one. Some old
 releases have several (`.zip` and `.tar.gz`); the `.tar.gz` is preferred and
@@ -120,11 +121,16 @@ the newest release by PEP 440 order, in this order of preference:
 2. else a pre-release that is not yanked;
 3. else a yanked release.
 
-A release counts only when it has a wheel or sdist with a SHA-256 digest.
-The second choice is said in an `INFO:`, the third in a `WARNING:` (see
-[Messages](#messages)), and an `INFO:` for the first names the release too,
-so a run is never silent about which version it read. Name the version in the
-URL for a repeatable result.
+A release counts only when it has a usable file: a wheel or sdist with a
+valid entry and a SHA-256 digest. So the release read is not always the
+latest one PyPI lists: a newer one can have no file yet, or only files Pitloom
+does not read. The second choice is said in an `INFO:`, the third in a
+`WARNING:` (see [Messages](#messages)), and an `INFO:` for the first names the
+release too, so a run is never silent about which version it read. When a
+release would have come first had it a usable file, the line ends in `; skipped
+<skipped-version> (no usable file)`. It names one: the first of them by the
+order above, so the newest stable one when there is one. Name the version in
+the URL for a repeatable result.
 
 A version named in the URL that is a pre-release or yanked is read all the
 same: a yanked file gets an `INFO:` with PyPI's reason; a pre-release gets
@@ -146,7 +152,7 @@ The download is untrusted data:
   A file URL that PyPI names on another host is refused.
 - **Every redirect hop is checked** before it is requested: scheme, host and
   user information, at most 5 hops, each said in an `INFO:`. A redirect to
-  another host is refused, not followed. No `Authorization` header is ever
+  another host, or to `http`, is refused, not followed. No `Authorization` header is ever
   sent. A library caller can check each URL first (`check_url=`).
 - **The SHA-256 is compared.** Pitloom hashes the bytes it receives while it
   streams them to disk and compares the digest with the one the JSON API
@@ -292,16 +298,16 @@ generate_pypi_sbom(kind='sdist') its sdist`. The
 
 | Level | Message | When |
 | :---- | :------ | :--- |
-| `INFO:` | `PYPI=<name> VERSION=<version>: no version given; using the latest release` | the URL has no version ([`release-unpinned`](message-codes-pypi.md#release-unpinned)) |
-| `INFO:` | `PYPI=<name> VERSION=<version>: no version given and no stable release that is not yanked; using the newest pre-release` | no stable, unyanked release ([`release-unpinned/prerelease`](message-codes-pypi.md#release-unpinnedprerelease)) |
-| `WARNING:` | `PYPI=<name> VERSION=<version>: no version given and every release is yanked; using the newest (yanked: <reason>)` | only yanked releases ([`release-unpinned/yanked`](message-codes-pypi.md#release-unpinnedyanked)) |
+| `INFO:` | `PYPI=<name> VERSION=<version>: no version given; using the latest stable release with a usable file that is not yanked` | the URL has no version; ends in `; skipped <skipped-version> (no usable file)` when a release that comes first has none ([`release-unpinned`](message-codes-pypi.md#release-unpinned)) |
+| `INFO:` | `PYPI=<name> VERSION=<version>: no version given and no stable release has a usable file that is not yanked; using the newest pre-release that has one` | no stable, unyanked release with a usable file; the same ending ([`release-unpinned/prerelease`](message-codes-pypi.md#release-unpinnedprerelease)) |
+| `WARNING:` | `PYPI=<name> VERSION=<version>: no version given and every release with a usable file is yanked; using the newest of them (yanked: <reason>)` | only yanked releases with a usable file; the same ending ([`release-unpinned/yanked`](message-codes-pypi.md#release-unpinnedyanked)) |
 | `INFO:` | `PYPI=<name> VERSION=<version> FILE=<file>: the file is yanked (<reason>); reading it anyway` | the file read is yanked ([`release-unusable`](message-codes-pypi.md#release-unusable)) |
 | `INFO:` | `PYPI=<name> VERSION=<version>: <n> wheels match this environment; using <file>, the best-ranked` | several wheels fit ([`file-ambiguous`](message-codes-pypi.md#file-ambiguous)) |
 | `INFO:` | `PYPI=<name> VERSION=<version>: <n> sdists; using <file>` | several sdists ([`file-ambiguous`](message-codes-pypi.md#file-ambiguous)) |
 | `INFO:` | `FILE=<file>: the downloaded sdist's own [tool.pitloom] settings are ignored (untrusted); --config or pitloom_config= applies` | `loom project <url>` read the sdist ([`config-unsafe`](message-codes-config.md#config-unsafe)) |
-| `INFO:` | `URL=<url>: redirects to <target>; followed` | a followed redirect, each hop ([`url-moved`](message-codes-network.md#url-moved)) |
+| `INFO:` | `URL=<url>: redirects to <target>; followed` | a followed redirect, each hop ([`url-moved`](message-codes-url-moves.md#url-moved)) |
 | `INFO:` | `URL=<url>: the query and fragment have no effect; cut` | the URL had a query or fragment ([`query-no-effect`](message-codes-network.md#query-no-effect)) |
-| `INFO:` | `PYPI=<name>: loom generate reads the wheel; 'loom project <url>' reads the sdist` | `loom generate` read the wheel ([`file-ambiguous`](message-codes-pypi.md#file-ambiguous)) |
+| `INFO:` | `PYPI=<name>: loom generate reads the wheel; 'loom project <url>' reads the sdist` | `loom generate` read the wheel of a release that has an sdist to read too ([`file-ambiguous`](message-codes-pypi.md#file-ambiguous)) |
 | `WARNING:` | `PYPI=<name> FILE=<file>: <why>; skipped` | a file of the release is not valid and left out ([`pypi-response-invalid`](message-codes-pypi.md#pypi-response-invalid)) |
 | `ERROR:` | `URL=<url>: not a PyPI project or release page; give https://pypi.org/project/<name>/ or .../<name>/<version>/` | another page of `pypi.org` ([`pypi-url-invalid`](message-codes-pypi.md#pypi-url-invalid)) |
 | `ERROR:` | `URL=<url>: PyPI is read over https only; give the https:// URL` | an `http` URL ([`pypi-url-invalid`](message-codes-pypi.md#pypi-url-invalid)) |
@@ -313,9 +319,9 @@ generate_pypi_sbom(kind='sdist') its sdist`. The
 | `ERROR:` | `PYPI=<name>: no such project on PyPI` | PyPI answers 404 ([`release-not-found`](message-codes-pypi.md#release-not-found)) |
 | `ERROR:` | `PYPI=<name> VERSION=<version>: no such release on PyPI` | the version does not exist ([`release-not-found`](message-codes-pypi.md#release-not-found)) |
 | `ERROR:` | `PYPI=<name>: no release has a wheel or sdist with a SHA-256 digest` | nothing to read ([`release-not-found`](message-codes-pypi.md#release-not-found)) |
-| `ERROR:` | `PYPI=<name> VERSION=<version>: the release has no wheel; 'loom project <url>' reads its sdist` | `wheel` or `generate` on a release without wheels ([`release-file-not-found`](message-codes-pypi.md#release-file-not-found)) |
-| `ERROR:` | `PYPI=<name> VERSION=<version>: no wheel matches this Python and platform (wheels: <files>); 'loom project <url>' reads its sdist` | wheels, none for this environment ([`release-file-not-found/compatible-wheel`](message-codes-pypi.md#release-file-not-foundcompatible-wheel)) |
-| `ERROR:` | `PYPI=<name> VERSION=<version>: the release has no sdist; 'loom wheel <url>' reads a wheel` | `project` on a release without an sdist ([`release-file-not-found/sdist`](message-codes-pypi.md#release-file-not-foundsdist)) |
+| `ERROR:` | `PYPI=<name> VERSION=<version>: the release has no wheel; 'loom project <url>' reads its sdist` | `wheel` or `generate` on a release without wheels; without an sdist to read either, `the release has no wheel, and no sdist Pitloom can read` ([`release-file-not-found`](message-codes-pypi.md#release-file-not-found)) |
+| `ERROR:` | `PYPI=<name> VERSION=<version>: no wheel matches this Python and platform (wheels: <files>); 'loom project <url>' reads its sdist` | wheels, none for this environment; without an sdist to read, it ends in `, and the release has no sdist Pitloom can read` ([`release-file-not-found/compatible-wheel`](message-codes-pypi.md#release-file-not-foundcompatible-wheel)) |
+| `ERROR:` | `PYPI=<name> VERSION=<version>: the release has no sdist; 'loom wheel <url>' reads a wheel` | `project` on a release without an sdist; without a wheel to read either, `the release has no sdist, and no wheel Pitloom can read on this Python and platform` ([`release-file-not-found/sdist`](message-codes-pypi.md#release-file-not-foundsdist)) |
 | `ERROR:` | `FILE=<file>: SHA-256 <measured> does not match <declared> declared by <source>; not read` | the download is not the file PyPI declared ([`digest-invalid`](message-codes-pypi.md#digest-invalid)) |
 | `ERROR:` | `FILE=<file>: PyPI declares no SHA-256 digest; not downloaded` | no digest to check against ([`pypi-response-invalid`](message-codes-pypi.md#pypi-response-invalid)) |
 | `ERROR:` | `PYPI=<name>: PyPI answered for project <other>; not read` | the answer is for another project ([`pypi-response-invalid`](message-codes-pypi.md#pypi-response-invalid)) |
@@ -323,7 +329,7 @@ generate_pypi_sbom(kind='sdist') its sdist`. The
 | `ERROR:` | `URL=<url>: redirects to <target>; not followed (<why>)` | a redirect to another scheme or host ([`url-unsafe`](message-codes-network.md#url-unsafe)) |
 | `ERROR:` | `URL=<url>: more than <n> redirects; not followed` | too many redirects ([`url-unsafe`](message-codes-network.md#url-unsafe)) |
 | `ERROR:` | `FILE=<file>: download URL <target> is not on <hosts>; not fetched` | PyPI names a file on another host ([`url-unsafe`](message-codes-network.md#url-unsafe)) |
-| `ERROR:` | `URL=<url>: <failure>; not read` | an HTTP status other than 401, 403 and 404, a refused connection, a name that did not resolve ([`download-network-failed`](message-codes-network.md#download-network-failed)) |
+| `ERROR:` | `URL=<url>: <failure>; not read` | an HTTP status other than 401, 403 and, for a project or release, 404 (a 404 of the release's file is this one), a refused connection, a name that did not resolve ([`download-network-failed`](message-codes-network.md#download-network-failed)) |
 | `ERROR:` | `URL=<url>: access denied: <failure>; not read` | an HTTP 401 or 403 ([`access-denied`](message-codes-network.md#access-denied)) |
 | `ERROR:` | `URL=<url>: no complete answer within <duration>; not read` | a timeout ([`download-timeout`](message-codes-network.md#download-timeout)) |
 | `ERROR:` | `URL=<url>: network access is forbidden (offline mode); nothing fetched` | `--offline`, or `offline = true` in `--config` ([`offline-unusable`](message-codes-network.md#offline-unusable)) |

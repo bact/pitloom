@@ -82,11 +82,12 @@ scenario:
 | `id`, `problem` | a unique name; the one problem, in a sentence |
 | `docs` | the pages (and codes) the expectation is from |
 | `input` | what to make: `demo` (a Hatchling project; `version`, lines of its `[project]` in `project`, further tables in `tool`), `files`, `files_hex`, `copies` and `joined` (from `tests/fixtures`), `cut`, `lfs`, `links`, `wheels`, `sdist`, `safetensors`, `gguf`, `sboms`, `fragments`, `root_fragment` and `root_licence` (about the project's own package) |
-| `run` | the command, without `loom`; the tool adds `--offline` and `-o` |
-| `on` | the surfaces: `cli`, `library`, `hook`, `action` |
+| `run` | the command, without `loom`; the tool adds `--offline` and `-o`. `script FILE` runs a Python file of the input, a `loom.run` script or a library caller, on `library` only |
+| `before` | commands run first in the input's folder, whole, without `loom` (`id generate data -o ids.json`): what the judged run finds. Their lines are not judged, only their exit status |
+| `on` | the surfaces: `cli`, `library`, `hook` (`project demo` only), `action` (`project <target>` only) |
 | `library` | keyword arguments that stand for the command's options |
 | `stand_in` | a condition no input can make: `missing` or `broken` (a library), `unreadable` (a file refused by the system, mocked), `environment` (the folder `loom env` finds packages in), `validator` (`offline-copy`, `no-network`, or `html` or `cut` with the files it hits: `context`, `schema`, `shapes`) |
-| `network`, `hub_timeout` | `loopback`: the server of the remote sweep; its time limit |
+| `network`, `hub_timeout` | `loopback`: the servers of the remote sweep (`{git}` in `run` is the base URL of its Git server); its time limit |
 | `lines` | each expected line: `code`, `level`, `has` (texts in it), `times` (1), `on` (surfaces; all), `any_code`; `optional`, for one that depends on the machine |
 | `says`, `relays` | a text of each summary or detail line; a text of each line of another tool |
 | `exit`, `sbom`, `unchanged` | the exit status (0); whether an SBOM is written; files that must stay as they are |
@@ -142,7 +143,7 @@ And on every SBOM:
   package, file, model, dataset and licence is named by another element;
 - the claims in an element's comment are those of its record;
 - each claim has a basis and an asserter that its kind of source can have
-  (`claims` in `pairs.yaml`), and a value that a conflict record says stands
+  (`claims` in `pairs.yaml`, a third text the one field), and a value that a conflict record says stands
   is one its element claims from that source.
 
 For `loom merge`, the input's own `fields` records, claims and elements that stand
@@ -170,7 +171,8 @@ uses quota. Try one case first.
 | `validation` | an SBOM that breaks the rules, and checks that could not run |
 | `whole` | several problems at once, and none |
 | `more-project`, `more-artifact` | further codes, one problem each |
-| `more-surfaces` | `loom env`, `--allow-build`, `loom enrich`, a refused read |
+| `more-surfaces` | `loom env`, `--allow-build`, `loom enrich`, a refused read, a card's datasets, a library caller's |
+| `id-registry` | what an ID registry holds or lacks, and the advice of its lines tried |
 
 Not checked:
 
@@ -190,6 +192,6 @@ The answers for spdx.org come from a server on 127.0.0.1 that the child's
 `urllib` is pointed at, not from a TLS proxy.
 
 Not simulated: an isolated build (it needs a package index), the Model
-Provenance Kit, a refused write (a container runs as root), ID registries but for one
-that is not JSON, and what a library caller states (caller provenance is changing).
+Provenance Kit, a refused write (a container runs as root), most lines about an ID
+registry, and most of what a library caller states (caller provenance is changing).
 `coverage.yaml` gives the reason for each code.

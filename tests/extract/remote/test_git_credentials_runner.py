@@ -76,7 +76,11 @@ def test_the_password_is_in_the_environment_of_a_server_call_only(
     seen: list[dict[str, str]] = []
 
     def fake(
-        _cmd: list[str], _left: float, _cap: object, creds: GitCredentials | None
+        _cmd: list[str],
+        _left: float,
+        _cap: object,
+        creds: GitCredentials | None,
+        _url: str | None,
     ) -> tuple[int, str, str]:
         seen.append(creds.environment() if creds else {})
         return 0, "", ""
@@ -96,7 +100,11 @@ def test_checkout_of_a_partial_clone_gets_the_credential(
     seen: list[GitCredentials | None] = []
 
     def fake(
-        _cmd: list[str], _left: float, _cap: object, creds: GitCredentials | None
+        _cmd: list[str],
+        _left: float,
+        _cap: object,
+        creds: GitCredentials | None,
+        _url: str | None,
     ) -> tuple[int, str, str]:
         seen.append(creds)
         return 0, "", ""

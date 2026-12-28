@@ -145,10 +145,10 @@ the table of prefixes.
 - [Network](messages-network.md): `access-denied`, `download-network-failed`,
   `download-timeout`, `hub-response-invalid`, `hub-revision-unpinned`,
   `hub-revision-unpinned/url`, `offline-unusable`, `query-no-effect`,
-  `url-moved`, `url-moved/hf-endpoint`, `url-moved/hub-id`,
-  `url-moved/hub-id-case`, `url-unsafe`, `url-unsafe/hf-endpoint`,
-  `url-unsafe/host-spelling`, `validation-network-failed`,
-  `validation-network-failed/replaced`
+  `url-unsafe`, `url-unsafe/hf-endpoint`, `url-unsafe/host-spelling`,
+  `validation-network-failed`, `validation-network-failed/replaced`
+- [Moved URLs](messages-url-moves.md): `url-moved`, `url-moved/downgrade`,
+  `url-moved/hf-endpoint`, `url-moved/hub-id`, `url-moved/hub-id-case`
 - [Git URLs](messages-git.md): `git-filter-unusable`, `git-link-unsafe`,
   `git-missing`, `git-redirect-unusable`, `git-ref-not-found`,
   `git-repository-unusable`, `git-repository-unusable/empty`,

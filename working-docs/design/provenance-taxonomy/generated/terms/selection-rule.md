@@ -20,7 +20,7 @@ See also: [../README.md](../README.md) (every generated file) and
 | `basis-order` | The claim whose basis ranks first for the fact stands, such as a declared base model over a detected one. |
 | `explicit-pin` | A version the project pinned, in its list of dependencies or its lock file, stands over a range or another version that disagrees with it. |
 | `source-order` | The source that comes first in the documented order for the field stands; also named where a value gave way and no other rule fits, such as a model named as its own base model. |
-| `latest` | The release the index names as its latest, when none was asked for. |
+| `latest` | The newest release with a file that can be read, when none was asked for: a stable one, else a pre-release, else a withdrawn (yanked) one. |
 | `running-environment` | Of the files that fit the running interpreter and platform, the one that fits them best. |
 | `default-branch` | Of several branches, the one the repository names as its default, when none was asked for. |
 | `tie-break` | Nothing else told the candidates apart, and Pitloom's fixed order chose one without judging the values. |

@@ -287,7 +287,11 @@ def _commands(
     seen: list[tuple[list[str], GitCredentials | None]] = []
 
     def fake(
-        cmd: list[str], _left: float, _cap: object, creds: GitCredentials | None
+        cmd: list[str],
+        _left: float,
+        _cap: object,
+        creds: GitCredentials | None,
+        _url: str | None,
     ) -> tuple[int, str, str]:
         seen.append((cmd, creds))
         return 0, "", ""

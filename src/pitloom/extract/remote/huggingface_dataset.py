@@ -61,7 +61,11 @@ from pitloom.extract.dataset.licence import (
     dataset_licence,
 )
 from pitloom.extract.remote._card_description import CardParagraph, card_paragraph
-from pitloom.extract.remote._hub_api import repo_page_url, say_hub_failure
+from pitloom.extract.remote._hub_api import (
+    repo_page_url,
+    said_downgrade,
+    say_hub_failure,
+)
 from pitloom.extract.remote._hub_claims import (
     HubRepo,
     api_claim,
@@ -121,7 +125,8 @@ def _load_dataset_info(dataset_id: str) -> dict[str, Any] | None:
         # pylint: disable-next=import-outside-toplevel
         from huggingface_hub import dataset_info
 
-        info = dataset_info(dataset_id, timeout=run_settings.SOCKET_TIMEOUT_SECONDS)
+        with said_downgrade(log):
+            info = dataset_info(dataset_id, timeout=run_settings.SOCKET_TIMEOUT_SECONDS)
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)

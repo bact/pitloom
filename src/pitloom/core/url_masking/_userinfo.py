@@ -42,9 +42,11 @@ __all__ = [
     "SCP_USERINFO_RE",
     "has_userinfo",
     "is_account_name",
+    "is_scp",
     "mask_scp",
     "split_userinfo",
     "userinfo_end",
+    "scp_start",
 ]
 
 #: What may break a user information.
@@ -173,6 +175,9 @@ _URL_SCHEMES = frozenset(
 )
 
 
+_SPACE_RE = re.compile(r"\s")
+
+
 def has_userinfo(text: str, scheme: int, separator: int) -> bool:
     """Whether the URL whose scheme starts at *scheme* can have a user
     information: after two separators, after one for a scheme a URL uses
@@ -238,3 +243,19 @@ SCP_USERINFO_RE = re.compile(
 def mask_scp(text: str) -> str:
     """*text* with the user information of an scp-style address masked."""
     return SCP_USERINFO_RE.sub("***:***@", text)
+
+
+def is_scp(value: str) -> bool:
+    """Whether *value* is, as a whole, an scp-style address with a
+    password (:func:`scp_start`)."""
+    return scp_start(value) is not None
+
+
+def scp_start(value: str) -> int | None:
+    """Where the scp-style address with a password of *value* starts, when
+    *value* has no white space: where the masker reads one, so after a
+    character that may not start it too (``!u:p@h:x``); else ``None``."""
+    if _SPACE_RE.search(value) is not None:
+        return None
+    found = SCP_USERINFO_RE.search(value)
+    return None if found is None else found.start()

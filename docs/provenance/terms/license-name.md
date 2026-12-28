@@ -15,4 +15,6 @@ A word of `technique`: the exact procedure that got a value.
 
 A licence named in prose, looked up to its id.
 
+*Not written by Pitloom.*
+
 Method: [`parsed`](parsed.md).
