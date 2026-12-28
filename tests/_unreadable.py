@@ -35,7 +35,7 @@ import errno
 import io
 import os
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -153,6 +153,15 @@ def unlistable_with(
         yield
 
 
+def _case_rule(target: Path) -> Callable[[str], str]:
+    """How to compare a path with *target*'s: without its letter case where
+    the file system finds *target* by another one (macOS, Windows)."""
+    other = target.with_name(target.name.swapcase())
+    if other.name != target.name and other.exists() and other.samefile(target):
+        return str.lower
+    return str
+
+
 @contextmanager
 def refused(
     target: Path, monkeypatch: pytest.MonkeyPatch, *, unseen: bool = False
@@ -161,14 +170,16 @@ def refused(
     by every call Pitloom and the libraries it runs make: a file does not
     open; a directory is not listed, and nothing below it is opened, listed
     or looked at. *unseen*: nor is *target* itself, as in a directory without
-    search permission. Every platform, root included."""
-    denied_path = os.path.abspath(target)
+    search permission. Every platform, root included; a file system that
+    ignores letter case refuses every spelling."""
+    as_named = _case_rule(target)
+    denied_path = as_named(os.path.abspath(target))
     folder = os.path.isdir(target)  # below a file, nothing is there
 
     def _within(path: Any, *, itself: bool) -> bool:
         if not isinstance(path, (str, os.PathLike)):
             return False
-        asked = os.path.abspath(path)
+        asked = as_named(os.path.abspath(path))
         below = folder and asked.startswith(denied_path + os.sep)
         return (itself and asked == denied_path) or below
 
