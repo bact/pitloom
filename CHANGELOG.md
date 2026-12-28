@@ -453,7 +453,8 @@ and this project adheres to
 - A URL or token credential in a statement written by 0.25.2 or older, also in
   its prose or a key, or one that cannot be read, is warned about or refused
   ([#869])
-- A password hidden by escapes in a URL is masked in printed lines ([#869])
+- A password hidden in a URL by escapes, a tab or a line break is masked in
+  printed lines and found in a statement that cannot be read ([#869], [#962])
 - `loom merge` no longer fails with `[reference-not-found]`, depending on file
   order, when an input names, or is rooted at, an id that another input drops;
   `[fragment-id-conflict/reference]` warns when two elements had it ([#876])
@@ -582,6 +583,12 @@ and this project adheres to
   `SOURCE_DATE_EPOCH` ([#961])
 - `verify-wheel` says one line per cause, `embed-wheel --sbom` none of an SBOM it
   does not make; a `Name: UNKNOWN` does not name the wheel ([#961])
+- A requirement that is a URL with no package name no longer puts its password
+  in a package's name, PURL and comment; it is left out, with a warning
+  ([#962])
+- The credential check finds a URL with no scheme (`//user:pw@host`) and one an
+  author field, a long licence or a quote cut in its password (not after digits
+  alone, `u:12,pw@host`); an empty `?token=` is none ([#962])
 - A fastText file of over 10,000,000 dictionary entries is not read
   (`[over-cap/reader-model-limit]`), whatever its header says ([#000])
 - A long chain of method calls, `os.path.join` of many parts or `%` with many
@@ -737,6 +744,7 @@ and this project adheres to
 [#958]: https://github.com/bact/pitloom/pull/958
 [#960]: https://github.com/bact/pitloom/pull/960
 [#961]: https://github.com/bact/pitloom/pull/961
+[#962]: https://github.com/bact/pitloom/pull/962
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

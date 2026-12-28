@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -199,8 +199,9 @@ user name, in prose or under another key is not seen, and stays.
 A statement Pitloom 0.25.2 or earlier wrote is checked as text: each string
 and key of it, prose too (a description, a model card's), for a URL, an access
 token or an scp-style address anywhere. An example credential in such prose is
-therefore warned of, or refused. A current statement's strings are each read
-as one value, and prose in them is not searched.
+therefore warned of, or refused. In a current statement a URL is found anywhere
+in a string (a note's `see https://...` too), but in text copied from a source,
+a description or a model's metadata say, only when it is the whole value.
 
 An old statement that cannot be read as JSON (cut short, a stray quote or a
 wrong escape, say) is taken for an earlier release's when a `schema` key in it
@@ -218,17 +219,21 @@ where it is.
 
 ## Fields read
 
-Only the fields below are read, each as one whole value, wherever the element
-that holds them stands in the document (a nested `ExternalRef` or
-`NamespaceMap` too). A field of this list is read for every SBOM Pitloom writes:
-project, wheel, environment, model, Git and PyPI targets, a fragment, a merge
-and an SBOM embedded in a wheel. A file given to `embed-wheel --sbom` is read
-wider: see [By surface](#by-surface).
+Every string of every SBOM Pitloom writes is read, wherever it stands, but for
+prose ([What is not read](#what-is-not-read)). A file given to
+`embed-wheel --sbom` is read wider: see [By surface](#by-surface).
+
+A URL (one with no scheme, `//user:pw@host`, too) with a user name, password or
+non-empty parameter named like a secret is found anywhere in such a string,
+percent-encoded too: inside a PURL (`pkg:pypi/https://user:pw@host`), after
+other text (`-e git+https://...`). The line then shows that URL alone, masked,
+or `(not shown)`. The fields below are read as one whole value too, finding more
+(an access token, an scp-style address, a weak parameter).
 
 What a value is (a URL, a PURL, an scp-style address) starts in its first
 word, before any white space: a character in front of it that cannot start
 it hides nothing (`!https://user:pw@host/x`, `(pkg:pypi/x?token=...`,
-`Docs:https://...`), while a URL after the first white space is prose.
+`Docs:https://...`).
 
 | Field | Read as |
 | :--- | :--- |
@@ -236,7 +241,11 @@ it hides nothing (`!https://user:pw@host/x`, `(pkg:pypi/x?token=...`,
 | `identifier`, whatever its `externalIdentifierType` | The same |
 | `locationHint` | The same, but a value that is only scp-shaped is a file path (`meet-10:30@ab:c.json`), not a credential |
 | `spdxId`, `@id`, `externalSpdxId`, `namespace`, and each field that refers to an element, an agent or other object by id (`createdBy`, `suppliedBy`, `creationInfo`, `from`, `to`, `subject`, `rootElement`, `element`, ...) when it holds an id and not the object | An identifier Pitloom or a merged document stores: a URL or an access token anywhere in it counts; an `ssh` or `git` user name alone is warned of, as in a URL field (a model named `ssh://git@github.com/o/m`). An id is also read percent-decoded, each depth as a client reads it (a dataset or model name that is a URL is part of its id, encoded) |
-| Every string of a JSON statement Pitloom writes (an annotation whose `schema` starts `https://bact.github.io/pitloom/provenance/`: field provenance (`fields/2`, both maps), the run record, metadata copied from a model, a conflict's candidates, each value of a repeated key; also each string and key of a statement Pitloom 0.25.2 or earlier wrote, under `https://pitloom.dev/`, as in a merged fragment, read as text), and each segment (`Note:` and `Value:`) of a `Metadata provenance:` or `Metadata provenance/2:` comment line | A URL, a PURL or an scp-style address (a dependency's direct reference, `foo @ https://host/x.whl`, is not in the SBOM: no element holds a requirement's text). A dataset name in a claim key starting with `/` or `\` is one too |
+| Every string of a JSON statement Pitloom writes (an annotation whose `schema` starts `https://bact.github.io/pitloom/provenance/`: field provenance (`fields/2`, both maps), the run record, metadata copied from a model, a conflict's candidates, each value of a repeated key; also each string and key of a statement Pitloom 0.25.2 or earlier wrote, under `https://pitloom.dev/`, as in a merged fragment, read as text), and each segment (`Note:` and `Value:`) of a `Metadata provenance:` or `Metadata provenance/2:` comment line | A URL, a PURL or an scp-style address. A dataset name in a claim key starting with `/` or `\` is one too |
+| Any other string: a name (of a package, a file or a folder), a version, a comment (of a package or a relationship), a key of a statement, a statement of another tool, a field a later SPDX version adds | Text: a URL with a credential; in a version, an scp-style address |
+
+A credential in a requirement is not written, so it refuses no SBOM: see
+[`requirement-invalid`](message-codes-dependencies.md#requirement-invalid).
 
 A `url`, `project_urls` or `description` of `setup.cfg` that `setup.py`
 overrode is written too, in that conflict's record, with its credential
@@ -244,13 +253,14 @@ masked (see [Values of a conflict record](#values-of-a-conflict-record)).
 
 ## What is not read
 
-Prose. A README, a description, a licence text, a comment line that is not
-Pitloom's provenance line, a name or a summary is never read, even when it
-shows a URL with a password or a token; it is only searched for the value of a
+Prose. A README, a description, a summary, a licence, copyright or attribution
+text (and a licence named by its text), the source information, and what a model
+or dataset card says of its use, limits, training and preparation are never
+read, nor is a copy of one in a Pitloom statement, even when they
+show a URL with a password or a token; they are only searched for the value of a
 `code` or `model_key` parameter (see [What is masked](#what-is-masked)). (A file given to `embed-wheel --sbom` is not
-Pitloom's own: a string of it that is a whole URL with a credential, a `name`
-too, is found; a sentence holding one, in a statement Pitloom writes
-only.) A README example must
+Pitloom's own: prose of it that is a whole URL with a credential is found
+too.) A README example must
 not block a build, and finding secrets in prose is a secret scanner's job.
 Pitloom's log lines and `-v` details do mask a credential they print
 (`https://***:***@host`, `ghp_***`); that is display only. They also mask an
@@ -299,7 +309,8 @@ HTTP credential, keeping the scheme:
 A text is masked whole before it is put on one line, split into lines, cut
 or escaped, so a password split by a line break, a tab or another space character (a
 no-break space), or a token glued to a word once a request id is dropped, is
-masked too.
+masked too. So is a credential behind a tab or a line break, raw or escaped, in
+a URL's `://` or in the name of a parameter: a URL parser deletes both.
 
 They also mask a token, an scp-style password or a PURL qualifier right after
 an escape sequence Pitloom writes for a control character (`\t`, `\n`, `\r`,
