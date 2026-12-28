@@ -208,7 +208,7 @@ def test_a_list_of_no_claim_keeps_both_values(
         ("<1", "declared"),
         ("6.0.5", "detected"),
     ]
-    assert "installed metadata" in held.candidates[1]["source"]
+    assert "installed metadata" in held.candidates[1].get("source", "")
 
 
 def test_the_document(
