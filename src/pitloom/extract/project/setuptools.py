@@ -56,6 +56,7 @@ from pitloom.extract.project._setuptools_options import (
     SetupOptions,
     option_value,
 )
+from pitloom.extract.project._unresolved_version import setuptools_version_setting
 from pitloom.extract.project.setuptools_cfg import (
     _NoProjectNameError,
     _read_pitloom_config_from_cfg,
@@ -293,4 +294,11 @@ def read_setuptools(
     metadata.version_placeholder_files = tuple(
         str(project_dir / file) for file in metadata.version_placeholder_files
     )
+    if not metadata.version:
+        stated = cfg_options.get("version")
+        metadata.unresolved_version = setuptools_version_setting(
+            project_dir,
+            read_pyproject_toml(project_dir),
+            cfg_directive=stated is not None and not stated.placeholder,
+        )
     return metadata, config

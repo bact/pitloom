@@ -1,6 +1,6 @@
 ---
 Created: 2026-05-07
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -282,7 +282,10 @@ case for Poetry support (issue [#62]).  It has:
   path -- not statically resolvable at all, the same class of limitation as
   `hatch-vcs` for Hatchling (which Pitloom also cannot statically resolve
   for the version *string*, independent of wheel file discovery). This was
-  previously written up as an unresolved TODO; it isn't one.
+  previously written up as an unresolved TODO; it isn't one. With
+  `[tool.poetry-dynamic-versioning] enable = true` the version of
+  `[tool.poetry]` is a stand-in (`0.0.0`): it is not recorded, and one
+  `dynamic-field-needs-build` `WARNING:` says so.
 - **Path / git / URL dependencies** -- entries with `path`, `git`, or `url`
   sources are skipped because they cannot be expressed as PEP 508
   specifiers, logging a `WARNING:` naming the dependency and the source

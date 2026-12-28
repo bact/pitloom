@@ -118,6 +118,10 @@ from pitloom.extract.project._pyproject_fields import (
     pyproject_urls_entry,
 )
 from pitloom.extract.project._pyproject_license import project_classifiers
+from pitloom.extract.project._unresolved_version import (
+    poetry_plugin_sets_version,
+    pyproject_version_setting,
+)
 from pitloom.messages import CodedValueError
 from pitloom.messages.metadata import (
     METADATA_INVALID,
@@ -215,8 +219,7 @@ def extract_poetry_metadata(
             PROJECT_NAME_MISSING, line=POETRY_NAME_LINE, file=pyproject_path
         )
 
-    stated = (poetry.get("version") or "").strip() or None
-    version = stated_version(stated)
+    version = _poetry_version(poetry, data)
     description = (poetry.get("description") or "").strip() or None
 
     readme = _parse_poetry_readme(poetry.get("readme"))
@@ -265,8 +268,8 @@ def extract_poetry_metadata(
         dependencies=dependencies,
         provenance=prov,
     )
-    if stated and version is None:
-        metadata.version_placeholder_files = (str(pyproject_path),)
+    if version is None:
+        _record_no_version(metadata, poetry, data, str(pyproject_path))
     origin = None if deps_ignored else _dependencies_origin(poetry)
     if origin is not None:
         metadata.record_dependencies_origin(origin)
@@ -276,6 +279,25 @@ def extract_poetry_metadata(
 # ---------------------------------------------------------------------------
 # Private helpers
 # ---------------------------------------------------------------------------
+
+
+def _poetry_version(poetry: dict[str, Any], data: dict[str, Any]) -> str | None:
+    """The version *poetry*, ``[tool.poetry]`` of *data*, states: none for a
+    placeholder, or a stand-in that a plugin replaces."""
+    if poetry_plugin_sets_version(data):
+        return None
+    return stated_version((poetry.get("version") or "").strip() or None)
+
+
+def _record_no_version(
+    metadata: ProjectMetadata, poetry: dict[str, Any], data: dict[str, Any], file: str
+) -> None:
+    """Record in *metadata* why *file* states no version, for its one line."""
+    if poetry_plugin_sets_version(data):
+        setting = pyproject_version_setting(data, None)
+        metadata.unresolved_version = (file, setting)
+    elif (poetry.get("version") or "").strip():
+        metadata.version_placeholder_files = (file,)
 
 
 def _project_table_name(data: dict[str, Any]) -> str:

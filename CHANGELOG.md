@@ -611,6 +611,10 @@ and this project adheres to
   once per wheel, and changes no wheel ([#000])
 - `loom generate -v` on a model prints what `loom model -v` prints; an
   `sbom-basename` `WARNING:` is said once ([#000])
+- A dynamic version only a build gives (hatch-vcs, setuptools-scm, ...) is said;
+  the stand-in of `poetry-dynamic-versioning` is no longer recorded ([#000])
+- `loom env` finds an active environment whose path has a `..` after a link, and
+  no longer calls one it cannot look at empty ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

@@ -17,7 +17,7 @@ import pytest
 
 from pitloom.assemble import generate_env_sbom
 from pitloom.core import child_cwd, temp_dirs
-from pitloom.core.child_cwd import child_environ, empty_dir
+from pitloom.core.child_cwd import child_environ, empty_dir, full_path
 from pitloom.extract import env as env_module
 from pitloom.extract.env_left_out import search_path
 from tests._symlink import CAN_SYMLINK
@@ -292,3 +292,42 @@ def test_a_relative_active_environment_is_named_in_full(
     monkeypatch.setattr(subprocess, "run", run)
     found = env_module.read_environment().python
     assert os.path.isabs(found) and os.path.samefile(found, python)
+
+
+@pytest.mark.skipif(
+    not CAN_SYMLINK or os.name == "nt",
+    reason="a '..' after a link means its target's parent on POSIX only",
+)
+@pytest.mark.parametrize(
+    ("given", "found"),
+    [
+        ("link/../ov/bin/python", "deep/ov/bin/python"),
+        ("link/..", "deep"),
+        ("link/../..b/c", "deep/..b/c"),
+        ("..b/c", "work/..b/c"),
+        ("link/x", "work/link/x"),
+        ("./x", "work/x"),
+    ],
+)
+@pytest.mark.parametrize("absolute", [False, True])
+def test_a_parent_after_a_link_is_the_one_of_its_target(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    given: str,
+    found: str,
+    absolute: bool,
+) -> None:
+    root = Path(os.path.realpath(tmp_path))
+    (root / "deep" / "real").mkdir(parents=True)
+    (root / "work").mkdir()
+    (root / "work" / "link").symlink_to(root / "deep" / "real")
+    monkeypatch.chdir(root / "work")
+    path = f"{root}/work/{given}" if absolute else given
+    assert full_path(path) == f"{root}/{found}"
+    monkeypatch.setenv("VIRTUAL_ENV", path)
+    monkeypatch.setenv("PATH", path)
+    if ".." in given.split("/") or not absolute:
+        assert child_environ()["VIRTUAL_ENV"] == f"{root}/{found}"
+        assert child_environ()["PATH"] == f"{root}/{found}"
+    else:
+        assert child_environ()["VIRTUAL_ENV"] == path

@@ -57,6 +57,7 @@ def prepare_dynamic_version(
     pyproject_path: Path,
     *,
     quiet: bool = False,
+    said: set[str] | None = None,
 ) -> tuple[dict[str, Any], list[str], str | None, str | None]:
     """Resolve dynamic ``version``/``description`` in project metadata, if
     declared.
@@ -73,7 +74,9 @@ def prepare_dynamic_version(
 
     ``quiet`` suppresses the Flit/PDM resolvers' own ``WARNING:`` lines
     (default ``False``) -- forwarded to both; see
-    :func:`pitloom.extract.project.read_project`'s own ``quiet``.
+    :func:`pitloom.extract.project.read_project`'s own ``quiet``. *said*
+    gets ``"version"`` when such a line tells that it is not read (or would,
+    but for ``quiet``).
     """
     dynamic_fields = list(project_data.get("dynamic", []))
     version_source: str | None = None
@@ -85,7 +88,7 @@ def prepare_dynamic_version(
 
     if backend == "flit":
         resolved = resolve_flit_dynamic_metadata(
-            pyproject_path, dynamic_fields, quiet=quiet
+            pyproject_path, dynamic_fields, quiet=quiet, said=said
         )
         for field, (value, entry) in resolved.items():
             data, project_data, dynamic_fields = _resolve_field(
@@ -98,7 +101,7 @@ def prepare_dynamic_version(
 
     if backend == "pdm" and "version" in dynamic_fields:
         version, source = resolve_pdm_dynamic_version(
-            pyproject_path.parent, data, dynamic_fields, quiet=quiet
+            pyproject_path.parent, data, dynamic_fields, quiet=quiet, said=said
         )
         data, project_data, dynamic_fields = _resolve_field(
             data, project_data, dynamic_fields, "version", version

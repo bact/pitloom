@@ -308,6 +308,9 @@ class ProjectMetadata:
     #: The files, in the order read, that stated the version as ``UNKNOWN``:
     #: no version (:func:`~pitloom.core.placeholder_words.stated_version`).
     version_placeholder_files: tuple[str, ...] = ()
+    #: The file and the setting of a version only a build computes, that no
+    #: line has told of yet; a source read later may still give the version.
+    unresolved_version: tuple[str, str] | None = None
 
     #: Every dict/list-valued field name on this dataclass: the fields
     #: :meth:`replace_with_fresh_containers` copies. Listed by hand; a new
