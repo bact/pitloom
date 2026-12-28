@@ -27,7 +27,7 @@ values pages.
 | [`git-repository-unusable`](#git-repository-unusable) | ERROR | git failed for a reason other than the network: the repository does not exist or is private (an HTTP 404, or a sign-in the server asked for), the server refused the request, or the answer was not a repository. The line ends with git's own messages, the server's included. | 0.25.0 |
 | [`git-repository-unusable/empty`](#git-repository-unusableempty) | ERROR | The Git URL names no commit to read. Either the server listed no branch or tag: the repository is empty, or the answer was not a repository's (an empty or one-line page with HTTP 200, which git reads as an empty repository). Or the repository has commits, but its default branch, which the URL leaves Pitloom to read, has none. Where the server did not list its branches, the line does not say which. | 0.25.0 |
 | [`git-swhid-unusable`](#git-swhid-unusable) | INFO | The repository uses SHA-256 commit ids. A SWHID names a commit by its SHA-1 id, so the commit read has none. | 0.26.0 |
-| [`git-url-invalid`](#git-url-invalid) | ERROR | A Git URL is not one Pitloom fetches: it is not a valid URL (https://[::1/o/r, a bracket not closed), its scheme is not http or https (ssh://, git://, file:// or an scp-style user@host:path), it names no host (https:///o/r, https://:443/o/r), it names a host but no repository (https://github.com/), it names a Hugging Face Space, dataset or kernel area but no repository in it (https://huggingface.co/spaces, or a Space or kernel short of <area>/<owner>/<name>: https://huggingface.co/kernels/<org>), its port is not a number, or a part of its path, once decoded, is ., .., empty, or holds a backslash, a NUL or .git, which would read outside the checkout or git's own files; or it holds an invisible or control character, or is longer than the run record keeps. | 0.25.0 |
+| [`git-url-invalid`](#git-url-invalid) | ERROR | A Git URL is not one Pitloom fetches: it is not a valid URL (https://[::1/o/r, a bracket not closed), its scheme is not http or https (ssh://, git://, file:// or an scp-style user@host:path), it names no host (https:///o/r, https://:443/o/r), it names a host but no repository (https://github.com/), it names a Hugging Face Space, dataset or kernel area but no repository in it (https://huggingface.co/spaces, or a Space or kernel short of <area>/<owner>/<name>: https://huggingface.co/kernels/<org>), its port is not a number from 0 to 65535, or a part of its path, once decoded, is ., .., empty, or holds a backslash, a NUL or .git, which would read outside the checkout or git's own files; or it holds an invisible or control character, or is longer than the run record keeps. | 0.25.0 |
 
 ### `git-filter-unusable`
 
@@ -200,10 +200,10 @@ values pages.
   (https://github.com/), it names a Hugging Face Space, dataset or kernel area
   but no repository in it (https://huggingface.co/spaces, or a Space or kernel
   short of <area>/<owner>/<name>: https://huggingface.co/kernels/<org>), its
-  port is not a number, or a part of its path, once decoded, is ., .., empty, or
-  holds a backslash, a NUL or .git, which would read outside the checkout or
-  git's own files; or it holds an invisible or control character, or is longer
-  than the run record keeps.
+  port is not a number from 0 to 65535, or a part of its path, once decoded, is
+  ., .., empty, or holds a backslash, a NUL or .git, which would read outside
+  the checkout or git's own files; or it holds an invisible or control
+  character, or is longer than the run record keeps.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Started no git process, fetched nothing and wrote no SBOM
   (git.url-invalid).
@@ -219,13 +219,13 @@ values pages.
   ERROR: URL=<url>: the URL names a host but no repository; nothing fetched [git-url-invalid]
   ERROR: URL=<url>: a Hugging Face Space or kernel URL needs <area>/<owner>/<name> as its path, a dataset URL at least datasets/<name>; nothing fetched [git-url-invalid]
   ERROR: URL=<url>: not a valid URL; nothing fetched [git-url-invalid]
-  ERROR: URL=<url>: the port is not a number; nothing fetched [git-url-invalid]
+  ERROR: URL=<url>: the port is not a number from 0 to 65535; nothing fetched [git-url-invalid]
   ERROR: URL=<url>: a path part decodes to ., .., an empty part, a backslash, a NUL or .git; nothing fetched [git-url-invalid]
   ERROR: URL=<url>: holds an invisible or control character; type the repository's address without it [git-url-invalid]
   ERROR: URL=<url>: longer than <limit> characters, its query and fragment aside; give the repository's clone URL [git-url-invalid]
   ```
 
-- **Since**: 0.25.0; line 3: 0.25.1; line 4: 0.25.2; lines 5, 8-9: 0.26.0
+- **Since**: 0.25.0; line 3: 0.25.1; line 4: 0.25.2; lines 5-6, 8-9: 0.26.0
 
 ## Summaries
 

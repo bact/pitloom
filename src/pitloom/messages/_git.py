@@ -64,7 +64,9 @@ GIT_URL_MALFORMED_LINE: Final = Line(
 )
 #: A URL whose port is no number.
 GIT_URL_PORT_LINE: Final = Line(
-    level="ERROR", template="URL=%(url)s: the port is not a number; nothing fetched"
+    level="ERROR",
+    template="URL=%(url)s: the port is not a number from 0 to 65535; nothing fetched",
+    since="0.26.0",
 )
 #: A URL with a path part that would leave the checkout or name git's own.
 GIT_URL_PATH_LINE: Final = Line(
@@ -109,8 +111,8 @@ GIT_URL_INVALID: Final = Message(
     "repository (https://github.com/), it names a Hugging Face Space, "
     "dataset or kernel area but no repository in it (https://huggingface.co/"
     "spaces, or a Space or kernel short of <area>/<owner>/<name>: "
-    "https://huggingface.co/kernels/<org>), its port is not a number, or a "
-    "part of its path, once decoded, is ., .., empty, "
+    "https://huggingface.co/kernels/<org>), its port is not a number "
+    "from 0 to 65535, or a part of its path, once decoded, is ., .., empty, "
     "or holds a backslash, a NUL or .git, which would read outside the "
     "checkout or git's own files; or it holds an invisible or control "
     "character, or is longer than the run record keeps.",

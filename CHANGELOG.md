@@ -629,6 +629,10 @@ and this project adheres to
   no host, not a plain host name, or a PyPI host is not followed ([#000])
 - A git setting that follows redirects for one URL (`http.<url>.followRedirects`)
   no longer applies to a Git URL's fetch, with git 2.31 or later ([#000])
+- A Croissant URL, or a dependency's PyPI record, redirected to `ftp` is not
+  read, `[url-unsafe]`; it was, silently ([#000])
+- `WARNING:` lines about dependencies' PyPI records come in the order of the
+  names ([#000])
 - `url-moved/hf-endpoint` is not said with `HF_HUB_OFFLINE=1` ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683

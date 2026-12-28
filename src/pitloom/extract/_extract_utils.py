@@ -184,12 +184,15 @@ def _read_url(url: str, size: int, timeout: float) -> bytes:
 
     Raises:
         pitloom.messages.CodedValueError: *url*, or a redirect's target, is no
-            valid URL (``download-network-failed``).
+            valid URL (``download-network-failed``), or the target answers
+            over ``ftp`` (``url-unsafe``).
         OSError: The fetch failed, or an :class:`http.client.HTTPException`.
     """
     try:
         with open_url(url, timeout) as resp:
             return resp.read(size)
+    except CodedValueError:
+        raise
     except ValueError as exc:
         reraise_internal(exc)
         raise _download_error(url, exc, timeout) from exc
@@ -250,7 +253,8 @@ def fetch_json(
             not a JSON object. Each carries its ``pitloom_code``
             (``input-not-found``, ``file-unreadable``, for a local file not
             UTF-8 ``file-unreadable/not-utf8``, ``download-timeout``,
-            ``download-network-failed``, ``over-cap``, ``json-malformed``).
+            ``download-network-failed``, ``url-unsafe``, ``over-cap``,
+            ``json-malformed``).
     """
     url: str | None = None
     if isinstance(source, str) and source.startswith(("http://", "https://")):

@@ -8,16 +8,16 @@
 JSON document's URL (Croissant, a dependency's PyPI record), a Git URL and
 ``huggingface_hub``'s API. The other routes refuse such a redirect.
 
-The ``https`` side is this machine's own plain HTTP server (:func:`_https`
+The ``https`` side is this machine's own plain HTTP server (:func:`https_without_tls`
 sends the ``https`` requests without TLS), so nothing leaves it.
 
 See also: tests/extract/remote/test_git_say_redirect.py (the Git walk's other
-lines), tests/extract/remote/test_pypi_http_fetch.py (the refusals).
+lines), tests/extract/remote/test_pypi_http_fetch.py (the refusals),
+tests/extract/test_redirect_to_ftp.py.
 """
 
 from __future__ import annotations
 
-import http.client
 import json
 import logging
 import sys
@@ -49,7 +49,13 @@ from pitloom.messages.url_moves import (
     URL_DOWNGRADED,
     URL_MOVED,
 )
-from tests._fake_pypi_server import FakePypi, Route, redirect, serving
+from tests._fake_pypi_server import (
+    FakePypi,
+    Route,
+    https_without_tls,
+    redirect,
+    serving,
+)
 from tests._git_http_server import make_repo, serve_git
 from tests._git_say_repos import DEMO, SERVER_MARKS, printed
 
@@ -59,18 +65,9 @@ _DOC = json.dumps({"name": "demo"}).encode()
 @pytest.fixture(name="fake")
 def _fake(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakePypi]:
     """A server that answers ``https`` requests without TLS too."""
-    _https(monkeypatch)
+    https_without_tls(monkeypatch)
     with serving() as fake:
         yield fake
-
-
-def _https(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Send :mod:`urllib.request`'s ``https`` requests without TLS."""
-    monkeypatch.setattr(
-        urllib.request.HTTPSHandler,
-        "https_open",
-        lambda self, req: self.do_open(http.client.HTTPConnection, req),
-    )
 
 
 def _said(caplog: pytest.LogCaptureFixture) -> list[str]:
@@ -270,7 +267,7 @@ class TestGit:
         caplog: pytest.LogCaptureFixture,
     ) -> None:
         make_repo(tmp_path, "g/p", {"main": {"pyproject.toml": DEMO}})
-        _https(monkeypatch)
+        https_without_tls(monkeypatch)
         moved = {"/g/x": to, "/g/q": "https://{host}/g/p.git"}
         with serve_git(tmp_path, moved=moved) as base:
             host = base.removeprefix("http://")
@@ -297,7 +294,7 @@ class TestGit:
         """``/g/h/tree/r``: a folder ``r`` of ``/g/h``, no repository, then a
         repository of a group called ``tree``."""
         make_repo(tmp_path, "g/p", {"main": {"pyproject.toml": DEMO}})
-        _https(monkeypatch)
+        https_without_tls(monkeypatch)
         moved = {"/g/h": "http://{host}/none", "/g/h/tree/r": "http://{host}/g/p.git"}
         with serve_git(tmp_path, moved=moved) as base:
             url = f"https://{base.removeprefix('http://')}/g/h/tree/r"

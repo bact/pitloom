@@ -73,7 +73,7 @@ every message the Git route prints.
     [credentials-unsafe/git-userinfo]`. So is a user name or password
     holding a NUL (`%00`), which cannot be handed to `git`. A malformed host
     or port is refused as an invalid URL (`git.url-invalid`; for the port,
-    `URL=<url>: the port is not a number; nothing fetched [git-url-invalid]`),
+    `URL=<url>: the port is not a number from 0 to 65535; nothing fetched [git-url-invalid]`),
     and so is a text that is no URL (`https://[::1/o/r`: `URL=<url>: not a
     valid URL; nothing fetched [git-url-invalid]`). Other control
     characters (a tab, an escape) are sent as typed.
@@ -257,7 +257,7 @@ Every URL that is changed, refused or not followed is said, never silently:
 | `WARNING:` | `Git source: URL=<url>: redirects to <target>; not followed (<why>); the URL itself asked of git [url-unsafe]` | a redirect to a scheme other than `http` and `https`, to a page that is not a repository, or that is not valid (no host, a host that is not a plain host name, an invalid port), or on a PyPI host: git is run on the URL as given and follows no redirect |
 | `WARNING:` | `Git source: URL=<url>: <n> symbolic link(s) leading out of the repository, into its .git directory or to a directory; removed, not followed [git-link-unsafe]` | such links were removed |
 | `ERROR:` | `URL=<url>: only http and https URLs are fetched (not ssh, git, file or scp-style addresses); nothing fetched [git-url-invalid]` | an ssh, git, file or scp-style address |
-| `ERROR:` | `URL=<url>: the port is not a number; nothing fetched [git-url-invalid]` | a malformed port |
+| `ERROR:` | `URL=<url>: the port is not a number from 0 to 65535; nothing fetched [git-url-invalid]` | a malformed port |
 | `ERROR:` | `URL=<url>: not a valid URL; nothing fetched [git-url-invalid]` | a text no URL parser reads (a `[` not closed) |
 | `ERROR:` | `URL=<url>: a path part decodes to ., .., an empty part, a backslash, a NUL or .git; nothing fetched [git-url-invalid]` | a branch or path part that would leave the checkout or reach git's own files |
 | `ERROR:` | `URL=<url>: network access is forbidden (offline mode); nothing fetched [offline-unusable]` | `--offline` |

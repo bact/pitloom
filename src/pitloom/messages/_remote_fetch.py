@@ -44,6 +44,20 @@ REDIRECT_REFUSED_WARNING_LINE: Final = Line(
     template="URL=%(url)s: redirects to %(target)s; not followed (%(why)s); "
     "%(outcome)s",
 )
+#: A redirect to ftp, of a URL whose HTTP client follows redirects itself:
+#: a Croissant document's, or a dependency's record.
+REDIRECT_UNREAD_LINE: Final = Line(
+    level="ERROR",
+    template="URL=%(url)s: redirects to %(target)s; nothing read from it (only "
+    "http and https are read)",
+    since="0.26.0",
+)
+REDIRECT_UNREAD_WARNING_LINE: Final = Line(
+    level="WARNING",
+    template="URL=%(url)s: redirects to %(target)s; nothing read from it (only "
+    "http and https are read); the dependency's PyPI record not used",
+    since="0.26.0",
+)
 #: What a Git URL fetch does after a redirect it does not follow, as a
 #: ``url-unsafe`` warning's outcome says it.
 GIT_REDIRECT_OUTCOME: Final = "the URL itself asked of git"
@@ -85,6 +99,8 @@ URL_REFUSED: Final = Message(
         FILE_HOST_REFUSED_LINE,
         REDIRECT_REFUSED_WARNING_LINE,
         TOO_MANY_REDIRECTS_WARNING_LINE,
+        REDIRECT_UNREAD_LINE,
+        REDIRECT_UNREAD_WARNING_LINE,
     ),
     summary="Pitloom would have to send a request somewhere it does not: a "
     "redirect to a URL that is not https or not on a host it reads PyPI or "
@@ -93,6 +109,7 @@ URL_REFUSED: Final = Message(
     "not a plain host name, an invalid port) or on a PyPI host, a "
     "redirect of a dependency's authors file "
     "that leaves the file (the sign-in page of a private GitLab project), "
+    "a Croissant document's or a dependency's PyPI record's redirect to ftp, "
     "more redirects than it follows, or a file whose download URL PyPI gives "
     "on another host.",
     did="Did not follow the redirect or fetch the file, and wrote no SBOM "
@@ -101,7 +118,10 @@ URL_REFUSED: Final = Message(
     "authors file, kept no text of it and wrote a sentence naming the file "
     "as the dependency's attribution text (the warning); for a Git "
     "URL's redirect, ran git on the URL as given, which follows no redirect "
-    "(the warning).",
+    "(the warning); for a redirect to ftp, read nothing of the answer, "
+    "though the ftp address was asked, and raised the error (a Croissant "
+    "document) or wrote the SBOM without the record (a dependency; the "
+    "warning).",
     effect="not-written",
     actor="user",
     advice="Tell the user which URL was not followed and why, as the line "
