@@ -23,6 +23,7 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.assemble import generate_git_sbom
 from pitloom.extract.remote import RemoteSourceError, fetch_git_project, git_url
 from pitloom.extract.remote._git_folder import checkout_folder
 
@@ -89,6 +90,23 @@ def test_links_into_git_and_to_folders_are_dropped(
             names = _names(Path(checkout.folder))
     assert names == ["demo", "demo/__init__.py", "inside.py", "real.py"]
     assert "6 symbolic link(s) leading out of the repository" in caplog.text
+
+
+@pytest.mark.parametrize("target", ["/etc/hostname", "../../x", ".git/config"])
+def test_a_file_beside_a_model_that_links_out_is_gone_before_the_scan(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], target: str
+) -> None:
+    """So it is said as ``git-link-unsafe``, not as a file outside the
+    repository."""
+    gguf = Path(__file__).parents[2] / "fixtures/aimodels/gguf/ggml-vocab-phi-3.gguf"
+    (tmp_path / "origin").mkdir()
+    shutil.copy(gguf, tmp_path / "origin" / "m.gguf")
+    url = _repository(tmp_path / "origin", {"config.json": target})
+    generate_git_sbom(url, output_path=tmp_path / "o.json", sbom_kind="model")
+    err = capsys.readouterr().err
+    assert "1 symbolic link(s) leading out" in err and "[git-link-unsafe]" in err
+    assert "outside-repository" not in err
+    assert "config.json" not in (tmp_path / "o.json").read_text("utf-8")
 
 
 @pytest.mark.parametrize("page", ["tree", "-/tree"], ids=["github", "gitlab"])

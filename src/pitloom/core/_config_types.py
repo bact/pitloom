@@ -7,8 +7,10 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
-from typing import TypedDict
+from pathlib import Path
+from typing import NamedTuple, TypedDict
 
 from pitloom.core.bool_arguments import check_bool_fields
 from pitloom.core.content_type_config import ContentTypeConfig, ContentTypeOverride
@@ -22,8 +24,9 @@ from pitloom.core.credential_policy import (
 from pitloom.core.enrich_config import EnrichConfig
 from pitloom.core.file_names import (
     bare_sbom_base,
+    checked_sbom_base,
     is_plain_file_name,
-    sbom_base_name,
+    warn_not_bare,
 )
 from pitloom.core.licence_settings import (
     DEFAULT_LICENSE_VARIANT,
@@ -38,6 +41,7 @@ from pitloom.core.model_extract_limit import (
     require_max_download_bytes,
     require_max_model_extract_bytes,
 )
+from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.provenance import (
     DEFAULT_PROVENANCE_SCHEMA,
     ProvenanceConfig,
@@ -45,8 +49,8 @@ from pitloom.core.provenance import (
     require_provenance_choices,
 )
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
-from pitloom.logging_config import configure_logging
 from pitloom.messages.config import (
+    ConfigPlace,
     Parameter,
     invalid_type,
     invalid_value,
@@ -109,6 +113,30 @@ def _require_valid_content_type_detector(value: str) -> None:
         raise invalid_type(where, "one-of-detector", value)
     if value not in VALID_CONTENT_TYPE_DETECTORS:
         raise invalid_value(where, "one-of-detector", got=value)
+
+
+class ConfigSource(NamedTuple):
+    """The configuration a value was read from."""
+
+    #: As a line names it (the file; ``[tool.pitloom]`` for a mapping).
+    shown: str
+    #: What tells it from another of the same *shown* name (the hook names
+    #: each project's ``pyproject.toml`` so): its real path on disk, else
+    #: *shown*.
+    key: str
+
+    @classmethod
+    def of(cls, shown: str, path: Path | None) -> ConfigSource:
+        """The source *shown*, the file at *path* when it is one on disk."""
+        return cls(shown, shown if path is None else os.path.realpath(path))
+
+
+#: What loses to ``no-creation-tool = true``, and why it does nothing.
+_CREATION_TOOL = "tool.pitloom.creation-tool"
+_NO_TOOL_WINS = (
+    "with tool.pitloom.creation.no-creation-tool = true, which wins: no "
+    "creation tool is recorded"
+)
 
 
 class AssembleOptions(TypedDict):
@@ -207,8 +235,17 @@ class PitloomConfig:
     pretty: bool = False
     describe_relationship: bool | None = None
     sbom_basename: str | None = None
+    #: ``sbom-basename`` as given, and where, when Pitloom trims it: said only
+    #: by the run that names a file with it (:meth:`used_sbom_basename`).
+    sbom_basename_given: tuple[str, ConfigPlace | Parameter] | None = field(
+        default=None, compare=False, repr=False
+    )
     creators: list[Creator] = field(default_factory=list)
     tools: list[Tool] | None = None
+    #: The configuration whose ``no-creation-tool = true`` won over its own
+    #: ``creation-tool``: said only by the run that writes no creation tool
+    #: for it (:meth:`used_tools`).
+    tools_unused: ConfigSource | None = field(default=None, compare=False, repr=False)
     creation_datetime: str | None = None
     creation_comment: str | None = None
     id_registry: str | None = None
@@ -259,9 +296,8 @@ class PitloomConfig:
         ``url_credentials``, size, ``id_registry`` or ``sbom_basename`` when
         the config is built, as ``loom.Run`` refuses one, not at its first use.
         A ``sbom_basename`` with white space or a trailing ``.spdx3.json``
-        keeps its base, with one ``WARNING:`` naming
-        ``PitloomConfig.sbom_basename``; ``None`` is no name (the
-        default), an empty one is refused.
+        keeps its base (:meth:`used_sbom_basename` says so); ``None`` is no
+        name (the default), an empty one is refused.
 
         Raises:
             pitloom.messages.CodedTypeError: a ``bool`` field holds another
@@ -297,11 +333,30 @@ class PitloomConfig:
             raise invalid_value(where, "non-empty", got=base)
         if not is_plain_file_name(base):
             raise invalid_value(where, "file-name", got=base)
-        if bare_sbom_base(base) != base:
-            # sbom_base_name warns: said here, before any entry point. Only
-            # then, so a library caller's own logger set-up is kept.
-            configure_logging()
-        self.sbom_basename = sbom_base_name(base, where)
+        self.sbom_basename = checked_sbom_base(base, where)
+        if self.sbom_basename != base:
+            self.sbom_basename_given = (base, where)
+
+    def used_sbom_basename(self) -> str | None:
+        """``sbom_basename``, for the run that names a file with it: a value
+        trimmed when the config was read is said here
+        (``sbom-name-invalid``), once per value, so a run that writes no file
+        of this name (``-o``, ``loom id generate``) says nothing."""
+        given = self.sbom_basename_given
+        if given is not None and bare_sbom_base(given[0]) == self.sbom_basename:
+            warn_not_bare(given[1], given[0])
+        return self.sbom_basename
+
+    def used_tools(self) -> list[Tool] | None:
+        """``tools``, for the run that records them: a ``creation-tool`` that
+        ``no-creation-tool = true`` won over is said here
+        (``option-no-effect``), once per configuration, so a run whose
+        ``--creation-tool`` or ``--no-creation-tool`` decides, or that writes
+        no SBOM (``loom id generate``), says nothing."""
+        lost = self.tools_unused
+        if lost is not None and self.tools == []:
+            warn_no_effect(lost.shown, (_CREATION_TOOL,), _NO_TOOL_WINS, once=lost.key)
+        return self.tools
 
     def _check_sizes(self) -> None:
         """Refuse a size its option does not take; keep it as an ``int``."""
@@ -411,12 +466,12 @@ class PitloomConfig:
             offline=self.offline,
         )
 
-    @property
-    def creation_metadata(self) -> CreationMetadata:
-        """Return CreationMetadata constructed from current config settings."""
+    def used_creation_metadata(self) -> CreationMetadata:
+        """The CreationMetadata of the current config settings, for the run
+        that writes it (:meth:`used_tools`)."""
         return CreationMetadata(
             creators=self.creators,
-            tools=self.tools,
+            tools=self.used_tools(),
             creation_datetime=self.creation_datetime,
             creation_comment=self.creation_comment,
         )

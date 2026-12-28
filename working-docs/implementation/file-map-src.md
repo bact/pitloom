@@ -114,6 +114,7 @@ pitloom/
 │       │   ├── options_config.py  # args -> library kwargs/ConfigOverrides map; --config loading
 │       │   ├── options_resolve.py  # CLI > --config > pyproject.toml > default resolution
 │       │   ├── parser.py  # argparse tree: parent parser + every subcommand
+│       │   ├── _parser_creation.py  # --creator-*, --creation-* and --no-creation-tool
 │       │   ├── _parser_credentials.py  # --accept-url-credential, --refuse-url-credentials -> CredentialPolicy
 │       │   └── verbose.py  # --verbose effective-options report (project targets only)
 │       ├── core/                   # Format-neutral data models (no SBOM lib deps)
@@ -231,6 +232,7 @@ pitloom/
 │       │   ├── _license.py  # Licence facade of the project readers (uses licenseid)
 │       │   ├── _reader_log.py  # Capture of the log records an AI model reader emits
 │       │   ├── _scanner_messages.py  # Text helpers for AI model scanner messages
+│       │   ├── _license_codemeta.py  # The JSON of a codemeta.json, or the line why not
 │       │   ├── _license_detect.py  # License file and metadata scanning of a project
 │       │   ├── _license_resolve.py # A declared licence value read through licenseid.resolve
 │       │   ├── _license_text_match.py # Licence text detection with licenseid's detector
@@ -278,6 +280,7 @@ pitloom/
 │       ├── __main__.py             # Thin entry point only: logging setup + args.func dispatch
 │       ├── _embed_build_sbom.py    # embed-wheel Build SBOM: project rescan + wheel files, EmbedFileCache
 │       ├── _embed_generate.py      # Embed SBOM JSON: registry peek, batch option settling, standalone/project branch
+│       ├── _embed_given_sbom.py    # embed-wheel --sbom: read, credential check, once per batch
 │       ├── _embed_stale.py         # Which earlier SBOMs a wheel embed replaces
 │       ├── _embed_wheel.py         # Low-level ZIP rewriting: the embed itself
 │       ├── _embed_wheel_checks.py  # Embed refusals: SBOM file name, .dist-info name, signed RECORD

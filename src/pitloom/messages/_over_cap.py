@@ -218,7 +218,7 @@ OVER_CAP: Final = Message(
     advice="Tell the user which input was over which cap and what the SBOM "
     "lacks for it. Four caps are settings, which they can raise for an input "
     "they trust and then generate again: max-model-extract-bytes (and with it "
-    "the per-wheel model-scan budget, four times it) by "
+    "the per-wheel model-scan and model-marker budgets, four times it) by "
     "--max-model-extract-bytes or its [tool.pitloom] key; "
     "max-download-bytes (a wheel or sdist downloaded from a PyPI URL, a "
     "Git URL's checkout, or each metadata file of a Hugging Face repository) "

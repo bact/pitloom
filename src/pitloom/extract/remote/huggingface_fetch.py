@@ -37,7 +37,12 @@ from pitloom.core.dataset_metadata import FurtherLicences
 from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import record_claim
-from pitloom.enrich.readme import MODEL_CARD_CAP, CardKind, read_card
+from pitloom.enrich.readme import (
+    MODEL_CARD_CAP,
+    CardKind,
+    read_card,
+    say_unread_card_tags,
+)
 from pitloom.extract._license_detect import LICENSE_FILE_CAP, read_license_file
 from pitloom.extract._license_entries import file_origin, matched_claim
 from pitloom.extract.card_licence import CARD_LICENSE_POINTER, card_licences
@@ -145,7 +150,9 @@ def _load_model_card(
             ("model", model_id), cm.SourceRef(label="README.md", kind=cm.KIND_CARD)
         )
     card_data = dict(read.frontmatter or {})
-    if "tags" in card_data:
+    if say_unread_card_tags(card_data.get("tags"), model_id):
+        del card_data["tags"]
+    elif "tags" in card_data:
         card_data["tags"] = _unique_list(card_data["tags"])
     return read.text or None, card_data
 

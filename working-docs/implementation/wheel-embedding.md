@@ -36,7 +36,7 @@ and Python build version.
 
 Wheel embedding is implemented in `pitloom.embed` (the facade over
 `_embed_wheel.py`, `_embed_wheel_checks.py`, `_embed_wheel_record.py`,
-`_embed_generate.py`, `_embed_build_sbom.py`):
+`_embed_generate.py`, `_embed_given_sbom.py`, `_embed_build_sbom.py`):
 
 ```text
 Built .whl archive (ZIP)

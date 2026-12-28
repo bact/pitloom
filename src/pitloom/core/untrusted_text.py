@@ -55,6 +55,7 @@ from typing import Any, NamedTuple
 
 from pitloom.core.canonical_json import canonical_json, canonical_json_bytes, json_int
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.json_encoding import parser_limit
 from pitloom.core.scalar_text import key_text
 
 __all__ = [
@@ -212,13 +213,38 @@ def _escape_strings(value: Any) -> Any:
     return value
 
 
+#: An escape of a JSON string, or a control itself, with a backslash in front
+#: that escapes nothing: each escape is read whole, so the ``u001b`` after an
+#: escaped backslash is text.
+_CONTROL = f"[{''.join(map(re.escape, sorted(DISPLAY_CONTROLS)))}]"
+_JSON_ESCAPE_RE = re.compile(
+    r"\\u[dD][89abAB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}"
+    r"|\\u[0-9a-fA-F]{4}|\\[\"\\/bfnrt]"
+    rf"|(?P<stray>\\?)(?P<control>{_CONTROL})"
+)
+
+
+def _escape_json_escape(match: re.Match[str]) -> str:
+    """One match of :data:`_JSON_ESCAPE_RE`, as the JSON of the escape of the
+    control it stands for; itself when it stands for none."""
+    char = match["control"]
+    stray = match["stray"]
+    if char is None:
+        char = json.loads(f'"{match[0]}"')
+    if char not in DISPLAY_CONTROLS:
+        return match[0]
+    return ((stray or "") + _escape(ord(char))).replace("\\", "\\\\")
+
+
 def escape_display_controls_in_json(text: str) -> str:
     """JSON *text* whose strings, keys and values, are each
     :func:`escape_display_controls`'d: decoding the result gives the
     escaped strings. The text is decoded first, since JCS writes a C0
     control as an escape (``\\u001b``), and written back with RFC 8785 only
-    when a string changed; *text* itself otherwise. Text that is not JSON
-    is escaped as display text.
+    when a string changed; *text* itself otherwise. Text that is not JSON is
+    escaped as display text; JSON over a limit of the parser (nesting, the
+    digits of an integer), or nested too deeply to be walked or written, has
+    the same controls escaped where they stand, the rest as it is.
 
     Written back, a lone surrogate the text escaped (``"\\ud800"``, which
     no UTF-8 can hold) is :func:`escape_lone_surrogates`'d too. Two keys of
@@ -227,13 +253,15 @@ def escape_display_controls_in_json(text: str) -> str:
     stays, as a JSON parser keeps a repeated key."""
     try:
         data = json.loads(text, parse_int=json_int)
-    except ValueError as exc:
+        shown = _escape_strings(data)
+        if shown == data:
+            return text
+        return canonical_json(escape_lone_surrogates_in(shown)[0])
+    except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
+        if parser_limit(exc) is not None:
+            return _JSON_ESCAPE_RE.sub(_escape_json_escape, text)
         return escape_display_controls(text)
-    shown = _escape_strings(data)
-    if shown == data:
-        return text
-    return canonical_json(escape_lone_surrogates_in(shown)[0])
 
 
 def escape_display_controls_in_iri(text: str) -> str:
