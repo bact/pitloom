@@ -42,7 +42,7 @@ from pitloom.extract.project.installed import _parse_installed_metadata
 from pitloom.extract.project.pyproject import read_pyproject
 from pitloom.extract.project.sdist import _parse_pkg_info
 from pitloom.extract.project.setuptools import read_setuptools
-from pitloom.extract.wheel import _populate_metadata_from_email
+from pitloom.extract.wheel import _populate_identity, _populate_metadata_from_email
 
 pytestmark = pytest.mark.platform
 
@@ -245,6 +245,7 @@ def _wheel_entries(_root: Path) -> dict[str, str]:
     metadata = ProjectMetadata(name="unknown")
     message = email.message_from_string(_PKG_INFO)
     source = archive_metadata_source("METADATA", _WHEEL_NAME, "wheel METADATA")
+    _populate_identity(metadata, metadata.provenance, message, source)
     _populate_metadata_from_email(metadata, metadata.provenance, message, source)
     return metadata.provenance
 
