@@ -637,9 +637,9 @@ and this project adheres to
   followed ([#967])
 - `url-moved/hf-endpoint` is not said with `HF_HUB_OFFLINE=1` ([#967])
 - A Git server's redirect is held to the host rules of the URL given: one with
-  no host, not a plain host name, or a PyPI host is not followed ([#000])
+  no host, not a plain host name, or a PyPI host is not followed ([#968])
 - A git setting that follows redirects for one URL (`http.<url>.followRedirects`)
-  no longer applies to a Git URL's fetch, with git 2.31 or later ([#000])
+  no longer applies to a Git URL's fetch, with git 2.31 or later ([#968])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -791,7 +791,7 @@ and this project adheres to
 [#964]: https://github.com/bact/pitloom/pull/964
 [#965]: https://github.com/bact/pitloom/pull/965
 [#967]: https://github.com/bact/pitloom/pull/967
-[#000]: https://github.com/bact/pitloom/pull/000
+[#968]: https://github.com/bact/pitloom/pull/968
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
