@@ -247,10 +247,21 @@ entries stay in the last section for history.
   *Rechecked 2026-12-10 on `main`: still open, read (`fetch_pypi_file` is at
   `extract/remote/pypi.py:423`; no `configure_logging` in that module,
   while the `assemble` generators call it).*
+- [ ] **"outside the project directory" is said of a dependency's licence
+  file (low).** The wording of `messages/_file_unreadable.py` speaks of the
+  project, not of the installed package.
+- [ ] **One `setup.cfg` is named two ways (low).** Lines say
+  `(options.install_requires)` beside `(extras_require)`, and
+  `(install_requires)` for a self-reference (`_setuptools_build.py`,
+  `_setuptools_extras.py`).
 - [ ] **`extra-gate-ambiguous` says several extras are needed "together" when
   one line covers several (low).** A dependency with an extra marker of its own,
   listed by several extras, is said once with all of their names, though any one
   of them with the marker's extra is enough. *Found 2026-12-28, review.*
+- [ ] **A range with an exact pin of the same package can give two packages
+  (low).** With `foo>=2` and `foo==5` declared (or `foo` and `foo==5`), no lock
+  and foo 3.0 installed where Pitloom runs, the SBOM lists both foo 3.0 and
+  foo 5. A range that 3.0 does not meet joins foo 5. *Found 2026-12-28, review.*
 
 ## Fixed
 

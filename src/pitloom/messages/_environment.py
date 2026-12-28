@@ -31,6 +31,13 @@ EXITED_LINE: Final = Line(
     level="ERROR",
     template=f"{_PIPDEPTREE} exited with code %(exit_code)s; last output: %(output)s",
 )
+#: The interpreter Pitloom runs in has no ``pipdeptree``.
+NOT_INSTALLED_LINE: Final = Line(
+    level="ERROR",
+    template=f"{_PIPDEPTREE} is not installed in the Python that runs Pitloom; "
+    f"install it there (pip install {_PIPDEPTREE})",
+    since="0.26.0",
+)
 #: ``pipdeptree`` could not be started (no interpreter at the path).
 NOT_RUN_LINE: Final = Line(
     level="ERROR", template=f"could not run {_PIPDEPTREE}; %(failure)s"
@@ -78,6 +85,7 @@ ENVIRONMENT_UNREADABLE: Final = Message(
     condition="unreadable",
     lines=(
         EXITED_LINE,
+        NOT_INSTALLED_LINE,
         NOT_RUN_LINE,
         NOT_JSON_LINE,
         NOT_PARSED_LINE,
@@ -85,10 +93,10 @@ ENVIRONMENT_UNREADABLE: Final = Message(
         *GONE_LINES.values(),
     ),
     summary="'loom env' (the library: generate_env_sbom) could not read the "
-    "installed environment: pipdeptree, which lists it, exited with an error "
-    "(the line shows its last line of output: most often 'No module named "
-    "pipdeptree' when it is not installed in the interpreter Pitloom runs "
-    "under), could not be started, or printed what is not its flat --json "
+    "installed environment: pipdeptree, which lists it, is not installed "
+    "in the interpreter Pitloom runs under, exited with an error (the line "
+    "shows its last line of output), could not be started, or printed what "
+    "is not its flat --json "
     "list (a pipdeptree too old or too new, or a wrapper printing other "
     "text). Or the directory VIRTUAL_ENV, else CONDA_PREFIX, names cannot "
     "be used: it is not there (an environment deleted while active), is not "
@@ -98,9 +106,9 @@ ENVIRONMENT_UNREADABLE: Final = Message(
     "is not there.",
     effect="not-written",
     actor="user",
-    advice="Tell the user what pipdeptree reported. Most often it is not "
-    "installed where Pitloom runs: they install it there (pip install "
-    "pipdeptree) and run again. Where the environment is not there, they "
+    advice="Tell the user what the line says. Where pipdeptree is not "
+    "installed where Pitloom runs, they install it there (pip install "
+    "pipdeptree) and run again. Where the environment cannot be used, they "
     "activate the right one, or none (deactivate), and run again. Do not "
     "install or make anything for them; ask first, and with nobody to ask, "
     "report it only.",

@@ -71,6 +71,7 @@ SAMPLES: dict[str, object] = {
     "line_number": 3,
     "lock_key": "package",
     "lock_value": "==1.*",
+    "missing_extras": ["docs", "test"],
     "package": "flask",
     "skipped_version": "3.0",
     "source_kind": "git",

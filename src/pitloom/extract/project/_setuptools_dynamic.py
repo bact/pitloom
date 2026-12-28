@@ -50,11 +50,13 @@ from pitloom.extract.project._requirements_files import (
 )
 from pitloom.extract.project._setuptools_options import (
     SetupOptions,
+    extras_complete,
     merge_setup_options,
     option_located,
     option_origin,
     read_listed_requirements,
     split_extras,
+    unread_extras,
 )
 from pitloom.extract.project.setuptools import detect_build_backend
 from pitloom.extract.project.setuptools_cfg import read_setup_cfg_options
@@ -94,7 +96,8 @@ class SetuptoolsDynamic:
     field), and, when ``setup.py`` or ``setup.cfg`` gave the field, its
     option's claim (*dependencies_claim*, *optional_claim*: a ``setup.py``
     keyword is ``parsed``). *moved*: how many of the last *dependencies*
-    are ``extras_require``'s, stated with no extra. *files*: the
+    are ``extras_require``'s, stated with no extra. *complete*: *optional*
+    holds every extra, none left out as not readable. *files*: the
     requirements files read, as listed.
     """
 
@@ -110,6 +113,7 @@ class SetuptoolsDynamic:
     dependencies_claim: cm.Claim | None = None
     optional_claim: cm.Claim | None = None
     moved: int = 0
+    complete: bool = True
 
     def add_dependencies(self, metadata: ProjectMetadata) -> None:
         """Append the base requirements to *metadata*, crediting their
@@ -129,16 +133,23 @@ class SetuptoolsDynamic:
             claims = (self.dependencies_claim,)
         metadata.record_dependencies_origin(self.dependencies_source, claims=claims)
 
+    # pylint: disable-next=too-many-arguments
     def add_extras(
         self,
         metadata: ProjectMetadata,
         static: dict[str, list[str]],
         *,
         declared: bool,
+        complete: bool,
+        base_source: str | None = None,
+        checked: bool = False,
         quiet: bool = False,
     ) -> None:
         """:func:`add_optional_dependencies` with the extras read here, else
-        with *static* (``[project.optional-dependencies]``, *declared*)."""
+        with *static* (``[project.optional-dependencies]``, *declared*, and
+        *complete*: no other source adds an extra). *base_source* is the
+        table the base list came from when neither this nor ``[project]``;
+        *checked*: its self-references were checked there."""
         dynamic = self.optional is not None
         read = None
         if dynamic and self.optional_claim is not None:
@@ -154,8 +165,17 @@ class SetuptoolsDynamic:
             declared=dynamic or declared,
             own=extras_table(own, field),
             read=read,
+            base_source=None if checked else base_source or self._base_field(),
+            complete=self.complete if dynamic else complete,
             quiet=quiet,
         )
+
+    def _base_field(self) -> str:
+        """The table stating the base requirements that are not
+        ``extras_require``'s: the one read here, else ``[project]``'s."""
+        if len(self.dependencies or []) > self.moved:
+            return self.dependencies_source.field
+        return "dependencies"
 
 
 def read_setuptools_dynamic(
@@ -182,11 +202,13 @@ def read_setuptools_dynamic(
         deps = _directive(files, table["dependencies"], "dependencies")
         field = files.field("dependencies")
         deps = None if deps is None else pep508_only(deps, field, quiet)
-    optional = None
+    optional, complete = None, True
     if "optional-dependencies" in table and "optional-dependencies" in listed:
-        optional = _read_extras(files, table["optional-dependencies"])
+        stated = table["optional-dependencies"]
+        optional = _read_extras(files, stated)
+        complete = optional is not None and len(optional) == len(stated)
     files.warn_skipped()
-    found = SetuptoolsDynamic(deps, optional, tuple(files.used))
+    found = SetuptoolsDynamic(deps, optional, tuple(files.used), complete=complete)
     rest = [f for f in listed if f not in table]
     return _from_setup_files(found, rest, project_dir, quiet) if rest else found
 
@@ -285,7 +307,7 @@ def read_setup_options(project_dir: Path, quiet: bool) -> SetupOptions:
             reraise_internal(exc)
             # The fields left unfilled are the entry's `did`.
             relay_coded_warning(log, exc, quiet=quiet)
-            return {}
+            return unread_extras()
 
     cfg = read(lambda: read_setup_cfg_options(project_dir, read_config=False)[0])
     py = read(lambda: read_setup_py_options(project_dir, quiet=quiet))
@@ -309,9 +331,11 @@ def _from_setup_files(
     deps, deps_source = found.dependencies, found.dependencies_source
     optional, optional_source = found.optional, found.optional_source
     deps_claim, optional_claim = found.dependencies_claim, found.optional_claim
+    complete = found.complete
     unconditional: list[str] = []
     if "extras_require" in merged:
         unconditional, optional = split_extras(merged, quiet)
+        complete = extras_complete(options)
         optional_source = option_origin(merged["extras_require"])
         optional_claim = option_located(merged["extras_require"]).claim_of(_FIELD)
         if unconditional and deps is None:
@@ -331,4 +355,5 @@ def _from_setup_files(
         deps_claim,
         optional_claim,
         len(unconditional),
+        complete,
     )

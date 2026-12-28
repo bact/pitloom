@@ -51,6 +51,7 @@ from pitloom.extract.project._setuptools_options import (
     VALUE_GATED,
     SetupOption,
     SetupOptions,
+    extras_complete,
     merge_setup_options,
     option_claim_entry,
     option_located,
@@ -99,6 +100,9 @@ def _dependencies(
         extras,
         option_value(merged, "name"),
         source="extras_require",
+        base_source="install_requires",
+        moved=len(unconditional),
+        complete=extras_complete(merged),
         quiet=quiet,
     )
     keys = ("install_requires", "extras_require")

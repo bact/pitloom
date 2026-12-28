@@ -27,6 +27,7 @@ from pitloom.messages._environment import (
     ENVIRONMENT_UNREADABLE_SEARCH_PATH,
     EXITED_LINE,
     GONE_LINES,
+    NOT_INSTALLED_LINE,
     NOT_JSON_LINE,
     NOT_PARSED_LINE,
     NOT_RUN_LINE,
@@ -53,6 +54,11 @@ def pipdeptree_exited(exit_code: int, last_output: str) -> CodedRuntimeError:
         exit_code=exit_code,
         output=last_output,
     )
+
+
+def pipdeptree_not_installed() -> CodedRuntimeError:
+    """The error for an interpreter that has no ``pipdeptree`` to run."""
+    return CodedRuntimeError(ENVIRONMENT_UNREADABLE, line=NOT_INSTALLED_LINE)
 
 
 def pipdeptree_not_run(exc: OSError) -> CodedRuntimeError:

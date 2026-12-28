@@ -23,7 +23,7 @@ from __future__ import annotations
 import logging
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from pitloom.core._project_toml import load_project_toml
 from pitloom.core.config import PitloomConfig, parse_pitloom_config
@@ -42,9 +42,11 @@ from pitloom.extract.lock.common import (
 )
 from pitloom.extract.lock.poetry import extract_poetry_lock_dependencies
 from pitloom.extract.lock.poetry_hash import extract_poetry_lock_hashes
+from pitloom.extract.project._optional_dependencies import static_extras
 from pitloom.extract.project._poetry_extras import (
     defer_to_poetry_lists,
     poetry_backend_reads,
+    poetry_lists_read,
     warn_unread_poetry_fields,
 )
 from pitloom.extract.project._poetry_fields import is_table, read_poetry_section
@@ -169,6 +171,10 @@ def read_pyproject(
     )
 
     project_data: dict[str, Any] = data.get("project", {})
+    # A ``[project]`` that is no table is refused below.
+    stated_dynamic = (
+        project_data.get("dynamic") if isinstance(project_data, dict) else None
+    )
     # Without read_config an explicit config replaces [tool.pitloom], so a
     # fault in it must not fail the read.
     pitloom_config = (
@@ -253,7 +259,7 @@ def read_pyproject(
     # Before the merge: a non-empty list wins it whole, as a static one.
     dynamic = read_setuptools_dynamic(data, pyproject_path.parent, quiet=quiet)
     dynamic.add_dependencies(metadata)
-    metadata, from_poetry = fill_from_poetry(
+    metadata, from_poetry, base_source = fill_from_poetry(
         metadata,
         data,
         pyproject_path.parent,
@@ -270,10 +276,24 @@ def read_pyproject(
         ),
         declared=field_declared(project_data, "optional-dependencies")
         and not from_poetry,
+        complete=static_extras(stated_dynamic),
+        base_source=base_source,
+        checked=from_poetry,
         quiet=quiet,
     )
 
     return metadata, pitloom_config
+
+
+class PoetryFill(NamedTuple):
+    """*metadata* filled from ``[tool.poetry]``; *lists*: its dependency
+    lists, self-references checked, replace ``[project]``'s
+    (:func:`~pitloom.extract.project._poetry_extras.defer_to_poetry_lists`);
+    *base_source*: ``Poetry`` when it gave the base list, else ``None``."""
+
+    metadata: ProjectMetadata
+    lists: bool = False
+    base_source: str | None = None
 
 
 def fill_from_poetry(
@@ -283,12 +303,10 @@ def fill_from_poetry(
     *,
     include_locked_dependencies: bool,
     quiet: bool = False,
-) -> tuple[ProjectMetadata, bool]:
+) -> PoetryFill:
     """*metadata*, read from ``[project]``, with its gaps filled from
-    ``[tool.poetry]`` (``[project]`` fields win), and whether its
-    dependency lists replace ``[project]``'s
-    (:func:`~pitloom.extract.project._poetry_extras.defer_to_poetry_lists`):
-    the one gap-fill of the CLI and the Hatchling hook.
+    ``[tool.poetry]`` (``[project]`` fields win): the one gap-fill of the
+    CLI and the Hatchling hook.
 
     Only a Poetry build backend, or none declared, reads ``[tool.poetry]``
     (:func:`~pitloom.extract.project._poetry_extras.poetry_backend_reads`);
@@ -307,11 +325,14 @@ def fill_from_poetry(
         include_locked_dependencies=include_locked_dependencies,
         quiet=quiet,
         read_fields=read_fields,
+        lists_read=poetry_lists_read(metadata, data),
     )
+    empty = not metadata.dependencies
     from_poetry = defer_to_poetry_lists(metadata, poetry_meta, data)
     if poetry_meta is not None:
         metadata = merge_project_metadata(metadata, poetry_meta)
-    return metadata, from_poetry
+    filled = empty and bool(metadata.dependencies)
+    return PoetryFill(metadata, from_poetry, "Poetry" if filled else None)
 
 
 def _try_read_poetry(
@@ -321,12 +342,14 @@ def _try_read_poetry(
     include_locked_dependencies: bool = True,
     quiet: bool = False,
     read_fields: bool = True,
+    lists_read: bool = True,
 ) -> ProjectMetadata | None:
     """Return poetry metadata when ``[tool.poetry]`` is present, else ``None``.
 
     Without *read_fields*, ``[tool.poetry]``'s own fields are not read:
     only ``poetry.lock`` (:func:`_read_poetry_lock`; ``None`` when it is not
-    read either).
+    read either). *lists_read* is
+    :func:`~pitloom.extract.project.poetry.extract_poetry_metadata`'s.
 
     When *include_locked_dependencies* is true, also reads a sibling
     ``poetry.lock`` for the resolved transitive-dependency graph
@@ -353,7 +376,9 @@ def _try_read_poetry(
     if not read_fields:
         return lock
     try:
-        metadata = extract_poetry_metadata(data, project_dir, quiet=quiet)
+        metadata = extract_poetry_metadata(
+            data, project_dir, quiet=quiet, lists_read=lists_read
+        )
     except InternalError:
         raise  # a bug, not a gap-fill failure (an InternalError is a ValueError)
     except ValueError as exc:
