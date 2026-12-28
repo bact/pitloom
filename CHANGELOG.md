@@ -451,8 +451,8 @@ and this project adheres to
 - An address in `codemeta.json` such as `http://www.apache.org/licenses/LICENSE-2.0`
   gives `Apache-2.0`, not the text `LICENSE-2.0` ([#867])
 - A URL or token credential in a statement written by 0.25.2 or older, also in
-  its prose or a key, or one that cannot be read, is warned about or refused
-  ([#869])
+  its prose or a key, or one of any release that cannot be read, is warned of or
+  refused ([#869], [#965])
 - A password hidden in a URL by escapes, a tab or a line break is masked in
   printed lines and found in a statement that cannot be read ([#869], [#962])
 - `loom merge` no longer fails with `[reference-not-found]`, depending on file
@@ -601,6 +601,16 @@ and this project adheres to
   models share, is said once ([#963])
 - `loom env` says in one `INFO:` line which environment it describes, also when
   that is Pitloom's own; a `WARNING:` names an active one without a Python ([#964])
+- `--creation-tool` with `--no-creation-tool` is an error (exit 2); in a
+  configuration `no-creation-tool` wins, with a `WARNING:` ([#965])
+- An option with nothing to act on is said: `--allow-mismatch` without `--sbom`,
+  `--update-id-registry` without a registry ([#965])
+- JSON, TOML or card YAML over a nesting or integer digit limit is "not parsed",
+  no longer "not valid"; a `codemeta.json` not read is said ([#965])
+- `embed-wheel --sbom` with several wheels: a refused SBOM is refused once, not
+  once per wheel, and changes no wheel ([#965])
+- `loom generate -v` on a model prints what `loom model -v` prints; an
+  `sbom-basename` `WARNING:` is said once ([#965])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -750,6 +760,7 @@ and this project adheres to
 [#962]: https://github.com/bact/pitloom/pull/962
 [#963]: https://github.com/bact/pitloom/pull/963
 [#964]: https://github.com/bact/pitloom/pull/964
+[#965]: https://github.com/bact/pitloom/pull/965
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

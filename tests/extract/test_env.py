@@ -142,6 +142,24 @@ def test_read_environment_malformed_output_raises(stdout: bytes) -> None:
     assert code_of(caught.value) == "environment-unreadable"
 
 
+@pytest.mark.parametrize(
+    ("stdout", "why"),
+    [
+        (b"[" * 1_000_000, "arrays and objects nested too deeply"),
+        (b"[" + b"9" * 5000 + b"]", "an integer of too many digits"),
+    ],
+    ids=["deep", "digits"],
+)
+def test_read_environment_output_over_a_parser_limit_is_coded(
+    stdout: bytes, why: str
+) -> None:
+    with patch("subprocess.run", return_value=_result_of(stdout)):
+        with pytest.raises(RuntimeError) as caught:
+            read_environment()
+    assert str(caught.value) == f"pipdeptree output not parsed; {why}"
+    assert code_of(caught.value) == "environment-unreadable"
+
+
 def test_read_environment_empty_list_is_an_empty_environment() -> None:
     """Zero packages is a valid answer, not a read failure."""
     with patch("subprocess.run", return_value=_result_of(b"[]")):

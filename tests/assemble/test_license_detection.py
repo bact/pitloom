@@ -207,7 +207,7 @@ def test_citation_cff(raw: bytes, expected: str | None) -> None:
 )
 def test_codemeta_json(raw: bytes, expected: str | None) -> None:
     """A bare id is kept, an SPDX URL reduced to its id, other text dropped."""
-    assert _license_from_codemeta_json(raw) == expected
+    assert _license_from_codemeta_json(raw, "codemeta.json") == expected
 
 
 # ---------------------------------------------------------------------------
