@@ -13,7 +13,8 @@ See also: [roadmap.md](roadmap.md),
 [configuration-subtables.md](../../docs/configuration-subtables.md) (the
 `content-type` setting).
 
-Status: noted (owner, 2026-12-29); not started, after 0.26.0. Magika 2.0.0rc0
+Status: noted (owner, 2026-12-29); not started, planned for 0.26.3
+([releases-after-0-26-0.md](releases-after-0-26-0.md)). Magika 2.0.0rc0
 is on PyPI since 2026-11-19; the final release is not out.
 
 Pitloom asks Magika only for a file's `contentType`, and only with
