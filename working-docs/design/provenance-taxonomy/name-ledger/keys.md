@@ -43,7 +43,7 @@ Spelt: the JSON key, each word with a capital, joined by hyphens; singular.
 | `Value` | `core.claim._string` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys; the quote is of all |
 | `Written` | `core.claim._string` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys; the quote is of all |
 
-## Key of a JSON record (59)
+## Key of a JSON record (57)
 
 Spelt: snake_case, singular.
 
@@ -56,7 +56,6 @@ Spelt: snake_case, singular.
 | `basis` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-11-23 | [README.md](../README.md) | the quote has the same key in its one-line form, `Basis` |
 | `budget` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys, in its one-line form; the quote is of all |
 | `candidate` | `conflict-2` | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
-| `candidates` | `conflict-1` | ruled, to change, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) | the quote gives the new name, `candidate`, as `conflict/2` has it |
 | `change` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
 | `container` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys, in its one-line form; the quote is of all |
 | `count` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys, in its one-line form; the quote is of all |
@@ -65,11 +64,11 @@ Spelt: snake_case, singular.
 | `element` | `run-1` | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
 | `eligibility_rule` | `conflict-2` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `conflict.md`: the page says "taken, owner to confirm"; the quote is of all |
 | `expansion` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `change.md`; the quote is of all |
-| `field` | `conflict-1`, `conflict-2`, `enrichment-2`, `fields-2` | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
+| `field` | `conflict-2`, `enrichment-2`, `fields-2` | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
 | `format` | `artifact-metadata-3` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-8/questions-7-to-12.md`: in the artifact metadata record; the quote is of all |
 | `fragment` | `conflict-2`, `unification-2` | ruled, 2026-12-09 | [wiring-step-8/questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md) |  |
 | `grade` | `conflict-2` | ruled, 2026-12-09 | [wiring-step-8/questions.md](../wiring-step-8/questions.md) |  |
-| `kind` | `artifact-metadata-3`, `conflict-1`, `conflict-2`, `enrichment-2`, `fields-2`, `run-1`, `unification-2` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys, in its one-line form; the quote is of all |
+| `kind` | `artifact-metadata-3`, `conflict-2`, `enrichment-2`, `fields-2`, `run-1`, `unification-2` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys, in its one-line form; the quote is of all |
 | `legacy` | `fields-2` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-2/flip-rulings.md`: "not renamed" when the names became singular; the quote is of all |
 | `listed` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-10 | [source-paths.md](../source-paths.md) | the quote has the same key in its one-line form, `Listed` |
 | `location` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys, in its one-line form; the quote is of all |
@@ -86,13 +85,12 @@ Spelt: snake_case, singular.
 | `reference` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-17 | [basis.md](../basis.md) | the quote has the same key in its one-line form, `Reference` |
 | `resolution` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `change.md`; the quote is of all |
 | `revision` | `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-6/questions-9-to-11.md`: the session's names in `asked`, shown to the owner; the quote is of all |
-| `role` | `conflict-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `renames-and-migration.md`: in `conflict/1` only; `conflict/2` has `asserter`; the quote is of all |
 | `rule` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: a page rules what the key holds (2026-12-08), not its name; the quote is of all |
-| `schema` | `artifact-metadata-3`, `conflict-1`, `conflict-2`, `enrichment-2`, `fields-2`, `run-1`, `unification-2` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
+| `schema` | `artifact-metadata-3`, `conflict-2`, `enrichment-2`, `fields-2`, `run-1`, `unification-2` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `scope` | `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-2/flip-rulings.md`: the content is ruled, the shape is not; the quote is of all |
 | `setting` | `run-1` | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
 | `slot` | `conflict-2` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-8/questions-7-to-12.md`: named inside an option on what a candidate holds; the quote is of all |
-| `source` | `conflict-1`, `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys, in its one-line form; the quote is of all |
+| `source` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys, in its one-line form; the quote is of all |
 | `source_outcome` | `fields-2` | ruled, 2026-12-09 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) |  |
 | `stand_in` | `fields-2` | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
 | `status` | `conflict-2` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-8/questions-7-to-12.md`: named inside an option on what a candidate holds; the quote is of all |
@@ -104,7 +102,7 @@ Spelt: snake_case, singular.
 | `truncated_key` | `artifact-metadata-3` | ruled, 2026-12-09 | [wiring-step-8/questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md) |  |
 | `truncated_key_count` | `artifact-metadata-3` | ruled, 2026-12-09 | [wiring-step-8/questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md) |  |
 | `unified` | `unification-2` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-8/inventory.md`: in `unification/2`; the quote is of all |
-| `value` | `conflict-1`, `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys, in its one-line form; the quote is of all |
+| `value` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys, in its one-line form; the quote is of all |
 | `value_type` | `artifact-metadata-3`, `conflict-2` | ruled, 2026-12-09 | [wiring-step-8/questions.md](../wiring-step-8/questions.md) |  |
 | `version` | `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-6/questions-9-to-11.md`: the session's names in `asked`, shown to the owner; the quote is of all |
 | `written` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys, in its one-line form; the quote is of all |
@@ -118,14 +116,13 @@ Spelt: snake_case, singular.
 | `license_concluded` | `core.claim.conflict` | ruled, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) |  |
 | `license_declared` | `core.claim.conflict` | ruled, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) |  |
 
-## Schema marker (7)
+## Schema marker (6)
 
 Spelt: the address of a schema, with its version.
 
 | Name | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- |
 | `https://bact.github.io/pitloom/provenance/artifact-metadata/3` | `artifact-metadata-3` | ruled, to change, 2026-12-09 | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | becomes `artifact-metadata/1` in PR 9.4c; the quote is of every marker |
-| `https://bact.github.io/pitloom/provenance/conflict/1` | `assemble.spdx3.provenance` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-9/questions-12-to-18.md`: the old record; the address becomes that of `conflict/2` in PR 9.4c; the quote is of all |
 | `https://bact.github.io/pitloom/provenance/conflict/2` | `conflict-2` | ruled, to change, 2026-12-09 | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | becomes `conflict/1` in PR 9.4c; the quote is of every marker |
 | `https://bact.github.io/pitloom/provenance/enrichment/2` | `enrichment-2` | ruled, to change, 2026-12-09 | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | becomes `enrichment/1` in PR 9.4c; the quote is of every marker |
 | `https://bact.github.io/pitloom/provenance/fields/2` | `fields-2` | ruled, to change, 2026-12-09 | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | becomes `fields/1` in PR 9.4c; the quote is of every marker |
@@ -178,15 +175,3 @@ Spelt: kebab-case.
 | `integer` | `core.scalar_text` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `specifier` | `assemble.spdx3._dep_version_record` | ruled, 2026-12-09 | [wiring-step-8/questions.md](../wiring-step-8/questions.md) |  |
 | `version` | `core.locked_conflict` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-8/questions-17-to-18.md`: in an example of what a candidate holds; the quote is of all |
-
-## Word of `role` in `conflict/1` (5)
-
-Spelt: kebab-case.
-
-| Name | In the code | Standing | Page | Note |
-| --- | --- | --- | --- | --- |
-| `declared` | `core.field_conflict` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `renames-and-migration.md`: in `conflict/1` only; the quote is of all |
-| `detected` | `core.field_conflict` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `renames-and-migration.md`: in `conflict/1` only; the quote is of all |
-| `externalReported` | `core.field_conflict` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `renames-and-migration.md`: goes with `conflict/1`: nothing to rule; the quote is of all |
-| `inferred` | `core.field_conflict` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `renames-and-migration.md`: in `conflict/1` only; the quote is of all |
-| `sbomAuthorSupplied` | `core.field_conflict` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `renames-and-migration.md`: goes with `conflict/1`: nothing to rule; the quote is of all |

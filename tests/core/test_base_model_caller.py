@@ -190,8 +190,8 @@ def test_a_caller_s_against_the_source_s(
     assert _codes(caplog) == [_CONFLICT] * differs
     assert bool(found) == differs
     if stated == [_CALLER] and differs:
-        roles = [c["role"] for c in found]
-        assert roles == ["sbomAuthorSupplied"] + ["declared"] * (len(roles) - 1)
+        whose = [c["asserter"] for c in found]
+        assert whose == ["sbom-author"] + ["originator"] * (len(whose) - 1)
 
 
 def test_what_the_reader_recorded_moves_with_its_base_model() -> None:

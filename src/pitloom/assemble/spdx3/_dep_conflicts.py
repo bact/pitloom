@@ -22,13 +22,12 @@ from collections.abc import Iterable
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._conflict_written import record_to_write
-from pitloom.assemble.spdx3._dep_version_record import VERSION_FIELD
 from pitloom.assemble.spdx3.provenance import (
     build_conflict_record_annotation,
 )
 from pitloom.core.annotation_id import annotation_id
 from pitloom.core.claim import CONFLICT_KIND
-from pitloom.core.field_conflict import FieldConflict, record_of
+from pitloom.core.field_conflict import FieldConflict
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
 __all__ = ["attach_dependency_conflicts"]
@@ -52,10 +51,7 @@ def attach_dependency_conflicts(
     for conflict in conflicts:
         if conflict is None:
             continue
-        held = record_of(conflict)
-        # Only a package's version has a conflict with no record.
-        field = VERSION_FIELD if held is None else held.field
-        record = record_to_write(conflict, field, str(package.name))
+        record = record_to_write(conflict, conflict.field, str(package.name))
         if record is None:
             continue
         spdx_id = annotation_id(CONFLICT_KIND, doc_name, doc_uuid)

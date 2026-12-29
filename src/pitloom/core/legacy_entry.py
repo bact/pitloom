@@ -61,7 +61,6 @@ __all__ = [
     "needs_source",
     "place_entry",
     "record_claim",
-    "relabel_entry",
     "stand_in_mark",
     "states_same_fact",
 ]
@@ -312,49 +311,22 @@ def stand_in_mark(stand_in: cm.StandIn) -> ce.StandInText:
     return ce.stand_in_text(stand_in)
 
 
-def relabel_entry(
-    entry: str, old: str, new: str, own: cm.SourceRef | None = None
-) -> str:
-    """*entry* with its source label *old* written as *new*: a claim string
-    (:class:`pitloom.core.claim.ClaimText`) through
-    :func:`pitloom.core.claim.relabel_claim_text` (as *own* names the
-    file, label and ``Listed``, when given), a string of today's form
-    when it is ``Source: <old>`` exactly or starts with it and ``" |"``.
-    Any other entry comes back unchanged: text inside a value that looks
-    like the label is never touched."""
-    if isinstance(entry, cm.ClaimText):
-        if own is not None:
-            return cm.relabel_claim_text(entry, old, own.label, own.listed)
-        return cm.relabel_claim_text(entry, old, new)
-    copied = provenance_source(old)
-    if entry == copied or entry.startswith(copied + " |"):
-        return provenance_source(new) + entry[len(copied) :]
-    return entry
-
-
-def place_entry(
-    entry: str,
-    old: str,
-    name: str,
-    inside: cm.SourceRef | None,
-    own: cm.SourceRef | None = None,
-) -> str:
-    """*entry* of a file read under the label *old*, named as its form
-    names a file: a claim string by *inside* (its path inside what holds
-    it as the label, that as the ``Container``), else by *own* (a file on
-    disk: its NFC name and its ``Listed``), else by *name*; an entry of
-    today's form by *name*, the file's own (:func:`relabel_entry`). An
-    entry that keeps its claims (:class:`pitloom.core.claim.ClaimEntry`)
-    keeps them, each of *old* named so."""
+def place_entry(entry: str, old: str, target: cm.SourceRef) -> str:
+    """*entry* of a file read under the label *old*, naming the file as
+    *target* does (its label and ``Listed``, and its ``Container`` when it
+    has one): each claim of *old* an entry keeps
+    (:class:`pitloom.core.claim.ClaimEntry`), or the claim string's own
+    source (:func:`pitloom.core.claim.relabel_claim_text`). Text inside a
+    value that looks like the label is never touched, nor is the mark of a
+    stand-in."""
     if isinstance(entry, ce.ClaimEntry):
-        target = inside or own or cm.SourceRef(label=name)
         return type(entry).of(tuple(_placed(c, old, target) for c in entry.claims))
-    if inside is None or not isinstance(entry, cm.ClaimText):
-        return relabel_entry(entry, old, name, own)
-    moved = cm.relabel_claim_text(entry, old, inside.label)
-    if inside.container is None:
+    if not isinstance(entry, cm.ClaimText):
+        return entry
+    moved = cm.relabel_claim_text(entry, old, target.label, target.listed)
+    if target.container is None:
         return moved
-    return contained_claim_text(moved, inside.label, inside.container)
+    return contained_claim_text(moved, target.label, target.container)
 
 
 def _placed(claim: cm.Claim, old: str, target: cm.SourceRef) -> cm.Claim:

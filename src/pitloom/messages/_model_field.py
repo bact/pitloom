@@ -70,9 +70,9 @@ FICKLING_PARSE_LINE: Final = _skipped(
 FICKLING_WALK_LINE: Final = _skipped(
     "fickling parsed pickle but AST walk failed: %(error)s"
 )
-#: A PyTorch archive's pickle member, *name* the provenance source.
+#: A PyTorch archive's pickle member.
 PICKLE_MEMBER_LINE: Final = _skipped(
-    "failed to inspect %(entry)s in %(name)s: %(error)s", _LOWER_SINCE
+    "failed to inspect %(entry)s: %(error)s", _LOWER_SINCE
 )
 PT2_META_LINE: Final = _skipped(
     "failed to parse PT2 metadata entry %(entry)s: %(error)s", _LOWER_SINCE

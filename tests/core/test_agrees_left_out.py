@@ -151,7 +151,6 @@ def test_a_project_s_record_is_written(caplog: pytest.LogCaptureFixture) -> None
         rules=(("version", cm.RULE_SOURCE_ORDER),),
     )
     record = written_record(held, "version")
-    assert record is not None
     assert [c.claim.agrees for c in record.candidates] == [(), ()]
     assert len(_warned(caplog)) == 1
 

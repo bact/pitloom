@@ -145,16 +145,16 @@ def test_the_sniff_and_usage_branches_scrub_the_read_path(
 
 
 @pytest.mark.uncoded_output(
-    r"^WARNING: Failed to inspect x in Source: 0\.pt: a\\n::error::b$",
-    r"^WARNING: FORMAT=pytorch FILE=demo/real\.pt: Failed to inspect x in Source: "
-    r"real\.pt: a ::error::b$",
+    r"^WARNING: Failed to inspect x: a\\n::error::b$",
+    r"^WARNING: FORMAT=pytorch FILE=demo/real\.pt: Failed to inspect x: "
+    r"a ::error::b$",
 )
 def test_reader_records_are_relogged_under_the_stable_prefix(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     def reader(path: Path, **_kwargs: Any) -> Any:
         log = logging.getLogger("pitloom.extract.ai_model.pytorch")
-        log.warning("Failed to inspect x in Source: %s: %s", path.name, "a\n::error::b")
+        log.warning("Failed to inspect x: %s", "a\n::error::b")
         log.debug("read %s", path)
         raise ValueError("boom")
 
@@ -166,7 +166,6 @@ def test_reader_records_are_relogged_under_the_stable_prefix(
     assert names == {"pitloom.extract.scanner"}  # nothing under a reader's name
     relayed, failed = logged_warnings(caplog)
     assert relayed.startswith("FORMAT=pytorch FILE=demo/real.pt: ")
-    assert "Source: real.pt:" in relayed
     assert "0.pt" not in relayed
     assert "\n" not in relayed
     assert failed.startswith("FORMAT=pytorch FILE=demo/real.pt: failed to extract")

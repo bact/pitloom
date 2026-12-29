@@ -15,7 +15,6 @@ tests/assemble/test_metadata_conflict_records.py (a project's metadata).
 
 from __future__ import annotations
 
-import ast
 import json
 import logging
 from dataclasses import replace
@@ -336,15 +335,6 @@ def test_a_record_is_escaped_for_any_of_its_strings() -> None:
         one = cm.Candidate(claim=odd, status=cm.PASSED_OVER)
         record = cm.ConflictRecord(field="version", candidates=(one,), rules=())
         assert record_escaped(record) is escaped
-
-
-def test_nothing_writes_conflict_1() -> None:
-    """A caller of its writer is a second form for a reader to know."""
-    for path in sorted((_ROOT / "assemble").rglob("*.py")):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.Call):
-                name = getattr(node.func, "id", getattr(node.func, "attr", None))
-                assert name != "build_conflict_annotation", path
 
 
 def test_the_claims_of_a_list_a_caller_unset_are_in_no_record(tmp_path: Path) -> None:

@@ -46,7 +46,7 @@ _URL = f"https://u:{_SECRET}@h.example/x"
 _A = assemble_provenance
 _SCHEMAS = {
     "artifact-metadata": ARTIFACT_METADATA_SCHEMA_URL,
-    "conflict": _A.CONFLICT_SCHEMA_URL,
+    "conflict": CONFLICT_SCHEMA,
     "enrichment": _A.ENRICHMENT_SCHEMA_URL,
     "unification": _A.UNIFICATION_SCHEMA_URL,
     "fields": PitloomV2Encoder.schema_url,

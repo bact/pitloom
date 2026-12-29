@@ -38,6 +38,7 @@ from pitloom.core.claim.technique_names import TECHNIQUE_MERKLE_ROOT
 from pitloom.core.dependency_claims import DEPENDENCY
 from pitloom.core.document import UNKNOWN_NAME
 from pitloom.core.evidence import VERIFIED_USING_FIELD
+from pitloom.core.field_conflict import broken_rules
 from pitloom.core.field_origin import project_url_field
 from pitloom.core.invalid_claim import (
     caller_entry,
@@ -136,7 +137,7 @@ def with_conflict_rules(
         field = SBOM_FIELD_NAMES.get(name, name)
         for conflict in conflicts:
             record = written_record(conflict, field)
-            if record is not None and field in ruled:
+            if field in ruled and not broken_rules(record):
                 ruled[field] = with_rule(ruled[field], record)
     return ruled
 

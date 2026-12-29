@@ -16,7 +16,7 @@ See also: :mod:`pitloom.extract.scanner` (a model file) and
 from __future__ import annotations
 
 import logging
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.base_model_caller import mark_read
@@ -58,22 +58,20 @@ def _restore_source_name(
     each dataset the reader found. A claim names the file by its path
     inside what holds it, with that as its ``Container``
     (:attr:`ModelCandidate.source_label`, :attr:`ModelCandidate.container`),
-    as its source outcome does; an entry of today's form, and a claim of a
-    file nothing holds, by the file's own name.
+    as its source outcome does; a claim of a file nothing holds, by the
+    file's own name.
 
     The source only (:func:`~pitloom.core.legacy_entry.place_entry`): a
     model's own metadata may contain the same text.
     """
-    dist_name = PurePosixPath(candidate.distribution_path).name
-    inside: SourceRef | None = None
+    target = own_source(candidate)
     if candidate.source_label is not None:
-        inside = SourceRef(label=candidate.source_label, container=candidate.container)
-    own = None if inside is not None else own_source(candidate)
+        target = SourceRef(label=candidate.source_label, container=candidate.container)
     maps = [meta.provenance]
     maps.extend(ref.metadata.provenance for ref in meta.datasets)
     for provenance in maps:
         for key, value in provenance.items():
-            provenance[key] = place_entry(value, path.name, dist_name, inside, own)
+            provenance[key] = place_entry(value, path.name, target)
 
 
 def _read_materialized(

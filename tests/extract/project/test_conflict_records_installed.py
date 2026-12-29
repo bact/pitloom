@@ -20,11 +20,12 @@ from pathlib import Path
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core.field_conflict import UntypedConflict, conflict_candidates
 from pitloom.core.field_origin import stated_claim_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
 from pitloom.extract.project._installed_reconcile import reconcile_installed_metadata
+from tests._claim_entries import words_entry
+from tests._conflicts import conflict_sides
 from tests.extract.project._conflict_record_support import (
     HOSTILE,
     HOSTILE_LINES,
@@ -133,15 +134,15 @@ def test_static_over_installed_is_a_typed_record(
         (static_version, "pyproject.toml"),
         (installed_version, "PKG-INFO"),
     ]
-    assert conflict_candidates(merged.field_conflicts["version"]) == [
+    assert conflict_sides(merged.field_conflicts["version"]) == [
         {
             "value": static_version,
-            "role": "declared",
+            "asserter": "originator",
             "source": static.provenance["version"],
         },
         {
             "value": installed_version,
-            "role": "declared",
+            "asserter": "originator",
             "source": installed.provenance["version"],
         },
     ]
@@ -220,7 +221,7 @@ def test_installed_values_that_agree_record_nothing(tmp_path: Path) -> None:
         "placeholder-over-blank",
     ],
 )
-def test_a_licence_entry_with_no_claim_leaves_the_conflict_untyped(
+def test_a_placeholder_licence_is_no_side_of_a_conflict(
     static_licence: str | None,
     installed_licence: str | None,
     conflict: bool,
@@ -229,18 +230,16 @@ def test_a_licence_entry_with_no_claim_leaves_the_conflict_untyped(
 ) -> None:
     """A placeholder is no candidate: it gives way with no conflict. A
     licence stated empty is absent: no candidate either, and the other
-    source's stands (step 8 Q16). The entries here are plain strings, as a
-    library caller may set them: no claim, so no typed record
-    (test_conflict_records_license.py has those of a project read)."""
+    source's stands (step 8 Q16)."""
     static, installed = _pair("1.0", "1.0")
     for metadata, licence in ((static, static_licence), (installed, installed_licence)):
         metadata.license_name = licence
-        metadata.provenance["license"] = f"Source: {metadata.provenance['version']}"
+        metadata.provenance["license"] = words_entry("license", "x")
     merged = reconcile_installed_metadata(static, installed, tmp_path, quiet=True)
     assert merged.license_name == kept
     held = merged.field_conflicts.get("license", ())
-    assert [type(found) for found in held] == [UntypedConflict] * conflict
-    assert [c["value"] for c in conflict_candidates(held)] == (
+    assert len(held) == conflict
+    assert [c["value"] for c in conflict_sides(held)] == (
         [static_licence, installed_licence] * conflict
     )
 

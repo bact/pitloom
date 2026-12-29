@@ -177,8 +177,8 @@ def _record_licence(
     ):
         return
     licence_sides = (
-        ConflictSide(py_licence, py_option.source),
-        ConflictSide(cfg_licence, cfg_option.source),
+        ConflictSide(py_licence or "", py_option.source),
+        ConflictSide(cfg_licence or "", cfg_option.source),
     )
     if settle_family(metadata, licence_sides, report.subject, quiet=report.quiet):
         return

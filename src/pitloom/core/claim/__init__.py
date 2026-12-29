@@ -41,7 +41,6 @@ from pitloom.core.claim._legacy import (
     LegacyMapping,
     legacy_counts,
     legacy_lookup,
-    legacy_role,
     normalise_legacy_method,
 )
 from pitloom.core.claim._outcome import (
@@ -477,7 +476,6 @@ __all__ = [
     "is_kebab_case",
     "legacy_counts",
     "legacy_lookup",
-    "legacy_role",
     "licence_slots",
     "location_text",
     "normalise_legacy_method",

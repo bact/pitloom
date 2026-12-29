@@ -21,9 +21,9 @@ from pathlib import Path
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
+from tests._conflicts import conflict_sides
 from tests.extract.project._conflict_record_support import labels, the_record
 
 pytestmark = pytest.mark.platform
@@ -139,10 +139,10 @@ def test_a_licence_stated_over_another_is_a_typed_record(
         )
     assert found == expected
     # The record written: the entry of the licence kept, first.
-    written = conflict_candidates(held)
+    written = conflict_sides(held)
     assert [c["value"] for c in written] == [value for value, *_ in expected]
     assert written[0].get("source", "") == metadata.provenance["license"]
-    assert {c["role"] for c in written} == {"declared"}
+    assert {c["asserter"] for c in written} == {"originator"}
 
 
 def test_a_matched_licence_text_keeps_its_match(tmp_path: Path) -> None:
@@ -169,7 +169,7 @@ def test_three_sources_one_of_them_agreeing(tmp_path: Path) -> None:
         ("MIT License", "setup.py"),
         ("0BSD", "PKG-INFO"),
     ]
-    written = conflict_candidates([held])
+    written = conflict_sides([held])
     assert [c["value"] for c in written] == [
         "Apache-2.0",
         "MIT License",

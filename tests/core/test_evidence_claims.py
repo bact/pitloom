@@ -19,7 +19,7 @@ import pytest
 
 from pitloom.core.claim import (
     BASES,
-    LEGACY_MAPPINGS,
+    Basis,  # noqa
     Claim,
     ClaimText,
     SourceRef,
@@ -28,8 +28,6 @@ from pitloom.core.claim import (
 )
 from pitloom.core.evidence import (
     _BASIS_RANK,
-    _RANK,
-    LEVEL_BASIS,
     OVER_DATASET_HASH_SIZE,
     Fact,
     _entry_rank,
@@ -40,7 +38,7 @@ from pitloom.core.evidence import (
 _FIELD = "verified_using"
 
 
-def _claim(basis: str) -> ClaimText:
+def _claim(basis: Basis) -> ClaimText:
     """A claim string of *basis*, marked (as a writer will mark it)."""
     claim = Claim(
         field=_FIELD,
@@ -48,31 +46,22 @@ def _claim(basis: str) -> ClaimText:
         asserter="sbom-tool",
         method="derived",
         technique="content-hash",
-        basis=basis,  # type: ignore[arg-type]
+        basis=basis,
     )
     return ClaimText(claim_string(claim))
 
 
-def test_the_basis_order_is_the_order_of_the_levels() -> None:
-    """Both forms rank alike: each level as the basis it is written as, and
-    each ``Evidence`` row of the legacy mapping as its basis; every basis
-    has a rank, in the order of basis.md's precedence."""
+def test_the_order_of_the_bases() -> None:
+    """Every basis has a rank, in the order of basis.md's precedence."""
     assert set(_BASIS_RANK) == set(BASES)
-    for level, rank in _RANK.items():
-        assert _BASIS_RANK[LEVEL_BASIS[level]] == rank, level
-    rows = [row for row in LEGACY_MAPPINGS if row.family == "evidence"]
-    assert len(rows) == 7
-    for row in rows:
-        assert row.basis is not None
-        assert _BASIS_RANK[row.basis] == _RANK[row.legacy], row
-    order = ["not-measured", "lower-bound", "declared", "measured"]
+    order: list[Basis] = ["not-measured", "lower-bound", "declared", "measured"]
     assert [_BASIS_RANK[b] for b in order] == sorted(_BASIS_RANK[b] for b in order)
     assert len({_BASIS_RANK[b] for b in order}) == 4
     assert _BASIS_RANK["detected"] == _BASIS_RANK["inferred"] == _BASIS_RANK["declared"]
 
 
 @pytest.mark.parametrize("basis", BASES)
-def test_a_claim_string_ranks_by_its_basis(basis: str) -> None:
+def test_a_claim_string_ranks_by_its_basis(basis: Basis) -> None:
     assert _entry_rank(_claim(basis)) == _BASIS_RANK[basis]
 
 
@@ -89,7 +78,7 @@ def test_a_claim_string_ranks_by_its_basis(basis: str) -> None:
 def test_a_plain_string_ranks_as_declared(entry: str) -> None:
     """A string with no claim is a statement, whatever its text says: no
     guess from its keys, those of a claim or of the old form."""
-    assert _entry_rank(entry) == _RANK["declared"]
+    assert _entry_rank(entry) == _BASIS_RANK["declared"]
 
 
 @pytest.mark.parametrize(
@@ -104,7 +93,7 @@ def test_a_plain_string_ranks_as_declared(entry: str) -> None:
 )
 def test_a_claim_string_that_cannot_be_read_ranks_as_declared(entry: str) -> None:
     """The safe default of an entry with no level, as today."""
-    assert _entry_rank(entry) == _RANK["declared"]
+    assert _entry_rank(entry) == _BASIS_RANK["declared"]
 
 
 def test_the_readable_basis_needs_a_whole_string() -> None:
@@ -120,9 +109,7 @@ def test_a_not_measured_claim_gives_way_to_a_declared_fact() -> None:
     provenance: dict[str, str] = {_FIELD: _claim("not-measured")}
     values: list[str] = []
     entry = _claim("declared")
-    record_fact(
-        provenance, _FIELD, Fact.declared("ab", "p"), values.append, entry=entry
-    )
+    record_fact(provenance, _FIELD, Fact.declared("ab"), values.append, entry=entry)
     assert values == ["ab"]
     assert provenance == {_FIELD: entry}
 
@@ -132,13 +119,13 @@ def test_a_not_measured_claim_gives_way_to_a_declared_fact() -> None:
     [("measured", False), ("declared", False), ("lower-bound", True)],
 )
 def test_a_held_claim_keeps_out_a_fact_of_its_rank_or_lower(
-    held: str, replaced: bool
+    held: Basis, replaced: bool
 ) -> None:
     entry = _claim("detected")
     provenance: dict[str, str] = {_FIELD: _claim(held)}
-    record_fact(provenance, _FIELD, Fact.declared("ab", "p"), entry=entry)
+    record_fact(provenance, _FIELD, Fact.declared("ab"), entry=entry)
     assert provenance == {_FIELD: entry if replaced else _claim(held)}
     kept: dict[str, str] = {_FIELD: _claim(held)}
-    unread = Fact[str].not_measured("p", OVER_DATASET_HASH_SIZE)
+    unread = Fact[str].not_measured(OVER_DATASET_HASH_SIZE)
     record_fact(kept, _FIELD, unread, entry=_claim("not-measured"))
     assert kept == {_FIELD: _claim(held)}

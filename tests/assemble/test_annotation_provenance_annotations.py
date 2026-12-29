@@ -24,11 +24,8 @@ from pitloom.assemble.spdx3._provenance_artifact_metadata import (
 )
 from pitloom.assemble.spdx3.provenance import (
     ARTIFACT_METADATA_SCHEMA_URL,
-    CONFLICT_SCHEMA_URL,
     ENRICHMENT_SCHEMA_URL,
     UNIFICATION_SCHEMA_URL,
-    ConflictCandidate,
-    build_conflict_annotation,
     build_enrichment_annotation,
     build_unification_annotation,
 )
@@ -67,79 +64,6 @@ def test_build_unification_annotation_shape_and_determinism() -> None:
     # The whole record: version 2, and no key beside these five.
     assert UNIFICATION_SCHEMA_URL.endswith("/provenance/unification/2")
     assert sorted(statement) == ["criterion", "fragment", "kind", "schema", "unified"]
-
-
-# ---------------------------------------------------------------------------
-# build_conflict_annotation (G2)
-# ---------------------------------------------------------------------------
-
-
-def test_build_conflict_annotation_shape_and_determinism() -> None:
-    ci = _make_ci()
-    candidates: list[ConflictCandidate] = [
-        {
-            "value": "MIT",
-            "role": "declared",
-            "source": "Source: pyproject.toml | Field: project.license",
-        },
-        {
-            "value": "Apache-2.0",
-            "role": "detected",
-            "source": (
-                "Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.3.0"
-            ),
-        },
-    ]
-    ann = build_conflict_annotation(
-        subject_spdx_id="urn:doc#Package-1",
-        field="license",
-        candidates=candidates,
-        creation_info=ci,
-        annotation_spdx_id="urn:doc#Annotation-conflict-1",
-    )
-    assert ann.spdxId == "urn:doc#Annotation-conflict-1"
-    assert ann.contentType == "application/json"
-    assert ann.annotationType == spdx3.AnnotationType.other
-    assert ann.subject == "urn:doc#Package-1"
-    assert ann.statement is not None
-    statement = json.loads(ann.statement)
-    assert statement["schema"] == CONFLICT_SCHEMA_URL
-    assert statement["kind"] == "conflict"
-    assert statement["field"] == "license"
-    assert statement["candidates"] == candidates
-
-    # Byte-stable across two builds with the same input.
-    ann2 = build_conflict_annotation(
-        subject_spdx_id="urn:doc#Package-1",
-        field="license",
-        candidates=candidates,
-        creation_info=ci,
-        annotation_spdx_id="urn:doc#Annotation-conflict-1",
-    )
-    assert ann.statement == ann2.statement
-
-
-def test_build_conflict_annotation_generic_field_not_license_specific() -> None:
-    """The mechanism is field-agnostic -- license is only the first field
-    wired up to it, per the G2 design (any field's multi-source disagreement
-    can reuse the same schema)."""
-    ci = _make_ci()
-    candidates: list[ConflictCandidate] = [
-        {"value": "1.0.0", "role": "declared", "source": "Source: pyproject.toml"},
-        {"value": "1.0.1", "role": "detected", "source": "Source: build metadata"},
-    ]
-    ann = build_conflict_annotation(
-        subject_spdx_id="urn:doc#Package-1",
-        field="version",
-        candidates=candidates,
-        creation_info=ci,
-        annotation_spdx_id="urn:doc#Annotation-conflict-2",
-    )
-    assert ann.statement is not None
-    statement = json.loads(ann.statement)
-    assert statement["field"] == "version"
-    # "ref" is optional per candidate -- absent here, not required.
-    assert "ref" not in statement["candidates"][0]
 
 
 # ---------------------------------------------------------------------------

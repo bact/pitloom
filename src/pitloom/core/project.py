@@ -48,10 +48,6 @@ from pitloom.core.unseen_payload import UnseenPayload
 SDIST_EXTENSIONS = (".tar.gz", ".tgz", ".tar.bz2", ".tar.xz", ".zip")
 
 
-#: Defined in :mod:`pitloom.core.field_conflict`; importable from here too.
-ConflictCandidate = field_conflict.ConflictCandidate
-
-
 def is_sdist_archive(path: Path) -> bool:
     """Whether *path* is an existing sdist archive file.
 

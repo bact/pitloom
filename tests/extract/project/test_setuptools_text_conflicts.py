@@ -24,9 +24,9 @@ import pytest
 from pitloom import __main__
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.creation import CreationMetadata
-from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project.setuptools import read_setuptools
+from tests._conflicts import conflict_sides
 from tests.assemble.embed_surfaces_shared import run_cli
 from tests.extract.project._conflict_record_support import labels, the_record
 from tests.extract.project.test_setuptools_merge import write_project
@@ -379,7 +379,7 @@ def test_the_statements_keep_the_order_of_the_records(tmp_path: Path) -> None:
     write_project(tmp_path, _ALL_CFG, _ALL_PY)
     metadata, _ = read_setuptools(tmp_path, quiet=True)
     assert [
-        (field, [c["value"] for c in conflict_candidates(held)])
+        (field, [c["value"] for c in conflict_sides(held)])
         for field, held in metadata.field_conflicts.items()
     ] == _FIELDS
 

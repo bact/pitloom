@@ -63,7 +63,7 @@ __all__ = [
 #: enrichment one
 #: (:func:`pitloom.assemble.spdx3.provenance.build_enrichment_annotation`)
 #: or a conflict record
-#: (:func:`pitloom.assemble.spdx3.provenance.build_conflict_annotation`).
+#: (:func:`pitloom.assemble.spdx3.provenance.build_conflict_record_annotation`).
 STATEMENT = "statement"
 #: Labels naming, in the warning, the element a property belongs to.
 BASE_MODEL = "base model"

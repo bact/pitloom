@@ -21,11 +21,15 @@ import pytest
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.legacy_entry import claims_entry, stand_in_mark
 from pitloom.extract._model_file_read import _restore_source_name
 from pitloom.extract.scan_candidates import ModelCandidate
 
 pytestmark = pytest.mark.platform  # path names
+#: The mark of a stand-in name, whose value is the file's name.
+_UNKNOWN = stand_in_mark(
+    cm.StandIn(field="name", technique=cm.STAND_IN_NAME, value="0.pt")
+)
 _TAIL = " | Asserter: originator | Basis: declared"
 
 
@@ -70,25 +74,19 @@ def _candidate(label: str | None, container: str | None) -> ModelCandidate:
 def test_source_name_is_restored_by_exact_prefix_only(
     label: str | None, container: str | None, claim: str
 ) -> None:
-    """An entry of today's form takes the file's own name; a claim, the
-    name its source outcome would give (its path in what holds it, that
-    as ``Container``); an entry of another source is left as it is."""
+    """A claim takes the name its source outcome would give (its path in what
+    holds it, that as ``Container``); an entry of another source, and the
+    mark of a stand-in, are left as they are."""
     meta = AiModelMetadata(
         provenance={
-            "a": "Source: 0.pt",
-            "b": "Source: 0.pt | more",
-            "c": "Source: 0.pt2",
-            "d": "unrelated",
+            "a": _UNKNOWN,
             "e": _read_claim("0.pt"),
             "f": _read_claim("0.pt2"),
         }
     )
     _restore_source_name(meta, Path("0.pt"), _candidate(label, container))
     assert meta.provenance == {
-        "a": "Source: real.pt",
-        "b": "Source: real.pt | more",
-        "c": "Source: 0.pt2",
-        "d": "unrelated",
+        "a": _UNKNOWN,
         "e": claim + _TAIL,
         "f": _read_claim("0.pt2"),
     }

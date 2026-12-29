@@ -146,102 +146,78 @@ _OLD_UNREAD = "Source: f | Evidence: not_measured | Reason: over-dataset-hash-si
 @pytest.mark.parametrize(
     "args",
     [
-        (7, LOWER_BOUND, "f"),
-        (7, "measured"),
-        (None, MEASURED_READ),
-        (7, MEASURED_READ, "f"),
-        (7, MEASURED_STAT),
-        (None, DECLARED, "f"),
-        (7, NOT_MEASURED, "f", OVER_DATASET_HASH_SIZE),
-        (None, NOT_MEASURED, "f"),
-        (None, NOT_MEASURED, "f", "disk full"),
-        (None, NOT_MEASURED, None, OVER_DATASET_HASH_SIZE),
-        (7, DECLARED, "f", OVER_DATASET_HASH_SIZE),
+        (7, "lower-bound"),
+        (7, "detected"),
+        (None, "measured"),
+        (None, "declared"),
+        (7, "not-measured", OVER_DATASET_HASH_SIZE),
+        (None, "not-measured"),
+        (None, "not-measured", "disk full"),
+        (7, "declared", OVER_DATASET_HASH_SIZE),
+        (7, "measured", "disk full"),
     ],
     ids=[
         "lower-bound",
-        "unknown-level",
-        "read-without-value",
-        "read-with-source",
-        "stat-without-source",
+        "no-basis-of-a-fact",
+        "measured-without-value",
         "declared-without-value",
         "not-measured-with-value",
         "not-measured-without-reason",
         "free-text-reason",
-        "not-measured-without-source",
         "reason-on-declared",
+        "free-text-on-measured",
     ],
 )
 def test_a_fact_refuses_a_misfit(args: tuple[Any, ...]) -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(InternalError):
         Fact(*args)
 
 
 @pytest.mark.parametrize(
-    ("value", "level", "expected"),
+    ("value", "expected"),
     [
-        (0, MEASURED_STAT, Fact(0, MEASURED_STAT, "f")),
-        (MAX_SAFE_INTEGER, MEASURED_READ, Fact(MAX_SAFE_INTEGER, MEASURED_READ)),
-        (
-            MAX_SAFE_INTEGER + 1,
-            MEASURED_STAT,
-            Fact.not_measured("f", OVER_SIZE_NUMBER_LIMIT),
-        ),
-        (
-            MAX_SAFE_INTEGER + 1,
-            MEASURED_READ,
-            Fact.not_measured("f", OVER_SIZE_NUMBER_LIMIT),
-        ),
+        (0, Fact.measured(0)),
+        (MAX_SAFE_INTEGER, Fact.measured(MAX_SAFE_INTEGER)),
+        (MAX_SAFE_INTEGER + 1, Fact.not_measured(OVER_SIZE_NUMBER_LIMIT)),
     ],
-    ids=["zero", "max-safe", "past-max-stat", "past-max-read"],
+    ids=["zero", "max-safe", "past-max"],
 )
 def test_a_count_within_the_bound_is_kept_and_past_it_not_measured(
-    caplog: pytest.LogCaptureFixture, value: int, level: str, expected: Fact[int]
+    caplog: pytest.LogCaptureFixture, value: int, expected: Fact[int]
 ) -> None:
-    """Up to 2^53-1 the count; past it ``not_measured`` with the one
+    """Up to 2^53-1 the count; past it ``not-measured`` with the one
     over-size-number-limit ``WARNING:`` of every byte size."""
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        assert count_fact(value, level, "f", "byte_size") == expected
+        assert count_fact(value, "f", "byte_size") == expected
     warnings = [r.getMessage() for r in caplog.records]
     assert len(warnings) == int(expected.value is None)
     assert all("f byte_size" in w for w in warnings)
 
 
-@pytest.mark.parametrize(
-    ("value", "level"),
-    [
-        (-1, MEASURED_STAT),
-        (True, MEASURED_STAT),
-        (1.0, MEASURED_STAT),
-        (1, NOT_MEASURED),
-    ],
-    ids=["negative", "bool", "float", "not-measured"],
-)
-def test_a_count_refuses_what_is_not_one(value: Any, level: str) -> None:
-    with pytest.raises(ValueError):
-        count_fact(value, level, "f", "byte_size")
+@pytest.mark.parametrize("value", [-1, True, 1.0], ids=["negative", "bool", "float"])
+def test_a_count_refuses_what_is_not_one(value: Any) -> None:
+    with pytest.raises(InternalError):
+        count_fact(value, "f", "byte_size")
 
 
 @pytest.mark.parametrize(
     ("held", "fact", "entry", "wins"),
     [
-        (_STATED, Fact.measured_stat(7, "f"), _STAT, True),
-        (_STATED, Fact.measured_read(7), _STAT, True),
-        (_UNREAD, Fact.declared(7, "p"), _DECLARED, True),
-        (_UNREAD, Fact.measured_stat(7, "f"), _STAT, True),
-        (None, Fact.not_measured("f", OVER_DATASET_HASH_SIZE), _UNREAD, True),
-        (_STATED, Fact.not_measured("f", OVER_DATASET_HASH_SIZE), _UNREAD, False),
-        (_STATED, Fact.declared(7, "p"), _DECLARED, False),
-        (_STAT, Fact.measured_stat(8, "g"), _entry("measured", "g"), False),
-        (_STAT, Fact.declared(7, "p"), _DECLARED, False),
-        (_TEXT, Fact.measured_stat(7, "f"), _STAT, True),
-        (_TEXT, Fact.declared(7, "p"), _DECLARED, False),
-        (_OLD_UNREAD, Fact.declared(7, "p"), _DECLARED, False),
+        (_STATED, Fact.measured(7), _STAT, True),
+        (_UNREAD, Fact.declared(7), _DECLARED, True),
+        (_UNREAD, Fact.measured(7), _STAT, True),
+        (None, Fact.not_measured(OVER_DATASET_HASH_SIZE), _UNREAD, True),
+        (_STATED, Fact.not_measured(OVER_DATASET_HASH_SIZE), _UNREAD, False),
+        (_STATED, Fact.declared(7), _DECLARED, False),
+        (_STAT, Fact.measured(8), _entry("measured", "g"), False),
+        (_STAT, Fact.declared(7), _DECLARED, False),
+        (_TEXT, Fact.measured(7), _STAT, True),
+        (_TEXT, Fact.declared(7), _DECLARED, False),
+        (_OLD_UNREAD, Fact.declared(7), _DECLARED, False),
         (_STATED, None, None, False),
     ],
     ids=[
-        "measured-stat-over-stated",
-        "measured-read-over-stated",
+        "measured-over-stated",
         "declared-over-not-measured",
         "measured-over-not-measured",
         "not-measured-on-an-open-field",
@@ -281,7 +257,7 @@ def test_a_fact_needs_its_claim(entry: str | None) -> None:
     values: list[int] = []
     with pytest.raises(InternalError, match="'byte_size' is recorded with no claim"):
         record_fact(
-            provenance, "byte_size", Fact.declared(7, "p"), values.append, entry=entry
+            provenance, "byte_size", Fact.declared(7), values.append, entry=entry
         )
     assert (provenance, values) == ({"byte_size": _UNREAD}, [])
 

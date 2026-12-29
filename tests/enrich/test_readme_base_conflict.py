@@ -283,11 +283,11 @@ def test_a_callers_base_model_is_its_own_candidate(
     candidates = list(base_candidates(model))
     first, second = candidates[0], candidates[-1]
     assert len(candidates) == 2
-    assert (first["value"], first["role"]) == ("org/x", "sbomAuthorSupplied")
+    assert (first["value"], first["asserter"]) == ("org/x", "sbom-author")
     assert first.get("source", "").endswith(
         "Kind: caller | Asserter: sbom-author | Basis: declared | Note: my notes"
     )
-    assert (second["value"], second["role"]) == ("org/a", "declared")
+    assert (second["value"], second["asserter"]) == ("org/a", "originator")
     (line,) = _warned(caplog)
     assert ": model card and library caller differ on 2 base model(s)" in line
 

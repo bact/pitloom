@@ -111,19 +111,18 @@ then run it by hand.
 | Names | Page | In all | ruled | ruled, to change | proposed | taken, not ruled |
 | --- | --- | --- | --- | --- | --- | --- |
 | Key of a claim string | [keys.md](keys.md) | 26 | 26 | 0 | 0 | 0 |
-| Key of a JSON record | [keys.md](keys.md) | 59 | 58 | 1 | 0 | 0 |
+| Key of a JSON record | [keys.md](keys.md) | 57 | 57 | 0 | 0 | 0 |
 | Slot of a conflict record | [keys.md](keys.md) | 2 | 2 | 0 | 0 | 0 |
-| Schema marker | [keys.md](keys.md) | 7 | 2 | 5 | 0 | 0 |
+| Schema marker | [keys.md](keys.md) | 6 | 1 | 5 | 0 | 0 |
 | Prefix of a comment line | [keys.md](keys.md) | 3 | 2 | 1 | 0 | 0 |
 | Kind of a record | [keys.md](keys.md) | 6 | 6 | 0 | 0 | 0 |
 | Criterion of a unification | [keys.md](keys.md) | 4 | 4 | 0 | 0 | 0 |
 | Word of `value_type` | [keys.md](keys.md) | 6 | 6 | 0 | 0 | 0 |
-| Word of `role` in `conflict/1` | [keys.md](keys.md) | 5 | 5 | 0 | 0 | 0 |
 | Setting | [settings.md](settings.md) | 28 | 27 | 0 | 1 | 0 |
 | Word of a setting's value | [settings.md](settings.md) | 21 | 21 | 0 | 0 | 0 |
 | Field of a default | [settings.md](settings.md) | 3 | 1 | 0 | 0 | 2 |
 | Word of `applies_to` | [settings.md](settings.md) | 4 | 4 | 0 | 0 | 0 |
-| Field name | [fields.md](fields.md) | 156 | 149 | 1 | 0 | 6 |
+| Field name | [fields.md](fields.md) | 155 | 149 | 0 | 0 | 6 |
 | Word of `asserter` | [words.md](words.md) | 5 | 5 | 0 | 0 | 0 |
 | Word of `basis` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `candidate-status` | [words.md](words.md) | 3 | 3 | 0 | 0 | 0 |
@@ -141,7 +140,7 @@ then run it by hand.
 | Word of `source-kind` | [words.md](words.md) | 19 | 19 | 0 | 0 | 0 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 40 | 0 | 0 | 0 |
-| Every name |  | 492 | 472 | 10 | 2 | 8 |
+| Every name |  | 483 | 465 | 8 | 2 | 8 |
 
 ## Names that break the naming rule
 
@@ -203,20 +202,20 @@ could give would be missing above.
 | `assemble.spdx3._fragments_flip` | `newer_fields_statement` | `name` |
 | `assemble.spdx3._fragments_stated` | `_comment_claims` | `unescape_provenance_comment_part(text)` |
 | `assemble.spdx3._fragments_stated` | `_entries` | `name` |
+| `assemble.spdx3._given_provenance` | `_checked` | `field` |
+| `assemble.spdx3._main_package_provenance` | `_url_entries` | `field` |
 | `assemble.spdx3._main_package_provenance` | `held_project_provenance` | `field` |
 | `assemble.spdx3._main_package_provenance` | `with_conflict_rules` | `name` |
 | `assemble.spdx3._provenance_comment` | `build_provenance_comment` | `field` |
 | `assemble.spdx3._provenance_encoders` | `fields_statement` | `field` |
 | `assemble.spdx3._provenance_fields_read` | `entries` | `name` |
 | `assemble.spdx3._run_record_check` | `run_record_is_valid` | `name` |
-| `assemble.spdx3._run_record_write_out` | `_add_annotation` | `{field: record}` |
 | `assemble.spdx3._run_record_write_out` | `_alone` | `field` |
 | `assemble.spdx3._run_record_write_out` | `_commented` | `name` |
 | `assemble.spdx3._run_record_write_out` | `_held_claims` | `name` |
 | `assemble.spdx3._run_record_write_out` | `write_out_values` | `field` |
 | `assemble.spdx3.provenance` | `build_enrichment_annotation` | `field` |
-| `assemble.spdx3.provenance` | `build_enrichment_annotation` | `joined_records(records)` |
-| `core.claim._conflict_json` | `conflict_statement` | `text.translate(_ESCAPES)` |
+| `assemble.spdx3.provenance` | `emit_provenance` | `field` |
 | `core.claim._conflict_json` | `parse_conflict_statement` | `reader.required('field')` |
 | `core.claim._fields` | `_claims` | `name` |
 | `core.dataset_merge` | `merge_dataset_into` | `item.name` |

@@ -35,7 +35,6 @@ from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ReadEntry
 from pitloom.core.field_conflict import (
     FieldConflict,
-    UntypedConflict,
 )
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
@@ -85,7 +84,6 @@ def test_two_listing_orders_give_one_record() -> None:
     orders = [_record(_KEPT, _CFG, _INFO), _record(_INFO, _CFG, _KEPT)]
     assert orders[0] != orders[1]
     first, second = (written_record(order, "version") for order in orders)
-    assert first is not None
     assert first == second
 
 
@@ -96,7 +94,6 @@ def test_an_author_record_is_named_as_the_sbom_names_it() -> None:
         field="authors",
     )
     record = written_record(held, "author")
-    assert record is not None
     assert (record.field, record.rules) == ("author", (("author", "source-order"),))
     assert [(c.slot, c.claim.field) for c in record.candidates] == [
         ("author", "author"),
@@ -107,20 +104,11 @@ def test_an_author_record_is_named_as_the_sbom_names_it() -> None:
 def test_a_kept_claims_own_rule_is_not_replaced() -> None:
     own = replace(_KEPT, claim=replace(_KEPT.claim, rule="variant-default"))
     record = written_record(_record(own, _CFG), "version")
-    assert record is not None
     assert record.candidates[0].claim.rule == "variant-default"
 
 
-@pytest.mark.parametrize(
-    "conflict",
-    [
-        UntypedConflict(({"value": "1", "role": "declared", "source": "x"},)),
-        _record(_KEPT, replace(_KEPT, claim=replace(_KEPT.claim, value="9"))),
-    ],
-    ids=["untyped", "two-selected"],
-)
-def test_what_breaks_a_rule_has_no_record(conflict: FieldConflict) -> None:
-    assert written_record(conflict, "version") is None
+#: Two that stand in one slot.
+_BROKEN = _record(_KEPT, replace(_KEPT, claim=replace(_KEPT.claim, value="9")))
 
 
 def _of(source: str, **facets: Any) -> cm.Claim:
@@ -157,7 +145,6 @@ def test_only_the_entry_of_the_kept_claim_names_the_rule(
     entry: str, ruled: bool
 ) -> None:
     record = written_record(_record(_KEPT, _CFG), "version")
-    assert record is not None
     after = with_rule(entry, record)
     assert after.endswith(" | Rule: source-order") is ruled
     assert (after == entry) is not ruled
@@ -203,9 +190,9 @@ def test_a_claim_of_no_source_is_not_the_one_of_a_candidate() -> None:
 def test_a_conflict_with_no_record_is_said_and_left_out(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """The typed one beside it is written."""
+    """The sound one beside it is written."""
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        found = _attached((UntypedConflict(()), _record(_KEPT, _CFG)))
+        found = _attached((_BROKEN, _record(_KEPT, _CFG)))
     (typed,) = found.values()
     assert typed["schema"] == cm.CONFLICT_SCHEMA
     (line,) = [record.getMessage() for record in caplog.records]
@@ -227,11 +214,11 @@ def test_a_candidate_a_merge_made_names_its_fragment() -> None:
     [
         (_record(_KEPT, _CFG), True, True),
         (_record(_KEPT, _CFG), False, False),
-        (UntypedConflict(()), True, False),
+        (_BROKEN, True, False),
     ],
-    ids=["typed", "no-entry", "untyped"],
+    ids=["sound", "no-entry", "broken"],
 )
-def test_the_main_packages_entry_says_the_rule_of_a_typed_record(
+def test_the_main_packages_entry_says_the_rule_of_a_sound_record(
     conflict: FieldConflict, stated: bool, ruled: bool
 ) -> None:
     """A caller's conflict with no entry of the field makes none."""

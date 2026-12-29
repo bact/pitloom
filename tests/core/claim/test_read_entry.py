@@ -22,8 +22,6 @@ from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry, ReadEntry, edited_entry
 from pitloom.core.field_conflict import (
     ConflictSide,
-    UntypedConflict,
-    conflict_candidates,
     source_order_conflict,
     with_conflict,
 )
@@ -34,6 +32,8 @@ from pitloom.extract._license_entries import (
     stated_claim,
     stated_licence_entry,
 )
+from pitloom.messages import CodedValueError
+from tests._conflicts import conflict_sides
 
 
 def _origin(label: str) -> LicenceOrigin:
@@ -83,10 +83,10 @@ def test_an_entry_edited_as_text_keeps_no_claim() -> None:
     entry = stated_licence_entry(_origin("setup.py"))
     edited = [entry + " | Note: n", f"{entry}", entry[:-1]]
     assert not [text for text in edited if isinstance(text, ReadEntry)]
-    held = source_order_conflict(
-        "license", ConflictSide("MIT", edited[0]), _side("0BSD", "setup.cfg")
-    )
-    assert isinstance(held, UntypedConflict)
+    with pytest.raises(CodedValueError, match="license"):
+        source_order_conflict(
+            "license", ConflictSide("MIT", edited[0]), _side("0BSD", "setup.cfg")
+        )
 
 
 def test_a_joined_record_writes_what_the_two_wrote() -> None:
@@ -100,10 +100,7 @@ def test_a_joined_record_writes_what_the_two_wrote() -> None:
     (joined,) = with_conflict((one,), two)
     assert isinstance(joined, cm.ConflictRecord)
     assert len(joined.candidates) == 3
-    assert conflict_candidates([joined]) == conflict_candidates([one, two])
-    # Another licence kept is another winner, and an untyped one no record.
+    assert conflict_sides([joined]) == conflict_sides([one, two])
+    # Another licence kept is another winner.
     other = source_order_conflict("license", _side("ISC", "setup.py"), first)
     assert with_conflict((one,), other) == (one, other)
-    plain = source_order_conflict("license", kept, ConflictSide("ISC", "Source: x"))
-    assert with_conflict((one,), plain) == (one, plain)
-    assert with_conflict((plain,), one) == (plain, one)

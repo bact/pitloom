@@ -17,11 +17,10 @@ import logging
 import os
 import re
 from collections.abc import Iterable
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from pitloom.core.ai_metadata import AiModelFormat
-from pitloom.core.provenance import provenance_source
 from pitloom.core.run_settings import SETTING_READER_FIELD_LIMIT
 from pitloom.extract._reader_relay import named_stably, relay
 from pitloom.extract._source_outcomes import library_missing
@@ -199,8 +198,6 @@ def relog_reader_records(
     allow it (:func:`~pitloom.extract._reader_relay.relay`). Returns the
     limits on one field or part the records say were reached."""
     reached: list[Cap] = []
-    dist_name = PurePosixPath(candidate.distribution_path).name
-    copied = provenance_source(path.name)
     prefix = RELAY_FRAME.render({"format": fmt, "file": candidate.physical_path})
     for record in records:
         over = over_cap_of(record)
@@ -213,7 +210,5 @@ def relog_reader_records(
         if cut_at is not None:
             reached.append(cut_at)
         text = named_stably(record.getMessage(), path.name, candidate.physical_path)
-        if path.name != dist_name:
-            text = text.replace(copied, provenance_source(dist_name))
         relay(log, record, scrub(text, path, candidate.physical_path), prefix)
     return [cap for cap in reached if cap.setting in (None, SETTING_READER_FIELD_LIMIT)]

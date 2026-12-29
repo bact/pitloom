@@ -24,13 +24,12 @@ from __future__ import annotations
 import logging
 from dataclasses import replace
 from itertools import chain
-from typing import Final
 
 from pitloom.core import claim as cm
 from pitloom.core.agrees_left_out import kept_record
 from pitloom.core.claim.conflict import ordered_conflict
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.field_conflict import FieldConflict, broken_rules, record_of
+from pitloom.core.field_conflict import FieldConflict, broken_rules
 from pitloom.core.invalid_claim import caller_entry, given_claims
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.messages import emit
@@ -40,6 +39,7 @@ __all__ = [
     "StandingRules",
     "as_written",
     "record_to_write",
+    "say_not_written",
     "with_agrees",
     "with_note",
     "with_rule",
@@ -47,10 +47,6 @@ __all__ = [
 ]
 
 log = logging.getLogger(__name__)
-
-#: The word for a conflict one of whose sides is no one claim, so that no
-#: record can be made of it.
-_NOT_ONE_CLAIM: Final = "not-one-claim"
 
 
 def _renamed(record: cm.ConflictRecord, field: str) -> cm.ConflictRecord:
@@ -94,38 +90,36 @@ def _of_field(held: cm.ConflictRecord, field: str) -> cm.ConflictRecord:
     return held if held.field == field else _renamed(held, field)
 
 
-def written_record(conflict: FieldConflict, field: str) -> cm.ConflictRecord | None:
-    """The record of *conflict* to write, of the field the SBOM names
-    *field* (``author`` for the reader's ``authors``), :func:`as_written`.
-    ``None`` when *conflict* holds no typed record, or one that breaks a
-    rule of :func:`~pitloom.core.claim.conflict_problems` (a caller's own)."""
-    held = record_of(conflict)
-    if held is None:
-        return None
-    record = as_written(kept_record(_of_field(held, field)))
-    return None if cm.conflict_problems(record) else record
+def written_record(held: FieldConflict, field: str) -> cm.ConflictRecord:
+    """The record *held*, of the field the SBOM names *field* (``author`` for
+    the reader's ``authors``), :func:`as_written`."""
+    return as_written(kept_record(_of_field(held, field)))
 
 
 def record_to_write(
-    conflict: FieldConflict, field: str, package: str
+    held: FieldConflict, field: str, package: str
 ) -> cm.ConflictRecord | None:
-    """:func:`written_record` of *conflict*, of *package*; with one
-    ``WARNING:`` (``claim-invalid/record``) when there is none, what a
-    library caller gave making no whole record."""
-    record = written_record(conflict, field)
-    if record is None:
-        held = record_of(conflict)
-        emit(
-            log,
-            CLAIM_INVALID_RECORD,
-            logging.WARNING,
-            package=package,
-            claim_field=field,
-            broken_rules=_NOT_ONE_CLAIM
-            if held is None
-            else broken_rules(as_written(kept_record(_of_field(held, field)))),
-        )
+    """:func:`written_record` of *held*, of *package*; ``None``, with one
+    ``WARNING:`` (``claim-invalid/record``), when it breaks a rule of
+    :func:`~pitloom.core.claim.conflict_problems`: a library caller's own."""
+    record = written_record(held, field)
+    if rules := broken_rules(record):
+        say_not_written(package, field, rules)
+        return None
     return record
+
+
+def say_not_written(package: str, field: str, rules: str) -> None:
+    """Say that the conflict of *field* of *package* is not written, for the
+    *rules* it breaks."""
+    emit(
+        log,
+        CLAIM_INVALID_RECORD,
+        logging.WARNING,
+        package=package,
+        claim_field=field,
+        broken_rules=rules,
+    )
 
 
 def _locations(source: cm.SourceRef) -> set[str | None]:

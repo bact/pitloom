@@ -24,10 +24,10 @@ from pathlib import Path
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.field_origin import stated_claim, table_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project._installed_reconcile import reconcile_installed_metadata
+from tests._conflicts import conflict_sides
 from tests.extract.conftest import static_metadata
 
 
@@ -39,7 +39,7 @@ def test_reconcile_genuine_version_conflict(tmp_path: Path) -> None:
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 
     assert merged.version == "1.0.0"
-    assert conflict_candidates(merged.field_conflicts["version"]) == [
+    assert conflict_sides(merged.field_conflicts["version"]) == [
         {"value": "1.0.0", "role": "declared", "source": "Source: pyproject.toml"},
         {"value": "1.0.1", "role": "declared", "source": "Source: pkg.egg-info"},
     ]

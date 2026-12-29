@@ -36,7 +36,6 @@ _WRITTEN = frozenset(
     {
         "pitloom.assemble.spdx3._provenance_encoders.PitloomV2Encoder.schema_url",
         "pitloom.assemble.spdx3.provenance.ARTIFACT_METADATA_SCHEMA_URL",
-        "pitloom.assemble.spdx3.provenance.CONFLICT_SCHEMA_URL",
         "pitloom.assemble.spdx3.provenance.ENRICHMENT_SCHEMA_URL",
         "pitloom.assemble.spdx3.provenance.UNIFICATION_SCHEMA_URL",
         "pitloom.core.claim._fields.FIELDS_SCHEMA_V1",

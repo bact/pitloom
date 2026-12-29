@@ -26,7 +26,6 @@ from pitloom.core.installed_tool import installed_tool
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_keys import property_key
-from pitloom.core.provenance import provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.core.source_metadata import SourceMetadata, source_metadata
 from pitloom.extract.ai_model import archive_member
@@ -293,7 +292,6 @@ def _read_pytorch_zip(zf: ZipFile, label: str) -> _Read:
         What was read (:class:`_Read`). The claim of the type is the
         caller's to record, after the read.
     """
-    source = provenance_source(label)
     file_list = zf.namelist()
     type_of_model: str | None = None
     properties: dict[str, str] = {}
@@ -320,7 +318,6 @@ def _read_pytorch_zip(zf: ZipFile, label: str) -> _Read:
                 logging.WARNING,
                 line=PICKLE_MEMBER_LINE,
                 entry=pkl_entry,
-                name=source,
                 error=one_line(exc),
                 fields=_TYPE_ONLY,
             )

@@ -378,7 +378,7 @@ values pages.
   WARNING: failed to read fastText model.f.isQuant(): <error> | Field(s) affected (skipped): <fields> [model-field-unreadable]
   WARNING: fickling failed to parse pickle bytes: <error> | Field(s) affected (skipped): <fields> [model-field-unreadable]
   WARNING: fickling parsed pickle but AST walk failed: <error> | Field(s) affected (skipped): <fields> [model-field-unreadable]
-  WARNING: failed to inspect <entry> in <name>: <error> | Field(s) affected (skipped): <fields> [model-field-unreadable]
+  WARNING: failed to inspect <entry>: <error> | Field(s) affected (skipped): <fields> [model-field-unreadable]
   WARNING: failed to parse PT2 metadata entry <entry>: <error> | Field(s) affected (skipped): <fields> [model-field-unreadable]
   WARNING: failed to read PT2 extra file <entry>: <error> | Field(s) affected (skipped): <fields> [model-field-unreadable]
   WARNING: failed to parse PT2 extra/tags as JSON: <error> | Field(s) affected (degraded): <fields> [model-field-unreadable]

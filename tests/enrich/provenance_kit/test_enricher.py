@@ -198,8 +198,8 @@ def test_a_match_that_is_another_model_is_a_conflict_with_the_card_first(
     assert model.weight_matches == ["gpt2"]
     assert model.base_models == ["acme/other"] and model.provenance[BASE_FIELD] is card
     assert base_candidates(model) == [
-        {"value": "acme/other", "role": "declared", "source": card},
-        {"value": "gpt2", "role": "detected", "source": claims_entry(weights)},
+        {"value": "acme/other", "asserter": "originator", "source": card},
+        {"value": "gpt2", "asserter": "sbom-tool", "source": claims_entry(weights)},
     ]
     assert _said(caplog)[0] == (
         "WARNING",

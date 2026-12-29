@@ -29,7 +29,6 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import (
     claim_entry,
     record_claim,
-    relabel_entry,
     states_same_fact,
 )
 
@@ -338,38 +337,13 @@ def test_record_fact_takes_a_claim_entry_with_its_precedence() -> None:
     never writes its entry."""
     found = _w8_size_stat("d.csv")
     held = {"byte_size": "Source: card"}
-    record_fact(
-        held, "byte_size", Fact.measured_stat(7, "d.csv"), entry=claim_entry(found)
-    )
+    record_fact(held, "byte_size", Fact.measured(7), entry=claim_entry(found))
     assert held == {"byte_size": cm.claim_text(found)}
-    unread = Fact[int].not_measured("d.csv", "over-dataset-hash-size")
+    unread = Fact[int].not_measured("over-dataset-hash-size")
     again = dict(held)
     never_written = claim_entry(_w2("m"))
     record_fact(again, "byte_size", unread, entry=never_written)
     assert again == held
-
-
-@pytest.mark.parametrize(
-    ("entry", "expected"),
-    [
-        ("Source: 0.pt", "Source: real.pt"),
-        ("Source: 0.pt | Field: a", "Source: real.pt | Field: a"),
-        ("Source: 0.pt |x", "Source: real.pt |x"),
-        ("Source: 0.ptx | Field: a", "Source: 0.ptx | Field: a"),
-        ("Note: Source: 0.pt | Field: a", "Note: Source: 0.pt | Field: a"),
-        ("Source: other | Field: Source: 0.pt", "Source: other | Field: Source: 0.pt"),
-    ],
-    ids=["whole", "prefix", "tight", "longer", "inside", "in-value"],
-)
-def test_relabel_entry_of_the_old_form(entry: str, expected: str) -> None:
-    assert relabel_entry(entry, "0.pt", "real.pt") == expected
-
-
-def test_relabel_entry_sanitises_both_labels() -> None:
-    entry = "Source: 0\\u007c.pt | Field: a"
-    assert relabel_entry(entry, "0|.pt", "r|n") == "Source: r\\u007cn | Field: a"
-    # a "/" where the label has a "|" names another file
-    assert relabel_entry("Source: 0/.pt", "0|.pt", "r") == "Source: 0/.pt"
 
 
 def _claim_text(label: str) -> cm.ClaimText:
@@ -379,10 +353,10 @@ def _claim_text(label: str) -> cm.ClaimText:
     )
 
 
-def test_relabel_entry_of_a_claim_string_keeps_its_type_and_bytes() -> None:
+def test_relabel_claim_text_keeps_its_type_and_bytes() -> None:
     """The label is replaced; every other value stays byte for byte, a
     sanitiser's escape too."""
-    relabelled = relabel_entry(_claim_text("0.pt"), "0.pt", "r|n")
+    relabelled = cm.relabel_claim_text(_claim_text("0.pt"), "0.pt", "r|n")
     assert isinstance(relabelled, cm.ClaimText)
     assert relabelled == _claim_text("r|n")
     assert relabelled.startswith("Source: r\\u007cn | Kind: artifact-content | ")
@@ -397,10 +371,10 @@ def test_relabel_entry_of_a_claim_string_keeps_its_type_and_bytes() -> None:
     ],
     ids=["other-source", "unknown-key", "no-source"],
 )
-def test_relabel_entry_leaves_another_or_unreadable_claim_string(
+def test_relabel_claim_text_leaves_another_or_unreadable_claim_string(
     text: cm.ClaimText,
 ) -> None:
-    assert relabel_entry(text, "0.pt", "real.pt") is text
+    assert cm.relabel_claim_text(text, "0.pt", "real.pt") is text
 
 
 @pytest.mark.parametrize(
