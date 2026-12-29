@@ -410,15 +410,15 @@ VALIDATE_WHEEL_SKIPPED: Final = Summary(
     topic=_TOPIC,
 )
 
-#: ``loom embed-wheel --verify``/``--validate``: a check that did not pass, or
-#: could not run, after the wheel was written.
-EMBED_WHEEL_KEPT: Final = Summary(
-    template="embed-wheel: ARCHIVE=%(archive)s holds the new SBOM; a check that "
-    "does not pass leaves it there",
-    meaning="A check of loom embed-wheel (--verify, --validate) found a fault, "
-    "or could not run, after the SBOM was written into the wheel, which the "
-    "ERROR beside it says. The wheel is not put back as it was. The exit "
-    "status is 1.",
+#: An embed that wrote its wheel, then failed: a check, the ``-o`` copy, Ctrl-C.
+EMBED_KEPT: Final = Summary(
+    template="ARCHIVE=%(archive)s: the new SBOM was written into the wheel; the "
+    "failure after that does not undo it",
+    meaning="An embed (loom embed-wheel, loom wheel --embed, the library) wrote "
+    "the SBOM into the wheel, then something else failed: a check of --verify or "
+    "--validate found a fault or could not run, the -o copy could not be "
+    "written, or Ctrl-C came. The ERROR beside this line says which. The wheel "
+    "is not put back as it was.",
     topic=_TOPIC,
 )
 
@@ -434,7 +434,7 @@ ENTRIES: Final = (
 )
 
 SUMMARIES: Final = (
-    EMBED_WHEEL_KEPT,
+    EMBED_KEPT,
     VERIFY_WHEEL_OK,
     VERIFY_WHEEL_WARNED,
     VALIDATE_WHEEL_VALID,

@@ -378,8 +378,8 @@ and this project adheres to
   that is not valid each say so ([#967])
 - A GGUF file's own key `x.length` beside its array `x` is an `INFO:`, no longer
   a `WARNING:`: nothing is lost ([#976])
-- `embed-wheel` says that the wheel holds the new SBOM when `--verify` or
-  `--validate` does not pass ([#000])
+- `embed-wheel` and `wheel --embed` say that the wheel holds the new SBOM when a
+  check or the `-o` copy fails after the embed ([#000])
 
 ### Fixed
 

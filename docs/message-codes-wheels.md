@@ -159,9 +159,10 @@ values pages.
   or a wheel built under another name).
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Read the one .dist-info the line names as the wheel's own: an
-  SBOM of the wheel takes its package and the wheel's own file name (the
-  Container of a record) from that metadata, never the file name given. The
-  command goes on and its exit status does not change.
+  SBOM of the wheel takes the package's name and version, and the wheel's file
+  name (the Container in its provenance; the word wheel where the metadata gives
+  no file name), from that metadata, never from the file name given. The command
+  goes on and its exit status does not change.
 - **Tell the user**: the file name and the wheel's metadata disagree, as the
   line says. If the file was renamed, they give it back its PEP 427 name; else
   they rebuild the wheel. Do not rename it for them; ask first, and with nobody

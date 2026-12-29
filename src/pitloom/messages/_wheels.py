@@ -284,8 +284,9 @@ DIST_INFO_CONFLICT: Final = Message(
     "other top-level .dist-info, which Pitloom reads as the wheel's own (a "
     "renamed file, or a wheel built under another name).",
     did="Read the one .dist-info the line names as the wheel's own: an SBOM "
-    "of the wheel takes its package and the wheel's own file name (the "
-    "Container of a record) from that metadata, never the file name given. "
+    "of the wheel takes the package's name and version, and the wheel's file "
+    "name (the Container in its provenance; the word wheel where the metadata "
+    "gives no file name), from that metadata, never from the file name given. "
     "The command goes on and its exit status does not change.",
     effect="weaker",
     actor="user",

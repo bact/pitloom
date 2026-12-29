@@ -73,7 +73,7 @@ from pitloom.messages.options import (
     OPTION_CONFLICT,
     OPTION_MISSING_PROJECT_DIR,
 )
-from pitloom.messages.wheel_sboms import EMBED_WHEEL_KEPT
+from pitloom.messages.wheel_sboms import EMBED_KEPT, embed_kept_on_failure
 
 log = logging.getLogger(__name__)
 
@@ -117,12 +117,11 @@ def _checks_passed(
 ) -> bool:
     """:func:`_run_post_embed_checks`, with one ``INFO:`` that the wheel keeps
     its new SBOM when they do not pass, an exception included."""
-    passed = False
-    try:
+    archive = embedded_wheel_path.name
+    with embed_kept_on_failure(log, archive):
         passed = _run_post_embed_checks(args, embedded_wheel_path, arcname)
-    finally:
-        if not passed:
-            say_summary(log, EMBED_WHEEL_KEPT, archive=embedded_wheel_path.name)
+    if not passed:
+        say_summary(log, EMBED_KEPT, archive=archive)
     return passed
 
 

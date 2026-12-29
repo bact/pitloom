@@ -91,7 +91,8 @@ loom embed-wheel dist/*.whl --project-dir . --verify --validate
 ```
 
 A pass adds no line; a failure prints `ERROR:` lines and exits 1, after the
-wheel was rewritten (an `INFO:` line says the wheel holds the new SBOM); with `--sbom FILE --validate`, an SPDX 3 file that
+wheel was rewritten (an `INFO:` line says that the new SBOM is in it); with
+`--sbom FILE --validate`, an SPDX 3 file that
 fails validation is refused before any wheel is written (exit 1). `--validate`
 needs `pitloom[validate]`: without it, `ERROR:` `[library-missing]`, exit 1 (with
 `--sbom` no wheel is written; else the wheel already holds the SBOM,

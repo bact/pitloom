@@ -204,7 +204,7 @@ def test_cli_embed_wheel_verify_validate_share_one_disk_lookup(
 
     captured = capsys.readouterr()
     assert records(captured.out, "SBOM")
-    assert "holds the new SBOM" not in captured.err
+    assert "the new SBOM was written" not in captured.err
     assert call_count == 1
 
 
