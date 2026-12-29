@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import contextvars
 import email.message
 import http.client
 import json
@@ -19,6 +20,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.error import HTTPError
 from urllib.parse import urlparse
 
+from pitloom.core.bounded_calls import CallLimits, bounded_calls
 from pitloom.core.given_file import FETCH_MAX_BYTES
 from pitloom.core.http_status import is_denied
 from pitloom.core.internal_error import reraise_internal
@@ -179,6 +181,28 @@ def _download_error(url: str, exc: BaseException, timeout: float) -> CodedValueE
     )
 
 
+def _read_url_within(
+    url: str, size: int, timeout: float, seconds: float | None
+) -> bytes:
+    """:func:`_read_url` in *seconds* in all, if given: a server that sends a
+    byte now and then is never past *timeout*. The caller's context goes
+    with it."""
+    if seconds is None:
+        return _read_url(url, size, timeout)
+    context = contextvars.copy_context()
+    found = bounded_calls(
+        [url],
+        lambda _: context.run(_read_url, url, size, timeout),
+        CallLimits(at_once=1, seconds=seconds, stop_after=1, stop_after_all=1),
+    )
+    if url in found.errors:
+        raise found.errors[url]
+    if url not in found.answers:
+        late = TimeoutError()
+        raise _download_error(url, late, seconds) from late
+    return found.answers[url]
+
+
 def _read_url(url: str, size: int, timeout: float) -> bytes:
     """At most *size* bytes of *url*.
 
@@ -219,6 +243,7 @@ def _read_local(source: str | Path, size: int, input_kind: str) -> bytes:
         return fh.read(size)
 
 
+# pylint: disable-next=too-many-arguments
 def fetch_json(
     source: str | Path,
     timeout: float = 30.0,
@@ -227,6 +252,7 @@ def fetch_json(
     *,
     use: str,
     input_kind: str = "PATH",
+    total_seconds: float | None = None,
 ) -> dict[str, Any]:
     """Fetch and parse JSON from a local file path or an HTTP/HTTPS URL.
 
@@ -243,6 +269,8 @@ def fetch_json(
             :data:`pitloom.messages.READ_USES`).
         input_kind: What a file that is absent is named as (one of
             :data:`pitloom.messages.INPUT_KINDS`).
+        total_seconds: The most seconds a URL *source* may take in all,
+            which *timeout* does not bound; none by default.
 
     Returns:
         Parsed JSON as a ``dict``.
@@ -261,7 +289,7 @@ def fetch_json(
         url = source
     try:
         if url is not None:
-            raw = _read_url(url, max_bytes + 1, timeout)
+            raw = _read_url_within(url, max_bytes + 1, timeout, total_seconds)
         else:
             raw = _read_local(source, max_bytes + 1, input_kind)
     except (OSError, http.client.HTTPException) as exc:

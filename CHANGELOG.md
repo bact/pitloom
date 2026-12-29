@@ -723,6 +723,11 @@ and this project adheres to
   a comment line) is warned of or refused ([#1000])
 - The credential check of a very long or deeply nested provenance statement
   takes linear time ([#1001])
+- A PyPI that does not answer is asked no more after 8 requests in a row, or 40
+  in all, with one `WARNING:`: a blocked network costs a run 40 seconds at most
+  ([#1003])
+- `loom embed-wheel` asks PyPI about a dependency once for all its wheels; a
+  Croissant URL is read for 120 seconds at most ([#1003])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -893,6 +898,7 @@ and this project adheres to
 [#999]: https://github.com/bact/pitloom/pull/999
 [#1000]: https://github.com/bact/pitloom/pull/1000
 [#1001]: https://github.com/bact/pitloom/pull/1001
+[#1003]: https://github.com/bact/pitloom/pull/1003
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

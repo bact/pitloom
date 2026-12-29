@@ -60,6 +60,13 @@ _ARGPARSE = (
 #: (file relative to src/pitloom, enclosing function's qualified name) ->
 #: why its broad handlers may let an ``InternalError`` go.
 _ALLOWED: dict[tuple[str, str], str] = {
+    ("core/bounded_calls.py", "bounded_calls"): (
+        "a call's error is kept in Calls.errors, which each caller raises: "
+        "deps_pypi._look_up by reraise_internal, _read_url_within always"
+    ),
+    ("core/bounded_calls.py", "_outcome"): (
+        "a thread's error, raised again in the thread that asked"
+    ),
     ("cli/commands/utils.py", "cli_error_handler.wrapper"): (
         "cli_error_handler: the top-level reporter every command's error "
         "reaches; it reports a bug as an ERROR: line and exits"
