@@ -38,6 +38,12 @@ To repeat on the final 0.26.0.
 - [ ] **Merge**: about 10 ms more for each fragment, spread over many small new
   checks. No single one to remove was found.
 - [ ] **Environment**: what is left is spread in the same way.
+- [ ] **A model with hundreds of metadata keys** (minor): each key has a claim
+  string, read about nine times. `parse_claim_string` remembers 256 strings
+  (`core/claim/_string.py`), and each pass reads all of them in order, so with
+  more keys it finds none again. With 1,000 keys: 1.64 s, and 1.51 s if it
+  remembers 4,096. No clear gain for `loom env` or 4,000 files. The limit bounds
+  memory, about 15 MB for hostile strings: raise it only with a bound on that.
 
 ## Grows faster than its input
 
