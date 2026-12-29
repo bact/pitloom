@@ -3,10 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Tests for the in-memory marker of a claim string, and a guard that no
-production code outside the claim package makes one yet: every
-provenance value Pitloom writes stays in today's form, so no output can
-change through it.
+"""Tests for the in-memory marker of a claim string, and a guard of
+where production code outside the claim package makes one.
 
 See also: :mod:`pitloom.core.claim._text`.
 """

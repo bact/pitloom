@@ -5,8 +5,8 @@
 
 """Tests for the claim form of a dependency package's provenance
 (:mod:`pitloom.assemble.spdx3._dep_claims`): the edge on the package, the
-version by where it came from, the explicit-pin rule, and entries of
-today's form a library caller set.
+version by where it came from, the explicit-pin rule, and entries
+a library caller set.
 
 See also: tests/assemble/test_deps_claim_form.py (the SBOM a project
 gives).

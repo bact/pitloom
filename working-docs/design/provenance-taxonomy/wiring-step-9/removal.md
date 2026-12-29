@@ -109,9 +109,10 @@ RG-C1 allows an item that has a line saying why: its test asserts 0 outside
 that package. What the count cannot see is in the
 [report's limits](../../../implementation/legacy-remainder-report.md#limits).
 
-For a merge, nothing. Three effects on a merged 0.25.2 file, for the
+For a merge, nothing. Four effects on a merged 0.25.2 file, for the
 CHANGELOG: a superseded `not_measured` entry stays in the comment; an old
 licence conclusion entry is no longer removed when another conclusion wins;
+that conclusion counts as the fragment's own and replaces the one of today;
 one element can hold both comment forms.
 
 ## Markers

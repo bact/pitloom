@@ -169,7 +169,7 @@ _CASES: dict[str, tuple[Sources, list[_Facets]]] = {
 
 def _no_other_entry(graph: list[dict[str, Any]]) -> None:
     """No licence element and no relationship of *graph* holds a licence
-    entry, and no entry of today's form is on any element."""
+    entry, and no entry of 0.25.2's form is on any element."""
     kinds = {e["spdxId"]: e["type"] for e in graph if "spdxId" in e}
     holders = set()
     for element in graph:

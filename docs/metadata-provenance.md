@@ -268,7 +268,7 @@ version can write, with the run-record setting that caused it.
 For the hash and size of a dataset in `loom`, see
 [hashes and sizes of a dataset](python-api-tracking.md#hashes-and-sizes-of-a-dataset).
 
-`detail = "minimal"` (the default) filters both forms of an entry. It leaves
+`detail = "minimal"` (the default) filters the Annotation and the comment alike. It leaves
 out an entry only when it is a plain statement of a transparent source (a
 manifest such as `pyproject.toml`, a Hub card or file, a file beside a model):
 an `originator` claim, `declared`, with no method,

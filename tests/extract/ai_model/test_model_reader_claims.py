@@ -9,8 +9,6 @@ claim form.
 
 The ``*_entries`` tests pin the entries as written; the ``*_facets`` tests
 read the claims through a spy (:mod:`tests.extract.ai_model.claim_spy`).
-Two kinds of entry keep today's form: one read at several keys (a claim string
-holds no list) and a dataset page composed from a Hub id (no ruling names its tool).
 
 See also: tests/extract/ai_model/test_model_reader_claims_onnx.py (ONNX,
 Safetensors).
@@ -113,9 +111,9 @@ _KEYS_READ = (
 
 def test_the_gguf_model_entries(tmp_path: Path) -> None:
     """The entries of G1 to G4, G6, G7, G9 and L1. A header count is at
-    ``header/<field>``, as is the format version; the licence keeps today's
-    form; a field read at several keys is one claim at those keys (joined on
-    this line, a list in the record)."""
+    ``header/<field>``, as is the format version; a field
+    read at several keys is one claim at those keys (joined on this line, a
+    list in the record)."""
     provenance = _read(tmp_path, *_FULL).provenance
     expected = {
         "name": _at("general.name"),
@@ -138,8 +136,7 @@ def test_the_gguf_model_entries(tmp_path: Path) -> None:
 
 def test_the_gguf_dataset_entries(tmp_path: Path) -> None:
     """The entries of D1 to D4: a Hub page and a ``gguf-py`` id (the name
-    picked out of the URL), a numbered entry, three listed elements. The
-    page composed from an id keeps today's form."""
+    picked out of the URL), a numbered entry, three listed elements."""
     meta = _read(tmp_path, *_FULL)
     url0, url1 = "general.dataset.0.repo_url", "general.dataset.1.repo_url"
     listed = "general.datasets"

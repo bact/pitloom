@@ -77,7 +77,7 @@ def _run(monkeypatch: pytest.MonkeyPatch, *argv: str) -> str:
 
 def _licence_entries(sbom: str) -> list[str]:
     """Every provenance entry of the ``license`` field, in the comment
-    lines and the ``fields`` statements, of today's form."""
+    lines and the ``fields`` statements, of 0.25.2's form."""
     found: list[str] = []
     for node in json.loads(sbom)["@graph"]:
         for line in str(node.get("comment", "")).splitlines():
@@ -112,7 +112,7 @@ def test_loom_project_writes_its_licence_file_as_the_originators(
     sbom = _run(
         monkeypatch, "project", str(project), "--offline", "-o", str(tmp_path / "p")
     )
-    assert not _licence_entries(sbom)  # of today's form
+    assert not _licence_entries(sbom)  # of 0.25.2's form
     graph = json.loads(sbom)["@graph"]
     declared = licence_claims(graph, main_package(graph))[0]
     assert (declared["asserter"], declared["method"]) == ("originator", "matched")

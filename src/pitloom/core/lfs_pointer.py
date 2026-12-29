@@ -65,7 +65,6 @@ from pitloom.messages.models import (
 __all__ = [
     "LFS_OPENING_BYTES",
     "LFS_POINTER_MAX_BYTES",
-    "LFS_POINTER_METHOD",
     "LfsPointer",
     "PrefixCapture",
     "UnreadPointers",
@@ -81,9 +80,6 @@ __all__ = [
     "size_text",
     "warn_pointers_not_read",
 ]
-
-#: The provenance method of a hash copied from a pointer's ``oid``.
-LFS_POINTER_METHOD: Final = "lfs_pointer"
 
 
 def pointer_claim(label: str) -> cm.Claim:

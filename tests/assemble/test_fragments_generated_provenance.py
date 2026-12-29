@@ -280,7 +280,7 @@ def test_a_provenance_entry_of_an_unexpected_shape_is_read_with_care(
 ) -> None:
     """An entry that is no object, or a part with no source, says nothing and
     the value stays generated; a technique that is no text counts as not
-    generated, whatever its type, and so does an entry of today's form."""
+    generated, whatever its type, and so does an entry of 0.25.2."""
     base = _base({}, annotation=False)
     model = next(
         o for o in base.object_set.objects if isinstance(o, spdx3.ai_AIPackage)

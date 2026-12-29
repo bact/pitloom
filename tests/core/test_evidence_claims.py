@@ -4,10 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for the precedence of a recorded entry in the claim form
-(:class:`~pitloom.core.claim.ClaimText`): ranked by its ``Basis``, in the
-order of today's levels; any other string ranked as today.
+(:class:`~pitloom.core.claim.ClaimText`): ranked by its ``Basis``.
 
-See also: tests/core/test_evidence.py (today's form),
+See also: tests/core/test_evidence.py (the levels),
 :mod:`pitloom.core.evidence`.
 """
 
@@ -19,7 +18,7 @@ import pytest
 
 from pitloom.core.claim import (
     BASES,
-    Basis,  # noqa
+    Basis,
     Claim,
     ClaimText,
     SourceRef,
