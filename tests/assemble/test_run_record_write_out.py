@@ -27,10 +27,11 @@ from pitloom.assemble.spdx3._run_record_write_out import (
     _add_annotation,
     fold_written_out,
 )
-from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2
+from pitloom.core.claim import FIELDS_SCHEMA_V2
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests.assemble.test_run_record_remerge import _merge, _other, _vu_entry, _wheel
+from tests.provenance_helpers import OLD_FIELDS_SCHEMA
 
 pytestmark = pytest.mark.platform  # wheels and fragments on disk
 
@@ -87,22 +88,24 @@ def _element(graph: list[dict[str, Any]], spdx_id: str) -> dict[str, Any]:
     return next(e for e in graph if e.get("spdxId") == spdx_id)
 
 
-@pytest.mark.parametrize("schema", [FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2])
+@pytest.mark.parametrize("schema", [OLD_FIELDS_SCHEMA, FIELDS_SCHEMA_V2])
 def test_an_annotation_the_element_holds_stays_as_it_was(
     hashed: tuple[list[Any], str], schema: str, tmp_path: Path
 ) -> None:
     graph, target = hashed
     claims: dict[str, Any] = {"name": {"asserter": "user", "basis": "declared"}}
     entries = {"fields": {"name": {"source": "x"}}, "field": claims}
-    key = "fields" if schema == FIELDS_SCHEMA_V1 else "field"
+    key = "fields" if schema == OLD_FIELDS_SCHEMA else "field"
     held = _annotation(
         target, {"schema": schema, "kind": "fields", key: entries[key]}, graph
     )
     merged = _merge(tmp_path / "m", a=_edited(hashed, None, held), b=_other(target))
     kept = json.loads(_element(merged, held["spdxId"])["statement"])
     assert kept == json.loads(held["statement"])
-    assert "comment" not in _element(merged, target)  # its form: no comment
     entry = _vu_entry(merged, target)
+    # An old statement is not read, so it says no form: the comment is used.
+    comment = _element(merged, target).get("comment", "")
+    assert ("verified_using: " in comment) is (schema == OLD_FIELDS_SCHEMA)
     assert entry is not None and entry["value"].startswith("sha256:")
 
 

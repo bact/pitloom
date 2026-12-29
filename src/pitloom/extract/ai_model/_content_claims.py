@@ -10,7 +10,7 @@ elements or the feature count a header states; an array's length; an
 archive's member count) and every other value it records (a key of the
 file read as it is, a code looked up, a version decoded) are typed claims
 written by
-:func:`~pitloom.core.legacy_entry.record_claim`; one whose location is
+:func:`~pitloom.core.claim_entry.record_claim`; one whose location is
 several keys keeps its claim, so its record holds them as a list
 (:func:`reader_entry`). Each facet is spelt here once.
 
@@ -24,7 +24,7 @@ A count the file states and Pitloom takes as it is, counting nothing, is
 the file's own statement (:func:`stated_count_claim`: ``originator``,
 ``stated-count``, ``declared``).
 
-See also: :mod:`pitloom.core.legacy_entry` and
+See also: :mod:`pitloom.core.claim_entry` and
 :mod:`pitloom.extract.ai_model.parameter_count`.
 """
 
@@ -38,12 +38,12 @@ from pitloom.core.claim.derived_basis import derived_basis
 from pitloom.core.claim.outcome_names import REASON_OVER_READER_FIELD_LIMIT
 from pitloom.core.claim.technique_names import TECHNIQUE_FORMAT_IMPLIED
 from pitloom.core.claim.text_edit import cut_claim_text
-from pitloom.core.field_origin import json_pointer, stated_claim
-from pitloom.core.legacy_entry import (
+from pitloom.core.claim_entry import (
     claim_entry,
     claims_entry,
     record_claim,
 )
+from pitloom.core.field_origin import json_pointer, stated_claim
 from pitloom.core.model_keys import ARCHIVE_CONTENT_PROPERTY, property_key
 from pitloom.core.model_parameters import PARAMETER_COUNT_PROVENANCE_KEY
 
@@ -109,12 +109,12 @@ def model_claim(
 
 def reader_entry(claim: cm.Claim) -> str:
     """*claim* as a model reader's entry in the claim form: one that keeps
-    the claim (:func:`~pitloom.core.legacy_entry.claims_entry`) when its
+    the claim (:func:`~pitloom.core.claim_entry.claims_entry`) when its
     location is several keys, so the record holds them as a list.
 
     Raises:
         pitloom.core.internal_error.InternalError: As
-            :func:`~pitloom.core.legacy_entry.claim_entry`.
+            :func:`~pitloom.core.claim_entry.claim_entry`.
     """
     if claim.source is not None and isinstance(claim.source.location, tuple):
         return claims_entry(claim)
@@ -127,7 +127,7 @@ def record_reader_claim(provenance: dict[str, str], claim: cm.Claim) -> None:
 
     Raises:
         pitloom.core.internal_error.InternalError: As
-            :func:`~pitloom.core.legacy_entry.claim_entry`.
+            :func:`~pitloom.core.claim_entry.claim_entry`.
     """
     provenance[claim.field] = reader_entry(claim)
 
@@ -143,7 +143,7 @@ def record_model_claim(
 
     Raises:
         pitloom.core.internal_error.InternalError: As
-            :func:`~pitloom.core.legacy_entry.claim_entry`.
+            :func:`~pitloom.core.claim_entry.claim_entry`.
     """
     record_reader_claim(provenance, model_claim(field, label, location))
 
@@ -161,7 +161,7 @@ def record_key_claims(
 
     Raises:
         pitloom.core.internal_error.InternalError: As
-            :func:`~pitloom.core.legacy_entry.claim_entry`.
+            :func:`~pitloom.core.claim_entry.claim_entry`.
     """
     # Sorted: the source's own key order (a file header, a JSON object)
     # must not change the output bytes.
@@ -221,7 +221,7 @@ def record_measured_claim(
 
     Raises:
         pitloom.core.internal_error.InternalError: As
-            :func:`~pitloom.core.legacy_entry.claim_entry`.
+            :func:`~pitloom.core.claim_entry.claim_entry`.
     """
     record_claim(provenance, measured_claim(field, source, technique))
 
@@ -235,7 +235,7 @@ def record_looked_up(
 
     Raises:
         pitloom.core.internal_error.InternalError: As
-            :func:`~pitloom.core.legacy_entry.claim_entry`.
+            :func:`~pitloom.core.claim_entry.claim_entry`.
     """
     source = content_source(label, location)
     record_claim(provenance, from_stated_claim(field, source, cm.TECHNIQUE_CODE_LOOKUP))
@@ -249,7 +249,7 @@ def record_format_implied(
 
     Raises:
         pitloom.core.internal_error.InternalError: As
-            :func:`~pitloom.core.legacy_entry.claim_entry`.
+            :func:`~pitloom.core.claim_entry.claim_entry`.
     """
     source = content_source(label, location)
     record_claim(provenance, inferred_claim(field, source, TECHNIQUE_FORMAT_IMPLIED))

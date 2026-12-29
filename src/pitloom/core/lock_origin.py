@@ -25,8 +25,8 @@ from typing import Final, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.locked_conflict import SeveralVersions, several_versions_conflicts
 
 __all__ = [

@@ -13,17 +13,17 @@
    "sha256": "efc146d6a60e5d76e1c09943d0ab2af7cd0c6399ac7d0453bddcf1a9954960bd"
   },
   "hand/credential-note.spdx3.json": {
-   "command": "hand edit of step-2a/project.spdx3.json",
+   "command": "hand edit of v0.25.2/project.spdx3.json",
    "forms": [
     "comment-line",
     "conflict/1",
     "credential-in-line",
     "credential-in-statement",
     "fields/1",
-    "new-host"
+    "old-host"
    ],
-   "ref": "2924fb0781c43c72e8be3d1b2483adcc9278f45b",
-   "sha256": "1682ca8cf6de78e24345f8ff2a37362788d181bada419ef61072261e92c6700e"
+   "ref": "v0.25.2",
+   "sha256": "13c5527546b9e3bb4123887f737279c97be9d17026046129422ec69f8f8f841c"
   },
   "hand/credential-statement-step-2a.spdx3.json": {
    "command": "hand edit of step-2a/data.spdx3.json",

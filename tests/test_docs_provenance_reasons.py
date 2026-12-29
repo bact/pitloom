@@ -11,8 +11,6 @@ The registered reasons fall in three named sets: written by this version
 (each has a row), registered but not written with a row (marked so on the
 page), registered but not written without a row. A reason moving between
 the sets, or a new one, fails here until the page and the sets agree.
-
-See also: :mod:`tests.test_provenance_method_rows` (the ``method`` table).
 """
 
 from __future__ import annotations

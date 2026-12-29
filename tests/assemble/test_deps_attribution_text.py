@@ -42,7 +42,7 @@ from pitloom.assemble.spdx3._deps_authors_file import (
 )
 from pitloom.assemble.spdx3.provenance import INSTALLED_DEPENDENCY_SOURCE
 from pitloom.core import claim as cm
-from pitloom.core.legacy_entry import claim_entry
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter

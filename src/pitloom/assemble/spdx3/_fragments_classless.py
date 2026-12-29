@@ -8,7 +8,7 @@ release wrote a reason alone. A merge takes the two as one and keeps the
 classed spelling. Only the right class is looked past; another one is
 another spelling.
 
-See also: :mod:`pitloom.assemble.spdx3._fragments_flip` (comments),
+See also: :mod:`pitloom.assemble.spdx3._fragments_comment` (comments),
 :mod:`pitloom.assemble.spdx3._fragments_props` and
 :mod:`pitloom.assemble.spdx3._fragments_annotations` (statements).
 """

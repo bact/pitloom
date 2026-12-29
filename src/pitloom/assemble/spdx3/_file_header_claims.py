@@ -22,7 +22,7 @@ from typing import Final
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.technique_names import TECHNIQUE_COPYRIGHT_LINES
-from pitloom.core.legacy_entry import claim_entry
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.project import ProjectFile
 from pitloom.core.source_path import SourceNames, listed_names
 

@@ -13,7 +13,6 @@ and tests/assemble/test_fragments_licences_kept.py (no licence is lost).
 from __future__ import annotations
 
 import json
-import re
 import tempfile
 from collections.abc import Sequence
 from pathlib import Path
@@ -22,10 +21,10 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_project_sbom
-from tests._licence_older_form import in_older_form
 from tests._license_graph import fragment_graph, license_elements, license_value
 from tests._root_licence import Sources, graph_of_sbom, main_package, write_project
 from tests._spdx3_validate import assert_spdx3_valid
+from tests.provenance_helpers import old_comment, old_statement
 
 from .embed_surfaces_shared import run_cli
 
@@ -36,18 +35,14 @@ def build_sbom(
     tmp: Path,
     licence: str = "MIT",
     more: str = "",
-    *,
-    older: bool = False,
     **kwargs: Any,
 ) -> Path:
     """Pitloom's SBOM of a project stating *licence*, its table with the
-    lines *more*; *older*: in the form before a licence was a claim."""
+    lines *more*."""
     table = f'license = "{licence}"\n{more}'
     root = write_project(tmp / "p" / "demo", Sources(table))
     out = tmp / f"{licence}.spdx3.json"
     generate_project_sbom(root, output_path=out, offline=True, **kwargs)
-    if older:
-        in_older_form(out)
     return out
 
 
@@ -128,28 +123,19 @@ def take_the_id_of(sbom: Path, kind: str, fragment: Path) -> None:
     fragment.write_text(text.replace(f"{NS}-one#R0", taken), encoding="utf-8")
 
 
-def as_detected(older: Path) -> None:
-    """Have the entry of the conclusion of *older*, an SBOM in the form before
-    a licence was a claim, say LicenseID found it in a file."""
-    document = json.loads(older.read_text(encoding="utf-8"))
-    entry = "Source: LICENSE | Method: licenseid_detection | Rule: single-text"
+def as_an_earlier_release(sbom: Path) -> None:
+    """Have *sbom* record its package's conclusion as 0.25.2 did one that
+    LicenseID found in a file."""
+    document = json.loads(sbom.read_text(encoding="utf-8"))
+    entry = {"license_concluded": "Source: LICENSE | Method: licenseid_detection"}
+    changed = 0
     for element in document["@graph"]:
-        if element["type"] == "Annotation" and "license_concluded" in element.get(
-            "statement", ""
+        for key, text in (
+            ("statement", old_statement(entry)),
+            ("comment", old_comment(entry)),
         ):
-            held = json.loads(element["statement"])
-            del held["field"]["license_concluded"]
-            held["legacy"] = {
-                "license_concluded": {
-                    "source": "LICENSE",
-                    "method": "licenseid_detection",
-                }
-            }
-            element["statement"] = json.dumps(held)
-        if "license_concluded: " in element.get("comment", ""):
-            element["comment"] = re.sub(
-                r"license_concluded: [^;\n]*",
-                f"license_concluded: {entry}",
-                element["comment"],
-            )
-    older.write_text(json.dumps(document), encoding="utf-8")
+            if "synthesized" in element.get(key, ""):
+                element[key] = text
+                changed += 1
+    assert changed  # else the caller merges the claims
+    sbom.write_text(json.dumps(document), encoding="utf-8")

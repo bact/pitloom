@@ -15,7 +15,7 @@ newline and a backslash, which Windows cannot name (a backslash is its
 separator), skipped there only.
 
 See also: tests/extract/ai_model/test_provenance_golden.py (the fixtures'
-own names), tests/core/test_legacy_entry.py (the claim form of each shape).
+own names), tests/core/test_claim_entry.py (the claim form of each shape).
 """
 
 from __future__ import annotations

@@ -23,7 +23,7 @@ import pytest
 
 from pitloom.assemble.spdx3._conflict_written import StandingRules
 from pitloom.core import claim as cm
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract import _license_root_conflict, _license_words
 from pitloom.extract._license_apart import Others

@@ -27,10 +27,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3._provenance_comment import (
-    PROVENANCE_COMMENT_PREFIX,
     build_provenance_comment,
-    provenance_comment_line,
-    provenance_comment_parts,
 )
 from pitloom.assemble.spdx3._provenance_encoders import (
     DEFAULT_SCHEMA_ID,
@@ -40,7 +37,6 @@ from pitloom.assemble.spdx3._provenance_encoders import (
     ProvenanceEncoder,
     claim_entry_record,
     display_claims,
-    display_statement,
     encode_display,
     resolve_encoder,
     write_provenance_comment,
@@ -50,7 +46,6 @@ from pitloom.assemble.spdx3._provenance_fields_read import (
     fields_annotation,
 )
 from pitloom.assemble.spdx3._provenance_minimal import (
-    TRANSPARENT_SOURCES,
     filter_high_signal,
     is_dataset,
 )
@@ -71,12 +66,10 @@ from pitloom.core.claim.entry import ClaimEntry, joined_records
 from pitloom.core.claim.text_edit import classed_claim_text
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.invalid_claim import given_claims, is_no_entry
-from pitloom.core.project import ConflictCandidate
 from pitloom.core.provenance import (
     VALID_PROVENANCE_DETAIL,
     VALID_PROVENANCE_FORMATS,
     ProvenanceConfig,
-    parse_provenance_value,
 )
 from pitloom.core.untrusted_text import (
     escape_display_controls,
@@ -96,31 +89,21 @@ ARTIFACT_METADATA_SCHEMA_URL = SCHEMA_BASE + "artifact-metadata/3"
 #: Statement-schema URL for a fragment-unification process Annotation (A1).
 UNIFICATION_SCHEMA_URL = SCHEMA_BASE + "unification/2"
 
-#: Statement-schema URL for a multi-source field-value disagreement (G2) of a
-#: licence, or one whose sources have no typed claim; any other is
-#: :data:`pitloom.core.claim.CONFLICT_SCHEMA`.
-CONFLICT_SCHEMA_URL = SCHEMA_BASE + "conflict/1"
-
 #: Statement-schema URL for what an enrichment run added (E1/E2).
 ENRICHMENT_SCHEMA_URL = SCHEMA_BASE + "enrichment/2"
 
 __all__ = [
     "ARTIFACT_METADATA_SCHEMA_URL",
-    "CONFLICT_SCHEMA_URL",
     "DEFAULT_SCHEMA_ID",
     "DEPLOYED_PACKAGE_SOURCE",
     "ENRICHMENT_SCHEMA_URL",
     "INSTALLED_DEPENDENCY_SOURCE",
-    "PROVENANCE_COMMENT_PREFIX",
-    "TRANSPARENT_SOURCES",
     "UNIFICATION_SCHEMA_URL",
     "VALID_PROVENANCE_DETAIL",
     "VALID_PROVENANCE_FORMATS",
-    "ConflictCandidate",
     "PitloomV2Encoder",
     "ProvenanceEncoder",
     "annotation_fields_statement",
-    "build_conflict_annotation",
     "build_conflict_record_annotation",
     "build_enrichment_annotation",
     "build_json_annotation",
@@ -129,9 +112,6 @@ __all__ = [
     "build_unification_annotation",
     "emit_provenance",
     "filter_high_signal",
-    "parse_provenance_value",
-    "provenance_comment_line",
-    "provenance_comment_parts",
     "resolve_encoder",
 ]
 
@@ -180,32 +160,6 @@ def build_unification_annotation(
     }
     return build_json_annotation(
         subject_spdx_id, canonical_json(statement), creation_info, annotation_spdx_id
-    )
-
-
-def build_conflict_annotation(
-    subject_spdx_id: str,
-    field: str,
-    candidates: list[ConflictCandidate],
-    creation_info: spdx3.CreationInfo,
-    annotation_spdx_id: str,
-    *,
-    escapes: StatementEscapes | None = None,
-) -> spdx3.Annotation:
-    """Return an Annotation recording multi-source disagreement (G2),
-    display-escaped (a candidate's value and source are text read from the
-    project, a distribution or a lock file) and noted in *escapes*."""
-    statement = {
-        "schema": CONFLICT_SCHEMA_URL,
-        "kind": "conflict",
-        "field": field,
-        "candidates": candidates,
-    }
-    return build_json_annotation(
-        subject_spdx_id,
-        display_statement(statement).note_into(escapes, subject_spdx_id),
-        creation_info,
-        annotation_spdx_id,
     )
 
 
@@ -370,7 +324,7 @@ def emit_provenance(
     id minted earlier for it (default: minted now). *escapes* collects a
     statement's or comment's display escape for *subject*'s model (``None``:
     none). *source_outcome*: the outcomes of *subject*'s sources, written
-    in either form at every detail level (``minimal`` drops none)."""
+    in either format at every detail level (``minimal`` drops none)."""
     config = provenance_config or ProvenanceConfig()
     provenance_format = config.format
     provenance_detail = config.detail
@@ -417,8 +371,7 @@ def emit_provenance(
 def annotation_fields_statement(
     annotation: spdx3.Annotation,
 ) -> FieldsAnnotation | None:
-    """The ``fields`` provenance statement of *annotation*, of either
-    version (``fields/1`` of an earlier run, ``fields/2``), else ``None``:
+    """The ``fields`` provenance statement of *annotation*, else ``None``:
     text that is no JSON, nests too deeply to read (a base may hold
     anything), or is another statement is no provenance of fields."""
     try:

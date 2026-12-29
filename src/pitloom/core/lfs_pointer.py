@@ -35,10 +35,10 @@ from os.path import normcase, realpath
 from typing import Final
 
 from pitloom.core import claim as cm
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.file_identity import FileId, file_id
-from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.path_confine import open_nonblocking
 from pitloom.logging_config import loggable
 from pitloom.messages import (
@@ -65,7 +65,6 @@ from pitloom.messages.models import (
 __all__ = [
     "LFS_OPENING_BYTES",
     "LFS_POINTER_MAX_BYTES",
-    "LFS_POINTER_METHOD",
     "LfsPointer",
     "PrefixCapture",
     "UnreadPointers",
@@ -81,9 +80,6 @@ __all__ = [
     "size_text",
     "warn_pointers_not_read",
 ]
-
-#: The provenance method of a hash copied from a pointer's ``oid``.
-LFS_POINTER_METHOD: Final = "lfs_pointer"
 
 
 def pointer_claim(label: str) -> cm.Claim:

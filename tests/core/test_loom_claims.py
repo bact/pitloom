@@ -35,7 +35,6 @@ from pitloom._loom_claims import (
     hyperparameter_claim,
 )
 from pitloom.assemble import generate_merged_sbom, generate_project_sbom
-from pitloom.assemble.spdx3._fragments_flip import one_comment_form
 from pitloom.assemble.spdx3._provenance_comment import CLAIM_COMMENT_PREFIX
 from pitloom.core.claim import (
     ClaimText,
@@ -68,14 +67,6 @@ def _caller(function: str, source: str = _THIS_FILE) -> dict[str, str]:
         "technique": "caller-frame",
         "tool": "pitloom.loom",
     }
-
-
-def _older_text(caller: LoomCaller) -> str:
-    """The caller entry of an earlier release."""
-    return (
-        f"Source: {caller.label} | Method: inspect_caller "
-        f"(tool: pitloom.loom, function: {caller.function})"
-    )
 
 
 def _given(key: str, function: str, source: str = _THIS_FILE) -> dict[str, str]:
@@ -153,9 +144,7 @@ def _thread(out: Path) -> str:
 
 
 @pytest.mark.parametrize("surface", [_context, _run_methods, _decorator, _thread])
-def test_each_surface_writes_claims_and_no_legacy_entry(
-    here: Path, surface: Callable[[Path], str]
-) -> None:
+def test_each_surface_writes_claims(here: Path, surface: Callable[[Path], str]) -> None:
     function = surface(here / "f.json")
     graph = _graph(here / "f.json")
     (model,) = _statements(graph, "ai_AIPackage")
@@ -165,7 +154,6 @@ def test_each_surface_writes_claims_and_no_legacy_entry(
         "hyperparameter.lr": _given("lr", function),
     }
     assert dataset["field"] == {"package": _caller(function)}
-    assert "legacy" not in model and "legacy" not in dataset
     comments = [e["comment"] for e in graph if e["type"] == "ai_AIPackage"]
     assert _comment_claims(comments[0]) == {
         "package": f"Source: {_THIS_FILE} | Kind: caller | Location: {function} | "
@@ -356,79 +344,6 @@ def test_a_credential_in_a_hyperparameter_key_is_still_found(
     assert "hunter2pw" not in "".join(said)
 
 
-_OLD = (
-    "Metadata provenance: package: Source: train.py | Method: inspect_caller "
-    "(tool: pitloom.loom, function: train)"
-)
-
-
-def _new(caller: LoomCaller) -> str:
-    return f"{CLAIM_COMMENT_PREFIX}package: {claim_string(caller_claim(caller))}"
-
-
-@pytest.mark.parametrize("old_first", [True, False], ids=["old-first", "new-first"])
-@pytest.mark.parametrize(
-    ("caller", "folded"),
-    [
-        (LoomCaller("train.py", "train"), True),
-        (LoomCaller("train.py", "evaluate"), False),
-        (LoomCaller("eval.py", "train"), False),
-    ],
-    ids=["same-caller", "other-function", "other-script"],
-)
-def test_an_older_fragments_caller_goes_only_for_the_same_caller(
-    old_first: bool, caller: LoomCaller, folded: bool
-) -> None:
-    """One model two fragments declare, one of an earlier release: its
-    caller's entry goes only when the claim names that script and function."""
-    lines = [_OLD, _new(caller)] if old_first else [_new(caller), _OLD]
-    kept = one_comment_form("\n".join(lines)).split("\n")
-    assert kept == ([_new(caller)] if folded else lines)
-
-
-@pytest.mark.parametrize("old_first", [True, False], ids=["old-first", "new-first"])
-@pytest.mark.parametrize(
-    ("old", "new", "folded"),
-    [
-        (LoomCaller("a,u.py", "fit"), LoomCaller("u.py", "fit"), False),
-        (LoomCaller("a,u.py", "fit"), LoomCaller("a,u.py", "fit"), True),
-        (LoomCaller("sdist PKG-INFO", "f"), LoomCaller("sdist PKG-INFO", "f"), True),
-        (LoomCaller("sdist PKG-INFO", "f"), LoomCaller("PKG-INFO", "f"), False),
-        (LoomCaller("t.py", "f, function: g"), LoomCaller("t.py", "g"), False),
-        (LoomCaller("t.py", "f)"), LoomCaller("t.py", "f)"), True),
-    ],
-    ids=[
-        "comma-part",
-        "comma-same",
-        "archive-label-same",
-        "archive-label-other",
-        "function-in-function",
-        "bracket",
-    ],
-)
-def test_a_callers_script_and_function_are_compared_whole(
-    old: LoomCaller, new: LoomCaller, folded: bool, old_first: bool
-) -> None:
-    """The names are user text: no part of one, and no file an archive's
-    label stands for, is the same caller."""
-    line = f"Metadata provenance: package: {_older_text(old)}"
-    lines = [line, _new(new)] if old_first else [_new(new), line]
-    kept = one_comment_form("\n".join(lines)).split("\n")
-    assert kept == ([_new(new)] if folded else lines)
-
-
-@pytest.mark.parametrize("old_first", [True, False], ids=["old-first", "new-first"])
-def test_an_older_unknown_caller_is_no_caller_of_that_name(old_first: bool) -> None:
-    """What an earlier release wrote with no caller found names no function."""
-    old = (
-        "Metadata provenance: package: Source: unknown | Method: "
-        "inspect_caller (tool: pitloom.loom)"
-    )
-    lines = [old, _new(LoomCaller("unknown", ""))]
-    lines = lines if old_first else lines[::-1]
-    assert one_comment_form("\n".join(lines)).split("\n") == lines
-
-
 def test_hyperparameter_entries_are_in_key_order_and_each_key_has_its_own(
     here: Path,
 ) -> None:
@@ -446,14 +361,6 @@ def test_hyperparameter_entries_are_in_key_order_and_each_key_has_its_own(
     assert comments[0] == comments[1]
     order = re.findall(r"Location: (\S+) \| Asserter: originator", comments[0])
     assert order == ["a", "a\\u0020", "b"]
-
-
-def test_an_older_fragments_hyperparameter_stays_beside_the_claim() -> None:
-    """Its key is named otherwise (``hyperparameters.``): nothing is lost."""
-    claim = claim_string(hyperparameter_claim("lr", LoomCaller("train.py", "train")))
-    old = _OLD.replace("package:", "hyperparameters.lr:") + " | Field: lr"
-    comment = f"{old}\n{CLAIM_COMMENT_PREFIX}hyperparameter.lr: {claim}"
-    assert one_comment_form(comment) == comment
 
 
 _PYPROJECT = """\

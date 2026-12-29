@@ -43,12 +43,12 @@ from pitloom.assemble.spdx3.provenance import (
     emit_provenance,
 )
 from pitloom.core import claim as cm
+from pitloom.core.claim_entry import claim_entry, claims_entry
 from pitloom.core.field_origin import split_claim
 from pitloom.core.installed_packages import (
     installed_distribution as get_pkg_distribution,
 )
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claim_entry, claims_entry
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.stated_licence import LicenceFilesTried

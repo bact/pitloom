@@ -14,8 +14,8 @@ from importlib.metadata import version
 from typing import Final
 
 from pitloom.core import claim as cm
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.invocation import caller_claim
-from pitloom.core.legacy_entry import claims_entry
 
 #: LicenseID as a claim names it.
 LICENSEID: Final = f"licenseid {version('licenseid')}"

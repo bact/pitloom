@@ -115,7 +115,7 @@ BAD_CONFLICT_STATEMENTS: dict[str, tuple[object, list[tuple[str, str]]]] = {
     ),
     "old-key": (
         _with(*_C0, "role", to="declared"),
-        [("legacy-key", "candidate[0].key[4]")],
+        [("unknown-key", "candidate[0].key[4]")],
     ),
     "kebab-key": (
         _with(*_C0, "value-type", to="version"),

@@ -29,8 +29,8 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_wheel_sbom
-from pitloom.assemble.spdx3._provenance_comment import read_provenance_comment_line
-from pitloom.core.claim import Claim, ParsedClaim
+from pitloom.assemble.spdx3._provenance_comment import claim_comment_parts
+from pitloom.core.claim import Claim, parse_claim_string
 from pitloom.core.creation import CreationMetadata
 from pitloom.embed import ConfigOverrides, embed_wheel_sbom
 from tests._wheel_models import safetensors_bytes, write_model_wheel
@@ -70,14 +70,13 @@ def _split(model: dict[str, Any]) -> tuple[dict[str, Any], dict[str, list[Claim]
     kept: list[str] = []
     claims: dict[str, list[Claim]] = {}
     for line in model["comment"].split("\n"):
-        found = read_provenance_comment_line(line)
-        if found is None:
+        parts = claim_comment_parts(line)
+        if parts is None:
             kept.append(line)
             continue
-        for part in found.parts:
+        for part in parts:
             field, _, text = part.partition(": ")
-            entry = found.entry(text)
-            assert isinstance(entry, ParsedClaim), (field, text)
+            entry = parse_claim_string(text, field="")
             assert not entry.problems, (field, text)
             claims.setdefault(field, []).append(entry.claim)
     return {**model, "comment": "\n".join(kept)}, claims

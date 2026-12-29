@@ -31,8 +31,6 @@ from pitloom.core.claim import ClaimText
 from pitloom.core.claim.entry import entry_claims
 from pitloom.core.config import FragmentConfig
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
-from pitloom.core.legacy_entry import states_same_fact
-from pitloom.core.provenance import parse_provenance_value
 from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._author_routes import CREATED
@@ -134,22 +132,20 @@ def test_each_claim_states_what_the_element_s_own_entry_states(
     assert len(result.fields) == number
     for added in result.fields:
         entry = _own_entry(model, added.field)
-        if isinstance(entry, ClaimText):
-            facts = [
-                (c.source, c.asserter, c.basis, c.method, c.technique, c.note)
-                for c in entry_claims(entry) or ()
-            ]
-            claim = added.claim
-            assert (
-                claim.source,
-                claim.asserter,
-                claim.basis,
-                claim.method,
-                claim.technique,
-                claim.note,
-            ) in facts
-        else:
-            assert states_same_fact(parse_provenance_value(entry), added.claim)
+        assert isinstance(entry, ClaimText)
+        facts = [
+            (c.source, c.asserter, c.basis, c.method, c.technique, c.note)
+            for c in entry_claims(entry) or ()
+        ]
+        claim = added.claim
+        assert (
+            claim.source,
+            claim.asserter,
+            claim.basis,
+            claim.method,
+            claim.technique,
+            claim.note,
+        ) in facts
         assert added.claim.value
 
 

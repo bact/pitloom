@@ -22,12 +22,12 @@ from typing import Any
 import pytest
 
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.invocation import invocation_claim
 from pitloom.core.project import ProjectMetadata
 from pitloom.embed import embed_wheel_sbom
 from pitloom.extract.project import read_project
 from tests._claim_entries import file_entry, words_entry
+from tests._conflicts import conflict_sides
 from tests._license_graph import (
     project_graph,
     root_licences,
@@ -201,7 +201,7 @@ def test_a_member_of_other_metadata_meets_the_file_as_any_licence(
         encoding="utf-8",
     )
     metadata = _read(tmp_path)
-    assert not conflict_candidates(metadata.field_conflicts.get("license", ()))
+    assert not conflict_sides(metadata.field_conflicts.get("license", ()))
     graph = project_graph(metadata)
     assert root_licences(graph) == (["BSD-3-Clause", "BSD-2-Clause"], [], None)
     assert _conflicts(graph) == [["BSD-2-Clause", "BSD-3-Clause"]]

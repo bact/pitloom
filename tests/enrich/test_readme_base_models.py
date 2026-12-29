@@ -28,7 +28,7 @@ from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.claim.entry import entry_claims
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.enrich import _readme_base_models
 from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.messages.files import Cap

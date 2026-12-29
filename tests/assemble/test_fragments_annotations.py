@@ -23,9 +23,10 @@ import pytest
 from pitloom.assemble import generate_merged_sbom, generate_project_sbom
 from pitloom.assemble.spdx3.provenance import ENRICHMENT_SCHEMA_URL
 from pitloom.core.annotation_id import statement_kind
-from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2
+from pitloom.core.claim import FIELDS_SCHEMA_V2
 from tests._lfs import lfs_pointer_bytes
 from tests._license_graph import fragment_graph, write_fragment
+from tests.provenance_helpers import OLD_FIELDS_SCHEMA
 
 _NS = "https://example.org/doc"
 _CLAIM = {"asserter": "sbom-tool", "basis": "measured"}
@@ -36,13 +37,9 @@ def _fields(**field: Any) -> str:
     return json.dumps({"schema": FIELDS_SCHEMA_V2, "kind": "fields", "field": field})
 
 
-def _v1(**field: Any) -> str:
-    return json.dumps({"schema": FIELDS_SCHEMA_V1, "kind": "fields", "fields": field})
-
-
-def _flipped(**legacy: Any) -> str:
-    """:func:`_v1`'s statement in version 2."""
-    return json.dumps({"schema": FIELDS_SCHEMA_V2, "kind": "fields", "legacy": legacy})
+def _earlier(**field: Any) -> str:
+    """A statement as 0.25.2 wrote it."""
+    return json.dumps({"schema": OLD_FIELDS_SCHEMA, "kind": "fields", "fields": field})
 
 
 def _note(text: str) -> str:
@@ -188,11 +185,15 @@ _BOTH_ORDERS = pytest.mark.parametrize("swap", [False, True], ids=["AB", "BA"])
             [(1, "P", "two")],
             [("P", "one"), ("P", "two")],
         ),
-        # One statement in two versions, the newer kept; in two spellings.
+        # An earlier release's statement says nothing here; two spellings.
         (
-            [(1, "P", _v1(a={"source": "m"})), (2, "Q", '{"a": 1, "b": 2}')],
-            [(1, "P", _flipped(a={"source": "m"})), (2, "Q", '{"b":2,"a":1}')],
-            [("P", _flipped(a={"source": "m"})), ("Q", '{"a": 1, "b": 2}')],
+            [(1, "P", _earlier(a={"source": "m"})), (2, "Q", '{"a": 1, "b": 2}')],
+            [(1, "P", _fields(a=_CLAIM)), (2, "Q", '{"b":2,"a":1}')],
+            [
+                ("P", _earlier(a={"source": "m"})),
+                ("P", _fields(a=_CLAIM)),
+                ("Q", '{"a": 1, "b": 2}'),
+            ],
         ),
     ],
     ids=[
@@ -204,7 +205,7 @@ _BOTH_ORDERS = pytest.mark.parametrize("swap", [False, True], ids=["AB", "BA"])
         "one-kind",
         "one-kind-shifted",
         "text",
-        "versions-and-spellings",
+        "earlier-release-and-spellings",
     ],
 )
 # One value per part of a case.

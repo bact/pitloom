@@ -39,9 +39,9 @@ from dataclasses import dataclass
 from typing import Final, NamedTuple
 
 from pitloom.core.claim import Claim
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.dataset_metadata import DatasetMetadata, FurtherLicences
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.licence_list import read_list
 from pitloom.extract._license_classify import classify_license, is_weak_licence
 from pitloom.extract.dataset.values import (

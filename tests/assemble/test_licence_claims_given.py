@@ -20,6 +20,7 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.dataset_merge import merge_dataset_references
@@ -28,7 +29,6 @@ from pitloom.core.dataset_metadata import (
     DatasetReference,
     FurtherLicences,
 )
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.messages import CodedValueError
 from pitloom.messages.datasets import DatasetModel

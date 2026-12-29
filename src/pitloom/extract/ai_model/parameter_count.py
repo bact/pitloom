@@ -14,7 +14,7 @@ import logging
 from collections.abc import Iterable, Sequence
 
 from pitloom.core import claim as cm
-from pitloom.core.legacy_entry import record_claim
+from pitloom.core.claim_entry import record_claim
 from pitloom.core.model_parameters import (
     PARAMETER_COUNT_CAP,
     ParameterCountRejected,

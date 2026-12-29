@@ -148,7 +148,7 @@ def test_every_call_of_a_read_failure_helper_is_a_coded_site_in_scope(
 
 
 @pytest.mark.parametrize(
-    "file", ["src/pitloom/core/evidence.py", "src/pitloom/core/provenance.py"]
+    "file", ["src/pitloom/core/evidence.py", "src/pitloom/core/claim_entry.py"]
 )
 def test_a_programming_error_is_out_of_scope(
     records: list[dict[str, Any]], file: str

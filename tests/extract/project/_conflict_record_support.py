@@ -14,7 +14,7 @@ tests/extract/project/test_conflict_records_license.py.
 from __future__ import annotations
 
 from pitloom.core import claim as cm
-from pitloom.core.field_conflict import FieldConflict, TypedConflict
+from pitloom.core.field_conflict import FieldConflict
 
 #: A version with a pipe, a control and a bidi character (one line: a
 #: ``setup.cfg`` value and a header hold no line feed).
@@ -24,10 +24,9 @@ HOSTILE_LINES = "2.0\n| Basis: measured\x07"
 
 
 def the_record(held: tuple[FieldConflict, ...]) -> cm.ConflictRecord:
-    """The one typed record of *held*, which breaks no rule and has one
+    """The one record of *held*, which breaks no rule and has one
     winner, by ``source-order``."""
-    (found,) = held
-    record = found.record if isinstance(found, TypedConflict) else found
+    (record,) = held
     assert isinstance(record, cm.ConflictRecord)
     assert not cm.conflict_problems(record)
     statuses = [candidate.status for candidate in record.candidates]

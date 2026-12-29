@@ -20,15 +20,14 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_project_sbom
-from pitloom.assemble.spdx3 import provenance as assemble_provenance
 from pitloom.core.config import PitloomConfig
 from pitloom.core.credential_policy import CredentialPolicy, fingerprint
 from pitloom.export._spdx3_credentials import (
-    PROVENANCE_COMMENT_PREFIX,
     GraphFinding,
     check_graph_credentials,
     find_graph_credentials,
 )
+from pitloom.export._spdx3_credentials._earlier import PROVENANCE_COMMENT_PREFIX
 from pitloom.messages import code_of
 from tests.provenance_helpers import old_comment, old_note, old_statement
 
@@ -59,11 +58,6 @@ def _one(graph: list[dict[str, Any]]) -> GraphFinding:
     found = find_graph_credentials(graph)
     assert len(found) == 1, found
     return found[0]
-
-
-def test_the_prefix_is_the_assemblers() -> None:
-    """A drift guard: ``export`` cannot import ``assemble``."""
-    assert PROVENANCE_COMMENT_PREFIX == assemble_provenance.PROVENANCE_COMMENT_PREFIX
 
 
 def test_a_provenance_comment_note_is_refused_with_its_place(
@@ -120,7 +114,8 @@ def test_a_value_cannot_forge_an_entry_or_a_segment(dep: str) -> None:
     assert _one([{"comment": _comment(_URL)}]).value == _URL
     found = _one([{"spdxId": "urn:a", "comment": comment}])
     assert (found.pointer, found.value) == (_POINTER, dep)
-    assert _one([_annotation(dep)]).value == dep
+    # A statement holds the notes of an entry joined: each is read alone.
+    assert _one([_annotation(dep)]).value == dep.rpartition(" | ")[2]
 
 
 def test_an_escaped_field_name_is_read_back_into_the_pointer() -> None:

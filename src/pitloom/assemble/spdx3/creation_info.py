@@ -21,6 +21,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.__about__ import __version__
 from pitloom.core.claim import Claim
 from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.creation import (
     VALID_CREATOR_TYPES,
     CreationMetadata,
@@ -31,7 +32,6 @@ from pitloom.core.creation import (
     resolve_source_date_epoch,
 )
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.model_keys import ENRICHED_DATASET_PREFIX
 from pitloom.core.model_name_cap import cap_model_name
 from pitloom.core.models import build_pypi_purl, generate_spdx_id

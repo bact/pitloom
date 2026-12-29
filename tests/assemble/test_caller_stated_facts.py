@@ -31,8 +31,8 @@ from pitloom.core.ai_metadata import (
     AiModelMetadata,
 )
 from pitloom.core.base_model_caller import with_caller_bases
+from pitloom.core.claim_entry import place_entry
 from pitloom.core.document import DocumentModel
-from pitloom.core.legacy_entry import place_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.extract.ai_model.reader import read_ai_model
@@ -177,7 +177,7 @@ def test_the_reader_s_claim_of_a_changed_format_is_replaced(scanned: bool) -> No
     assert "Method: derived" in held and "Basis: measured" in held
     if scanned:
         model.provenance["model_format"] = place_entry(
-            held, path.name, path.name, cm.SourceRef(label="demo/m", container="demo")
+            held, path.name, cm.SourceRef(label="demo/m", container="demo")
         )
         assert model.provenance["model_format"] != held
     model.format_info.model_format = AiModelFormat.ONNX

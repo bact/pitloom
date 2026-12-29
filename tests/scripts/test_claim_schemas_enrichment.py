@@ -22,7 +22,7 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3.provenance import build_enrichment_annotation
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from tests._enrichment import card_field
 from tests.scripts import _claim_schemas as cs
 

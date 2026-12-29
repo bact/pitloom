@@ -22,6 +22,7 @@ from typing import NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ReadEntry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_origin import (
     FieldOrigin,
     dotted_key,
@@ -29,7 +30,6 @@ from pitloom.core.field_origin import (
     split_claim,
     stated_claim,
 )
-from pitloom.core.legacy_entry import claims_entry
 
 __all__ = [
     "SETUP_CFG",

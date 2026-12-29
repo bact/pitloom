@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from pitloom.core.field_conflict import FieldConflict, conflict_candidates
+from pitloom.core.field_conflict import FieldConflict
 from pitloom.extract._license_root_read import RootLicence, licence_of
 
 __all__ = ["licence_of", "licences_recorded", "value_of"]
@@ -29,5 +29,5 @@ def licences_recorded(conflicts: Iterable[FieldConflict]) -> set[str]:
     """The licences *conflicts*, between two sources of the project's
     metadata, list, also as written: the classifiers of a list, joined, are
     no one licence, whatever LicenseID reads."""
-    written = {str(c["value"]) for c in conflict_candidates(conflicts)}
+    written = {one.claim.value or "" for held in conflicts for one in held.candidates}
     return written | set(map(licence_of, written))

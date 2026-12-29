@@ -24,32 +24,36 @@ from pathlib import Path
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.field_origin import stated_claim, table_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project._installed_reconcile import reconcile_installed_metadata
+from tests._claim_entries import file_entry
+from tests._conflicts import conflict_sides
 from tests.extract.conftest import static_metadata
+
+_PYPROJECT = file_entry("pyproject.toml")
+_INSTALLED = file_entry("pkg.egg-info")
 
 
 def test_reconcile_genuine_version_conflict(tmp_path: Path) -> None:
     static = static_metadata()
     installed = ProjectMetadata(name="pkg", version="1.0.1")
-    installed.provenance["version"] = "Source: pkg.egg-info"
+    installed.provenance["version"] = _INSTALLED
 
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 
     assert merged.version == "1.0.0"
-    assert conflict_candidates(merged.field_conflicts["version"]) == [
-        {"value": "1.0.0", "role": "declared", "source": "Source: pyproject.toml"},
-        {"value": "1.0.1", "role": "declared", "source": "Source: pkg.egg-info"},
+    assert conflict_sides(merged.field_conflicts["version"]) == [
+        {"value": "1.0.0", "asserter": "originator", "source": _PYPROJECT},
+        {"value": "1.0.1", "asserter": "originator", "source": _INSTALLED},
     ]
 
 
 def test_reconcile_pep440_equivalent_not_a_conflict(tmp_path: Path) -> None:
     static = static_metadata(version="1.0")
-    static.provenance["version"] = "Source: pyproject.toml"
+    static.provenance["version"] = _PYPROJECT
     installed = ProjectMetadata(name="pkg", version="1.0.0")
-    installed.provenance["version"] = "Source: pkg.egg-info"
+    installed.provenance["version"] = _INSTALLED
 
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 
@@ -60,12 +64,12 @@ def test_reconcile_pep440_equivalent_not_a_conflict(tmp_path: Path) -> None:
 def test_reconcile_dynamic_version_gap_fill(tmp_path: Path) -> None:
     static = ProjectMetadata(name="pkg", version=None)
     installed = ProjectMetadata(name="pkg", version="2.5.0")
-    installed.provenance["version"] = "Source: pkg.egg-info"
+    installed.provenance["version"] = _INSTALLED
 
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 
     assert merged.version == "2.5.0"
-    assert merged.provenance["version"] == "Source: pkg.egg-info"
+    assert merged.provenance["version"] == _INSTALLED
     assert merged.field_conflicts == {}
 
 
@@ -99,17 +103,17 @@ def test_reconcile_requires_python_is_gap_fill_only(
     """The declared ``requires_python`` wins and a differing installed one is
     no conflict: no record, no warning."""
     static = static_metadata(requires_python=declared)
-    static.provenance["requires_python"] = "Source: pyproject.toml"
+    static.provenance["requires_python"] = _PYPROJECT
     installed = ProjectMetadata(
         name="pkg", version="1.0.0", requires_python=installed_value
     )
-    installed.provenance["version"] = "Source: pkg.egg-info"
-    installed.provenance["requires_python"] = "Source: pkg.egg-info"
+    installed.provenance["version"] = _INSTALLED
+    installed.provenance["requires_python"] = _INSTALLED
 
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 
     assert merged.requires_python == expected
-    assert merged.provenance["requires_python"] == "Source: pyproject.toml"
+    assert merged.provenance["requires_python"] == _PYPROJECT
     assert merged.field_conflicts == {}
 
 
@@ -120,10 +124,10 @@ def test_reconcile_requires_python_declared_empty_both_sides_not_a_conflict(
     and must not crash either (the same None-vs-comparator hazard, with
     the two normalised-empty values actually equal)."""
     static = static_metadata(requires_python=None)
-    static.provenance["requires_python"] = "Source: pyproject.toml"
+    static.provenance["requires_python"] = _PYPROJECT
     installed = ProjectMetadata(name="pkg", version="1.0.0", requires_python="")
-    installed.provenance["version"] = "Source: pkg.egg-info"
-    installed.provenance["requires_python"] = "Source: pkg.egg-info"
+    installed.provenance["version"] = _INSTALLED
+    installed.provenance["requires_python"] = _INSTALLED
 
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 
@@ -140,12 +144,12 @@ def test_reconcile_requires_python_gap_fill_from_installed_declared_empty_is_non
     producer does."""
     static = ProjectMetadata(name="pkg", version="1.0.0")  # requires_python undeclared
     installed = ProjectMetadata(name="pkg", version="1.0.0", requires_python=None)
-    installed.provenance["requires_python"] = "Source: pkg.egg-info"
+    installed.provenance["requires_python"] = _INSTALLED
 
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 
     assert merged.requires_python is None
-    assert merged.provenance["requires_python"] == "Source: pkg.egg-info"
+    assert merged.provenance["requires_python"] == _INSTALLED
     assert merged.field_conflicts == {}
 
 
@@ -157,7 +161,7 @@ def test_reconcile_version_from_installed_declared_empty_fills_nothing(
     (step 8 Q16)."""
     static = ProjectMetadata(name="pkg")  # version undeclared
     installed = ProjectMetadata(name="pkg", version=None)
-    installed.provenance["version"] = "Source: pkg.egg-info"
+    installed.provenance["version"] = _INSTALLED
 
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 
@@ -171,7 +175,7 @@ def test_reconcile_quiet_suppresses_warning_but_still_records_conflict(
 ) -> None:
     static = static_metadata()
     installed = ProjectMetadata(name="pkg", version="1.0.1")
-    installed.provenance["version"] = "Source: pkg.egg-info"
+    installed.provenance["version"] = _INSTALLED
 
     with caplog.at_level(logging.WARNING):
         merged = reconcile_installed_metadata(static, installed, tmp_path, quiet=True)
@@ -187,7 +191,7 @@ def test_reconcile_static_never_transiently_holds_installed_value(
     throughout, never briefly set to installed's value."""
     static = static_metadata()
     installed = ProjectMetadata(name="pkg", version="9.9.9")
-    installed.provenance["version"] = "Source: pkg.egg-info"
+    installed.provenance["version"] = _INSTALLED
 
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 
@@ -198,12 +202,12 @@ def test_reconcile_gap_fill_field_disagreement_not_a_conflict(tmp_path: Path) ->
     """description is gap-fill-only -- both declared and disagreeing is
     not flagged; static's value wins unconditionally, no comparison."""
     static = static_metadata(description="Static summary.")
-    static.provenance["description"] = "Source: pyproject.toml"
+    static.provenance["description"] = _PYPROJECT
     installed = ProjectMetadata(
         name="pkg", version="1.0.0", description="Installed summary."
     )
-    installed.provenance["version"] = "Source: pkg.egg-info"
-    installed.provenance["description"] = "Source: pkg.egg-info"
+    installed.provenance["version"] = _INSTALLED
+    installed.provenance["description"] = _INSTALLED
 
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 
@@ -216,8 +220,8 @@ def test_reconcile_gap_fill_field_fills_from_installed(tmp_path: Path) -> None:
     installed = ProjectMetadata(
         name="pkg", version="1.0.0", description="Installed summary."
     )
-    installed.provenance["version"] = "Source: pkg.egg-info"
-    installed.provenance["description"] = "Source: pkg.egg-info"
+    installed.provenance["version"] = _INSTALLED
+    installed.provenance["description"] = _INSTALLED
 
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 
@@ -226,22 +230,22 @@ def test_reconcile_gap_fill_field_fills_from_installed(tmp_path: Path) -> None:
 
 def test_reconcile_keywords_declared_empty_both_sides(tmp_path: Path) -> None:
     static = static_metadata(keywords=[])
-    static.provenance["keywords"] = "Source: pyproject.toml"
+    static.provenance["keywords"] = _PYPROJECT
     installed = ProjectMetadata(name="pkg", version="1.0.0", keywords=[])
-    installed.provenance["version"] = "Source: pkg.egg-info"
-    installed.provenance["keywords"] = "Source: pkg.egg-info"
+    installed.provenance["version"] = _INSTALLED
+    installed.provenance["keywords"] = _INSTALLED
 
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 
     assert merged.keywords == []
-    assert merged.provenance["keywords"] == "Source: pyproject.toml"
+    assert merged.provenance["keywords"] == _PYPROJECT
 
 
 def test_reconcile_keywords_header_absent_never_overwrites_static(
     tmp_path: Path,
 ) -> None:
     static = static_metadata(keywords=["static-kw"])
-    static.provenance["keywords"] = "Source: pyproject.toml"
+    static.provenance["keywords"] = _PYPROJECT
     installed = ProjectMetadata(name="pkg", version="1.0.0")  # no Keywords header
 
     merged = reconcile_installed_metadata(static, installed, tmp_path)
@@ -265,7 +269,7 @@ def test_reconcile_unrelated_fields_never_touched(tmp_path: Path) -> None:
         dependencies=["httpx>=1"],
         readme="OTHER.md",
     )
-    installed.provenance["version"] = "Source: pkg.egg-info"
+    installed.provenance["version"] = _INSTALLED
 
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 
@@ -280,17 +284,17 @@ def test_reconcile_field_conflicts_order_is_deterministic(tmp_path: Path) -> Non
     stable declaration order (version, license -- the provenance-key alias
     for license_name), never a set's iteration order."""
     static = static_metadata(requires_python=">=3.9", license_name="MIT")
-    static.provenance["requires_python"] = "Source: pyproject.toml"
-    static.provenance["license"] = "Source: pyproject.toml"
+    static.provenance["requires_python"] = _PYPROJECT
+    static.provenance["license"] = _PYPROJECT
     installed = ProjectMetadata(
         name="pkg",
         version="1.0.1",
         requires_python=">=3.8",
         license_name="Apache-2.0",
     )
-    installed.provenance["version"] = "Source: pkg.egg-info"
-    installed.provenance["requires_python"] = "Source: pkg.egg-info"
-    installed.provenance["license"] = "Source: pkg.egg-info"
+    installed.provenance["version"] = _INSTALLED
+    installed.provenance["requires_python"] = _INSTALLED
+    installed.provenance["license"] = _INSTALLED
 
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 
@@ -303,7 +307,7 @@ def test_reconcile_does_not_mutate_static_provenance(tmp_path: Path) -> None:
     must not leak back into static.provenance (the caller's own object)."""
     static = ProjectMetadata(name="pkg")  # requires_python left undeclared
     installed = ProjectMetadata(name="pkg", requires_python=">=3.9")
-    installed.provenance["requires_python"] = "Source: pkg.egg-info"
+    installed.provenance["requires_python"] = _INSTALLED
 
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 
@@ -322,7 +326,7 @@ def test_reconcile_gap_fill_does_not_alias_installed_container(tmp_path: Path) -
     installed = ProjectMetadata(
         name="pkg", version="1.0.0", keywords=["from-installed"]
     )
-    installed.provenance["keywords"] = "Source: pkg.egg-info"
+    installed.provenance["keywords"] = _INSTALLED
 
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 
@@ -340,7 +344,7 @@ def test_reconcile_gap_fill_urls_does_not_alias_installed_container(
     installed = ProjectMetadata(
         name="pkg", version="1.0.0", urls={"Homepage": "https://example.com"}
     )
-    installed.provenance["urls"] = "Source: pkg.egg-info"
+    installed.provenance["urls"] = _INSTALLED
 
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 
@@ -355,7 +359,7 @@ def test_reconcile_does_not_mutate_static_field_conflicts(tmp_path: Path) -> Non
     lands only on the returned merged object, never on the caller's static."""
     static = static_metadata()
     installed = ProjectMetadata(name="pkg", version="1.0.1")
-    installed.provenance["version"] = "Source: pkg.egg-info"
+    installed.provenance["version"] = _INSTALLED
 
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 

@@ -29,15 +29,15 @@ from typing import Any, NamedTuple
 from pitloom.core import claim as cm
 from pitloom.core.child_cwd import child_environ, empty_dir, full_path
 from pitloom.core.claim.technique_names import TECHNIQUE_INSTALLED_REQUIREMENT_MATCH
+from pitloom.core.claim_entry import (
+    claims_entry,
+    stand_in_mark,
+)
 from pitloom.core.core_metadata_text import REPLACEMENT
 from pitloom.core.current_dir import current_dir
 from pitloom.core.dependency_claims import DEPENDENCY, environment_version_claim
 from pitloom.core.field_origin import backend_tool
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import (
-    claims_entry,
-    stand_in_mark,
-)
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.log_masking import masked_lines

@@ -8,7 +8,7 @@ mark, and the ``stand_in`` map and claim lists of a ``fields/2``
 statement.
 
 See also: ``tests/core/claim/test_fields.py`` (the statement reader),
-``tests/core/test_legacy_entry.py`` (the printers).
+``tests/core/test_claim_entry.py`` (the printers).
 """
 
 from __future__ import annotations
@@ -120,7 +120,7 @@ def test_statement_reads_stand_in_marks_and_claim_lists() -> None:
         ({"stand_in": {"name": "unknown"}}, "value-not-in-list"),
         ({"stand_in": {"name": 1}}, "value-not-in-list"),
         (
-            {"stand_in": {"name": "stand-in-name"}, "legacy": {"name": {}}},
+            {"stand_in": {"name": "stand-in-name"}, "field": {"name": {}}},
             "key-in-both-maps",
         ),
         ({"field": {"author": [{}]}}, "entry-not-object"),

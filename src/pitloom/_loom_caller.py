@@ -28,10 +28,10 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.__about__ import __version__
 from pitloom._loom_claims import LOOM_TOOL, LoomCaller
 from pitloom.core import claim as cm
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.file_hash import HexDigests, hashes_text
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.lfs_pointer import LfsPointer, pointer_entry
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import file_hashes, lfs_pointer_hashes

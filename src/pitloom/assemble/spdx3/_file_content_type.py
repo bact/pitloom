@@ -29,9 +29,9 @@ from pitloom.core.claim.technique_names import (
     TECHNIQUE_CONTENT_TYPE,
     TECHNIQUE_FILE_EXTENSION,
 )
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.installed_tool import installed_version, versioned_tool
 from pitloom.core.invocation import caller_claim
-from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.model_media_type import (
     CONTENT_TYPE_KEY,
     media_type_entry,

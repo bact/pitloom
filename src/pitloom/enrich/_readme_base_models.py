@@ -78,8 +78,8 @@ from pitloom.core.base_models import (
     stated_bases,
 )
 from pitloom.core.claim import Claim
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.invalid_claim import given_claims
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.repeated_objects import each_once
 from pitloom.enrich._readme_base_conflict import CardSide, record_difference
 from pitloom.enrich._readme_claims import card_claim

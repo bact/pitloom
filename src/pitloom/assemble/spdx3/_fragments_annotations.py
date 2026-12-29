@@ -9,8 +9,8 @@ A build numbers its Annotations, each kind by itself
 (``#Annotation-fields-1``), and two SBOMs of one document id (a project before
 and after ``git lfs pull``) may number them differently. So two Annotations of
 one id are one only when they are about the same element and their statements
-say the same: the same text or JSON, or a ``fields`` statement in both versions
-(:func:`~pitloom.assemble.spdx3._fragments_flip.newer_fields_statement`). Else
+say the same: the same text or JSON, or a reason with and without its class
+(:func:`~pitloom.assemble.spdx3._fragments_classless.classed_statement`). Else
 they are two statements, and both stay, the later under a new id: two claims of
 one field too, as on a merged comment.
 
@@ -37,7 +37,6 @@ from pitloom.assemble.spdx3._fragments_classless import (
     classless_statement,
 )
 from pitloom.assemble.spdx3._fragments_equal import same_json
-from pitloom.assemble.spdx3._fragments_flip import newer_fields_statement
 from pitloom.assemble.spdx3._fragments_hashes import hash_conflict
 from pitloom.assemble.spdx3._fragments_props import _signature
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
@@ -68,11 +67,7 @@ def _says_the_same(held: spdx3.Annotation, obj: spdx3.Annotation) -> bool:
     first, second = held.statement, obj.statement
     if not first or not second or first == second:
         return True
-    return (
-        same_json(first, second)
-        or newer_fields_statement(first, second) is not None
-        or classed_statement(first, second) is not None
-    )
+    return same_json(first, second) or classed_statement(first, second) is not None
 
 
 def _key(

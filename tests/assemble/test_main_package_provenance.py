@@ -34,8 +34,8 @@ from pitloom.assemble.spdx3._provenance_minimal import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim import entry as ce
+from pitloom.core.claim_entry import claims_entry, stand_in_mark
 from pitloom.core.field_origin import stated_claim, table_entry
-from pitloom.core.legacy_entry import claims_entry, stand_in_mark
 from pitloom.core.project import ProjectMetadata
 from tests._claim_entries import file_entry
 

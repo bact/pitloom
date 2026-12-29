@@ -64,10 +64,7 @@ declared, then one for the licence concluded.
 - **The licence element and the relationship** hold no licence provenance: one
   element serves every package of that licence.
 
-In a `comment` each claim is a `license:` entry of its own. An SBOM of an
-earlier version has the first licence declared under `legacy.license`, also on
-the licence element, and the one concluded under `field.license_concluded`.
-`loom merge` reads both forms and rewrites neither.
+In a `comment` each claim is a `license:` entry of its own.
 
 ## A source that gave no licence
 

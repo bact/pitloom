@@ -24,16 +24,12 @@ from typing import Any, Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._fragments_flip import unescape_comment_part
 from pitloom.assemble.spdx3._fragments_props import (
     _SKIP_MERGE_PROPS,
     _class_properties,
     _is_empty,
 )
-from pitloom.assemble.spdx3._provenance_comment import (
-    CLAIM_COMMENT_PREFIX,
-    read_provenance_comment_line,
-)
+from pitloom.assemble.spdx3._provenance_comment import claim_comment_parts
 from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
 from pitloom.assemble.spdx3.provenance import annotation_fields_statement
 from pitloom.core import claim as cm
@@ -46,7 +42,10 @@ from pitloom.core.field_origin import URL_RECORD_NAMES
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import HYPERPARAMETER_PREFIX
 from pitloom.core.path_below import nfc
-from pitloom.core.provenance import provenance_json_text
+from pitloom.core.provenance import (
+    provenance_json_text,
+    unescape_provenance_comment_part,
+)
 from pitloom.core.value_strength import LICENCE_NOASSERTION, is_placeholder
 from pitloom.export.spdx3_describe import property_names
 
@@ -125,9 +124,7 @@ class Stated:
             statement = annotation_fields_statement(annotation)
             if statement is None:
                 continue
-            for name, entry in statement.entries(keep_unread=True).items():
-                if isinstance(entry, cm.ParsedClaim):
-                    yield name, entry
+            yield from statement.entries(keep_unread=True).items()
             marks = statement.statement.get(cm.STAND_IN_MAP)
             for name, technique in (marks if isinstance(marks, dict) else {}).items():
                 claim = cm.Claim(field=name, technique=str(technique))
@@ -266,13 +263,11 @@ def is_claimed(element: spdx3.Element, text: str) -> bool:
 def _comment_claims(comment: str | None) -> Iterator[tuple[str, cm.ParsedClaim]]:
     """The claims on the provenance lines of *comment*, each with its field."""
     for line in (comment or "").split("\n"):
-        found = read_provenance_comment_line(line)
-        if found is None or found.prefix != CLAIM_COMMENT_PREFIX:
-            continue
-        for part in found.parts:
+        for part in claim_comment_parts(line) or ():
             written, _, text = part.partition(": ")
-            name = unescape_comment_part(written)
-            yield name, cm.parse_claim_string(unescape_comment_part(text), field=name)
+            name = unescape_provenance_comment_part(written)
+            said = unescape_provenance_comment_part(text)
+            yield name, cm.parse_claim_string(said, field=name)
 
 
 def _claims(stated: Stated, field: str) -> list[cm.Claim]:

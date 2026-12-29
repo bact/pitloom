@@ -22,11 +22,11 @@ import pytest
 from setuptools.config.setupcfg import read_configuration
 
 from pitloom import __main__
-from pitloom.core.field_conflict import conflict_candidates
 from pitloom.extract._core_metadata import license_or_classifier
 from pitloom.extract.project import read_project
 from pitloom.extract.project.setuptools_cfg import read_setup_cfg
 from tests._claim_entries import CALL_KEYWORD, claim_entry
+from tests._conflicts import conflict_sides
 from tests._license_graph import license_targets
 
 _MIT = "License :: OSI Approved :: MIT License"
@@ -132,5 +132,5 @@ def test_a_setup_py_licence_field_beats_setup_cfg(tmp_path: Path) -> None:
     )
     metadata = read_project(tmp_path, quiet=True)[0]
     assert metadata.license_name == "MIT"
-    candidates = conflict_candidates(metadata.field_conflicts["license"])
+    candidates = conflict_sides(metadata.field_conflicts["license"])
     assert [c["value"] for c in candidates] == ["MIT", "Apache-2.0"]

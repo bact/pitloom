@@ -17,12 +17,6 @@ table are a closed list: Pitloom writes no other word there in a claim. The
 other closed lists, and the JSON Schema of each statement, are under [schemas
 and terms](provenance/index.md), one page per word.
 
-The entry of a stated licence, and of a package's copyright text, still has an
-older form, with other keys: `Field` (where in the source), `File` (what holds
-it), and those of [how a licence value is
-recorded](metadata-provenance-licences.md#how-a-licence-value-is-recorded). In
-its JSON a key keeps the `-` (`normalized-from`).
-
 Some words are marked *not written by Pitloom*. Pitloom knows them, and
 another tool, such as an AI agent that writes an [SBOM
 fragment](fragments.md), can use them.
@@ -52,11 +46,11 @@ of the claim's JSON record is the same word in lower case, with `_` for `-`: `Re
 | `Reason-Class` | The group the reason belongs to. | [words](#reason-class) |
 | `Budget` | The limit that stopped a read. *Not written by Pitloom.* | - |
 | `Count` | How many things a read met. *Not written by Pitloom.* | - |
-| `Written` | The value as the source wrote it, when it was `respelled` or `expanded`. A licence entry of the older form has `Normalized-From`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
+| `Written` | The value as the source wrote it, when it was `respelled` or `expanded`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
 | `Change` | How the recorded value differs from the one in the source. | [words](#change) |
 | `Resolution` | What a licence value was read as, and the steps (another case or order is none); written `Resolution-<n>`, the number being the place of the licence in the value as written; in the JSON, `resolution`, an object with the number as its key. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
 | `Expansion` | What was added to a licence value, such as "or later"; written `Expansion-<n>`, numbered as `Resolution-<n>`; in the JSON, `expansion`, the same object. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
-| `Superseded` | An old identifier the source used, with its successors. A licence entry of the older form has `Deprecated-License-Id`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
+| `Superseded` | An old identifier the source used, with its successors. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
 | `Rule` | The rule that decided the value, or which version of the source was read. There may have been only one choice. | [content facts](metadata-provenance.md#content-facts-the-claim-form), [licence rules](licence-decision-rules.md#what-pitloom-concludes-for-a-project) |
 | `Value` | The value itself, where the claim has to say it: a concluded licence, what an enrichment run added, a hash with no entry of its own. | [content facts](metadata-provenance.md#content-facts-the-claim-form) |
 | `Note` | A short remark for a human reader. | [dependencies](metadata-provenance-dependencies.md#fields) |
@@ -117,8 +111,8 @@ What Pitloom did to get the value from the source.
 | `derived` | Pitloom counted, measured or computed the value; there is one right answer. | [measured or declared](metadata-provenance-model-claims.md#measured-or-declared) |
 | `synthesized` | Pitloom concluded or composed the value; another tool could give another one. | [techniques of the AI model readers](metadata-provenance-model-claims.md#techniques) |
 
-An entry in the older form has other words after `Method`: see [what
-the `method` values mean](metadata-provenance.md#what-the-method-values-mean).
+Pitloom 0.25.2 wrote other words after `Method`: see
+[what they are now](metadata-provenance-changes.md#method-words-of-0252).
 
 ## `Basis`
 

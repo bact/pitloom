@@ -41,6 +41,7 @@ import dataclasses
 from collections.abc import Iterator
 from typing import Final
 
+from pitloom.assemble.spdx3._conflict_written import say_not_written
 from pitloom.assemble.spdx3._dep_groups import Declared, DependencyGroup
 from pitloom.assemble.spdx3.deps_installed import (
     VERSION_FROM_ENVIRONMENT,
@@ -50,16 +51,15 @@ from pitloom.assemble.spdx3.deps_installed import (
 from pitloom.assemble.spdx3.provenance import INSTALLED_DEPENDENCY_SOURCE
 from pitloom.core import claim as cm
 from pitloom.core.agrees_left_out import kept_agrees
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.dependency_claims import environment_version_claim
 from pitloom.core.field_conflict import (
     FieldConflict,
-    UntypedConflict,
     agreeing_of,
     claim_candidate,
     distinct_candidates,
 )
 from pitloom.core.invalid_claim import caller_entry, given_claims, invalid_entry
-from pitloom.core.legacy_entry import claims_entry
 
 __all__ = [
     "VERSION_FIELD",
@@ -77,6 +77,9 @@ VERSION_FIELD: Final = "version"
 _SPECIFIER: Final = "specifier"
 #: The key of a lock record that holds its version.
 _LOCK_VERSION_KEY: Final = "version"
+#: The word for a conflict one of whose sides is no one claim, so that no
+#: record can be made of it.
+_NOT_ONE_CLAIM: Final = "not-one-claim"
 _DECLARED: Final = "dependencies"
 _LOCKED: Final = "locked_dependencies"
 
@@ -275,8 +278,8 @@ def version_conflict(
     note. A list a library caller claims from a lock is no pin's own entry:
     that alone names no rule. Two strings of one source written alike once
     sanitised are one candidate. Where an entry keeps no one claim (a library
-    caller's of several), there is no record to make
-    (:class:`~pitloom.core.field_conflict.UntypedConflict`).
+    caller's of several), there is no record to make: ``None``, with a
+    ``WARNING:`` (``claim-invalid/record``).
 
     Raises:
         pitloom.messages.CodedValueError: The claim of a side, also of one that
@@ -292,7 +295,8 @@ def version_conflict(
     typed = [found for found in passed if found is not None]
     locks = _lock_claims(lock_entry, group.name)
     if len(claims) != 1 or len(typed) != len(passed):
-        return UntypedConflict(())
+        say_not_written(group.name, VERSION_FIELD, _NOT_ONE_CLAIM)
+        return None
     claim = claims[0]
     if standing.version_from == VERSION_FROM_LOCK:
         claim = dataclasses.replace(claim, note=locks[0].note)

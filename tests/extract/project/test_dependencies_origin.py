@@ -25,8 +25,8 @@ import pytest
 from hatchling.plugin.manager import PluginManager
 
 from pitloom.core.claim import SourceRef
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.field_origin import FieldOrigin, stated_claim
-from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.project import ProjectMetadata, merge_project_metadata
 from pitloom.extract.project._optional_dependencies import (
     add_optional_dependencies,

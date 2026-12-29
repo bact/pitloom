@@ -46,9 +46,9 @@ from pitloom.assemble.spdx3.relationship_edges import (
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_statements import BaseStatement
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.model_stub import is_base_model_stub
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.enrich.base import EnrichmentResult

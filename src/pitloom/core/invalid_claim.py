@@ -10,7 +10,7 @@ The claim to write is checked, not the caller's: a facet Pitloom writes over
 is not refused.
 
 See also: :mod:`pitloom.core.agrees_left_out` (a bad entry of ``agrees``,
-which is left out instead) and :mod:`pitloom.core.legacy_entry` (the
+which is left out instead) and :mod:`pitloom.core.claim_entry` (the
 writers).
 """
 
@@ -23,7 +23,7 @@ from pitloom.core import claim as cm
 from pitloom.core.agrees_left_out import kept_agrees
 from pitloom.core.claim.class_problems import blocking
 from pitloom.core.claim.entry import ClaimEntry, StandInText, entry_claims
-from pitloom.core.legacy_entry import claims_entry, needs_source
+from pitloom.core.claim_entry import claims_entry, needs_source
 from pitloom.messages import CodedValueError
 from pitloom.messages.claims import (
     CLAIM_INVALID_ENTRY,
@@ -141,7 +141,7 @@ def caller_entry(
     file: str | None = None,
     of: str = "",
 ) -> ClaimEntry:
-    """:func:`~pitloom.core.legacy_entry.claims_entry` for *claims* made
+    """:func:`~pitloom.core.claim_entry.claims_entry` for *claims* made
     from what a library caller may have set, each less a bad entry of
     ``agrees`` (:func:`~pitloom.core.agrees_left_out.kept_agrees`), *held*
     as they are. The error names the field *of*, the caller's entry the

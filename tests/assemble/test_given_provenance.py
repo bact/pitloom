@@ -29,12 +29,12 @@ from pitloom.assemble.spdx3.document import build_enrichment_fragment
 from pitloom.assemble.spdx3.provenance import build_provenance_annotation
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.claim_entry import claims_entry, stand_in_mark
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.document import DocumentModel
 from pitloom.core.field_conflict import ConflictSide, source_order_conflict
 from pitloom.core.invalid_claim import given_claims, refuse_text
-from pitloom.core.legacy_entry import claims_entry, stand_in_mark
 from pitloom.core.model_name_entry import cut_name_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
@@ -294,20 +294,18 @@ def test_an_annotation_refuses_it_with_the_code(given: str) -> None:
         build_provenance_annotation("urn:x", {"name": given}, info, "d", "u")
 
 
-def test_two_projects_whose_callers_gave_strings_have_a_record() -> None:
+def test_two_claims_given_as_strings_have_a_record() -> None:
     """A conflict of two claims given as strings is not said to be of none."""
-    first, second = (
-        ProjectMetadata(
-            name="demo",
-            version=version,
-            provenance={"version": cm.claim_text(_claim("version", note=version))},
-        )
-        for version in ("1", "2")
+    sides = [
+        ConflictSide(value, cm.claim_text(_claim("description", note=value)))
+        for value in ("1", "2")
+    ]
+    text = _sbom(
+        description="1",
+        provenance={"description": sides[0].entry},
+        field_conflicts={
+            "description": (source_order_conflict("description", *sides),)
+        },
     )
-    sides = [ConflictSide(p.version, p.provenance["version"]) for p in (first, second)]
-    first.field_conflicts["version"] = (source_order_conflict("version", *sides),)
-    text = build(
-        DocumentModel(project=first, creation_metadata=_CREATED), offline=True
-    ).to_json()
     (record,) = _statements(text, "conflict")
     assert [c["value"] for c in record["candidate"]] == ["1", "2"]

@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.lock_origin import LockOrigin
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.lock import apply_locked_dependencies

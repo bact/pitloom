@@ -189,8 +189,9 @@ exit behaviour.
 A catalogued message keeps its `[code]` at the end of the annotation text
 (see [Messages and codes](messages.md)).
 
-`-v` in `args` logs each effective option as an `INFO:` line, so each
-becomes a `::notice::` annotation; GitHub caps how many a step shows.
+`-v` in `args` logs the target, config file, output path, creation settings
+and [a few more](cli-flags.md) as `INFO:` lines, so each becomes a
+`::notice::` annotation; GitHub caps how many a step shows.
 
 ## Loom ID registry in CI
 

@@ -36,12 +36,8 @@ _DOCS = REPO_ROOT / "docs"
 _FILES: dict[str, bytes] = gen.published_files()
 
 #: Markers the code holds and the site does not publish, each with why.
-#: Both go with the old forms (step 9, slice 14); a name gone from the code
-#: fails here until it is taken off.
-_NOT_PUBLISHED = {
-    "fields/1": "read only, never written",
-    "conflict/1": "written for the few conflicts no typed record holds",
-}
+#: A name gone from the code fails here until it is taken off.
+_NOT_PUBLISHED: dict[str, str] = {}
 
 
 def _is_base(node: ast.AST) -> bool:

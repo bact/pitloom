@@ -30,10 +30,10 @@ from dataclasses import replace
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.core import claim as cm
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.file_hash import HexDigests, hashes_text
 from pitloom.core.hash_comments import ARCHIVE_HASH_COMMENT
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.export.spdx3_json import sha256_hash
 
 __all__ = ["add_archive_hash", "archive_hash_entry"]

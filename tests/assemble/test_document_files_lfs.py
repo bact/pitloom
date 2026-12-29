@@ -25,8 +25,7 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
 from pitloom.assemble.spdx3._provenance_comment import (
-    CLAIM_COMMENT_PREFIX,
-    read_provenance_comment_line,
+    claim_comment_parts,
 )
 from pitloom.core.lfs_pointer import LfsPointer
 from pitloom.core.provenance import ProvenanceConfig
@@ -240,10 +239,7 @@ def test_a_file_name_forges_no_segment(
     element = _files(sbom)[odd]
     assert element["verifiedUsing"][0]["hashValue"]
     (line,) = element["comment"].split("\n")
-    read = read_provenance_comment_line(line)
-    assert read is not None and read.prefix == CLAIM_COMMENT_PREFIX
-    (entry,) = [p for p in read.parts if p.startswith("verified_using: ")]
-    assert len(read.parts) == 1
+    (entry,) = claim_comment_parts(line) or []
     keys = [segment.split(": ", 1)[0] for segment in entry.split(" | ")]
     assert keys == [
         "verified_using",
@@ -258,7 +254,7 @@ def test_a_file_name_forges_no_segment(
         for e in json.loads(sbom)["@graph"]
         if e["type"] == "Annotation" and e["subject"] == element["spdxId"]
     ]
-    assert set(statement) == {"field", "kind", "schema"}  # no legacy map
+    assert set(statement) == {"field", "kind", "schema"}
     assert set(statement["field"]) == {"verified_using"}
     assert "evidence" not in statement["field"]["verified_using"]
     assert not [r for r in caplog.records if "Merge:" in r.getMessage()]

@@ -16,13 +16,14 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ReadEntry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_conflict import (
     ConflictSide,
     FieldConflict,
-    UntypedConflict,
     source_order_conflict,
+    with_conflict,
 )
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.invocation import caller_claim
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
@@ -44,22 +45,20 @@ def test_the_classifiers_left_out_are_noted() -> None:
     assert licence.entry.claim.note == _LEFT_OUT
 
 
-_THREE = UntypedConflict(
-    (
-        {"value": "MIT", "role": "declared"},
-        {
-            "value": "ISC",
-            "role": "declared",
-            "source": words_entry("license", "my words"),
-        },
-        {"value": " ", "role": "declared"},
-    )
-)
-_TWO = source_order_conflict(
-    "license",
-    ConflictSide("MIT", ""),
-    ConflictSide("ISC", words_entry("license", "my words")),
-)
+def _over(*values: str) -> FieldConflict:
+    """The conflict of ``MIT`` with no words and each of *values*."""
+    held: tuple[FieldConflict, ...] = ()
+    kept = ConflictSide("MIT", _CALLERS)
+    for value in values:
+        side = ConflictSide(value, words_entry("license", "my words"))
+        held = with_conflict(held, source_order_conflict("license", kept, side))
+    (record,) = held
+    return record
+
+
+_CALLERS = claims_entry(caller_claim("license"))
+_THREE = _over("ISC", " ")
+_TWO = _over("ISC")
 
 
 @pytest.mark.parametrize(

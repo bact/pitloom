@@ -30,7 +30,6 @@ claim-key	Tool	ruled	name-ledger/README.md	2026-12-25	each of the 291 names take
 claim-key	Value	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
 claim-key	Written	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
 comment-prefix	Metadata provenance/2:	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `Metadata provenance/1:` in PR 9.4c; the quote is of every comment line
-comment-prefix	Metadata provenance:	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-9/questions-12-to-18.md`: the line of the old form; the quote is of all
 comment-prefix	Source outcome/1:	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-9/questions-12-to-18.md`; the quote is of all
 criterion	id	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 criterion	license	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-8/inventory.md`; the quote is of all
@@ -187,7 +186,6 @@ field	version	ruled	wiring-step-5/questions.md	2026-12-09	The renamed fields are
 field	writing_tool	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	writing_tool_version	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 marker	https://bact.github.io/pitloom/provenance/artifact-metadata/3	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `artifact-metadata/1` in PR 9.4c; the quote is of every marker
-marker	https://bact.github.io/pitloom/provenance/conflict/1	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-9/questions-12-to-18.md`: the old record; the address becomes that of `conflict/2` in PR 9.4c; the quote is of all
 marker	https://bact.github.io/pitloom/provenance/conflict/2	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `conflict/1` in PR 9.4c; the quote is of every marker
 marker	https://bact.github.io/pitloom/provenance/enrichment/2	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `enrichment/1` in PR 9.4c; the quote is of every marker
 marker	https://bact.github.io/pitloom/provenance/fields/2	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `fields/1` in PR 9.4c; the quote is of every marker
@@ -200,7 +198,6 @@ record-key	asserter	ruled	README.md	2026-11-23	names stand. They are the facet `
 record-key	basis	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values; `Basis`		the quote has the same key in its one-line form, `Basis`
 record-key	budget	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
 record-key	candidate	ruled	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		
-record-key	candidates	to-change	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		the quote gives the new name, `candidate`, as `conflict/2` has it
 record-key	change	ruled	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		
 record-key	container	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
 record-key	count	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
@@ -214,7 +211,6 @@ record-key	format	ruled	name-ledger/README.md	2026-12-25	each of the 291 names t
 record-key	fragment	ruled	wiring-step-8/questions-7-to-12.md	2026-12-09	the key `fragment`.** A candidate of a record the merge makes		
 record-key	grade	ruled	wiring-step-8/questions.md	2026-12-09	an entry keeps `pair` and `grade`		
 record-key	kind	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
-record-key	legacy	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-2/flip-rulings.md`: "not renamed" when the names became singular; the quote is of all
 record-key	listed	ruled	source-paths.md	2026-12-10	It is a new source part named `Listed`		the quote has the same key in its one-line form, `Listed`
 record-key	location	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
 record-key	metadata	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-8/questions-7-to-12.md`: in the artifact metadata record; the quote is of all
@@ -230,7 +226,6 @@ record-key	ref	ruled	name-ledger/README.md	2026-12-25	each of the 291 names take
 record-key	reference	ruled	basis.md	2026-12-17	so `Reference` is a claim key again		the quote has the same key in its one-line form, `Reference`
 record-key	resolution	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `change.md`; the quote is of all
 record-key	revision	ruled	name-ledger/README.md	2026-12-25	each of the 7 names proposed		before that, `wiring-step-6/questions-9-to-11.md`: the session's names in `asked`, shown to the owner; the quote is of all
-record-key	role	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `renames-and-migration.md`: in `conflict/1` only; `conflict/2` has `asserter`; the quote is of all
 record-key	rule	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: a page rules what the key holds (2026-12-08), not its name; the quote is of all
 record-key	schema	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 record-key	scope	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-2/flip-rulings.md`: the content is ruled, the shape is not; the quote is of all
@@ -258,11 +253,6 @@ record-kind	enrichment	ruled	name-ledger/README.md	2026-12-25	each of the 291 na
 record-kind	fields	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-9/questions-12-to-18.md`: in the list of markers; the quote is of all
 record-kind	run	ruled	wiring-step-2/flip-rulings.md	2026-12-08	with `kind` `run` and its own schema marker		
 record-kind	unification	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-9/questions-12-to-18.md`: in the list of markers; the quote is of all
-role	declared	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `renames-and-migration.md`: in `conflict/1` only; the quote is of all
-role	detected	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `renames-and-migration.md`: in `conflict/1` only; the quote is of all
-role	externalReported	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken	kept	before that, `renames-and-migration.md`: goes with `conflict/1`: nothing to rule; the quote is of all
-role	inferred	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `renames-and-migration.md`: in `conflict/1` only; the quote is of all
-role	sbomAuthorSupplied	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken	kept	before that, `renames-and-migration.md`: goes with `conflict/1`: nothing to rule; the quote is of all
 setting	content_type_detection	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
 setting	content_type_detector	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
 setting	dataset_hash_size	ruled	wiring-step-2/flip-rulings.md	2026-12-08	settings: `dataset_hash_size` (flag `--max-dataset-hash-bytes`		

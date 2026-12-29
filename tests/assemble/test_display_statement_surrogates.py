@@ -33,7 +33,7 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim import CONFLICT_SCHEMA
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._claim_entries import file_entry
 from tests._enrichment import card_field

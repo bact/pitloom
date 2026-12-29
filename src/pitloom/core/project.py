@@ -21,10 +21,10 @@ from pitloom.core.claim import (
     SourceOutcome,
     SourceRef,
 )
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_origin import FieldOrigin, origin_source, stated_claim
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.lfs_pointer import LfsPointer
 from pitloom.core.lock_origin import (
     LockOrigin,
@@ -46,10 +46,6 @@ from pitloom.core.unseen_payload import UnseenPayload
 
 # The archive extensions an sdist is distributed as.
 SDIST_EXTENSIONS = (".tar.gz", ".tgz", ".tar.bz2", ".tar.xz", ".zip")
-
-
-#: Defined in :mod:`pitloom.core.field_conflict`; importable from here too.
-ConflictCandidate = field_conflict.ConflictCandidate
 
 
 def is_sdist_archive(path: Path) -> bool:

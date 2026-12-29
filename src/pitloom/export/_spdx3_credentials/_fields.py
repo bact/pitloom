@@ -18,13 +18,13 @@ import re
 from dataclasses import dataclass
 from typing import Any, Final
 
-from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2, SCHEMA_BASE
+from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.field_origin import URL_RECORD_NAMES
+from pitloom.export._spdx3_credentials._earlier import EARLIER_SCHEMA_PREFIX
 
 __all__ = [
     "CHECKED_SCHEMA_PREFIXES",
     "COPYING_SCHEMA_PREFIXES",
-    "EARLIER_SCHEMA_PREFIX",
     "ENTRY_SEPARATOR",
     "FIELD_SEPARATOR",
     "IDENTIFIER_READING",
@@ -38,8 +38,6 @@ __all__ = [
     "PITLOOM_SCHEMA_PREFIX",
     "PROSE_FIELDS",
     "PROSE_READING",
-    "PROVENANCE_COMMENT_PREFIX",
-    "NOTE_MAPS",
     "CLAIM_COMMENT_PREFIX",
     "REFERENCE_FIELDS",
     "SOURCE_OUTCOME_COMMENT_PREFIX",
@@ -297,22 +295,9 @@ NOT_READ: Final[dict[str, str]] = {}
 #: (:data:`pitloom.core.claim.SCHEMA_BASE`; a test keeps every marker under
 #: it).
 PITLOOM_SCHEMA_PREFIX: Final = SCHEMA_BASE
-#: How every such ``schema`` of Pitloom 0.25.2 and earlier starts: a merged
-#: or given SBOM's statement under it is checked, never written or rewritten.
-EARLIER_SCHEMA_PREFIX: Final = "https://pitloom.dev/"
 #: A statement is checked when its ``schema`` starts with one of these.
 CHECKED_SCHEMA_PREFIXES: Final = (PITLOOM_SCHEMA_PREFIX, EARLIER_SCHEMA_PREFIX)
 JSON_CONTENT_TYPE: Final = "application/json"
-#: Pitloom's field provenance statements, each with the key of the map
-#: whose entries of today's form join their notes (:data:`NOTE_SEPARATOR`):
-#: version 1 ``fields`` (a statement of a fragment written before the claim
-#: form, an earlier release's too), version 2 ``legacy`` (a claim record's
-#: ``note`` is one value).
-NOTE_MAPS: Final[dict[str, str]] = {
-    FIELDS_SCHEMA_V1: "fields",
-    f"{EARLIER_SCHEMA_PREFIX}provenance/fields/1": "fields",
-    FIELDS_SCHEMA_V2: "legacy",
-}
 #: A string of Pitloom's statement or provenance comment is read as a URL
 #: field: a dependency's direct reference (``foo @ https://h/x``) is stated
 #: whole in a note, a model's ``source_url`` in its artifact metadata.
@@ -320,23 +305,20 @@ NOTE_READING: Final = Reading(words=True)
 #: A key of such a statement in a given SBOM: a file's name may look like an
 #: scp-style address.
 KEY_READING: Final = Reading(scp=False, embedded=True)
-#: How :func:`pitloom.core.provenance.parse_provenance_value` joins notes.
+#: How the segments of a source outcome string, and the notes of an entry
+#: of an earlier release, are joined.
 NOTE_SEPARATOR: Final = " | "
 
 #: How Pitloom's provenance comment line starts
-#: (:data:`pitloom.assemble.spdx3.provenance.PROVENANCE_COMMENT_PREFIX`; not
-#: imported, since ``assemble`` imports this package; a test keeps the two
-#: equal). Any other comment line is read as text (:data:`TEXT_READING`).
-PROVENANCE_COMMENT_PREFIX: Final = "Metadata provenance: "
-#: How its line of claim strings starts
 #: (:data:`pitloom.assemble.spdx3._provenance_comment.CLAIM_COMMENT_PREFIX`;
-#: a test keeps the two equal).
+#: not imported, since ``assemble`` imports this package; a test keeps the two
+#: equal). Any other comment line is read as text (:data:`TEXT_READING`).
 CLAIM_COMMENT_PREFIX: Final = "Metadata provenance/2: "
 #: How the comment line of one source outcome starts
 #: (:data:`pitloom.assemble.spdx3._provenance_comment.SOURCE_OUTCOME_COMMENT_PREFIX`;
 #: a test keeps the two equal).
 SOURCE_OUTCOME_COMMENT_PREFIX: Final = "Source outcome/1: "
 #: How that line joins its ``field: source`` entries, and each field to its
-#: source (:func:`pitloom.assemble.spdx3.provenance.provenance_comment_line`).
+#: source (:func:`pitloom.assemble.spdx3._provenance_comment.claim_comment_line`).
 ENTRY_SEPARATOR: Final = "; "
 FIELD_SEPARATOR: Final = ": "

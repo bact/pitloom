@@ -30,8 +30,8 @@ from pitloom.assemble.spdx3.dataset import (
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.dataset_metadata import DatasetReference
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.models import _clear_doc_counters, generate_spdx_id
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.dataset.croissant import read_croissant

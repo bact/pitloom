@@ -22,7 +22,7 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_merged_sbom, generate_wheel_sbom
-from pitloom.assemble.spdx3._fragments_flip import one_comment_form
+from pitloom.assemble.spdx3._fragments_comment import said_once
 from pitloom.assemble.spdx3._fragments_props import _comment_separator
 from pitloom.assemble.spdx3._run_record_write_out import _with_comment_claim
 from pitloom.core.creation import CreationMetadata
@@ -240,4 +240,4 @@ def test_a_merged_comment_keeps_one_of_each_outcome_line() -> None:
     assert _comment_separator("prose", one) == "\n"
     assert _comment_separator("prose", "more prose") == "; "
     joined = f"{one}\nprose\n{one}\n{two}"
-    assert one_comment_form(joined) == f"{one}\nprose\n{two}"
+    assert said_once(joined) == f"{one}\nprose\n{two}"

@@ -38,7 +38,6 @@ from pitloom.core.claim._string import KEY_ORDER, NUMBERED_KEYS
 from pitloom.core.dataset_metadata import (
     provenance_key as dataset_provenance_key,
 )
-from pitloom.core.field_conflict import ConflictCandidate, candidate_role
 from pitloom.core.provenance_keys import provenance_key_for
 from pitloom.core.run_settings import APPLIES_TO_WORDS
 from scripts.claim_schemas import records, terms
@@ -59,8 +58,6 @@ _CLAIM: Final = "pitloom.core.claim"
 _COMMENTS: Final = "pitloom.assemble.spdx3._provenance_comment"
 _CHECK: Final = "pitloom.assemble.spdx3._run_record_check"
 _UNIFY: Final = "pitloom.assemble.spdx3._fragments_unify"
-_CONFLICT_1: Final = "pitloom.assemble.spdx3.provenance"
-_CANDIDATE: Final = "pitloom.core.field_conflict"
 #: The words of a setting's value in the pattern of its shape.
 _WORDS: Final = re.compile(r"(?<![\w\[\\.-])[a-z]{2,}(?:-[a-z]+)*(?![\w-])")
 
@@ -110,19 +107,7 @@ def _properties(schema: object) -> Iterator[tuple[str, Any]]:
             yield from _properties(value)
 
 
-def _statement_keys(modules: Modules, module: str) -> set[str]:
-    """The keys of the first statement *module* writes as a literal with a
-    ``schema`` and ``candidates``: the record ``conflict/1``, which has no
-    schema file."""
-    for node in ast.walk(modules.trees[module]):
-        if isinstance(node, ast.Dict):
-            keys = {k.value for k in node.keys if isinstance(k, ast.Constant)}
-            if {"schema", "candidates"} <= keys:
-                return {str(key) for key in keys}
-    raise ValueError(f"{module}: the statement of conflict/1 is not found")
-
-
-def _record_keys(modules: Modules) -> Iterator[Name]:
+def _record_keys() -> Iterator[Name]:
     """The keys of the JSON records; a setting, a default's field and a
     slot, keys too, have kinds of their own."""
     apart = set(run_record.SETTING_VALUE_SHAPES) | set(run_record.DEFAULT_FIELDS)
@@ -131,15 +116,12 @@ def _record_keys(modules: Modules) -> Iterator[Name]:
     for file, schema in records.schemas().items():
         for key, _ in _properties(schema):
             found.setdefault(key, set()).add(file.removesuffix(".schema.json"))
-    old = _statement_keys(modules, _CONFLICT_1) | set(ConflictCandidate.__annotations__)
-    for key in old:
-        found.setdefault(key, set()).add("conflict-1")
     for key, files in found.items():
         if key not in apart:
             yield Name(kinds.RECORD_KEY, key, tuple(sorted(files)))
 
 
-def _markers(modules: Modules) -> Iterator[Name]:
+def _markers() -> Iterator[Name]:
     """The schema marker and the kind word of each record, and the
     prefixes of the comment lines."""
     for file, schema in records.schemas().items():
@@ -148,13 +130,7 @@ def _markers(modules: Modules) -> Iterator[Name]:
             if constant is not None:
                 where = (file.removesuffix(".schema.json"),)
                 yield Name(kind, constant, where)
-    for node in ast.walk(modules.trees[_CONFLICT_1]):
-        if isinstance(node, ast.Name) and node.id == "CONFLICT_SCHEMA_URL":
-            for word in words(modules, Place(_CONFLICT_1), node):
-                yield Name(kinds.MARKER, str(word), (_CONFLICT_1,))
-            break
     for prefix in (
-        comment.PROVENANCE_COMMENT_PREFIX,
         comment.CLAIM_COMMENT_PREFIX,
         comment.SOURCE_OUTCOME_COMMENT_PREFIX,
     ):
@@ -246,8 +222,6 @@ def _others(modules: Modules) -> Iterator[Name]:
         yield Name(kinds.SLOT, slot, (f"{_CLAIM}.conflict",))
     for word in returned_words(modules, _UNIFY, "_find_survivor"):
         yield Name(kinds.CRITERION, word, (_UNIFY,))
-    for role in {candidate_role(asserter) for asserter in cm.ASSERTERS}:
-        yield Name(kinds.ROLE, role, (_CANDIDATE,))
 
 
 def field_names(found: Fields) -> Iterator[Name]:
@@ -278,8 +252,8 @@ def collect(root: Path) -> Ledger:
         del fields.names[name]
     parts: tuple[Iterable[Name], ...] = (
         _claim_keys(),
-        _record_keys(modules),
-        _markers(modules),
+        _record_keys(),
+        _markers(),
         _vocabularies(modules),
         _settings(),
         _value_types(modules),

@@ -28,7 +28,7 @@ from pitloom.core.base_model_caller import mark_read
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_models import CARD_NO_BASE_DRAWN_NOTE, CARD_STATES_NO_BASE_NOTE
 from pitloom.core.claim.entry import entry_claims
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.enrich._readme_base_conflict import FILE_ONLY_NOTE
 from pitloom.enrich.readme import ReadmeEnricher
 from tests._base_model_steps import records_of
@@ -283,11 +283,11 @@ def test_a_callers_base_model_is_its_own_candidate(
     candidates = list(base_candidates(model))
     first, second = candidates[0], candidates[-1]
     assert len(candidates) == 2
-    assert (first["value"], first["role"]) == ("org/x", "sbomAuthorSupplied")
+    assert (first["value"], first["asserter"]) == ("org/x", "sbom-author")
     assert first.get("source", "").endswith(
         "Kind: caller | Asserter: sbom-author | Basis: declared | Note: my notes"
     )
-    assert (second["value"], second["role"]) == ("org/a", "declared")
+    assert (second["value"], second["asserter"]) == ("org/a", "originator")
     (line,) = _warned(caplog)
     assert ": model card and library caller differ on 2 base model(s)" in line
 

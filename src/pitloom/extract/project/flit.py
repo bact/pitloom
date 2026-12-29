@@ -28,9 +28,9 @@ from pathlib import Path
 from typing import Any, cast
 
 from pitloom.core import claim as cm
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_origin import backend_tool
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.extract.project._setup_cfg_directives import (
     listed_file_readable,
     project_file_source,

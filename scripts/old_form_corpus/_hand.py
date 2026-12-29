@@ -126,7 +126,7 @@ HAND = {
         ),
     ),
     "credential-note": HandFile(
-        "step-2a/project",
+        "v0.25.2/project",
         _credential_note,
         (
             "comment-line",
@@ -134,7 +134,7 @@ HAND = {
             "credential-in-line",
             "credential-in-statement",
             "fields/1",
-            "new-host",
+            "old-host",
         ),
     ),
     "other-domain": HandFile(

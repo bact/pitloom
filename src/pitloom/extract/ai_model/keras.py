@@ -35,8 +35,8 @@ from pathlib import Path
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.claim.technique_names import TECHNIQUE_FORMAT_IMPLIED
+from pitloom.core.claim_entry import record_claim
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_keys import MODEL_FORMAT_VERSION_KEY
 from pitloom.core.quote_source import quote_source
 from pitloom.core.source_metadata import source_metadata

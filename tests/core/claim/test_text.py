@@ -3,10 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Tests for the in-memory marker of a claim string, and a guard that no
-production code outside the claim package makes one yet: every
-provenance value Pitloom writes stays in today's form, so no output can
-change through it.
+"""Tests for the in-memory marker of a claim string, and a guard of
+where production code outside the claim package makes one.
 
 See also: :mod:`pitloom.core.claim._text`.
 """
@@ -45,7 +43,7 @@ _CLAIM = Claim(
 #: The module of the marker, whose import under any alias is a reference.
 _TEXT_MODULE = "pitloom.core.claim._text"
 #: Files exempt from the guard, by path under ``src/pitloom``: the one maker.
-_EXEMPT: frozenset[str] = frozenset({"core/legacy_entry.py"})
+_EXEMPT: frozenset[str] = frozenset({"core/claim_entry.py"})
 
 
 def _is_marker(node: ast.AST) -> bool:
@@ -179,7 +177,7 @@ def test_the_guard_finds_each_way_to_make_one(sample: str, lines: list[int]) -> 
 
 
 def test_no_production_code_outside_the_claim_package_makes_one() -> None:
-    """Only ``core/legacy_entry.py`` (``claim_entry``) makes one: a
+    """Only ``core/claim_entry.py`` (``claim_entry``) makes one: a
     ``ClaimText`` made by another writer would change what an encoder or a
     filter does with it."""
     found = {

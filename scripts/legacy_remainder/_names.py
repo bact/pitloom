@@ -107,7 +107,6 @@ ROWS: Final[tuple[Row, ...]] = (
         "EVIDENCE_KEY",
         "LEVEL_BASIS",
         "evidence_segment",
-        "_entry_rank",
     ),
     Row("L8", LITERAL, "Role"),
     *_names("V1", "FIELDS_SCHEMA_V1", "fields_statement_version"),

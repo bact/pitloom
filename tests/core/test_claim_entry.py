@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for typed claims written as provenance entries
-(:mod:`pitloom.core.legacy_entry`).
+(:mod:`pitloom.core.claim_entry`).
 
 Each shape of the writers W1 to W9 (wiring-step-2/typed-claims.md) is
 built as a claim; its entry is the claim string, marked
@@ -24,14 +24,12 @@ from collections.abc import Callable
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core.evidence import Fact, record_fact
-from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import (
+from pitloom.core.claim_entry import (
     claim_entry,
     record_claim,
-    relabel_entry,
-    states_same_fact,
 )
+from pitloom.core.evidence import Fact, record_fact
+from pitloom.core.internal_error import InternalError
 
 pytestmark = pytest.mark.platform  # lone surrogates and file-name text
 
@@ -324,11 +322,12 @@ def test_a_claim_with_no_source_is_an_internal_error() -> None:
 
 def test_record_claim_writes_under_the_claims_field() -> None:
     found = _w2("m")
-    provenance = {"parameter_count": "Source: old", "other": "Source: x"}
+    held = claim_entry(_w4("m"))
+    provenance: dict[str, str] = {"parameter_count": held, "other": held}
     record_claim(provenance, found)
     assert provenance == {
         "parameter_count": cm.claim_text(found),
-        "other": "Source: x",
+        "other": held,
     }
 
 
@@ -337,39 +336,14 @@ def test_record_fact_takes_a_claim_entry_with_its_precedence() -> None:
     a claim, replaces what a weaker entry held, and a fact not measured
     never writes its entry."""
     found = _w8_size_stat("d.csv")
-    held = {"byte_size": "Source: card"}
-    record_fact(
-        held, "byte_size", Fact.measured_stat(7, "d.csv"), entry=claim_entry(found)
-    )
+    held: dict[str, str] = {"byte_size": claim_entry(_w2("card"))}
+    record_fact(held, "byte_size", Fact.measured(7), entry=claim_entry(found))
     assert held == {"byte_size": cm.claim_text(found)}
-    unread = Fact[int].not_measured("d.csv", "over-dataset-hash-size")
+    unread = Fact[int].not_measured("over-dataset-hash-size")
     again = dict(held)
     never_written = claim_entry(_w2("m"))
     record_fact(again, "byte_size", unread, entry=never_written)
     assert again == held
-
-
-@pytest.mark.parametrize(
-    ("entry", "expected"),
-    [
-        ("Source: 0.pt", "Source: real.pt"),
-        ("Source: 0.pt | Field: a", "Source: real.pt | Field: a"),
-        ("Source: 0.pt |x", "Source: real.pt |x"),
-        ("Source: 0.ptx | Field: a", "Source: 0.ptx | Field: a"),
-        ("Note: Source: 0.pt | Field: a", "Note: Source: 0.pt | Field: a"),
-        ("Source: other | Field: Source: 0.pt", "Source: other | Field: Source: 0.pt"),
-    ],
-    ids=["whole", "prefix", "tight", "longer", "inside", "in-value"],
-)
-def test_relabel_entry_of_the_old_form(entry: str, expected: str) -> None:
-    assert relabel_entry(entry, "0.pt", "real.pt") == expected
-
-
-def test_relabel_entry_sanitises_both_labels() -> None:
-    entry = "Source: 0\\u007c.pt | Field: a"
-    assert relabel_entry(entry, "0|.pt", "r|n") == "Source: r\\u007cn | Field: a"
-    # a "/" where the label has a "|" names another file
-    assert relabel_entry("Source: 0/.pt", "0|.pt", "r") == "Source: 0/.pt"
 
 
 def _claim_text(label: str) -> cm.ClaimText:
@@ -379,10 +353,10 @@ def _claim_text(label: str) -> cm.ClaimText:
     )
 
 
-def test_relabel_entry_of_a_claim_string_keeps_its_type_and_bytes() -> None:
+def test_relabel_claim_text_keeps_its_type_and_bytes() -> None:
     """The label is replaced; every other value stays byte for byte, a
     sanitiser's escape too."""
-    relabelled = relabel_entry(_claim_text("0.pt"), "0.pt", "r|n")
+    relabelled = cm.relabel_claim_text(_claim_text("0.pt"), "0.pt", "r|n")
     assert isinstance(relabelled, cm.ClaimText)
     assert relabelled == _claim_text("r|n")
     assert relabelled.startswith("Source: r\\u007cn | Kind: artifact-content | ")
@@ -397,81 +371,7 @@ def test_relabel_entry_of_a_claim_string_keeps_its_type_and_bytes() -> None:
     ],
     ids=["other-source", "unknown-key", "no-source"],
 )
-def test_relabel_entry_leaves_another_or_unreadable_claim_string(
+def test_relabel_claim_text_leaves_another_or_unreadable_claim_string(
     text: cm.ClaimText,
 ) -> None:
-    assert relabel_entry(text, "0.pt", "real.pt") is text
-
-
-@pytest.mark.parametrize(
-    ("method", "technique"),
-    [
-        ("tensor_element_sum", cm.TECHNIQUE_TENSOR_ELEMENT_SUM),
-        ("semver_bit_packed", cm.TECHNIQUE_PACKED_VERSION),
-        ("crfsuite_model_type", cm.TECHNIQUE_CODE_LOOKUP),
-    ],
-    ids=["sum", "version", "code"],
-)
-def test_an_old_entry_is_the_fact_of_a_claim_resting_on_a_statement(
-    method: str, technique: str
-) -> None:
-    """An entry of the old form with *method* and the claim of a value
-    computed from what the file states (``declared``) are one fact, so a
-    merge keeps the claim alone; the same claim as ``measured`` is another
-    fact."""
-    read = _measured("f", _content("m", "at"), technique)
-    stated = _from_stated("f", _content("m", "at"), technique)
-    entry = {"source": "m", "method": method}
-    assert not cm.claim_problems(stated)
-    assert states_same_fact(entry, stated)
-    assert not states_same_fact(entry, read)
-    assert not states_same_fact({**entry, "source": "n"}, stated)
-    other = dataclasses.replace(stated, technique=cm.TECHNIQUE_CONTENT_HASH)
-    assert not states_same_fact(entry, other)
-
-
-def _taken(technique: str = cm.TECHNIQUE_STATED_COUNT) -> cm.Claim:
-    """A count the file states, taken as it is: the originator's."""
-    return cm.Claim(
-        field="f",
-        source=_content("m", "at"),
-        asserter=cm.ORIGINATOR,
-        technique=technique,
-        basis=cm.DECLARED,
-    )
-
-
-#: Old entries of a count, as release 0.25.2 wrote them: (the entry's
-#: words, whether it is the fact of the stated count, of a count Pitloom
-#: made by walking the things).
-_OLD_COUNTS = [
-    ({"method": "one_weight_per_feature"}, True, False),
-    ({"method": "array_length"}, True, True),
-    ({"method": "array_length", "evidence": "declared"}, True, False),
-    ({"method": "member_count"}, False, True),
-]
-
-
-@pytest.mark.parametrize(
-    ("words", "is_stated", "is_counted"),
-    _OLD_COUNTS,
-    ids=["features", "array", "array-cut", "members"],
-)
-def test_an_old_entry_of_a_count_is_the_fact_of_the_claim_of_its_reading(
-    words: dict[str, str], is_stated: bool, is_counted: bool
-) -> None:
-    """A count a header states is the originator's ``stated-count`` and a
-    count Pitloom made is its ``element-count``, ``measured``. An old
-    array length without ``Evidence`` was written for both; a feature
-    count is never Pitloom's derivation, whatever the basis."""
-    entry = {"source": "m", **words}
-    stated = _taken()
-    counted = _measured("f", _content("m", "at"), cm.TECHNIQUE_ELEMENT_COUNT)
-    assert not cm.claim_problems(stated)
-    assert states_same_fact(entry, stated) is is_stated
-    assert states_same_fact(entry, counted) is is_counted
-    # A derivation resting on a statement is the shape of no count.
-    derived = dataclasses.replace(counted, basis=cm.DECLARED)
-    assert not states_same_fact(entry, derived)
-    assert not states_same_fact(entry, _taken(cm.TECHNIQUE_POINTER_OID))
-    assert not states_same_fact({**entry, "source": "n"}, stated)
+    assert cm.relabel_claim_text(text, "0.pt", "real.pt") is text

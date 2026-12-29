@@ -24,10 +24,10 @@ from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core import claim as cm
 from pitloom.core.agrees_left_out import say_bad_reason_class
 from pitloom.core.base_model_statements import BaseStatement
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.config import FragmentConfig
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.enrich.provenance_kit import BASE_FIELD
 from pitloom.enrich.provenance_kit._runner import RunResult
@@ -151,7 +151,6 @@ def test_a_project_s_record_is_written(caplog: pytest.LogCaptureFixture) -> None
         rules=(("version", cm.RULE_SOURCE_ORDER),),
     )
     record = written_record(held, "version")
-    assert record is not None
     assert [c.claim.agrees for c in record.candidates] == [(), ()]
     assert len(_warned(caplog)) == 1
 

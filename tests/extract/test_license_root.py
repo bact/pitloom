@@ -23,8 +23,8 @@ from licenseid import LicenseDetector, get_default_db_path
 from pitloom.assemble.spdx3._license_package_claims import with_licence_claims
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import entry_claims
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract import _license_text_match, _license_words

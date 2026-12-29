@@ -29,7 +29,6 @@ import pytest
 from pitloom.core import claim as cm
 from pitloom.core.base_model_caller import mark_read
 from pitloom.core.claim.outcome_names import REASON_TOOL_FAILED
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich.provenance_kit import BASE_FIELD, MATCH_FIELD
 from pitloom.enrich.provenance_kit._enricher import UNSUPPORTED_NOTE
 from pitloom.enrich.provenance_kit._report import read_report
@@ -38,7 +37,7 @@ from pitloom.enrich.provenance_kit._runner import (
     FAILED_TIMEOUT,
     RunResult,
 )
-from tests._conflicts import base_candidates
+from tests._conflicts import base_candidates, statement_of
 from tests._kit_enrich import ARCH_NOTE as _ARCH_NOTE
 from tests._kit_enrich import CONFIRMED as _CONFIRMED
 from tests._kit_enrich import REFERENCE as _REFERENCE
@@ -198,8 +197,8 @@ def test_a_match_that_is_another_model_is_a_conflict_with_the_card_first(
     assert model.weight_matches == ["gpt2"]
     assert model.base_models == ["acme/other"] and model.provenance[BASE_FIELD] is card
     assert base_candidates(model) == [
-        {"value": "acme/other", "role": "declared", "source": card},
-        {"value": "gpt2", "role": "detected", "source": claims_entry(weights)},
+        {"value": "acme/other", "asserter": "originator", "source": card},
+        {"value": "gpt2", "asserter": "sbom-tool", "source": statement_of(weights)},
     ]
     assert _said(caplog)[0] == (
         "WARNING",

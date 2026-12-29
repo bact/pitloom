@@ -41,13 +41,13 @@ from pitloom.assemble.spdx3.dataset import (
 )
 from pitloom.core import claim as cm
 from pitloom.core import invocation
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.dataset_metadata import (
     FOLLOWER_FIELDS,
     DatasetMetadata,
     provenance_key,
 )
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.model_name_cap import (
     MODEL_NAME_CAP,
     cap_model_name,

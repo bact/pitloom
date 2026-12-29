@@ -3,22 +3,21 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Drift guard: a provenance string is built through
-:func:`~pitloom.core.provenance.provenance_source` and
-:func:`~pitloom.core.provenance.provenance_segment`, which sanitise what they
-are given, so a ``|`` in a file, label or archive name cannot add a segment.
+"""Drift guard: a provenance string is written by the printers of the claim
+model only (:func:`pitloom.core.claim.claim_string`,
+:func:`pitloom.core.claim.outcome_string`), which escape what they are given,
+so a ``|`` in a file, label or archive name cannot add a segment.
 
-It reads the source of ``src/pitloom`` (not ``core/provenance.py``, where the
-helpers live) for f-strings and ``+`` concatenations:
+It reads the source of ``src/pitloom`` (not the printers' own modules) for
+f-strings and ``+`` concatenations:
 
-- R1: a string whose literal text holds a segment key (``Source:``,
-  ``Field:``, ``Method:``, ``File:``, ``Resolution-``, every other key of
-  :data:`~pitloom.core.provenance.PROVENANCE_SEGMENT_KEYS`, ``Evidence:``,
-  ``Reason:``) or ``Fetched from`` interpolates only a literal, an
-  ``UPPER_CASE`` constant or a call of an approved builder.
+- R1: a string whose literal text holds a segment key (``Source:`` and every
+  other key of :data:`pitloom.core.claim.KEY_ORDER`, a numbered key) or
+  ``Fetched from`` interpolates only a literal, an ``UPPER_CASE`` constant or
+  a call of an approved writer.
 - R2: a ``" | ".join(...)`` (a separator holding `` | ``, not a regex
   alternation's ``"|"``) joins only what a comprehension passes through
-  the sanitiser or an approved builder.
+  the sanitiser.
 
 See also: tests/test_messages_quote_paths.py (the same kind of scan for
 paths in messages), tests/test_provenance_key_sets.py (the runtime net).
@@ -30,44 +29,32 @@ import ast
 import re
 from pathlib import Path
 
-from pitloom.core.provenance import PROVENANCE_SEGMENT_KEYS
+from pitloom.core.claim import KEY_ORDER
 
 _SRC = Path(__file__).parent.parent / "src" / "pitloom"
-_HELPERS = "core/provenance.py"
+_PRINTERS = {"core/claim/_string.py", "core/claim/_outcome.py"}
 
 #: Literal text that makes a string a provenance source or a segment whose
 #: value names one (R1).
 _SOURCE_MARKERS = (
-    "Source:",
     "Resolution-",
     "Expansion-",
-    "Evidence:",
-    "Reason:",
     "Fetched from",
-    *(f"{key}:" for key in sorted(PROVENANCE_SEGMENT_KEYS)),
+    *(f"{key}:" for key in KEY_ORDER),
 )
 _CONSTANT = re.compile(r"^_*[A-Z][A-Z0-9_]*$")
 
-#: Calls whose result is a provenance string built from sanitised parts:
-#: the two builders and the module wrappers around them.
-_APPROVED = frozenset(
-    {
-        "provenance_source",
-        "provenance_segment",
-        "evidence_segment",
-        "directive_source",
-    }
-)
-
-#: Calls that sanitise what a ``" | ".join(...)`` joins (R2).
-_SANITISING = _APPROVED | {"sanitize_provenance_text"}
+#: Calls whose result is safe in a provenance string: the printers, and the
+#: sanitiser of one value.
+_APPROVED = frozenset({"claim_string", "outcome_string", "sanitize_provenance_text"})
 
 #: (file relative to src/pitloom, interpolated expression) -> why it is safe.
 _ALLOWED: dict[tuple[str, str], str] = {
-    # The writer of the Evidence segment: both values are checked against
-    # its closed vocabulary before they are written.
-    ("core/evidence.py", "level"): "a level of the closed vocabulary",
-    ("core/evidence.py", "reason"): "a reason code of the closed vocabulary",
+    (
+        "assemble/spdx3/_fragments_classless.py",
+        "cm.reason_class(reason)",
+    ): "a class of the closed vocabulary, compared and not written",
+    ("export/_spdx3_credentials/_earlier.py", "notes"): "read, not written",
 }
 
 
@@ -133,7 +120,7 @@ def _parts(node: ast.expr) -> tuple[str, list[ast.expr]] | None:
 
 def _unsanitised_join(node: ast.AST) -> str | None:
     """R2: the joined argument of a ``"<...|...>".join(...)`` that does not
-    pass each item through :data:`_SANITISING`, else ``None``."""
+    pass each item through :data:`_APPROVED`, else ``None``."""
     if not (
         isinstance(node, ast.Call)
         and isinstance(node.func, ast.Attribute)
@@ -145,7 +132,7 @@ def _unsanitised_join(node: ast.AST) -> str | None:
         return None
     joined = node.args[0]
     comprehension = (ast.GeneratorExp, ast.ListComp, ast.SetComp)
-    if isinstance(joined, comprehension) and _called_name(joined.elt) in _SANITISING:
+    if isinstance(joined, comprehension) and _called_name(joined.elt) in _APPROVED:
         return None
     return ast.unparse(joined)
 
@@ -184,11 +171,11 @@ def _offenders(relative: str, tree: ast.AST) -> list[str]:
 
 def _trees() -> list[tuple[str, ast.AST]]:
     """``(path relative to src/pitloom, tree)`` of every module but the
-    helpers'."""
+    printers'."""
     found: list[tuple[str, ast.AST]] = []
     for path in sorted(_SRC.rglob("*.py")):
         relative = path.relative_to(_SRC).as_posix()
-        if relative != _HELPERS:
+        if relative not in _PRINTERS:
             found.append((relative, ast.parse(path.read_text(encoding="utf-8"))))
     return found
 
@@ -197,9 +184,7 @@ def test_provenance_strings_go_through_the_builders() -> None:
     offenders = [
         line for relative, tree in _trees() for line in _offenders(relative, tree)
     ]
-    assert not offenders, (
-        "build with provenance_source()/provenance_segment():\n" + "\n".join(offenders)
-    )
+    assert not offenders, "write a claim with claim_string():\n" + "\n".join(offenders)
 
 
 def test_every_allowed_entry_is_still_flagged() -> None:
@@ -215,29 +200,23 @@ def test_every_allowed_entry_is_still_flagged() -> None:
 
 def test_the_guard_sees_a_raw_name() -> None:
     """The scan is not vacuous: it flags each raw interpolation and passes
-    the builders, literals and constants."""
+    the printers, literals and constants."""
     source = (
         "a = f'Source: {label}'\n"
-        "a = f'Source: {provenance_source(label)}'\n"
-        "a = provenance_source(label)\n"
+        "a = f'Source: {sanitize_provenance_text(label)}'\n"
+        "a = claim_string(claim)\n"
         "a = 'Source: ' + label\n"
         "a = f'Source: {POETRY_LOCK} | Method: x'\n"
-        "a = f'{source} | File: {archive}'\n"
-        "a = f'{source} | Field: {member}'\n"
-        "a = f'{source} | Field: {key}'\n"
-        "a = f'{source} | Method: {raw.strip()}'\n"
-        "a = f'{source} | Field: graph.name'\n"
-        "a = f'Source: {sanitize_provenance_text(label)}'\n"
-        "a = f'{base} | Normalized-From: {value}'\n"
+        "a = f'{source} | Container: {archive}'\n"
+        "a = f'{source} | Location: graph.name'\n"
+        "a = f'{base} | Resolution-1: {value}'\n"
         "a = f'Fetched from AUTHORS at {mod.REPO_URL}'\n"
-        "a = 'Source: x | Field: ' + f'{entry}'\n"
+        "a = 'Source: x | Location: ' + f'{entry}'\n"
         "a = f'path {label}'\n"
         "a = 1 + label\n"
         "a = ' | '.join(sorted(constraints))\n"
         "a = ' | '.join(sanitize_provenance_text(c) for c in constraints)\n"
-        "a = ' | '.join(provenance_source(c) for c in constraints)\n"
-        "a = f'{base} | Deprecated-License-Id: {ids}'\n"
         "a = ', '.join(names)\n"
     )
     found = {line.split(":")[1] for line in _offenders("x.py", ast.parse(source))}
-    assert found == {"1", "4", "6", "7", "8", "9", "10", "11", "12", "14", "17", "20"}
+    assert found == {"1", "4", "6", "7", "8", "10", "13"}

@@ -20,9 +20,9 @@ import dataclasses
 import pytest
 
 from pitloom.core import claim as cm
+from pitloom.core.claim_entry import claim_entry, claims_entry
 from pitloom.core.field_origin import FieldOrigin, stated_claim
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claim_entry, claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import _optional_dependencies as optional
 from pitloom.extract.project._optional_dependencies import (

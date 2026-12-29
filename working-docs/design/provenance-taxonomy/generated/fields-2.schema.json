@@ -390,11 +390,6 @@
       "type": "object"
     },
     "kind": {"const": "fields"},
-    "legacy": {
-      "additionalProperties": {"properties": {"note": {"items": {"type": "string"}, "minItems": 1, "type": "array"}}, "type": "object"},
-      "minProperties": 1,
-      "type": "object"
-    },
     "schema": {"const": "https://bact.github.io/pitloom/provenance/fields/2"},
     "source_outcome": {"items": {"$ref": "#/$defs/source_outcome"}, "minItems": 1, "type": "array"},
     "stand_in": {

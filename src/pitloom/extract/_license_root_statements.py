@@ -17,12 +17,7 @@ from collections.abc import Collection, Iterable, Sequence
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.field_conflict import (
-    ConflictCandidate,
-    FieldConflict,
-    conflict_candidates,
-    record_of,
-)
+from pitloom.core.field_conflict import FieldConflict
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_compare import told_beside
@@ -48,7 +43,7 @@ def disputed_texts(
     licences declared or concluded that are *differing*, when they are
     several. A credential in any other text is masked in the conflict record
     alone: that record changes no licence."""
-    sides = [str(side["value"]) for side in conflict_candidates(conflicts)]
+    sides = [side.value or "" for side in _sides_of(conflicts)]
     several = differing if len(set(differing)) > 1 else ()
     return tuple(dict.fromkeys([*sides, *several]))
 
@@ -68,35 +63,23 @@ def _each_alone(carried: StatedLicence, heard: Iterable[RootRead]) -> list[RootR
     return [one for one in reads if one is not None]
 
 
-def _source_of(side: ConflictCandidate, conflict: FieldConflict) -> cm.Claim | None:
-    """The claim of *side* in the record *conflict* holds; ``None`` when a
-    library caller recorded it, with its words."""
-    record, value = record_of(conflict), side["value"]
-    held = () if record is None else record.candidates
-    return next((one.claim for one in held if one.claim.value == value), None)
-
-
-def _side_alone(side: ConflictCandidate, claim: cm.Claim | None) -> list[RootRead]:
+def _side_alone(side: cm.Claim) -> list[RootRead]:
     """What *side*, which no statement carried is, says itself."""
-    value, entry = str(side["value"]), side.get("source", "")
-    source = None if claim is None else claim.source
-    if claim is not None:
-        entry = ClaimEntry.of((claim,))
+    value, entry = side.value or "", ClaimEntry.of((side,))
     reads = (read_statement(value, StatementSource(DECLARED_KEY)),)
     licence = RootLicence(value, entry)
-    return [RootRead(r, licence, entry, value, source) for r in reads if r is not None]
+    return [
+        RootRead(read, licence, entry, value, side.source)
+        for read in reads
+        if read is not None
+    ]
 
 
-def _sides_of(
-    conflicts: Iterable[FieldConflict],
-) -> list[tuple[ConflictCandidate, cm.Claim | None]]:
-    """The sides of the *conflicts*, each once, the one kept first."""
-    found: list[tuple[ConflictCandidate, cm.Claim | None]] = []
-    for conflict in conflicts:
-        for side in conflict_candidates([conflict]):
-            if side not in [one for one, _ in found]:
-                found.append((side, _source_of(side, conflict)))
-    return found
+def _sides_of(conflicts: Iterable[FieldConflict]) -> list[cm.Claim]:
+    """The claims of the sides of the *conflicts*, each once, the one kept
+    first."""
+    held = (one.claim for conflict in conflicts for one in conflict.candidates)
+    return list(dict.fromkeys(held))
 
 
 def _name_of(read: RootRead) -> str:
@@ -107,7 +90,7 @@ def _name_of(read: RootRead) -> str:
 def _groups(
     metadata: ProjectMetadata,
     heard: Sequence[RootRead],
-    dropped: Sequence[tuple[ConflictCandidate, cm.Claim | None]],
+    dropped: Sequence[cm.Claim],
     left_out: Collection[str],
     passed: Collection[StatedLicence],
 ) -> list[Group]:
@@ -120,14 +103,14 @@ def _groups(
     for carried in metadata.stated_licences:
         if is_project_file(carried):
             continue
-        mine = [s for s in sides if s[1] and s[1].source == carried.source]
+        mine = [one for one in sides if one.source == carried.source]
         sides = [one for one in sides if one not in mine]
         reads = [one.beside(told) for one in _each_alone(carried, heard)]
         apart = [r for r in reads if not mine and _name_of(r) in left_out]
         gave_way = bool(mine) or carried in passed
         found.append(Group([r for r in reads if r not in apart], gave_way))
         found.append(Group(apart, True))
-    return [*found, *(Group(_side_alone(*one), True) for one in sides)]
+    return [*found, *(Group(_side_alone(one), True) for one in sides)]
 
 
 def with_metadata(

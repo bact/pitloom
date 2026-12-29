@@ -23,8 +23,8 @@ import dataclasses
 from collections.abc import Iterable
 
 from pitloom.core import claim as cm
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_origin import json_pointer, located, split_claim, stated_claim
-from pitloom.core.legacy_entry import claims_entry
 
 __all__ = ["ValuePath", "dataset_claim", "record_dataset_claim", "record_dataset_word"]
 
@@ -57,7 +57,7 @@ def record_dataset_claim(
 
     Raises:
         pitloom.core.internal_error.InternalError: As
-            :func:`~pitloom.core.legacy_entry.claims_entry`.
+            :func:`~pitloom.core.claim_entry.claims_entry`.
     """
     claim = dataset_claim(field, label, [path])
     if split:
@@ -75,7 +75,7 @@ def record_dataset_word(
 
     Raises:
         pitloom.core.internal_error.InternalError: As
-            :func:`~pitloom.core.legacy_entry.claims_entry`.
+            :func:`~pitloom.core.claim_entry.claims_entry`.
     """
     provenance[field] = claims_entry(
         cm.Claim(

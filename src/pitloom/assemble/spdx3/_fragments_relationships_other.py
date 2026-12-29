@@ -28,8 +28,8 @@ from typing import Any, Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._fragments_comment import said_once
 from pitloom.assemble.spdx3._fragments_equal import json_key
-from pitloom.assemble.spdx3._fragments_flip import one_comment_form
 from pitloom.assemble.spdx3._fragments_props import _normalize_value
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
 from pitloom.export._spdx3_credentials import CHECKED_SCHEMA_PREFIXES
@@ -47,11 +47,11 @@ def said_value(prop: str, value: Any) -> str | frozenset[Any]:
     """*value* of one of :data:`OTHER_TEXTS` or :data:`OTHER_LISTS`,
     absent as empty: a list in no order, a comment in the form a fold would
     leave it
-    (:func:`~pitloom.assemble.spdx3._fragments_flip.one_comment_form`)."""
+    (:func:`~pitloom.assemble.spdx3._fragments_comment.said_once`)."""
     if prop in OTHER_LISTS:
         return frozenset(_normalize_value(item) for item in value or ())
     text = str(value or "")
-    return one_comment_form(text) if prop == "comment" else text
+    return said_once(text) if prop == "comment" else text
 
 
 def says_nothing(rel: spdx3.Element) -> bool:

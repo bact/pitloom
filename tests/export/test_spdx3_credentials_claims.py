@@ -4,11 +4,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The credential scan reads the claim form: a claim record under
-``fields`` of a ``fields/2`` statement, an entry of today's form under its
-``legacy``, and the ``Metadata provenance/2:`` comment line, one value one
-fingerprint in each.
+``field`` of a ``fields/2`` statement and the ``Metadata provenance/2:``
+comment line, one value one fingerprint in each.
 
-See also: tests/export/test_spdx3_credentials_comment.py (today's line).
+See also: tests/export/test_spdx3_credentials_comment.py (the line of an
+earlier release).
 """
 
 from __future__ import annotations
@@ -21,14 +21,13 @@ import pytest
 from pitloom.assemble.spdx3 import _provenance_comment as comment_form
 from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
 from pitloom.core import claim as cm
-from pitloom.core.legacy_entry import claim_entry
+from pitloom.core.claim_entry import claim_entry
 from pitloom.export._spdx3_credentials import find_graph_credentials
 from pitloom.export._spdx3_credentials._fields import (
     CLAIM_COMMENT_PREFIX,
     SOURCE_OUTCOME_COMMENT_PREFIX,
 )
 from pitloom.export._spdx3_credentials._mask import mask_graph_values
-from tests.provenance_helpers import old_note, old_statement
 
 _URL = "https://u:S3CRET@h.example/x"
 _FIELD = "parameter_count"
@@ -87,41 +86,6 @@ def test_both_forms_of_a_claim_state_one_fingerprint() -> None:
     record = find_graph_credentials([_annotation(provenance)])
     line = find_graph_credentials([_comment(provenance)])
     assert [f.fingerprint for f in record] == [f.fingerprint for f in line]
-
-
-def test_an_older_entry_is_read_under_legacy_its_notes_a_list() -> None:
-    dep = f"foo @ {_URL}"
-    provenance = {"declared_constraint": " | ".join([old_note(dep)] * 2)}
-    element = {
-        "spdxId": "urn:n",
-        "contentType": "application/json",
-        "statement": old_statement(provenance),
-    }
-    found = find_graph_credentials([element])
-    assert {f.pointer for f in found} == {
-        "/statement/legacy/declared_constraint/note/0"
-    }
-    assert {f.value for f in found} == {dep}
-
-
-def test_an_old_record_holding_its_notes_joined_is_split() -> None:
-    """A ``note`` string (an earlier Pitloom joined the notes): split on
-    ``" | "`` as that writer meant, each note read."""
-    dep = f"foo @ {_URL}"
-    statement = {
-        "schema": cm.FIELDS_SCHEMA_V2,
-        "kind": "fields",
-        "legacy": {"declared_constraint": {"note": f"a | {dep} | b"}},
-    }
-    element = {
-        "spdxId": "urn:a",
-        "contentType": "application/json",
-        "statement": json.dumps(statement),
-    }
-    found = find_graph_credentials([element])
-    assert [(f.pointer, f.value) for f in found] == [
-        ("/statement/legacy/declared_constraint/note", dep)
-    ]
 
 
 def test_an_agreeing_source_is_read_in_either_form() -> None:

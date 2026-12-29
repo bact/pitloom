@@ -24,9 +24,8 @@ import pytest
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.field_conflict import (
-    ConflictCandidate,
     ConflictSide,
-    UntypedConflict,
+    FieldConflict,
     source_order_conflict,
 )
 from pitloom.core.field_origin import stated_claim
@@ -261,13 +260,14 @@ def _manifest(label: str) -> cm.SourceRef:
     return cm.SourceRef(label=label, kind=cm.KIND_MANIFEST, location="license")
 
 
-def _in_both(first: ConflictCandidate) -> tuple[UntypedConflict, ...]:
+def _in_both(first: ConflictSide) -> tuple[FieldConflict, ...]:
     """Two conflicts a library caller records, *first* kept in each."""
-    others: list[ConflictCandidate] = [
-        {"value": value, "role": "declared", "source": words_entry("license", words)}
+    return tuple(
+        source_order_conflict(
+            "license", first, ConflictSide(value, words_entry("license", words))
+        )
         for value, words in (("ISC", "my notes"), ("Zlib", "a mail"))
-    ]
-    return tuple(UntypedConflict((first, other)) for other in others)
+    )
 
 
 @pytest.mark.parametrize("value", ["MIT", "0BSD"], ids=["as-read", "another"])
@@ -279,7 +279,7 @@ def test_a_side_of_two_conflicts_is_told_once(value: str, tmp_path: Path) -> Non
         if value == "MIT"
         else words_entry("license", "my tool")
     )
-    conflicts = _in_both({"value": value, "role": "declared", "source": entry})
+    conflicts = _in_both(ConflictSide(value, entry))
     graph = project_graph(replace(held, field_conflicts={"license": conflicts}))
     ((_, record),) = licence_records(graph, main_package(graph))
     assert [

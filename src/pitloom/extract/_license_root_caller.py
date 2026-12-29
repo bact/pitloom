@@ -18,8 +18,8 @@ from dataclasses import replace
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ReadEntry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.invocation import caller_claim
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license import stating_file

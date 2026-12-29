@@ -77,6 +77,7 @@ from pitloom.core.claim.technique_names import (
     TECHNIQUE_ARCHITECTURE_COMPARISON,
     TECHNIQUE_WEIGHT_COMPARISON,
 )
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_conflict import agreeing_of
 from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
 from pitloom.core.installed_tool import versioned_tool
@@ -87,7 +88,6 @@ from pitloom.core.kit_report import (
     KitReport,
     reference_verdict,
 )
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from pitloom.enrich.provenance_kit._kit_bases import (
     compared_base,
