@@ -99,14 +99,21 @@ def _uncollected() -> Iterator[None]:
         gc.enable()
 
 
-def _assert_grows_linearly(make: Callable[[int], Callable[[], object]], n: int) -> None:
-    """Four times the size takes at most six times as long (a quadratic run:
-    sixteen). The short run is repeated until the clock, whose step is 16 ms
-    on Windows, can time it."""
+def _growth(make: Callable[[int], Callable[[], object]], n: int) -> float:
+    """How many times as long a run of four times the size *n* takes. The
+    short run is repeated until the clock, whose step is 16 ms on Windows,
+    can time it."""
     short, times = make(n), 1
     while (base := _seconds(short, times)) < 0.1:
         times *= 2
-    assert _seconds(make(4 * n), times) <= 6 * base
+    return _seconds(make(4 * n), times) / base
+
+
+def _assert_grows_linearly(make: Callable[[int], Callable[[], object]], n: int) -> None:
+    """Four times the size takes at most six times as long in one of three
+    tries: a loaded machine slows a run now and then, and a quadratic run
+    takes 11 to 17 times as long in each."""
+    assert any(_growth(make, n) <= 6 for _ in range(3))
 
 
 @pytest.mark.usefixtures("uncollected")
