@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -78,28 +78,18 @@ replaces: [provenance-enrichment-vocabulary.md](../provenance-enrichment-vocabul
 
 **Status:** agreed as a whole on 2026-11-23 (stage (c): the taxonomies as
 design documents; drafted from 2026-11-14). "Draft" in the status line of
-another page of this folder is from before that day. On `main` at
-c6f17f99 (2026-12-09) the output is in the claim form for content facts
-(#694) and source outcomes (#705, #728), model readers (#717, #726,
-#728), project metadata (#707), dependencies (#721, in part; the
-attribution-text follow-up built in part (#739): the fetched claim and
-the failed outcome; the run-record default is OPEN, see
-[dependencies.md](wiring-step-5/dependencies.md#the-attribution-text-follow-up)) and the remote routes (#715, in
-part; 6.3, a Git address's commit and ref, built). Of licences, the
-output-neutral half is built (#709, #719) but for what
-[typed-claims-rest-built.md](wiring-step-7/typed-claims-rest-built.md#not-built)
-lists (W14, W18, W19 not typed; W12, W15 to W17 left to steps 3 and 6);
-the output change 7.2, 7.3 is left; conflicts on a
-project's name and version (#725) and on a dependency's version (#731)
-are held as typed records and still written as `conflict/1`; enrichment
-is in the old form. Since then (38bd8a32) a project version `UNKNOWN`
-is never written (step 8 Q15, #732). Of step 9: three renames (#712), the old-form report
-(#716) and the schema and term-page generator (#723). Nothing is
-released; no release before step 9
-([wiring-step-2/content-facts.md](wiring-step-2/content-facts.md) holds
-the step table; [wiring-step-2/flip.md](wiring-step-2/flip.md) the flip;
-[summary.md](summary.md#status) the status table). Ten
-rulings of 2026-11-28 changed the draft; their open points are in
+another page of this folder is from before that day. As of 2026-12-29 every area
+writes the claim form, conflicts are typed records
+(`.../conflict/1` on the present host, not the 0.25.2 shape of that name),
+every marker is at version 1, and 0.26.0 reads no provenance form of 0.25.2
+or earlier, the credential check included
+([removal.md](wiring-step-9/removal.md#nothing-reads-0252)). Left: a
+conflict record at the other selections of
+[step 8](wiring-step-8/pull-requests.md) (8.4; only `loom merge`'s
+`fragment-conflict` and the several versions of a locked package have one),
+and release 0.26.0. Step table:
+[content-facts.md](wiring-step-2/content-facts.md). Ten rulings of
+2026-11-28 changed the draft; their open points are in
 [resweep-rulings.md](resweep-rulings.md#open-under-these-rulings).
 
 Ruled on 2026-11-23, after a last look before the code stage: the
@@ -189,7 +179,7 @@ mapping targets; none is written into an SBOM.
    closed list, kebab-case like every value; a message catalogue code
    maps to it, by one table held by a test, and a catalogue variant
    never enters the SBOM; the reason's class is written beside it
-   (the class: ruled 2026-12-09, not built; the rest: ruled 2026-11-28,
+   (the class: ruled 2026-12-09, built; the rest: ruled 2026-11-28,
    [resweep-rulings.md](resweep-rulings.md), C2;
    [reason.md](reason.md)).
    A term of another vocabulary keeps its own spelling
@@ -347,7 +337,7 @@ version is an illustration too: `main` at dfa11c14 pins
 | Dependency licence from PyPI | `Source: PyPI JSON API \| Package: requests` | `Source: PyPI JSON API \| Kind: registry \| Package: requests \| Asserter: originator \| Basis: declared` |
 | Parameter count summed from tensors | `Source: model.safetensors \| Method: tensor_element_sum` | `Source: model.safetensors \| Kind: artifact-content \| Asserter: sbom-tool \| Method: derived \| Technique: tensor-element-sum \| Basis: declared` |
 | Hash from a Git LFS pointer | `Source: weights.bin \| Method: lfs_pointer` | `Source: weights.bin \| Kind: pointer \| Location: oid \| Asserter: originator \| Basis: declared` |
-| Hash not computed, file over the cap | `Source: data.bin \| Evidence: not_measured \| Reason: over-cap` | `Source: data.bin \| Kind: artifact-content \| Asserter: sbom-tool \| Method: derived \| Technique: content-hash \| Basis: not-measured \| Reason: over-<setting>` (`over-cap` is today's code; the reason is `over-` and the setting's name, for a dataset's hash `over-dataset-hash-size`: [reason.md](reason.md), `core/claim/_vocab.py`) |
+| Hash not computed, file over the cap | `Source: data.bin \| Evidence: not_measured \| Reason: over-cap` | `Source: data.bin \| Kind: artifact-content \| Asserter: sbom-tool \| Method: derived \| Technique: content-hash \| Basis: not-measured \| Reason: over-<setting>` (`over-cap` was the old code; the reason is `over-` and the setting's name, for a dataset's hash `over-dataset-hash-size`: [reason.md](reason.md), `core/claim/_vocab.py`) |
 | Dataset named by an agent from README prose | `Source: AI agent \| Role: inferred` | `Source: README.md \| Kind: card \| Asserter: ai-agent \| Tool: <agent> <version> \| Basis: inferred` |
 | Parameter total the Hub reports | `Source: Hugging Face Hub \| Field: model_info safetensors.total \| Method: tensor_element_sum` (`hub_producer_and_count` in `extract/remote/huggingface_hub_info.py`) | `Source: Hugging Face Hub API \| Kind: registry \| Location: safetensors.total \| Asserter: other-party \| Basis: detected` (the Hub computed it; Pitloom did not) |
 | Content type from `[tool.pitloom]` (built) | `Source: a.bin \| Role: sbomAuthorSupplied` | `Source: pyproject.toml \| Kind: config \| Location: tool.pitloom.content-type.override \| Asserter: sbom-author \| Basis: declared` |
@@ -375,7 +365,7 @@ version is an illustration too: `main` at dfa11c14 pins
   field, the recorded outcome of a source that `failed` or was
   `refused`, with its reason (ruled 2026-11-28,
   [resweep-rulings.md](resweep-rulings.md), C1;
-  [basis.md](basis.md#outcome-of-a-source); not built). A field with
+  [basis.md](basis.md#outcome-of-a-source)). A field with
   no claim stays silent.
 - **An SPDX proposal** (issue #110): the facets are the properties a
   provenance profile would need.

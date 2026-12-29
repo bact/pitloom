@@ -8,6 +8,8 @@ SPDX-License-Identifier: CC0-1.0
 
 # The generator of the claim schemas and term pages
 
+> `conflict/2` below is the record 0.26.0 writes as `conflict/1`.
+
 See also:
 [pull-requests.md](../design/provenance-taxonomy/wiring-step-9/pull-requests.md)
 (the plan row this builds),

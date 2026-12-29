@@ -172,13 +172,6 @@ tag; see the severity scale in the index. The fixed entries are in
   and a lone surrogate `display_statement` writes as text is said by no
   `text-malformed` line.
   *Found 2026-12-02, review of #630.*
-- [ ] **A conflict de-duplicates candidates on raw text (S).**
-  `merge_conflict_candidates` (`deps_installed.py`) and `add_conflict`
-  compare values before the display escape, so a raw U+202E and the six
-  characters `\u202e` are two candidates that read the same once
-  escaped. Compare the escaped text, or say which was kept.
-  *Found 2026-12-09, review of #702.*
-
 - [ ] **`loom enrich a/..` names the path absolute (S).** Found in the
   0.25.2 docs sweep: its `model-wrong-format` error quotes the resolved
   working directory, while `loom model a/..` quotes `'a/..'` as typed. Quote

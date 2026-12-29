@@ -1,12 +1,14 @@
 ---
 Created: 2026-12-24
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Wiring step 8: `conflict/2` for project metadata, as built
+
+> `conflict/2` below is the record 0.26.0 writes as `conflict/1`.
 
 See also: [steps-8-and-9-remaining.md](../steps-8-and-9-remaining.md)
 (slice 3b), [questions.md](questions.md) (Q1 to Q4),
