@@ -37,7 +37,7 @@ from typing import Any, NamedTuple, TypeAlias, TypedDict
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import candidate_text
-from pitloom.core.claim.entry import ClaimEntry, ReadEntry
+from pitloom.core.claim.entry import ReadEntry, entry_claims
 from pitloom.core.internal_error import InternalError
 from pitloom.logging_config import loggable
 
@@ -208,11 +208,10 @@ def _as_written(side: ConflictSide) -> ConflictCandidate:
 
 
 def _one_claim_of(entry: object) -> cm.Claim | None:
-    """The one claim *entry* keeps; ``None`` when it is no
-    :class:`~pitloom.core.claim.entry.ClaimEntry` or keeps several."""
-    if not isinstance(entry, ClaimEntry) or len(entry.claims) != 1:
-        return None
-    return entry.claims[0]
+    """The one claim *entry*, an entry or a claim string, keeps; ``None`` when
+    it is neither, cannot be read or keeps several."""
+    claims = entry_claims(entry) if isinstance(entry, cm.ClaimText) else None
+    return claims[0] if claims and len(claims) == 1 else None
 
 
 def _one_claim(side: ConflictSide) -> cm.Claim | None:
