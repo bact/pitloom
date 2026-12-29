@@ -22,6 +22,7 @@ from pitloom.assemble import generate_project_sbom
 from pitloom.core.config import PitloomConfig
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
+from pitloom.extract.project._project_unnamed import warn_project_unnamed
 from tests._code_records import coded
 from tests._wheel_fixtures import run_cli
 
@@ -116,6 +117,14 @@ def test_a_name_a_library_caller_gives_is_no_missing_one(
         )
         said = [code for code, _ in coded(caplog)]
         assert (_CODE in said) is (not name)
+
+
+def test_an_empty_name_given_beside_a_project_table_has_no_cause_to_say(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    root = _project(tmp_path / "p", '[project]\nname = "demo"\nversion = "1"\n')
+    warn_project_unnamed(root, ProjectMetadata(name=""))
+    assert not caplog.records
 
 
 def test_a_read_for_its_metadata_alone_says_nothing(
