@@ -61,6 +61,7 @@ nav:
       - Configuration: configuration.md
       - Configuration, sub-tables: configuration-subtables.md
       - Dependency sources: dependency-sources.md
+      - Dependency sources, messages: dependency-sources-messages.md
       - Credentials in URLs: url-credentials.md
       - Credentials in URLs, not detected: url-credentials-not-detected.md
       - Creation metadata: creation-metadata.md
