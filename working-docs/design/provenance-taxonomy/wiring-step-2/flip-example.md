@@ -11,8 +11,8 @@ SPDX-License-Identifier: CC0-1.0
 See also: [flip.md](flip.md) (the rulings and what to build; this page
 was its section "Example: one GGUF model").
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
 > ([removal](../wiring-step-9/removal.md)). The runs below show forms of that
 > date.
 

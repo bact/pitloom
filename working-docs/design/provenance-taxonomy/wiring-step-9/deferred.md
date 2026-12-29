@@ -25,8 +25,8 @@ D16; D13 and D14 came as relayed rulings, not from the search). Each row
 quotes its page; "ruled" has the owner's
 date from that page, "taken" and "proposed" are that page's own words.
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too ([removal](removal.md)). What
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included ([removal](removal.md)). What
 > follows about those forms is history.
 
 ## Deferred by name to step 9 or the last step

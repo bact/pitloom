@@ -33,8 +33,8 @@ concluded licence by default, D5); 7 is extended (the guess is never in
 the declared licence, and the setting has `only`, `or-later` and `none`,
 D1). Rulings 1, 3, 5 and 8 stand.
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
 > ([removal](wiring-step-9/removal.md)). What this page says of 0.25.2's
 > strings is history.
 

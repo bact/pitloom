@@ -86,8 +86,7 @@ see [altered-licence-texts.md](altered-licence-texts.md).
   8.1a (#725) and 8.1b (#731), Q15 for the project's version (#732), the
   candidate's role from its claim (#775), the rest left; step 9's
   schema and term-page generator (#723), 9.2b, a `|` or `\` escaped
-  and notes a list (#736), and the old form removed (#991: only the
-  credential check still reads what 0.25.2 or earlier wrote, to go too;
+  and notes a list (#736), and the old form removed (#991: 0.26.0 reads nothing 0.25.2 or earlier wrote;
   such a fragment is generated again), the rest left. Since: a `Source` path is
   project-relative, NFC, with `Listed` when the disk spells it otherwise
   (#740, #744); a derived value's basis is its weakest input's (#756);

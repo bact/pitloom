@@ -27,8 +27,8 @@ whose GGUF key is the empty string lost its empty `Field` segment. It is
 fixed and pinned by a test. PR 2.3b then changes the rendering
 ([flip.md](flip.md)).
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
 > ([removal](../wiring-step-9/removal.md)). The "today's strings" below are
 > gone.
 

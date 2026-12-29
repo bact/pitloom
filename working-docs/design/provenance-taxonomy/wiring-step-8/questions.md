@@ -37,8 +37,8 @@ Searched before each question was listed (by
 the two measured pages and the folders `wiring-step-2/` to
 `wiring-step-7/`. Blocking ones first; each names the PR it held up.
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
 > ([removal](../wiring-step-9/removal.md)). What follows about `conflict/1` is
 > history.
 

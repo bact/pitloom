@@ -30,8 +30,8 @@ gate is a statement that can be checked, with the command or the read
 that checks it. The release is made by the owner; this plan prepares
 the notes and the target commit and never creates a release.
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too ([removal](removal.md)). What
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included ([removal](removal.md)). What
 > follows about those forms is history.
 
 ## Before step 9's removal starts

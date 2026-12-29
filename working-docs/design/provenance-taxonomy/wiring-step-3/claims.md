@@ -25,8 +25,8 @@ rulings for step 3 ([rulings.md](rulings.md);
 to the code as read. A row marked "proposed" makes a choice no page
 makes; "OP<n>" points to an open point of [questions.md](questions.md).
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
 > ([removal](../wiring-step-9/removal.md)). "Today" and "old" below are of the
 > tree the page was read on.
 

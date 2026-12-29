@@ -10,7 +10,7 @@ SPDX-License-Identifier: CC0-1.0
 
 > Superseded in part: the `Source: X | Method: Y` provenance strings shown
 > here are those of 0.25.2 and earlier. 0.26.0 writes claim records and
-> no old form (only the credential check still reads one, and that is to stop); what follows about the strings is history.
+> reads or writes no old form; what follows about the strings is history.
 
 This is implementation reference for maintainers -- what the code does
 and why. For the user-facing behaviour (what shows up in a generated

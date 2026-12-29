@@ -30,8 +30,8 @@ PR 7.2 (the reading) becomes seven pull requests and PR 7.3 (the form) four.
 ends the hand-over that the old pages call "Site 1". It waits for one thing, the
 merge of the `licence-families` branch.
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
 > ([removal](../wiring-step-9/removal.md)). "Today" and "old" below are of the
 > tree the page was read on.
 

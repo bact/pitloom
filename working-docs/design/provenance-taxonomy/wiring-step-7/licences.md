@@ -40,8 +40,8 @@ questions open for the owner) and
 names how it was obtained; the list of what was not checked is in
 [questions.md](questions.md#not-checked).
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
 > ([removal](../wiring-step-9/removal.md)). "Today" and "old" below are of the
 > tree the page was read on.
 

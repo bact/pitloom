@@ -25,8 +25,8 @@ Every PR number below is a proposal. "Merged" is as read in `git log`
 on `main` at 75c83e99
 ([final-switch.md](final-switch.md#where-main-stands)).
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too ([removal](removal.md)). What
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included ([removal](removal.md)). What
 > follows about those forms is history.
 
 ## Can step 9 start before steps 3 to 8 finish?

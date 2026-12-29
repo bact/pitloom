@@ -8,8 +8,7 @@ SPDX-License-Identifier: CC0-1.0
 
 # The content-facts sweep, and its runs
 
-> Old provenance forms below are history: 0.26.0 writes none, and only its
-> credential check reads one (to stop too).
+> Old provenance forms below are history: 0.26.0 writes none, and reads none.
 
 See also: [wiring-step-2/content-facts.md](../design/provenance-taxonomy/wiring-step-2/content-facts.md)
 (the plan: writers W1 to W9, "Pull requests, in order", "The sweep"),

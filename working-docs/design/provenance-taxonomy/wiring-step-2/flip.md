@@ -26,8 +26,8 @@ Status (2026-12-09): PR 2.0 (679), PR 2.1 (680), PR 2.2 (681), PR 2.3a
 the rulings on the flip and on the run record; their recorded words are in
 [flip-rulings.md](flip-rulings.md).
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
 > ([removal](../wiring-step-9/removal.md)). What follows about those forms is
 > history.
 

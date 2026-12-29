@@ -93,7 +93,7 @@ says "refused", read "refused in the `refuse` mode, warned of in `warn`".
   comment line (the same value, so
   the same fingerprint). Any other comment, a name, a description or other
   prose is not.
-  (Old forms: this check still reads 0.25.2's and earlier; that is to stop.)
+  (Old forms: 0.26.0 reads none of 0.25.2 or earlier, this check included.)
 - **Weak** values (`code`, `session`, `ticket`, `sid`, `otp`, a `_key`
   name that is no kind of secret key, an `ssh` account name) warn
   (`credentials-unsafe`, "the SBOM states it as written"), never refuse.

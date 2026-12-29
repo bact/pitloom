@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC0-1.0
 # Model derivation mapping and the slice-5 rulings
 
 > Superseded in part: 0.26.0 writes no provenance form of 0.25.2 or
-> earlier, and only its credential check reads one (to stop too) (the `pitloom.dev` schemas, `conflict/1`, `fields/1`, the
+> earlier, and reads none (the `pitloom.dev` schemas, `conflict/1`, `fields/1`, the
 > `Source: X | Method: Y` strings); what follows about them is history.
 
 See also: [README.md](README.md) (the decision log),

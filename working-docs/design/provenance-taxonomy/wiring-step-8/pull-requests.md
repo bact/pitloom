@@ -44,8 +44,8 @@ numbers of the tables were read before #702 and #703 merged and not
 read again, except in the rows of 8.0a (#714), 8.1a (PR 725) and
 8.1b (PR 731), which were written as those were built.
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
 > ([removal](../wiring-step-9/removal.md)). What follows about those forms is
 > history.
 

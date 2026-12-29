@@ -22,8 +22,7 @@ built), [license-pipeline.md](../implementation/license-pipeline.md)
 
 **Superseded (0.26.0):** the `conflict/1` record, its `role` words, the
 `Source: X | Field: y` labels and `Method` words below are of 0.25.2 and
-earlier. The claim model replaced them; only the credential check still reads
-any of them, and that is to stop.
+earlier. The claim model replaced them; nothing in 0.26.0 reads any of them.
 
 Status: input for a later redesign of licence conflict resolution and
 cascading. Sections 1 to 8 record the behaviour shipped in PR #276

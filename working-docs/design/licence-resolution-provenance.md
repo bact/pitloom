@@ -20,7 +20,7 @@ See also: [implementation/licenseid/](../implementation/licenseid/README.md)
 
 **Superseded (0.26.0):** the `Source: X | Method: y` comment strings and
 `Method` words below are no longer written; claim strings replaced them
-(only the credential check still reads the old comment, and that is to stop).
+(and nothing in 0.26.0 reads the old comment).
 
 Status: design; supersedes PR #384. Facts were read in the code and probed
 with LicenseID (SPDX License List 3.29.0, packaged).

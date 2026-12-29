@@ -26,8 +26,8 @@ that lost every licence record first, the manual CLI checks, a test per
 surface, determinism, validation, a run with no database, a merge across the
 two trees). No slice of 7.3 moves a relationship: the sweep fails on one.
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
 > ([removal](../wiring-step-9/removal.md)). "Today" and "old" below are of the
 > tree the page was read on.
 

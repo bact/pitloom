@@ -23,8 +23,8 @@ Evidence words on this page: RAN (run on macOS APFS, Python 3.10, this
 tree), READ (the code was read, not run), DRY (a Windows spelling run
 through `PureWindowsPath`/`ntpath` on macOS; nothing ran on Windows).
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
 > ([removal](wiring-step-9/removal.md)). Entries called "old form" below are
 > history.
 

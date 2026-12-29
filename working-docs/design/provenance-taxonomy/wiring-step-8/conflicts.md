@@ -42,8 +42,8 @@ how is said), **read** (in the code, `file:line`
 under `src/pitloom/` unless another root is named), **ruled** (with its
 page) or **proposed** (this plan's, not ruled).
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
 > ([removal](../wiring-step-9/removal.md)). What this plan says of reading
 > `fields/1` or writing `conflict/1` is history.
 

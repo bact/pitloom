@@ -17,8 +17,8 @@ each becomes), [questions.md](questions.md) (what 4.2 waits for),
 [content-facts-sweep.md](../../../implementation/content-facts-sweep.md)
 (the sweep tool of step 2).
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
 > ([removal](../wiring-step-9/removal.md)). "Today" and "old" below are of the
 > tree the page was read on.
 

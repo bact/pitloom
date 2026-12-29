@@ -16,10 +16,10 @@ record and the other statement kinds, not repeated here),
 [renames-and-migration.md](../renames-and-migration.md) ("Code that
 goes away", the hazards).
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too ([removal](removal.md)). Of the
-> old-form readers and writers listed below, only the credential check's
-> reading is left.
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included ([removal](removal.md)). Of the
+> old-form readers and writers listed below, none
+> is left.
 
 ## How it was measured
 
@@ -175,8 +175,7 @@ that page lists beside them, read again at 75c83e99:
 Read: every `SCHEMA_BASE + "..."` in `src/pitloom` (`grep -rn
 SCHEMA_BASE`). The host is `https://bact.github.io/pitloom/provenance/`
 (`core/claim/_vocab.py:396`); no `pitloom.dev` is left in `src`,
-`docs/`, `skills/` or `scripts/` (measured: 0 lines). Since 2026-12-24 the
-credential check names the old host again, to read 0.25.2 statements (O-8).
+`docs/`, `skills/` or `scripts/` (measured: 0 lines). Since 2026-12-24 the credential check named the old host again, to read 0.25.2 statements (O-8), until 0.26.0 dropped that reader.
 
 | Id | Marker | Where | Planned change |
 | --- | --- | --- | --- |

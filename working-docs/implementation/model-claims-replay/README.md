@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC0-1.0
 # Model claims replay: decision log
 
 > Superseded in part: 0.26.0 writes no provenance form of 0.25.2 or
-> earlier, and only its credential check reads one (to stop too). What this log and its slice pages say of the old strings,
+> earlier, and reads none. What this log and its slice pages say of the old strings,
 > `conflict/1` and the state of `main` on a given date is history.
 
 See also: [mapping.md](mapping.md) (the old stack's words and the Model

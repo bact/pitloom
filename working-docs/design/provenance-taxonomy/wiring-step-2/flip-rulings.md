@@ -22,8 +22,8 @@ when each was made, moved here word for word from the flip page. A line
 starting "Since:" is added beside a ruling that a later ruling extends; the
 ruling's own text is not changed.
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
 > ([removal](../wiring-step-9/removal.md)). The rulings on the `legacy` map and
 > on reading both versions are history.
 

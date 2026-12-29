@@ -19,8 +19,8 @@ See also: [remote-routes.md](remote-routes.md) (the step page),
 [content-facts-sweep.md](../../../implementation/content-facts-sweep.md)
 (the sweep tool, its `--network` cases W5 and W9).
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
 > ([removal](../wiring-step-9/removal.md)). "Today" and "old" below are of the
 > tree the page was read on.
 

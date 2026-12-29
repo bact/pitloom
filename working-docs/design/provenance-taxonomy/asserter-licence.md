@@ -58,8 +58,8 @@ they meet:
 - Open decisions 4, 7 and 8 below are answered by D1, by "declared is
   the reading of one statement alone", and by D3 with D11.
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
 > ([removal](wiring-step-9/removal.md)). "Today" below is the code of 0.25.1,
 > its strings included.
 

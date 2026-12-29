@@ -34,8 +34,8 @@ keys `"method"`, `"evidence"`, `"role"`, and the values `not_measured`,
 `licenseid_detection` (grep); the count of 2026-11-14 used another
 pattern, so the two do not compare.
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
 > ([removal](wiring-step-9/removal.md)). "Today" below is the tree the status
 > names; the old names are history.
 

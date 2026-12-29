@@ -38,8 +38,8 @@ page, `file:line`, under `src/pitloom/` unless another root is named),
 **ruled** (with its page and the owner's date) or **proposed** (this
 plan's, not ruled).
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too ([removal](removal.md)). "Today" and
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included ([removal](removal.md)). "Today" and
 > "old" below are of the tree the page was read on.
 
 ## What step 9 is

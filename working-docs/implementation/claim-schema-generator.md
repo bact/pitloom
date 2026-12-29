@@ -271,7 +271,7 @@ Built for RG-S1 (9.6): `scripts/claim_schemas/publish.py` writes
 - Not published: the source outcome schema (no marker, so no address; the
   `fields` schema holds it); `checks.md`. A test holds the list against
   `SCHEMA_BASE`. The old forms (`fields/1`, `conflict/1`) are not
-  written since 0.26.0; only the credential check reads them, for now.
+  written since 0.26.0; nothing reads them, the credential check included.
 - The schemas are written twice, here and under `generated/`, both held
   by `--check`.
 - A term page holds the definition, the vocabulary and the class; the

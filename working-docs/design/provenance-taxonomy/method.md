@@ -21,8 +21,8 @@ value), [resweep-rulings.md](resweep-rulings.md) (rulings C4 and C7 of
 class `inferred` was dropped 2026-11-16 (it is an
 [basis](basis.md) value). Re-based on `main` dfa11c14 on 2026-11-28.
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
 > ([removal](wiring-step-9/removal.md)). The old `Method` words below are
 > history.
 

@@ -38,8 +38,8 @@ before the release at the cost named, as no name is frozen until the tag.
 | 13 | one licence record for one field | A | 10 (after 7.2, 7.3) | **ruled A** |
 | 14 | 8.4 and 8.5: before the release? | 8.5 and the fragment site before; the rest after | 7b, 16 | taken |
 
-> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
-> the credential check, which is to go too
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
 > ([removal](../wiring-step-9/removal.md)). Slice 14, "left" below, is built
 > but for that and the markers.
 
