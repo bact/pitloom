@@ -188,8 +188,8 @@ def test_a_statement_that_names_only_other_licences_blocks(
 ) -> None:
     """Ruled 2026-12-07: a notice that is not the whole file, a tie and a
     near miss each block when no candidate agrees with what is stated,
-    and the conclusion names the file; one candidate that agrees does
-    not block; a statement with no candidate blocks nothing."""
+    and the conclusion names the file. A tie with one candidate that agrees
+    does not block, nor one with none; a near miss always does."""
     near = LicenseStatement(
         "LICENSE", MATCHED, NEAR_MISS, path="pkg/LICENSE", candidates=("MIT",)
     )
@@ -200,12 +200,14 @@ def test_a_statement_that_names_only_other_licences_blocks(
             assert conclude(statements) == Conclusion(
                 None, reason=STATEMENT_BLOCKS, blocked_by=(by,)
             )
-        agreed = conclude([stated("MIT"), weak])
-        assert (agreed.expression, agreed.reason) == ("MIT", None)
+    for statements in ([stated("MIT"), near], [near, stated("MIT")]):
+        assert conclude(statements) == Conclusion(
+            None, reason=STATEMENT_BLOCKS, blocked_by=("pkg/LICENSE",)
+        )
     assert conclude([stated("MIT"), tie]).rule == SOLE_STATEMENT
     whole_tie = read_rows(monkeypatch, [row("MIT"), row("JSON", texts=["MIT"])])
     assert conclude([stated("MIT"), whole_tie]).rule == STATED_TIE
-    silent = LicenseStatement("LICENSE", MATCHED, NEAR_MISS, path="LICENSE")
+    silent = LicenseStatement("LICENSE", MATCHED, TIE, path="LICENSE")
     assert conclude([stated("ISC"), silent]) == Conclusion("ISC", SOLE_STATEMENT)
 
 

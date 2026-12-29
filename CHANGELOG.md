@@ -301,8 +301,6 @@ and this project adheres to
   card's list are claims (`Kind: card`) but the licence; `keywords` has none ([#886])
 - A provenance entry a library caller gives as text, or as an invalid claim,
   stops the run with `[claim-invalid/entry]`; give a claim ([#887], [#000])
-- A conflict record that a caller's claims make invalid is left out with
-  a `WARNING:`, `[claim-invalid/record]` ([#000])
 - A fragment merge no longer loses the sources in `agrees` of a conflict record
   candidate ([#887])
 - The id of a provenance annotation says its kind: `Annotation-fields-1`,
@@ -381,7 +379,12 @@ and this project adheres to
 - `embed-wheel` and `wheel --embed` say that the wheel holds the new SBOM when a
   check or the `-o` copy fails after the embed ([#980])
 - A line on a wheel's licence names its file `METADATA`, not `wheel METADATA`, as
-  an sdist's names `PKG-INFO` ([#000])
+  an sdist's names `PKG-INFO` ([#981])
+- A licence file, or a text in the metadata, that lacks part of the licence it is
+  closest to is not read as it and stops the conclusion,
+  `[license-ambiguous/near-miss]` ([#000])
+- A conflict record that a caller's claims make invalid is left out with a
+  `WARNING:`, `[claim-invalid/record]` ([#000])
 
 ### Fixed
 
@@ -858,6 +861,7 @@ and this project adheres to
 [#976]: https://github.com/bact/pitloom/pull/976
 [#978]: https://github.com/bact/pitloom/pull/978
 [#980]: https://github.com/bact/pitloom/pull/980
+[#981]: https://github.com/bact/pitloom/pull/981
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

@@ -78,8 +78,11 @@ of the library gave the conclusion, and for a dependency). A licence's notice, o
 the licence, that is the whole file but for copyright lines declares that
 licence; its last sentences alone, or a notice with other words in a text of 30
 words or more, declare none
-(`[license-ambiguous/notice]`, an `INFO:`). Neither is a failure;
-relay the advice. A stated value that names only a family of licences (`BSD License`)
+(`[license-ambiguous/notice]`, an `INFO:`). A file closest to a licence whose
+whole text is not found in it declares none, and none is concluded, also beside
+that licence stated (`[license-ambiguous/near-miss]`, a `WARNING:`; an `INFO:`
+as above); a small change (`for a small fee` in MIT) is not found. None is a
+failure; relay the advice. A stated value that names only a family of licences (`BSD License`)
 is no conflict with a licence of it (`BSD-3-Clause`), which the SBOM concludes.
 Two licences the project declares that disagree are both in the SBOM with a
 `conflict` Annotation, and none is concluded: tell the user which files differ.
