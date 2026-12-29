@@ -18,6 +18,7 @@ import socket
 import threading
 import time
 from collections.abc import Iterator
+from contextvars import ContextVar
 from pathlib import Path
 from typing import cast
 
@@ -26,6 +27,7 @@ import pytest
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3 import deps_pypi
 from pitloom.core.bounded_calls import CallLimits, NoAnswerError
+from pitloom.extract import _extract_utils
 from pitloom.extract._extract_utils import fetch_json
 from pitloom.extract.dataset import croissant
 from pitloom.messages import CodedValueError, code_of
@@ -257,7 +259,7 @@ def test_the_wheels_of_one_command_are_one_run(
         _make_dummy_wheel(
             tmp_path,
             f"demo{wheel}",
-            requires_dist=("shared-dep", *(f"dep-{wheel}-{n}" for n in range(4))),
+            requires_dist=("a-shared-dep", *(f"dep-{wheel}-{n}" for n in range(4))),
         )
         for wheel in "abc"
     ]
@@ -276,6 +278,22 @@ def test_a_croissant_url_is_read_within_its_total(
     with pytest.raises(CodedValueError) as raised:
         croissant.read_croissant(f"http://127.0.0.1:{pypi.server_port}/s")
     assert code_of(raised.value) == DOWNLOAD_TIMEOUT.code
+
+
+def test_a_fetch_with_a_total_keeps_the_context_of_its_caller(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Lines said in it go where the caller's do (``lines_kept_in``)."""
+    kept: ContextVar[str] = ContextVar("kept", default="lost")
+    token = kept.set("mine")
+
+    def read(*_args: object) -> bytes:
+        return json.dumps({"kept": kept.get()}).encode()
+
+    monkeypatch.setattr(_extract_utils, "_read_url", read)
+    found = fetch_json("https://example.org/", total_seconds=60, use="for a test")
+    kept.reset(token)
+    assert found == {"kept": "mine"}
 
 
 @pytest.mark.loopback
