@@ -704,6 +704,8 @@ and this project adheres to
   neither `[project]` nor `[tool.poetry]` ([#978])
 - An embed that replaces a file of the new SBOM's name that does not say Pitloom
   made it is a `WARNING:`, `[wheel-sbom-conflict/held]`; it was silent ([#000])
+- A GGUF file of very many keys is read much faster: the 1,000 entries kept of
+  each map get a claim, the others none on the way ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import logging
+from itertools import islice
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -29,7 +30,11 @@ from pitloom.core.model_originators import (
 )
 from pitloom.core.quote_source import quote_source
 from pitloom.core.scalar_text import scalar_text
-from pitloom.core.source_metadata import source_metadata, value_text
+from pitloom.core.source_metadata import (
+    MAX_MODEL_ENTRIES,
+    source_metadata,
+    value_text,
+)
 from pitloom.extract.ai_model._content_claims import (
     array_length_claim,
     content_source,
@@ -267,26 +272,34 @@ def _categorize_gguf_fields(
     array's head states (the file's statement, ``declared``: elements of
     a fixed size, passed as one block, or a read that did not reach the
     array's end).
+
+    Only the entries :func:`~pitloom.extract.ai_model.limits.cap_entries`
+    keeps, the first :data:`~pitloom.core.source_metadata.MAX_MODEL_ENTRIES`
+    of each map in file order, get a claim: one for each of a header's
+    entries, up to a million, took most of the read's time.
     """
     fields, derived = loaded.fields, loaded.derived
     hyperparameters: dict[str, Any] = {}
     properties: dict[str, str] = {}
     for key, value in fields.items():
-        if key not in derived and any(
-            key.endswith(suffix) for suffix in _GGUF_HYPERPARAM_SUFFIXES
-        ):
+        if key not in derived and key.endswith(_GGUF_HYPERPARAM_SUFFIXES):
             hyperparameters[key] = value
         else:
             properties[key] = scalar_text(value)
 
+    kept = set(islice(properties, MAX_MODEL_ENTRIES))
     record_key_claims(
-        provenance, HYPERPARAMETER_PREFIX, hyperparameters, label, location=_location
+        provenance,
+        HYPERPARAMETER_PREFIX,
+        islice(hyperparameters, MAX_MODEL_ENTRIES),
+        label,
+        location=_location,
     )
-    record_key_claims(
-        provenance, PROPERTY_PREFIX, properties, label, location=_location
-    )
+    record_key_claims(provenance, PROPERTY_PREFIX, kept, label, location=_location)
     # Overwritten in place, so the entries keep their sorted order.
     for length_key, array_key in derived.items():
+        if length_key not in kept:
+            continue
         claim = array_length_claim(
             length_key,
             content_source(label, array_key),
