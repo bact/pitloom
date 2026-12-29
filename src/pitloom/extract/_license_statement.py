@@ -256,27 +256,29 @@ def _ranked_first(rows: Sequence[Detection], gate: float) -> list[Detection]:
     )
 
 
-def _holds_own_text(match: Detection) -> bool:
-    """Whether *match*'s text is what LicenseID finds whole in an input of one
-    text (``texts``), its rule for a caller: a score hides a changed term."""
-    return bool(_same_text(match).intersection(_ids(match.get("texts")) or ()))
+def _is_changed(match: Detection) -> bool:
+    """Whether *match* is a text match, no fragment, whose text LicenseID does
+    not find whole in the input (``texts``). One with no ``similarity``, a
+    sentence that offers licences (``MIT OR Unlicense``), is not of a text."""
+    if match.get("method") != "text" or match.get("similarity") is None:
+        return False
+    held = set(_ids(match.get("texts")) or ())
+    return held.isdisjoint(_same_text(match)) and not _fragment(match)
 
 
 def _near_miss(source: StatementSource, match: Detection) -> LicenseStatement:
-    """The near miss of *match*'s licence, named as it would be declared: its
-    bare id when LicenseID guessed the variant (:func:`_declared_id`)."""
+    """The near miss of *match*'s licence, named as it would be declared."""
     named = _declared_id(match) or str(match["expression"])
     return replace(_matched(source, match, NEAR_MISS), candidates=(named,))
 
 
 def _one_text(source: StatementSource, lead: Detection) -> LicenseStatement:
     """The statement of matches ranked first that all have *lead*'s text:
-    its declared id (:func:`_declared_id`); a tie of the ids sharing the
-    text when none names them; a notice when the input is only a
-    fragment of the text: it names its licence and declares none
-    (:func:`_whole_notice` may); or a near miss when LicenseID does not
-    find that text whole in the input, however high its score."""
-    if lead.get("method") == "text" and not (_fragment(lead) or _holds_own_text(lead)):
+    its declared id (:func:`_declared_id`); a near miss, however high the
+    score, when the text is changed (:func:`_is_changed`); a tie of the ids
+    sharing the text when none names them; or a notice, which declares none
+    (:func:`_whole_notice` may), when the input is a fragment of the text."""
+    if _is_changed(lead):
         return _near_miss(source, lead)
     declared = _declared_id(lead)
     if declared is None:
@@ -284,11 +286,10 @@ def _one_text(source: StatementSource, lead: Detection) -> LicenseStatement:
     shared = _same_text(lead)
     # a text no other id shares has no other id, whatever is declared
     others = tuple(sorted(shared - {declared})) if len(shared) > 1 else ()
-    if not _fragment(lead):
-        found = _matched(source, lead, ID)
-        return replace(found, expression=declared, same_text=others)
-    notice = _matched(source, lead, NOTICE)
-    return replace(notice, candidates=(declared,), same_text=others)
+    if _fragment(lead):
+        notice = _matched(source, lead, NOTICE)
+        return replace(notice, candidates=(declared,), same_text=others)
+    return replace(_matched(source, lead, ID), expression=declared, same_text=others)
 
 
 def _whole_notice(

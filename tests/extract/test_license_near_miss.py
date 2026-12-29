@@ -44,12 +44,17 @@ _NO_TEXTS = {"variant_stated": False, "texts": None}
             NEAR_MISS,
             "GFDL-1.3-no-invariants-only",
         ),
-        # no text match: an offer of two licences in words, a name
-        ([row("MIT OR Unlicense", method="name", texts=None)], ID, "MIT OR Unlicense"),
+        # compared with no text: a name, a sentence that offers two licences
+        ([row("MIT", method="name", texts=None)], ID, "MIT"),
+        (
+            [row("MIT OR Unlicense", similarity=None, coverage=None, texts=None)],
+            ID,
+            "MIT OR Unlicense",
+        ),
     ],
     ids=[
         *("whole", "none", "empty", "another", "same-text"),
-        *("gnu", "gnu-changed", "gnu-under", "no-bare-id", "no-text-match"),
+        *("gnu", "gnu-changed", "gnu-under", "no-bare-id", "name", "offer"),
     ],
 )
 def test_a_text_not_found_whole_is_a_near_miss(
