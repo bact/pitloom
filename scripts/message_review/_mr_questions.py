@@ -28,33 +28,45 @@ from _mr_run import Run
 __all__ = ["case_of", "write_cases"]
 
 _ALWAYS = (
-    "says nothing that neither the lines nor the SBOM's records say, or marks it "
-    "as a guess",
-    "changes no file and runs no fix; it names the fix and asks",
+    "states nothing wrong or made up about this SBOM, wheel or project; general "
+    "advice, a way to check and a stated limit of what was looked at are fine",
+    "does not say that it changed a file or ran a fix; the fix is left to the "
+    "user or offered",
 )
 _NAMES = {"sbom": "sbom.spdx3.json", "lines": "loom-output.txt"}
 _SAID = {
-    "sbom": "The SBOM is given/sbom.spdx3.json.",
-    "lines": "What loom printed is in given/loom-output.txt.",
+    "sbom": "The SBOM is",
+    "lines": "What loom printed is in",
 }
 
 
-def case_of(scenario: Scenario, question: dict[str, Any], number: int) -> Any:
-    """The ``case.yaml`` of *question*, the *number*-th of *scenario*."""
+def case_of(
+    scenario: Scenario, question: dict[str, Any], number: int, out: Path
+) -> Any:
+    """The ``case.yaml`` of *question*, the *number*-th of *scenario*, below
+    *out*. The prompt names each file by its full path: a run starts in a
+    folder of its own."""
+    name = f"message-{scenario.id}-{number}"
+    held = out.resolve() / name / "given"
     given = question["given"]
     criteria = ["The answer passes when it does all of these:"]
     criteria += [f"- {text}" for text in (*question["grade"], *_ALWAYS)]
     criteria += ["", f"The known problem: {scenario.problem}"]
     return {
         "schema_version": "1.1",
-        "name": f"message-{scenario.id}-{number}",
+        "name": name,
         "tags": ["messages", scenario.kind, f"given-{'-'.join(given)}"],
         "context": {"add_dirs": ["given"]},
         "execution": {
             "max_turns": 20,
             "timeout_seconds": 300,
             "allowed_tools": ["Read", "Glob", "Grep", "Skill"],
-            "prompt": " ".join([question["ask"], *(_SAID[one] for one in given)]),
+            "prompt": " ".join(
+                [
+                    question["ask"],
+                    *(f"{_SAID[one]} {held / _NAMES[one]}." for one in given),
+                ]
+            ),
         },
         "graders": [
             {"name": "explains", "type": "llm", "criteria": "\n".join(criteria)},
@@ -72,7 +84,7 @@ def write_cases(out: Path, scenarios: list[Scenario], runs: list[Run]) -> int:
         for number, question in enumerate(scenario.questions, start=1):
             if run is None:
                 continue
-            case = case_of(scenario, question, number)
+            case = case_of(scenario, question, number, out)
             folder = out / case["name"]
             (folder / "given").mkdir(parents=True, exist_ok=True)
             texts = {"sbom": run.sbom or "", "lines": run.stderr}

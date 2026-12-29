@@ -255,5 +255,7 @@ def test_cases_give_what_the_question_says(mr: SimpleNamespace, tmp_path: Path) 
     }
     assert [path.name for path in (alone / "given").iterdir()] == ["sbom.spdx3.json"]
     case = mr.load.read_yaml(alone / "case.yaml")
+    named = (alone / "given" / "sbom.spdx3.json").resolve()
+    assert case["execution"]["prompt"].endswith(f" The SBOM is {named}.")
     assert set(case["execution"]["allowed_tools"]) == {"Read", "Glob", "Grep", "Skill"}
     assert scenario.questions[1]["grade"][0] in case["graders"][0]["criteria"]

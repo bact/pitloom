@@ -466,4 +466,5 @@ def test_a_fault_of_the_program_is_said_as_itself(
     assert code == 1
     assert any(line.startswith(f"ERROR: loom embed-wheel: {said}") for line in err)
     assert any("Traceback" in line for line in err)
+    assert sum("holds the new SBOM" in line for line in err) == 1
     assert not any("sbom-invalid" in line or _CAUSE in line for line in err)

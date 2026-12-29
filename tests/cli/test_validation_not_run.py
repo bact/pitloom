@@ -167,6 +167,11 @@ def test_a_wheel_not_checked_fails_and_the_next_is_still_read(
     code, err = _run(monkeypatch, capsys, "embed-wheel", *wheels, "--validate")
     assert code == 1
     assert sum(line.endswith(f"{_CAUSE}; {_ABOVE}") for line in err) == 2
+    assert [line for line in err if "holds the new SBOM" in line] == [
+        f"INFO: embed-wheel: ARCHIVE='{name}-1.0.0-py3-none-any.whl' holds the new "
+        "SBOM; a check that does not pass leaves it there"
+        for name in ("p", "q")
+    ]
     monkeypatch.setattr("sys.argv", ["loom", "validate-wheel", *wheels])
     assert __main__.main() == 1
     done = capsys.readouterr()
