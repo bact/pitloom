@@ -269,8 +269,9 @@ metadata.provenance["version"] = claim_text(
 The words a claim can hold are in the [list of
 terms](metadata-provenance-terms.md). A text that is no claim, such as
 `"Source: my notes"`, stops the run with `ERROR: ...
-[claim-invalid/entry]`, and no SBOM is written; so does a claim that breaks a
-rule. A field without an entry needs none.
+[claim-invalid/entry]`, and no SBOM is written; so does a claim string
+Pitloom cannot read. The words of a claim are yours: check them with
+`claim_problems()` of the same module. A field without an entry needs none.
 
 ## Standalone enrichment
 

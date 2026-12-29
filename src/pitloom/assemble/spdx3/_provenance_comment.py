@@ -31,7 +31,7 @@ from pitloom.core.claim import (
     outcome_string,
 )
 from pitloom.core.claim.entry import ClaimEntry, StandInText
-from pitloom.core.invalid_claim import refuse_text
+from pitloom.core.invalid_claim import is_no_entry, refuse_text
 from pitloom.core.provenance import escape_provenance_comment_part
 
 #: How a provenance comment line of claim strings starts.
@@ -83,7 +83,7 @@ def build_provenance_comment(
     refuse_text(provenance)
     parts: list[str] = []
     for field, source in provenance.items():
-        if source:
+        if not is_no_entry(source):
             parts += _claim_parts(field, source)
     lines = []
     if parts:

@@ -19,7 +19,7 @@ from collections.abc import Iterable
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim import ClaimText
 from pitloom.core.document import DocumentModel
-from pitloom.core.invalid_claim import given_claims, refuse_text
+from pitloom.core.invalid_claim import given_claims, is_no_entry, refuse_text
 
 __all__ = ["with_claims", "with_model_claims"]
 
@@ -33,7 +33,9 @@ def _checked(provenance: dict[str, str], file: str = "") -> dict[str, str]:
     for field, entry in provenance.items():
         if isinstance(entry, ClaimText):
             given_claims(entry, field)
-    return {field: entry for field, entry in provenance.items() if entry}
+    return {
+        field: entry for field, entry in provenance.items() if not is_no_entry(entry)
+    }
 
 
 def with_claims(doc: DocumentModel) -> DocumentModel:

@@ -65,7 +65,7 @@ from pitloom.core.claim.conflict import conflict_statement, record_escaped
 from pitloom.core.claim.entry import ClaimEntry, joined_records
 from pitloom.core.claim.text_edit import classed_claim_text
 from pitloom.core.internal_error import InternalError, reraise_internal
-from pitloom.core.invalid_claim import given_claims
+from pitloom.core.invalid_claim import given_claims, is_no_entry
 from pitloom.core.provenance import (
     VALID_PROVENANCE_DETAIL,
     VALID_PROVENANCE_FORMATS,
@@ -333,7 +333,11 @@ def emit_provenance(
         raise InternalError(f"unknown provenance detail {provenance_detail!r}")
 
     # A library caller's entry may reach here as given.
-    provenance = {field: _sound_entry(field, src) for field, src in provenance.items()}
+    provenance = {
+        field: _sound_entry(field, entry)
+        for field, entry in provenance.items()
+        if not is_no_entry(entry)
+    }
     if provenance_detail == "minimal":
         provenance = filter_high_signal(provenance, of_dataset=is_dataset(subject))
 
