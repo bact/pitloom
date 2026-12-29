@@ -242,18 +242,29 @@ def test_a_run_against_its_expectation(mr: SimpleNamespace, tmp_path: Path) -> N
     assert "[license-conflict/license-file]" in report
 
 
-def test_cases_give_what_the_question_says(mr: SimpleNamespace, tmp_path: Path) -> None:
+def test_cases_give_what_the_question_says(
+    mr: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A case holds the lines, the SBOM or both, a grading text, and tools
-    that only read."""
+    that only read; it names each file in full, whatever *out* is."""
+    monkeypatch.chdir(tmp_path)
     scenario = next(one for one in mr.load.load() if one.id == "several-project")
     run = mr.run.Run("several-project", "cli", 0, "LINES", "", None, "{}", [], [])
-    assert mr.questions.write_cases(tmp_path, [scenario], [run]) == 2
-    both, alone = sorted(tmp_path.iterdir())
+    assert mr.questions.write_cases(Path("out"), [scenario], [run]) == 2
+    both, alone = sorted((tmp_path / "out").iterdir())
     assert {path.name for path in (both / "given").iterdir()} == {
         "loom-output.txt",
         "sbom.spdx3.json",
     }
     assert [path.name for path in (alone / "given").iterdir()] == ["sbom.spdx3.json"]
+    given = both.resolve() / "given"
+    asked = mr.load.read_yaml(both / "case.yaml")["execution"]["prompt"]
+    assert asked.endswith(
+        f" The SBOM is {given / 'sbom.spdx3.json'}. What loom printed is in "
+        f"{given / 'loom-output.txt'}."
+    )
     case = mr.load.read_yaml(alone / "case.yaml")
+    named = (alone / "given" / "sbom.spdx3.json").resolve()
+    assert case["execution"]["prompt"].endswith(f" The SBOM is {named}.")
     assert set(case["execution"]["allowed_tools"]) == {"Read", "Glob", "Grep", "Skill"}
     assert scenario.questions[1]["grade"][0] in case["graders"][0]["criteria"]

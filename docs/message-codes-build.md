@@ -240,7 +240,8 @@ values pages.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Stopped the run (a build, a model file copy or a provenance
   scan, when one was running: its processes killed), removed its temporary
-  directories and wrote no SBOM.
+  directories and wrote no SBOM; one already embedded in a wheel stays there,
+  and an INFO says so when it was that wheel's check or -o copy that stopped.
 - **Tell the user**: the run was stopped before it wrote an SBOM. They run it
   again when ready. Do not run it again for them; ask first, and with nobody to
   ask, report it only.

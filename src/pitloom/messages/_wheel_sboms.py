@@ -410,6 +410,18 @@ VALIDATE_WHEEL_SKIPPED: Final = Summary(
     topic=_TOPIC,
 )
 
+#: An embed that wrote its wheel, then failed: a check, the ``-o`` copy, Ctrl-C.
+EMBED_KEPT: Final = Summary(
+    template="ARCHIVE=%(archive)s: the new SBOM was written into the wheel; the "
+    "failure after that does not undo it",
+    meaning="An embed (loom embed-wheel, loom wheel --embed, the library) wrote "
+    "the SBOM into the wheel, then something else failed: a check of --verify or "
+    "--validate found a fault or could not run, the -o copy could not be "
+    "written, or Ctrl-C came. The ERROR beside this line says which. The wheel "
+    "is not put back as it was.",
+    topic=_TOPIC,
+)
+
 ENTRIES: Final = (
     WHEEL_SBOM_MISSING,
     WHEEL_SBOM_AMBIGUOUS,
@@ -422,6 +434,7 @@ ENTRIES: Final = (
 )
 
 SUMMARIES: Final = (
+    EMBED_KEPT,
     VERIFY_WHEEL_OK,
     VERIFY_WHEEL_WARNED,
     VALIDATE_WHEEL_VALID,
