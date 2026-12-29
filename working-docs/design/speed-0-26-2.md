@@ -52,14 +52,15 @@ Both were so in 0.25.2.
 ## Waits for a host
 
 Read from the code, not measured. The PyPI lookups have a limit for the run
-since #1003 (`core/bounded_calls.py`); these do not. The same helper may serve.
+since #1003 (`core/bounded_calls.py`), and AUTHORS files since #1005; the open
+items do not. The same helper may serve.
 
-- [ ] **AUTHORS files** (`extract/remote/authors_file.py`): one at a time, for
-  each dependency whose author field points to such a file on GitHub or GitLab,
-  once for each repository and file. The limit of 10 s covers reading, but not
-  connecting: `Watch` gets the socket once it is connected, so each address of
-  the host may take 10 s. With 4 addresses that drop packets: 40 s a
-  dependency, so 30 such dependencies take 20 min.
+- [x] **AUTHORS files that get no answer** (`extract/remote/authors_file.py`):
+  since #1005 a fetch has 10 s in all, and after 3 in a row, or 10 in all,
+  without an answer, the host is asked no more.
+- [ ] **AUTHORS files that come slowly**: a host that answers starts the count
+  again, by design, and there is no limit for the run. 300 files at 8.5 s each
+  take about 42 min. A total for one host and run would bound it.
 - [ ] **Hub datasets** (`extract/remote/huggingface_dataset.py`): at most 20
   for a model, one at a time. `dataset_info()` has 30 s for each socket
   operation and no limit for the whole request, so a slow enough answer has no
