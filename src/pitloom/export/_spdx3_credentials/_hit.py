@@ -41,7 +41,9 @@ _URL_START_RE: Final = re.compile(r"(?:[A-Za-z][A-Za-z0-9+.-]{0,19}:)?//")
 #: A relative address with a parameter (``org/m?code=x``).
 _RELATIVE_RE: Final = re.compile(r"[\w.~/-]*\?[^=]*=.*")
 #: A URL cut inside its user information: a ``:`` with no port and no ``@``.
-_CUT_RE: Final = re.compile(r"//[^/?#@\[]*:(?!\d*(?:[/?#]|$))[^/?#@]*(?:[/?#]|$)")
+#: The first ``:`` tells it (what follows a later one is part of what follows
+#: it), so each character is read a bounded number of times.
+_CUT_RE: Final = re.compile(r"//[^/?#@\[:]*:(?!\d*(?:[/?#]|$))[^/?#@]*(?:[/?#]|$)")
 
 
 #: A mask as Pitloom writes it: a whole user information, where one starts,
