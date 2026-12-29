@@ -734,6 +734,8 @@ and this project adheres to
   that a changed file had ([#1004])
 - A dependency's authors file is fetched in 10 seconds at most, connecting
   included; a host that does not answer 3 in a row is asked no more ([#1005])
+- `--content-type` no longer calls a Safetensors or GGUF file `text/plain` when
+  `magika` takes it for text ([#1005])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

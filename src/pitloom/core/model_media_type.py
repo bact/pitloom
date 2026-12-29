@@ -64,7 +64,8 @@ def registered_media_type(info: AiModelFormatInfo) -> str | None:
 def media_type_entry(
     label: str, container: str | None = None, *, on_disk: bool = False
 ) -> cm.ClaimText:
-    """The provenance entry of a :func:`registered_media_type` of the file
+    """The provenance entry of a media type the bytes of a model show (a
+    :func:`registered_media_type`, or that of any binary file) of the file
     *label* (in *container*, a wheel or a repository, as the model's own
     claims name it): told by its bytes, as its format is. A file *on_disk*
     is named in NFC, with its name as listed when that differs; an archive

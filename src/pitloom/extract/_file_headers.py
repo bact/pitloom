@@ -46,10 +46,11 @@ import re
 from codecs import BOM_UTF8
 from dataclasses import dataclass, field
 from functools import lru_cache
-from typing import Any
+from typing import Any, Final
 
 from pitloom.core.content_type_config import ContentTypeOverride
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.model_format_recognition import BY_SIGNATURE
 from pitloom.core.optional_libraries import MAGIKA, import_failed, not_installed
 from pitloom.core.quote_source import quote_source
 from pitloom.extract._usage_parse import decode_text, python_encoding
@@ -102,6 +103,11 @@ _LINE_RE = re.compile(rb"[^\r\n]*(?:\r\n|\r|\n)?")
 # low-confidence "application/octet-stream" are both technically an
 # answer, but not a useful content type for an SBOM.
 _MAGIKA_INCONCLUSIVE_LABELS = frozenset({"unknown", "empty"})
+
+#: The type of a binary file of no more specific type.
+BINARY_TYPE: Final = "application/octet-stream"
+#: The method of a type told by the signature of a model format.
+FORMAT_SIGNATURE_METHOD: Final = "format_signature"
 
 
 @dataclass(frozen=True)
@@ -338,6 +344,24 @@ def require_magika_available() -> None:
         raise import_failed(MAGIKA, found) from found
 
 
+def _opens_binary_model(data: bytes, filename: str) -> bool:
+    """Whether *data* opens with the signature of a binary model format, as
+    Pitloom's own reader tells it. A model named only by its suffix, or whose
+    format is text (OpenVINO's XML), does not; nor does a text that spells a
+    printable signature (GGUF, ``TFL3``): it has no NUL."""
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.extract.ai_model.format_recognition import recognise_model_format
+
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.extract.ai_model.reader import SNIFF_BYTES
+
+    header = data[:SNIFF_BYTES]
+    if b"\0" not in header:
+        return False
+    found = recognise_model_format(header, filename)
+    return found is not None and found.rule == BY_SIGNATURE
+
+
 def guess_content_type(
     data: bytes, filename: str, method: str = "auto"
 ) -> tuple[str | None, str | None]:
@@ -351,8 +375,12 @@ def guess_content_type(
     identically here; the difference between them is enforced by
     :func:`require_magika_available`, called separately, once, before
     any file is scanned. ``"extension"`` skips ``magika`` entirely.
-    Returns ``(mime_type, method)`` where ``method`` is ``"magika"`` or
-    ``"extension_guess"``, or ``(None, None)`` when neither resolves.
+    A text type ``magika`` gives a binary model, whose format it may not know
+    (Safetensors, GGUF), is not taken: the model's signature makes it
+    :data:`BINARY_TYPE`.
+    Returns ``(mime_type, method)`` where ``method`` is ``"magika"``,
+    :data:`FORMAT_SIGNATURE_METHOD` or ``"extension_guess"``, or
+    ``(None, None)`` when neither resolves.
     This is Pitloom's own determination (SPDX role ``detected``) --
     never derived from, or used to derive,
     ``SPDX-FileType``/``software_primaryPurpose``.
@@ -367,6 +395,8 @@ def guess_content_type(
                 label: str = result.output.label
                 magika_mime_type: str = result.output.mime_type
                 if magika_mime_type and label not in _MAGIKA_INCONCLUSIVE_LABELS:
+                    if result.output.is_text and _opens_binary_model(data, filename):
+                        return BINARY_TYPE, FORMAT_SIGNATURE_METHOD
                     return magika_mime_type, "magika"
             # pylint: disable-next=broad-exception-caught
             except Exception as exc:

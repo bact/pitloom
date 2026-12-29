@@ -48,7 +48,9 @@ overrides or not, except an AI model's own file.
 whether `enabled` is `true` or `false` (today
 `application/vnd.hdfgroup.hdf5` for an HDF5 file: [AI model
 formats](ai-model-formats.md)). A file has one value: an override that applies,
-else the registered type, else what the detector finds.
+else the registered type, else what the detector finds. A binary model file that
+`magika` takes for text (it may not know Safetensors or GGUF) is
+`application/octet-stream`, by the format's signature.
 
 ### `[[tool.pitloom.content-type.override]]`
 

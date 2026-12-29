@@ -114,9 +114,9 @@ class ProjectFile:
             ``pitloom.extract._file_headers.guess_content_type``/
             ``resolve_content_type_override``. ``None`` when
             content-type detection is off or inconclusive.
-        content_type_method: ``"magika"``, ``"extension_guess"``, or
-            ``"config_override"`` -- which tool (or config match)
-            resolved ``content_type``.
+        content_type_method: ``"magika"``, ``"extension_guess"``,
+            ``"format_signature"`` or ``"config_override"`` -- which
+            tool (or config match) resolved ``content_type``.
         content_type_source: The configuration file, and the table in it,
             that a ``"config_override"`` was read from; ``None`` for any
             other method, or an override a library caller built.
