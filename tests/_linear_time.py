@@ -148,10 +148,6 @@ class Guard:
         #: The shortest run's time at each size.
         self.seen: dict[int, float] = {}
 
-    def note(self, size: int, seconds: float) -> None:
-        """Keep the time of a run at *size* when it is the shortest there."""
-        self.seen[size] = min(seconds, self.seen.get(size, seconds))
-
     def predicted(self, size: int) -> float:
         """What a run at *size* may take if the call is linear, with the
         margin; 0 with no run seen at a size no larger."""
@@ -179,7 +175,7 @@ class Guard:
                 "spent"
             )
         seconds = _timed(run, text, self.clock)
-        self.note(size, seconds)
+        self.seen[size] = min(seconds, self.seen.get(size, seconds))
         return seconds
 
 

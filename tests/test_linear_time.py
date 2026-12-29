@@ -211,16 +211,22 @@ def test_one_slow_run_at_sixteen_times_is_tried_again() -> None:
     assert run.calls.count(MIN_FACTOR * _SHORT) == 2
 
 
-def test_one_slow_short_run_does_not_refuse_the_long_one() -> None:
-    """A linear call of 0.1 s at the short size whose last short run before the
-    long one is slowed to 1 s (a pause of the machine) passes: the long run is
-    predicted from the shortest run at that size (from the last, 64 s with the
-    margin at thirty-two times, past the budget)."""
-    guard = Guard(lambda: 0.0, 0.0)
-    guard.note(_SHORT, 0.1)
-    guard.note(_SHORT, 1.0)
-    assert guard.predicted(32 * _SHORT) == pytest.approx(6.4)
-    assert guard.admits(32 * _SHORT)
+def test_one_slow_short_run_does_not_refuse_the_run_after_it() -> None:
+    """A linear call of 0.1 s at the short size whose second run there is
+    slowed to 2 s (a pause of the machine): the run at sixteen times is
+    predicted from the shorter one, 3.2 s with the margin; from the last run
+    it would be 64 s, past the budget, and refused."""
+    seconds = {_SHORT: iter([0.1, 2.0]), MIN_FACTOR * _SHORT: iter([1.6])}
+    now = [0.0]
+
+    def run(text: str) -> None:
+        now[0] += next(seconds[len(text)])
+
+    guard = Guard(lambda: now[0], 0.0)
+    for _ in range(2):
+        guard.timed(run, "a" * _SHORT)
+    assert guard.predicted(MIN_FACTOR * _SHORT) == pytest.approx(3.2)
+    assert guard.timed(run, "a" * MIN_FACTOR * _SHORT) == pytest.approx(1.6)
 
 
 def test_a_first_call_cost_does_not_hide_a_quadratic_call() -> None:
