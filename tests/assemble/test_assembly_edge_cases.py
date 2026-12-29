@@ -367,7 +367,7 @@ def test_deps_originator_edge_branches() -> None:
     exporter = Spdx3JsonExporter()
     creation_info = _make_ci()
     with patch(
-        "pitloom.assemble.spdx3.deps_originator.resolve_remote_authors_file",
+        "pitloom.assemble.spdx3.deps_originator.authors_file_in_run",
         return_value=AuthorsFile("https://raw.../AUTHORS", "text/plain", "Author text"),
     ):
         aid, attr_text = get_or_create_originator_agent(

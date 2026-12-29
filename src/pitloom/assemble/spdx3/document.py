@@ -31,6 +31,7 @@ from pitloom.assemble.spdx3._archive_hash import add_archive_hash
 from pitloom.assemble.spdx3._dep_conflicts import attach_dependency_conflicts
 from pitloom.assemble.spdx3._dep_groups import project_dependencies
 from pitloom.assemble.spdx3._dep_name import named_dependencies
+from pitloom.assemble.spdx3._deps_authors_file import one_authors_run
 from pitloom.assemble.spdx3._document_conflicts import attach_metadata_field_conflicts
 from pitloom.assemble.spdx3._document_deployed import build_deployed
 from pitloom.assemble.spdx3._document_enrichment import build_enrichment_fragment
@@ -85,6 +86,7 @@ from pitloom.assemble.spdx3.provenance_acquisition import (
 from pitloom.assemble.spdx3.provenance_git import asked_of_git, git_provenance
 from pitloom.core.base_model_caller import with_caller_bases
 from pitloom.core.document import DocumentModel, document_uuid
+from pitloom.core.invocation import run_within
 from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.models import _clear_doc_counters, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
@@ -162,6 +164,7 @@ def _prepared(doc: DocumentModel) -> DocumentModel:
     return _with_canonical_dependencies(dataclasses.replace(doc, ai_models=models))
 
 
+@run_within(one_authors_run)
 # pylint: disable-next=too-many-arguments,too-many-locals,too-many-statements
 def build(
     doc: DocumentModel,
@@ -185,9 +188,8 @@ def build(
 
     ``offline``: when ``False`` (the default), each dependency package's
     supplier/license/copyright gaps left by installed metadata are given a
-    best-effort PyPI JSON API lookup before the licence is left unstated and
-    the copyright is ``NOASSERTION`` -- see
-    :func:`~pitloom.assemble.spdx3.deps.add_dependencies`.
+    best-effort PyPI JSON API lookup before the licence is left unstated and the
+    copyright is ``NOASSERTION``: :func:`~pitloom.assemble.spdx3.deps.add_dependencies`.
 
     *merkle_root* is the package's SHA-256 Merkle root over its files, folded
     into the document id and recorded as the main package's hash, unless a
@@ -198,15 +200,13 @@ def build(
     *content_type_detector* reaches each dependency's originator enrichment.
     *licence_settings* steers the licence concluded for the main package and
     for each dependency, and which licence files of a dependency are read.
-    *identity_info_due* is called before the unknown-identity ``INFO:``
-    (given with a *registry*) and returns whether to log it, so a batch logs
-    it once. ``doc.acquisition`` (a downloaded archive) adds the
-    archive's hash and one provenance record on the main package
+    *identity_info_due*, called before the unknown-identity ``INFO:`` (with a
+    *registry*), says whether to log it: a batch does once. ``doc.acquisition`` (a
+    downloaded archive) adds its hash and one provenance record on the main package
     (:func:`~pitloom.assemble.spdx3.provenance_acquisition.acquisition_provenance`),
     written last so that no other element's id changes for it. The run
-    record of *run_settings* (what was in force, no default) comes after
-    every other Annotation
-    (:func:`~pitloom.assemble.spdx3._run_record.add_run_record`).
+    record of *run_settings* (what was in force, no default) comes after every
+    other Annotation (:func:`~pitloom.assemble.spdx3._run_record.add_run_record`).
     """
     doc = _prepared(doc)
     metadata = doc.project

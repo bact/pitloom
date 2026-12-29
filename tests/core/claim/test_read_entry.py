@@ -79,6 +79,18 @@ def test_a_change_of_the_first_claim_keeps_the_kind_of_entry() -> None:
         assert edited != entry
 
 
+@pytest.mark.parametrize(
+    "entry",
+    ["from the README", cm.ClaimText("Source: a | Basis: no such basis")],
+    ids=["plain-words", "unread-claim"],
+)
+def test_words_that_are_no_whole_claim_are_given_back(entry: str) -> None:
+    def never(_claim: cm.Claim) -> cm.Claim:
+        raise AssertionError
+
+    assert edited_entry(entry, never) is entry
+
+
 def test_an_entry_edited_as_text_keeps_no_claim() -> None:
     entry = stated_licence_entry(_origin("setup.py"))
     edited = [entry + " | Note: n", f"{entry}", entry[:-1]]

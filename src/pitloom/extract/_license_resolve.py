@@ -231,8 +231,17 @@ def resolve_value(value: str) -> DeclaredResolution | None:
     """The reading of the licence *value*, or ``None`` when LicenseID names
     no expression for it (a value with a line break, a lone CR or U+2028
     too) or cannot be asked."""
-    found = resolve_declared_value(value)
-    if found is None or found["expression"] is None:
+    if shared_resolution(value) is None:
+        return None
+    return _declared_resolution(value)
+
+
+@functools.lru_cache(maxsize=_MAX_RESOLUTIONS)
+def _declared_resolution(value: str) -> DeclaredResolution | None:
+    """:func:`resolve_value` of a *value* LicenseID has answered about, made
+    once: a licence is often stated by every file or package."""
+    found = _resolved(value)
+    if found["expression"] is None:
         return None
     resolver = found["resolver"]
     return DeclaredResolution(
@@ -245,6 +254,9 @@ def resolve_value(value: str) -> DeclaredResolution | None:
         _ambiguous(found["operands"]),
         _operands(found["operands"]),
     )
+
+
+forget_with_resolutions(_declared_resolution.cache_clear)
 
 
 @dataclass(frozen=True)
@@ -273,7 +285,7 @@ def refusal(value: str) -> Refusal:
     masker may not read the credential there."""
     if len(value.splitlines()) > 1:
         return Refusal("more than one line")
-    found = resolve_declared_value(value)
+    found = shared_resolution(value)
     if found is None:
         return Refusal("not read by licenseid")
     category = found["category"]
@@ -288,7 +300,7 @@ def is_licence_id(token: str) -> bool:
     """Whether LicenseID reads the word *token* as one licence id as
     written, in any case (``mit``, ``GPL-2.0``, ``LicenseRef-a``), not a
     name or a re-spelling (``Apache2``, ``GPLv3``)."""
-    found = resolve_declared_value(token)
+    found = shared_resolution(token)
     if found is None or found["expression"] is None:
         return False
     category = found["category"]

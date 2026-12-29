@@ -65,8 +65,7 @@ described there.
   [altered-licence-texts.md](altered-licence-texts.md).
 - [ ] An installed package whose `METADATA` names another package:
   [roadmap.md](roadmap.md).
-- [ ] The known bugs marked `0.26.1`, among them a Safetensors file typed
-  `text/plain`: [known-bugs.md](known-bugs.md).
+- [ ] The known bugs marked `0.26.1`: [known-bugs.md](known-bugs.md).
 - [ ] Security: a model name or a label shortened in the middle of a URL's
   password is not masked:
   [ai-models-readers-and-metadata.md](known-bugs/ai-models-readers-and-metadata.md);

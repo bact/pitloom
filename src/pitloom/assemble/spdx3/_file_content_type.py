@@ -11,7 +11,8 @@ The first that gives a value wins:
    author's own assertion);
 2. for a model's own file, the media type registered for its format
    (:mod:`pitloom.core.model_media_type`), content type detection on or off;
-3. what the detector found, when detection is on.
+3. what the detector found, when detection is on (for a text type of a binary
+   model, what its signature shows).
 
 See also: :mod:`pitloom.assemble.spdx3._document_files` (the caller),
 :mod:`pitloom.assemble.spdx3._file_header_claims` (the header's claims).
@@ -38,6 +39,7 @@ from pitloom.core.model_media_type import (
     registered_media_type,
 )
 from pitloom.core.project import ProjectFile
+from pitloom.extract._file_headers import FORMAT_SIGNATURE_METHOD
 
 __all__ = ["ModelMediaType", "file_content_type", "model_media_types"]
 
@@ -122,6 +124,10 @@ def file_content_type(
         )
     if not package_file.content_type:
         return None
+    if package_file.content_type_method == FORMAT_SIGNATURE_METHOD:
+        return package_file.content_type, media_type_entry(
+            label, on_disk=package_file.on_disk
+        )
     claim = (
         _override_claim(package_file)
         if override

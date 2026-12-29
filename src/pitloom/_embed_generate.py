@@ -56,6 +56,7 @@ from pitloom.core.inert_options import (
     settle_configured,
     settle_inert,
 )
+from pitloom.core.invocation import run_within
 from pitloom.core.models import merkle_root_of_files
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import require_max_source_metadata_bytes
@@ -255,7 +256,7 @@ def _generated_sbom(
     return EmbedSbom(sbom_json, basename or cfg.used_sbom_basename(), created)
 
 
-@overrides_route()
+@run_within(overrides_route)
 # pylint: disable-next=too-many-arguments
 def _generate_embed_sbom_json(
     wheel_metadata: ProjectMetadata,

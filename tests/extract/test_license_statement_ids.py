@@ -70,7 +70,7 @@ def test_the_ids_a_bare_id_may_be(
 
 def test_a_resolver_that_cannot_be_asked(monkeypatch: pytest.MonkeyPatch) -> None:
     """With no packaged list nothing is bare and nothing states a variant."""
-    monkeypatch.setattr(variant_module, "resolve_declared_value", lambda value: None)
+    monkeypatch.setattr(variant_module, "shared_resolution", lambda value: None)
     assert not variant_candidates("GPL-2.0")
     assert bare_id("GPL-2.0-only") is None
     assert variant_module.value_variant_stated("GPL-2.0-only") is None

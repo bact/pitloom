@@ -12,6 +12,7 @@ them) and :mod:`pitloom.extract.remote.errors` (the class).
 
 from __future__ import annotations
 
+import http.client
 import logging
 import urllib.error
 from typing import Any
@@ -24,6 +25,7 @@ from pitloom.messages import (
     Line,
     Message,
     Twins,
+    code_of,
     emit,
     url_text,
     whole_seconds,
@@ -42,6 +44,7 @@ __all__ = [
     "CutShortError",
     "NotFoundError",
     "failed_error",
+    "got_no_answer",
     "not_found_error",
     "remote_error",
     "shown_url",
@@ -114,6 +117,23 @@ def warn_instead(
         emit(logger, message, logging.WARNING, **values, outcome=outcome)
     except ValueError as exc:
         raise InternalError(f"{error.code}: {exc}") from exc
+
+
+def got_no_answer(exc: Exception) -> bool:
+    """Whether *exc*, the catalogued error of a request, says the host gave no
+    answer: a timeout, or a connection refused, dropped or never made (a
+    certificate or a proxy that fails too), in the middle of an answer too. An
+    HTTP error status is an answer, and so is one that does not read, as a body
+    cut short of its ``Content-Length`` is (no connection's error caused it)."""
+    code = code_of(exc)
+    if code == DOWNLOAD_TIMEOUT.code:
+        return True
+    cause = exc.__cause__
+    return (
+        code == DOWNLOAD_FAILED.code
+        and isinstance(cause, (OSError, http.client.HTTPException))
+        and not isinstance(cause, urllib.error.HTTPError)
+    )
 
 
 def timeout_error(url: str, watch: Watch, route: str) -> RemoteSourceError:

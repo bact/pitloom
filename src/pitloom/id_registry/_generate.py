@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from pitloom.core.file_identity import file_id
 from pitloom.core.given_path import GivenPath, TypedPath, given_spelling
+from pitloom.id_registry._mints import many_mints
 from pitloom.id_registry._types import (
     AI_PACKAGE_TYPE,
     FILE_TYPE,
@@ -278,10 +279,11 @@ def index_files(
     )
     kept = _one_file_per_key(indexed)
     models, directories = _listed_models(kept, project_root)
-    _say_moved(*_register(registry, kept, models, (walked, scope)))
-    # A model directory's package has the directory's key, and no hash.
-    for directory in directories:
-        registry.register(AI_PACKAGE_TYPE, directory, path=True)
+    with many_mints(registry):
+        _say_moved(*_register(registry, kept, models, (walked, scope)))
+        # A model directory's package has the directory's key, and no hash.
+        for directory in directories:
+            registry.register(AI_PACKAGE_TYPE, directory, path=True)
 
 
 def _register(

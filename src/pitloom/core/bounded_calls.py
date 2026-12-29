@@ -14,7 +14,8 @@ Each call runs in a daemon thread of its own, not in a
 :class:`concurrent.futures.ThreadPoolExecutor`, whose threads the interpreter
 waits for at its exit: one past its limit is left behind, its outcome unread.
 
-See also: :mod:`pitloom.assemble.spdx3.deps_pypi` (the caller).
+See also: :mod:`pitloom.assemble.spdx3.deps_pypi` and
+:mod:`pitloom.extract.remote.authors_file` (two callers).
 """
 
 from __future__ import annotations
