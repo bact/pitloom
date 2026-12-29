@@ -262,6 +262,21 @@ entries stay in the last section for history.
   (low).** With `foo>=2` and `foo==5` declared (or `foo` and `foo==5`), no lock
   and foo 3.0 installed where Pitloom runs, the SBOM lists both foo 3.0 and
   foo 5. A range that 3.0 does not meet joins foo 5. *Found 2026-12-28, review.*
+- [ ] **A project with no name still gets an SBOM (S, 0.26.1).** A Poetry
+  project with no name, or a
+  `pyproject.toml` with neither table: exit 0 and a package with an empty name.
+  0.26.0 says it (`project-name-missing`, a `WARNING:`). Make it the `ERROR:` a
+  nameless `[project]` is; decide `package-mode = false`, which needs no name. An
+  sdist with no `Name` anywhere is a package named `unknown`, with no line.
+  *Found 2026-12-28, message review.*
+- [ ] **A file given as a project is "no Python project" (S, 0.26.1).**
+  `loom project pyproject.toml` says `project-not-found`; it is neither a
+  directory nor an sdist: use `input-not-found`, as other files get.
+  `tests/test_unreadable_input_surfaces.py` holds the present code.
+  *Found 2026-12-28, message review.*
+- [ ] **One `pyproject.toml` is named two ways in one run (low, 0.26.1).** Two
+  `license-conflict` lines say `FILE=./demo/pyproject.toml` and
+  `FILE=pyproject.toml`. Use the project-relative form. *Found 2026-12-28, message review.*
 - [ ] **`loom env` warns of a second copy whose `METADATA` links to the
   described one (low).** A real `.dist-info` folder whose `METADATA` is a
   link to the described copy's file is one record, said as two.

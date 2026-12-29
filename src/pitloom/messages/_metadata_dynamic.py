@@ -147,12 +147,12 @@ INSTALLED_METADATA_UNUSABLE: Final = Message(
     ),
     summary="A .dist-info or .egg-info directory in the project directory, "
     "read to complete the declared metadata, is not this project's: it has "
-    "no METADATA (or PKG-INFO), or names no project or another one (a "
-    "renamed project, a stale install), or one that cannot be read (not "
-    "UTF-8). One whose file cannot be read says file-unreadable, for the "
-    "project metadata. Or the .dist-info or .egg-info found by its name for a "
-    "dependency installed where Pitloom runs names another package (the last "
-    "line).",
+    "no METADATA (or PKG-INFO), or its metadata names no project, names "
+    "another one (a renamed project, a stale install), or is damaged, so its "
+    "name cannot be read (not UTF-8, no headers). One whose file cannot be "
+    "opened says file-unreadable, for the project metadata. Or the .dist-info "
+    "or .egg-info found by its name for a dependency installed where Pitloom "
+    "runs names another package (the last line).",
     did="Ignored that directory: the SBOM takes nothing from it. A dependency "
     "has the version and the details of the next copy installed under its own "
     "name, else none from an installed copy.",
@@ -213,8 +213,8 @@ INSTALLED_LINE: Final = Line(
 #: field two values.
 SDIST_MANIFEST_LINE: Final = Line(
     level="WARNING",
-    template="DIR=%(dir)s: %(field)s: PKG-INFO and pyproject.toml disagree; "
-    "kept %(kept)s of PKG-INFO, dropped %(dropped)s of pyproject.toml",
+    template="ARCHIVE=%(archive)s: %(field)s: PKG-INFO and pyproject.toml "
+    "disagree; kept %(kept)s of PKG-INFO, dropped %(dropped)s of pyproject.toml",
     since="0.26.0",
 )
 
@@ -259,11 +259,11 @@ METADATA_CONFLICT: Final = Message(
     "values: setup.py and setup.cfg (a setup() keyword overrides the "
     "setup.cfg option, as setuptools does), the declared metadata and an "
     "installed .dist-info or .egg-info (a stale install), an sdist's "
-    "PKG-INFO and its pyproject.toml, or one source's licence field and its License :: "
-    "classifiers (the FILE= line; PACKAGE= for a dependency's metadata). The DIR= line "
-    "with 'names project' is an embed with a project directory "
-    "(embed-wheel --project-dir) whose project is not the wheel's, by PEP "
-    "503 name; it prints since 0.25.0.",
+    "PKG-INFO and its pyproject.toml (the ARCHIVE= line), or one source's "
+    "licence field and its License :: classifiers (the FILE= line; PACKAGE= "
+    "for a dependency's metadata). The DIR= line with 'names project' is an "
+    "embed with a project directory (embed-wheel --project-dir) whose project "
+    "is not the wheel's, by PEP 503 name; it prints since 0.25.0.",
     did="Recorded the value the line keeps and both values as a conflict in "
     "the field's provenance. For an embed's project directory, took the "
     "authors from the wheel's METADATA, not from the project.",

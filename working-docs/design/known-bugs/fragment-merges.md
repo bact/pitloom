@@ -60,3 +60,8 @@ What `loom merge` and a build with fragments do with elements of one id.
   3.11) or 990 (3.13). Pitloom writes no such statement. Fix: refuse one over
   `MAX_JSON_DEPTH` in `parse_fragment` (`_fragments_read.py`), with a coded line.
   *Found 2026-12-26, review of the lone-surrogate fix.*
+- [ ] **`fragment-invalid` relays Python's words for a bad `@graph` (low).**
+  `{"@graph": 1}` says "argument of type 'int' is not iterable", `{}` "Unable to
+  determine type for object". Name the shape, as `_shape_fault`
+  (`assemble/spdx3/_fragments_read.py`) does one level up.
+  *Found 2026-12-28, review.*

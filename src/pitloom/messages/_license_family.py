@@ -25,6 +25,10 @@ _FAMILY: Final = (
 PROJECT_FAMILY_LINE: Final = Line(
     level="INFO", template=f"DIR=%(dir)s: %(field)s: {_FAMILY}"
 )
+#: The same for an sdist: its ``PKG-INFO`` and its ``pyproject.toml``.
+SDIST_FAMILY_LINE: Final = Line(
+    level="INFO", template=f"ARCHIVE=%(archive)s: %(field)s: {_FAMILY}"
+)
 #: Two references of a model to one dataset.
 _DATASET: Final = f"DATASET=%(dataset)s FIELD=%(dataset_field)s: {_FAMILY}"
 DATASET_FAMILY_LINE: Final = Line(level="INFO", template=f"FILE=%(file)s {_DATASET}")
@@ -36,12 +40,18 @@ MODEL_DATASET_FAMILY_LINE: Final = Line(
 LICENSE_FAMILY: Final = Message(
     code="license-ambiguous/family",
     condition="ambiguous",
-    lines=(PROJECT_FAMILY_LINE, DATASET_FAMILY_LINE, MODEL_DATASET_FAMILY_LINE),
+    lines=(
+        PROJECT_FAMILY_LINE,
+        SDIST_FAMILY_LINE,
+        DATASET_FAMILY_LINE,
+        MODEL_DATASET_FAMILY_LINE,
+    ),
     summary="One source of a project's or a dataset's licence names only a "
     "family of licences (BSD License, the trove classifier's name) and "
     "another names a licence of it (BSD-3-Clause), by LicenseID's families: "
     "setup.py and setup.cfg, the declared metadata and an installed "
-    ".dist-info or .egg-info, or two references of a model to one dataset.",
+    ".dist-info or .egg-info, an sdist's PKG-INFO and its pyproject.toml, or "
+    "two references of a model to one dataset.",
     did="Recorded the licence of the family, whichever source is read "
     "first. The provenance has the family's name too, as a claim of its "
     "own. No conflict is recorded. A licence outside the family is a conflict.",

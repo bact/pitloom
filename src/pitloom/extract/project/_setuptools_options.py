@@ -36,10 +36,8 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from pitloom.core import claim as cm
-from pitloom.core.claim import entry as ce
 from pitloom.core.field_origin import FieldOrigin
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.extract._core_metadata import (
     first_license,
     license_cascade,
@@ -170,15 +168,6 @@ def option_located(option: SetupOption | None) -> Located:
     if location is None:
         raise InternalError(f"setuptools option without a location: {option.source}")
     return Located(claim.source.label, location, claim)
-
-
-def option_claim_entry(option: SetupOption, field: str) -> str:
-    """*option* as the entry of *field* in the claim form: its *source*
-    when that is one already (``setup.cfg``'s ``version``, read through a
-    directive), else its claim at its location."""
-    if isinstance(option.source, ce.ClaimEntry):
-        return option.source
-    return claims_entry(option_located(option).claim_of(field))
 
 
 def option_origin(option: SetupOption) -> FieldOrigin:

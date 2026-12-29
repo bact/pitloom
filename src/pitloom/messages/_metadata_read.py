@@ -235,6 +235,14 @@ PYPROJECT_NAME_LINE: Final = Line(
     since="0.25.2",
 )
 
+#: A pyproject.toml with no table that could name the project.
+NO_TABLE_NAME_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: no project name: it has no [project] table and no "
+    "[tool.poetry] settings",
+    since="0.26.0",
+)
+
 PROJECT_NAME_MISSING: Final = Message(
     code="project-name-missing",
     condition="missing",
@@ -249,17 +257,22 @@ PROJECT_NAME_MISSING: Final = Message(
                 PYPROJECT_NAME_LINE,
             )
         ),
+        NO_TABLE_NAME_LINE,
     ),
     summary="No project name is found where the project's build backend "
     "reads it: a Poetry project names it in neither [tool.poetry] nor "
     "[project]; a [project] table without name, and no setup.cfg or "
-    "setup.py to read instead; a setuptools project in neither setup.cfg "
-    "[metadata] nor a setup(name=...) string literal (a name computed by "
-    "code is not read). A setup.py that does not parse says metadata-malformed first.",
+    "setup.py to read instead; a pyproject.toml with neither table; "
+    "a setuptools project in neither setup.cfg [metadata] nor a "
+    "setup(name=...) string literal (a name computed by code is not read). A "
+    "setup.py that does not parse says metadata-malformed first.",
     did=f"{_NOT_WRITTEN} The setuptools line raises FileNotFoundError, also "
-    "carrying the code. As a WARNING, a Poetry read for poetry.lock's pins "
-    "skipped Poetry's gap-fill and still applied the pins; 'loom fragment "
-    "list' says any of them and lists the fragments with SAME_DOCUMENT=-.",
+    "carrying the code. As a WARNING, said once, for a Poetry project (one with "
+    "package-mode = false needs no name) and for a pyproject.toml with neither "
+    "table: wrote the SBOM of a package with an empty name, or the name in "
+    "setup.cfg or setup.py, with nothing of [tool.poetry] but what poetry.lock "
+    "pins. 'loom fragment list' says the lines of a [project] or a setuptools "
+    "project as a WARNING and lists the fragments with SAME_DOCUMENT=-.",
     effect="not-written",
     actor="user",
     advice="Tell the user that the project has no name Pitloom can read, and "
