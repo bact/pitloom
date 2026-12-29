@@ -28,7 +28,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3 import _fragments_model_names as names_module
 from pitloom.assemble.spdx3._fragments_model_names import drop_comment_provenance
 from pitloom.assemble.spdx3.fragments import merge_fragments
-from pitloom.core.claim import FIELDS_SCHEMA_V2
+from pitloom.core.claim import FIELDS_SCHEMA
 from pitloom.core.config import FragmentConfig
 from pitloom.core.model_parameters import PARAMETER_COUNT_NOTE
 from pitloom.export.spdx3_json import Spdx3JsonExporter, sha256_hash
@@ -38,11 +38,11 @@ _NS = "https://spdx.org/spdxdocs/base"
 _MODEL = f"{_NS}#M"
 _DIGEST = "ab" * 32
 _PROV = (
-    "Metadata provenance/2: name: Source: Pitloom generator | Method: synthesized"
+    "Metadata provenance/1: name: Source: Pitloom generator | Method: synthesized"
     "; inputs: Source: m.safetensors"
 )
 _NAME_ONLY = '{"field":{"name":{"method":"synthesized"}},"kind":"fields",'
-_FIELDS_SCHEMA = f'"schema":"{FIELDS_SCHEMA_V2}"}}'
+_FIELDS_SCHEMA = f'"schema":"{FIELDS_SCHEMA}"}}'
 
 
 def _base(name: str, *, with_model: bool = True) -> Spdx3JsonExporter:
@@ -134,7 +134,7 @@ def _annotations(graph: list[dict[str, Any]]) -> list[str]:
     """The statements of *graph*, but for the conflict records of the merge
     (``test_fragments_conflicts_models.py``)."""
     statements = (e["statement"] for e in graph if e["type"] == "Annotation")
-    return sorted(text for text in statements if "conflict/2" not in text)
+    return sorted(text for text in statements if "conflict/1" not in text)
 
 
 def _info(kept: str, dropped: str) -> tuple[int, str]:
@@ -260,7 +260,7 @@ def test_a_fragment_only_model_is_kept_silently(
     assert not [r for r in caplog.records if "Merge:" in r.getMessage()]
 
 
-_LINE = "Metadata provenance/2: "
+_LINE = "Metadata provenance/1: "
 
 
 @pytest.mark.parametrize(
@@ -308,7 +308,7 @@ def test_a_comment_of_the_old_name_alone_goes(
     base = _base("m")
     package = base.object_set.find_by_id(_MODEL)
     assert isinstance(package, spdx3.ai_AIPackage)
-    package.comment = "Metadata provenance/2: name: Source: Pitloom generator"
+    package.comment = "Metadata provenance/1: name: Source: Pitloom generator"
     del package.ai_hyperparameter
     model, _, _ = _merge(tmp_path, caplog, ["loomed"], base, {"comment": None})
     assert model["name"] == "loomed"
@@ -322,7 +322,7 @@ def test_a_claim_line_loses_its_name_entry_on_a_rename(
     package = base.object_set.find_by_id(_MODEL)
     assert isinstance(package, spdx3.ai_AIPackage)
     package.comment = (
-        "hello\nMetadata provenance/2: name: Source: x | Method: derived"
+        "hello\nMetadata provenance/1: name: Source: x | Method: derived"
         "; inputs: Source: m.safetensors"
     )
     del package.ai_hyperparameter
@@ -330,7 +330,7 @@ def test_a_claim_line_loses_its_name_entry_on_a_rename(
     assert model["name"] == "loomed"
     assert (
         model["comment"]
-        == "hello\nMetadata provenance/2: inputs: Source: m.safetensors"
+        == "hello\nMetadata provenance/1: inputs: Source: m.safetensors"
     )
 
 

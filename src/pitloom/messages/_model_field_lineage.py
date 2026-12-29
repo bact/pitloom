@@ -220,7 +220,7 @@ MODEL_FIELD_CONFLICT_BASE_RELATION_TAGS: Final = Message(
     "Said once per model.",
     did="Put the first such tag's relation, in the Hub's tag order, on the "
     "base model's relationships, and recorded every tag's relation in a "
-    "conflict/2 annotation of base_model_relation. A base model that is not "
+    "conflict/1 annotation of base_model_relation. A base model that is not "
     "linked (the model itself, or one a library caller took out) has neither: "
     "the Note of the model's base_model_relation provenance entry names it and "
     "the relations. The line counts such base models and names the first, with "

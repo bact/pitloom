@@ -5,7 +5,7 @@
 """What one route writes about one model, read as data for check 3: the
 ``ai_AIPackage`` (ids aside) with its provenance comment lines taken out,
 each provenance entry and source outcome of its comment and of its
-statements (Annotations whose subject is the model; a ``fields/2`` one
+statements (Annotations whose subject is the model; a ``fields/1`` one
 parsed into claims and outcomes, any other kept as JSON data), the run
 record of the document, and the ``software_Sbom`` elements rooted at the
 model.
@@ -27,11 +27,11 @@ from pitloom.assemble.spdx3._provenance_comment import (
     read_source_outcome_line,
 )
 from pitloom.core.claim import (
-    FIELDS_SCHEMA_V2,
+    FIELDS_SCHEMA,
     Claim,
     SourceOutcome,
     parse_claim_string,
-    parse_fields_statement_v2,
+    parse_fields_statement,
     parse_outcome_string,
 )
 
@@ -89,9 +89,9 @@ def _comment(records: ModelRecords, comment: str) -> None:
 
 
 def _fields(records: ModelRecords, statement: dict[str, Any]) -> None:
-    """A ``fields/2`` *statement*'s claims, stand-ins and outcomes into *records*;
+    """A ``fields/1`` *statement*'s claims, stand-ins and outcomes into *records*;
     fail on any problem."""
-    parsed = parse_fields_statement_v2(statement)
+    parsed = parse_fields_statement(statement)
     expect(not parsed.problems, f"fields statement problems: {parsed.problems}")
     for name, claim in sorted(parsed.claims.items()):
         records.add(f"statement field {name}", claim.claim)
@@ -137,7 +137,7 @@ def model_records(graph: list[dict[str, Any]], name: str) -> ModelRecords:
                 records.run = statement
         elif statement is None:
             records.add("statement text", str(element.get("statement")))
-        elif statement.get("schema") == FIELDS_SCHEMA_V2:
+        elif statement.get("schema") == FIELDS_SCHEMA:
             _fields(records, statement)
         else:
             records.add(f"statement {statement.get('kind')}", statement)

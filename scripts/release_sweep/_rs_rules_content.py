@@ -139,7 +139,7 @@ CONTENT: tuple[Rule, ...] = (
     ),
     Rule(
         PROJECT,
-        "A package locked at several versions has a `conflict/2` record",
+        "A package locked at several versions has a `conflict/1` record",
         (731, 878),
         "a package locked at several versions gets one of `locked_dependency`",
         (
@@ -326,7 +326,7 @@ CONTENT: tuple[Rule, ...] = (
     ),
     Rule(
         LICENCE,
-        "Licence files of several licences are a `conflict/2` record that lists "
+        "Licence files of several licences are a `conflict/1` record that lists "
         "each file",
         (916,),
         "that of a licence lists every source, its files' too",

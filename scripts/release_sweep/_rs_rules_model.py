@@ -171,9 +171,9 @@ MODELS: tuple[Rule, ...] = (
     ),
     Rule(
         MODEL,
-        "Preserved model metadata is `artifact-metadata/3`",
+        "Preserved model metadata is `artifact-metadata/1`",
         (862,),
-        "Preserved model metadata is `artifact-metadata/3`",
+        "Preserved model metadata is `artifact-metadata/1`",
         ("statement AIPackage artifact-metadata changed",),
     ),
     Rule(
@@ -202,16 +202,16 @@ MODELS: tuple[Rule, ...] = (
     ),
     Rule(
         MERGE,
-        "The record of an enrichment run is `enrichment/2`",
+        "The record of an enrichment run is a map of claims",
         (840,),
-        "is `enrichment/2`",
+        "The record of what an enrichment run added holds a `field` map",
         ("statement AIPackage enrichment changed",),
     ),
     Rule(
         MERGE,
-        "A merge's unification record is `unification/2`",
+        "The key `fragments` of a merge's unification record is `fragment`",
         (703,),
-        "A merge's unification record is `unification/2`",
+        "In a merge's unification record the key `fragments` is now `fragment`",
         (
             "statement * unification changed",
             "statement-key * unification.fragment*",

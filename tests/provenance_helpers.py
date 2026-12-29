@@ -21,26 +21,16 @@ from typing import Any
 from pitloom.core.claim import parse_claim_string
 from pitloom.core.provenance import (
     escape_provenance_comment_part,
-    sanitize_provenance_text,
 )
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
-from pitloom.export._spdx3_credentials._earlier import parse_provenance_value
 
-_COMMENT_PREFIX = "Metadata provenance/2: "
+_COMMENT_PREFIX = "Metadata provenance/1: "
 #: The field provenance schema of 0.25.2, and the start of its comment line.
 OLD_FIELDS_SCHEMA = "https://pitloom.dev/provenance/fields/1"
 _OLD_COMMENT_PREFIX = "Metadata provenance: "
 
 #: ``(where, field, sorted keys)`` of one provenance entry.
 Shape = list[tuple[str, str, tuple[str, ...]]]
-
-
-def old_note(text: str) -> str:
-    """*text* as one note segment of the old string form, as 0.25.2 wrote it:
-    after ``Note: `` when it holds a ``:``. Nothing in Pitloom writes one
-    now; the credential check still reads it."""
-    shown = sanitize_provenance_text(text)
-    return f"Note: {shown}" if ":" in shown else shown
 
 
 def old_comment(provenance: dict[str, str]) -> str:
@@ -51,10 +41,25 @@ def old_comment(provenance: dict[str, str]) -> str:
     return _OLD_COMMENT_PREFIX + "; ".join(parts)
 
 
+def _old_entry(value: str) -> dict[str, str]:
+    """The entry 0.25.2 wrote of *value*, a string of the old form with no
+    segment but a source, a field, an evidence level and notes."""
+    keys = {"Source": "source", "Field": "location", "Evidence": "evidence"}
+    entry: dict[str, str] = {}
+    for segment in value.split(" | "):
+        key, _, held = segment.partition(": ")
+        if key in keys:
+            entry[keys[key]] = held
+        else:
+            note = segment.removeprefix("Note: ")
+            entry["note"] = " | ".join(filter(None, (entry.get("note"), note)))
+    return entry
+
+
 def old_statement(provenance: dict[str, str]) -> str:
     """The ``fields`` statement 0.25.2 wrote of *provenance*, strings of the
     old form, the notes of one joined."""
-    entries = {f: parse_provenance_value(s) for f, s in provenance.items()}
+    entries = {f: _old_entry(s) for f, s in provenance.items()}
     statement = {"schema": OLD_FIELDS_SCHEMA, "kind": "fields", "fields": entries}
     return json.dumps(statement, ensure_ascii=False)
 

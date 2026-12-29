@@ -38,31 +38,26 @@ def _add_line(doc: dict[str, Any]) -> None:
     model["comment"] = f"{model['comment']}; {line}"
 
 
-def _add_statement(host: str) -> Callable[[dict[str, Any]], None]:
-    """Add a ``fields/1`` statement under *host* on the model, with the fake
-    URL."""
-
-    def edit(doc: dict[str, Any]) -> None:
-        model = _model_of(doc)
-        claim = {"method": "hf_hub_api", "source": FAKE_URL}
-        statement = {
-            "fields": {"download_location": claim},
-            "kind": "fields",
-            "schema": f"{host}fields/1",
+def _add_statement(doc: dict[str, Any]) -> None:
+    """Add a ``fields/1`` statement on the model, with the fake URL."""
+    model = _model_of(doc)
+    claim = {"method": "hf_hub_api", "source": FAKE_URL}
+    statement = {
+        "fields": {"download_location": claim},
+        "kind": "fields",
+        "schema": "https://pitloom.dev/provenance/fields/1",
+    }
+    doc["@graph"].append(
+        {
+            "annotationType": "other",
+            "contentType": "application/json",
+            "creationInfo": model["creationInfo"],
+            "spdxId": model["spdxId"] + "-hand-made",
+            "statement": _dumps(statement),
+            "subject": model["spdxId"],
+            "type": "Annotation",
         }
-        doc["@graph"].append(
-            {
-                "annotationType": "other",
-                "contentType": "application/json",
-                "creationInfo": model["creationInfo"],
-                "spdxId": model["spdxId"] + "-hand-made",
-                "statement": _dumps(statement),
-                "subject": model["spdxId"],
-                "type": "Annotation",
-            }
-        )
-
-    return edit
+    )
 
 
 def _credential_note(doc: dict[str, Any]) -> None:
@@ -94,9 +89,6 @@ class HandFile(NamedTuple):
         return _dumps(doc).encode()
 
 
-_OLD_HOST = "https://pitloom.dev/provenance/"
-_NEW_HOST = "https://bact.github.io/pitloom/provenance/"
-
 HAND = {
     "credential-line": HandFile(
         "v0.25.2/data",
@@ -105,24 +97,13 @@ HAND = {
     ),
     "credential-statement": HandFile(
         "v0.25.2/data",
-        _add_statement(_OLD_HOST),
+        _add_statement,
         (
             "caller-entry",
             "comment-line",
             "credential-in-statement",
             "fields/1",
             "old-host",
-        ),
-    ),
-    "credential-statement-step-2a": HandFile(
-        "step-2a/data",
-        _add_statement(_NEW_HOST),
-        (
-            "caller-entry",
-            "comment-line",
-            "credential-in-statement",
-            "fields/1",
-            "new-host",
         ),
     ),
     "credential-note": HandFile(

@@ -9,7 +9,7 @@ its properties but ``comment``; every entry of its ``fields`` provenance
 statements (several Annotations of one package merged), keyed by the map
 (``field``: claim records; ``legacy``: today's entries; ``stand_in``) and
 the field; its ``source_outcome`` list; the entries of its comment lines
-(``Metadata provenance: ``, ``Metadata provenance/2: ``) and its other
+(``Metadata provenance: ``, ``Metadata provenance/1: ``) and its other
 comment lines (``Source outcome/1: ``); its conflict records with every
 candidate. For the rest of the graph: every element but an Annotation by
 id, as JSON (relationships with their scope, comment and completeness),

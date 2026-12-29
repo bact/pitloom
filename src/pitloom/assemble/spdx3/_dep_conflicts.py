@@ -5,7 +5,7 @@
 
 """The conflict Annotations of a project's dependencies: a dependency's
 version, on its package, and each package the project's lock pins at several
-versions, on the main package. ``conflict/2``, in every provenance format
+versions, on the main package. ``conflict/1``, in every provenance format
 and at every detail level (ruled 2026-12-09, step 8 Q10).
 
 See also: :mod:`pitloom.assemble.spdx3._dep_version_record` and

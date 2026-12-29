@@ -328,7 +328,7 @@ add `--trust-model-files` or raise a cap.
   code-lookup`, `Basis: declared`). No architecture is guessed from other operators, and the
   ONNX-ML opset import alone does not count. To record a type the file
   does not state, see `sbom-enrich`.
-- Reading values back from the `artifact-metadata` annotation (`/3`):
+- Reading values back from the `artifact-metadata` annotation (`/1`):
   collections (`label`, shapes) are JSON arrays, scalars are text, and
   `value_type` names the type of each (`integer`, `float`, `boolean`).
   fastText `label` is a JSON array too, so parse it, do not split on

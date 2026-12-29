@@ -181,5 +181,5 @@ def test_two_files_a_pipe_apart_keep_their_licence_sources(tmp_path: Path) -> No
     }
     assert sources == {"Apache-2.0": "src/pk/a|b.py", "BSD-3-Clause": "src/pk/a/b.py"}
     shown = {element["comment"].split(" | ")[0] for element in files.values()}
-    entry = "Metadata provenance/2: license: Source: src/pk/a"
+    entry = "Metadata provenance/1: license: Source: src/pk/a"
     assert shown == {f"{entry}\\u007cb.py", f"{entry}/b.py"}

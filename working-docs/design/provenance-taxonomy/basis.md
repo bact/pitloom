@@ -428,7 +428,7 @@ so the field it would have given is known (ruled 2026-11-28,
 [resweep-rulings.md](resweep-rulings.md), C1). Built first for a model
 file `refused` with `over-model-extract-size` or `reader-not-run` (PR
 2.4, [wiring-step-2/flip.md](wiring-step-2/flip.md)), in the list
-`source_outcome` of the model's `fields/2` statement; since then a model
+`source_outcome` of the model's `fields/1` statement; since then a model
 file's limits and failures (#728), a lock entry `partial` (#721) and the
 Hub route (#715) write one too; every other source records only the
 content-fact case, as below.

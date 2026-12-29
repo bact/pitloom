@@ -26,13 +26,6 @@ FIXTURES = Path(__file__).resolve().parents[2] / "tests" / "fixtures"
 #: order the releases came.
 REFS = {
     "v0.25.2": "v0.25.2",
-    # The merge of PR 683: ``fields/1`` under the present schema host, which
-    # no release wrote and the merge's ``fields/1`` readers read.
-    "step-2a": "2924fb0781c43c72e8be3d1b2483adcc9278f45b",
-    # The merge of PR 705, the end of wiring step 2: ``fields/2`` with typed
-    # claims and source outcomes, every area of steps 3 to 7 still in its
-    # ``legacy`` map.
-    "step-2": "88edb03115d46d27ca4a122b8189d811ccc9857b",
 }
 
 _PROJECT = tuple(
@@ -182,15 +175,6 @@ CASES = (
         ),
         {
             "v0.25.2": ("comment-line", "conflict/1", "fields/1", "old-host"),
-            "step-2a": ("comment-line", "conflict/1", "fields/1", "new-host"),
-            "step-2": (
-                "comment-line",
-                "conflict/1",
-                "fields/2",
-                "legacy-map",
-                "new-host",
-                "run/1",
-            ),
         },
     ),
     Case(
@@ -205,26 +189,6 @@ CASES = (
                 "fields/1",
                 "generated-name",
                 "old-host",
-            ),
-            "step-2a": (
-                "artifact-metadata/2",
-                "comment-line",
-                "enrichment/1",
-                "fields/1",
-                "generated-name",
-                "new-host",
-            ),
-            "step-2": (
-                "artifact-metadata/2",
-                "comment-line",
-                "comment-line/2",
-                "enrichment/1",
-                "fields/2",
-                "generated-name",
-                "legacy-map",
-                "new-host",
-                "run/1",
-                "typed-claim",
             ),
         },
     ),
@@ -248,15 +212,6 @@ CASES = (
         ("train.py",),
         {
             "v0.25.2": ("caller-entry", "comment-line", "fields/1", "old-host"),
-            "step-2": (
-                "caller-entry",
-                "comment-line",
-                "comment-line/2",
-                "fields/2",
-                "legacy-map",
-                "new-host",
-                "typed-claim",
-            ),
         },
     ),
     Case(
@@ -265,16 +220,6 @@ CASES = (
         ("train.py",),
         {
             "v0.25.2": ("caller-entry", "comment-line", "fields/1", "old-host"),
-            "step-2a": ("caller-entry", "comment-line", "fields/1", "new-host"),
-            "step-2": (
-                "caller-entry",
-                "comment-line",
-                "comment-line/2",
-                "fields/2",
-                "legacy-map",
-                "new-host",
-                "typed-claim",
-            ),
         },
     ),
     Case(
@@ -288,13 +233,6 @@ CASES = (
                 "fields/1",
                 "not-measured-entry",
                 "old-host",
-            ),
-            "step-2a": (
-                "caller-entry",
-                "comment-line",
-                "fields/1",
-                "new-host",
-                "not-measured-entry",
             ),
         },
         seed="data",
@@ -310,17 +248,6 @@ CASES = (
                 "fields/1",
                 "old-host",
                 "unification/1",
-            ),
-            "step-2": (
-                "caller-entry",
-                "comment-line",
-                "comment-line/2",
-                "fields/2",
-                "legacy-map",
-                "new-host",
-                "run/1",
-                "typed-claim",
-                "unification/2",
             ),
         },
     ),

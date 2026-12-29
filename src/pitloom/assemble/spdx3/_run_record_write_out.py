@@ -10,7 +10,7 @@ default's own words, whose ``Value`` names the value (for the hashes, each:
 source; a composed identifier's has none, as it was built by a fixed rule.
 
 It is written in the forms the element's provenance already takes: a
-``fields`` Annotation, a ``Metadata provenance/2:`` line of its comment, or
+``fields`` Annotation, a ``Metadata provenance/1:`` line of its comment, or
 both; an element with neither takes the forms the merged document's
 provenance takes, and with none there, both (the default format). So a merge
 of SBOMs written with ``format = "comment"`` adds no Annotation, and one with
@@ -119,7 +119,7 @@ def _has_comment_line(comment: str | None) -> bool:
 
 def _with_comment_claim(comment: str | None, field: str, text: str) -> str:
     """*comment* with the entry *text* of *field* on a ``Metadata
-    provenance/2:`` line of its own, before the source outcomes' lines (the
+    provenance/1:`` line of its own, before the source outcomes' lines (the
     writer's order: fields lines, then outcomes)."""
     part = f"{escape_provenance_comment_part(field, field=True)}: "
     part += escape_provenance_comment_part(text)
@@ -321,7 +321,7 @@ def _add_annotation(
     the field, unless it is the hashes')."""
     spdx_id = str(element.spdxId)
     statement = {
-        "schema": cm.FIELDS_SCHEMA_V2,
+        "schema": cm.FIELDS_SCHEMA,
         "kind": cm.FIELDS_KIND,
         "field": {field: record},
     }

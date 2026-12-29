@@ -84,12 +84,9 @@ def forms(doc: dict[str, Any]) -> set[str]:
         schema = statement["schema"]
         found |= {"old-host"} if schema.startswith(OLD_HOST) else set()
         found |= {"new-host"} if schema.startswith(NEW_HOST) else set()
-        if schema == NEW_HOST + "fields/2":
-            found |= {"legacy-map"} if statement.get("legacy") else set()
-            found |= {"typed-claim"} if statement.get("field") else set()
     probes = (
         ("comment-line", comment_lines, "Metadata provenance: "),
-        ("comment-line/2", comment_lines, "Metadata provenance/2: "),
+        ("claim-line", comment_lines, "Metadata provenance/1: "),
         ("caller-entry", comment_lines, "inspect_caller"),
         ("not-measured-entry", comment_lines, "Evidence: not_measured"),
         ("generated-name", comment_lines, "Method: file_name_stem"),

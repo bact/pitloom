@@ -8,7 +8,7 @@ provenance statement.
 
 A ``fields`` statement is the JSON of one provenance Annotation of an
 element. Its ``schema`` is the marker a reader knows it by, never the keys
-of an entry (:data:`FIELDS_SCHEMA_V2`): ``{"schema": ..., "kind": "fields",
+of an entry (:data:`FIELDS_SCHEMA`): ``{"schema": ..., "kind": "fields",
 "field": {<field>: <claim record>}, "stand_in": {<field>: <stand-in
 technique>}, "source_outcome": [<outcome string>]}``. ``field`` holds the
 claims (:func:`~pitloom.core.claim._string.claim_record`; a list of records
@@ -61,16 +61,16 @@ from pitloom.core.claim.numbered_keys import NumberedValues, parse_numbered
 
 __all__ = [
     "FIELDS_KIND",
-    "FIELDS_SCHEMA_V2",
+    "FIELDS_SCHEMA",
     "STAND_IN_MAP",
-    "V2_STATEMENT_KEYS",
+    "FIELDS_STATEMENT_KEYS",
     "FieldsStatement",
     "parse_claim_record",
-    "parse_fields_statement_v2",
+    "parse_fields_statement",
 ]
 
 #: The ``schema`` of a ``fields`` statement.
-FIELDS_SCHEMA_V2: Final = SCHEMA_BASE + "fields/2"
+FIELDS_SCHEMA: Final = SCHEMA_BASE + "fields/1"
 #: The ``kind`` of a ``fields`` statement.
 FIELDS_KIND: Final = "fields"
 
@@ -80,7 +80,7 @@ _CLAIMS_MAP: Final = "field"
 STAND_IN_MAP: Final = "stand_in"
 #: Every key a statement may hold (``source_outcome``, the list
 #: of source outcomes: its name ruled by the owner, 2026-12-09).
-V2_STATEMENT_KEYS: Final[frozenset[str]] = frozenset(
+FIELDS_STATEMENT_KEYS: Final[frozenset[str]] = frozenset(
     {"schema", "kind", _CLAIMS_MAP, STAND_IN_MAP, SOURCE_OUTCOME_KEY}
 )
 #: Every key of a claim record (:func:`~._string.record_key` of the string's).
@@ -251,7 +251,7 @@ def parse_claim_record(
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
 class FieldsStatement:
-    """What :func:`parse_fields_statement_v2` read: *claims*, each field of
+    """What :func:`parse_fields_statement` read: *claims*, each field of
     the ``field`` map with its parsed record; *claim_lists*, each field of
     it whose entry is a list of two or more records (two sources), each
     parsed; *stand_ins*, each field of the ``stand_in`` map with
@@ -376,7 +376,7 @@ def _outcomes(
     return tuple(found)
 
 
-def parse_fields_statement_v2(statement: object) -> FieldsStatement:
+def parse_fields_statement(statement: object) -> FieldsStatement:
     """The claims and the problems of *statement*, a ``fields`` statement
     as read from JSON; never raises.
 
@@ -392,12 +392,9 @@ def parse_fields_statement_v2(statement: object) -> FieldsStatement:
     empty; an item of it that is no string (left out); and the problems
     of each outcome string
     (:func:`~pitloom.core.claim._outcome.parse_outcome_string`)."""
-    if (
-        not isinstance(statement, Mapping)
-        or statement.get("schema") != FIELDS_SCHEMA_V2
-    ):
+    if not isinstance(statement, Mapping) or statement.get("schema") != FIELDS_SCHEMA:
         return FieldsStatement(problems=(problem("statement-schema-wrong"),))
-    if set(statement) - V2_STATEMENT_KEYS:
+    if set(statement) - FIELDS_STATEMENT_KEYS:
         return FieldsStatement(problems=(problem("statement-key-unknown"),))
     problems: list[ClaimProblem] = []
     if statement.get("kind") != FIELDS_KIND:

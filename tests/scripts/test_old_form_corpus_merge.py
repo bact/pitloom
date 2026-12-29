@@ -5,10 +5,8 @@
 """What a merge does with old-form input, the probe corpus of
 ``tests/fixtures/old-forms/``: it reads no entry of an old form. Each
 statement and each comment line of one stays as written, and drives nothing.
-The credential check alone reads them (``test_merge_says_the_credential``).
-
-A ``fields/2`` statement of ``step-2`` holds a ``legacy`` map, which no
-release wrote: a merge says it cannot read it and keeps it.
+To the credential check they are text of another tool
+(``test_merge_says_the_credential``).
 
 ``test_project_build_with_an_old_fragment`` pins what a project build does
 with an old-form fragment that names a model Pitloom named from its file, or
@@ -20,8 +18,8 @@ See also: tests/scripts/test_old_form_corpus.py.
 
 from __future__ import annotations
 
-import hashlib
 import json
+import re
 import shutil
 from collections import Counter
 from pathlib import Path
@@ -31,13 +29,14 @@ import pytest
 
 from pitloom.assemble import generate_merged_sbom, generate_project_sbom
 from pitloom.assemble.spdx3._provenance_comment import CLAIM_COMMENT_PREFIX
+from pitloom.core import claim as cm
 from pitloom.core.credential_policy import CredentialPolicy
+from pitloom.core.invocation import caller_claim
 from tests._code_records import coded
 from tests.scripts._old_form_corpus import (
     SECRET,
     corpus,
     forms,
-    kinds,
     lines,
     load,
     statements,
@@ -51,15 +50,12 @@ _AIMODELS = corpus.CORPUS.parent / "aimodels"
 #: What a merge adds to every document: its own run record.
 _ADDED = {"new-host", "run/1"}
 
-_LEGACY = {"fragment-invalid/provenance"}
-#: What a merge of one file says. A form of a release draws no line. The fake
-#: credential is found in a comment line and in a statement under the present
-#: schema host or the old one (release gate RG-C4).
+#: What a merge of one file says. An old form draws no line. The fake credential
+#: is found in a comment line and in a statement (release gate RG-C4).
 _CODES: dict[str, set[str]] = {
     f"hand/credential-{name}.spdx3.json": {"credentials-unsafe/written"}
-    for name in ("line", "note", "statement", "statement-step-2a")
+    for name in ("line", "note", "statement")
 }
-_CODES |= {path: _LEGACY for path in _FILES if path.startswith("step-2/")}
 
 
 @pytest.fixture(autouse=True)
@@ -112,83 +108,48 @@ def test_merge_of_one_file(
     assert forms(after) == forms(before) | _ADDED
 
 
-#: Two files with shared ids, the first in the first name: what is said, and
-#: how many statements of each kind are left.
-_TWO_FORMS: dict[str, tuple[list[str], set[str], dict[str, int]]] = {
-    # Two statements of one id, and both stay: on either host.
-    "present-host-project": (
-        ["step-2a/project", "step-2/project"],
-        _LEGACY,
-        {"conflict/1": 2, "fields/1": 6, "fields/2": 6, "run/1": 2},
-    ),
-    "present-host-model": (
-        ["step-2/model", "step-2a/model"],
-        _LEGACY,
-        {
-            "artifact-metadata/2": 1,
-            "enrichment/1": 1,
-            "fields/1": 3,
-            "fields/2": 3,
-            "run/1": 2,
-        },
-    ),
-    "old-host-project": (
-        ["step-2/project", "v0.25.2/project"],
-        _LEGACY,
-        {"conflict/1": 4, "fields/1": 6, "fields/2": 6, "run/1": 2},
-    ),
-    "old-host-model": (
-        ["step-2/model", "v0.25.2/model"],
-        _LEGACY,
-        {
-            "artifact-metadata/2": 2,
-            "enrichment/1": 2,
-            "fields/1": 3,
-            "fields/2": 3,
-            "run/1": 2,
-        },
-    ),
-    # A ``loom.run()`` of another release has its own ids: both forms stay.
-    "loom": (
-        ["step-2/loom", "v0.25.2/loom"],
-        _LEGACY,
-        {"fields/1": 4, "fields/2": 4, "run/1": 1, "unification/2": 5},
-    ),
-}
+def _today(path: str) -> dict[str, Any]:
+    """The corpus document *path* with the provenance of each element in
+    today's forms, one claim, under the ids it has."""
+    doc = load(path)
+    claim = caller_claim("name", "my words")
+    line = f"{CLAIM_COMMENT_PREFIX}name: {cm.claim_string(claim)}"
+    record = {"name": cm.claim_record(claim)}
+    new = {"field": record, "kind": cm.FIELDS_KIND, "schema": cm.FIELDS_SCHEMA}
+    for element in doc["@graph"]:
+        if element.get("comment", "").startswith("Metadata provenance: "):
+            element["comment"] = line
+        if '"kind":"fields"' in element.get("statement", ""):
+            element["statement"] = json.dumps(new, sort_keys=True)
+    return doc
 
 
-@pytest.mark.parametrize("case", sorted(_TWO_FORMS))
-def test_merge_of_two_forms(
-    case: str,
+@pytest.mark.parametrize("name", ["loom", "model", "project"])
+@pytest.mark.parametrize("old_first", [True, False])
+def test_merge_beside_todays_form(
+    name: str,
+    old_first: bool,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    names, codes, left = _TWO_FORMS[case]
-    after = _merge(tmp_path, [f"{name}.spdx3.json" for name in names])
+    """Two statements of one id, one in each form: both stay, and so does each
+    comment line."""
+    path = f"v0.25.2/{name}.spdx3.json"
+    old, new = load(path), _today(path)
+    assert statements(old) != statements(new)
+    folder = tmp_path / "fragments"
+    folder.mkdir()
+    for index, doc in enumerate((old, new) if old_first else (new, old)):
+        (folder / f"{index}.spdx3.json").write_bytes(json.dumps(doc).encode())
+    after = json.loads(generate_merged_sbom(folder))
 
-    assert _codes(_said(caplog, capsys)) == codes
-    assert dict(kinds(after)) == left
-
-
-def test_merge_keeps_a_comment_entry_once(tmp_path: Path) -> None:
-    """The v0.25.2 model line loses the entries ``step-2`` writes alike;
-    ``parameter_count``, which the two forms state differently, stays."""
-    names = ["step-2/model.spdx3.json", "v0.25.2/model.spdx3.json"]
-    after = _merge(tmp_path, names)
-
-    gone = [set(lines(load(name))) - set(lines(after)) for name in names]
-    assert [len(one) for one in gone] == [0, 1]
-    said = [line for line in lines(after) if "parameter_count: " in line]
-    assert [line.partition(": ")[0] for line in said] == [
-        "Metadata provenance/2",
-        "Metadata provenance",
-    ]
+    assert _codes(_said(caplog, capsys)) == set()
+    for read in (statements, lines):
+        assert set(read(old)) | set(read(new)) <= set(read(after))
 
 
-@pytest.mark.parametrize("label", ["v0.25.2", "step-2a"])
 def test_merge_keeps_not_measured(
-    label: str,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
     capsys: pytest.CaptureFixture[str],
@@ -197,7 +158,7 @@ def test_merge_keeps_not_measured(
     ``not_measured`` entries stay beside the value, and no line says they went."""
     after = _merge(
         tmp_path,
-        [f"{label}/data-capped.spdx3.json", f"{label}/data.spdx3.json"],
+        ["v0.25.2/data-capped.spdx3.json", "v0.25.2/data.spdx3.json"],
     )
 
     assert not any("not-measured" in text for _, text in _said(caplog, capsys))
@@ -205,14 +166,12 @@ def test_merge_keeps_not_measured(
     assert any("not_measured" in text for text in statements(after))
 
 
+_DIGEST = re.compile("sha256:[0-9a-f]+")
 #: Each finding's place, by what follows the element's id.
 _FOUND: dict[str, list[str]] = {
-    "credential-line": ["/comment/download_location/source"],
-    "credential-statement": ["/statement/fields/download_location/source"],
-    "credential-statement-step-2a": ["/statement/fields/download_location/source"],
-    "credential-note": [
-        "/statement/fields/declared_constraint/note",
-    ],
+    "credential-line": ["/comment, sha256:"],
+    "credential-statement": ["/statement, sha256:"],
+    "credential-note": ["/statement, sha256:", "/comment, sha256:"],
 }
 
 
@@ -223,8 +182,8 @@ def test_merge_says_the_credential(
     caplog: pytest.LogCaptureFixture,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Where each is found, and the value found: of a note, the one
-    requirement that holds it."""
+    """Where each is found: at the comment or the statement, no place in it;
+    one that both hold is of two texts, so told of at both."""
     _merge(tmp_path, [f"hand/{name}.spdx3.json"])
 
     said = [text for _, text in _said(caplog, capsys)]
@@ -243,15 +202,16 @@ def test_merge_says_the_credential(
     ],
     ids=["note", "old-line", "line-of-today"],
 )
-def test_an_old_line_stays_a_line_beside_another_comment(
+def test_an_old_line_stays_beside_another_comment(
     beside: str,
     old_first: bool,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """The merge of two comments glues nothing to it, so what the credential
-    check says of it is what it says of the file alone."""
+    """The merge joins two comments as any text, so what the credential
+    check says of it is what it says of the file alone, but for the
+    fingerprint, which is of the whole comment."""
     old = load("hand/credential-line.spdx3.json")
     other = load("hand/credential-line.spdx3.json")
     (model,) = (e for e in other["@graph"] if e["type"] == "ai_AIPackage")
@@ -263,29 +223,15 @@ def test_an_old_line_stays_a_line_beside_another_comment(
         for index, doc in enumerate(docs):
             (folder / f"{index}.spdx3.json").write_bytes(json.dumps(doc).encode())
         after = json.loads(generate_merged_sbom(folder))
-        said.append(_said(caplog, capsys))
+        found = _said(caplog, capsys)
+        said.append([(code, _DIGEST.sub("#", text)) for code, text in found])
         caplog.clear()
     assert said[0] == said[1] != []
     assert len(said[0]) == 1
     (model,) = (e for e in after["@graph"] if e["type"] == "ai_AIPackage")
-    assert beside in model["comment"].split("\n")
-
-
-def test_credential_note_is_read_as_one_requirement(
-    tmp_path: Path,
-    caplog: pytest.LogCaptureFixture,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """The fingerprint is of the one requirement, not of the joined note."""
-    one = "idna @ https://user:not-a-secret@example.org/idna.tar.gz"
-    accepted = hashlib.sha256(one.encode()).hexdigest()[:16]
-    _merge(
-        tmp_path,
-        ["hand/credential-note.spdx3.json"],
-        CredentialPolicy(refuse=True, accepted=frozenset({f"sha256:{accepted}"})),
-    )
-
-    assert _codes(_said(caplog, capsys)) == {"credentials-unsafe/accepted"}
+    assert beside in re.split("\n|; ", model["comment"])
+    (line,) = [one for one in lines(old) if SECRET in one]
+    assert line in model["comment"]
 
 
 @pytest.mark.parametrize("name", sorted(_FOUND))

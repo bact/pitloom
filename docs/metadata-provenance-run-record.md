@@ -220,7 +220,7 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   unknown. An entry the `loom` SDK wrote (`Tool: pitloom.loom`) stays beside
   the one written out. The entry is written in the forms the element's
   provenance already takes (a `fields` Annotation, a `Metadata
-  provenance/2:` comment line, or both), one Annotation and line per field;
+  provenance/1:` comment line, or both), one Annotation and line per field;
   an element with neither takes the forms of the merged document's
   provenance, and with none there, both. An entry an earlier merge wrote out
   goes again when its element folds into one that keeps another Package URL,

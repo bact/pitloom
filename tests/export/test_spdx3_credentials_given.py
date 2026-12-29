@@ -202,7 +202,7 @@ def test_each_string_and_key_of_a_statement_is_read_not_its_text(
 ) -> None:
     """A given SBOM's statement of Pitloom's, at any depth: what reading it
     as one value found is found, each beside another credential."""
-    schema = SCHEMA_BASE + "enrichment/2"
+    schema = SCHEMA_BASE + "enrichment/1"
     text = json.dumps({"schema": schema, "z": _OTHER, "m:x@y:z": "", **statement})
     element = {"contentType": "application/json", "statement": text}
     found = find_graph_credentials([element], every_string=True)
@@ -218,12 +218,12 @@ def test_a_statement_of_another_schema_is_read_as_one_value(content_type: str) -
 
 
 def test_the_strings_of_a_graph_are_as_written_and_as_read_back() -> None:
-    text = json.dumps({"schema": SCHEMA_BASE + "enrichment/2", "a": 'say "x"'})
+    text = json.dumps({"schema": SCHEMA_BASE + "enrichment/1", "a": 'say "x"'})
     element = {"contentType": "application/json", "statement": text, "summary": "s"}
     assert {text, "s", 'say "x"'} <= set(graph_strings([element]))
 
 
-_OWN = f'"schema":"{SCHEMA_BASE}fields/2"'
+_OWN = f'"schema":"{SCHEMA_BASE}fields/1"'
 #: A statement that gives a key twice: a JSON reader keeps the last value,
 #: the SBOM holds the statement with both.
 _TWICE: dict[str, str] = {
@@ -284,7 +284,7 @@ def test_embed_wheel_refuses_a_value_a_repeated_key_hides(
 )
 def test_each_segment_of_a_source_outcome_is_read_once(more: str, at: str) -> None:
     text = f"Source: a | Kind: card | Outcome: failed | Reason: tool-failed | {more}"
-    data = {"schema": SCHEMA_BASE + "fields/2", "source_outcome": [text]}
+    data = {"schema": SCHEMA_BASE + "fields/1", "source_outcome": [text]}
     element = {"contentType": "application/json", "statement": json.dumps(data)}
     found = find_graph_credentials([element], every_string=True)
     assert [i.pointer for i in found] == [f"/statement/source_outcome/0{at}"]
@@ -293,7 +293,7 @@ def test_each_segment_of_a_source_outcome_is_read_once(more: str, at: str) -> No
 @pytest.mark.parametrize("every_string", [False, True], ids=["build", "given"])
 def test_a_string_that_names_no_outcome_is_read_by_segment(every_string: bool) -> None:
     text = f"plain | Evil: {_URL}"
-    data = {"schema": SCHEMA_BASE + "fields/2", "source_outcome": [text]}
+    data = {"schema": SCHEMA_BASE + "fields/1", "source_outcome": [text]}
     element = {"contentType": "application/json", "statement": json.dumps(data)}
     found = find_graph_credentials([element], every_string=every_string)
     assert [i.pointer for i in found] == ["/statement/source_outcome/0/evil"]
@@ -302,7 +302,7 @@ def test_a_string_that_names_no_outcome_is_read_by_segment(every_string: bool) -
 def test_the_line_of_a_segment_s_value_shows_nothing_of_its_key() -> None:
     """The key, a URL with no scheme, is a finding of its own."""
     text = f"Source: a | Outcome: failed | //u:HIDDEN@h.example/d: {_URL}"
-    data = {"schema": SCHEMA_BASE + "fields/2", "source_outcome": [text]}
+    data = {"schema": SCHEMA_BASE + "fields/1", "source_outcome": [text]}
     element = {"contentType": "application/json", "statement": json.dumps(data)}
     found = find_graph_credentials([element], every_string=True)
     assert [item.shown for item in found] == ["//u:HIDDEN@h.example/d", _URL]

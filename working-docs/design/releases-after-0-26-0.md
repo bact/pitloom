@@ -71,6 +71,8 @@ described there.
   password is not masked:
   [ai-models-readers-and-metadata.md](known-bugs/ai-models-readers-and-metadata.md);
   and any point of 0.26.0 above still open.
+- [ ] Security: a credential warning quotes the value by the place where it was
+  found.
 
 ## 0.26.2: performance, optimisation, resources
 

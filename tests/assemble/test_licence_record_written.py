@@ -50,7 +50,7 @@ _ALL = {**CASES, **LISTS}
 
 @pytest.mark.parametrize("name", _ALL)
 def test_no_route_writes_an_old_licence_record(name: str, tmp_path: Path) -> None:
-    """A licence is in ``conflict/2`` alone, whoever is a side of it."""
+    """A licence is in ``conflict/1`` alone, whoever is a side of it."""
     said_of_licences = [
         json.loads(e["statement"])
         for e in _ALL[name].build(tmp_path)
@@ -262,8 +262,8 @@ def test_any_other_statement_stays(text: str, value: str) -> None:
 
 
 def test_an_older_record_passes_a_merge(tmp_path: Path) -> None:
-    """``conflict/1`` of a licence is what an SBOM of an older Pitloom holds:
-    it is read, and kept as written, a fragment's conclusion or none."""
+    """A licence's record of 0.25.2 stays as written, whether a fragment has a
+    conclusion or none."""
     sbom = build_sbom(tmp_path, more=_APACHE)
     package = package_of(sbom)
     document = json.loads(sbom.read_text("utf-8"))
@@ -273,7 +273,7 @@ def test_an_older_record_passes_a_merge(tmp_path: Path) -> None:
         if e.get("type") == "Annotation" and cm.CONFLICT_SCHEMA in e["statement"]
     ]
     old = {
-        "schema": cm.SCHEMA_BASE + "conflict/1",
+        "schema": "https://pitloom.dev/provenance/conflict/1",
         "kind": "conflict",
         "field": "license",
         "candidates": [

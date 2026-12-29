@@ -368,10 +368,10 @@ dependencies = ["requests>=2.28.0"]
             assert content_type is not None
             assert _CONTENT_TYPE_RE.match(content_type)
             # statement must be valid JSON carrying a Pitloom schema marker:
-            # the fields (version 2) of an element, or the run record.
+            # the fields of an element, or the run record.
             statement = json.loads(ann["statement"])
             assert statement["schema"] in (
-                "https://bact.github.io/pitloom/provenance/fields/2",
+                "https://bact.github.io/pitloom/provenance/fields/1",
                 "https://bact.github.io/pitloom/provenance/run/1",
             )
             kinds.add(statement["kind"])

@@ -58,7 +58,7 @@ def test_no_claim_string_is_remembered_after_the_check(refuse: bool) -> None:
     """A masked weak value has every string of the graph read once more."""
     claim = f"Source: {_URL} | Basis: declared"
     graph = _files(_URL, "https://h.example/a?code=***")
-    graph[0]["comment"] = f"Metadata provenance/2: name: {claim}"
+    graph[0]["comment"] = f"Metadata provenance/1: name: {claim}"
     forget_claim_strings()
     with patch.object(_string, "SegmentReader", side_effect=SegmentReader) as reader:
         with pytest.raises(ValueError) if refuse else nullcontext():

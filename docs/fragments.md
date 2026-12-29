@@ -43,10 +43,10 @@ project's own, then the earlier fragment, by file name for `loom merge`),
 except that for equal SHA-256 the registry-pinned `spdxId` wins: the one whose
 namespace the most inputs (the project and fragments) use, since a minted
 id's namespace belongs to its one fragment. A tie keeps the earlier. An
-`Annotation` records each unification: a JSON statement of schema `https://bact.github.io/pitloom/provenance/unification/2` on the kept element, with `criterion` (why they are one), `unified` (the ids dropped) and `fragment` (the paths, as configured, of the fragments they came from), both lists sorted. The run records fold as [the run record](metadata-provenance-run-record.md#the-run-record) says: records equal, their scope aside, become one, a differing one stays with its scope, an element that differing ones reach leaves the scope of each (`INFO:` with `[fragment-conflict/run-record]`), and an element from a fragment with no record gets no default. A run record is checked when its fragment is opened, and
+`Annotation` records each unification: a JSON statement of schema `https://bact.github.io/pitloom/provenance/unification/1` on the kept element, with `criterion` (why they are one), `unified` (the ids dropped) and `fragment` (the paths, as configured, of the fragments they came from), both lists sorted. The run records fold as [the run record](metadata-provenance-run-record.md#the-run-record) says: records equal, their scope aside, become one, a differing one stays with its scope, an element that differing ones reach leaves the scope of each (`INFO:` with `[fragment-conflict/run-record]`), and an element from a fragment with no record gets no default. A run record is checked when its fragment is opened, and
 it reaches only the elements of that fragment. A record that is not well
 formed (an unknown key, a wrong value, a known default that breaks its rules, an old
-plural key, no `scope`) is not adopted, and a `fields/2` statement with a key
+plural key, no `scope`) is not adopted, and a `fields/1` statement with a key
 its schema lacks is unreadable (no entry is read from it); each gives a
 `WARNING:` with `[fragment-invalid/provenance]`. A setting this version does
 not know is kept as written when its name is snake_case (at most 64
@@ -63,7 +63,7 @@ filled, a differing one is dropped with a
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> key <entry-key> differs; kept <kept>, dropped <dropped> [fragment-conflict]`),
 a `comment` appended after `; `, or on a new line when either
 side's adjoining line is a claim string, a `Metadata provenance:` or
-`Metadata provenance/2:` line, and any other field
+`Metadata provenance/1:` line, and any other field
 keeps the kept element's value (an empty one takes the fragment's), with a
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> differs; kept <kept>, dropped <dropped> [fragment-conflict]`
 naming the dropped one. A value is cut to its first 120 characters in the line.
@@ -79,7 +79,7 @@ See also [an earlier one](fragments-later-pitloom.md#an-earlier-pitloom).
 
 ### A field two files state differently
 
-Each such field of an element has one `conflict` Annotation (`conflict/2`),
+Each such field of an element has one `conflict` Annotation (`conflict/1`),
 stated by the merged document. Here the project's version is `1.0`, and two
 fragments state `1.1` and `2.0`:
 
@@ -96,7 +96,7 @@ fragments state `1.1` and `2.0`:
   "field": "version",
   "kind": "conflict",
   "rule": {"version": "source-order"},
-  "schema": "https://bact.github.io/pitloom/provenance/conflict/2"
+  "schema": "https://bact.github.io/pitloom/provenance/conflict/1"
 }
 ```
 
@@ -140,13 +140,14 @@ Two `Annotation`s of one id are one when they are about the same element and say
 
 An element two SBOMs state can have a provenance line in the `comment` of
 each: the merged comment holds each claim once, and two different claims of
-one field both stay. A statement or comment line of Pitloom 0.25.2 or earlier
-is carried into the merged SBOM as text, neither read nor converted (a part
-both comments hold is there once), so such an element can hold both forms, and the
-licence it concludes counts as the fragment's own: it replaces the one Pitloom
-concludes today.
-Where two equal licence elements become one, the comment line of the one left
-out goes with it.
+one field both stay. Where two equal licence elements become one, the comment
+line of the one left out goes with it.
+
+**A fragment or SBOM of Pitloom 0.25.2 or earlier: generate it again with
+0.26.0.** Its provenance statements and comment lines are not read. The merge
+keeps them as it keeps another tool's text, and no line says so. A licence it
+concludes counts as the fragment's own: it replaces the one Pitloom concludes
+today.
 
 A value Pitloom generated for the project's own AI model from its file's
 format, not read from it, is the other exception: the `description` of a

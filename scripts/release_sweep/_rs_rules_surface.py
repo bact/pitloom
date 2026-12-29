@@ -22,20 +22,6 @@ REMOTE = "Remote sources"
 SURFACE: tuple[Rule, ...] = (
     Rule(
         EXIT,
-        '`schema = "pitloom/1"` is refused (exit 1)',
-        (694,),
-        '`schema = "pitloom/1"` is refused',
-        (
-            "exit 0 -> 1",
-            "message ERROR [[]config-invalid] added",
-            "sbom gone",
-            "stdout PITLOOM_SBOM_OUTPUT_PATH gone",
-        ),
-        instead="the old value gives no SBOM; without it there is one",
-        runs=("cli-config-schema-old/*",),
-    ),
-    Rule(
-        EXIT,
         "`--content-type-method` exits 2; `--content-type-detector` is new",
         (712,),
         "`--content-type-method` exits 2",
@@ -202,15 +188,21 @@ SURFACE: tuple[Rule, ...] = (
     Rule(
         MESSAGE,
         "Reworded: `[option-no-effect]` of `--offline` on a local model "
-        "file, `[generated-value-conflict]` (`not-measured`), the place "
-        "`[credentials-unsafe/written]` names",
+        "file, the place `[credentials-unsafe/written]` names",
         (694, 758, 837, 869),
         "",
         (
             "message WARNING [[]option-no-effect] reworded",
-            "message INFO [[]generated-value-conflict] reworded",
             "message WARNING [[]credentials-unsafe/written] reworded",
         ),
+    ),
+    Rule(
+        MESSAGE,
+        "No `[generated-value-conflict]` line for a `not_measured` entry of "
+        "0.25.2 beside a value: a merge keeps the entry as it is",
+        (683,),
+        "fragment of 0.25.2 or earlier is not read, a merge keeps it as text",
+        ("message INFO [[]generated-value-conflict] gone",),
     ),
     Rule(
         REMOTE,
@@ -338,9 +330,9 @@ SURFACE: tuple[Rule, ...] = (
     ),
     Rule(
         FORM,
-        "Statements are `fields/2`: claims, renamed keys; more elements have one",
+        "Statements are `fields/1`: claims, renamed keys; more elements have one",
         (683, 694, 707, 715, 823, 846, 891),
-        "Content-fact provenance is written as claims (`fields/2`",
+        "Content-fact provenance is written as claims (`fields/1`",
         (
             "statement * fields changed",
             "statement * fields added",
@@ -349,9 +341,9 @@ SURFACE: tuple[Rule, ...] = (
     Rule(
         FORM,
         "A conflict record of the project's metadata, a licence or a "
-        "dependency's version is `conflict/2`",
+        "dependency's version is `conflict/1`",
         (725, 731, 863, 916),
-        "is a `conflict/2` record",
+        "is a `conflict/1` record",
         ("statement Package conflict changed",),
     ),
     Rule(

@@ -44,7 +44,7 @@ def _statement(field: str, rule: str, *candidates: str) -> str:
         '{"candidate":[{'
         + "},{".join(candidates)
         + f'}}],"field":"{field}","kind":"conflict","rule":{{"{field}":"{rule}"}},'
-        '"schema":"https://bact.github.io/pitloom/provenance/conflict/2"}'
+        '"schema":"https://bact.github.io/pitloom/provenance/conflict/1"}'
     )
 
 
@@ -112,12 +112,11 @@ def test_the_written_statements_byte_for_byte(
     provenance: ProvenanceConfig | None,
 ) -> None:
     graph = _graph(_FIXTURE, provenance)
-    assert _statements(graph, "conflict/2") == _EXPECTED
-    assert not _statements(graph, "conflict/1")
+    assert _statements(graph, "conflict/1") == _EXPECTED
     ids = [
         element["spdxId"].partition("#")[2]
         for element in graph
-        if "provenance/conflict/2" in element.get("statement", "")
+        if "provenance/conflict/1" in element.get("statement", "")
     ]
     assert ids == [f"Annotation-conflict-{number}" for number in (1, 2, 3)]
 
@@ -141,8 +140,8 @@ def test_the_entry_of_the_package_is_the_selected_candidate(
         "utf-8",
     )
     graph = _graph(tmp_path, ProvenanceConfig(detail=detail))
-    conflicts = _statements(graph, "conflict/2")
-    entries = _statements(graph, "fields/2")
+    conflicts = _statements(graph, "conflict/1")
+    entries = _statements(graph, "fields/1")
     assert set(conflicts) == set(locked)
     for name, statement in conflicts.items():
         stands = json.loads(statement)["candidate"][0]
@@ -208,10 +207,9 @@ def test_a_version_names_the_one_of_two_files_that_states_it(
 ) -> None:
     _two_files(tmp_path, files, pyproject)
     graph = _graph(tmp_path, _ALL)
-    assert not _statements(graph, "conflict/1")
-    conflicts = _statements(graph, "conflict/2")
+    conflicts = _statements(graph, "conflict/1")
     assert set(conflicts) == set(stated)
-    entries = _statements(graph, "fields/2")
+    entries = _statements(graph, "fields/1")
     for name, file in stated.items():
         stands, over = json.loads(conflicts[name])["candidate"]
         assert {stands["source"], over["source"]} == {file, "pylock.toml"}
@@ -256,11 +254,11 @@ def test_a_base_list_that_its_extras_are_not_beside_keeps_its_file(
     graph = _graph(tmp_path, _ALL)
     listed = {
         name: json.loads(text)["field"]["dependency"]["source"]
-        for name, text in _statements(graph, "fields/2").items()
+        for name, text in _statements(graph, "fields/1").items()
         if name in stated
     }
     assert listed == stated
-    conflicts = _statements(graph, "conflict/2")
+    conflicts = _statements(graph, "conflict/1")
     found = {
         name: {side["source"] for side in json.loads(text)["candidate"]}
         for name, text in conflicts.items()
@@ -291,9 +289,9 @@ def test_the_strings_of_one_package_each_name_their_file(
     )
     _two_files(tmp_path, files, "")
     graph = _graph(tmp_path)
-    listed = json.loads(_statements(graph, "fields/2")["idna"])["field"]["dependency"]
+    listed = json.loads(_statements(graph, "fields/1")["idna"])["field"]["dependency"]
     assert [claim["source"] for claim in listed] == ["setup.py", "setup.cfg"]
-    record = json.loads(_statements(graph, "conflict/2")["idna"])
+    record = json.loads(_statements(graph, "conflict/1")["idna"])
     sides = [(side["source"], side["value"]) for side in record["candidate"]]
     assert sides[0] == expected[0]
     assert set(expected) <= set(sides)
@@ -307,6 +305,6 @@ def test_a_requirement_both_files_state_names_the_second_in_agrees(
         "[options]\ninstall_requires =\n  Six==1.15.0; python_version > '3'\n",
     )
     _two_files(tmp_path, files, "")
-    entry = json.loads(_statements(_graph(tmp_path), "fields/2")["six"])["field"]
+    entry = json.loads(_statements(_graph(tmp_path), "fields/1")["six"])["field"]
     assert entry["version"]["source"] == "setup.cfg"
     assert [other["source"] for other in entry["version"]["agrees"]] == ["setup.py"]

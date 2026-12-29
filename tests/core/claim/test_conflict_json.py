@@ -158,7 +158,7 @@ def test_the_record_of_the_design_page_is_written_as_drawn() -> None:
         "field": "license",
         "grade": [{"grade": "compatible", "pair": [0, 1]}],
         "kind": "conflict",
-        "schema": "https://bact.github.io/pitloom/provenance/conflict/2",
+        "schema": "https://bact.github.io/pitloom/provenance/conflict/1",
     }
 
 

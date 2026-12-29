@@ -28,7 +28,7 @@ __all__ = ["classed_statement", "classless_line", "classless_statement"]
 
 _SEPARATOR = " | "
 _SCHEMAS = frozenset(
-    {cm.FIELDS_SCHEMA_V2, cm.CONFLICT_SCHEMA, cm.RUN_SCHEMA, ENRICHMENT_SCHEMA_URL}
+    {cm.FIELDS_SCHEMA, cm.CONFLICT_SCHEMA, cm.RUN_SCHEMA, ENRICHMENT_SCHEMA_URL}
 )
 
 

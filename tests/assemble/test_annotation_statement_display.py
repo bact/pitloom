@@ -31,7 +31,7 @@ from pitloom.assemble.spdx3._fragments_model_names import (
     drop_annotation_provenance,
 )
 from pitloom.assemble.spdx3._provenance_encoders import (
-    PitloomV2Encoder,
+    PitloomEncoder,
     fields_statement_key,
 )
 from pitloom.assemble.spdx3.creation_info import build_enrichment_elements
@@ -116,7 +116,7 @@ def test_a_fields_key_is_escaped_and_still_found(key: str, shown: str) -> None:
 
 def test_a_statement_without_a_control_is_unchanged() -> None:
     provenance = {"hyperparameters.a\\u202e": _SOURCE, "na\u00efve": _SOURCE}
-    statement = PitloomV2Encoder().encode(provenance)
+    statement = PitloomEncoder().encode(provenance)
     assert set(json.loads(statement)["field"]) == set(provenance)
 
 
@@ -135,7 +135,7 @@ def test_two_keys_escaping_alike_are_one_entry_in_any_order(
     ]
     provenance = dict(items[index] for index in order)
     assert len(provenance) == 2
-    fields = json.loads(PitloomV2Encoder().encode(provenance))["field"]
+    fields = json.loads(PitloomEncoder().encode(provenance))["field"]
     # The later in RFC 8785 key order stays, whatever the order read: the
     # key with U+202E sorts after a backslash, the one with a C0 control
     # before it. Silent: an open known-bugs entry.

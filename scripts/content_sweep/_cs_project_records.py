@@ -9,7 +9,7 @@ but its comment; the entries of its ``fields`` provenance statement
 (``field``: claim records, a field's value one record or a list;
 ``legacy``: today's entries; any other map, such as ``stand_in``); the
 entries of its comment lines (``Metadata provenance: `` and
-``Metadata provenance/2: ``, parts joined by ``; ``); its conflict
+``Metadata provenance/1: ``, parts joined by ``; ``); its conflict
 records with every candidate; and its other Annotations. For the rest of
 the graph: every element by id, an Annotation keyed by what it says
 (subject, statement kind, field) rather than by its number, so that a
@@ -35,7 +35,7 @@ CONFLICT_KIND = "conflict"
 CLAIMS_MAP = "field"
 LEGACY_MAP = "legacy"
 #: The two comment lines, by the name their entries are kept under.
-COMMENT_LINES = (("v1", "Metadata provenance: "), ("v2", "Metadata provenance/2: "))
+COMMENT_LINES = (("v1", "Metadata provenance: "), ("v2", "Metadata provenance/1: "))
 #: Where one entry of a comment line starts: ``; key: Word: ``.
 _ENTRY = re.compile(r"(?:^|; )([^:;]+): (?=[A-Z][A-Za-z -]*: )")
 #: The id of a numbered Annotation: of its kind, or (0.25.2) of none.

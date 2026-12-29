@@ -295,7 +295,7 @@ def _document() -> dict[str, Any]:
     }
     comment = (
         "Metadata provenance: name: Source: Hugging Face Hub | Field: model_id\n"
-        "Metadata provenance/2: version: Source: b | Kind: registry\n"
+        "Metadata provenance/1: version: Source: b | Kind: registry\n"
         "Source outcome/1: Source: a | Kind: card | Outcome: failed | Reason: r"
     )
     return {

@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""A run record or a ``fields/2`` statement a fragment carries is read
+"""A run record or a ``fields/1`` statement a fragment carries is read
 back with its own rules (third review of the run record): a scope reaches
 only its own fragment's elements; a forged default, a hostile setting, an
 old plural key make the record malformed (not adopted, said once); a
@@ -188,7 +188,7 @@ def test_a_statement_with_an_old_plural_key_is_said_and_not_read(
     edited = 0
     for element in graph:
         statement = element.get("statement", "")
-        if "/fields/2" in statement:
+        if "/fields/1" in statement:
             found = json.loads(statement)
             found["fields"] = found.pop("field", {"name": {"source": "x"}})
             element["statement"] = json.dumps(found, sort_keys=True)
@@ -210,7 +210,7 @@ def test_comment_format_gets_its_entry_in_the_comment_only(
     )
     merged = _merge(tmp_path / "m", runs["comment"], _other(hashed["spdxId"]))
     element = next(e for e in merged if e.get("spdxId") == hashed["spdxId"])
-    assert "Metadata provenance/2: verified_using: " in element["comment"]
+    assert "Metadata provenance/1: verified_using: " in element["comment"]
     subjects = {
         e["subject"]
         for e in merged

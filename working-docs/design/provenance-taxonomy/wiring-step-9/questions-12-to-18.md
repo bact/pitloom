@@ -389,8 +389,7 @@ Not published yet (9.6).
   for the old names, not read; the count of `generate_spdx_id` sites
   may miss a call; two of the three hash comments were not located.
 - **The credential scan** on an old-form line once its prefix is no
-  longer parsed (gate RG-C4): not traced whether the whole comment is
-  searched as text.
+  longer parsed: searched as the text of any comment is (built 2026-12-29).
 - **MkDocs**: whether a page can sit at a marker's exact address; how
   `docs.yml` builds; whether a JSON Schema validator is already a test
   dependency.

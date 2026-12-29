@@ -2,9 +2,9 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The ``enrichment/2`` record of a run that read a local model card: a
+"""The ``enrichment/1`` record of a run that read a local model card: a
 ``field`` map of claims, each what the element's own entry says, with its
-value; and a merge keeps an ``enrichment/1`` record as it is.
+value; and a merge keeps a record of 0.25.2 as it is.
 
 See also: tests/assemble/test_annotation_provenance_annotations.py (the
 builder) and tests/scripts/test_claim_schemas_enrichment.py (the schema).
@@ -83,7 +83,7 @@ def test_a_card_s_record_is_a_map_of_claims(
     sbom = json.loads(route(_write(tmp_path, _CARD)))
     assert enrichment_records(sbom["@graph"]) == [
         {
-            "schema": "https://bact.github.io/pitloom/provenance/enrichment/2",
+            "schema": "https://bact.github.io/pitloom/provenance/enrichment/1",
             "kind": "enrichment",
             "field": {
                 "license": _said("#/license", "mit"),
@@ -211,7 +211,7 @@ def test_a_merge_keeps_a_record_of_the_older_schema(tmp_path: Path) -> None:
             }
         ],
         "kind": "enrichment",
-        "schema": "https://bact.github.io/pitloom/provenance/enrichment/1",
+        "schema": "https://pitloom.dev/provenance/enrichment/1",
     }
     (record,) = [
         e

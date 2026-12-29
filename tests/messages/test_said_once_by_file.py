@@ -82,7 +82,7 @@ def _model_files(at: Path) -> None:
 _BAD_CLASS = spdx3.Annotation(
     statement=json.dumps(
         {
-            "schema": cm.FIELDS_SCHEMA_V2,
+            "schema": cm.FIELDS_SCHEMA,
             "kind": "fields",
             "field": {"a": {"reason": "near-miss"}},
         }

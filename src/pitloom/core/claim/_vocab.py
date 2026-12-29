@@ -321,7 +321,7 @@ SCHEMA_BASE: Final = "https://bact.github.io/pitloom/provenance/"
 #: The Annotation kind and schema of a conflict record (conflict.md,
 #: "Record shape"); a record may leave them unset for its serialiser.
 CONFLICT_KIND: Final = "conflict"
-CONFLICT_SCHEMA: Final = SCHEMA_BASE + "conflict/2"
+CONFLICT_SCHEMA: Final = SCHEMA_BASE + "conflict/1"
 
 #: The Annotation kind and schema of a run record: one statement on the
 #: ``SpdxDocument``, its ``setting``, ``default`` and ``scope`` (flip.md, RR-1).

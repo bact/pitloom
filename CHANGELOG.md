@@ -94,13 +94,13 @@ and this project adheres to
 ### Changed
 
 - Provenance statement schemas move to
-  `https://bact.github.io/pitloom/provenance/`; an earlier release's statement
-  or comment line is kept by a merge as it is, unread but for its URL
-  credentials; so its concluded licence replaces today's ([#683], [#991])
-- Content-fact provenance is written as claims (`fields/2`, schema `pitloom/2`)
-  with a run record in every SBOM; `schema = "pitloom/1"` is refused. Claims
-  are on `Metadata provenance/2:`, source outcomes on `Source outcome/1:`;
-  renamed keys: [changes since 0.25.2] ([#694], [#705])
+  `https://bact.github.io/pitloom/provenance/`; the provenance of an SBOM or
+  fragment of 0.25.2 or earlier is not read, a merge keeps it as text:
+  generate it again with 0.26.0 ([#683], [#991], [#997])
+- Content-fact provenance is written as claims (`fields/1` at the new address)
+  with a run record in every SBOM. Claims are on `Metadata provenance/1:`,
+  source outcomes on `Source outcome/1:`; renamed keys: [changes since 0.25.2]
+  ([#694], [#705])
 - `loom merge` checks fragments' run records, warning
   `[fragment-invalid/provenance]`; at `detail = "full"` the comment line holds
   only the entries `minimal` keeps ([#694])
@@ -109,8 +109,7 @@ and this project adheres to
   limits are `reader-model-limit` (also a file beside a model),
   `reader-field-limit`; one note form, `<what>, <unit> limit <n>` ([#694],
   [#728], [#845])
-- A merge's unification record is `unification/2`: its key `fragments` is now
-  `fragment` ([#703])
+- In a merge's unification record the key `fragments` is now `fragment` ([#703])
 - A model file not read, over `max-model-extract-bytes` or a reader's limit,
   its reader not run or its read failed records why as a source outcome
   (`refused`, `partial`, `failed`) ([#705], [#728])
@@ -154,12 +153,12 @@ and this project adheres to
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
 - A conflict within a project's metadata, of a package's licence or of a model's
-  base models or its relation to one, is a `conflict/2` record (find it by
-  `schema`, not id) with a `status` and `rule`; that of a licence lists every
+  base models or its relation to one, is a `conflict/1` record at the new
+  address (find it by `schema`, not id) with a `status` and `rule`; that of a licence lists every
   source, its files' too ([#725], [#863], [#877], [#916])
 - A model's `ai_typeOfModel` is written only when observed: none for NumPy;
   for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
-- A dependency-version conflict is a `conflict/2` record of `version`; a package
+- A dependency-version conflict is a `conflict/1` record of `version`; a package
   locked at several versions gets one of `locked_dependency` ([#731], [#878])
 - A project version stated as `UNKNOWN` (setup files, sdist, wheel, installed
   metadata) is not one: another source's is used with no conflict; else the
@@ -228,8 +227,8 @@ and this project adheres to
   names the script, not `unknown` ([#836], [#900])
 - The run record lists the settings that shape the SBOM (`provenance_detail`,
   `network_access` and 15 more); a merge's own record, its limits only ([#837])
-- The record of what an enrichment run added is `enrichment/2`: a `field` map of
-  claims with their `value`, no `changes`, `before`, `after` or `role` ([#840])
+- The record of what an enrichment run added holds a `field` map of claims with
+  their `value`, no `changes`, `before`, `after` or `role` ([#840])
 - The `sbom-generate` skill is found by "which base model do these weights
   come from", and no longer says to skip `--enrich` for a Git URL ([#842])
 - A project declares the licence of its metadata and of each of its own files;
@@ -252,8 +251,8 @@ and this project adheres to
 - `loom model` with an ID registry gives a model's other files (a model
   directory's, `config.json`, tokenizer files) the registry's ids, as `project`
   does ([#855])
-- Preserved model metadata is `artifact-metadata/3`: keys `value_type`,
-  `truncated_key`, `truncated_key_count`; the limits are in the run record and
+- Preserved model metadata is `artifact-metadata/1` (was `/2`): keys
+  `value_type`, `truncated_key`, `truncated_key_count`; the limits are in the run record and
   the source outcome only ([#862])
 - Each dependency gets a concluded licence by the same rules; its licence
   files, read when its metadata names none, each declare one ([#864])
@@ -282,7 +281,7 @@ and this project adheres to
 - In a merge, a file or model that two runs of different settings wrote is in
   neither run record's scope; its hashes get an entry of their own, with an
   `INFO:` `[fragment-conflict/run-record]` ([#871])
-- A merge records each field two files state differently as a `conflict/2`
+- A merge records each field two files state differently as a `conflict/1`
   Annotation, whose candidates name their `fragment` ([#873])
 - The `sbom-enrich` skill writes claim strings, not `Role:` lines; `loom fragment
   validate` warns of a claim string it cannot read ([#875])
@@ -474,9 +473,8 @@ and this project adheres to
   as elsewhere: the first dropped MIT, the second read none ([#867])
 - An address in `codemeta.json` such as `http://www.apache.org/licenses/LICENSE-2.0`
   gives `Apache-2.0`, not the text `LICENSE-2.0` ([#867])
-- A URL or token credential in a statement written by 0.25.2 or older, also in
-  its prose or a key, or one of any release that cannot be read, is warned of or
-  refused ([#869], [#965])
+- A URL or token credential in a provenance statement that cannot be read is
+  warned of or refused ([#869], [#965])
 - A password hidden in a URL by escapes, a tab or a line break is masked in
   printed lines and found in a statement that cannot be read ([#869], [#962])
 - `loom merge` no longer fails with `[reference-not-found]`, depending on file
@@ -887,6 +885,7 @@ and this project adheres to
 [#991]: https://github.com/bact/pitloom/pull/991
 [#995]: https://github.com/bact/pitloom/pull/995
 [#996]: https://github.com/bact/pitloom/pull/996
+[#997]: https://github.com/bact/pitloom/pull/997
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

@@ -129,7 +129,7 @@ def test_classed_claim_text_without_a_derived_class(tail: str, kept: str) -> Non
 
 def _fragment(classed: bool, name: str = "N1") -> list[dict[str, Any]]:
     """One fact in a comment (a claim entry, a claim line, an outcome line)
-    and in a ``fields/2`` statement."""
+    and in a ``fields/1`` statement."""
     claim = _CLASSED if classed else _CLASSLESS
     outcome = _OUTCOME + (" | Reason-Class: policy" if classed else "")
     record: dict[str, Any] = dict(cm.claim_record(_CLAIM))

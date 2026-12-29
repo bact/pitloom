@@ -54,7 +54,6 @@ _ALLOWED: dict[tuple[str, str], str] = {
         "assemble/spdx3/_fragments_classless.py",
         "cm.reason_class(reason)",
     ): "a class of the closed vocabulary, compared and not written",
-    ("export/_spdx3_credentials/_earlier.py", "notes"): "read, not written",
 }
 
 

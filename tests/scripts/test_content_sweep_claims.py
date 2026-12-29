@@ -46,11 +46,17 @@ def _graph(*statements: dict[str, Any], comment: str | None = None) -> dict[str,
 
 def _v1() -> dict[str, Any]:
     fields = {"parameter_count": LEGACY}
-    return _graph({"kind": "fields", "fields": fields, "schema": ".../fields/1"})
+    return _graph(
+        {
+            "kind": "fields",
+            "fields": fields,
+            "schema": "https://pitloom.dev/provenance/fields/1",
+        }
+    )
 
 
 def _v2(**maps: Any) -> dict[str, Any]:
-    return _graph({"kind": "fields", "schema": ".../fields/2", **maps})
+    return _graph({"kind": "fields", "schema": ".../fields/1", **maps})
 
 
 def test_version_1_and_version_2_with_the_same_entries_give_the_same_records(
@@ -84,7 +90,7 @@ def test_both_comment_lines_are_read_and_merged(
 ) -> None:
     comment = (
         "Metadata provenance: a: Source: x | Method: m; b: Source: y\n"
-        "Metadata provenance/2: c: Source: z | Technique: element-count"
+        "Metadata provenance/1: c: Source: z | Technique: element-count"
     )
     entries = content_sweep["_cs_facts"].comment_entries(comment)
     assert entries == {
@@ -92,7 +98,7 @@ def test_both_comment_lines_are_read_and_merged(
         "b": "Source: y",
         "c": "Source: z | Technique: element-count",
     }
-    sbom = _graph(comment="Metadata provenance/2: parameter_count: Source: z")
+    sbom = _graph(comment="Metadata provenance/1: parameter_count: Source: z")
     assert content_sweep["_cs_facts"].facts_of("r", sbom)[0].comment == "Source: z"
 
 
@@ -208,7 +214,7 @@ def test_a_source_outcome_is_a_record_of_either_form(
     content_sweep: dict[str, ModuleType],
 ) -> None:
     """One ``outcome`` record per source, from the statement's list and the
-    ``/2`` line's ``source_outcome`` entries, keyed by its source; its value
+    claim line's ``source_outcome`` entries, keyed by its source; its value
     the string from ``Outcome:`` on; its writer ``source-outcome``."""
     facts = content_sweep["_cs_facts"].facts_of
     alone = [
@@ -224,7 +230,7 @@ def test_a_source_outcome_is_a_record_of_either_form(
     ]
     other = _OUTCOME.replace("m.pth", "n.gguf")
     comment = (
-        f"Metadata provenance/2: a: Source: x\nSource outcome/1: {_OUTCOME}\n"
+        f"Metadata provenance/1: a: Source: x\nSource outcome/1: {_OUTCOME}\n"
         f"Source outcome/1: {other}"
     )
     sbom = _v2(source_outcome=[_OUTCOME])

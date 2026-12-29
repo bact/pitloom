@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """A model file that states one licence beside a card that states another: each
-is declared with its own claim, one ``conflict/2`` record lists them, and one
+is declared with its own claim, one ``conflict/1`` record lists them, and one
 ``WARNING:`` says so, on every route that reads a local card; an enrichment
 fragment declares them for the base document, and merging it again adds none.
 
@@ -231,7 +231,7 @@ def test_a_card_that_lists_several(tmp_path: Path) -> None:
 
 
 def _licence_claims(graph: list[dict[str, Any]]) -> list[str]:
-    """The values the ``fields/2`` record states of a licence."""
+    """The values the ``fields/1`` record states of a licence."""
     said = [json.loads(e["statement"]) for e in graph if e["type"] == "Annotation"]
     return [
         one["value"]

@@ -4,8 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The licence conflicts of a main package, by who differs: two statements
-of its metadata are ``conflict/2``, a statement and a licence file (or a
-caller) ``conflict/1``, each with its own ids.
+of its metadata, or a statement and a licence file (or a caller), each with its
+own ids.
 
 See also: test_metadata_conflict_records.py (every field),
 test_root_licences_metadata.py (which licences are declared).

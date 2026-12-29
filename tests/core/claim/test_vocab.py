@@ -197,8 +197,8 @@ def test_every_string_constant_is_in_a_vocabulary_or_slot() -> None:
 
 def test_a_marker_of_the_claim_model_is_the_base_a_kind_and_a_version() -> None:
     assert _vocab.SCHEMA_BASE == "https://bact.github.io/pitloom/provenance/"
-    assert _vocab.CONFLICT_SCHEMA == _vocab.SCHEMA_BASE + "conflict/2"
-    assert claim_pkg.FIELDS_SCHEMA_V2 == _vocab.SCHEMA_BASE + "fields/2"
+    assert _vocab.CONFLICT_SCHEMA == _vocab.SCHEMA_BASE + "conflict/1"
+    assert claim_pkg.FIELDS_SCHEMA == _vocab.SCHEMA_BASE + "fields/1"
 
 
 def test_no_word_is_provisional() -> None:

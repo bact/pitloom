@@ -187,24 +187,24 @@ def test_two_malformed_lists_of_a_fragment_are_said_once(
 
 
 def test_a_written_out_hash_goes_before_the_outcomes() -> None:
-    """The merge's written-out ``verified_using`` claim is on a ``/2`` line
+    """The merge's written-out ``verified_using`` claim is on a claims line
     of its own, before the source outcomes' lines, the writer's order
     (fields lines, then outcomes); with none, last."""
     outcome = f"Source outcome/1: {_GATED}"
-    line = "Metadata provenance/2: a: Source: x"
+    line = "Metadata provenance/1: a: Source: x"
     found = _with_comment_claim(f"{line}\n{outcome}", "verified_using", "Source: y")
     assert found == (
-        f"{line}\nMetadata provenance/2: verified_using: Source: y\n{outcome}"
+        f"{line}\nMetadata provenance/1: verified_using: Source: y\n{outcome}"
     )
     old = "Metadata provenance: b: Source: z"
     added = _with_comment_claim(
         f"{old}\n{outcome}\n{outcome}", "verified_using", "Source: y"
     )
     assert added == (
-        f"{old}\nMetadata provenance/2: verified_using: Source: y\n{outcome}\n{outcome}"
+        f"{old}\nMetadata provenance/1: verified_using: Source: y\n{outcome}\n{outcome}"
     )
     assert _with_comment_claim(old, "verified_using", "Source: y") == (
-        f"{old}\nMetadata provenance/2: verified_using: Source: y"
+        f"{old}\nMetadata provenance/1: verified_using: Source: y"
     )
 
 
@@ -217,7 +217,7 @@ def test_a_comment_line_is_kept_as_read(
     copy = json.loads(json.dumps(fragment))
     (model,) = [e for e in copy["@graph"] if e["type"] == "ai_AIPackage"]
     model["comment"] = (
-        "Metadata provenance/2: parameter_count: Source: x | Basis: nonsense\n"
+        "Metadata provenance/1: parameter_count: Source: x | Basis: nonsense\n"
         "Source outcome/1: Source: m.gguf | Outcome: used | Reason: reader-not-run"
         " | Reason-Class: policy"
     )

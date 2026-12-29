@@ -16,7 +16,7 @@ import pytest
 
 from pitloom.assemble.spdx3._fragments_props import _joined
 
-_OLD, _NEW = "Metadata provenance: ", "Metadata provenance/2: "
+_OLD, _NEW = "Metadata provenance: ", "Metadata provenance/1: "
 
 
 @pytest.mark.parametrize(

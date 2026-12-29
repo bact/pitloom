@@ -107,7 +107,7 @@ def _conflict(status: str, grade: str = "incompatible") -> str:
 
 def _outcomes(text: str) -> str:
     return canonical_json(
-        {"kind": "fields", "schema": cm.FIELDS_SCHEMA_V2, "source_outcome": [text]}
+        {"kind": "fields", "schema": cm.FIELDS_SCHEMA, "source_outcome": [text]}
     )
 
 
@@ -124,7 +124,7 @@ def _outcomes(text: str) -> str:
             canonical_json(
                 {
                     "kind": "fields",
-                    "schema": cm.FIELDS_SCHEMA_V2,
+                    "schema": cm.FIELDS_SCHEMA,
                     "stand_in": {"version": "new-stand-in"},
                 }
             ),
@@ -406,7 +406,7 @@ def test_a_statement_that_holds_no_word_says_nothing(
 ) -> None:
     known = canonical_json(
         {
-            "schema": cm.FIELDS_SCHEMA_V2,
+            "schema": cm.FIELDS_SCHEMA,
             "stand_in": {"v": "file-name-stem"},
             "source_outcome": [1],
         }

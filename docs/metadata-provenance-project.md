@@ -17,8 +17,8 @@ comment lines and the `detail` levels), [Authors](metadata-provenance-authors.md
 
 The main package's name, version, description, authors and URLs are
 recorded in the claim form: a claim record under `field` in the
-[`fields/2` statement](metadata-provenance.md#provenance-examples), and a
-claim string on the `Metadata provenance/2:` comment line when the
+[`fields/1` statement](metadata-provenance.md#provenance-examples), and a
+claim string on the `Metadata provenance/1:` comment line when the
 `minimal` detail keeps it. Its licences and copyright text are in
 [Licences and copyright](metadata-provenance-licences.md), the dependencies and
 the lock file in
@@ -166,7 +166,7 @@ comment form is proposed, not settled):
 | `stand-in-name` | the name `unknown` of a wheel or sdist that states none, or of a project that states only `UNKNOWN` |
 
 ```json
-{"field": {"dependency": {"asserter": "sbom-tool", "basis": "measured", "kind": "environment", "method": "derived", "source": "pipdeptree", "tool": "pipdeptree 4.2.5"}}, "kind": "fields", "schema": "https://bact.github.io/pitloom/provenance/fields/2", "stand_in": {"description": "stand-in-root", "name": "stand-in-root", "version": "stand-in-root"}}
+{"field": {"dependency": {"asserter": "sbom-tool", "basis": "measured", "kind": "environment", "method": "derived", "source": "pipdeptree", "tool": "pipdeptree 4.2.5"}}, "kind": "fields", "schema": "https://bact.github.io/pitloom/provenance/fields/1", "stand_in": {"description": "stand-in-root", "name": "stand-in-root", "version": "stand-in-root"}}
 ```
 
 A copyright text of `NOASSERTION` is the format's own word, written on
@@ -180,7 +180,7 @@ technique) is left out at `detail = "minimal"`, and from the comment line
 at every level. A claim from Core Metadata (`PKG-INFO`, `METADATA`) is kept
 at `minimal`; an earlier release dropped the sdist's and the wheel's. A
 stand-in mark is always kept, and so is the entry of a field whose
-[`conflict/2` record](#conflicts) has a `selected` value, where the entry
+[`conflict/1` record](#conflicts) has a `selected` value, where the entry
 names the rule that chose it: `source-order`, `basis-order` or `strength`. A
 claim that has another `Rule` already keeps that one, and its entry is kept
 or left out as with no record: a file of a Hub model read at no known commit
@@ -193,7 +193,7 @@ Where the project's metadata states a field in two ways (`setup.py` against
 licence also a [`license` field against a
 classifier](licence-decision-rules.md#a-licence-field-and-classifiers)), the
 package has the value Pitloom keeps, and a `conflict` Annotation
-(`conflict/2`) lists every value stated, in every format and at every
+(`conflict/1`) lists every value stated, in every format and at every
 `detail`. Its field is `name`, `version`, `license`, `description`, `author`,
 `project_url.Homepage` or `project_url.Source`:
 
@@ -210,7 +210,7 @@ package has the value Pitloom keeps, and a `conflict` Annotation
   "field": "version",
   "kind": "conflict",
   "rule": {"version": "source-order"},
-  "schema": "https://bact.github.io/pitloom/provenance/conflict/2"
+  "schema": "https://bact.github.io/pitloom/provenance/conflict/1"
 }
 ```
 
@@ -249,7 +249,7 @@ number.
 
 The record of a model's [base models](ai-model-formats-base-models.md#conflict-records)
 and [a dependency's version](metadata-provenance-dependencies.md#version-conflicts)
-are `conflict/2` too.
+are `conflict/1` too.
 
 A version stated as `UNKNOWN` (exactly, in upper case; surrounding white
 space is stripped) states none, in

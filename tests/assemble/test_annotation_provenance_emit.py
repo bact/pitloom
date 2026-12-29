@@ -197,7 +197,7 @@ def test_emit_provenance_appends_to_existing_comment() -> None:
 
     assert pkg.comment
     assert pkg.comment.startswith("Known biases: overrepresents English text\n")
-    assert "Metadata provenance/2: copyright_text: " in pkg.comment
+    assert "Metadata provenance/1: copyright_text: " in pkg.comment
 
 
 # ---------------------------------------------------------------------------

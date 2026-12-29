@@ -20,10 +20,8 @@ from typing import Any, Final
 
 from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.field_origin import URL_RECORD_NAMES
-from pitloom.export._spdx3_credentials._earlier import EARLIER_SCHEMA_PREFIX
 
 __all__ = [
-    "CHECKED_SCHEMA_PREFIXES",
     "COPYING_SCHEMA_PREFIXES",
     "ENTRY_SEPARATOR",
     "FIELD_SEPARATOR",
@@ -87,7 +85,7 @@ class Reading:
 #: names no credential. (The ID registry's key and id read it so too; its
 #: namespace refuses it.)
 IDENTIFIER_READING: Final = Reading(embedded=True)
-#: Text of an earlier release's statement, read as free text.
+#: Text of a statement of Pitloom that cannot be read, read as free text.
 STATEMENT_TEXT_READING: Final = Reading(embedded=True, hit_only=True)
 #: A URL field of an SBOM.
 URL_READING: Final = Reading(words=True, every=True)
@@ -295,8 +293,6 @@ NOT_READ: Final[dict[str, str]] = {}
 #: (:data:`pitloom.core.claim.SCHEMA_BASE`; a test keeps every marker under
 #: it).
 PITLOOM_SCHEMA_PREFIX: Final = SCHEMA_BASE
-#: A statement is checked when its ``schema`` starts with one of these.
-CHECKED_SCHEMA_PREFIXES: Final = (PITLOOM_SCHEMA_PREFIX, EARLIER_SCHEMA_PREFIX)
 JSON_CONTENT_TYPE: Final = "application/json"
 #: A string of Pitloom's statement or provenance comment is read as a URL
 #: field: a dependency's direct reference (``foo @ https://h/x``) is stated
@@ -305,15 +301,14 @@ NOTE_READING: Final = Reading(words=True)
 #: A key of such a statement in a given SBOM: a file's name may look like an
 #: scp-style address.
 KEY_READING: Final = Reading(scp=False, embedded=True)
-#: How the segments of a source outcome string, and the notes of an entry
-#: of an earlier release, are joined.
+#: How the segments of a source outcome string are joined.
 NOTE_SEPARATOR: Final = " | "
 
 #: How Pitloom's provenance comment line starts
 #: (:data:`pitloom.assemble.spdx3._provenance_comment.CLAIM_COMMENT_PREFIX`;
 #: not imported, since ``assemble`` imports this package; a test keeps the two
 #: equal). Any other comment line is read as text (:data:`TEXT_READING`).
-CLAIM_COMMENT_PREFIX: Final = "Metadata provenance/2: "
+CLAIM_COMMENT_PREFIX: Final = "Metadata provenance/1: "
 #: How the comment line of one source outcome starts
 #: (:data:`pitloom.assemble.spdx3._provenance_comment.SOURCE_OUTCOME_COMMENT_PREFIX`;
 #: a test keeps the two equal).

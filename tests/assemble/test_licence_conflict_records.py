@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""One ``conflict/2`` record for the licence of a package, whoever differs:
+"""One ``conflict/1`` record for the licence of a package, whoever differs:
 two statements of its metadata, its metadata and a licence file, a library
 caller. The records are written by hand.
 

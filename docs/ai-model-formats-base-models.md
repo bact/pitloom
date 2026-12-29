@@ -107,7 +107,7 @@ cut`.
 
 ## Conflict records
 
-A model whose sources state different base models has one `conflict/2`
+A model whose sources state different base models has one `conflict/1`
 Annotation of the field `base_model`, and each linked base model that sources
 state two relations of (Hub tags, a card, a GGUF file's `converted`, a library
 caller) one of `base_model_relation`. [How to read
@@ -129,7 +129,7 @@ words, as a model can have several base models. A GGUF file that states
   "field": "base_model",
   "kind": "conflict",
   "rule": {"base_model": "no-rule"},
-  "schema": "https://bact.github.io/pitloom/provenance/conflict/2"
+  "schema": "https://bact.github.io/pitloom/provenance/conflict/1"
 }
 ```
 

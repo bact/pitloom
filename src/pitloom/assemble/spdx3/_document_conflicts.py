@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Write the conflicts of :attr:`ProjectMetadata.field_conflicts` as
-Annotations on the main project package: ``conflict/2``, with the value
+Annotations on the main project package: ``conflict/1``, with the value
 kept and the rule that kept it.
 
 See also: :mod:`pitloom.assemble.spdx3._conflict_written` (the record as
@@ -36,7 +36,7 @@ def attach_metadata_field_conflicts(
     exporter: Spdx3JsonExporter,
 ) -> None:
     """Add to *exporter* an Annotation on *main_package* for each conflict
-    of *metadata*'s ``field_conflicts``: one ``conflict/2`` record for each
+    of *metadata*'s ``field_conflicts``: one ``conflict/1`` record for each
     value kept (the two author options are two selections, so two records),
     under the field's name in the SBOM; not of the licence, whose one record
     is of every source of it

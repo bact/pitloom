@@ -30,7 +30,7 @@ Source: README.md | Kind: card | Asserter: ai-agent | Tool: <agent> <version> | 
 - No date: the fragment's `creationInfo.created` holds it.
 - Anything else to say goes in `Note:`, the last segment, never after the
   string as free text. A value holds no `|` and no line break. On a
-  `Metadata provenance/2:` comment line it also holds no `;`, which separates
+  `Metadata provenance/1:` comment line it also holds no `;`, which separates
   the entries: validation does not catch one, so check the `Note:` yourself.
 - `loom fragment validate` on the merged SBOM warns of a claim string it
   cannot read (`[fragment-invalid/claim-string]`, exit 0): correct the fragment
@@ -145,9 +145,11 @@ you write, and the deterministic licence stands alone. A complete example is in
 
 ## Step 6: a field with a conflict record
 
-A `conflict/2` Annotation (its `statement` is JSON: `"kind": "conflict"`, a
-`schema` ending in `conflict/2`) on an element says two of its sources state
-the field `field` differently. Find it by `kind` and `schema`, never by its id
+A `conflict/1` Annotation (its `statement` is JSON: `"kind": "conflict"`,
+`"schema": "https://bact.github.io/pitloom/provenance/conflict/1"`) on an
+element says two of its sources state the field `field` differently. One under
+`https://pitloom.dev/` is of 0.25.2 or earlier, which Pitloom does not read:
+generate that SBOM again. Find it by `kind` and `schema`, never by its id
 (a merge can change that). Read it before you propose a value for that field:
 
 - `status`: `selected` is the value the build that wrote the record kept,

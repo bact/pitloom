@@ -23,7 +23,7 @@ from pitloom.assemble.spdx3._provenance_comment import (
     build_provenance_comment,
 )
 from pitloom.assemble.spdx3._provenance_encoders import (
-    PitloomV2Encoder,
+    PitloomEncoder,
     fields_statement,
 )
 from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
@@ -65,22 +65,22 @@ def _written() -> dict[str, Any]:
     """The statement of three claims, as the encoder writes it."""
     entries: dict[str, str] = {"parameter_count": _count()}
     entries |= {name: _named(name) for name in ("name", "description")}
-    statement: dict[str, Any] = json.loads(PitloomV2Encoder().encode(entries))
+    statement: dict[str, Any] = json.loads(PitloomEncoder().encode(entries))
     return statement
 
 
 def test_the_writer_puts_claims_under_field() -> None:
-    statement = fields_statement(cm.FIELDS_SCHEMA_V2, {"parameter_count": _count()})
-    assert statement["schema"] == cm.FIELDS_SCHEMA_V2
+    statement = fields_statement(cm.FIELDS_SCHEMA, {"parameter_count": _count()})
+    assert statement["schema"] == cm.FIELDS_SCHEMA
     assert list(statement["field"]) == ["parameter_count"] and "legacy" not in statement
-    assert not cm.parse_fields_statement_v2(statement).problems
-    assert "field" not in fields_statement(cm.FIELDS_SCHEMA_V2, {})
+    assert not cm.parse_fields_statement(statement).problems
+    assert "field" not in fields_statement(cm.FIELDS_SCHEMA, {})
 
 
 def test_an_entry_that_is_no_claim_is_refused() -> None:
     for entry in (cm.ClaimText("Nope"), _NAME):
         with pytest.raises(CodedValueError):
-            fields_statement(cm.FIELDS_SCHEMA_V2, {"x": entry})
+            fields_statement(cm.FIELDS_SCHEMA, {"x": entry})
 
 
 def test_the_claims_are_read() -> None:
@@ -128,10 +128,18 @@ def test_another_map_keeps_the_statement(more: dict[str, Any]) -> None:
         None,
         [],
         {"schema": OLD_FIELDS_SCHEMA, "kind": "fields", "fields": {}},
-        {"schema": cm.FIELDS_SCHEMA_V2, "kind": "fields", "legacy": {}},
+        {"schema": OLD_FIELDS_SCHEMA, "kind": "fields", "field": {}},
+        {"schema": cm.FIELDS_SCHEMA, "kind": "fields", "legacy": {}},
         {"schema": cm.RUN_SCHEMA, "kind": "run"},
     ],
-    ids=["null", "list", "earlier-release", "unknown-key", "run-record"],
+    ids=[
+        "null",
+        "list",
+        "earlier-release",
+        "earlier-address",
+        "unknown-key",
+        "run-record",
+    ],
 )
 def test_anything_else_is_no_fields_statement(statement: object) -> None:
     assert fields_annotation(statement) is None
@@ -171,7 +179,7 @@ def _with_bad_record() -> dict[str, Any]:
 
 
 def _empty_map() -> dict[str, Any]:
-    return {"schema": cm.FIELDS_SCHEMA_V2, "kind": "fields", "field": {}}
+    return {"schema": cm.FIELDS_SCHEMA, "kind": "fields", "field": {}}
 
 
 def _numbered() -> dict[str, Any]:
@@ -191,7 +199,7 @@ def test_the_two_readers_of_a_statement_agree(make: Any) -> None:
     """Drift guard: the claim model's reader and the merge's read one
     statement alike."""
     statement = make()
-    parsed = cm.parse_fields_statement_v2(statement)
+    parsed = cm.parse_fields_statement(statement)
     found = fields_annotation(statement)
     assert found is not None
     assert found.entries() == dict(parsed.claims)
@@ -204,7 +212,7 @@ _CONCLUDED = {"asserter": "sbom-tool", "method": "synthesized", "value": "MIT"}
 
 def _of_licence(licence: object, **more: Any) -> dict[str, Any]:
     held = {"field": {"license": licence}, **more}
-    return {"schema": cm.FIELDS_SCHEMA_V2, "kind": "fields", **held}
+    return {"schema": cm.FIELDS_SCHEMA, "kind": "fields", **held}
 
 
 @pytest.mark.parametrize(

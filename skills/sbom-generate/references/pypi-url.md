@@ -110,9 +110,9 @@ The SBOM is the local file's, except that the main package's
 `software_downloadLocation` is the exact URL of the file fetched and its
 `verifiedUsing` also holds the archive's SHA-256, plus one
 provenance annotation on the main package (JSON, schema
-`https://bact.github.io/pitloom/provenance/fields/2`, claim records under
+`https://bact.github.io/pitloom/provenance/fields/1`, claim records under
 `field`; with the default format also the package's `comment`, on a line
-`Metadata provenance/2:`). It holds claims of three fields:
+`Metadata provenance/1:`). It holds claims of three fields:
 
 - `download_url` (`Location: #/urls/<n>/url`): PyPI lists the file's
   URL. `Rule: running-environment` means at least one other compatible wheel

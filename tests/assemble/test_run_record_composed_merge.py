@@ -22,7 +22,7 @@ from typing import Any
 import pytest
 
 from pitloom.core.canonical_json import canonical_json
-from pitloom.core.claim import FIELDS_SCHEMA_V2
+from pitloom.core.claim import FIELDS_SCHEMA
 from tests.assemble.test_run_record_composed import (
     _HUB_PAGE,
     _PURL,
@@ -43,7 +43,7 @@ pytestmark = pytest.mark.platform  # wheels and fragments on disk
 #: The ``safe`` and ``all`` runs of one wheel.
 runs = _runs
 
-_NEW = "Metadata provenance/2: "
+_NEW = "Metadata provenance/1: "
 
 
 def _model(graph: _Graph, name: str = "o/m") -> dict[str, Any]:
@@ -169,7 +169,7 @@ def test_an_entry_no_merge_wrote_out_stays(
     if more is None:
         field["name"] = {"asserter": "user", "basis": "declared"}
     like = next(e for e in graph if '"kind":"fields"' in e.get("statement", ""))
-    statement = {"schema": FIELDS_SCHEMA_V2, "kind": "fields", "field": field}
+    statement = {"schema": FIELDS_SCHEMA, "kind": "fields", "field": field}
     held = {
         **like,
         "spdxId": f"{model['spdxId']}-held",

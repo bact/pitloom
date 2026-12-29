@@ -302,7 +302,7 @@ SCENARIOS: dict[str, Callable[[Path], Steps]] = {
     "config-detector-old": _config(
         '\n[tool.pitloom.content-type]\nmethod = "magika"\n'
     ),
-    "config-schema-old": _config('\n[tool.pitloom.provenance]\nschema = "pitloom/1"\n'),
+    "config-schema": _config('\n[tool.pitloom.provenance]\nschema = "pitloom/1"\n'),
     "credential-home": _credentials(_HOME_URL),
     "credential-home-refused": _credentials(_HOME_URL, "--refuse-url-credentials"),
     "credential-nameless": _credentials(_BARE_URL),

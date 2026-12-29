@@ -155,7 +155,7 @@ def test_a_declared_licence_is_selected_only_by_a_rule(
 
 
 def test_the_ruled_record_as_written() -> None:
-    """The example of the ruling, as ``conflict/2`` will hold it."""
+    """The example of the ruling, as ``conflict/1`` will hold it."""
     statement = conflict_statement(_RECORD)
     assert statement["rule"] == {"license_declared": "source-order"}
     candidates = statement["candidate"]

@@ -31,11 +31,6 @@ from pitloom.core.provenance import (
     unescape_provenance_value,
 )
 from pitloom.core.unkept_params import shown_masked
-from pitloom.export._spdx3_credentials._earlier import (
-    PROVENANCE_COMMENT_PREFIX,
-    parse_provenance_value,
-    provenance_notes,
-)
 from pitloom.export._spdx3_credentials._fields import (
     CLAIM_COMMENT_PREFIX,
     ENTRY_SEPARATOR,
@@ -118,32 +113,28 @@ class GraphFinding:
 _Read = tuple[str, str, "str | None"]
 
 
-def _entry_values(source: str, claims: bool) -> list[_Read]:
-    """The ``(key, value, as written)`` of one comment entry's *source*
-    (its escapes undone), by key: a claim string's as the annotation's record
+def _entry_values(source: str) -> list[_Read]:
+    """The ``(key, value, as written)`` of one comment entry's *source*, a
+    claim string (its escapes undone), by key, as the annotation's record
     holds them (:func:`pitloom.core.claim.claim_record`, a list one value
     per item, an object of ``agrees`` and that of a numbered key one per
-    value it holds), else
-    :func:`_earlier_values`. A claim string's backslash every version
-    escapes, so it is read back only."""
+    value it holds)."""
     text = unescape_provenance_comment_part(source)
-    if claims:
-        record = claim_record(parse_claim_string(text, field="").claim)
-        found: list[_Read] = []
-        classes = _written_classes(text)
-        for key in sorted({*record, "reason_class"} if classes else record):
-            if key == "reason_class":  # as written: the record derives it
-                found += classes
+    record = claim_record(parse_claim_string(text, field="").claim)
+    found: list[_Read] = []
+    classes = _written_classes(text)
+    for key in sorted({*record, "reason_class"} if classes else record):
+        if key == "reason_class":  # as written: the record derives it
+            found += classes
+            continue
+        value = record[key]
+        items = value if isinstance(value, list) else [value]
+        for item in items:
+            if isinstance(item, str):
+                found.append((key, item, None))
                 continue
-            value = record[key]
-            items = value if isinstance(value, list) else [value]
-            for item in items:
-                if isinstance(item, str):
-                    found.append((key, item, None))
-                    continue
-                found += [(key, part, None) for part in item.values()]
-        return found
-    return _earlier_values(text)
+            found += [(key, part, None) for part in item.values()]
+    return found
 
 
 def _written_classes(text: str) -> list[_Read]:
@@ -159,42 +150,12 @@ def _written_classes(text: str) -> list[_Read]:
     return found
 
 
-def _earlier_values(text: str) -> list[_Read]:
-    """:func:`_entry_values` of an entry *text* of an earlier release: each
-    value, a note each, read back and as written, the two from one segment of
-    the string (split first, each read after:
-    :func:`~pitloom.export._spdx3_credentials._earlier.provenance_notes`).
-    That release escaped no backslash, so its value that holds the six
-    characters of an escape (``\\u0020``) means them: a value as written is
-    read when the value read back holds no credential
-    (:func:`find_graph_credentials`). No value is read joined to another."""
-    parsed = parse_provenance_value(text)
-    plain = "\\" not in text  # no escape: as written is as read back
-    written = parsed if plain else parse_provenance_value(text, unescape=False)
-    found: list[_Read] = []
-    for key in sorted(parsed):
-        if key != "note":
-            pairs = [(parsed[key], written[key])]
-        elif plain:
-            pairs = [(w, w) for w in provenance_notes(text, unescape=False)]
-        else:
-            pairs = [
-                (unescape_provenance_value(w), w)
-                for w in provenance_notes(text, unescape=False)
-            ]
-        # A note given twice is read once: it has one place and one text.
-        found += [(key, r, None if w == r else w) for r, w in dict.fromkeys(pairs)]
-    return found
-
-
 def _comment_values(comment: str, root: At) -> Iterator[Value]:
     """Each value of *comment*, at *root*: of each line that is
-    Pitloom's provenance comment, today's or an earlier release's
-    (:data:`PROVENANCE_COMMENT_PREFIX`, :data:`CLAIM_COMMENT_PREFIX`), each
+    Pitloom's provenance comment (:data:`CLAIM_COMMENT_PREFIX`), each
     entry's segments, read from its source as the annotation's entry is
-    (:func:`_entry_values`: the same values, so the same fingerprints; the
-    notes of an earlier release split), the pointer ``/<field>/<key>`` below the
-    comment's; of each source outcome's line
+    (:func:`_entry_values`: the same values, so the same fingerprints),
+    the pointer ``/<field>/<key>`` below the comment's; of each source outcome's line
     (:data:`SOURCE_OUTCOME_COMMENT_PREFIX`), its values as its statement's
     string is read (:func:`outcome_values`), the pointer
     ``/source_outcome/<n>/<key>``, *n* its place among the comment's
@@ -207,9 +168,7 @@ def _comment_values(comment: str, root: At) -> Iterator[Value]:
     comment writer its ``;``, CR and LF escaped. The comment's reader
     passes an escaped backslash over before it undoes ``\\u003b``, so a
     source holding the literal text of that escape reads back as those six
-    characters, the annotation's value (one fingerprint). Each value of
-    an earlier release comes with its text as written (:func:`_entry_values`),
-    read too."""
+    characters, the annotation's value (one fingerprint)."""
     outcomes = 0
     rest: list[str] = []
     for line in comment.split("\n"):
@@ -220,21 +179,18 @@ def _comment_values(comment: str, root: At) -> Iterator[Value]:
             for path, value in keyed(at, outcome_values(text)):
                 yield path, value, NOTE_READING, ()
             continue
-        claims = line.startswith(CLAIM_COMMENT_PREFIX)
-        prefix = CLAIM_COMMENT_PREFIX if claims else PROVENANCE_COMMENT_PREFIX
-        if not line.startswith(prefix):
+        if not line.startswith(CLAIM_COMMENT_PREFIX):
             rest.append(line)
             continue
-        for entry in line[len(prefix) :].split(ENTRY_SEPARATOR):
-            yield from _entry_paths(entry, claims, root)
+        for entry in line[len(CLAIM_COMMENT_PREFIX) :].split(ENTRY_SEPARATOR):
+            yield from _entry_paths(entry, root)
     if rest:
         yield root, "\n".join(rest), TEXT_READING, ()
 
 
-def _entry_paths(entry: str, claims: bool, root: At) -> Iterator[Value]:
+def _entry_paths(entry: str, root: At) -> Iterator[Value]:
     """Each value of one comment *entry*, below *root*, of a line of claim
-    strings (*claims*) or of an earlier release; of a field whose value is prose, as
-    prose."""
+    strings; of a field whose value is prose, as prose."""
     name, sep, source = entry.partition(FIELD_SEPARATOR)
     if not sep:
         yield root, entry, TEXT_READING, ()
@@ -242,7 +198,7 @@ def _entry_paths(entry: str, claims: bool, root: At) -> Iterator[Value]:
     field_name = unescape_provenance_comment_part(name, field=True)
     prose = field_name in FREE_TEXT_RECORD_FIELDS
     at = At(root, field_name)
-    for key, value, written in _entry_values(source, claims):
+    for key, value, written in _entry_values(source):
         yield (
             At(at, key) if key else at,
             value,

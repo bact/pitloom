@@ -23,7 +23,7 @@ import pytest
 
 from pitloom.core.claim import (
     FIELDS_KIND,
-    FIELDS_SCHEMA_V2,
+    FIELDS_SCHEMA,
     Agreeing,
     Claim,
     SourceRef,
@@ -32,7 +32,7 @@ from pitloom.core.claim import (
     claim_string,
     parse_claim_record,
     parse_claim_string,
-    parse_fields_statement_v2,
+    parse_fields_statement,
 )
 from pitloom.core.claim._agrees import (
     AGREES_VOCABULARIES,
@@ -186,11 +186,11 @@ def test_record_round_trip(agrees: tuple[Agreeing, ...]) -> None:
     assert not parsed.problems
     assert parsed.claim == claim
     statement = {
-        "schema": FIELDS_SCHEMA_V2,
+        "schema": FIELDS_SCHEMA,
         "kind": FIELDS_KIND,
         "field": {"license": json.loads(json.dumps(claim_record(claim)))},
     }
-    read = parse_fields_statement_v2(statement)
+    read = parse_fields_statement(statement)
     assert not read.problems
     assert read.claims["license"].claim == claim
 
@@ -304,11 +304,11 @@ def test_record_problems(
 
 def test_record_problem_place_inside_a_statement() -> None:
     statement = {
-        "schema": FIELDS_SCHEMA_V2,
+        "schema": FIELDS_SCHEMA,
         "kind": FIELDS_KIND,
         "field": {"license": {"source": "s", "agrees": [{"source": "a", "x": "y"}]}},
     }
-    read = parse_fields_statement_v2(statement)
+    read = parse_fields_statement(statement)
     assert [(p.code, p.place) for p in read.problems] == [
         ("unknown-key", "field[0].agrees[0].key[1]")
     ]

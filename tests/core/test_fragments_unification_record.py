@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The unification record a merge writes: ``unification/2``, whose key
+"""The unification record a merge writes: ``unification/1``, whose key
 ``fragment`` (singular, though it holds a list) names the fragments the
 dropped elements came from, sorted.
 
@@ -41,8 +41,8 @@ pytestmark = pytest.mark.platform
 _WINDOWS = sys.platform == "win32"
 
 _NS = "https://spdx.org/spdxdocs/frag"
-_V1 = SCHEMA_BASE + "unification/1"
-_V2 = SCHEMA_BASE + "unification/2"
+_OLD = "https://pitloom.dev/provenance/unification/1"
+_TODAY = SCHEMA_BASE + "unification/1"
 
 
 def _mit_fragment(name: str, value: str = "MIT") -> dict[str, Any]:
@@ -110,7 +110,7 @@ def test_record_names_its_fragments_under_the_singular_key(
     statements = _statements(graph, "unification")
     assert len(statements) == 1
     statement = statements[0]
-    assert statement["schema"] == _V2
+    assert statement["schema"] == _TODAY
     assert statement["fragment"] == expected
     assert "fragments" not in statement
     assert sorted(statement) == ["criterion", "fragment", "kind", "schema", "unified"]
@@ -118,19 +118,12 @@ def test_record_names_its_fragments_under_the_singular_key(
     assert len(statement["unified"]) == len(names)
 
 
-def test_merge_writes_no_record_of_the_old_version(tmp_path: Path) -> None:
-    graph = _merge(tmp_path, {"one.spdx3.json": _mit_fragment("o")})
-    text = json.dumps(graph)
-    assert "provenance/unification/2" in text
-    assert "provenance/unification/1" not in text
-
-
 def test_a_fragments_old_record_passes_a_merge_as_it_is(tmp_path: Path) -> None:
-    """Nothing reads a unification record: one of the old version, in a
+    """Nothing reads a unification record: one of 0.25.2, in a
     fragment, is kept byte for byte and not rewritten."""
     old = json.dumps(
         {
-            "schema": _V1,
+            "schema": _OLD,
             "kind": "unification",
             "criterion": "sha256",
             "unified": [f"{_NS}-o#gone"],
@@ -153,7 +146,7 @@ def test_a_fragments_old_record_passes_a_merge_as_it_is(tmp_path: Path) -> None:
     kept = [e["statement"] for e in graph if e.get("spdxId", "").endswith("-old")]
     assert kept == [old]
     schemas = sorted(s["schema"] for s in _statements(graph, "unification"))
-    assert schemas == [_V1, _V2]
+    assert schemas == [_TODAY, _OLD]
 
 
 def test_two_fragments_in_either_order_give_the_same_record(tmp_path: Path) -> None:

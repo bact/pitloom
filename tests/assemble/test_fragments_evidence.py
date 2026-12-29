@@ -29,7 +29,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3 import _fragments_props as props
 from pitloom.assemble.spdx3._fragments_evidence import drop_superseded_absences
-from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
+from pitloom.assemble.spdx3._provenance_encoders import PitloomEncoder
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.assemble.spdx3.provenance import build_provenance_comment
 from pitloom.core import claim as cm
@@ -94,7 +94,7 @@ def _annotation(spdx_id: str, provenance: dict[str, str]) -> dict[str, Any]:
         "annotationType": "other",
         "contentType": "application/json",
         "subject": _D,
-        "statement": PitloomV2Encoder().encode(provenance),
+        "statement": PitloomEncoder().encode(provenance),
     }
 
 
@@ -207,7 +207,7 @@ def test_a_merged_value_drops_its_entry(
         assert (f"{field}: Source: d" in dataset["comment"]) is kept, field
     lines = dataset["comment"].split("\n")
     assert any(
-        line.startswith("Metadata provenance/2: name: Source: d") for line in lines
+        line.startswith("Metadata provenance/1: name: Source: d") for line in lines
     )
     for prop in supplied:
         assert dataset[prop] == supplied[prop]
@@ -288,7 +288,7 @@ def test_a_fragment_provenance_line_is_dropped_after_a_comment_merge(
     dataset, messages, _ = _merge(tmp_path, caplog, [measured, _absent()])
     assert dataset["comment"].split("\n") == [
         "from f0",
-        f"Metadata provenance/2: name: {_NAME}; byte_size: {_ABSENT}",
+        f"Metadata provenance/1: name: {_NAME}; byte_size: {_ABSENT}",
     ]
     assert messages == [_info("verifiedUsing", "verified_using")]
 
@@ -406,7 +406,7 @@ def _base_with_value_and_entry(exporter: Spdx3JsonExporter) -> None:
             creationInfo=ci,
             annotationType=spdx3.AnnotationType.other,
             subject=_D,
-            statement=PitloomV2Encoder().encode(alone),
+            statement=PitloomEncoder().encode(alone),
         )
     )
     exporter.object_set.create_index()
@@ -473,7 +473,7 @@ def test_the_drop_pass_reindexes_once(
                 creationInfo=ci,
                 annotationType=spdx3.AnnotationType.other,
                 subject=spdx_id,
-                statement=PitloomV2Encoder().encode({"verified_using": _ABSENT}),
+                statement=PitloomEncoder().encode({"verified_using": _ABSENT}),
             )
         )
     for i in range(300):

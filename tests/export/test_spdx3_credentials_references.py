@@ -26,8 +26,17 @@ from spdx_python_model.bindings.v3_0_1 import model as spdx_model
 
 from pitloom import loom
 from pitloom.assemble import ConfigOverrides, embed_wheel_sbom, generate_merged_sbom
-from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
-from pitloom.core.claim import FIELDS_SCHEMA_V2
+from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
+from pitloom.assemble.spdx3._provenance_encoders import PitloomEncoder
+from pitloom.core.claim import (
+    DECLARED,
+    FIELDS_SCHEMA,
+    KIND_MANIFEST,
+    ORIGINATOR,
+    Claim,
+    SourceRef,
+)
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.untrusted_text import (
     escape_display_controls,
@@ -43,7 +52,6 @@ from pitloom.export._spdx3_credentials import (
 )
 from pitloom.messages import code_of
 from tests._author_routes import write_wheel
-from tests.provenance_helpers import old_comment, old_note, old_statement
 
 _SECRET = "S3CRET"
 _URL = f"https://u:{_SECRET}@h.example/x"
@@ -231,27 +239,30 @@ def test_embed_wheel_sbom_refuses_what_it_would_embed(
 
 
 #: A requirement whose parameter name a client reads without its zero-width
-#: space: the provenance note writes the space as an escape.
+#: space: the provenance statement writes the space as an escape.
 _ZWSP_DEP = f"foo @ https://h.example/x.whl?to\u200bken={_SECRET}"
 
 
-def test_a_format_character_escaped_in_a_note_hides_no_credential(
+def test_a_format_character_escaped_in_a_claim_hides_no_credential(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    note = old_note(_ZWSP_DEP)
-    assert "\\u200b" in note and "\u200b" not in note
-    statement = old_statement({"declared_constraint": note})
-    comment = old_comment({"declared_constraint": note})
+    source = SourceRef(label=_ZWSP_DEP, kind=KIND_MANIFEST)
+    found_in = Claim(field="name", source=source, asserter=ORIGINATOR, basis=DECLARED)
+    held: dict[str, str] = {"name": claim_entry(found_in)}
+    statement = PitloomEncoder().encode(held)
+    comment = build_provenance_comment(held)
+    assert comment is not None
+    for text in (statement, comment):
+        assert "u200b" in text and "\u200b" not in text
     graph: list[dict[str, Any]] = [
         {"spdxId": "urn:a", "contentType": "application/json", "statement": statement},
         {"spdxId": "urn:b", "comment": comment},
     ]
     found = find_graph_credentials(graph)
     assert [f.pointer for f in found] == [
-        "/statement/fields/declared_constraint/note",
+        "/statement/field/name/source",
     ]
     # The comment states the same value: one finding, refused in either.
-    assert found[0].value == note.removeprefix("Note: ")
     in_comment = _one(graph[1:])
     assert in_comment.value == found[0].value
     with caplog.at_level(logging.ERROR), pytest.raises(ValueError):
@@ -336,7 +347,7 @@ def test_a_note_holding_both_escapes_is_read_with_both_written_back() -> None:
     space written as text and one percent-encoded are both dropped."""
     note = f"https://h.example/x?t\\u200bok%E2%80%8Ben={_SECRET}"
     claims = {"declared_constraint": {"note": note}}
-    statement = json.dumps({"schema": FIELDS_SCHEMA_V2, "field": claims})
+    statement = json.dumps({"schema": FIELDS_SCHEMA, "field": claims})
     found = _one(
         [{"spdxId": "urn:a", "contentType": "application/json", "statement": statement}]
     )
@@ -352,7 +363,7 @@ def test_a_key_that_is_a_url_shows_no_credential_in_a_pointer(
     key = "https://alice:KEYSECRET9@h.example/f"
     statement = json.dumps(
         {
-            "schema": PitloomV2Encoder.schema_url,
+            "schema": PitloomEncoder.schema_url,
             "fields": {key: {"note": f"https://h.example/x?token={_SECRET}"}},
         }
     )

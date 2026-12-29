@@ -58,7 +58,7 @@ def _sbom() -> bytes:
     run = {"kind": "run", "setting": {"model_reader": "all"}}
     comment = (
         "A note.\nSource outcome/1: " + _PARTIAL + "\n"
-        "Metadata provenance/2: name: Source: m.gguf | Kind: artifact-content"
+        "Metadata provenance/1: name: Source: m.gguf | Kind: artifact-content"
     )
     graph: list[Any] = [
         {"type": "ai_AIPackage", "spdxId": model, "comment": comment},
@@ -88,7 +88,7 @@ def test_the_records_of_a_run(mods: SimpleNamespace) -> None:
         "entry/field/ai_AIPackage/name#0": _json(_CLAIM)
         .replace(", ", ",")
         .replace(": ", ":"),
-        "entry/comment/2/ai_AIPackage/name#0": "Source: m.gguf | "
+        "entry/comment/1/ai_AIPackage/name#0": "Source: m.gguf | "
         "Kind: artifact-content",
     }
     assert mods.read.records(None, None) == {"exit": "None", "sbom": "no"}
