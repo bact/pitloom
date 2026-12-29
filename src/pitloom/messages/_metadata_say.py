@@ -16,6 +16,7 @@ from __future__ import annotations
 import logging
 
 from pitloom.core.internal_error import InternalError
+from pitloom.logging_config import log_once
 from pitloom.messages._emit import code_of, emit, relay_extra
 from pitloom.messages._file_discovery import (
     FILE_DISCOVERY_CONFLICT,
@@ -35,12 +36,13 @@ _DISCOVERY_ENTRIES = (
 
 
 def relay_coded_warning(
-    log: logging.Logger, exc: BaseException, *, quiet: bool
+    log: logging.Logger, exc: BaseException, *, quiet: bool, once: str | None = None
 ) -> None:
     """The one ``WARNING:`` on *log* that says *exc*, a coded error a reader
     caught and read on past, in its own words and with its code; nothing
-    when *quiet*. The outcome is its entry's ``did``, not a tail: the text
-    stays one of the entry's lines.
+    when *quiet*; with *once*, once per that key and process
+    (:func:`~pitloom.logging_config.log_once`). The outcome is its entry's
+    ``did``, not a tail: the text stays one of the entry's lines.
 
     Raises:
         pitloom.core.internal_error.InternalError: *exc* carries no
@@ -54,8 +56,12 @@ def relay_coded_warning(
         raise InternalError(
             f"{code or type(exc).__name__}: no WARNING line relays it"
         ) from exc
-    if not quiet:
+    if quiet:
+        return
+    if once is None:
         log.warning("%s", text, extra=extra)
+    else:
+        log_once(log, logging.WARNING, once, "%s", text, extra=extra)
 
 
 def warn_discovery(

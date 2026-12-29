@@ -30,7 +30,7 @@ from pitloom.core.dataset_metadata import (
 )
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages.datasets import DatasetModel
-from tests._claim_entries import file_entry
+from tests._claim_entries import file_entry, words_entry
 
 _MODEL = DatasetModel(file="m.gguf")
 _FAMILY = ("family", "member")
@@ -283,7 +283,11 @@ def test_a_licence_with_no_entry_is_the_callers_beside_the_other(
 ) -> None:
     """Neither the family's name nor its member's claim is lost."""
     refs = [
-        _ref("trainedOn", license=value, provenance={"license": f"Source: {name}"})
+        _ref(
+            "trainedOn",
+            license=value,
+            provenance={"license": words_entry("license", name)},
+        )
         for name, value in zip(_FAMILY, ("BSD License", "BSD-3-Clause"), strict=True)
     ]
     for index, name in enumerate(_FAMILY):
@@ -292,7 +296,7 @@ def test_a_licence_with_no_entry_is_the_callers_beside_the_other(
             refs[index].metadata.provenance = given
     entry = _one(refs if family_first else refs[::-1]).metadata.provenance["license"]
     assert isinstance(entry, ClaimEntry)
-    notes = [None if silent in (n, "both") else f"Source: {n}" for n in _FAMILY]
+    notes = [None if silent in (n, "both") else n for n in _FAMILY]
     assert [(c.note, c.value) for c in entry.claims] == [
         (notes[1], None),
         (notes[0], "BSD License"),

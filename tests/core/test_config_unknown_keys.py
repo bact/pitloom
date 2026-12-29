@@ -202,6 +202,37 @@ def test_the_hint_comes_before_the_error_it_causes(
             id="negation-is-no-hint",
         ),
         pytest.param(
+            {"creation": {"no-creation-tol": True}},
+            "[tool.pitloom.creation]: unknown key no-creation-tol; "
+            "did you mean no-creation-tool?",
+            id="misspelt-negative-key",
+        ),
+        *(
+            pytest.param(
+                {"creation": {key: True}},
+                f"[tool.pitloom.creation]: unknown key {key}; "
+                "did you mean no-creation-tool?",
+                id=key,
+            )
+            for key in ("nocreation-tool", "No-creation-tool", "on-creation-tool")
+        ),
+        *(
+            pytest.param({key: True}, f"[tool.pitloom]: unknown key {key}", id=key)
+            for key in (
+                *("no-ofline", "nooffline", "No-offline", "n0-offline"),
+                *("dont-offline", "never-use-lockfile", "skip-use-lockfile"),
+            )
+        ),
+        # The first closest to its opposite, the second to another's.
+        *(
+            pytest.param(
+                {"creation": {key: 1}},
+                f"[tool.pitloom.creation]: unknown key {key}",
+                id=key,
+            )
+            for key in ("creation-tol", "no-creation-coment")
+        ),
+        pytest.param(
             {"provenance": {"no-schema": 1}},
             "[tool.pitloom.provenance]: unknown key no-schema",
             id="negation-in-sub-table",

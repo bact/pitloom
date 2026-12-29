@@ -127,7 +127,10 @@ def test_file_list_matches_the_legacy_backend_wheel(
         listed = _files(generate_project_sbom(project, offline=True))
 
     assert listed == built
-    assert not _warnings(caplog)
+    said = [line.partition(": ")[2] for line in _warnings(caplog)]
+    assert [line.partition(":")[0] for line in said] == (
+        ["no project name"] if case == "no-metadata" else []
+    )
 
 
 def _wheel_sbom(wheel: Path) -> str:

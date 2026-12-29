@@ -53,7 +53,6 @@ from pitloom.extract.project._setuptools_options import (
     SetupOption,
     SetupOptions,
     merge_setup_options,
-    option_claim_entry,
     option_located,
     option_origin,
 )
@@ -139,8 +138,8 @@ def _option_sides(
 ) -> tuple[ConflictSide, ConflictSide]:
     """The two options' values as the sides of *field_name*'s conflict."""
     return (
-        ConflictSide(py_option.value, option_claim_entry(py_option, field_name)),
-        ConflictSide(cfg_option.value, option_claim_entry(cfg_option, field_name)),
+        ConflictSide(py_option.value, py_option.source),
+        ConflictSide(cfg_option.value, cfg_option.source),
     )
 
 

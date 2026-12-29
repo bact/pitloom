@@ -221,15 +221,14 @@ description = "A simple application"
         assert "@graph" in sbom_data
 
 
-@pytest.mark.parametrize("source", [file_entry("LICENSE file"), "Field: license"])
-def test_build_main_package_declares_and_concludes_one_statement(source: str) -> None:
-    """A single statement, whatever its provenance names, is declared and
-    concluded on the main package, by one relationship each."""
+def test_build_main_package_declares_and_concludes_one_statement() -> None:
+    """A single statement is declared and concluded on the main package, by
+    one relationship each."""
     project = ProjectMetadata(
         name="concludedonly",
         version="1.0.0",
         license_name="MIT",
-        provenance={"license": source},
+        provenance={"license": file_entry("LICENSE file")},
     )
     doc = DocumentModel(project=project, creation_metadata=CreationMetadata())
 

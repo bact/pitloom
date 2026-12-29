@@ -138,7 +138,9 @@ def test_an_sdist_placeholder_licence_gives_way_to_its_file(
     assert _licences(cli_sbom(sdist, monkeypatch, capsys)) == _DECLARED
     assert _said(capsys.readouterr().err) == [
         # The archive as the SBOM names it: by its name and version.
-        _line(sdist, "UNKNOWN", "demo-1.0.tar.gz:LICENSE", stated_in="PKG-INFO")
+        _line(
+            sdist, "UNKNOWN", "demo-1.0.tar.gz:LICENSE", stated_in="PKG-INFO"
+        ).replace(f"DIR={sdist}", f"ARCHIVE='{sdist.name}'")
     ]
 
 

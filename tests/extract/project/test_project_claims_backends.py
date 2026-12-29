@@ -36,7 +36,6 @@ from pitloom.extract.project._field_agreement import CONFLICT_CHECKED_FIELDS
 from pitloom.extract.project._installed_reconcile import reconcile_installed_metadata
 from pitloom.extract.project._setuptools_options import (
     SetupOption,
-    option_claim_entry,
     option_located,
 )
 from pitloom.extract.project.flit import resolve_flit_dynamic_metadata
@@ -290,18 +289,6 @@ def test_an_option_without_a_claim_is_an_internal_error() -> None:
     unlocated = cm.Claim(field="name", source=cm.SourceRef(label="setup.cfg"))
     with pytest.raises(InternalError, match="without a location"):
         option_located(SetupOption("1", "Source: x", claim=unlocated))
-    entry = ce.ClaimEntry.of(
-        (
-            cm.Claim(
-                field="version",
-                source=cm.SourceRef(label="VERSION", kind=cm.KIND_PACKAGE_FILE),
-                asserter=cm.ORIGINATOR,
-                technique="file-directive",
-                basis=cm.DECLARED,
-            ),
-        )
-    )
-    assert option_claim_entry(SetupOption("1", entry), "version") is entry
 
 
 def test_setup_cfg_version_directives_keep_their_claim(tmp_path: Path) -> None:

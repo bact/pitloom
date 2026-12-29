@@ -27,7 +27,6 @@ from pitloom.core.pep440 import parse_version
 from pitloom.extract._core_metadata import CORE_METADATA_HEADERS
 from pitloom.extract.project._setup_cfg_directives import read_listed_file
 from pitloom.extract.project._setuptools_dynamic import read_setup_options
-from pitloom.extract.project._setuptools_options import option_claim_entry
 from pitloom.extract.project._unresolved_version import has_scm_table, table_at
 
 __all__ = ["pkg_info_version", "version_beside"]
@@ -49,7 +48,7 @@ def _from_setup_files(
     # ``UNKNOWN`` is no version, nor is another text the standard refuses.
     if option is None or parse_version(option.value) is None:
         return None, None
-    return str(option.value), option_claim_entry(option, "version")
+    return str(option.value), option.source
 
 
 def pkg_info_version(project_dir: Path, name: object) -> tuple[str | None, str | None]:
