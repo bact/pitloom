@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -24,6 +24,10 @@ not found by this (a review of this plan found two such, D15 and
 D16; D13 and D14 came as relayed rulings, not from the search). Each row
 quotes its page; "ruled" has the owner's
 date from that page, "taken" and "proposed" are that page's own words.
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included ([removal](removal.md)). What
+> follows about those forms is history.
 
 ## Deferred by name to step 9 or the last step
 

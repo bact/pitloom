@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -23,6 +23,11 @@ prints the claim form of an area flipped.
 Keys in this page written before 2026-12-09 are in their plural form;
 the naming ruling ([questions.md](questions.md#names-are-singular))
 makes them singular at each output change.
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
+> ([removal](../wiring-step-9/removal.md)). "Today" and "old" below are of the
+> tree the page was read on.
 
 ## In order
 

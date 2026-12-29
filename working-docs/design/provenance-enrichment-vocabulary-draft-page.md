@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -10,6 +10,9 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [provenance-enrichment-vocabulary.md](provenance-enrichment-vocabulary.md)
 -- the research, open questions and full inventory this page draws on.
+
+**Superseded (0.26.0):** do not publish. Its `method`/`role` words,
+`comment` string and schema URLs are of 0.25.2 and earlier.
 
 The following is the full content that was published to
 `docs/vocabulary.md` and then removed pending review. Kept verbatim so

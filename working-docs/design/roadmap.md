@@ -85,8 +85,9 @@ see [altered-licence-texts.md](altered-licence-texts.md).
   ([output-plan.md](provenance-taxonomy/wiring-step-7/output-plan.md)); step 8 typed records
   8.1a (#725) and 8.1b (#731), Q15 for the project's version (#732), the
   candidate's role from its claim (#775), the rest left; step 9's
-  schema and term-page generator (#723) and 9.2b, a `|` or `\` escaped
-  and notes a list (#736), the rest left. Since: a `Source` path is
+  schema and term-page generator (#723), 9.2b, a `|` or `\` escaped
+  and notes a list (#736), and the old form removed (#991: 0.26.0 reads nothing 0.25.2 or earlier wrote;
+  such a fragment is generated again), the rest left. Since: a `Source` path is
   project-relative, NFC, with `Listed` when the disk spells it otherwise
   (#740, #744); a derived value's basis is its weakest input's (#756);
   model provenance words (#750, #757). Findings of the combined review
@@ -102,7 +103,7 @@ see [altered-licence-texts.md](altered-licence-texts.md).
   [renames-and-migration.md](provenance-taxonomy/renames-and-migration.md)).
 - [ ] **Wiring step 8, the conflict record and the other statement kinds** (planned 2026-12-09; the 12 questions ruled 2026-12-09; built: #702, #703, #714, #725, #731, #732, #775; Q14, Q16 to Q18 ruled 2026-12-21; Q16 built by #795, the others in progress; the "UNKNOWN never conflicts" ruling of 2026-12-22 built by #796, user docs `docs/stated-values.md` by #797).
   What is left, in slices: [steps-8-and-9-remaining.md](provenance-taxonomy/steps-8-and-9-remaining.md). See [wiring-step-8/conflicts.md](provenance-taxonomy/wiring-step-8/conflicts.md).
-- [ ] **Wiring step 9, the final switch and the release** (planned 2026-12-09, #704; 18 questions ruled 2026-12-09, Q19 ruled 2026-12-21 (B); built: #712, #716, #723, #736 (9.2b); 56 items measured).
+- [ ] **Wiring step 9, the final switch and the release** (planned 2026-12-09, #704; 18 questions ruled 2026-12-09, Q19 ruled 2026-12-21 (B); built: #712, #716, #723, #736 (9.2b), #991 (old form removed); 56 items measured).
   What is left: [the same page](provenance-taxonomy/steps-8-and-9-remaining.md). See [wiring-step-9/final-switch.md](provenance-taxonomy/wiring-step-9/final-switch.md).
 - [ ] **Model provenance replayed on the claim model** (#79; owner, 2026-12-15): the work of #589 and #618 to #621, re-applied
   in slices; its rulings extend and adjust how claims are recorded. Built: #750, #755, #757 to #766, #776. See
@@ -155,7 +156,7 @@ see [altered-licence-texts.md](altered-licence-texts.md).
   [known-bugs.md](known-bugs.md) ("Found in review rounds"); 0.25.0's
   rechecked against `main` on 2026-12-10 (#656): one fixed, two changed.
 - [ ] **Escape statements a fragment brings**: a merge escapes an
-  `Annotation`'s `creationInfo` only, so a fragment's `conflict/1` and
+  `Annotation`'s `creationInfo` only, so a fragment's `conflict` and
   `fields` statements pass raw (test in #702); its own PR.
 - [ ] **Mutation backfill, second PR**: `export/_spdx3_credentials` (32
   survivors untriaged), then the `id_registry` modules and the rest changed

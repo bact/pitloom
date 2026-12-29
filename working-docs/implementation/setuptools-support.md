@@ -1,12 +1,16 @@
 ---
 Created: 2026-03-24
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Setuptools support -- implementation notes
+
+> Superseded in part: the `Source: X | Method: Y` provenance strings shown
+> here are those of 0.25.2 and earlier. 0.26.0 writes claim records and
+> reads or writes no old form; what follows about the strings is history.
 
 See also: [sbom-lifecycle-stages.md](sbom-lifecycle-stages.md) for why
 wheel file discovery below stays a static-config read (never executes

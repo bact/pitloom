@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-28
-Last-Modified: 2026-11-06
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -25,7 +25,8 @@ file-size guidance -- moved verbatim, no content changed.
   [license-rules.md](license-rules.md).
 - [x] **Generalise multi-source conflict detection beyond licence** --
   `build_conflict_annotation`/`ConflictCandidate` now also fires for
-  dependency version, not just licence. See
+  dependency version, not just licence (superseded: the typed conflict
+  record replaced both names). See
   [multi-source-conflict.md](../implementation/provenance/multi-source-conflict.md).
 - [ ] **Generic multi-candidate field representation** -- today each
   multi-source field (licence, dependency version) hand-builds its own
@@ -78,4 +79,4 @@ Recorded, not built. Context:
 - [ ] **Per-file tag and copyright.** A file with two
   `SPDX-License-Identifier:` lines keeps only the first. The main package's
   `copyrightText` inferred from its authors
-  (`Method: inferred_from_authors`) is not a copyright anyone stated.
+  (inferred from the authors) is not a copyright anyone stated.

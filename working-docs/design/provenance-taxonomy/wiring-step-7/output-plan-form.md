@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -25,6 +25,11 @@ Common to every slice: the checks at the top of
 that lost every licence record first, the manual CLI checks, a test per
 surface, determinism, validation, a run with no database, a merge across the
 two trees). No slice of 7.3 moves a relationship: the sweep fails on one.
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
+> ([removal](../wiring-step-9/removal.md)). "Today" and "old" below are of the
+> tree the page was read on.
 
 ## 7.3a: the claim form on the package (about 500)
 

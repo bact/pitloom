@@ -1,12 +1,14 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Wiring steps 7 to 9: what was measured
+
+> `conflict/2` below is the record 0.26.0 writes as `conflict/1`.
 
 See also: [wiring-steps-3-to-6-measured.md](wiring-steps-3-to-6-measured.md)
 (the areas before these),

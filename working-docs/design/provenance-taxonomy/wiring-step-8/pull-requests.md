@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -43,6 +43,11 @@ page is built. The file names and line
 numbers of the tables were read before #702 and #703 merged and not
 read again, except in the rows of 8.0a (#714), 8.1a (PR 725) and
 8.1b (PR 731), which were written as those were built.
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
+> ([removal](../wiring-step-9/removal.md)). What follows about those forms is
+> history.
 
 ## Can step 8 be built now, apart from steps 3 to 7?
 

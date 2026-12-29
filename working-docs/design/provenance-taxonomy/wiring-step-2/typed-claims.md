@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 Created: 2026-12-08
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-29
 -->
 
 # Wiring step 2, PR 2.2: typed claims that still print today's strings
@@ -26,6 +26,11 @@ trees over 15,189 generated inputs and found one difference: an array
 whose GGUF key is the empty string lost its empty `Field` segment. It is
 fixed and pinned by a test. PR 2.3b then changes the rendering
 ([flip.md](flip.md)).
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
+> ([removal](../wiring-step-9/removal.md)). The "today's strings" below are
+> gone.
 
 ## Design
 

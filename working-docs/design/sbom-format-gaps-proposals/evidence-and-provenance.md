@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -173,8 +173,8 @@ Today:
 - **SPDX 3.1-dev**: no change.
 - **Proposed**: an identification method and a confidence on the licence
   relationship, from a small vocabulary.
-- **Pitloom today**: `Method: licenseid_resolution` and the resolution
-  steps in its provenance comment and annotation.
+- **Pitloom today**: the claim's method and technique and its `Resolution`
+  steps, in its provenance comment and annotation.
 - **Ledger**: [FG-7][fg7] ([GitHub][fg7-gh]).
 
 ## Generator among creation tools

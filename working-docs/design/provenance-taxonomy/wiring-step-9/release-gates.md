@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -25,10 +25,14 @@ Ids: a gate is `RG-` and a letter for its section; the bare ids (`L1`,
 Everything on this page is **proposed** unless a ruling is named. The
 owner ruled on 2026-12-09 only that there is no release candidate (Q9 c).
 This plan's own reading (not ruled): where a gate below says "release
-candidate" it means the commit that will be tagged. Nothing is built. A
+candidate" it means the commit that will be tagged. A
 gate is a statement that can be checked, with the command or the read
 that checks it. The release is made by the owner; this plan prepares
 the notes and the target commit and never creates a release.
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included ([removal](removal.md)). What
+> follows about those forms is history.
 
 ## Before step 9's removal starts
 

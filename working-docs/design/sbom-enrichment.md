@@ -1,6 +1,6 @@
 ---
 Created: 2026-02-22
-Last-Modified: 2026-12-20
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -254,17 +254,13 @@ third-party fragment producers (see
 4. Re-run `loom <project-or-model>` so `merge_fragments()` folds the
    fragment into the final SBOM.
 
-Every inferred field carries a provenance marker in its `comment` --
-`Source: <agent name> (<vendor>) | Role: inferred | Date: <ISO 8601
-date>` when the agent knows its own identity, else the generic `Source:
-AI agent | Role: inferred` -- reusing the same `role: "inferred"`
-provenance convention documented in
-[metadata-provenance.md](../implementation/provenance/metadata-provenance.md) and in
-[role-vocabulary.md](../implementation/provenance/role-vocabulary.md),
+Every inferred field carries one claim string in its `comment` (`Source: ... |
+Kind: ... | Asserter: ai-agent | Tool: ... | Basis: inferred`; see the Skill's
+[provenance-roles.md](../../skills/sbom-enrich/references/provenance-roles.md)),
 so agent-derived content is always distinguishable
 from Pitloom's own extraction and from other configured enrichment
-sources. This keeps the result auditable: a reviewer can grep for `AI
-agent` or `Role: inferred` in the SBOM to see exactly what was
+sources. This keeps the result auditable: a reviewer can grep for
+`Asserter: ai-agent` in the SBOM to see exactly what was
 inferred rather than extracted.
 
 See `skills/sbom-enrich/SKILL.md` and
@@ -306,7 +302,7 @@ remaining gaps, not run an open-ended interview.
 fact?**
 
 1. **The SBOM author states the fact itself** ("it's MIT", "yes, trained
-   on our internal support-ticket corpus"). Role is `sbomAuthorSupplied`,
+   on our internal support-ticket corpus"). `Asserter` is `sbom-author`,
    not `inferred` -- the agent didn't derive it, it relayed what it was
    told, and Pitloom can no more verify it than a `declared` value. See
    [role-vocabulary.md](../implementation/provenance/role-vocabulary.md)

@@ -1,12 +1,14 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # The dependency sweep (`content_sweep --dependencies`)
+
+> `conflict/2` below is the record 0.26.0 writes as `conflict/1`.
 
 See also: [project-metadata-sweep.md](project-metadata-sweep.md) (the
 mode it follows, the corpus it reuses),

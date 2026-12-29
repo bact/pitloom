@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-05
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,10 +21,11 @@ tag; the benchmark SBOM-MinBench has releases 0.1 (640 entries) and 0.2
 (5,773 subjects): 2a uses only 0.2, 2b only 0.1. Backups B1 to B8 are
 for questions. The talk goes from the problems Pitloom met to three
 real cases: input, decision, output, each copied from a named page or
-fixture. Status: `origin/main` at c6f17f99 (2026-12-09); nothing is
-released; in review: #733, #734, #736 (fixes). "Cut" or "wrapped" marks
-a block cut with `...` or broken into lines; the full text is on the
-named page.
+fixture. "Cut" or "wrapped" marks a block cut with `...` or broken into
+lines; the full text is on the named page. **Superseded (2026-12-29):**
+the status here is of 2026-12-09. Since then conflict records are written,
+the reason class too, every marker is at 1, and nothing reads the old form
+([removal](wiring-step-9/removal.md)). Redo slides 7, 8 and B4 first.
 
 ## Slide 1: The provenance taxonomy of Pitloom
 

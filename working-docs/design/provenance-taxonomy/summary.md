@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -37,7 +37,7 @@ the sixth (ruled 2026-12-09,
 | Basis: `Basis` | how the asserter knows it | 6: `declared`, `measured`, `detected`, `inferred`, `lower-bound`, `not-measured` | How is it known? |
 | Method: `Method`, `Technique`, `Tool` | what Pitloom did | 5 classes: `read`, `parsed`, `matched`, `derived`, `synthesized`; registered techniques | What did the tool do? |
 | Change: `Change` | how the written value differs | 6: `form`, `respelled`, `expanded`, `cut`, `escaped`, `split` | Is it as written? |
-| Reason: `Reason`, `Reason-Class` | why a value is missing or partial | registered reason words, each in one of 6 classes: `fault`, `limit`, `policy`, `denied`, `reference`, `unable` (names ruled 2026-12-09, recorded in PR 715); the class: ruled, not built | Why no value, or only part? |
+| Reason: `Reason`, `Reason-Class` | why a value is missing or partial | registered reason words, each in one of 6 classes: `fault`, `limit`, `policy`, `denied`, `reference`, `unable` (names ruled 2026-12-09, recorded in PR 715); the class: built | Why no value, or only part? |
 
 Beside the claim:
 
@@ -80,7 +80,7 @@ after   "version": {"kind": "package-file", "location": "__version__", "method":
 3. An entry is about a value the SBOM holds; absent is silent; a source
    tried and not read leaves a record with its reason (README, "Keys";
    [basis.md](basis.md#outcome-of-a-source)).
-4. A reason never travels without its class (step 9 Q12; not built).
+4. A reason never travels without its class (step 9 Q12).
 5. Closed lists; a released term is never renamed or reused; a new key
    is a new version (README rules 4, 10; step 9 Q5).
 6. No tool or format name in a value; a technique says how, the source
@@ -90,28 +90,19 @@ after   "version": {"kind": "package-file", "location": "__version__", "method":
 
 ## Status
 
-Nothing is released; no release before step 9. As on `main` at
-38bd8a32 (2026-12-09); #732 (a project version `UNKNOWN` is never
-written, step 8 Q15) merged after the review's commit c6f17f99. Findings of the combined
-review of that commit:
-[combined-review-2026-12-09](../../implementation/combined-review-2026-12-09/README.md).
+As of 2026-12-29. Nothing is released; no release before step 9 ends.
+Every area writes the claim form, and every marker is at version 1.
+0.26.0 reads no provenance form of 0.25.2 or earlier, the credential check
+included ([removal.md](wiring-step-9/removal.md#nothing-reads-0252)).
 
-| Area (step) | On `main` | Ruled, not built |
+| Area (step) | Built | Left |
 | --- | --- | --- |
-| Content facts, run record (2) | claim form (#679 to #683, #694) | - |
-| Source outcomes (2.4) | a refused model file (#705); a model's limits and failures (#728); a lock entry `partial` (#721); the Hub route (#715) | the other areas' |
-| Model readers (3) | typed claims (#699, #706); output in the claim form (#717); the type only when observed (#726); limits and failures (#728) | - |
-| Project metadata (4) | output in the claim form (#691, #707) | - |
-| Dependencies (5) | typed claims (#693); output in the claim form, in part (#721) | the rest of 5.2; the attribution-text follow-up built in part (#739): the fetched claim and the failed outcome; the run-record default is OPEN, see [dependencies.md](wiring-step-5/dependencies.md#the-attribution-text-follow-up) |
-| Remote routes (6) | typed claims (#701); the sweep's offline drivers (#724); output in the claim form, in part (#715); 6.3, a Git address's commit and ref | the rows left in [deferred-state.md](wiring-step-6/deferred-state.md) |
-| Licences (7) | typed modules (#676 to #678); the output-neutral half (#709, #719) but for what [typed-claims-rest-built.md](wiring-step-7/typed-claims-rest-built.md#not-built) lists: W14, W18, W19 not typed; W12, W15 to W17 left to steps 3 and 6 (`classifier_provenance` stays for W12) | 7.2, 7.3 (the output) |
-| Conflict, other records (8) | `conflict/1` escape (#702); `unification/1` (#703); typed `conflict/1`: printer, parser, checks, not written (#714); typed records held for a project's name and version (8.1a, #725) and a dependency's version (8.1b, #731), output-neutral; a project version `UNKNOWN` never written (Q15, #732); an empty value no candidate (Q16, #795); no placeholder ever conflicts (#796); a candidate holds its claim (Q13, Q17), output-neutral | `conflict/1` in SBOMs (8.2a-c) |
-| Final switch, release 0.26.0 (9) | three renames (#712); old-form report (#716); schema and term-page generator (#723); a `\|` kept (#736) | the rest of step 9, [in slices](steps-8-and-9-remaining.md); Q1 to Q19 ruled (Q19: 2026-12-21) |
+| Content facts, source outcomes, model readers, project metadata, dependencies, remote routes (2 to 6) | claim form | see each step's page |
+| Licences (7) | claim form; typed conflict record | see [licences.md](wiring-step-7/licences.md) |
+| Conflict, other records (8) | `conflict/1` (new shape) for metadata, dependencies, base models, licences and `loom merge`; `unification/1`, `enrichment/1`, `artifact-metadata/1`; one run-record scope per element | a record at the other ties (8.4) |
+| Final switch (9) | old form removed; ids by kind; markers to 1; schemas and term pages published | release 0.26.0 |
 
-Beside the steps: the manual check compares model facts across wheel
-routes (#729); flaky-test fixes (#727, #730).
-
-Open: the code of the tool-version warning and a check before
-the merge-made id (late rulings 1, 2); where the source-outcome text
+Open, not checked here: the code of the tool-version warning and a check
+before the merge-made id (late rulings 1, 2); where the source-outcome text
 goes (late 4); not both `eligibility_rule` and `reason` (step 8 Q13): taken,
 to confirm.

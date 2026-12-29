@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-30
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -127,7 +127,7 @@ class MlflowExtractor:
         # All params become hyperparameters
         hyperparameters = [{"name": k, "value": str(v)} for k, v in params.items()]
 
-        # Build provenance string
+        # Build provenance string (superseded form: write claims instead)
         provenance_parts: list[str] = [
             f"Source: MLflow run {run.info.run_id[:8]}",
             f"experiment_id={run.info.experiment_id}",

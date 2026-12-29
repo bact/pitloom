@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -32,6 +32,11 @@ file declares its id by itself (D8a); 6 is reversed (a dependency gets a
 concluded licence by default, D5); 7 is extended (the guess is never in
 the declared licence, and the setting has `only`, `or-later` and `none`,
 D1). Rulings 1, 3, 5 and 8 stand.
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
+> ([removal](wiring-step-9/removal.md)). What this page says of 0.25.2's
+> strings is history.
 
 ## What 0.25.2 built
 

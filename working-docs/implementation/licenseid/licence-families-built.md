@@ -1,12 +1,15 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Licence families: a stated family and its member
+
+> Superseded in part: the `conflict/1` records named below are those of the
+> time of building. 0.26.0 writes no `conflict/1`.
 
 See also: [licence-families-handoff.md](licence-families-handoff.md) (the
 ask), [findings-0-10-4.md](findings-0-10-4.md),

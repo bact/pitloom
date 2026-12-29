@@ -1,12 +1,16 @@
 ---
 Created: 2026-10-26
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Licence resolution categories: what Pitloom needs to know from LicenseID
+
+**Superseded (0.26.0):** the provenance keys and `Method` words below; claim
+strings replaced them (the taxonomy of
+[provenance-taxonomy/](provenance-taxonomy/README.md)).
 
 Status: partly built. LicenseID ships `resolve()` (declared-value
 resolution, `Apache2` to `Apache-2.0`), which reads the SPDX License List

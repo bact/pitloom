@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -27,6 +27,11 @@ the loom dataset digest's hash and size moved onto it, output unchanged; a
 source's statement no longer replaces loom's own entry, Risk 7); and the
 `file-unreadable` and `dir-unlistable` reasons (#408, PR-D). Everything else
 below is unbuilt.
+
+**Superseded (0.26.0):** the claim model replaced the `Key: v` provenance
+strings, their `Evidence:` and `Method:` segments and
+`parse_provenance_value` named below. A claim string says this with `Basis`,
+`Reason` and `Budget`. Read the segment spellings here as history.
 
 ## Principle
 

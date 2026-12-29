@@ -1,12 +1,14 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Combined review 2026-12-09: the vocabulary as a whole (B)
+
+> `conflict/2` below is the record 0.26.0 writes as `conflict/1`.
 
 See also: [README.md](README.md) (method, triage, counts),
 [owner-questions.md](owner-questions.md) (B5, B7, B9, B-O1 to B-O4),

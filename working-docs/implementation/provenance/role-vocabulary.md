@@ -1,12 +1,16 @@
 ---
 Created: 2026-08-25
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Role vocabulary
+
+> Superseded in part: the `Source: X | Method: Y` provenance strings shown
+> here are those of 0.25.2 and earlier. 0.26.0 writes claim records and
+> reads or writes no old form; what follows about the strings is history.
 
 See also [annotation-provenance.md](annotation-provenance.md) (canonical
 design rationale, start here),

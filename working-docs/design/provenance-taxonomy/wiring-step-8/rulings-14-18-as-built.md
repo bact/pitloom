@@ -1,12 +1,14 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Wiring step 8: Q14 and Q18 as built
+
+> `conflict/2` below is the record 0.26.0 writes as `conflict/1`.
 
 See also: [questions-14-to-16.md](questions-14-to-16.md) (Q14),
 [questions-17-to-18.md](questions-17-to-18.md) (Q18),

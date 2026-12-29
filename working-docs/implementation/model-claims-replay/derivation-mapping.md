@@ -1,12 +1,16 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Model derivation mapping and the slice-5 rulings
+
+> Superseded in part: 0.26.0 writes no provenance form of 0.25.2 or
+> earlier, and reads none (the `pitloom.dev` schemas, `conflict/1`, `fields/1`, the
+> `Source: X | Method: Y` strings); what follows about them is history.
 
 See also: [README.md](README.md) (the decision log),
 [slice-5.md](slice-5.md) (several base models, the fold),

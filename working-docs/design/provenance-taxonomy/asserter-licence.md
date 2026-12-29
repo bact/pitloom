@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-23
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -57,6 +57,11 @@ they meet:
   (D3, D4); an expression is compared term by term (D6).
 - Open decisions 4, 7 and 8 below are answered by D1, by "declared is
   the reading of one statement alone", and by D3 with D11.
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
+> ([removal](wiring-step-9/removal.md)). "Today" below is the code of 0.25.1,
+> its strings included.
 
 ## Licence relationships
 

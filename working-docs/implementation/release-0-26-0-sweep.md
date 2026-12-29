@@ -1,12 +1,14 @@
 ---
 Created: 2026-12-25
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Release 0.26.0: what changes for users
+
+> `conflict/2` below is the record 0.26.0 writes as `conflict/1`.
 
 See also: [release-checklist.md](release-checklist.md),
 [content-facts-sweep.md](content-facts-sweep.md) (the corpora reused).

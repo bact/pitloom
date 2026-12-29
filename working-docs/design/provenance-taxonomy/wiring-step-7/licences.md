@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -11,8 +11,7 @@ SPDX-License-Identifier: CC0-1.0
 See also: [output-plan.md](output-plan.md) (**PR 7.2 and 7.3 in slices,
 and what is out of date on this page**, 2026-12-23),
 [writers.md](writers.md) (the writers, W1 to W21, C1 to C3),
-[typed-run.md](typed-run.md) (the typed
-modules beside today's reader), [no-record.md](no-record.md) (readings
+[typed-run.md](typed-run.md) (the typed modules beside today's reader), [no-record.md](no-record.md) (readings
 with no record; the entries without a `Rule`),
 [agreement-conflict.md](agreement-conflict.md) (where two sources are
 compared), [questions.md](questions.md) (Q1 to Q7, ruled 2026-12-09),
@@ -40,6 +39,11 @@ questions open for the owner) and
 `main` at 00c1801, the runs made on 2026-12-08. Each number
 names how it was obtained; the list of what was not checked is in
 [questions.md](questions.md#not-checked).
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
+> ([removal](../wiring-step-9/removal.md)). "Today" and "old" below are of the
+> tree the page was read on.
 
 ## What step 7 is
 
