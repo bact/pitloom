@@ -126,27 +126,47 @@ LICENSE_TIE: Final = Message(
     since=_SINCE,
 )
 
-LICENSE_NEAR_MISS_LINE: Final = Line(
-    level="INFO",
-    template="FILE=%(file)s: close to %(nearest)s but not its text; "
-    "no licence read from it",
+_NEAR_MISS: Final = (
+    "FILE=%(file)s: closest to %(nearest)s, but not matched as its whole text; "
+    "no licence read from it"
 )
-LICENSE_NEAR_MISS_BLOCKS_LINE: Final = Line(
-    level="INFO", template=LICENSE_NEAR_MISS_LINE.template + _BLOCKS
+#: Where one is concluded all the same, or the package is a dependency.
+LICENSE_NEAR_MISS_LINE: Final = Line(level="INFO", template=_NEAR_MISS)
+#: The same, where the project has no concluded licence.
+LICENSE_NEAR_MISS_OPEN_LINE: Final = Line(level="WARNING", template=_NEAR_MISS)
+#: The same beside a licence stated, for which the file leaves none concluded.
+LICENSE_NEAR_MISS_BLOCKS_OPEN_LINE: Final = Line(
+    level="WARNING", template=_NEAR_MISS + _BLOCKS
 )
+#: The same of a dependency.
+LICENSE_NEAR_MISS_BLOCKS_LINE: Final = Line(level="INFO", template=_NEAR_MISS + _BLOCKS)
 LICENSE_NEAR_MISS: Final = Message(
     code="license-ambiguous/near-miss",
     condition="ambiguous",
-    lines=(LICENSE_NEAR_MISS_LINE, LICENSE_NEAR_MISS_BLOCKS_LINE),
-    summary="The text of a licence file is close to a listed licence, but "
-    "too much of it differs to be that licence: words changed, added or left "
-    "out. The line names the closest one, also when the package states it.",
+    lines=(
+        LICENSE_NEAR_MISS_OPEN_LINE,
+        LICENSE_NEAR_MISS_BLOCKS_OPEN_LINE,
+        LICENSE_NEAR_MISS_LINE,
+        LICENSE_NEAR_MISS_BLOCKS_LINE,
+    ),
+    summary="The text of a licence file is closest to a listed licence, but "
+    "LicenseID does not find that licence's whole text in it. The terms may be "
+    "changed, or only a name filled in or a word respelt: Pitloom does not know "
+    "which words differ. The line names that licence, also when the "
+    "package states it. A WARNING when the package then has no concluded "
+    "licence, an INFO when it has one all the same, and for a dependency (said "
+    "with -v only).",
     did="Read no licence from the file. When the line says so, concluded none "
-    f"either: the file is close to another licence than the one named. {_ONCE}",
-    effect="none",
-    actor="none",
-    advice="Nothing to do. If the change to the text is not meant, the author "
-    f"restores the original; if the package is under that licence, {_STATE_IT}.",
+    "beside the stated licence either, which stays declared: the file may hold "
+    f"other terms. {_ONCE}",
+    effect="weaker",
+    actor="user",
+    advice="Tell the user, for a WARNING, that the file is closest to the licence "
+    "named but not matched as its text, and that none is concluded. They "
+    "compare the file with that licence's text: if a change is not meant, the "
+    "author restores the original; if the terms are changed on purpose, it is "
+    "right that the SBOM concludes none. Do not say which words differ, and do "
+    "not choose a licence for them. For an INFO there is nothing to do.",
     subject_key="FILE",
     since=_SINCE,
 )

@@ -56,6 +56,8 @@ _NEAR = b" ".join(
     b"quux" if n % 14 in (3, 8, 13) else word
     for n, word in enumerate(MIT_TEXT.split(b" "))
 )
+#: The MIT text with one term changed; LicenseID scores it over the gate.
+_CHANGED = MIT_TEXT.replace(b"shall be included", b"need not be included")
 _PDF = b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n" + bytes(range(256)) * 4
 _RTF = b"{\\rtf1\\ansi " + _OWN.replace(b"\n", b" ") + b"}"
 
@@ -64,7 +66,7 @@ _NONE = "licence file names no licence; none read from it"
 _NOT_TEXT = "licence file is not plain UTF-8 text; no licence read from it"
 _VALUE = "licence file holds '{}', no SPDX licence; declared as written"
 _TIE = "matches several licences alike (SHL-0.5, SHL-0.51); none read from it"
-_NEAR_MIT = "close to MIT but not its text; no licence read from it"
+_NEAR_MIT = "closest to MIT, but not matched as its whole text; no licence read from it"
 _SEVERAL = "holds several licences (Apache-2.0, MIT); none concluded from it"
 _BESIDE = ", and none concluded beside {}"
 
@@ -154,8 +156,8 @@ _CASES: dict[
         "MIT",
         {"LICENSE": _NEAR},
         ["MIT"],
-        ["MIT"],
-        {"LICENSE": _NEAR_MIT},
+        [],
+        {"LICENSE": _NEAR_MIT + _BESIDE.format("MIT")},
     ),
     "near-miss-blocks": (
         "ISC",
@@ -164,13 +166,52 @@ _CASES: dict[
         [],
         {"LICENSE": _NEAR_MIT + _BESIDE.format("ISC")},
     ),
-    # only the tie is why: a near miss of the licence stated agrees with it
+    # only the tie is why: a notice of the licence stated agrees with it
     "one-of-two-blocks": (
+        "Apache-2.0",
+        {"LICENSE": _GRANT, "COPYING": _NOTICE},
+        ["Apache-2.0"],
+        [],
+        {
+            "LICENSE": _TIE + _BESIDE.format("Apache-2.0"),
+            "COPYING": "only a notice or fragment of Apache-2.0; not concluded "
+            "without a stated licence that agrees",
+        },
+    ),
+    "two-block": (
         "MIT",
         {"LICENSE": _GRANT, "COPYING": _NEAR},
         ["MIT"],
         [],
-        {"LICENSE": _TIE + _BESIDE.format("MIT"), "COPYING": _NEAR_MIT},
+        {
+            "LICENSE": _TIE + _BESIDE.format("MIT"),
+            "COPYING": _NEAR_MIT + _BESIDE.format("MIT"),
+        },
+    ),
+    # a changed term is no wording of the licence, however high the score
+    "changed-term": (
+        "MIT",
+        {"LICENSE": _CHANGED},
+        ["MIT"],
+        [],
+        {"LICENSE": _NEAR_MIT + _BESIDE.format("MIT")},
+    ),
+    "changed-term-beside-its-own-text": (
+        "",
+        {"LICENSE": MIT_TEXT, "COPYING": _CHANGED},
+        ["MIT"],
+        [],
+        {
+            "LICENSE": _READ.format("MIT"),
+            "COPYING": _NEAR_MIT + _BESIDE.format("MIT"),
+        },
+    ),
+    "own-text-beside-a-changed-term": (
+        "",
+        {"LICENSE": _CHANGED, "COPYING": _OWN},
+        [],
+        [],
+        {"LICENSE": _NEAR_MIT, "COPYING": _NONE},
     ),
     # beside what is stated, not the variant that would be concluded of it
     "near-miss-blocks-a-family": (

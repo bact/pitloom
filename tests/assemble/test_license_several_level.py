@@ -3,9 +3,9 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The level of ``license-ambiguous/several-texts``: a ``WARNING:`` when the
-project has no concluded licence, an ``INFO:`` when a caller gives one, and for
-a dependency.
+"""The level of ``license-ambiguous/several-texts`` and ``/near-miss``: a
+``WARNING:`` when the project has no concluded licence, an ``INFO:`` when a
+caller gives one, and for a dependency.
 
 See also: tests/assemble/test_license_files_said_true.py (the lines),
 tests/assemble/test_license_detection_several.py (what several texts are).
@@ -17,6 +17,7 @@ import logging
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 
@@ -37,31 +38,57 @@ from tests._root_licence import (
 
 pytestmark = pytest.mark.usefixtures("licenseid_db_path")
 
-_SEVERAL = MIT_TEXT + b"\n\n" + APACHE_TEXT
-_LINE = "holds several licences (Apache-2.0, MIT); none concluded from it"
-_STATED = {"alone": ("", ""), "beside": ('license = "MIT"\n', ", nor beside MIT")}
+
+class _Kind(NamedTuple):
+    """A file no licence is read from: its text, its line, and what the line
+    adds beside a stated ``MIT``."""
+
+    data: bytes
+    line: str
+    beside: str
+
+
+_KINDS = {
+    "several-texts": _Kind(
+        MIT_TEXT + b"\n\n" + APACHE_TEXT,
+        "holds several licences (Apache-2.0, MIT); none concluded from it",
+        ", nor beside MIT",
+    ),
+    "near-miss": _Kind(
+        MIT_TEXT.replace(b"shall be included", b"need not be included"),
+        "closest to MIT, but not matched as its whole text; no licence read from it",
+        ", and none concluded beside MIT",
+    ),
+}
+
+
+@pytest.fixture(name="kind", params=_KINDS)
+def _kind(request: pytest.FixtureRequest) -> _Kind:
+    return _KINDS[request.param]
 
 
 def _lines(caplog: pytest.LogCaptureFixture) -> list[tuple[str, str]]:
     return [
         (record.levelname, record.getMessage().partition(": ")[2])
         for record in caplog.records
-        if getattr(record, CODE_ATTR, "") == "license-ambiguous/several-texts"
+        if getattr(record, CODE_ATTR, "")
+        in {f"license-ambiguous/{variant}" for variant in _KINDS}
     ]
 
 
-@pytest.mark.parametrize("stated", _STATED)
+@pytest.mark.parametrize("stated", [False, True])
 @pytest.mark.parametrize("route", ["directory", "hook", "sdist", "embed-wheel", "cli"])
 def test_a_project_with_no_concluded_licence_is_warned_of_once(
+    kind: _Kind,
     route: str,
-    stated: str,
+    stated: bool,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    table, end = _STATED[stated]
-    headers = "License-Expression: MIT\n" if table else ""
-    sources = Sources(table, headers, {"LICENSE": _SEVERAL})
+    table = 'license = "MIT"\n' * stated
+    headers = "License-Expression: MIT\n" * stated
+    sources = Sources(table, headers, {"LICENSE": kind.data})
     if route == "cli":
         root = write_project(tmp_path / "d", sources)
         argv = ["loom", "generate", str(root), "-o", str(tmp_path / "o"), "--offline"]
@@ -69,28 +96,30 @@ def test_a_project_with_no_concluded_licence_is_warned_of_once(
         assert main() == 0
     else:
         assert said(ROUTES[route](tmp_path, sources)).concluded == []
-    assert _lines(caplog) == [("WARNING", _LINE + end)]
+    assert _lines(caplog) == [("WARNING", kind.line + kind.beside * stated)]
 
 
 @pytest.mark.parametrize(
     "read", [lambda root: read_project(root)[0], hook_metadata], ids=["library", "hook"]
 )
 def test_a_licence_the_caller_concludes_makes_it_an_info(
+    kind: _Kind,
     read: Callable[[Path], ProjectMetadata],
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    root = write_project(tmp_path / "d", Sources(files={"LICENSE": _SEVERAL}))
+    root = write_project(tmp_path / "d", Sources(files={"LICENSE": kind.data}))
     metadata = read(root)
     metadata.license_concluded = "Apache-2.0 AND MIT"
     with caplog.at_level(logging.INFO, logger="pitloom"):
         graph = project_graph(metadata)
     assert said(graph).concluded == ["Apache-2.0 AND MIT"]
-    assert _lines(caplog) == [("INFO", _LINE)]
+    assert _lines(caplog) == [("INFO", kind.line)]
 
 
 @pytest.mark.parametrize("stated", [False, True])
 def test_a_dependency_s_is_a_detail(
+    kind: _Kind,
     stated: bool,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
@@ -98,18 +127,18 @@ def test_a_dependency_s_is_a_detail(
 ) -> None:
     """Said with ``-v`` only, like each line of a dependency's licence file."""
     headers = "License: MIT\n" if stated else ""
-    site = installed.install(tmp_path / "s", headers, {"LICENSE": _SEVERAL})
+    site = installed.install(tmp_path / "s", headers, {"LICENSE": kind.data})
     monkeypatch.syspath_prepend(str(site))
     with detail_lines(True):
         installed.library_graph(tmp_path, read_files=True)
-    assert _lines(caplog) == [("INFO", _LINE + ", nor beside MIT" * stated)]
+    assert _lines(caplog) == [("INFO", kind.line + kind.beside * stated)]
 
 
 def test_the_same_file_of_two_projects_has_the_level_of_each(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+    kind: _Kind, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Said once per outcome, whatever was said of the text before."""
-    root = write_project(tmp_path, Sources("", "", {"LICENSE": _SEVERAL}))
+    root = write_project(tmp_path, Sources("", "", {"LICENSE": kind.data}))
     with caplog.at_level(logging.INFO, logger="pitloom"):
         for concluded in ("MIT", None):
             metadata = read_project(root)[0]

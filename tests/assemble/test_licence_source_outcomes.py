@@ -101,7 +101,7 @@ _CASES = {
     "near-miss": _Case(
         _NEAR,
         f"{_READ}near-miss | Reason-Class: inconclusive",
-        "close to MIT but not its text",
+        "closest to MIT, but not matched as its whole text",
     ),
     "tie-unbroken": _Case(
         _GRANT,
@@ -181,7 +181,7 @@ def test_a_file_of_the_project_that_gave_no_claim(
 
 #: The files read that leave the licence open beside ``MIT``; the others read
 #: agree with it or name none, and stop nothing.
-_BLOCKING = {"several-texts", "partial-notice", "tie-unbroken"}
+_BLOCKING = {"several-texts", "partial-notice", "near-miss", "tie-unbroken"}
 
 
 @pytest.mark.parametrize("case", _CASES)
@@ -217,7 +217,7 @@ def test_a_file_of_a_dependency_that_gave_no_claim(
     [
         # the same file, beside another licence and beside its own
         ("ISC", ["near-miss"], ["near-miss"]),
-        ("MIT", ["near-miss"], []),
+        ("MIT", ["near-miss"], ["near-miss"]),
         ("Apache-2.0", ["partial-notice"], []),
         ("GPL-2.0", ["near-miss"], ["near-miss"]),
         # nothing else is stated, by terms or a family either: each is why
@@ -227,7 +227,7 @@ def test_a_file_of_a_dependency_that_gave_no_claim(
         ("Proprietary", ["near-miss"], []),
         ("BSD", ["near-miss"], []),
         # only the one that is why, or each that is enough alone
-        ("MIT", ["near-miss", "tie-unbroken"], ["tie-unbroken"]),
+        ("Apache-2.0", ["partial-notice", "tie-unbroken"], ["tie-unbroken"]),
         ("MIT", ["several-texts", "tie-unbroken"], ["several-texts", "tie-unbroken"]),
         # a second licence stops it: that file is a claim, this one is not why
         ("MIT", ["apache", "near-miss"], []),

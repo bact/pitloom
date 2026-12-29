@@ -60,8 +60,6 @@ from pitloom.messages.licences import (
     LICENSE_FILE_READ,
     LICENSE_FILE_VALUE,
     LICENSE_NEAR_MISS,
-    LICENSE_NEAR_MISS_BLOCKS_LINE,
-    LICENSE_NEAR_MISS_LINE,
     LICENSE_TIE,
     LICENSE_TIE_BLOCKS_LINE,
     LICENSE_TIE_LINE,
@@ -235,7 +233,8 @@ def say_files(
 ) -> Sequence[RootRead]:
     """One line for each licence file of *files*, and the one *named* by a
     ``license.file`` table, with what it gave (an ``INFO:``; a ``WARNING:`` for
-    several texts that leave the project with no concluded licence), true to
+    several texts or a near miss that leave the project with no concluded
+    licence), true to
     what the SBOM holds (*given*), once per file, text and outcome per process.
     A dependency's is said with ``-v`` only
     (:func:`~pitloom.logging_config.details_wanted`).
@@ -264,8 +263,7 @@ def _say_file(read: RootRead, files: Sequence[RootRead], given: Outcome) -> None
     elif found.outcome == SEVERAL_TEXTS:
         beside = _blocked_by(read, given)
         licences = ", ".join(found.candidates)
-        # a dependency's detail is no warning, and another source may be asked yet
-        is_open = given.concluded is None and read.package is None
+        is_open = _leaves_open(read, given)
         say_license_several_texts(
             log,
             is_open=is_open,
@@ -308,6 +306,13 @@ def _say_no_licence(read: RootRead, given: Outcome, once: str) -> None:
         )
     else:
         say_summary(log, LICENSE_FILE_NO_LICENSE, once=once, file=file)
+
+
+def _leaves_open(read: RootRead, given: Outcome) -> bool:
+    """Whether the project of the file *read* has no concluded licence; never
+    for a dependency: its detail is no warning, and another source may be asked
+    yet."""
+    return given.concluded is None and read.package is None
 
 
 def _blocked_by(read: RootRead, given: Outcome) -> str | None:
@@ -355,7 +360,7 @@ def _say_naming(
     declares none."""
     found, file, concluded = read.statement, read.shown, given.concluded
     if found.outcome == NEAR_MISS:
-        _say_unread(read, given, once, nearest=found.candidates[0])
+        _say_near_miss(read, given, once)
         return
     agreed = [n for n in found.candidates if concluded and holds_licence(concluded, n)]
     if agreed:
@@ -374,22 +379,34 @@ def _say_naming(
         once += f"|{beside}"
         say_license_notice(log, once=once, file=file, expression=name, beside=beside)
     else:
-        _say_unread(read, given, once, licences=", ".join(found.candidates))
+        _say_tie(read, given, once)
 
 
-def _say_unread(read: RootRead, given: Outcome, once: str, **named: Any) -> None:
-    """The line of the file *read*, a near miss (*named* ``nearest``) or a tie
-    (``licences``): no licence is read from it, and, when it leaves the
-    licence open beside a stated one, none is concluded."""
-    is_near = "nearest" in named
-    message = LICENSE_NEAR_MISS if is_near else LICENSE_TIE
-    line = LICENSE_NEAR_MISS_LINE if is_near else LICENSE_TIE_LINE
+def _say_near_miss(read: RootRead, given: Outcome, once: str) -> None:
+    """The line of the file *read*, a near miss: a ``WARNING:`` when it leaves
+    the project with no concluded licence."""
+    named: dict[str, Any] = {
+        "file": read.shown,
+        "nearest": read.statement.candidates[0],
+    }
     beside = _blocked_by(read, given)
-    once += f"|{beside}"
     if beside is not None:
-        line = LICENSE_NEAR_MISS_BLOCKS_LINE if is_near else LICENSE_TIE_BLOCKS_LINE
         named["expression"] = beside
-    emit(log, message, logging.INFO, line=line, once=once, file=read.shown, **named)
+    is_open = _leaves_open(read, given)
+    level = logging.WARNING if is_open else logging.INFO
+    emit(log, LICENSE_NEAR_MISS, level, once=f"{once}|{beside}|{is_open}", **named)
+
+
+def _say_tie(read: RootRead, given: Outcome, once: str) -> None:
+    """The line of the file *read*, a tie: no licence is read from it, and, when
+    it leaves the licence open beside a stated one, none is concluded."""
+    licences = ", ".join(read.statement.candidates)
+    named: dict[str, Any] = {"file": read.shown, "licences": licences}
+    line, beside = LICENSE_TIE_LINE, _blocked_by(read, given)
+    if beside is not None:
+        line = LICENSE_TIE_BLOCKS_LINE
+        named["expression"] = beside
+    emit(log, LICENSE_TIE, logging.INFO, line=line, once=f"{once}|{beside}", **named)
 
 
 def say_passed_over(passed: Iterable[RootRead], instead: str, project: str) -> None:

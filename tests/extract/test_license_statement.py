@@ -401,8 +401,9 @@ def test_a_match_under_the_gate(
 
 def test_the_gate_is_a_parameter(monkeypatch: pytest.MonkeyPatch) -> None:
     """The same match is an id over the gate and a near miss under it."""
-    over = read_rows(monkeypatch, NEAR_MIT, thresholds=ReadingThresholds(gate=0.8))
-    under = read_rows(monkeypatch, [row("MIT", 0.8267, similarity=0.8, texts=None)])
+    near = [row("MIT", 0.8267, similarity=0.8)]
+    over = read_rows(monkeypatch, near, thresholds=ReadingThresholds(gate=0.8))
+    under = read_rows(monkeypatch, near)
     assert (over.outcome, over.expression) == (ID, "MIT")
     assert (under.outcome, under.expression) == (NEAR_MISS, None)
 

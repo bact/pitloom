@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -215,13 +215,18 @@ entries come first; fixed entries stay in the last section for history.
   0.26.1).** For the file above it says `LICENSE='...'` and names no file, beside
   the `INFO:` that already says how the file was read. Drop it for a file's own
   text, with the entry above. *Found 2026-12-28, message review.*
-- [ ] **A licence text with altered terms is read as the licence (M).** The MIT
-  text with "for a small fee" for "free of charge" (LicenseID 0.10.6 score
-  0.992), with "never sell" (1.0) or with a no-commercial-use sentence added
-  (1.0) is declared and concluded as `MIT`, with no line. A score over the gate
-  says "close", not "the text". Recommended: ask LicenseID for the words that
-  differ, or say `license-ambiguous/near-miss` when a word of the terms differs.
-  *Found 2026-12-28, message review.*
+- [ ] **A licence text with a small altered term is read as the licence (M,
+  0.26.1).** A text LicenseID does not find whole (`texts`) is a near miss, and
+  stops the conclusion. `texts` allows small differences, so MIT with "for a
+  small fee", "never sell", "hereby refused" or a no-commercial-use sentence
+  added is still `MIT`, with no line. Needs the words left over from LicenseID.
+  A Hub model's licence file (`_license_text_match.py`) and a tie that a stated
+  id settles do not have the check at all. *Found 2026-12-28, message review.*
+- [ ] **A harmless licence text is a near miss (low).** About 20 of 3,300 real
+  files: a holder's name in a BSD disclaimer, `don't` for `do not`. And 26 List
+  licences of under 40 words (`Fair`, `SunPro`) with any other line, a copyright
+  line too: LicenseID lists such a text only when it is the whole input. Both are
+  for LicenseID to tell. *Found 2026-12-29.*
 
 ## Fixed
 

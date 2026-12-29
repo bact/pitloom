@@ -23,7 +23,7 @@ values pages.
 | [`license-ambiguous`](#license-ambiguous) | WARNING, INFO | A package's licence comes from its License :: trove classifiers (no licence field states one), and they name several licences, or its free-text licence field (License: in core metadata, project.license.text) names only part of what they do: MIT beside the MIT and ISC classifiers. Classifiers cannot say whether every licence applies (AND) or the licences offer a choice (OR). | 0.25.0 |
 | [`license-ambiguous/custom-text`](#license-ambiguouscustom-text) | INFO | A licence file holds a text of its own, no licence LicenseID knows (a company's terms). It is the licence when license.file names it or nothing else states one: no metadata, no other file, not the PyPI record of a dependency. | 0.26.0 |
 | [`license-ambiguous/family`](#license-ambiguousfamily) | INFO | One source of a project's or a dataset's licence names only a family of licences (BSD License, the trove classifier's name) and another names a licence of it (BSD-3-Clause), by LicenseID's families: setup.py and setup.cfg, the declared metadata and an installed .dist-info or .egg-info, an sdist's PKG-INFO and its pyproject.toml, or two references of a model to one dataset. | 0.26.0 |
-| [`license-ambiguous/near-miss`](#license-ambiguousnear-miss) | INFO | The text of a licence file is close to a listed licence, but too much of it differs to be that licence: words changed, added or left out. The line names the closest one, also when the package states it. | 0.26.0 |
+| [`license-ambiguous/near-miss`](#license-ambiguousnear-miss) | WARNING, INFO | The text of a licence file is closest to a listed licence, but LicenseID does not find that licence's whole text in it. The terms may be changed, or only a name filled in or a word respelt: Pitloom does not know which words differ. The line names that licence, also when the package states it. A WARNING when the package then has no concluded licence, an INFO when it has one all the same, and for a dependency (said with -v only). | 0.26.0 |
 | [`license-ambiguous/notice`](#license-ambiguousnotice) | INFO | A licence file holds only a notice or a fragment of the licence LicenseID ranks first (under 0.8 of that licence's text): a header that points to the licence (the Apache 2.0 notice) or a sentence of it, beside other words (the whole notice, or a part of it that names the licence, declares it when a project's or a dependency's file holds nothing more but copyright lines). Such a file names that licence only when the package states it or a licence with the same text; here it states none, or another. | 0.25.2 |
 | [`license-ambiguous/several-texts`](#license-ambiguousseveral-texts) | WARNING, INFO | A licence file holds the whole texts of several licences (the project's own, then a bundled library's), or a notice of the licence LicenseID ranks first beside the whole text of another (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its closest match is only one of them, and the texts do not say whether they combine with AND or OR. A WARNING when the package or model then has no concluded licence, an INFO when it has one all the same, and for a dependency (said with -v only). | 0.25.2 |
 | [`license-ambiguous/tie`](#license-ambiguoustie) | INFO | The text of a licence file matches several licences equally well, and no licence that the package states tells which. | 0.26.0 |
@@ -112,23 +112,30 @@ values pages.
 
 ### `license-ambiguous/near-miss`
 
-- **Level**: INFO.
-- **Means**: The text of a licence file is close to a listed licence, but too
-  much of it differs to be that licence: words changed, added or left out. The
-  line names the closest one, also when the package states it.
-- **SBOM effect**: none: the SBOM states what the input holds.
+- **Level**: WARNING, INFO.
+- **Means**: The text of a licence file is closest to a listed licence, but
+  LicenseID does not find that licence's whole text in it. The terms may be
+  changed, or only a name filled in or a word respelt: Pitloom does not know
+  which words differ. The line names that licence, also when the package states
+  it. A WARNING when the package then has no concluded licence, an INFO when it
+  has one all the same, and for a dependency (said with -v only).
+- **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Read no licence from the file. When the line says so,
-  concluded none either: the file is close to another licence than the one
-  named. Said once per file, text and outcome per process.
-- **Nothing to do**: Nothing to do. If the change to the text is not meant, the
-  author restores the original; if the package is under that licence, the author
-  states the licence in project.license as an SPDX license expression, and
-  generates again.
+  concluded none beside the stated licence either, which stays declared: the
+  file may hold other terms. Said once per file, text and outcome per process.
+- **Tell the user**: Tell the user, for a WARNING, that the file is closest to
+  the licence named but not matched as its text, and that none is concluded.
+  They compare the file with that licence's text: if a change is not meant, the
+  author restores the original; if the terms are changed on purpose, it is right
+  that the SBOM concludes none. Do not say which words differ, and do not choose
+  a licence for them. For an INFO there is nothing to do.
 - **Lines**:
 
   ```text
-  INFO: FILE=<file>: close to <nearest> but not its text; no licence read from it [license-ambiguous/near-miss]
-  INFO: FILE=<file>: close to <nearest> but not its text; no licence read from it, and none concluded beside <expression> [license-ambiguous/near-miss]
+  WARNING: FILE=<file>: closest to <nearest>, but not matched as its whole text; no licence read from it [license-ambiguous/near-miss]
+  WARNING: FILE=<file>: closest to <nearest>, but not matched as its whole text; no licence read from it, and none concluded beside <expression> [license-ambiguous/near-miss]
+  INFO: FILE=<file>: closest to <nearest>, but not matched as its whole text; no licence read from it [license-ambiguous/near-miss]
+  INFO: FILE=<file>: closest to <nearest>, but not matched as its whole text; no licence read from it, and none concluded beside <expression> [license-ambiguous/near-miss]
   ```
 
 ### `license-ambiguous/notice`

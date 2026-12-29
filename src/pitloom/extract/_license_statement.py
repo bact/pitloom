@@ -69,7 +69,8 @@ ID: Final = "id"
 NOTICE: Final = "notice"
 #: Several licences ranked first alike, of texts the input cannot tell apart.
 TIE: Final = "tie"
-#: A match under the gate, close to the licence it names.
+#: A match close to the licence it names: one under the gate, or one over it
+#: whose text LicenseID does not find whole in the input.
 NEAR_MISS: Final = "near-miss"
 #: The texts of several licences.
 SEVERAL_TEXTS: Final = "several-texts"
@@ -255,12 +256,27 @@ def _ranked_first(rows: Sequence[Detection], gate: float) -> list[Detection]:
     )
 
 
+def _holds_own_text(match: Detection) -> bool:
+    """Whether *match*'s text is the one text LicenseID finds whole in the
+    input (``texts``), its rule for a caller: a score hides a changed term."""
+    texts = _ids(match.get("texts")) or ()
+    return len(texts) == 1 and texts[0] in _same_text(match)
+
+
+def _near_miss(source: StatementSource, match: Detection) -> LicenseStatement:
+    """The near miss of *match*'s licence, named as it would be declared: its
+    bare id when LicenseID guessed the variant (:func:`_declared_id`)."""
+    named = _declared_id(match) or str(match["expression"])
+    return replace(_matched(source, match, NEAR_MISS), candidates=(named,))
+
+
 def _one_text(source: StatementSource, lead: Detection) -> LicenseStatement:
     """The statement of matches ranked first that all have *lead*'s text:
-    its declared id (:func:`_declared_id`), a tie of the ids sharing the
-    text when none names them, or a notice when the input is only a
+    its declared id (:func:`_declared_id`); a tie of the ids sharing the
+    text when none names them; a notice when the input is only a
     fragment of the text: it names its licence and declares none
-    (:func:`_whole_notice` may)."""
+    (:func:`_whole_notice` may); or a near miss when LicenseID does not
+    find that text whole in the input, however high its score."""
     declared = _declared_id(lead)
     if declared is None:
         return _tie(source, [lead])
@@ -268,6 +284,8 @@ def _one_text(source: StatementSource, lead: Detection) -> LicenseStatement:
     # a text no other id shares has no other id, whatever is declared
     others = tuple(sorted(shared - {declared})) if len(shared) > 1 else ()
     if not _fragment(lead):
+        if lead.get("method") == "text" and not _holds_own_text(lead):
+            return _near_miss(source, lead)
         found = _matched(source, lead, ID)
         return replace(found, expression=declared, same_text=others)
     notice = _matched(source, lead, NOTICE)
@@ -330,8 +348,7 @@ def _under_gate(
     if nearest is not None:
         similarity = _number(nearest.get("similarity"))
         if similarity is not None and similarity >= thresholds.near_miss_similarity:
-            near = _matched(source, nearest, NEAR_MISS)
-            return replace(near, candidates=(str(nearest["expression"]),))
+            return _near_miss(source, nearest)
     return LicenseStatement(source.label, MATCHED, NO_MATCH, path=source.path)
 
 

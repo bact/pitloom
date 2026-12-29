@@ -20,4 +20,4 @@ See also: [../README.md](../README.md) (every generated file) and
 | `relation-unknown` | A stated value names no licence that Pitloom can compare, or two of the stated licences cannot be compared. |
 | `notice-not-agreed` | A notice of a licence was found, and nothing stated agrees with it. |
 | `not-combined` | The statements do not say how their licences apply together. |
-| `statement-blocks` | A statement that declares no licence names only licences that conflict with what the others say. |
+| `statement-blocks` | A statement that declares no licence is only close to one, or names only licences that conflict with what the others say. |
