@@ -145,6 +145,8 @@ is carried into the merged SBOM as text, neither read nor converted (a part
 both comments hold is there once), so such an element can hold both forms, and the
 licence it concludes counts as the fragment's own: it replaces the one Pitloom
 concludes today.
+Where two equal licence elements become one, the comment line of the one left
+out goes with it.
 
 A value Pitloom generated for the project's own AI model from its file's
 format, not read from it, is the other exception: the `description` of a
