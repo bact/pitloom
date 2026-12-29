@@ -27,7 +27,6 @@ if TYPE_CHECKING:
 __all__ = [
     "At",
     "Paths",
-    "Pointers",
     "as_url",
     "json_nodes",
     "pointer_text",
@@ -65,29 +64,6 @@ def pointer_text(keys: Iterable[str], shown: dict[str, str]) -> str:
             shown[key] = masked.replace("~", "~0").replace("/", "~1")
         parts.append(shown[key])
     return "/".join(parts)
-
-
-class Pointers:
-    """The :func:`pointer_text` of each place asked for, each key and each
-    place above it read once."""
-
-    def __init__(self) -> None:
-        self._shown: dict[str, str] = {}  # each key masked
-        #: By the id of a place, held so that no other takes it.
-        self._texts: dict[int, tuple[At, str]] = {}
-
-    def text(self, place: At) -> str:
-        """The pointer of *place*."""
-        steps: list[At] = []
-        at: At | None = place
-        while at is not None and id(at) not in self._texts:
-            steps.append(at)
-            at = at.parent
-        text = "" if at is None else self._texts[id(at)][1]
-        for step in reversed(steps):
-            text += pointer_text((step.key,), self._shown)
-            self._texts[id(step)] = (step, text)
-        return text
 
 
 def _masked_key(key: str) -> str:

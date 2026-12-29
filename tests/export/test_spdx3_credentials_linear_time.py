@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import time
 from collections.abc import Callable
 from unittest import mock
 
@@ -24,15 +25,14 @@ import pytest
 from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.export._spdx3_credentials import (
+    _find,
     _statements,
     check_graph_credentials,
     find_graph_credentials,
 )
 from pitloom.export._spdx3_credentials._places import (
     At,
-    Pointers,
     json_nodes,
-    pointer_text,
 )
 from pitloom.export._spdx3_credentials._statements import (
     statement_values,
@@ -75,60 +75,57 @@ def _many_under_one_key(size: int) -> str:
     return json.dumps(data)
 
 
-def _unreadable(value: str) -> str:
-    return f'{{"schema": "{SCHEMA_BASE}fields/1", "field": "{value}"'
+def _seconds(run: Callable[[], object], times: int) -> float:
+    """The least processor time of three goes of *times* runs: a busy machine
+    makes it no longer."""
+    spent = []
+    for _ in range(3):
+        started = time.process_time()
+        for _ in range(times):
+            run()
+        spent.append(time.process_time() - started)
+    return min(spent)
 
 
-#: Each statement of about *n* characters whose check was once quadratic, and
-#: the size its short text is sized from.
-_STATEMENTS: dict[str, tuple[Callable[[int], str], int]] = {
-    "colons": (lambda n: _unreadable("https://u" + ":" * n + "@h/x"), 4_000),
-    "ports": (lambda n: _unreadable("https://u" + ":1a" * (n // 3) + "@h/x"), 8_000),
-}
+def _assert_grows_linearly(make: Callable[[int], Callable[[], object]], n: int) -> None:
+    """Four times the size takes at most six times as long (a quadratic run:
+    sixteen). The short run is repeated until the clock, whose step is 16 ms
+    on Windows, can time it."""
+    short, times = make(n), 1
+    while (base := _seconds(short, times)) < 0.1:
+        times *= 2
+    assert _seconds(make(4 * n), times) <= 6 * base
 
 
-@pytest.mark.parametrize("shape", sorted(_STATEMENTS))
-def test_a_statement_is_checked_in_linear_time(shape: str) -> None:
-    make, short = _STATEMENTS[shape]
-
-    def run(text: str) -> None:
+@pytest.mark.parametrize("part", [":", ":1a"])
+def test_an_unreadable_statement_of_colons_is_checked_in_linear_time(part: str) -> None:
+    def make(n: int) -> Callable[[], object]:
+        text = (
+            f'{{"schema": "{SCHEMA_BASE}fields/1", "field": "https://u{part * n}@h/x"'
+        )
         element = {"contentType": "application/json", "statement": text}
-        check_graph_credentials([element], CredentialPolicy())
+        return lambda: check_graph_credentials([element], CredentialPolicy())
 
-    assert_linear_time(run, make, short)
+    _assert_grows_linearly(make, 4_000)
 
 
 def test_a_deep_statement_is_read_in_linear_time() -> None:
     """As many strings as levels above them. Decoded here: the depth the JSON
     reader takes differs between versions."""
 
-    def make(size: int) -> str:
-        return "x" * size
-
-    def run(text: str) -> None:
-        node: object = [{"value": "v"} for _ in text]
-        for _ in text:
+    def make(n: int) -> Callable[[], object]:
+        node: object = [{"value": "v"} for _ in range(n)]
+        for _ in range(n):
             node = {"k": node}
-        data = {"schema": SCHEMA_BASE + "run/1", "a": node}
-        decoded = (data, list[object]())
-        with mock.patch.object(_statements, "read_statement", return_value=decoded):
-            assert len(list(statement_values("", At(None, "statement")))) > len(text)
+        decoded = ({"schema": SCHEMA_BASE + "run/1", "a": node}, list[object]())
 
-    assert_linear_time(run, make, 2_000)
+        def run() -> None:
+            with mock.patch.object(_statements, "read_statement", return_value=decoded):
+                assert len(list(statement_values("", At(None, "statement")))) > n
 
+        return run
 
-@pytest.mark.parametrize("key", ["k", "a/b~c", "https://u:p@h/x", "k" * 1_500])
-@pytest.mark.parametrize("depth", [0, 3, 700])
-def test_a_pointer_is_that_of_its_keys(key: str, depth: int) -> None:
-    """Also of a second place under a parent met before."""
-    above = At(None, "statement")
-    for _ in range(depth):
-        above = At(above, key)
-    pointers = Pointers()
-    for last in ("a", "b"):
-        place = At(above, last)
-        whole = pointer_text(place.keys(), {})
-        assert pointers.text(place) == whole
+    _assert_grows_linearly(make, 1_000)
 
 
 def test_a_key_is_masked_once_for_all_the_findings_under_it() -> None:
@@ -162,7 +159,7 @@ def test_a_pointer_is_made_for_a_finding_only() -> None:
         "comment": "Metadata provenance/1: name: Source: x.py | Method: y",
     }
     held = {"software_homePage": "https://u:p@h.example/"}
-    with mock.patch.object(Pointers, "text", autospec=True) as made:
+    with mock.patch.object(_find, "pointer_text", autospec=True) as made:
         assert not find_graph_credentials([element] * 5, every_string=True)
         assert not made.called
         assert len(find_graph_credentials([element, held])) == made.call_count == 1

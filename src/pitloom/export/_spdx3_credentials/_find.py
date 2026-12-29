@@ -56,8 +56,8 @@ from pitloom.export._spdx3_credentials._fields import (
 from pitloom.export._spdx3_credentials._hit import hit_alone, read_hit
 from pitloom.export._spdx3_credentials._places import (
     At,
-    Pointers,
     json_nodes,
+    pointer_text,
 )
 from pitloom.export._spdx3_credentials._statements import (
     Value,
@@ -319,7 +319,7 @@ def find_graph_credentials(
     A finding is of the text the credential is in, as read back or as
     written: its fingerprint is what an acceptance names."""
     found: dict[str, GraphFinding] = {}
-    pointers = Pointers()
+    shown: dict[str, str] = {}  # each key a pointer names, masked once
     # The words of a claim stand in thousands of entries. Of this call alone:
     # a value may hold a credential.
     read_once = lru_cache(maxsize=_REMEMBERED_VALUES)(read_hit)
@@ -337,7 +337,7 @@ def find_graph_credentials(
             name = name or element_name(element)
             found[text] = GraphFinding(
                 name,
-                pointers.text(at),
+                pointer_text(at.keys(), shown),
                 fingerprint(text),
                 first,
                 text,
