@@ -202,7 +202,7 @@ def _record_description(
         return
     if cfg_value.startswith("file:") or py_value.split() == cfg_value.split():
         return
-    sides = _option_sides(py_option, cfg_option, "description")
+    sides = _option_sides(py_option, cfg_option)
     _record(metadata, "description", sides, True, report)
 
 
@@ -251,7 +251,7 @@ def _record_authors(
     ):
         return
     for py_option, cfg_option in found:
-        sides = _option_sides(py_option, cfg_option, "authors")
+        sides = _option_sides(py_option, cfg_option)
         _record(metadata, "authors", sides, True, report)
 
 
