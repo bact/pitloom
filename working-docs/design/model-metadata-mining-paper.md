@@ -117,6 +117,27 @@ What the pilots teach for the design:
   is the benchmark's selection. The paper needs a public sample, so every number
   must be measured again.
 
+## Data after 0.26.0
+
+SBOM-MinBench reads with Pitloom and LicenseID (owner, 2026-12-29): once 0.26.0
+is out, run it again and collect more. The owner commits to that repository.
+
+1. Raise its pins, Pitloom 0.25.1 to 0.26.0 and LicenseID 0.10.0 to the version
+   0.26.0 is tested with. Tried on 2026-12-29 with a copy: every Pitloom function
+   it calls is still there, and the 36 entries of its test fixtures come out the
+   same with `main` but for the two version numbers.
+2. Build the entries from the stored cache first, and compare with the old ones,
+   so that a changed value is told apart from changed source data.
+3. Run the header probe again on the same pinned revisions. 0.24.0 took three
+   ONNX default names for a model's name and refused 81 GGUF files with a large
+   tokeniser (#514, fixed). ONNX files are fetched whole, about 95 GB.
+4. Only then add data: base models and datasets from the header beside the
+   card's, the producer's version, and the commit dates of file and card.
+
+Keep each run with its tool versions; never pool runs of different versions.
+The workshop paper's sample is that of 0.1, and 0.2 (711 entries, up to 20 files
+per repository) is not to be pooled with it.
+
 ## What it adds to AIMMX
 
 | | AIMMX | This |
