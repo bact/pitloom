@@ -127,7 +127,7 @@ def _graph(text: str) -> list[dict[str, Any]]:
             "originatedBy": [given],
             "comment": "\n".join(
                 [
-                    f"Metadata provenance: name: Source: {escaped} | {escaped}; "
+                    f"Metadata provenance/1: name: Source: {escaped} | {escaped}; "
                     f"description: Source: a.toml | Field: {escaped}",
                     f"Metadata provenance/1: version: Source: f | Written: {escaped}",
                     f"Source outcome/1: Source: {outcome} | Note: {outcome}",

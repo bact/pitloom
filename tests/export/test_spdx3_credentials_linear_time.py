@@ -95,7 +95,7 @@ def test_a_pointer_is_made_for_a_finding_only() -> None:
         "spdxId": "urn:a",
         "contentType": "application/json",
         "statement": statement,
-        "comment": "Metadata provenance: name: Source: x.py | Method: y",
+        "comment": "Metadata provenance/1: name: Source: x.py | Method: y",
     }
     held = {"software_homePage": "https://u:p@h.example/"}
     with mock.patch.object(_find, "pointer_text", autospec=True) as made:

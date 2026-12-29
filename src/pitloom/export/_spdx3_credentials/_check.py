@@ -182,21 +182,19 @@ def _masked_in_records(stated: Stated, written: set[str]) -> list[GraphFinding]:
 
 def _say_records(graph: list[dict[str, Any]], stated: Stated, said: set[str]) -> None:
     """The line of each value of a conflict record masked, once per mask, but
-    for one a line of its own names (*said*); of one an earlier release's
-    statement still holds, that it does; of one no record holds, only when
+    for one a line of its own names (*said*); of one no record holds, only when
     the SBOM had it; of one masked in its record alone, whether a string of
     *graph* states it as written."""
     records = stated.records
     own = records.own
     written = records.own_written(graph_strings(graph)) if own else set()
-    staying = records.staying()
     masks = [*records.masks.items(), *records.whole.items()]
     told = dict.fromkeys(mask for raw, mask in masks if raw not in said)
     told = {one: None for one in told if one not in records.unmet}
     # a text and the same with its last line break are one value
     told = {k: None for k in told if k == k.strip() or k.strip() not in told}
     for shown in told:
-        say_conflict_masked(shown, kept=shown in staying)
+        say_conflict_masked(shown)
     for shown in dict.fromkeys(own[raw] for raw in own if raw not in said):
         if shown in written or shown not in told:
             say_conflict_masked(shown, written=shown in written)

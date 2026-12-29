@@ -144,7 +144,7 @@ _WHERE = _record(f"{SCHEMA_BASE}fields/1", field={"a": 1})
         ),
         (_record("https://o.example/1"), _record("https://o.example/2"), True),
         (_WHERE, _record(f"{SCHEMA_BASE}fields/1", field={"b": 2}), False),
-        (_record(_EARLIER, a=1), _record(_EARLIER, a=2), False),
+        (_record(_EARLIER, a=1), _record(_EARLIER, a=2), True),
         (_WHERE, _SAID, True),
         (_record(f"see {SCHEMA_BASE}"), _SAID, True),
         (_record(f"see {SCHEMA_BASE}"), None, True),
@@ -228,7 +228,7 @@ def test_two_that_say_the_same_are_two_when_their_notes_differ(
         ([{"statement": "b"}, _SAID], [_SAID], _NOTES),
         ([_SAID], [], _NOTES),
         ([_WHERE], [_WHERE], _UNSAID),
-        ([_record(_EARLIER)], [_record(_EARLIER)], _UNSAID),
+        ([_record(_EARLIER)], [_record(_EARLIER)], None),
     ],
     ids=[
         "same",

@@ -304,7 +304,7 @@ def test_every_copy_of_a_value_is_masked_but_for_an_id() -> None:
             "software_homePage": _URL,
             "software_downloadLocation": _URL + "/y",
             "name": f"see {_URL}...",
-            "comment": f"Metadata provenance: url: Source: a | Value: {_URL}",
+            "comment": f"Metadata provenance/1: url: Source: a | Value: {_URL}",
             "description": f"about {_URL}.",
         },
         {"type": "simplelicensing_SimpleLicensingText", "name": text[:30] + "..."},

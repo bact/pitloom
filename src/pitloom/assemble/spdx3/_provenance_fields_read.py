@@ -8,7 +8,7 @@
 It holds the claim records under ``field``, the stand-in marks under
 ``stand_in`` and the source outcomes under ``source_outcome``. It is known
 by its ``schema`` alone, never by the keys of an entry; a statement of any
-other schema (one an earlier release wrote too) is no provenance here.
+other schema is no provenance here.
 
 See also: :mod:`pitloom.core.claim._fields` (the parser of a statement) and
 :mod:`pitloom.assemble.spdx3._provenance_encoders` (the writer).

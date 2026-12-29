@@ -304,19 +304,14 @@ def test_table_rows_cite_an_inventory_item(lr: ModuleType) -> None:
     assert len({(row.kind, row.text) for row in lr.ROWS}) == len(lr.ROWS)
 
 
-def test_only_the_credential_check_reads_an_old_form(run: Run) -> None:
-    """The check reads the files of 0.25.2; nothing else of ``src`` does."""
+def test_nothing_of_src_reads_or_writes_an_old_form(run: Run) -> None:
+    """``src`` is the default root."""
     code, lines, err = run()
-    assert code == 0 and lines
-    assert all(LINE_RE.match(line) for line in lines)
-    check = "FILE=src/pitloom/export/_spdx3_credentials/"
-    assert [line for line in lines if not line.startswith(check)] == []
-    assert "files scanned" in err
-
-
-def test_default_root_is_src(run: Run) -> None:
-    _, lines, _ = run()
-    assert lines and all(line.startswith("FILE=src/") for line in lines)
+    assert (code, lines) == (0, [])
+    given = run("--root", "src")
+    assert given == (code, lines, err)
+    scanned = re.search(r"([0-9]+) files scanned", err)
+    assert scanned is not None and int(scanned[1]) > 300
 
 
 def test_module_entry_point(tree: Path) -> None:

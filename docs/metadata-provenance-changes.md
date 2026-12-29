@@ -20,13 +20,11 @@ Every marker moved from `https://pitloom.dev/provenance/` to
 So `fields/1`, `conflict/1`, `enrichment/1` and `unification/1` are names of
 0.25.2 too, with another shape: compare the whole address of `schema`, not its
 end.
-`loom merge` keeps a statement of the old form from an older fragment as it
-is: it is carried into the merged SBOM, neither read nor converted, and no
-line says so. The [credential check](url-credentials.md#fields-read) does
-read an old statement and an old comment line, a comment line's value both as
-read back and as written, so neither spelling hides a URL. It changes
-neither statement; a `code` or `model_key` value in one is warned of as
-written.
+
+**Generate SBOMs and fragments of 0.25.2 and earlier again with 0.26.0.** Their
+provenance is not read. `loom merge` keeps it as text, as it does another tool's:
+neither converted nor removed, and no line says so. The [credential
+check](url-credentials.md) treats it as such text too.
 
 The rows were checked by running 0.25.2 and this version on the same
 inputs, except these, read from the code only: `dataset`, `author`,

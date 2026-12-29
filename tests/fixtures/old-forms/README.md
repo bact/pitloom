@@ -33,8 +33,7 @@ the dependencies of the current environment, fastText's library included:
 another version of a model reader or of the SPDX bindings can change the bytes.
 Text fixtures are copied with LF line ends, whatever the checkout.
 
-What today's `loom merge` does with each file, and which readers of the old
-forms no file reaches, is in
+What today's `loom merge` does with each file, and where a credential in one is found, is in
 `tests/scripts/test_old_form_corpus_merge.py`.
 
 Not covered: no file holds

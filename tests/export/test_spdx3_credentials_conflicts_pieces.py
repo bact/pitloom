@@ -477,15 +477,6 @@ def test_a_header_token_before_an_exclamation_mark_is_masked() -> None:
     assert graph[1]["description"] == "Use ***!"
 
 
-def test_a_credential_masked_already_is_no_copy_of_another() -> None:
-    header = "Authorization: Digest response=***"
-    held = mask_conflict_records([_conflict(f"{_URL}\n{header}", "x")])
-    held.note([header])
-    assert not held.staying()
-    held.note([_URL])
-    assert held.staying()
-
-
 def test_two_credentials_that_overlap_are_masked_to_the_end_of_the_later() -> None:
     held = Pieces()
     held.learn(f"https://u:p?token={_S}@h.example/x")

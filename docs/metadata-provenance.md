@@ -102,9 +102,8 @@ On a dataset of the Hugging Face Hub whose licence its card states:
 
 The `schema` address identifies the statement's schema, its kind and
 version. A statement of Pitloom 0.25.2 or earlier carries another
-address and is not read as Pitloom's; only the
-[credential check](url-credentials.md#fields-read) reads it
-([what changed](metadata-provenance-changes.md)).
+address and is not read, like another tool's text. Generate that SBOM
+again ([what changed](metadata-provenance-changes.md)).
 
 The Annotation's id says the kind too, with a count of its own for each:
 `<document>#Annotation-fields-1`. A record a merge writes or moves can end in

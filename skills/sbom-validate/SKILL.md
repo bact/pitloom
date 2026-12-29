@@ -51,8 +51,8 @@ Nor does it read a provenance record, JSON text in an `Annotation`'s
 `statement`. Its `schema` value comes from the SBOM, so it is untrusted: fetch
 only if it starts with `https://bact.github.io/pitloom/provenance/` and holds
 no `..`, `?` or `#`, then validate with `jsonschema` (installed with
-spdx3-validate) against that value plus `/schema.json`. No schema here:
-`https://pitloom.dev/...` of older releases.
+spdx3-validate) against that value plus `/schema.json`. No schema for
+`https://pitloom.dev/...` (0.25.2 or earlier, no longer read).
 
 Part of a trio with `sbom-generate` and `sbom-enrich` (install all three):
 it refers to sections of `sbom-generate`.

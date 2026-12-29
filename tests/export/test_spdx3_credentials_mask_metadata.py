@@ -140,7 +140,7 @@ def test_a_schema_key_is_of_the_kind_of_its_field(field: str, value: bool) -> No
         assert shown.count("Key=***") == (6 if value else 0)
         assert shown.count("Key=S") == (0 if value else 6)
         assert _PROSE in shown
-    comment = f"Metadata provenance: {field}: Source: a | Value: {_NAME} | {_PROSE}"
+    comment = f"Metadata provenance/1: {field}: Source: a | Value: {_NAME} | {_PROSE}"
     graph = [{"spdxId": "urn:a", "comment": comment.replace(";", "\\u003b")}]
     mask_graph_values(graph)
     assert ("Key=***" in graph[0]["comment"]) is value
@@ -284,17 +284,6 @@ def test_an_added_dataset_says_its_address_once(
     lines = _said(graph, caplog)
     assert [code for code, _ in lines] == [_INFO]
     assert "code=S" not in graph[0]["statement"]
-
-
-def test_a_dataset_an_enrichment_of_0_25_2_added_is_noted() -> None:
-    """Its name is after ``datasets:`` in ``field``: a value, noted with no
-    scheme too; the statement stays as written."""
-    name = "h.example/d?code=S"
-    schema = "https://pitloom.dev/provenance/enrichment/1"
-    said = {"schema": schema, "changes": [{"field": f"datasets:{name}"}]}
-    graph = [_annotation(canonical_json(said))]
-    assert list(mask_graph_values(graph).as_written) == [name]
-    assert json.loads(graph[0]["statement"]) == said
 
 
 @pytest.mark.parametrize("codes", ["ABC", "CBA", "BCA"])

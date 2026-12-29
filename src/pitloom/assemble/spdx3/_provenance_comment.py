@@ -40,9 +40,8 @@ CLAIM_COMMENT_PREFIX = "Metadata provenance/1: "
 SOURCE_OUTCOME_COMMENT_PREFIX = "Source outcome/1: "
 
 _ENTRY_SEPARATOR = "; "
-#: How a provenance comment line of any version starts; that of
-#: 0.25.2 states none.
-_ANY_VERSION: Final = re.compile(r"Metadata provenance(?:/[0-9]+)?: ")
+#: How a provenance comment line of any version starts, a later one's too.
+_ANY_VERSION: Final = re.compile(r"Metadata provenance/[0-9]+: ")
 
 
 def _part(field: str, source: str) -> str:

@@ -94,9 +94,9 @@ and this project adheres to
 ### Changed
 
 - Provenance statement schemas move to
-  `https://bact.github.io/pitloom/provenance/`; an earlier release's statement
-  or comment line is kept by a merge as it is, unread but for its URL
-  credentials; so its concluded licence replaces today's ([#683], [#991])
+  `https://bact.github.io/pitloom/provenance/`; the provenance of an SBOM or
+  fragment of 0.25.2 or earlier is not read, a merge keeps it as text:
+  generate it again with 0.26.0 ([#683], [#991], [#000])
 - Content-fact provenance is written as claims (`fields/1` at the new address)
   with a run record in every SBOM. Claims are on `Metadata provenance/1:`,
   source outcomes on `Source outcome/1:`; renamed keys: [changes since 0.25.2]
@@ -470,9 +470,8 @@ and this project adheres to
   as elsewhere: the first dropped MIT, the second read none ([#867])
 - An address in `codemeta.json` such as `http://www.apache.org/licenses/LICENSE-2.0`
   gives `Apache-2.0`, not the text `LICENSE-2.0` ([#867])
-- A URL or token credential in a statement written by 0.25.2 or older, also in
-  its prose or a key, or one of any release that cannot be read, is warned of or
-  refused ([#869], [#965])
+- A URL or token credential in a provenance statement that cannot be read is
+  warned of or refused ([#869], [#965])
 - A password hidden in a URL by escapes, a tab or a line break is masked in
   printed lines and found in a statement that cannot be read ([#869], [#962])
 - `loom merge` no longer fails with `[reference-not-found]`, depending on file
@@ -868,6 +867,7 @@ and this project adheres to
 [#982]: https://github.com/bact/pitloom/pull/982
 [#985]: https://github.com/bact/pitloom/pull/985
 [#991]: https://github.com/bact/pitloom/pull/991
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

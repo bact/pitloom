@@ -201,7 +201,7 @@ SURFACE: tuple[Rule, ...] = (
         "No `[generated-value-conflict]` line for a `not_measured` entry of "
         "0.25.2 beside a value: a merge keeps the entry as it is",
         (683,),
-        "or comment line is kept by a merge as it is",
+        "fragment of 0.25.2 or earlier is not read, a merge keeps it as text",
         ("message INFO [[]generated-value-conflict] gone",),
     ),
     Rule(

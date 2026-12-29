@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The strings of a JSON statement Pitloom writes or wrote, each at its RFC 6901
+"""The strings of a JSON statement Pitloom writes, each at its RFC 6901
 pointer, a chain of keys until a line shows it, for the credential check.
 
 See also: :mod:`pitloom.export._spdx3_credentials._find` (the walk of the
@@ -30,18 +30,14 @@ from pitloom.core.provenance import unescape_provenance_value
 from pitloom.core.unkept_params import undo_escapes, unescaped_masked
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import masked_given_path, normalised, without_url_spaces
-from pitloom.export._spdx3_credentials._earlier import (
-    EARLIER_SCHEMA_PREFIX,
-    NOTE_MAPS,
-)
 from pitloom.export._spdx3_credentials._fields import (
-    CHECKED_SCHEMA_PREFIXES,
     COPYING_SCHEMA_PREFIXES,
     FREE_TEXT_RECORD_FIELDS,
     IDENTIFIER_READING,
     KEY_READING,
     NOTE_READING,
     NOTE_SEPARATOR,
+    PITLOOM_SCHEMA_PREFIX,
     PROSE_READING,
     STATEMENT_TEXT_READING,
     TEXT_READING,
@@ -62,7 +58,6 @@ __all__ = [
     "keyed",
     "outcome_values",
     "pointer_text",
-    "names_earlier_schema",
     "read_statement",
     "statement_values",
 ]
@@ -198,39 +193,30 @@ def _segment_values(text: str) -> list[tuple[str, str]]:
 _STRONG = 2
 
 
-def _schema_re(*prefixes: str) -> re.Pattern[str]:
-    """An address of *prefixes* standing as the value of a ``schema`` key, in
-    text that cannot be read as JSON: loose about quotes, spaces and the marks
-    between (no two parts share a character, so the search stays linear)."""
-    addresses = "|".join(re.escape(one.partition("//")[2]) for one in prefixes)
-    return re.compile(
-        rf"""schema[\s"'\\:=]*(?:https?:)?/*(?:{addresses})""", re.IGNORECASE
-    )
-
-
-_CHECKED_SCHEMA_RE = _schema_re(*CHECKED_SCHEMA_PREFIXES)
-_EARLIER_SCHEMA_RE = _schema_re(EARLIER_SCHEMA_PREFIX)
+#: The address of :data:`PITLOOM_SCHEMA_PREFIX` standing as the value of a
+#: ``schema`` key, in text that cannot be read as JSON: loose about quotes,
+#: spaces and the marks between (no two parts share a character, so the search
+#: stays linear).
+_SCHEMA_RE = re.compile(
+    r"""schema[\s"'\\:=]*(?:https?:)?/*"""
+    + re.escape(PITLOOM_SCHEMA_PREFIX.partition("//")[2]),
+    re.IGNORECASE,
+)
 #: A part of a word of free text: between quotes, markup and line-end escapes.
 _PART_RE = re.compile(r"""(?:(?!\\[nrtbf])[^\s"'`<>])+""")
-
-
-def names_earlier_schema(statement: str) -> bool:
-    """Whether *statement*, a text :func:`read_statement` gives as it is,
-    names a schema of an earlier release."""
-    return _EARLIER_SCHEMA_RE.search(undo_escapes(statement)) is not None
 
 
 def read_statement(
     statement: str,
 ) -> tuple[dict[str, Any], list[object]] | str | None:
-    """The JSON object *statement*, when Pitloom writes or wrote its
-    ``schema`` (:data:`CHECKED_SCHEMA_PREFIXES`), and
+    """The JSON object *statement*, when Pitloom writes its
+    ``schema`` (:data:`PITLOOM_SCHEMA_PREFIX`), and
     each value in it that a later one of the same key hides: a JSON reader
     may keep either, and the statement is written with both.
 
     One that this reader fails on (a BOM, cut short, too deep, too long a
     number) and whose ``schema`` key, escaped or not, is followed by such an
-    address (:data:`_CHECKED_SCHEMA_RE`) is *statement* itself. No second
+    address (:data:`_SCHEMA_RE`) is *statement* itself. No second
     parse decides it, since one that needs less of the stack may
     succeed where this one failed."""
     hidden: list[object] = []
@@ -246,10 +232,10 @@ def read_statement(
         data = json.loads(statement, object_pairs_hook=made)
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
-        named = _CHECKED_SCHEMA_RE.search(undo_escapes(statement))
+        named = _SCHEMA_RE.search(undo_escapes(statement))
         return statement if named else None
     schema = data.get("schema") if isinstance(data, dict) else None
-    if not isinstance(schema, str) or not schema.startswith(CHECKED_SCHEMA_PREFIXES):
+    if not isinstance(schema, str) or not schema.startswith(PITLOOM_SCHEMA_PREFIX):
         return None
     return dict(data), hidden
 
@@ -257,13 +243,10 @@ def read_statement(
 def statement_values(
     statement: str, at: At, *, every_string: bool = False
 ) -> Iterator[Value]:
-    """Each value of *statement*, a JSON statement Pitloom writes or wrote
-    (its ``schema`` under :data:`CHECKED_SCHEMA_PREFIXES`), at *at*
-    (:func:`_read_values`). Of one that cannot be read,
-    :func:`_unread_values`. Any other statement has none. An earlier
-    release's is read in each string and key, as text, as one that cannot be
-    read is; with *every_string* (a given SBOM), as one value too, where
-    that shows a stronger credential than its strings do."""
+    """Each value of *statement*, a JSON statement Pitloom writes
+    (its ``schema`` under :data:`PITLOOM_SCHEMA_PREFIX`), at *at*
+    (:func:`_read_values`, *every_string* as there). Of one that cannot be
+    read, :func:`_unread_values`. Any other statement has none."""
     own = read_statement(statement)
     if own is None:
         return
@@ -271,23 +254,7 @@ def statement_values(
         yield from _unread_values(own, at)
         return
     data, hidden = own
-    earlier = data["schema"].startswith(EARLIER_SCHEMA_PREFIX)
-    if not earlier:
-        yield from _read_values(data, hidden, at, every_string)
-        return
-    # What a repeated key hides is text like any other: each string and key,
-    # not the parts of a note.
-    dropped: list[Value] = []
-    for _, node in json_nodes(hidden, at):
-        found = node if isinstance(node, dict) else [node]
-        texts = (one for one in found if isinstance(one, str))
-        dropped += [(at, one, STATEMENT_TEXT_READING, ()) for one in texts]
-    best = 0
-    for place, text, _, others in [*_read_values(data, [], at, True), *dropped]:
-        best = max(best, _strength(text, STATEMENT_TEXT_READING))
-        yield place, text, STATEMENT_TEXT_READING, others
-    if every_string and _strength(statement, STATEMENT_TEXT_READING) > best:
-        yield at, statement, STATEMENT_TEXT_READING, ()
+    yield from _read_values(data, hidden, at, every_string)
 
 
 def _read_values(
@@ -441,13 +408,9 @@ def _key_values(
 
 def _string_parts(at: At, text: str, top: str, schema: str) -> list[tuple[At, str]]:
     """What is read of the string *text* at *at*, under the key *top* of a
-    statement of *schema*: of a note of an entry of an earlier release, each note
-    (:data:`NOTE_MAPS`; one with a ``|`` of its own in parts too); of a source
-    outcome string, each of its values
+    statement of *schema*: of a source outcome string, each of its values
     (:func:`outcome_values`, as its comment entry is read) and
     the rest of its segments; else *text*."""
-    if top == NOTE_MAPS.get(schema) and at.key == "note":
-        return [(at, one) for one in text.split(NOTE_SEPARATOR)]
     if schema == FIELDS_SCHEMA and top == SOURCE_OUTCOME_KEY:
         values = outcome_values(text)
         rest = _unread_segments(text, values)

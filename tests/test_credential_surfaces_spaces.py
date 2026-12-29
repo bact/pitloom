@@ -22,19 +22,18 @@ from pitloom.core.claim import SCHEMA_BASE
 from tests._author_routes import isolate
 from tests.cli.shared import FRAGMENT_FIXTURE
 from tests.core.url_masking.test_url_masking_spaces import _S, PLACES, SPACES
-from tests.export.test_spdx3_credentials_earlier import _run, _statement
+from tests.export.test_spdx3_credentials_unreadable import _run, _statement
 from tests.test_credential_surfaces import _cli, given_sbom, offered, wheel_of
 from tests.test_credential_surfaces_unreadable import _with_statement
 
 pytestmark = pytest.mark.platform  # files written and read
 
-_EARLIER = '"schema":"https://pitloom.dev/provenance/artifact-metadata/2","u":"{}"}}'
-#: A statement of a release before and of this one, and one that cannot be read
-#: (over the parser's digit limit), so read as text.
+_FIELDS = f'"schema":"{SCHEMA_BASE}fields/1","u":"{{}}"}}}}'
+#: A statement, and one that cannot be read (over the parser's digit limit),
+#: so read as text.
 _STATEMENTS = {
-    "earlier": "{{" + _EARLIER,
-    "current": f'{{{{"schema":"{SCHEMA_BASE}fields/1","u":"{{}}"}}}}',
-    "unread": '{{"n":' + "9" * 5000 + "," + _EARLIER,
+    "current": "{{" + _FIELDS,
+    "unread": '{{"n":' + "9" * 5000 + "," + _FIELDS,
 }
 #: What a line shows in place of the credential.
 _MASKED_RE = re.compile(r"\*\*\*@h|token=\*\*\*|\(not shown, in a state")
@@ -113,7 +112,7 @@ def test_a_given_sbom_shows_no_secret(
     isolate(tmp_path, monkeypatch)
     given = given_sbom(tmp_path, monkeypatch, "https://e.example/h")
     url = json.dumps(PLACES["separator"].format("\t"))[1:-1]
-    text = _STATEMENTS["earlier"].format(url)
+    text = _STATEMENTS["current"].format(url)
     _with_statement(given, tmp_path / "s.spdx3.json", text)
     wheel = wheel_of(tmp_path, "https://e.example/h")
     assert _cli(["embed-wheel", str(wheel), "--sbom", "s.spdx3.json"], monkeypatch) == 0

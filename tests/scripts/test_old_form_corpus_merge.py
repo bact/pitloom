@@ -5,7 +5,8 @@
 """What a merge does with old-form input, the probe corpus of
 ``tests/fixtures/old-forms/``: it reads no entry of an old form. Each
 statement and each comment line of one stays as written, and drives nothing.
-The credential check alone reads them (``test_merge_says_the_credential``).
+To the credential check they are text of another tool
+(``test_merge_says_the_credential``).
 
 ``test_project_build_with_an_old_fragment`` pins what a project build does
 with an old-form fragment that names a model Pitloom named from its file, or
@@ -17,8 +18,8 @@ See also: tests/scripts/test_old_form_corpus.py.
 
 from __future__ import annotations
 
-import hashlib
 import json
+import re
 import shutil
 from collections import Counter
 from pathlib import Path
@@ -167,11 +168,9 @@ def test_merge_keeps_not_measured(
 
 #: Each finding's place, by what follows the element's id.
 _FOUND: dict[str, list[str]] = {
-    "credential-line": ["/comment/download_location/source"],
-    "credential-statement": ["/statement/fields/download_location/source"],
-    "credential-note": [
-        "/statement/fields/declared_constraint/note",
-    ],
+    "credential-line": ["/comment, sha256:"],
+    "credential-statement": ["/statement, sha256:"],
+    "credential-note": ["/statement, sha256:", "/comment, sha256:"],
 }
 
 
@@ -182,8 +181,8 @@ def test_merge_says_the_credential(
     caplog: pytest.LogCaptureFixture,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Where each is found, and the value found: of a note, the one
-    requirement that holds it."""
+    """Where each is found: at the comment or the statement, no place in it;
+    one that both hold is of two texts, so told of at both."""
     _merge(tmp_path, [f"hand/{name}.spdx3.json"])
 
     said = [text for _, text in _said(caplog, capsys)]
@@ -202,49 +201,37 @@ def test_merge_says_the_credential(
     ],
     ids=["note", "old-line", "line-of-today"],
 )
-def test_an_old_line_stays_a_line_beside_another_comment(
+def test_an_old_line_stays_beside_another_comment(
     beside: str,
     old_first: bool,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """The merge of two comments glues nothing to it, so what the credential
-    check says of it is what it says of the file alone."""
+    """The merge joins two comments as any text, so what the credential
+    check says of it is what it says of the file alone, but for the
+    fingerprint, which is of the whole comment."""
     old = load("hand/credential-line.spdx3.json")
     other = load("hand/credential-line.spdx3.json")
     (model,) = (e for e in other["@graph"] if e["type"] == "ai_AIPackage")
     model["comment"] = beside
     said, after = [], old
+    digest = re.compile("sha256:[0-9a-f]+")
     for number, docs in enumerate(([old], [old, other] if old_first else [other, old])):
         folder = tmp_path / str(number)
         folder.mkdir()
         for index, doc in enumerate(docs):
             (folder / f"{index}.spdx3.json").write_bytes(json.dumps(doc).encode())
         after = json.loads(generate_merged_sbom(folder))
-        said.append(_said(caplog, capsys))
+        found = _said(caplog, capsys)
+        said.append([(code, digest.sub("#", text)) for code, text in found])
         caplog.clear()
     assert said[0] == said[1] != []
     assert len(said[0]) == 1
     (model,) = (e for e in after["@graph"] if e["type"] == "ai_AIPackage")
-    assert beside in model["comment"].split("\n")
-
-
-def test_credential_note_is_read_as_one_requirement(
-    tmp_path: Path,
-    caplog: pytest.LogCaptureFixture,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """The fingerprint is of the one requirement, not of the joined note."""
-    one = "idna @ https://user:not-a-secret@example.org/idna.tar.gz"
-    accepted = hashlib.sha256(one.encode()).hexdigest()[:16]
-    _merge(
-        tmp_path,
-        ["hand/credential-note.spdx3.json"],
-        CredentialPolicy(refuse=True, accepted=frozenset({f"sha256:{accepted}"})),
-    )
-
-    assert _codes(_said(caplog, capsys)) == {"credentials-unsafe/accepted"}
+    assert beside in re.split("\n|; ", model["comment"])
+    (line,) = [one for one in lines(old) if SECRET in one]
+    assert line in model["comment"]
 
 
 @pytest.mark.parametrize("name", sorted(_FOUND))

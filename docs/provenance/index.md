@@ -14,7 +14,7 @@ provenance](../metadata-provenance.md).
 A provenance statement in an SBOM names its form by a marker, the address
 `https://bact.github.io/pitloom/provenance/` and the kind and version below. A
 statement of Pitloom 0.25.2 or earlier, marked with an address under
-`https://pitloom.dev/`, has no schema here.
+`https://pitloom.dev/`, has no schema here and is not read.
 
 | Marker | Statement | Schema |
 | --- | --- | --- |

@@ -7,8 +7,8 @@
 ``field`` of a ``fields/1`` statement and the ``Metadata provenance/1:``
 comment line, one value one fingerprint in each.
 
-See also: tests/export/test_spdx3_credentials_comment.py (the line of an
-earlier release).
+See also: tests/export/test_spdx3_credentials_comment.py (what a value
+cannot forge).
 """
 
 from __future__ import annotations
