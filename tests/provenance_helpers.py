@@ -18,8 +18,11 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from pitloom.core.claim import FIELDS_SCHEMA_V2
 from pitloom.core.provenance import (
+    escape_provenance_comment_part,
     parse_provenance_value,
+    provenance_notes,
     sanitize_provenance_text,
 )
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
@@ -36,6 +39,26 @@ def old_note(text: str) -> str:
     now; a merge and the credential check still meet it."""
     shown = sanitize_provenance_text(text)
     return f"Note: {shown}" if ":" in shown else shown
+
+
+def old_comment(provenance: dict[str, str]) -> str:
+    """The comment line an earlier release wrote of *provenance*, strings of
+    the old form."""
+    shown = escape_provenance_comment_part
+    parts = (f"{shown(f, field=True)}: {shown(s)}" for f, s in provenance.items())
+    return _COMMENT_PREFIXES[0] + "; ".join(parts)
+
+
+def old_statement(provenance: dict[str, str]) -> str:
+    """The ``fields`` statement of *provenance*, strings of the old form, each
+    note of one an item of its list."""
+    entries: dict[str, Any] = {}
+    for field, value in provenance.items():
+        entries[field] = {**parse_provenance_value(value)}
+        if notes := provenance_notes(value):
+            entries[field]["note"] = notes
+    statement = {"schema": FIELDS_SCHEMA_V2, "kind": "fields", "legacy": entries}
+    return json.dumps(statement, ensure_ascii=False)
 
 
 def _graph(sbom: str) -> list[dict[str, Any]]:

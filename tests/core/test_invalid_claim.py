@@ -115,6 +115,17 @@ def test_a_project_s_broken_claim_is_refused(
     assert f" {of}: " in str(caught.value)
 
 
+def test_a_broken_claim_that_gave_way_is_refused() -> None:
+    """The rule is of the claim, whichever side wins: a range over which the
+    lock's version stands."""
+    project = ProjectMetadata(name="p", version="1", dependencies=["numpy<2"])
+    project.locked_dependencies = ["numpy==2.0"]
+    listing = _claim("dependencies", cm.KIND_MANIFEST, rule="nope")
+    project.provenance["dependencies"] = _entry(listing)
+    with pytest.raises(CodedValueError, match=r" dependencies: .*rule-unknown"):
+        _sbom(project=project)
+
+
 @pytest.mark.parametrize("stated", ["numpy>=1.0", "numpy==1.0"])
 def test_a_broken_claim_of_one_requirement_is_refused(stated: str) -> None:
     """Of a list read from two files, whose own entry is sound."""
@@ -128,15 +139,6 @@ def test_a_broken_claim_of_one_requirement_is_refused(stated: str) -> None:
     with pytest.raises(CodedValueError, match=" dependencies: .*pair") as caught:
         _sbom(project=project)
     assert code_of(caught.value) == "claim-invalid/entry"
-
-
-def test_a_url_table_of_plain_text_is_refused() -> None:
-    project = ProjectMetadata(
-        name="p", version="1", urls={"Homepage": "https://example.org"}
-    )
-    project.provenance["urls"] = "said by me"
-    with pytest.raises(CodedValueError, match=r"urls: .*no-claim"):
-        _sbom(project=project)
 
 
 @pytest.mark.parametrize("asserter", [cm.SBOM_AUTHOR, cm.AI_AGENT])
@@ -224,7 +226,6 @@ _ONE_KEY = cm.SourceRef(label="r.md", kind=cm.KIND_LOCK_FILE, location=("a",))
     ("shape", "of", "facets"),
     [
         (_RANGE, "dependencies", {"asserter": cm.SBOM_AUTHOR}),
-        (_RANGE, "dependencies", {"rule": "nope"}),
         (_PIN, "dependencies", {"method": "nope"}),
         (_PIN, "dependencies", {"technique": "nope"}),
         (_PIN, "dependencies", {"rule": "nope"}),
@@ -233,7 +234,6 @@ _ONE_KEY = cm.SourceRef(label="r.md", kind=cm.KIND_LOCK_FILE, location=("a",))
     ],
     ids=[
         "range-author",
-        "range-rule",
         "pin-method",
         "pin-technique",
         "pin-rule",
@@ -293,7 +293,7 @@ def test_the_error_names_the_file(file: str | None, named: str) -> None:
 def test_a_callers_entry_that_holds_no_claim_is_refused() -> None:
     """The error names its file where that much was read."""
     for entry, named in (
-        (ClaimEntry.of(()), "FILE=-: x: "),
+        ("said by me", "FILE=-: x: a provenance entry is not a claim"),
         (cm.ClaimText("Source: a | Source: b"), "FILE=a: x: "),
     ):
         with pytest.raises(CodedValueError) as caught:

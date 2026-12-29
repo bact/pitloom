@@ -33,6 +33,7 @@ from pitloom.core.field_conflict import (
     claim_candidate,
     conflict_candidates,
     entry_role,
+    record_of,
     ruled_conflict,
     source_order_conflict,
     with_conflict,
@@ -334,16 +335,12 @@ def _others() -> dict[str, FieldConflict]:
             _record(_side("2.0", _PY), loser), field="name"
         ),
         "untyped": UntypedConflict(tuple(_as_written(_side("2.0", _PY), loser))),
-        # Written as the loser held is (a display control and its own six
-        # characters of escape): the record of both would hold one
-        # candidate twice to a reader.
-        "repeated-as-written": _record(_side("2.0", _PY), _side(_SPELT, _CFG)),
     }
 
 
 @pytest.mark.parametrize(
     "case",
-    ["other-winner", "other-rule", "other-field", "untyped", "repeated-as-written"],
+    ["other-winner", "other-rule", "other-field", "untyped"],
 )
 def test_any_other_conflict_is_held_apart(case: str) -> None:
     """No record is given a second winner, another rule or a candidate it
@@ -351,6 +348,15 @@ def test_any_other_conflict_is_held_apart(case: str) -> None:
     record = _record(_side("2.0", _PY), _side(_CONTROL, _CFG))
     new = _others()[case]
     assert with_conflict((record,), new) == (record, new)
+
+
+def test_a_candidate_written_as_the_one_held_is_not_added() -> None:
+    """A display control and its own six characters of escape: a reader of a
+    record of both would find one candidate twice."""
+    record = _record(_side("2.0", _PY), _side(_CONTROL, _CFG))
+    new = _record(_side("2.0", _PY), _side(_SPELT, _CFG))
+    (joined,) = with_conflict((record,), new)
+    assert record_of(joined) == record_of(record)
 
 
 def test_a_record_does_not_join_an_untyped_conflict() -> None:

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-10
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -54,7 +54,7 @@ setuptools `cmdclass`, PDM hooks) is not run while its files are listed. A failu
 | `git.too-many-redirects` | `url-unsafe` |
 | `git.offline` | `offline-unusable` |
 | `git.path-not-found` | `input-not-found` |
-| `git.no-project` | `project-not-found`, `project-not-found/model-files` or `project-or-model-not-found` |
+| `git.no-project` (the folder has projects below it, or holds files that may be AI models) | `project-not-found`, `project-not-found/model-files` or `project-or-model-not-found`; for a folder with neither, `generate_git_project_sbom()` raises `FileNotFoundError` coded `project-not-found`, with no `git.*` code |
 | `git.too-large`, `git.output-too-large` | `over-cap` |
 
 The text of the exception has no level, frame or code: the command line adds
@@ -163,7 +163,8 @@ folder's project, else the folder's one model file; `"model"` reads the named
 file, else the folder's one model file. The folder is read non-recursively.
 Several model files, or neither a project nor a model, raise a
 `pitloom.messages.CodedValueError` (a `ValueError`; codes `model-ambiguous`,
-`project-or-model-not-found`, see [Message codes](message-codes.md)); with
+`project-or-model-not-found`, or `model-wrong-format` with `sbom_kind="model"`,
+see [Message codes](message-codes.md)); with
 `git.no-project` a `RemoteSourceError`, which keeps the code
 `project-or-model-not-found` as `pitloom_code`, names subprojects when the
 repository has some. A Git LFS pointer raises `ValueError` coded `lfs-pointer`.

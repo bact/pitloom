@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -244,6 +244,44 @@ config applies to the target
 for every other target (see [Explicit config](#explicit-config-pitloom_config)
 above) -- then the built-in default.
 
+### Provenance of your own values
+
+A value you set on a `ProjectMetadata`, an `AiModelMetadata` or a
+`DatasetMetadata` can have an entry in its `provenance`, under the name of the
+field. An entry is a claim, made with `claim_text()`; your own words go in its
+`note`:
+
+```python
+from pitloom.core.claim import Claim, SourceRef, claim_text
+
+metadata.version = "1.2.3"
+metadata.provenance["version"] = claim_text(
+    Claim(
+        field="version",
+        source=SourceRef(label="release.py", kind="caller"),
+        asserter="sbom-author",
+        basis="declared",
+        note="read from the release notes",
+    )
+)
+```
+
+The words a claim can hold are in the [list of
+terms](metadata-provenance-terms.md). A text that is no claim, such as
+`"Source: my notes"`, stops the run with `ERROR: ...
+[claim-invalid/entry]`, and no SBOM is written; so does a claim string
+Pitloom cannot read. The words of a claim are yours: check them with
+`claim_problems()` of the same module. A field without an entry needs none.
+
+One `base_model` claim for a model with several base models is of the one its
+`value` names, or, when it names none of them, of each. A `model_format` claim
+you set stays yours when you change the format after Pitloom read the file.
+
+By default the SBOM leaves out an entry that only says that the originator
+declares the value in a place a reader would look first (`kind` `manifest`,
+`build-backend`, `card`, `repository` or `companion-file`), also when it has a
+`note`; `detail = "full"` keeps it.
+
 ## Standalone enrichment
 
 The Python equivalent of `loom enrich`: parses a local
@@ -296,7 +334,8 @@ A local model is read as a project scan reads it: one whose read fails
 (truncated, over a bound, a missing extra) does not raise. `enrich_model()`
 and `generate_model_sbom()` log the scan's one `WARNING:`, and the model is a
 format-only entry. Both raise `ValueError` for a file that is not a model
-(empty, an unknown format, a header that contradicts the suffix),
+(empty, an unknown format, a header that contradicts the suffix, as text
+named `.gguf`),
 `FileNotFoundError` for an absent one (a path spelt `folder/name` that does not
 exist is taken for a Hugging Face ID instead) and `OSError` for an unreadable
 one; see

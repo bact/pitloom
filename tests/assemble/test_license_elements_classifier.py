@@ -23,6 +23,7 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
+from tests._claim_entries import file_entry, words_entry
 from tests._code_records import coded
 from tests._license_graph import (
     license_elements,
@@ -181,12 +182,12 @@ def test_a_lone_surrogate_in_a_licence_still_serialises() -> None:
 @pytest.mark.parametrize(
     "source",
     [
-        "Field: license",  # an entry with no source: a library caller's
+        words_entry("license", "told"),  # a library caller's
         "",  # no entry: stated, its place not recorded
-        "Source: PyPI JSON API",  # the originator's
-        "Source: model file",  # the model's own statement
+        file_entry("PyPI JSON API"),  # the originator's
+        file_entry("model file"),  # the model's own statement
     ],
-    ids=["no-source", "no-entry", "pypi", "own-file"],
+    ids=["caller", "no-entry", "pypi", "own-file"],
 )
 def test_ai_model_licence_is_declared_whatever_its_entry(source: str) -> None:
     exporter = Spdx3JsonExporter()

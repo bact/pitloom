@@ -27,6 +27,7 @@ from pitloom.core.invocation import invocation_claim
 from pitloom.core.project import ProjectMetadata
 from pitloom.embed import embed_wheel_sbom
 from pitloom.extract.project import read_project
+from tests._claim_entries import file_entry, words_entry
 from tests._license_graph import (
     project_graph,
     root_licences,
@@ -41,7 +42,7 @@ pytestmark = pytest.mark.platform
 _FAMILY = 'license = {text = "BSD License"}\n'
 _HEADER = "License: BSD License\n"
 _CLASSIFIER = "License :: OSI Approved :: BSD License"
-_STATED = "Source: pyproject.toml | Field: project.license"
+_STATED = file_entry("pyproject.toml", "project.license")
 
 
 def _noted(graph: list[dict[str, Any]]) -> list[str]:
@@ -159,7 +160,7 @@ def test_a_note_a_caller_gives_its_conclusion_is_the_packages(
     name: str | None,
 ) -> None:
     """In the claim of the caller, beside no relationship's."""
-    entry = "Source: LICENSE | my reading"
+    entry = words_entry("license", "my reading")
     graph = _root(name, "BSD-3-Clause", license_concluded=entry)
     assert _noted(graph) == ["software_Package"]
     package = next(e["spdxId"] for e in graph if e["type"] == "software_Package")
@@ -167,14 +168,14 @@ def test_a_note_a_caller_gives_its_conclusion_is_the_packages(
     assert (claim["value"], claim["asserter"], claim["note"]) == (
         "BSD-3-Clause",
         "sbom-author",
-        entry,
+        "my reading",
     )
 
 
 def test_the_note_is_not_on_an_unrelated_conclusion() -> None:
     """A conclusion with no entry of its own takes no note from the declared
     licence's, and a relationship holds none."""
-    entry = "Source: setup.py | Field: license | my reading"
+    entry = file_entry("setup.py", "license", note="my reading")
     graph = _root("BSD-3-Clause", "MIT", license=entry)
     assert _noted(graph) == ["software_Package"]
     package = next(e["spdxId"] for e in graph if e["type"] == "software_Package")
@@ -209,24 +210,20 @@ def test_a_member_of_other_metadata_meets_the_file_as_any_licence(
 @pytest.mark.parametrize(
     ("given", "note"),
     [
-        (
-            "Source: LICENSE | Method: licenseid_detection",
-            "Source: LICENSE | Method: licenseid_detection",
-        ),
+        (words_entry("license", "my reading"), "my reading"),
         (None, None),
         (
             ClaimEntry.of((invocation_claim("license_concluded", "x"),)),
             None,
         ),
     ],
-    ids=["detected", "no-source", "caller"],
+    ids=["words", "no-entry", "no-words"],
 )
 def test_the_main_packages_conclusion_is_the_callers_claim(
     given: str | None, note: str | None
 ) -> None:
     """A caller's ``license_concluded`` against the stated licence is the
-    SBOM author's, whatever provenance it comes with: words not in the claim
-    form are its note, and prove no detection of Pitloom's."""
+    SBOM author's, whatever note its claim has."""
     entries = {} if given is None else {"license_concluded": given}
     graph = _root("MIT", "Apache-2.0", **entries)
     (record,) = [

@@ -7,10 +7,10 @@
 readers.
 
 A line holds the entries of one form, marked by its prefix:
-:data:`PROVENANCE_COMMENT_PREFIX` for today's provenance strings,
 :data:`CLAIM_COMMENT_PREFIX` for claim strings
-(:class:`pitloom.core.claim.ClaimText`). An element with entries of both
-forms has both lines, today's first. After them, each of the element's
+(:class:`pitloom.core.claim.ClaimText`), the one form written;
+:data:`PROVENANCE_COMMENT_PREFIX` for the provenance strings of an earlier
+release. After it, each of the element's
 source outcomes is a line of its own kind, marked by
 :data:`SOURCE_OUTCOME_COMMENT_PREFIX` (``Source outcome/1: Source: ... |
 Kind: ... | Outcome: refused | Reason: ...``), in order: no fields line
@@ -28,7 +28,6 @@ from typing import NamedTuple
 
 from pitloom.core.claim import (
     Claim,
-    ClaimText,
     ParsedClaim,
     SourceOutcome,
     claim_string,
@@ -36,6 +35,7 @@ from pitloom.core.claim import (
     parse_claim_string,
 )
 from pitloom.core.claim.entry import ClaimEntry, StandInText
+from pitloom.core.invalid_claim import is_no_entry, refuse_text
 from pitloom.core.provenance import escape_provenance_comment_part
 
 #: How a provenance comment line starts (:func:`build_provenance_comment`).
@@ -71,26 +71,26 @@ def _claim_parts(field: str, source: str) -> list[str]:
 def build_provenance_comment(
     provenance: dict[str, str], outcomes: Sequence[SourceOutcome] = ()
 ) -> str | None:
-    """Return the human-readable comment form: a ``"Metadata provenance:
-    ..."`` line of the entries of today's form, then a ``"Metadata
-    provenance/2: ..."`` line of the claim strings
-    (:class:`~pitloom.core.claim.ClaimText`) and the stand-in marks, each
-    line only when it has an entry, each part through
+    """Return the human-readable comment form: a ``"Metadata provenance/2:
+    ..."`` line of the claim strings
+    (:class:`~pitloom.core.claim.ClaimText`) and the stand-in marks, only
+    when there is an entry (a blank one is none), each part through
     :func:`~pitloom.core.provenance.escape_provenance_comment_part`; then
     one ``"Source outcome/1: ..."`` line per *outcomes*, in order
-    (:func:`source_outcome_line`); ``None`` for none of them."""
-    old: list[str] = []
-    new: list[str] = []
+    (:func:`source_outcome_line`); ``None`` for none of them.
+
+    Raises:
+        pitloom.messages.CodedValueError: An entry, a library caller's, is
+            text (``claim-invalid/entry``).
+    """
+    refuse_text(provenance)
+    parts: list[str] = []
     for field, source in provenance.items():
-        if isinstance(source, (ClaimText, StandInText)):
-            new += _claim_parts(field, source)
-        else:
-            old.append(_part(field, source))
+        if not is_no_entry(source):
+            parts += _claim_parts(field, source)
     lines = []
-    if old:
-        lines.append(provenance_comment_line(old))
-    if new:
-        lines.append(CLAIM_COMMENT_PREFIX + _ENTRY_SEPARATOR.join(new))
+    if parts:
+        lines.append(CLAIM_COMMENT_PREFIX + _ENTRY_SEPARATOR.join(parts))
     lines += [source_outcome_line(outcome) for outcome in outcomes]
     return "\n".join(lines) or None
 

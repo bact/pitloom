@@ -32,6 +32,7 @@ from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich import _readme_base_models
 from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.messages.files import Cap
+from tests._claim_entries import words_entry
 from tests._enrichment import found_fields
 from tests._memory_peak import memory_peak
 
@@ -189,11 +190,9 @@ def test_a_field_never_names_a_base_by_its_text(tmp_path: Path) -> None:
     assert fields == [("base_model", url)]
 
 
-def test_an_entry_in_another_form_is_the_caller_s_note(tmp_path: Path) -> None:
-    """A library caller's own text for the model's base models becomes the
-    ``Note`` of its claim (owner ruling R-13); the card's claims follow."""
+def test_the_claims_of_the_card_follow_the_caller_s(tmp_path: Path) -> None:
     held = AiModelMetadata(name="m", base_models=["org/a"])
-    held.provenance["base_model"] = "Source: caller"
+    held.provenance["base_model"] = words_entry("base_model", "mine")
     enricher = ReadmeEnricher()
     card = "---\nbase_model: org/b\n---\n"
     (tmp_path / "README.md").write_text(card, encoding="utf-8")
@@ -202,7 +201,7 @@ def test_an_entry_in_another_form_is_the_caller_s_note(tmp_path: Path) -> None:
     assert isinstance(entry, cm.ClaimText)
     claims = entry_claims(entry) or ()
     assert [(c.asserter, c.note) for c in claims] == [
-        (cm.SBOM_AUTHOR, "Source: caller"),
+        (cm.SBOM_AUTHOR, "mine"),
         (cm.ORIGINATOR, None),
     ]
     assert held.base_models == ["org/a", "org/b"]

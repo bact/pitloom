@@ -31,6 +31,7 @@ from pitloom.core.claim.entry import ClaimEntry, ReadEntry
 from pitloom.extract._dependency_licences import DependencyLicence
 from pitloom.extract._license_root import RootLicence, RootLicences
 from pitloom.extract._license_root_list import noted
+from tests._claim_entries import file_entry, words_entry
 from tests._license_graph import graph_of, new_document
 
 from ._licence_claims_shared import MATCHED, TOOL, claim_of, entry_of, licence
@@ -225,7 +226,7 @@ def test_what_changed_a_value_is_only_in_the_entry_of_each_package(
         )
         exporter.add_package(package)
         weak = WeakLicense()
-        read = DependencyLicence(value, "Source: PKG-INFO | Field: License")
+        read = DependencyLicence(value, file_entry("PKG-INFO", "License"))
         if not apply_dependency_license(
             read, (), package, doc, exporter, weak=weak, entries=own
         ):
@@ -272,7 +273,7 @@ def test_a_note_keeps_the_claims_beside() -> None:
     [
         (ClaimEntry.of((claim_of("p", note="n"),)), f"n, {_LEFT_OUT}"),
         (cm.claim_text(claim_of("p")), _LEFT_OUT),
-        ("Source: wiki", "Source: wiki"),
+        (words_entry("license", "told"), f"told, {_LEFT_OUT}"),
     ],
     ids=["entry", "claim-text", "words"],
 )

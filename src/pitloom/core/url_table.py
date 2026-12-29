@@ -16,25 +16,17 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from pitloom.core.claim import ClaimText
-from pitloom.core.claim.entry import entry_claims
 from pitloom.core.field_origin import project_url_field
+from pitloom.core.invalid_claim import given_claims
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.value_strength import is_claim
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from pitloom.core.claim import Claim
     from pitloom.core.claim.entry import ClaimEntry
 
 __all__ = ["filled_urls"]
-
-
-def _claims(entry: str | None) -> tuple[Claim, ...] | None:
-    """The claims of *entry*, a provenance entry; ``None`` when it is not
-    in the claim form."""
-    return entry_claims(entry) if isinstance(entry, ClaimText) else None
 
 
 def filled_urls(
@@ -48,16 +40,18 @@ def filled_urls(
     a claim, the label's claim from *other_entry* replacing its own: the
     table and its new entry. A label only *other_urls* holds is not added
     (the first source's table stands whole). ``None`` when no label is
-    filled, when either entry is not in the claim form, or when
-    *other_entry* names no claim of a label to fill."""
+    filled, when either has no entry, or when *other_entry* names no claim
+    of a label to fill."""
     filled = {
         label: url
         for label, url in other_urls.items()
         if label in urls and not is_claim("url", urls[label]) and is_claim("url", url)
     }
     fields = {project_url_field(label) for label in filled}
-    held, other = _claims(entry), _claims(other_entry)
-    if not fields or held is None or other is None:
+    if not fields:
+        return None
+    held, other = given_claims(entry, "urls"), given_claims(other_entry, "urls")
+    if not held:
         return None
     added = [claim for claim in other if claim.field in fields]
     if len(added) != len(fields):

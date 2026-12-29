@@ -26,8 +26,8 @@ from spdx_python_model.bindings.v3_0_1 import model as spdx_model
 
 from pitloom import loom
 from pitloom.assemble import ConfigOverrides, embed_wheel_sbom, generate_merged_sbom
-from pitloom.assemble.spdx3 import provenance as assemble_provenance
 from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
+from pitloom.core.claim import FIELDS_SCHEMA_V2
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.untrusted_text import (
     escape_display_controls,
@@ -35,6 +35,7 @@ from pitloom.core.untrusted_text import (
     escape_display_controls_in_json,
 )
 from pitloom.export._spdx3_credentials import (
+    PROVENANCE_COMMENT_PREFIX,
     REFERENCE_FIELDS,
     URL_FIELDS,
     GraphFinding,
@@ -240,10 +241,9 @@ def test_a_format_character_escaped_in_a_note_hides_no_credential(
 ) -> None:
     note = old_note(_ZWSP_DEP)
     assert "\\u200b" in note and "\u200b" not in note
-    statement = PitloomV2Encoder().encode({"declared_constraint": note})
-    comment = assemble_provenance.build_provenance_comment(
-        {"declared_constraint": note}
-    )
+    held = {"declared_constraint": {"note": [note.removeprefix("Note: ")]}}
+    statement = json.dumps({"schema": FIELDS_SCHEMA_V2, "legacy": held})
+    comment = f"{PROVENANCE_COMMENT_PREFIX}declared_constraint: {note}"
     graph: list[dict[str, Any]] = [
         {"spdxId": "urn:a", "contentType": "application/json", "statement": statement},
         {"spdxId": "urn:b", "comment": comment},
@@ -337,7 +337,8 @@ def test_a_note_holding_both_escapes_is_read_with_both_written_back() -> None:
     """A parameter name a client reads as ``token`` once a zero-width
     space written as text and one percent-encoded are both dropped."""
     note = f"https://h.example/x?t\\u200bok%E2%80%8Ben={_SECRET}"
-    statement = PitloomV2Encoder().encode({"declared_constraint": f"Note: {note}"})
+    claims = {"declared_constraint": {"note": note}}
+    statement = json.dumps({"schema": FIELDS_SCHEMA_V2, "field": claims})
     found = _one(
         [{"spdxId": "urn:a", "contentType": "application/json", "statement": statement}]
     )

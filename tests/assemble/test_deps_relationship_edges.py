@@ -42,6 +42,7 @@ from pitloom.core.models import (
 )
 from pitloom.core.phantom_dependency import PhantomDependency
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from tests._claim_entries import file_entry
 
 from .conftest import _make_ci
 
@@ -58,7 +59,7 @@ def test_add_dependencies_none_main_package_id_skips_relationship() -> None:
 
     add_dependencies(
         ["somepkg==1.0.0"],
-        "Source: pyproject.toml | Field: project.dependencies",
+        file_entry("pyproject.toml", "project.dependencies"),
         None,  # type: ignore[arg-type]
         ci,
         "norelid",

@@ -29,6 +29,7 @@ from pitloom.assemble.spdx3._ai_weight_match import (
 )
 from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3._document_finish import finish_built_document
+from pitloom.assemble.spdx3._given_provenance import with_model_claims
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
 from pitloom.assemble.spdx3._reserved_ids import model_dataset_keys, reserve_held_ids
 from pitloom.assemble.spdx3._run_record import add_run_record
@@ -208,7 +209,7 @@ def build_model(
     prov_cfg = provenance or ProvenanceConfig()
     encoder: ProvenanceEncoder = resolve_encoder(prov_cfg.schema)
 
-    model = with_caller_bases(model)
+    model = with_caller_bases(*with_model_claims([model]))
     exporter = Spdx3JsonExporter()
     doc_name, doc_uuid, _ = _ai_model_identity(
         model, sha256=None if digest is None else digest.sha256

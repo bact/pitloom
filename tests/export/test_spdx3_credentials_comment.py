@@ -4,9 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for :mod:`pitloom.export._spdx3_credentials` on Pitloom's own
-provenance comment (``[tool.pitloom.provenance] format = "comment"``): its
-``Note:`` segments are read as whole values, as the annotation's notes are;
-any other comment line is prose, never read.
+provenance comment as an earlier release wrote it, met in a fragment or an
+SBOM checked again: its ``Note:`` segments are read as whole values, as the
+annotation's notes are; any other comment line is prose, never read.
 
 See also: tests/export/test_spdx3_credentials.py (every other field read).
 """
@@ -21,7 +21,6 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3 import provenance as assemble_provenance
-from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
 from pitloom.core.config import PitloomConfig
 from pitloom.core.credential_policy import CredentialPolicy, fingerprint
 from pitloom.export._spdx3_credentials import (
@@ -31,7 +30,7 @@ from pitloom.export._spdx3_credentials import (
     find_graph_credentials,
 )
 from pitloom.messages import code_of
-from tests.provenance_helpers import old_note
+from tests.provenance_helpers import old_comment, old_note, old_statement
 
 _SECRET = "S3CRET"
 _URL = f"https://u:{_SECRET}@h.example/x"
@@ -41,20 +40,17 @@ _POINTER = f"/comment/{_FIELD}/note"
 
 
 def _comment(*deps: str, field: str = _FIELD) -> str:
-    """The comment the assembler writes for *deps*, as written."""
-    provenance = {field: " | ".join(old_note(dep) for dep in deps)}
-    comment = assemble_provenance.build_provenance_comment(provenance)
-    assert comment is not None
-    return str(comment)
+    """The comment an earlier release wrote for *deps*."""
+    return old_comment({field: " | ".join(old_note(dep) for dep in deps)})
 
 
 def _annotation(*deps: str) -> dict[str, Any]:
-    """The annotation the assembler writes for *deps*, as JSON."""
+    """The annotation an earlier release wrote for *deps*, as JSON."""
     provenance = {_FIELD: " | ".join(old_note(dep) for dep in deps)}
     return {
         "spdxId": "urn:n",
-        "contentType": PitloomV2Encoder.content_type,
-        "statement": PitloomV2Encoder().encode(provenance),
+        "contentType": "application/json",
+        "statement": old_statement(provenance),
     }
 
 
@@ -136,9 +132,7 @@ def test_every_segment_of_a_provenance_entry_is_read() -> None:
     """A ``Value:`` segment (a downloaded archive's URL) is read as the
     annotation's ``fields.<field>.value`` is, at its own pointer."""
     source = f"Source: README | Value: {_URL}"
-    comment = assemble_provenance.build_provenance_comment({_FIELD: source})
-    assert comment is not None
-    found = _one([{"spdxId": "urn:a", "comment": comment}])
+    found = _one([{"spdxId": "urn:a", "comment": old_comment({_FIELD: source})}])
     assert (found.pointer, found.value) == (f"/comment/{_FIELD}/value", _URL)
 
 

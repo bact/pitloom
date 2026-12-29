@@ -206,7 +206,6 @@ def _of_a_caller(route: str) -> Any:
     project = ProjectMetadata(name="demo", version="1", dependencies=["idna"])
     if route == "lock":
         project.locked_dependencies = ["idna==3.6"]
-        project.provenance["locked_dependencies"] = "my lock tool"
         model = AiModelMetadata(name="m")
     document = DocumentModel(
         project=project, ai_models=[model], creation_metadata=CREATED

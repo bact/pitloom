@@ -26,6 +26,7 @@ from pitloom.extract.lock.pipfile import extract_pipfile_lock_dependencies
 from pitloom.extract.lock.requirements import extract_pinned_requirements_dependencies
 from pitloom.extract.lock.uv import extract_uv_lock_dependencies
 from pitloom.logging_config import EXCERPT_CHARS
+from tests._claim_entries import file_entry
 from tests._code_records import coded, has_parts
 
 pytestmark = pytest.mark.platform
@@ -208,9 +209,7 @@ def test_a_lock_conflict_needs_a_previous_result_and_a_higher_lock(
         name="pkg",
         locked_dependencies=["b==1"],
         provenance=(
-            {}
-            if previous is None
-            else {"locked_dependencies": f"Source: {previous} | Method: x"}
+            {} if previous is None else {"locked_dependencies": file_entry(previous)}
         ),
     )
     with caplog.at_level(logging.WARNING):

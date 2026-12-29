@@ -68,6 +68,7 @@ __all__ = [
     "format_claim",
     "format_entries",
     "format_restated",
+    "is_readers_format_claim",
 ]
 
 #: The ``Note`` of a format a name decided, whose bytes open a container.
@@ -144,6 +145,22 @@ def format_restated(info: _RecognisedFile) -> bool:
     had when Pitloom read the file
     (:attr:`~pitloom.core.ai_metadata.AiModelFormatInfo.read_format`)."""
     return info.read_format not in (None, info.model_format)
+
+
+def is_readers_format_claim(claim: cm.Claim) -> bool:
+    """Whether *claim*, of a format, is the one a reader of Pitloom records
+    (:func:`~pitloom.extract.ai_model._content_claims.measured_claim`): that
+    Pitloom measured it by the signature in the file. Its source is not
+    compared: the scan names the file again by its place."""
+    measured = cm.Claim(
+        field=claim.field,
+        source=claim.source,
+        asserter=cm.SBOM_TOOL,
+        method=cm.DERIVED,
+        technique=cm.TECHNIQUE_FORMAT_SIGNATURE,
+        basis=cm.MEASURED,
+    )
+    return claim == measured
 
 
 def format_claim(info: _RecognisedFile) -> cm.Claim | None:

@@ -30,12 +30,12 @@ from pitloom.assemble.spdx3.provenance import (
     filter_high_signal,
     resolve_encoder,
 )
-from pitloom.core.evidence import NOT_MEASURED, evidence_segment
 from pitloom.core.internal_error import InternalError
 from pitloom.core.models import _clear_doc_counters
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.messages import code_of
+from tests._claim_entries import file_entry
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci, _make_subject
 
@@ -90,7 +90,7 @@ def test_emit_provenance_both_sets_comment_and_annotation() -> None:
 
     emit_provenance(
         subject=pkg,
-        provenance={"name": "Source: pyproject.toml | Field: project.name"},
+        provenance={"copyright_text": file_entry("LICENSE")},
         creation_info=ci,
         doc_name=_DOC_NAME,
         doc_uuid=_DOC_UUID,
@@ -115,7 +115,7 @@ def test_emit_provenance_annotation_only_leaves_comment_unset() -> None:
 
     emit_provenance(
         subject=pkg,
-        provenance={"name": "Source: pyproject.toml | Field: project.name"},
+        provenance={"name": file_entry("pyproject.toml", "project.name")},
         creation_info=ci,
         doc_name=_DOC_NAME,
         doc_uuid=_DOC_UUID,
@@ -138,7 +138,7 @@ def test_emit_provenance_comment_only_creates_no_annotation() -> None:
 
     emit_provenance(
         subject=pkg,
-        provenance={"name": "Source: pyproject.toml | Field: project.name"},
+        provenance={"copyright_text": file_entry("LICENSE")},
         creation_info=ci,
         doc_name=_DOC_NAME,
         doc_uuid=_DOC_UUID,
@@ -187,7 +187,7 @@ def test_emit_provenance_appends_to_existing_comment() -> None:
 
     emit_provenance(
         subject=pkg,
-        provenance={"name": "Source: pyproject.toml | Field: project.name"},
+        provenance={"copyright_text": file_entry("LICENSE")},
         creation_info=ci,
         doc_name=_DOC_NAME,
         doc_uuid=_DOC_UUID,
@@ -197,7 +197,7 @@ def test_emit_provenance_appends_to_existing_comment() -> None:
 
     assert pkg.comment
     assert pkg.comment.startswith("Known biases: overrepresents English text\n")
-    assert "Metadata provenance: name: " in pkg.comment
+    assert "Metadata provenance/2: copyright_text: " in pkg.comment
 
 
 # ---------------------------------------------------------------------------
@@ -223,7 +223,7 @@ def test_swapping_encoder_changes_output_without_changing_wiring() -> None:
     exporter = Spdx3JsonExporter()
     ci = _make_ci()
     pkg = _make_subject(exporter, ci)
-    provenance = {"name": "Source: pyproject.toml | Field: project.name"}
+    provenance = {"name": file_entry("pyproject.toml", "project.name")}
 
     default_encoder: ProvenanceEncoder = resolve_encoder()
     default_ann = build_provenance_annotation(
@@ -267,58 +267,33 @@ def test_swapping_encoder_changes_output_without_changing_wiring() -> None:
 
 def test_filter_high_signal_drops_transparent_manifest_reads() -> None:
     prov = {
-        "name": "Source: pyproject.toml | Field: project.name",
-        "version": "Source: pyproject.toml | Field: project.version",
-        "description": "Source: Hugging Face Hub | Field: model card",
+        "name": file_entry("pyproject.toml", "project.name"),
+        "version": file_entry("pyproject.toml", "project.version"),
+        "description": file_entry("Hugging Face Hub", "model card"),
     }
     assert filter_high_signal(prov) == {}
 
 
 def test_filter_high_signal_keeps_inferred_and_detected() -> None:
     prov = {
-        "name": "Source: pyproject.toml | Field: project.name",
-        "copyright_text": "Source: LICENSE | Method: copyright_notice_lines",
-        "license": "Source: LICENSE | Method: licenseid_detection",
+        "name": file_entry("pyproject.toml", "project.name"),
+        "copyright_text": file_entry("LICENSE"),
+        "license": file_entry("LICENSE"),
     }
     kept = filter_high_signal(prov)
     assert set(kept) == {"copyright_text", "license"}
 
 
 def test_filter_high_signal_drops_a_read_of_several_manifests() -> None:
-    joint = "Source: setup.py, setup.cfg | Field: setup(url=...), metadata.url"
-    prov = {"urls": joint, "authors": "Source: setup.py, LICENSE | Field: x"}
+    joint = file_entry("setup.py, setup.cfg", "setup(url=...), metadata.url")
+    prov = {"urls": joint, "authors": file_entry("setup.py, LICENSE", "x")}
     assert filter_high_signal(prov) == {"authors": prov["authors"]}
-
-
-@pytest.mark.parametrize(
-    "note",
-    [
-        "Normalized-From: mit",
-        "Deprecated-License-Id: GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)",
-    ],
-)
-def test_filter_high_signal_keeps_a_licence_note_on_a_manifest_read(note: str) -> None:
-    """The raw value and the deprecated-id note are evidence even when the
-    source is a transparent manifest read."""
-    prov = {"license": f"Source: pyproject.toml | Field: project.license | {note}"}
-    assert filter_high_signal(prov) == prov
-
-
-def test_filter_high_signal_keeps_evidence_on_a_transparent_source() -> None:
-    """An ``Evidence:`` segment is kept even from a transparent source; the
-    same entry without it is dropped."""
-    base = "Source: setup.cfg | Field: metadata.name"
-    negative = f"{base} | {evidence_segment(NOT_MEASURED, 'over-dataset-hash-size')}"
-    assert filter_high_signal({"name": base}) == {}
-    assert filter_high_signal({"name": negative}) == {"name": negative}
 
 
 def test_filter_high_signal_keeps_nonmanifest_sources() -> None:
     prov = {
-        "declared_constraint": "requests>=2.28.0",
-        "architecture": "Source: model.safetensors | Field: __metadata__.architecture",
-        "package": "Source: pipdeptree (deployed environment)",
-        "note": "Phantom dependency bundled in distribution artifact",
+        "architecture": file_entry("model.safetensors", "__metadata__.architecture"),
+        "package": file_entry("pipdeptree (deployed environment)"),
     }
     assert filter_high_signal(prov) == prov
 
@@ -326,11 +301,11 @@ def test_filter_high_signal_keeps_nonmanifest_sources() -> None:
 @pytest.mark.parametrize(
     "source",
     [
-        "Source: wheel metadata | Field: Classifier",  # wheel, sdist, installed
-        "Source: setup.cfg | Field: metadata.classifiers",
-        "Source: setup.py | Field: setup(classifiers=...)",
-        "Source: pyproject.toml | Field: project.classifiers",
-        "Source: hatchling build backend | Field: project.classifiers",
+        file_entry("wheel metadata", "Classifier"),  # wheel, sdist, installed
+        file_entry("setup.cfg", "metadata.classifiers"),
+        file_entry("setup.py", "setup(classifiers=...)"),
+        file_entry("pyproject.toml", "project.classifiers"),
+        file_entry("hatchling build backend", "project.classifiers"),
     ],
 )
 def test_filter_high_signal_keeps_a_licence_from_classifiers(source: str) -> None:
@@ -359,8 +334,8 @@ def test_emit_provenance_minimal_filters_trivial_fields() -> None:
     emit_provenance(
         subject=pkg,
         provenance={
-            "name": "Source: pyproject.toml | Field: project.name",
-            "copyright_text": "Source: LICENSE | Method: copyright_notice_lines",
+            "name": file_entry("pyproject.toml", "project.name"),
+            "copyright_text": file_entry("LICENSE"),
         },
         creation_info=ci,
         doc_name=_DOC_NAME,
@@ -374,7 +349,7 @@ def test_emit_provenance_minimal_filters_trivial_fields() -> None:
     assert len(annotations) == 1
     assert annotations[0].statement is not None
     statement = json.loads(annotations[0].statement)
-    assert set(statement["legacy"]) == {"copyright_text"}
+    assert set(statement["field"]) == {"copyright_text"}
 
 
 def test_emit_provenance_minimal_all_trivial_emits_nothing() -> None:
@@ -385,7 +360,7 @@ def test_emit_provenance_minimal_all_trivial_emits_nothing() -> None:
 
     emit_provenance(
         subject=pkg,
-        provenance={"name": "Source: pyproject.toml | Field: project.name"},
+        provenance={"name": file_entry("pyproject.toml", "project.name")},
         creation_info=ci,
         doc_name=_DOC_NAME,
         doc_uuid=_DOC_UUID,
@@ -405,8 +380,8 @@ def test_emit_provenance_full_keeps_all_fields() -> None:
     emit_provenance(
         subject=pkg,
         provenance={
-            "name": "Source: pyproject.toml | Field: project.name",
-            "version": "Source: pyproject.toml | Field: project.version",
+            "name": file_entry("pyproject.toml", "project.name"),
+            "version": file_entry("pyproject.toml", "project.version"),
         },
         creation_info=ci,
         doc_name=_DOC_NAME,
@@ -419,7 +394,7 @@ def test_emit_provenance_full_keeps_all_fields() -> None:
     ]
     assert annotations[0].statement is not None
     statement = json.loads(annotations[0].statement)
-    assert set(statement["legacy"]) == {"name", "version"}
+    assert set(statement["field"]) == {"name", "version"}
 
 
 def test_emit_provenance_skips_comment_assignment_when_comment_builder_empty(
@@ -442,7 +417,7 @@ def test_emit_provenance_skips_comment_assignment_when_comment_builder_empty(
 
     emit_provenance(
         subject=pkg,
-        provenance={"name": "Source: pyproject.toml | Field: project.name"},
+        provenance={"name": file_entry("pyproject.toml", "project.name")},
         creation_info=ci,
         doc_name=_DOC_NAME,
         doc_uuid=_DOC_UUID,

@@ -29,7 +29,7 @@ from typing import Final, NamedTuple
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import ordered_conflict
 from pitloom.core.field_conflict import claim_candidate
-from pitloom.core.invocation import caller_claim
+from pitloom.core.licence_claims import licence_claims
 from pitloom.extract import _license_conclude as conclude
 from pitloom.extract import _license_statement as typed
 from pitloom.extract._license_claims import (
@@ -55,7 +55,6 @@ from pitloom.extract._license_root_sides import (
     Beside,
     Licences,
     Side,
-    claim_of_entry,
     licence_key,
     names_a_term,
     place_of,
@@ -226,14 +225,12 @@ def _named_only(
 
 def _concluded(licence: RootLicence | None) -> cm.Claim | None:
     """The claim of the *licence* concluded: Pitloom's, or a library
-    caller's, whose words on it are its note."""
+    caller's."""
     if licence is None:
         return None
     key = licence_key(licence.value)
-    claim = claim_of_entry(licence.entry, CONCLUDED_KEY)
-    if claim is None:
-        argument = LICENCE_ARGUMENTS[CONCLUDED_KEY]
-        claim = caller_claim(cm.LICENSE_FIELD, argument=argument)
+    argument = LICENCE_ARGUMENTS[CONCLUDED_KEY]
+    claim = licence_claims(licence.entry, argument, CONCLUDED_KEY)[0]
     value = licence.value if key is None else key[1]
     return replace(claim, field=cm.LICENSE_FIELD, element=None, value=value)
 

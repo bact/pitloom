@@ -24,11 +24,14 @@ __all__ = [
     "CLAIM_INVALID_AGREEING_SOURCE",
     "CLAIM_INVALID_ENTRY",
     "CLAIM_INVALID_REASON_CLASS",
+    "CLAIM_INVALID_RECORD",
     "CLAIM_INVALID_SOURCE_OUTCOME",
     "ENTRIES",
     "ENTRY_BROKEN_LINE",
     "ENTRY_CONTRADICTS_LINE",
+    "ENTRY_NO_CLAIM_LINE",
     "REASON_CLASS_BROKEN_LINE",
+    "RECORD_BROKEN_LINE",
     "SOURCE_OUTCOME_BROKEN_LINE",
     "TOOL_VERSION_UNREADABLE",
     "TOOL_VERSION_UNREADABLE_LINE",
@@ -90,6 +93,12 @@ ENTRY_BROKEN_LINE: Final = Line(
     template="FILE=%(file)s: %(claim_field)s: a provenance entry breaks a rule "
     "(%(broken_rules)s); no SBOM is written",
 )
+#: An entry a library caller set that is no claim (free text).
+ENTRY_NO_CLAIM_LINE: Final = Line(
+    level="ERROR",
+    template="FILE=%(file)s: %(claim_field)s: a provenance entry is not a "
+    "claim; no SBOM is written; make it with pitloom.core.claim.claim_text()",
+)
 #: A claim of a licence whose value is another licence.
 ENTRY_CONTRADICTS_LINE: Final = Line(
     level="ERROR",
@@ -99,21 +108,49 @@ ENTRY_CONTRADICTS_LINE: Final = Line(
 CLAIM_INVALID_ENTRY: Final = Message(
     code="claim-invalid/entry",
     condition="invalid",
-    lines=(ENTRY_BROKEN_LINE, ENTRY_CONTRADICTS_LINE),
-    summary="A provenance entry set by a library caller, which Pitloom writes "
-    "other claims from (a list of dependencies, a locked version, a project "
-    "URL, a licence, a base model), breaks a rule of a claim: an AI agent that "
-    "declares the value (asserter-basis-pair), a claim with no source "
-    "(source-missing), or text where a claim is needed (no-claim). Or the "
+    lines=(ENTRY_BROKEN_LINE, ENTRY_NO_CLAIM_LINE, ENTRY_CONTRADICTS_LINE),
+    summary="A provenance entry set by a library caller is free text, not a claim. "
+    "Or a claim it set, which Pitloom writes other claims from (of a licence, a "
+    "dependency list, a URL, a size, several base models), breaks a rule: an AI "
+    "agent that declares the value (asserter-basis-pair), or a claim with no "
+    "source (source-missing). Or the "
     "claim of a licence states another licence than the one the caller gave.",
     did="Stopped without writing the SBOM.",
     effect="not-written",
     actor="user",
     advice="Tell the user which field and rule the line names. The code that "
     "sets `provenance` gives a claim that keeps the rule and is of the value "
-    "given, or no entry. "
+    "given (`claim_text(Claim(...))` of `pitloom.core.claim`, the caller's own "
+    "words as its `note`), or no entry. "
     f"Do not edit the SBOM for them; {ASK_FIRST}",
     subject_key="FILE",
+    since="0.26.0",
+)
+
+#: A conflict a library caller's claims make no whole record of.
+RECORD_BROKEN_LINE: Final = Line(
+    level="WARNING",
+    template="PACKAGE=%(package)s: %(claim_field)s: conflict record breaks its "
+    "rules (%(broken_rules)s); not written",
+)
+CLAIM_INVALID_RECORD: Final = Message(
+    code="claim-invalid/record",
+    condition="invalid",
+    lines=(RECORD_BROKEN_LINE,),
+    summary="Two sources of a package state different values of a field that is "
+    "not its licence, and no whole conflict record can be made of them. What a "
+    "library caller gave is the cause: a provenance entry of several claims, "
+    "or none, for one value (not-one-claim), or a record in `field_conflicts` "
+    "that breaks a rule. No file Pitloom reads gives such a record.",
+    did="Left the record out: the SBOM has the value kept and its claim, and "
+    "does not say that the sources disagree.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user which package and field have a conflict the SBOM does "
+    "not record, and the rules the line names. The code that sets `provenance` "
+    "or `field_conflicts` gives one whole claim for each value. Do not change "
+    "the value for it.",
+    subject_key="PACKAGE",
     since="0.26.0",
 )
 
@@ -169,6 +206,7 @@ CLAIM_INVALID_REASON_CLASS: Final = Message(
 ENTRIES: Final = (
     CLAIM_INVALID_AGREEING_SOURCE,
     CLAIM_INVALID_ENTRY,
+    CLAIM_INVALID_RECORD,
     CLAIM_INVALID_SOURCE_OUTCOME,
     CLAIM_INVALID_REASON_CLASS,
     TOOL_VERSION_UNREADABLE,

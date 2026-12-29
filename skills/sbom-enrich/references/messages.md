@@ -72,7 +72,7 @@ the table of prefixes.
   `field-not-recordable/fragment-base-model`,
   `field-not-recordable/fragment-merge`
 - [Provenance claims](messages-claims.md): `claim-invalid/agreeing-source`,
-  `claim-invalid/entry`, `claim-invalid/reason-class`,
+  `claim-invalid/entry`, `claim-invalid/reason-class`, `claim-invalid/record`,
   `claim-invalid/source-outcome`, `tool-version-unreadable`
 - [Model formats not read](messages-model-formats.md): `no-reader`,
   `serialization-ambiguous`, `serialization-ambiguous/in-directory`,

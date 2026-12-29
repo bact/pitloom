@@ -37,7 +37,7 @@ from pitloom.core.claim import entry as ce
 from pitloom.core.field_origin import stated_claim, table_entry
 from pitloom.core.legacy_entry import claims_entry, stand_in_mark
 from pitloom.core.project import ProjectMetadata
-from pitloom.messages import CodedValueError
+from tests._claim_entries import file_entry
 
 
 def _claim(field: str, location: str, kind: cm.SourceKind = "manifest") -> cm.Claim:
@@ -133,14 +133,6 @@ def test_placeholder_name_marked() -> None:
     )
 
 
-def test_urls_entry_without_claims_is_a_coded_error() -> None:
-    metadata = ProjectMetadata(
-        name="p", urls={"Homepage": "h"}, provenance={"urls": "Source: x"}
-    )
-    with pytest.raises(CodedValueError, match="urls: .*no-claim"):
-        held_project_provenance(metadata, _package())
-
-
 @pytest.mark.parametrize(
     ("urls", "located", "labels"),
     [
@@ -195,7 +187,7 @@ def test_statement_writes_claim_lists_and_stand_in_marks() -> None:
     mark = stand_in_mark(
         cm.StandIn(field="name", technique=cm.STAND_IN_ROOT, value="r")
     )
-    provenance = {"author": _two_files(), "name": mark, "license": "Source: x"}
+    provenance = {"author": _two_files(), "name": mark, "license": file_entry("x")}
     text = PitloomV2Encoder().encode(provenance)
     statement = json.loads(text)
     assert statement["stand_in"] == {"name": "stand-in-root"}

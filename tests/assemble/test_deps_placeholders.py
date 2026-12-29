@@ -45,6 +45,7 @@ from pitloom.core.document import DocumentModel
 from pitloom.core.pep508 import parse_requirement
 from pitloom.core.project import ProjectMetadata
 from tests._assembling import build
+from tests._claim_entries import file_entry
 
 
 @pytest.mark.parametrize(
@@ -329,7 +330,7 @@ def test_a_hand_built_placeholder_lock_is_no_locked_version(
         version="1.0",
         dependencies=["six==1.0", "idna>=1"],
         locked_dependencies=["six===UNKNOWN", "idna===unknown"],
-        provenance={"locked_dependencies": "Source: test.lock | Method: test"},
+        provenance={"locked_dependencies": file_entry("test.lock")},
     )
     doc = DocumentModel(
         project=project,

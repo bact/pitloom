@@ -35,8 +35,6 @@ from pitloom.core.model_parameters import PARAMETER_COUNT_NOTE
 from pitloom.core.provenance import (
     ProvenanceConfig,
     escape_provenance_comment_part,
-    parse_provenance_value,
-    provenance_source,
     unescape_provenance_comment_part,
 )
 from tests._wheel_models import safetensors_bytes
@@ -163,22 +161,18 @@ _VALUES = [
 ]  # fmt: skip
 
 
-@pytest.mark.parametrize("form", ["today", "claim"])
-def test_values_on_one_comment_line_read_back(form: str) -> None:
+def test_values_on_one_comment_line_read_back() -> None:
     """Every value as one entry of one line: read back as its own value,
-    with the comment's reader and the form's parser; two values never read
+    with the comment's reader and the claim's; two values never read
     alike."""
     # The type the builder takes: a claim text is a ``str``.
     provenance: dict[str, str]
-    if form == "today":
-        provenance = {f"f{n}": provenance_source(v) for n, v in enumerate(_VALUES)}
-    else:
-        provenance = {
-            f"f{n}": cm.claim_text(
-                cm.Claim(field=f"f{n}", source=cm.SourceRef(label=v), basis="declared")
-            )
-            for n, v in enumerate(_VALUES)
-        }
+    provenance = {
+        f"f{n}": cm.claim_text(
+            cm.Claim(field=f"f{n}", source=cm.SourceRef(label=v), basis="declared")
+        )
+        for n, v in enumerate(_VALUES)
+    }
     comment = build_provenance_comment(provenance)
     assert comment is not None
     (line,) = comment.split("\n")
@@ -188,10 +182,7 @@ def test_values_on_one_comment_line_read_back(form: str) -> None:
     for entry in found.parts:
         _, _, source = entry.partition(": ")
         text = unescape_provenance_comment_part(source)
-        if form == "today":
-            read.append(parse_provenance_value(text)["source"])
-        else:
-            label = cm.parse_claim_string(text, field="").claim.source
-            assert label is not None
-            read.append(label.label)
+        label = cm.parse_claim_string(text, field="").claim.source
+        assert label is not None
+        read.append(label.label)
     assert read == _VALUES

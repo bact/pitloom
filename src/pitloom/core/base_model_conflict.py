@@ -47,8 +47,8 @@ from pitloom.core.base_models import (
     stated_base_models,
 )
 from pitloom.core.claim.conflict import candidate_text
-from pitloom.core.claim.entry import entry_claims
 from pitloom.core.field_conflict import agreeing_of, broken_rules, claim_candidate
+from pitloom.core.invalid_claim import given_claims
 from pitloom.core.invocation import caller_claim
 from pitloom.core.model_name_cap import cap_model_name
 from pitloom.core.value_strength import Strength
@@ -343,14 +343,14 @@ def _left_out(
 def _relation_claim(model: AiModelMetadata, word: str) -> cm.Claim:
     """The claim of the relation *word* that no statement held is of: of
     the model's entry, the model file's for ``converted``, else a card's;
-    of an entry a library caller replaced, the caller's, with its words."""
-    entry = model.provenance.get(BASE_MODEL_RELATION_FIELD, "")
-    if not isinstance(entry, cm.ClaimText):
-        return caller_claim(BASE_MODEL_RELATION_FIELD, entry.strip() or None)
-    of_file = word == RELATION_CONVERTED
-    kind = cm.KIND_ARTIFACT_CONTENT if of_file else cm.KIND_CARD
-    found = (claim for claim in entry_claims(entry) or () if claim.kind == kind)
-    return next(found, None) or caller_claim(BASE_MODEL_RELATION_FIELD)
+    of an entry a library caller replaced, the caller's, given or made."""
+    entry = model.provenance.get(BASE_MODEL_RELATION_FIELD)
+    kind = cm.KIND_ARTIFACT_CONTENT if word == RELATION_CONVERTED else cm.KIND_CARD
+    claims = given_claims(entry, BASE_MODEL_RELATION_FIELD)
+    found = [claim for claim in claims if claim.kind == kind]
+    given = [claim for claim in claims if claim.asserter == cm.SBOM_AUTHOR]
+    found += [claim for claim in given if claim.value in (None, word)]
+    return found[0] if found else caller_claim(BASE_MODEL_RELATION_FIELD)
 
 
 def _relations_stated(

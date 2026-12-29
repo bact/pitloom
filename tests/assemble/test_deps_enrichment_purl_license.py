@@ -33,6 +33,7 @@ from pitloom.core.models import (
     generate_spdx_id,
 )
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
+from tests._claim_entries import file_entry
 
 from .conftest import _FakeMetadata, _make_ci
 
@@ -89,7 +90,7 @@ def test_add_dependencies_sets_name_only_purl_for_unresolved_version(
 
     add_dependencies(
         ["auditwheel>=6.7.0; sys_platform == 'linux'"],
-        "Source: pyproject.toml | Field: project.dependencies",
+        file_entry("pyproject.toml", "project.dependencies"),
         require_spdx_id(main_pkg),
         ci,
         "purltest",
@@ -130,7 +131,7 @@ def test_add_dependencies_dedupes_same_resolved_name_and_version() -> None:
             "numpy==2.5.2; python_version<'3.11' and extra == 'numpy'",
             "numpy==2.5.2; python_version>='3.11' and extra == 'numpy'",
         ],
-        "Source: pyproject.toml | Field: project.optional-dependencies",
+        file_entry("pyproject.toml", "project.optional-dependencies"),
         require_spdx_id(main_pkg),
         ci,
         "deduptest",
@@ -182,7 +183,7 @@ def test_add_dependencies_dedupes_case_insensitive_name() -> None:
 
     add_dependencies(
         ["Django==4.2.1", "django==4.2.1"],
-        "Source: pyproject.toml | Field: project.dependencies",
+        file_entry("pyproject.toml", "project.dependencies"),
         require_spdx_id(main_pkg),
         ci,
         "casetest",
@@ -216,7 +217,7 @@ def test_add_dependencies_dedupes_separator_canonicalization() -> None:
 
     add_dependencies(
         ["pydantic-core==1.0.0", "pydantic_core==1.0.0"],
-        "Source: pyproject.toml | Field: project.dependencies",
+        file_entry("pyproject.toml", "project.dependencies"),
         require_spdx_id(main_pkg),
         ci,
         "sepcanonical",

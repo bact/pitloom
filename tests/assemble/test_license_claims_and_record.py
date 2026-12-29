@@ -22,6 +22,7 @@ from pitloom.assemble import generate_project_sbom
 from pitloom.core import claim as cm
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.extract.project import read_project
+from tests._claim_entries import words_entry
 from tests._code_records import coded
 from tests._license_graph import project_graph
 from tests._root_licence import APACHE_TEXT, MIT_TEXT, main_package
@@ -69,7 +70,7 @@ def _said(facets: dict[str, Any]) -> list[Any]:
     ("entry", "said"),
     [
         (None, ["sbom-author", "caller", "license_name", None]),
-        ("told", ["sbom-author", "caller", "license_name", "told"]),
+        (words_entry("license", "told"), ["sbom-author", "caller", None, "told"]),
         (cm.claim_text(_NOTICE), None),
         (claims_entry(_NOTICE, claim_of("b.txt")), None),
     ],
@@ -93,11 +94,15 @@ def test_a_licence_the_caller_changed_is_the_callers_in_both(
 
 
 def test_the_callers_concluded_licence_is_the_same_in_both(tmp_path: Path) -> None:
-    graph = _graph(tmp_path, {"license_concluded": "told"}, license_concluded="Zlib")
+    graph = _graph(
+        tmp_path,
+        {"license_concluded": words_entry("license", "told")},
+        license_concluded="Zlib",
+    )
     claim = licence_claims(graph, main_package(graph))[-1]
     ((_, record),) = licence_records(graph, main_package(graph))
     (candidate,) = [c for c in record["candidate"] if c["value"] == "Zlib"]
-    expected = ["Zlib", "sbom-author", "caller", "license_concluded", "told"]
+    expected = ["Zlib", "sbom-author", "caller", None, "told"]
     assert _said(claim) == _said(candidate) == expected
 
 

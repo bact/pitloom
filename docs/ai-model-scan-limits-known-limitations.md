@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -20,7 +20,7 @@ it free. Figures are approximate, from measurements on one machine.
 - **Memory and time of bounded input.** A pickle's decimal numbers are never
   converted, so a 1,000,000-digit number is refused in microseconds with the
   limit at its default or off (converting it with the limit off took 3.4 s on
-  Python 3.10). The largest GGUF header accepted costs about 1.1 GB and 6
+  Python 3.10). The largest GGUF header accepted costs about 1.3 GB and 12
   seconds. A Safetensors header just under 16 MiB peaks near 0.8 GB. A pickle
   at the opcode cap costs about 100 MB and under a second in fickling. The
   `safetensors` library builds a model's whole `__metadata__` map, and the

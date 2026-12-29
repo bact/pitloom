@@ -17,15 +17,13 @@ from __future__ import annotations
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._conflict_written import written_record
+from pitloom.assemble.spdx3._conflict_written import record_to_write
 from pitloom.assemble.spdx3._main_package_provenance import SBOM_FIELD_NAMES
 from pitloom.assemble.spdx3.provenance import (
-    build_conflict_annotation,
     build_conflict_record_annotation,
 )
 from pitloom.core import claim as cm
 from pitloom.core.annotation_id import annotation_id
-from pitloom.core.field_conflict import FieldConflict, conflict_candidates
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
@@ -45,9 +43,9 @@ def attach_metadata_field_conflicts(
     (:mod:`pitloom.assemble.spdx3._license_record`). In every provenance format and at
     every detail level (ruled 2026-12-09, step 8 Q10).
 
-    A conflict with no typed record to write (a library caller's own) is
-    written as ``conflict/1``, the ones of a field in one record, so none is
-    lost.
+    A conflict with no whole record to write (a library caller's own) is left
+    out, with a ``WARNING:``
+    (:func:`~pitloom.assemble.spdx3._conflict_written.record_to_write`).
 
     The order is that of the dict, then of the conflicts held, each fixed
     by its producer
@@ -62,25 +60,14 @@ def attach_metadata_field_conflicts(
     for name, conflicts in metadata.field_conflicts.items():
         if name == cm.LICENSE_FIELD:
             continue
-        untyped: list[FieldConflict] = []
         for conflict in conflicts:
-            record = written_record(conflict, SBOM_FIELD_NAMES.get(name, name))
+            field = SBOM_FIELD_NAMES.get(name, name)
+            record = record_to_write(conflict, field, metadata.name)
             if record is None:
-                untyped.append(conflict)
                 continue
             exporter.add_annotation(
                 build_conflict_record_annotation(
                     subject, record, creation_info, next_id()
-                )
-            )
-        if untyped:
-            exporter.add_annotation(
-                build_conflict_annotation(
-                    subject_spdx_id=subject,
-                    field=name,
-                    candidates=conflict_candidates(untyped),
-                    creation_info=creation_info,
-                    annotation_spdx_id=next_id(),
                 )
             )
 

@@ -40,11 +40,13 @@ from pitloom.core.field_conflict import (
     source_order_conflict,
 )
 from pitloom.core.internal_error import InternalError
+from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from tests._assembling import build, build_model
 from tests._author_routes import CREATED
 from tests._base_model_steps import Steps, claims_in, met, read_model
+from tests._claim_entries import words_entry
 
 _ROOT = Path(pitloom.__file__).parent
 
@@ -221,7 +223,10 @@ def test_two_releases_written_alike_leave_one_value_the_file_agrees_with() -> No
     mark_read(model)
     model.base_models = ["A", "A"]
     model.base_model_details = {0: first, 1: second}
-    model.provenance["base_model"] = "from our log"
+    log = replace(caller_claim("base_model"), note="from our log")
+    source = cm.SourceRef(label="log.txt", kind=cm.KIND_CALLER)
+    each = replace(log, source=source)
+    model.provenance["base_model"] = claims_entry(each, each)
     graph = _graph(build_model(model, CREATED).to_json())
     assert not _statements(graph, "conflict")
     (entry,) = [one["field"]["base_model"] for one in _statements(graph, "fields")]
@@ -235,7 +240,8 @@ def test_the_words_a_claim_has_are_in_its_note_once(tmp_path: Path) -> None:
     """A caller's own, of two base models it takes out later."""
     model = read_model("org/a", "org/b", "org/c")
     model.base_model_relations_at = {0: ("merge",), 1: ("finetune",), 2: ("merge",)}
-    model.provenance["base_model_relation"] = "from our log"
+    words = words_entry("base_model_relation", "from our log")
+    model.provenance["base_model_relation"] = words
     steps = Steps.card("base_model: org/a"), Steps.caller(["org/a"])
     text = build_model(met(tmp_path, model, *steps), CREATED).to_json()
     (entry,) = [
@@ -250,7 +256,7 @@ def test_the_words_a_claim_has_are_in_its_note_once(tmp_path: Path) -> None:
 
 
 def test_a_note_goes_on_the_claim_read_from_its_place_else_on_its_own() -> None:
-    """After the ``Note`` it has; a caller's words that are no claim stay."""
+    """After the ``Note`` it has; a caller's own claim stays."""
     source = cm.SourceRef(label="hub", kind=cm.KIND_REGISTRY, location="#/tags/0")
     held = cm.Claim(
         field="base_model_relation",
@@ -271,7 +277,8 @@ def test_a_note_goes_on_the_claim_read_from_its_place_else_on_its_own() -> None:
 
     registry = cm.KIND_REGISTRY
     assert notes("") == notes(" ") == [(registry, "cut, words")]
-    assert notes("mine") == [(cm.KIND_CALLER, "mine"), (registry, "cut, words")]
+    mine = words_entry(held.field, "mine")
+    assert notes(mine) == [(cm.KIND_CALLER, "mine"), (registry, "cut, words")]
     both = [(registry, "cut"), (registry, "cut, words")]
     assert notes(claims_entry(other, held)) == both
     assert notes(claims_entry(other)) == both
@@ -331,17 +338,13 @@ def test_a_record_is_escaped_for_any_of_its_strings() -> None:
         assert record_escaped(record) is escaped
 
 
-def test_only_dependencies_and_untyped_metadata_are_conflict_1() -> None:
-    """The callers of the writer of ``conflict/1``: a new one, or one that
-    is back, is a second form for a reader to know."""
-    callers = set()
+def test_nothing_writes_conflict_1() -> None:
+    """A caller of its writer is a second form for a reader to know."""
     for path in sorted((_ROOT / "assemble").rglob("*.py")):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Call):
                 name = getattr(node.func, "id", getattr(node.func, "attr", None))
-                if name == "build_conflict_annotation":
-                    callers.add(path.name)
-    assert callers == {"_dep_conflicts.py", "_document_conflicts.py"}
+                assert name != "build_conflict_annotation", path
 
 
 def test_the_claims_of_a_list_a_caller_unset_are_in_no_record(tmp_path: Path) -> None:

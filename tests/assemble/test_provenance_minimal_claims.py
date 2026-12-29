@@ -6,11 +6,10 @@
 """Tests for the ``minimal`` detail filter on an entry in the claim form
 (:class:`~pitloom.core.claim.ClaimText`): it drops an entry only when it is
 a plain statement of a transparent manifest (the owner's ruling of
-2026-12-08), and its parity with today's rule over the legacy mapping and
-the golden file of the model readers.
+2026-12-08); and the golden file of the model readers.
 
 See also: :func:`pitloom.assemble.spdx3._provenance_minimal.filter_high_signal`,
-``tests/assemble/test_annotation_provenance_core.py`` (today's form).
+``tests/assemble/test_annotation_provenance_core.py``.
 """
 
 # pylint: disable=missing-function-docstring
@@ -25,16 +24,11 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._provenance_minimal import (
-    TRANSPARENT_KINDS,
     comment_provenance,
     filter_high_signal,
 )
 from pitloom.assemble.spdx3.provenance import emit_provenance
 from pitloom.core.claim import (
-    DECLARED,
-    LEGACY_MAPPINGS,
-    ORIGINATOR,
-    READ,
     ChangeSteps,
     Claim,
     ClaimText,
@@ -42,7 +36,6 @@ from pitloom.core.claim import (
     SourceRef,
     claim_string,
 )
-from pitloom.core.claim._legacy_methods import LegacyMapping
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 
@@ -58,19 +51,6 @@ _PLAIN = Claim(
     asserter="originator",
     basis="declared",
 )
-#: The labels of today's transparent sources, as the writers spell them, and
-#: two that are not.
-_TRANSPARENT_LABELS = (
-    "pyproject.toml",
-    "Hatchling build backend",
-    "setup.cfg",
-    "setup.py",
-    "wheel METADATA",
-    "sdist PKG-INFO",
-    "Hugging Face Hub",
-)
-_LANDS = ("claim", "rule")
-_OTHER_LABELS = ("README.md", "model.gguf")
 
 
 def _kept(entry: str) -> bool:
@@ -226,108 +206,8 @@ def test_a_claim_string_that_cannot_be_read_is_kept(text: str) -> None:
     assert _kept(ClaimText(text))
 
 
-def test_the_form_is_the_type_never_the_keys() -> None:
-    """The same text unmarked is today's form: ``Asserter`` and ``Basis``
-    are notes to today's parser, so it drops what the claim form keeps."""
-    text = claim_string(dataclasses.replace(_PLAIN, asserter="other-party"))
-    assert _kept(ClaimText(text))
-    assert not _kept(text)
-
-
-# The parity of the two rules: an old-form string and the claim the legacy
-# mapping gives of it.
-
-
-def _claim_of_row(row: LegacyMapping, label: str) -> Claim:
-    return Claim(
-        field="f",
-        source=SourceRef(label=label, kind=row.source_kind),
-        asserter=row.asserter,
-        basis=row.basis,
-        method=None if row.method_class == READ else row.method_class,
-        technique=row.technique,
-        rule=row.rule,
-    )
-
-
-#: Every legacy row that maps to a claim: a ``Method`` read as a claim, and
-#: one that is a selection ``rule`` (``latest-release``,
-#: ``running-environment``). The ``stand-in`` and ``change`` rows are no
-#: claim of their own.
-_CLAIM_ROWS = [
-    row for row in LEGACY_MAPPINGS if row.family == "method" and row.lands_on in _LANDS
-]
-#: The rows where today's rule and the ruling's disagree on a transparent
-#: label, sorted: ``(legacy, variant, outcome)``. Reported to the owner, not
-#: resolved here. ``lfs_pointer`` and the header budget's ``array_length``
-#: agree: their technique (``pointer-oid``, ``stated-count``) keeps them.
-#: ``hub_dataset_id`` (``location``) and ``yaml_frontmatter`` are of the
-#: source kind ``card``, transparent whatever the label: they differ on every
-#: label (see :func:`_expected_on_other_label`); the rest differ because the
-#: ruling drops a plain claim of a transparent label that today's rule keeps
-#: for its ``Method``.
-_DIVERGING_ROWS: list[tuple[str, str | None, str]] = [
-    ("flit_dynamic_metadata", None, "old-kept-new-dropped"),
-    ("hub_dataset_id", "GGUF location", "old-kept-new-dropped"),
-    ("hub_dataset_id", "location", "old-kept-new-dropped"),
-    (
-        "inspect_caller",
-        "a value the caller gave (a hyperparameter)",
-        "old-kept-new-dropped",
-    ),
-    ("pdm_dynamic_version", None, "old-kept-new-dropped"),
-    ("pinned_requirements", None, "old-kept-new-dropped"),
-    ("resolved_lockfile", None, "old-kept-new-dropped"),
-    ("yaml_frontmatter", None, "old-kept-new-dropped"),
-]
-
-
-DROPPED = "old-kept-new-dropped"
-
-
-def _outcome(row: LegacyMapping, label: str) -> str | None:
-    old = _kept(f"Source: {label} | Method: {row.legacy}")
-    new = _kept(_marked(_claim_of_row(row, label)))
-    if old == new:
-        return None
-    return "old-kept-new-dropped" if old else "old-dropped-new-kept"
-
-
-def _plain_manifest_row(row: LegacyMapping) -> bool:
-    """Whether the claim of *row* is a plain statement of a transparent
-    manifest by its kind alone: ``originator``, ``declared``, read, no
-    technique."""
-    return (
-        row.source_kind in TRANSPARENT_KINDS
-        and row.asserter == ORIGINATOR
-        and row.basis == DECLARED
-        and row.method_class == READ
-        and row.technique is None
-    )
-
-
-def test_the_two_rules_agree_on_every_claim_row_but_the_listed() -> None:
-    assert len(_CLAIM_ROWS) >= 33
-    # both branches reached: a plain manifest row, and one saying how
-    manifest = [r for r in _CLAIM_ROWS if r.source_kind in TRANSPARENT_KINDS]
-    assert {_plain_manifest_row(r) for r in manifest} == {True, False}
-    diverging: set[tuple[str, str | None, str]] = set()
-    for row in _CLAIM_ROWS:
-        # a plain statement of a kind of transparent manifest is dropped,
-        # whatever the label; a row saying how (licenseid_detection's
-        # manifest variant: matched, license-text) is kept by both rules
-        same = DROPPED if _plain_manifest_row(row) else None
-        for label in _OTHER_LABELS:
-            assert _outcome(row, label) == same, row
-        for label in _TRANSPARENT_LABELS:
-            if (outcome := _outcome(row, label)) is not None:
-                diverging.add((row.legacy, row.variant, outcome))
-    assert sorted(diverging, key=str) == _DIVERGING_ROWS
-
-
 def test_every_golden_string_is_a_claim() -> None:
-    """A model reader keeps no entry in the older form, so the older rule
-    is asked of none."""
+    """A model reader makes no entry of another form."""
     golden: dict[str, dict[str, str]] = json.loads(_GOLDEN.read_bytes())
     every = [text for entries in golden.values() for text in entries.values()]
     assert every and all(" | Kind: " in text for text in every)

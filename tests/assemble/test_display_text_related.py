@@ -34,6 +34,7 @@ from pitloom.core.untrusted_text import (
     escape_display_controls_in_json,
 )
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from tests._claim_entries import file_entry
 from tests.extract.remote.hf_patches._hf_patches_base import (
     _make_card_data,
     _patch_hf_calls,
@@ -179,14 +180,17 @@ def test_a_base_model_named_by_an_escaped_package_reuses_it(
         )
 
 
-_SOURCE = "Source: {}.gguf | Field: general.license"
+def _source(name: str) -> str:
+    return file_entry(f"{name}.gguf", "general.license")
+
+
 # The models, then each warning as "<file>: <properties>": a model names a
 # statement only when it wrote it, never one of an element it reuses.
 _REUSE_CASES: dict[str, tuple[list[AiModelMetadata], list[str]]] = {
     "shared-licence": (
         [
             AiModelMetadata(
-                name=name, license="MIT", provenance={"license": _SOURCE.format(file)}
+                name=name, license="MIT", provenance={"license": _source(file)}
             )
             for name, file in (("a", f"a{_RLO}"), ("b", "b"))
         ],
@@ -194,7 +198,7 @@ _REUSE_CASES: dict[str, tuple[list[AiModelMetadata], list[str]]] = {
     ),
     "base-model": (
         [
-            AiModelMetadata(name="a", provenance={"name": _SOURCE.format(_RLO)}),
+            AiModelMetadata(name="a", provenance={"name": _source(_RLO)}),
             AiModelMetadata(name="c", base_models=["a"]),
         ],
         ["a: statement"],
@@ -211,7 +215,7 @@ _REUSE_CASES: dict[str, tuple[list[AiModelMetadata], list[str]]] = {
                         metadata=DatasetMetadata(
                             name=f"d{name}",
                             license=licence,
-                            provenance={"license": f"Source: {file}.json"},
+                            provenance={"license": file_entry(f"{file}.json")},
                         ),
                     )
                 ],

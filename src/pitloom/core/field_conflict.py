@@ -36,7 +36,8 @@ from dataclasses import dataclass, replace
 from typing import Any, NamedTuple, TypeAlias, TypedDict
 
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import ClaimEntry, ReadEntry
+from pitloom.core.claim.conflict import candidate_text
+from pitloom.core.claim.entry import ReadEntry, entry_claims
 from pitloom.core.internal_error import InternalError
 from pitloom.logging_config import loggable
 
@@ -51,6 +52,7 @@ __all__ = [
     "candidate_role",
     "claim_candidate",
     "conflict_candidates",
+    "distinct_candidates",
     "entry_role",
     "held_conflict",
     "record_of",
@@ -206,11 +208,10 @@ def _as_written(side: ConflictSide) -> ConflictCandidate:
 
 
 def _one_claim_of(entry: object) -> cm.Claim | None:
-    """The one claim *entry* keeps; ``None`` when it is no
-    :class:`~pitloom.core.claim.entry.ClaimEntry` or keeps several."""
-    if not isinstance(entry, ClaimEntry) or len(entry.claims) != 1:
-        return None
-    return entry.claims[0]
+    """The one claim *entry*, an entry or a claim string, keeps; ``None`` when
+    it is neither, cannot be read or keeps several."""
+    claims = entry_claims(entry) if isinstance(entry, cm.ClaimText) else None
+    return claims[0] if claims and len(claims) == 1 else None
 
 
 def _one_claim(side: ConflictSide) -> cm.Claim | None:
@@ -341,6 +342,17 @@ def record_of(conflict: FieldConflict) -> cm.ConflictRecord | None:
     return None if isinstance(conflict, UntypedConflict) else conflict
 
 
+def distinct_candidates(
+    candidates: Iterable[cm.Candidate],
+) -> tuple[cm.Candidate, ...]:
+    """*candidates*, the first of those the SBOM writes alike (two values of
+    one source that differ only by what the sanitiser changes)."""
+    found: dict[str, cm.Candidate] = {}
+    for candidate in candidates:
+        found.setdefault(candidate_text(candidate), candidate)
+    return tuple(found.values())
+
+
 def _joined(last: FieldConflict, new: FieldConflict) -> FieldConflict | None:
     """*last* and *new* as one: the candidates of *last*, then those of
     *new* it has not. ``None`` unless both hold a typed record of one field
@@ -351,11 +363,8 @@ def _joined(last: FieldConflict, new: FieldConflict) -> FieldConflict | None:
         return None
     if (first.field, first.rules) != (second.field, second.rules):
         return None
-    candidates = list(first.candidates)
-    for candidate in second.candidates:
-        if candidate not in candidates:
-            candidates.append(candidate)
-    joined = replace(first, candidates=tuple(candidates))
+    both = distinct_candidates((*first.candidates, *second.candidates))
+    joined = replace(first, candidates=both)
     if cm.conflict_problems(joined):
         return None
     return _held(joined, tuple(conflict_candidates([last, new])))

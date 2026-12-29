@@ -31,8 +31,7 @@ from pitloom.core.claim import (
 )
 from pitloom.core.claim.entry import StandInText, entry_claims
 from pitloom.core.claim.kind_names import KIND_COMPANION_FILE
-from pitloom.core.evidence import EVIDENCE_KEY
-from pitloom.core.provenance import parse_provenance_value
+from pitloom.core.invalid_claim import refuse_text
 
 #: Transparent, re-readable manifest sources.
 TRANSPARENT_SOURCES: frozenset[str] = frozenset(
@@ -68,15 +67,15 @@ TRANSPARENT_KINDS: frozenset[str] = frozenset(
 def comment_provenance(
     provenance: dict[str, str], *, of_dataset: bool = False
 ) -> dict[str, str]:
-    """The entries of *provenance* the comment form writes: every entry of
-    today's form and every stand-in mark, and of the claim strings only
+    """The entries of *provenance* the comment form writes: every stand-in
+    mark, and of the claim strings only
     those the ``minimal`` rule keeps (:func:`_claim_is_high_signal`, for a
     dataset's element *of_dataset*), at every detail level: the
     ``Metadata provenance/2:`` line is the short form, the Annotation holds
     the full record. A claim a kept claim names in ``Agrees`` is kept too,
     and one that names who agrees
     (:func:`~pitloom.assemble.spdx3._provenance_agrees.with_agreement`)."""
-    kept = {
+    kept: dict[str, str] = {
         field: src
         for field, src in provenance.items()
         if not isinstance(src, ClaimText) or _claim_is_high_signal(src, of_dataset)
@@ -87,12 +86,6 @@ def comment_provenance(
 def is_dataset(subject: spdx3.Element) -> bool:
     """Whether *subject* is the element of a dataset."""
     return isinstance(subject, spdx3.dataset_DatasetPackage)
-
-
-def _source_name(entry: dict[str, str]) -> str:
-    """The lower-case source of a parsed provenance entry, without a
-    parenthesised qualifier."""
-    return _label_name(entry.get("source", ""))
 
 
 def _label_name(label: str) -> str:
@@ -167,31 +160,6 @@ def _says_how(found: Claim) -> bool:
 #: source's, which a conflict record holds.
 _KEPT_RULES = (RULE_SOURCE_ORDER, RULE_BASIS_ORDER, RULE_STRENGTH)
 
-#: The parsed keys that say how a value was got or changed.
-_HIGH_SIGNAL_KEYS = (
-    "method",
-    "normalized-from",
-    "deprecated-license-id",
-)
-
-
-def _is_high_signal(entry: dict[str, str]) -> bool:
-    """Return whether a parsed field-provenance entry carries high signal: a
-    method, a normalisation, a non-manifest source, or a value read
-    from a field other than its own (a licence from the ``classifiers``), a
-    value kept over another source's (:data:`_KEPT_RULES`), or an
-    ``Evidence:`` segment (a fact that was not measured or only declared, which must
-    survive even from a transparent source). A source naming several
-    manifests (``setup.py, setup.cfg``) is a manifest read."""
-    if (
-        any(entry.get(key) for key in _HIGH_SIGNAL_KEYS)
-        or EVIDENCE_KEY in entry
-        or _is_classifier(entry.get("location", ""))
-        or entry.get("rule") in _KEPT_RULES
-    ):
-        return True
-    return not _names_transparent(_source_name(entry))
-
 
 def filter_high_signal(
     provenance: dict[str, str], *, of_dataset: bool = False
@@ -200,18 +168,20 @@ def filter_high_signal(
     the form of each: a claim string (:class:`pitloom.core.claim.ClaimText`)
     by :func:`_claim_is_high_signal` (*of_dataset*: the entries are of a
     dataset's element), a stand-in mark always (Pitloom made
-    the value), any other string by :func:`_is_high_signal`; and an entry
+    the value); and an entry
     holding a claim a kept claim names in ``Agrees``, so that no name
     dangles, or one that names who agrees
-    (:func:`~pitloom.assemble.spdx3._provenance_agrees.with_agreement`)."""
-    kept = {
+    (:func:`~pitloom.assemble.spdx3._provenance_agrees.with_agreement`).
+
+    Raises:
+        pitloom.messages.CodedValueError: An entry, a library caller's, is
+            text (``claim-invalid/entry``).
+    """
+    refuse_text(provenance)
+    kept: dict[str, str] = {
         field: src
         for field, src in provenance.items()
         if isinstance(src, StandInText)
-        or (
-            _claim_is_high_signal(src, of_dataset)
-            if isinstance(src, ClaimText)
-            else _is_high_signal(parse_provenance_value(src))
-        )
+        or (isinstance(src, ClaimText) and _claim_is_high_signal(src, of_dataset))
     }
     return with_agreement(provenance, kept)

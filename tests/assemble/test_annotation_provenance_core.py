@@ -30,6 +30,7 @@ from pitloom.assemble.spdx3.provenance import (
     resolve_encoder,
 )
 from pitloom.core.models import _clear_doc_counters
+from tests._claim_entries import file_entry
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
 
@@ -79,8 +80,8 @@ def test_parse_provenance_value_unknown_key_passthrough() -> None:
 def test_pitloom_v2_encoder_is_deterministic() -> None:
     encoder = PitloomV2Encoder()
     provenance = {
-        "name": "Source: pyproject.toml | Field: project.name",
-        "license": "Source: pyproject.toml | Field: project.license",
+        "name": file_entry("pyproject.toml", "project.name"),
+        "license": file_entry("pyproject.toml", "project.license"),
     }
     first = encoder.encode(provenance)
     second = encoder.encode(provenance)
@@ -89,16 +90,21 @@ def test_pitloom_v2_encoder_is_deterministic() -> None:
 
 def test_pitloom_v2_encoder_produces_valid_json_with_schema_marker() -> None:
     encoder = PitloomV2Encoder()
-    body = encoder.encode({"name": "Source: pyproject.toml | Field: project.name"})
+    body = encoder.encode({"name": file_entry("pyproject.toml", "project.name")})
     parsed = json.loads(body)
     assert parsed["schema"] == "https://bact.github.io/pitloom/provenance/fields/2"
-    assert parsed["legacy"]["name"] == {
-        "source": "pyproject.toml",
+    claim = {
+        "asserter": "originator",
+        "basis": "declared",
+        "kind": "manifest",
         "location": "project.name",
+        "source": "pyproject.toml",
     }
+    assert parsed["field"]["name"] == claim
     assert body == (  # RFC 8785: compact, keys sorted
-        '{"kind":"fields","legacy":{"name":{"location":"project.name",'
-        '"source":"pyproject.toml"}},'
+        '{"field":{"name":{"asserter":"originator","basis":"declared",'
+        '"kind":"manifest","location":"project.name","source":"pyproject.toml"}},'
+        '"kind":"fields",'
         '"schema":"https://bact.github.io/pitloom/provenance/fields/2"}'
     )
 
@@ -157,7 +163,7 @@ def test_build_provenance_annotation_fields() -> None:
     ci = _make_ci()
     ann = build_provenance_annotation(
         subject_spdx_id="urn:example#Package-1",
-        provenance={"name": "Source: pyproject.toml | Field: project.name"},
+        provenance={"name": file_entry("pyproject.toml", "project.name")},
         creation_info=ci,
         doc_name=_DOC_NAME,
         doc_uuid=_DOC_UUID,
@@ -170,7 +176,7 @@ def test_build_provenance_annotation_fields() -> None:
     assert ann.creationInfo is ci
     assert ann.statement is not None
     statement = json.loads(ann.statement)
-    assert statement["legacy"]["name"]["source"] == "pyproject.toml"
+    assert statement["field"]["name"]["source"] == "pyproject.toml"
 
 
 def test_build_provenance_annotation_uses_given_encoder() -> None:
@@ -239,13 +245,13 @@ def test_build_provenance_annotation_bad_content_type_names_schema() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_build_provenance_comment_matches_legacy_format() -> None:
+def test_build_provenance_comment_is_one_line_of_claims() -> None:
     comment = build_provenance_comment(
-        {"name": "Source: pyproject.toml | Field: project.name"}
+        {"name": file_entry("pyproject.toml", "project.name")}
     )
-    assert (
-        comment
-        == "Metadata provenance: name: Source: pyproject.toml | Field: project.name"
+    assert comment == (
+        "Metadata provenance/2: name: Source: pyproject.toml | Kind: manifest"
+        " | Location: project.name | Asserter: originator | Basis: declared"
     )
 
 

@@ -42,6 +42,7 @@ from pitloom.extract._license_statement import (
     read_statement,
 )
 from pitloom.extract.project import read_project
+from tests._claim_entries import file_entry, words_entry
 from tests._code_records import coded
 from tests._root_licence import APACHE_TEXT, MIT_TEXT, Sources, write_project
 
@@ -267,19 +268,19 @@ def test_a_callers_licence_is_the_callers_claim() -> None:
 
 
 def test_an_entry_replaces_only_its_own_key() -> None:
-    held = {"license": "Source: a", "name": "Source: b"}
-    assert with_licence_claims(held, RootLicences()) == {"name": "Source: b"}
+    held = {"license": words_entry("license", "told"), "name": file_entry("b")}
+    assert with_licence_claims(held, RootLicences()) == {"name": held["name"]}
     found = read_root_licences(
         ProjectMetadata(name="p", license_name="MIT", provenance=dict(held))
     )
-    recorded = with_licence_claims({**held, CONCLUDED_KEY: "Source: c"}, found)
+    recorded = with_licence_claims({**held, CONCLUDED_KEY: file_entry("c")}, found)
     assert set(recorded) == {"license", "name"}
-    assert recorded["name"] == "Source: b"
+    assert recorded["name"] == held["name"]
     entry = recorded["license"]
     assert isinstance(entry, cm.ClaimText)
     claims = entry_claims(entry) or ()
     assert [(c.asserter, c.value, c.note) for c in claims] == [
-        ("sbom-author", "MIT", "Source: a"),
+        ("sbom-author", "MIT", "told"),
         ("sbom-tool", "MIT", None),
     ]
     assert set(held) == {"license", "name"}  # not changed in place

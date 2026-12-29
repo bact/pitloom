@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-28
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -328,6 +328,12 @@ the one list.
 - [ ] **"names no package" is said for a `Name` that holds U+FFFD or a
   control character (low).** `_left_out` (`extract/env_left_out.py`) gives it
   the line of a blank name.
+- [ ] **A requirement with an over-cap version is dropped from `setup.cfg` and
+  `setup.py` with no line that says so (S, 0.26.1).** `install_requires =
+  a==1.<700 digits>` leaves `a` out of the SBOM; `[project]` and a wheel keep
+  the name, with no version. Both print only `larger than the 640-digit
+  version-number cap; not parsed [over-cap]`. *Found 2026-12-29, reading the
+  user pages.*
 
 ## Fixed
 

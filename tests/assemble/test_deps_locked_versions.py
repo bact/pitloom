@@ -33,6 +33,7 @@ from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._assembling import build
+from tests._claim_entries import file_entry
 from tests.extract.lock.lock_lines_shared import said, said_once
 
 from .conftest import _make_ci
@@ -57,9 +58,7 @@ def test_direct_dependency_range_resolves_to_locked_version_over_host_environmen
         version="1.0.0",
         dependencies=["requests>=2.0"],
         locked_dependencies=["requests==2.31.0", "urllib3==2.2.0"],
-        provenance={
-            "locked_dependencies": "Source: pylock.toml | Method: resolved_lockfile"
-        },
+        provenance={"locked_dependencies": file_entry("pylock.toml")},
     )
     doc = DocumentModel(project=project, creation_metadata=CreationMetadata())
 
@@ -106,7 +105,7 @@ def test_add_dependencies_groups_pep440_equivalent_versions() -> None:
 
     add_dependencies(
         ["requests==2.31", "requests==2.31.0"],
-        "Source: pyproject.toml",
+        file_entry("pyproject.toml"),
         "http://spdx.org/spdxdocs/main-pkg",
         ci,
         "equiv-versions",
@@ -196,9 +195,7 @@ def test_build_warns_conflicting_locked_duplicates_only_once(
         version="1.0.0",
         dependencies=["requests>=2.0"],
         locked_dependencies=["bar==1.0", "bar==2.0", "requests==2.31.0"],
-        provenance={
-            "locked_dependencies": "Source: poetry.lock | Method: resolved_lockfile"
-        },
+        provenance={"locked_dependencies": file_entry("poetry.lock")},
     )
     doc = DocumentModel(project=project, creation_metadata=CreationMetadata())
 

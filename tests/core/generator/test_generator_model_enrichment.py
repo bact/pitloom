@@ -29,6 +29,7 @@ from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
 from tests._assembling import build, build_model
+from tests._claim_entries import file_entry
 
 from ..conftest import (
     _AI_LICENSE_CASES,
@@ -58,7 +59,7 @@ def test_assembler_ai_model_with_license(
         name=model_name,
         license=license_id,
         provenance={
-            "license": (f"Source: Hugging Face Hub ({hf_id}) | Field: cardData.license")
+            "license": file_entry(f"Hugging Face Hub ({hf_id})", "cardData.license")
         },
     )
     doc = DocumentModel(
@@ -93,7 +94,7 @@ def test_build_model_with_license(
         name=model_name,
         license=license_id,
         provenance={
-            "license": (f"Source: Hugging Face Hub ({hf_id}) | Field: cardData.license")
+            "license": file_entry(f"Hugging Face Hub ({hf_id})", "cardData.license")
         },
     )
 

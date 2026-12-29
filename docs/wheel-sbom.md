@@ -77,8 +77,8 @@ named `.spdx3.json` but not SPDX 3 JSON-LD (a CycloneDX file, say:
 `FILE=<file>: named .spdx3.json but not SPDX 3 JSON-LD [sbom-wrong-format]`),
 or whose `@graph` is not a list of objects
 (`FILE=<file>: SBOM @graph is not a list [sbom-invalid]`, with or without
-`--validate`) is an `ERROR:` and exit 1, and no wheel is written. So is one
-that `spdx3-validate` refuses: each of its findings is one
+`--validate`) is an `ERROR:` and exit 1, and no wheel is written. So, with
+`--validate`, is one that `spdx3-validate` refuses: each of its findings is one
 `ERROR: loom embed-wheel: spdx3-validate: <line>` line, then one coded line ends the run
 (`FILE=<file>: SBOM is not valid; no wheel was written [sbom-invalid]`), or
 [`[validation-network-failed]`](message-codes-network.md#validation-network-failed) when
@@ -108,9 +108,10 @@ embedded unchanged, with a `WARNING:` per value, or, with
 to a file Pitloom did not make. See
 [Credentials in URLs](url-credentials.md).
 
-Embedding again replaces a file of the new SBOM's own name, with a `WARNING:` when
-the file does not say Pitloom made it (it names no creator or tool Pitloom, or
-cannot be read as SPDX 3 JSON-LD); `--sbom-basename` with another name keeps both. It
+Embedding again replaces a file of the new SBOM's own name, with a `WARNING:`
+when the file does not say Pitloom made it (it names no creator or tool Pitloom,
+cannot be read as SPDX 3 JSON-LD, or is not read, being over 64 MiB and over
+twice the new SBOM's size); `--sbom-basename` with another name keeps both. It
 replaces an earlier SBOM of another name only when Pitloom made it, it is a
 build or analyzed SBOM (`software_sbomType`), and it is of the same name and
 version as the wheel: a version that is no PEP 440 version must be the same

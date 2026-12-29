@@ -40,16 +40,19 @@ from tests._base_model_steps import (
     read_model,
     records_of,
 )
+from tests._claim_entries import words_entry
 
 caller, card, weights = Steps.caller, Steps.card, Steps.weights
 
 
-def test_an_entry_the_caller_gave_that_is_no_claim_is_its_words() -> None:
+def test_an_entry_the_caller_gave_that_has_no_claim_of_each_is_its_own() -> None:
     """No assembler hands one over (it settles the model first)."""
     model = read_model("org/a")
     (claim,) = claims_in(model, "base_model")
     other = replace(claim, source=cm.SourceRef(label="c.md", kind=cm.KIND_CARD))
-    for entry, words in (("by hand", "by hand"), (claims_entry(claim, claim), None)):
+    by_hand = words_entry("base_model", "by hand")
+    twice = claims_entry(held=(claim, claim))
+    for entry, words in ((by_hand, "by hand"), (twice, None)):
         model.provenance["base_model"] = entry
         model.base_model_conflicts = (BaseStatement("org/b", other),)
         (found,) = conflicts_of(model)

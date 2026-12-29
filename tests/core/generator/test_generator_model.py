@@ -29,6 +29,7 @@ from pitloom.core.model_usage import ModelUsage, UsageAccess
 from pitloom.core.project import FilesOrigin, ProjectFile, ProjectMetadata
 from pitloom.id_registry import IdRegistry
 from tests._assembling import build, build_deployed
+from tests._claim_entries import file_entry
 
 
 def test_assembler_ai_model_with_inputs_outputs() -> None:
@@ -42,7 +43,7 @@ def test_assembler_ai_model_with_inputs_outputs() -> None:
         inputs=[{"name": "x"}],
         outputs=[{"name": "linear"}],
         hyperparameters={"trainable": True},
-        provenance={"input": "Source: model.pt2 | Field: models/model.json"},
+        provenance={"input": file_entry("model.pt2", "models/model.json")},
     )
     doc = DocumentModel(
         project=project, creation_metadata=CreationMetadata(), ai_models=[ai_model]

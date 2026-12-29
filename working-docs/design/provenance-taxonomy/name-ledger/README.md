@@ -123,7 +123,7 @@ then run it by hand.
 | Word of a setting's value | [settings.md](settings.md) | 21 | 21 | 0 | 0 | 0 |
 | Field of a default | [settings.md](settings.md) | 3 | 1 | 0 | 0 | 2 |
 | Word of `applies_to` | [settings.md](settings.md) | 4 | 4 | 0 | 0 | 0 |
-| Field name | [fields.md](fields.md) | 156 | 149 | 1 | 0 | 6 |
+| Field name | [fields.md](fields.md) | 155 | 149 | 0 | 0 | 6 |
 | Word of `asserter` | [words.md](words.md) | 5 | 5 | 0 | 0 | 0 |
 | Word of `basis` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `candidate-status` | [words.md](words.md) | 3 | 3 | 0 | 0 | 0 |
@@ -141,7 +141,7 @@ then run it by hand.
 | Word of `source-kind` | [words.md](words.md) | 19 | 19 | 0 | 0 | 0 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 40 | 0 | 0 | 0 |
-| Every name |  | 492 | 472 | 10 | 2 | 8 |
+| Every name |  | 491 | 472 | 9 | 2 | 8 |
 
 ## Names that break the naming rule
 
@@ -194,6 +194,8 @@ could give would be missing above.
 | `_loom_claims` | `hyperparameter_entries` | `hyperparameter.key` |
 | `_loom_dataset_meta` | `merge_metadata` | `field.name` |
 | `assemble.spdx3._ai_package` | `package_provenance` | `key` |
+| `assemble.spdx3._conflict_written` | `named_in` | `self._field` |
+| `assemble.spdx3._dep_conflicts` | `attach_dependency_conflicts` | `held.field` |
 | `assemble.spdx3._document_conflicts` | `attach_metadata_field_conflicts` | `name` |
 | `assemble.spdx3._fragments_candidates` | `record` | `self._name` |
 | `assemble.spdx3._fragments_concluded` | `_part_value` | `field` |
@@ -203,6 +205,10 @@ could give would be missing above.
 | `assemble.spdx3._fragments_flip` | `newer_fields_statement` | `name` |
 | `assemble.spdx3._fragments_stated` | `_comment_claims` | `unescape_provenance_comment_part(text)` |
 | `assemble.spdx3._fragments_stated` | `_entries` | `name` |
+| `assemble.spdx3._given_provenance` | `_checked` | `' '.join(('dataset', f'{of}:', field))` |
+| `assemble.spdx3._given_provenance` | `_checked` | `field` |
+| `assemble.spdx3._given_provenance` | `_checked` | `key` |
+| `assemble.spdx3._main_package_provenance` | `_url_entries` | `field` |
 | `assemble.spdx3._main_package_provenance` | `held_project_provenance` | `field` |
 | `assemble.spdx3._main_package_provenance` | `with_conflict_rules` | `name` |
 | `assemble.spdx3._provenance_comment` | `build_provenance_comment` | `field` |
@@ -216,6 +222,7 @@ could give would be missing above.
 | `assemble.spdx3._run_record_write_out` | `write_out_values` | `field` |
 | `assemble.spdx3.provenance` | `build_enrichment_annotation` | `field` |
 | `assemble.spdx3.provenance` | `build_enrichment_annotation` | `joined_records(records)` |
+| `assemble.spdx3.provenance` | `emit_provenance` | `field` |
 | `core.claim._conflict_json` | `conflict_statement` | `text.translate(_ESCAPES)` |
 | `core.claim._conflict_json` | `parse_conflict_statement` | `reader.required('field')` |
 | `core.claim._fields` | `_claims` | `name` |

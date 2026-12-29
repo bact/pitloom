@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -66,17 +66,17 @@ every message the Git route prints.
   - Credentials holding a line break (`%0A`, `%0D`) are not sent: the URL is
     fetched without them, with `WARNING: URL=<url>: credentials holding a line
     break are not sent to git [credentials-unsafe/git-line-break]`.
-  - A URL whose user information `git` would read differently from Pitloom
-    (an empty host after the `@`, for one) is refused before `git` runs:
-    `ERROR: loom project: URL=https://***:***@/o/r: user information
-    cannot be taken out of the git command line; not fetched
-    [credentials-unsafe/git-userinfo]`. So is a user name or password
-    holding a NUL (`%00`), which cannot be handed to `git`. A malformed host
-    or port is refused as an invalid URL (`git.url-invalid`; for the port,
+  - A user name or password holding a NUL (`%00`), which cannot be handed to
+    `git`, is refused before `git` runs: `ERROR: loom project:
+    URL=https://***:***@host/o/r: user information cannot be taken out of the
+    git command line; not fetched [credentials-unsafe/git-userinfo]`. So is
+    user information `git` would read differently from Pitloom. A malformed
+    host or port is refused as an invalid URL (`git.url-invalid`; for the port,
     `URL=<url>: the port is not a number from 0 to 65535; nothing fetched [git-url-invalid]`),
     and so is a text that is no URL (`https://[::1/o/r`: `URL=<url>: not a
     valid URL; nothing fetched [git-url-invalid]`). Other control
-    characters (a tab, an escape) are sent as typed.
+    characters written percent-encoded (`%09`, `%1B`) are sent decoded; a URL
+    with a raw one is refused (`git-url-invalid`).
   - A URL with a host and no path (`https://github.com/`, or a path such
     as `/./` or `/..` that collapses to the root) names no repository and
     is refused before any request:
@@ -145,7 +145,7 @@ every message the Git route prints.
   Poetry and Flit entries are still walked, and a file outside the repository
   is dropped afterwards (and counted).
 - A symbolic link in the checkout that leads out of it or into its `.git`, and
-  every link to a folder, is removed before the project is read (an `INFO:`
+  every link to a folder, is removed before the project is read (a `WARNING:`
   counts them), so a host file is never read or hashed. File discovery in a
   clone stops after 60 seconds (`over-cap` `WARNING:`, file list not read).
   Blocks of `fetch_git_project` that overlap each keep their own confinement.
@@ -179,9 +179,9 @@ every message the Git route prints.
   tags; nothing read; give the URL of a branch or tag`. `URL=<url>: git found no
   commit on the default branch; nothing read`: one of the two, as the server
   did not answer when asked for its branches.
-- The output file is named from the project (or the model file), as for a
-  local one, and written to the current directory. `-o -` writes the SBOM to
-  stdout.
+- With `loom project` and `loom model`, the output file is named from the
+  project (or the model file), as for a local one, and written to the current
+  directory; `loom generate` needs `-o`. `-o -` writes the SBOM to stdout.
 
 ## The commit in the SBOM
 

@@ -299,8 +299,8 @@ and this project adheres to
   name and kind; its ids change once: run `loom enrich` again ([#884])
 - Dataset fields read from a Croissant file, a dataset card or a local model
   card's list are claims (`Kind: card`) but the licence; `keywords` has none ([#886])
-- A caller's invalid claim that other claims are written from stops the run with
-  `claim-invalid/entry`, not an internal error ([#887])
+- A library caller's provenance entry that is text or an unreadable claim, or an
+  invalid one others are written from, stops the run: `[claim-invalid/entry]` ([#887], [#985])
 - A fragment merge no longer loses the sources in `agrees` of a conflict record
   candidate ([#887])
 - The id of a provenance annotation says its kind: `Annotation-fields-1`,
@@ -309,8 +309,6 @@ and this project adheres to
   a `byte_size` one; a stated size over 2^53-1 is `Basis: not-measured` ([#891])
 - Metadata and a licence file that state licences that differ: one `WARNING:` per
   package, `[license-conflict/license-file]`, for dependencies too ([#896])
-- A declared dependency's version from a lock that a library caller describes in
-  its own words names the calling script, not `Version resolved: ...` ([#897])
 - A model's or dataset's licence that a library caller gives with no provenance
   has no made-up `Source:` entry; it stays declared ([#898])
 - `variant not stated` names the variant concluded, or none; a file of several
@@ -385,6 +383,10 @@ and this project adheres to
 - A licence file, or a text in the metadata, that lacks part of the licence it is
   closest to is not read as it and stops the conclusion,
   `[license-ambiguous/near-miss]` ([#982])
+- A conflict record that a caller's claims make invalid is left out with a
+  `WARNING:`, `[claim-invalid/record]` ([#985])
+- A caller's one `base_model` claim is of each base model, or of the one its value
+  names; its `model_format` claim is kept when it changes the format ([#985])
 
 ### Fixed
 
@@ -819,7 +821,6 @@ and this project adheres to
 [#892]: https://github.com/bact/pitloom/pull/892
 [#893]: https://github.com/bact/pitloom/pull/893
 [#896]: https://github.com/bact/pitloom/pull/896
-[#897]: https://github.com/bact/pitloom/pull/897
 [#898]: https://github.com/bact/pitloom/pull/898
 [#899]: https://github.com/bact/pitloom/pull/899
 [#900]: https://github.com/bact/pitloom/pull/900
@@ -878,6 +879,7 @@ and this project adheres to
 [#980]: https://github.com/bact/pitloom/pull/980
 [#981]: https://github.com/bact/pitloom/pull/981
 [#982]: https://github.com/bact/pitloom/pull/982
+[#985]: https://github.com/bact/pitloom/pull/985
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

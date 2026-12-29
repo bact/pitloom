@@ -46,6 +46,7 @@ from pitloom.core.provenance import ProvenanceConfig
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._assembling import build_model
+from tests._claim_entries import file_entry
 from tests._enrichment import card_field
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
@@ -79,13 +80,13 @@ def _model(case: str) -> AiModelMetadata:
         name="m",
         license=_LICENCES.get(case, "Apache-2.0"),
         provenance={
-            "name": f"Source: m{mark.get('metadata', '')}.gguf",
-            "license": f"Source: l{_RLO if case in _LICENCES else ''}.gguf",
+            "name": file_entry(f"m{mark.get('metadata', '')}.gguf"),
+            "license": file_entry(f"l{_RLO if case in _LICENCES else ''}.gguf"),
         },
         datasets=[
-            _dataset("d", "MIT", {"name": f"Source: d{mark.get('dataset', '')}"}),
+            _dataset("d", "MIT", {"name": file_entry(f"d{mark.get('dataset', '')}")}),
             _dataset(
-                "e", "mit", {"license": f"Source: e{mark.get('data-licence', '')}"}
+                "e", "mit", {"license": file_entry(f"e{mark.get('data-licence', '')}")}
             ),
         ],
     )

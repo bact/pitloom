@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -104,7 +104,8 @@ registry holds by path;
 current directory; `pyproject.toml`'s `[tool.pitloom]` or `setup.cfg`'s
 `[tool:pitloom]`). The location is required, never assumed: with neither,
 both commands print `ERROR: loom id <command>: no ID registry declared: pass --id-registry FILE
-or set id-registry in [tool.pitloom]` (`[tool:pitloom]` for `setup.cfg`),
+or set id-registry in [tool.pitloom] [option-missing]` (`[tool:pitloom]` for
+`setup.cfg`),
 exit 1 and write nothing. `loom-id-registry.json` is only the suggested name.
 A broken `pyproject.toml`/`setup.cfg` is one `ERROR:` line, never a
 traceback, and takes precedence over that error.

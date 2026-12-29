@@ -27,6 +27,7 @@ from pitloom.assemble import (
 )
 from pitloom.core.creation import CreationMetadata
 from tests._assembling import build_model
+from tests._claim_entries import file_entry, words_entry
 from tests._license_graph import (
     deployed,
     graph_of,
@@ -212,11 +213,11 @@ def test_a_deployed_packages_own_installed_metadata_is_declared_and_concluded() 
     [
         None,  # the model file's own metadata
         # PyPI and an installed copy are the originator's records too
-        "Source: PyPI JSON API | Package: m",
-        "Source: installed metadata | Package: m",
-        "Field: license",  # no source: the caller's
+        file_entry("PyPI JSON API"),
+        file_entry("installed metadata"),
+        words_entry("license", "told"),
     ],
-    ids=["own", "pypi", "installed", "no-source"],
+    ids=["own", "pypi", "installed", "caller"],
 )
 def test_a_models_licence_is_declared_whatever_its_source(source: str | None) -> None:
     model = onnx_model("MIT")

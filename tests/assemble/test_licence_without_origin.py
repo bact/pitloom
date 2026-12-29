@@ -20,6 +20,7 @@ from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
 from tests._assembling import build, build_model
+from tests._claim_entries import words_entry
 from tests._root_licence import said
 
 _AT = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
@@ -28,8 +29,9 @@ _ELEMENT = {
     "NOASSERTION": "expandedlicensing_NoAssertionLicense",
     "NONE": "expandedlicensing_NoneLicense",
 }
-_RECORDED = "Source: README.md | Field: license"
 _HERE = "tests/assemble/test_licence_without_origin.py"
+_WORDS = "as its README.md says"
+_RECORDED = words_entry("license", _WORDS, _HERE)
 
 
 def _graph(route: str, licence: str, provenance: dict[str, str]) -> list[Any]:
@@ -79,8 +81,7 @@ def test_a_licence_of_no_recorded_origin_is_declared_by_the_caller(
         )
         (claim,) = _entries(graph)
         assert (claim["source"], claim["asserter"]) == (_HERE, "sbom-author")
-        # The caller's own words, never read as a source.
-        assert claim.get("note") == provenance.get("license")
+        assert claim.get("note") == (_WORDS if provenance else None)
 
 
 @pytest.mark.parametrize(

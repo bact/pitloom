@@ -33,6 +33,7 @@ from pitloom.core.provenance import ProvenanceConfig
 from pitloom.messages import CodedValueError
 from pitloom.messages.datasets import DatasetModel
 from tests._assembling import build_model
+from tests._claim_entries import words_entry
 from tests._root_licence import graph_of_sbom
 from tests.provenance_helpers import licence_claims
 
@@ -51,6 +52,9 @@ def _claim(value: str | None, label: str) -> cm.Claim:
         basis=cm.DECLARED,
         value=value,
     )
+
+
+_TWO = claims_entry(_claim("MIT", "a"), _claim("GPL-3.0-only", "a"))
 
 
 def _found(
@@ -117,7 +121,7 @@ def test_a_licence_no_script_gave_has_no_claim(
 def test_the_claims_pitloom_writes_are_taken_back(kind: str) -> None:
     """A text of several lines too, which its claim names by its reference."""
     text = "Acme terms\n\nDo as we say."
-    claims = _found(kind, "MIT", "I asked", text)
+    claims = _found(kind, "MIT", words_entry("license", "I asked"), text)
     values = [claim["value"] for claim in claims]
     assert values[1].startswith("LicenseRef-loom-text-")
     entry = claims_entry(*(_claim(value, "a") for value in values))
@@ -127,33 +131,29 @@ def test_the_claims_pitloom_writes_are_taken_back(kind: str) -> None:
 
 @_KINDS
 @pytest.mark.parametrize(
-    ("entry", "further"),
+    ("licence", "entry", "further"),
     [
-        (_BROKEN, ()),
-        (_BROKEN, ("ISC",)),
-        (claims_entry(_claim("GPL-3.0-only", "a")), ()),
-        (claims_entry(_claim("MIT", "a"), _claim("GPL-3.0-only", "a")), ("ISC",)),
+        ("MIT", _BROKEN, ()),
+        ("MIT", _BROKEN, ("ISC",)),
+        (None, _BROKEN, ()),
+        ("MIT", claims_entry(_claim("GPL-3.0-only", "a")), ()),
+        ("MIT", _TWO, ("ISC",)),
     ],
-    ids=["broken", "broken-of-several", "another", "none-of-several"],
+    ids=["broken", "broken-of-several", "broken-of-none", "another", "none-of-several"],
 )
 def test_a_claim_that_cannot_stand_stops_the_run(
-    kind: str, entry: str, further: tuple[str, ...]
+    kind: str, licence: str | None, entry: str, further: tuple[str, ...]
 ) -> None:
     with pytest.raises(CodedValueError) as raised:
-        _found(kind, "MIT", entry, *further)
+        _found(kind, licence, entry, *further)
     assert raised.value.pitloom_code == "claim-invalid/entry"
 
 
 @_KINDS
-@pytest.mark.parametrize(
-    "entry", [claims_entry(_claim("MIT", "a")), _BROKEN], ids=["sound", "broken"]
-)
 @pytest.mark.parametrize("licence", [None, "  "], ids=["none", "blank"])
-def test_a_claim_of_no_licence_is_dropped(
-    kind: str, entry: str, licence: str | None
-) -> None:
-    """As a package's: at ``full`` too, and a broken one is no error."""
-    assert _found(kind, licence, entry) == []
+def test_a_claim_of_no_licence_is_dropped(kind: str, licence: str | None) -> None:
+    """As a package's: at ``full`` too."""
+    assert _found(kind, licence, claims_entry(_claim("MIT", "a"))) == []
 
 
 @_KINDS
