@@ -53,8 +53,8 @@ mirror that answers for `spdx.org` works.
 passes: if only the merged check fails, no document gets one, though each
 is valid on its own.
 
-A comment line that starts `Source: `, holds a `Kind`, `Asserter`, `Basis`
-or `Role` segment and does not read as a claim string
+A comment line that starts `Source: `, holds a `Kind`, `Asserter` or `Basis`
+segment and does not read as a claim string
 (see [Metadata provenance](metadata-provenance.md)) gets one `WARNING:` per
 file ([`fragment-invalid/claim-string`](message-codes-fragments.md#fragment-invalidclaim-string));
 it does not change the exit status.

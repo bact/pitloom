@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The classes of the project-metadata sweep (``--project``) and the
-rules they rest on: which fields a ruling dropped, today's key of a
+rules they rest on: which fields a ruling dropped, the old key of a
 project field and its claim key, which claims are transparent (ruling
 R-2s), the stand-in marks.
 
@@ -65,7 +65,7 @@ CLASSES = (
 )
 #: Fields whose entry ruling Q8 (point 2) drops: the SBOM holds no value.
 DROPPED_FIELDS = ("readme", "keywords", "requires_python")
-#: Today's key of a project field -> its claim key (``urls``: a prefix).
+#: The old key of a project field -> its claim key (``urls``: a prefix).
 CLAIM_KEYS = {
     "name": "name",
     "version": "version",
@@ -133,7 +133,7 @@ def claims_of(statement: dict[tuple[str, str], Any], key: str) -> list[Any]:
 
 
 def field_of(claim_key: str) -> str:
-    """Today's field of the claim key *claim_key* (itself if none)."""
+    """The old field of the claim key *claim_key* (itself if none)."""
     for fld, key in CLAIM_KEYS.items():
         if claim_key == key or (key.endswith(".") and claim_key.startswith(key)):
             return fld

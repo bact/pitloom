@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -191,6 +191,14 @@ A key read from the file is written as it is, its line ends and its `|`
 as escapes (`\u007c`), like every value of a claim string; the claim
 record holds it as read (`a|b`).
 
+The `Location` of a parameter count that Pitloom summed names what was
+summed, and is mostly not such an address: `tensor_infos` (GGUF),
+`tensor shapes` (Safetensors), `graph.initializer, graph.sparse_initializer`
+(ONNX), `subgraphs.tensors, buffers` (TensorFlow Lite),
+`data/weights/model_weights_config.json tensor_meta.sizes` (PT2). For Core ML
+it is the address `/mlProgram/functions`, in an `.mlpackage` after the
+file's path and `#`.
+
 One CRFsuite field has two spellings: the location of the parameter count
 is `FEAT.num` (a dot), that of the feature count `FEAT/num`.
 
@@ -265,12 +273,11 @@ property.tokenizer_vocabulary_size: Source: tokenizer.json | Kind: companion-fil
 A model file read whose weights Pitloom does not count has a parameter
 count claim `Basis: not-measured` and a [source
 outcome](metadata-provenance-source-outcomes.md) `partial` with the same
-`Reason` and `Note`, one of these two. (`companion-file` and
-`relation-implied`, above, are written too; both names are final.)
+`Reason` and `Note`, one of these two.
 
 | Key | Word | Meaning |
 | --- | --- | --- |
-| `Reason` | `weights-undecoded` | The model file was read and gave entries, and the stored bytes of its weights are not the weights yet: an operation Pitloom does not perform (decompression, de-quantisation, a lookup-table expansion) stands between, so nothing was counted from them (a Core ML ML Program with compressed weights, `Note: mlProgram: compressed weights`). Only for a model type whose weights Pitloom has a rule to count; for another type the reason is `format-unsupported`. Its name is final. |
+| `Reason` | `weights-undecoded` | The model file was read and gave entries, and the stored bytes of its weights are not the weights yet: an operation Pitloom does not perform (decompression, de-quantisation, a lookup-table expansion) stands between, so nothing was counted from them (a Core ML ML Program with compressed weights, `Note: mlProgram: compressed weights`). Only for a model type whose weights Pitloom has a rule to count; for another type the reason is `format-unsupported`. |
 | `Reason` | `format-unsupported` | On `partial`: the file was read and gave entries, and one part of it, named in `Note`, is in a form Pitloom does not interpret (a Core ML model type whose weights Pitloom has no rule to count: `Note: neuralNetwork`). On `failed` it keeps its meaning: the reader could not read the file. |
 
 A model type that holds no weights (a Core ML `identity` or `normalizer`)

@@ -379,7 +379,7 @@ def test_a_value_round_trips_through_the_string_exactly(
     assert claim_record(claim)["value"] == value
 
 
-#: Labels a claim must keep apart (as the old form's builders must).
+#: Labels a claim must keep apart.
 _HOSTILE_LABELS = [
     "a|b", "a/b", "a" + _BS + "u007cb", "a%b", "a||b", "|", "a|", "|a",
     "a: b", "a\nb", "a ", "\N{LATIN SMALL LETTER A WITH DIAERESIS}",

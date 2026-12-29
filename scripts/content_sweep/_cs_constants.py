@@ -35,8 +35,8 @@ STATEMENT_KIND = "kind"
 FIELDS_KIND = "fields"
 #: The fields statement of 0.25.2: its one map.
 FIELDS_MAP = "fields"
-#: Today's: the claim records (a name is singular); of a tree in between,
-#: the entries not yet claims.
+#: The claim records (a name is singular); of a tree between the two
+#: forms, the entries not yet claims.
 CLAIMS_MAP = "field"
 LEGACY_MAP = "legacy"
 METADATA_KIND = "artifact-metadata"

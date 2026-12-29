@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -42,8 +42,8 @@ and exit 0. In the `refuse` mode (`[tool.pitloom] url-credentials =
   reference's locator, an identifier, an element id or namespace (also read
   percent-decoded), a field that refers to another element by id
   (`createdBy`, `suppliedBy`, `from`, `to`, `subject`, ...), and every string
-  of Pitloom's own provenance (annotation statement and `Metadata
-  provenance:` comment). A value's kind starts in its first word, so a
+  of Pitloom's own provenance (annotation statement, `Metadata provenance/1:`
+  and `Source outcome/1:` comment lines). A value's kind starts in its first word, so a
   character in front of it hides nothing (`!https://user:pass@host` is
   found); the later words of a URL field are read too. A name, a
   description, README text or any other prose is never read (only searched

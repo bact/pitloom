@@ -165,7 +165,7 @@ def parse_training_config_object(
     - ``optimizer_config.class_name`` (or ``optimizer.class_name``, or an
       ``optimizer`` string when the layout allows one)
       -> ``properties["optimizer"]`` (updated in-place)
-    - Per-field claims, printed as today's entries -> ``provenance``
+    - Per-field claims, as claim entries -> ``provenance``
       (updated in-place)
 
     Args:

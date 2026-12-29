@@ -123,9 +123,9 @@ def test_the_format_signature_technique() -> None:
 
 def test_the_identifier_composition_technique() -> None:
     """Registered, ``synthesized`` (step 6 Q-a; step 3 Q-d).
-    The ruled entry of a dataset page built from a Hub id, ``Written``
-    with no change step, is refused by R13 today: why the GGUF route
-    keeps its older entry (reported to the owner)."""
+    A claim of a dataset page built from a Hub id that has ``Written``
+    and no change step is refused by R13: the GGUF route writes no
+    ``Written``."""
     name = technique_names.TECHNIQUE_IDENTIFIER_COMPOSITION
     entry = cm.TECHNIQUES_BY_NAME[name]
     assert (name, entry.method_class) == ("identifier-composition", "synthesized")

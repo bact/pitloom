@@ -5,7 +5,7 @@
 
 """The segments of a one-line provenance string, each value read back.
 
-Both one-line forms (today's ``Source: x | Field: y`` and a claim string)
+Both one-line forms (the old ``Source: x | Field: y`` and a claim string)
 write a value through :func:`pitloom.core.provenance.sanitize_provenance_text`:
 a ``|`` as an escape, a backslash twice. :func:`segments` splits a string
 on ``" | "`` and undoes, in each value, the comment writer's escape of

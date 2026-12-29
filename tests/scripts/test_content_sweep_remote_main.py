@@ -52,7 +52,7 @@ def _sbom(statement: dict[str, Any], comment: str = "") -> bytes:
 
 
 def _seeded(remote_sweep: dict[str, ModuleType], runs: list[Any]) -> dict[str, Any]:
-    """The seeded results of *runs*: the base in today's form; the head
+    """The seeded results of *runs*: the base in the old form; the head
     with one claim of the same source (explained), one entry lost and one
     stderr line added (unexplained) in the first run, and no entry at all
     in the last."""

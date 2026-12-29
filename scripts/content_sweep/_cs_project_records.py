@@ -7,7 +7,7 @@
 For the main package (the root of the ``software_Sbom``): every property
 but its comment; the entries of its ``fields`` provenance statement
 (``field``: claim records, a field's value one record or a list;
-``legacy``: today's entries; any other map, such as ``stand_in``); the
+``legacy``: old-form entries; any other map, such as ``stand_in``); the
 entries of its comment lines (``Metadata provenance: `` and
 ``Metadata provenance/1: ``, parts joined by ``; ``); its conflict
 records with every candidate; and its other Annotations. For the rest of

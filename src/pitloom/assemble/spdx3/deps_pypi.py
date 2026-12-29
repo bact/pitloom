@@ -88,8 +88,8 @@ def _extract_pypi_license(info: dict[str, Any], package: str) -> DependencyLicen
     is text, with a ``WARNING:``), then the legacy free-text
     ``license`` field (if implausibly long -- see
     :data:`_PYPI_LICENSE_FIELD_MAX_LEN` -- only read beside it), then an
-    OSI/other ``License ::`` trove classifier, whose provenance says so
-    (``Field: Classifier``).
+    OSI/other ``License ::`` trove classifier, whose claim's ``Location``
+    says so (``info.classifiers``).
 
     ``UNKNOWN``/``NOASSERTION`` (any case) is a placeholder, skipped while
     looking for a better value; when nothing better exists the first one seen

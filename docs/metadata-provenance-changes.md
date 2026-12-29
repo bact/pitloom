@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -24,7 +24,9 @@ end.
 **Generate SBOMs and fragments of 0.25.2 and earlier again with 0.26.0.** Their
 provenance is not read. `loom merge` keeps it as text, as it does another tool's:
 neither converted nor removed, and no line says so. The [credential
-check](url-credentials.md) treats it as such text too.
+check](url-credentials.md) treats it as such text too. So is a comment line
+of the 0.25.2 `sbom-enrich` skill (`Source: AI agent | Role: inferred`):
+`loom fragment validate` does not warn about it.
 
 The rows were checked by running 0.25.2 and this version on the same
 inputs, except these, read from the code only: `dataset`, `author`,
@@ -178,5 +180,5 @@ Metadata provenance/1: author: Source: installed metadata | Kind: environment | 
 | `loom` SDK argument of the four `add_*dataset` functions | `declared_license=` | `license_declared=`; the old one raises `TypeError`. The licence claim's `Location` names the new one |
 | Flag | `--content-type-method` | `--content-type-detector`; the old flag exits 2 (`unrecognized arguments`) |
 | Config key | `[tool.pitloom.content-type] method` | `detector`; the old key is not read, and its `[config-unknown-key]` warning names the new one |
-| Fragment entry key | `role` | `describes`; as for `method` |
+| Fragment entry key | `role` | `describes`; the old key is not read, and its `[config-unknown-key]` warning names the new one |
 | Message code of a cap the run record names | `[over-cap]` | `[over-cap/<setting>]`: `dataset-hash-size`, `model-extract-size`, `size-number-limit`, `reader-model-limit`, `reader-field-limit` ([files](message-codes-files.md)); a filter on the bare `[over-cap]` misses them |

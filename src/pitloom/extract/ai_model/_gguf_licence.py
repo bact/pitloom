@@ -36,7 +36,7 @@ def read_gguf_license(
     pointing elsewhere (``other``, ``custom``, ``N/A``: not
     ``NOASSERTION``/``UNKNOWN``, which say "not known") with no name is no
     licence, as on the Hub. The claim is read at the key used, in the file
-    *label*; its written form changes with every licence's (wiring step 7)."""
+    *label*."""
     license_expr = stated_text(fields.get(_GGUF_LICENSE_KEY))
     name = stated_text(fields.get(_GGUF_LICENSE_NAME_KEY))
     # llama.cpp's converter writes a card's ``license: other`` with its

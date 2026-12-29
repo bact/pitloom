@@ -11,8 +11,6 @@ for a project and for a dependency.
 of an archive, as here. A model or dataset card has a list and no field, and a
 ``CITATION.cff`` or ``codemeta.json`` list is a licence file's: neither can
 hold these cases.
-
-See also: :mod:`tests.assemble.test_license_two_sources`.
 """
 
 from __future__ import annotations

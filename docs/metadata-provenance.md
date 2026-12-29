@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-12-28
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -55,11 +55,14 @@ in [Configuration](configuration-subtables.md#toolpitloomprovenance).
 By default (`detail = "minimal"`), a field only gets a provenance
 Annotation when it adds something the native SPDX value can't already
 convey -- e.g. the value was inferred or detected rather than read
-verbatim. A value with a real native SPDX home (the licence itself, the
-package version, a dependency edge) is never restated in the Annotation;
-only *how it was determined* is. Set `detail = "full"` for an exhaustive
-per-field source map instead. A field of the main package built from
-more than one file has one claim per file ([Project
+verbatim. An entry says how a value was determined, and normally leaves the
+value itself to the SPDX property that holds it. It repeats the value where
+the claim has to say it, for example
+[which licence](metadata-provenance-licence-claims.md) it is about, or which
+hashes Pitloom measured; so does each candidate of a
+[conflict record](metadata-provenance-project.md#conflicts).
+Set `detail = "full"` for an exhaustive per-field source map instead. A field
+of the main package built from more than one file has one claim per file ([Project
 metadata](metadata-provenance-project.md)).
 
 The provenance reference is split by topic:
@@ -186,10 +189,6 @@ That line holds only the claims `detail = "minimal"` keeps, at every
 (which keeps every entry at `detail = "full"`). Read the Annotation for the
 whole record.
 
-The provenance information shows:
-
-- **Licence**: Detected from a `LICENSE` file, not author-declared
-
 ## What `minimal` leaves out
 
 In `detail = "minimal"` (the default) a claim that says only where a value
@@ -217,7 +216,10 @@ under `field` in a [`fields/1` statement](#provenance-examples) and a claim
 string in the `Metadata provenance/1` line of the comment. An AI model
 reader writes every value it records in this form, not only its content
 facts ([what a model reader records](metadata-provenance-model-claims.md)).
-Both say the same things, in this order of segments:
+Both say the same things, in the order of segments below. These are the
+segments of a content fact; [the terms](metadata-provenance-terms.md#keys-of-a-claim)
+list every key a claim can have, such as `Package`, `Written`, `Change` and
+`Note`:
 
 | Segment | Meaning |
 | --- | --- |
@@ -234,8 +236,8 @@ Both say the same things, in this order of segments:
 | `Agrees` | Another source that states the same value: the label of its claim (a match the weights confirm, pointing at the card's base model; a pin the lock agrees with where another declared range does not, pointing at the lock). |
 | `Reason` | Only with `Basis: not-measured`: why. |
 | `Reason-Class` | With `Reason`: its [class](metadata-provenance-reasons.md#reason-classes). |
-| `Rule` | The rule that chose the value: `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known), `source-order` ([project metadata](metadata-provenance-project.md#conflicts)), `explicit-pin` ([a dependency's version](metadata-provenance-dependencies.md#version-conflicts)). |
-| `Value` | The value itself, where the claim has to say it: a fact no SPDX property holds, such as the hashes a merge writes out or the `loom` library measured, or [which licence](metadata-provenance-licence-claims.md) a claim is of. |
+| `Rule` | The rule that chose the value, such as `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known), `source-order` ([project metadata](metadata-provenance-project.md#conflicts)), `explicit-pin` ([a dependency's version](metadata-provenance-dependencies.md#version-conflicts)); the [list of words](provenance/terms/index.md) has every rule: `selection-rule`, and `conclusion-rule` for [a licence concluded](licence-decision-rules.md#what-pitloom-concludes-for-a-project). |
+| `Value` | The value itself, where the claim has to say it: such as the hashes a merge writes out or the `loom` library measured, or [which licence](metadata-provenance-licence-claims.md) a claim is of. |
 
 `Technique` values of the content facts:
 

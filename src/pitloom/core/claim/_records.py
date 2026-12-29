@@ -19,13 +19,12 @@ given": ``method=None`` is distinct from ``method="read"``. The records
 hold values only; the checks, the defaults and the string form are in
 the sibling modules.
 
-The writers of content facts build a :class:`Claim` and its
-:class:`SourceRef` (written through :mod:`pitloom.core.claim_entry`,
-the content facts in the claim form), and the parser of a claim string
-builds them for its readers; the model scanner builds a
-:class:`SourceOutcome` for a model file it did not read
-(:mod:`pitloom.core.claim._outcome`, its string); nothing Pitloom runs
-builds the other records yet.
+The writers of provenance build a :class:`Claim` and its
+:class:`SourceRef` (written through :mod:`pitloom.core.claim_entry`), and
+the parser of a claim string builds them for its readers. A source that was
+not read, not read in full, or gave no claim is a :class:`SourceOutcome`
+(:mod:`pitloom.core.claim._outcome`, its string); a disagreement builds a
+:class:`ConflictRecord`.
 
 See also: :mod:`pitloom.core.claim._vocab` (the vocabularies),
 :mod:`pitloom.core.claim._check`, :mod:`pitloom.core.claim._defaults`,

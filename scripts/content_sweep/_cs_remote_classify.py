@@ -29,7 +29,7 @@ from _cs_remote_records import RUN, Key
 __all__ = ["classify_run", "entry_count"]
 
 Records = dict[Key, str]
-#: Today's entries -> the claims of the same place.
+#: The old entries -> the claims of the same place.
 LEGACY = {"statement.legacy": "statement.field", "comment.v1": "comment.v2"}
 CLAIMS = tuple(LEGACY.values())
 REFERENCE_PART = "statement.field"
@@ -143,10 +143,10 @@ class _Run:
         self.matched.update(keys)
         self.add(cls, key, detail, keys[0] if keys else None)
 
-    # --- today's entries ---------------------------------------------------
+    # --- the old entries ---------------------------------------------------
 
     def legacy(self, key: Key) -> None:
-        """A difference in an entry of today's form."""
+        """A difference in an entry of the old form."""
         element, _, name = key
         fld = _field(name)
         if key in self.head:
@@ -203,7 +203,7 @@ class _Run:
         return [claim for _, claim in self._reference_keys(element, fld, prefix)]
 
     def _moved(self, key: Key) -> None:
-        """A base entry the head lacks in today's form: its claim."""
+        """A base entry the head lacks in the old form: its claim."""
         element, part, name = key
         fld = r.CLAIM_KEYS.get(_field(name), _field(name))
         renamed = r.renamed_key(_type(element), fld)
