@@ -136,16 +136,16 @@ def _timed(run: Callable[[str], object], text: str, clock: Clock) -> float:
 class Guard:
     """The hard stop of a measurement: a run is refused, before it starts,
     when it would pass :data:`HANG_SECONDS` since *started* even if the call
-    were linear: predicted from the last run at the largest size already
-    run no larger than it, times the size ratio, times
-    :data:`GUARD_MARGIN`. A refused run marks a call slower than linear (or
-    a budget spent); a call super-linear past the prediction overruns by
-    that one run only."""
+    were linear: predicted from the shortest run at the largest size already
+    run no larger than it (a run slowed by the machine must not refuse the
+    next), times the size ratio, times :data:`GUARD_MARGIN`. A refused run
+    marks a call slower than linear (or a budget spent); a call super-linear
+    past the prediction overruns by that one run only."""
 
     def __init__(self, clock: Clock, started: float) -> None:
         self.clock = clock
         self.started = started
-        #: The last run's time at each size.
+        #: The shortest run's time at each size.
         self.seen: dict[int, float] = {}
 
     def predicted(self, size: int) -> float:
@@ -175,7 +175,7 @@ class Guard:
                 "spent"
             )
         seconds = _timed(run, text, self.clock)
-        self.seen[size] = seconds
+        self.seen[size] = min(seconds, self.seen.get(size, seconds))
         return seconds
 
 
@@ -333,12 +333,15 @@ def linear_ratio(
     size, timed = timed_size(run, make, short, clock, first, guard)
     floor = floor_seconds(clock)
     factor = factor_for(make(size))
+    waiting: list[float] = []
     if factor > MIN_FACTOR:
         # The smaller factor first: a call quadratic there fails now, not
         # after runs sixteen times as long again.
         quick = _quick_ratio(run, make, size, guard)
         if quick > 2 * MARGIN * MIN_FACTOR:
             return Timing(quick, size, False, MIN_FACTOR)
+        # Timed before the choice: its runs spend from the same budget.
+        waiting.append(best_time(run, make(size), clock, guard))
         if not guard.admits(factor * size):
             # A run at the larger factor would not end inside the budget
             # even if linear (a slow call on a slow machine): measure at
@@ -347,7 +350,9 @@ def linear_ratio(
     smalls: list[float] = []
 
     def measure() -> float:
-        smalls.append(best_time(run, make(size), clock, guard))
+        smalls.append(
+            waiting.pop() if waiting else best_time(run, make(size), clock, guard)
+        )
         small = max(smalls[-1], floor)
         long = best_time(
             run, make(factor * size), clock, guard, factor * MARGIN * small
