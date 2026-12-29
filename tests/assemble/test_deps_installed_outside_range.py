@@ -23,9 +23,9 @@ from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3._dep_groups import DependencyGroup, group_dependencies
 from pitloom.assemble.spdx3._dep_version_record import version_conflict, version_entry
 from pitloom.core import claim as cm
-from pitloom.core.field_conflict import UntypedConflict
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.lock_origin import LockOrigin, lock_provenance
+from pitloom.messages import CodedValueError
 from tests._code_records import coded
 
 pytestmark = pytest.mark.platform  # files
@@ -196,19 +196,15 @@ def test_a_pin_of_the_installed_version_stands(
     assert (first.value, first.kind, first.agrees) == ("6.0.5", "manifest", ())
 
 
-def test_a_list_of_no_claim_keeps_both_values(
+def test_a_list_whose_entry_is_text_is_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A library caller's own words: as ``conflict/1`` states it."""
+    """A library caller's own words are no claim of the range."""
     _install(tmp_path, "6.0.5")
     monkeypatch.syspath_prepend(str(tmp_path))
-    held = version_conflict(_group(["loomdep<1"]), "Source: mine", "")
-    assert isinstance(held, UntypedConflict)
-    assert [(c["value"], c["role"]) for c in held.candidates] == [
-        ("<1", "declared"),
-        ("6.0.5", "detected"),
-    ]
-    assert "installed metadata" in held.candidates[1].get("source", "")
+    with pytest.raises(CodedValueError) as raised:
+        version_conflict(_group(["loomdep<1"]), "Source: mine", "")
+    assert raised.value.pitloom_code == "claim-invalid/entry"
 
 
 def test_the_document(

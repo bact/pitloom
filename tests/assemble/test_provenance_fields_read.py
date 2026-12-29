@@ -163,7 +163,7 @@ def test_the_claim_line_holds_only_what_minimal_keeps() -> None:
     plain = claim_entry(
         cm.Claim(
             field="name",
-            source=cm.SourceRef(label="pyproject.toml", kind=cm.KIND_ARTIFACT_CONTENT),
+            source=cm.SourceRef(label="pyproject.toml", kind=cm.KIND_MANIFEST),
             asserter=cm.ORIGINATOR,
             basis=cm.DECLARED,
         )
