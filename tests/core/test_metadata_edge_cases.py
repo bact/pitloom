@@ -15,12 +15,10 @@ moved/renamed key validation.
 
 import tempfile
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 
 from pitloom.extract._license_root import read_root_licences
-from pitloom.extract._license_text_match import LicenseTextReading
 from pitloom.extract.project import read_project
 from pitloom.extract.project.pyproject import read_pyproject
 from pitloom.messages import code_of
@@ -320,12 +318,12 @@ def test_license_conflict_declares_both_and_concludes_none() -> None:
         root = read_root_licences(metadata)
 
     assert (metadata.license_name, metadata.license_concluded) == ("MIT", None)
-    assert metadata.provenance["license"] == (
-        "Source: pyproject.toml | Field: project.license"
+    assert metadata.provenance["license"].startswith(
+        "Source: pyproject.toml | Kind: manifest | Location: project.license | "
     )
     assert [x.value for x in root.declared] == ["MIT", "Apache-2.0"]
     assert root.declared[1].entry.startswith(
-        "Source: LICENSE | Method: licenseid_detection | Tool: licenseid=="
+        "Source: LICENSE | Kind: package-file | Asserter: originator | Method: matched"
     )
     assert root.concluded is None and root.record is not None
 
@@ -367,13 +365,9 @@ def test_license_concluded_none_when_nothing_declared() -> None:
     with tempfile.TemporaryDirectory() as tmpdir:
         tmppath = Path(tmpdir)
         pyproject_path = _write_pyproject(tmppath, license_line="")
-        (tmppath / "LICENSE").write_text("MIT License\n\nPermission" + "x" * 200)
+        (tmppath / "LICENSE").write_bytes(MIT)
 
-        with patch(
-            "pitloom.extract._license.read_license_text",
-            return_value=LicenseTextReading("MIT"),
-        ):
-            metadata = read_project(pyproject_path.parent)[0]
+        metadata = read_project(pyproject_path.parent)[0]
 
         assert metadata.license_name == "MIT"
         assert metadata.license_concluded is None

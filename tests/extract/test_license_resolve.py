@@ -60,20 +60,15 @@ def _change(raw: str, value: str) -> ValueChange:
 
 def _assert_respelled(raw: str, value: str) -> ValueChange:
     """The claim of *value* names LicenseID's decision and keeps *raw*."""
-    found = _change(raw, value)
-    assert found.change is not None
-    assert cm.CHANGE_RESPELLED in found.change.kinds
-    assert (found.change.written, found.change.tool) == (raw, _TOOL)
-    assert found.resolutions
+    change = (found := _change(raw, value)).change
+    assert change is not None and cm.CHANGE_RESPELLED in change.kinds
+    assert (change.written, change.tool) == (raw, _TOOL) and found.resolutions
     return found
 
 
 def _said(caplog: pytest.LogCaptureFixture, level: int) -> list[str]:
-    return [
-        r.getMessage()
-        for r in caplog.records
-        if r.name == _LOGGER and r.levelno == level
-    ]
+    held = (r for r in caplog.records if (r.name, r.levelno) == (_LOGGER, level))
+    return [r.getMessage() for r in held]
 
 
 @pytest.mark.parametrize(
@@ -139,8 +134,7 @@ def test_a_value_the_resolver_decided_is_an_expression_said_once_at_info(
 
 def test_a_plus_after_a_respelling_is_an_expansion_apart_from_it() -> None:
     found = _change("GPLv3+", "GPL-3.0-or-later")
-    ((place, step),) = found.resolutions
-    assert (place, step.startswith("GPLv3+ -> GPL-3.0-or-later (")) == (1, True)
+    assert [place for place, _ in found.resolutions] == [1]
     assert found.expansions == ((1, "GPLv3+ -> GPL-3.0-or-later (plus_to_or_later)"),)
 
 

@@ -334,51 +334,40 @@ def test_find_license_copyright_record_entry_confined(
 # ---------------------------------------------------------------------------
 
 
-def test_extract_pypi_originator_from_author() -> None:
-    info = {"author": "Trail of Bits", "author_email": "opensource@trailofbits.com"}
+@pytest.mark.parametrize("role", ["author", "maintainer"])
+def test_extract_pypi_originator(role: str) -> None:
+    """The author, else the maintainer; a record of neither gives none."""
+    info = {role: "Trail of Bits", f"{role}_email": "opensource@trailofbits.com"}
     assert _extract_pypi_originator(info, "p") == [
         ("Trail of Bits", "opensource@trailofbits.com")
     ]
-
-
-def test_extract_pypi_originator_falls_back_to_maintainer() -> None:
-    info = {
-        "maintainer": "Taneli Hukkinen",
-        "maintainer_email": "hukkin@users.noreply.github.com",
-    }
-    assert _extract_pypi_originator(info, "p") == [
-        ("Taneli Hukkinen", "hukkin@users.noreply.github.com")
-    ]
-
-
-def test_extract_pypi_originator_absent_returns_none() -> None:
     assert not _extract_pypi_originator({}, "p")
 
 
-def _pypi(key: str | None = None) -> str:
+def _pypi(key: str = "") -> str:
     """The entry of the licence at *key* of a PyPI record's ``info``."""
-    location = key and f"info.{key}"
-    return claim_entry("PyPI JSON API | Kind: registry", location, package="p")
+    at = f"info.{key}" if key else None
+    return claim_entry("PyPI JSON API | Kind: registry", at, package="p")
+
+
+_LEGACY = _pypi("license")
+_EXPRESSION = _pypi("license_expression")
 
 
 @pytest.mark.parametrize(
     ("info", "expected"),
     [
         pytest.param(
-            {"license_expression": "MIT", "license": "some legacy free text"},
-            ("MIT", _pypi("license_expression")),
+            {"license_expression": "MIT", "license": "free text"},
+            ("MIT", _EXPRESSION),
             id="expression-first",
         ),
-        pytest.param(
-            {"license": "Apache-2.0"}, ("Apache-2.0", _pypi("license")), id="legacy"
-        ),
+        pytest.param({"license": "Apache-2.0"}, ("Apache-2.0", _LEGACY), id="legacy"),
         # A whole LICENSE file pasted into the free-text field is no licence id.
         pytest.param({"license": "A" * 500}, (None, _pypi()), id="legacy-too-long"),
         # License-Expression has no length cap: a long one is still recorded.
         pytest.param(
-            {"license_expression": "A" * 201},
-            ("A" * 201, _pypi("license_expression")),
-            id="long-expression",
+            {"license_expression": "A" * 201}, ("A" * 201, _EXPRESSION), id="long"
         ),
         pytest.param(
             {

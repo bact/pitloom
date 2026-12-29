@@ -81,7 +81,7 @@ def test_a_project_and_its_licence_file(
     assert (found.concluded, len(found.conflicts)) == ([], 1)
     (line,) = _said(caplog)
     file, source = _SHOWN[route]
-    assert line.replace("wheel METADATA", "METADATA") == (
+    assert line == (
         f"FILE={file}: license: the file states 'MIT', {source} states {stated}; "
         "each is declared"
     )

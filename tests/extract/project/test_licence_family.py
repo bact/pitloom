@@ -83,6 +83,8 @@ def test_the_member_stands_beside_installed_metadata(
     assert not merged.field_conflicts
     assert _codes(caplog) == [("INFO", "license-ambiguous/family")]
     assert static.license_name == static_value  # the input is not changed
+    again = reconcile_installed_metadata(merged, installed, tmp_path)
+    assert _claimed(again) == _claimed(merged)  # no claim twice
 
 
 def test_a_library_callers_entry_stands_as_given(tmp_path: Path) -> None:

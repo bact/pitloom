@@ -52,6 +52,7 @@ copy, and the `LegacyEntry` of a `setup.cfg` option went with
 which is the string of its claims, and `core/legacy_licence_entry.py` is gone.
 The type still tells what Pitloom read from what a caller gave. The Hub's
 `extra_data` entry went with 9.5b (the run record holds the default of `hf.url`).
+A line on a wheel's licence then names `METADATA`, no longer `wheel METADATA`.
 
 None is left (`old-form-writers`): an entry that is not a claim is refused,
 and a record that breaks a rule is left out. What stays is code no input
