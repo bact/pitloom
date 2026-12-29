@@ -196,6 +196,14 @@ In a statement Pitloom writes a URL is found anywhere
 in a string (a note's `see https://...` too), but in text copied from a source,
 a description or a model's metadata say, only when it is the whole value.
 
+An access token on its own is found too in the text Pitloom writes about a
+source (a note, a location, a source outcome, a key, a setting of the run) in
+its statements and in its `Metadata provenance/1:` and `Source outcome/1:`
+comment lines, and the line shows the token alone (`ghp_***`). In what it copies
+from a source it is found only in the value of a name, a version or a link, not
+in that of any other field (a description, a licence, a hyperparameter) or in a
+model's metadata. A value of a conflict record is written masked, as above.
+
 A statement that cannot be read as JSON (cut short, a stray quote or a wrong
 escape, nested too deeply, an integer of too many digits) is taken for
 Pitloom's when a `schema` key in it is followed by the address of one of its
@@ -237,8 +245,8 @@ read for a URL's user information, an access token and an scp-style password.
 | `identifier`, whatever its `externalIdentifierType` | The same |
 | `locationHint` | The same, but a value that is only scp-shaped is a file path (`meet-10:30@ab:c.json`), not a credential |
 | `spdxId`, `@id`, `externalSpdxId`, `namespace`, and each field that refers to an element, an agent or other object by id (`createdBy`, `suppliedBy`, `creationInfo`, `from`, `to`, `subject`, `rootElement`, `element`, ...) when it holds an id and not the object | An identifier Pitloom or a merged document stores: a URL or an access token anywhere in it counts; an `ssh` or `git` user name alone is warned of, as in a URL field (a model named `ssh://git@github.com/o/m`). An id is also read percent-decoded, each depth as a client reads it (a dataset or model name that is a URL is part of its id, encoded) |
-| Every string of a JSON statement Pitloom writes (an annotation whose `schema` starts `https://bact.github.io/pitloom/provenance/`: field provenance (`fields/1`), the run record, metadata copied from a model, a conflict's candidates, each value of a repeated key), and each segment of a `Metadata provenance/1:` comment line | A URL, a PURL or an scp-style address. A dataset name in a claim key starting with `/` or `\` is one too |
-| Any other string: a name (of a package, a file or a folder), a version, a comment (of a package or a relationship), a key of a statement, a statement of another tool, a field a later SPDX version adds | Text: a URL with a credential; in a version, an scp-style address |
+| Every string of a JSON statement Pitloom writes (an annotation whose `schema` starts `https://bact.github.io/pitloom/provenance/`: field provenance (`fields/1`), the run record, metadata copied from a model, a conflict's candidates, each value of a repeated key), and each segment of a `Metadata provenance/1:` or `Source outcome/1:` comment line | A URL, a PURL or an scp-style address. A dataset name in a claim key starting with `/` or `\` is one too |
+| Any other string: a name (of a package, a file or a folder), a version, a comment (of a package or a relationship), a key of a statement (in Pitloom's provenance an access token too, but not in a model's metadata), a statement of another tool, a field a later SPDX version adds | Text: a URL with a credential; in a version, an scp-style address |
 
 A credential in a requirement is not written, so it refuses no SBOM: see
 [`requirement-invalid`](message-codes-dependencies.md#requirement-invalid).
@@ -253,7 +261,8 @@ Prose. A README, a description, a summary, a licence, copyright or attribution
 text (and a licence named by its text), the source information, and what a model
 or dataset card says of its use, limits, training and preparation are never
 read, nor is a copy of one in a Pitloom statement, even when they
-show a URL with a password or a token; they are only searched for the value of a
+show a password or a token (a copy that is one URL as a whole, or a licence
+expression with one, is read for it); they are only searched for the value of a
 `code` or `model_key` parameter (see [What is masked](#what-is-masked)). (A file given to `embed-wheel --sbom` is not
 Pitloom's own: prose of it that is a whole URL with a credential is found
 too.) A README example must

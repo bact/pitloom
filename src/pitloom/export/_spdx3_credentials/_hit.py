@@ -121,8 +121,8 @@ def _word_hit(read: str, every: bool) -> tuple[str, Finding] | None:
 def _first_hit(read: str, reading: Reading) -> tuple[str, Finding] | None:
     """The first strong credential in *read*, else the first weak one, read
     as *reading* says, and the text a line shows, unmasked: *read*, or the
-    URL alone of a word of it; ``None`` for none."""
-    if reading.urls_only and not _may_hold(read):
+    URL or the token alone in it; ``None`` for none."""
+    if reading.urls_only and not reading.tokens and not _may_hold(read):
         return None
     hits: tuple[Finding, ...] = ()
     if reading.whole:
@@ -138,13 +138,16 @@ def _first_hit(read: str, reading: Reading) -> tuple[str, Finding] | None:
     found = _word_hit(read, reading.every) if reading.words else None
     if found is not None:
         return found
+    token = TOKEN_RE.search(read) if reading.tokens else None
+    if token is not None:
+        return token[0], find_url_credentials(token[0], embedded=True)[0]
     return (read, hits[0]) if hits else None
 
 
 def read_hit(value: str, reading: Reading) -> tuple[str, Finding] | None:
-    """*value* as read (the URL alone, for a credential only a word of it
-    shows) and the first strong credential in it, else the first weak one;
-    ``None`` for none. Read as written, then with every
+    """*value* as read (the URL or token alone, for a credential only a
+    word of it shows) and the first strong credential in it, else the first
+    weak one; ``None`` for none. Read as written, then with every
     display escape written back, whichever field holds it
     (:func:`~pitloom.core.untrusted_text.unescape_display_controls_any`):
     the display escape of a build or a merge runs before this check, as

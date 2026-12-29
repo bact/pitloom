@@ -15,13 +15,18 @@ reads them) and :mod:`pitloom.export._spdx3_credentials._check` (the check).
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
-from typing import Any, Final
+from dataclasses import dataclass, replace
+from functools import cache
+from typing import TYPE_CHECKING, Any, Final
 
 from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.field_origin import URL_RECORD_NAMES
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
 __all__ = [
+    "COPIED_SCHEMA_PREFIXES",
     "COPYING_SCHEMA_PREFIXES",
     "ENTRY_SEPARATOR",
     "FIELD_SEPARATOR",
@@ -42,13 +47,17 @@ __all__ = [
     "STATEMENT_ID_KEYS",
     "STATEMENT_TEXT_READING",
     "TEXT_READING",
+    "TOKEN_READING",
     "URL_FIELDS",
     "URL_READING",
     "VALUE_FIELDS",
     "Reading",
+    "is_copied_text",
     "is_text_name",
     "is_url_record_field",
     "is_value_key",
+    "last_key",
+    "with_tokens",
 ]
 
 
@@ -76,6 +85,9 @@ class Reading:
     #: A line names the credential alone, never the text around it
     #: (:func:`~pitloom.export._spdx3_credentials._hit.hit_alone`).
     hit_only: bool = False
+    #: An access token anywhere in it is told too, by the token alone: text
+    #: Pitloom writes, none it copies (:func:`is_copied_text`).
+    tokens: bool = False
 
 
 #: An identifier Pitloom or a merged document stores: read for a URL or a
@@ -100,6 +112,17 @@ TEXT_READING: Final = Reading(scp=False, whole=False, words=True, urls_only=True
 #: Prose, in a statement or an SBOM that is read in every string: only as one
 #: value.
 PROSE_READING: Final = Reading()
+
+
+@cache
+def with_tokens(reading: Reading) -> Reading:
+    """*reading*, with :attr:`Reading.tokens`."""
+    return replace(reading, tokens=True)
+
+
+#: A string in which an access token alone is looked for.
+TOKEN_READING: Final = Reading(whole=False, tokens=True)
+
 
 #: Each reference field of the SPDX 3.0.1 model (an ``ObjectProp``: an
 #: element, agent, tool, creation information or other object), read as an
@@ -154,6 +177,15 @@ URL_FIELDS: Final[dict[str, Reading]] = {
     **dict.fromkeys(sorted(REFERENCE_FIELDS), IDENTIFIER_READING),
 }
 
+#: A capital inside a name, before which its snake_case has a ``_``.
+_CAPITAL_RE: Final = re.compile(r"(?<=[a-z0-9])([A-Z])")
+
+
+def _snake_case(name: str) -> str:
+    """The camel-case *name* as a conflict record names a field."""
+    return _CAPITAL_RE.sub(r"_\1", name).lower()
+
+
 #: Each field whose string is a value Pitloom may mask a part of
 #: (:mod:`pitloom.export._spdx3_credentials._mask`): a URL, a name (but a
 #: file's, its path, and a licence's that is its text) or a version. No
@@ -183,10 +215,15 @@ FREE_TEXT_FIELDS: Final = frozenset(
 #: property the SPDX bindings have). Those of :data:`FREE_TEXT_FIELDS` but
 #: ``comment`` and ``statement``, which Pitloom writes too.
 PROSE_FIELDS: Final = FREE_TEXT_FIELDS - {"comment", "statement"}
+#: How the ``schema`` of the statement starts that holds a model's own metadata
+#: and nothing of Pitloom's.
+COPIED_SCHEMA_PREFIXES: Final = (f"{SCHEMA_BASE}artifact-metadata/",)
 #: How the ``schema`` of a statement starts that copies text of a source: a
 #: string in it is prose but at a key of :func:`is_value_key`.
-COPYING_SCHEMA_PREFIXES: Final = tuple(
-    f"{SCHEMA_BASE}{kind}/" for kind in ("artifact-metadata", "conflict", "enrichment")
+COPYING_SCHEMA_PREFIXES: Final = (
+    *COPIED_SCHEMA_PREFIXES,
+    f"{SCHEMA_BASE}conflict/",
+    f"{SCHEMA_BASE}enrichment/",
 )
 #: A licence value that is an expression, or meant as one: a
 #: ``LicenseRef-``, or an operator right before a URL or PURL. An operator
@@ -245,8 +282,6 @@ _VALUE_KEYS: Final = frozenset(
         *("writing_tool", "writing_tool_version", "format_version"),
     )
 )
-#: A capital inside a name, before which its snake_case has a ``_``.
-_CAPITAL_RE: Final = re.compile(r"(?<=[a-z0-9])([A-Z])")
 #: What parts a key: a dot, an index in brackets.
 _KEY_PARTS_RE: Final = re.compile(r"[.\[\]]+")
 
@@ -260,6 +295,11 @@ def is_value_key(key: str) -> bool:
     return bool(parts) and _plain_key(parts[-1]) in _VALUE_KEYS
 
 
+def last_key(keys: Sequence[str]) -> str:
+    """The nearest of *keys*, an index of a list passed over."""
+    return next((key for key in reversed(keys) if not key.isdigit()), "")
+
+
 #: The ``field`` names of a conflict record whose value is a URL: those of
 #: the SPDX fields read as one, less the profile, and Pitloom's own (a test
 #: compares them with the names a merge writes).
@@ -267,8 +307,7 @@ _URL_RECORD_FIELDS: Final[frozenset[str]] = frozenset(
     {
         "project_url",
         *(
-            URL_RECORD_NAMES.get(key)
-            or _CAPITAL_RE.sub(r"_\1", key.split("_", 1)[-1]).lower()
+            URL_RECORD_NAMES.get(key) or _snake_case(key.split("_", 1)[-1])
             for key, reading in URL_FIELDS.items()
             if reading is URL_READING
         ),
@@ -283,6 +322,17 @@ def is_url_record_field(name: str) -> bool:
     ``hyperparameter.url`` too), a URL in it ending at white space."""
     head, _, _ = name.partition(".")
     return name in _URL_RECORD_FIELDS or head == "project_url"
+
+
+def is_copied_text(keys: Sequence[str]) -> bool:
+    """Whether the string at *keys* of a statement or a comment line is text
+    of a source, which Pitloom copies: the value of a field that is no name,
+    version or link (:func:`is_value_key`, :func:`is_url_record_field`), or
+    one a conflict record lists (its path names no field), which states a
+    credential masked. A ``note`` is Pitloom's own."""
+    return last_key(keys) in OF_FIELD_KEYS and not any(
+        is_value_key(key) or is_url_record_field(key) for key in set(keys)
+    )
 
 
 #: The ``anyURI`` fields of the SPDX 3.0.1 model not read, each with why.

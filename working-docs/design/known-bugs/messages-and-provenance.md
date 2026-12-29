@@ -293,3 +293,6 @@ tag; see the severity scale in the index. The fixed entries are in
   2026-12-28, message review.*
 - [ ] **`dataset-conflict` does not show the two values (S).** It names the field
   and that the first is kept. *Found 2026-12-28, message review.*
+- [ ] **The pointer of a `credentials-unsafe` line spells a statement key in full
+  (S).** The credential in the key is masked, its other words are shown. *Found
+  2026-12-29, review of #1000.*

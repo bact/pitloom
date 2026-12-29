@@ -26,9 +26,9 @@ values pages.
 | [`credentials-unsafe/git-userinfo`](#credentials-unsafegit-userinfo) | ERROR | A Git URL holds user information (an @ before the first /) that Pitloom cannot split off the command line the way git reads it: a bracket or port that is not valid, an empty host, or an @ git reads as a password where the URL parser sees a query. Or the user name or password holds a NUL (an encoded %00), which cannot be handed to git at all. | 0.25.0 |
 | [`credentials-unsafe/http-clear`](#credentials-unsafehttp-clear) | WARNING | A plain http:// Git URL holds a user name or password: git sends it to the server unencrypted, readable by anyone on the path. | 0.25.0 |
 | [`credentials-unsafe/masked`](#credentials-unsafemasked) | INFO | A URL, a name or a version the SBOM states holds a parameter named code, session, ticket, sid or otp, or another whose name ends in _key, that may be a credential only, and the value of each such parameter is masked (***) in what the SBOM states, and no other string of the SBOM (a description, a name, a statement's text), searched as literal text, states that address with a value there: Pitloom masks the value of code and model_key unless the text holds another credential, or a source wrote *** itself. | 0.26.0 |
-| [`credentials-unsafe/refused`](#credentials-unsaferefused) | ERROR | A URL-typed value the SBOM would state (a download location, a PURL, an external reference's locator; a dependency's direct URL is not stated) holds a user name or password, a query parameter named like a secret, an access token's shape, an scp-style address with a password, or a query nested or encoded too deeply to read, and the run is in the refuse mode (url-credentials = "refuse" in [tool.pitloom], --refuse-url-credentials, the library's CredentialPolicy(refuse=True)). An SBOM can be published, so it must not carry one. Each such value is one line naming the element and field that hold it and its fingerprint; the last line counts them and names no URL. Each line says how the surface that ran accepts the value: the command line's option, the build hook's [tool.pitloom] list, or the library's credentials argument (ConfigOverrides.credentials for embed_wheel_sbom()). | 0.25.0 |
+| [`credentials-unsafe/refused`](#credentials-unsaferefused) | ERROR | A URL-typed value the SBOM would state (a download location, a PURL, an external reference's locator; a dependency's direct URL is not stated) holds a user name or password, a query parameter named like a secret, an access token's shape (in the text of Pitloom's own provenance too), an scp-style address with a password, or a query nested or encoded too deeply to read, and the run is in the refuse mode (url-credentials = "refuse" in [tool.pitloom], --refuse-url-credentials, the library's CredentialPolicy(refuse=True)). An SBOM can be published, so it must not carry one. Each such value is one line naming the element and field that hold it and its fingerprint; the last line counts them and names no URL. Each line says how the surface that ran accepts the value: the command line's option, the build hook's [tool.pitloom] list, or the library's credentials argument (ConfigOverrides.credentials for embed_wheel_sbom()). | 0.25.0 |
 | [`credentials-unsafe/registry`](#credentials-unsaferegistry) | ERROR, WARNING | A key or namespace given to the ID registry (an external reference URL), or the key or id of an SBOM element it would record, holds a user name or password, a query parameter named like a secret or an access token (also percent-encoded in a PURL qualifier), or a query nested too deeply to read (a value with more than 16 ?) or a PURL qualifier encoded too deeply to read (still encoded after five decodes). The registry file stores a key, an id and its namespace as written. A key given (register, 'loom id generate -e') and a registry file's entry follow the run's url-credentials mode; a namespace is refused in either mode. | 0.25.0 |
-| [`credentials-unsafe/written`](#credentials-unsafewritten) | WARNING | A URL-typed value the SBOM states (a download location, a PURL, an external reference's locator; a dependency's direct URL is not stated) holds a user name or password, a query parameter named like a secret, an access token's shape, an scp-style address with a password, or a query nested or encoded too deeply to read, and the run is in the warn mode, the default (Pitloom runs in CI and build hooks and does not fail them by default). Each such value is one line naming the element and field that hold it and its fingerprint, and how the surface that ran turns the refuse mode on: the command line's --refuse-url-credentials, the build hook's [tool.pitloom] url-credentials, or the library's credentials argument (ConfigOverrides.credentials for embed_wheel_sbom()). | 0.25.0 |
+| [`credentials-unsafe/written`](#credentials-unsafewritten) | WARNING | A URL-typed value the SBOM states (a download location, a PURL, an external reference's locator; a dependency's direct URL is not stated) holds a user name or password, a query parameter named like a secret, an access token's shape (in the text of Pitloom's own provenance too), an scp-style address with a password, or a query nested or encoded too deeply to read, and the run is in the warn mode, the default (Pitloom runs in CI and build hooks and does not fail them by default). Each such value is one line naming the element and field that hold it and its fingerprint, and how the surface that ran turns the refuse mode on: the command line's --refuse-url-credentials, the build hook's [tool.pitloom] url-credentials, or the library's credentials argument (ConfigOverrides.credentials for embed_wheel_sbom()). | 0.25.0 |
 
 ### `credentials-unsafe`
 
@@ -206,15 +206,16 @@ values pages.
 - **Means**: A URL-typed value the SBOM would state (a download location, a
   PURL, an external reference's locator; a dependency's direct URL is not
   stated) holds a user name or password, a query parameter named like a secret,
-  an access token's shape, an scp-style address with a password, or a query
-  nested or encoded too deeply to read, and the run is in the refuse mode
-  (url-credentials = "refuse" in [tool.pitloom], --refuse-url-credentials, the
-  library's CredentialPolicy(refuse=True)). An SBOM can be published, so it must
-  not carry one. Each such value is one line naming the element and field that
-  hold it and its fingerprint; the last line counts them and names no URL. Each
-  line says how the surface that ran accepts the value: the command line's
-  option, the build hook's [tool.pitloom] list, or the library's credentials
-  argument (ConfigOverrides.credentials for embed_wheel_sbom()).
+  an access token's shape (in the text of Pitloom's own provenance too), an
+  scp-style address with a password, or a query nested or encoded too deeply to
+  read, and the run is in the refuse mode (url-credentials = "refuse" in
+  [tool.pitloom], --refuse-url-credentials, the library's
+  CredentialPolicy(refuse=True)). An SBOM can be published, so it must not carry
+  one. Each such value is one line naming the element and field that hold it and
+  its fingerprint; the last line counts them and names no URL. Each line says
+  how the surface that ran accepts the value: the command line's option, the
+  build hook's [tool.pitloom] list, or the library's credentials argument
+  (ConfigOverrides.credentials for embed_wheel_sbom()).
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Wrote no SBOM: the command exits 1 (the Action step fails),
   the build hook fails the build, and the library raises ValueError carrying the
@@ -293,14 +294,14 @@ values pages.
 - **Means**: A URL-typed value the SBOM states (a download location, a PURL, an
   external reference's locator; a dependency's direct URL is not stated) holds a
   user name or password, a query parameter named like a secret, an access
-  token's shape, an scp-style address with a password, or a query nested or
-  encoded too deeply to read, and the run is in the warn mode, the default
-  (Pitloom runs in CI and build hooks and does not fail them by default). Each
-  such value is one line naming the element and field that hold it and its
-  fingerprint, and how the surface that ran turns the refuse mode on: the
-  command line's --refuse-url-credentials, the build hook's [tool.pitloom]
-  url-credentials, or the library's credentials argument
-  (ConfigOverrides.credentials for embed_wheel_sbom()).
+  token's shape (in the text of Pitloom's own provenance too), an scp-style
+  address with a password, or a query nested or encoded too deeply to read, and
+  the run is in the warn mode, the default (Pitloom runs in CI and build hooks
+  and does not fail them by default). Each such value is one line naming the
+  element and field that hold it and its fingerprint, and how the surface that
+  ran turns the refuse mode on: the command line's --refuse-url-credentials, the
+  build hook's [tool.pitloom] url-credentials, or the library's credentials
+  argument (ConfigOverrides.credentials for embed_wheel_sbom()).
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Wrote the SBOM with the value as written: the command exits
   0, the build hook does not fail the build, and the library returns. Said once

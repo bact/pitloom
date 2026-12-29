@@ -719,6 +719,8 @@ and this project adheres to
 - `[project-version-missing]` for a wheel names the member by the wheel's file
   name, not its absolute path; `generate_pypi_sbom()` is annotated as returning
   `str` ([#995])
+- An access token on its own in Pitloom's provenance (a note, a source outcome,
+  a comment line) is warned of or refused ([#1000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -887,6 +889,7 @@ and this project adheres to
 [#996]: https://github.com/bact/pitloom/pull/996
 [#997]: https://github.com/bact/pitloom/pull/997
 [#999]: https://github.com/bact/pitloom/pull/999
+[#1000]: https://github.com/bact/pitloom/pull/1000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
