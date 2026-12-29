@@ -373,7 +373,7 @@ def test_one_configuration_gives_one_record_on_each_surface(
 
 
 def _detector(mime_type: str) -> SimpleNamespace:
-    found = SimpleNamespace(label="found", mime_type=mime_type)
+    found = SimpleNamespace(label="found", mime_type=mime_type, is_text=True)
     return SimpleNamespace(identify_bytes=lambda _data: SimpleNamespace(output=found))
 
 

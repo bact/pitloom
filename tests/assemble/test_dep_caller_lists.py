@@ -13,6 +13,7 @@ test_dep_version_record.py (the record of a version).
 
 from __future__ import annotations
 
+import inspect
 import json
 from pathlib import Path
 from typing import Any
@@ -21,6 +22,7 @@ from unittest import mock
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3 import _document_deployed, document
 from pitloom.assemble.spdx3.deps import add_dependencies
 from pitloom.core import claim as cm
 from pitloom.core import invocation
@@ -29,7 +31,7 @@ from pitloom.core.field_origin import FieldOrigin, origin_source, stated_claim_e
 from pitloom.core.lock_origin import LockOrigin, lock_provenance
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
-from tests._assembling import build
+from tests._assembling import build, build_deployed
 from tests._author_routes import CREATED
 from tests._claim_entries import words_entry
 
@@ -228,3 +230,27 @@ def test_locked_versions_with_no_entry_are_the_callers() -> None:
     ]
     assert Path(entry["source"]).name == Path(__file__).name
     assert (entry["kind"], entry["package"]) == (cm.KIND_CALLER, "idna")
+
+
+@pytest.mark.parametrize("deployed", [False, True], ids=["build", "build_deployed"])
+def test_a_script_is_the_source_of_its_facts_through_a_build(
+    deployed: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No frame of the standard library (a ``contextmanager`` used as a
+    decorator leaves one) stands between the build and the script."""
+    package = Path(invocation.__file__).parent.parent
+    module = _document_deployed if deployed else document
+    finish = module.finish_built_document
+    found: list[Path] = []
+
+    def _finish(*args: Any, **kwargs: Any) -> Any:
+        outer = (Path(frame.filename) for frame in inspect.stack()[1:])
+        found.append(next(file for file in outer if package not in file.parents))
+        return finish(*args, **kwargs)
+
+    monkeypatch.setattr(module, "finish_built_document", _finish)
+    project = ProjectMetadata(name="main", dependencies=["idna"], license_name="MIT")
+    doc = DocumentModel(project=project, creation_metadata=CREATED)
+    built = build_deployed(doc, [], offline=True) if deployed else build(doc)
+    assert "contextlib.py" not in built.to_json()
+    assert found == [Path(__file__)]
