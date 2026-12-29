@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -164,9 +164,10 @@ under `src/`, or elsewhere by a build setting):
 After an `INFO`, tell the user, and merge only if `FILE=` is the model they
 mean; else run again with that model's own path on disk. After `the first of
 them` there may be no other path: do not merge if they mean another one. A file
-that shares no name and no bytes with the project's models gives no line: its
-fragment names no model of the base, a base model of that name included, and
-the merge fails (`reference-not-found`).
+that shares neither its bytes nor its model name (the name its metadata gives,
+else the file's) with the project's models gives no line: its fragment names no
+model of the base, a base model of that name included, and the merge fails
+(`reference-not-found`).
 
 A `loom model` base is never merged into, and its ids are the model document's, not a project's, hence
 no `--project-dir` for it.
