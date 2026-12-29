@@ -380,6 +380,9 @@ and this project adheres to
   check or the `-o` copy fails after the embed ([#980])
 - A line on a wheel's licence names its file `METADATA`, not `wheel METADATA`, as
   an sdist's names `PKG-INFO` ([#981])
+- A licence file, or a text in the metadata, that lacks part of the licence it is
+  closest to is not read as it and stops the conclusion,
+  `[license-ambiguous/near-miss]` ([#000])
 - A conflict record that a caller's claims make invalid is left out with a
   `WARNING:`, `[claim-invalid/record]` ([#000])
 

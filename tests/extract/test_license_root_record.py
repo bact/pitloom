@@ -300,22 +300,20 @@ def test_a_tie_a_stated_id_settles_lists_the_tied_licence_that_lost() -> None:
     assert record.rules == ((_CONCLUDED, cm.CONCLUSION_STATED_TIE),)
 
 
-def test_a_near_miss_beside_a_concluded_licence_is_passed_over() -> None:
-    """A bare ``GPL-2.0`` concludes ``GPL-2.0-only`` by ``variant-default``;
-    the licence file's near miss of ``GPL-2.0-or-later`` is still listed,
-    passed over with its reason (ruled 2026-12-08)."""
+def test_a_near_miss_beside_a_stated_licence_is_passed_over() -> None:
+    """A bare ``GPL-2.0`` stated, and the licence file's near miss of
+    ``GPL-2.0-or-later``: none is concluded, and the near miss is listed,
+    passed over with its reason."""
     near = _made(typed.NEAR_MISS, candidates=("GPL-2.0-or-later",))
     record = record_of(stated("GPL-2.0"), near)
     assert facets(record, "value status slot asserter basis method reason") == [
-        ("GPL-2.0-only", cm.SELECTED, _CONCLUDED, cm.SBOM_TOOL, cm.INFERRED)
-        + (cm.SYNTHESIZED, None),
         ("GPL-2.0", cm.COEXISTING, _DECLARED, cm.ORIGINATOR, cm.DECLARED, None, None),
         ("GPL-2.0-or-later", cm.PASSED_OVER, None, cm.SBOM_TOOL, cm.DETECTED)
         + (cm.MATCHED, cm.NO_CLAIM_NEAR_MISS),
     ]
     assert record is not None
-    assert record.rules == ((_CONCLUDED, cm.CONCLUSION_VARIANT_DEFAULT),)
-    assert record.candidates[0].claim.rule == cm.CONCLUSION_VARIANT_DEFAULT
+    assert record.no_conclusion == cm.NO_CONCLUSION_STATEMENT_BLOCKS
+    assert not record.rules
 
 
 def test_the_record_has_one_order_whatever_the_statements_have() -> None:

@@ -56,6 +56,7 @@ from pitloom.extract._license_root_files import (
     custom_texts,
     outcome_of,
     say_files,
+    say_metadata_text,
     say_passed_over,
     with_blocking,
 )
@@ -337,15 +338,18 @@ def _say_differing(
 
 
 def _say_and_record(
+    declared: Sequence[RootRead],
     passed: Sequence[RootRead],
     files: Sequence[RootRead],
     given: Outcome,
     metadata: ProjectMetadata,
 ) -> tuple[SourceOutcome, ...]:
-    """The line of each of the licence *files* of *metadata*, true to what the
-    SBOM holds (*given*), and the source outcomes of those that gave no claim
+    """The line of each changed licence text *declared* for *metadata* and of
+    each of its licence *files*, true to what the SBOM holds (*given*), and the
+    source outcomes of those that gave no claim
     and of the values *passed* over."""
     named = metadata.license_table_file
+    say_metadata_text(declared, files, given, named)
     files = say_files(files, given, named)
     tried = metadata.licence_files_tried
     return licence_outcomes(passed, files, given, tried, named)
@@ -429,7 +433,11 @@ def read_root_licences(
         return RootLicences(held=_carried(custom, metadata), outcomes=outcomes)
     declared, over = _beside_custom((declared, over), custom, metadata.name)
     outcomes = _say_and_record(
-        over, files, _outcome(declared, concluded, heard, metadata, told), metadata
+        declared,
+        over,
+        files,
+        _outcome(declared, concluded, heard, metadata, told),
+        metadata,
     )
     if not declared and metadata.license_name:
         # said here too, in no record: nothing is declared beside them

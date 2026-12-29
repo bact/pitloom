@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -65,7 +65,7 @@ whose licences a `license-ambiguous` line named:
 | `GPL-3.0-or-later`, and the GPL 3.0 text, which states no variant | `GPL-3.0-or-later`, `GPL-3.0` | `GPL-3.0-or-later` | `stated-twin` |
 | `GPLv2`, no variant stated anywhere | `GPL-2.0` | `GPL-2.0-only`, or as [`license-variant`](#the-variant-nothing-states) says | `variant-default` |
 | `Apache-2.0`, and an MIT `LICENSE` | both | none, with a `conflict` and a `WARNING:` | |
-| `MIT`, and a `LICENSE` of several licences' texts | `MIT` | none, with one `INFO:` and a `conflict` that lists the licences of the file | |
+| `MIT`, and a `LICENSE` of several licences' texts | `MIT` | none, with one `WARNING:` and a `conflict` that lists the licences of the file | |
 | `Commercial`, which names no licence, and an MIT `LICENSE` | `MIT` | `MIT`; one `INFO:` ([`metadata-no-effect/no-license-named`](message-codes-metadata-no-effect.md#metadata-no-effectno-license-named)) names the value passed over | `sole-statement` |
 | `Proprietary`, alone in its field, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
 | `GPL`, which names licences but no one SPDX licence, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
@@ -274,7 +274,10 @@ what is stated elsewhere, and its entry has no `Rule`: the rule is that of the
    BSD-3-Clause text gives `MIT`). Only the matches ranked first count, and
    only when their score is at least 0.85. A
    licence ranked below the first never wins, even when it is stated: the
-   verbatim MIT text stays `MIT` beside a stated `FSL-1.1-MIT`.
+   verbatim MIT text stays `MIT` beside a stated `FSL-1.1-MIT`. For a project or
+   a dependency, LicenseID must also find the whole text of a licence that is
+   more than a notice; it allows small differences, so [a file with a small
+   change](licence-files.md#a-changed-licence-text) is still read as the licence.
 4. **The rules below decide** among the matches ranked first.
 
 A match is a **fragment** when the file holds less than 0.8 of that
@@ -319,7 +322,7 @@ every licence file of a project or a dependency is read.
 | A notice of the licence ranked first beside the whole text of another licence (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text), stated or not; when the other text ranks first, the rules above decide as for that text (BSD-3-Clause: `single-text`; GPL 2.0: `variant-default`), and its score can fall under the gate (the notice before the MIT text: 0.845, no licence) | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | no |
 | A notice or fragment, and nothing stated agrees with it; for a project or a dependency, one that is [not the whole file](#worked-examples) (none stated, another stated, or a name read as no id) | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | yes |
 | Two texts ranked first alike (a tie), and nothing stated picks one, or the file is only a fragment of the one stated (for a Hub model, the two-sentence Apache 2.0 grant ties `Apache-2.0` and `FSL-1.1-ALv2`) | as below | yes |
-| The score ranked first is below 0.85 | as below | yes |
+| The score ranked first is below 0.85, or (a project, a dependency) the licence's whole text is not found; [none is concluded](licence-files.md#a-changed-licence-text), stated or not | [`license-ambiguous/near-miss`](message-codes-licences.md#license-ambiguousnear-miss), or as below | yes |
 | The text is under 100 characters | as below | yes |
 
 Each `INFO:` line is said once per file, text and outcome per process

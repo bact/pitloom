@@ -126,27 +126,76 @@ LICENSE_TIE: Final = Message(
     since=_SINCE,
 )
 
-LICENSE_NEAR_MISS_LINE: Final = Line(
-    level="INFO",
-    template="FILE=%(file)s: close to %(nearest)s but not its text; "
-    "no licence read from it",
+_NEAR_MISS: Final = (
+    "FILE=%(file)s: closest to %(nearest)s, whose whole text was not found in it; "
+    "no licence read from it"
 )
-LICENSE_NEAR_MISS_BLOCKS_LINE: Final = Line(
-    level="INFO", template=LICENSE_NEAR_MISS_LINE.template + _BLOCKS
+#: Where one is concluded all the same, or the package is a dependency.
+LICENSE_NEAR_MISS_LINE: Final = Line(level="INFO", template=_NEAR_MISS)
+#: The same, where the project has no concluded licence.
+LICENSE_NEAR_MISS_OPEN_LINE: Final = Line(level="WARNING", template=_NEAR_MISS)
+#: The same beside a licence stated, for which the file leaves none concluded.
+LICENSE_NEAR_MISS_BLOCKS_OPEN_LINE: Final = Line(
+    level="WARNING", template=_NEAR_MISS + _BLOCKS
+)
+#: The same of a dependency.
+LICENSE_NEAR_MISS_BLOCKS_LINE: Final = Line(level="INFO", template=_NEAR_MISS + _BLOCKS)
+
+_NEAR_MISS_TEXT: Final = (
+    "closest to %(nearest)s, whose whole text was not found in it; declared as "
+    "%(expression)s"
+)
+#: The text of a metadata field, which is declared as it is written, where a
+#: library caller concludes a licence.
+LICENSE_NEAR_MISS_FIELD_LINE: Final = Line(
+    level="INFO", template="FILE=%(file)s: %(field)s: " + _NEAR_MISS_TEXT
+)
+#: The same, where the project has no concluded licence.
+LICENSE_NEAR_MISS_FIELD_OPEN_LINE: Final = Line(
+    level="WARNING",
+    template=LICENSE_NEAR_MISS_FIELD_LINE.template + ", none concluded",
+)
+#: The same of a dependency.
+LICENSE_NEAR_MISS_PACKAGE_LINE: Final = Line(
+    level="INFO",
+    template="PACKAGE=%(package)s: %(field)s: " + _NEAR_MISS_TEXT + ", none concluded",
 )
 LICENSE_NEAR_MISS: Final = Message(
     code="license-ambiguous/near-miss",
     condition="ambiguous",
-    lines=(LICENSE_NEAR_MISS_LINE, LICENSE_NEAR_MISS_BLOCKS_LINE),
-    summary="The text of a licence file is close to a listed licence, but "
-    "too much of it differs to be that licence: words changed, added or left "
-    "out. The line names the closest one, also when the package states it.",
+    lines=(
+        LICENSE_NEAR_MISS_OPEN_LINE,
+        LICENSE_NEAR_MISS_BLOCKS_OPEN_LINE,
+        LICENSE_NEAR_MISS_LINE,
+        LICENSE_NEAR_MISS_BLOCKS_LINE,
+        LICENSE_NEAR_MISS_FIELD_OPEN_LINE,
+        LICENSE_NEAR_MISS_FIELD_LINE,
+        LICENSE_NEAR_MISS_PACKAGE_LINE,
+    ),
+    summary="The text of a licence file, or one that the metadata holds "
+    "(license.text, a wheel's METADATA), is closest to a listed licence, but "
+    "LicenseID does not find that licence's whole text in it. The terms may be "
+    "changed; or only a name is filled in or a word respelt; or the file is "
+    "another version, holds other licences too, or is a list of notices. Pitloom "
+    "does not know which words differ. The line names that licence, also when the "
+    "package states it. A WARNING when the package then has no concluded "
+    "licence, an INFO when it has one all the same, and for a dependency (said "
+    "with -v only).",
     did="Read no licence from the file. When the line says so, concluded none "
-    f"either: the file is close to another licence than the one named. {_ONCE}",
-    effect="none",
-    actor="none",
-    advice="Nothing to do. If the change to the text is not meant, the author "
-    f"restores the original; if the package is under that licence, {_STATE_IT}.",
+    "beside the stated licence either, which stays declared: the file may hold "
+    "other terms. Declared a text of the metadata as a custom licence, under a "
+    f"LicenseRef- made from it, and concluded none. {_ONCE}",
+    effect="weaker",
+    actor="user",
+    advice="Tell the user, for a WARNING, that the file is closest to the licence "
+    "named, whose whole text was not found in it, and that none is concluded. "
+    "They compare the file with that licence's text. If no term differs, the "
+    "author can add an SPDX-License-Identifier: line with its id to the file, "
+    "which decides alone. If a change is not meant, they restore the original; "
+    "if it is, the licence is another one, stated with a LicenseRef- id in "
+    "project.license and in such a line. A text of the metadata "
+    "is replaced by the id there. Do not say which words differ, and do not "
+    "choose a licence for them. For an INFO there is nothing to do.",
     subject_key="FILE",
     since=_SINCE,
 )
