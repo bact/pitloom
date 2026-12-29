@@ -206,7 +206,8 @@ def test_embed_wheel_does_not_take_a_page_for_a_check(
         end = f"FILE={file}: {_CAUSE}; no wheel was written {_CODE}"
         assert err[-1] == f"ERROR: loom embed-wheel: {end}"
     else:
-        assert err[-1].endswith(_WHO)
+        assert err[-2].endswith(_WHO)
+        assert "holds the new SBOM" in err[-1]
     assert not any("sbom-invalid" in line for line in err)
 
 

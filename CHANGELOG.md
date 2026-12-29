@@ -378,6 +378,8 @@ and this project adheres to
   that is not valid each say so ([#967])
 - A GGUF file's own key `x.length` beside its array `x` is an `INFO:`, no longer
   a `WARNING:`: nothing is lost ([#976])
+- `embed-wheel` says that the wheel holds the new SBOM when `--verify` or
+  `--validate` does not pass ([#000])
 
 ### Fixed
 
@@ -855,6 +857,7 @@ and this project adheres to
 [#975]: https://github.com/bact/pitloom/pull/975
 [#976]: https://github.com/bact/pitloom/pull/976
 [#978]: https://github.com/bact/pitloom/pull/978
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
