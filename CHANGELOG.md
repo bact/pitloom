@@ -214,7 +214,7 @@ and this project adheres to
   version, with an `INFO:` `[dependency-pin-conflict/marker]`, or to the exact
   pin that applies here ([#817])
 - A stated family (`BSD License`) is no conflict with a file's licence of it,
-  which is concluded; LicenseID 0.10.5 required ([#819], [#858])
+  which is concluded ([#819], [#858])
 - A dataset reference whose further licences are dropped in a merge is now said
   (`dataset-conflict`) ([#819])
 - A package's SHA-256 has a `verified_using` claim naming the lock's (or PyPI's)
@@ -388,6 +388,9 @@ and this project adheres to
   `WARNING:`, `[claim-invalid/record]` ([#985])
 - A caller's one `base_model` claim is of each base model, or of the one its value
   names; its `model_format` claim is kept when it changes the format ([#985])
+- LicenseID 0.11.0 is required (`licenseid>=0.11.0,<0.12`): run `licenseid
+  update --source packaged` after the upgrade, or no `LICENSE` file is matched
+  ([#000])
 
 ### Fixed
 
@@ -869,6 +872,7 @@ and this project adheres to
 [#982]: https://github.com/bact/pitloom/pull/982
 [#985]: https://github.com/bact/pitloom/pull/985
 [#991]: https://github.com/bact/pitloom/pull/991
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

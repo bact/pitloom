@@ -51,3 +51,4 @@ See also:
   the prompt to paste into a LicenseID session (2026-12-05): families,
   the relation by level and kind, a variant the input does not state,
   a tag beside a text. Not handed over yet.
+- [floor-0-11-0.md](floor-0-11-0.md): the 0.11.0 floor and its sweep.
