@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -36,10 +36,14 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   `--provenance-scan` (a `WARNING:`); on a
   Hugging Face model, a Git URL or a PyPI URL it is an `ERROR:` ending
   `[offline-unusable]`, as nothing can be fetched.
-- `-v` / `--verbose` -- `INFO:` lines: every effective option and its source
-  for `project`/`generate` on a project or sdist; the version, target and
-  output path for `wheel`/`env`/`model`/`enrich` and for `generate` on a
-  model; a no-effect `WARNING:` on `embed-wheel --sbom`.
+- `-v` / `--verbose` -- `INFO:` lines: for `project`/`generate` on a project or
+  sdist, the target, config file, output path, `pretty`,
+  `describe_relationship` and the creation settings, each with its source (no
+  other option); for `wheel`/`env`/`model`/`enrich` and `generate` on a model,
+  the version, target and output path (`env`: no target); also what each
+  licence file of a dependency that was read gave (by default, of one whose
+  metadata names no SPDX licence). A no-effect `WARNING:` on
+  `embed-wheel --sbom`.
 - `--creator-name NAME` (repeatable), `--creator-type TYPE`, `--creator-email
   EMAIL` -- who created the SBOM (BSI: a person or organisation with an
   e-mail); the first creator that is not a `software-agent` is also the main

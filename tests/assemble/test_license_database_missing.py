@@ -14,8 +14,10 @@ fails after the detector is built).
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import logging
+import sqlite3
 from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -31,6 +33,7 @@ from pitloom.extract._license_text_match import (
     detect_license_from_text,
 )
 from pitloom.logging_config import CODE_ATTR
+from pitloom.messages import MESSAGES
 
 # The database's path, a home directory and the CLI and hook routes are the
 # operating system's.
@@ -150,6 +153,37 @@ def test_an_unusable_database_with_a_stated_licence_still_warns(
             assert detect_license_from_text(_TEXT, stated="MIT") is None
 
     assert _codes(caplog)[0] == (logging.WARNING, _UNUSABLE)
+
+
+@pytest.mark.parametrize(
+    ("other_program", "reason"),
+    [(False, "not a database"), (True, "invalid")],
+    ids=["damaged", "other-program"],
+)
+def test_the_advice_names_the_reason_of_a_file_no_update_repairs(
+    other_program: bool,
+    reason: str,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """LicenseID's word for a file it can neither read nor rebuild is the one
+    the advice sorts it by: the user deletes it, ``--force`` does not help."""
+    path = tmp_path / "licenses.db"
+    if other_program:
+        with contextlib.closing(sqlite3.connect(path)) as database:
+            database.execute("CREATE TABLE other (x)")
+            database.commit()
+    else:
+        path.write_bytes(b"damaged\n" * 100)
+    real = functools.partial(LicenseDetector, db_path=str(path))
+    with patch.object(_license_text_match, "LicenseDetector", real):
+        with caplog.at_level(logging.INFO, logger=_license_text_match.__name__):
+            assert detect_license_from_text(_TEXT) is None
+
+    assert _codes(caplog) == [(logging.WARNING, _UNUSABLE)]
+    assert reason in _lines(caplog)[0][1]
+    _, _, damaged = MESSAGES[_UNUSABLE].advice.partition("One that is ")
+    assert reason in damaged.partition("no update repairs it")[0]
 
 
 def test_the_info_and_warning_lines_share_one_grammar(

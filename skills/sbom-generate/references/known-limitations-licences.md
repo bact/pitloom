@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -43,8 +43,23 @@ written, not read as an id. A declared name with no `LICENSE` file (`New
 BSD`) needs no database and gives neither line. An empty, invalid or
 unreadable database is `WARNING: licenseid database cannot be used: <reason>;
 licence text detection skipped [license-db-unusable]` whenever a lookup is
-needed (a `LICENSE` file, a long text, or no declared licence); rebuild it with
-`licenseid update --source packaged --force`.
+needed (a `LICENSE` file, a long text, or no declared licence). What the user
+does depends on `<reason>`:
+
+- `empty`: the preflight command rebuilds it.
+- `invalid`, `file is not a database` or `malformed`: the file is damaged, or
+  another program's, and `--force` does not repair it. The user deletes it, or
+  moves it away, then the preflight command builds a new one. Never delete it
+  yourself.
+- `unable to open database file` or `Permission denied`: a file permission the
+  user fixes.
+- `database is locked`: another program is using it; run again later.
+- `build vN newer`: `licenseid update --source packaged --force`, or the user
+  upgrades `licenseid` (`outdated`: below).
+
+Go by `<reason>` in Pitloom's line only. The preflight command also fails on a
+sound database (it says `invalid` for one it has no permission to read): relay
+its line, and do not tell the user to delete the file for it.
 
 `WARNING: licenseid database cannot be used: database: not found: no home
 directory; pass db_path to LicenseDetector; licence text detection skipped
@@ -81,8 +96,10 @@ words or more, declare none
 (`[license-ambiguous/notice]`, an `INFO:`). A file closest to a licence whose
 whole text is not found in it declares none, and none is concluded, also beside
 that licence stated (`[license-ambiguous/near-miss]`, a `WARNING:`; an `INFO:`
-as above); a small change (`for a small fee` in MIT) is not found. None is a
-failure; relay the advice. A stated value that names only a family of licences (`BSD License`)
+as above). A small change of the terms (`for a small fee` in MIT), or a term
+added before or after the text, is mostly missed and the file is read as that
+licence (`MIT`): never tell the user that Pitloom checked the text is unchanged.
+None is a failure; relay the advice. A stated value that names only a family of licences (`BSD License`)
 is no conflict with a licence of it (`BSD-3-Clause`), which the SBOM concludes.
 Two licences the project declares that disagree are both in the SBOM with a
 `conflict` Annotation, and none is concluded: tell the user which files differ.

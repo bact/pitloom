@@ -220,7 +220,8 @@ Not built in 0.21.0 (decided 2026-10-23):
 - [ ] **Metadata-only AI model readers**: bounded pure-Python header readers
   replacing library reads, parity-tested; HDF5 last. TensorFlow Lite (#764)
   and Core ML (#765) are read this way from the start. See
-  [model-metadata-readers.md](model-metadata-readers.md).
+  [model-metadata-readers.md](model-metadata-readers.md); order of
+  work: [model-readers-plan.md](model-readers-plan.md).
 - [ ] **#514 leftovers** (built in #517): the open items of
   [model-reader-onnx-defaults-gguf-tokeniser.md](../implementation/model-reader-onnx-defaults-gguf-tokeniser.md),
   "Still open".
@@ -253,14 +254,11 @@ merged (now in roadmap-completed.md). Each item is its own PR; the order
 and counts are in
 [message-catalogue-migration-plan.md](message-catalogue-migration-plan.md).
 
-- [ ] **LLMSC 2027 paper camera-ready** (user, 2026-11-23): the submitted
-  paper reports Pitloom 0.24.0; keep its structure, update only the data.
-  Re-run its observations on the current release (0.25.2, LicenseID
-  0.10.1: Hub probe, embedded models, test files), then update its
-  versions, counts and the reader gaps fixed since (#483, #509, and #514 fixed by #517: ONNX
-  default graph names, GGUF tokeniser header budget). If SBOM-MinBench 0.2 is
-  released by then, take the Hub sample from it (not poolable with 0.1: 711
-  entries, up to 20 files per repository).
+- [ ] **LLMSC 2027 paper camera-ready** (user, 2026-11-23): keep its structure,
+  update only the data. First thing after 0.26.0 (user, 2026-12-29): run
+  SBOM-MinBench and its header probe again with 0.26.0, and use the numbers here
+  and in the MSR idea. Steps:
+  [model-metadata-mining-paper.md](model-metadata-mining-paper.md#data-after-0260).
 - [ ] **Message review before 0.26.0**: inputs with a known problem, their
   lines and records against the docs. See [message-review.md](message-review.md).
 - [ ] **Review follow-ups** (the #492 and #480-#494 reviews): the open

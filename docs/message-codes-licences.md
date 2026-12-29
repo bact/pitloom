@@ -271,11 +271,17 @@ values pages.
 - **Tell the user**: that licence texts were not matched to SPDX ids, with
   LicenseID's reason as the line gives it. With no home directory, they set HOME
   (USERPROFILE on Windows) to the account's home directory; loom has no --db
-  option. An outdated database (after upgrading licenseid) they rebuild with
-  'licenseid update --source packaged'; an empty, invalid or newer one with
-  'licenseid update --source packaged --force', or they upgrade licenseid; an
-  unreadable one is a file permission they fix. Do not run commands or change
-  the environment for them; ask first, and with nobody to ask, report it only.
+  option. An empty database, or an outdated one (after upgrading licenseid),
+  they rebuild with 'licenseid update --source packaged'; a newer one with
+  'licenseid update --source packaged --force', or they upgrade licenseid. An
+  unreadable one: 'unable to open' or 'Permission denied' is a file permission
+  they fix, and 'is locked' is another program using it, so they try again
+  later. One that is invalid, 'not a database' or 'malformed' is damaged or
+  another program's file: no update repairs it, so they delete it, or move it
+  away, and run 'licenseid update --source packaged'. An update that fails does
+  not show the file is damaged: relay its line. Never delete the file yourself.
+  Do not run commands or change the environment for them; ask first, and with
+  nobody to ask, report it only.
 - **Lines**:
 
   ```text
