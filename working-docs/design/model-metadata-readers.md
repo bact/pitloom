@@ -19,7 +19,8 @@ earlier subprocess-isolation plan (kept below as the fallback for HDF5
 only). Summarised in
 [roadmap.md](roadmap.md) as one bullet linking here.
 
-See also: [ai-model-scanning-wheels.md](../implementation/ai-model-scanning-wheels.md)
+See also: [model-readers-plan.md](model-readers-plan.md) (the order of work),
+[ai-model-scanning-wheels.md](../implementation/ai-model-scanning-wheels.md)
 (what shipped in #263: the wheel gate, `--trust-model-files`, the input
 bounds and the measured worst cases).
 
@@ -253,16 +254,8 @@ Measured on `main` (b00cc0c15 and later):
 So the line to cut along is `formats/`, not `ai_model/`: the modules around it
 write claims, messages and `AiModelMetadata`, and stay in Pitloom as adapters.
 
-Proposed order:
-
-1. Bring the formats still missing into `formats/`: Safetensors, ONNX, NumPy,
-   PyTorch and PT2, Keras, with HDF5 last (above). Each is an own reader in
-   place of a library, so 0.26.3 and the package need the same work.
-2. One public call that recognises a format and gives its raw fields; a
-   Pitloom adapter for each format.
-3. Decide on the package once two users outside the SBOM path are known or its
-   API has stood for a release: name, repository, release cadence, and whether
-   Pitloom depends on it or holds a copy.
+The steps, their order and releases, and the libraries that exist already:
+[model-readers-plan.md](model-readers-plan.md).
 
 Changing a file is a second module, after reading:
 
@@ -273,9 +266,6 @@ Changing a file is a second module, after reading:
   never rewritten.
 - A cleaned file has another digest, so an SBOM, an ID registry or a signature
   of the old one no longer fits. Removing a licence or an author is said.
-
-Open: is there a package that does this already, for which formats? Look before
-building (Magika tells formats, it reads no fields).
 
 ## Fallback: subprocess isolation (HDF5 only, if needed)
 
