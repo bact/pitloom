@@ -85,7 +85,7 @@ from pitloom.messages.text import warn_lone_surrogates
 
 log = logging.getLogger(__name__)
 
-#: The most seconds the body of a document given by URL may take in all.
+#: The most seconds a document given by URL may take in all.
 _FETCH_TOTAL_SECONDS = 120.0
 
 #: Most levels of arrays and objects a Croissant file may nest: real files

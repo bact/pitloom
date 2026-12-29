@@ -7,19 +7,20 @@
 
 from __future__ import annotations
 
+import contextvars
 import email.message
 import http.client
 import json
 import os
 import re
 import stat
-import time
 from importlib.metadata import PackageMetadata
 from pathlib import Path, PureWindowsPath
 from typing import TYPE_CHECKING, Any
 from urllib.error import HTTPError
 from urllib.parse import urlparse
 
+from pitloom.core.bounded_calls import CallLimits, bounded_calls
 from pitloom.core.given_file import FETCH_MAX_BYTES
 from pitloom.core.http_status import is_denied
 from pitloom.core.internal_error import reraise_internal
@@ -180,35 +181,25 @@ def _download_error(url: str, exc: BaseException, timeout: float) -> CodedValueE
     )
 
 
-#: The most bytes one read of a body in a limited time asks for.
-_READ_BYTES = 64 * 1024
+def _read_url_within(url: str, size: int, timeout: float, seconds: float) -> bytes:
+    """:func:`_read_url` in *seconds* in all: a server that sends a byte now
+    and then is never past *timeout*. The caller's context goes with it."""
+    context = contextvars.copy_context()
+    found = bounded_calls(
+        [url],
+        lambda _: context.run(_read_url, url, size, timeout),
+        CallLimits(at_once=1, seconds=seconds, stop_after=1),
+    )
+    if url in found.errors:
+        raise found.errors[url]
+    if url not in found.answers:
+        late = TimeoutError()
+        raise _download_error(url, late, seconds) from late
+    return found.answers[url]
 
 
-class _BodyTimeoutError(TimeoutError):
-    """A body not whole in the seconds it was given."""
-
-
-def _read_body(resp: http.client.HTTPResponse, size: int, seconds: float) -> bytes:
-    """At most *size* bytes of *resp*, one read of its socket at a time.
-
-    Raises:
-        _BodyTimeoutError: It is not whole after *seconds*, however steadily
-            it comes; a read that waits then ends at the socket's timeout.
-    """
-    until = time.monotonic() + seconds
-    parts: list[bytes] = []
-    while size > 0 and (part := resp.read1(min(size, _READ_BYTES))):
-        if time.monotonic() >= until:
-            raise _BodyTimeoutError
-        parts.append(part)
-        size -= len(part)
-    return b"".join(parts)
-
-
-def _read_url(
-    url: str, size: int, timeout: float, total_seconds: float | None = None
-) -> bytes:
-    """At most *size* bytes of *url*, the body in *total_seconds* if given.
+def _read_url(url: str, size: int, timeout: float) -> bytes:
+    """At most *size* bytes of *url*.
 
     Raises:
         pitloom.messages.CodedValueError: *url*, or a redirect's target, is no
@@ -218,12 +209,7 @@ def _read_url(
     """
     try:
         with open_url(url, timeout) as resp:
-            if total_seconds is None:
-                return resp.read(size)
-            try:
-                return _read_body(resp, size, total_seconds)
-            except _BodyTimeoutError as exc:
-                raise _download_error(url, exc, total_seconds) from exc
+            return resp.read(size)
     except CodedValueError:
         raise
     except ValueError as exc:
@@ -278,8 +264,8 @@ def fetch_json(
             :data:`pitloom.messages.READ_USES`).
         input_kind: What a file that is absent is named as (one of
             :data:`pitloom.messages.INPUT_KINDS`).
-        total_seconds: The most seconds the body of a URL *source* may take
-            in all, which *timeout* does not bound; none by default.
+        total_seconds: The most seconds a URL *source* may take in all,
+            which *timeout* does not bound; none by default.
 
     Returns:
         Parsed JSON as a ``dict``.
@@ -298,7 +284,12 @@ def fetch_json(
         url = source
     try:
         if url is not None:
-            raw = _read_url(url, max_bytes + 1, timeout, total_seconds)
+            size = max_bytes + 1
+            raw = (
+                _read_url(url, size, timeout)
+                if total_seconds is None
+                else _read_url_within(url, size, timeout, total_seconds)
+            )
         else:
             raw = _read_local(source, max_bytes + 1, input_kind)
     except (OSError, http.client.HTTPException) as exc:

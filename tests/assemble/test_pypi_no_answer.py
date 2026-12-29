@@ -41,7 +41,14 @@ _RECORD = {"info": {"name": "demo"}}
 class _Pypi(ThreadingLoopbackHTTPServer):
     """A PyPI whose answer about a package is the first letter of its name:
     ``o`` its record, ``e`` HTTP 500, ``n`` HTTP 404, ``b`` no JSON, ``d`` a
-    connection dropped, ``s`` a byte of the body each 50 ms, without end."""
+    connection dropped, a byte each 50 ms without end of ``s`` the body, ``h`` a
+    header, ``c`` the size of a chunk."""
+
+    #: What comes before the bytes without end.
+    before = {
+        "h": b"HTTP/1.1 200 OK\r\nX-Slow: ",
+        "c": b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n1;",
+    }
 
     def __init__(self) -> None:
         super().__init__(("127.0.0.1", 0), _Handler)
@@ -61,9 +68,12 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         self.close_connection = True
         if name[0] == "d":
             return
-        self.send_response({"e": 500, "n": 404}.get(name[0], 200))
-        self.end_headers()
-        while name[0] == "s" and not server.stopping.wait(0.05):
+        if name[0] in _Pypi.before:
+            self.wfile.write(_Pypi.before[name[0]])
+        else:
+            self.send_response({"e": 500, "n": 404}.get(name[0], 200))
+            self.end_headers()
+        while name[0] in "shc" and not server.stopping.wait(0.05):
             self.wfile.write(b" ")
             self.wfile.flush()
         self.wfile.write(b"{" if name[0] == "b" else json.dumps(_RECORD).encode())
@@ -176,14 +186,30 @@ def test_a_host_that_never_answers_costs_two_rounds_at_most(
 
 
 @pytest.mark.loopback
-def test_a_body_that_never_ends_is_stopped_at_its_total(pypi: _Pypi) -> None:
+@pytest.mark.parametrize("part", ["s", "h", "c"], ids=["body", "header", "chunk-size"])
+def test_an_answer_that_never_ends_is_stopped_at_its_total(
+    pypi: _Pypi, part: str
+) -> None:
     """Each byte well inside the timeout of a read; the total is the one the
     line names."""
-    url = f"http://127.0.0.1:{pypi.server_port}/s"
+    url = f"http://127.0.0.1:{pypi.server_port}/{part}"
     with pytest.raises(CodedValueError) as raised:
         fetch_json(url, timeout=30, total_seconds=0.2, use="for the Croissant document")
     assert code_of(raised.value) == DOWNLOAD_TIMEOUT.code
     assert "within 1 second" in str(raised.value)
+
+
+@pytest.mark.loopback
+def test_an_answer_within_its_total_is_the_one_without_a_total(pypi: _Pypi) -> None:
+    base = f"http://127.0.0.1:{pypi.server_port}"
+    use = "for the Croissant document"
+    assert fetch_json(f"{base}/o", total_seconds=60, use=use) == _RECORD
+    failures = []
+    for seconds in (None, 60):
+        with pytest.raises(CodedValueError) as raised:
+            fetch_json(f"{base}/e", total_seconds=seconds, use=use)
+        failures.append(str(raised.value))
+    assert failures[0] == failures[1] and "500" in failures[0]
 
 
 def _no_answer(_name: str, _version: str | None) -> None:

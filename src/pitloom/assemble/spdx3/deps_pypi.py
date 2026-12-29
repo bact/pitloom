@@ -139,9 +139,10 @@ def _extract_pypi_license(info: dict[str, Any], package: str) -> DependencyLicen
 
 def _got_no_answer(exc: ValueError) -> bool:
     """Whether *exc* (:func:`~pitloom.extract._extract_utils.fetch_json`)
-    says the host gave no whole answer: a timeout, or a connection refused,
-    dropped or never made. An HTTP status, an error one too, is an answer,
-    and so is one that does not read."""
+    says the host gave no answer: a timeout, or a connection refused, dropped
+    or never made (a certificate or a proxy that fails too). An HTTP status,
+    an error one too, is an answer, and so is one that does not read, as a
+    body cut short of its ``Content-Length`` is."""
     code = code_of(exc)
     if code == DOWNLOAD_TIMEOUT.code:
         return True
@@ -177,7 +178,6 @@ def _fetch_pypi_release_info(name: str, version: str | None) -> dict[str, Any] |
         return fetch_json(
             url,
             timeout=_PYPI_TIMEOUT_SECONDS,
-            total_seconds=_PYPI_TOTAL_SECONDS,
             use="for the PyPI release metadata",
         )
     except RedirectUnread as exc:

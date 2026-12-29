@@ -30,10 +30,11 @@ PYPI_NO_ANSWER: Final = Message(
     lines=(PYPI_NO_ANSWER_LINE,),
     summary="PyPI answered none of several requests in a row for the metadata of "
     "a project's, a wheel's or an environment's dependencies: each timed out, "
-    "its connection was refused or dropped, or the name of the host did not "
-    "resolve. An HTTP error status is an answer. The network of the machine "
-    "(a firewall, a missing proxy) or an outage is the usual cause. Fewer "
-    "requests without an answer are not said.",
+    "its connection was refused or dropped, the name of the host did not "
+    "resolve, or the proxy or the certificate failed. An HTTP error status of "
+    "PyPI is an answer. The network of the machine (a firewall, a missing "
+    "proxy) or an outage is the usual cause. Fewer requests without an answer "
+    "are not said.",
     did="Asked PyPI nothing more, so the run does not wait for each "
     "dependency. The number counts the dependencies PyPI gave no answer about "
     "and those not asked about: each is in the SBOM with what the project, "
