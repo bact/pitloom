@@ -40,7 +40,7 @@ _NO_TEXTS = {"variant_stated": False, "texts": None}
         ([row("GPL-3.0-only", 0.8, **_NO_TEXTS)], NEAR_MISS, "GPL-3.0"),
         # one no bare id names keeps LicenseID's
         (
-            [row("GFDL-1.3-no-invariants-only", **_NO_TEXTS)],
+            [row("GFDL-1.3-no-invariants-only", 1.0, **_NO_TEXTS)],
             NEAR_MISS,
             "GFDL-1.3-no-invariants-only",
         ),
