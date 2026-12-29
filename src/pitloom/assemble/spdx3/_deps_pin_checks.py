@@ -3,7 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Whether a locked version agrees with a dependency's declared constraint.
+"""Whether a locked or installed version agrees with a dependency's declared
+constraint.
 
 See also: :mod:`pitloom.assemble.spdx3.deps_installed` (``_resolve_version``)
 and :mod:`pitloom.assemble.spdx3._dep_version_conflict`
@@ -14,7 +15,8 @@ from __future__ import annotations
 
 from packaging.requirements import Requirement
 
-from pitloom.core.pep440 import specifier_contains
+from pitloom.core.marker_here import is_false_here
+from pitloom.core.pep440 import parse_version, specifier_contains
 from pitloom.core.value_strength import Strength, is_placeholder, strength_of
 from pitloom.extract.lock.common import is_same_version
 
@@ -62,3 +64,17 @@ def satisfies_constraint(req: Requirement | None, locked_version: str) -> bool |
     if not req.specifier:
         return True
     return specifier_contains(req.specifier, locked_version) is True
+
+
+def is_outside_range(req: Requirement | None, installed_version: str) -> bool:
+    """Whether *installed_version* certainly does not meet the constraint of
+    *req*: ``False`` for a requirement that does not parse, one whose
+    environment marker is false here
+    (:func:`~pitloom.core.marker_here.is_false_here`), and an installed
+    version that is not a PEP 440 one."""
+    return (
+        req is not None
+        and parse_version(installed_version) is not None
+        and specifier_contains(req.specifier, installed_version) is False
+        and not is_false_here(req.marker)
+    )

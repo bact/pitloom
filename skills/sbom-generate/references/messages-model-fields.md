@@ -20,7 +20,7 @@ values pages.
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`hyperparameter-conflict`](#hyperparameter-conflict) | WARNING | A model states a hyperparameter named parameters, the key the SBOM holds its parameter count under. | 0.22.0 |
-| [`model-field-conflict`](#model-field-conflict) | WARNING | A model states one key twice: a GGUF file states the length of an array as a key of its own, or an ONNX file repeats a metadata_props key. | 0.23.0 |
+| [`model-field-conflict`](#model-field-conflict) | WARNING, INFO | A model states one key twice: a GGUF file states the length of an array as a key of its own, or an ONNX file repeats a metadata_props key. | 0.23.0 |
 | [`model-field-conflict/base-model-path`](#model-field-conflictbase-model-path) | INFO | A model card states a local path as a base model (./m, /data/m, .\m, C:/m, ~/m, a file: URL) beside a GGUF file's display names, and no entry is the one llama.cpp's gguf-py writes from it, several are (two releases), or gguf-py writes that entry from another of the card's texts too. Said once per text and model. | 0.26.0 |
 | [`model-field-conflict/base-model-spelling`](#model-field-conflictbase-model-spelling) | INFO | A model states one base model in two spellings: two letter cases of a Hugging Face id, a Hub URL and the id it names, a Hub model and its default branch (@main, /tree/main), a revision percent-encoded or not, two URLs that differ only in the case of the scheme or host, a default or empty port, an empty query or a credential's value, a GGUF display name and the card id llama.cpp wrote it from. Or one statement (a card's id) names several base models that differ by a version or an organisation (two releases a GGUF file states). Said once per spelling and model. | 0.26.0 |
 | [`model-field-conflict/base-model-tie`](#model-field-conflictbase-model-tie) | INFO | A model states a base model with no page (a GGUF display name stating no url) beside several of its name that state different pages (display names, each with its url): nothing it states tells which one it is. Said once per text and model. | 0.26.0 |
@@ -55,7 +55,7 @@ values pages.
 
 ### `model-field-conflict`
 
-- **Level**: WARNING.
+- **Level**: WARNING, INFO.
 - **Means**: A model states one key twice: a GGUF file states the length of an
   array as a key of its own, or an ONNX file repeats a metadata_props key.
 - **SBOM effect**: none: the SBOM states what the input holds.
@@ -70,9 +70,11 @@ values pages.
 - **Lines**:
 
   ```text
-  WARNING: GGUF key <entry> is in the file; the length of array <name> is not a property [model-field-conflict]
+  INFO: FORMAT=<format> FILE=<file>: GGUF key <entry> is in the file; the length of array <name> is not a property [model-field-conflict]
   WARNING: ONNX metadata_props: <number> key(s) appear more than once; kept the last value of each: <name> [model-field-conflict]
   ```
+
+- **Since**: 0.23.0; line 1: 0.26.0
 
 ### `model-field-conflict/base-model-path`
 
@@ -164,15 +166,16 @@ values pages.
   base model its card does not state: in most such repositories the base model
   was renamed on the Hub after the card named it. Said once per model.
 - **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Put the tag's relation on no relationship: a tag names no
-  base model of its own, and no stated base model is the one it names. The line
-  counts such tags and names the first, credentials masked.
-- **Nothing to do**: Nothing to do: the base models the card states are linked;
-  a relation the tag alone gives is not recorded.
+- **Pitloom did**: Linked no base model for the tag: a tag adds none of its own,
+  and no stated base model is the one it names. The Note of the model's
+  base_model_relation provenance can name its relation. The line counts such
+  tags and names the first, credentials masked.
+- **Nothing to do**: Nothing to do: a base model that only a tag names is not
+  linked.
 - **Lines**:
 
   ```text
-  INFO: FORMAT=<format> FILE=<file>: <number> Hub relation tag(s) name no base model the model states, the first <base>; its relation is on no edge [model-field-conflict/base-relation-tag]
+  INFO: FORMAT=<format> FILE=<file>: <number> Hub relation tag(s) name no base model the model states, the first <base>; not linked [model-field-conflict/base-relation-tag]
   ```
 
 ### `model-field-conflict/base-relation-tags`
@@ -227,9 +230,9 @@ values pages.
 - **Lines**:
 
   ```text
-  WARNING: FILE=<file>: model card and model file differ on <number> base model(s); each either names linked, the difference recorded [model-field-conflict/card-base-models]
-  WARNING: FILE=<file>: model card and library caller differ on <number> base model(s); each either names linked, the difference recorded [model-field-conflict/card-base-models]
-  WARNING: FILE=<file>: model card and the card read before it differ on <number> base model(s); each either names linked, the difference recorded [model-field-conflict/card-base-models]
+  WARNING: FILE=<file>: model card and model file differ on <number> base model(s); all linked, the difference recorded [model-field-conflict/card-base-models]
+  WARNING: FILE=<file>: model card and library caller differ on <number> base model(s); all linked, the difference recorded [model-field-conflict/card-base-models]
+  WARNING: FILE=<file>: model card and the card read before it differ on <number> base model(s); all linked, the difference recorded [model-field-conflict/card-base-models]
   WARNING: FILE=<file>: library caller and model source differ on <number> base model(s); the caller's linked, the difference recorded [model-field-conflict/card-base-models]
   ```
 
@@ -417,7 +420,7 @@ values pages.
   ```text
   WARNING: tensor dimension <value> is not a non-negative integer; parameter count not recorded [parameter-count-invalid]
   WARNING: FORMAT=<format> FILE=<file>: stated parameter count is not a non-negative integer; parameter count not recorded [parameter-count-invalid]
-  WARNING: FORMAT=<format> FILE=<file>: an ML Program weight blob is stated with two element counts; parameter count not recorded [parameter-count-invalid]
+  WARNING: an ML Program weight blob is stated with two element counts; parameter count not recorded [parameter-count-invalid]
   ```
 
 - **Since**: 0.22.0; line 3: 0.26.0

@@ -82,31 +82,31 @@ PROVENANCE_KIT_MISSING: Final = Message(
 #: A run stopped at its time limit.
 SCAN_TIMEOUT_LINE: Final = Line(
     level="WARNING",
-    template="FILE=%(file)s: stopped after %(duration)s, the time allowed; "
+    template="RUN=%(run)s: stopped after %(duration)s, the time allowed; "
     "no report read",
 )
 #: A run that exited with a status other than 0.
 SCAN_EXIT_LINE: Final = Line(
-    level="WARNING", template="FILE=%(file)s: exited %(exit_code)s; no report read"
+    level="WARNING", template="RUN=%(run)s: exited %(exit_code)s; no report read"
 )
 #: A run that exited 0 and wrote nothing.
 SCAN_EMPTY_LINE: Final = Line(
-    level="WARNING", template="FILE=%(file)s: wrote no report; nothing read"
+    level="WARNING", template="RUN=%(run)s: wrote no report; nothing read"
 )
 #: A run that failed after the program started (a read the system refused).
 SCAN_BROKEN_LINE: Final = Line(
     level="WARNING",
-    template="FILE=%(file)s: failed while it ran: %(failure)s; no report read",
+    template="RUN=%(run)s: failed while it ran: %(failure)s; no report read",
 )
 #: A run killed that is still running: the system refused the kill.
 SCAN_NOT_STOPPED_LINE: Final = Line(
     level="WARNING",
-    template="FILE=%(file)s: could not be stopped: %(failure)s; no report read",
+    template="RUN=%(run)s: could not be stopped: %(failure)s; no report read",
 )
 #: A scan whose report says the kit computed no weight signals.
 SCAN_NO_SIGNALS_LINE: Final = Line(
     level="WARNING",
-    template="FILE=%(file)s: its report says it computed no weight signals "
+    template="RUN=%(run)s: its report says it computed no weight signals "
     "for the model; no match read",
 )
 PROVENANCE_SCAN_UNUSABLE: Final = Message(
@@ -153,14 +153,14 @@ PROVENANCE_SCAN_UNUSABLE: Final = Message(
     "time. They can raise --provenance-scan-timeout and generate again; a "
     "run that could not be stopped is theirs to end. Do not run the kit or "
     f"end a process for them; {ASK_FIRST}",
-    subject_key="FILE",
+    subject_key="RUN",
     since=_SINCE,
 )
 
 #: A run whose output a process it started still held after its exit.
 SCAN_HELD_OPEN_LINE: Final = Line(
     level="WARNING",
-    template="FILE=%(file)s: a process it started still held its output "
+    template="RUN=%(run)s: a process it started still held its output "
     "%(duration)s after it exited, and may still be running",
 )
 
@@ -184,7 +184,7 @@ PROVENANCE_SCAN_UNSAFE: Final = Message(
     advice="Tell the user that a process the kit started may still be "
     "running after the scan, and that they check for it and stop it. Do "
     f"not stop processes for them; {ASK_FIRST}",
-    subject_key="FILE",
+    subject_key="RUN",
     since=_SINCE,
 )
 

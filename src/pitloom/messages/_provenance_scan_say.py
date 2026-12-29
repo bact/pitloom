@@ -130,46 +130,44 @@ def warn_kit_unsupported(
     )
 
 
-def warn_scan_timeout(log: logging.Logger, file: str, seconds: float) -> None:
-    """The ``WARNING:`` for the run *file* stopped after *seconds*."""
+def warn_scan_timeout(log: logging.Logger, run: str, seconds: float) -> None:
+    """The ``WARNING:`` for the *run* stopped after *seconds*."""
     emit(
         log,
         PROVENANCE_SCAN_UNUSABLE,
         logging.WARNING,
         line=SCAN_TIMEOUT_LINE,
-        file=file,
+        run=run,
         duration=whole_seconds(seconds),
     )
 
 
-def warn_scan_exit(log: logging.Logger, file: str, status: int) -> None:
-    """The ``WARNING:`` for the run *file* that exited *status*."""
+def warn_scan_exit(log: logging.Logger, run: str, status: int) -> None:
+    """The ``WARNING:`` for the *run* that exited *status*."""
     emit(
         log,
         PROVENANCE_SCAN_UNUSABLE,
         logging.WARNING,
         line=SCAN_EXIT_LINE,
-        file=file,
+        run=run,
         exit_code=status,
     )
 
 
-def warn_scan_empty(log: logging.Logger, file: str) -> None:
-    """The ``WARNING:`` for the run *file* that wrote nothing."""
-    emit(
-        log, PROVENANCE_SCAN_UNUSABLE, logging.WARNING, line=SCAN_EMPTY_LINE, file=file
-    )
+def warn_scan_empty(log: logging.Logger, run: str) -> None:
+    """The ``WARNING:`` for the *run* that wrote nothing."""
+    emit(log, PROVENANCE_SCAN_UNUSABLE, logging.WARNING, line=SCAN_EMPTY_LINE, run=run)
 
 
-def warn_scan_broken(log: logging.Logger, file: str, failure: OSError) -> None:
-    """The ``WARNING:`` for the run *file* that failed after its program
+def warn_scan_broken(log: logging.Logger, run: str, failure: OSError) -> None:
+    """The ``WARNING:`` for the *run* that failed after its program
     started (*failure*: what the system raised)."""
     emit(
         log,
         PROVENANCE_SCAN_UNUSABLE,
         logging.WARNING,
         line=SCAN_BROKEN_LINE,
-        file=file,
+        run=run,
         failure=failure,
     )
 
@@ -216,40 +214,40 @@ def say_offline_compare(log: logging.Logger, file: str, base: str) -> None:
     )
 
 
-def warn_scan_not_stopped(log: logging.Logger, file: str, failure: OSError) -> None:
-    """The ``WARNING:`` for the run *file* that was killed and is still
+def warn_scan_not_stopped(log: logging.Logger, run: str, failure: OSError) -> None:
+    """The ``WARNING:`` for the *run* that was killed and is still
     running (*failure*: what the bounded wait reported)."""
     emit(
         log,
         PROVENANCE_SCAN_UNUSABLE,
         logging.WARNING,
         line=SCAN_NOT_STOPPED_LINE,
-        file=file,
+        run=run,
         failure=failure,
     )
 
 
-def warn_scan_no_signals(log: logging.Logger, file: str) -> None:
-    """The ``WARNING:`` for the scan *file* whose report says the kit
+def warn_scan_no_signals(log: logging.Logger, run: str) -> None:
+    """The ``WARNING:`` for the scan *run* whose report says the kit
     computed no weight signals."""
     emit(
         log,
         PROVENANCE_SCAN_UNUSABLE,
         logging.WARNING,
         line=SCAN_NO_SIGNALS_LINE,
-        file=file,
+        run=run,
     )
 
 
-def warn_scan_held_open(log: logging.Logger, file: str, seconds: float) -> None:
-    """The ``WARNING:`` for the run *file* whose output a process it started
+def warn_scan_held_open(log: logging.Logger, run: str, seconds: float) -> None:
+    """The ``WARNING:`` for the *run* whose output a process it started
     still held *seconds* after its exit."""
     emit(
         log,
         PROVENANCE_SCAN_UNSAFE,
         logging.WARNING,
         line=SCAN_HELD_OPEN_LINE,
-        file=file,
+        run=run,
         duration=whole_seconds(seconds),
     )
 

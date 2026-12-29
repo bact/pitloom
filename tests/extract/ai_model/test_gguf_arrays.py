@@ -15,6 +15,7 @@ See also: :mod:`tests.extract.ai_model.test_gguf` (the scalar fields) and
 from __future__ import annotations
 
 import json
+import logging
 import struct
 from collections.abc import Callable
 from pathlib import Path
@@ -24,6 +25,7 @@ import pytest
 
 from pitloom.assemble import generate_model_sbom, generate_project_sbom
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
+from pitloom.extract._model_named import read_model_file
 from pitloom.extract.ai_model import gguf as gguf_reader
 from pitloom.extract.ai_model.gguf import read_gguf
 from pitloom.extract.ai_model.limits import MAX_MODEL_ENTRIES, cap_and_warn
@@ -212,9 +214,10 @@ def test_hostile_array_key_text_is_escaped(
     body = array(UINT8, 1, b"\0", key=key) + kv(
         key + b".length", UINT32, struct.pack("<I", 7)
     )
-    meta = _read(tmp_path, 3, body + array(UINT8, 1, b"\0", key=b"b|c"))
+    with caplog.at_level(logging.INFO):
+        meta = _read(tmp_path, 3, body + array(UINT8, 1, b"\0", key=b"b|c"))
     assert meta.provenance["property.b|c.length"] == _taken("b\\u007cc")
-    (message,) = logged_warnings(caplog)
+    (message,) = [r.getMessage() for r in caplog.records]
     assert "\x1b" not in message
     assert "\\x1b" in message
 
@@ -225,15 +228,22 @@ def test_a_real_length_key_wins_over_an_array_length(
 ) -> None:
     body = b"".join(_COLLIDING[::order])
     assert body != b"".join(_COLLIDING[::-order])  # the two orders differ
-    meta = _read(tmp_path, 2, body)
+    with caplog.at_level(logging.INFO):
+        meta = _read(tmp_path, 2, body)
     assert meta.properties["x.length"] == "99"
     assert meta.provenance["property.x.length"] == stated("m.gguf", "x.length")
     assert meta.raw_metadata["x"] == {"length": "2", "type": "UINT8"}
     assert meta.raw_metadata["x.length"] == "99"
-    (message,) = logged_warnings(caplog)
-    assert message == (
-        "GGUF key x.length is in the file; the length of array x is not a property"
-    )
+    said = "GGUF key x.length is in the file; the length of array x is not a property"
+    (record,) = caplog.records
+    assert record.levelno == logging.INFO  # both values are the file's: none lost
+    assert record.getMessage() == f"FORMAT=gguf FILE=m.gguf: {said}"
+    caplog.clear()
+    with caplog.at_level(logging.INFO):  # a scan names the model's own path, once
+        read_model_file(tmp_path / "m.gguf", shown="src/demo/m.gguf")
+    assert [r.getMessage() for r in caplog.records] == [
+        f"FORMAT=gguf FILE=src/demo/m.gguf: {said}"
+    ]
 
 
 def _cap_file(n_scalars: int) -> bytes:

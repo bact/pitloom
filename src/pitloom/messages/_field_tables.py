@@ -61,10 +61,20 @@ SETTING: Final = r"[a-z][a-z0-9_-]*(?:\.[a-z][a-z0-9_-]*)*"
 KEY_STEP: Final = r"[a-z_]+(?:\[(?:0|[1-9][0-9]*)\])?"
 
 #: The keys an over-cap line names its input by: a file, a directory, a
-#: metadata field (or table), a dataset, a marker, a requirement or the
-#: file name a wheel's or an sdist's metadata gives.
+#: metadata field (or table), a dataset, a marker, a requirement, a run of
+#: a tool or the file name a wheel's or an sdist's metadata gives.
 CAP_KEYS: Final = frozenset(
-    {"DATASET", "DIR", "FIELD", "FILE", "MARKER", "REQUIREMENT", "SDIST", "WHEEL"}
+    {
+        "DATASET",
+        "DIR",
+        "FIELD",
+        "FILE",
+        "MARKER",
+        "REQUIREMENT",
+        "RUN",
+        "SDIST",
+        "WHEEL",
+    }
 )
 #: What a cap counts, singular.
 CAP_UNITS: Final = frozenset(

@@ -5,7 +5,7 @@
 
 """The facets of the project-metadata claims (wiring step 4, PR 4.1): each
 kind of site carries what ``claims.md`` and the owner's answers give,
-while its entry stays today's string.
+and its entry is that claim's string.
 
 See also: tests/extract/project/test_project_metadata_claims.py (the
 strings).

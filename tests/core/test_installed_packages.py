@@ -9,12 +9,16 @@ from __future__ import annotations
 
 import importlib.metadata
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from pitloom.core import installed_packages
 from pitloom.core.installed_packages import (
     installed_distribution,
     installed_packages_on,
+    is_other_name,
+    misnamed_folders,
 )
 
 pytestmark = pytest.mark.platform
@@ -55,3 +59,128 @@ def test_none_is_the_running_interpreter() -> None:
     with installed_packages_on([]):
         with pytest.raises(importlib.metadata.PackageNotFoundError):
             installed_distribution("packaging")
+
+
+def _misnamed(folder: Path, name: str, stated: str) -> str:
+    """The folder of *name* 1.0 in *folder*, whose metadata states *stated*."""
+    site = _install(folder, name, "1.0")
+    file = folder / f"{name}-1.0.dist-info" / "METADATA"
+    text = file.read_text("utf-8")
+    file.write_bytes(text.replace(f"Name: {name}", f"Name: {stated}").encode())
+    return site
+
+
+@pytest.mark.parametrize("here", [False, True], ids=["given", "running"])
+def test_a_folder_of_another_package_is_passed_over(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, here: bool
+) -> None:
+    """For the next copy under its own name."""
+    first = _misnamed(tmp_path / "a", "acme", "NotAcme")
+    second = _install(tmp_path / "b", "acme", "2.0")
+    if here:
+        monkeypatch.syspath_prepend(second)
+        monkeypatch.syspath_prepend(first)
+    with installed_packages_on(None if here else [first, second]):
+        assert _version("acme") == "2.0"
+        assert misnamed_folders("acme") == [
+            (str(tmp_path / "a" / "acme-1.0.dist-info"), "NotAcme")
+        ]
+    with installed_packages_on([first]):
+        with pytest.raises(importlib.metadata.PackageNotFoundError):
+            installed_distribution("acme")
+        assert len(misnamed_folders("acme")) == 1
+    with installed_packages_on([second, first]):
+        assert not misnamed_folders("acme")
+
+
+@pytest.mark.parametrize(
+    ("stated", "other"),
+    [
+        ("Acme.Kit", False),
+        ("acme-kit", False),
+        ("", False),
+        (" ", False),
+        ("UNKNOWN", False),
+        ("acme", True),
+    ],
+)
+def test_which_name_is_of_another_package(stated: str, other: bool) -> None:
+    assert is_other_name(stated, "acme_kit") is other
+
+
+@pytest.mark.parametrize(
+    ("stated", "name"),
+    [("two words", "two_words"), ("a+b", "a-b"), ("two_words", "two words")],
+)
+def test_a_name_no_tool_takes_today_is_read_as_its_folder_spells_it(
+    stated: str, name: str
+) -> None:
+    assert not is_other_name(stated, name)
+    assert is_other_name(stated, f"{name}x")
+
+
+@pytest.mark.parametrize("content", [None, b""], ids=["absent", "empty"])
+def test_a_folder_with_no_metadata_is_the_last_choice(
+    tmp_path: Path, content: bytes | None
+) -> None:
+    """What an uninstall left: a later copy is used, else the folder is."""
+    left = tmp_path / "a" / "acme-1.0.dist-info"
+    left.mkdir(parents=True)
+    if content is not None:
+        (left / "METADATA").write_bytes(content)
+    other = _misnamed(tmp_path / "b", "acme", "notacme")
+    whole = _install(tmp_path / "c", "acme", "2.0")
+    with installed_packages_on([str(left.parent), other, whole]):
+        assert _version("acme") == "2.0"
+        assert [stated for _, stated in misnamed_folders("acme")] == ["notacme"]
+    with installed_packages_on([str(left.parent), str(left.parent)]):
+        assert installed_distribution("acme").read_text("METADATA") == (
+            None if content is None else ""
+        )
+
+
+def test_a_copy_that_is_refused_is_not_passed_over(tmp_path: Path) -> None:
+    """What it holds is not known. A folder is refused as a file on each
+    system."""
+    (tmp_path / "a" / "acme-1.0.dist-info" / "METADATA").mkdir(parents=True)
+    whole = _install(tmp_path / "b", "acme", "2.0")
+    with installed_packages_on([str(tmp_path / "a"), whole]):
+        assert installed_distribution("acme").read_text("METADATA") is None
+
+
+def test_a_long_description_is_not_parsed(tmp_path: Path) -> None:
+    """Nor does a ``Name:`` in it state the name; a folded one is one line."""
+    site = _install(tmp_path, "acme", "1.0")
+    file = tmp_path / "acme-1.0.dist-info" / "METADATA"
+    file.write_bytes(b"Version: 1.0\n\nName: other\n")
+    with installed_packages_on([site]):
+        assert not misnamed_folders("acme")
+        file.write_bytes(b"Name: not\n acme\nVersion: 1.0\n")
+        assert [stated for _, stated in misnamed_folders("acme")] == ["not acme"]
+        file.write_bytes(b"Name: \xe9\nVersion: 1.0\n")
+        assert not misnamed_folders("acme")
+
+
+def test_a_misnamed_copy_of_no_folder_is_unknown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Of a finder that is not Python's."""
+
+    class _Nowhere(importlib.metadata.Distribution):
+        def read_text(self, filename: str) -> str | None:
+            return "Name: other\n" if filename == "METADATA" else None
+
+        def locate_file(self, path: object) -> Any:
+            return None
+
+    def _found(**_: object) -> list[importlib.metadata.Distribution]:
+        return [_Nowhere()]
+
+    monkeypatch.setattr(installed_packages, "distributions", _found)
+    assert misnamed_folders("acme") == [("unknown", "other")]
+
+
+def test_no_name_finds_nothing(tmp_path: Path) -> None:
+    with installed_packages_on([_install(tmp_path, "acme", "1.0")]):
+        with pytest.raises(importlib.metadata.PackageNotFoundError):
+            installed_distribution("")

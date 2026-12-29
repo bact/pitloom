@@ -17,6 +17,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Any, Final, NamedTuple
 
+from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.extract.ai_model.formats.gguf_header import (
     GgufArray,
     GgufField,
@@ -127,10 +128,11 @@ def _all_fields(header: GgufHeader) -> list[GgufField]:
     return counts + list(header.fields)
 
 
-def read_fields(header: GgufHeader) -> GgufFields:
-    """Every field of a GGUF *header*, in file order (see
+def read_fields(header: GgufHeader, file: str) -> GgufFields:
+    """Every field of a GGUF *header* of *file* (as a line names it), in
+    file order (see
     :class:`GgufFields`). A real key ``k.length`` wins over an array
-    ``k``'s length, whatever their order in the file, with a ``WARNING:``.
+    ``k``'s length, whatever their order in the file, with an ``INFO:``.
 
     Raises:
         ValueError: A pair repeats the name of one of the header's counts.
@@ -152,8 +154,10 @@ def read_fields(header: GgufHeader) -> GgufFields:
             emit(
                 log,
                 MODEL_FIELD_CONFLICT,
-                logging.WARNING,
+                logging.INFO,
                 line=GGUF_LENGTH_LINE,
+                format=AiModelFormat.GGUF,
+                file=file,
                 entry=length_key,
                 name=key,
             )

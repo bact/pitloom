@@ -112,7 +112,7 @@ def test_a_count_of_0_beside_a_card_takes_the_card_s_bases(
     assert "Location: general.base_model.count" in found[0][1]
     assert _warned(caplog) == [
         f"FILE={tmp_path / 'README.md'}: model card and model file differ on 2 "
-        "base model(s); each either names linked, the difference recorded"
+        "base model(s); all linked, the difference recorded"
     ]
 
 

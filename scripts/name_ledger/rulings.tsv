@@ -52,7 +52,6 @@ field	dataset	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken
 field	dataset.<name>	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/questions.md`: the field of a dataset a card names; the quote is of all
 field	dataset_type	ruled	name-ledger/README.md	2026-12-24	`dataset_types` becomes `dataset_type`		
 field	dependency	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
-field	dependency_version	to-change	wiring-step-8/questions.md	2026-12-09	the field is `version`, not `dependency_version`		in `conflict/1` only; `version` in `conflict/2`
 field	description	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	doi	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	domain	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all

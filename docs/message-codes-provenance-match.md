@@ -141,10 +141,10 @@ values pages.
 - **Lines**:
 
   ```text
-  WARNING: FILE=<file>: output could not be parsed as JSON; <failure>; nothing read [provenance-report-malformed]
-  WARNING: FILE=<file>: output nests objects and lists deeper than <number> levels; nothing read [provenance-report-malformed]
-  WARNING: FILE=<file>: output holds no JSON object at its top level; nothing read [provenance-report-malformed]
-  WARNING: FILE=<file>: output is not a provenancekit compare or scan report; <key> is missing or of the wrong type; nothing read [provenance-report-malformed]
+  WARNING: RUN=<run>: output could not be parsed as JSON; <failure>; nothing read [provenance-report-malformed]
+  WARNING: RUN=<run>: output nests objects and lists deeper than <number> levels; nothing read [provenance-report-malformed]
+  WARNING: RUN=<run>: output holds no JSON object at its top level; nothing read [provenance-report-malformed]
+  WARNING: RUN=<run>: output is not a provenancekit compare or scan report; <key> is missing or of the wrong type; nothing read [provenance-report-malformed]
   ```
 
 ## Summaries

@@ -134,8 +134,9 @@ def test_a_read_model_in_a_python_package_with_a_saved_model_marker_is_read(
                 r.getMessage() for r in caplog.records if "marker" in r.getMessage()
             ]
             assert infos == [
-                "FILE=demo: holds a tf_savedmodel marker but is a Python package or "
-                "project directory; not listed as a model, its files left as they are"
+                "FILE=demo: holds a marker of the format tf_savedmodel but is a "
+                "Python package or project directory; not listed as a model, "
+                "its files left as they are"
             ]
 
 
@@ -385,9 +386,9 @@ def test_a_saved_model_beside_only_gguf_says_why_it_is_left(
     assert model.format_info.model_format is _F.GGUF
     assert grouped_files(model) == []
     assert _container_lines(caplog) == [
-        "FILE=m: holds a tf_savedmodel marker beside a model file of a format "
-        "that describes itself (GGUF), which the directory's config.json does not "
-        "describe; not listed as a model, its files left as they are"
+        "FILE=m: holds a marker of the format tf_savedmodel beside a model file of "
+        "a format that describes itself (GGUF), which the directory's config.json does "
+        "not describe; not listed as a model, its files left as they are"
     ]
 
 
@@ -406,7 +407,7 @@ def test_a_saved_model_whose_primary_gives_no_entry_is_said_after_the_read(
     with caplog.at_level(logging.INFO, logger="pitloom"):
         assert not scan(folder.parent, _tree(folder.parent))
     assert _container_lines(caplog) == [
-        "FILE=m: holds a tf_savedmodel marker beside m/model.onnx, whose model "
-        "would list its files but gave no entry; not listed as a model, its "
-        "files left as they are"
+        "FILE=m: holds a marker of the format tf_savedmodel beside m/model.onnx, "
+        "whose model would list its files but gave no entry; not listed as a model, "
+        "its files left as they are"
     ]

@@ -60,7 +60,9 @@ __all__ = [
 #: model's vocabulary, some MiB for the largest vocabularies.
 CACHE_ENTRY_MAX_BYTES: Final = 64 * 1024 * 1024
 #: :data:`CACHE_ENTRY_MAX_BYTES` as an ``over-cap`` line names it.
-CACHE_ENTRY_CAP: Final = Cap(CACHE_ENTRY_MAX_BYTES, "byte", "provenance-kit-record")
+CACHE_ENTRY_CAP: Final = Cap(
+    CACHE_ENTRY_MAX_BYTES, "byte", "provenance-kit-record", "RUN"
+)
 #: What each loader ``source`` of kit 1.2.0 loaded, as a line names it.
 _LOADED: Final = {
     "safetensors": "model.safetensors",
@@ -97,7 +99,7 @@ def _sources(cache: str, folder: str, shown: str) -> list[object]:
     """The ``ws_loader`` of the entry of *cache* the kit keeps for *folder*
     (:func:`entry_name`; no other entry is read) when its ``model_id`` is
     *folder*; none when there is no such entry. An entry over
-    :data:`CACHE_ENTRY_CAP` is said (``over-cap``), of the model *shown*."""
+    :data:`CACHE_ENTRY_CAP` is said (``over-cap``), of the run *shown*."""
     data = json_within(os.path.join(cache, entry_name(folder)), CACHE_ENTRY_CAP.limit)
     if isinstance(data, OverCap):
         warn_over_cap(log, CACHE_ENTRY_CAP, shown, "not read")
@@ -111,7 +113,7 @@ def _sources(cache: str, folder: str, shown: str) -> list[object]:
 
 def _loader(cache: str, folder: str, shown: str) -> tuple[str, str] | None:
     """The ``strategy`` and ``source`` of the one ``ws_loader`` of *folder*
-    (of the model *shown*) in *cache*; ``None`` when there is not exactly
+    (of the run *shown*) in *cache*; ``None`` when there is not exactly
     one, or not of that shape."""
     found = _sources(cache, folder, shown)
     if len(found) != 1 or not isinstance(found[0], dict):
@@ -126,7 +128,7 @@ def unattributed(
     cache: str, folder: str, expected: str, shown: str, *, supported: bool
 ) -> str | None:
     """Why the run whose cache directory is *cache*, of *folder*, cannot be
-    tied to the file it is of (*shown*, as a line names it), whose loader
+    tied to the file it is of (*shown*: the run, as a line names it), whose loader
     ``source`` is *expected*; in fixed words. ``None`` when the kit (of a
     *supported* version) records that it loaded those weights, in full."""
     if not supported:

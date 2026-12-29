@@ -27,6 +27,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license import (
     apply_in_package_license_files,
     stated_license_entry,
+    stating_file,
 )
 from pitloom.extract._license_entries import (
     LicenceOrigin,
@@ -36,6 +37,8 @@ from pitloom.extract._license_entries import (
     stated_claim,
     stated_licence_entry,
 )
+from pitloom.extract._license_root_read import metadata_read
+from pitloom.extract.project import read_project
 from pitloom.extract.project._pyproject_license import (
     _resolve_license_hint,
     stated_pyproject_license,
@@ -264,3 +267,32 @@ def test_resolve_license_hint_file_object_reads_content() -> None:
         location="project.license.file",
     )
     assert fallback is None
+
+
+def test_a_licence_text_in_setup_py_is_matched(tmp_path: Path) -> None:
+    """The whole text as the option's value: how it was read, not only where."""
+    setup = f"from setuptools import setup\nsetup(name='p', license={_MIT!r})\n"
+    (tmp_path / "setup.py").write_text(setup, encoding="utf-8")
+    read = metadata_read(read_project(tmp_path, quiet=True)[0])
+    assert read is not None and read.licence.value == "MIT"
+    assert _facets(_claim_of(read.licence.entry)) == _MATCHED
+
+
+@pytest.mark.parametrize(
+    ("container", "shown"),
+    [
+        ("p.egg-info", "p.egg-info/PKG-INFO"),
+        ("p-1.dist-info", "p-1.dist-info/PKG-INFO"),
+        ("p-1.tar.gz", "PKG-INFO"),
+    ],
+)
+def test_the_file_stating_a_licence(container: str, shown: str) -> None:
+    source = cm.SourceRef(
+        label="PKG-INFO", kind=cm.KIND_CORE_METADATA, container=container
+    )
+    claim = cm.Claim(field=cm.LICENSE_FIELD, source=source)
+    assert stating_file(ReadEntry.of((claim,))) == shown
+
+
+def test_a_licence_of_no_named_file_is_of_the_metadata() -> None:
+    assert stating_file(None) == "the project metadata"
