@@ -53,7 +53,8 @@ This package includes contributions from additional authors detailed in the
 AUTHORS file at <repository URL>.`, with no entry: it has no source, and the
 run record states no default for it yet. A fetch that failed adds a source
 outcome of the file, `Outcome: failed` with `Reason: access-denied` (HTTP 401
-or 403), `download-timeout` (10 seconds for the whole fetch) or
+or 403), `download-timeout` (10 seconds for the whole fetch, with the look-up of the
+host's name and every address of it) or
 `download-network-failed` (also for an answer shorter than the length it
 declared, and for an HTML page answered in place of the file: an `AUTHORS.html`
 is not read either). A redirect that leaves the file, as the sign-in page of a
@@ -61,7 +62,10 @@ private GitLab project does, is not followed: `Outcome: refused` with `Reason:
 address-refused`; one to the same file of a renamed project is. Each says one
 `WARNING:` that ends in `no attribution text read from it`
 (`[access-denied]`, `[download-network-failed]`, `[download-timeout]` or
-`[url-unsafe]`). An HTTP
+`[url-unsafe]`). After 3 fetches in a row, or 10 in all, that time out or lose
+the connection (an HTTP error status is an answer), the host is asked for no
+other file in the run: each has the outcome `download-network-failed`, and one
+`WARNING:` gives their number. An HTTP
 404 (the repository has no such file, or does not show it, as a private GitHub
 one does) or 410, and an empty file, add no outcome and no line. A file cut at
 64 KiB says so once, `WARNING: PACKAGE=<name> FILE=AUTHORS: larger than the
