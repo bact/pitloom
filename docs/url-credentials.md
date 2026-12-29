@@ -196,6 +196,13 @@ In a statement Pitloom writes a URL is found anywhere
 in a string (a note's `see https://...` too), but in text copied from a source,
 a description or a model's metadata say, only when it is the whole value.
 
+An access token on its own is found anywhere in Pitloom's provenance text
+(field, conflict, enrichment, merge and run statements, their keys, and the
+`Metadata provenance/1:` and `Source outcome/1:` comment lines), and the line
+shows the token alone (`ghp_***`). It is not looked for in text copied from a
+source: a model's metadata, and the value of a description, a licence or
+another field listed under [What is not read](#what-is-not-read).
+
 A statement that cannot be read as JSON (cut short, a stray quote or a wrong
 escape, nested too deeply, an integer of too many digits) is taken for
 Pitloom's when a `schema` key in it is followed by the address of one of its
@@ -253,7 +260,8 @@ Prose. A README, a description, a summary, a licence, copyright or attribution
 text (and a licence named by its text), the source information, and what a model
 or dataset card says of its use, limits, training and preparation are never
 read, nor is a copy of one in a Pitloom statement, even when they
-show a URL with a password or a token; they are only searched for the value of a
+show a password or a token (a copy that is one URL as a whole, or a licence
+expression with one, is read for it); they are only searched for the value of a
 `code` or `model_key` parameter (see [What is masked](#what-is-masked)). (A file given to `embed-wheel --sbom` is not
 Pitloom's own: prose of it that is a whole URL with a credential is found
 too.) A README example must

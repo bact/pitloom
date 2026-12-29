@@ -31,6 +31,7 @@ from pitloom.core.unkept_params import undo_escapes, unescaped_masked
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import masked_given_path, normalised, without_url_spaces
 from pitloom.export._spdx3_credentials._fields import (
+    COPIED_SCHEMA_PREFIX,
     COPYING_SCHEMA_PREFIXES,
     FREE_TEXT_RECORD_FIELDS,
     IDENTIFIER_READING,
@@ -43,7 +44,9 @@ from pitloom.export._spdx3_credentials._fields import (
     TEXT_READING,
     Reading,
     claim_text_reading,
+    is_copied_text,
     is_value_key,
+    with_tokens,
 )
 from pitloom.export._spdx3_credentials._hit import read_hit
 
@@ -263,21 +266,33 @@ def _read_values(
     (:func:`_string_parts`) and the name in each key ``dataset.<name>`` of
     its ``field`` map; with *every_string*, each other key too, and a URL or
     a token anywhere in one, which reading the statement as one value would
-    find. What a repeated key hides (*hidden*; Pitloom writes none) is read
-    so in any SBOM, at the statement: no pointer names it."""
-    yield from _key_values(data, at, "", every_string)
+    find. An access token is told in each but copied text
+    (:func:`~pitloom.export._spdx3_credentials._fields.is_copied_text`, and
+    all of the metadata of a model). What a repeated key hides (*hidden*;
+    Pitloom writes none) is read so in any SBOM, at the statement: no pointer
+    names it."""
+    schema, field = data["schema"], data.get("field")
+    own = not schema.startswith(COPIED_SCHEMA_PREFIX)
+    names = (field,) if isinstance(field, str) else ()
+    yield from _key_values(data, at, "", every_string, own)
     for top in sorted(data):
         for place, node in json_nodes(data[top], At(at, top)):
             if isinstance(node, str):
-                schema = data["schema"]
                 reading = _string_reading(place, node, schema, every_string)
+                if own and not is_copied_text(_last_key(place), *names, *place.keys()):
+                    reading = with_tokens(reading)
                 parts = _string_parts(place, node, top, schema)
                 yield from ((part, one, reading, ()) for part, one in parts)
             elif isinstance(node, dict):
                 named = top if place.parent is at else ""
-                yield from _key_values(node, place, named, every_string)
+                yield from _key_values(node, place, named, every_string, own)
     for value in hidden:
         yield from _hidden_values(value, at)
+
+
+def _last_key(at: At) -> str:
+    """The key nearest to *at*, an index of a list passed over."""
+    return next((key for key in reversed(at.keys()) if not key.isdigit()), "")
 
 
 def _string_reading(at: At, text: str, schema: str, every_string: bool) -> Reading:
@@ -295,9 +310,8 @@ def _string_reading(at: At, text: str, schema: str, every_string: bool) -> Readi
     for key in at.keys():
         if key in FREE_TEXT_RECORD_FIELDS:
             return claim_text_reading(key, text)
-    keys = (key for key in reversed(at.keys()) if not key.isdigit())
     if schema.startswith(COPYING_SCHEMA_PREFIXES) and (
-        schema == CONFLICT_SCHEMA or not is_value_key(next(keys, ""))
+        schema == CONFLICT_SCHEMA or not is_value_key(_last_key(at))
     ):
         return PROSE_READING
     return NOTE_READING
@@ -391,18 +405,20 @@ def _strength(text: str, reading: Reading) -> int:
 
 
 def _key_values(
-    node: dict[str, Any], at: At, top: str, every_string: bool
+    node: dict[str, Any], at: At, top: str, every_string: bool, own: bool = False
 ) -> Iterator[Value]:
     """What is read of the keys of the object *node* at *at*, its key *top*
-    of the statement (``""``: deeper, or the statement itself)."""
+    of the statement (``""``: deeper, or the statement itself); *own*: of a
+    statement that is no copy, an access token too."""
     for key in sorted(node):
         if top == "field" and key.startswith(ENRICHED_DATASET_PREFIX):
             name = key.removeprefix(ENRICHED_DATASET_PREFIX)
             reading = IDENTIFIER_READING if every_string else NOTE_READING
-            yield At(at, key), name, reading, _forms(name)
+            others: tuple[str, ...] = _forms(name)
         else:
             reading = KEY_READING if every_string else TEXT_READING
-            yield At(at, key), key, reading, ()
+            name, others = key, ()
+        yield At(at, key), name, with_tokens(reading) if own else reading, others
 
 
 def _string_parts(at: At, text: str, top: str, schema: str) -> list[tuple[At, str]]:

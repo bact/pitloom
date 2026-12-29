@@ -43,7 +43,7 @@ and exit 0. In the `refuse` mode (`[tool.pitloom] url-credentials =
   percent-decoded), a field that refers to another element by id
   (`createdBy`, `suppliedBy`, `from`, `to`, `subject`, ...), and every string
   of Pitloom's own provenance (annotation statement and `Metadata
-  provenance:` comment). A value's kind starts in its first word, so a
+  provenance/1:` comment). A value's kind starts in its first word, so a
   character in front of it hides nothing (`!https://user:pass@host` is
   found); the later words of a URL field are read too. A name, a
   description, README text or any other prose is never read (only searched
@@ -54,7 +54,8 @@ and exit 0. In the `refuse` mode (`[tool.pitloom] url-credentials =
 - **A credential** (`written` or `refused`, by mode): a user name and
   password (`https://user:pass@host`), a query parameter named like a secret
   (`token=`, `api_key=`, `password=`, ...), an access token's shape
-  (`ghp_...`, `glpat-...`, `hf_...`, `AKIA...`), an scp-style address with
+  (`ghp_...`, `glpat-...`, `hf_...`, `AKIA...`; anywhere in Pitloom's own
+  provenance too, but not in text it copies), an scp-style address with
   a password, or a query nested or encoded too deeply to read.
 - **Warned only, in either mode** (`WARNING: ... [credentials-unsafe]`,
   exit 0): a `code`, `session`, `ticket`, `sid` or `otp` parameter, another

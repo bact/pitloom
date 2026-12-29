@@ -49,7 +49,9 @@ from pitloom.export._spdx3_credentials._fields import (
     VERSION_READING,
     Reading,
     claim_text_reading,
+    is_copied_text,
     is_text_name,
+    with_tokens,
 )
 from pitloom.export._spdx3_credentials._hit import hit_alone, read_hit
 from pitloom.export._spdx3_credentials._statements import (
@@ -177,7 +179,7 @@ def _comment_values(comment: str, root: At) -> Iterator[Value]:
             at = At(At(root, SOURCE_OUTCOME_KEY), str(outcomes))
             outcomes += 1
             for path, value in keyed(at, outcome_values(text)):
-                yield path, value, NOTE_READING, ()
+                yield path, value, with_tokens(NOTE_READING), ()
             continue
         if not line.startswith(CLAIM_COMMENT_PREFIX):
             rest.append(line)
@@ -193,18 +195,17 @@ def _entry_paths(entry: str, root: At) -> Iterator[Value]:
     strings; of a field whose value is prose, as prose."""
     name, sep, source = entry.partition(FIELD_SEPARATOR)
     if not sep:
-        yield root, entry, TEXT_READING, ()
+        yield root, entry, with_tokens(TEXT_READING), ()
         return
     field_name = unescape_provenance_comment_part(name, field=True)
     prose = field_name in FREE_TEXT_RECORD_FIELDS
     at = At(root, field_name)
     for key, value, written in _entry_values(source):
-        yield (
-            At(at, key) if key else at,
-            value,
-            claim_text_reading(field_name, value) if prose else NOTE_READING,
-            () if written is None else (written,),
-        )
+        reading = claim_text_reading(field_name, value) if prose else NOTE_READING
+        if not is_copied_text(key, field_name):
+            reading = with_tokens(reading)
+        others = () if written is None else (written,)
+        yield At(at, key) if key else at, value, reading, others
 
 
 def _values(element: dict[str, Any], every_string: bool) -> Iterator[Value]:

@@ -85,13 +85,12 @@ are not detected, so keep such credentials out of URLs:
   or a lower-case letter: a word fits the shape otherwise. A
   legacy OpenAI key (`sk-` without `proj-`, `svcacct-` or `admin-`).
 - In a provenance note, an scp-style address that starts after the first white
-  space of the value (`! user:pw@host:o/r`), and an access token that is the
-  whole value. Log lines mask them.
+  space of the value (`! user:pw@host:o/r`). Log lines mask it.
 - A token inside prose, a README or a description: see [What is not
   read](url-credentials.md#what-is-not-read). In a string that is read but is
   no URL field (a name, a version, a `hashValue`, a `DictionaryEntry` value, a
-  key of a JSON statement), only a URL with a credential is found, no access
-  token that stands alone.
+  model's metadata, a statement or comment that is not Pitloom's), only a URL
+  with a credential is found, no access token that stands alone.
 - An `ssh` user name that looks like a value (`ssh://abcdeftokenvalue@host`) is
   only warned of, as a weak value.
 - A file name in a URL field that is scp-shaped (`meet-10:30@ab:c.txt`) is

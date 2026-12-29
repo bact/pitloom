@@ -475,6 +475,8 @@ and this project adheres to
   gives `Apache-2.0`, not the text `LICENSE-2.0` ([#867])
 - A URL or token credential in a provenance statement that cannot be read is
   warned of or refused ([#869], [#965])
+- An access token on its own in Pitloom's provenance (a note, a source outcome,
+  a comment line) is warned of or refused ([#000])
 - A password hidden in a URL by escapes, a tab or a line break is masked in
   printed lines and found in a statement that cannot be read ([#869], [#962])
 - `loom merge` no longer fails with `[reference-not-found]`, depending on file
