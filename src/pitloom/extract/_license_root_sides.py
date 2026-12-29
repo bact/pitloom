@@ -38,7 +38,6 @@ __all__ = [
     "Beside",
     "Licences",
     "Side",
-    "claim_of_entry",
     "licence_key",
     "names_a_term",
     "place_of",
@@ -69,14 +68,13 @@ def standing_key(value: str) -> tuple[str, str] | None:
     return None if key is None or key[0] == "noassertion" else key
 
 
-def claim_of_entry(entry: str, key: str = DECLARED_KEY) -> cm.Claim | None:
-    """The claim of its licence the provenance *entry*, given under *key*,
-    keeps, a library caller's when it is words
+def _claim_of_entry(entry: str) -> cm.Claim | None:
+    """The claim of its licence the provenance *entry* keeps
     (:func:`~pitloom.core.licence_claims.licence_claims`); ``None`` when there
     is no entry."""
     if not entry.strip():
         return None
-    return licence_claims(entry, LICENCE_ARGUMENTS[key], key)[0]
+    return licence_claims(entry, LICENCE_ARGUMENTS[DECLARED_KEY], DECLARED_KEY)[0]
 
 
 def side_of(read: RootRead) -> Side:
@@ -84,7 +82,7 @@ def side_of(read: RootRead) -> Side:
     a reader of Pitloom states has an entry that keeps its claim. A value read
     has what changed it from the form written."""
     statement, entry = read.statement, read.licence.entry
-    claim = claim_of_entry(entry)
+    claim = _claim_of_entry(entry)
     source = read.source or (None if claim is None else claim.source)
     if claim is None:
         claim = caller_claim(cm.LICENSE_FIELD, argument=LICENCE_ARGUMENTS[DECLARED_KEY])
