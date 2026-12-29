@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-22
-Last-Modified: 2026-12-28
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -185,12 +185,15 @@ gives way. Two cases say one `INFO:`:
   compared, so a file replaces `UNKNOWN` only when no source states a
   licence.
 
-A dependency's installed licence files are read only when its stated licence
-is absent, a placeholder, free text that LicenseID does not read as an
-SPDX id or expression, or several classifiers of which one names only a
-family of licences. Where LicenseID identifies a licence there, an absent or
-placeholder licence gives way to it, and free text that names a different
-licence is a conflict. A stated SPDX id is never compared with the files.
+By default, a dependency's installed licence files are read only when its
+stated licence is absent, a placeholder, free text that LicenseID does not
+read as an SPDX id or expression, or several classifiers of which one names
+no SPDX licence (`BSD License`). Where LicenseID identifies a licence there,
+an absent or placeholder licence gives way to it, and free text that names a
+different licence is a conflict. A stated SPDX id is compared with the files
+only with
+[`read-dependency-license-files`](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)
+on.
 
 ### A pin for another environment
 
@@ -258,9 +261,10 @@ warnings for the project's other fields are printed too.
 | dataset references | the first | one `WARNING:` (`dataset-conflict`) |
 | lock file entries | neither: the package is left out of the transitive list | one `WARNING:` (`lock-entry-conflict`) |
 
-A `NONE` against a real licence is a conflict where licences are compared,
-except for a dependency: a stated `NONE` is final, and its licence files are
-not read for a second opinion.
+A `NONE` against a real licence is a conflict where licences are compared.
+By default a dependency's stated `NONE` is final: its licence files are not
+read for a second opinion. With `read-dependency-license-files` on they are
+read, and a licence they state conflicts with it.
 
 For example, `setup.py` states `license='NONE'` and `setup.cfg` states
 `license = MIT` (standard error only):

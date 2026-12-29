@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -214,9 +214,9 @@ Inputs (all optional):
 
 | Input | Default | Meaning |
 | :--- | :--- | :--- |
-| `project-path` | `.` | Directory to scan for a Python project. Ignored when `model` is set. |
+| `project-path` | `.` | Directory to scan for a Python project; without `embed-wheel`, also a [Git](git-urls.md) or [PyPI](pypi-urls.md) URL. Ignored when `model` is set, unless `embed-wheel` is too. |
 | `embed-wheel` | *(empty)* | Path or glob pattern of built wheel(s) to embed the SBOM into (PEP 770), e.g. `dist/*.whl`. |
-| `model` | *(empty)* | Local model file path, or Hugging Face URL/model ID. Switches to model mode. |
+| `model` | *(empty)* | Local model file path, Hugging Face URL/model ID, or a [Git URL](git-urls.md) of a model. Switches to model mode, unless `embed-wheel` is set. |
 | `output` | *(empty)* | SBOM output file path. Empty lets `loom` apply its own default naming for the resolved mode: project mode uses `<name>-<version>.spdx3.json` (falling back to `<name>.spdx3.json`, then `sbom.spdx3.json`, unless `[tool.pitloom] sbom-basename` overrides it); model mode names the file after the model's own filename or Hugging Face repo ID; embed-wheel mode reuses the name it embeds into the wheel. |
 | `extras` | *(empty)* | Comma-separated pip extras to install alongside Pitloom, e.g. `ai` (all AI model formats, including Hugging Face Hub support). |
 | `pretty` | `false` | Pretty-print the SBOM output. |

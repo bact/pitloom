@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -296,7 +296,8 @@ A local model is read as a project scan reads it: one whose read fails
 (truncated, over a bound, a missing extra) does not raise. `enrich_model()`
 and `generate_model_sbom()` log the scan's one `WARNING:`, and the model is a
 format-only entry. Both raise `ValueError` for a file that is not a model
-(empty, an unknown format, a header that contradicts the suffix),
+(empty, an unknown format, a header that contradicts the suffix, as text
+named `.gguf`),
 `FileNotFoundError` for an absent one (a path spelt `folder/name` that does not
 exist is taken for a Hugging Face ID instead) and `OSError` for an unreadable
 one; see
