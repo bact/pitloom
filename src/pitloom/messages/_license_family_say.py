@@ -21,25 +21,28 @@ from pitloom.messages._license_family import (
     LICENSE_FAMILY,
     MODEL_DATASET_FAMILY_LINE,
     PROJECT_FAMILY_LINE,
+    SDIST_FAMILY_LINE,
 )
 
 
 def say_project_family(
-    log: logging.Logger, project_dir: str, family: str, member: str
+    log: logging.Logger, project: str, family: str, member: str, *, sdist: bool = False
 ) -> None:
-    """The ``INFO:`` (``license-ambiguous/family``) that a source of the project at
-    *project_dir* names *family* and another its licence *member*, which is
-    used; once per project and pair."""
+    """The ``INFO:`` (``license-ambiguous/family``) that a source of *project*, a
+    directory or, with *sdist*, an archive, names *family* and another its
+    licence *member*, which is used; once per project and pair."""
+    # Any: as below.
+    named: dict[str, Any] = {"archive" if sdist else "dir": project}
     emit(
         log,
         LICENSE_FAMILY,
         logging.INFO,
-        line=PROJECT_FAMILY_LINE,
-        once=f"license-family|{project_dir}|{family}|{member}",
-        dir=project_dir,
+        line=SDIST_FAMILY_LINE if sdist else PROJECT_FAMILY_LINE,
+        once=f"license-family|{project}|{family}|{member}",
         field="license",
         license=family,
         expression=member,
+        **named,
     )
 
 

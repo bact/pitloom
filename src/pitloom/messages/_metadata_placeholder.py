@@ -60,6 +60,13 @@ LICENCE_PLACEHOLDER_LINE: Final = Line(
     "in %(source)s, which states nothing; used %(expression)s, read from "
     "%(file)s",
 )
+#: The same in an sdist, *archive*.
+LICENCE_PLACEHOLDER_SDIST_LINE: Final = Line(
+    level="INFO",
+    template=LICENCE_PLACEHOLDER_LINE.template.replace(
+        "DIR=%(dir)s", "ARCHIVE=%(archive)s"
+    ),
+)
 #: The same, given way to a licence file's own words, *expression*.
 LICENCE_PLACEHOLDER_FOR_TEXT_LINE: Final = Line(
     level="INFO",
@@ -70,7 +77,11 @@ LICENCE_PLACEHOLDER_FOR_TEXT_LINE: Final = Line(
 METADATA_NO_EFFECT_PLACEHOLDER: Final = Message(
     code="metadata-no-effect/placeholder",
     condition="no-effect",
-    lines=(LICENCE_PLACEHOLDER_LINE, LICENCE_PLACEHOLDER_FOR_TEXT_LINE),
+    lines=(
+        LICENCE_PLACEHOLDER_LINE,
+        LICENCE_PLACEHOLDER_SDIST_LINE,
+        LICENCE_PLACEHOLDER_FOR_TEXT_LINE,
+    ),
     summary="The project states its licence only as a placeholder, UNKNOWN "
     "or NOASSERTION (any case), the words legacy setuptools and SPDX write "
     "for a licence not given, in setup.py, setup.cfg, pyproject.toml, "

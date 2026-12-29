@@ -88,6 +88,13 @@ SURFACE: tuple[Rule, ...] = (
     ),
     Rule(
         MESSAGE,
+        "A `WARNING:` says that the project has no name",
+        (978,),
+        "A project with no name gets a `WARNING:`",
+        ("message WARNING [[]project-name-missing] added",),
+    ),
+    Rule(
+        MESSAGE,
         "`loom fragment list` prints `DESCRIBES=` for `ROLE=`",
         (712,),
         "`describes` (`DESCRIBES=`)",

@@ -691,6 +691,12 @@ and this project adheres to
   dependency nothing, with a `WARNING:` ([#975])
 - An entry of an extra stays optional when its own extra marker cannot be read;
   one line names all the extras that list such an entry ([#975])
+- An unknown negative setting (`no-ofline`) gets no hint at its opposite
+  (`offline`) (`[config-unknown-key]`); a fragment that is JSON of another shape
+  (a number, a list of them) is said so (`[fragment-invalid]`) ([#978])
+- A project with no name gets a `WARNING:` (`[project-name-missing]`) when its
+  SBOM is written without one: a Poetry project, or a `pyproject.toml` with
+  neither `[project]` nor `[tool.poetry]` ([#978])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -850,6 +856,7 @@ and this project adheres to
 [#974]: https://github.com/bact/pitloom/pull/974
 [#975]: https://github.com/bact/pitloom/pull/975
 [#976]: https://github.com/bact/pitloom/pull/976
+[#978]: https://github.com/bact/pitloom/pull/978
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

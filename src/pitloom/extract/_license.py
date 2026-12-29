@@ -30,13 +30,14 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable, Mapping, Sequence
-from pathlib import PurePath
+from pathlib import Path, PurePath
+from typing import Any
 
 from pitloom.core.claim import ClaimText, location_text
 from pitloom.core.claim.entry import entry_claims
 from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.license_text_ref import is_plain_text
-from pitloom.core.project import ProjectMetadata
+from pitloom.core.project import ProjectMetadata, is_sdist_archive
 from pitloom.core.provenance import parse_provenance_value
 from pitloom.core.stated_licence import (
     LicenceFilesTried,
@@ -182,17 +183,20 @@ def apply_in_package_license(
     if stated and is_weak_licence(detected.strip()):
         return
     if placeholder:
+        # Any: emit() also has typed keywords, which a dict cannot match.
+        named: dict[str, Any]
+        named = {"archive" if is_sdist_archive(Path(project)) else "dir": project}
         emit(
             log,
             METADATA_NO_EFFECT_PLACEHOLDER,
             logging.INFO,
             once=f"licence-placeholder|{project}|{file}|{stated}",
-            dir=project,
             field="license",
             license=stated,
             source=stating_file(metadata.provenance.get("license")),
             expression=detected.strip(),
             file=file,
+            **named,
         )
     metadata.license_name = detected
     metadata.provenance["license"] = provenance

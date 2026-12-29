@@ -45,17 +45,19 @@ def _beside_family(member: ConflictSide, family: ConflictSide, name: str) -> str
 def settle_family(
     metadata: ProjectMetadata,
     sides: tuple[ConflictSide, ConflictSide],
-    project_dir: str,
+    project: str,
     *,
     quiet: bool,
+    sdist: bool = False,
 ) -> bool:
     """Whether one of the *sides*, two sources' licences, names only a
     family the other is a licence of. When so, *metadata* states the
     member, by its own source's entry with the claim of the family's beside
     it, and one ``INFO:`` (``license-ambiguous/family``) says it
-    unless *quiet*. *project_dir* names the project in that line. Not when
-    the family was kept over a third source's licence (*metadata* holds
-    their conflict): the member replacing it would be no side of the record."""
+    unless *quiet*. *project* names the project in that line: its directory,
+    or, with *sdist*, its archive. Not when the family was kept over a third
+    source's licence (*metadata* holds their conflict): the member replacing it
+    would be no side of the record."""
     key = provenance_key_for("license_name")
     found = narrowing(sides[0].value, sides[1].value)
     if found is None:
@@ -66,5 +68,5 @@ def settle_family(
     metadata.license_name = member.value
     metadata.provenance[key] = _beside_family(member, family, found.family)
     if not quiet:
-        say_project_family(log, project_dir, found.family, found.member)
+        say_project_family(log, project, found.family, found.member, sdist=sdist)
     return True

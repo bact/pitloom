@@ -21,7 +21,7 @@ values pages.
 | --- | --- | --- | --- |
 | [`author-ambiguous`](#author-ambiguous) | WARNING, INFO | A free-text author field (core metadata Author or Author-email, a setup.cfg or setup.py author, a dependency's author or maintainer record) was read by a guess. An address field is a list, split on ',' and ';', though one name may hold a comma ('Doe, Jane'); a name field is one author, cut only next to the complete mailboxes it holds. The INFO line is a name field read as one author though it holds ',', ';' or 'and' ('Doe, Jane' and 'Ann and Bob' cannot be told from lists). For dependencies, one line per document names the first field split and how many dependencies were. | 0.25.0 |
 | [`author-invalid`](#author-invalid) | WARNING | An entry of a project's free-text author field (an Author-email entry, or a mailbox in Author with '<' or '@') is not one valid email address: its address is not of the form local@domain, text follows a valid address ('Ann <a@x.org> extra', 'a@x.org trailing'), or one mailbox holds two addresses. The line shows the entries, the first few when several, and how many. | 0.25.0 |
-| [`project-unreadable`](#project-unreadable) | WARNING | An embed with a project directory (embed-wheel --project-dir, wheel --embed with --project-dir, the library's embed_wheel_sbom) reads the project's metadata only for its declared authors, which keep their order there; the metadata could not be read: a configuration or metadata file that does not parse, is not UTF-8 or cannot be opened. The line gives what was reported. | 0.25.0 |
+| [`project-unreadable`](#project-unreadable) | WARNING | An embed with a project directory (embed-wheel --project-dir, or the library's embed_wheel_sbom) reads the project's metadata only for its declared authors, which keep their order there; the metadata could not be read: a configuration or metadata file that does not parse, is not UTF-8 or cannot be opened. The line gives what was reported. | 0.25.0 |
 
 ### `author-ambiguous`
 
@@ -83,12 +83,11 @@ values pages.
 ### `project-unreadable`
 
 - **Level**: WARNING.
-- **Means**: An embed with a project directory (embed-wheel --project-dir, wheel
-  --embed with --project-dir, the library's embed_wheel_sbom) reads the
-  project's metadata only for its declared authors, which keep their order
-  there; the metadata could not be read: a configuration or metadata file that
-  does not parse, is not UTF-8 or cannot be opened. The line gives what was
-  reported.
+- **Means**: An embed with a project directory (embed-wheel --project-dir, or
+  the library's embed_wheel_sbom) reads the project's metadata only for its
+  declared authors, which keep their order there; the metadata could not be
+  read: a configuration or metadata file that does not parse, is not UTF-8 or
+  cannot be opened. The line gives what was reported.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Took the authors from the wheel's METADATA: authors with an
   address come first, and name-only authors joined into one Author field are

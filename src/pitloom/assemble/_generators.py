@@ -77,6 +77,7 @@ from pitloom.core.unseen_payload import UnseenPayload
 from pitloom.core.walk_rules import without_registry_copies
 from pitloom.enrich import kit_runner, run_enrichers_for_models, without_scan
 from pitloom.extract.project import resolve_project_with_lockfile
+from pitloom.extract.project._project_unnamed import warn_project_unnamed
 from pitloom.extract.remote.huggingface import refuse_hub_model_target
 from pitloom.extract.remote.pypi import SDIST as SDIST_FILE
 from pitloom.extract.remote.pypi_url import is_pypi_url
@@ -91,6 +92,23 @@ from pitloom.id_registry import (
 from pitloom.logging_config import configure_logging
 from pitloom.messages.config import require_path_argument
 from pitloom.messages.targets import refuse_empty_input
+
+
+def _settled_project(
+    target: Path,
+    use_lockfile: bool | None,
+    metadata: ProjectMetadata | None,
+    config: PitloomConfig | None,
+) -> tuple[ProjectMetadata, PitloomConfig]:
+    """*metadata* and *config* when both are given, else both read from
+    *target*, with a ``WARNING:`` when the project has no name."""
+    if metadata is None or config is None:
+        warn_if_metadata_without_config(metadata, config, target)
+        metadata, config, _ = resolve_project_with_lockfile(
+            target, use_lockfile, config
+        )
+    warn_project_unnamed(target, metadata)
+    return metadata, config
 
 
 @checked_bools
@@ -322,11 +340,9 @@ def generate_project_sbom(
             },
         )
 
-    if project_metadata is None or pitloom_config is None:
-        warn_if_metadata_without_config(project_metadata, pitloom_config, target_path)
-        project_metadata, pitloom_config, _ = resolve_project_with_lockfile(
-            target_path, use_lockfile, pitloom_config
-        )
+    project_metadata, pitloom_config = _settled_project(
+        target_path, use_lockfile, project_metadata, pitloom_config
+    )
 
     overrides = ConfigOverrides(
         provenance=provenance,

@@ -139,5 +139,6 @@ values pages.
 
   ```text
   INFO: DIR=<dir>: <field>: stated as the placeholder <license> in <source>, which states nothing; used <expression>, read from <file> [metadata-no-effect/placeholder]
+  INFO: ARCHIVE='<archive>': <field>: stated as the placeholder <license> in <source>, which states nothing; used <expression>, read from <file> [metadata-no-effect/placeholder]
   INFO: FILE=<file>: <field>: stated as the placeholder <license>, which states nothing; used <expression> [metadata-no-effect/placeholder]
   ```

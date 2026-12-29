@@ -20,7 +20,6 @@ fields read from :class:`pyproject_metadata.StandardMetadata`.
 
 from __future__ import annotations
 
-import logging
 import os
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -50,6 +49,7 @@ from pitloom.extract.project._poetry_extras import (
     warn_unread_poetry_fields,
 )
 from pitloom.extract.project._poetry_fields import is_table, read_poetry_section
+from pitloom.extract.project._project_unnamed import say_poetry_unread
 from pitloom.extract.project._pyproject_deep import hold_deep_requirements
 from pitloom.extract.project._pyproject_fields import (
     PROJECT_DEPENDENCIES_ORIGIN,
@@ -81,10 +81,7 @@ from pitloom.messages.metadata import (
     METADATA_INVALID,
     METADATA_USE,
     TYPE_ERROR_LINE,
-    relay_coded_warning,
 )
-
-log = logging.getLogger(__name__)
 
 
 def _read_pyproject_fallback(
@@ -392,7 +389,7 @@ def _try_read_poetry(
             and lock.locked_dependencies_origin is not None
             and is_table(poetry)
         ):
-            relay_coded_warning(log, exc, quiet=False)
+            say_poetry_unread(project_dir, exc)
         return lock
     if lock is not None:
         metadata.prior_lock_read = lock.prior_lock_read

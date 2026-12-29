@@ -67,6 +67,37 @@ def test_an_unserialisable_optional_fragment_is_skipped(
     exporter.to_json(pretty=pretty)
 
 
+@pytest.mark.parametrize(
+    ("text", "why"),
+    [
+        ("3", "not a JSON object"),
+        ("null", "not a JSON object"),
+        ('"@graph"', "not a JSON object"),
+        ("[1]", "an array holding an element that is not an object"),
+        # An array of objects is read, so another fault keeps its own reason.
+        (
+            '[{"dataset_datasetSize": 9007199254740993}]',
+            "9007199254740993 exceeds safe integer domain for JSON floats",
+        ),
+    ],
+    ids=["number", "null", "string", "array", "array-of-objects"],
+)
+def test_a_fragment_of_another_shape_is_said_so(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, text: str, why: str
+) -> None:
+    """Not in the words of the bindings' own failure (``'int' is not
+    iterable``)."""
+    (tmp_path / "f.json").write_text(text, encoding="utf-8")
+    merged = merge_fragments(
+        tmp_path, [FragmentConfig(path="f.json")], Spdx3JsonExporter()
+    )
+    assert merged == 0
+    assert caplog.messages == [
+        "FILE=f.json: SBOM fragment is not SPDX 3 JSON-LD Pitloom can merge "
+        f"({why}); not merged"
+    ]
+
+
 @pytest.mark.parametrize("size", _BAD_SIZES, ids=["integer", "float"])
 def test_an_unserialisable_required_fragment_is_an_error(
     tmp_path: Path, size: str
