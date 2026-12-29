@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
 __all__ = [
-    "COPIED_SCHEMA_PREFIX",
+    "COPIED_SCHEMA_PREFIXES",
     "COPYING_SCHEMA_PREFIXES",
     "ENTRY_SEPARATOR",
     "FIELD_SEPARATOR",
@@ -217,11 +217,11 @@ FREE_TEXT_FIELDS: Final = frozenset(
 PROSE_FIELDS: Final = FREE_TEXT_FIELDS - {"comment", "statement"}
 #: How the ``schema`` of the statement starts that holds a model's own metadata
 #: and nothing of Pitloom's.
-COPIED_SCHEMA_PREFIX: Final = f"{SCHEMA_BASE}artifact-metadata/"
+COPIED_SCHEMA_PREFIXES: Final = (f"{SCHEMA_BASE}artifact-metadata/",)
 #: How the ``schema`` of a statement starts that copies text of a source: a
 #: string in it is prose but at a key of :func:`is_value_key`.
 COPYING_SCHEMA_PREFIXES: Final = (
-    COPIED_SCHEMA_PREFIX,
+    *COPIED_SCHEMA_PREFIXES,
     f"{SCHEMA_BASE}conflict/",
     f"{SCHEMA_BASE}enrichment/",
 )

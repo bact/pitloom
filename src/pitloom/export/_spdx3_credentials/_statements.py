@@ -31,7 +31,7 @@ from pitloom.core.unkept_params import undo_escapes, unescaped_masked
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import masked_given_path, normalised, without_url_spaces
 from pitloom.export._spdx3_credentials._fields import (
-    COPIED_SCHEMA_PREFIX,
+    COPIED_SCHEMA_PREFIXES,
     COPYING_SCHEMA_PREFIXES,
     FREE_TEXT_RECORD_FIELDS,
     IDENTIFIER_READING,
@@ -274,7 +274,7 @@ def _read_values(
     Pitloom writes none) is read so in any SBOM, at the statement: no pointer
     names it."""
     schema = data["schema"]
-    own = not every_string and not schema.startswith(COPIED_SCHEMA_PREFIX)
+    own = not every_string and not schema.startswith(COPIED_SCHEMA_PREFIXES)
     yield from _key_values(data, at, "", every_string, own)
     for top in sorted(data):
         for place, node in json_nodes(data[top], At(at, top)):
