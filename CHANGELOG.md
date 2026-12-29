@@ -388,7 +388,7 @@ and this project adheres to
   `WARNING:`, `[claim-invalid/record]` ([#985])
 - A caller's one `base_model` claim is of each base model, or of the one its value
   names; its `model_format` claim is kept when it changes the format ([#985])
-- LicenseID 0.11.0 is required (`licenseid>=0.11.0,<0.12`): run `licenseid
+- LicenseID 0.11.1 is required (`licenseid>=0.11.1,<0.12`): run `licenseid
   update --source packaged` after the upgrade, or no `LICENSE` file is matched
   ([#000])
 

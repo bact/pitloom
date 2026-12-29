@@ -359,8 +359,8 @@ Cases to settle when it is built:
 
 Order:
 
-1. LicenseID releases the words left over: done, `compare()` in 0.11.0, which
-   Pitloom 0.26.0 requires.
+1. LicenseID releases the words left over: done, `compare()` in 0.11.0;
+   Pitloom 0.26.0 requires 0.11.1.
 2. Pitloom 0.26.0: the simple check (#982, built).
 3. Pitloom 0.26.1: the check word by word, with `compare()`.
 
