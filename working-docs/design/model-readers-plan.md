@@ -8,9 +8,9 @@ SPDX-License-Identifier: CC0-1.0
 
 # Model readers: plan and order
 
-Status: proposed. The owner asked for the plan (2026-12-29) and ruled the
-direction: decouple the model readers from the main code in 0.26.3, and maybe
-release them later as a package of their own.
+Status: planned (owner, 2026-12-29). The direction: decouple the model readers
+from the main code in 0.26.3, and maybe release them later as a package of their
+own.
 
 See also: [model-metadata-readers.md](model-metadata-readers.md) (why own
 readers, what each must read, parity tests),
@@ -65,9 +65,8 @@ fixture, and is useful even if the next one is never done.
 | 10 | New formats, one at a time | from step 7 on | SavedModel, Flax, OpenVINO, more of Core ML; each starts in `formats/` |
 | 11 | Changing a file | last | another kind of risk; rules in [model-metadata-readers.md](model-metadata-readers.md#its-own-package-owner-2026-12-29) |
 
-Steps 1 and 2 in 0.26.2 are a proposal: they are listed there today as
-performance items, and the own reader is the fix. If 0.26.2 should stay small,
-they go first in 0.26.3.
+Steps 1 and 2 are in 0.26.2 since the own reader is the fix for two of its
+performance items.
 
 A library leaves the `ai` extra and its own extra in the step that replaces
 it, and stays in a test group for the parity test. That changes what users
@@ -143,10 +142,10 @@ Three points of that research are design rules here already:
 | Upkeep of many formats by one developer | only formats Pitloom needs; header fields only |
 | The API is fixed too early | no package before step 7 has stood for a release |
 
-## Open for the owner
+## Ruled by the owner (2026-12-29)
 
-1. Steps 1 and 2 in 0.26.2, or both in 0.26.3?
-2. Who the users outside the SBOM path are: model hubs, scanners, researchers?
-   It decides whether the common part or the raw fields matter more.
-3. Remote files: in the library later, or always the caller's part? The plan
-   assumes the caller's.
+1. ONNX and fastText (steps 1 and 2) go into 0.26.2.
+2. Users outside the SBOM path: not sure yet, probably scanners and
+   researchers. A paper may come of it:
+   [model-metadata-mining-paper.md](model-metadata-mining-paper.md).
+3. Remote files stay out of the library: the caller's part.

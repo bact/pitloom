@@ -77,7 +77,8 @@ described there.
 - [ ] A merge is quadratic in the elements that take a later id, and the PyPI
   prefetch asks for what is already filled locally:
   [performance-optimizations.md](performance-optimizations.md).
-- [ ] ONNX loads the whole protobuf into memory:
+- [ ] ONNX loads the whole protobuf into memory; fixed by an own reader (owner,
+  2026-12-29; [model-readers-plan.md](model-readers-plan.md), step 1):
   [ai-models-readers-and-metadata.md](known-bugs/ai-models-readers-and-metadata.md).
 - [ ] `group_dependencies` is quadratic:
   [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
@@ -107,7 +108,8 @@ described there.
 - [ ] Lower the memory a hostile fastText file can take in fastText's own
   loader: 3.8 GB measured at 10 million entries, about 11 GB at the cap of 30
   million (extrapolated), and up to about 17 GB at the subword cap. Bound the
-  vocabulary and the subwords together, maybe against the memory available.
+  vocabulary and the subwords together, or drop that loader: an own reader (owner,
+  2026-12-29; [model-readers-plan.md](model-readers-plan.md), step 2).
 - [ ] `mask_split_tokens` takes about 15 s for 1 MB of token prefixes that
   each end in a tab. The time is linear.
 
