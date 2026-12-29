@@ -52,6 +52,29 @@ SURFACE: tuple[Rule, ...] = (
         runs=("model-*",),
     ),
     Rule(
+        EXIT,
+        "A requirement that is a URL with no package name is left out: no "
+        "package, and no credential to refuse (was exit 1)",
+        (962,),
+        "it is left out, with a warning",
+        (
+            "exit 1 -> 0",
+            "sbom added",
+            "stdout PITLOOM_SBOM_OUTPUT_PATH added",
+            "element Package gone",
+            "relationship Package dependsOn Package gone",
+            "ids * changed",
+            "message ERROR [[]credentials-unsafe/refused] gone",
+            "message WARNING [[]credentials-unsafe/written] gone",
+            "message WARNING [[]requirement-invalid] reworded",
+        ),
+        lost="a requirement that is a URL with no package name (a `WARNING:` "
+        "says it); its package had the URL, with its password, as name",
+        lost_in=("element *", "relationship *"),
+        instead="the ids are made from the dependencies",
+        runs=("cli-credential-nameless*",),
+    ),
+    Rule(
         MESSAGE,
         "`[over-cap]` takes its run-record setting as a variant",
         (694, 728),
@@ -188,21 +211,95 @@ SURFACE: tuple[Rule, ...] = (
     Rule(
         MESSAGE,
         "Reworded: `[option-no-effect]` of `--offline` on a local model "
-        "file, the place `[credentials-unsafe/written]` names",
-        (694, 758, 837, 869),
+        "file, `[release-unpinned]` (which release was taken), "
+        "`[installed-metadata-unusable]` of damaged metadata",
+        (694, 758, 837, 967, 975),
         "",
         (
             "message WARNING [[]option-no-effect] reworded",
-            "message WARNING [[]credentials-unsafe/written] reworded",
+            "message INFO [[]release-unpinned] reworded",
+            "message WARNING [[]installed-metadata-unusable] reworded",
         ),
     ),
     Rule(
         MESSAGE,
-        "No `[generated-value-conflict]` line for a `not_measured` entry of "
-        "0.25.2 beside a value: a merge keeps the entry as it is",
-        (683,),
+        "The provenance of 0.25.2 is text to a merge: its comment lines are "
+        "joined into one, a credential in it is said at each place that holds it, "
+        "no `[generated-value-conflict]` line for a `not_measured` entry",
+        (683, 869, 991),
         "fragment of 0.25.2 or earlier is not read, a merge keeps it as text",
-        ("message INFO [[]generated-value-conflict] gone",),
+        (
+            "message INFO [[]generated-value-conflict] gone",
+            "message WARNING [[]credentials-unsafe/written] more or fewer",
+            "comment-line AIPackage hyperparameter.[*] gone",
+            "comment-line AIPackage parameter_count gone",
+        ),
+        instead="the comment and the annotations hold every word",
+        runs=("cli-merge-old-*",),
+    ),
+    Rule(
+        MESSAGE,
+        "An installed version outside the declared range is said, "
+        "`[dependency-pin-conflict]`, with a conflict record (which packages "
+        "depends on the environment the sweep runs in)",
+        (975,),
+        "An installed version outside a declared range is said",
+        (
+            "message WARNING [[]dependency-pin-conflict] added",
+            "conflict Package version added",
+        ),
+        runs=("p-*",),
+    ),
+    Rule(
+        MESSAGE,
+        "A package `uv.lock` pins at several versions is a `[lock-entry-conflict]`",
+        (960,),
+        "A package `uv.lock` pins at several versions",
+        ("message WARNING [[]lock-entry-conflict] added",),
+        runs=("p-locks-uv-*",),
+    ),
+    Rule(
+        MESSAGE,
+        "A version that only a build gives is said: `[dynamic-field-needs-build]`",
+        (971,),
+        "A dynamic version only a build gives",
+        ("message WARNING [[]dynamic-field-needs-build] added",),
+        runs=("p-*",),
+    ),
+    Rule(
+        MESSAGE,
+        "`loom env` says which environment it describes",
+        (964,),
+        "`loom env` says in one `INFO:` line which environment it describes",
+        ("message INFO ~ the Python Pitloom runs in;*",),
+        runs=("p-env/*",),
+    ),
+    Rule(
+        MESSAGE,
+        "HTTP 401 and 403 are `[access-denied]`, not `[download-network-failed]`",
+        (950,),
+        "HTTP 401 and 403 are `[access-denied]`",
+        (
+            "message WARNING [[]access-denied] added",
+            "message WARNING [[]download-network-failed] gone",
+        ),
+        runs=("r-hub-40[13]*",),
+    ),
+    Rule(
+        MESSAGE,
+        "No `[url-moved]` line for a Hub file's redirect to the Hub's own storage",
+        (950,),
+        "A Hub file's redirect to its own storage is no longer said",
+        ("message INFO [[]url-moved] gone",),
+        runs=("r-hub-*",),
+    ),
+    Rule(
+        MESSAGE,
+        "No `[url-moved/hf-endpoint]` line with `HF_HUB_OFFLINE=1`",
+        (967,),
+        "`url-moved/hf-endpoint` is not said with `HF_HUB_OFFLINE=1`",
+        ("message INFO [[]url-moved/hf-endpoint] gone",),
+        runs=("r-hub-offline-variable/*",),
     ),
     Rule(
         REMOTE,

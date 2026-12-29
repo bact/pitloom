@@ -139,8 +139,9 @@ CONTENT: tuple[Rule, ...] = (
     ),
     Rule(
         PROJECT,
-        "A package locked at several versions has a `conflict/1` record",
-        (731, 878),
+        "A package locked at several versions, or whose installed version is "
+        "outside its range, has a `conflict/1` record",
+        (731, 878, 975),
         "a package locked at several versions gets one of `locked_dependency`",
         (
             "conflict Package locked_dependency added",
@@ -194,6 +195,19 @@ CONTENT: tuple[Rule, ...] = (
             "relationship Package dependsOn Package changed",
         ),
         instead="the relationship is the same, of the more precise class",
+    ),
+    Rule(
+        LICENCE,
+        "A `loom enrich` fragment declares the licence the card adds",
+        (958,),
+        "A `loom enrich` fragment declares the licences the card adds",
+        (
+            "element LicenseExpression added",
+            "relationship AIPackage hasDeclaredLicense LicenseExpression added",
+            "property SpdxDocument profileConformance changed",
+        ),
+        instead="`simpleLicensing` is added",
+        runs=("cli-enrich-merge/*",),
     ),
     Rule(
         LICENCE,

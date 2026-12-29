@@ -92,9 +92,22 @@ MODELS: tuple[Rule, ...] = (
     ),
     Rule(
         MODEL,
+        "A dataset's creator is its `originatedBy`, not a `publishedBy` relationship",
+        (954,),
+        "A dataset's creator is its `originatedBy`",
+        (
+            "property DatasetPackage originatedBy added",
+            "provenance DatasetPackage originated_by added",
+            "provenance DatasetPackage creator gone",
+            "relationship DatasetPackage publishedBy Agent gone",
+        ),
+        instead="the same agent, with its entry `originated_by`",
+    ),
+    Rule(
+        MODEL,
         "Hugging Face Hub provenance is written as claims, a source for "
         "each file; an entry for each `hf.*` value",
-        (715,),
+        (715, 945),
         "Hugging Face Hub and PyPI URL provenance is written as claims",
         (
             "provenance AIPackage extra_*",
@@ -112,7 +125,9 @@ MODELS: tuple[Rule, ...] = (
             "provenance AIPackage supplier *",
             "provenance AIPackage version *",
         ),
-        instead="one entry for each list (`extra_list.<name>`), not one for all",
+        instead="one entry for each list (`extra_list.<name>`) and for each value "
+        "of `extra_data` (`extra_data.hf.model_id`), not one for all; that of "
+        "`hf.url` is once in the run record",
     ),
     Rule(
         MODEL,

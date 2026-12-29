@@ -44,16 +44,16 @@ differs per machine). Read them, then record them with `--again --accept`. To
 see what came since an earlier sweep alone, give its head as `--base`, with
 `--unread` and no `--report`: every difference is listed.
 
-### What the next run will need
+### What a run needs
 
-Read on 2026-12-26 from the branches not merged yet, each against v0.25.2 and
-against the commit it left `main` at:
-
-| Branch | Rules to change | Differences to read, then `--accept` |
-| --- | --- | --- |
-| `licence-steps-by-number` | none | none; `resolution` differs (37 runs) under a kind that is as before |
-| `composed-identifier-defaults` | none must; name its pull request in the rule on Hub provenance, and say there that the table entry `extra_data` is gone (23 runs): each `hf.*` value has its own, `hf.url` a run-record default | `extra_data` gone, `extra_data.hf.model_id` added, `run.default`, `run.scope`; the ids of `cli-enrich-merge` |
-| `dataset-relationships` | not measured: the branch was not pushed | |
+- `PYTHONPATH` set to the `src` of the checkout (an absolute path) where the
+  installed `pitloom` is another checkout: the servers of the corpus are the
+  test suite's helpers.
+- The LicenseID that `pyproject.toml` asks for, its database built. Both sides
+  run with it.
+- The versions installed beside Pitloom show in the runs of a dependency outside
+  its declared range (`[dependency-pin-conflict]`, `conflict Package version
+  added`): on another machine `seen.jsonl` may differ there.
 
 ## How to read it
 
@@ -63,7 +63,7 @@ against the commit it left `main` at:
   that show it; under "Facts lost", those that lose the fact.
 - The corpus is the fixtures' models, projects, lock files and sdists, the
   Hatchling hook, the Hub, PyPI and Git routes over `127.0.0.1`, the
-  environment the sweep runs in, and 26 command sequences (merge, enrich,
+  environment the sweep runs in, and 30 command sequences (merge, enrich,
   `embed-wheel`, licence files, renamed options, SBOMs written by 0.25.2). Most
   run twice, with the `minimal` and `full` provenance detail. All of it is in
   the repository or a public package.
