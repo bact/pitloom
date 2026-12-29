@@ -299,8 +299,8 @@ and this project adheres to
   name and kind; its ids change once: run `loom enrich` again ([#884])
 - Dataset fields read from a Croissant file, a dataset card or a local model
   card's list are claims (`Kind: card`) but the licence; `keywords` has none ([#886])
-- A provenance entry a library caller gives as text, or as an invalid claim,
-  stops the run with `[claim-invalid/entry]`; give a claim ([#887], [#000])
+- A library caller's provenance entry that is text or an unreadable claim, or an
+  invalid one others are written from, stops the run: `[claim-invalid/entry]` ([#887], [#000])
 - A fragment merge no longer loses the sources in `agrees` of a conflict record
   candidate ([#887])
 - The id of a provenance annotation says its kind: `Annotation-fields-1`,

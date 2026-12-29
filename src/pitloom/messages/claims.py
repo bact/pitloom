@@ -110,8 +110,10 @@ CLAIM_INVALID_ENTRY: Final = Message(
     condition="invalid",
     lines=(ENTRY_BROKEN_LINE, ENTRY_NO_CLAIM_LINE, ENTRY_CONTRADICTS_LINE),
     summary="A provenance entry set by a library caller is free text, not a claim. "
-    "Or a claim it set breaks a rule: an AI agent that declares the value "
-    "(asserter-basis-pair), or a claim with no source (source-missing). Or the "
+    "Or a claim it set, which Pitloom writes other claims from (of a licence, a "
+    "dependency list, a URL, a size), breaks a rule: an AI agent that declares "
+    "the value (asserter-basis-pair), or a claim with no source "
+    "(source-missing). Or the "
     "claim of a licence states another licence than the one the caller gave.",
     did="Stopped without writing the SBOM.",
     effect="not-written",

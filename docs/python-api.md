@@ -258,10 +258,10 @@ metadata.version = "1.2.3"
 metadata.provenance["version"] = claim_text(
     Claim(
         field="version",
-        source=SourceRef(label="release-notes.md", kind="manifest"),
-        asserter="originator",
+        source=SourceRef(label="release.py", kind="caller"),
+        asserter="sbom-author",
         basis="declared",
-        note="read by our release script",
+        note="read from the release notes",
     )
 )
 ```
@@ -272,6 +272,10 @@ terms](metadata-provenance-terms.md). A text that is no claim, such as
 [claim-invalid/entry]`, and no SBOM is written; so does a claim string
 Pitloom cannot read. The words of a claim are yours: check them with
 `claim_problems()` of the same module. A field without an entry needs none.
+
+By default the SBOM leaves out an entry that only says that the project's own
+manifest declares the value (`kind="manifest"`, `asserter="originator"`), also
+when it has a `note`; `detail = "full"` keeps it.
 
 ## Standalone enrichment
 

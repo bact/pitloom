@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -184,6 +185,21 @@ def test_a_claim_given_as_its_string_is_as_good_as_an_entry(
     assert field != "description" or "Rule: source-order" in texts[0]
 
 
+@pytest.mark.parametrize("kind", [cm.KIND_LOCK_FILE, cm.KIND_CONFIG])
+def test_a_locked_list_is_told_by_its_key_and_not_its_kind(kind: Any) -> None:
+    source = cm.SourceRef(label="my.toml", kind=kind)
+    claim = _claim("locked_dependencies", source=source)
+    texts = [
+        _sbom(
+            locked_dependencies=["idna==3.8"],
+            provenance={"locked_dependencies": entry},
+        )
+        for entry in (cm.claim_text(claim), claims_entry(claim))
+    ]
+    assert texts[0] == texts[1]
+    assert f"Kind: {kind} | Package: idna" in texts[0]
+
+
 @pytest.mark.parametrize("key", ["dependencies", "locked_dependencies"])
 def test_a_list_of_several_claims_has_no_record_of_a_conflict(
     key: str, caplog: pytest.LogCaptureFixture
@@ -247,3 +263,22 @@ def test_a_claim_of_the_url_table_is_that_of_each_label() -> None:
     comments = [e.get("comment", "") for e in json.loads(text)["@graph"]]
     (line,) = [one for one in comments if "project_url." in one]
     assert "project_url.Homepage: Source: my.lock" in line
+
+
+@pytest.mark.parametrize("given", [_WORDS, cm.ClaimText("Nothing")])
+def test_the_error_of_a_dataset_s_entry_names_it(given: str) -> None:
+    model = _dataset({"license": given})
+    model.format_info.file_name = "a.onnx"
+    with pytest.raises(CodedValueError, match="FILE=a.onnx: dataset [^:]+: license: "):
+        build_model(model, _CREATED)
+
+
+def test_the_example_of_the_docs_is_written_by_default() -> None:
+    page = Path(__file__).parents[2] / "docs" / "python-api.md"
+    part = page.read_text(encoding="utf-8").split("### Provenance of your own values")
+    code = part[1].split("```python\n")[1].split("```")[0]
+    metadata = ProjectMetadata(name="demo", version="0")
+    exec(code, {"metadata": metadata})  # pylint: disable=exec-used  # nosec
+    text = build(DocumentModel(project=metadata, creation_metadata=_CREATED)).to_json()
+    assert metadata.version == "1.2.3"
+    assert "Source: release.py" in text and "Note: read from" in text
