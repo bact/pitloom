@@ -26,6 +26,7 @@ from tests._linear_time import (
     MARGIN,
     MIN_FACTOR,
     RATIO_BOUND,
+    Guard,
     assert_ends_in_budget,
     assert_linear_time,
     best_time,
@@ -174,15 +175,17 @@ def test_a_linear_call_near_the_budget_is_not_refused() -> None:
 
 
 @pytest.mark.parametrize(
-    ("short_seconds", "factor"), [(0.38, FACTOR), (0.4, MIN_FACTOR)]
+    ("short_seconds", "factor"), [(0.38, FACTOR), (0.39, MIN_FACTOR), (0.4, MIN_FACTOR)]
 )
 def test_a_slow_linear_call_is_measured_where_a_run_fits_the_budget(
     short_seconds: float, factor: int
 ) -> None:
     """A linear call whose run at sixty-four times would not end inside the
-    budget even if linear (0.4 s at the short size: 9.2 s spent, a run
-    predicted at 51.2 s) is measured at sixteen times, and passes; one just
-    faster (0.38 s: 8.74 s spent, 48.64 s predicted) at sixty-four times."""
+    budget even if linear (0.4 s at the short size: 10.4 s spent, a run
+    predicted at 51.2 s) is measured at sixteen times, and passes; so is one
+    that would fit but for the short runs of the try itself (0.39 s: 58.89 s
+    without them, 60.06 s with); one just faster (0.38 s: 9.88 s spent,
+    48.64 s predicted) at sixty-four times."""
     run = _FakeRun(lambda size, _attempt: short_seconds * size / _SHORT)
     assert_linear_time(run, lambda n: "a" * n, _SHORT, run.clock, first=_SHORT)
     long_runs = [size for size in run.calls if size > _SHORT]
@@ -206,6 +209,18 @@ def test_one_slow_run_at_sixteen_times_is_tried_again() -> None:
     run = _FakeRun(cost)
     _assert(run)
     assert run.calls.count(MIN_FACTOR * _SHORT) == 2
+
+
+def test_one_slow_short_run_does_not_refuse_the_long_one() -> None:
+    """A linear call of 0.1 s at the short size whose last short run before the
+    long one is slowed to 1 s (a pause of the machine) passes: the long run is
+    predicted from the shortest run at that size (from the last, 64 s with the
+    margin at thirty-two times, past the budget)."""
+    guard = Guard(lambda: 0.0, 0.0)
+    guard.note(_SHORT, 0.1)
+    guard.note(_SHORT, 1.0)
+    assert guard.predicted(32 * _SHORT) == pytest.approx(6.4)
+    assert guard.admits(32 * _SHORT)
 
 
 def test_a_first_call_cost_does_not_hide_a_quadratic_call() -> None:
