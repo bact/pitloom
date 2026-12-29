@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-30
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -143,8 +143,8 @@ batch: it resolves *project_dir*'s file list (and any `--allow-build`
 build) once, on the batch's first call, and removes its temporary
 directories on exit -- including on SIGTERM/SIGHUP or Ctrl-C, via the
 same `TerminationGuard` the `--allow-build` docs describe. Every call
-in one batch must use the same *project_dir*, file-scan settings and
-build options -- a call that doesn't raises
+in one batch must use the same *project_dir*, file-scan settings, build
+options and ID registry -- a call that doesn't raises
 `pitloom.core.internal_error.InternalError` (a `ValueError`). Passing
 `file_cache=` to `embed_wheel_sbom()` outside the `with` block raises
 `pitloom.core.internal_error.InternalError` (a `ValueError`, not a

@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-14
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -405,9 +405,9 @@ output format, so that either grows by one line or one column.
   magic) in `pitloom.core.ai_metadata`; a reader in
   `pitloom.extract.ai_model` (a library-free header reader goes in its
   `formats` subpackage), registered in `REGISTRY` in
-  `pitloom.extract.ai_model.reader` (and in `_EXTENSION_ADMITS` there when
-  the format has no magic); its library in
-  `pitloom.extract.ai_model.reader_requirements` and a `pyproject.toml`
+  `pitloom.extract.ai_model._reader_registry` (and in `_EXTENSION_ADMITS` in
+  `pitloom.extract.ai_model.format_recognition` when the format has no
+  magic); its library in `pitloom.extract.ai_model.reader_requirements` and a `pyproject.toml`
   extra; a decision on the wheel gate
   (`pitloom.extract.scanner_wheel.WHEEL_GATED_FORMATS`); a decision on
   whether the format stores a network's weights or graph, and if it does,
