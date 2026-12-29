@@ -351,9 +351,10 @@ def test_a_password_with_a_space_in_broken_text_is_no_worse_than_whole(
 def test_a_large_statement_takes_bounded_time(
     unreadable: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    started = time.monotonic()
+    # Processor time: a busy machine makes it no longer.
+    started = time.process_time()
     _run([_conflict(_URL, "x"), _statement(unreadable)], caplog)
-    assert time.monotonic() - started < 30
+    assert time.process_time() - started < 30
 
 
 @pytest.mark.parametrize("value", [f"https://h.example/?code={_S}", _URL])
