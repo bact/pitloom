@@ -174,9 +174,9 @@ class DigestEvidence:
     """What a loom dataset package records of its digest beside the hash.
 
     Attributes:
-        hash: Its ``verifiedUsing``: read in full (``measured_read``),
+        hash: Its ``verifiedUsing``: read in full (``measured``),
             copied from a Git LFS pointer's ``oid`` (``declared``), or
-            ``not_measured`` with the reason it was not read (over the cap,
+            ``not-measured`` with the reason it was not read (over the cap,
             a file unreadable, a directory unlistable); ``None`` for no hash
             and no reason.
         size: Its ``dataset_datasetSize``, in bytes: the bytes hashed
@@ -246,9 +246,9 @@ def digest_evidence(found: DatasetDigest, label: str) -> DigestEvidence:
     its root (:func:`_root_evidence`). A Git LFS pointer: its hash declared
     and no size (the pointer's own is not the content's). Not read, for the
     reason *found* gives (over the cap, a file unreadable, a directory
-    unlistable): the hash ``not_measured`` with that
+    unlistable): the hash ``not-measured`` with that
     reason, and a file's ``stat()`` size when known; a file with none (it may
-    be a pointer, or its ``stat()`` failed) gets a ``not_measured`` size.
+    be a pointer, or its ``stat()`` failed) gets a ``not-measured`` size.
     Hashed: the hash and the size read, each with its entry. Else
     (absent, empty, gone since found: no reason) nothing. A directory has
     no size and no size entry. Each entry is written from a claim about
@@ -295,7 +295,7 @@ def record_size(
     """Record *evidence*'s size on *package* and in its *provenance*, after
     what its sources stated (:func:`~pitloom.core.evidence.record_fact`): a
     measured size replaces a stated one and its provenance; a
-    ``not_measured`` one leaves a stated size and its provenance."""
+    ``not-measured`` one leaves a stated size and its provenance."""
 
     def set_size(size: int) -> None:
         package.dataset_datasetSize = size

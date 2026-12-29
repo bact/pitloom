@@ -360,8 +360,9 @@ def test_an_element_no_longer_in_the_document_is_not_named(
     package = _package(_ONE, "a")
     if ours:
         package["comment"] = (
-            "Metadata provenance/2: license_concluded: Source: LICENSE | Kind: file"
-            " | Asserter: sbom-tool | Basis: inferred | Value: MIT"
+            "Metadata provenance/2: license: Source: LICENSE | Kind: package-file"
+            " | Asserter: sbom-tool | Method: synthesized | Basis: inferred"
+            " | Value: MIT"
         )
 
     def concluded(licence: str, rel_id: str, name: str) -> list[_Element]:

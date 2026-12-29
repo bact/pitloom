@@ -74,10 +74,11 @@ def _licensed(licence: str, number: int, **fields: Any) -> list[dict[str, Any]]:
 
 
 _CONCLUDED = claims_statement(
-    license_concluded={
+    license={
         "asserter": "sbom-tool",
         "basis": "derived",
-        "kind": "file",
+        "kind": "package-file",
+        "method": "synthesized",
         "source": "LICENSE",
         "value": "MIT",
     }
