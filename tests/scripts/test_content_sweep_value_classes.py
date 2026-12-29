@@ -122,7 +122,7 @@ def test_metadata_with_no_value_types_and_an_unusable_sbom(
     assert not list(values.value_classes(tmp_path))
 
 
-_V2 = {
+_OLD = {
     "schema": "https://x/artifact-metadata/2",
     "kind": "artifact-metadata",
     "metadata": {"n": "1"},
@@ -133,8 +133,8 @@ _V2 = {
     "maxEntries": 1000,
     "maxMetadataBytes": 500,
 }
-_V3 = {
-    "schema": "https://x/artifact-metadata/3",
+_TODAY = {
+    "schema": "https://x/artifact-metadata/1",
     "kind": "artifact-metadata",
     "metadata": {"n": "1"},
     "value_type": {"n": "integer"},
@@ -147,15 +147,15 @@ _V3 = {
 @pytest.mark.parametrize(
     ("old", "new", "expected"),
     [
-        (_V2, _V3, "metadata-record-3"),
-        (_V2, {**_V3, "truncated_key_count": 2}, "UNEXPLAINED"),
-        (_V2, {**_V3, "truncated": 1}, "UNEXPLAINED"),
-        (_V2, {**_V3, "truncated_key_count": 3.0}, "UNEXPLAINED"),
-        ({**_V2, "schema": "https://x/artifact-metadata/1"}, _V3, "UNEXPLAINED"),
+        (_OLD, _TODAY, "metadata-record"),
+        (_OLD, {**_TODAY, "truncated_key_count": 2}, "UNEXPLAINED"),
+        (_OLD, {**_TODAY, "truncated": 1}, "UNEXPLAINED"),
+        (_OLD, {**_TODAY, "truncated_key_count": 3.0}, "UNEXPLAINED"),
+        ({**_OLD, "schema": "https://x/artifact-metadata/1"}, _TODAY, "UNEXPLAINED"),
     ],
     ids=["renamed", "count-moved", "flag-a-number", "count-a-float", "older"],
 )
-def test_the_record_written_as_version_3(
+def test_the_record_of_0_25_2_as_todays(
     values: ModuleType, old: dict[str, Any], new: dict[str, Any], expected: str
 ) -> None:
     assert values.metadata_class(json.dumps(old), json.dumps(new)) == expected

@@ -61,7 +61,7 @@ _C0, _G0 = ("candidate", 0), ("grade", 0)
 BAD_CONFLICT_STATEMENTS: dict[str, tuple[object, list[tuple[str, str]]]] = {
     "not-an-object": ([v.CONFLICT_SCHEMA], [("statement-schema-wrong", "")]),
     "old-schema": (
-        _with("schema", to=v.SCHEMA_BASE + "conflict/1"),
+        _with("schema", to=v.SCHEMA_BASE + "conflict/2"),
         [("statement-schema-wrong", "")],
     ),
     "no-schema": (_with("schema"), [("statement-schema-wrong", "")]),

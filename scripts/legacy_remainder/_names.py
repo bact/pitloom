@@ -91,7 +91,7 @@ ROWS: Final[tuple[Row, ...]] = (
     Row("L4", MODULE, "_legacy"),
     Row("L4", MODULE, "_legacy_labels"),
     Row("L4", MODULE, "_legacy_methods"),
-    Row("L5", LITERAL, "legacy"),  # the key of a fields/2 statement (L5, L6)
+    Row("L5", LITERAL, "legacy"),  # the key of a fields statement (L5, L6)
     *(
         Row("L7", EVIDENCE, text)
         for text in (
@@ -110,9 +110,7 @@ ROWS: Final[tuple[Row, ...]] = (
     ),
     Row("L8", LITERAL, "Role"),
     *_names("V1", "FIELDS_SCHEMA_V1", "fields_statement_version"),
-    Row("M1", LITERAL, "fields/1"),
     *_names("M3", "CONFLICT_SCHEMA_URL", "build_conflict_annotation"),
-    Row("M3", LITERAL, "conflict/1"),
     *_names("K4", "ConflictCandidate", "UntypedConflict", "legacy_role"),
     *_names("V3", "newer_fields_statement", "one_comment_form"),
     *_names("V5", "NOTE_MAPS"),

@@ -111,7 +111,7 @@ def test_hook_bundled_binary_produces_phantom_dependency(
 
         packages = [e for e in graph if e.get("type") == "software_Package"]
         phantom_pkg = next(p for p in packages if p["name"] == "libfoo-abc123")
-        assert phantom_pkg["comment"].startswith("Metadata provenance/2: name: ")
+        assert phantom_pkg["comment"].startswith("Metadata provenance/1: name: ")
         # Only a vendoring tool's directory gives a bundled-library claim.
         assert ("Technique: bundled-library" in phantom_pkg["comment"]) is (
             edge[1] == "dependsOn"

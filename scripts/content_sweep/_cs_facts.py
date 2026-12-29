@@ -75,7 +75,7 @@ def _json_object(text: Any) -> dict[str, Any]:
 
 def comment_entries(comment: Any) -> dict[str, str]:
     """The provenance entries of an element's comment: key to text, from
-    every ``Metadata provenance:`` and ``Metadata provenance/2:`` line (a
+    every ``Metadata provenance:`` and ``Metadata provenance/1:`` line (a
     field is on one line only; none: ``{}``)."""
     if not isinstance(comment, str):
         return {}

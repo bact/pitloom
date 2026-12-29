@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The credential scan reads the claim form: a claim record under
-``field`` of a ``fields/2`` statement and the ``Metadata provenance/2:``
+``field`` of a ``fields/1`` statement and the ``Metadata provenance/1:``
 comment line, one value one fingerprint in each.
 
 See also: tests/export/test_spdx3_credentials_comment.py (the line of an
@@ -19,7 +19,7 @@ from typing import Any
 import pytest
 
 from pitloom.assemble.spdx3 import _provenance_comment as comment_form
-from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
+from pitloom.assemble.spdx3._provenance_encoders import PitloomEncoder
 from pitloom.core import claim as cm
 from pitloom.core.claim_entry import claim_entry
 from pitloom.export._spdx3_credentials import find_graph_credentials
@@ -49,8 +49,8 @@ def _claim_provenance() -> dict[str, str]:
 def _annotation(provenance: dict[str, str]) -> dict[str, Any]:
     return {
         "spdxId": "urn:n",
-        "contentType": PitloomV2Encoder.content_type,
-        "statement": PitloomV2Encoder().encode(provenance),
+        "contentType": PitloomEncoder.content_type,
+        "statement": PitloomEncoder().encode(provenance),
     }
 
 
@@ -126,7 +126,7 @@ def test_a_listed_name_is_read_in_either_form() -> None:
         basis=cm.MEASURED,
     )
     statement = {
-        "schema": cm.FIELDS_SCHEMA_V2,
+        "schema": cm.FIELDS_SCHEMA,
         "kind": "fields",
         "field": {_FIELD: cm.claim_record(found)},
     }

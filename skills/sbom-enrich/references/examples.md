@@ -184,12 +184,12 @@ was dropped.
 **Not confirmed, or no one to ask.** Write no licence element and no
 relationship. Restate the model with its base `spdxId` and `name`, copied
 exactly (here `probe-net`), and put the claim on a
-`Metadata provenance/2: license:` line:
+`Metadata provenance/1: license:` line:
 
 ```json
 {
   "creationInfo": "_:creationinfo-agent",
-  "comment": "Metadata provenance/2: license: Source: README.md | Kind: card | Asserter: ai-agent | Tool: <agent> <version> | Basis: inferred | Value: MIT | Note: not confirmed, contradicts apache-2.0 (frontmatter): the README body says MIT as of v2 and the header is stale",
+  "comment": "Metadata provenance/1: license: Source: README.md | Kind: card | Asserter: ai-agent | Tool: <agent> <version> | Basis: inferred | Value: MIT | Note: not confirmed, contradicts apache-2.0 (frontmatter): the README body says MIT as of v2 and the header is stale",
   "name": "probe-net",
   "spdxId": "<AIPackage-spdxId>",
   "type": "ai_AIPackage"
@@ -199,7 +199,7 @@ exactly (here `probe-net`), and put the claim on a
 Restate the model only once in a fragment: of two objects with one `spdxId` the
 second is lost, silently. To add an `originatedBy` too (below), put it in this
 object, and its claim string first in the same `comment`, then `\n`, then the
-`Metadata provenance/2:` line.
+`Metadata provenance/1:` line.
 
 The merge appends that line to the model's `comment`. Put no `;` in it: `;`
 separates the entries of such a line. In the final report give the licence
@@ -328,7 +328,7 @@ this):
   `comment`; say in the package's own provenance `comment` that the entry is
   the card's figure, not a sum of tensor elements. A `comment` on a restated package is appended to the base's after
   a `;` and a space, or on a new line when either side's adjoining line is a
-  claim string, a `Metadata provenance:` or `Metadata provenance/2:` line.
+  claim string, a `Metadata provenance:` or `Metadata provenance/1:` line.
 - A restated `spdxId` the base no longer has (the source changed after the
   fragment was drafted) adds a second `ai_AIPackage`, with no warning, and
   the result still validates. Before registering the fragment, list its

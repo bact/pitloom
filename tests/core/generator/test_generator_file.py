@@ -87,7 +87,7 @@ def test_build_file_absolute_physical_path_uses_distribution_path_in_provenance(
 
     assert "pitloom-build-and-read" not in comment
     assert comment == (
-        "Metadata provenance/2: copyright_text: Source: pkg/tagged.py | "
+        "Metadata provenance/1: copyright_text: Source: pkg/tagged.py | "
         "Kind: artifact-content | Location: SPDX-FileCopyrightText | "
         "Asserter: originator | Basis: declared; "
         "license: Source: pkg/tagged.py | Kind: artifact-content | "

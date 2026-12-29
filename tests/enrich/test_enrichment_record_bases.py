@@ -2,7 +2,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""What the ``enrichment/2`` record names of a card's base models and its
+"""What the ``enrichment/1`` record names of a card's base models and its
 relation: each value the run records, by the claim its model has of it, and
 no value the run leaves out.
 

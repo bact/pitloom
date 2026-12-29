@@ -16,7 +16,7 @@ that was reached, only then: today a wheel's name over its cap
 :mod:`pitloom.extract._wheel_container`); step 3 of the plan adds a
 reader's limit.
 
-A ``fields/2`` statement holds an element's outcomes as a list of these
+A ``fields/1`` statement holds an element's outcomes as a list of these
 strings under ``source_outcome`` (the name ruled by the owner, 2026-12-09), in the
 order the sources were tried; the comment form writes each as a line
 of its own, ``Source outcome/1: <string>`` (owner, 2026-12-09).
@@ -61,7 +61,7 @@ OUTCOME_KEY_ORDER: Final[tuple[str, ...]] = (
     "Reason-Class",
     "Note",
 )
-#: The key of the list of source outcomes in a ``fields/2`` statement.
+#: The key of the list of source outcomes in a ``fields/1`` statement.
 SOURCE_OUTCOME_KEY: Final = "source_outcome"
 
 

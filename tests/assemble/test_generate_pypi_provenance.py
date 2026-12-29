@@ -296,7 +296,7 @@ def test_the_record_follows_the_provenance_format(
     if comments:
         digest = hashlib.sha256(wheel_bytes()).hexdigest()
         assert lines == [
-            "Metadata provenance/2: download_url: Source: PyPI JSON API"
+            "Metadata provenance/1: download_url: Source: PyPI JSON API"
             " | Kind: registry | Location: #/urls/0/url | Asserter: other-party"
             " | Basis: declared; version: Source: PyPI JSON API | Kind: registry"
             " | Location: #/info/version | Asserter: originator | Basis: declared"

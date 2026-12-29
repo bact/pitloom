@@ -28,7 +28,7 @@ from typing import Any
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
+from pitloom.assemble.spdx3._provenance_encoders import PitloomEncoder
 from pitloom.assemble.spdx3._run_record import run_statement
 from pitloom.assemble.spdx3.provenance import build_unification_annotation
 from pitloom.assemble.spdx3.run_record_check import run_record_is_valid
@@ -77,7 +77,7 @@ def _fields() -> _Statement:
             cm.StandIn(field="version", technique=cm.STAND_IN_VERSION, value="unknown")
         ),
     }
-    text = PitloomV2Encoder().encode(provenance, (_OUTCOME,))
+    text = PitloomEncoder().encode(provenance, (_OUTCOME,))
     statement: _Statement = json.loads(text)
     return statement
 
@@ -156,10 +156,10 @@ def test_a_statement_the_writer_made_meets_its_schema(name: str) -> None:
 
 def test_the_fields_statement_of_the_test_holds_every_part() -> None:
     statement = _fields()
-    assert set(statement) == set(cm.V2_STATEMENT_KEYS)
+    assert set(statement) == set(cm.FIELDS_STATEMENT_KEYS)
     assert isinstance(statement["field"]["size"], list)
     assert statement["field"]["size"][1]["location"] == ["a", "b"]
-    assert not cm.parse_fields_statement_v2(statement).problems
+    assert not cm.parse_fields_statement(statement).problems
 
 
 def test_the_unification_schema_has_the_keys_its_writer_writes() -> None:
@@ -267,7 +267,7 @@ def test_the_fields_schema_refuses_what_its_reader_reports(
 ) -> None:
     statement = _fields()
     change(statement)
-    assert cm.parse_fields_statement_v2(statement).problems, fault
+    assert cm.parse_fields_statement(statement).problems, fault
     assert not cs.meets(cs.FIELDS, statement)
 
 
@@ -473,12 +473,12 @@ def test_the_limits_with_no_code_are_what_the_list_says() -> None:
     both = _fields()
     both["stand_in"] = dict.fromkeys(both["field"], "stand-in-name")
     assert cs.meets(cs.FIELDS, both)
-    assert {p.code for p in cm.parse_fields_statement_v2(both).problems} == {
+    assert {p.code for p in cm.parse_fields_statement(both).problems} == {
         "key-in-both-maps"
     }
     unruled = _fields()
     unruled["source_outcome"][0] = "Source: a | Outcome: used"
     # The reader parses an outcome; its rules are another check's.
-    assert not cm.parse_fields_statement_v2(unruled).problems
+    assert not cm.parse_fields_statement(unruled).problems
     assert cm.outcome_text_problems(unruled["source_outcome"][0])
     assert not cs.meets(cs.FIELDS, unruled)

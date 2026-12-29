@@ -80,7 +80,7 @@ The provenance reference is split by topic:
   main package's name, version, description, authors and URLs, the fields
   that get none, and the stand-in marks.
 - [What an enrichment run added](metadata-provenance-model-claims.md#what-an-enrichment-run-added)
-  -- the `enrichment/2` record.
+  -- the `enrichment/1` record.
 - [Source outcomes](metadata-provenance-source-outcomes.md) -- why a model
   file was not read, as its provenance records it.
 - [What changed since 0.25.2](metadata-provenance-changes.md) -- the old
@@ -96,7 +96,7 @@ On a dataset of the Hugging Face Hub whose licence its card states:
   "annotationType": "other",
   "contentType": "application/json",
   "subject": "https://spdx.org/spdxdocs/acme-model-...#DatasetPackage-1",
-  "statement": "{\"field\":{\"license\":{\"asserter\":\"originator\",\"basis\":\"declared\",\"change\":[\"form\"],\"container\":\"https://huggingface.co/datasets/acme/data\",\"kind\":\"card\",\"location\":\"#/license\",\"rule\":\"default-branch\",\"source\":\"README.md\",\"value\":\"Apache-2.0\"}},\"kind\":\"fields\",\"schema\":\"https://bact.github.io/pitloom/provenance/fields/2\"}"
+  "statement": "{\"field\":{\"license\":{\"asserter\":\"originator\",\"basis\":\"declared\",\"change\":[\"form\"],\"container\":\"https://huggingface.co/datasets/acme/data\",\"kind\":\"card\",\"location\":\"#/license\",\"rule\":\"default-branch\",\"source\":\"README.md\",\"value\":\"Apache-2.0\"}},\"kind\":\"fields\",\"schema\":\"https://bact.github.io/pitloom/provenance/fields/1\"}"
 }
 ```
 
@@ -110,7 +110,7 @@ The Annotation's id says the kind too, with a count of its own for each:
 `<document>#Annotation-fields-1`. A record a merge writes or moves can end in
 16 hex digits instead. Find a record by its `schema` or `kind`, not its id.
 
-A `fields/2` statement has up to two maps and a list. `field` holds
+A `fields/1` statement has up to two maps and a list. `field` holds
 the claim records of a [content fact](#content-facts-the-claim-form) (a
 parameter count, an array length, an archive's member count, a hash or
 size of a dataset), of [a file's header and content
@@ -125,7 +125,7 @@ routes' entries and of
 gave nothing adds a list, `source_outcome`
 ([source outcomes](metadata-provenance-source-outcomes.md)). A map or list
 with nothing in it is left out. An element can carry more than one `fields`
-statement, and its comment more than one `Metadata provenance/2:` line (a
+statement, and its comment more than one `Metadata provenance/1:` line (a
 dependency whose authors and version both come from the installed
 environment has two): read them all. A content fact reads,
 for example:
@@ -144,7 +144,7 @@ for example:
     }
   },
   "kind": "fields",
-  "schema": "https://bact.github.io/pitloom/provenance/fields/2"
+  "schema": "https://bact.github.io/pitloom/provenance/fields/1"
 }
 ```
 
@@ -156,7 +156,7 @@ includes `"comment"`, the default `"both"` does):
   "type": "software_Package",
   "name": "mypackage",
   "software_packageVersion": "1.2.3",
-  "comment": "Metadata provenance/2: copyright_text: Source: LICENSE | Kind: package-file | Asserter: originator | Method: parsed | Technique: copyright-lines | Basis: declared"
+  "comment": "Metadata provenance/1: copyright_text: Source: LICENSE | Kind: package-file | Asserter: originator | Method: parsed | Technique: copyright-lines | Basis: declared"
 }
 ```
 
@@ -173,12 +173,12 @@ control character stays escaped in both forms
 ([reading back](metadata-reading-back.md)).
 
 A claim is written in the comment on a line that starts
-`Metadata provenance/2: `, as `field: <claim string>` entries joined by `; `
+`Metadata provenance/1: `, as `field: <claim string>` entries joined by `; `
 (the counts of the real line of the GGUF fixture `stories260K.gguf`, in
 the reader's order; the line holds its other claims too):
 
 ```text
-Metadata provenance/2: property.tokenizer.ggml.scores.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.scores | Asserter: originator | Technique: stated-count | Basis: declared; property.tokenizer.ggml.token_type.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.token_type | Asserter: originator | Technique: stated-count | Basis: declared; property.tokenizer.ggml.tokens.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.tokens | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; parameter_count: Source: stories260K.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: declared
+Metadata provenance/1: property.tokenizer.ggml.scores.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.scores | Asserter: originator | Technique: stated-count | Basis: declared; property.tokenizer.ggml.token_type.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.token_type | Asserter: originator | Technique: stated-count | Basis: declared; property.tokenizer.ggml.tokens.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.tokens | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; parameter_count: Source: stories260K.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: declared
 ```
 
 That line holds only the claims `detail = "minimal"` keeps, at every
@@ -213,8 +213,8 @@ hash and size of a `loom` dataset, the hash of a file Git LFS stands in for.
 Every entry of the Hugging Face Hub route but its licence entries, and the
 [download record](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url)
 of a file read from a PyPI URL, take the same form. Each one has a claim record
-under `field` in a [`fields/2` statement](#provenance-examples) and a claim
-string in the `Metadata provenance/2` line of the comment. An AI model
+under `field` in a [`fields/1` statement](#provenance-examples) and a claim
+string in the `Metadata provenance/1` line of the comment. An AI model
 reader writes every value it records in this form, not only its content
 facts ([what a model reader records](metadata-provenance-model-claims.md)).
 Both say the same things, in this order of segments:
@@ -355,7 +355,7 @@ hash, where the SBOM has them, tell the two apart; the `Source` does not.
 A model file in a wheel over `max-model-extract-bytes`, a model file whose
 reader is not run (`model_reader` `safe-only`), a model file over a
 built-in limit of its reader, and one whose read failed record why in the
-model's provenance: a string in the list `source_outcome` of its `fields/2`
+model's provenance: a string in the list `source_outcome` of its `fields/1`
 statement, and a `Source outcome/1:` line of its comment; so does a
 failed Hub request. See [Source outcomes](metadata-provenance-source-outcomes.md).
 
@@ -379,7 +379,7 @@ The precedence does not change: a declared exact pin wins, unless its
 environment marker is false for the Python that runs Pitloom; otherwise the
 lock file's version wins
 ([how versions are compared](dependency-sources.md#version-comparison-pep-440-not-semver)).
-The dependency's package then has a `conflict` Annotation (`conflict/2`)
+The dependency's package then has a `conflict` Annotation (`conflict/1`)
 listing the version kept and each version or range passed over: [how to read
 it](metadata-provenance-dependencies.md#version-conflicts).
 

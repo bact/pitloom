@@ -130,7 +130,7 @@ def test_an_oversize_file_is_refused_and_not_written(
     (line,) = [line for line in _lines(capsys) if line.startswith("ERROR: ")]
     assert line.startswith(f"ERROR: {largest}: ") and "over" in line
     assert not (tmp_path / largest).exists()
-    assert (tmp_path / "fields-2.schema.json").is_file()
+    assert (tmp_path / "fields-1.schema.json").is_file()
     monkeypatch.setattr(gen, "MAX_LINES", 500)
     monkeypatch.setattr(gen, "MAX_BYTES", 14_000)
     assert gen.too_big("a", b"x" * 14_001) and gen.too_big("a", b"x" * 14_000) is None
@@ -234,7 +234,11 @@ def test_a_definition_is_one_table_cell(monkeypatch: pytest.MonkeyPatch) -> None
 @pytest.mark.parametrize(
     ("name", "value", "said"),
     [
-        ("V2_STATEMENT_KEYS", cm.V2_STATEMENT_KEYS | {"more"}, "fields statement"),
+        (
+            "FIELDS_STATEMENT_KEYS",
+            cm.FIELDS_STATEMENT_KEYS | {"more"},
+            "fields statement",
+        ),
         ("OUTCOME_KEY_ORDER", (*cm.OUTCOME_KEY_ORDER, "More"), "source outcome"),
         ("KEY_ORDER", (*cm.KEY_ORDER, "More"), "claim record"),
         ("PROBLEM_CODES", {**cm.PROBLEM_CODES, "more": "R1"}, "problem code more"),
@@ -287,12 +291,12 @@ def _all_keywords(schema: object) -> set[str]:
 
 def test_a_schema_names_its_draft_its_address_and_only_known_keywords() -> None:
     markers = {
-        cs.FIELDS: cm.FIELDS_SCHEMA_V2,
+        cs.FIELDS: cm.FIELDS_SCHEMA,
         cs.RUN: cm.RUN_SCHEMA,
         cs.CONFLICT: cm.CONFLICT_SCHEMA,
-        cs.UNIFICATION: cm.SCHEMA_BASE + "unification/2",
-        cs.ENRICHMENT: cm.SCHEMA_BASE + "enrichment/2",
-        cs.ARTIFACT_METADATA: cm.SCHEMA_BASE + "artifact-metadata/3",
+        cs.UNIFICATION: cm.SCHEMA_BASE + "unification/1",
+        cs.ENRICHMENT: cm.SCHEMA_BASE + "enrichment/1",
+        cs.ARTIFACT_METADATA: cm.SCHEMA_BASE + "artifact-metadata/1",
     }
     names = {name for name in _FILES if name.endswith(".json")}
     assert names == {*markers, cs.OUTCOME}

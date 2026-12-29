@@ -63,7 +63,7 @@ def _many_under_one_key(size: int) -> str:
     """A statement of about *size* characters: half of it one key, half
     values under it that each hold a credential."""
     values = [f"https://u:p{at:06}@h.example/" for at in range(size // 64)]
-    data = {"schema": SCHEMA_BASE + "fields/2", "a/" * (size // 4): values}
+    data = {"schema": SCHEMA_BASE + "fields/1", "a/" * (size // 4): values}
     return json.dumps(data)
 
 
@@ -90,7 +90,7 @@ def test_a_pointer_is_made_for_a_finding_only() -> None:
     """Masking a key costs more than reading most values: no pointer is
     written for a value that holds no credential."""
     record = {"value": "d", "source": "a.py"}
-    statement = json.dumps({"schema": SCHEMA_BASE + "fields/2", "field": {"k": record}})
+    statement = json.dumps({"schema": SCHEMA_BASE + "fields/1", "field": {"k": record}})
     element = {
         "spdxId": "urn:a",
         "contentType": "application/json",

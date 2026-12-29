@@ -5,7 +5,7 @@
     "value": {"anyOf": [{"type": "string"}, {"items": {"$ref": "#/$defs/value"}, "type": "array"}, {"$ref": "#/$defs/metadata"}]},
     "word": {"not": {"pattern": "\\n"}, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "type": "string"}
   },
-  "$id": "https://bact.github.io/pitloom/provenance/artifact-metadata/3/schema.json",
+  "$id": "https://bact.github.io/pitloom/provenance/artifact-metadata/1/schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "dependentRequired": {"truncated": ["truncated_key_count"], "truncated_key": ["truncated"], "truncated_key_count": ["truncated"]},
@@ -13,7 +13,7 @@
     "format": {"minLength": 1, "type": "string"},
     "kind": {"const": "artifact-metadata"},
     "metadata": {"$ref": "#/$defs/metadata"},
-    "schema": {"const": "https://bact.github.io/pitloom/provenance/artifact-metadata/3"},
+    "schema": {"const": "https://bact.github.io/pitloom/provenance/artifact-metadata/1"},
     "truncated": {"const": true},
     "truncated_key": {"items": {"type": "string"}, "minItems": 1, "type": "array", "uniqueItems": true},
     "truncated_key_count": {"minimum": 1, "type": "integer"},

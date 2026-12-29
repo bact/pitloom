@@ -79,24 +79,18 @@ def _statements(text: str, spdx_id: str) -> dict[str, dict[str, Any]]:
     """A statement of each schema Pitloom writes, *text* in each place."""
     record = {"source": text, "written": text, "note": f"{text} | {text}"}
     return {
-        "fields/2": {
+        "fields/1": {
             "field": {"name": record, "description": [record, record]},
             "source_outcome": [f"Source: {text} | Outcome: used | Note: {text}"],
         },
-        "conflict/2": {
+        "conflict/1": {
             "field": "description",
             "candidate": [{"value": text, "ref": spdx_id, "location": text}],
         },
         "enrichment/1": {
-            "changes": [
-                {"field": "license", "before": text, "after": text},
-                {"field": f"datasets:{text}", "after": [text, 1e16, 0.5]},
-            ]
-        },
-        "enrichment/2": {
             "field": {f"dataset.{text}": {"value": text, "source": "README.md"}}
         },
-        "artifact-metadata/3": {
+        "artifact-metadata/1": {
             "metadata": {
                 "general.name": text,
                 "general.description": text,
@@ -106,7 +100,7 @@ def _statements(text: str, spdx_id: str) -> dict[str, dict[str, Any]]:
                 "size": 1,
             }
         },
-        "unification/2": {"unified": [spdx_id], "fragment": [text]},
+        "unification/1": {"unified": [spdx_id], "fragment": [text]},
         "run/1": {"scope": {"namespace": spdx_id, "element": [spdx_id]}},
     }
 
@@ -135,7 +129,7 @@ def _graph(text: str) -> list[dict[str, Any]]:
                 [
                     f"Metadata provenance: name: Source: {escaped} | {escaped}; "
                     f"description: Source: a.toml | Field: {escaped}",
-                    f"Metadata provenance/2: version: Source: f | Written: {escaped}",
+                    f"Metadata provenance/1: version: Source: f | Written: {escaped}",
                     f"Source outcome/1: Source: {outcome} | Note: {outcome}",
                     text.replace("Metadata", "Meta"),
                 ]
@@ -245,11 +239,10 @@ def test_3_each_value_is_stated_masked_and_alike(text: str) -> None:
         for e in graph
         if "statement" in e
     }
-    assert said["fields/2"]["field"]["name"]["written"] == value
-    assert said["enrichment/1"]["changes"][1]["after"][0] == value
-    ((key, added),) = said["enrichment/2"]["field"].items()
+    assert said["fields/1"]["field"]["name"]["written"] == value
+    ((key, added),) = said["enrichment/1"]["field"].items()
     assert (key, added["value"]) == (f"dataset.{value}", value)
-    metadata = said["artifact-metadata/3"]["metadata"]
+    metadata = said["artifact-metadata/1"]["metadata"]
     assert metadata["general.name"] == metadata["general.license.link"] == value
 
 
@@ -293,17 +286,15 @@ def test_4_a_statement_s_free_text_is_as_stated(text: str) -> None:
     assert graph[0]["description"] == graph[1]["name"] == text
     assert graph[2] == _graph(text)[2]
     own = [json.loads(e["statement"]) for e in graph if "statement" in e]
-    kept = next(s for s in own if s["schema"].endswith("artifact-metadata/3"))
+    kept = next(s for s in own if s["schema"].endswith("artifact-metadata/1"))
     one_url = re.fullmatch(r"https?:/\S+", text)
     stated = mask_value(text) if one_url else text
     assert kept["metadata"]["general.license"] == stated
     assert kept["metadata"]["readme"] == [stated]
-    fields = next(s for s in own if s["schema"].endswith("fields/2"))
+    fields = next(s for s in own if s["schema"].endswith("fields/1"))
     note = f"Source: {stated} | Outcome: used | Note: {stated}"
     assert fields["source_outcome"] == [note]
-    changes = next(s for s in own if s["schema"].endswith("enrichment/1"))["changes"]
-    assert changes[0]["after"] == stated and changes[1]["after"][1:] == [1e16, 0.5]
-    conflict = next(s for s in own if s["schema"].endswith("conflict/2"))
+    conflict = next(s for s in own if s["schema"].endswith("conflict/1"))
     assert conflict["candidate"][0]["value"] == stated
 
 

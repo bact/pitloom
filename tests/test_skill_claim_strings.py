@@ -35,7 +35,7 @@ _FILES = {
 _SHOWN = (
     re.compile(r"^ *(Source: .*\| Asserter: .*)$", re.MULTILINE),
     re.compile(
-        r'"comment": "(?:Metadata provenance/2: license: )?'
+        r'"comment": "(?:Metadata provenance/1: license: )?'
         r'(Source: (?:[^"\\]|\\.)*)"'
     ),
     re.compile(r"`(Source: [^`]*\|\s[^`]*Asserter: [^`]*)`"),

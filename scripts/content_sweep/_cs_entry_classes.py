@@ -13,7 +13,7 @@ in its older spelling (``property.*`` read as ``properties.*``, counted as
 ``renamed-singular``), and names what they are:
 
 - ``claim-form``: the entry left today's form (``legacy``, the
-  ``Metadata provenance:`` line) for the claim form (``field``, the ``/2``
+  ``Metadata provenance:`` line) for the claim form (``field``, the ``/1``
   line), its source the same file;
 - ``claim-form-contained``: the same, the claim naming the file by its
   path inside what holds it and that as its ``Container`` (a wheel's file,
@@ -30,7 +30,7 @@ in its older spelling (``property.*`` read as ``properties.*``, counted as
 
 Each value of an element that changed without being an entry is classed
 too (``_cs_value_classes.py``: ``io-keys-singular``,
-``metadata-keys-singular``, ``metadata-record-3``), one stdout line each.
+``metadata-keys-singular``, ``metadata-record``), one stdout line each.
 
 What a class proves: no loss the rulings do not name, and the same source
 (or the same file inside its container). It reads no other facet: the
@@ -120,7 +120,7 @@ CLASSES = (
 #: The fields whose entries go with no claim (question Q3, ruled).
 DROPPED_FIELDS = frozenset({"format_version", "framework", "framework_version"})
 #: Today's forms and, for each, the claim form that takes its entries.
-CLAIM_FORM_OF = {k.LEGACY_MAP: k.CLAIMS_MAP, COMMENT_FORM: COMMENT_FORM + "/2"}
+CLAIM_FORM_OF = {k.LEGACY_MAP: k.CLAIMS_MAP, COMMENT_FORM: COMMENT_FORM + "/1"}
 #: The source today's form names a name made from the file's name by.
 _GENERATOR = "Pitloom generator"
 _STEM_TECHNIQUE = "file-name-stem"

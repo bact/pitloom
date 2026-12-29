@@ -124,7 +124,7 @@ authors = [{name = "Jane Doe"}]
         comment = main_package["comment"]
 
         # High-signal copyright provenance (a method) is kept ...
-        assert "Metadata provenance/2:" in comment
+        assert "Metadata provenance/1:" in comment
         assert "copyright_text:" in comment
         assert "Technique: copyright-lines" in comment
         # ... but the trivial name/version field-source is dropped in minimal.
@@ -160,7 +160,7 @@ dependencies = ["numpy==1.24.0", "pandas>=1.5.0"]
         # numpy's exact pin is parsed from the list (a claim with a method,
         # kept on the comment line); the requirement text has no entry.
         comments = {pkg["name"]: pkg.get("comment", "") for pkg in dep_packages}
-        assert comments["numpy"].startswith("Metadata provenance/2: version: ")
+        assert comments["numpy"].startswith("Metadata provenance/1: version: ")
         assert "Method: parsed" in comments["numpy"]
         assert "declared_constraint" not in "".join(comments.values())
 
@@ -263,4 +263,4 @@ authors = [{name = "Jane Doe"}]
         assert statement["field"]["copyright_text"]["technique"] == "copyright-lines"
 
         # "both" (the default) writes the comment too.
-        assert "Metadata provenance/2:" in main_package["comment"]
+        assert "Metadata provenance/1:" in main_package["comment"]

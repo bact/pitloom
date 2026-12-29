@@ -313,7 +313,7 @@ NOTE_SEPARATOR: Final = " | "
 #: (:data:`pitloom.assemble.spdx3._provenance_comment.CLAIM_COMMENT_PREFIX`;
 #: not imported, since ``assemble`` imports this package; a test keeps the two
 #: equal). Any other comment line is read as text (:data:`TEXT_READING`).
-CLAIM_COMMENT_PREFIX: Final = "Metadata provenance/2: "
+CLAIM_COMMENT_PREFIX: Final = "Metadata provenance/1: "
 #: How the comment line of one source outcome starts
 #: (:data:`pitloom.assemble.spdx3._provenance_comment.SOURCE_OUTCOME_COMMENT_PREFIX`;
 #: a test keeps the two equal).

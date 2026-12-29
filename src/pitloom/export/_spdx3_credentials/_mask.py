@@ -174,9 +174,9 @@ def _record(
     """The object *node* of a statement, as :func:`_statement` states it."""
     field_of = node.get("field")
     head = colon = rest = ""
-    # Of a record, a name; of a ``fields/2`` statement, the map of its records.
+    # Of a record, a name; of a ``fields/1`` statement, the map of its records.
     if isinstance(field_of, str):
-        # ``enrichment/1`` names a dataset in its field: ``datasets:<name>``.
+        # 0.25.2 names a dataset in the field: ``datasets:<name>``.
         head, colon, rest = field_of.partition(":")
         of = head
     # A loop, not a comprehension: fewer stack frames per nesting level.
@@ -185,7 +185,7 @@ def _record(
         if name == "field" and colon:
             items.append((name, head + colon + _leaf(rest, head, head, stated)))
         elif key == "field" and name.startswith(ENRICHED_DATASET_PREFIX):
-            # ``enrichment/2`` names a dataset in a key: ``dataset.<name>``.
+            # An enrichment names a dataset in a key: ``dataset.<name>``.
             rest = name.removeprefix(ENRICHED_DATASET_PREFIX)
             shown = _leaf(rest, DATASET_KEY, DATASET_KEY, stated)
             entry = _statement(item, DATASET_KEY, of, stated)

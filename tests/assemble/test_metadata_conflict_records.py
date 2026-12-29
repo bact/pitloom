@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """A conflict between a project's metadata files is written as
-``conflict/2``: what was kept, by which rule, the same claim as the main
+``conflict/1``: what was kept, by which rule, the same claim as the main
 package's own entry of the field, whatever the format or detail.
 
 See also: test_metadata_conflict_written.py (the record as written, by
@@ -46,6 +46,8 @@ _PY = (
     " url='https://py.example/home',"
     " project_urls={'Source': 'https://py.example/src'})\n"
 )
+#: The marker of a conflict record of 0.25.2.
+_OLD_CONFLICT = "https://pitloom.dev/provenance/conflict/1"
 #: Each record: its field, slot, the value kept, the value passed over.
 _WANT = [
     # written with the licence relationships, before the package's own fields
@@ -176,7 +178,7 @@ def test_the_kept_candidate_is_the_claim_of_the_elements_entry(
                 part
                 for line in comment.splitlines()
                 for part in line.removeprefix("Metadata provenance: ")
-                .removeprefix("Metadata provenance/2: ")
+                .removeprefix("Metadata provenance/1: ")
                 .split("; ")
                 if part.startswith(f"{name}: ")
             )
@@ -246,7 +248,7 @@ def test_a_licence_narrowed_from_its_family_keeps_its_claim(tmp_path: Path) -> N
 
 
 def test_a_dependencys_version_is_a_record_too(tmp_path: Path) -> None:
-    """Beside the project's licence: no ``conflict/1`` is left."""
+    """Beside the project's licence."""
     root = _project(tmp_path / "p")
     (root / "LICENSE").write_bytes(b"SPDX-License-Identifier: BSD-3-Clause\n")
     (root / "setup.py").write_bytes(
@@ -320,7 +322,11 @@ def test_a_credential_in_a_value_passed_over(
         assert "S3CRET" not in written and "***:***@h.example/x" in written
 
 
-@pytest.mark.parametrize("schema", ["conflict/1", "conflict/2", "conflict/9"])
+@pytest.mark.parametrize(
+    "schema",
+    [_OLD_CONFLICT, cm.CONFLICT_SCHEMA, cm.SCHEMA_BASE + "conflict/9"],
+    ids=["0.25.2", "today", "later"],
+)
 def test_a_fragments_record_passes_a_merge_unchanged(
     schema: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -328,13 +334,13 @@ def test_a_fragments_record_passes_a_merge_unchanged(
     root = _project(tmp_path / "p")
     base = "https://spdx.org/spdxdocs/frag"
     own = f"{base}#Annotation-conflict-1"
-    listed = "candidates" if schema == "conflict/1" else "candidate"
+    listed = "candidates" if schema == _OLD_CONFLICT else "candidate"
     statement = json.dumps(
         {
             listed: [{"role": "declared", "source": "x", "value": "9"}],
             "field": "version",
             "kind": "conflict",
-            "schema": cm.SCHEMA_BASE + schema,
+            "schema": schema,
         }
     )
     write_fragment(

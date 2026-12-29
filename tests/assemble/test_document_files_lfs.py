@@ -280,6 +280,6 @@ def test_a_pointers_provenance_line_is_pinned(
     root = write_project(tmp_path / "p", {**_tree(), odd: lfs_pointer_bytes(b"x")})
     sbom = _project_sbom(root, provenance=ProvenanceConfig(format="comment"))
     line = (
-        f"Metadata provenance/2: verified_using: Source: {written} | {_POINTER_CLAIM}"
+        f"Metadata provenance/1: verified_using: Source: {written} | {_POINTER_CLAIM}"
     )
     assert [e["comment"] for e in _files(sbom).values() if e.get("comment") == line]

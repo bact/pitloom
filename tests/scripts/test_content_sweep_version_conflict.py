@@ -210,7 +210,7 @@ def _fields_node(version: dict[str, Any], **extra: Any) -> dict[str, Any]:
 
 
 _RULED: dict[str, Any] = {"rule": "explicit-pin", "agrees": [_NAMED]}
-_LINE = "Metadata provenance/2: version: Source: a | Basis: declared"
+_LINE = "Metadata provenance/1: version: Source: a | Basis: declared"
 _AGREED_LINE = _LINE + " | Agrees: uv.lock | Rule: explicit-pin"
 
 

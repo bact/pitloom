@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 from pitloom.core.claim import (
     CONFLICT_SCHEMA,
-    FIELDS_SCHEMA_V2,
+    FIELDS_SCHEMA,
     SOURCE_OUTCOME_KEY,
     location_text,
     parse_outcome_string,
@@ -448,7 +448,7 @@ def _string_parts(at: At, text: str, top: str, schema: str) -> list[tuple[At, st
     the rest of its segments; else *text*."""
     if top == NOTE_MAPS.get(schema) and at.key == "note":
         return [(at, one) for one in text.split(NOTE_SEPARATOR)]
-    if schema == FIELDS_SCHEMA_V2 and top == SOURCE_OUTCOME_KEY:
+    if schema == FIELDS_SCHEMA and top == SOURCE_OUTCOME_KEY:
         values = outcome_values(text)
         rest = _unread_segments(text, values)
         return [*keyed(at, values), *((at, one) for one in rest)]

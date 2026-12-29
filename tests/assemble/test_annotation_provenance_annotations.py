@@ -62,7 +62,7 @@ def test_build_unification_annotation_shape_and_determinism() -> None:
     assert statement["unified"] == ["urn:doc#File-4", "urn:doc#File-9"]
     assert statement["fragment"] == ["a/frag.json", "b/frag.json"]
     # The whole record: version 2, and no key beside these five.
-    assert UNIFICATION_SCHEMA_URL.endswith("/provenance/unification/2")
+    assert UNIFICATION_SCHEMA_URL.endswith("/provenance/unification/1")
     assert sorted(statement) == ["criterion", "fragment", "kind", "schema", "unified"]
 
 
@@ -134,7 +134,7 @@ def test_build_source_metadata_annotation_embeds_verbatim() -> None:
     assert ann.statement is not None
     statement = json.loads(ann.statement)
     assert statement["schema"] == ARTIFACT_METADATA_SCHEMA_URL
-    assert ARTIFACT_METADATA_SCHEMA_URL.endswith("/artifact-metadata/3")
+    assert ARTIFACT_METADATA_SCHEMA_URL.endswith("/artifact-metadata/1")
     assert "value_type" not in statement  # none given
     assert statement["kind"] == "artifact-metadata"
     assert statement["format"] == "gguf"

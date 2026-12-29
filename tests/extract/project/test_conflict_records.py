@@ -10,7 +10,7 @@ metadata against in-tree installed metadata
 (:mod:`pitloom.extract.project._installed_reconcile`).
 
 See also: ``tests/core/test_field_conflict.py`` (the record and its
-``conflict/1`` candidates),
+candidates),
 ``tests/extract/project/test_conflict_records_installed.py`` (the
 installed site's own cases),
 ``tests/extract/project/_conflict_record_support.py`` (the shared
@@ -59,7 +59,7 @@ def test_setup_py_over_setup_cfg_is_a_typed_record(
 ) -> None:
     """``setup.py``'s value is ``selected``, ``setup.cfg``'s
     ``passed-over``, each with the facets of its claim and its value as
-    read; ``conflict/1`` lists the two, the winner first."""
+    read; the record lists the two, the winner first."""
     name = "" if key == "name" else "name = p\n"
     write_project(tmp_path, f"[metadata]\n{name}{key} = {cfg}\n", f"{key}={py!r}")
     metadata, _ = read_setuptools(tmp_path, quiet=True)
@@ -218,7 +218,7 @@ def _conflict_statements(sbom: str) -> dict[str, list[tuple[str, ...]]]:
         statement = json.loads(element.get("statement", "{}"))
         if statement.get("kind") != "conflict":
             continue
-        assert statement["schema"].endswith("/provenance/conflict/2")
+        assert statement["schema"].endswith("/provenance/conflict/1")
         assert {c["asserter"] for c in statement["candidate"]} == {"originator"}
         assert statement["field"] not in found  # one Annotation per field
         found[statement["field"]] = [
@@ -248,7 +248,7 @@ def _rows(field: str, *values: str) -> list[tuple[str, ...]]:
 
 
 def test_the_sbom_writes_each_conflict_held() -> None:
-    """The ``conflict/2`` statement of every conflict, of one comparison or
+    """The ``conflict/1`` statement of every conflict, of one comparison or
     two: every candidate held, each once, the same in a second run."""
     created = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
     one = _FIXTURES / "setuptools-conflict"

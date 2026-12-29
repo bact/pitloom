@@ -51,7 +51,7 @@ The readers of a provenance map (the ranking of
 and the provenance comment) call :func:`parse_claim_string` on a
 :class:`~pitloom.core.claim._text.ClaimText`. The content facts are
 written in the claim form: :func:`pitloom.core.claim_entry.claim_entry`
-makes the string, the ``fields/2`` encoder the record (:func:`record_key`;
+makes the string, the ``fields/1`` encoder the record (:func:`record_key`;
 a numbered key's values are one object, by their ``n``).
 
 ``Reason-Class`` is not a field of a claim: the printers derive it from

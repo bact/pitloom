@@ -53,7 +53,7 @@ def _told(method: str) -> tuple[dict[str, str], str]:
     found = file_content_type(file, "a.py", None)
     assert found is not None
     record = fields_statement("s", {"content_type": found[1]})["field"]
-    comment = f"Metadata provenance/2: content_type: {found[1]}"
+    comment = f"Metadata provenance/1: content_type: {found[1]}"
     return record["content_type"], comment
 
 
@@ -65,7 +65,7 @@ def test_magika_sbom_passes(module: ModuleType, tmp_path: Path) -> None:
 def test_magika_recorded_in_comment_passes(module: ModuleType, tmp_path: Path) -> None:
     element = file_element("a.py")
     element["comment"] = (
-        "Metadata provenance/2: content_type: Source: a.py | "
+        "Metadata provenance/1: content_type: Source: a.py | "
         "Asserter: sbom-tool | Technique: content-type | Tool: magika 1.0.3"
     )
     write_wheel(tmp_path / "dist", {SBOM_NAME: sbom_bytes(element)})
@@ -174,7 +174,7 @@ def test_a_file_name_that_reads_like_an_entry_is_not_one(
     element = file_element("content_type: x.py")
     source = "Source: content_type: x.py | Asserter:"
     element["comment"] = (
-        f"Metadata provenance/2: file_type: {source} originator; "
+        f"Metadata provenance/1: file_type: {source} originator; "
         f"content_type: {source} sbom-tool | Technique: content-type"
     )
     write_wheel(tmp_path / "dist", {SBOM_NAME: sbom_bytes(element)})
@@ -254,7 +254,7 @@ def test_every_recorded_method_must_be_magika(
     an empty file included (its exemption needs file-extension alone)."""
     element = file_element("a.py", empty=empty)
     element["comment"] = (
-        "Metadata provenance/2: content_type: Source: a.py | "
+        "Metadata provenance/1: content_type: Source: a.py | "
         "Asserter: sbom-tool | Technique: file-extension"
     )
     parts = [element, annotation_element("a.py", MAGIKA)]

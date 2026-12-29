@@ -8,7 +8,7 @@ one seeded fault of each record kind (release gate RG-S2).
 
 The schemas are read from ``docs/provenance/``, as a consumer gets them,
 and checked by ``jsonschema``. The extra fixtures give the kinds the sweep
-writes none of (``conflict/2``, ``unification/2``, ``enrichment/2``); their
+writes none of (``conflict/1``, ``unification/1``, ``enrichment/1``); their
 SBOMs are also checked as SPDX 3.
 
 See also: ``tests/test_validator_limits.py`` (what neither validator sees)
@@ -163,15 +163,14 @@ def _corpus(graphs: list[list[dict[str, Any]]]) -> list[Statement]:
     return [statement for graph in graphs for statement in _statements(graph)]
 
 
-#: The kinds the corpus must hold, each with its marker; ``conflict/1`` has
-#: no schema (see ``tests/scripts/test_published_claim_schemas.py``).
+#: The kinds the corpus must hold, each with its marker.
 _KINDS = (
-    "fields/2",
+    "fields/1",
     "run/1",
-    "conflict/2",
-    "unification/2",
-    "enrichment/2",
-    "artifact-metadata/3",
+    "conflict/1",
+    "unification/1",
+    "enrichment/1",
+    "artifact-metadata/1",
 )
 
 
@@ -196,9 +195,8 @@ def test_the_corpus_holds_every_published_kind(corpus: list[Statement]) -> None:
 def test_every_statement_meets_its_published_schema(
     corpus: list[Statement],
 ) -> None:
-    checked = [s for s in corpus if not s["schema"].endswith("/conflict/1")]
-    assert len(checked) > 50
-    assert [s for s in checked if not _accepts(s)] == []
+    assert len(corpus) > 50
+    assert [s for s in corpus if not _accepts(s)] == []
 
 
 def test_every_record_of_the_sweep_corpus_meets_its_published_schema(
@@ -228,7 +226,7 @@ def test_every_record_of_the_sweep_corpus_meets_its_published_schema(
         for statement in _statements(_graph(result.sbom.decode("utf-8")))
     ]
     held = {s["schema"].removeprefix(cm.SCHEMA_BASE) for s in statements}
-    assert held >= {"fields/2", "run/1", "artifact-metadata/3"}
+    assert held >= {"fields/1", "run/1", "artifact-metadata/1"}
     assert len(statements) > 200
     assert [s for s in statements if not _accepts(s)] == []
 
@@ -251,12 +249,12 @@ def _first_claim(statement: Statement) -> dict[str, Any]:
 
 #: One fault of each kind, each a thing its writer must never do.
 _FAULTS: dict[str, Callable[[Statement], None]] = {
-    "fields/2": lambda s: _first_claim(s).update(asserter="Not A Word"),
+    "fields/1": lambda s: _first_claim(s).update(asserter="Not A Word"),
     "run/1": lambda s: s.update(another=1),
-    "conflict/2": lambda s: s.pop("field"),
-    "unification/2": lambda s: s.update(fragment="a.spdx3.json"),
-    "enrichment/2": lambda s: _first_claim(s).pop("value"),
-    "artifact-metadata/3": lambda s: s.update(another=1),
+    "conflict/1": lambda s: s.pop("field"),
+    "unification/1": lambda s: s.update(fragment="a.spdx3.json"),
+    "enrichment/1": lambda s: _first_claim(s).pop("value"),
+    "artifact-metadata/1": lambda s: s.update(another=1),
 }
 
 

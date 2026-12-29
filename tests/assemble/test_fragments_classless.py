@@ -51,7 +51,7 @@ def _fields(first: bool, second: bool, third: bool, fourth: bool) -> str:
         {
             "field": {"version": _records(first, second)},
             "kind": "fields",
-            "schema": cm.FIELDS_SCHEMA_V2,
+            "schema": cm.FIELDS_SCHEMA,
             cm.SOURCE_OUTCOME_KEY: _outcomes(third, fourth),
         }
     )
@@ -133,7 +133,7 @@ def test_numbers_and_an_outcome_with_no_reason_are_kept() -> None:
             {
                 "grade": [{"pair": [0, 1]}],
                 "record": _records(classed),
-                "schema": cm.FIELDS_SCHEMA_V2,
+                "schema": cm.FIELDS_SCHEMA,
                 cm.SOURCE_OUTCOME_KEY: [used],
             }
         )

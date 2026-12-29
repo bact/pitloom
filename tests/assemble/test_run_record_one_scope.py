@@ -25,7 +25,7 @@ from typing import Any, cast
 import pytest
 
 from pitloom.assemble import generate_project_sbom
-from pitloom.core.claim import FIELDS_SCHEMA_V2
+from pitloom.core.claim import FIELDS_SCHEMA
 from pitloom.logging_config import CODE_ATTR
 from tests._author_routes import CREATED, isolate
 from tests.assemble.test_run_record_remerge import (
@@ -47,7 +47,7 @@ _CODE = "fragment-conflict/run-record"
 _KINDS = ("software_File", "ai_AIPackage")
 #: Those of this wheel's SBOMs that a default stands for: the main package too.
 _SCOPED = (*_KINDS, "software_Package")
-_VU = "Metadata provenance/2: verified_using: "
+_VU = "Metadata provenance/1: verified_using: "
 
 
 def _hashed(graph: _Graph) -> dict[str, str]:
@@ -339,7 +339,7 @@ def _stated(graph: _Graph, asserter: str = "sbom-tool") -> _Graph:
                 "subject": spdx_id,
                 "statement": json.dumps(
                     {
-                        "schema": FIELDS_SCHEMA_V2,
+                        "schema": FIELDS_SCHEMA,
                         "kind": "fields",
                         "field": {"verified_using": claim},
                     }

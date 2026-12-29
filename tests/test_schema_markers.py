@@ -22,7 +22,9 @@ import importlib
 from collections.abc import Iterator
 from pathlib import Path
 
+from pitloom.assemble.spdx3 import _provenance_comment
 from pitloom.core.claim import SCHEMA_BASE
+from pitloom.export._spdx3_credentials import _fields
 
 _SRC = Path(__file__).parent.parent / "src"
 _PACKAGE = _SRC / "pitloom"
@@ -34,11 +36,11 @@ _READ_ONLY = "pitloom.export._spdx3_credentials._earlier.EARLIER_SCHEMA_PREFIX"
 #: The markers written today, by the name that holds each.
 _WRITTEN = frozenset(
     {
-        "pitloom.assemble.spdx3._provenance_encoders.PitloomV2Encoder.schema_url",
+        "pitloom.assemble.spdx3._provenance_encoders.PitloomEncoder.schema_url",
         "pitloom.assemble.spdx3.provenance.ARTIFACT_METADATA_SCHEMA_URL",
         "pitloom.assemble.spdx3.provenance.ENRICHMENT_SCHEMA_URL",
         "pitloom.assemble.spdx3.provenance.UNIFICATION_SCHEMA_URL",
-        "pitloom.core.claim._fields.FIELDS_SCHEMA_V2",
+        "pitloom.core.claim._fields.FIELDS_SCHEMA",
     }
 )
 
@@ -106,3 +108,22 @@ def test_every_schema_marker_starts_with_the_base() -> None:
     }
     assert _WRITTEN <= set(urls)  # the scan finds every marker written
     assert {n: u for n, u in urls.items() if not u.startswith(SCHEMA_BASE)} == {}
+
+
+def test_every_marker_and_comment_line_is_of_version_1() -> None:
+    """The first release under the base starts there (release gate RG-S5)."""
+    urls = [
+        value
+        for name, value in _marker_values().items()
+        if isinstance(value, str)
+        and value.startswith(SCHEMA_BASE)
+        and value != SCHEMA_BASE
+    ]
+    prefixes = [
+        getattr(module, name)
+        for module in (_provenance_comment, _fields)
+        for name in ("CLAIM_COMMENT_PREFIX", "SOURCE_OUTCOME_COMMENT_PREFIX")
+    ]
+    assert len(urls) >= len(_WRITTEN)
+    assert {value.rpartition("/")[2] for value in urls} == {"1"}
+    assert {value.rpartition("/")[2] for value in prefixes} == {"1: "}

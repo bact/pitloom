@@ -183,7 +183,7 @@ def test_a_statement_that_is_not_an_object_is_ignored(
             {"a": "Source: x", "b": "Source: y | Method: m"},
         ),
         (
-            "A\nMetadata provenance/2: a: Source: x | Kind: k",
+            "A\nMetadata provenance/1: a: Source: x | Kind: k",
             {"a": "Source: x | Kind: k"},
         ),
         ("Metadata provenance: a: Source: x; and so on", {"a": "Source: x; and so on"}),

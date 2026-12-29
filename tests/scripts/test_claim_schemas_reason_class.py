@@ -45,7 +45,7 @@ def _record(candidate: dict[str, Any], **more: str) -> dict[str, Any]:
 
 def test_a_claim_with_no_reason_takes_no_class() -> None:
     statement: dict[str, Any] = {
-        "schema": cm.FIELDS_SCHEMA_V2,
+        "schema": cm.FIELDS_SCHEMA,
         "kind": cm.FIELDS_KIND,
         "field": {"a": dict(_CLAIM)},
     }

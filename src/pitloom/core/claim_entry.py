@@ -125,7 +125,7 @@ def record_claim(provenance: dict[str, str], claim: cm.Claim) -> None:
 
 def stand_in_mark(stand_in: cm.StandIn) -> ce.StandInText:
     """The mark of *stand_in*, no claim, held under its field: written in
-    the ``stand_in`` map of a ``fields/2`` statement
+    the ``stand_in`` map of a ``fields/1`` statement
     (:class:`pitloom.core.claim.StandInText`)."""
     return ce.stand_in_text(stand_in)
 

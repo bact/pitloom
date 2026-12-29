@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Write the conflicts of a model's base models, and of its relation to
-each, as ``conflict/2`` Annotations on its package, the one step of every
+each, as ``conflict/1`` Annotations on its package, the one step of every
 assembler (:func:`add_base_model_conflicts`).
 
 See also: :mod:`pitloom.core.base_model_conflict` (the records),

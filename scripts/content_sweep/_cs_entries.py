@@ -10,7 +10,7 @@ SBOMs it saved, whatever the key and whether or not the field has a
 value in the SBOM: one :class:`Entry` for each (run, element, form, key),
 where a form is where the entry is written: a map of the fields
 statement (``fields`` of version 1, ``field`` and ``legacy`` of version
-2) or a comment line (``comment``, ``comment/2``). The forms are kept
+2) or a comment line (``comment``, ``comment/1``). The forms are kept
 apart, so an entry that leaves one form and stays in the other is a loss.
 A key written more than once (on a line, or in two Annotations of one
 element) is one entry for each time, by its index; an Annotation whose
@@ -136,7 +136,7 @@ def statement_entries(graph: Iterable[Any]) -> list[tuple[str, str, str, str]]:
 def comment_line_entries(comment: Any) -> list[tuple[str, str, str]]:
     """``(form, key, text)`` for each entry of each provenance line of an
     element's *comment*, in the order written (a repeated key too):
-    ``comment`` for the first form of the line, ``comment/2`` for the claim
+    ``comment`` for the first form of the line, ``comment/1`` for the claim
     line. A line is read as Pitloom writes it: entries apart by ``"; "``,
     the key up to the first ``": "`` (a ``;`` or a ``:`` of a key is
     written as an escape, so any other character of a key is kept); a part

@@ -23,7 +23,7 @@ import pytest
 from pitloom.assemble import generate_merged_sbom, generate_project_sbom
 from pitloom.assemble.spdx3.provenance import ENRICHMENT_SCHEMA_URL
 from pitloom.core.annotation_id import statement_kind
-from pitloom.core.claim import FIELDS_SCHEMA_V2
+from pitloom.core.claim import FIELDS_SCHEMA
 from tests._lfs import lfs_pointer_bytes
 from tests._license_graph import fragment_graph, write_fragment
 from tests.provenance_helpers import OLD_FIELDS_SCHEMA
@@ -34,7 +34,7 @@ _OTHER = {"asserter": "originator", "basis": "declared"}
 
 
 def _fields(**field: Any) -> str:
-    return json.dumps({"schema": FIELDS_SCHEMA_V2, "kind": "fields", "field": field})
+    return json.dumps({"schema": FIELDS_SCHEMA, "kind": "fields", "field": field})
 
 
 def _earlier(**field: Any) -> str:
@@ -250,7 +250,7 @@ def test_a_renamed_annotation_stays_in_its_namespace(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("schema", "kind", "renamed"),
     [
-        (FIELDS_SCHEMA_V2, "fields", "Annotation-fields-1"),
+        (FIELDS_SCHEMA, "fields", "Annotation-fields-1"),
         (ENRICHMENT_SCHEMA_URL, "enrichment", "Annotation-enrichment-1"),
         # Neither is a record of Pitloom's.
         (ENRICHMENT_SCHEMA_URL, "fields", "Annotation-1"),
@@ -272,7 +272,7 @@ def test_a_renamed_annotation_has_the_id_of_its_kind(
 
 
 def test_a_record_whose_id_a_package_holds_keeps_its_kind(tmp_path: Path) -> None:
-    said = {"schema": FIELDS_SCHEMA_V2, "kind": "fields", "field": {"a": "x"}}
+    said = {"schema": FIELDS_SCHEMA, "kind": "fields", "field": {"a": "x"}}
     first, second = _document(), _document((1, "P", json.dumps(said)))
     package = next(e for e in first["@graph"] if e["type"] == "software_Package")
     held = {**package, "spdxId": f"{_NS}#Annotation-fields-1", "name": "held"}

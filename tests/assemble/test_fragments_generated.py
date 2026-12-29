@@ -33,7 +33,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._fragments_generated import _agreed
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core import claim as cm
-from pitloom.core.claim import FIELDS_SCHEMA_V2
+from pitloom.core.claim import FIELDS_SCHEMA
 from pitloom.core.claim.technique_names import GENERATED_TECHNIQUES
 from pitloom.core.config import FragmentConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter
@@ -76,14 +76,14 @@ def _claim(name: str, technique: str | None) -> cm.Claim:
 def _statement(fields: dict[str, str | None]) -> str:
     """A ``fields`` statement: the claim (:func:`_claim`) of each field."""
     claims = {n: cm.claim_record(_claim(n, t)) for n, t in fields.items()}
-    body = {"kind": "fields", "schema": FIELDS_SCHEMA_V2}
+    body = {"kind": "fields", "schema": FIELDS_SCHEMA}
     return json.dumps({**body, "field": claims} if claims else body)
 
 
 def _comment(fields: dict[str, str | None]) -> str:
     """The provenance line of the same claims."""
     claims = [f"{n}: {cm.claim_string(_claim(n, t))}" for n, t in fields.items()]
-    return "Metadata provenance/2: " + "; ".join(claims)
+    return "Metadata provenance/1: " + "; ".join(claims)
 
 
 def _creation_info() -> spdx3.CreationInfo:
@@ -293,7 +293,7 @@ def test_a_stray_part_and_another_models_annotation_are_ignored(
         o for o in base.object_set.objects if isinstance(o, spdx3.ai_AIPackage)
     )
     model.comment = (
-        "Metadata provenance/2: stray; " + str(model.comment).split(": ", 1)[1]
+        "Metadata provenance/1: stray; " + str(model.comment).split(": ", 1)[1]
     )
     assert "\n" not in model.comment
     base.add_annotation(

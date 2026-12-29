@@ -12,8 +12,6 @@ old-form input for the last wiring step (release gates RG-C4, RG-W5).
 | Directory | Written by |
 | :--- | :--- |
 | `v0.25.2/` | release v0.25.2: `fields/1`, markers on the old host |
-| `step-2a/` | `main` at the merge of PR 683, no release: `fields/1` on the present host |
-| `step-2/` | `main` at the merge of PR 705, the end of wiring step 2: `fields/2` with typed claims beside a full `legacy` map |
 | `hand/` | one file of those above with one hand-made change: a fake credential in an old-form line, statement or note, or another domain for a model |
 
 The files of a directory are some of: a project with a dependency version
@@ -30,7 +28,7 @@ python -m scripts.old_form_corpus --write
 python -m scripts.old_form_corpus --check
 ```
 
-Both need the three refs in the clone, so CI runs neither. The old releases use
+Both need the ref in the clone, so CI runs neither. The old release uses
 the dependencies of the current environment, fastText's library included:
 another version of a model reader or of the SPDX bindings can change the bytes.
 Text fixtures are copied with LF line ends, whatever the checkout.

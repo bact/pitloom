@@ -26,7 +26,7 @@ import pytest
 
 from pitloom.assemble import generate_model_sbom
 from pitloom.assemble.spdx3 import provenance as assemble_provenance
-from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
+from pitloom.assemble.spdx3._provenance_encoders import PitloomEncoder
 from pitloom.assemble.spdx3.provenance import ARTIFACT_METADATA_SCHEMA_URL
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import CONFLICT_SCHEMA, SCHEMA_BASE
@@ -49,7 +49,7 @@ _SCHEMAS = {
     "conflict": CONFLICT_SCHEMA,
     "enrichment": _A.ENRICHMENT_SCHEMA_URL,
     "unification": _A.UNIFICATION_SCHEMA_URL,
-    "fields": PitloomV2Encoder.schema_url,
+    "fields": PitloomEncoder.schema_url,
 }
 
 
@@ -383,5 +383,5 @@ def test_a_licence_expression_is_read_by_its_words(
     """In its claim and in the comment that states the claim."""
     claim = {"schema": _SCHEMAS["fields"], "field": {field: {"value": value}}}
     assert bool(find_graph_credentials([_element(claim)])) is found
-    comment = f"Metadata provenance/2: {field}: Source: a | Value: {value}"
+    comment = f"Metadata provenance/1: {field}: Source: a | Value: {value}"
     assert bool(find_graph_credentials([{"comment": comment}])) is found

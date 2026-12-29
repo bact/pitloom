@@ -51,13 +51,13 @@ def element(kind: str = "software_Package", **fields: Any) -> dict[str, Any]:
 
 def claim_line(field: str, claim: str) -> str:
     """A provenance line of a comment: *field* by the one-line *claim*."""
-    return f"Metadata provenance/2: {field}: {claim}"
+    return f"Metadata provenance/1: {field}: {claim}"
 
 
 def claims_statement(**fields: Any) -> str:
-    """A ``fields/2`` statement of the claim records *fields*."""
+    """A ``fields/1`` statement of the claim records *fields*."""
     return canonical_json(
-        {"field": fields, "kind": "fields", "schema": cm.FIELDS_SCHEMA_V2}
+        {"field": fields, "kind": "fields", "schema": cm.FIELDS_SCHEMA}
     )
 
 

@@ -47,7 +47,7 @@ def _annotation(statement: object, **more: Any) -> dict[str, Any]:
 
 
 def _conflict(
-    *values: str, schema: str = "conflict/2", of: str = "f"
+    *values: str, schema: str = "conflict/1", of: str = "f"
 ) -> dict[str, Any]:
     candidates = [{"source": "Source: a", "value": value} for value in values]
     return _annotation(
@@ -222,7 +222,7 @@ def test_a_statement_that_copies_a_value_is_masked_by_its_key(
     of: str, own: bool
 ) -> None:
     value = f"https://h.example/?token={_S} S5x word"
-    schema = f"{SCHEMA_BASE}unification/2" if own else "https://o.example/1"
+    schema = f"{SCHEMA_BASE}unification/1" if own else "https://o.example/1"
     said = {"home_page_url": value, "description": [value], "schema": schema}
     note = {
         "type": "Annotation",
@@ -283,7 +283,7 @@ def test_many_openings_of_a_text_take_linear_time() -> None:
 
 
 def test_values_that_differ_in_the_credential_stay_two_and_ids_stay() -> None:
-    graph = [_conflict(_URL, _URL.replace(_S, _S + "2"), schema="conflict/2")]
+    graph = [_conflict(_URL, _URL.replace(_S, _S + "2"), schema="conflict/1")]
     graph[0]["spdxId"] = _URL
     mask_graph_values(graph)
     assert _values(graph[0]) == [_MASKED, _MASKED]
@@ -293,7 +293,7 @@ def test_values_that_differ_in_the_credential_stay_two_and_ids_stay() -> None:
 def test_every_copy_of_a_value_is_masked_but_for_an_id() -> None:
     text = f"see {_URL} " + "x" * 90
     fields = {"field": {"a": {"note": _URL}}, "kind": "fields"}
-    fields["schema"] = _SCHEMA + "fields/2"
+    fields["schema"] = _SCHEMA + "fields/1"
     foreign = json.dumps({"kind": "other", "url": _URL})
     graph: list[dict[str, Any]] = [
         _annotation(fields, spdxId="https://e.example/d#a"),

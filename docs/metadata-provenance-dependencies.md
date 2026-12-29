@@ -19,8 +19,8 @@ comment lines and the `detail` levels),
 
 The provenance of a project's dependency list, of its lock or pin file and
 of each dependency package is recorded in the claim form: a claim record
-under `field` in the [`fields/2` statement](metadata-provenance.md#provenance-examples),
-and a claim string on the `Metadata provenance/2:` comment line when the
+under `field` in the [`fields/1` statement](metadata-provenance.md#provenance-examples),
+and a claim string on the `Metadata provenance/1:` comment line when the
 `minimal` detail keeps it. So are its
 [licences and copyright text](metadata-provenance-licences.md). Every key is singular, also
 where it holds a list.
@@ -88,7 +88,7 @@ another one the project states: see the next section.
 
 Where the declared list and the lock file disagree on a dependency's version
 ([when](metadata-provenance.md#how-a-dependency-version-source-is-chosen)),
-its package has one `conflict` Annotation (`conflict/2`, field `version`), in
+its package has one `conflict` Annotation (`conflict/1`, field `version`), in
 every format and at every `detail`. For `idna>=4`, with `idna` 3.6 in
 `pylock.toml`:
 
@@ -105,11 +105,11 @@ every format and at every `detail`. For `idna>=4`, with `idna` 3.6 in
   "field": "version",
   "kind": "conflict",
   "rule": {"version": "explicit-pin"},
-  "schema": "https://bact.github.io/pitloom/provenance/conflict/2"
+  "schema": "https://bact.github.io/pitloom/provenance/conflict/1"
 }
 ```
 
-It is read as [any `conflict/2` record](metadata-provenance-project.md#conflicts):
+It is read as [any `conflict/1` record](metadata-provenance-project.md#conflicts):
 
 - The `selected` candidate is the claim of the package's `version` entry, with
   the value as its source spells it. The package's version can be another
@@ -142,7 +142,7 @@ A package the lock pins at several versions, for the project's dependencies or
 for its extras, is left out of the lock's versions, with a `WARNING:`
 (`lock-entry-conflict`). Its package then has the version installed where
 Pitloom runs, or none. The main package has a
-`conflict/2` record of it, field `locked_dependency`: each version is a
+`conflict/1` record of it, field `locked_dependency`: each version is a
 `passed-over` candidate with `value_type: version` and the package's name in
 `package`, no candidate is `selected`, and the `rule` is `no-rule`. A
 `requirements.txt` with such a package is not used at all, so it has no

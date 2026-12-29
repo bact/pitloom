@@ -20,7 +20,7 @@ from pitloom.assemble.spdx3._run_record_check import (
     SCOPE_KEYS,
 )
 from pitloom.core import model_keys
-from pitloom.core.claim import V2_STATEMENT_KEYS
+from pitloom.core.claim import FIELDS_STATEMENT_KEYS
 from pitloom.core.dependency_claims import DEPENDENCY, PRIMARY_PURPOSE
 from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY
 from pitloom.core.provenance import PROVENANCE_PROPERTY_FIELDS
@@ -68,7 +68,7 @@ def test_every_dependency_field_key_is_singular() -> None:
 
 
 def test_every_statement_key_is_singular() -> None:
-    keys = set(V2_STATEMENT_KEYS) | RUN_RECORD_KEYS | SCOPE_KEYS | ASKED_KEYS
+    keys = set(FIELDS_STATEMENT_KEYS) | RUN_RECORD_KEYS | SCOPE_KEYS | ASKED_KEYS
     assert keys <= set(_SINGULAR)
     assert not keys & set(_SINGULAR.values())
 

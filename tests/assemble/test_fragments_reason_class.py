@@ -130,12 +130,12 @@ def _commented(comment: str) -> spdx3.software_Package:
 
 
 _CARRIERS: dict[str, spdx3.SHACLObject] = {
-    "record": _statement(cm.FIELDS_SCHEMA_V2, kind="fields", field={"a": _RECORD}),
+    "record": _statement(cm.FIELDS_SCHEMA, kind="fields", field={"a": _RECORD}),
     "record-list": _statement(
-        cm.FIELDS_SCHEMA_V2, kind="fields", field={"a": [_RECORD, _RECORD]}
+        cm.FIELDS_SCHEMA, kind="fields", field={"a": [_RECORD, _RECORD]}
     ),
     "statement-outcome": _statement(
-        cm.FIELDS_SCHEMA_V2, kind="fields", source_outcome=[_OUTCOME]
+        cm.FIELDS_SCHEMA, kind="fields", source_outcome=[_OUTCOME]
     ),
     "conflict": _statement(
         cm.CONFLICT_SCHEMA,

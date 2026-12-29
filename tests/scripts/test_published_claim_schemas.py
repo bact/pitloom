@@ -121,8 +121,8 @@ def test_every_marker_of_the_code_is_published_or_excepted() -> None:
 
 
 def test_a_marker_has_a_page_and_its_schema_at_its_address() -> None:
-    """``<site>/provenance/fields/2`` is the page of
-    ``docs/provenance/fields/2/index.md``, and the schema's ``$id`` is the
+    """``<site>/provenance/fields/1`` is the page of
+    ``docs/provenance/fields/1/index.md``, and the schema's ``$id`` is the
     ``schema.json`` beside it."""
     base = _site_url() + "provenance/"
     assert cm.SCHEMA_BASE == base

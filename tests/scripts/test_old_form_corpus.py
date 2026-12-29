@@ -62,8 +62,8 @@ def test_listed_forms_occur(path: str) -> None:
 
 def test_the_corpus_holds_every_form_it_is_for() -> None:
     assert {form for entry in _FILES.values() for form in entry["forms"]} >= {
-        *("fields/1", "fields/2", "legacy-map", "typed-claim", "conflict/1"),
-        *("enrichment/1", "artifact-metadata/2", "unification/1", "unification/2"),
+        *("fields/1", "conflict/1"),
+        *("enrichment/1", "artifact-metadata/2", "unification/1"),
         *("caller-entry", "comment-line", "not-measured-entry", "generated-name"),
         *("credential-in-line", "credential-in-statement"),
     }

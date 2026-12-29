@@ -78,7 +78,7 @@ def _model_parts(sbom: str) -> tuple[dict[str, Any], list[dict[str, Any]], str]:
     line = next(
         text
         for text in model["comment"].split("\n")
-        if text.startswith("Metadata provenance/2: ")
+        if text.startswith("Metadata provenance/1: ")
     )
     return model, records, line
 

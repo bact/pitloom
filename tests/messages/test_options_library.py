@@ -120,8 +120,8 @@ def test_namespace_on_the_command_line_is_the_parsers_coded_line(
     ("field", "value", "text"),
     [
         ("format", "x", "must be one of annotation, both, comment"),
-        ("schema", "custom/1", "must be one of pitloom/2"),
-        ("schema", "pitloom/1", "must be one of pitloom/2"),
+        ("schema", "custom/1", "must be one of pitloom/1"),
+        ("schema", "pitloom/2", "must be one of pitloom/1"),
         ("detail", "x", "must be one of full, minimal"),
         ("preserve_source_metadata", "x", "must be one of always, auto, never"),
         ("format", None, "must be one of annotation, both, comment"),
@@ -205,7 +205,7 @@ def test_an_unknown_schema_in_the_project_is_config_invalid(
     err = [line for line in capsys.readouterr().err.splitlines() if line]
     assert err == [
         f"ERROR: loom generate: FILE={project / 'pyproject.toml'}: "
-        "[tool.pitloom.provenance] schema: must be one of pitloom/2, got a "
+        "[tool.pitloom.provenance] schema: must be one of pitloom/1, got a "
         "string 'bogus' [config-invalid]"
     ]
     assert trusted_message(err[0]) is not None

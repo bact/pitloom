@@ -103,7 +103,7 @@ def _unique_names(nodes: Iterable[Node], content: Mapping[str, str]) -> dict[str
 
 def _conflict_line(statement: Mapping[str, Any]) -> str:
     """The candidates of a conflict *statement*, each with its ``role``
-    (``conflict/1``) or its ``status`` (``conflict/2``)."""
+    (0.25.2) or its ``status`` (today)."""
     listed = statement.get("candidate", statement.get("candidates", []))
     parts = sorted(
         f"{c.get('status', c.get('role'))}={short(c.get('value'))}"
@@ -130,9 +130,9 @@ def _keys(entry: Mapping[str, Any]) -> dict[str, str]:
 
 def _licence_keys(statement: dict[str, Any]) -> Entries:
     """The provenance entries of each licence field of a fields statement:
-    a fields/2 statement holds a claim, or a list of the claims of several
+    a statement of today holds a claim, or a list of the claims of several
     sources, under "field" and an entry of today's form under "legacy"; a
-    fields/1 statement holds them under "fields"."""
+    statement of 0.25.2 holds them under "fields"."""
     found: Entries = {}
     for form in ("fields", "legacy", "field"):
         entries = statement.get(form)

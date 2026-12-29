@@ -6,7 +6,7 @@
 """What a Model Provenance Kit run found, in the SBOM: ``other``
 (``weight match: sharesWeightsWith``) to a stub of each matched model (shared with a
 declared base model's, never the model itself, kept out of the ID
-registry), the ``conflict/2`` annotation with the card's value selected, the
+registry), the ``conflict/1`` annotation with the card's value selected, the
 same from both assemblers (a single model's and a project's) and in an
 enrichment fragment.
 

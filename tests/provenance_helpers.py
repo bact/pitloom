@@ -26,7 +26,7 @@ from pitloom.core.provenance import (
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
 from pitloom.export._spdx3_credentials._earlier import parse_provenance_value
 
-_COMMENT_PREFIX = "Metadata provenance/2: "
+_COMMENT_PREFIX = "Metadata provenance/1: "
 #: The field provenance schema of 0.25.2, and the start of its comment line.
 OLD_FIELDS_SCHEMA = "https://pitloom.dev/provenance/fields/1"
 _OLD_COMMENT_PREFIX = "Metadata provenance: "

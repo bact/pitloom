@@ -437,5 +437,5 @@ def test_add_datasets_provenance_annotation_and_comment() -> None:
     assert len(dataset_annotations) == 1
     assert dataset_annotations[0]["contentType"] == "application/json"
     statement = json.loads(dataset_annotations[0]["statement"])
-    assert statement["schema"] == "https://bact.github.io/pitloom/provenance/fields/2"
+    assert statement["schema"] == "https://bact.github.io/pitloom/provenance/fields/1"
     assert statement["field"]["name"]["source"] == "test.json"

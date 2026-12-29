@@ -33,7 +33,7 @@ from pitloom.assemble.spdx3._provenance_encoders import (
     DEFAULT_SCHEMA_ID,
     DEPLOYED_PACKAGE_SOURCE,
     INSTALLED_DEPENDENCY_SOURCE,
-    PitloomV2Encoder,
+    PitloomEncoder,
     ProvenanceEncoder,
     claim_entry_record,
     display_claims,
@@ -84,13 +84,13 @@ from pitloom.messages.claims import (
 #: Statement-schema URL for a preserved verbatim artifact-metadata blob (P1).
 #: A scalar is its :func:`~pitloom.core.scalar_text.scalar_text`;
 #: ``value_type`` names the type of each non-string scalar.
-ARTIFACT_METADATA_SCHEMA_URL = SCHEMA_BASE + "artifact-metadata/3"
+ARTIFACT_METADATA_SCHEMA_URL = SCHEMA_BASE + "artifact-metadata/1"
 
 #: Statement-schema URL for a fragment-unification process Annotation (A1).
-UNIFICATION_SCHEMA_URL = SCHEMA_BASE + "unification/2"
+UNIFICATION_SCHEMA_URL = SCHEMA_BASE + "unification/1"
 
 #: Statement-schema URL for what an enrichment run added (E1/E2).
-ENRICHMENT_SCHEMA_URL = SCHEMA_BASE + "enrichment/2"
+ENRICHMENT_SCHEMA_URL = SCHEMA_BASE + "enrichment/1"
 
 __all__ = [
     "ARTIFACT_METADATA_SCHEMA_URL",
@@ -101,7 +101,7 @@ __all__ = [
     "UNIFICATION_SCHEMA_URL",
     "VALID_PROVENANCE_DETAIL",
     "VALID_PROVENANCE_FORMATS",
-    "PitloomV2Encoder",
+    "PitloomEncoder",
     "ProvenanceEncoder",
     "annotation_fields_statement",
     "build_conflict_record_annotation",
@@ -171,7 +171,7 @@ def build_conflict_record_annotation(
     *,
     escapes: StatementEscapes | None = None,
 ) -> spdx3.Annotation:
-    """Return an Annotation holding *record* as its ``conflict/2`` statement
+    """Return an Annotation holding *record* as its ``conflict/1`` statement
     (:func:`~pitloom.core.claim.conflict.conflict_statement`, which
     display-escapes each string, noted in *escapes*), in the order *record*
     has."""

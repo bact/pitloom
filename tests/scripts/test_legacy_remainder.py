@@ -46,7 +46,6 @@ SEEDED = {
         "x.LegacyForm\n"
         "x.parse_provenance_value('s')\n"
         "d = {'legacy': 1, 'Role': 2}\n"
-        "FIELDS = 'fields/1'\n"
     ),
     "pkg/alias.py": (
         "from x import record_legacy_claim as rlc\n"
@@ -56,7 +55,7 @@ SEEDED = {
     "pkg/defs.py": ("class LegacyForm:\n    pass\n\n\nPLAIN_FORM = LegacyForm()\n"),
     "pkg/silent.py": (
         "# provenance_source LegacyForm legacy\n"
-        "s = 'provenance_source(LegacyForm) legacy fields/1x'\n"
+        "s = 'provenance_source(LegacyForm) legacy'\n"
         "n = 3\n"
         "def other(): ...\n"
     ),
@@ -69,7 +68,7 @@ SEEDED = {
         "ONE = 'Method: m'\n"
         "NOT = 'see Source: x', 'Source:x', 'Kind: card | Basis: declared'\n"
     ),
-    "pkg/conflict.py": "c = UntypedConflict(legacy_role(None), 'conflict/1')\n",
+    "pkg/conflict.py": "c = UntypedConflict(legacy_role(None))\n",
     "pkg/newer_rows.py": (
         "from x import CONFLICT_SCHEMA_URL, ConflictCandidate, LegacyEntry\n"
         "build_conflict_annotation(joined_notes(1), provenance_notes(2))\n"
@@ -140,7 +139,6 @@ def test_seeded_tree(run: Run, tree: Path) -> None:
         ("alias.py", "L3", "record_legacy_claim", "call", "2"),
         ("alias.py", "C2", "read_provenance_comment_line", "def", "3"),
         ("conflict.py", "K4", "UntypedConflict", "call", "1"),
-        ("conflict.py", "M3", "conflict/1", "string", "1"),
         ("conflict.py", "K4", "legacy_role", "call", "1"),
         ("defs.py", "L3", "LegacyForm", "def", "1"),
         ("defs.py", "L3", "LegacyForm", "call", "5"),
@@ -169,12 +167,11 @@ def test_seeded_tree(run: Run, tree: Path) -> None:
         ("uses.py", "L2", "parse_provenance_value", "call", "3"),
         ("uses.py", "L8", "Role", "string", "4"),
         ("uses.py", "L5", "legacy", "string", "4"),
-        ("uses.py", "M1", "fields/1", "string", "5"),
     ]
     assert err.count("WARNING: FILE=") == 2
     assert "broken.py: not scanned (SyntaxError)" in err
     assert re.search(r"nul\.py: not scanned \((ValueError|SyntaxError)\)", err)
-    assert "INFO: 34 references in 10 files scanned" in err
+    assert "INFO: 32 references in 10 files scanned" in err
     assert "INFO: ITEM=L3 REFERENCES=9" in err
     assert all(LINE_RE.match(line) for line in lines)
 
@@ -331,7 +328,7 @@ def test_module_entry_point(tree: Path) -> None:
         timeout=120,
     )
     out = done.stdout.decode("utf-8")
-    assert done.returncode == 0 and out.count("\n") == 34
+    assert done.returncode == 0 and out.count("\n") == 32
     assert all(LINE_RE.match(line) for line in out.splitlines())
 
 

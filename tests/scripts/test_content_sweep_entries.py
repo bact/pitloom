@@ -35,7 +35,7 @@ COMMENT = (
     "A note.\n"
     "Metadata provenance: name: Source: m.h5 | Field: a\\u003b b; "
     "properties.backend: Source: m.h5\n"
-    "Metadata provenance/2: name: Source: m.h5 | Kind: artifact-content"
+    "Metadata provenance/1: name: Source: m.h5 | Kind: artifact-content"
 )
 
 
@@ -84,14 +84,14 @@ def test_every_entry_is_read_by_form(entries: ModuleType) -> None:
         ("dataset_DatasetPackage", "fields", "size"),
         ("ai_AIPackage", "comment", "name"),
         ("ai_AIPackage", "comment", "properties.backend"),
-        ("ai_AIPackage", "comment/2", "name"),
+        ("ai_AIPackage", "comment/1", "name"),
         ("ai_AIPackage", "fields", "format_version"),
         ("ai_AIPackage", "fields", "name"),
     ]
     assert {e.run for e in found} == {"r"}
     texts = {(e.form, e.key): e.text for e in found if e.element == MODEL}
     assert texts[("comment", "name")] == "Source: m.h5 | Field: a\\u003b b"
-    assert texts[("comment/2", "name")] == "Source: m.h5 | Kind: artifact-content"
+    assert texts[("comment/1", "name")] == "Source: m.h5 | Kind: artifact-content"
     assert texts[("fields", "name")] == '{"method":"read","source":"m.h5"}'
     version_2 = entries.entries_of("r", _sbom(field={"a": READ}, legacy={"a": READ}))
     forms = [(e.form, e.key) for e in version_2 if e.form in ("field", "legacy")]
@@ -158,10 +158,10 @@ def test_the_reader_agrees_with_the_writer_of_the_comment(
     }
     found = entries.comment_line_entries(build_provenance_comment(provenance))
     assert [(form, key) for form, key, _ in found] == [
-        ("comment/2", "name"),
-        ("comment/2", "hyperparameters.learning rate"),
-        ("comment/2", "properties.a/b~c\\u003a d\\u003b e"),
-        ("comment/2", "version"),
+        ("comment/1", "name"),
+        ("comment/1", "hyperparameters.learning rate"),
+        ("comment/1", "properties.a/b~c\\u003a d\\u003b e"),
+        ("comment/1", "version"),
     ]
     said = " | Asserter: originator | Basis: declared"
     assert [text for _, _, text in found] == [

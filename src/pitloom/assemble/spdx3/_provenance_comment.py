@@ -33,7 +33,7 @@ from pitloom.core.invalid_claim import refuse_text
 from pitloom.core.provenance import escape_provenance_comment_part
 
 #: How a provenance comment line of claim strings starts.
-CLAIM_COMMENT_PREFIX = "Metadata provenance/2: "
+CLAIM_COMMENT_PREFIX = "Metadata provenance/1: "
 #: How the comment line of one source outcome starts (owner, 2026-12-09).
 SOURCE_OUTCOME_COMMENT_PREFIX = "Source outcome/1: "
 
@@ -48,7 +48,7 @@ def _part(field: str, source: str) -> str:
 
 
 def _claim_parts(field: str, source: str) -> list[str]:
-    """The parts of a ``Metadata provenance/2:`` line for *source*, the
+    """The parts of a ``Metadata provenance/1:`` line for *source*, the
     entry of *field*: one per claim a
     :class:`~pitloom.core.claim.ClaimEntry` keeps, the claim string as it
     is for any other; a stand-in mark as ``Technique: <its technique>``."""
@@ -63,7 +63,7 @@ def _claim_parts(field: str, source: str) -> list[str]:
 def build_provenance_comment(
     provenance: dict[str, str], outcomes: Sequence[SourceOutcome] = ()
 ) -> str | None:
-    """Return the human-readable comment form: a ``"Metadata provenance/2:
+    """Return the human-readable comment form: a ``"Metadata provenance/1:
     ..."`` line of the claim strings
     (:class:`~pitloom.core.claim.ClaimText`) and the stand-in marks, only
     when there is an entry (a blank one is none), each part through

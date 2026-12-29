@@ -74,7 +74,7 @@
         - ["0.1", selected, null, null, null]
         - ["9.9", passed-over, a.spdx3.json, null, null]
   unsettled:
-    - "message-codes-fragment-merges.md says of the dropped value that it 'is recorded nowhere'; fragments.md says a conflict/2 record lists each value whole. The expectation follows fragments.md."
+    - "message-codes-fragment-merges.md says of the dropped value that it 'is recorded nowhere'; fragments.md says a conflict/1 record lists each value whole. The expectation follows fragments.md."
   questions:
     - ask: My fragment sets the version to 9.9, but the SBOM still says 0.1. Was it ignored?
       given: [sbom, lines]

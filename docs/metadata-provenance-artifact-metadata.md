@@ -83,7 +83,7 @@ A fastText classifier:
     "label": ["__label__q", "__label__pos", "__label__neu", "__label__neg"],
     "loss_name": "softmax"
   },
-  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/3"
+  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/1"
 }
 ```
 
@@ -100,7 +100,7 @@ A CRFsuite tagger:
     "model_type": "FOMC",
     "num_labels": "2"
   },
-  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/3",
+  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/1",
   "value_type": {
     "attribute_count": "integer",
     "feature_count": "integer",
@@ -124,7 +124,7 @@ A GGUF model (`stories260K.gguf`, some keys left out here), whose
     "tokenizer.ggml.model": "llama",
     "tokenizer.ggml.tokens": {"length": "512", "type": "STRING"}
   },
-  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/3",
+  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/1",
   "value_type": {
     "llama.attention.layer_norm_rms_epsilon": "float",
     "llama.block_count": "integer"
@@ -161,7 +161,7 @@ always marked in the same record, never silent:
   "format": "gguf",
   "kind": "artifact-metadata",
   "metadata": {"general.architecture": "llama", "llama.block_count": "32"},
-  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/3",
+  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/1",
   "truncated": true,
   "truncated_key": ["tokenizer.chat_template"],
   "truncated_key_count": 1,

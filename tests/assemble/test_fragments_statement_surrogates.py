@@ -169,7 +169,7 @@ def test_any_other_statement_stays_as_written(
 def test_only_the_escape_changes(written: str, shown: str | None) -> None:
     """The numbers, spacing and key order of the statement stay."""
     form = '{"z": 1.0, "schema": "%s", "a": 12345678901234567890, "n": "%s"}'
-    schema = f"{SCHEMA_BASE}fields/2"
+    schema = f"{SCHEMA_BASE}fields/1"
     found = _escape_statement(form % (schema, written))
     assert found == (None if shown is None else form % (schema, shown))
     if found is not None:

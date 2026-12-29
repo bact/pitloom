@@ -26,8 +26,8 @@ from spdx_python_model.bindings.v3_0_1 import model as spdx_model
 
 from pitloom import loom
 from pitloom.assemble import ConfigOverrides, embed_wheel_sbom, generate_merged_sbom
-from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
-from pitloom.core.claim import FIELDS_SCHEMA_V2
+from pitloom.assemble.spdx3._provenance_encoders import PitloomEncoder
+from pitloom.core.claim import FIELDS_SCHEMA
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.untrusted_text import (
     escape_display_controls,
@@ -336,7 +336,7 @@ def test_a_note_holding_both_escapes_is_read_with_both_written_back() -> None:
     space written as text and one percent-encoded are both dropped."""
     note = f"https://h.example/x?t\\u200bok%E2%80%8Ben={_SECRET}"
     claims = {"declared_constraint": {"note": note}}
-    statement = json.dumps({"schema": FIELDS_SCHEMA_V2, "field": claims})
+    statement = json.dumps({"schema": FIELDS_SCHEMA, "field": claims})
     found = _one(
         [{"spdxId": "urn:a", "contentType": "application/json", "statement": statement}]
     )
@@ -352,7 +352,7 @@ def test_a_key_that_is_a_url_shows_no_credential_in_a_pointer(
     key = "https://alice:KEYSECRET9@h.example/f"
     statement = json.dumps(
         {
-            "schema": PitloomV2Encoder.schema_url,
+            "schema": PitloomEncoder.schema_url,
             "fields": {key: {"note": f"https://h.example/x?token={_SECRET}"}},
         }
     )

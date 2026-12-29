@@ -37,7 +37,7 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim import (
-    FIELDS_SCHEMA_V2,
+    FIELDS_SCHEMA,
     ClaimText,
     parse_claim_string,
     technique_names,
@@ -285,9 +285,9 @@ def test_a_provenance_entry_of_an_unexpected_shape_is_read_with_care(
     model = next(
         o for o in base.object_set.objects if isinstance(o, spdx3.ai_AIPackage)
     )
-    model.comment = f"Metadata provenance/2: description: {_GENERATED}{stray}"
+    model.comment = f"Metadata provenance/1: description: {_GENERATED}{stray}"
     if annotation is not None:
-        statement = {"schema": FIELDS_SCHEMA_V2, "kind": "fields", **annotation}
+        statement = {"schema": FIELDS_SCHEMA, "kind": "fields", **annotation}
         base.add_annotation(
             spdx3.Annotation(
                 spdxId=f"{_NS}#Annotation-X",

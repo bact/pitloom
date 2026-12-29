@@ -5,7 +5,7 @@
 
 """The source outcomes of a fragment, as the merge takes them.
 
-A ``fields/2`` statement's list ``source_outcome`` is taken as it is only
+A ``fields/1`` statement's list ``source_outcome`` is taken as it is only
 when it is a non-empty list of distinct strings, each an outcome string
 with no problem of its grammar or its rules
 (:func:`pitloom.core.claim.outcome_text_problems`), a word a later Pitloom
@@ -34,7 +34,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import (
-    FIELDS_SCHEMA_V2,
+    FIELDS_SCHEMA,
     SOURCE_OUTCOME_KEY,
 )
 from pitloom.core.claim.class_problems import blocking
@@ -70,14 +70,14 @@ def outcomes_are_valid(value: object) -> bool:
 
 
 def _holding_outcomes(annotation: spdx3.Annotation) -> dict[str, Any] | None:
-    """The statement of *annotation* when it is a ``fields/2`` statement
+    """The statement of *annotation* when it is a ``fields/1`` statement
     with a ``source_outcome`` key, else ``None``."""
     try:
         statement = json.loads(annotation.statement or "")
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         return None
-    if not isinstance(statement, dict) or statement.get("schema") != FIELDS_SCHEMA_V2:
+    if not isinstance(statement, dict) or statement.get("schema") != FIELDS_SCHEMA:
         return None
     if SOURCE_OUTCOME_KEY not in statement:
         return None
@@ -85,7 +85,7 @@ def _holding_outcomes(annotation: spdx3.Annotation) -> dict[str, Any] | None:
 
 
 def drop_malformed_outcomes(objects: Iterable[spdx3.SHACLObject], file: str) -> None:
-    """Drop a malformed ``source_outcome`` from each ``fields/2`` statement
+    """Drop a malformed ``source_outcome`` from each ``fields/1`` statement
     of *objects*, the fragment *file*'s, in Annotation id order; warn once
     for the fragment, naming the first."""
     annotations: list[spdx3.Annotation] = []
@@ -105,7 +105,7 @@ def drop_malformed_outcomes(objects: Iterable[spdx3.SHACLObject], file: str) -> 
 
 
 def warn_unreadable_statements(objects: Iterable[spdx3.SHACLObject], file: str) -> None:
-    """Warn of each ``fields/2`` statement this schema cannot read (a key it
+    """Warn of each ``fields/1`` statement this schema cannot read (a key it
     has not), by Annotation id, in id order."""
     for obj in sorted(
         (o for o in objects if isinstance(o, spdx3.Annotation)),
@@ -116,8 +116,8 @@ def warn_unreadable_statements(objects: Iterable[spdx3.SHACLObject], file: str) 
         except (ValueError, RecursionError) as exc:
             reraise_internal(exc)
             continue
-        is_v2 = (
-            isinstance(statement, dict) and statement.get("schema") == FIELDS_SCHEMA_V2
+        is_fields = (
+            isinstance(statement, dict) and statement.get("schema") == FIELDS_SCHEMA
         )
-        if is_v2 and fields_annotation(statement) is None:
+        if is_fields and fields_annotation(statement) is None:
             warn_statement_key_unknown(log, file, str(obj.spdxId))

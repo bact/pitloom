@@ -371,7 +371,7 @@ dependencies = ["requests>=2.28.0"]
             # the fields (version 2) of an element, or the run record.
             statement = json.loads(ann["statement"])
             assert statement["schema"] in (
-                "https://bact.github.io/pitloom/provenance/fields/2",
+                "https://bact.github.io/pitloom/provenance/fields/1",
                 "https://bact.github.io/pitloom/provenance/run/1",
             )
             kinds.add(statement["kind"])

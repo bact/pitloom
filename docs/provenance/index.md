@@ -18,9 +18,9 @@ statement of Pitloom 0.25.2 or earlier, marked with an address under
 
 | Marker | Statement | Schema |
 | --- | --- | --- |
-| [`artifact-metadata/3`](artifact-metadata/3/index.md) | artefact metadata | [schema.json](artifact-metadata/3/schema.json) |
-| [`conflict/2`](conflict/2/index.md) | conflict record | [schema.json](conflict/2/schema.json) |
-| [`enrichment/2`](enrichment/2/index.md) | enrichment record | [schema.json](enrichment/2/schema.json) |
-| [`fields/2`](fields/2/index.md) | fields statement | [schema.json](fields/2/schema.json) |
+| [`artifact-metadata/1`](artifact-metadata/1/index.md) | artefact metadata | [schema.json](artifact-metadata/1/schema.json) |
+| [`conflict/1`](conflict/1/index.md) | conflict record | [schema.json](conflict/1/schema.json) |
+| [`enrichment/1`](enrichment/1/index.md) | enrichment record | [schema.json](enrichment/1/schema.json) |
+| [`fields/1`](fields/1/index.md) | fields statement | [schema.json](fields/1/schema.json) |
 | [`run/1`](run/1/index.md) | run record | [schema.json](run/1/schema.json) |
-| [`unification/2`](unification/2/index.md) | unification record | [schema.json](unification/2/schema.json) |
+| [`unification/1`](unification/1/index.md) | unification record | [schema.json](unification/1/schema.json) |

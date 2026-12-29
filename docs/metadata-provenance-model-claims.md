@@ -16,8 +16,8 @@ metadata was not read), [AI model formats: fields](ai-model-formats-fields.md).
 Every value a model reader takes from a model file (GGUF, ONNX,
 Safetensors, Keras and HDF5, NumPy, PyTorch, PT2, TensorFlow Lite, Core ML,
 fastText, CRFsuite) has a
-claim: a record under `field` in the model's `fields/2` statement and a
-claim string on the `Metadata provenance/2` line of its comment. Real
+claim: a record under `field` in the model's `fields/1` statement and a
+claim string on the `Metadata provenance/1` line of its comment. Real
 entries of the fixture `tests/fixtures/aimodels/onnx/squeezenet1.1-7.onnx`:
 
 ```text
@@ -280,10 +280,10 @@ has no parameter count claim and no outcome: there is nothing to count.
 
 A run that adds something to a model (`--enrich`, `loom enrich`,
 `--provenance-scan`) leaves one more `Annotation` on the model's package for
-each source it read: an `enrichment/2` record, whose creation information
+each source it read: an `enrichment/1` record, whose creation information
 names the run's own tool (`pitloom.enrich.readme`,
 `pitloom.enrich.provenance_kit`) and when it ran. It has the shape of a
-`fields/2` statement with the `field` map only, and each claim has its
+`fields/1` statement with the `field` map only, and each claim has its
 `value`. From a card with `license: mit`, two `base_model` entries and the
 dataset `squad` (shortened: each claim also has `"asserter": "originator"`,
 `"basis": "declared"`, `"kind": "card"` and `"source": "README.md"`):
@@ -299,7 +299,7 @@ dataset `squad` (shortened: each claim also has `"asserter": "originator"`,
     "license": {"location": "#/license", "value": "mit"}
   },
   "kind": "enrichment",
-  "schema": "https://bact.github.io/pitloom/provenance/enrichment/2"
+  "schema": "https://bact.github.io/pitloom/provenance/enrichment/1"
 }
 ```
 

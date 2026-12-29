@@ -72,7 +72,7 @@ wheel` has only the wheel's own metadata, one statement.
 ### The conflict record
 
 When the sources of a package, the project or a dependency, state licences
-that differ, one `conflict` Annotation (`conflict/2`) of it lists them, those
+that differ, one `conflict` Annotation (`conflict/1`) of it lists them, those
 declared and those that gave way, in every format and at every `detail`. A
 package has at most one in an SBOM that Pitloom generates. For `MIT` in `pyproject.toml` and an Apache 2.0 `LICENSE`:
 
@@ -91,7 +91,7 @@ package has at most one in an SBOM that Pitloom generates. For `MIT` in `pyproje
   "grade": [{"grade": "compatible", "pair": [0, 1]}],
   "kind": "conflict",
   "no_conclusion": "differs",
-  "schema": "https://bact.github.io/pitloom/provenance/conflict/2"
+  "schema": "https://bact.github.io/pitloom/provenance/conflict/1"
 }
 ```
 
@@ -162,7 +162,7 @@ form, such as one of a library caller's own claim, is left out with
 A model file can state a licence (a GGUF's `general.license`, a Safetensors'
 `modelspec.license`) and the model card beside it, read with `--enrich` or `loom
 enrich`, another. Each is then a `hasDeclaredLicense` of the model, with its own
-claim, and one `conflict/2` record of `license` lists them all as `coexisting`,
+claim, and one `conflict/1` record of `license` lists them all as `coexisting`,
 with the `grade` of each pair that Pitloom can compare. It has no
 `no_conclusion`: Pitloom concludes no licence of a model. One `WARNING:` names
 the card and the file

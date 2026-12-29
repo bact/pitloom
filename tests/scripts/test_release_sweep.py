@@ -82,7 +82,7 @@ def test_both_forms_of_an_entry_are_one_fact(rs: SimpleNamespace) -> None:
     )
     new = _facts(
         rs,
-        _package(comment="Metadata provenance/2: author: Source: a.toml | Kind: m"),
+        _package(comment="Metadata provenance/1: author: Source: a.toml | Kind: m"),
         _now("fields", field={"author": {"source": "a.toml", "kind": "m"}}),
     )
     forms = ("claim ", "entry ", "statement ")
@@ -281,8 +281,8 @@ _TWO = [_package(), _package("two", "P-2")]
         ),
         # The older name in a comment line of today's form is told too.
         (
-            [_package(comment="Metadata provenance/2: author: Source: f")],
-            [_package(comment="Metadata provenance/2: authors: Source: f")],
+            [_package(comment="Metadata provenance/1: author: Source: f")],
+            [_package(comment="Metadata provenance/1: authors: Source: f")],
             {"comment-line Package author gone", "comment-line Package authors added"},
         ),
         (

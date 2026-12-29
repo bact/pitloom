@@ -19,7 +19,7 @@ is the exact URL of the file fetched and whose `verifiedUsing` holds its
 SHA-256, plus one provenance record on the main package: PyPI's claims
 (`download_url`, `version`, `verified_using`) and Pitloom's own of the hash
 (an `Annotation`, and the same claims in the package `comment` after
-`Metadata provenance/2:`). What follows for this skill:
+`Metadata provenance/1:`). What follows for this skill:
 
 - **No merge.** Neither a wheel nor an sdist base merges a registered fragment,
   silently. Do steps 1-7 or a standard's steps a-b, report the gaps and hand

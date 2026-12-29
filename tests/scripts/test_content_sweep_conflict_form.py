@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""A ``conflict/1`` record against its ``conflict/2`` one, in the sweeps:
+"""A conflict record of 0.25.2 against today's, in the sweeps:
 the same values and sources, or an unexplained difference.
 
 See also: test_content_sweep_version_conflict.py (a dependency's version),

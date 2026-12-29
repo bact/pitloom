@@ -19,10 +19,10 @@ from typing import Any
 
 import pytest
 
-from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
+from pitloom.assemble.spdx3._provenance_encoders import PitloomEncoder
 from pitloom.core.claim import (
     FIELDS_KIND,
-    FIELDS_SCHEMA_V2,
+    FIELDS_SCHEMA,
     ChangeSteps,
     Claim,
     ClaimProblem,
@@ -31,7 +31,7 @@ from pitloom.core.claim import (
     SourceRef,
     claim_record,
     parse_claim_record,
-    parse_fields_statement_v2,
+    parse_fields_statement,
 )
 from pitloom.core.provenance import KNOWN_PROVENANCE_SCHEMAS
 from tests.provenance_helpers import OLD_FIELDS_SCHEMA
@@ -72,7 +72,7 @@ _CLAIMS = {
 
 
 def _statement(**maps: Any) -> dict[str, Any]:
-    return {"schema": FIELDS_SCHEMA_V2, "kind": FIELDS_KIND, **maps}
+    return {"schema": FIELDS_SCHEMA, "kind": FIELDS_KIND, **maps}
 
 
 def _codes(problems: tuple[ClaimProblem, ...]) -> list[tuple[str, str]]:
@@ -80,12 +80,11 @@ def _codes(problems: tuple[ClaimProblem, ...]) -> list[tuple[str, str]]:
 
 
 def test_the_url_is_the_encoders() -> None:
-    assert FIELDS_SCHEMA_V2 == PitloomV2Encoder.schema_url
+    assert FIELDS_SCHEMA == PitloomEncoder.schema_url
 
 
 def test_version_2_is_the_only_configuration_choice() -> None:
-    assert KNOWN_PROVENANCE_SCHEMAS == {"pitloom/2"}
-    assert "pitloom/1" not in KNOWN_PROVENANCE_SCHEMAS
+    assert KNOWN_PROVENANCE_SCHEMAS == {"pitloom/1"}
 
 
 @pytest.mark.parametrize("name", sorted(_CLAIMS))
@@ -188,7 +187,7 @@ def test_a_bad_record_is_reported_never_guessed(name: str) -> None:
 
 def test_a_statement_reads_its_map() -> None:
     record = claim_record(_FULL)
-    parsed = parse_fields_statement_v2(
+    parsed = parse_fields_statement(
         _statement(field={"b": record, "a": {"basis": "declared"}})
     )
     assert not parsed.problems
@@ -202,8 +201,8 @@ def test_a_statement_reads_its_map() -> None:
 #: A version 2 statement that cannot be read whole, by what is wrong.
 BAD_STATEMENTS: dict[str, object] = {
     "v1": {"schema": OLD_FIELDS_SCHEMA, "kind": FIELDS_KIND, "fields": {}},
-    "not-an-object": [FIELDS_SCHEMA_V2],
-    "kind": {"schema": FIELDS_SCHEMA_V2, "field": {"a": {}}},
+    "not-an-object": [FIELDS_SCHEMA],
+    "kind": {"schema": FIELDS_SCHEMA, "field": {"a": {}}},
     "map": _statement(field=[]),
     "map-empty": _statement(field={}),
     "legacy": _statement(legacy={"c": {"source": "m"}}),
@@ -211,7 +210,7 @@ BAD_STATEMENTS: dict[str, object] = {
     "entries": _statement(field={"a": "x", "b": {"evidence": "x"}}),
     "both": _statement(field={"a": {}}, stand_in={"a": "stand-in-name"}),
     "record-values": _statement(field={"a": {"basis": 1}}),
-    "plural-key": {"schema": FIELDS_SCHEMA_V2, "kind": FIELDS_KIND, "fields": {}},
+    "plural-key": {"schema": FIELDS_SCHEMA, "kind": FIELDS_KIND, "fields": {}},
     "outcome-list": _statement(source_outcome={"a": "Source: m"}),
     "outcome-empty": _statement(source_outcome=[]),
     "outcome-items": _statement(
@@ -259,7 +258,7 @@ _STATEMENT_PROBLEMS: dict[str, list[tuple[str, str]]] = {
 
 @pytest.mark.parametrize("name", sorted(BAD_STATEMENTS))
 def test_a_bad_statement_is_reported_never_guessed(name: str) -> None:
-    parsed = parse_fields_statement_v2(BAD_STATEMENTS[name])
+    parsed = parse_fields_statement(BAD_STATEMENTS[name])
     assert _codes(parsed.problems) == _STATEMENT_PROBLEMS[name]
 
 
@@ -272,7 +271,7 @@ def test_the_source_outcomes_are_read_in_order() -> None:
         "Source: a.gguf | Kind: artifact-content | Outcome: refused | "
         "Reason: over-model-extract-size | Reason-Class: limit | Note: n",
     ]
-    parsed = parse_fields_statement_v2(_statement(source_outcome=texts))
+    parsed = parse_fields_statement(_statement(source_outcome=texts))
     assert not parsed.problems
     found = [item.outcome for item in parsed.outcomes]
     assert found == [
@@ -288,13 +287,13 @@ def test_the_source_outcomes_are_read_in_order() -> None:
             note="n",
         ),
     ]
-    items = parse_fields_statement_v2(BAD_STATEMENTS["outcome-items"]).outcomes
+    items = parse_fields_statement(BAD_STATEMENTS["outcome-items"]).outcomes
     assert [item.outcome is None for item in items] == [False, True, True]
 
 
 def test_a_bad_entry_is_left_out() -> None:
-    parsed = parse_fields_statement_v2(BAD_STATEMENTS["entries"])
+    parsed = parse_fields_statement(BAD_STATEMENTS["entries"])
     assert list(parsed.claims) == ["b"]
     assert parsed.claims["b"].claim == Claim(field="b")
-    typed = parse_fields_statement_v2(BAD_STATEMENTS["key-type"])
+    typed = parse_fields_statement(BAD_STATEMENTS["key-type"])
     assert list(typed.claims) == ["a"]
