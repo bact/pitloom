@@ -363,8 +363,9 @@ offline, though the SBOMs differ.
 New files only. SBOMs and fragments made by `v0.25.2` and by one commit
 between steps 2 and 8, by a script from named fixtures, with what today's
 merge does with each. Must fail without it: the script's `--check` that
-the corpus is as generated. Must hold later (slice 14): no crash, no line, the notes stay as
-text (RG-C4 as changed 2026-12-29, RG-W5). This clone has no tags: fetch them.
+the corpus is as generated. Must hold later (slice 14): no crash, no line but
+that of a credential, the notes stay as text (RG-C4 as changed 2026-12-29,
+RG-W5). This clone has no tags: fetch them.
 
 ### Slice 9: file-header and loom-library entries
 

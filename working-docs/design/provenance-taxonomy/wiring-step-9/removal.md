@@ -104,15 +104,17 @@ earlier wrote. Built (`provenance-markers-at-one`):
 - An old statement or comment line is text of another tool to every rule, the
   credential check's rules for free text included. Those rules did not change.
   A password in a URL is told of at the whole comment or statement; a token
-  alone, an scp-style address and a `code` value with no URL are not (in a
-  given SBOM, `embed-wheel --sbom`, they are, as in any string of one); a
+  alone, an scp-style address and a `code` value with no URL are not (the
+  first two are in a given SBOM, `embed-wheel --sbom`, as in any string of
+  one); a
   credential a conflict record holds is masked in it, as in any such text.
 - Proof: 5,356 graphs of the tests of the credential check, before and after.
   Of the 2,381 with nothing of the old form none changed. Each of the 5,356,
   its old marks replaced by another tool's, gave before what it gives now.
 - One rule served 0.25.2 alone but held for today's address too: a dataset
   named after `datasets:` in a statement's `field`, which no present writer
-  writes, had its `code` value masked. It is now told of as written.
+  writes, had its `code` value masked. It now stays as
+  written, with a line only where the name is a URL.
 - The user pages say to generate such an SBOM or fragment again with 0.26.0.
 - Kept: the old-form corpus and the old-form readers of the sweep scripts,
   which compare with the release. The count of the
