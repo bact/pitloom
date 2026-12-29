@@ -13,13 +13,14 @@ of a statement, each at its place).
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, NamedTuple
+import functools
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from pitloom.core.model_keys import ENRICHED_DATASET_PREFIX
 from pitloom.core.unkept_params import unescaped_masked
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import masked_given_path, normalised
-from pitloom.export._spdx3_credentials._fields import KeyPath
+from pitloom.export._spdx3_credentials._fields import KeyPath, is_value_key
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -113,21 +114,27 @@ def json_nodes(data: object, top: At) -> Iterator[tuple[At, object]]:
 
 class Paths:
     """The :class:`~pitloom.export._spdx3_credentials._fields.KeyPath` of each
-    place under *top* whose parent was given (:meth:`add`), one step each."""
+    place under *top* whose parent was given (:meth:`add`), one step each.
+    None is kept unless they are *used*."""
 
-    def __init__(self, top: At) -> None:
+    def __init__(self, top: At, *, used: bool) -> None:
         path = KeyPath()
         for key in top.keys():
             path = path.below(key)
         #: By the id of a place, which is held so that no other takes it: the
         #: hash of a chain reads all of it.
         self._paths = {id(top): (top, path)}
+        self._used = used
+        #: Each key read once: many strings may stand under a long one. Of
+        #: this statement alone: a key may hold a credential.
+        self.is_value_key = functools.cache(is_value_key)
 
     def of(self, place: At) -> KeyPath:
         """The path of the string at *place*."""
         return self._paths[id(place.parent)][1].below(place.key, string=True)
 
-    def add(self, place: At) -> None:
-        """Keep the path of *place*, for what stands under it."""
-        path = self._paths[id(place.parent)][1].below(place.key)
-        self._paths[id(place)] = (place, path)
+    def add(self, place: At, node: Any) -> None:
+        """Keep the path of *place*, for what stands under its *node*."""
+        if self._used and isinstance(node, (dict, list)):
+            path = self._paths[id(place.parent)][1].below(place.key)
+            self._paths[id(place)] = (place, path)

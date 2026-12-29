@@ -3,11 +3,12 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The strings of a JSON statement Pitloom writes, each at its RFC 6901
-pointer, a chain of keys until a line shows it, for the credential check.
+"""The strings of a JSON statement Pitloom writes, each at its place, for the
+credential check.
 
-See also: :mod:`pitloom.export._spdx3_credentials._find` (the walk of the
-graph and of the provenance comment).
+See also: :mod:`pitloom.export._spdx3_credentials._places` (a place) and
+:mod:`pitloom.export._spdx3_credentials._find` (the walk of the graph and of
+the provenance comment).
 """
 
 from __future__ import annotations
@@ -44,7 +45,6 @@ from pitloom.export._spdx3_credentials._fields import (
     KeyPath,
     Reading,
     claim_text_reading,
-    is_value_key,
     with_tokens,
 )
 from pitloom.export._spdx3_credentials._hit import read_hit
@@ -56,7 +56,7 @@ from pitloom.export._spdx3_credentials._places import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Callable, Iterable, Iterator
 
 __all__ = [
     "Value",
@@ -198,19 +198,19 @@ def _read_values(
     schema = data["schema"]
     own = not every_string and not schema.startswith(COPIED_SCHEMA_PREFIXES)
     yield from _key_values(data, at, "", every_string, own)
-    paths = Paths(at)
+    paths = Paths(at, used=not every_string)
     for top in sorted(data):
         for place, node in json_nodes(data[top], At(at, top)):
             if isinstance(node, str):
                 reading = (
                     IDENTIFIER_READING
                     if every_string
-                    else _string_reading(paths.of(place), node, schema, own)
+                    else _string_reading(place, paths, node, schema, own)
                 )
                 parts = _string_parts(place, node, top, schema)
                 yield from ((part, one, reading, ()) for part, one in parts)
                 continue
-            paths.add(place)
+            paths.add(place, node)
             if isinstance(node, dict):
                 named = top if place.parent is at else ""
                 yield from _key_values(node, place, named, every_string, own)
@@ -218,19 +218,24 @@ def _read_values(
         yield from _hidden_values(value, at)
 
 
-def _string_reading(path: KeyPath, text: str, schema: str, own: bool) -> Reading:
-    """:func:`_text_reading`, with an access token told too in a string of an
-    *own* statement that is no copy."""
-    reading = _text_reading(path, text, schema)
+def _string_reading(
+    place: At, paths: Paths, text: str, schema: str, own: bool
+) -> Reading:
+    """:func:`_text_reading` of the string at *place*, with an access token
+    told too in a string of an *own* statement that is no copy."""
+    path = paths.of(place)
+    reading = _text_reading(path, paths.is_value_key, text, schema)
     return with_tokens(reading) if own and not path.copied else reading
 
 
-def _text_reading(path: KeyPath, text: str, schema: str) -> Reading:
+def _text_reading(
+    path: KeyPath, value_key: Callable[[str], bool], text: str, schema: str
+) -> Reading:
     """How the string *text* at *path* of a statement of *schema* is read: in
     one that copies text of a source (:data:`COPYING_SCHEMA_PREFIXES`), as prose but
     where the nearest key, an index of a list passed over, holds a name, a
-    version or a link
-    (:func:`~pitloom.export._spdx3_credentials._fields.is_value_key`). A
+    version or a link (*value_key*,
+    :func:`~pitloom.export._spdx3_credentials._fields.is_value_key`). A
     conflict record is prose throughout: each URL in it is masked before it
     is written. So is what a claim holds of a field whose value is prose
     (:data:`FREE_TEXT_RECORD_FIELDS`: a licence's text), but an expression
@@ -238,7 +243,7 @@ def _text_reading(path: KeyPath, text: str, schema: str) -> Reading:
     if path.prose:
         return claim_text_reading(path.prose, text)
     if schema.startswith(COPYING_SCHEMA_PREFIXES) and (
-        schema == CONFLICT_SCHEMA or not is_value_key(path.last)
+        schema == CONFLICT_SCHEMA or not value_key(path.last)
     ):
         return PROSE_READING
     return NOTE_READING

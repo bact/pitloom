@@ -23,7 +23,9 @@ job). Any other statement is text of another tool, read for a URL in it.
 
 Split into :mod:`._fields` (what is read), :mod:`._mask` (the masking;
 :mod:`._conflicts` of a conflict record),
-:mod:`._find` (the walk) and :mod:`._check` (the check); this package
+:mod:`._find` (the walk;
+:mod:`._statements` of a JSON statement, :mod:`._places` where a value
+stands) and :mod:`._check` (the check); this package
 re-exports their public names.
 
 See also: :mod:`pitloom.export.spdx3_json` (the exporter),

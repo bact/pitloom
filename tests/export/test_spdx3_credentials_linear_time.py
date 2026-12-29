@@ -123,6 +123,16 @@ def test_an_unreadable_statement_of_colons_is_checked_in_linear_time(part: str) 
 
 
 @pytest.mark.usefixtures("uncollected")
+def test_strings_under_one_long_key_are_read_in_linear_time() -> None:
+    def make(n: int) -> Callable[[], object]:
+        data = {"schema": SCHEMA_BASE + "enrichment/1", "k." * (8 * n): ["v"] * n}
+        text = json.dumps(data)
+        return lambda: list(statement_values(text, At(None, "statement")))
+
+    _assert_grows_linearly(make, 500)
+
+
+@pytest.mark.usefixtures("uncollected")
 def test_a_deep_statement_is_read_in_linear_time() -> None:
     """As many strings as levels above them. Decoded here: the depth the JSON
     reader takes differs between versions."""
