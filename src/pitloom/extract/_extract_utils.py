@@ -181,9 +181,14 @@ def _download_error(url: str, exc: BaseException, timeout: float) -> CodedValueE
     )
 
 
-def _read_url_within(url: str, size: int, timeout: float, seconds: float) -> bytes:
-    """:func:`_read_url` in *seconds* in all: a server that sends a byte now
-    and then is never past *timeout*. The caller's context goes with it."""
+def _read_url_within(
+    url: str, size: int, timeout: float, seconds: float | None
+) -> bytes:
+    """:func:`_read_url` in *seconds* in all, if given: a server that sends a
+    byte now and then is never past *timeout*. The caller's context goes
+    with it."""
+    if seconds is None:
+        return _read_url(url, size, timeout)
     context = contextvars.copy_context()
     found = bounded_calls(
         [url],
@@ -284,12 +289,7 @@ def fetch_json(
         url = source
     try:
         if url is not None:
-            size = max_bytes + 1
-            raw = (
-                _read_url(url, size, timeout)
-                if total_seconds is None
-                else _read_url_within(url, size, timeout, total_seconds)
-            )
+            raw = _read_url_within(url, max_bytes + 1, timeout, total_seconds)
         else:
             raw = _read_local(source, max_bytes + 1, input_kind)
     except (OSError, http.client.HTTPException) as exc:
