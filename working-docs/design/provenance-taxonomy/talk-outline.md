@@ -299,7 +299,7 @@ declarations; nothing is concluded; grade `compatible`.
   "source": "Source: LICENSE | Method: licenseid_detection | ...", ...}]}
 ```
 
-**Ruled shape** (`conflict/2`; built in code, #714; not written yet;
+**Ruled shape** (`conflict/2`, at 1 since step 14.6; built in code, #714; not written yet;
 cut from a design sketch):
 
 ```text

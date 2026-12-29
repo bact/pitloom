@@ -30,7 +30,7 @@ from pitloom.assemble.spdx3._provenance_comment import (
 )
 from pitloom.core.claim import (
     FIELDS_KIND,
-    FIELDS_SCHEMA_V2,
+    FIELDS_SCHEMA,
     NOT_MEASURED,
     Basis,
     Claim,
@@ -71,7 +71,7 @@ def _claim_line(**entries: str) -> str:
     [
         (f"{CLAIM_COMMENT_PREFIX}a: b; c: d", ["a: b", "c: d"]),
         ("Metadata provenance: a: b", None),  # an earlier release's
-        ("Metadata provenance/2:a: b", None),
+        ("Metadata provenance/1:a: b", None),
         ("Metadata provenance/3: a: b", None),
         ("Metadata provenance", None),
         (f" {CLAIM_COMMENT_PREFIX}a: b", None),
@@ -148,7 +148,7 @@ def test_a_claim_line_among_other_lines_loses_only_its_entry(
 
 def _v2_annotation() -> dict[str, Any]:
     statement = {
-        "schema": FIELDS_SCHEMA_V2,
+        "schema": FIELDS_SCHEMA,
         "kind": FIELDS_KIND,
         "field": {"verified_using": claim_record(_ABSENT_CLAIM)},
     }

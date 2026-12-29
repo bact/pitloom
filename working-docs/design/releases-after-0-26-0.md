@@ -60,9 +60,9 @@ described there.
   a list (7.3b): [roadmap.md](roadmap.md).
 - [ ] What is left of wiring steps 7 and 8 (7.3c, 7.3d, Q14):
   [steps-8-and-9-remaining.md](provenance-taxonomy/steps-8-and-9-remaining.md).
-- [ ] A changed licence text found word by word, with LicenseID 0.11 (its
-  `compare()`); a user must rebuild the licence database for it, so a message
-  says how: [altered-licence-texts.md](altered-licence-texts.md).
+- [ ] A changed licence text found word by word, with `compare()` of
+  LicenseID 0.11 (required since 0.26.0):
+  [altered-licence-texts.md](altered-licence-texts.md).
 - [ ] An installed package whose `METADATA` names another package:
   [roadmap.md](roadmap.md).
 - [ ] The known bugs marked `0.26.1`, among them a Safetensors file typed
@@ -71,6 +71,8 @@ described there.
   password is not masked:
   [ai-models-readers-and-metadata.md](known-bugs/ai-models-readers-and-metadata.md);
   and any point of 0.26.0 above still open.
+- [ ] Security: a credential warning quotes the value by the place where it was
+  found.
 
 ## 0.26.2: performance, optimisation, resources
 

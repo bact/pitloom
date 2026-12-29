@@ -81,7 +81,7 @@ def test_a_callers_lock_with_no_provenance_names_the_caller() -> None:
     _of_caller(idna, package="idna", rule=cm.RULE_EXPLICIT_PIN)
     for name, over in (("idna", "pyproject.toml"), ("six", Path(__file__).name)):
         record = found[name, "conflict"]
-        assert record["schema"].endswith("conflict/2")
+        assert record["schema"].endswith("conflict/1")
         assert Path(record["candidate"][1]["source"]).name == over
 
 
@@ -119,7 +119,7 @@ def test_a_version_of_a_lock_a_caller_describes_names_the_caller(
     record = found.get(("idna", "conflict"))
     assert (record is None) is (rule is None)
     if record is not None:
-        assert record["schema"].endswith("conflict/2")
+        assert record["schema"].endswith("conflict/1")
         assert [side["value"] for side in record["candidate"]] == ["3.6", ">=4"]
 
 
@@ -148,7 +148,7 @@ def test_a_callers_declared_list_with_no_provenance_names_the_caller() -> None:
             "basis": cm.DECLARED,
             "kind": cm.KIND_CALLER,
         }
-        assert found[name, "conflict"]["schema"].endswith("conflict/2")
+        assert found[name, "conflict"]["schema"].endswith("conflict/1")
     six = found["six", "fields"]["field"]["version"]
     assert (six["method"], six["rule"]) == (cm.PARSED, cm.RULE_EXPLICIT_PIN)
 

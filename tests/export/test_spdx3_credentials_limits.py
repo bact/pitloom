@@ -39,7 +39,7 @@ def _record(name: str, *values: str) -> dict[str, Any]:
         "candidate": [{"source": "a", "value": value} for value in values],
         "field": "license",
         "kind": "conflict",
-        "schema": "https://bact.github.io/pitloom/provenance/conflict/2",
+        "schema": "https://bact.github.io/pitloom/provenance/conflict/1",
     }
     return {
         "type": "Annotation",

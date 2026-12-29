@@ -55,7 +55,7 @@ _ALLOWED = {
     ("extract/_license_resolve.py", "_ambiguous"): "one id or its successor",
     ("extract/_model_folder.py", "names_text"): _PROSE,
     ("extract/remote/_git_folder.py", "folders_text"): _PROSE,
-    ("extract/remote/git_target.py", "_refuse_model_only_folder"): _PROSE,
+    ("extract/remote/git_target.py", "_refuse_no_project"): _PROSE,
     ("extract/remote/_pypi_pick.py", "_names"): _PROSE,
     ("extract/remote/pypi.py", "fetch_pypi_file"): _PROSE,
 }

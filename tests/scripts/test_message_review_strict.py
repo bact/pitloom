@@ -316,7 +316,7 @@ def test_a_claim_is_in_the_comment_and_the_record(
     mr: SimpleNamespace, comment: str, record: dict[str, Any] | None, said: list[str]
 ) -> None:
     """One in either alone is a difference."""
-    text = f"Metadata provenance/2: version: {comment}" if comment else ""
+    text = f"Metadata provenance/1: version: {comment}" if comment else ""
     facts = mr.read.Facts(elements={"P": {"type": "x", "spdxId": "P", "comment": text}})
     facts.claims = {"P": [("version", record)]} if record else {}
     # pylint: disable-next=protected-access
@@ -331,7 +331,7 @@ def test_a_dataset_claim_is_the_name_of_that_dataset(
 ) -> None:
     """A model's ``dataset.<name>`` claim is the ``name`` in the comment of
     the dataset of that name."""
-    text = f"Metadata provenance/2: name: {SAID}"
+    text = f"Metadata provenance/1: name: {SAID}"
     name = changed.get("name", "d")
     dataset = {"type": "dataset_DatasetPackage", "name": name, "comment": text}
     facts = mr.read.Facts(elements={"M": {"type": "ai_AIPackage"}, "D": dataset})

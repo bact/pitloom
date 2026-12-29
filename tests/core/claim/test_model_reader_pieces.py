@@ -97,11 +97,11 @@ def test_a_record_location_that_is_no_list_of_strings_reads_as_none(
 def test_a_fields_statement_reads_a_location_list() -> None:
     claim = _claim(_KEYS)
     statement = {
-        "schema": cm.FIELDS_SCHEMA_V2,
+        "schema": cm.FIELDS_SCHEMA,
         "kind": cm.FIELDS_KIND,
         "field": {"originators": cm.claim_record(claim)},
     }
-    parsed = cm.parse_fields_statement_v2(statement)
+    parsed = cm.parse_fields_statement(statement)
     assert not parsed.problems
     assert parsed.claims["originators"].claim == claim
 

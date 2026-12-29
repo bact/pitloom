@@ -5,7 +5,7 @@
 
 """The words of model provenance (the source kind
 ``companion-file``, the reasons ``weights-undecoded`` and ``no-reader``
-and four techniques): each reaches the comment line and the ``fields/2``
+and four techniques): each reaches the comment line and the ``fields/1``
 Annotation, or a source outcome, and reads back, the checks take a
 correct claim and refuse a wrong pairing, and the ``minimal`` detail
 drops a plain statement of a companion file and keeps a value Pitloom
@@ -181,7 +181,7 @@ def test_a_word_reaches_the_comment_and_the_annotation_and_reads_back(
     comment, fields = _emitted(claim, "full")
     # the comment line holds what ``minimal`` keeps, at every detail: a
     # plain statement of a companion file is in the Annotation only
-    line = f"Metadata provenance/2: {claim.field}: {text}"
+    line = f"Metadata provenance/1: {claim.field}: {text}"
     assert comment == (None if word == "companion-file" else line)
     record = fields[claim.field]
     assert record == cm.claim_record(claim)

@@ -56,7 +56,7 @@ def comment_provenance(
     mark, and of the claim strings only
     those the ``minimal`` rule keeps (:func:`_claim_is_high_signal`, for a
     dataset's element *of_dataset*), at every detail level: the
-    ``Metadata provenance/2:`` line is the short form, the Annotation holds
+    ``Metadata provenance/1:`` line is the short form, the Annotation holds
     the full record. A claim a kept claim names in ``Agrees`` is kept too,
     and one that names who agrees
     (:func:`~pitloom.assemble.spdx3._provenance_agrees.with_agreement`)."""

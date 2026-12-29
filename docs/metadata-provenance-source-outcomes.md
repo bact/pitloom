@@ -170,7 +170,7 @@ A source outcome names the source, what kind it is, what holds it, what
 happened and why, in the grammar of a claim string, with the key
 `Outcome`. `Reason-Class`, the reason's
 [class](metadata-provenance-reasons.md#reason-classes), follows `Reason`.
-The model's `fields/2` statement holds each in the list
+The model's `fields/1` statement holds each in the list
 `source_outcome`, in the order the sources were tried. Real output of a wheel
 holding `tests/fixtures/aimodels/safetensors/phi-tiny-random.safetensors` as
 `sweepdemo/model.safetensors`, generated with `--max-model-extract-bytes 1`:
@@ -198,7 +198,7 @@ holding `tests/fixtures/aimodels/safetensors/phi-tiny-random.safetensors` as
     }
   },
   "kind": "fields",
-  "schema": "https://bact.github.io/pitloom/provenance/fields/2",
+  "schema": "https://bact.github.io/pitloom/provenance/fields/1",
   "source_outcome": [
     "Source: sweepdemo/model.safetensors | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: over-model-extract-size | Reason-Class: limit"
   ]
@@ -212,7 +212,7 @@ string; no provenance line holds one. Real output of the same wheel shape holdin
 generated without `--trust-model-files`:
 
 ```text
-Metadata provenance/2: name: Source: sweepdemo/model.pth | Kind: artifact-name | Container: sweepdemo-0.1.0-py3-none-any.whl | Asserter: sbom-tool | Method: synthesized | Technique: file-name-stem | Basis: inferred; model_format: Source: sweepdemo/model.pth | Kind: artifact-name | Container: sweepdemo-0.1.0-py3-none-any.whl | Asserter: sbom-tool | Method: synthesized | Technique: file-extension | Basis: inferred | Note: its bytes open a ZIP archive
+Metadata provenance/1: name: Source: sweepdemo/model.pth | Kind: artifact-name | Container: sweepdemo-0.1.0-py3-none-any.whl | Asserter: sbom-tool | Method: synthesized | Technique: file-name-stem | Basis: inferred; model_format: Source: sweepdemo/model.pth | Kind: artifact-name | Container: sweepdemo-0.1.0-py3-none-any.whl | Asserter: sbom-tool | Method: synthesized | Technique: file-extension | Basis: inferred | Note: its bytes open a ZIP archive
 Source outcome/1: Source: sweepdemo/model.pth | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: reader-not-run | Reason-Class: policy
 ```
 

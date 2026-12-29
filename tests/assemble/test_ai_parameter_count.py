@@ -181,7 +181,7 @@ def test_without_a_count_a_parameters_hyperparameter_stays(
 
 
 _BIASES = "Known biases: b1; b2"
-_PROV = "Metadata provenance/2: "
+_PROV = "Metadata provenance/1: "
 
 
 @pytest.mark.parametrize(

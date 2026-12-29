@@ -30,7 +30,7 @@ from pitloom.core.claim._check import (
 )
 from pitloom.core.claim._check_conflict import conflict_problems
 from pitloom.core.claim._conflict_json import parse_conflict_statement
-from pitloom.core.claim._fields import FIELDS_SCHEMA_V2, parse_fields_statement_v2
+from pitloom.core.claim._fields import FIELDS_SCHEMA, parse_fields_statement
 from pitloom.core.claim._problems import PROBLEM_CODES, ClaimProblem, problem
 from pitloom.core.claim._records import (
     ChangeSteps,
@@ -91,7 +91,7 @@ def _every_bad_problem() -> list[ClaimProblem]:
     for text in _BAD_STRINGS:
         found += parse_claim_string(text, field="f").problems
     for statement in BAD_STATEMENTS.values():
-        found += parse_fields_statement_v2(statement).problems
+        found += parse_fields_statement(statement).problems
     for conflict, _ in BAD_CONFLICT_STATEMENTS.values():
         found += parse_conflict_statement(conflict).problems
     # A badly written class, which no statement above holds.
@@ -188,9 +188,9 @@ def test_no_place_or_code_holds_text_of_the_value() -> None:
         *outcome_problems(outcome),
         *vocabulary_problems({"a": (_MARK.upper(), _MARK), "b": (_MARK,)}),
         *parse_claim_string(text, field="f").problems,
-        *parse_fields_statement_v2(
+        *parse_fields_statement(
             {
-                "schema": FIELDS_SCHEMA_V2,
+                "schema": FIELDS_SCHEMA,
                 "kind": _MARK,
                 "field": {
                     _MARK: {_MARK: _MARK, "basis": _MARK, "kind": _MARK},

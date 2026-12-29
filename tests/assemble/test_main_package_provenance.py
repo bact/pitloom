@@ -26,7 +26,7 @@ from pitloom.assemble.spdx3._main_package_provenance import (
 )
 from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
 from pitloom.assemble.spdx3._provenance_encoders import (
-    PitloomV2Encoder,
+    PitloomEncoder,
 )
 from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
 from pitloom.assemble.spdx3._provenance_minimal import (
@@ -188,7 +188,7 @@ def test_statement_writes_claim_lists_and_stand_in_marks() -> None:
         cm.StandIn(field="name", technique=cm.STAND_IN_ROOT, value="r")
     )
     provenance = {"author": _two_files(), "name": mark, "license": file_entry("x")}
-    text = PitloomV2Encoder().encode(provenance)
+    text = PitloomEncoder().encode(provenance)
     statement = json.loads(text)
     assert statement["stand_in"] == {"name": "stand-in-root"}
     assert [r["source"] for r in statement["field"]["author"]] == [
@@ -199,7 +199,7 @@ def test_statement_writes_claim_lists_and_stand_in_marks() -> None:
         "metadata.author",
         "metadata.author_email",
     ]
-    read = cm.parse_fields_statement_v2(statement)
+    read = cm.parse_fields_statement(statement)
     assert not read.problems
     assert read.stand_ins == {"name": "stand-in-root"}
     found = fields_annotation(statement)
@@ -214,7 +214,7 @@ def test_comment_writes_one_part_per_claim_and_the_mark() -> None:
     )
     comment = build_provenance_comment({"author": _two_files(), "version": mark})
     assert comment == (
-        "Metadata provenance/2: author: Source: pyproject.toml | Kind: manifest"
+        "Metadata provenance/1: author: Source: pyproject.toml | Kind: manifest"
         " | Location: author | Asserter: originator | Basis: declared; "
         "author: Source: setup.cfg | Kind: manifest | Location: metadata.author,"
         " metadata.author_email | Asserter: originator | Basis: declared; "

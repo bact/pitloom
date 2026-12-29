@@ -91,7 +91,7 @@ _ONNX_SUFFIX = ".onnx"
 _NODE_OPERATOR = re.compile(r"/graph/node/(?:0|[1-9][0-9]*)/op_type")
 #: Today's forms, and the claim forms.
 _OLD_FORMS = frozenset({k.LEGACY_MAP, COMMENT_FORM})
-_CLAIM_FORMS = frozenset({k.CLAIMS_MAP, COMMENT_FORM + "/2"})
+_CLAIM_FORMS = frozenset({k.CLAIMS_MAP, COMMENT_FORM + "/1"})
 #: The facets of claim O12, as an entry of either claim form holds them.
 _O12 = {
     "kind": "artifact-content",

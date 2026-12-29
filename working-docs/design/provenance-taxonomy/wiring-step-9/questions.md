@@ -59,7 +59,7 @@ keep the `fields/2` statement in its place
 Three inputs a merge can meet:
 
 - a statement of 0.25.x, with a marker under `pitloom.dev`: not read
-  today (O-8; changed 2026-12-24: the credential scan reads it);
+  today (O-8, as ruled last 2026-12-29);
 - a statement written by `main` between step 2 and now, never
   released (measured, the run of final-switch.md):
   `{"kind":"fields","legacy":{"originatedBy":{"package":"requests","source":"installed metadata"}},"schema":"https://bact.github.io/pitloom/provenance/fields/2"}`;
@@ -78,7 +78,8 @@ form. The ruling says "not read"; AGENTS.md says no silent
 deviation, and a fragment whose provenance is ignored is one. In every
 option the credential scan still searches the text of an old line and
 statement (gate RG-C4): it looks for secrets, it does not read
-provenance.
+provenance. (Not since 2026-12-29: it reads an old one as any other text,
+[removal.md](removal.md#nothing-reads-0252).)
 
 **Ruled (owner, 2026-12-09, later than the step 8 answers).** The
 owner's words: "we don't have to care about old form of provenance annotation".

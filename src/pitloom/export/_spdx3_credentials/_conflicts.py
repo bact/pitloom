@@ -30,7 +30,6 @@ from typing import Any, Final, NamedTuple
 
 from pitloom.core.canonical_json import canonical_json, json_int
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.unkept_params import undo_escapes
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import (
     find_url_credentials,
@@ -154,11 +153,6 @@ class Records:
     #: The credentials of the graph before any was masked.
     before: list[GraphFinding] = field(default_factory=list)
     _starts: list[str] | None = None
-    #: Whether a statement left as written cannot be read, so it may hold
-    #: any of them.
-    unsure: bool = False
-    #: What :meth:`note` found held: keys of pieces.
-    _held: set[str] = field(default_factory=set)
 
     def add(self, raw: str, masked: str, *, url: bool = False) -> None:
         """Hold that *raw*, a string of a record of a URL field (*url*) or
@@ -198,31 +192,6 @@ class Records:
             if masked != text:
                 self.unmet.clear()
         return masked
-
-    def note(self, texts: Iterable[str]) -> None:
-        """Hold what each of *texts*, strings left as written, keeps of the
-        records, its escapes undone too: a few passes over each, however
-        many records there are."""
-        forms = (
-            one for text in texts for one in dict.fromkeys((text, undo_escapes(text)))
-        )
-        for text in forms if self else ():
-            self._held.update(self.pieces.found(text))
-
-    def staying(self) -> set[str]:
-        """The masks of the records of which a noted string keeps a
-        credential; all of them when :attr:`unsure`."""
-        read = [(*pair, False) for pair in self.masks.items()]
-        read += [(*pair, True) for pair in self.whole.items()]
-        if self.unsure:
-            return {masked for _, masked, _ in read}
-        found: set[str] = set()
-        for raw, masked, url in read if self._held else ():
-            one = Pieces()
-            one.learn(raw, prose=_is_prose(raw, url=url))
-            if not self._held.isdisjoint(one.keys()):
-                found.add(masked)
-        return found
 
     def own_written(self, texts: Iterable[str]) -> set[str]:
         """The masks of :attr:`own` whose credential one of *texts*, the

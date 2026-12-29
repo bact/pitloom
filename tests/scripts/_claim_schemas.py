@@ -67,12 +67,12 @@ def part(name: str) -> ModuleType:
 
 
 _SCHEMAS: Final[dict[str, dict[str, Any]]] = part("records").schemas()
-FIELDS: Final = "fields-2.schema.json"
+FIELDS: Final = "fields-1.schema.json"
 RUN: Final = "run-1.schema.json"
-CONFLICT: Final = "conflict-2.schema.json"
-UNIFICATION: Final = "unification-2.schema.json"
-ENRICHMENT: Final = "enrichment-2.schema.json"
-ARTIFACT_METADATA: Final = "artifact-metadata-3.schema.json"
+CONFLICT: Final = "conflict-1.schema.json"
+UNIFICATION: Final = "unification-1.schema.json"
+ENRICHMENT: Final = "enrichment-1.schema.json"
+ARTIFACT_METADATA: Final = "artifact-metadata-1.schema.json"
 OUTCOME: Final = "source-outcome.schema.json"
 #: Every schema.
 EVERY: Final = (

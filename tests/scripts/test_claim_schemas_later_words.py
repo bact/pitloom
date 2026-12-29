@@ -74,7 +74,7 @@ _OUTCOME: Final = f"{_HEAD} | Reason-Class: reference"
 
 def _fields() -> _Json:
     return {
-        "schema": cm.FIELDS_SCHEMA_V2,
+        "schema": cm.FIELDS_SCHEMA,
         "kind": cm.FIELDS_KIND,
         "field": {"a": copy.deepcopy(_CLAIM), "b": dict(_UNMEASURED)},
         "stand_in": {"version": cm.STAND_IN_VERSION},
@@ -148,9 +148,9 @@ def _sound(name: str, statement: _Json) -> bool:
         read = parse_conflict_statement(statement)  # a bad class is usable
         return read.record is not None and not read.problems
     if name == cs.ENRICHMENT:  # a fields statement with values
-        fields = {"schema": cm.FIELDS_SCHEMA_V2, "kind": cm.FIELDS_KIND}
+        fields = {"schema": cm.FIELDS_SCHEMA, "kind": cm.FIELDS_KIND}
         statement = {**statement, **fields}
-    parsed = cm.parse_fields_statement_v2(statement)
+    parsed = cm.parse_fields_statement(statement)
     problems = [*parsed.problems]
     for claim in parsed.claims.values():
         problems += cm.claim_problems(claim.claim)

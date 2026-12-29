@@ -186,7 +186,7 @@ def test_the_owner_and_count_reach_the_sbom() -> None:
     # The three claims are on the one claim line, after the count's note.
     lines = package["comment"].split("\n")
     assert len(lines) == 2 and lines[0] == PARAMETER_COUNT_NOTE
-    assert lines[1].startswith("Metadata provenance/2: ")
+    assert lines[1].startswith("Metadata provenance/1: ")
     assert f"{PARAMETER_COUNT_PROVENANCE_KEY}: {_ST_COUNT}" in lines[1]
     assert f"{ORIGINATORS_PROVENANCE_KEY}: {_OWNER_PROVENANCE}" in lines[1]
     assert f"{SUPPLIER_PROVENANCE_KEY}: {_OWNER_PROVENANCE}" in lines[1]

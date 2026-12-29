@@ -35,7 +35,7 @@ from `--enrich`) does not make it read.
 
 The outcome also says why, in the SBOM itself: a
 `Source outcome/1:` line of the comment and a string of the list
-`source_outcome` in the model's `fields/2` Annotation
+`source_outcome` in the model's `fields/1` Annotation
 (each where `provenance.format` writes that form),
 `Source: <path in the wheel> | Kind: artifact-content | Container: <wheel
 file name> | Outcome: refused | Reason: reader-not-run | Reason-Class: policy` (a Git URL's file:

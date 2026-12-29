@@ -27,7 +27,7 @@ from pitloom.assemble.spdx3._run_record_write_out import (
     _add_annotation,
     fold_written_out,
 )
-from pitloom.core.claim import FIELDS_SCHEMA_V2
+from pitloom.core.claim import FIELDS_SCHEMA
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests.assemble.test_run_record_remerge import _merge, _other, _vu_entry, _wheel
@@ -35,7 +35,7 @@ from tests.provenance_helpers import OLD_FIELDS_SCHEMA
 
 pytestmark = pytest.mark.platform  # wheels and fragments on disk
 
-_NEW = "Metadata provenance/2: "
+_NEW = "Metadata provenance/1: "
 _OWN = (
     "verified_using: Source: mine | Kind: artifact-content | Asserter: user | "
     "Method: declared | Basis: declared | Value: sha256:00"
@@ -88,7 +88,7 @@ def _element(graph: list[dict[str, Any]], spdx_id: str) -> dict[str, Any]:
     return next(e for e in graph if e.get("spdxId") == spdx_id)
 
 
-@pytest.mark.parametrize("schema", [OLD_FIELDS_SCHEMA, FIELDS_SCHEMA_V2])
+@pytest.mark.parametrize("schema", [OLD_FIELDS_SCHEMA, FIELDS_SCHEMA])
 def test_an_annotation_the_element_holds_stays_as_it_was(
     hashed: tuple[list[Any], str], schema: str, tmp_path: Path
 ) -> None:
@@ -117,7 +117,7 @@ def test_an_entry_the_element_holds_is_not_replaced(
     held = _annotation(
         target,
         {
-            "schema": FIELDS_SCHEMA_V2,
+            "schema": FIELDS_SCHEMA,
             "kind": "fields",
             "field": {"verified_using": {"asserter": "user", "basis": "declared"}},
         },
@@ -161,7 +161,7 @@ def test_an_entry_in_the_second_of_two_annotations_is_not_restated(
     }
     held = []
     for letter, claim in claims.items():
-        statement = {"schema": FIELDS_SCHEMA_V2, "kind": "fields", "field": claim}
+        statement = {"schema": FIELDS_SCHEMA, "kind": "fields", "field": claim}
         annotation = _annotation(target, statement, graph)
         annotation["spdxId"] += f"-{letter}"
         held.append(annotation)
@@ -202,7 +202,7 @@ def _alone(value: str, **more: Any) -> str:
     claim = {"asserter": "sbom-tool", "basis": "measured", "method": "derived"}
     claim |= {"technique": "content-hash", "value": value}
     field = {"verified_using": claim, **more}
-    return json.dumps({"schema": FIELDS_SCHEMA_V2, "kind": "fields", "field": field})
+    return json.dumps({"schema": FIELDS_SCHEMA, "kind": "fields", "field": field})
 
 
 def test_only_entries_that_stand_alone_and_name_the_same_hashes_fold() -> None:

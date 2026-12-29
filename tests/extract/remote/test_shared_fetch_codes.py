@@ -94,6 +94,10 @@ def _git_answers(
         "fatal: unable to access 'https://h/r/': Connection timed out after 1 ms",
         "fatal: unable to access 'https://h/r/': SSL certificate problem: expired",
         "fatal: unable to access 'https://h/r/': The requested URL returned error: 502",
+        # A proxy's answer to CONNECT, in curl's older words and its present ones.
+        "fatal: unable to access 'https://h/r/': Received HTTP code 502 from proxy "
+        "after CONNECT",
+        "fatal: unable to access 'https://h/r/': CONNECT tunnel failed, response 502",
         "error: RPC failed; curl 56 Recv failure: Connection reset by peer",
         "fatal: early EOF",
         # Each TLS library's own words, through curl.
@@ -125,6 +129,9 @@ def test_a_git_network_failure_is_download_network_failed(err: str) -> None:
         "fatal: could not read Username for 'https://h': terminal prompts disabled",
         "fatal: Remote branch nope not found in upstream origin",
         "fatal: unable to access 'https://h/r/': The requested URL returned error: 404",
+        # The proxy was reached, and refused.
+        "fatal: unable to access 'https://h/r/': CONNECT tunnel failed, response 403",
+        "fatal: unable to access 'https://h/CONNECT tunnel failed, response 502/': x",
         "error: RPC failed; HTTP 400 curl 22 The requested URL returned error: 400",
         "fatal: couldn't find remote ref refs/tags/v9",
         # A network word outside git's error lines is no cause.

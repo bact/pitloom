@@ -28,7 +28,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.assemble.spdx3.provenance import (
-    PitloomV2Encoder,
+    PitloomEncoder,
     build_conflict_record_annotation,
     build_enrichment_annotation,
 )
@@ -79,7 +79,7 @@ def test_a_conflict_value_is_escaped_as_in_an_enrichment_or_fields_statement() -
         _ci(),
         f"{_SUBJECT}-e",
     ).statement
-    fields = PitloomV2Encoder().encode({"license": file_entry("setup.py", note=value)})
+    fields = PitloomEncoder().encode({"license": file_entry("setup.py", note=value)})
     shown = "MIT" + _SHOWN
     assert json.loads(conflict)["candidate"][0]["value"] == shown
     assert json.loads(str(enrichment))["field"]["license"]["value"] == shown
@@ -215,7 +215,7 @@ def test_a_fragment_conflict_record_passes_a_merge_as_a_fields_statement(
         {
             "kind": "fields",
             "legacy": {"license": {"source": "x", "normalized-from": value}},
-            "schema": PitloomV2Encoder.schema_url,
+            "schema": PitloomEncoder.schema_url,
         }
     )
     built = _conflict(value)

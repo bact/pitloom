@@ -26,7 +26,7 @@ The record is `schema`, `kind`, `format`, `metadata`, `value_type`,
 - The assembler takes one count of the keys a reader left out. Keys over
   the entry cap and keys a read in part did not reach differed only in
   `maxEntries`.
-- The schema is `generated/artifact-metadata-3.schema.json`. Every scalar
+- The schema is `generated/artifact-metadata-1.schema.json`. Every scalar
   is text at any depth; a type name is a word (a later one passes).
   `truncated` and its count go together. A schema cannot say that the count
   is no less than the names listed.

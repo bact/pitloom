@@ -52,8 +52,8 @@ def _records(value: object) -> Iterator[object]:
 def _statement_problems(statement: dict[str, Any]) -> Iterator[cm.ClaimProblem]:
     """The problems of the claims *statement*, an Annotation's, holds."""
     schema = statement.get("schema")
-    if schema == cm.FIELDS_SCHEMA_V2:
-        yield from cm.parse_fields_statement_v2(statement).problems
+    if schema == cm.FIELDS_SCHEMA:
+        yield from cm.parse_fields_statement(statement).problems
     elif schema == cm.CONFLICT_SCHEMA:
         yield from parse_conflict_statement(statement).problems
     elif schema == ENRICHMENT_SCHEMA_URL:

@@ -195,7 +195,7 @@ _CLASSIFIED: list[tuple[str, str, str, str | None, str | None, str]] = [
     (
         "cut-comment",
         "F",
-        "entry/comment/2/ai_AIPackage/dataset#0",
+        "entry/comment/1/ai_AIPackage/dataset#0",
         _COMMENT_CLAIM + " | Change: split",
         _COMMENT_CLAIM + " | Change: split, cut",
         "change-cut",
@@ -203,7 +203,7 @@ _CLASSIFIED: list[tuple[str, str, str, str | None, str | None, str]] = [
     (
         "cut-comment-first",
         "F",
-        "entry/comment/2/ai_AIPackage/dataset#0",
+        "entry/comment/1/ai_AIPackage/dataset#0",
         _COMMENT_CLAIM,
         _COMMENT_CLAIM + " | Change: cut",
         "change-cut",
@@ -244,7 +244,7 @@ _CLASSIFIED: list[tuple[str, str, str, str | None, str | None, str]] = [
     (
         "count-comment",
         "F",
-        "entry/comment/2/ai_AIPackage/parameter_count#0",
+        "entry/comment/1/ai_AIPackage/parameter_count#0",
         None,
         _COMMENT_COUNT,
         "count-not-measured",
@@ -276,7 +276,7 @@ _CLASSIFIED: list[tuple[str, str, str, str | None, str | None, str]] = [
     (
         "count-comment-reason",
         "F",
-        "entry/comment/2/ai_AIPackage/parameter_count#0",
+        "entry/comment/1/ai_AIPackage/parameter_count#0",
         None,
         _COMMENT_COUNT.replace("field", "model"),
         "unexplained",

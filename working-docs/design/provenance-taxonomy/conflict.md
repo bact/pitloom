@@ -379,7 +379,7 @@ concluded licence. The second candidate writes its match as `method`,
 
 ```json
 {
-  "schema": "https://bact.github.io/pitloom/provenance/conflict/2",
+  "schema": "https://bact.github.io/pitloom/provenance/conflict/1",
   "kind": "conflict",
   "field": "license",
   "candidate": [

@@ -235,7 +235,7 @@ def test_an_entry_that_is_no_claim_gives_the_candidate_none(tmp_path: Path) -> N
     """One of an earlier form, which this version keeps under ``legacy``."""
     entry = {"legacy": {"version": {"source": "PyPI", "method": "parsed"}}}
     statement = json.dumps(
-        {**entry, "field": {}, "kind": "fields", "schema": cm.FIELDS_SCHEMA_V2}
+        {**entry, "field": {}, "kind": "fields", "schema": cm.FIELDS_SCHEMA}
     )
     fragments = [("a.json", _document("2", statement=statement))]
     merged = merge(tmp_path, document("m", _document("1")), fragments)

@@ -25,7 +25,7 @@ import pytest
 
 from pitloom.assemble import generate_merged_sbom, generate_wheel_sbom
 from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
-from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
+from pitloom.assemble.spdx3._provenance_encoders import PitloomEncoder
 from pitloom.assemble.spdx3.provenance import emit_provenance
 from pitloom.core.claim import SourceOutcome, SourceRef
 from pitloom.core.creation import CreationMetadata
@@ -154,16 +154,16 @@ def test_the_record_is_written_in_both_forms(
 ) -> None:
     """The literal record: one string of the list ``source_outcome``, beside
     the claims of the format and of the name made from the file's name, and
-    one entry of the ``/2`` comment line."""
+    one entry of the claims' comment line."""
     sbom = _sbom(tmp_path, capped=capped)
     assert _statement(sbom) == {
         "field": {"model_format": _FORMAT_RECORD, "name": _STEM_RECORD},
         "kind": "fields",
-        "schema": "https://bact.github.io/pitloom/provenance/fields/2",
+        "schema": "https://bact.github.io/pitloom/provenance/fields/1",
         "source_outcome": [outcome],
     }
     assert _model(sbom)["comment"] == (
-        "Model file format: gguf\nMetadata provenance/2: "
+        "Model file format: gguf\nMetadata provenance/1: "
         f"name: {_STEM_STRING}; model_format: {_FORMAT_STRING}\n"
         f"Source outcome/1: {outcome}"
     )
@@ -415,7 +415,7 @@ def test_each_outcome_is_a_comment_line_of_its_own() -> None:
     provenance = {"name": file_entry("Pitloom generator")}
     comment = build_provenance_comment(provenance, [hostile, plain])
     assert comment == (
-        f"Metadata provenance/2: name: {provenance['name']}\n"
+        f"Metadata provenance/1: name: {provenance['name']}\n"
         "Source outcome/1: Source: a\\u007cb\\u000ac.gguf | Kind: artifact-content | "
         "Outcome: refused | Reason: reader-not-run | Reason-Class: policy\n"
         "Source outcome/1: Source: z.gguf | Kind: artifact-content | "
@@ -437,7 +437,7 @@ def test_a_control_or_a_lone_surrogate_is_escaped_in_both_forms() -> None:
         outcome="refused",
         reason="reader-not-run\u200b",
     )
-    shown = PitloomV2Encoder().encode_display({}, [outcome])
+    shown = PitloomEncoder().encode_display({}, [outcome])
     (text,) = json.loads(shown.text)["source_outcome"]
     comment = build_provenance_comment({}, [outcome])
     assert comment is not None

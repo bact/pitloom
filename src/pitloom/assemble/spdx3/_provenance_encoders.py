@@ -24,7 +24,7 @@ from pitloom.assemble.spdx3._provenance_minimal import comment_provenance, is_da
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import (
     FIELDS_KIND,
-    FIELDS_SCHEMA_V2,
+    FIELDS_SCHEMA,
     SOURCE_OUTCOME_KEY,
     STAND_IN_MAP,
     ClaimText,
@@ -213,7 +213,7 @@ def fields_statement(
     provenance: dict[str, str],
     outcomes: Sequence[SourceOutcome] = (),
 ) -> dict[str, Any]:
-    """*provenance* as a version 2 ``fields`` statement: each claim string
+    """*provenance* as a ``fields`` statement: each claim string
     (:class:`~pitloom.core.claim.ClaimText`) as its record under
     ``field``, each stand-in mark (:class:`~pitloom.core.claim.StandInText`)
     under ``stand_in``, and each of *outcomes*, in order, as its string
@@ -243,14 +243,14 @@ def fields_statement(
 
 
 # pylint: disable-next=too-few-public-methods
-class PitloomV2Encoder:
-    """Pitloom's own JSON schema (the default): a ``fields/2`` statement,
+class PitloomEncoder:
+    """Pitloom's own JSON schema (the default): a ``fields/1`` statement,
     the claims under ``field``, the marks of stand-ins under ``stand_in``
     and the source outcomes under ``source_outcome``
     (:func:`fields_statement`)."""
 
-    schema_id = "pitloom/2"
-    schema_url = FIELDS_SCHEMA_V2
+    schema_id = "pitloom/1"
+    schema_url = FIELDS_SCHEMA
     content_type = "application/json"
 
     def encode(
@@ -266,10 +266,10 @@ class PitloomV2Encoder:
 
 
 _ENCODERS: dict[str, ProvenanceEncoder] = {
-    PitloomV2Encoder.schema_id: PitloomV2Encoder(),
+    PitloomEncoder.schema_id: PitloomEncoder(),
 }
 
-DEFAULT_SCHEMA_ID = PitloomV2Encoder.schema_id
+DEFAULT_SCHEMA_ID = PitloomEncoder.schema_id
 
 
 def resolve_encoder(schema_id: str | None = None) -> ProvenanceEncoder:

@@ -13,8 +13,8 @@ key names made singular inside a value it writes (owner, 2026-12-09).
   ``metadata`` (and ``valueTypes``) differ only by the property names
   ``labels`` and ``archive_contents`` written ``label`` and
   ``archive_content``;
-- ``metadata-record-3``: an artifact-metadata statement of
-  ``artifact-metadata/2`` written as ``/3``: its own keys renamed, its two
+- ``metadata-record``: an artifact-metadata statement of 0.25.2
+  (``artifact-metadata/2``) written as today's: its own keys renamed, its two
   limits gone (:data:`RECORD_KEYS`), and nothing else.
 
 Any other difference of either value is ``UNEXPLAINED``; an element
@@ -37,13 +37,13 @@ from _cs_project_rules import UNEXPLAINED
 
 IO_KEYS_SINGULAR = "io-keys-singular"
 METADATA_KEYS_SINGULAR = "metadata-keys-singular"
-METADATA_RECORD_3 = "metadata-record-3"
-CLASSES = (IO_KEYS_SINGULAR, METADATA_KEYS_SINGULAR, METADATA_RECORD_3)
+METADATA_RECORD = "metadata-record"
+CLASSES = (IO_KEYS_SINGULAR, METADATA_KEYS_SINGULAR, METADATA_RECORD)
 #: The JSON keys of ``ai_informationAboutApplication``, older -> singular.
 IO_KEYS = {"inputs": "input", "outputs": "output"}
 #: The artifact metadata's property names, older -> singular.
 METADATA_KEYS = {"labels": "label", "archive_contents": "archive_content"}
-#: The artifact-metadata statement's own keys, ``/2`` -> ``/3``.
+#: The artifact-metadata statement's own keys, 0.25.2's -> today's.
 RECORD_KEYS = {
     "valueTypes": "value_type",
     "truncatedKeyCount": "truncated_key_count",
@@ -93,14 +93,14 @@ def metadata_class(base: Any, head: Any) -> str | None:
     if moved == new:
         return METADATA_KEYS_SINGULAR
     # As text: ``1 == True`` and ``1 == 1.0`` in Python.
-    same = json.dumps(_as_record_3(old), sort_keys=True) == json.dumps(
+    same = json.dumps(_as_record(old), sort_keys=True) == json.dumps(
         new, sort_keys=True
     )
-    return METADATA_RECORD_3 if same else UNEXPLAINED
+    return METADATA_RECORD if same else UNEXPLAINED
 
 
-def _as_record_3(old: dict[str, Any]) -> dict[str, Any] | None:
-    """The ``artifact-metadata/2`` statement *old* as ``/3`` writes it. Its
+def _as_record(old: dict[str, Any]) -> dict[str, Any] | None:
+    """The ``artifact-metadata/2`` statement *old* as today's record writes it. Its
     limits are left out unread: that the run record and the source outcome
     of the head hold them is for the tests of those to say."""
     base, _, version = str(old.get("schema")).rpartition("/")
@@ -108,7 +108,7 @@ def _as_record_3(old: dict[str, Any]) -> dict[str, Any] | None:
         return None
     moved: dict[str, Any] = renamed(old, RECORD_KEYS)
     kept = {key: item for key, item in moved.items() if key not in _RECORD_LIMITS}
-    return {**kept, "schema": f"{base}/3"}
+    return {**kept, "schema": f"{base}/1"}
 
 
 def _graph(path: Path) -> dict[str, Any]:

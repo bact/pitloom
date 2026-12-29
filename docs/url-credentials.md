@@ -105,9 +105,7 @@ name names, and may be a secret. Pitloom writes it as `***` in every **value**:
 
 - each URL field, each element's name and each package version;
 - each id and namespace Pitloom makes from a name;
-- each copy of the value in Pitloom's own statements and provenance lines. A
-  statement Pitloom 0.25.2 or earlier wrote is checked, not rewritten: a value
-  in it is warned of as written.
+- each copy of the value in Pitloom's own statements and provenance lines.
 
 The parameter counts in any spelling (`modelKey`, `Model Key` as `gguf-py`
 writes it, `model+key`, percent-encoded), with a URL around it or not
@@ -187,22 +185,14 @@ or a `session` parameter. Keep credentials out of licence fields.
 Each is one `WARNING: ... the SBOM states it masked
 [credentials-unsafe/conflict-masked]`, and the fingerprint of an accepted
 value does not bring the credential back. The `refuse` mode still refuses a
-URL value that holds one, unless it is accepted. A statement Pitloom 0.25.2 or
-earlier wrote is not rewritten: where one holds the credential, the line says
-`a statement of an earlier release still states it` instead, and the SBOM
-carries it (for this record, the `refuse` mode refuses only what is said
-above; the statement's own strings are checked too, below). A statement
-is left as written only when its `contentType` is exactly `application/json`,
-as Pitloom wrote it. A file given to `embed-wheel --sbom` is embedded unchanged.
+URL value that holds one, unless it is accepted. A file given to
+`embed-wheel --sbom` is embedded unchanged.
 
 A limit of `the SBOM states it masked`: the credential is looked for in the
 form the record holds it. A password that is written alone, or with another
 user name, in prose or under another key is not seen, and stays.
 
-A statement Pitloom 0.25.2 or earlier wrote is checked as text: each string
-and key of it, prose too (a description, a model card's), for a URL, an access
-token or an scp-style address anywhere. An example credential in such prose is
-therefore warned of, or refused. In a current statement a URL is found anywhere
+In a statement Pitloom writes a URL is found anywhere
 in a string (a note's `see https://...` too), but in text copied from a source,
 a description or a model's metadata say, only when it is the whole value.
 
@@ -210,9 +200,12 @@ A statement that cannot be read as JSON (cut short, a stray quote or a wrong
 escape, nested too deeply, an integer of too many digits) is taken for
 Pitloom's when a `schema` key in it is followed by the address of one of its
 schemas, however quoted or escaped. All of it is read as free text, as written
-and with its escapes undone. Beside one of an earlier release (`pitloom.dev/`),
-every conflict record's line says `a statement of an earlier release still
-states it`, whether or not it does: Pitloom cannot be sure.
+and with its escapes undone.
+
+A provenance statement or comment line of Pitloom 0.25.2 or earlier, as in an
+old fragment, is not read as Pitloom's: it is text of another tool, in which a
+URL with a credential is found, and an access token on its own only in a file
+given to `embed-wheel --sbom`. Generate that fragment again with 0.26.0.
 
 A line about a statement read as text shows the URL or access token alone,
 masked and cut. Where it cannot be told apart from the text around it (a
@@ -244,7 +237,7 @@ read for a URL's user information, an access token and an scp-style password.
 | `identifier`, whatever its `externalIdentifierType` | The same |
 | `locationHint` | The same, but a value that is only scp-shaped is a file path (`meet-10:30@ab:c.json`), not a credential |
 | `spdxId`, `@id`, `externalSpdxId`, `namespace`, and each field that refers to an element, an agent or other object by id (`createdBy`, `suppliedBy`, `creationInfo`, `from`, `to`, `subject`, `rootElement`, `element`, ...) when it holds an id and not the object | An identifier Pitloom or a merged document stores: a URL or an access token anywhere in it counts; an `ssh` or `git` user name alone is warned of, as in a URL field (a model named `ssh://git@github.com/o/m`). An id is also read percent-decoded, each depth as a client reads it (a dataset or model name that is a URL is part of its id, encoded) |
-| Every string of a JSON statement Pitloom writes (an annotation whose `schema` starts `https://bact.github.io/pitloom/provenance/`: field provenance (`fields/2`), the run record, metadata copied from a model, a conflict's candidates, each value of a repeated key; also each string and key of a statement Pitloom 0.25.2 or earlier wrote, under `https://pitloom.dev/`, as in a merged fragment, read as text), and each segment (`Note:` and `Value:`) of a `Metadata provenance:` or `Metadata provenance/2:` comment line | A URL, a PURL or an scp-style address. A dataset name in a claim key starting with `/` or `\` is one too |
+| Every string of a JSON statement Pitloom writes (an annotation whose `schema` starts `https://bact.github.io/pitloom/provenance/`: field provenance (`fields/1`), the run record, metadata copied from a model, a conflict's candidates, each value of a repeated key), and each segment of a `Metadata provenance/1:` comment line | A URL, a PURL or an scp-style address. A dataset name in a claim key starting with `/` or `\` is one too |
 | Any other string: a name (of a package, a file or a folder), a version, a comment (of a package or a relationship), a key of a statement, a statement of another tool, a field a later SPDX version adds | Text: a URL with a credential; in a version, an scp-style address |
 
 A credential in a requirement is not written, so it refuses no SBOM: see

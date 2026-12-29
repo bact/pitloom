@@ -27,7 +27,7 @@ _OUTCOME = "Source outcome/1: Source: x | Kind: artifact-content | Outcome: refu
 
 
 def _line(*parts: str) -> str:
-    return "Metadata provenance/2: " + "; ".join(parts)
+    return "Metadata provenance/1: " + "; ".join(parts)
 
 
 @pytest.mark.parametrize(

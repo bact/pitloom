@@ -238,14 +238,14 @@ def test_a_wheel_and_one_with_no_metadata(
     assert statement == {
         "field": {"verified_using": _MERKLE_ROOT},
         "kind": "fields",
-        "schema": "https://bact.github.io/pitloom/provenance/fields/2",
+        "schema": "https://bact.github.io/pitloom/provenance/fields/1",
         "stand_in": {"name": "stand-in-name"},
     }
     assert "software_packageVersion" not in package
     comment, _, own_line = package["comment"].partition("\n")
-    assert own_line.startswith("Metadata provenance/2: verified_using: Source: wheel")
+    assert own_line.startswith("Metadata provenance/1: verified_using: Source: wheel")
     assert comment == (
-        "Metadata provenance/2: name: Technique: stand-in-name; verified_using: "
+        "Metadata provenance/1: name: Technique: stand-in-name; verified_using: "
         "Asserter: sbom-tool | Method: derived | Technique: merkle-root"
         " | Basis: measured"
     )
@@ -278,7 +278,7 @@ def test_the_environment_root_is_marked() -> None:
         ("description", "name", "version"), "stand-in-root"
     )
     assert package["software_packageVersion"] == "0.0.0"
-    assert "Metadata provenance/2: name: Technique: stand-in-root" in package["comment"]
+    assert "Metadata provenance/1: name: Technique: stand-in-root" in package["comment"]
 
 
 def test_the_hook_route_writes_the_backend_claims(tmp_path: Path) -> None:

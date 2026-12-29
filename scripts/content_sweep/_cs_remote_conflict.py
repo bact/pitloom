@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The classes of the remote-route sweep for the conflict record of a base
-model: ``conflict/1`` as ``conflict/2``, its rule on the entry kept, and the
+model: the record of 0.25.2 as today's, its rule on the entry kept, and the
 ``Note`` of a relation to a base model that is not linked.
 
 The record of the second form says more: which base model a relation is of
@@ -112,8 +112,8 @@ def _named_rule(candidate: Mapping[str, Any], own: str | None, rule: object) -> 
 
 
 def same_base_conflict(one: Any, two: Any) -> bool:
-    """Whether the ``conflict/2`` statement *two* says what the
-    ``conflict/1`` one *one* does: each statement is a candidate or agrees
+    """Whether *two*, a statement of today, says what *one*, one
+    of 0.25.2, does: each statement is a candidate or agrees
     with one, and each candidate was a statement, but for the relation a card
     or a caller declares, which the first form left out."""
     if not (isinstance(one, dict) and isinstance(two, dict)):

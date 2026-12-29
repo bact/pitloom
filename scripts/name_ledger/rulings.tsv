@@ -29,7 +29,7 @@ claim-key	Technique	ruled	name-ledger/README.md	2026-12-25	each of the 291 names
 claim-key	Tool	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
 claim-key	Value	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
 claim-key	Written	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
-comment-prefix	Metadata provenance/2:	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `Metadata provenance/1:` in PR 9.4c; the quote is of every comment line
+comment-prefix	Metadata provenance/1:	ruled	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		the quote is of every comment line
 comment-prefix	Source outcome/1:	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-9/questions-12-to-18.md`; the quote is of all
 criterion	id	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 criterion	license	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-8/inventory.md`; the quote is of all
@@ -185,12 +185,12 @@ field	verified_using	ruled	name-ledger/README.md	2026-12-25	each of the 291 name
 field	version	ruled	wiring-step-5/questions.md	2026-12-09	The renamed fields are `author`, `attribution_text`, and `package` split into `name` and `version`		
 field	writing_tool	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	writing_tool_version	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
-marker	https://bact.github.io/pitloom/provenance/artifact-metadata/3	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `artifact-metadata/1` in PR 9.4c; the quote is of every marker
-marker	https://bact.github.io/pitloom/provenance/conflict/2	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `conflict/1` in PR 9.4c; the quote is of every marker
-marker	https://bact.github.io/pitloom/provenance/enrichment/2	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `enrichment/1` in PR 9.4c; the quote is of every marker
-marker	https://bact.github.io/pitloom/provenance/fields/2	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `fields/1` in PR 9.4c; the quote is of every marker
+marker	https://bact.github.io/pitloom/provenance/artifact-metadata/1	ruled	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		the quote is of every marker
+marker	https://bact.github.io/pitloom/provenance/conflict/1	ruled	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		the quote is of every marker
+marker	https://bact.github.io/pitloom/provenance/enrichment/1	ruled	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		the quote is of every marker
+marker	https://bact.github.io/pitloom/provenance/fields/1	ruled	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		the quote is of every marker
 marker	https://bact.github.io/pitloom/provenance/run/1	ruled	wiring-step-2/flip-rulings.md	2026-12-08	A marker is `https://bact.github.io/pitloom/provenance/<kind>/<version>`		the quote gives the form of every address; the kind `run` is ruled on the same page
-marker	https://bact.github.io/pitloom/provenance/unification/2	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `unification/1` in PR 9.4c; the quote is of every marker
+marker	https://bact.github.io/pitloom/provenance/unification/1	ruled	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		the quote is of every marker
 record-key	agrees	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-7/questions.md`: a page rules what an entry of it holds, not its name; the quote is of all
 record-key	applies_to	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-2/flip-rulings.md`: its words are ruled, not the key; the quote is of all
 record-key	asked	ruled	wiring-step-6/questions-9-to-11.md	2026-12-09	The run record has one key `asked`		

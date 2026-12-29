@@ -6,7 +6,7 @@
 """Hub relation tags naming one base model the card states with two
 relations, the card stating none: the first tag's relation, in tag order,
 is on the edge; one ``INFO:`` per model names the base model and the
-relation kept; a ``conflict/2`` record of ``base_model_relation`` holds
+relation kept; a ``conflict/1`` record of ``base_model_relation`` holds
 each tag's relation, the first first.
 
 See also: :mod:`tests.assemble.test_model_derivations_surfaces` (a tag

@@ -3,12 +3,12 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""A credential in a JSON statement Pitloom writes or wrote that is over a
+"""A credential in a JSON statement Pitloom writes that is over a
 limit of the parser (its nesting, the digits of an integer) is told of,
 refused and accepted as in one that can be read.
 
 See also: tests/test_credential_surfaces_unreadable.py (what such a line
-shows) and tests/export/test_spdx3_credentials_earlier.py.
+shows) and tests/export/test_spdx3_credentials_unreadable.py.
 """
 
 from __future__ import annotations
@@ -24,15 +24,15 @@ from pitloom.export._spdx3_credentials import mask_graph_values
 from tests._author_routes import isolate
 from tests.cli.shared import FRAGMENT_FIXTURE
 from tests.export.test_spdx3_credentials_conflicts import _conflict
-from tests.export.test_spdx3_credentials_earlier import _run, _statement
+from tests.export.test_spdx3_credentials_unreadable import _run, _statement
 from tests.test_credential_surfaces import _cli, given_sbom, offered, wheel_of
 from tests.test_credential_surfaces_unreadable import _with_statement
 
 pytestmark = pytest.mark.platform  # files written and read
 
 _SCHEMAS = {
-    "current": SCHEMA_BASE + "fields/1",
-    "earlier": "https://pitloom.dev/provenance/artifact-metadata/2",
+    "fields": SCHEMA_BASE + "fields/1",
+    "metadata": SCHEMA_BASE + "artifact-metadata/1",
 }
 _OVER = {"deep": "[" * 30_000 + "]" * 30_000, "digits": "9" * 5000}
 _S = "Zq7SECRETab12"
@@ -77,15 +77,11 @@ def test_a_statement_over_a_limit_with_no_credential_is_not_said(
 
 @pytest.mark.parametrize("over", sorted(_OVER))
 @pytest.mark.parametrize("schema", sorted(_SCHEMAS))
-def test_a_conflict_credential_is_masked_in_a_current_statement_only(
-    schema: str, over: str
-) -> None:
-    """One of an earlier release is never rewritten."""
+def test_a_conflict_credential_is_masked(schema: str, over: str) -> None:
     text = _text(schema, over, _SPELT["plain"])
     graph = [_conflict(_SPELT["plain"], "x"), _statement(text)]
     mask_graph_values(graph)
-    assert (graph[1]["statement"] == text) == (schema == "earlier")
-    assert (_S in graph[1]["statement"]) == (schema == "earlier")
+    assert _S in text and _S not in graph[1]["statement"]
 
 
 @pytest.fixture(

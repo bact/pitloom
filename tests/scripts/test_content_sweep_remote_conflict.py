@@ -158,7 +158,7 @@ def test_the_sweep_classes_the_record_and_the_rule_of_its_entry(
     subject = "https://spdx.org/spdxdocs/d#AIPackage-1"
 
     def document(ident: str, said: Any, field: Any, comment: str) -> dict[str, Any]:
-        line = f"Metadata provenance/2: base_model: {comment}"
+        line = f"Metadata provenance/1: base_model: {comment}"
         graph: list[dict[str, Any]] = [
             {
                 "type": "ai_AIPackage",

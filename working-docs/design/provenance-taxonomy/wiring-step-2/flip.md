@@ -96,7 +96,7 @@ below.
 | O-5 | setting off the route | listed all the same, with what was in force | O-5 |
 | O-6 | size over 2**53-1 | reason `over-size-number-limit`; setting `size_number_limit`, value `fixed` | O-6 |
 | O-7 | `reader-not-run` | stays, paired with `model_reader` in the docs; only a limit is `over-<setting>` | O-7 |
-| O-8 | credential scan | changed 2026-12-24: the new host, and the old one for fragments of 0.25.2 or earlier | O-8 |
+| O-8 | credential scan | the new host only (changed 2026-12-24 to read the old one too, and back 2026-12-29) | O-8 |
 | O-9 | message code | the setting as variant: `[over-cap/model-extract-size]` | O-9 |
 | O-10 | encoder id | `pitloom/2`; `pitloom/1` refused by the existing check | O-10 |
 | O-11 | equal run records | equal when their canonical statements are, scope aside; the root's kept | O-11 |
@@ -130,8 +130,8 @@ capped case.
 - The credential scan: `PITLOOM_SCHEMA_PREFIX` (`https://pitloom.dev/`) decides
   which statements are read. If it is not moved with the markers, every Pitloom
   statement goes unscanned, silently. Its test that keeps the markers under the
-  prefix must pass. It reads statements under the new host and, for fragments
-  of 0.25.2 or earlier, under the old one (O-8, as changed 2026-12-24).
+  prefix must pass. It reads statements under the new host only (O-8, as
+  ruled last, 2026-12-29).
 - Tests naming the old host: 5 in `tests/assemble/`, and
   `tests/export/test_spdx3_credentials.py`.
 - Docs (5 pages, 9 lines): `metadata-provenance.md`,
@@ -151,7 +151,7 @@ wrong value; what goes stale stays inside the old Annotation.
 | a `not_measured` entry is superseded | the comment entry is dropped; the old Annotation keeps `not_measured` for a field that now has a value |
 | one model in fragments of two releases, equal ids | both statements stay, the later under a new number (once: the first one, with a `[fragment-conflict]` `WARNING:`) |
 | a base with provenance in old Annotations only (library route) | a generated value is not seen as generated: the base's is kept, the fragment's dropped with a warning |
-| a credential in an old artifact-metadata statement, `loom merge --refuse-url-credentials` | as run then: exit 0, the credential written, no line; since the change of O-8 (2026-12-24) it is refused |
+| a credential in an old artifact-metadata statement, `loom merge --refuse-url-credentials` | as run then: exit 0, the credential written, no line; now read as text of another tool (O-8, 2026-12-29): refused for a URL with a password, not for a bare token |
 | unification, conflict, enrichment statements | nothing reads them; kept |
 
 The id of a merged document is made from the bytes of its inputs, so
@@ -349,11 +349,11 @@ from O-3). Each keeps its wording.
   `size_number_limit` with the value `fixed`, as for a reader's limit.
 - **O-7.** Ruled (owner, 2026-12-08): `reader-not-run` stays; its pair with
   `model_readers` (now `model_reader`) is documented. Only a limit is named `over-<setting>`.
-- **O-8.** Changed (owner, 2026-12-24): the credential check covers fragments
-  written by 0.25.2 or older too (built: it reads a statement under either
-  host; nothing else reads the old one, and it is not rewritten). Replaces
-  the ruling of 2026-12-08 (new host only; an old-marker statement not read,
-  silently).
+- **O-8.** Ruled last by the owner, 2026-12-29: no support of the old format,
+  the credential check's included; it reads statements under the new host only,
+  as first ruled 2026-12-08, and an old one is text of another tool
+  ([removal.md](../wiring-step-9/removal.md#nothing-reads-0252)). Between the
+  two (2026-12-24 to 2026-12-29) the check read both hosts.
 - **O-9.** Ruled (owner, 2026-12-08): the message code takes the setting as
   its variant: `[over-cap/model-extract-size]`.
 - **O-10.** Ruled (owner, 2026-12-08): the encoder id (setting

@@ -4,8 +4,8 @@
 
 """A conflict record in both of its forms, for the sweeps that compare them.
 
-``conflict/1`` lists its ``candidates``, each with a ``value``, a ``role``
-and a ``source`` (a provenance string); ``conflict/2`` lists each
+The record of 0.25.2 lists its ``candidates``, each with a ``value``, a
+``role`` and a ``source`` (a provenance string); today's lists each
 ``candidate`` with the facets of its claim, a ``status`` and, for the one
 kept, its ``slot`` and ``rule``. The two author options are one record in
 the first form and two in the second.
@@ -46,9 +46,9 @@ KEPT_RULE = "source-order"
 _PIN_RULE = "explicit-pin"
 #: Every rule an entry of a dependency or of the project names.
 VERSION_RULES = (KEPT_RULE, _PIN_RULE)
-#: What ``conflict/1`` calls a dependency's version.
+#: What 0.25.2 calls a dependency's version.
 _DEPENDENCY_VERSION = "dependency_version"
-#: A ``conflict/2`` field -> the name ``conflict/1`` gives it.
+#: A field of today's record -> the name 0.25.2 gives it.
 _FIELDS = {"author": "authors"}
 #: The kinds of source that lock a version.
 _LOCK_KINDS = ("lock-file", "pin-file")
@@ -58,7 +58,7 @@ _AGREES_TEXT = re.compile(
 )
 #: What the rule of a pin adds to a comment, wherever its entry stands in it.
 _PIN_TEXT = re.compile(rf"(?:{_AGREES_TEXT.pattern[:-1]})? \| Rule: {_PIN_RULE}")
-#: An asserter -> the ``role`` a ``conflict/1`` candidate has for it.
+#: An asserter -> the ``role`` a candidate of 0.25.2 has for it.
 _ROLES = {
     None: "declared",
     "originator": "declared",
@@ -85,7 +85,7 @@ def candidates_of(said: Mapping[str, Any]) -> list[Any]:
 
 
 def _stated(candidate: Mapping[str, Any]) -> tuple[Any, Any, Any]:
-    """A ``conflict/2`` *candidate* as its value, role and source label."""
+    """A *candidate* of today's record as its value, role and source label."""
     role = _ROLES.get(candidate.get("asserter"))
     return candidate.get("value"), role, candidate.get("source")
 
@@ -117,7 +117,7 @@ def _same_source(one: str, two: Mapping[str, Any]) -> bool:
 
 
 def _standing(candidate: Mapping[str, Any]) -> tuple[Any, ...]:
-    """What became of a ``conflict/2`` *candidate*, where and by which rule."""
+    """What became of a *candidate* of today's, where and by which rule."""
     return tuple(candidate.get(key) for key in ("status", "slot", "rule"))
 
 
@@ -134,7 +134,7 @@ _SAID_NOW = {"method", "location", "package"}
 
 def _same_side(one: Mapping[str, Any], two: Mapping[str, Any], value: Any) -> bool:
     """Whether *two*, a candidate (or a source that agrees with one) of
-    *value*, says all the ``conflict/1`` candidate *one* does and adds no
+    *value*, says all the candidate *one* of 0.25.2 does and adds no
     more than :data:`_SAID_NOW`. How the declared list was read (its
     technique) is on the ``dependency`` entry alone."""
     before = _facets(str(one["source"]))
@@ -179,7 +179,7 @@ def _release(version: str) -> Any:
 
 
 def states_the_version(said: Any, version: str, entry: Any) -> bool:
-    """Whether the version kept among *said*, ``conflict/2`` candidates, is
+    """Whether the version kept among *said*, today's candidates, is
     the *version* the package has, from the source its *entry* of the
     version (``None``: none written) names, in every facet but the note."""
     kept = [c for c in said if c.get("status") == "selected"]
@@ -218,8 +218,8 @@ def locked_versions_record(one: Any, two: Any, *, field: str) -> bool:
 
 
 def same_conflict(one: Any, two: Any, *, field: str) -> bool:
-    """Whether *two*, ``conflict/2`` candidates, state what *one*, the
-    ``conflict/1`` ones, do: the same values, roles and sources, none lost
+    """Whether *two*, today's candidates, state what *one*, those of
+    0.25.2, do: the same values, roles and sources, none lost
     and none added, the first of *one* kept, and each kept value with its
     slot and rule. Of the *field* ``license`` it may be that none is kept (a
     licence file's stands): then none has a slot or a rule."""

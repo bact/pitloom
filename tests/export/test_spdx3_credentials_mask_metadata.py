@@ -70,7 +70,7 @@ def _annotation(statement: str) -> dict[str, Any]:
 
 def _metadata(metadata: dict[str, Any]) -> str:
     return canonical_json(
-        {"schema": _BASE + "artifact-metadata/3", "metadata": metadata}
+        {"schema": _BASE + "artifact-metadata/1", "metadata": metadata}
     )
 
 
@@ -140,7 +140,7 @@ def test_a_schema_key_is_of_the_kind_of_its_field(field: str, value: bool) -> No
         assert shown.count("Key=***") == (6 if value else 0)
         assert shown.count("Key=S") == (0 if value else 6)
         assert _PROSE in shown
-    comment = f"Metadata provenance: {field}: Source: a | Value: {_NAME} | {_PROSE}"
+    comment = f"Metadata provenance/1: {field}: Source: a | Value: {_NAME} | {_PROSE}"
     graph = [{"spdxId": "urn:a", "comment": comment.replace(";", "\\u003b")}]
     mask_graph_values(graph)
     assert ("Key=***" in graph[0]["comment"]) is value
@@ -156,7 +156,7 @@ def test_a_statement_not_in_pitloom_s_form_is_passed_on(
     literal: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     text = f'{{"metadata":{{"general.url":"{_URL}","n":{literal}}},'
-    text += f'"schema":"{_BASE}artifact-metadata/3"}}'
+    text += f'"schema":"{_BASE}artifact-metadata/1"}}'
     if "[" in literal:
         text = text.replace(literal, literal + "]" * len(literal))
     graph = [_annotation(text)]
@@ -174,9 +174,8 @@ def test_a_statement_with_nothing_to_mask_is_equal(text: str) -> None:
     that is a list too."""
     shapes = _statements(text, "urn:a?b=1")
     written = "\n".join(p.read_text("utf-8") for p in _SOURCES.rglob("*.py"))
-    older = {"enrichment/1"}  # of a fragment merged
-    assert set(shapes) - older == set(re.findall(r'SCHEMA_BASE \+ "([^"]+)"', written))
-    shapes["fields/2 of two"] = {"field": {"a:b": {"written": text}, "c": [text]}}
+    assert set(shapes) == set(re.findall(r'SCHEMA_BASE \+ "([^"]+)"', written))
+    shapes["fields/1 of two"] = {"field": {"a:b": {"written": text}, "c": [text]}}
     shapes["other"] = {"field": [text, {"field": None, "note": text}, 1, None]}
     for name, shape in shapes.items():
         statement = canonical_json({"schema": _BASE + name, "kind": "k", **shape})
@@ -277,17 +276,10 @@ def test_what_a_line_says_of_a_value(
     assert sorted(code for code, _ in said) == sorted(codes)
 
 
-@pytest.mark.parametrize(
-    "stated",
-    [
-        {"changes": [{"field": f"datasets:{_URL}", "after": _URL}]},
-        {"field": {f"dataset.{_URL}": {"value": _URL}}},
-    ],
-    ids=["enrichment-1", "enrichment-2"],
-)
 def test_an_added_dataset_says_its_address_once(
-    stated: dict[str, Any], caplog: pytest.LogCaptureFixture
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
+    stated = {"field": {f"dataset.{_URL}": {"value": _URL}}}
     graph = [_annotation(canonical_json({"schema": _BASE + "x/1", **stated}))]
     lines = _said(graph, caplog)
     assert [code for code, _ in lines] == [_INFO]

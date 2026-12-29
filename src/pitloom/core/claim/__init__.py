@@ -27,11 +27,11 @@ from pitloom.core.claim._defaults import (
 )
 from pitloom.core.claim._fields import (
     FIELDS_KIND,
-    FIELDS_SCHEMA_V2,
+    FIELDS_SCHEMA,
+    FIELDS_STATEMENT_KEYS,
     STAND_IN_MAP,
-    V2_STATEMENT_KEYS,
     parse_claim_record,
-    parse_fields_statement_v2,
+    parse_fields_statement,
 )
 from pitloom.core.claim._outcome import (
     OUTCOME_KEY_ORDER,
@@ -294,7 +294,8 @@ __all__ = [
     "ELIGIBILITY_NOT_COMPARABLE",
     "ELIGIBILITY_RULES",
     "FIELDS_KIND",
-    "FIELDS_SCHEMA_V2",
+    "FIELDS_SCHEMA",
+    "FIELDS_STATEMENT_KEYS",
     "FIELD_DEFAULTS",
     "FIELD_DEFAULTS_BY_KEY",
     "GRADES",
@@ -443,7 +444,6 @@ __all__ = [
     "TECHNIQUE_URL_PATH",
     "TECHNIQUE_VCS_TAG",
     "Technique",
-    "V2_STATEMENT_KEYS",
     "VALUE_STRENGTHS",
     "VOCABULARIES",
     "ValueStrength",
@@ -465,7 +465,7 @@ __all__ = [
     "outcome_text_problems",
     "parse_claim_record",
     "parse_claim_string",
-    "parse_fields_statement_v2",
+    "parse_fields_statement",
     "parse_outcome_string",
     "reason_class",
     "reasons_of_class",

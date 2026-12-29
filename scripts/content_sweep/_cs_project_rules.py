@@ -37,7 +37,7 @@ STAND_IN = "stand-in-mark"
 VERSION_GONE = "version-unknown-gone"
 SHORT_FORM = "comment-short-form"
 CONFLICT_SOURCE = "conflict-source-claim-form"
-#: A ``conflict/1`` record as ``conflict/2``; its rule on the kept entry.
+#: A record of 0.25.2 as today's; its rule on the kept entry.
 CONFLICT_RECORD = "conflict-record-2"
 CONFLICT_RULE = "conflict-rule"
 #: The record of a package a lock pins at several versions.

@@ -51,8 +51,8 @@ Nor does it read a provenance record, JSON text in an `Annotation`'s
 `statement`. Its `schema` value comes from the SBOM, so it is untrusted: fetch
 only if it starts with `https://bact.github.io/pitloom/provenance/` and holds
 no `..`, `?` or `#`, then validate with `jsonschema` (installed with
-spdx3-validate) against that value plus `/schema.json`. No schema here:
-`https://pitloom.dev/...` of older releases.
+spdx3-validate) against that value plus `/schema.json`. No schema for
+`https://pitloom.dev/...` (0.25.2 or earlier, no longer read).
 
 Part of a trio with `sbom-generate` and `sbom-enrich` (install all three):
 it refers to sections of `sbom-generate`.
@@ -257,7 +257,7 @@ asked for `embed-wheel --allow-build`, always pass an explicit
 0.24.0 or later) writes an ordinary SPDX 3 file: `loom fragment validate
 <sbom-file>` applies, and a clean generated file passes. Its provenance record
 on the main package (`download_url`, `version` and `verified_using` claims, as
-an `Annotation` and as `Metadata provenance/2:` comment text) is nothing to fix; nor is a run record's `asked`, nor a yank in
+an `Annotation` and as `Metadata provenance/1:` comment text) is nothing to fix; nor is a run record's `asked`, nor a yank in
 `software_sourceInfo` (claim `source_info`), nor, for a local wheel too, two
 SHA-256 hashes on that package (a Merkle root and the archive's, told apart by
 `comment`). `verify-wheel`, `validate-wheel` and

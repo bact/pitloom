@@ -87,13 +87,10 @@ says "refused", read "refused in the `refuse` mode, warned of in `warn`".
   `element`, ...) read as ids when they hold one; a drift test keeps the
   list complete), each as a whole value; an id is also read percent-decoded.
   Pitloom's own provenance is read too, as whole values: every string of a
-  JSON statement whose `schema` starts `SCHEMA_BASE`, or `https://pitloom.dev/`
-  as 0.25.2 and earlier wrote (a field provenance note split into its notes)
-  and each segment (`Note`, `Value`) of each entry of a `Metadata provenance:`
-  comment line (the same value, so
-  the same fingerprint). Any other comment, a name, a description or other
+  JSON statement whose `schema` starts `SCHEMA_BASE` and each segment of
+  each entry of a `Metadata provenance/1:` comment line (the same value, so
+  the same fingerprint); what 0.25.2 and earlier wrote is text (2026-12-29). Any other comment, a name, a description or other
   prose is not.
-  (Old forms: 0.26.0 reads none of 0.25.2 or earlier, this check included.)
 - **Weak** values (`code`, `session`, `ticket`, `sid`, `otp`, a `_key`
   name that is no kind of secret key, an `ssh` account name) warn
   (`credentials-unsafe`, "the SBOM states it as written"), never refuse.

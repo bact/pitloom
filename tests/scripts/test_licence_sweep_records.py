@@ -113,7 +113,7 @@ def test_element_records_read_licences_conflicts_and_provenance(
 
 
 def _claims_graph(licence: Any, *outcomes: str) -> dict[str, Any]:
-    """The graph with a fields/2 statement on ``b``: *licence* its licence
+    """The graph with a fields/1 statement on ``b``: *licence* its licence
     claims, *outcomes* its source outcomes."""
     graph = _graph()
     statement = {

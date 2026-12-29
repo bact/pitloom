@@ -7,7 +7,7 @@
 Walks the Python files under each root with :mod:`ast` (nothing is imported
 or run) and lists every reference to the names of ``_names.ROWS``: the old
 string builders and parser, ``LegacyForm`` and its licence sibling, the old
-comment prefix, the ``legacy`` key, the ``fields/1`` marker and the rest of
+comment prefix, the ``legacy`` key and the rest of
 the inventory of step 9. Each row of the table cites its inventory item.
 
 Usage::

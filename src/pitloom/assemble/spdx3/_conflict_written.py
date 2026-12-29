@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""A conflict as the SBOM writes it (``conflict/2``), of a field of a
+"""A conflict as the SBOM writes it (``conflict/1``), of a field of a
 project's metadata or of a model's base models: its record, and the rule
 that settled it on the element's own entry of the field.
 

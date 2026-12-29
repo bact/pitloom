@@ -4,7 +4,7 @@
 
 """The claim-model parts project metadata needs: a location of several
 keys, an entry that keeps its claims (one field, two files), a stand-in
-mark, and the ``stand_in`` map and claim lists of a ``fields/2``
+mark, and the ``stand_in`` map and claim lists of a ``fields/1``
 statement.
 
 See also: ``tests/core/claim/test_fields.py`` (the statement reader),
@@ -97,12 +97,12 @@ def test_stand_in_text() -> None:
 
 
 def _statement(**maps: Any) -> dict[str, Any]:
-    return {"schema": cm.FIELDS_SCHEMA_V2, "kind": cm.FIELDS_KIND, **maps}
+    return {"schema": cm.FIELDS_SCHEMA, "kind": cm.FIELDS_KIND, **maps}
 
 
 def test_statement_reads_stand_in_marks_and_claim_lists() -> None:
     record = cm.claim_record(_claim("author"))
-    found = cm.parse_fields_statement_v2(
+    found = cm.parse_fields_statement(
         _statement(
             field={"author": [record, record], "name": record},
             stand_in={"version": "stand-in-root"},
@@ -129,7 +129,7 @@ def test_statement_reads_stand_in_marks_and_claim_lists() -> None:
     ids=["not-a-technique", "not-text", "two-maps", "list-of-one", "not-objects"],
 )
 def test_statement_refuses_a_bad_mark_or_list(maps: dict[str, Any], code: str) -> None:
-    found = cm.parse_fields_statement_v2(_statement(**maps))
+    found = cm.parse_fields_statement(_statement(**maps))
     assert code in [p.code for p in found.problems]
     assert not found.stand_ins
     assert not found.claim_lists

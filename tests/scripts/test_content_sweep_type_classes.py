@@ -47,7 +47,7 @@ def _o12(source: str = "m.onnx", **over: str) -> dict[str, str]:
 
 def _o12_line(location: str = _AT) -> str:
     return (
-        "Metadata provenance/2: type_of_model: Source: m.onnx | Kind: "
+        "Metadata provenance/1: type_of_model: Source: m.onnx | Kind: "
         f"artifact-content | Location: {location} | Asserter: sbom-tool"
         " | Method: derived | Technique: code-lookup | Basis: declared"
     )

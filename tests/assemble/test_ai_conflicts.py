@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for pitloom.assemble.spdx3._ai_conflicts: the conflicts of a
-model's base models in an SBOM (``conflict/2``), their ids beside those of a
+model's base models in an SBOM (``conflict/1``), their ids beside those of a
 project's metadata, and the rule, or who agrees, on the package's entry.
 
 See also: tests/core/test_base_model_conflict.py (each record) and
@@ -113,7 +113,7 @@ def test_one_count_of_ids_for_a_project_and_its_models(
     )
     for one in found:
         said = {key: value for key, value in one.items() if key not in ("id", "of")}
-        assert said["schema"].endswith("/conflict/2")
+        assert said["schema"].endswith("/conflict/1")
         assert not parse_conflict_statement(said).problems
 
 

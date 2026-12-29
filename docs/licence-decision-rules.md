@@ -81,8 +81,8 @@ So does a fragment's `hasConcludedLicense` for the project's package, or for
 a dependency:
 merging it drops Pitloom's own conclusion, with one `INFO:`
 ([`generated-value-conflict`](message-codes-fragment-merges.md#generated-value-conflict)).
-A licence that an SBOM of Pitloom 0.25.2 or earlier concludes has no such
-mark: it stays beside the others, so generate that SBOM again first.
+The provenance of an SBOM of Pitloom 0.25.2 or earlier is not read: a licence
+it concludes counts as the fragment's own. Generate that SBOM again first.
 
 How a list of licences is read depends on the file's format
 ([each format, with its specification](licence-lists.md)). A

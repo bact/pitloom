@@ -57,7 +57,7 @@ def _records(value: object) -> Iterator[object]:
 
 
 def _fields_words(statement: dict[str, Any]) -> Iterator[LaterWord]:
-    """The words of a ``fields/2`` statement."""
+    """The words of a ``fields/1`` statement."""
     for record in _records(statement.get("field")):
         yield from claim_record_words(record)
     outcomes = statement.get(cm.SOURCE_OUTCOME_KEY)
@@ -83,7 +83,7 @@ def _default_words(statement: dict[str, Any]) -> Iterator[LaterWord]:
 def _statement_words(statement: dict[str, Any]) -> Iterator[LaterWord]:
     """The words of *statement*, an Annotation's."""
     schema = statement.get("schema")
-    if schema == cm.FIELDS_SCHEMA_V2:
+    if schema == cm.FIELDS_SCHEMA:
         yield from _fields_words(statement)
     elif schema == cm.CONFLICT_SCHEMA:
         yield from conflict_words(statement)

@@ -61,7 +61,7 @@ def _say(caplog: pytest.LogCaptureFixture, *held: spdx3.SHACLObject) -> str:
     [
         (
             {
-                "schema": cm.FIELDS_SCHEMA_V2,
+                "schema": cm.FIELDS_SCHEMA,
                 "field": {"v": [_RECORD, {**_RECORD, "technique": "other-new"}]},
             },
             "technique=new-technique, technique=other-new",
@@ -88,7 +88,7 @@ def test_a_comment_outcome_is_read_as_one(caplog: pytest.LogCaptureFixture) -> N
 
 
 def test_the_first_holder_by_id_is_named(caplog: pytest.LogCaptureFixture) -> None:
-    statement = {"schema": cm.FIELDS_SCHEMA_V2, "field": {"v": _RECORD}}
+    statement = {"schema": cm.FIELDS_SCHEMA, "field": {"v": _RECORD}}
     line = _say(caplog, _note(statement, "x:b"), _note(statement, "x:a"))
     assert "ELEMENT=x:a:" in line
 
@@ -97,7 +97,7 @@ def test_as_many_words_as_are_shown_are_not_among_more(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     records = {f"f{i}": {**_RECORD, "technique": f"new-{i}"} for i in range(10)}
-    line = _say(caplog, _note({"schema": cm.FIELDS_SCHEMA_V2, "field": records}))
+    line = _say(caplog, _note({"schema": cm.FIELDS_SCHEMA, "field": records}))
     assert "10 word(s)" in line and "among them" not in line
 
 

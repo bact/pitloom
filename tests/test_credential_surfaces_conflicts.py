@@ -124,16 +124,16 @@ def _model_relation(tmp: Path) -> list[str]:
     return ["model", "m.gguf", "--enrich"]
 
 
-def _fragment(tmp: Path, schema: str, candidates: list[dict[str, Any]]) -> None:
-    """A fragment with a conflict record an earlier Pitloom wrote unmasked,
-    in a JSON form that is not canonical."""
+def _fragment(tmp: Path, candidates: list[dict[str, Any]]) -> None:
+    """A fragment with a conflict record written unmasked in a JSON form that
+    is not canonical."""
     data = json.loads(FRAGMENT_FIXTURE.read_text(encoding="utf-8"))
     subject = next(e for e in data["@graph"] if "software_downloadLocation" in e)
     statement = {
-        "schema": f"https://bact.github.io/pitloom/provenance/{schema}",
+        "schema": "https://bact.github.io/pitloom/provenance/conflict/1",
         "kind": "conflict",
         "field": "project_url.Homepage",
-        "candidates": candidates,
+        "candidate": candidates,
     }
     data["@graph"].append(
         {
@@ -150,14 +150,9 @@ def _fragment(tmp: Path, schema: str, candidates: list[dict[str, Any]]) -> None:
     (tmp / "fragments" / "a.json").write_text(json.dumps(data), "utf-8")
 
 
-def _merge_v1(tmp: Path) -> list[str]:
-    _fragment(tmp, "conflict/1", [{"value": _URL, "source": f"Source: a | {_URL}"}])
-    return ["merge", "fragments"]
-
-
-def _merge_v2(tmp: Path) -> list[str]:
+def _merge(tmp: Path) -> list[str]:
     claim = {"value": _URL, "status": "selected", "note": f"was {_URL}"}
-    _fragment(tmp, "conflict/2", [claim])
+    _fragment(tmp, [claim])
     return ["merge", "fragments"]
 
 
@@ -168,8 +163,7 @@ _ROUTES: dict[str, Callable[[Path], list[str]]] = {
     "installed": _installed,
     "model-card": _model,
     "model-relation": _model_relation,
-    "merge-conflict-1": _merge_v1,
-    "merge-conflict-2": _merge_v2,
+    "merge-conflict": _merge,
 }
 
 

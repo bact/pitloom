@@ -36,7 +36,7 @@ _ONE_TOOL: Final = "one-tool"
 #: Every problem code with the rule it breaks: ``R1`` .. ``R16`` as
 #: numbered in the plan of the claim model, ``one-tool`` (the claim's and
 #: the change's ``Tool`` agree) or ``grammar`` (the shape of the claim
-#: string, of the JSON record, of a version 2 ``fields`` statement and of
+#: string, of the JSON record, of a ``fields`` statement and of
 #: a conflict statement).
 PROBLEM_CODES: Final[Mapping[str, str]] = MappingProxyType(
     {

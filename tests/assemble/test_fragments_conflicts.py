@@ -346,6 +346,6 @@ def test_an_object_set_with_no_document_takes_no_record(tmp_path: Path) -> None:
         write_fragment(tmp_path / name, graph)
     configs = [FragmentConfig(path=name) for name in ("a.json", "b.json")]
     merge_fragments(tmp_path, configs, exporter)
-    assert "conflict/2" not in "".join(
+    assert "conflict/1" not in "".join(
         str(getattr(o, "statement", "")) for o in exporter.object_set.objects
     )

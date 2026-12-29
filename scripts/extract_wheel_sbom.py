@@ -51,7 +51,7 @@ _EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
 _SAFE_NAME = re.compile(r"[A-Za-z0-9._+-]+")
 # A content type recorded in a ``comment`` instead of an Annotation.
 # Only at the start of an entry: a file's name may hold the words too.
-_COMMENT_RE = re.compile(r"(?:Metadata provenance/2: |; )content_type: ([^;\n]*)")
+_COMMENT_RE = re.compile(r"(?:Metadata provenance/1: |; )content_type: ([^;\n]*)")
 
 
 class ExtractError(ValueError):

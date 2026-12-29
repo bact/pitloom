@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The ``conflict/2`` records a merge makes: one for each field of an element
+"""The ``conflict/1`` records a merge makes: one for each field of an element
 that two documents of the merge state differently.
 
 The merge settles the value (:mod:`pitloom.assemble.spdx3._fragments_props`,

@@ -43,7 +43,7 @@ _KEYS = ("Source", "Kind", "Asserter", "Basis")
 
 @functools.lru_cache(maxsize=1)
 def _validators() -> dict[str, Draft202012Validator]:
-    """The validator of each marker (``.../fields/2``)."""
+    """The validator of each marker (``.../fields/1``)."""
     made = {}
     for path in _SCHEMAS.glob("*.schema.json"):
         schema = json.loads(path.read_bytes())
@@ -121,7 +121,7 @@ def _in_comment(comment: str) -> set[tuple[str, ...]]:
     found: set[tuple[str, ...]] = set()
     for line in comment.splitlines():
         head, _, text = line.partition(": ")
-        if head != "Metadata provenance/2":
+        if head != "Metadata provenance/1":
             continue
         starts = [*_CLAIM.finditer(text)]
         ends = [one.start() for one in starts[1:]] + [len(text)]

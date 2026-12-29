@@ -24,7 +24,8 @@ will have the corresponding metadata extracted and recorded:
   -> :attr:`~AiModelMetadata.hyperparameters`
 - ``model_config.config.layers`` count
   -> ``properties["layer_count"]``
-- ``model_config.build_config.input_shape`` (or layer batch_shape)
+- ``model_config.build_config.input_shape`` (or a layer's batch_input_shape
+  or batch_shape)
   -> :attr:`~AiModelMetadata.inputs`
 - ``training_config.optimizer_config.class_name``
   -> ``properties["optimizer"]``

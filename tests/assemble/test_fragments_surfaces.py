@@ -224,7 +224,7 @@ def test_a_version_a_fragment_states_otherwise_has_a_conflict_record(
     (record,) = (
         json.loads(e["statement"])
         for e in graph
-        if e["type"] == "Annotation" and "conflict/2" in e["statement"]
+        if e["type"] == "Annotation" and "conflict/1" in e["statement"]
     )
     own, other = record["candidate"]
     assert (own["value"], own["status"]) == ("1.0.0", "selected")

@@ -39,7 +39,7 @@ def _said(kind: str, at: str = "P-1", **statement: Any) -> dict[str, Any]:
 
 def _now(kind: str, at: str = "P-1", **statement: Any) -> dict[str, Any]:
     """A statement of the present release."""
-    schema = f"https://example.org/provenance/{kind}/2"
+    schema = f"https://example.org/provenance/{kind}/1"
     return _said(kind, at, **{"schema": schema, **statement})
 
 
@@ -82,7 +82,7 @@ def test_both_forms_of_an_entry_are_one_fact(rs: SimpleNamespace) -> None:
     )
     new = _facts(
         rs,
-        _package(comment="Metadata provenance/2: author: Source: a.toml | Kind: m"),
+        _package(comment="Metadata provenance/1: author: Source: a.toml | Kind: m"),
         _now("fields", field={"author": {"source": "a.toml", "kind": "m"}}),
     )
     forms = ("claim ", "entry ", "statement ")
@@ -91,6 +91,13 @@ def test_both_forms_of_an_entry_are_one_fact(rs: SimpleNamespace) -> None:
     }
     assert old["provenance Package demo author"] == ["a.toml"]
     assert old["comment-line Package demo author"] == ["a.toml"]
+
+
+def test_a_statement_of_todays_form_is_a_change(rs: SimpleNamespace) -> None:
+    """Both forms have the marker number 1: the host tells them apart."""
+    base, head = (_outcome(rs, _package(), make("conflict")) for make in (_said, _now))
+    assert "statement Package conflict changed" in _kinds(rs, base, head)
+    assert not _kinds(rs, head, head)
 
 
 def test_each_part_is_read(rs: SimpleNamespace) -> None:
@@ -281,8 +288,8 @@ _TWO = [_package(), _package("two", "P-2")]
         ),
         # The older name in a comment line of today's form is told too.
         (
-            [_package(comment="Metadata provenance/2: author: Source: f")],
-            [_package(comment="Metadata provenance/2: authors: Source: f")],
+            [_package(comment="Metadata provenance/1: author: Source: f")],
+            [_package(comment="Metadata provenance/1: authors: Source: f")],
             {"comment-line Package author gone", "comment-line Package authors added"},
         ),
         (

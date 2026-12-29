@@ -104,7 +104,7 @@ def _entries(graph: _Graph, spdx_id: str, field: str) -> list[dict[str, Any]]:
 
 def _lines(graph: _Graph, spdx_id: str, field: str) -> list[str]:
     element = next(e for e in graph if e.get("spdxId") == spdx_id)
-    start = f"Metadata provenance/2: {field}: "
+    start = f"Metadata provenance/1: {field}: "
     return [x for x in element.get("comment", "").split("\n") if x.startswith(start)]
 
 

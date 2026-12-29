@@ -94,7 +94,7 @@ _OLD_LINE = "Metadata provenance: v: Source: m.gguf | Field: k"
             _sbom(
                 {},
                 {"v": _claim("m.gguf")},
-                "Metadata provenance/2: v: " + _string("m.gguf"),
+                "Metadata provenance/1: v: " + _string("m.gguf"),
             ),
             "claim-form",
         ),
@@ -116,12 +116,12 @@ _OLD_LINE = "Metadata provenance: v: Source: m.gguf | Field: k"
             _sbom(
                 {},
                 {"v": _claim("m.gguf")},
-                "Metadata provenance/2: v: " + _string("m.gguf"),
+                "Metadata provenance/1: v: " + _string("m.gguf"),
             ),
             _sbom(
                 {},
                 {"v": _claim("d/m.gguf", container="w.whl")},
-                "Metadata provenance/2: v: " + _string("d/m.gguf", "w.whl"),
+                "Metadata provenance/1: v: " + _string("d/m.gguf", "w.whl"),
             ),
             "archive-container-canonical",
         ),
@@ -194,7 +194,7 @@ def test_two_moves_of_one_form_are_unexplained(classes: ModuleType) -> None:
 
 def test_a_record_that_is_no_object_is_read_whole(classes: ModuleType) -> None:
     assert classes.facets("field", "[1]") == {"": [1]}
-    assert classes.facets("comment/2", "odd | Kind: x") == {"": "odd", "kind": "x"}
+    assert classes.facets("comment/1", "odd | Kind: x") == {"": "odd", "kind": "x"}
 
 
 def test_a_side_with_no_run_fails(classes: ModuleType, tmp_path: Path) -> None:

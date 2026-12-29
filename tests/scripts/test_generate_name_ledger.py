@@ -251,7 +251,7 @@ def test_a_misspelt_name_is_said_unless_a_row_holds_it(
         ("claim-key", "Resolution-<n>"),
         ("word-reason", "sha256"),
         ("setting-value", "size_limit"),  # a value that names a key
-        ("marker", "https://bact.github.io/pitloom/provenance/artifact-metadata/3"),
+        ("marker", "https://bact.github.io/pitloom/provenance/artifact-metadata/1"),
         ("comment-prefix", "Any Text:"),
     ],
 )

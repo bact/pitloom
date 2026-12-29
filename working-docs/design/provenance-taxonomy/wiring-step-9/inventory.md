@@ -175,7 +175,9 @@ that page lists beside them, read again at 75c83e99:
 Read: every `SCHEMA_BASE + "..."` in `src/pitloom` (`grep -rn
 SCHEMA_BASE`). The host is `https://bact.github.io/pitloom/provenance/`
 (`core/claim/_vocab.py:396`); no `pitloom.dev` is left in `src`,
-`docs/`, `skills/` or `scripts/` (measured: 0 lines). Since 2026-12-24 the credential check named the old host again, to read 0.25.2 statements (O-8), until 0.26.0 dropped that reader.
+`docs/`, `skills/` or `scripts/` (measured: 0 lines). From 2026-12-24
+to 2026-12-29 the credential check named the old host, to read 0.25.2
+statements (O-8, [removal.md](removal.md#nothing-reads-0252)).
 
 | Id | Marker | Where | Planned change |
 | --- | --- | --- | --- |

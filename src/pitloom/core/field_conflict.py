@@ -6,7 +6,7 @@
 """A field that two sources state differently: what
 :attr:`~pitloom.core.project.ProjectMetadata.field_conflicts` holds for a
 project-metadata field, and a dependency's version
-(:mod:`pitloom.assemble.spdx3._dep_version_record`). Written as ``conflict/2``
+(:mod:`pitloom.assemble.spdx3._dep_version_record`). Written as ``conflict/1``
 (:mod:`pitloom.assemble.spdx3._document_conflicts`,
 :mod:`pitloom.assemble.spdx3._dep_conflicts`).
 

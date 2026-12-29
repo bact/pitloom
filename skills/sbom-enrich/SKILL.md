@@ -184,7 +184,7 @@ Steps:
    relationship. Before writing either, or adding to a base relationship, read
    `references/examples.md`. **The deterministic result wins by default:**
    propose no other value for a field step 2 set. First read the element's
-   `conflict/2` Annotations in the base SBOM (`references/provenance-roles.md`)
+   `conflict/1` Annotations in the base SBOM (`references/provenance-roles.md`)
    and report any on that field. **Override** only when prose clearly
    contradicts it (e.g. a stale frontmatter `license:`): record *both* values
    and your reason in the `Note:` of that entry's claim string (form in the
@@ -219,7 +219,7 @@ Steps:
     validate <merged-sbom-file>` (Requirements).
 11. Tell the user what was found deterministically (step 2), inferred from
     prose (step 6) and supplied by the SBOM author (step 4), and call out any
-    unconfirmed licence, override or `conflict/2` record: agent-relayed data,
+    unconfirmed licence, override or `conflict/1` record: agent-relayed data,
     not ground truth. Say that a later change to the built files or the
     version makes the next run fail until re-enriched (below), and name the files you
     added and the config you changed.
@@ -275,7 +275,7 @@ d. **Interactive only, one field at a time.** When you ask, read
    user can stop at any point (go to step f, list the rest as open gaps). Skip
    in a non-interactive run.
 e. **Contradiction check** before drafting, against the base SBOM's value,
-   its `conflict/2` records and earlier answers. Interactive: ask which stands.
+   its `conflict/1` records and earlier answers. Interactive: ask which stands.
    Non-interactive: keep the base value, record the candidate in the provenance
    comment, list an open conflict in step g. Never pick silently.
 f. **Draft, validate, register, merge, validate:** reuse steps 6-10.

@@ -77,8 +77,8 @@ def test_a_hostile_key_keeps_every_entry_a_claim(tmp_path: Path) -> None:
     assert not any("\ud800" <= ch <= "\udfff" or ch == "\x1b" for ch in location)
     *told, line = model["comment"].split("\n")
     assert told == ["Model file format: keras", "Model file format version: v3"]
-    assert line.startswith("Metadata provenance/2: ")
-    entries = line.removeprefix("Metadata provenance/2: ").split("; ")
+    assert line.startswith("Metadata provenance/1: ")
+    entries = line.removeprefix("Metadata provenance/1: ").split("; ")
     assert len(entries) == len(statement["field"])
     for entry in entries:
         _, _, text = entry.partition(": ")

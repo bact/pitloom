@@ -119,7 +119,7 @@ def _field_map(claim: Schema) -> Schema:
 
 def _fields() -> Schema:
     properties: Schema = {
-        "schema": {"const": cm.FIELDS_SCHEMA_V2},
+        "schema": {"const": cm.FIELDS_SCHEMA},
         "kind": {"const": cm.FIELDS_KIND},
         "field": _field_map({"$ref": "#/$defs/claim"}),
         cm.STAND_IN_MAP: {
@@ -133,7 +133,7 @@ def _fields() -> Schema:
             "minItems": 1,
         },
     }
-    same_keys("fields statement", properties, cm.V2_STATEMENT_KEYS)
+    same_keys("fields statement", properties, cm.FIELDS_STATEMENT_KEYS)
     return {
         **closed(properties, ["schema", "kind"]),
         "$defs": {
@@ -370,8 +370,8 @@ def record_rules() -> list[Rule]:
 def schemas() -> dict[str, Schema]:
     """Every schema, by the name of its file."""
     return {
-        _file(cm.FIELDS_SCHEMA_V2): _document(
-            "Pitloom provenance: fields statement", cm.FIELDS_SCHEMA_V2, _fields()
+        _file(cm.FIELDS_SCHEMA): _document(
+            "Pitloom provenance: fields statement", cm.FIELDS_SCHEMA, _fields()
         ),
         _file(cm.RUN_SCHEMA): _document(
             "Pitloom provenance: run record", cm.RUN_SCHEMA, run_record()

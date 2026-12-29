@@ -225,7 +225,7 @@ class _Run:
 
 def _count_of(spdx_id: str) -> str:
     """The count a numbered id is of: ``Annotation-fields`` for
-    ``<document>#Annotation-fields-2``."""
+    ``<document>#Annotation-fields-1``."""
     return spdx_id.rpartition("#")[2].rpartition("-")[0]
 
 

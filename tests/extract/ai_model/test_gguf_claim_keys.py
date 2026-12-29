@@ -24,7 +24,7 @@ from typing import Any
 import pytest
 
 from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
-from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
+from pitloom.assemble.spdx3._provenance_encoders import PitloomEncoder
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim.entry import ClaimEntry
@@ -65,7 +65,7 @@ def _read(tmp_path: Path, *pairs: bytes) -> AiModelMetadata:
 
 
 def _record(provenance: dict[str, str], field: str) -> dict[str, Any]:
-    statement = json.loads(PitloomV2Encoder().encode({field: provenance[field]}))
+    statement = json.loads(PitloomEncoder().encode({field: provenance[field]}))
     record: dict[str, Any] = statement["field"][field]
     return record
 
@@ -92,7 +92,7 @@ def test_the_originators_claim_is_read_at_the_keys_present(
     assert _record(provenance, "author")["location"] == location
     joined = location if isinstance(location, str) else ", ".join(location)
     line = str(build_provenance_comment({"author": entry}))
-    assert line.startswith("Metadata provenance/2: ")
+    assert line.startswith("Metadata provenance/1: ")
     assert f"| Location: {joined} |" in line
 
 

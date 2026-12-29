@@ -226,8 +226,9 @@ writes an old entry and the removal waits.
   superseded `not_measured` entry and point the credential scan at a
   field ([inventory.md](inventory.md#the-old-comment-line)). Ruled
   since (Q1): no old form is read, so the first two effects go with
-  the readers (this plan's inference); the test on old-form input is that nothing crashes,
-  the text is kept and a credential in it is still found (RG-C4).
+  the readers (this plan's inference); the test on old-form input is that nothing
+  crashes and its notes stay as text, which nothing reads (RG-C4, as changed by
+  the owner's ruling of 2026-12-29, [removal.md](removal.md#nothing-reads-0252)).
 - **A name freezes by default.** Names "taken, not ruled" or
   "proposed" are in the code and the pages (measured: 100 lines in 36
   pages of this folder, the pages of step 9 left out, hold "not ruled"

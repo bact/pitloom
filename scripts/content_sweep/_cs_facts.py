@@ -8,11 +8,11 @@ A content fact is a digest, a size or a count Pitloom writes. One
 :class:`Fact` is kept for each (run, element, field): its value and the
 provenance entry recorded for it, in the two forms Pitloom writes (the
 fields Annotation's entry and the comment line's text). An entry is read
-from either version of the fields statement (a version 1 entry, or a
-version 2 claim record or ``legacy`` entry) and from either comment line;
+from either form of the fields statement (an entry of 0.25.2, or a
+claim record or ``legacy`` entry) and from either comment line;
 a run record (``kind: run``) is not a fields statement and is ignored.
 
-A source outcome (a string of a version 2 statement's list
+A source outcome (a string of a statement's list
 ``source_outcome``, or a comment line of its own, ``Source outcome/1:``)
 is a record too, of the kind ``outcome``, one per (run, element,
 source): its field is ``source_outcome.<source>``, its value the string
@@ -75,7 +75,7 @@ def _json_object(text: Any) -> dict[str, Any]:
 
 def comment_entries(comment: Any) -> dict[str, str]:
     """The provenance entries of an element's comment: key to text, from
-    every ``Metadata provenance:`` and ``Metadata provenance/2:`` line (a
+    every ``Metadata provenance:`` and ``Metadata provenance/1:`` line (a
     field is on one line only; none: ``{}``)."""
     if not isinstance(comment, str):
         return {}
@@ -200,7 +200,7 @@ def _by_subject(graph: list[Any]) -> dict[str, dict[str, Any]]:
         )
         kind = statement.get(k.STATEMENT_KIND)
         if kind == k.FIELDS_KIND:
-            # Version 1: ``fields`` holds the parsed entries. Version 2:
+            # 0.25.2: ``fields`` holds the parsed entries. Later:
             # ``field`` holds claim records, ``legacy`` the entries, and
             # ``source_outcome`` the outcome strings.
             for name in (k.FIELDS_MAP, k.CLAIMS_MAP, k.LEGACY_MAP):

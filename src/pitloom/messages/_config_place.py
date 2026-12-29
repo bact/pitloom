@@ -255,7 +255,7 @@ EXPECTED: Final[Mapping[str, str]] = MappingProxyType(
         "string-or-array": "a string or an array of strings",
         "one-of-format": "one of annotation, both, comment",
         "one-of-detail": "one of full, minimal",
-        "one-of-schema": "one of pitloom/2",
+        "one-of-schema": "one of pitloom/1",
         "one-of-preserve": "one of always, auto, never",
         "one-of-detector": "one of auto, extension, magika",
         "one-of-license-variant": "one of none, only, or-later",

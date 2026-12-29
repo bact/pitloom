@@ -8,7 +8,7 @@
 It holds the claim records under ``field``, the stand-in marks under
 ``stand_in`` and the source outcomes under ``source_outcome``. It is known
 by its ``schema`` alone, never by the keys of an entry; a statement of any
-other schema (one an earlier release wrote too) is no provenance here.
+other schema is no provenance here.
 
 See also: :mod:`pitloom.core.claim._fields` (the parser of a statement) and
 :mod:`pitloom.assemble.spdx3._provenance_encoders` (the writer).
@@ -21,10 +21,10 @@ from dataclasses import dataclass
 from typing import Any, Final
 
 from pitloom.core.claim import (
-    FIELDS_SCHEMA_V2,
+    FIELDS_SCHEMA,
+    FIELDS_STATEMENT_KEYS,
     SOURCE_OUTCOME_KEY,
     STAND_IN_MAP,
-    V2_STATEMENT_KEYS,
     ParsedClaim,
     parse_claim_record,
 )
@@ -115,12 +115,12 @@ class FieldsAnnotation:
 def fields_annotation(statement: object) -> FieldsAnnotation | None:
     """*statement*, a JSON value as read, as a ``fields`` statement;
     ``None`` for anything else, or one with a key its schema has not (read
-    as :func:`pitloom.core.claim.parse_fields_statement_v2` reads it:
+    as :func:`pitloom.core.claim.parse_fields_statement` reads it:
     unreadable)."""
     if not isinstance(statement, dict):
         return None
-    if statement.get("schema") != FIELDS_SCHEMA_V2:
+    if statement.get("schema") != FIELDS_SCHEMA:
         return None
-    if set(statement) - V2_STATEMENT_KEYS:
+    if set(statement) - FIELDS_STATEMENT_KEYS:
         return None
     return FieldsAnnotation(statement)

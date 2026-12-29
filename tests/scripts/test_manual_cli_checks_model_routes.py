@@ -26,7 +26,7 @@ import pytest
 
 from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
 from pitloom.core.claim import (
-    FIELDS_SCHEMA_V2,
+    FIELDS_SCHEMA,
     Claim,
     SourceOutcome,
     SourceRef,
@@ -95,7 +95,7 @@ def _graph(wheel: bool, **change: Any) -> list[dict[str, Any]]:
     reader = "safe-only" if wheel else "all"
     setting = {"model_reader": reader, "x": "fixed", **change.get("setting", {})}
     statement = {
-        "schema": FIELDS_SCHEMA_V2,
+        "schema": FIELDS_SCHEMA,
         "kind": "fields",
         "field": {"name": claim_record(change.get("statement_claim", claim))},
         "source_outcome": [outcome_string(outcome)],

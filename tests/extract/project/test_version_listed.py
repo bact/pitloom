@@ -64,7 +64,7 @@ def _version_parts(sbom: str) -> tuple[dict[str, object], str, list[str]]:
     line = next(
         text
         for text in package["comment"].split("\n")
-        if text.startswith("Metadata provenance/2: ")
+        if text.startswith("Metadata provenance/1: ")
     )
     names = [e["name"] for e in graph if e["type"] == "software_File"]
     return record, line, names

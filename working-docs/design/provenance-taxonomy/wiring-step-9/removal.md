@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-24
-Last-Modified: 2026-12-28
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -28,8 +28,8 @@ and docs are by `grep`, an upper bound.
 - Step 9 Q16 (owner, 2026-12-09): every marker and comment line restarts at
   1 in one mechanical pull request. After the readers are gone: this plan's
   order.
-- The one exception (O-8 as changed 2026-12-24): the credential check reads
-  statements under the old marker host.
+- No exception since 2026-12-29 ([below](#nothing-reads-0252)); from 2026-12-24
+  the credential check read statements under the old marker host (O-8).
 - A library caller's free text (owner, 2026-12-25; question 1 of this page):
   refused with a coded error that names the claim form, once `legacy` goes.
   No shim, no alias. No exception: refused for a licence too. A caller's own
@@ -59,7 +59,7 @@ and a record that breaks a rule is left out.
 
 ## What goes
 
-All of this section is built (`old-form-removal`), but for the markers' names.
+All of this section is built (`old-form-removal`).
 
 - **Writers**: the old-form half of `core/legacy_entry.py` (named in 85
   files of `src`; `claim_entry`, `claims_entry`, `record_claim` and
@@ -91,48 +91,60 @@ All of this section is built (`old-form-removal`), but for the markers' names.
 | `_entry_rank` in `core/evidence.py` | whether a new fact replaces the one held | built (14.1): by the claim's `Basis`; a string that is no claim ranks as `declared`, unread |
 | `extract/project/_optional_dependencies.py` | a claim from a caller's string | built (14.1): the entry's own claims; no caller reaches it |
 
-## What stays, to read 0.25.2
+## Nothing reads 0.25.2
 
-- The credential check's reader of the old host: `EARLIER_SCHEMA_PREFIX`,
-  its key in `NOTE_MAPS`, `_statements.py`; and its reading of the
-  unnumbered line `Metadata provenance: ` (gate RG-C4). That reading
-  (`export/_spdx3_credentials/_find.py`) calls `parse_provenance_value` and
-  `provenance_notes`: both, with the key set they read by, move into the
-  check's package in 14.4, and are not deleted.
-- The old-form corpus and the old-form readers of the sweep scripts.
+**Ruled (owner, 2026-12-29):** "i think we can safely drop the support of old format. we can put in documentation that user may like to rerun 0.26.0 for generate those SBOM fragments". It replaces O-8 as
+changed 2026-12-24, by which the credential check still read what 0.25.2 and
+earlier wrote. Built (`provenance-markers-at-one`):
 
-So the count does not end at 0 (`test_only_the_credential_check_reads_an_old_form`).
-Left on purpose: `NOTE_MAPS` (V5), the
-prefix (C1), the parser (L2) and the key `Role` in its key set (L8), in
-`export/_spdx3_credentials/` only. Gate
-RG-C1 allows an item that has a line saying why: its test asserts 0 outside
-that package. What the count cannot see is in the
-[report's limits](../../../implementation/legacy-remainder-report.md#limits).
+- `export/_spdx3_credentials/_earlier.py` and every branch for it are gone:
+  the old host, the line `Metadata provenance: ` with no number, its parser and
+  key set. A merge's comment join and its unsaid-notes rule know today's forms
+  only, and a later version's number.
+- An old statement or comment line is text of another tool to every rule, the
+  credential check's rules for free text included. Those rules did not change.
+  A password in a URL is told of at the whole comment or statement; a token
+  alone, an scp-style address and a `code` value with no URL are not (the
+  first two are in a given SBOM, `embed-wheel --sbom`, as in any string of
+  one); a
+  credential a conflict record holds is masked in it, as in any such text.
+- Proof: 5,356 graphs of the tests of the credential check, before and after.
+  Of the 2,381 with nothing of the old form none changed. Each of the 5,356,
+  its old marks replaced by another tool's, gave before what it gives now.
+- One rule served 0.25.2 alone but held for today's address too: a dataset
+  named after `datasets:` in a statement's `field`, which no present writer
+  writes, had its `code` value masked. It now stays as
+  written, with a line only where the name is a URL.
+- The user pages say to generate such an SBOM or fragment again with 0.26.0.
+- Kept: the old-form corpus and the old-form readers of the sweep scripts,
+  which compare with the release. The count of the
+  [report](../../../implementation/legacy-remainder-report.md) is 0, and
+  `test_nothing_of_src_reads_or_writes_an_old_form` holds it there (RG-C1).
 
 For a merge, nothing. Four effects on a merged 0.25.2 file, for the
 CHANGELOG: a superseded `not_measured` entry stays in the comment; an old
 licence conclusion entry is no longer removed when another conclusion wins;
 that conclusion counts as the fragment's own and replaces the one of today;
-one element can hold both comment forms.
+one element can hold both comment forms. Since 2026-12-29 two old lines, or one
+and another comment, are joined with `; ` as any text is, and two `other`
+relationships whose only notes are old statements stay two.
 
 ## Markers
 
-`fields/2`, `conflict/2`, `enrichment/2`, `unification/2`,
-`artifact-metadata/3` and `Metadata provenance/2: ` go to 1. `run/1` and
-`Source outcome/1: ` are there already.
+Built (`provenance-markers-at-one`). `fields/2`, `conflict/2`,
+`enrichment/2`, `unification/2`, `artifact-metadata/3` and
+`Metadata provenance/2: ` are at 1; `run/1` and `Source outcome/1: ` were.
 
-- Not only constants: the names `FIELDS_SCHEMA_V1` and `_V2`,
-  `V2_STATEMENT_KEYS`, `parse_fields_statement_v2`, `PitloomV2Encoder`; the
-  names and `$id` of the generated schemas; two message texts; about 18
-  pages of `docs/`; references of the three skills; about 100 test files.
-- `fields/1` and `conflict/1` under the present host mean the old shape
-  today. Their reader and writer must be gone first.
-- The corpus of `step-2a` and `step-2` (never released) would then be read
-  as the new form and may give `[fragment-invalid/provenance]`: its expected
-  results change. The files of 0.25.2 are safe, under another host.
-- `scripts/name_ledger/names.py` raises `ValueError` when the statement of
-  `conflict/1` is gone; `scripts/legacy_remainder` counts `fields/1` and
-  `conflict/1` as old. Both change in the pull request that causes it.
+- The names with a number went too: `FIELDS_SCHEMA`, `FIELDS_STATEMENT_KEYS`,
+  `parse_fields_statement`, `PitloomEncoder`; so did the names and `$id` of
+  the generated schemas.
+- The setting `schema` is `pitloom/1`, the value 0.25.2 had; `pitloom/2`,
+  never released, is refused.
+- The corpus of `step-2a` and `step-2` (never released) is gone with its
+  tests: under the present host `fields/1` is now the new form only. The files
+  of 0.25.2 are under another host, and their comment line has no number.
+- The count no longer looks for the literals `fields/1` and `conflict/1`.
+- Guard: `tests/test_schema_markers.py` (no marker or comment line above 1).
 
 ## Tests, docs and skills
 
@@ -160,7 +172,7 @@ one element can hold both comment forms.
 | 14.3 | the entry module renamed (85 files of `src`, 141 with tests and scripts), alone: `core/claim_entry.py` | none | built, after 14.2 |
 | 14.4 | the merge readers; the string parser moves into the credential check | for old input only | built, after 14.3 |
 | 14.5 | the old printers, the mapping tables (with `technique_for_was`, and `legacy_counts`, which only a test uses) and the evidence words, with their tests | none | built, after 14.4: the merge readers use the tables and the words |
-| 14.6 | the markers | the markers | 14.5; slices 12b and 13, so that each form changes once |
+| 14.6 | the markers | the markers | built (`provenance-markers-at-one`); 14.5; slices 12b and 13, so that each form changes once |
 
 14.1 to 14.3 and 14.5 are row 9.3a, 14.4 is 9.3b, 14.6 is 9.4c. Slice 13 (the ids)
 goes before 14.6 only. The gates are RG-E1 to RG-E3: 14.2 starts when the

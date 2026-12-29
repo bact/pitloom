@@ -258,17 +258,16 @@ mapping targets; none is written into an SBOM.
 
    | Statement | Key | Holds |
    | --- | --- | --- |
-   | `fields/2` | `field` | a map: field to claim record |
-   | `fields/2` | `legacy` | a map: field to today's entry |
-   | `fields/2` | `source_outcome` | a list: outcome strings |
+   | `fields/1` | `field` | a map: field to claim record |
+   | `fields/1` | `source_outcome` | a list: outcome strings |
    | claim record | `change` | a list: step kinds |
    | run record | `setting` | a map: setting to value |
    | run record | `default` | a map: field to default record |
    | run record | `scope.element` | a list: element ids |
 
    `fields` is the statement kind (`"kind": "fields"`), not a key; a
-   `fields/1` statement of an earlier release keeps its plural map
-   `fields`.
+   statement of 0.25.2 (under the earlier marker host, not read) has the plural
+   map `fields`. The marker was `fields/2` until the last step of the wiring.
 4. **Closed lists.** Every vocabulary is a closed list, checked by the one
    builder that writes it. Method techniques are a registered list: adding
    one is a code change with a docs row, never free text.

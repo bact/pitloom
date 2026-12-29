@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Write the conflict record of a package's licence, a ``conflict/2``
+"""Write the conflict record of a package's licence, a ``conflict/1``
 Annotation, the one step for the main package and for a dependency
 (:func:`add_licence_record`), and take Pitloom's conclusion out of one once a
 merged fragment's stands instead (:func:`without_conclusion`).
@@ -106,7 +106,7 @@ def add_licence_record(
 
 
 def licence_statement(text: object) -> dict[str, Any] | None:
-    """*text*, the statement of an Annotation, as the ``conflict/2`` statement
+    """*text*, the statement of an Annotation, as the ``conflict/1`` statement
     of a licence that breaks no rule; ``None`` for any other text."""
     try:
         found = json.loads(str(text))

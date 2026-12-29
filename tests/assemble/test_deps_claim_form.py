@@ -52,7 +52,7 @@ def _sbom(root: Path, files: dict[str, bytes]) -> dict[str, Any]:
 
 
 def _fields(sbom: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Each package's name -> its ``fields/2`` entries, merged, with its
+    """Each package's name -> its ``fields/1`` entries, merged, with its
     ``source_outcome`` list."""
     names = {e["spdxId"]: e["name"] for e in sbom["@graph"] if "name" in e}
     out: dict[str, dict[str, Any]] = {}
