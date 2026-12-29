@@ -27,12 +27,14 @@ from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3 import deps_pypi
 from pitloom.core.bounded_calls import CallLimits, NoAnswerError
 from pitloom.extract._extract_utils import fetch_json
+from pitloom.extract.dataset import croissant
 from pitloom.messages import CodedValueError, code_of
 from pitloom.messages.network import DOWNLOAD_TIMEOUT, PYPI_NO_ANSWER
 from tests._author_routes import CREATED, isolate
 from tests._git_say_repos import printed
 from tests._loopback_server import ThreadingLoopbackHTTPServer
-from tests.assemble.embed_surfaces_shared import RUNNERS
+from tests.assemble.conftest import _make_dummy_wheel
+from tests.assemble.embed_surfaces_shared import RUNNERS, run_cli
 
 _real_fetch = deps_pypi._fetch_pypi_release_info  # pylint: disable=protected-access
 _RECORD = {"info": {"name": "demo"}}
@@ -42,11 +44,12 @@ class _Pypi(ThreadingLoopbackHTTPServer):
     """A PyPI whose answer about a package is the first letter of its name:
     ``o`` its record, ``e`` HTTP 500, ``n`` HTTP 404, ``b`` no JSON, ``d`` a
     connection dropped, a byte each 50 ms without end of ``s`` the body, ``h`` a
-    header, ``c`` the size of a chunk."""
+    header, ``c`` the size of a chunk, ``i`` one cut short of its size."""
 
     #: What comes before the bytes without end.
     before = {
         "h": b"HTTP/1.1 200 OK\r\nX-Slow: ",
+        "i": b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n9\r\n{",
         "c": b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n1;",
     }
 
@@ -76,6 +79,8 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         while name[0] in "shc" and not server.stopping.wait(0.05):
             self.wfile.write(b" ")
             self.wfile.flush()
+        if name[0] == "i":
+            return
         self.wfile.write(b"{" if name[0] == "b" else json.dumps(_RECORD).encode())
 
     def handle(self) -> None:
@@ -120,6 +125,7 @@ def _line(limit: int, number: int) -> str:
     ("script", "asked", "lost", "limit"),
     [
         ("d" * 12, 8, 12, 8),
+        ("i" * 9, 8, 9, 8),
         ("eeeenbbbeenn", 12, 0, 0),
         ("ddddd" + "o" * 5 + "dd", 12, 0, 0),
         ("dddddddoddddddd", 15, 0, 0),
@@ -129,6 +135,7 @@ def _line(limit: int, number: int) -> str:
     ],
     ids=[
         "dead",
+        "cut-short",
         "statuses",
         "recovers",
         "seven",
@@ -187,12 +194,88 @@ def test_a_host_that_never_answers_costs_two_rounds_at_most(
         with caplog.at_level(logging.WARNING):
             # pylint: disable-next=protected-access
             found = deps_pypi._prefetch_pypi_release_infos(
-                [(f"s{place}", "1") for place in range(500)], limits=limits
+                [(f"s{place}", "1") for place in range(1500)], limits=limits
             )
-    assert time.monotonic() - began < 30  # one at a time to its limit: 25 s more
+    assert time.monotonic() - began < 30  # each to its limit, 4 at once: 75 s
     assert len(pypi.asked) <= limits.stop_after + limits.at_once
     assert set(found.values()) == {None}
-    assert _warnings(caplog) == [_line(4, 500)]
+    assert _warnings(caplog) == [_line(4, 1500)]
+
+
+@pytest.mark.loopback
+def test_a_socket_that_times_out_is_no_answer(
+    pypi: _Pypi, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A firewall that drops packets, long before the total of a lookup."""
+    monkeypatch.setattr(deps_pypi, "_PYPI_TIMEOUT_SECONDS", 0.05)
+    with socket.create_server(("127.0.0.1", 0)) as mute:
+        _ask_at(monkeypatch, f"http://127.0.0.1:{mute.getsockname()[1]}")
+        # pylint: disable-next=protected-access
+        deps_pypi._prefetch_pypi_release_infos(
+            [(f"s{place}", "1") for place in range(20)],
+            limits=deps_pypi.PYPI_LIMITS._replace(seconds=600.0),
+        )
+    assert not pypi.asked and _warnings(caplog) == [_line(8, 20)]
+
+
+def test_the_limits_are_those_the_documentation_gives() -> None:
+    assert deps_pypi.PYPI_LIMITS == CallLimits(8, 20.0, 8, 40)
+
+
+def test_an_interrupt_in_a_lookup_ends_the_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    def interrupted(_name: str, _version: str | None) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(deps_pypi, "_fetch_pypi_release_info", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        # pylint: disable-next=protected-access
+        deps_pypi._prefetch_pypi_release_infos([("a", "1")])
+
+
+@pytest.mark.parametrize("answers", [False, True], ids=["dead", "answers"])
+def test_the_wheels_of_one_command_are_one_run(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    answers: bool,
+) -> None:
+    """Three wheels of five dependencies, one of them in each wheel."""
+    asked: list[str] = []
+
+    def answer(name: str, _version: str | None) -> dict[str, object]:
+        asked.append(name)
+        if not answers:
+            raise NoAnswerError
+        return dict(_RECORD)
+
+    isolate(tmp_path, monkeypatch)
+    monkeypatch.setattr(deps_pypi, "_fetch_pypi_release_info", answer)
+    monkeypatch.setattr(
+        deps_pypi, "PYPI_LIMITS", deps_pypi.PYPI_LIMITS._replace(at_once=1)
+    )
+    wheels = [
+        _make_dummy_wheel(
+            tmp_path,
+            f"demo{wheel}",
+            requires_dist=("shared-dep", *(f"dep-{wheel}-{n}" for n in range(4))),
+        )
+        for wheel in "abc"
+    ]
+    run_cli(["embed-wheel", *map(str, wheels), "--no-offline"], monkeypatch)
+    said = capsys.readouterr().err
+    assert len(asked) == len(set(asked)) == (13 if answers else 8)
+    assert said.count(f"[{PYPI_NO_ANSWER.code}]") == (0 if answers else 1)
+    assert answers or _line(8, 13) in said
+
+
+@pytest.mark.loopback
+def test_a_croissant_url_is_read_within_its_total(
+    pypi: _Pypi, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(croissant, "_FETCH_TOTAL_SECONDS", 0.2)
+    with pytest.raises(CodedValueError) as raised:
+        croissant.read_croissant(f"http://127.0.0.1:{pypi.server_port}/s")
+    assert code_of(raised.value) == DOWNLOAD_TIMEOUT.code
 
 
 @pytest.mark.loopback

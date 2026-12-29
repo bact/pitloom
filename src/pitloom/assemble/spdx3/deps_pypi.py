@@ -11,17 +11,20 @@ for whatever installed metadata doesn't cover.
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import http.client
 import logging
-from collections.abc import Callable, Iterable
-from typing import Any, Final
+from collections.abc import Callable, Iterable, Iterator
+from contextvars import ContextVar
+from dataclasses import dataclass, field
+from typing import Any, Final, TypeAlias
 from urllib.error import HTTPError
 
 from packaging.utils import canonicalize_name
 
 from pitloom.assemble.spdx3.deps_originator import dependency_licence_origin
-from pitloom.core.bounded_calls import CallLimits, NoAnswerError, bounded_calls
+from pitloom.core.bounded_calls import CallLimits, NoAnswerError, Silence, bounded_calls
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.locked_hash import HashCandidate
 from pitloom.core.models import is_pypi_name
@@ -73,16 +76,60 @@ _PYPI_LICENCE_LOCATIONS: Final = (
 # dependencies doesn't open hundreds of sockets at once.
 _PYPI_MAX_CONCURRENT_FETCHES = 8
 
-#: The lookups of one document. After 8 in a row with no answer, or 40 in all,
-#: PyPI is asked no more: a host that never answers costs two rounds of
-#: lookups at most, one that answers now and then five and one more, whatever
-#: the number of dependencies.
+#: The lookups of one run (:func:`one_pypi_run`). After 8 in a row with no
+#: answer, or 40 in all, PyPI is asked no more: a host that never answers costs
+#: two rounds of lookups at most, one that answers now and then five and one
+#: more, whatever the number of dependencies.
 PYPI_LIMITS: Final = CallLimits(
     at_once=_PYPI_MAX_CONCURRENT_FETCHES,
     seconds=_PYPI_TOTAL_SECONDS,
     stop_after=8,
     stop_after_all=40,
 )
+
+#: A lookup: the canonical name and the version, ``None`` for the latest.
+_Key: TypeAlias = "tuple[str, str | None]"
+
+
+@dataclass
+class _PypiRun:
+    """What one run asked PyPI: the *infos* of each lookup that got an answer
+    (``None`` for one that gave none), the *lost* ones without, and the
+    *silence* so far."""
+
+    infos: dict[_Key, dict[str, Any] | None] = field(default_factory=dict)
+    lost: set[_Key] = field(default_factory=set)
+    silence: Silence = field(default_factory=Silence)
+
+    def say(self) -> None:
+        """One ``WARNING:`` when PyPI was asked no more."""
+        if self.silence.stopped_after:
+            emit(
+                log,
+                PYPI_NO_ANSWER,
+                logging.WARNING,
+                url=API_BASE,
+                limit=self.silence.stopped_after,
+                number=len(self.lost),
+            )
+
+
+_shared_run: ContextVar[_PypiRun | None] = ContextVar("_shared_run", default=None)
+
+
+@contextlib.contextmanager
+def one_pypi_run() -> Iterator[None]:
+    """Make the documents built in the block, on this thread, one run for
+    PyPI (a batch of wheels): no lookup is made twice, the limits are of all of
+    them together, and the ``WARNING:`` is said once, at the
+    end. Without it each document is a run of its own."""
+    run = _PypiRun()
+    token = _shared_run.set(run)
+    try:
+        yield
+    finally:
+        _shared_run.reset(token)
+        run.say()
 
 
 def _extract_pypi_originator(
@@ -248,15 +295,16 @@ def _extract_release_hash(release_info: dict[str, Any]) -> HashCandidate | None:
 
 def _prefetch_pypi_release_infos(
     name_versions: Iterable[tuple[str, str]], *, limits: CallLimits | None = None
-) -> dict[tuple[str, str | None], dict[str, Any] | None]:
+) -> dict[_Key, dict[str, Any] | None]:
     """Concurrently fetch PyPI JSON API release info for each distinct
     ``(canonicalize_name(name), version)`` pair, so N dependencies cost roughly
     one network round-trip's worth of wall time instead of N sequential ones (each
     with its own TCP+TLS handshake), within *limits*
     (default :data:`PYPI_LIMITS`;
     :func:`~pitloom.core.bounded_calls.bounded_calls`): once PyPI has given
-    several lookups in a row, or many in all, no answer, it is asked no more, with one
-    ``WARNING:``. A pair with no answer, or not asked for, has ``None``.
+    several lookups in a row, or many in all, no answer, it is asked no more,
+    with one ``WARNING:`` a run (:func:`one_pypi_run`). A pair with no answer,
+    or not asked for, has ``None``.
 
     ``version == "unknown"`` is normalised to ``None`` here, matching
     :func:`_fetch_pypi_release_info`'s own "no pin -> latest release"
@@ -265,23 +313,31 @@ def _prefetch_pypi_release_infos(
     project can have (a declaration that does not read) is not asked for. The
     lines about them are said in the order of name and version.
     """
-    limits = PYPI_LIMITS if limits is None else limits
-    pairs: set[tuple[str, str | None]] = {
+    pairs: set[_Key] = {
         (str(canonicalize_name(name)), version if version != UNKNOWN_VERSION else None)
         for name, version in name_versions
         if is_pypi_name(name)
     }
-    canon_keys = sorted(pairs, key=lambda key: (key[0], key[1] or ""))
-    kept: dict[tuple[str, str | None], list[Callable[[], object]]] = {
-        key: [] for key in canon_keys
-    }
+    keys = sorted(pairs, key=lambda key: (key[0], key[1] or ""))
+    shared = _shared_run.get()
+    run = _PypiRun() if shared is None else shared
+    new = [key for key in keys if key not in run.infos and key not in run.lost]
+    _look_up(new, run, limits or PYPI_LIMITS)
+    if shared is None:
+        run.say()
+    return {key: run.infos.get(key) for key in keys}
 
-    def fetch(key: tuple[str, str | None]) -> dict[str, Any] | None:
+
+def _look_up(keys: list[_Key], run: _PypiRun, limits: CallLimits) -> None:
+    """Ask PyPI about *keys*, noting in *run* what came of it."""
+    kept: dict[_Key, list[Callable[[], object]]] = {key: [] for key in keys}
+
+    def fetch(key: _Key) -> dict[str, Any] | None:
         with lines_kept_in(kept[key]):
             return _fetch_pypi_release_info(*key)
 
-    found = bounded_calls(canon_keys, fetch, limits)
-    for key in canon_keys:
+    found = bounded_calls(keys, fetch, limits, run.silence)
+    for key in keys:
         error = found.errors.get(key)
         if error is not None:
             reraise_internal(error)
@@ -290,13 +346,7 @@ def _prefetch_pypi_release_infos(
         # A copy: a lookup past its limit may still add one.
         for say in tuple(kept[key]):
             say()
-    if found.stopped_after:
-        emit(
-            log,
-            PYPI_NO_ANSWER,
-            logging.WARNING,
-            url=API_BASE,
-            limit=found.stopped_after,
-            number=len(canon_keys) - len(found.answers) - len(found.errors),
-        )
-    return {key: found.answers.get(key) for key in canon_keys}
+        if key in found.answers or error is not None:
+            run.infos[key] = found.answers.get(key)
+        else:
+            run.lost.add(key)

@@ -430,17 +430,6 @@ file (not `requirements.txt`) contains SHA-256 digests, Pitloom uses them for `v
 checksums across both online and offline builds, taking priority over
 PyPI JSON API lookups and eliminating the need for network access.
 
-### Limits of PyPI lookups
-
-A lookup takes 20 seconds at most, and 8 run at once. When 8 in a row, or 40
-in one run, get no answer (a timeout, a refused or dropped connection, a host
-name that does not resolve), Pitloom stops asking PyPI and says so in one `WARNING:`
-([`download-network-failed/pypi-metadata`](message-codes-network.md#download-network-failedpypi-metadata)).
-A network that blocks PyPI then costs a run about 40 seconds at most, and a
-connection that works now and then about 2 minutes of waiting, whatever the
-number of dependencies; `--offline` costs none. The dependencies not
-looked up are still listed, without what PyPI states of them.
-
 A direct reference (`name @ URL`: a Git repository, an archive, a local
 `file:` path) is never looked up on PyPI: PyPI knows a package by name
 alone, and its project of that name may be a different package. The package
@@ -448,6 +437,19 @@ is listed by name; the SBOM holds its URL nowhere. Version, licence and
 supplier come from its installed copy, if any. Each such package gets one
 `INFO:` line (`dependency-name-ambiguous`) when dependencies are assembled
 online.
+
+### Limits of PyPI lookups
+
+A lookup takes 20 seconds at most, and 8 run at once. When 8 in a row, or 40
+in one run, get no answer (a timeout, a refused or dropped connection, a host
+name that does not resolve, a proxy or certificate that fails), Pitloom stops
+asking PyPI and says so in one `WARNING:`
+([`download-network-failed/pypi-metadata`](message-codes-network.md#download-network-failedpypi-metadata)).
+A network that blocks PyPI then costs a run about 40 seconds at most, and a
+connection that works now and then about 2 minutes of waiting, whatever the
+number of dependencies; `--offline` costs none. The dependencies not
+looked up are still listed, without what PyPI states of them. The wheels given
+to one `loom embed-wheel` are one run, which asks about each dependency once.
 
 ## See also
 

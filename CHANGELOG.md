@@ -721,9 +721,11 @@ and this project adheres to
   `str` ([#995])
 - An access token on its own in Pitloom's provenance (a note, a source outcome,
   a comment line) is warned of or refused ([#1000])
-- PyPI is asked about a dependency for at most 20 seconds, and no more after
-  8 requests in a row, or 40 in all, without an answer, with one `WARNING:`;
-  a blocked network no longer holds up a run ([#000])
+- A PyPI that does not answer is asked no more after 8 requests in a row, or 40
+  in all, with one `WARNING:`: a blocked network costs a run 40 seconds at most
+  ([#000])
+- `loom embed-wheel` asks PyPI about a dependency once for all its wheels; a
+  Croissant URL is read for 120 seconds at most ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

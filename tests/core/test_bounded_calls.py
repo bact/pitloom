@@ -13,11 +13,15 @@ from __future__ import annotations
 import subprocess
 import sys
 import threading
-import time
 
 import pytest
 
-from pitloom.core.bounded_calls import CallLimits, NoAnswerError, bounded_calls
+from pitloom.core.bounded_calls import (
+    CallLimits,
+    NoAnswerError,
+    Silence,
+    bounded_calls,
+)
 
 #: Seconds no call here comes near.
 _LONG = 60.0
@@ -62,9 +66,11 @@ def test_calls_without_an_answer_stop_it_in_a_row_or_in_all(
             raise ValueError(place)
         return place
 
-    found = bounded_calls(range(len(script)), call, CallLimits(1, _LONG, 3, 5))
+    silence = Silence()
+    limits = CallLimits(1, _LONG, 3, 5)
+    found = bounded_calls(range(len(script)), call, limits, silence)
     assert made == list(range(len(asked)))
-    assert found.stopped_after == limit
+    assert silence.stopped_after == limit
     assert found.answers == {i: i for i, end in enumerate(asked) if end == "+"}
     assert list(found.errors) == [i for i, end in enumerate(asked) if end == "e"]
 
@@ -77,7 +83,9 @@ def test_the_calls_made_do_not_grow_with_the_keys() -> None:
         raise NoAnswerError
 
     limits = CallLimits(4, _LONG, 8, 40)
-    assert bounded_calls(range(1000), call, limits).stopped_after == 8
+    silence = Silence()
+    bounded_calls(range(1000), call, limits, silence)
+    assert silence.stopped_after == 8
     assert limits.stop_after <= len(made) < limits.stop_after + limits.at_once
 
 
@@ -95,8 +103,9 @@ def test_a_call_running_when_it_stops_is_waited_for() -> None:
         return key
 
     keys = ["late", "silent", "not asked"]
-    found = bounded_calls(keys, call, CallLimits(2, _LONG, 1, 9))
-    assert found.stopped_after == 1 and found.answers == {"late": "late"}
+    silence = Silence()
+    found = bounded_calls(keys, call, CallLimits(2, _LONG, 1, 9), silence)
+    assert silence.stopped_after == 1 and found.answers == {"late": "late"}
 
 
 def test_a_call_past_its_limit_got_no_answer() -> None:
@@ -112,11 +121,54 @@ def test_a_call_past_its_limit_got_no_answer() -> None:
             assert ended.wait(_LONG)
         return key
 
-    began = time.monotonic()
-    found = bounded_calls(["slow", "next", "last"], call, CallLimits(1, 1.0, 2, 9))
-    assert time.monotonic() - began < _LONG
-    assert "slow" not in found.answers and not found.stopped_after
-    assert found.answers["last"] == "last"
+    limits = CallLimits(1, 1.0, 99, 99)
+    found = bounded_calls(["slow", "next", "last"], call, limits)
+    assert found.answers == {"next": "next", "last": "last"}
+
+
+def test_each_call_has_a_limit_of_its_own() -> None:
+    """Calls that end one after another do not put off the end of an older
+    one, whose place a second row of them then takes."""
+    never = threading.Event()
+    together = threading.Barrier(2)
+    seen: list[int] = []
+
+    def call(key: int) -> None:
+        if key == 0:
+            never.wait(_LONG)
+            return
+        if not seen:
+            try:
+                together.wait(0.02)
+                seen.append(key)
+            except threading.BrokenBarrierError:
+                together.reset()
+
+    bounded_calls(range(1000), call, CallLimits(2, 0.2, 99, 99))
+    never.set()
+    assert seen
+
+
+def test_several_rounds_share_one_silence() -> None:
+    made: list[int] = []
+
+    def call(key: int) -> None:
+        made.append(key)
+        raise NoAnswerError
+
+    silence, limits = Silence(), CallLimits(1, _LONG, 3, 9)
+    for _ in range(4):
+        bounded_calls([1, 2], call, limits, silence)
+    assert made == [1, 2, 1] and silence.stopped_after == 3
+
+
+def test_the_limit_reached_first_is_the_one_told() -> None:
+    silence, limits = Silence(), CallLimits(1, _LONG, 2, 3)
+    for _ in range(4):
+        silence.one_more(limits)
+    silence.in_a_row = 0
+    silence.one_more(limits)
+    assert silence.stopped_after == 2
 
 
 def test_a_call_left_behind_does_not_hold_the_exit() -> None:
@@ -125,9 +177,9 @@ def test_a_call_left_behind_does_not_hold_the_exit() -> None:
         "from pitloom.core.bounded_calls import CallLimits, bounded_calls\n"
         "limits = CallLimits(1, .05, 1, 1)\n"
         "found = bounded_calls([1], lambda _: time.sleep(600), limits)\n"
-        "print(found.stopped_after)\n"
+        "print(found.answers)\n"
     )
     run = subprocess.run(
         [sys.executable, "-c", code], capture_output=True, timeout=120, check=True
     )
-    assert run.stdout.split() == [b"1"]
+    assert run.stdout.split() == [b"{}"]

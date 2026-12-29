@@ -27,7 +27,7 @@ from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass, field
 from typing import Generic, NamedTuple, NoReturn, TypeVar
 
-__all__ = ["CallLimits", "Calls", "NoAnswerError", "bounded_calls"]
+__all__ = ["CallLimits", "Calls", "NoAnswerError", "Silence", "bounded_calls"]
 
 K = TypeVar("K", bound=Hashable)
 R = TypeVar("R")
@@ -50,6 +50,28 @@ class CallLimits(NamedTuple):
 
 
 @dataclass
+class Silence:
+    """The calls to a host that got no answer: so many *in_a_row*, up to the
+    last, and *in_all*. Several :func:`bounded_calls` may share one."""
+
+    in_a_row: int = 0
+    in_all: int = 0
+    #: The limit after which no other call was started; 0 for none reached.
+    stopped_after: int = 0
+
+    def one_more(self, limits: CallLimits) -> None:
+        """Count a call without an answer; stop at one of *limits*."""
+        self.in_a_row += 1
+        self.in_all += 1
+        if self.stopped_after:
+            return
+        if self.in_a_row >= limits.stop_after:
+            self.stopped_after = limits.stop_after
+        elif self.in_all >= limits.stop_after_all:
+            self.stopped_after = limits.stop_after_all
+
+
+@dataclass
 class Calls(Generic[K, R]):
     """What came of the calls of :func:`bounded_calls`."""
 
@@ -57,15 +79,16 @@ class Calls(Generic[K, R]):
     answers: dict[K, R] = field(default_factory=dict)
     #: What each call that failed raised, :class:`NoAnswerError` left out.
     errors: dict[K, BaseException] = field(default_factory=dict)
-    #: The limit after which no other call was started; 0 for none reached.
-    stopped_after: int = 0
 
 
 def bounded_calls(
-    keys: Sequence[K], call: Callable[[K], R], limits: CallLimits
+    keys: Sequence[K],
+    call: Callable[[K], R],
+    limits: CallLimits,
+    silence: Silence | None = None,
 ) -> Calls[K, R]:
     """Make *call* for each of *keys* (each once), in their order, within
-    *limits*.
+    *limits*, *silence* the calls without an answer made before.
 
     A call that raises :class:`NoAnswerError`, or is not done in its seconds,
     got no answer. Any other end, an error too, is an answer and starts the
@@ -79,13 +102,13 @@ def bounded_calls(
     waiting = deque(keys)
     #: The calls that run, and when each is past its limit; the oldest first.
     until: dict[K, float] = {}
-    in_a_row = in_all = 0
+    silence = Silence() if silence is None else silence
 
     def run(key: K) -> None:
         ended.put((key, _outcome(call, key)))
 
-    while until or (waiting and not found.stopped_after):
-        while waiting and not found.stopped_after and len(until) < limits.at_once:
+    while until or (waiting and not silence.stopped_after):
+        while waiting and not silence.stopped_after and len(until) < limits.at_once:
             key = waiting.popleft()
             until[key] = time.monotonic() + limits.seconds
             threading.Thread(target=run, args=(key,), daemon=True).start()
@@ -100,23 +123,14 @@ def bounded_calls(
         try:
             found.answers[key] = outcome()
         except NoAnswerError:
-            in_a_row, in_all = in_a_row + 1, in_all + 1
-            if not found.stopped_after:
-                found.stopped_after = _reached(limits, in_a_row, in_all)
+            silence.one_more(limits)
             continue
         # A thread's error is the caller's to raise.
         # pylint: disable-next=broad-exception-caught
         except BaseException as exc:
             found.errors[key] = exc
-        in_a_row = 0
+        silence.in_a_row = 0
     return found
-
-
-def _reached(limits: CallLimits, in_a_row: int, in_all: int) -> int:
-    """The one of *limits* that this many calls without an answer reach, or 0."""
-    if in_a_row >= limits.stop_after:
-        return limits.stop_after
-    return limits.stop_after_all if in_all >= limits.stop_after_all else 0
 
 
 def _outcome(call: Callable[[K], R], key: K) -> Callable[[], R]:
