@@ -132,7 +132,7 @@ def test_a_token_in_provenance_is_told_of_alone(
     element, pointer = _OWN[place]
     (record,) = _said(caplog, element, refuse=refuse)
     kind = "refused" if refuse else "written"
-    assert code_of(record) == f"credentials-unsafe/{kind}"
+    assert vars(record)["pitloom_code"] == f"credentials-unsafe/{kind}"
     line = record.getMessage()
     assert "URL=ghp_***: holds a credential (urn:0 " in line
     assert f" {pointer}, sha256:" in line
