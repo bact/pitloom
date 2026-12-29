@@ -212,7 +212,8 @@ GIT_EMPTY_LINE: Final = Line(
 GIT_NO_DEFAULT_LINE: Final = Line(
     level="ERROR",
     template="URL=%(url)s: the default branch has no commits, but the "
-    "repository has other branches or tags; nothing read",
+    "repository has other branches or tags; nothing read; give the URL of a "
+    "branch or tag",
     since="0.26.0",
 )
 #: A repository with no commit, whose refs could not be listed.

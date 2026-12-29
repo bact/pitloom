@@ -64,6 +64,7 @@ from pitloom.messages.config import (
     require_path_argument,
 )
 from pitloom.messages.wheel_sboms import (
+    embed_kept_on_failure,
     identity_mismatch_error,
     say_identity_mismatches,
     warn_cross_check_gaps,
@@ -346,6 +347,7 @@ def embed_wheel_sbom(
         creation_datetime=creation_datetime,
     )
 
-    write_sbom_output(sbom_json, output_path)
+    with embed_kept_on_failure(log, wheel_obj.name):
+        write_sbom_output(sbom_json, output_path)
 
     return res_path, arcname, sbom_json, removed_arcnames, timestamp_floored

@@ -62,7 +62,7 @@ from pitloom.core.build_options import (
 )
 from pitloom.embed import EmbedFileCache, checked_embed_basename
 from pitloom.logging_config import print_error
-from pitloom.messages import emit
+from pitloom.messages import emit, say_summary
 from pitloom.messages.fragments import (
     SBOM_INVALID,
     SBOM_NOT_VALID_LINE,
@@ -73,6 +73,7 @@ from pitloom.messages.options import (
     OPTION_CONFLICT,
     OPTION_MISSING_PROJECT_DIR,
 )
+from pitloom.messages.wheel_sboms import EMBED_KEPT, embed_kept_on_failure
 
 log = logging.getLogger(__name__)
 
@@ -109,6 +110,19 @@ def _run_post_embed_checks(
         _validate_location(embedded_wheel_path, location, sbom_format) is not False
     )
     return verify_ok and validate_ok
+
+
+def _checks_passed(
+    args: argparse.Namespace, embedded_wheel_path: Path, arcname: str
+) -> bool:
+    """:func:`_run_post_embed_checks`, with one ``INFO:`` that the wheel keeps
+    its new SBOM when they do not pass, an exception included."""
+    archive = embedded_wheel_path.name
+    with embed_kept_on_failure(log, archive):
+        passed = _run_post_embed_checks(args, embedded_wheel_path, arcname)
+    if not passed:
+        say_summary(log, EMBED_KEPT, archive=archive)
+    return passed
 
 
 def _warn_on_name_version_mismatch(
@@ -262,7 +276,7 @@ def _run_embed_wheel_command(args: argparse.Namespace) -> int:
             embedded_wheel_path, arcname = embedded
             if output_path is not None:
                 _print_sbom_output_path(output_path)
-            if not _run_post_embed_checks(args, embedded_wheel_path, arcname):
+            if not _checks_passed(args, embedded_wheel_path, arcname):
                 all_ok = False
     return 0 if all_ok else 1
 

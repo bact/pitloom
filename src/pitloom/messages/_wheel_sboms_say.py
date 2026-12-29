@@ -20,7 +20,8 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final, NamedTuple
 
@@ -28,11 +29,13 @@ from pitloom.core.internal_error import InternalError
 from pitloom.messages._compared_value import compared_pair
 from pitloom.messages._emit import CodedValueError, emit
 from pitloom.messages._field_writers import cut_name
+from pitloom.messages._summary import say_summary
 from pitloom.messages._types import Line
 from pitloom.messages._wheel_sboms import (
     BOTH_PART_MISSING_LINE,
     CEILED_LINE,
     DATETIME_NOT_RECORDABLE,
+    EMBED_KEPT,
     FLOORED_LINE,
     MISMATCH_ERROR_LINE,
     MISMATCH_LINE,
@@ -389,3 +392,15 @@ def sbom_name_conflict(
         file=cut_name(os.fspath(file)),
         path=cut_name(os.fspath(path)),
     )
+
+
+@contextmanager
+def embed_kept_on_failure(log: logging.Logger, archive: str) -> Iterator[None]:
+    """For what follows the write of *archive* in an embed: whatever it raises
+    (Ctrl-C too) goes on, after one ``INFO:`` on *log* that the wheel holds
+    the new SBOM."""
+    try:
+        yield
+    except BaseException:
+        say_summary(log, EMBED_KEPT, archive=archive)
+        raise

@@ -206,7 +206,8 @@ def test_embed_wheel_does_not_take_a_page_for_a_check(
         end = f"FILE={file}: {_CAUSE}; no wheel was written {_CODE}"
         assert err[-1] == f"ERROR: loom embed-wheel: {end}"
     else:
-        assert err[-1].endswith(_WHO)
+        assert err[-2].endswith(_WHO)
+        assert "the new SBOM was written" in err[-1]
     assert not any("sbom-invalid" in line for line in err)
 
 
@@ -466,4 +467,5 @@ def test_a_fault_of_the_program_is_said_as_itself(
     assert code == 1
     assert any(line.startswith(f"ERROR: loom embed-wheel: {said}") for line in err)
     assert any("Traceback" in line for line in err)
+    assert sum("the new SBOM was written" in line for line in err) == 1
     assert not any("sbom-invalid" in line or _CAUSE in line for line in err)
