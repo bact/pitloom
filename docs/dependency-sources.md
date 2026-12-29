@@ -438,6 +438,19 @@ supplier come from its installed copy, if any. Each such package gets one
 `INFO:` line (`dependency-name-ambiguous`) when dependencies are assembled
 online.
 
+### Limits of PyPI lookups
+
+A lookup takes 20 seconds at most, and 8 run at once. When 8 in a row, or 40
+in one run, get no answer (a timeout, a refused or dropped connection, a host
+name that does not resolve, a proxy or certificate that fails), Pitloom stops
+asking PyPI and says so in one `WARNING:`
+([`download-network-failed/pypi-metadata`](message-codes-network.md#download-network-failedpypi-metadata)).
+A network that blocks PyPI then costs a run about 40 seconds at most, and a
+connection that works now and then about 2 minutes of waiting, whatever the
+number of dependencies; `--offline` costs none. The dependencies not
+looked up are still listed, without what PyPI states of them. The wheels given
+to one `loom embed-wheel` are one run, which asks about each dependency once.
+
 ## See also
 
 - [Command line](cli.md) and [Python API](python-api.md) for how to run

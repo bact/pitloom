@@ -26,6 +26,7 @@ from pitloom.messages._pypi_info import (
     QUERY_NO_EFFECT,
     VERSION_IGNORED_LINE,
 )
+from pitloom.messages._pypi_metadata import PYPI_NO_ANSWER, PYPI_NO_ANSWER_LINE
 from pitloom.messages._remote_fetch import (
     ACCESS_DENIED,
     ACCESS_DENIED_LINE,
@@ -90,6 +91,8 @@ __all__ = [
     "OFFLINE_LINE",
     "OFFLINE_UNUSABLE",
     "OFFLINE_WARNING_LINE",
+    "PYPI_NO_ANSWER",
+    "PYPI_NO_ANSWER_LINE",
     "QUERY_LINE",
     "QUERY_NO_EFFECT",
     "REDIRECT_REFUSED_LINE",

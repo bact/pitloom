@@ -21,7 +21,7 @@ from pitloom.core.unkept_params import (
     undo_escapes,
 )
 from pitloom.core.url_masking import masked_given_path
-from pitloom.export._spdx3_credentials._statements import pointer_text
+from pitloom.export._spdx3_credentials._places import pointer_text
 
 #: The two halves of a password, a token value and a ``code`` value.
 _SECRETS = ("Zq7FIRSTab", "Kw9SECONDcd")

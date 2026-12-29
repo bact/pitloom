@@ -193,9 +193,9 @@ generate_project_sbom(
 and `generate_env_sbom()`.
 
 **Tracking decorator.** Annotate a training or evaluation script, as a
-decorator or a context manager, to write an SBOM fragment that Pitloom merges
-at build time. Use `set_model` for a model you produce, `use_model` for one
-you consume:
+decorator or a context manager, to write an SBOM fragment. Pitloom merges the
+fragments that `files` under `[tool.pitloom.fragment]` lists at build time. Use
+`set_model` for a model you produce, `use_model` for one you consume:
 
 ```python
 from pitloom import loom
@@ -215,9 +215,10 @@ def evaluate_model():
     # ... evaluation logic ...
 ```
 
-See [Python API] for lineage between several datasets in one run, and
-[Loom ID registry] for stable ids across fragments.
+See [Python API: tracking decorator] for lineage between several datasets in
+one run, and [Loom ID registry] for stable ids across fragments.
 
+[Python API: tracking decorator]: https://bact.github.io/pitloom/python-api-tracking/
 [Loom ID registry]: https://bact.github.io/pitloom/id-registry/
 
 ### GitHub Action

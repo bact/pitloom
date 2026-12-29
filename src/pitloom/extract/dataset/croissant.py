@@ -85,6 +85,9 @@ from pitloom.messages.text import warn_lone_surrogates
 
 log = logging.getLogger(__name__)
 
+#: The most seconds a document given by URL may take in all.
+_FETCH_TOTAL_SECONDS = 120.0
+
 #: Most levels of arrays and objects a Croissant file may nest: real files
 #: nest about ten. Checked before parsing, so a file is read or refused the
 #: same on every Python version.
@@ -288,6 +291,7 @@ def read_croissant(source: str | Path, *, label: str | None = None) -> DatasetMe
         max_nesting=CROISSANT_NESTING_CAP,
         use="for the Croissant document",
         input_kind="Croissant document",
+        total_seconds=_FETCH_TOTAL_SECONDS,
     )
     src_label = _default_label(source) if label is None else label
     try:

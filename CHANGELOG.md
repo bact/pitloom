@@ -721,6 +721,13 @@ and this project adheres to
   `str` ([#995])
 - An access token on its own in Pitloom's provenance (a note, a source outcome,
   a comment line) is warned of or refused ([#1000])
+- The credential check of a very long or deeply nested provenance statement
+  takes linear time ([#1001])
+- A PyPI that does not answer is asked no more after 8 requests in a row, or 40
+  in all, with one `WARNING:`: a blocked network costs a run 40 seconds at most
+  ([#1003])
+- `loom embed-wheel` asks PyPI about a dependency once for all its wheels; a
+  Croissant URL is read for 120 seconds at most ([#1003])
 - `loom id generate`, merges and environment SBOMs no longer repeat work for each
   file, author or licence, so large input takes less time ([#1004])
 - `loom id generate` never gives another file an id numbered above 1,000,000,000
@@ -894,6 +901,8 @@ and this project adheres to
 [#997]: https://github.com/bact/pitloom/pull/997
 [#999]: https://github.com/bact/pitloom/pull/999
 [#1000]: https://github.com/bact/pitloom/pull/1000
+[#1001]: https://github.com/bact/pitloom/pull/1001
+[#1003]: https://github.com/bact/pitloom/pull/1003
 [#1004]: https://github.com/bact/pitloom/pull/1004
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

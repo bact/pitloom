@@ -26,8 +26,8 @@ from typing import Any
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3 import deps, deps_pypi
 from pitloom.assemble.spdx3 import deps_installed as deps_mod
+from pitloom.assemble.spdx3 import deps_pypi
 from pitloom.assemble.spdx3.deps import _enrich_from_pypi, add_dependencies
 from pitloom.assemble.spdx3.deps_originator import _resolve_metadata_url
 from pitloom.core.locked_hash import LockedHash
@@ -507,8 +507,8 @@ def test_fetch_pypi_release_info_versioned_url(
 ) -> None:
     captured: dict[str, object] = {}
 
-    def _fake_fetch_json(url: str, *, timeout: float, use: str) -> dict[str, object]:
-        captured.update(url=url, timeout=timeout, use=use)
+    def _fake_fetch_json(url: str, **limits: object) -> dict[str, object]:
+        captured.update(limits, url=url)
         return {"info": {}}
 
     monkeypatch.setattr(deps_pypi, "_fetch_pypi_release_info", _real_fetch_pypi)
@@ -524,8 +524,7 @@ def test_fetch_pypi_release_info_unversioned_url(
 ) -> None:
     captured: dict[str, object] = {}
 
-    def _fake_fetch_json(url: str, *, timeout: float, use: str) -> dict[str, object]:
-        del timeout, use
+    def _fake_fetch_json(url: str, **_limits: object) -> dict[str, object]:
         captured["url"] = url
         return {"info": {}}
 
@@ -538,8 +537,7 @@ def test_fetch_pypi_release_info_unversioned_url(
 def test_fetch_pypi_release_info_returns_none_on_value_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    def _raise(url: str, *, timeout: float, use: str) -> dict[str, object]:
-        del url, timeout, use
+    def _raise(_url: str, **_limits: object) -> dict[str, object]:
         raise ValueError("network error")
 
     monkeypatch.setattr(deps_pypi, "_fetch_pypi_release_info", _real_fetch_pypi)
@@ -633,7 +631,7 @@ def test_enrich_from_pypi_short_circuits_when_all_fields_filled(
             "PyPI should not be contacted when all fields are already filled"
         )
 
-    monkeypatch.setattr(deps, "_fetch_pypi_release_info", _fail_if_called)
+    monkeypatch.setattr(deps_pypi, "_fetch_pypi_release_info", _fail_if_called)
 
     filled = _enrich_from_pypi(
         "pkgz",
@@ -674,7 +672,7 @@ def test_enrich_from_pypi_fetches_when_hash_not_filled(
             ],
         }
 
-    monkeypatch.setattr(deps, "_fetch_pypi_release_info", _mock_fetch)
+    monkeypatch.setattr(deps_pypi, "_fetch_pypi_release_info", _mock_fetch)
 
     filled = _enrich_from_pypi(
         "pkgz",

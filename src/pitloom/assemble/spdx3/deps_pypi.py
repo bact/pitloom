@@ -11,15 +11,20 @@ for whatever installed metadata doesn't cover.
 
 from __future__ import annotations
 
+import contextlib
 import functools
+import http.client
 import logging
-from collections.abc import Callable, Iterable
-from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Final
+from collections.abc import Callable, Iterable, Iterator
+from contextvars import ContextVar
+from dataclasses import dataclass, field
+from typing import Any, Final, TypeAlias
+from urllib.error import HTTPError
 
 from packaging.utils import canonicalize_name
 
 from pitloom.assemble.spdx3.deps_originator import dependency_licence_origin
+from pitloom.core.bounded_calls import CallLimits, NoAnswerError, Silence, bounded_calls
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.locked_hash import HashCandidate
 from pitloom.core.models import is_pypi_name
@@ -33,15 +38,26 @@ from pitloom.extract._license_entries import stated_licence_entry
 from pitloom.extract._redirects import RedirectUnread, lines_kept_in, say_or_keep
 from pitloom.extract.dependency_authors import dependency_originator_pairs
 from pitloom.extract.lock._hash_selection import select_sha256_hash
-from pitloom.extract.remote.pypi_url import PYPI_JSON_API, pypi_json_url
-from pitloom.messages import emit, url_text
-from pitloom.messages.network import REDIRECT_UNREAD_WARNING_LINE, URL_REFUSED
+from pitloom.extract.remote.pypi_url import API_BASE, PYPI_JSON_API, pypi_json_url
+from pitloom.messages import code_of, emit, url_text
+from pitloom.messages.network import (
+    DOWNLOAD_FAILED,
+    DOWNLOAD_TIMEOUT,
+    PYPI_NO_ANSWER,
+    REDIRECT_UNREAD_WARNING_LINE,
+    URL_REFUSED,
+)
 
 log = logging.getLogger(__name__)
 
-# Best-effort PyPI JSON API fetch timeout -- short enough that a blocked or
-# slow network doesn't meaningfully stall a build; see _fetch_pypi_release_info.
+# Best-effort PyPI JSON API fetch timeout: of each socket operation, for each
+# address of the host tried; see _fetch_pypi_release_info.
 _PYPI_TIMEOUT_SECONDS = 5.0
+
+#: The most seconds one lookup may take in all: the host's name, every
+#: address and the whole answer. Room for two addresses that do not answer
+#: before one that does.
+_PYPI_TOTAL_SECONDS = 20.0
 
 # A `license` field this long is almost certainly a project pasting its
 # entire LICENSE file into PyPI's free-text `license` metadata (a known,
@@ -59,6 +75,61 @@ _PYPI_LICENCE_LOCATIONS: Final = (
 # Cap on concurrent PyPI JSON API requests, so a project with hundreds of
 # dependencies doesn't open hundreds of sockets at once.
 _PYPI_MAX_CONCURRENT_FETCHES = 8
+
+#: The lookups of one run (:func:`one_pypi_run`). After 8 in a row with no
+#: answer, or 40 in all, PyPI is asked no more: a host that never answers costs
+#: two rounds of lookups at most, one that answers now and then five and one
+#: more, whatever the number of dependencies.
+PYPI_LIMITS: Final = CallLimits(
+    at_once=_PYPI_MAX_CONCURRENT_FETCHES,
+    seconds=_PYPI_TOTAL_SECONDS,
+    stop_after=8,
+    stop_after_all=40,
+)
+
+#: A lookup: the canonical name and the version, ``None`` for the latest.
+_Key: TypeAlias = "tuple[str, str | None]"
+
+
+@dataclass
+class _PypiRun:
+    """What one run asked PyPI: the *infos* of each lookup that got an answer
+    (``None`` for one that gave none), the *lost* ones without, and the
+    *silence* so far."""
+
+    infos: dict[_Key, dict[str, Any] | None] = field(default_factory=dict)
+    lost: set[_Key] = field(default_factory=set)
+    silence: Silence = field(default_factory=Silence)
+
+    def say(self) -> None:
+        """One ``WARNING:`` when PyPI was asked no more."""
+        if self.silence.stopped_after:
+            emit(
+                log,
+                PYPI_NO_ANSWER,
+                logging.WARNING,
+                url=API_BASE,
+                limit=self.silence.stopped_after,
+                number=len(self.lost),
+            )
+
+
+_shared_run: ContextVar[_PypiRun | None] = ContextVar("_shared_run", default=None)
+
+
+@contextlib.contextmanager
+def one_pypi_run() -> Iterator[None]:
+    """Make the documents built in the block, on this thread, one run for
+    PyPI (a batch of wheels): no lookup is made twice, the limits are of all of
+    them together, and the ``WARNING:`` is said once, at the
+    end. Without it each document is a run of its own."""
+    run = _PypiRun()
+    token = _shared_run.set(run)
+    try:
+        yield
+    finally:
+        _shared_run.reset(token)
+        run.say()
 
 
 def _extract_pypi_originator(
@@ -118,11 +189,28 @@ def _extract_pypi_license(info: dict[str, Any], package: str) -> DependencyLicen
     return DependencyLicence(licence, stated_licence_entry(picked), stated)
 
 
+def _got_no_answer(exc: ValueError) -> bool:
+    """Whether *exc* (:func:`~pitloom.extract._extract_utils.fetch_json`)
+    says the host gave no answer: a timeout, or a connection refused, dropped
+    or never made (a certificate or a proxy that fails too). An HTTP status,
+    an error one too, is an answer, and so is one that does not read, as a
+    body cut short of its ``Content-Length`` is."""
+    code = code_of(exc)
+    if code == DOWNLOAD_TIMEOUT.code:
+        return True
+    cause = exc.__cause__
+    return (
+        code == DOWNLOAD_FAILED.code
+        and isinstance(cause, (OSError, http.client.HTTPException))
+        and not isinstance(cause, HTTPError)
+    )
+
+
 def _fetch_pypi_release_info(name: str, version: str | None) -> dict[str, Any] | None:
     """Best-effort fetch of PyPI JSON API release info for *name*, optionally
     pinned to *version* (the unversioned endpoint returns the latest
-    release). Returns ``None`` on any failure -- no network, DNS blocked,
-    timeout, non-200, or a malformed response -- so this is always a
+    release). Returns ``None`` for an answer that gives none -- an error
+    status, a malformed response -- so this is always a
     silent, non-blocking enrichment layer, never a hard requirement. Only an
     answer refused (a redirect to ``ftp``) is a ``WARNING:``.
 
@@ -132,11 +220,17 @@ def _fetch_pypi_release_info(name: str, version: str | None) -> dict[str, Any] |
     HTTP-exception handling only need to be reviewed and gotten right once.
     The URL is :func:`~pitloom.extract.remote.pypi_url.pypi_json_url`'s, as
     the PyPI URL target's is: each segment quoted whole, a ``/`` too.
+
+    Raises:
+        pitloom.core.bounded_calls.NoAnswerError: PyPI gave no answer
+            (:func:`_got_no_answer`).
     """
     url = pypi_json_url(name, version or None)
     try:
         return fetch_json(
-            url, timeout=_PYPI_TIMEOUT_SECONDS, use="for the PyPI release metadata"
+            url,
+            timeout=_PYPI_TIMEOUT_SECONDS,
+            use="for the PyPI release metadata",
         )
     except RedirectUnread as exc:
         warn = functools.partial(emit, log, URL_REFUSED, logging.WARNING)
@@ -145,15 +239,9 @@ def _fetch_pypi_release_info(name: str, version: str | None) -> dict[str, Any] |
         return None
     except ValueError as exc:
         reraise_internal(exc)
+        if _got_no_answer(exc):
+            raise NoAnswerError from exc
         return None
-
-
-def _fetch_keeping_lines(
-    key: tuple[str, str | None], lines: list[Callable[[], object]]
-) -> dict[str, Any] | None:
-    """:func:`_fetch_pypi_release_info` of *key*, its lines kept in *lines*."""
-    with lines_kept_in(lines):
-        return _fetch_pypi_release_info(*key)
 
 
 def _extract_release_hash(release_info: dict[str, Any]) -> HashCandidate | None:
@@ -206,13 +294,17 @@ def _extract_release_hash(release_info: dict[str, Any]) -> HashCandidate | None:
 
 
 def _prefetch_pypi_release_infos(
-    name_versions: Iterable[tuple[str, str]],
-) -> dict[tuple[str, str | None], dict[str, Any] | None]:
+    name_versions: Iterable[tuple[str, str]], *, limits: CallLimits | None = None
+) -> dict[_Key, dict[str, Any] | None]:
     """Concurrently fetch PyPI JSON API release info for each distinct
     ``(canonicalize_name(name), version)`` pair, so N dependencies cost roughly
     one network round-trip's worth of wall time instead of N sequential ones (each
-    with its own TCP+TLS handshake and up to a
-    :data:`_PYPI_TIMEOUT_SECONDS` timeout on failure).
+    with its own TCP+TLS handshake), within *limits*
+    (default :data:`PYPI_LIMITS`;
+    :func:`~pitloom.core.bounded_calls.bounded_calls`): once PyPI has given
+    several lookups in a row, or many in all, no answer, it is asked no more,
+    with one ``WARNING:`` a run (:func:`one_pypi_run`). A pair with no answer,
+    or not asked for, has ``None``.
 
     ``version == "unknown"`` is normalised to ``None`` here, matching
     :func:`_fetch_pypi_release_info`'s own "no pin -> latest release"
@@ -221,30 +313,40 @@ def _prefetch_pypi_release_infos(
     project can have (a declaration that does not read) is not asked for. The
     lines about them are said in the order of name and version.
     """
-    pairs: set[tuple[str, str | None]] = {
+    pairs: set[_Key] = {
         (str(canonicalize_name(name)), version if version != UNKNOWN_VERSION else None)
         for name, version in name_versions
         if is_pypi_name(name)
     }
-    canon_keys = sorted(pairs, key=lambda key: (key[0], key[1] or ""))
-    if not canon_keys:
-        return {}
-    results: dict[tuple[str, str | None], dict[str, Any] | None] = {}
-    with ThreadPoolExecutor(
-        max_workers=min(_PYPI_MAX_CONCURRENT_FETCHES, len(canon_keys))
-    ) as pool:
-        kept: list[list[Callable[[], object]]] = [[] for _ in canon_keys]
-        futures = [
-            pool.submit(_fetch_keeping_lines, k, lines)
-            for k, lines in zip(canon_keys, kept, strict=True)
-        ]
-        for future, k, lines in zip(futures, canon_keys, kept, strict=True):
-            try:
-                results[k] = future.result()
-            # pylint: disable-next=broad-exception-caught
-            except Exception as exc:
-                reraise_internal(exc)
-                results[k] = None
-            for say in lines:
-                say()
-    return results
+    keys = sorted(pairs, key=lambda key: (key[0], key[1] or ""))
+    shared = _shared_run.get()
+    run = _PypiRun() if shared is None else shared
+    new = [key for key in keys if key not in run.infos and key not in run.lost]
+    _look_up(new, run, limits or PYPI_LIMITS)
+    if shared is None:
+        run.say()
+    return {key: run.infos.get(key) for key in keys}
+
+
+def _look_up(keys: list[_Key], run: _PypiRun, limits: CallLimits) -> None:
+    """Ask PyPI about *keys*, noting in *run* what came of it."""
+    kept: dict[_Key, list[Callable[[], object]]] = {key: [] for key in keys}
+
+    def fetch(key: _Key) -> dict[str, Any] | None:
+        with lines_kept_in(kept[key]):
+            return _fetch_pypi_release_info(*key)
+
+    found = bounded_calls(keys, fetch, limits, run.silence)
+    for key in keys:
+        error = found.errors.get(key)
+        if error is not None:
+            reraise_internal(error)
+            if not isinstance(error, Exception):
+                raise error
+        # A copy: a lookup past its limit may still add one.
+        for say in tuple(kept[key]):
+            say()
+        if key in found.answers or error is not None:
+            run.infos[key] = found.answers.get(key)
+        else:
+            run.lost.add(key)

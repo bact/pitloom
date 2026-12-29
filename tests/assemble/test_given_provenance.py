@@ -92,7 +92,9 @@ _PLACES: dict[str, Callable[[Any], object]] = {
     "model": lambda given: build(_document(_model(given))),
     "dataset": lambda given: build(_document(_dataset(given))),
     "model alone": lambda given: build_model(_model(given), _CREATED),
-    "enrichment": lambda given: build_enrichment_fragment(_model(given), []),
+    "enrichment": lambda given: build_enrichment_fragment(
+        _model(given), [], creation_metadata=_CREATED
+    ),
     "statement": lambda given: fields_statement("urn:x", given),
     "comment": build_provenance_comment,
     "minimal": filter_high_signal,
