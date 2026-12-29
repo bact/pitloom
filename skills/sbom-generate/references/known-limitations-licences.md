@@ -47,15 +47,19 @@ needed (a `LICENSE` file, a long text, or no declared licence). What the user
 does depends on `<reason>`:
 
 - `empty`: the preflight command rebuilds it.
-- `invalid`, `file is not a database` or `malformed` (or the preflight command
-  fails on it too): the file is damaged, or another program's, and `--force`
-  does not repair it. The user deletes it, or moves it away, then the preflight
-  command builds a new one. Never delete it yourself.
+- `invalid`, `file is not a database` or `malformed`: the file is damaged, or
+  another program's, and `--force` does not repair it. The user deletes it, or
+  moves it away, then the preflight command builds a new one. Never delete it
+  yourself.
 - `unable to open database file` or `Permission denied`: a file permission the
   user fixes.
 - `database is locked`: another program is using it; run again later.
 - `build vN newer`: `licenseid update --source packaged --force`, or the user
   upgrades `licenseid` (`outdated`: below).
+
+Go by `<reason>` in Pitloom's line only. The preflight command also fails on a
+sound database (it says `invalid` for one it has no permission to read): relay
+its line, and do not tell the user to delete the file for it.
 
 `WARNING: licenseid database cannot be used: database: not found: no home
 directory; pass db_path to LicenseDetector; licence text detection skipped

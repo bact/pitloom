@@ -40,8 +40,9 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   sdist, the target, config file, output path, `pretty`,
   `describe_relationship` and the creation settings, each with its source (no
   other option); for `wheel`/`env`/`model`/`enrich` and `generate` on a model,
-  the version, target and output path; wherever dependencies are read, also
-  what each dependency's licence file gave. A no-effect `WARNING:` on
+  the version, target and output path (`env`: no target); also what each
+  licence file of a dependency that was read gave (by default, of one whose
+  metadata names no SPDX licence). A no-effect `WARNING:` on
   `embed-wheel --sbom`.
 - `--creator-name NAME` (repeatable), `--creator-type TYPE`, `--creator-email
   EMAIL` -- who created the SBOM (BSI: a person or organisation with an

@@ -91,11 +91,12 @@ LICENSE_DB_UNUSABLE: Final = Message(
     "packaged --force', or they upgrade licenseid. An unreadable one: "
     "'unable to open' or 'Permission denied' is a file permission they fix, "
     "and 'is locked' is another program using it, so they try again later. "
-    "One that is invalid, 'not a database' or 'malformed', or that the "
-    "update refuses too, is damaged or another program's file: no update "
-    "repairs it, so they delete it, or move it away, and run 'licenseid "
-    "update --source packaged'. Never delete the file. Do not run commands "
-    f"or change the environment for them; {ASK_FIRST}",
+    "One that is invalid, 'not a database' or 'malformed' is damaged or "
+    "another program's file: no update repairs it, so they delete it, or "
+    "move it away, and run 'licenseid update --source packaged'. An update "
+    "that fails does not show the file is damaged: relay its line. Never "
+    "delete the file yourself. Do not run commands or change the "
+    f"environment for them; {ASK_FIRST}",
     since=_SINCE,
 )
 
