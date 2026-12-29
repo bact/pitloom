@@ -23,9 +23,12 @@ from licenseid import LicenseDetector
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract import _license_text_match
 from pitloom.extract._license_root import read_root_licences
+from pitloom.extract.project.sdist import read_sdist
 from tests._code_records import coded
 from tests._licence_route_readers import META, PROJECT, read_archive
+from tests._raw_archive import write_raw_tar
 from tests._root_licence import MIT_TEXT
+from tests._wheel_fixtures import make_wheel, run_cli
 
 pytestmark = pytest.mark.platform
 
@@ -104,9 +107,9 @@ def test_a_difference_keeps_pkg_info_and_is_recorded(
     assert metadata.provenance["license"].startswith(_AT)
     ((code, message),) = coded(caplog)
     assert code == "metadata-conflict"
-    assert message.endswith(
-        "demo-1.0.tar.gz: license: PKG-INFO and pyproject.toml disagree; kept 'MIT' "
-        "of PKG-INFO, dropped 'Apache-2.0' of pyproject.toml"
+    assert message == (
+        "ARCHIVE='demo-1.0.tar.gz': license: PKG-INFO and pyproject.toml disagree; "
+        "kept 'MIT' of PKG-INFO, dropped 'Apache-2.0' of pyproject.toml"
     )
     assert list(metadata.field_conflicts) == ["license"]
     # The first source is declared; the record made lists both.
@@ -183,7 +186,13 @@ def test_a_family_takes_the_member_the_other_names(
     assert metadata.license_name == "BSD-3-Clause"
     assert metadata.provenance["license"].startswith(_MANIFEST)
     assert not metadata.field_conflicts
-    assert [c for c, _ in coded(caplog)] == ["license-ambiguous/family"]
+    assert coded(caplog) == [
+        (
+            "license-ambiguous/family",
+            "ARCHIVE='demo-1.0.tar.gz': license: 'BSD License' names only a family "
+            "of licences; used BSD-3-Clause, a licence of it, from another source",
+        )
+    ]
 
 
 def test_a_text_that_was_not_read_is_no_difference(
@@ -238,10 +247,10 @@ def test_a_placeholder_of_pkg_info_is_said(
 ) -> None:
     with caplog.at_level(logging.INFO, logger="pitloom"):
         _read(tmp_path, "License: UNKNOWN\n", 'license = "MIT"\n')
-    where = tmp_path / "demo-1.0.tar.gz"
     assert [m for c, m in coded(caplog) if c == "metadata-no-effect/placeholder"] == [
-        f"DIR={where}: license: stated as the placeholder 'UNKNOWN' in "
-        "PKG-INFO, which states nothing; used MIT, read from pyproject.toml"
+        "ARCHIVE='demo-1.0.tar.gz': license: stated as the placeholder "
+        "'UNKNOWN' in PKG-INFO, which states nothing; used MIT, read "
+        "from pyproject.toml"
     ]
 
 
@@ -325,3 +334,33 @@ def test_every_two_statements_are_compared(
     assert found.record is not None or not conflict
     why = None if found.record is None else found.record.no_conclusion
     assert (why is not None) == conflict
+
+
+def _differing_sdist(folder: Path) -> Path:
+    folder.mkdir()
+    members = {
+        "demo-1.0/PKG-INFO": META + b"License-Expression: MIT\n",
+        "demo-1.0/pyproject.toml": f'{PROJECT}license = "Apache-2.0"\n'.encode(),
+    }
+    return write_raw_tar(folder / "demo-1.0.tar.gz", members)
+
+
+def test_an_embed_that_reads_the_sdist_twice_says_the_difference_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """For its config, then for its authors."""
+    sdist = _differing_sdist(tmp_path / "s")
+    wheel = make_wheel(tmp_path / "dist")
+    run = run_cli(monkeypatch, capsys, "embed-wheel", wheel, "--project-dir", sdist)
+    assert run.status == 0
+    assert run.codes.count("metadata-conflict") == 1
+
+
+def test_two_sdists_of_one_relative_path_each_say_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    for folder in ("a", "b"):
+        sdist = _differing_sdist(tmp_path / folder)
+        monkeypatch.chdir(sdist.parent)
+        read_sdist(Path(sdist.name), read_config=False)
+    assert [code for code, _ in coded(caplog)].count("metadata-conflict") == 2

@@ -135,6 +135,18 @@
   lines:
     - {code: project-name-missing, level: ERROR, has: [has no name]}
 
+- id: name-missing-poetry
+  problem: Neither tool.poetry nor project names a Poetry project.
+  docs: [message-codes-metadata.md#project-name-missing]
+  input:
+    files: {demo/pyproject.toml: "[tool.poetry]\nversion = \"0.1\"\n", demo/demo/__init__.py: "X = 1\n"}
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: project-name-missing, level: WARNING, has: ["neither [tool.poetry] nor [project]"]}
+  counts: {files: 1, packages: 1}
+  package: {version: null, declared: [], concluded: [], licence_from: [], hashed: true}
+
 - id: summary-two-lines
   problem: The description has two lines, which pyproject-metadata warns about.
   docs: [message-codes-metadata.md#metadata-invalidkept]

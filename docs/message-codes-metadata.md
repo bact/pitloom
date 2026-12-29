@@ -22,13 +22,13 @@ values pages.
 | --- | --- | --- | --- |
 | [`installed-metadata-ambiguous`](#installed-metadata-ambiguous) | WARNING | More than one .dist-info or .egg-info directory in the project directory names the project (an old install left beside a new one). | 0.25.0 |
 | [`installed-metadata-ambiguous/package`](#installed-metadata-ambiguouspackage) | WARNING | A package is installed more than once in the environment 'loom env' describes: in two directories of its search path (a user's and the system's), or twice in one (an old .dist-info an interrupted upgrade left). pipdeptree lists one of them, silently. | 0.26.0 |
-| [`installed-metadata-unusable`](#installed-metadata-unusable) | WARNING | A .dist-info or .egg-info directory in the project directory, read to complete the declared metadata, is not this project's: it has no METADATA (or PKG-INFO), or names no project or another one (a renamed project, a stale install), or one that cannot be read (not UTF-8). One whose file cannot be read says file-unreadable, for the project metadata. Or the .dist-info or .egg-info found by its name for a dependency installed where Pitloom runs names another package (the last line). | 0.25.0 |
+| [`installed-metadata-unusable`](#installed-metadata-unusable) | WARNING | A .dist-info or .egg-info directory in the project directory, read to complete the declared metadata, is not this project's: it has no METADATA (or PKG-INFO), or its metadata names no project, names another one (a renamed project, a stale install), or is damaged, so its name cannot be read (not UTF-8, no headers). One whose file cannot be opened says file-unreadable, for the project metadata. Or the .dist-info or .egg-info found by its name for a dependency installed where Pitloom runs names another package (the last line). | 0.25.0 |
 | [`installed-metadata-unusable/package`](#installed-metadata-unusablepackage) | WARNING | The metadata file of a package installed in the environment 'loom env' describes (METADATA of its .dist-info, PKG-INFO of its .egg-info) could not be opened, is not there, or has headers that are not UTF-8 or name no package; pipdeptree omits it silently. One with headers over Pitloom's cap is named too, its cause not always known. Or the file of a dependency installed where Pitloom runs could not be opened, is not there or is empty, or its RECORD could not be opened. | 0.26.0 |
-| [`metadata-conflict`](#metadata-conflict) | WARNING | Two sources of the project's metadata give one field two real values: setup.py and setup.cfg (a setup() keyword overrides the setup.cfg option, as setuptools does), the declared metadata and an installed .dist-info or .egg-info (a stale install), an sdist's PKG-INFO and its pyproject.toml, or one source's licence field and its License :: classifiers (the FILE= line; PACKAGE= for a dependency's metadata). The DIR= line with 'names project' is an embed with a project directory (embed-wheel --project-dir) whose project is not the wheel's, by PEP 503 name; it prints since 0.25.0. | 0.25.0 |
+| [`metadata-conflict`](#metadata-conflict) | WARNING | Two sources of the project's metadata give one field two real values: setup.py and setup.cfg (a setup() keyword overrides the setup.cfg option, as setuptools does), the declared metadata and an installed .dist-info or .egg-info (a stale install), an sdist's PKG-INFO and its pyproject.toml (the ARCHIVE= line), or one source's licence field and its License :: classifiers (the FILE= line; PACKAGE= for a dependency's metadata). The DIR= line with 'names project' is an embed with a project directory (embed-wheel --project-dir) whose project is not the wheel's, by PEP 503 name; it prints since 0.25.0. | 0.25.0 |
 | [`metadata-invalid`](#metadata-invalid) | ERROR, WARNING | A project metadata value is not what its format allows: a [project] that pyproject-metadata refuses (its words), a [project] or [tool.poetry] that is no table, a name that is no string, a version with a number too long to parse, a [project] with no name, a value of the wrong type, a setup() keyword Pitloom cannot read statically, a tool.setuptools.dynamic entry that is no {file = ...} table, or a requirements file a setting lists that is not there. | 0.25.0 |
 | [`metadata-invalid/kept`](#metadata-invalidkept) | WARNING | pyproject-metadata warns about a [project] value it still accepts (its words): any warning it gives while reading pyproject.toml, such as a description of several lines, an invalid extra name, or License :: classifiers beside license-files. | 0.26.0 |
 | [`metadata-malformed`](#metadata-malformed) | ERROR, WARNING | A setup.py is not Python the parser of the Python Pitloom runs on can read: a syntax error or a NUL byte; the failure is the parser's. The 'Python not parsed' line is a setup.py over a limit of the parser (nested too deeply, too long, an integer of too many digits), which may be valid Python. The nested line is the line of a module that a setup.cfg attr: directive names, too deeply nested to parse alone. | 0.25.0 |
-| [`project-name-missing`](#project-name-missing) | ERROR, WARNING | No project name is found where the project's build backend reads it: a Poetry project names it in neither [tool.poetry] nor [project]; a [project] table without name, and no setup.cfg or setup.py to read instead; a setuptools project in neither setup.cfg [metadata] nor a setup(name=...) string literal (a name computed by code is not read). A setup.py that does not parse says metadata-malformed first. | 0.25.0 |
+| [`project-name-missing`](#project-name-missing) | ERROR, WARNING | No project name is found where the project's build backend reads it: a Poetry project names it in neither [tool.poetry] nor [project]; a [project] table without name, and no setup.cfg or setup.py to read instead; a pyproject.toml with neither table; a setuptools project in neither setup.cfg [metadata] nor a setup(name=...) string literal (a name computed by code is not read). A setup.py that does not parse says metadata-malformed first. | 0.25.0 |
 | [`project-version-missing`](#project-version-missing) | INFO | The project states its version only as UNKNOWN, the word legacy setuptools writes for a missing one, in setup.py, setup.cfg, [tool.poetry], an sdist's PKG-INFO or pyproject.toml, a wheel's METADATA or a .dist-info or .egg-info beside the project, and no other source gives a version. The line names the first such file. | 0.26.0 |
 
 ### `installed-metadata-ambiguous`
@@ -75,11 +75,11 @@ values pages.
 - **Level**: WARNING.
 - **Means**: A .dist-info or .egg-info directory in the project directory, read
   to complete the declared metadata, is not this project's: it has no METADATA
-  (or PKG-INFO), or names no project or another one (a renamed project, a stale
-  install), or one that cannot be read (not UTF-8). One whose file cannot be
-  read says file-unreadable, for the project metadata. Or the .dist-info or
-  .egg-info found by its name for a dependency installed where Pitloom runs
-  names another package (the last line).
+  (or PKG-INFO), or its metadata names no project, names another one (a renamed
+  project, a stale install), or is damaged, so its name cannot be read (not
+  UTF-8, no headers). One whose file cannot be opened says file-unreadable, for
+  the project metadata. Or the .dist-info or .egg-info found by its name for a
+  dependency installed where Pitloom runs names another package (the last line).
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Ignored that directory: the SBOM takes nothing from it. A
   dependency has the version and the details of the next copy installed under
@@ -135,11 +135,12 @@ values pages.
 - **Means**: Two sources of the project's metadata give one field two real
   values: setup.py and setup.cfg (a setup() keyword overrides the setup.cfg
   option, as setuptools does), the declared metadata and an installed .dist-info
-  or .egg-info (a stale install), an sdist's PKG-INFO and its pyproject.toml, or
-  one source's licence field and its License :: classifiers (the FILE= line;
-  PACKAGE= for a dependency's metadata). The DIR= line with 'names project' is
-  an embed with a project directory (embed-wheel --project-dir) whose project is
-  not the wheel's, by PEP 503 name; it prints since 0.25.0.
+  or .egg-info (a stale install), an sdist's PKG-INFO and its pyproject.toml
+  (the ARCHIVE= line), or one source's licence field and its License ::
+  classifiers (the FILE= line; PACKAGE= for a dependency's metadata). The DIR=
+  line with 'names project' is an embed with a project directory (embed-wheel
+  --project-dir) whose project is not the wheel's, by PEP 503 name; it prints
+  since 0.25.0.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Recorded the value the line keeps and both values as a
   conflict in the field's provenance. For an embed's project directory, took the
@@ -155,7 +156,7 @@ values pages.
   WARNING: DIR=<dir>: <field>: setup.py and setup.cfg disagree; kept setup.py's <kept>, dropped setup.cfg's <dropped> [metadata-conflict]
   WARNING: DIR=<dir>: <field>: setup.py and setup.cfg disagree; kept setup.cfg's <kept>, dropped setup.py's <dropped> [metadata-conflict]
   WARNING: DIR=<dir>: <field>: declared and installed metadata disagree; kept the declared <kept>, dropped the installed <dropped> [metadata-conflict]
-  WARNING: DIR=<dir>: <field>: PKG-INFO and pyproject.toml disagree; kept <kept> of PKG-INFO, dropped <dropped> of pyproject.toml [metadata-conflict]
+  WARNING: ARCHIVE='<archive>': <field>: PKG-INFO and pyproject.toml disagree; kept <kept> of PKG-INFO, dropped <dropped> of pyproject.toml [metadata-conflict]
   WARNING: FILE=<file>: <field>: the metadata states licences that differ; kept <kept>, dropped <dropped> [metadata-conflict]
   WARNING: PACKAGE=<package>: <field>: the metadata states licences that differ; kept <kept>, dropped <dropped> [metadata-conflict]
   WARNING: DIR=<dir>: names project <project-value>, not the wheel's <wheel-value>; authors from the wheel METADATA [metadata-conflict]
@@ -277,16 +278,19 @@ values pages.
 - **Means**: No project name is found where the project's build backend reads
   it: a Poetry project names it in neither [tool.poetry] nor [project]; a
   [project] table without name, and no setup.cfg or setup.py to read instead; a
-  setuptools project in neither setup.cfg [metadata] nor a setup(name=...)
-  string literal (a name computed by code is not read). A setup.py that does not
-  parse says metadata-malformed first.
+  pyproject.toml with neither table; a setuptools project in neither setup.cfg
+  [metadata] nor a setup(name=...) string literal (a name computed by code is
+  not read). A setup.py that does not parse says metadata-malformed first.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: As an ERROR, wrote nothing: the command exits 1 (the Action
   step fails), the library raises ValueError carrying the code. The setuptools
-  line raises FileNotFoundError, also carrying the code. As a WARNING, a Poetry
-  read for poetry.lock's pins skipped Poetry's gap-fill and still applied the
-  pins; 'loom fragment list' says any of them and lists the fragments with
-  SAME_DOCUMENT=-.
+  line raises FileNotFoundError, also carrying the code. As a WARNING, said
+  once, for a Poetry project (one with package-mode = false needs no name) and
+  for a pyproject.toml with neither table: wrote the SBOM of a package with an
+  empty name, or the name in setup.cfg or setup.py, with nothing of
+  [tool.poetry] but what poetry.lock pins. 'loom fragment list' says the lines
+  of a [project] or a setuptools project as a WARNING and lists the fragments
+  with SAME_DOCUMENT=-.
 - **Tell the user**: that the project has no name Pitloom can read, and where it
   looked, as the line says. They declare name in [project] (or [tool.poetry],
   setup.cfg [metadata], or setup() as a string literal) and generate again. Do
@@ -305,9 +309,10 @@ values pages.
   WARNING: FILE=<file>: [metadata] has no project name [project-name-missing]
   WARNING: FILE=<file>: no project name: setup(name=...) is not a string literal [project-name-missing]
   WARNING: FILE=<file>: [project] has no name (PEP 621 requires it) [project-name-missing]
+  WARNING: FILE=<file>: no project name: it has no [project] table and no [tool.poetry] settings [project-name-missing]
   ```
 
-- **Since**: 0.25.0; lines 6, 10: 0.25.2
+- **Since**: 0.25.0; lines 6, 10: 0.25.2; line 11: 0.26.0
 
 ### `project-version-missing`
 

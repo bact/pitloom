@@ -119,3 +119,34 @@
   says:
     - {text: "merge: merged 2 fragment(s)", on: [cli]}
   counts: {files: 2}
+
+- id: licence-two-alike
+  problem: The licence file's words fit two versions of one licence alike.
+  docs: [licence-files.md, message-codes-licences.md#license-ambiguoustie]
+  input:
+    demo: {}
+    files: {demo/LICENSE: "Licensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at the usual place.\n"}
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: license-ambiguous/tie, level: INFO, has: [LICENSE, "SHL-0.5, SHL-0.51", none read from it]}
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
+  outcome:
+    - {source: LICENSE, outcome: inconclusive, reason: tie-unbroken, class: inconclusive}
+
+- id: merge-bad-run-record
+  problem: A fragment's run record has a key its schema has not.
+  docs: [message-codes-fragments.md#fragment-invalidprovenance]
+  input:
+    fragments:
+      in/a.json:
+        - {type: software_Package, spdxId: "#Package-1", name: one}
+        - {type: Annotation, spdxId: "#Annotation-1", annotationType: other, subject: "#Package-1", contentType: application/json, statement: '{"schema": "https://bact.github.io/pitloom/provenance/run/1", "zork": 1}'}
+  run: merge in
+  on: [cli, library]
+  lines:
+    - {code: fragment-invalid/provenance, level: WARNING, has: [a.json, run record malformed, not adopted]}
+  says:
+    - {text: "merge: merged 1 fragment(s)", on: [cli]}
+  counts: {packages: 1}

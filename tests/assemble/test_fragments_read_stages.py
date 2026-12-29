@@ -98,8 +98,8 @@ _GOOD = json.dumps(_fragment()).encode()
         ("{}".encode("utf-16")[:-1], "json", ValueError),
         (b"[" * 100_000 + b"]" * 100_000, "json", ValueError),
         (b'{"a": 1}', "spdx", TypeError),
-        (b"3", "spdx", TypeError),
-        (b"null", "spdx", TypeError),
+        (b"3", "spdx", ValueError),
+        (b"null", "spdx", ValueError),
         (_GOOD.replace(b"SoftwareAgent", b"NoSuchType"), "spdx", Exception),
     ],
     ids=[

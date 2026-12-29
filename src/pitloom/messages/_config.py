@@ -159,7 +159,7 @@ CONFIG_UNKNOWN_KEY: Final = Message(
     ),
     summary="A configuration table holds a key Pitloom does not know: most "
     "often a misspelt one (the line names the known key it is closest to, "
-    "never its opposite: no-creation-tool is not creation-tool), or one "
+    "not one it negates: no-creation-tool is not creation-tool), or one "
     "that belongs in another table (the line names it), or one that was "
     "renamed (the line names the key to use; the old one is not read). "
     "As an ERROR, the "
