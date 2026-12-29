@@ -174,6 +174,11 @@ class RootRead:
         return _looks_like_spdx_license_id(written) or self.is_broken
 
     @property
+    def is_of_table(self) -> bool:
+        """Whether it is the text of the file a ``license.file`` table names."""
+        return _location(self.source).endswith(_TABLE_KEY)
+
+    @property
     def is_named_text(self) -> bool:
         """Whether it is the text of a file the metadata names as the licence,
         in words of its own (:attr:`is_file_text`)."""

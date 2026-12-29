@@ -82,6 +82,7 @@ __all__ = [
     "is_own_text",
     "outcome_of",
     "say_files",
+    "say_metadata_text",
     "say_passed_over",
     "with_blocking",
 ]
@@ -134,9 +135,16 @@ def _states_a_licence(read: RootRead) -> bool:
 
 def _is_unclear(read: RootRead) -> bool:
     """Whether *read* is a file that names licences and declares none, or is in
-    words of its own."""
+    words of its own; or a text of the metadata that is a near miss."""
+    if not read.is_of_file:
+        return _is_metadata_near_miss(read)
     names = not read.declares and read.statement.outcome in _UNREAD
-    return read.is_of_file and (names or is_own_text(read))
+    return names or is_own_text(read)
+
+
+def _is_metadata_near_miss(read: RootRead) -> bool:
+    """Whether *read* is a licence text the metadata holds, and a near miss."""
+    return not read.is_of_file and read.statement.outcome == NEAR_MISS
 
 
 def _names_one(read: RootRead) -> bool:
@@ -196,10 +204,10 @@ def custom_texts(
     """Those of *files* that are the package's own licence in words of its
     own (:func:`is_own_text`). None when one of *declared*, what else
     is declared, names a licence, even one that cannot be read (``MIT OR Foo``)
-    or tells no version (``GPL``), nor when another file names
+    or tells no version (``GPL``), or is a near miss, nor when another file names
     licences and is read as none (several texts, a notice): its licence is not
     told, and the text is not all there is."""
-    if any(map(_states_a_licence, declared)):
+    if any(_states_a_licence(r) or _is_metadata_near_miss(r) for r in declared):
         return []
     if any(read.statement.outcome in _UNREAD for read in files):
         return []
@@ -395,6 +403,34 @@ def _say_near_miss(read: RootRead, given: Outcome, once: str) -> None:
     is_open = _leaves_open(read, given)
     level = logging.WARNING if is_open else logging.INFO
     emit(log, LICENSE_NEAR_MISS, level, once=f"{once}|{beside}|{is_open}", **named)
+
+
+def say_metadata_text(
+    reads: Iterable[RootRead], files: Iterable[RootRead], given: Outcome
+) -> None:
+    """The line of each text among *reads*, the statements of the metadata, that
+    is a near miss and is declared as it is written (*given*); at the level of
+    a file's (:func:`_say_near_miss`). One that is the text of a file has the
+    line of that file: one of *files*, or that of a ``license.file`` table."""
+    said = {same_words(read.text) for read in files}
+    for read in reads:
+        words = same_words(read.text)
+        if not _is_metadata_near_miss(read) or words not in given.written - said:
+            continue
+        if read.is_of_table or not (read.package is None or details_wanted()):
+            continue
+        said.add(words)
+        is_open = _leaves_open(read, given)
+        emit(
+            log,
+            LICENSE_NEAR_MISS,
+            logging.WARNING if is_open else logging.INFO,
+            once=f"{reading_key(read.shown, read.text)}|metadata|{is_open}",
+            **subject_of(read),
+            field=DECLARED_KEY,
+            nearest=read.statement.candidates[0],
+            expression=text_ref(read.licence.value),
+        )
 
 
 def _say_tie(read: RootRead, given: Outcome, once: str) -> None:

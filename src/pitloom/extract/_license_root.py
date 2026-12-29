@@ -56,6 +56,7 @@ from pitloom.extract._license_root_files import (
     custom_texts,
     outcome_of,
     say_files,
+    say_metadata_text,
     say_passed_over,
     with_blocking,
 )
@@ -428,9 +429,9 @@ def read_root_licences(
         )
         return RootLicences(held=_carried(custom, metadata), outcomes=outcomes)
     declared, over = _beside_custom((declared, over), custom, metadata.name)
-    outcomes = _say_and_record(
-        over, files, _outcome(declared, concluded, heard, metadata, told), metadata
-    )
+    given = _outcome(declared, concluded, heard, metadata, told)
+    say_metadata_text(declared, files, given)
+    outcomes = _say_and_record(over, files, given, metadata)
     if not declared and metadata.license_name:
         # said here too, in no record: nothing is declared beside them
         passed_lists(main, heard, metadata, declared, recorded)

@@ -222,11 +222,10 @@ entries come first; fixed entries stay in the last section for history.
   added is still `MIT`, with no line. Needs the words left over from LicenseID.
   A Hub model's licence file (`_license_text_match.py`) and a tie that a stated
   id settles do not have the check at all. *Found 2026-12-28, message review.*
-- [ ] **An unclear licence text in the metadata has no line (S, 0.26.1).** The
-  `license.text` table or a `License` header that is a near miss, a notice or
-  several texts is declared as a custom text, none concluded, with no `INFO:` or
-  `WARNING:` and no source outcome; only a file has them. Since a near miss
-  covers changed texts, more projects meet it. *Found 2026-12-29, review.*
+- [ ] **A notice, a tie or several texts in the metadata have no line (S, 0.26.1).**
+  In a `license.text` table or a `License` header they are declared as a custom
+  text, none concluded, with no `INFO:` or `WARNING:`; a file and a near miss
+  have one. *Found 2026-12-29, review.*
 - [ ] **A harmless licence text is a near miss (low).** About 20 of 3,300 real
   files: a holder's name in the third clause of BSD, `don't` for `do not`. And 26 List
   licences of under 40 words (`Fair`, `SunPro`) with any other line, a copyright
