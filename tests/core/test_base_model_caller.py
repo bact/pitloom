@@ -33,6 +33,7 @@ from pitloom.core.base_model_statements import BaseStatement
 from pitloom.core.base_models import CARD_NO_BASE_DRAWN_NOTE
 from pitloom.core.claim.entry import entry_claims
 from pitloom.core.legacy_entry import claims_entry
+from pitloom.messages import CodedValueError
 from tests._claim_entries import words_entry
 from tests._conflicts import base_candidates
 
@@ -368,6 +369,23 @@ def test_one_claim_for_several_base_models_is_not_lost(
             assert own.note is None
         else:
             assert own == claim
+
+
+def test_claims_of_some_of_the_base_models_are_the_caller_s_of_each() -> None:
+    model = AiModelMetadata(name="m", base_models=["org/a", "org/b", "org/c"])
+    model.provenance["base_model"] = claims_entry(_claim("k0"), _claim("k1"))
+    settle_caller_bases(model)
+    assert [who for who, _ in _stated(model)] == ["sbom-author"] * 3
+
+
+@pytest.mark.parametrize("value", [None, "org/b"])
+def test_a_claim_for_several_base_models_keeps_the_rules(value: str | None) -> None:
+    """The others are written from it."""
+    model = AiModelMetadata(name="m", base_models=["org/a", "org/b"])
+    broken = dataclasses.replace(_claim("k", cm.AI_AGENT), value=value)
+    model.provenance["base_model"] = cm.claim_text(broken)
+    with pytest.raises(CodedValueError, match="base_model: .*asserter-basis-pair"):
+        settle_caller_bases(model)
 
 
 def test_a_list_unset_takes_what_was_read_with_it() -> None:

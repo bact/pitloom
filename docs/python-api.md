@@ -274,12 +274,13 @@ Pitloom cannot read. The words of a claim are yours: check them with
 `claim_problems()` of the same module. A field without an entry needs none.
 
 One `base_model` claim for a model with several base models is of the one its
-`value` names, or, with no `value`, of each. A `model_format` claim you set is
-kept, also when you change the format after Pitloom read the file.
+`value` names, or, when it names none of them, of each. A `model_format` claim
+you set stays yours when you change the format after Pitloom read the file.
 
-By default the SBOM leaves out an entry that only says that the project's own
-manifest declares the value (`kind="manifest"`, `asserter="originator"`), also
-when it has a `note`; `detail = "full"` keeps it.
+By default the SBOM leaves out an entry that only says that the originator
+declares the value in a place a reader would look first (`kind` `manifest`,
+`build-backend`, `card`, `repository` or `companion-file`), also when it has a
+`note`; `detail = "full"` keeps it.
 
 ## Standalone enrichment
 
