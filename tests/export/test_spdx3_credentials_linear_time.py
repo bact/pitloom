@@ -29,7 +29,6 @@ from pitloom.export._spdx3_credentials import (
     find_graph_credentials,
 )
 from pitloom.export._spdx3_credentials._places import (
-    POINTER_CHARACTERS,
     At,
     Pointers,
     json_nodes,
@@ -83,7 +82,6 @@ def _unreadable(value: str) -> str:
 #: Each statement of about *n* characters whose check was once quadratic, and
 #: the size its short text is sized from.
 _STATEMENTS: dict[str, tuple[Callable[[int], str], int]] = {
-    "long-key": (_many_under_one_key, 1_000),
     "colons": (lambda n: _unreadable("https://u" + ":" * n + "@h/x"), 4_000),
     "ports": (lambda n: _unreadable("https://u" + ":1a" * (n // 3) + "@h/x"), 8_000),
 }
@@ -119,21 +117,9 @@ def test_a_deep_statement_is_read_in_linear_time() -> None:
     assert_linear_time(run, make, 2_000)
 
 
-def test_the_pointers_of_deep_places_are_made_in_linear_time() -> None:
-    def run(text: str) -> None:
-        above = At(None, "statement")
-        for _ in text:
-            above = At(above, "k")
-        pointers = Pointers()
-        for index, _ in enumerate(text):
-            assert len(pointers.text(At(above, str(index)))) <= POINTER_CHARACTERS
-
-    assert_linear_time(run, lambda n: "x" * n, 4_000)
-
-
 @pytest.mark.parametrize("key", ["k", "a/b~c", "https://u:p@h/x", "k" * 1_500])
 @pytest.mark.parametrize("depth", [0, 3, 700])
-def test_a_pointer_is_the_start_of_the_whole_one(key: str, depth: int) -> None:
+def test_a_pointer_is_that_of_its_keys(key: str, depth: int) -> None:
     """Also of a second place under a parent met before."""
     above = At(None, "statement")
     for _ in range(depth):
@@ -142,7 +128,7 @@ def test_a_pointer_is_the_start_of_the_whole_one(key: str, depth: int) -> None:
     for last in ("a", "b"):
         place = At(above, last)
         whole = pointer_text(place.keys(), {})
-        assert pointers.text(place) == whole[:POINTER_CHARACTERS]
+        assert pointers.text(place) == whole
 
 
 def test_a_key_is_masked_once_for_all_the_findings_under_it() -> None:

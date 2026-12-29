@@ -90,8 +90,7 @@ class GraphFinding:
     #: Where in that element (RFC 6901); for a statement or provenance
     #: comment, on into the statement's JSON (``/statement/metadata/<key>``)
     #: or the comment's provenance entry (``/comment/<field>/note``): the
-    #: last part names no JSON value of the element. The start of a very long
-    #: one (:data:`~pitloom.export._spdx3_credentials._places.POINTER_CHARACTERS`).
+    #: last part names no JSON value of the element.
     pointer: str
     #: :func:`pitloom.core.credential_policy.fingerprint` of the whole value.
     fingerprint: str
