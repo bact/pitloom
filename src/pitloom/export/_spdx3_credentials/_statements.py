@@ -58,7 +58,6 @@ __all__ = [
     "keyed",
     "outcome_values",
     "pointer_text",
-    "read_statement",
     "statement_values",
 ]
 

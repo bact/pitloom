@@ -166,6 +166,7 @@ def test_merge_keeps_not_measured(
     assert any("not_measured" in text for text in statements(after))
 
 
+_DIGEST = re.compile("sha256:[0-9a-f]+")
 #: Each finding's place, by what follows the element's id.
 _FOUND: dict[str, list[str]] = {
     "credential-line": ["/comment, sha256:"],
@@ -216,7 +217,6 @@ def test_an_old_line_stays_beside_another_comment(
     (model,) = (e for e in other["@graph"] if e["type"] == "ai_AIPackage")
     model["comment"] = beside
     said, after = [], old
-    digest = re.compile("sha256:[0-9a-f]+")
     for number, docs in enumerate(([old], [old, other] if old_first else [other, old])):
         folder = tmp_path / str(number)
         folder.mkdir()
@@ -224,7 +224,7 @@ def test_an_old_line_stays_beside_another_comment(
             (folder / f"{index}.spdx3.json").write_bytes(json.dumps(doc).encode())
         after = json.loads(generate_merged_sbom(folder))
         found = _said(caplog, capsys)
-        said.append([(code, digest.sub("#", text)) for code, text in found])
+        said.append([(code, _DIGEST.sub("#", text)) for code, text in found])
         caplog.clear()
     assert said[0] == said[1] != []
     assert len(said[0]) == 1

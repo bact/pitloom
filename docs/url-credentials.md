@@ -204,8 +204,8 @@ and with its escapes undone.
 
 A provenance statement or comment line of Pitloom 0.25.2 or earlier, as in an
 old fragment, is not read as Pitloom's: it is text of another tool, in which a
-URL with a credential is found, and an access token on its own is not. Generate
-that fragment again with 0.26.0.
+URL with a credential is found, and an access token on its own only in a file
+given to `embed-wheel --sbom`. Generate that fragment again with 0.26.0.
 
 A line about a statement read as text shows the URL or access token alone,
 masked and cut. Where it cannot be told apart from the text around it (a

@@ -59,7 +59,7 @@ keep the `fields/2` statement in its place
 Three inputs a merge can meet:
 
 - a statement of 0.25.x, with a marker under `pitloom.dev`: not read
-  today (O-8; changed 2026-12-24: the credential scan reads it);
+  today (O-8, as ruled last 2026-12-29);
 - a statement written by `main` between step 2 and now, never
   released (measured, the run of final-switch.md):
   `{"kind":"fields","legacy":{"originatedBy":{"package":"requests","source":"installed metadata"}},"schema":"https://bact.github.io/pitloom/provenance/fields/2"}`;

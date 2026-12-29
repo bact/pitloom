@@ -165,6 +165,7 @@ def test_copied_prose_is_never_read(statement: dict[str, Any]) -> None:
         {"schema": f"x{PITLOOM_SCHEMA_PREFIX}", "metadata": {"u": _URL}},
         {"schema": 1, "metadata": {"u": _URL}},
         {"metadata": {"u": _URL}},
+        {"schema": f"{PITLOOM_SCHEMA_PREFIX[:-1]}x/fields/1", "metadata": {"u": _URL}},
     ],
     ids=[
         "key",
@@ -172,6 +173,7 @@ def test_copied_prose_is_never_read(statement: dict[str, Any]) -> None:
         "prefix-mid",
         "schema-not-text",
         "none",
+        "look-alike-address",
     ],
 )
 def test_a_key_or_a_statement_of_another_schema_is_read(

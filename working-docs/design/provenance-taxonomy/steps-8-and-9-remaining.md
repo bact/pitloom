@@ -69,7 +69,7 @@ ruling pages: corrections are made in place; what it added is marked
 | 9.2b a `\|` kept | done, #736 | one leftover, question 8 |
 | 9.2c three renames | done, #712 | |
 | 9.2d reason class | built (slice 12b, part B) | [as ruled](reason.md#ruled-2026-12-24-a-no-claim-reason-has-the-class-inconclusive) |
-| 9.3a, 9.3b removal | built (`old-form-writers`, `old-form-removal`) | the credential check alone reads the old form |
+| 9.3a, 9.3b removal | built (`old-form-writers`, `old-form-removal`) | nothing reads the old form (owner, 2026-12-29) |
 | 9.4a id seed from typed facts | built, branch `document-id-lock-facts` | [ids-once.md](wiring-step-9/ids-once.md) |
 | 9.4b record ids | built, branch `annotation-ids-by-kind` | [ids-once.md](wiring-step-9/ids-once.md) |
 | 9.4c markers to version 1 | built (`provenance-markers-at-one`) | [removal.md](wiring-step-9/removal.md#markers) |
@@ -363,8 +363,8 @@ offline, though the SBOMs differ.
 New files only. SBOMs and fragments made by `v0.25.2` and by one commit
 between steps 2 and 8, by a script from named fixtures, with what today's
 merge does with each. Must fail without it: the script's `--check` that
-the corpus is as generated. Must hold later (slice 14): no crash, no line, a credential in an
-old line still found (RG-C4, RG-W5). This clone has no tags: fetch them.
+the corpus is as generated. Must hold later (slice 14): no crash, no line, the notes stay as
+text (RG-C4 as changed 2026-12-29, RG-W5). This clone has no tags: fetch them.
 
 ### Slice 9: file-header and loom-library entries
 

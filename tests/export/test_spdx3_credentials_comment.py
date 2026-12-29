@@ -53,8 +53,9 @@ def _provenance(label: str, field: str = _FIELD) -> dict[str, str]:
 
 def _comment(label: str, field: str = _FIELD) -> str:
     comment = build_provenance_comment(_provenance(label, field))
-    assert comment is not None and comment.startswith(CLAIM_COMMENT_PREFIX)
-    return comment
+    text = str(comment)
+    assert text.startswith(CLAIM_COMMENT_PREFIX)
+    return text
 
 
 def _annotation(label: str) -> dict[str, Any]:
@@ -141,6 +142,29 @@ def test_a_source_reads_back_as_the_annotations_value(tail: str) -> None:
     in_annotation = _one([_annotation(dep)])
     assert in_annotation.value == in_comment.value == dep
     assert in_comment.fingerprint == in_annotation.fingerprint
+
+
+@pytest.mark.parametrize(
+    ("written", "value"),
+    [
+        # Read back, the escape is a space: only the text as written is a URL.
+        (r"foo @ https://us\u0020er:p@h.example/x", None),
+        # Only the text read back is one.
+        (
+            r"foo @ https://user:p\u007css@h.example/x",
+            "foo @ https://user:p|ss@h.example/x",
+        ),
+    ],
+    ids=["as-written", "read-back"],
+)
+def test_a_reason_class_is_read_both_ways_and_found_once(
+    written: str, value: str | None
+) -> None:
+    """It is of a closed list, so any other word there is another writer's."""
+    line = f"{CLAIM_COMMENT_PREFIX}f: Source: a | Reason: b | Reason-Class: {written}"
+    found = _one([{"spdxId": "urn:a", "comment": line}])
+    assert found.pointer == "/comment/f/reason_class"
+    assert found.value == (value or written)
 
 
 @pytest.mark.parametrize(

@@ -21,7 +21,6 @@ from typing import Any
 from pitloom.core.claim import parse_claim_string
 from pitloom.core.provenance import (
     escape_provenance_comment_part,
-    sanitize_provenance_text,
 )
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
 
@@ -32,14 +31,6 @@ _OLD_COMMENT_PREFIX = "Metadata provenance: "
 
 #: ``(where, field, sorted keys)`` of one provenance entry.
 Shape = list[tuple[str, str, tuple[str, ...]]]
-
-
-def old_note(text: str) -> str:
-    """*text* as one note segment of the old string form, as 0.25.2 wrote it:
-    after ``Note: `` when it holds a ``:``. Nothing in Pitloom writes or
-    reads one now."""
-    shown = sanitize_provenance_text(text)
-    return f"Note: {shown}" if ":" in shown else shown
 
 
 def old_comment(provenance: dict[str, str]) -> str:
