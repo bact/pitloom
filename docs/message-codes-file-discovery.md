@@ -22,7 +22,7 @@ values pages.
 | --- | --- | --- | --- |
 | [`dir-unlistable`](#dir-unlistable) | ERROR, WARNING | A directory could not be listed (no read or search permission): the files under it were not seen. The ERROR line, for a directory named as a 'loom id generate' PATH, prints since 0.25.0; since 0.26.0 also for a project directory, a directory named for its model and the directory given to 'loom merge'. | 0.22.0 |
 | [`file-discovery-conflict`](#file-discovery-conflict) | WARNING | Two different source files of a setuptools project map to the same path in the wheel (overlapping package_dir entries, for instance), so a build would keep only one of them; or two files of any project's list map to one path under a model directory (a force-include onto a file the package holds), a list no build writes. | 0.25.0 |
-| [`file-discovery-needs-build`](#file-discovery-needs-build) | WARNING | The project's wheel file list cannot be read from static configuration; only a build gives it: no static config the backend's discoverer reads, a build-backend no discoverer reads (the line names it as declared), uv_build overrides the heuristic does not read, a setup.py passing file-selection keywords as code, or Flit external-data with a version only importing the module gives. | 0.25.0 |
+| [`file-discovery-needs-build`](#file-discovery-needs-build) | WARNING | The project's wheel file list cannot be read from static configuration; only a build gives it: no static config the backend's discoverer reads, a build-backend no discoverer reads (the line names it as declared), uv_build overrides the heuristic does not read, a setup.py passing file-selection keywords as code, an installed setuptools plugin that adds the files under version control where Git does not list them (no Git, another tool, a source archive), an installed PDM or setuptools plugin that may change the file list, or Flit external-data with a version only importing the module gives. | 0.25.0 |
 | [`file-discovery-unusable`](#file-discovery-unusable) | WARNING | A build backend's file discoverer failed on the project's static configuration: its own error (a refusal's cause alone; in a downloaded repository its type only), static config it could not introspect, or setuptools finding several top-level packages or modules where it expects one. The lines after the failure say which fallback followed. | 0.25.0 |
 
 ### `dir-unlistable`
@@ -89,13 +89,17 @@ values pages.
   configuration; only a build gives it: no static config the backend's
   discoverer reads, a build-backend no discoverer reads (the line names it as
   declared), uv_build overrides the heuristic does not read, a setup.py passing
-  file-selection keywords as code, or Flit external-data with a version only
-  importing the module gives.
+  file-selection keywords as code, an installed setuptools plugin that adds the
+  files under version control where Git does not list them (no Git, another
+  tool, a source archive), an installed PDM or setuptools plugin that may change
+  the file list, or Flit external-data with a version only importing the module
+  gives.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: With a fallback, listed the files the Hatchling heuristic
   finds, which may miss or add some; with none (no [project] table), listed no
   package files. A setup.py passing keywords as code keeps the list static
-  config gives; Flit's external-data files are left out.
+  config gives, as does one whose tracked files Git does not list, or beside
+  such a plugin; Flit's external-data files are left out.
 - **Tell the user**: that the SBOM's file list may differ from what a build
   would put in the wheel, and why, as the line says. With --allow-build, Pitloom
   builds the wheel and lists the files the build wrote, which runs the project's
@@ -113,8 +117,12 @@ values pages.
   WARNING: DIR=<dir>: [tool.uv.build-backend] overrides the heuristic cannot see; pass --allow-build for an exact file list from a real build [file-discovery-needs-build]
   WARNING: DIR=<dir>: [tool.uv.build-backend] overrides the heuristic cannot see; set BuildOptions.allow=True for an exact file list from a real build [file-discovery-needs-build]
   WARNING: DIR=<dir>: setup.py passes <kwargs> imperatively; file list read from static config may be incomplete [file-discovery-needs-build]
+  WARNING: DIR=<dir>: no list of the files under version control; file list read from static config may be incomplete [file-discovery-needs-build]
+  WARNING: DIR=<dir>: an installed <backend> plugin is not run; file list read from static config may miss what it changes [file-discovery-needs-build]
   WARNING: DIR=<dir>: no static version for [tool.flit.external-data] without running the module; external-data files left out [file-discovery-needs-build]
   ```
+
+- **Since**: 0.25.0; lines 10-11: 0.26.0
 
 ### `file-discovery-unusable`
 

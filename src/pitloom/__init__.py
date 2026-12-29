@@ -5,7 +5,11 @@
 
 """Pitloom: Creating SPDX 3 SBOMs for Python projects and AI models."""
 
+# isort: off -- _module_run first: the modules after it import others.
+from pitloom import _module_run  # noqa: F401
 from pitloom.__about__ import __version__
+
+# isort: on
 from pitloom.assemble import (
     BuildOptions,
     enrich_model,

@@ -22,6 +22,7 @@ from hatchling.builders.wheel import WheelBuilder
 
 from pitloom.core._models_wheel_hatchling import discover as discover_hatchling
 from pitloom.core._models_wheel_types import IncludedFile, warn_discovery_failed
+from pitloom.core._project_code import ProjectCode
 from pitloom.core.models import get_wheel_files
 from tests.build_and_read_shared import make_backend_project
 
@@ -34,10 +35,8 @@ def test_get_wheel_files_dispatches_setuptools_backend_to_its_module(
     heuristic."""
     make_backend_project(tmp_path, "setuptools.build_meta")
 
-    def _fake_discover(
-        project_dir: Path, *, pyproject_data: dict[str, object] | None = None
-    ) -> list[IncludedFile]:
-        del project_dir, pyproject_data
+    def _fake_discover(project_dir: Path, **_: object) -> list[IncludedFile]:
+        del project_dir
         return [IncludedFile(path=str(tmp_path / "a.py"), distribution_path="pkg/a.py")]
 
     (tmp_path / "a.py").write_text("a = 1\n", encoding="utf-8")
@@ -72,10 +71,7 @@ def test_get_wheel_files_sorts_files_regardless_of_discovery_order(
     (tmp_path / "a.py").write_text("a = 1\n", encoding="utf-8")
     (tmp_path / "m.py").write_text("m = 1\n", encoding="utf-8")
 
-    def _unsorted_discover(
-        project_dir: Path, *, pyproject_data: dict[str, object] | None = None
-    ) -> list[IncludedFile]:
-        del pyproject_data
+    def _unsorted_discover(project_dir: Path, **_: object) -> list[IncludedFile]:
         # Deliberately not alphabetical -- a discoverer is not expected
         # to sort its own output; get_wheel_files() must do it.
         return [
@@ -104,7 +100,7 @@ def test_get_wheel_files_setuptools_no_static_config_falls_back_with_warning(
     make_backend_project(tmp_path, "setuptools.build_meta")
     monkeypatch.setattr(
         "pitloom.core._models_wheel_setuptools.discover",
-        lambda project_dir, *, pyproject_data=None: None,
+        lambda project_dir, *, pyproject_data=None, code=None: None,
     )
     monkeypatch.setattr(WheelBuilder, "recurse_included_files", lambda _self: iter([]))
 
@@ -262,10 +258,8 @@ def test_get_wheel_files_dispatches_flit_backend_to_its_module(
     the Flit discovery module, not the Hatchling heuristic."""
     make_backend_project(tmp_path, "flit_core.buildapi")
 
-    def _fake_discover(
-        project_dir: Path, *, pyproject_data: dict[str, object] | None = None
-    ) -> list[IncludedFile]:
-        del project_dir, pyproject_data
+    def _fake_discover(project_dir: Path, **_: object) -> list[IncludedFile]:
+        del project_dir
         return [IncludedFile(path=str(tmp_path / "a.py"), distribution_path="pkg/a.py")]
 
     (tmp_path / "a.py").write_text("a = 1\n", encoding="utf-8")
@@ -349,10 +343,8 @@ def test_get_wheel_files_dispatches_poetry_backend_to_its_module(
     the Poetry discovery module, not the Hatchling heuristic."""
     make_backend_project(tmp_path, "poetry.core.masonry.api")
 
-    def _fake_discover(
-        project_dir: Path, *, pyproject_data: dict[str, object] | None = None
-    ) -> list[IncludedFile]:
-        del project_dir, pyproject_data
+    def _fake_discover(project_dir: Path, **_: object) -> list[IncludedFile]:
+        del project_dir
         return [IncludedFile(path=str(tmp_path / "a.py"), distribution_path="pkg/a.py")]
 
     (tmp_path / "a.py").write_text("a = 1\n", encoding="utf-8")
@@ -404,7 +396,7 @@ def test_get_wheel_files_setuptools_config_present_but_introspection_failed(
     )
     monkeypatch.setattr(
         "pitloom.core._models_wheel_setuptools.discover",
-        lambda project_dir, *, pyproject_data=None: None,
+        lambda project_dir, *, pyproject_data=None, code=None: None,
     )
 
     with caplog.at_level(logging.WARNING):
@@ -445,6 +437,8 @@ def test_a_failed_discovery_is_not_followed_by_a_no_config_warning(
         *,
         # pylint: disable-next=unused-argument
         pyproject_data: dict[str, object] | None = None,
+        # pylint: disable-next=unused-argument
+        code: ProjectCode = ProjectCode.LEFT_OUT,
     ) -> None:
         warn_discovery_failed(
             logging.getLogger(__name__), "Setuptools", project_dir, ValueError("%")
@@ -503,7 +497,7 @@ def test_a_stale_failure_report_does_not_reword_the_next_discovery(
     )
     monkeypatch.setattr(
         "pitloom.core._models_wheel_setuptools.discover",
-        lambda project_dir, *, pyproject_data=None: None,
+        lambda project_dir, *, pyproject_data=None, code=None: None,
     )
     with caplog.at_level(logging.WARNING):
         caplog.clear()
@@ -536,10 +530,7 @@ def test_get_wheel_files_relative_project_dir_keeps_physical_path_relative(
     make_backend_project(tmp_path, "setuptools.build_meta")
     (tmp_path / "a.py").write_text("a = 1\n", encoding="utf-8")
 
-    def _fake_discover(
-        project_dir: Path, *, pyproject_data: dict[str, object] | None = None
-    ) -> list[IncludedFile]:
-        del pyproject_data
+    def _fake_discover(project_dir: Path, **_: object) -> list[IncludedFile]:
         # Mirrors the real setuptools discover(): resolved, absolute paths.
         return [
             IncludedFile(

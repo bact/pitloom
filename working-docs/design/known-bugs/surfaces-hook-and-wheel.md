@@ -50,6 +50,15 @@ entries come first; fixed entries stay in the last section for history.
   as if not installed (`importlib.metadata` skips the folder), and no line says
   why. Fix: list each folder of `sys.path` once and say a refusal
   (`dir-unlistable`). *Found 2026-12-25, review of #000.*
+- [ ] **A `setup.cfg` section written `[metadata.]` is not read (low).**
+  setuptools reads it as `[metadata]`; Pitloom's metadata reader does not, so a
+  `version = 1.5` there is not in the SBOM, with no line. The file list does
+  follow setuptools. *Found 2026-12-29, probe.*
+- [ ] **PDM's `[dynamic-field-needs-build]` line says "version not recorded"
+  where another source gives the version (low, 0.26.1).** An unpacked sdist
+  with `[tool.pdm.version] source = "call"` and a `PKG-INFO` of version 3.3:
+  the line is said, and the SBOM has 3.3. Say it as `VERSION_LINE` is, once no source gave one.
+  *Found 2026-12-29, review.*
 - [ ] **A PDM project's package folder that cannot be listed under `src` gives
   an empty file list without a line (S).** pdm-backend finds no package there
   and lists nothing. Fix: as for Hatchling, give the places it looks in to

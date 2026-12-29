@@ -29,16 +29,18 @@ every message the Git route prints.
   listed. In a clone, these settings are ignored, with one `WARNING:` naming
   the file and the settings ([`config-unsafe/build-code`](message-codes-config.md#config-unsafebuild-code)):
   Hatchling metadata hooks (`pyproject.toml` and `hatch.toml`), setuptools
-  `cmdclass` and an `attr:` version Pitloom cannot read statically, and PDM
-  hooks (`pdm_build.py`, `custom-hook`, `run-setuptools`). The `[global]`
+  `cmdclass`, and PDM hooks (`pdm_build.py`, `custom-hook`,
+  `run-setuptools`). An `attr:` version Pitloom cannot read statically is not
+  read either (`[dynamic-field-needs-build]`). The `[global]`
   section of `setup.cfg` is not applied either (`global` is named among the
   settings). Discovery does not import repository code through the working
   directory (`''`, relative and in-clone `sys.path` entries are removed while
   it runs). Hatchling build
   hooks, a `version` of `source = "code"` alone, PDM `source = "call"`, a Flit
   dynamic version, `setup.py` (read as a syntax tree), a Poetry build script
-  and in-tree backends do not run the repository's code either. A local
-  project is not changed: it still runs its own hooks, as a build would.
+  and in-tree backends do not run the repository's code either. For a
+  local project see [What does not run without
+  it](allow-build.md#what-does-not-run-without-it).
 - **Credentials in the URL** (`https://user:token@host/...`) never reach
   `git`'s command line, which any user of the machine can read, nor the
   clone's `.git/config`: Pitloom takes them out of the URL and hands them to

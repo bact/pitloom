@@ -19,6 +19,7 @@ rationale.
 
 See also: :mod:`pitloom.core._models_wheel_dispatch` (dispatch facade),
 :mod:`pitloom.core._models_wheel_types`,
+:mod:`pitloom.core._models_wheel_setuptools_plugins` (installed plugins),
 :mod:`pitloom.core._models_wheel_setuptools_relay` (setuptools' warnings and
 stderr as tagged log records).
 """
@@ -40,15 +41,21 @@ from pitloom.core._models_wheel_setuptools_clone import (
     apply_pyproject,
     apply_setup_cfg,
 )
+from pitloom.core._models_wheel_setuptools_plugins import (
+    files_found_by_pitloom,
+    without_plugins,
+)
 from pitloom.core._models_wheel_setuptools_relay import relay_setuptools_output
 from pitloom.core._models_wheel_types import (
     IncludedFile,
     discovery_failure_text,
+    failure_is_unsaid,
     has_resolvable_pyproject_config,
     mark_discovery_failed,
     to_posix_distribution_path,
     warn_discovery_failed,
 )
+from pitloom.core._project_code import ProjectCode
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_confine import is_inside
 from pitloom.messages.file_discovery import (
@@ -127,7 +134,10 @@ def _isolated_sys_modules(project_dir: Path) -> Iterator[None]:
 
 
 def _load_distribution(
-    project_dir: Path, pyproject_data: dict[str, object] | None
+    project_dir: Path,
+    pyproject_data: dict[str, object] | None,
+    *,
+    code: ProjectCode,
 ) -> Distribution | None:
     """Resolve a setuptools :class:`~setuptools.dist.Distribution` from
     static config only.
@@ -142,18 +152,15 @@ def _load_distribution(
 
     ``setup.cfg`` is applied first (legacy config as a base), then
     ``pyproject.toml`` on top -- matching how a real setuptools build
-    consults both rather than treating them as mutually exclusive. In a Git
-    URL's clone, without the settings that would import the repository's
-    code (:mod:`pitloom.core._models_wheel_setuptools_clone`).
+    consults both rather than treating them as mutually exclusive. Unless
+    the project's *code* runs, without the settings that would import the project's code
+    (:mod:`pitloom.core._models_wheel_setuptools_clone`).
 
     *pyproject_data*, when given, is the already-parsed
     ``pyproject.toml`` (see
     :func:`pitloom.extract.project.setuptools.read_pyproject_toml`) -- pass it
     when the caller already parsed the file, to avoid re-parsing it here.
     """
-    # pylint: disable-next=import-outside-toplevel
-    from setuptools.dist import Distribution
-
     pyproject_path = project_dir / "pyproject.toml"
     setup_cfg_path = project_dir / "setup.cfg"
 
@@ -176,13 +183,20 @@ def _load_distribution(
     ):
         return None
 
-    dist = Distribution()
+    # pylint: disable-next=import-outside-toplevel
+    from setuptools.dist import Distribution as SetuptoolsDistribution
+
+    dist = SetuptoolsDistribution()
     dist.script_name = "setup.py"
 
     if has_setup_cfg:
-        apply_setup_cfg(dist, setup_cfg_path, project_dir)
+        apply_setup_cfg(dist, setup_cfg_path, project_dir, code=code)
     if has_pyproject:
-        apply_pyproject(dist, pyproject_path, project_dir)
+        apply_pyproject(dist, pyproject_path, project_dir, code=code)
+    if not code.runs:
+        # Packages that a command is imported from. Set as setup.cfg is parsed,
+        # before what it names can be left out.
+        dist.command_packages = None
 
     # apply_configuration() only applies what's explicitly declared --
     # setuptools' zero-config auto-discovery (flat-layout/src-layout
@@ -373,6 +387,7 @@ def discover(
     pyproject_data: dict[str, object] | None = None,
     # pylint: disable-next=unused-argument
     build_dir: Path | None = None,
+    code: ProjectCode = ProjectCode.LEFT_OUT,
 ) -> list[IncludedFile] | None:
     """Discover a setuptools wheel's file set from static config only.
 
@@ -394,12 +409,14 @@ def discover(
 
     try:
         with (
-            discovery_chdir(project_dir),
+            discovery_chdir(project_dir, code=code),
             relay_setuptools_output(project_dir),
+            files_found_by_pitloom(project_dir, code),
+            without_plugins(code),
             discovery_deadline(project_dir),
         ):
             with _isolated_sys_modules(project_dir):
-                dist = _load_distribution(project_dir, pyproject_data)
+                dist = _load_distribution(project_dir, pyproject_data, code=code)
             if dist is None:
                 return None
 
@@ -423,12 +440,13 @@ def discover(
                 for f in files
             ]
     except PackageDiscoveryError as exc:
-        warn_discovery(
-            log,
-            PACKAGES_AMBIGUOUS_LINE,
-            dir=project_dir,
-            error=discovery_failure_text(exc, project_dir),
-        )
+        if not failure_is_unsaid():
+            warn_discovery(
+                log,
+                PACKAGES_AMBIGUOUS_LINE,
+                dir=project_dir,
+                error=discovery_failure_text(exc, project_dir),
+            )
         mark_discovery_failed()
         return None
     except configparser.InterpolationError as exc:

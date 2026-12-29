@@ -3,10 +3,10 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""What a file discovery in a Git URL's clone runs within: no module of the
-clone is imported though the working directory is on the import path (a
-library caller's ``python -c``), and a wall-clock cap stops an endless walk
-(two folder links to ``.``). A local project imports and walks as before.
+"""What a file discovery runs within: no module of a Git URL's clone, or of a
+local project unless a build is allowed, is imported though the working
+directory is on the import path (a library caller's ``python -c``), and in a
+clone a wall-clock cap stops an endless walk (two folder links to ``.``).
 
 The import checks run in a child ``python -c`` (``''`` first on its import
 path), so the test process's own import path is left as it is; each
@@ -33,7 +33,9 @@ from typing import Any
 import pytest
 
 from pitloom.core import _models_wheel_guard as guard
+from pitloom.core._models_wheel_hatchling import discover as hatchling_discover
 from pitloom.core._models_wheel_types import DiscoveryTimeoutError
+from pitloom.core._project_code import ProjectCode
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.models import get_wheel_files
 from pitloom.logging_config import CODE_ATTR
@@ -67,6 +69,7 @@ _CHILD = (
     "import sys\n"
     "from pathlib import Path\n"
     "from pitloom.core.clone_mark import reading_remote_clone\n"
+    "from pitloom.core.build_options import BuildOptions\n"
     "from pitloom.core.models import get_wheel_files\n"
     "root = Path(sys.argv[1])\n"
     "assert sys.path[0] == ''\n"
@@ -74,7 +77,8 @@ _CHILD = (
     "    with reading_remote_clone(str(root)):\n"
     "        get_wheel_files(root)[2]()\n"
     "else:\n"
-    "    get_wheel_files(root)[2]()\n"
+    "    allow = sys.argv[2] == 'allowed'\n"
+    "    get_wheel_files(root, build_options=BuildOptions(allow=allow))[2]()\n"
 )
 
 
@@ -107,29 +111,45 @@ def _run_child(cwd: Path, root: Path, how: str) -> None:
     assert done.returncode == 0, done.stderr.decode(errors="replace")
 
 
+@pytest.mark.parametrize("how", ["clone", "local"])
 @pytest.mark.parametrize(
     ("pyproject", "files"), [v[1:] for v in _VECTORS], ids=[v[0] for v in _VECTORS]
 )
-def test_no_module_of_the_clone_is_imported_from_the_working_directory(
-    tmp_path: Path, pyproject: bytes, files: dict[str, bytes]
+def test_no_module_of_the_project_is_imported_from_the_working_directory(
+    tmp_path: Path, how: str, pyproject: bytes, files: dict[str, bytes]
 ) -> None:
     marker = tmp_path / "RAN"
-    root = _project(tmp_path / "clone", pyproject, files, marker)
+    root = _project(tmp_path / "project", pyproject, files, marker)
     (tmp_path / "cwd").mkdir()
-    _run_child(tmp_path / "cwd", root, "clone")
+    _run_child(tmp_path / "cwd", root, how)
     assert not marker.exists()
 
 
-def test_a_local_project_imports_from_the_working_directory_as_before(
+def test_a_local_project_imports_from_the_working_directory_when_allowed(
     tmp_path: Path,
 ) -> None:
-    """The control: the same project read locally runs that module, as
-    setuptools always has."""
+    """The control: with a build allowed, setuptools imports that module."""
     marker = tmp_path / "RAN"
     root = _project(tmp_path / "local", _ST, _VECTORS[0][2], marker)
     (tmp_path / "cwd").mkdir()
-    _run_child(tmp_path / "cwd", root, "local")
+    _run_child(tmp_path / "cwd", root, "allowed")
     assert marker.exists()
+
+
+def test_a_local_project_named_in_full_stays_on_the_import_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The user put it there (``PYTHONPATH``, an editable install); the
+    working directory, however it is written, goes."""
+    named = str(tmp_path / "src")
+    given = ["", named, ".", "rel", *sys.path]
+    monkeypatch.setattr(sys, "path", list(given))
+    with guard.discovery_chdir(tmp_path, code=ProjectCode.LEFT_OUT):
+        assert sys.path[0] == named
+        assert not {"", ".", "rel"} & set(sys.path)
+    assert sys.path == given
+    with guard.discovery_chdir(tmp_path, code=ProjectCode.RUN):
+        assert sys.path == given
 
 
 def test_the_import_path_is_restored_after_the_discovery(tmp_path: Path) -> None:
@@ -137,7 +157,7 @@ def test_the_import_path_is_restored_after_the_discovery(tmp_path: Path) -> None
     sys.path.insert(0, str(tmp_path / "inside"))
     try:
         with reading_remote_clone(str(tmp_path)):
-            with guard.discovery_chdir(tmp_path):
+            with guard.discovery_chdir(tmp_path, code=ProjectCode.LEFT_OUT):
                 assert str(tmp_path / "inside") not in sys.path
                 assert "" not in sys.path and "." not in sys.path
                 assert all(os.path.isabs(os.fspath(e)) for e in sys.path)
@@ -276,6 +296,54 @@ def test_a_generator_closed_past_the_cap_does_not_swallow_the_stop(
     assert not ignored
 
 
+def test_hatchling_lists_off_the_working_directory_and_its_exit_is_a_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The project's own is no import path, and ``sys.exit()`` ends no run."""
+    seen: list[list[str]] = []
+
+    def leave(_self: object) -> None:
+        seen.append(list(sys.path))
+        raise SystemExit(3)
+
+    monkeypatch.setattr(
+        "hatchling.builders.wheel.WheelBuilder.recurse_included_files", leave
+    )
+    monkeypatch.setattr(sys, "path", ["", *sys.path])
+    (tmp_path / "pyproject.toml").write_bytes(
+        b'[build-system]\nrequires = ["hatchling"]\n'
+        b'build-backend = "hatchling.build"\n'
+        b'[project]\nname = "demo"\nversion = "1"\n'
+    )
+    assert hatchling_discover(tmp_path) is None
+    assert len(seen) == 1 and "" not in seen[0]
+    assert sys.path[0] == ""
+    assert "Hatchling file discovery failed" in caplog.text
+
+
+@pytest.mark.parametrize("backend", ["flit_core", "poetry.core.masonry"])
+def test_each_backend_that_runs_no_code_has_the_cap_too(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    backend: str,
+) -> None:
+    monkeypatch.setattr(guard, "DISCOVERY_SECONDS", 0.0)
+    api = "buildapi" if backend == "flit_core" else "api"
+    (tmp_path / "demo").mkdir()
+    (tmp_path / "demo" / "__init__.py").write_bytes(b'"""D."""\n')
+    (tmp_path / "pyproject.toml").write_text(
+        f'[build-system]\nrequires = []\nbuild-backend = "{backend}.{api}"\n'
+        '[project]\nname = "demo"\nversion = "1"\ndescription = "d"\n',
+        encoding="utf-8",
+    )
+    with reading_remote_clone(str(tmp_path)):
+        _merkle, _files, cleanup = get_wheel_files(tmp_path)
+    cleanup()
+    codes = [getattr(r, CODE_ATTR, None) for r in caplog.records]
+    assert codes[0] == "over-cap"
+
+
 _LOOP = {"demo/a": ".", "demo/b": "."}
 _FIND = b'packages.find.where = ["."]\n'
 _DATA = b'[tool.setuptools.package-data]\ndemo = ["**/*.txt"]\n'
@@ -365,15 +433,20 @@ async def _async_generator() -> AsyncIterator[int]:
         "c-call-in-generator",
     ],
 )
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def test_the_hook_stops_a_call_past_the_cap_only(
-    tmp_path: Path, event: str, code: str, until: float, stops: bool
+    tmp_path: Path,
+    event: str,
+    code: str,
+    until: float,
+    stops: bool,
 ) -> None:
     """The hook itself (a profile hook is not traced, so it is called here):
     a call of Python or C past the cap stops, never one of the cap's own
     end nor a generator's (or coroutine's) start or resume; a call of C made
     in a generator does."""
     # pylint: disable=protected-access
-    deadline = guard._Deadline(tmp_path)
+    deadline = guard._Deadline(tmp_path, "")
     deadline._until = time.monotonic() + until
     codes = {
         "here": test_the_hook_stops_a_call_past_the_cap_only.__code__,

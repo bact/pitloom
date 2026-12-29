@@ -102,8 +102,8 @@ def project_document(
     The file walk leaves out *registry*'s own file, as in the project's
     SBOM, so both compute the same Merkle root.
     """
-    # No build_options (no --allow-build) for either caller, enrich_model()
-    # and project_document_id(); the cleanup still removes a PDM
+    # Neither caller, enrich_model() nor project_document_id(), has an option
+    # to allow a build; the cleanup still removes a PDM
     # discovery's build directory, once the block ends.
     merkle_root: str | None = None
     with contextlib.ExitStack() as cleanups:
@@ -111,6 +111,7 @@ def project_document(
             unseen = UnseenPayload()
             merkle_root, project_files, cleanup = get_wheel_files(
                 project_dir,
+                build_options=None,
                 exclude_path=registry_file_path(registry),
                 unseen=unseen,
             )

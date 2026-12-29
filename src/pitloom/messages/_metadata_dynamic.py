@@ -20,6 +20,8 @@ from __future__ import annotations
 
 from typing import Final
 
+from pitloom.messages._build import ALLOW_BUILD_NAMES
+from pitloom.messages._surface import SURFACE_CLI, SURFACE_LIBRARY, Twins
 from pitloom.messages._types import ASK_FIRST, Line, Message
 
 _SINCE: Final = "0.25.0"
@@ -36,6 +38,22 @@ PDM_SOURCE_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: PDM version source %(value)s is not resolvable "
     "without running project code; version not recorded",
+)
+
+
+def _pdm_source_build(surface: str) -> Line:
+    return Line(
+        level="WARNING",
+        template="FILE=%(file)s: PDM version source %(value)s is not resolved "
+        f"without {ALLOW_BUILD_NAMES[surface]}, as it runs code of the project; "
+        "version not recorded",
+        since="0.26.0",
+    )
+
+
+#: One that is resolved where the user allows a build.
+PDM_SOURCE_BUILD_LINES: Final = Twins.no_hook(
+    cli=_pdm_source_build(SURFACE_CLI), library=_pdm_source_build(SURFACE_LIBRARY)
 )
 #: An sdist's dynamic fields with no PKG-INFO to state them.
 SDIST_DYNAMIC_LINE: Final = Line(
@@ -55,21 +73,30 @@ VERSION_LINE: Final = Line(
 DYNAMIC_FIELD_NEEDS_BUILD: Final = Message(
     code="dynamic-field-needs-build",
     condition="needs-build",
-    lines=(PDM_SOURCE_LINE, SDIST_DYNAMIC_LINE, VERSION_LINE),
+    lines=(
+        PDM_SOURCE_LINE,
+        *PDM_SOURCE_BUILD_LINES.members,
+        SDIST_DYNAMIC_LINE,
+        VERSION_LINE,
+    ),
     summary="A [project] field is dynamic and only a build computes it: a "
     "PDM version source other than a file or SCM tag (a call into the "
-    "project's code), an sdist's dynamic fields when the archive holds no "
+    "project's code, a version_format, a filter in the repository's own Git "
+    "settings), an sdist's dynamic fields when the archive holds no "
     "PKG-INFO to state them, or a version of an SCM tag (hatch-vcs, "
     "uv-dynamic-versioning, setuptools-scm, poetry-dynamic-versioning), an "
     "environment variable or a file or attribute that holds no plain one. "
-    "Pitloom never runs project code to read metadata; --allow-build builds "
-    "for the file list only.",
+    "Pitloom runs project code to read metadata only where the line names "
+    "--allow-build (a PDM version with a version_format or such a filter); "
+    "otherwise --allow-build builds for the file list only.",
     did="Read the project without the value: the SBOM records no version "
     "(or no such field) for it.",
     effect="thinner",
     actor="user",
     advice="Tell the user which field is not recorded and why, as the line "
-    f"says. {_BUILD_ONLY} Do not build or run the project for them; "
+    f"says. {_BUILD_ONLY} Where the line names --allow-build, a run with it "
+    "asks the project's code for the version: only for a project they "
+    "trust. Do not build or run it for them; "
     f"{ASK_FIRST}",
     subject_key="FILE",
     since=_SINCE,
