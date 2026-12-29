@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-25
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -48,7 +48,7 @@ A dependency's files have these lines with `-v` only.
 | is such a notice, and nothing agrees with it | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | nothing |
 | holds several licences | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts), a `WARNING:` when the project has no concluded licence | nothing |
 | matches several licences alike | [`license-ambiguous/tie`](message-codes-licences.md#license-ambiguoustie) | nothing |
-| is close to a licence, but not its text, also beside that licence stated | [`license-ambiguous/near-miss`](message-codes-licences.md#license-ambiguousnear-miss) | nothing |
+| is closest to a licence whose whole text is [not found in it](#a-changed-licence-text), also beside that licence stated | [`license-ambiguous/near-miss`](message-codes-licences.md#license-ambiguousnear-miss), a `WARNING:` when the project has no concluded licence | nothing |
 | is one line that names no SPDX licence (`Dual`, `MIT OR Foo`), and nothing passes it over | `FILE=LICENSE: licence file holds 'Dual', no SPDX licence; declared as written` | that line, as licence text |
 | holds only `UNKNOWN` or `NOASSERTION` | `FILE=LICENSE: licence file holds the placeholder 'UNKNOWN'; NOASSERTION unless another source states a licence` | `NOASSERTION`, if nothing states a licence |
 | holds a text no known licence has (a company's own terms), and nothing else names a licence | [`license-ambiguous/custom-text`](message-codes-licences.md#license-ambiguouscustom-text) | the text, as a custom licence `LicenseRef-loom-text-...`; none is concluded |
@@ -83,3 +83,45 @@ names has its line whatever its name, also past the 32 files. Its text is
 declared, whatever its line says, also beside a licence file that states
 another. In words of its own, it leaves none concluded. Only a licence that a
 classifier or another source of the metadata names is taken instead of it.
+
+## A changed licence text
+
+A file that matches a licence's text, and is more than
+[its notice](licence-decision-rules.md#worked-examples), is read as that licence
+only when LicenseID finds its whole text in the file. Otherwise the file is a
+near miss: nothing is declared from it, and no licence is concluded, also when
+the metadata states the same licence, which stays declared.
+
+**This does not find every changed text.** LicenseID allows small differences:
+
+- a clause or a word changed, added or removed inside the text is found in fewer
+  than half of the changes tried. MIT with `for a small fee` for `free of
+  charge`, `never sell` or `hereby refused` is still read as `MIT`;
+- a term added before or after the text ("not for commercial use") is almost
+  never found;
+- a text that LicenseID ranks alike for two licences is a
+  [tie](message-codes-licences.md#license-ambiguoustie), which a stated licence
+  settles, and a Hub model's licence files are not checked for this.
+
+If the terms are changed, the licence is another one. The author states it with a
+[`LicenseRef-` id](https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/)
+of their own (`LicenseRef-Acme`) in `project.license`, and in an
+`SPDX-License-Identifier:` line in the file, which decides alone: without it the
+file may still be read as `MIT`.
+
+The text of `license = {file = "..."}` or `license = {text = "..."}`, or of a
+`License` header, is still declared when it is a near miss: as a custom licence
+`LicenseRef-loom-text-...`, never as the licence it is closest to, and none is
+concluded. The line of a text that no file holds names the field:
+
+```text
+WARNING: FILE=pyproject.toml: license: closest to MIT, whose whole text was not found in it; declared as LicenseRef-loom-text-ea9a7195ab5a3c56, none concluded [license-ambiguous/near-miss]
+```
+
+A near miss may also have the licence's own terms: a holder's name in the third
+clause of a BSD text, `don't` for `do not` in Apache-2.0, or a licence of under
+40 words (`Fair`) with any other line, such as a copyright line. Or the file
+holds another version, another licence too, or a list of notices. Pitloom does
+not know which words differ. When no term is changed, an
+`SPDX-License-Identifier:` line with the licence's id makes it read as that
+licence.

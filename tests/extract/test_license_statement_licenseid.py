@@ -29,6 +29,7 @@ from pitloom.extract._license_rules import TEXT_VARIANT, VARIANT_DEFAULT
 from pitloom.extract._license_statement import (
     ID,
     MATCHED,
+    NEAR_MISS,
     NO_MATCH,
     NOTICE,
     READ,
@@ -37,6 +38,7 @@ from pitloom.extract._license_statement import (
     StatementSource,
     read_statement,
 )
+from tests._root_licence import MIT_TEXT
 
 # Reads files and LicenseID's database: run on every operating system.
 pytestmark = pytest.mark.platform
@@ -285,3 +287,25 @@ def test_a_notice_with_a_restriction_blocks_with_the_real_reader() -> None:
     assert (restricted.expression, restricted.reason) == (None, STATEMENT_BLOCKS)
     assert restricted.blocked_by == ("LICENSE",)
     assert conclude([mit, _read(_APACHE_HEADER)]).reason == STATEMENTS_DIFFER
+
+
+@pytest.mark.parametrize(
+    ("tag", "outcome", "method"),
+    [("", NEAR_MISS, MATCHED), ("SPDX-License-Identifier: MIT\n\n", ID, READ)],
+    ids=["text", "tag"],
+)
+def test_a_changed_term_is_a_near_miss(tag: str, outcome: str, method: str) -> None:
+    """The score stays over the gate (0.99); a tag still decides alone."""
+    changed = MIT_TEXT.replace(b"shall be included", b"need not be included")
+    assert changed != MIT_TEXT
+    found = read_statement(tag + changed.decode(), _FILE)
+    assert found is not None
+    assert (found.outcome, found.method) == (outcome, method)
+
+
+def test_an_offer_does_not_hide_a_changed_term() -> None:
+    """LicenseID 0.10.6 answers with the licences offered and no text."""
+    changed = MIT_TEXT.replace(b"shall be included", b"need not be included")
+    offer = "This project is dual licensed under MIT OR ISC.\n\n"
+    assert _read(offer + changed.decode()).outcome == NEAR_MISS
+    assert _read(offer + changed.decode()).expression is None

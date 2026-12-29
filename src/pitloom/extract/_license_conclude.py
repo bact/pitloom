@@ -15,8 +15,9 @@ licence, from ``silent`` the side that says more. A value that names no
 licence and no family of licences is left out; one that names a family
 (``BSD License``) agrees with a member and is never what is concluded; a
 statement that declares none and names only
-licences the others conflict with blocks. A guessed variant appears
-here only, by ``variant-default``, never in a declared licence.
+licences the others conflict with blocks, and so does every near miss. A
+guessed variant appears here only, by ``variant-default``, never in a declared
+licence.
 
 See also: :mod:`pitloom.extract._license_statement`,
 :mod:`pitloom.extract._license_relation` and
@@ -115,8 +116,9 @@ RELATION_UNKNOWN: Final = "unknown"
 NOTICE_NOT_AGREED: Final = "notice-not-agreed"
 TIE_UNBROKEN: Final = "tie-unbroken"
 NOT_COMBINED: Final = "not-combined"
-#: A statement that declares no licence names only licences that conflict
-#: with the one the others conclude (:attr:`Conclusion.blocked_by`).
+#: A statement that declares no licence is a near miss, or names only
+#: licences that conflict with the one the others conclude
+#: (:attr:`Conclusion.blocked_by`).
 STATEMENT_BLOCKS: Final = "statement-blocks"
 
 #: Why nothing is concluded of claims that conflict, by how they do.
@@ -260,13 +262,17 @@ def _blockers(
     winner: LicenseStatement, statements: Sequence[LicenseStatement]
 ) -> tuple[str, ...]:
     """The places (path, else label) of each of *statements* that declares
-    no licence, names candidates (a notice that is not the whole file, a
-    tie, a near miss) and of whose candidates none agrees with *winner*,
-    the statement the others conclude by; sorted, each once. A statement
-    that names no candidate blocks nothing."""
+    no licence and leaves *winner*, the statement the others conclude by,
+    open; sorted, each once. A near miss always does, also one of *winner*'s
+    own licence: its terms may be others. A notice that is not the whole
+    file and a tie do when they name candidates of which none agrees with
+    *winner*; one that names none blocks nothing."""
     found: set[str] = set()
     for statement in statements:
         if statement.outcome not in _WEAK or statement.expression is not None:
+            continue
+        if statement.outcome == NEAR_MISS:
+            found.add(statement.path or statement.label)
             continue
         named = [
             LicenseStatement(statement.label, READ, ID, expression=candidate)
@@ -348,8 +354,8 @@ def conclude(
     their relation is ``unknown``; a notice differs from a statement in
     the variant or the exception; none declares a licence (a notice no
     statement agrees with, a tie nothing breaks); no statement holds all
-    the others say; or a statement that declares none (a notice that is
-    not the whole file, a tie, a near miss) names only licences that
+    the others say; or a statement that declares none is a near miss, or
+    (a notice that is not the whole file, a tie) names only licences that
     conflict with every statement that does
     (:data:`STATEMENT_BLOCKS`). A statement that names no candidate (no
     match, not read) gives nothing, and the others decide.

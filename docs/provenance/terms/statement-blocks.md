@@ -13,5 +13,5 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `no-conclusion-reason`: why nothing was concluded.
 
-A statement that declares no licence names only licences that conflict with what
-the others say.
+A statement that declares no licence is only close to one, or names only
+licences that conflict with what the others say.

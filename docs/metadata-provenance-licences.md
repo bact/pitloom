@@ -111,7 +111,8 @@ metadata](metadata-provenance-project.md#conflicts), and:
   do; `relation-unknown`, Pitloom cannot compare them; `not-combined`, several
   classifiers do not say which apply; `no-statement`, what is declared names
   only a [family](#families-of-licences) (`BSD License`), and a licence is not
-  concluded from that; else the reason a licence file gave, as in `reason`.
+  concluded from that; `statement-blocks`, a licence file is a near miss or
+  names only other licences; else the reason a licence file gave, as in `reason`.
   A merge takes it out when the merged package has a concluded licence.
 - `agrees` lists the other sources that state the same licence, such as the
   `LICENSE` file that holds it.
@@ -376,7 +377,8 @@ each of them, and whatever the metadata names with
 [`read-dependency-license-files`](configuration.md#toolpitloom) on. The rule that reads them is the one for a project's
 own licence files: each file LicenseID identifies declares its licence
 (claim `source: <RECORD entry>`, `method: matched`), and one
-licence is concluded unless they, or the metadata, disagree
+licence is concluded unless they, or the metadata, disagree, or one is a [near
+miss](licence-files.md#a-changed-licence-text)
 ([what Pitloom concludes for a
 dependency](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)).
 When no file is identified, the metadata's value stands alone. With no
