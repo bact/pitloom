@@ -11,42 +11,20 @@ factory (pitloom.plugins.hatch)."""
 from __future__ import annotations
 
 import types
-from collections.abc import Iterator
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
-from unittest import mock
 
 import hatchling.metadata.core as hatchling_metadata_core
 import pytest
 from hatchling.plugin.manager import PluginManager
 
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import LegacyEntry
-from pitloom.core.legacy_licence_entry import LicenceForm, legacy_licence_entry
+from pitloom.core.claim.entry import ReadEntry
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract import _license_entries as entries_mod
 from pitloom.plugins.hatch import (
     PitloomBuildHook,
 )
-
-#: Each claim and form a licence writer handed to the printer, in order.
-Printed = list[tuple[cm.Claim, LicenceForm]]
-
-
-@pytest.fixture(name="printed")
-def _printed() -> Iterator[Printed]:
-    """Each claim and form a licence writer hands to the printer."""
-    seen: Printed = []
-
-    def spy(claim: cm.Claim, form: LicenceForm) -> str:
-        seen.append((claim, form))
-        return legacy_licence_entry(claim, form)
-
-    with mock.patch.object(
-        entries_mod, "legacy_licence_entry", autospec=True, side_effect=spy
-    ):
-        yield seen
 
 
 def assert_declared_empty_authors_no_copyright_text(metadata: ProjectMetadata) -> None:
@@ -308,7 +286,7 @@ def static_metadata(**overrides: object) -> ProjectMetadata:
     return base
 
 
-def _licence_entry(source: str) -> LegacyEntry:
+def _licence_entry(source: str) -> ReadEntry:
     """The entry of a licence *source* states, with its claim."""
     claim = cm.Claim(
         field=cm.LICENSE_FIELD,
@@ -316,7 +294,7 @@ def _licence_entry(source: str) -> LegacyEntry:
         asserter=cm.ORIGINATOR,
         basis=cm.DECLARED,
     )
-    return LegacyEntry.of(f"Source: {source}", claim)
+    return ReadEntry.of((claim,))
 
 
 def licence_pair(

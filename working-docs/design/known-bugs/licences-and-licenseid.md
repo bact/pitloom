@@ -44,7 +44,7 @@ entries come first; fixed entries stay in the last section for history.
   ([license-pr276-followups.md](../license-pr276-followups.md), group B).
 
 - [ ] **A tie in the first licence file lets a later file decide alone
-  (S).** `license_from_candidates` (`extract/_license.py`) and the Hugging
+  (S).** `_licence_and_file` (`extract/_license.py`) and the Hugging
   Face loop (`_detect_license_from_hf_files`) read a `None` from detection
   as "nothing here" and move on, so a tie in `LICENSE` (two licences of
   different texts ranked first) is skipped and a `COPYING` concludes alone. A

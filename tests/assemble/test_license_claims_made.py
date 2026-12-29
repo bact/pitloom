@@ -27,7 +27,7 @@ from pitloom.assemble.spdx3.deps_license import (
     emit_weak_license,
 )
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
+from pitloom.core.claim.entry import ClaimEntry, ReadEntry
 from pitloom.extract._dependency_licences import DependencyLicence
 from pitloom.extract._license_root import RootLicence, RootLicences
 from pitloom.extract._license_root_list import noted
@@ -74,7 +74,7 @@ def test_claims_with_no_value_agree_with_none() -> None:
 def test_a_claim_beside_two_values_is_listed_once_and_no_record_names_no_rule() -> None:
     beside = claim_of("c", value="BSD License")
     given = tuple(
-        RootLicence(value, LegacyEntry.of("Source: x", claim_of(name), (beside,)))
+        RootLicence(value, ReadEntry.of((claim_of(name), beside)))
         for value, name in (("MIT", "a"), ("ISC", "b"))
     )
     entry = package_licence_entry(RootLicences(given))
@@ -179,8 +179,8 @@ def test_a_source_or_claim_is_listed_once() -> None:
         **MATCHED,
     )
     family = claim_of("setup.py", value="BSD License")
-    first = LegacyEntry.of("Source: p", claim_of("p", agrees=(listed,)), (family,))
-    second = LegacyEntry.of("Source: q", claim_of("q"), (family,))
+    first = ReadEntry.of((claim_of("p", agrees=(listed,)), family))
+    second = ReadEntry.of((claim_of("q"), family))
     claims = entry_of(
         RootLicence("BSD-3-Clause", first),
         licence("BSD-3-Clause", claim_of("COPYING", **MATCHED)),
@@ -261,7 +261,7 @@ def test_a_note_keeps_the_claims_beside() -> None:
     """The classifiers left out for a licence whose family another file
     states."""
     family = claim_of("setup.py", value="BSD License")
-    entry = LegacyEntry.of("Source: p", claim_of("p"), (family,))
+    entry = ReadEntry.of((claim_of("p"), family))
     claims = entry_of(noted(RootLicence("BSD-3-Clause", entry), ["MIT License"]))
     assert [c.note for c in claims] == ["classifiers left out: MIT License", None]
     assert claims[1] == family

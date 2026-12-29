@@ -13,7 +13,6 @@ sources state a licence of).
 from __future__ import annotations
 
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import LegacyEntry
 from pitloom.core.invalid_claim import given_claims
 from pitloom.core.invocation import caller_claim
 
@@ -32,8 +31,6 @@ def licence_claims(
         pitloom.messages.CodedValueError: *entry* is a caller's claim string
             that does not read whole (``claim-invalid/entry``).
     """
-    if isinstance(entry, LegacyEntry):
-        return (entry.claim, *entry.beside)
     if isinstance(entry, cm.ClaimText):
         return given_claims(entry, key)
     words = entry.strip() or None

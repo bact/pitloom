@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-25
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -149,9 +149,10 @@ has no licence default.
 
 ## Not done here
 
-- The readers still build today's strings beside each claim. No conflict record
-  of a licence copies them any more (slice 10), so 7.3b can delete them.
-- `license_from_candidates()` stays: tests compare the readers with it.
+- The readers built today's strings beside each claim until
+  `licence-entries-typed` (step 9).
+- `license_from_candidates()` stayed for tests until `licence-entries-typed`
+  (step 9), which removed it.
 - 7.3b is [built](licence-claim-form-models.md), 7.3c
   ([licence-source-outcomes.md](licence-source-outcomes.md)) and 7.3d
   ([licence-operand-steps.md](licence-operand-steps.md)) too.

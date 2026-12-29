@@ -50,7 +50,7 @@ def _from_wheel(
         metadata,
         metadata.provenance,
         email.message_from_string(_metadata_text(license_name, classifiers, field)),
-        archive_metadata_source("METADATA", "demo.whl", "wheel METADATA"),
+        archive_metadata_source("METADATA", "demo.whl"),
     )
     return metadata
 

@@ -7,8 +7,8 @@
 
 :func:`core_metadata_license_with_source` reads the licence of a
 ``PKG-INFO`` or ``METADATA`` (``License-Expression``, ``License``, then
-the ``License ::`` classifiers) and prints the claim that the file states
-it at the header picked, as today's entry. The caller names where the
+the ``License ::`` classifiers) and gives the entry of the claim that the
+file states it at the header picked. The caller names where the
 file is (:func:`core_metadata_licence_origin` for a file of an archive or
 of a metadata folder; a dependency's record is named by its caller).
 
@@ -23,7 +23,6 @@ from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
-from pitloom.core.legacy_entry import NO_FIELD
 from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.stated_licence import StatedLicence, stated_licences
 from pitloom.extract._core_metadata import (
@@ -53,8 +52,7 @@ __all__ = [
 #: (the older ``Description`` convention) or a tab (RFC 5322).
 _FOLD_RE: Final = re.compile(r"\n(?:        |       \||\t)")
 
-#: Today's ``Field`` text of a licence the classifiers gave, and the
-#: header they are read from.
+#: The header the classifiers are read from.
 CLASSIFIER_FIELD: Final = "Classifier"
 
 #: The header a licence is read from, by its index in the cascade
@@ -75,7 +73,7 @@ def _license_header(msg: CoreMetadata, name: str) -> str | None:
     """Licence header *name* of *msg*, unfolded (:func:`_unfolded`), or
     ``None`` when absent or a whole Git LFS pointer: a licence file not
     pulled, which a build backend wrote in as its text, states no licence
-    (:func:`pitloom.extract._license.stated_license` reads a pointer hint
+    (:func:`pitloom.extract._license.stated_license_entry` reads a pointer hint
     the same way)."""
     value = _unfolded(header_text(msg, name))
     if value is not None and is_pointer_text(value):
@@ -85,27 +83,16 @@ def _license_header(msg: CoreMetadata, name: str) -> str | None:
 
 def core_metadata_licence_origin(source: CoreMetadataSource) -> LicenceOrigin:
     """The origin of a licence the Core-Metadata file *source* states: the
-    claim names the file and what holds it; today's entry names them as
-    *source*'s legacy label, with its legacy container as ``File``, and
-    writes no ``Field`` for a header."""
-    return LicenceOrigin(
-        source.at(None),
-        label=source.legacy_label,
-        file=source.legacy_container,
-        field=NO_FIELD,
-    )
+    file and what holds it, at no header yet (:func:`stated_at`)."""
+    return LicenceOrigin(source.at(None))
 
 
 def stated_at(
     origin: LicenceOrigin, index: int, locations: Sequence[str] = LICENCE_LOCATIONS
 ) -> LicenceOrigin:
     """*origin* located at the header the cascade picked at *index* of
-    *locations*, the classifiers last; today's entry names the classifiers
-    alone (``Field: Classifier``)."""
-    located = origin._replace(ref=replace(origin.ref, location=locations[index]))
-    if index == len(locations) - 1:
-        return located._replace(field=CLASSIFIER_FIELD)
-    return located
+    *locations*, the classifiers last."""
+    return origin._replace(ref=replace(origin.ref, location=locations[index]))
 
 
 def core_metadata_license_with_source(

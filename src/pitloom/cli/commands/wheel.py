@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import argparse
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -54,6 +55,9 @@ from pitloom.extract.remote.pypi import WHEEL as WHEEL_FILE
 from pitloom.extract.remote.pypi_url import is_pypi_url
 from pitloom.extract.wheel import wheel_identity
 from pitloom.messages.files import SBOM_USE
+from pitloom.messages.wheel_sboms import embed_kept_on_failure
+
+log = logging.getLogger(__name__)
 
 
 def _run_pypi_wheel(args: argparse.Namespace, url: str) -> int:
@@ -167,7 +171,8 @@ def _run_wheel_command(args: argparse.Namespace) -> int:
             allow_signed_wheel=args.allow_signed_wheel,
             creation_datetime=options["creation_metadata"].creation_datetime,
         )
-        write_sbom_output(sbom_json, output_path)
+        with embed_kept_on_failure(log, wheel_path.name):
+            write_sbom_output(sbom_json, output_path)
         report_embed_result(arcname, wheel_path.name, removed, floored, output_path)
 
     if output_path is not None:

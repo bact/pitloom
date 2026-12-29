@@ -23,9 +23,6 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.assemble.spdx3.provenance import (
-    parse_provenance_value,
-)
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_detect import LICENSE_FILE_MAX_BYTES
 from pitloom.extract._license_root import read_root_licences
@@ -198,8 +195,8 @@ def test_licence_sources_as_a_directory_reads_them(
         assert provenance is None
         return
     assert provenance is not None
-    entry = parse_provenance_value(provenance)
-    assert entry["source"] == source and entry["file"] == f"{_TOP}.tar.gz"
+    assert provenance.startswith(f"Source: {source} | Kind: package-file | ")
+    assert f" | Container: {_TOP}.tar.gz | " in provenance
 
 
 def test_a_stated_licence_and_a_differing_file_are_both_declared(
@@ -211,7 +208,7 @@ def test_a_stated_licence_and_a_differing_file_are_both_declared(
     assert (metadata.license_name, metadata.license_concluded) == ("MIT", None)
     root = read_root_licences(metadata)
     assert [x.value.strip() for x in root.declared] == ["MIT", "Apache-2.0"]
-    assert parse_provenance_value(root.declared[1].entry)["source"] == "LICENSE"
+    assert root.declared[1].entry.startswith("Source: LICENSE | ")
     assert root.concluded is None and root.record is not None
 
 
@@ -254,10 +251,12 @@ def _dir_and_sdist(
 _MIT_CLASSIFIER = '"License :: OSI Approved :: MIT License"'
 
 
-def _without_file(provenance: str | None) -> str | None:
+def _without_container(provenance: str | None) -> str | None:
     if provenance is None:
         return None
-    return " | ".join(p for p in provenance.split(" | ") if not p.startswith("File:"))
+    return " | ".join(
+        p for p in provenance.split(" | ") if not p.startswith("Container:")
+    )
 
 
 @pytest.mark.parametrize(
@@ -282,7 +281,7 @@ def test_no_pkg_info_reads_the_licence_as_the_directory(
     for field in ("license_name", "license_concluded"):
         assert getattr(sdist, field) == getattr(directory, field), field
     # The same provenance, the sdist's naming the archive too.
-    assert _without_file(sdist.provenance.get("license")) == (
+    assert _without_container(sdist.provenance.get("license")) == (
         directory.provenance.get("license")
     )
     assert directory.license_name or not tail

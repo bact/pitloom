@@ -18,10 +18,8 @@ from __future__ import annotations
 
 import pytest
 
-from pitloom.extract._license_classify import (
-    classify_license,
-    tag_license_normalization,
-)
+from pitloom.extract._license_change import ValueChange, value_change
+from pitloom.extract._license_classify import classify_license
 from pitloom.extract._license_resolve import resolve_value
 from tests.extract.license_classify_cases import CASES
 
@@ -48,4 +46,5 @@ def test_a_recorded_expression_reads_back_as_itself(raw: str) -> None:
     assert again.expression == got.value
     assert not again.decided
     assert not again.expansions
-    assert tag_license_normalization("P", got.value, again.expression, again) == "P"
+    found = value_change(got.value, again.expression, again)
+    assert found._replace(superseded=None) == ValueChange()

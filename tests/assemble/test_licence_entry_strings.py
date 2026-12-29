@@ -4,11 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The licence provenance entries, as literal strings, written by the
-real writers: what each wrote before its claim was typed, key for key.
-
-Only calls whose shape did not change with the claims are used, so this
-module runs unchanged on the tree before them: a string that differs
-there, or here, is a writer that drifted.
+real writers: a string that differs is a writer that drifted.
 
 See also: ``test_licence_writer_claims.py`` and
 ``tests/extract/test_license_entries.py`` (the claims behind the strings).
@@ -41,10 +37,10 @@ from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._license import (
     apply_in_package_license_files,
-    detect_license_for_project,
 )
 from pitloom.extract._license_root import read_root_licences
 from pitloom.extract.project._pyproject_license import stated_pyproject_license
+from tests._claim_entries import claim_entry
 
 from .conftest import _FakeDistribution, _FakeMetadata, _FakePackagePath, _make_ci
 
@@ -53,11 +49,10 @@ pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")
 
 _TEXTS = Path(__file__).resolve().parent.parent / "fixtures" / "license-texts"
 _MIT = (_TEXTS / "attrs-26.1.0-LICENSE").read_text(encoding="utf-8")
-_TOOL = f"Tool: licenseid=={version('licenseid')}"
 _CLAIM_TOOL = f"licenseid {version('licenseid')}"
-# No rule: that is the conclusion's.
-_OWN = f"Method: licenseid_detection | {_TOOL}"
-_KEY = "Source: pyproject.toml | Field: project.license"
+_FILE = "Kind: package-file"
+_MANIFEST = "pyproject.toml | Kind: manifest"
+_KEY = "project.license"
 _FULL = ProvenanceConfig(format="annotation", detail="full")
 _ENTRY = "dep-1.0.dist-info/licenses/LICENSE"
 
@@ -69,26 +64,26 @@ _ENTRY = "dep-1.0.dist-info/licenses/LICENSE"
             {"CITATION.cff": b"cff-version: 1.2.0\nlicense: Apache-2.0\n"},
             None,
             None,
-            "Source: CITATION.cff | Field: license",
+            claim_entry(f"CITATION.cff | {_FILE}", "license"),
         ),
         (
             {"codemeta.json": b'{"license": "https://spdx.org/licenses/MIT"}'},
             "p-1.0.tar.gz",
             None,
-            "Source: codemeta.json | File: p-1.0.tar.gz | Field: license",
+            claim_entry(f"codemeta.json | {_FILE}", "license", "p-1.0.tar.gz"),
         ),
         (
             {"LICENSE": _MIT.encode()},
             None,
             None,
-            f"Source: LICENSE | {_OWN}",
+            claim_entry(f"LICENSE | {_FILE}", matched=True),
         ),
         # Beside a stated licence the file declares its own.
         (
             {"LICENCE.txt": _MIT.encode()},
             "p-1.0.tar.gz",
             "Apache-2.0",
-            f"Source: LICENCE.txt | File: p-1.0.tar.gz | {_OWN}",
+            claim_entry(f"LICENCE.txt | {_FILE}", None, "p-1.0.tar.gz", matched=True),
         ),
     ],
     ids=["citation", "codemeta-in-archive", "text", "text-in-archive"],
@@ -111,37 +106,41 @@ def test_a_project_file(
     ("case", "classifiers", "expected"),
     [
         ("MIT", [], ("MIT", None)),
-        (" MIT ", [], ("MIT", _KEY)),
+        (" MIT ", [], ("MIT", claim_entry(_MANIFEST, _KEY))),
         (
             License(text="My own terms", file=None),
             [],
-            ("My own terms", f"{_KEY}.text"),
+            ("My own terms", claim_entry(_MANIFEST, f"{_KEY}.text")),
         ),
         (
             License(text=_MIT, file=None),
             [],
-            ("MIT", f"{_KEY}.text | Method: licenseid_detection | {_TOOL}"),
+            ("MIT", claim_entry(_MANIFEST, f"{_KEY}.text", matched=True)),
         ),
         (
             License(text=_MIT, file=Path("LICENCE.md")),
             [],
-            ("MIT", f"{_KEY} | Method: licenseid_detection | {_TOOL}"),
+            ("MIT", claim_entry(_MANIFEST, f"{_KEY}.file", matched=True)),
         ),
         (
             License(text="My own terms", file=Path("LICENCE.md")),
             [],
-            ("My own terms", _KEY),
+            ("My own terms", claim_entry(_MANIFEST, f"{_KEY}.file")),
         ),
         (
             "file:mit",
             [],
-            ("MIT", f"Source: LICENCE.md | Method: licenseid_detection | {_TOOL}"),
+            ("MIT", claim_entry(_MANIFEST, f"{_KEY}.file", matched=True)),
         ),
-        ("file:BSD-3-Clause\n", [], ("BSD-3-Clause", "Source: LICENCE.md")),
+        (
+            "file:BSD-3-Clause\n",
+            [],
+            ("BSD-3-Clause", claim_entry(_MANIFEST, f"{_KEY}.file")),
+        ),
         (
             None,
             ["License :: OSI Approved :: MIT License"],
-            ("MIT License", "Source: pyproject.toml | Field: project.classifiers"),
+            ("MIT License", claim_entry(_MANIFEST, "project.classifiers")),
         ),
     ],
     ids=[
@@ -165,17 +164,6 @@ def test_a_manifest_licence(
         (tmp_path / "LICENCE.md").write_text(text, encoding="utf-8")
         obj, where = License(text="", file=tmp_path / "LICENCE.md"), tmp_path
     assert stated_pyproject_license(obj, classifiers, where) == expected
-
-
-def test_the_hook_front(tmp_path: Path) -> None:
-    """The Hatchling hook gives its source as a string."""
-    found = detect_license_for_project(tmp_path, _MIT, f"{_KEY}.text")
-    assert found == ("MIT", f"{_KEY}.text | Method: licenseid_detection | {_TOOL}")
-    assert detect_license_for_project(tmp_path, _MIT) == (
-        "MIT",
-        f"Method: licenseid_detection | {_TOOL}",
-    )
-    assert detect_license_for_project(tmp_path, " MIT ", _KEY) == ("MIT", None)
 
 
 @pytest.mark.parametrize(

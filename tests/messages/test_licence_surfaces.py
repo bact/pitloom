@@ -32,9 +32,6 @@ from pitloom.__main__ import main
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.creation import CreationMetadata
 from pitloom.extract import _license_text_match
-from pitloom.extract._license import license_from_candidates
-from pitloom.extract._license_detect import LicenseCandidate
-from pitloom.extract._license_entries import file_origin
 from pitloom.extract._license_text_match import detect_license_from_text
 from pitloom.extract.remote._hub_files import HubFiles
 from pitloom.extract.remote._hub_outcomes import FileOutcomes
@@ -395,18 +392,12 @@ def test_the_hook_says_a_notice_once(
 def test_a_notice_is_said_once_per_file_and_text(
     file: str, shown: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Each file once, its name escaped; the next file is still read."""
-    mit = (_CORPUS / "RapidFuzz-3.14.5-LICENSE").read_text(encoding="utf-8")
-    candidates = [
-        LicenseCandidate(_APACHE_NOTICE, file_origin("LICENSE"), file),
-        LicenseCandidate(_APACHE_NOTICE, file_origin("COPYING"), "COPYING"),
-        LicenseCandidate(mit, file_origin("LICENSE.txt"), "LICENSE.txt"),
-    ]
+    """Each file once, however often it is read, its name escaped."""
     with caplog.at_level(logging.DEBUG, logger=_license_text_match.__name__):
         for _ in range(2):
-            found = license_from_candidates(candidates)
-            assert found is not None
-            assert found[0] == "MIT"
+            for name in (file, "COPYING"):
+                reading = _license_text_match.read_license_text(_APACHE_NOTICE)
+                _license_text_match.say_reading(reading, _APACHE_NOTICE, name)
     infos = [r.getMessage() for r in caplog.records if r.levelno == logging.INFO]
     assert infos == [
         f"FILE={shown}: only a notice or fragment of Apache-2.0; not concluded "

@@ -20,7 +20,7 @@ from types import MappingProxyType
 from typing import Any, Final, NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import LegacyEntry
+from pitloom.core.claim.entry import ReadEntry
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
@@ -215,8 +215,6 @@ def read_alone(licence: StatedLicence, *, beside_stated: bool) -> RootRead | Non
         return None
     source = licence.source
     origin = LicenceOrigin(source, package=licence.package)
-    if licence.record is not None:
-        origin = origin._replace(label=licence.record, file=source.label)
     if statement.expression is None or statement.written is not None:
         read = RootLicence(text.strip(), stated_licence_entry(origin))
     elif is_project_file(licence):
@@ -234,7 +232,7 @@ def read_alone(licence: StatedLicence, *, beside_stated: bool) -> RootRead | Non
 
 def _claim_source(entry: str | None) -> cm.SourceRef | None:
     """The source of the claim *entry* keeps, if it keeps one."""
-    return entry.claim.source if isinstance(entry, LegacyEntry) else None
+    return entry.claim.source if isinstance(entry, ReadEntry) else None
 
 
 def settled_licence(metadata: ProjectMetadata) -> StatedLicence | None:
@@ -265,7 +263,7 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     text = name
     if carried is not None and isinstance(carried.text, str):
         text = carried.text
-        if isinstance(entry, LegacyEntry) and entry.claim.method == cm.MATCHED:
+        if isinstance(entry, ReadEntry) and entry.claim.method == cm.MATCHED:
             statement = read_statement(text, place) or statement
     value = name
     # a licence text carried as written: its licence, as a file's

@@ -22,7 +22,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, NamedTuple
 
-from pitloom.core.claim.entry import LegacyEntry
+from pitloom.core.claim.entry import ReadEntry
 from pitloom.core.field_conflict import ConflictSide, source_order_conflict
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance_keys import provenance_key_for
@@ -122,7 +122,7 @@ def apply_manifest_licence(
     first = next((c for c in carried if not _weak(c)), carried[0])
     held = (metadata.license_name or "").strip()
     entry = metadata.provenance.get(_KEY)
-    source = entry.claim.source if isinstance(entry, LegacyEntry) else None
+    source = entry.claim.source if isinstance(entry, ReadEntry) else None
     header = next((s for s in metadata.stated_licences if s.source == source), None)
     metadata.stated_licences = joined_licences(metadata.stated_licences, carried)
     if held and not is_weak_licence(held):

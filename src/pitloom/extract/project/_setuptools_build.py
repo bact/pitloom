@@ -53,9 +53,7 @@ from pitloom.extract.project._setuptools_options import (
     SetupOptions,
     extras_complete,
     merge_setup_options,
-    option_claim_entry,
     option_located,
-    option_origin,
     option_value,
     read_listed_requirements,
     resolve_setuptools_licence,
@@ -205,10 +203,8 @@ def option_urls(options: SetupOptions) -> dict[str, UrlPart]:
 
 def _one_source(option: SetupOption, field: str) -> str:
     """The provenance of *field*, a field of one option (the Python
-    requirement, the keywords), stated by *option*: its claim, today's
-    ``Field`` text."""
-    claim = replace(option_located(option).claim, field=field)
-    return option_entry(claim, option_origin(option))
+    requirement, the keywords), stated by *option*: its claim."""
+    return option_entry(replace(option_located(option).claim, field=field))
 
 
 def _urls_entry(
@@ -225,10 +221,6 @@ def _urls_entry(
     return table_entry(table, ((label, at.claim_of("urls")) for label, at in parts))
 
 
-#: The fields whose entry is written in the claim form; the others are
-#: today's strings, not written (``requires_python``, ``keywords``,
-#: ``readme``: no element holds their value).
-_CLAIM_FORM = frozenset({"name", "version", "description", "authors", "urls"})
 #: The fields whose entry is one claim per file, its location the keys of
 #: that file read.
 _PER_FILE = frozenset({"authors", "dependencies"})
@@ -240,13 +232,11 @@ def _provenance(
     prov: dict[str, str] = {}
     name = option_value(merged, "name")
     if name:
-        prov["name"] = option_claim_entry(merged["name"], "name")
+        prov["name"] = merged["name"].source
     for field_name, key in VALUE_GATED.items():
         option = merged.get(key)
         if option is not None and option.value and option.source:
             prov[field_name] = option.source
-            if field_name in _CLAIM_FORM:
-                prov[field_name] = option_claim_entry(option, field_name)
     for prov_key, keys in PRESENCE_GATED.items():
         # the files the values came from, else the one declaring it empty
         declared = _stating(merged, keys)

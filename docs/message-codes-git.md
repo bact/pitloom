@@ -166,7 +166,7 @@ values pages.
 
   ```text
   ERROR: URL=<url>: the server lists no branch and no tag (an empty repository, or an answer that is not a Git repository's); nothing read [git-repository-unusable/empty]
-  ERROR: URL=<url>: the default branch has no commits, but the repository has other branches or tags; nothing read [git-repository-unusable/empty]
+  ERROR: URL=<url>: the default branch has no commits, but the repository has other branches or tags; nothing read; give the URL of a branch or tag [git-repository-unusable/empty]
   ERROR: URL=<url>: git found no commit on the default branch; nothing read [git-repository-unusable/empty]
   ```
 

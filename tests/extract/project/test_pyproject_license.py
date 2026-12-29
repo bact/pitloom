@@ -36,9 +36,17 @@ from pitloom.extract.project._pyproject_parse import (
     _is_license_classifier_conflict,
 )
 from pitloom.extract.project.pyproject import read_pyproject
+from tests._claim_entries import claim_entry
 from tests._code_records import coded
 
-_PROJECT_LICENSE = "Source: pyproject.toml | Field: project.license"
+
+def _entry(key: str) -> str:
+    return claim_entry("pyproject.toml | Kind: manifest", key)
+
+
+_PROJECT_LICENSE = _entry("project.license")
+_LICENSE_FILE = _entry("project.license.file")
+
 
 # ---------------------------------------------------------------------------
 # read_pyproject -- PEP 639 SPDX-license/classifier transitional conflict
@@ -222,14 +230,14 @@ def test_read_pyproject_license_toml_dotted_key_matches_inline_table(
     ("stated", "field"),
     [(SimpleNamespace(text="Terms"), "project.license.text"),
      # pyproject-metadata reads a ``file`` table's content into ``text``
-     (License("Terms", Path("L")), "project.license"),
+     (License("Terms", Path("L")), "project.license.file"),
      ({"text": "Terms"}, "project.license.text"),
-     ({"file": "L"}, "project.license")],
+     ({"file": "L"}, "project.license.file")],
     ids=["text", "file", "sdist-text", "sdist-file"],
 )  # fmt: skip
 def test_only_a_text_table_is_project_license_text(stated: Any, field: str) -> None:
     """A ``{text = ...}`` table is ``project.license.text``; a
-    ``{file = ...}`` table is ``project.license``, as on the hook."""
+    ``{file = ...}`` table is ``project.license.file``, as on the hook."""
     got = (
         license_from_project_table({"license": stated}, lambda _: b"Terms")
         if isinstance(stated, dict)
@@ -238,7 +246,7 @@ def test_only_a_text_table_is_project_license_text(stated: Any, field: str) -> N
     entry = got[1]
     if isinstance(entry, LicenceOrigin):
         entry = stated_licence_entry(entry)
-    assert entry == f"Source: pyproject.toml | Field: {field}"
+    assert entry == _entry(field)
 
 
 def test_resolve_license_hint_file_object_missing_file() -> None:
@@ -265,7 +273,7 @@ def test_resolve_license_hint_unrecognised_object() -> None:
 
 # ---------------------------------------------------------------------------
 # stated_pyproject_license -- branches around _resolve_license_hint /
-# detect_license_for_project interplay
+# stated_license_entry interplay
 # ---------------------------------------------------------------------------
 
 
@@ -293,15 +301,15 @@ def test_stated_pyproject_license_hint_none_returns_fallback() -> None:
         # LicenseID identified the text: its provenance, method included.
         pytest.param(
             "Some custom license text",
-            ("Apache-2.0", "Source: x | Method: licenseid_detection"),
-            ("Apache-2.0", "Source: x | Method: licenseid_detection"),
+            ("Apache-2.0", "an entry"),
+            ("Apache-2.0", "an entry"),
             id="identified",
         ),
         # Not identified: the text as written, from its field (no method).
         pytest.param(
             SimpleNamespace(text="MIT-like text\n", file=None),
             ("MIT-like text\n", None),
-            ("MIT-like text\n", "Source: pyproject.toml | Field: project.license.text"),
+            ("MIT-like text\n", _entry("project.license.text")),
             id="text-kept",
         ),
         pytest.param(
@@ -314,7 +322,7 @@ def test_stated_pyproject_license_hint_none_returns_fallback() -> None:
         pytest.param(
             SimpleNamespace(text="MIT\n", file=None),
             ("MIT", None),
-            ("MIT", "Source: pyproject.toml | Field: project.license.text"),
+            ("MIT", _entry("project.license.text")),
             id="stripped-id",
         ),
     ],
@@ -334,7 +342,7 @@ def test_stated_pyproject_license_tags_a_method_only_for_a_detection(
 
 
 _MIT_CLASSIFIER = "License :: OSI Approved :: MIT License"
-_CLASSIFIER_SOURCE = "Source: pyproject.toml | Field: project.classifiers"
+_CLASSIFIER_SOURCE = _entry("project.classifiers")
 
 
 @pytest.mark.parametrize(
@@ -374,9 +382,7 @@ def test_license_text_with_or_without_a_trailing_newline_is_declared(
     )
     metadata, _ = read_pyproject(tmp_path / "pyproject.toml")
     assert metadata.license_name == text
-    assert metadata.provenance["license"] == (
-        "Source: pyproject.toml | Field: project.license.text"
-    )
+    assert metadata.provenance["license"] == (_entry("project.license.text"))
 
 
 @pytest.mark.parametrize(
@@ -445,13 +451,13 @@ def test_a_license_file_provenance_is_the_same_in_every_checkout(
         )
         metadata, _ = read_pyproject(project / "pyproject.toml")
         provenance.append(metadata.provenance["license"])
-    assert provenance == ["Source: docs/L"] * 2
+    assert provenance == [_LICENSE_FILE] * 2
 
 
 @pytest.mark.parametrize(
     ("file", "project_dir", "expected"),
-    [("p/docs/L", "p", ("Terms", "Source: docs/L")),
-     ("{tmp}/p/docs/L", "{tmp}/p", ("Terms", "Source: docs/L")),
+    [("p/docs/L", "p", ("Terms", _LICENSE_FILE)),
+     ("{tmp}/p/docs/L", "{tmp}/p", ("Terms", _LICENSE_FILE)),
      ("{tmp}/elsewhere/L", "{tmp}/p", (None, _PROJECT_LICENSE))],
     ids=["relative-dir", "absolute-below", "absolute-not-below"],
 )  # fmt: skip

@@ -27,7 +27,7 @@ licence concluded from them.
 See also: :mod:`pitloom.extract._license_root_record` (the conflict record
 of the statements of one package),
 :mod:`pitloom.extract._license_change` (the change facets),
-:mod:`pitloom.extract._license_entries` (the claims of today's writers),
+:mod:`pitloom.extract._license_entries` (the claims of a licence's sources),
 :mod:`pitloom.core.claim` (the vocabularies and records) and
 :mod:`pitloom.extract._license_statement` (the typed result read here).
 """

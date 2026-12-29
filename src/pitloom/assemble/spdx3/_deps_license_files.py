@@ -409,7 +409,6 @@ def dist_licences(
     dist_name: str,
     pkg_meta: CoreMetadata,
     stated: str | None,
-    source: str,
     *,
     beside_stated: bool = False,
 ) -> DistLicences:
@@ -418,8 +417,7 @@ def dist_licences(
     Core Metadata licence *stated* names no SPDX licence (absent,
     ``UNKNOWN``/``NOASSERTION``, or text such as a classifier's own name
     ``Apache Software License``); else
-    none, no file read. *source* is the label of the distribution's metadata
-    record, which the provenance of a file names before it.
+    none, no file read.
 
     Not read: a file of code the package bundles (``_vendor/x/LICENSE``,
     ``LICENSE-3RD-PARTY``) or one that speaks of others (``NOTICE``). Nor any,
@@ -452,9 +450,7 @@ def dist_licences(
         if not text or not isinstance(text, str):
             return None
         origin = SourceRef(label=str(path), kind=KIND_PACKAGE_FILE)
-        return StatedLicence(
-            text, origin, is_file=True, package=dist_name, record=source
-        )
+        return StatedLicence(text, origin, is_file=True, package=dist_name)
 
     is_stated = _states_some(stated, beside_stated)
     entry = next(iter([*map(str, files.values()), *unread]))

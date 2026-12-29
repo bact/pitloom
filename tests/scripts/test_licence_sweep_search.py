@@ -16,20 +16,21 @@ import importlib.metadata
 from pathlib import Path, PurePosixPath
 from types import ModuleType
 from typing import Any
+from unittest.mock import create_autospec
 
 import pytest
 from licenseid import LicenseDetector, get_default_db_path
 
 from pitloom.assemble.spdx3._deps_license_files import dist_license_files
-from pitloom.extract._license import license_from_candidates
 from pitloom.extract._license_detect import (
-    LicenseCandidate,
     _looks_like_spdx_license_expression,
     _looks_like_spdx_license_id,
 )
-from pitloom.extract._license_entries import file_origin
 from pitloom.extract._license_text_match import read_license_text
 from pitloom.extract.copyright_notices import find_copyright_notices
+from pitloom.extract.remote._hub_files import HubFiles
+from pitloom.extract.remote._hub_outcomes import FileOutcomes
+from pitloom.extract.remote.huggingface_fetch import _detect_license_from_hf_files
 from tests.licence_sweep_shared import dist as _dist
 from tests.licence_sweep_shared import element as _element
 from tests.licence_sweep_shared import read as _read
@@ -308,15 +309,17 @@ def record_of_fixture() -> Any:
     [
         (["prose", "attrs-26.1.0-LICENSE", "six-1.17.0-LICENSE"], True),
         (["numpy-2.5.5-LICENSE", "attrs-26.1.0-LICENSE"], False),
-        (["Apache-2.0\n", "attrs-26.1.0-LICENSE"], True),
-        (["MIT OR Apache-2.0", "astroid-4.3.2-LICENSE"], True),
         (["See the file LICENSE.", "astroid-4.3.2-LICENSE"], True),
         (["prose", "See the file LICENSE."], False),
     ],
-    ids=["prose-first", "several-first", "id-line", "expression-line", "short", "none"],
+    ids=["prose-first", "several-first", "short", "none"],
 )
 def test_the_search_ends_where_pitlooms_does(
-    sweep: dict[str, ModuleType], record_of: Any, texts: list[str], ends: bool
+    sweep: dict[str, ModuleType],
+    record_of: Any,
+    texts: list[str],
+    ends: bool,
+    tmp_path: Path,
 ) -> None:
     search = sweep["_sweep_search"]
     read = [
@@ -327,11 +330,14 @@ def test_the_search_ends_where_pitlooms_does(
         else t
         for t in texts
     ]
-    candidates = [
-        LicenseCandidate(text, file_origin("s"), f"f{n}") for n, text in enumerate(read)
-    ]
-    theirs = license_from_candidates(candidates)
+    for n, text in enumerate(read):
+        (tmp_path / f"f{n}").write_bytes(text.encode())
+    hub = create_autospec(HubFiles, instance=True)
+    hub.outcomes, hub.asks_hub = FileOutcomes(), True
+    hub.read.side_effect = lambda _model, name, **_kw: tmp_path / name
+    names = [f"f{n}" for n in range(len(read))]
+    theirs, _ = _detect_license_from_hf_files(hub, "o/m", license_files=names)
     records = [record_of(sweep, f"f{n}", text) for n, text in enumerate(read)]
     ours, _ = search.today([search.outcome(record) for record in records])
-    assert ours == (theirs[0].strip() if theirs else "-")
+    assert ours == (theirs or "-")
     assert (ours != "-") == ends

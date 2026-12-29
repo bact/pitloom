@@ -16,8 +16,8 @@ A conflict is held as a typed
 facets of their claims, the one that stands ``selected``, the others
 ``passed-over``, and the rule of the slot), or, where no typed record is
 built, as an :class:`UntypedConflict`: the candidates as ``conflict/1``
-writes them. A record whose ``conflict/1`` is not its own claim strings (a
-licence, whose entries are still today's strings) is held with the
+writes them. A record whose ``conflict/1`` is not its own claim strings (an
+entry with the claims of other sources beside its own) is held with the
 candidates to write (:class:`TypedConflict`). :func:`ruled_conflict` says
 which a conflict gets; :func:`conflict_candidates` is the one printer of
 all, each candidate's ``role`` that of its own claim (:func:`candidate_role`,
@@ -36,7 +36,7 @@ from dataclasses import dataclass, replace
 from typing import Any, NamedTuple, TypeAlias, TypedDict
 
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
+from pitloom.core.claim.entry import ClaimEntry, ReadEntry
 from pitloom.core.internal_error import InternalError
 from pitloom.logging_config import loggable
 
@@ -214,14 +214,14 @@ def _one_claim_of(entry: object) -> cm.Claim | None:
 
 
 def _one_claim(side: ConflictSide) -> cm.Claim | None:
-    """The claim *side* is a candidate of: the one its entry keeps, in the
-    claim form or as today's string of it
-    (:class:`~pitloom.core.claim.entry.LegacyEntry`). ``None`` when its
+    """The claim *side* is a candidate of: the one its entry keeps, the
+    first of an entry one of Pitloom's readers made
+    (:class:`~pitloom.core.claim.entry.ReadEntry`). ``None`` when its
     value is no text, or its entry keeps no claim (a plain string),
     several, or one that states another value than the side's."""
     if not isinstance(side.value, str):
         return None
-    if isinstance(side.entry, LegacyEntry):
+    if isinstance(side.entry, ReadEntry):
         claim: cm.Claim | None = side.entry.claim
     else:
         claim = _one_claim_of(side.entry)
@@ -297,8 +297,8 @@ def ruled_conflict(
     and *dropped* ``passed-over``, ``rule`` *rule* for the slot, when each
     side is one claim with a text value, and the
     record breaks no rule of :func:`~pitloom.core.claim.conflict_problems`;
-    with the candidates ``conflict/1`` writes when a side's entry is
-    today's string (:class:`TypedConflict`). Otherwise an
+    with the candidates ``conflict/1`` writes when a side's entry holds
+    more than that claim (:class:`TypedConflict`). Otherwise an
     :class:`UntypedConflict`.
     """
     written = (_as_written(kept), _as_written(dropped))

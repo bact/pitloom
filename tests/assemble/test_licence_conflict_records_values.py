@@ -21,7 +21,7 @@ from typing import Any
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import LegacyEntry
+from pitloom.core.claim.entry import ReadEntry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_root import RootLicences, read_root_licences
@@ -345,7 +345,7 @@ def test_the_order_chooses_the_highest_sources(name: str, order: Sequence[str]) 
         name="p",
         version="1",
         license_name=name,
-        provenance={DECLARED_KEY: LegacyEntry.of("Source: top.cfg", claim)},
+        provenance={DECLARED_KEY: ReadEntry.of((claim,))},
         stated_licences=(*top, *lower),
     )
     found = read_root_licences(metadata)

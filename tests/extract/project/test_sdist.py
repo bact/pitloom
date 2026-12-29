@@ -28,7 +28,7 @@ from tests._archive_hash import without_archive_hash
 from tests._raw_archive import write_raw_tar, write_raw_zip
 from tests.assemble.conftest import _make_sdist
 
-_SRC = archive_metadata_source("PKG-INFO", "a.tar.gz", "sdist PKG-INFO")
+_SRC = archive_metadata_source("PKG-INFO", "a.tar.gz")
 _CLAIM = "Source: PKG-INFO | Kind: core-metadata | Location: {} | Container: a.tar.gz"
 
 

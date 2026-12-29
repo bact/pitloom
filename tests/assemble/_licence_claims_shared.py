@@ -13,7 +13,7 @@ from typing import Any, Final
 
 from pitloom.assemble.spdx3._license_package_claims import with_licence_claims
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
+from pitloom.core.claim.entry import ClaimEntry, ReadEntry
 from pitloom.extract._license_root import RootLicence, RootLicences
 
 #: LicenseID as a claim names it.
@@ -28,7 +28,7 @@ MATCHED: Final[dict[str, Any]] = {
 
 def licence(value: str, claim: cm.Claim) -> RootLicence:
     """The licence *value*, as a reader of Pitloom's gives it with *claim*."""
-    return RootLicence(value, LegacyEntry.of("Source: x", claim))
+    return RootLicence(value, ReadEntry.of((claim,)))
 
 
 def claim_of(

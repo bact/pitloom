@@ -66,10 +66,6 @@ from pitloom.messages.wheels import warn_dist_info
 
 log = logging.getLogger(__name__)
 
-#: The label of a wheel's Core Metadata in the entries not converted yet
-#: (a licence's, the dependencies').
-_LEGACY_METADATA = "wheel METADATA"
-
 
 def _hash_wheel_entry(
     zf: zipfile.ZipFile, info: zipfile.ZipInfo, name: str, archive: str
@@ -374,7 +370,7 @@ def read_wheel(
         )
 
     if msg is not None:
-        source = archive_metadata_source("METADATA", container, _LEGACY_METADATA)
+        source = archive_metadata_source("METADATA", container)
         _populate_identity(metadata, provenance, msg, source)
         if describe:
             _populate_metadata_from_email(

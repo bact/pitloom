@@ -15,6 +15,7 @@ from typing import cast
 from pitloom.core.claim import ClaimText
 from pitloom.core.claim.entry import entry_claims
 from pitloom.extract.wheel import read_wheel
+from tests._claim_entries import claim_entry
 
 
 def _make_wheel(tmp_path: Path, name: str, metadata_body: str | None) -> Path:
@@ -133,7 +134,7 @@ def test_read_wheel_license_field_fallback_when_no_expression(
 
     assert metadata.license_name == "MIT License"
     assert metadata.provenance["license"] == (
-        f"Source: wheel METADATA | File: {wheel_path.name}"
+        claim_entry("METADATA | Kind: core-metadata", "License", wheel_path.name)
     )
 
 

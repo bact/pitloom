@@ -264,7 +264,7 @@ What Pitloom concludes from the statements of the main package or a dependency
 is apart from this:
 [root-licence-conclusion.md](root-licence-conclusion.md),
 [dependency-licence-conclusion.md](dependency-licence-conclusion.md). So
-`detect_license_for_project` no longer replaces a stated
+`stated_license_entry` no longer replaces a stated
 licence text it cannot identify with a directory value; it returns the
 text as written. A `Method` is recorded only when LicenseID identified
 the text: `license = {text = "MIT License\n"}` once gained a false

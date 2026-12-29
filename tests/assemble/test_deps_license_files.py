@@ -167,7 +167,7 @@ def test_a_nul_in_license_file_names_no_file(
     assert not dist_license_files(dist, [value])
     _patch_dist(monkeypatch, dist)
     meta = _FakeMetadata({}, license_files=[value])
-    assert not dist_licences("dep", meta, None, "s").files
+    assert not dist_licences("dep", meta, None).files
 
 
 def _patch_dist(monkeypatch: pytest.MonkeyPatch, dist: Any) -> list[str]:
@@ -224,7 +224,7 @@ def test_the_files_are_read_when_the_metadata_names_no_licence(
     _patch_dist(monkeypatch, _dist(tmp_path, files))
     listed = [path.rsplit("/", 1)[1] for path in files]
     meta = _FakeMetadata({}, license_files=listed, classifiers=classifiers)
-    found = dist_licences("dep", meta, stated, "s").files
+    found = dist_licences("dep", meta, stated).files
     assert found == (
         tuple(
             StatedLicence(
@@ -232,7 +232,6 @@ def test_the_files_are_read_when_the_metadata_names_no_licence(
                 cm.SourceRef(label=path, kind=cm.KIND_PACKAGE_FILE),
                 is_file=True,
                 package="dep",
-                record="s",
             )
             for path in (_LICENSE, f"{_DI}/licenses/B")
         )
@@ -257,7 +256,7 @@ def test_an_expression_header_needs_no_file(
         license_files=["LICENSE"],
         classifiers=[_MIT_CLASSIFIER, _BSD_CLASSIFIER],
     )
-    assert len(dist_licences("dep", meta, "MIT", "s").files) == number
+    assert len(dist_licences("dep", meta, "MIT").files) == number
 
 
 @pytest.mark.parametrize("stated", ["MIT", "Apache-2.0 OR MIT", "NONE"])
@@ -266,7 +265,7 @@ def test_a_named_licence_reads_no_file(
 ) -> None:
     """Metadata that names a licence, or states none, is the answer."""
     asked = _patch_dist(monkeypatch, None)
-    assert not dist_licences("dep", _FakeMetadata({}), stated, "s").files
+    assert not dist_licences("dep", _FakeMetadata({}), stated).files
     assert not asked
 
 
@@ -275,7 +274,7 @@ def test_a_missing_distribution_gives_none(monkeypatch: pytest.MonkeyPatch) -> N
         raise PackageNotFoundError(name)
 
     monkeypatch.setattr(files_mod, "get_pkg_distribution", missing)
-    assert not dist_licences("dep", _FakeMetadata({}), None, "s").files
+    assert not dist_licences("dep", _FakeMetadata({}), None).files
 
 
 @pytest.mark.parametrize(
@@ -302,7 +301,7 @@ def test_a_missing_database_is_said_as_for_a_project(
         *core_metadata_license_with_source(meta, origin),
         core_metadata_licences(meta, origin),
     )
-    files = dist_licences("dep", meta, record.value, INSTALLED_DEPENDENCY_SOURCE).files
+    files = dist_licences("dep", meta, record.value).files
     assert files
     with caplog.at_level(logging.INFO):
         found = read_dependency_licences("dep", record, files)
@@ -340,7 +339,7 @@ def test_a_missing_database_beside_a_stated_licence_whose_files_are_read(
     monkeypatch.setattr(_license_text_match, "LicenseDetector", real)
     meta = _FakeMetadata({}, license_files=list(names))
     with caplog.at_level(logging.INFO):
-        assert dist_licences("dep", meta, stated, "s", beside_stated=True).files
+        assert dist_licences("dep", meta, stated, beside_stated=True).files
     assert {getattr(r, CODE_ATTR, None) for r in caplog.records} == {
         "license-db-missing"
     }

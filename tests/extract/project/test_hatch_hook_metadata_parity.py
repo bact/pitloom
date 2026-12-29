@@ -192,10 +192,10 @@ def test_a_stated_notice_reads_alike_on_the_cli_and_the_hook(tmp_path: Path) -> 
         assert meta.license_name == "Apache-2.0"
         assert [x.value for x in root.declared] == ["Apache-2.0", "Apache-2.0"]
         # each names its own source, and the same field
-        assert meta.provenance["license"].split(" | ")[1:3] == [
-            "Field: project.license.text",
-            "Method: licenseid_detection",
-        ]
+        assert meta.provenance["license"].split(" | ")[2] == (
+            "Location: project.license.text"
+        )
+        assert " | Method: matched | " in meta.provenance["license"]
     assert roots[0].concluded == roots[1].concluded
     assert roots[0].concluded is not None
     assert roots[0].concluded.value == "Apache-2.0"
@@ -207,15 +207,15 @@ def test_a_stated_notice_reads_alike_on_the_cli_and_the_hook(tmp_path: Path) -> 
 def test_a_license_file_table_is_named_alike_on_the_cli_and_the_hook(
     tmp_path: Path, stated: str
 ) -> None:
-    """A ``license = {file = ...}`` table is ``project.license`` on both
+    """A ``license = {file = ...}`` table is ``project.license.file`` on both
     surfaces, not ``project.license.text``, whether it holds a notice or
     the licence's own text."""
     licence = requests_license_bytes()
     for surface in ("cli", "hook"):
         meta = _read(surface, tmp_path, licence, stated)
         assert meta.license_name == "Apache-2.0"
-        field = meta.provenance["license"].split(" | ")[1]
-        assert field == "Field: project.license"
+        field = meta.provenance["license"].split(" | ")[2]
+        assert field == "Location: project.license.file"
 
 
 @pytest.mark.usefixtures("licenseid_db")
