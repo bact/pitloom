@@ -50,7 +50,8 @@ def _project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def _maps(graph: Graph, name: str) -> tuple[dict[str, Any], dict[str, Any]]:
-    """The ``field`` and ``legacy`` maps of the dataset *name*'s statements."""
+    """The ``field`` map of the dataset *name*'s statements, and any ``legacy``
+    one (none is written)."""
     subject = package_of(graph, name)["spdxId"]
     field: dict[str, Any] = {}
     legacy: dict[str, Any] = {}

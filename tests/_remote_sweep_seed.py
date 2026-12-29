@@ -4,7 +4,7 @@
 
 """Seeded records for the tests of the remote-route sweep's classes
 (``scripts/content_sweep --remote``): the elements, a base entry of
-today's form, a claim, and the classes of one compare.
+the old form, a claim, and the classes of one compare.
 
 See also: ``tests/scripts/test_content_sweep_remote_classify.py``,
 ``tests/scripts/test_content_sweep_remote_classify_rest.py``.

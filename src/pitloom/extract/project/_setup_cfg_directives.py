@@ -164,9 +164,8 @@ def resolve_attr_directive(
     return None, None
 
 
-#: Each old ``Method`` word of a version read from a project file -> the
-#: method class and technique of its claim (``None``: ``read``, not
-#: written).
+#: Each way a version is read from a project file -> the method class and
+#: technique of its claim (``None``: ``read``, not written).
 _VERSION_READS: dict[str, tuple[cm.MethodClass | None, str]] = {
     "attr_directive": (cm.PARSED, cm.TECHNIQUE_MODULE_ATTRIBUTE),
     "dynamic_extraction": (cm.PARSED, cm.TECHNIQUE_MODULE_ATTRIBUTE),

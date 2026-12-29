@@ -23,8 +23,6 @@ from pitloom.messages import code_of
 from tests._assembling import build_deployed
 from tests.id_registry.package_ids_base import make_doc
 
-#: Today's ``package`` entry of each package of an environment.
-
 
 def _fake_pipdeptree_result(
     tree: Sequence[object],

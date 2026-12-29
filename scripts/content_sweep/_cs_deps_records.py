@@ -7,7 +7,7 @@
 For every package (the main package and each dependency, by ``spdxId``):
 its properties but ``comment``; every entry of its ``fields`` provenance
 statements (several Annotations of one package merged), keyed by the map
-(``field``: claim records; ``legacy``: today's entries; ``stand_in``) and
+(``field``: claim records; ``legacy``: old-form entries; ``stand_in``) and
 the field; its ``source_outcome`` list; the entries of its comment lines
 (``Metadata provenance: ``, ``Metadata provenance/1: ``) and its other
 comment lines (``Source outcome/1: ``); its conflict records with every

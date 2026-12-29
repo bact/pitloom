@@ -12,13 +12,13 @@ the moves of one key of one element of one run together, the head's key
 in its older spelling (``property.*`` read as ``properties.*``, counted as
 ``renamed-singular``), and names what they are:
 
-- ``claim-form``: the entry left today's form (``legacy``, the
+- ``claim-form``: the entry left the old form (``legacy``, the
   ``Metadata provenance:`` line) for the claim form (``field``, the ``/1``
   line), its source the same file;
 - ``claim-form-contained``: the same, the claim naming the file by its
   path inside what holds it and that as its ``Container`` (a wheel's file,
-  a repository's), today's entry by the file's own name;
-- ``claim-form-stem-name``: the name made from the file's name, today
+  a repository's), the old entry by the file's own name;
+- ``claim-form-stem-name``: the name made from the file's name, before
   ``Source: Pitloom generator``, now a ``file-name-stem`` claim of the file;
 - ``archive-container-canonical``: a claim already written as one whose
   source is now named by its path inside what holds it, with that as its
@@ -119,9 +119,9 @@ CLASSES = (
 )
 #: The fields whose entries go with no claim (question Q3, ruled).
 DROPPED_FIELDS = frozenset({"format_version", "framework", "framework_version"})
-#: Today's forms and, for each, the claim form that takes its entries.
+#: The old forms and, for each, the claim form that takes its entries.
 CLAIM_FORM_OF = {k.LEGACY_MAP: k.CLAIMS_MAP, COMMENT_FORM: COMMENT_FORM + "/1"}
-#: The source today's form names a name made from the file's name by.
+#: The source the old form names a name made from the file's name by.
 _GENERATOR = "Pitloom generator"
 _STEM_TECHNIQUE = "file-name-stem"
 _SOURCE_KEYS = ("source", "container")
@@ -155,7 +155,7 @@ def _named(before: dict[str, Any], after: dict[str, Any]) -> bool:
 
 
 def _moved_class(lost: Move, added: Move) -> str:
-    """The class of today's entry *lost* that the claim *added* takes the
+    """The class of the old entry *lost* that the claim *added* takes the
     place of."""
     before = facets(lost.entry.form, str(lost.base))
     after = facets(added.entry.form, str(added.head))

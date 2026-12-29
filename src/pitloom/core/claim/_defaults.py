@@ -17,8 +17,8 @@ relationships"). A default says what Pitloom writes when nothing says
 otherwise; ``None`` means "no default": the value has to be stated.
 
 Pitloom reads :func:`effective_method`, and :func:`default_basis`
-through :func:`pitloom.core.claim._check.claim_problems`, for each claim a
-writer of a content fact builds (:mod:`pitloom.core.claim_entry`);
+through :func:`pitloom.core.claim._check.claim_problems`, for each claim
+written as an entry (:mod:`pitloom.core.claim_entry`);
 nothing Pitloom runs reads the other defaults yet.
 
 See also: :mod:`pitloom.core.claim._check` (the rules a claim is checked

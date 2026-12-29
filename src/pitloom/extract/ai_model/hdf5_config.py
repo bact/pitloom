@@ -181,7 +181,7 @@ class ConfigLayout(NamedTuple):
     """Where a model config sits in its file, and how its reader treats it.
 
     Attributes:
-        where: The key path of the model config, as today's entries and a
+        where: The key path of the model config, as claim entries and a
             problem name it (``model_config`` in HDF5, ``config`` in
             ``.keras``).
         skipped_keys: The keys of its ``config`` that are no hyperparameters.
@@ -447,7 +447,7 @@ def parse_model_config_object(
     - The number of ``config.layers`` -> ``properties["layer_count"]``
     - The input shape a layer states (:func:`extract_input_from_layers`),
       else the top-level ``build_config.input_shape`` -> *inputs*
-    - Per-field claims, printed as today's entries -> *provenance*
+    - Per-field claims, as claim entries -> *provenance*
 
     *hyperparameters*, *inputs*, *properties* and *provenance* are filled in
     place; *natives*, when given, with the native value of each property

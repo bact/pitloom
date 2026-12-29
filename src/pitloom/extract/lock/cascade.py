@@ -113,7 +113,7 @@ class _LockSource(NamedTuple):
     extractor: _LockExtractor
     #: ``None`` for a source with no hash data of its own.
     hash_extractor: _LockHashExtractor | None
-    #: Provenance ``Method:`` tag.
+    #: How it is read, which gives its claim's source kind (``lock_origin``).
     method: str
     #: Pins for the project's own extras (see
     #: :mod:`pitloom.extract.lock._extra_pins`); ``None`` for a source

@@ -167,7 +167,7 @@ _UNEXPLAINED = [
     ),
     # a claim renamed with no container
     (_sbom({}, {"v": _claim("m.gguf")}, ""), _sbom({}, {"v": _claim("d/m.gguf")}, "")),
-    # an entry of today's form changed
+    # an entry of the old form changed
     (_sbom({"v": _OLD}, {}, ""), _sbom({"v": {"source": "x"}}, {}, "")),
     # an entry added, no entry lost
     (_sbom({}, {}, ""), _sbom({}, {"v": _claim("m.gguf")}, "")),
@@ -245,7 +245,7 @@ def test_a_singular_key_is_read_in_its_older_spelling(
 def test_a_renamed_key_is_classed_under_its_older_spelling_and_counted(
     classes: ModuleType, tmp_path: Path
 ) -> None:
-    """``properties.v`` today, ``property.v`` as a claim: one claim-form
+    """``properties.v`` in the base, ``property.v`` as a claim: one claim-form
     move, one renamed key."""
     _save(tmp_path, "base", _sbom({"properties.v": _OLD}, {}, ""))
     _save(tmp_path, "head", _sbom({}, {"property.v": _claim("m.gguf")}, ""))

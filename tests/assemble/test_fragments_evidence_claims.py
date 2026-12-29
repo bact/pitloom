@@ -165,7 +165,7 @@ def _v2_annotation() -> dict[str, Any]:
 def test_a_version_2_claim_for_a_superseded_absence_is_dropped(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """The merge reads a version 2 statement: its ``not-measured`` claim goes
+    """The merge reads a ``fields/1`` statement: its ``not-measured`` claim goes
     when another fragment gives the value, with the one ``INFO:``, and the
     statement left empty goes with it."""
     annotation = _v2_annotation()

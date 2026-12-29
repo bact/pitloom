@@ -21,8 +21,8 @@ licence.
 
 See also: :mod:`pitloom.extract._license_statement`,
 :mod:`pitloom.extract._license_relation` and
-:mod:`pitloom.extract._license_rules` (the rule ids of 0.25.2, five of
-which are rules of a conclusion here).
+:mod:`pitloom.extract._license_rules` (the rule ids of a licence read from
+files, five of which are rules of a conclusion here).
 """
 
 from __future__ import annotations
