@@ -43,11 +43,19 @@ written, not read as an id. A declared name with no `LICENSE` file (`New
 BSD`) needs no database and gives neither line. An empty, invalid or
 unreadable database is `WARNING: licenseid database cannot be used: <reason>;
 licence text detection skipped [license-db-unusable]` whenever a lookup is
-needed (a `LICENSE` file, a long text, or no declared licence); rebuild it with
-`licenseid update --source packaged --force`. When that fails too (LicenseID
-says `database: invalid: <path>`, or `update failed: ... malformed`), the file
-is damaged: tell the user to delete the database file and run the preflight
-command again. Never delete it yourself.
+needed (a `LICENSE` file, a long text, or no declared licence). What the user
+does depends on `<reason>`:
+
+- `empty`: the preflight command rebuilds it.
+- `invalid`, `file is not a database` or `malformed` (or the preflight command
+  fails on it too): the file is damaged, or another program's, and `--force`
+  does not repair it. The user deletes it, or moves it away, then the preflight
+  command builds a new one. Never delete it yourself.
+- `unable to open database file` or `Permission denied`: a file permission the
+  user fixes.
+- `database is locked`: another program is using it; run again later.
+- `build vN newer`: `licenseid update --source packaged --force`, or the user
+  upgrades `licenseid` (`outdated`: below).
 
 `WARNING: licenseid database cannot be used: database: not found: no home
 directory; pass db_path to LicenseDetector; licence text detection skipped
