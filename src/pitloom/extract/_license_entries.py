@@ -3,39 +3,32 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The claims of today's licence provenance writers, and their entries.
+"""The claims of the licence readers, and their entries.
 
-A licence writer names where it read the licence (:class:`LicenceOrigin`:
-the source of the claim, and what today's entry calls it where that
-differs) and how: :func:`stated_claim` for an id or expression the source
-states, :func:`matched_claim` for a licence text LicenseID matched. Each
-is the originator's declaration. :func:`stated_licence_entry` and
-:func:`matched_licence_entry` print the claim as today's string, through
-:func:`pitloom.core.legacy_licence_entry.legacy_licence_entry`. The
-reading itself, and the slot the licence is written in, stay the
-caller's.
+A licence reader names where it read the licence (:class:`LicenceOrigin`,
+the source of the claim) and how: :func:`stated_claim` for an id or expression
+the source states, :func:`matched_claim` for a licence text LicenseID matched.
+Each is the originator's declaration. :func:`stated_licence_entry` and
+:func:`matched_licence_entry` give the entry that keeps the claim
+(:class:`~pitloom.core.claim.entry.ReadEntry`). The reading itself, and the
+slot the licence is written in, stay the caller's.
 
 See also: :mod:`pitloom.extract._license` and
-:mod:`pitloom.assemble.spdx3._deps_license_files` (the writers),
-:mod:`pitloom.extract._license_claims` (the claims of the typed reading,
-not wired yet), :mod:`pitloom.extract._license_change` (the keys of a
-value LicenseID rewrote) and :mod:`pitloom.extract._licenseid_tool` (the
-``Tool`` of a match).
+:mod:`pitloom.assemble.spdx3._deps_license_files` (the readers),
+:mod:`pitloom.extract._license_change` (how a value LicenseID rewrote was
+changed) and :mod:`pitloom.extract._licenseid_tool` (the ``Tool`` of a match).
 """
 
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Final, NamedTuple
+from typing import NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import LegacyEntry, edited_entry
-from pitloom.core.legacy_entry import NoField
-from pitloom.core.legacy_licence_entry import LicenceForm, legacy_licence_entry
-from pitloom.extract._licenseid_tool import licenseid_tool, names_version
+from pitloom.core.claim.entry import ReadEntry, edited_entry
+from pitloom.extract._licenseid_tool import licenseid_tool
 
 __all__ = [
-    "DETECTION_METHOD",
     "LicenceOrigin",
     "as_matched",
     "file_origin",
@@ -46,9 +39,6 @@ __all__ = [
     "with_match",
 ]
 
-#: The old ``Method`` word of a licence text LicenseID matched.
-DETECTION_METHOD: Final = "licenseid_detection"
-
 
 class LicenceOrigin(NamedTuple):
     """Where a licence was read.
@@ -57,25 +47,12 @@ class LicenceOrigin(NamedTuple):
         ref: The source of the claim.
         package: The distribution the source belongs to (a dependency's);
             ``None`` for the element's own.
-        label: Today's ``Source`` label where the entry names the source
-            another way than *ref* (``installed metadata`` for a
-            dependency's licence file, the file a ``file`` table names);
-            ``None`` for *ref*'s label and container.
-        file: Today's ``File`` text written after ``Package`` (a
-            dependency's licence file, by its ``RECORD`` entry); ``None``
-            for none.
-        field: Today's ``Field`` text; ``None`` for *ref*'s location,
-            :data:`pitloom.core.legacy_entry.NO_FIELD` for no segment.
         tool: The ``Tool`` of the stated claim: the build backend whose
             answer is the source (``hatchling 1.29.0``); ``None`` for none.
-            Today's entry does not write it.
     """
 
     ref: cm.SourceRef
     package: str | None = None
-    label: str | None = None
-    file: str | None = None
-    field: str | NoField | None = None
     tool: str | None = None
 
 
@@ -122,16 +99,13 @@ def with_match(entry: str, text: str) -> str:
     matched by LicenseID (:func:`as_matched`). A library caller's claim that
     names its own method or tool, or that a match would make unsound (what
     the SBOM's author declares holds none), stays as given, but that a value
-    that is *text* is left out: the value is the licence matched. The text of
-    an entry of today's form stays: only its source is read from it."""
+    that is *text* is left out: the value is the licence matched."""
 
     def of_caller(claim: cm.Claim) -> cm.Claim:
         return _matched_if_sound(_without_text(claim, text))
 
     return edited_entry(
-        entry,
-        as_matched if isinstance(entry, LegacyEntry) else of_caller,
-        str,
+        entry, as_matched if isinstance(entry, ReadEntry) else of_caller
     )
 
 
@@ -160,56 +134,11 @@ def matched_claim(origin: LicenceOrigin) -> cm.Claim:
     return as_matched(stated_claim(origin))
 
 
-def _form(
-    origin: LicenceOrigin,
-    method: str | None,
-    rule: str | None,
-    tool_written: bool = True,
-) -> LicenceForm:
-    """Today's form of an entry read from *origin*."""
-    return LicenceForm(
-        method=method,
-        field=origin.field,
-        rule=rule,
-        source=origin.label,
-        file=origin.file,
-        tool_written=tool_written,
-    )
+def stated_licence_entry(origin: LicenceOrigin) -> ReadEntry:
+    """The entry of :func:`stated_claim`."""
+    return ReadEntry.of((stated_claim(origin),))
 
 
-def _entry(claim: cm.Claim, form: LicenceForm) -> str:
-    """*claim* as today's entry in *form*, keeping *claim*
-    (:class:`~pitloom.core.claim.entry.LegacyEntry`); a plain string when
-    *form* writes a rule, which the claim does not hold."""
-    text = legacy_licence_entry(claim, form)
-    return text if form.rule is not None else LegacyEntry.of(text, claim)
-
-
-def stated_licence_entry(origin: LicenceOrigin, *, rule: str | None = None) -> str:
-    """:func:`stated_claim` as today's entry: ``Source``, ``File``,
-    ``Package``, ``Field``, then ``Rule`` (*rule*, the rule of the reading
-    that decided) when given; no ``Tool`` (a build backend's, which
-    today's entry leaves out).
-
-    Raises:
-        pitloom.core.internal_error.InternalError: As
-            :func:`pitloom.core.legacy_licence_entry.legacy_licence_entry`.
-    """
-    form = _form(origin, None, rule, tool_written=False)
-    return _entry(stated_claim(origin), form)
-
-
-def matched_licence_entry(origin: LicenceOrigin, *, rule: str | None = None) -> str:
-    """:func:`matched_claim` as today's entry: the keys of
-    :func:`stated_licence_entry`, ``Method: licenseid_detection`` before
-    ``Rule``, then ``Tool``; no ``Tool`` when LicenseID's version cannot
-    be read (:func:`~pitloom.extract._licenseid_tool.names_version`), as
-    :func:`~pitloom.extract._licenseid_tool.with_tool` writes a string.
-
-    Raises:
-        pitloom.core.internal_error.InternalError: As
-            :func:`pitloom.core.legacy_licence_entry.legacy_licence_entry`.
-    """
-    claim = matched_claim(origin)
-    form = _form(origin, DETECTION_METHOD, rule, names_version(claim.tool))
-    return _entry(claim, form)
+def matched_licence_entry(origin: LicenceOrigin) -> ReadEntry:
+    """The entry of :func:`matched_claim`."""
+    return ReadEntry.of((matched_claim(origin),))

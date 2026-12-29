@@ -7,7 +7,6 @@
 
 See also:
 - :mod:`tests.assemble.test_license_detection` for primary licence detection suite.
-- :mod:`tests.assemble.test_license_normalization` for expression normalisation.
 """
 
 # pylint: disable=protected-access
@@ -21,7 +20,6 @@ from unittest.mock import patch
 import pytest
 
 from pitloom.extract import _license_detect
-from pitloom.extract._license import detect_independent_license
 from pitloom.extract._license_detect import (
     _license_from_citation_cff,
     _license_from_codemeta_json,
@@ -29,7 +27,6 @@ from pitloom.extract._license_detect import (
     collect_license_candidates,
     find_license_files,
 )
-from pitloom.extract._license_text_match import LicenseTextReading
 
 
 def test_looks_like_spdx_license_expression_newlines_and_length() -> None:
@@ -90,19 +87,3 @@ def test_collect_license_candidates_skips_blank_file_and_continues() -> None:
         candidates = collect_license_candidates(p)
         assert len(candidates) == 1
         assert candidates[0][0] == "MIT License text"
-
-
-def test_detect_independent_license_loop_continuation() -> None:
-    """detect_independent_license skips unrecognised text candidates until match."""
-    with tempfile.TemporaryDirectory() as tmpdir:
-        p = Path(tmpdir)
-        lic1 = p / "LICENSE"
-        lic1.write_text("Some random non-license text", encoding="utf-8")
-
-        with patch(
-            "pitloom.extract._license.read_license_text",
-            return_value=LicenseTextReading(None),
-        ):
-            detected, prov = detect_independent_license(p)
-            assert detected is None
-            assert prov is None

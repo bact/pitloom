@@ -19,7 +19,7 @@ from __future__ import annotations
 import logging
 from dataclasses import replace
 
-from pitloom.core.claim.entry import LegacyEntry
+from pitloom.core.claim.entry import ReadEntry
 from pitloom.core.field_conflict import ConflictSide
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance_keys import provenance_key_for
@@ -34,11 +34,12 @@ def _beside_family(member: ConflictSide, family: ConflictSide, name: str) -> str
     states only *name*, beside its own; as it is when either keeps no claim,
     a library caller's."""
     entry, other = member.entry, family.entry
-    if not isinstance(entry, LegacyEntry) or not isinstance(other, LegacyEntry):
+    if not isinstance(entry, ReadEntry) or not isinstance(other, ReadEntry):
         return entry
     claim = replace(other.claim, value=name)
-    beside = (*entry.beside, *(() if claim in entry.beside else (claim,)))
-    return LegacyEntry.of(str(entry), entry.claim, beside)
+    if claim in entry.claims[1:]:
+        return entry
+    return ReadEntry.of((*entry.claims, claim))
 
 
 def settle_family(

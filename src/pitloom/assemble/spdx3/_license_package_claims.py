@@ -31,17 +31,16 @@ from pitloom.assemble.spdx3._conflict_written import StandingRules
 from pitloom.assemble.spdx3._license_elements import element_name, recorded_licence
 from pitloom.core import claim as cm
 from pitloom.core.beside_licences import BesideLicences
-from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
+from pitloom.core.claim.entry import ClaimEntry, ReadEntry
 from pitloom.core.dataset_metadata import FurtherLicences
 from pitloom.core.field_conflict import agreeing_of
 from pitloom.core.installed_tool import versioned_tool
 from pitloom.core.invalid_claim import caller_entry, contradicting_entry
 from pitloom.core.invocation import called_by_script
 from pitloom.core.legacy_entry import claims_entry
-from pitloom.core.legacy_licence_entry import ChangeFacets
 from pitloom.core.licence_claims import licence_claims
 from pitloom.core.license_text_ref import text_ref
-from pitloom.extract._license_change import value_change
+from pitloom.extract._license_change import ValueChange, value_change
 from pitloom.extract._license_classify import ClassifiedLicense, same_licence
 from pitloom.extract._license_compare import same_place
 from pitloom.extract._license_resolve import resolve_value
@@ -61,22 +60,22 @@ __all__ = ["package_licence_entry", "with_licence_claims", "with_stated_licences
 log: Final = logging.getLogger(__name__)
 
 
-def _change(written: str, licence: ClassifiedLicense) -> ChangeFacets:
+def _change(written: str, licence: ClassifiedLicense) -> ValueChange:
     """How *licence*, as the SBOM records it, differs from *written*; a
     placeholder (``UNKNOWN``) is re-spelt by Pitloom, as the format's term,
     and ``none`` is ``NONE`` in another case."""
     if licence.kind == "text":
-        return ChangeFacets()
+        return ValueChange()
     if licence.resolution is not None:
         found = value_change(written, licence.value, licence.resolution)
     elif written == licence.value:
-        found = ChangeFacets()
+        found = ValueChange()
     elif written.casefold() == licence.value.casefold():
-        return ChangeFacets(cm.ChangeSteps(kinds=(cm.CHANGE_FORM,)))
+        return ValueChange(cm.ChangeSteps(kinds=(cm.CHANGE_FORM,)))
     else:
         kinds: tuple[cm.ChangeKind, ...] = (cm.CHANGE_RESPELLED,)
         tool = versioned_tool("pitloom", __version__)
-        return ChangeFacets(cm.ChangeSteps(written=written, kinds=kinds, tool=tool))
+        return ValueChange(cm.ChangeSteps(written=written, kinds=kinds, tool=tool))
     read = resolve_value(licence.value)
     if read is None:
         return found
@@ -123,18 +122,18 @@ def _spelling(
     return given.strip(), read
 
 
-def _facets(claim: cm.Claim, found: ChangeFacets, *, ours: bool) -> ChangeFacets:
+def _facets(claim: cm.Claim, found: ValueChange, *, ours: bool) -> ValueChange:
     """What *claim* says of how its value was changed, and what was *found*
     where it says nothing. A claim holds one ``Tool``: that of the change,
     before the build backend that handed the value on, but not before the one
     a library caller names (*ours*: Pitloom made the claim), beside which the
     change is said with no tool of its own, and by its kinds alone in a claim
     of a match, which has no ``Written``."""
-    own = ChangeFacets(
+    own = ValueChange(
         claim.change, claim.superseded, claim.resolutions, claim.expansions
     )
     superseded = own.superseded or found.superseded
-    if own != ChangeFacets(superseded=own.superseded):
+    if own != ValueChange(superseded=own.superseded):
         return own._replace(superseded=superseded)
     if found.change is not None and found.change.tool and claim.tool and not ours:
         written = None if claim.method == cm.MATCHED else found.change.written
@@ -144,7 +143,7 @@ def _facets(claim: cm.Claim, found: ChangeFacets, *, ours: bool) -> ChangeFacets
 
 
 def _with_value(
-    claim: cm.Claim, licence: ClassifiedLicense, found: ChangeFacets, *, ours: bool
+    claim: cm.Claim, licence: ClassifiedLicense, found: ValueChange, *, ours: bool
 ) -> cm.Claim:
     """*claim* with the value of *licence* and how it was changed
     (:func:`_facets`). A claim that its value was not read, or only in part,
@@ -175,7 +174,7 @@ def _claims_of(licence: RootLicence, key: str) -> tuple[cm.Claim, ...]:
         return ()
     own, *beside = licence_claims(licence.entry, LICENCE_ARGUMENTS[key], key)
     written, spelt = _spelling(own, licence.value.strip(), read, key)
-    ours = isinstance(licence.entry, LegacyEntry)
+    ours = isinstance(licence.entry, ReadEntry)
     own = _with_value(own, read, _change(written, spelt), ours=ours)
     return caller_entry(own, *beside, of=key).claims
 

@@ -44,6 +44,7 @@ from pitloom.assemble.spdx3.deps_pypi import (
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_spdx_id
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._license_detect import LICENSE_FILE_MAX_BYTES
+from tests._claim_entries import claim_entry
 from tests._symlink import CAN_SYMLINK, case_sensitive
 
 from .conftest import _FakeDistribution, _FakeMetadata, _FakePackagePath, _make_ci
@@ -333,45 +334,40 @@ def test_find_license_copyright_record_entry_confined(
 # ---------------------------------------------------------------------------
 
 
-def test_extract_pypi_originator_from_author() -> None:
-    info = {"author": "Trail of Bits", "author_email": "opensource@trailofbits.com"}
+@pytest.mark.parametrize("role", ["author", "maintainer"])
+def test_extract_pypi_originator(role: str) -> None:
+    """The author, else the maintainer; a record of neither gives none."""
+    info = {role: "Trail of Bits", f"{role}_email": "opensource@trailofbits.com"}
     assert _extract_pypi_originator(info, "p") == [
         ("Trail of Bits", "opensource@trailofbits.com")
     ]
-
-
-def test_extract_pypi_originator_falls_back_to_maintainer() -> None:
-    info = {
-        "maintainer": "Taneli Hukkinen",
-        "maintainer_email": "hukkin@users.noreply.github.com",
-    }
-    assert _extract_pypi_originator(info, "p") == [
-        ("Taneli Hukkinen", "hukkin@users.noreply.github.com")
-    ]
-
-
-def test_extract_pypi_originator_absent_returns_none() -> None:
     assert not _extract_pypi_originator({}, "p")
 
 
-_PYPI = "Source: PyPI JSON API | Package: p"
-_PYPI_CLASSIFIER = f"{_PYPI} | Field: Classifier"
+def _pypi(key: str = "") -> str:
+    """The entry of the licence at *key* of a PyPI record's ``info``."""
+    at = f"info.{key}" if key else None
+    return claim_entry("PyPI JSON API | Kind: registry", at, package="p")
+
+
+_LEGACY = _pypi("license")
+_EXPRESSION = _pypi("license_expression")
 
 
 @pytest.mark.parametrize(
     ("info", "expected"),
     [
         pytest.param(
-            {"license_expression": "MIT", "license": "some legacy free text"},
-            ("MIT", _PYPI),
+            {"license_expression": "MIT", "license": "free text"},
+            ("MIT", _EXPRESSION),
             id="expression-first",
         ),
-        pytest.param({"license": "Apache-2.0"}, ("Apache-2.0", _PYPI), id="legacy"),
+        pytest.param({"license": "Apache-2.0"}, ("Apache-2.0", _LEGACY), id="legacy"),
         # A whole LICENSE file pasted into the free-text field is no licence id.
-        pytest.param({"license": "A" * 500}, (None, _PYPI), id="legacy-too-long"),
+        pytest.param({"license": "A" * 500}, (None, _pypi()), id="legacy-too-long"),
         # License-Expression has no length cap: a long one is still recorded.
         pytest.param(
-            {"license_expression": "A" * 201}, ("A" * 201, _PYPI), id="long-expression"
+            {"license_expression": "A" * 201}, ("A" * 201, _EXPRESSION), id="long"
         ),
         pytest.param(
             {
@@ -380,10 +376,10 @@ _PYPI_CLASSIFIER = f"{_PYPI} | Field: Classifier"
                     "License :: OSI Approved :: MIT License",
                 ]
             },
-            ("MIT License", _PYPI_CLASSIFIER),
+            ("MIT License", _pypi("classifiers")),
             id="classifier",
         ),
-        pytest.param({}, (None, _PYPI), id="absent"),
+        pytest.param({}, (None, _pypi()), id="absent"),
     ],
 )
 def test_extract_pypi_license(

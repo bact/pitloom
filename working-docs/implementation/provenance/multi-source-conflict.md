@@ -78,7 +78,8 @@ level doesn't apply. See `build_file_declared_license` in
 [file-headers.md](../file-headers.md) for the full per-file
 extraction design.
 
-**What's actually built (v1, license only).**
+**What was built first (v1, license only; since replaced, see
+[root-licence-conclusion.md](../root-licence-conclusion.md)).**
 [`_license.py`](../../../src/pitloom/extract/_license.py)
 `detect_independent_license` — independently scans the project directory
 (`CITATION.cff`, `codemeta.json`, license files), *ignoring* any declared

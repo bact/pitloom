@@ -39,6 +39,7 @@ from pitloom.extract._license_file_name import (
     pick_license_names,
 )
 from pitloom.logging_config import configure_logging
+from tests._claim_entries import claim_entry
 from tests._symlink import CAN_SYMLINK, case_sensitive
 from tests._unreadable import deny
 
@@ -115,6 +116,10 @@ def test_find_license_files_on_a_case_sensitive_directory(tmp_path: Path) -> Non
     assert [p.name for p in find_license_files(tmp_path)] == ["LICENSE"]
 
 
+def _entry(name: str, location: str | None = None) -> str:
+    return claim_entry(f"{name} | Kind: package-file", location)
+
+
 def test_directory_adapter_matches_the_bytes_core(tmp_path: Path) -> None:
     """Drift guard: a directory and the same files as ``{name: bytes}``
     give identical candidates (CRLF and non-UTF-8 text included)."""
@@ -134,10 +139,10 @@ def test_directory_adapter_matches_the_bytes_core(tmp_path: Path) -> None:
 
     assert from_dir == license_candidates_from_members(files)
     assert _rows(from_dir) == [
-        ("MIT", "Source: CITATION.cff | Field: license", "CITATION.cff"),
-        ("Apache-2.0", "Source: codemeta.json | Field: license", "codemeta.json"),
-        ("MIT License\nCopyright \ufffd 2026\nline\n", "Source: LICENSE", "LICENSE"),
-        ("Copyright 2026", "Source: COPYRIGHT.md", "COPYRIGHT.md"),
+        ("MIT", _entry("CITATION.cff", "license"), "CITATION.cff"),
+        ("Apache-2.0", _entry("codemeta.json", "license"), "codemeta.json"),
+        ("MIT License\nCopyright \ufffd 2026\nline\n", _entry("LICENSE"), "LICENSE"),
+        ("Copyright 2026", _entry("COPYRIGHT.md"), "COPYRIGHT.md"),
     ]
     # From an archive, each file is named inside it.
     in_archive = license_candidates_from_members(files, "p-1.0.tar.gz")
@@ -180,7 +185,7 @@ def test_a_codemeta_json_that_gives_no_object_states_nothing(
     files = {"codemeta.json": codemeta, "LICENSE": b"MIT\n"}
     for name, raw in files.items():
         (tmp_path / name).write_bytes(raw)
-    expected = [("MIT\n", "Source: LICENSE", "LICENSE")]
+    expected = [("MIT\n", _entry("LICENSE"), "LICENSE")]
     assert _rows(collect_license_candidates(tmp_path)) == expected
     again = license_candidates_from_members(files, project=tmp_path)
     assert _rows(again) == expected
@@ -343,7 +348,7 @@ class _ReadSpy:
         (
             "CITATION.cff",
             b"license: MIT\n",
-            ("MIT", "Source: CITATION.cff | Field: license", "CITATION.cff"),
+            ("MIT", _entry("CITATION.cff", "license"), "CITATION.cff"),
         ),
     ],
     ids=["license", "citation-cff"],
@@ -381,9 +386,9 @@ def test_detection_input_over_cap_is_skipped_with_one_warning(
         assert collect_license_candidates(tmp_path) == found
 
     assert sizes and all(0 <= size <= LICENSE_FILE_MAX_BYTES + 1 for size in sizes)
-    kept = candidate or (raw.decode(), f"Source: {name}", name)
+    kept = candidate or (raw.decode(), _entry(name), name)
     assert _rows(found) == ([] if over else [kept]) + [
-        ("GPL", "Source: COPYING", "COPYING")
+        ("GPL", _entry("COPYING"), "COPYING")
     ]
     warnings = [r.getMessage() for r in caplog.records]
     if not over:

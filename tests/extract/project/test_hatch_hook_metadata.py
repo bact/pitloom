@@ -226,15 +226,13 @@ def test_metadata_from_hatchling_license_expression_used_directly() -> None:
     hatch_meta = _fake_hatch_metadata(core={"license_expression": "Apache-2.0"})
     metadata = metadata_from_hatchling(hatch_meta, Path("."))
     assert metadata.license_name == "Apache-2.0"
-    assert metadata.provenance["license"] == (
-        "Source: Hatchling build backend | Field: project.license"
-    )
+    assert metadata.provenance["license"] == (_hatch_entry("project.license"))
 
 
 def test_metadata_from_hatchling_identified_license_text_names_the_method() -> None:
     """A ``license`` text LicenseID identifies: the id, its provenance
     naming the method (not the plain field)."""
-    detected = ("MIT", "Source: x | Method: licenseid_detection")
+    detected = ("MIT", "an entry")
     hatch_meta = _fake_hatch_metadata(core={"license": "MIT License text"})
     with patch(
         "pitloom.extract.project.hatchling.stated_license_entry",

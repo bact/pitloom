@@ -33,7 +33,8 @@ from pitloom.__main__ import main
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble._generators_wheel import generate_wheel_sbom
 from pitloom.core.creation import CreationMetadata
-from pitloom.extract._license import stated_license
+from pitloom.extract._license import stated_license_entry
+from pitloom.extract._license_entries import file_origin
 from tests._lfs import lfs_pointer_bytes
 from tests._license_graph import license_elements
 from tests._raw_archive import write_raw_tar, write_raw_zip
@@ -237,6 +238,6 @@ def test_stated_license_refuses_a_whole_pointer(
     any other text is kept as written."""
     assert hint is not None
     text = hint.decode()
-    assert stated_license(text, "Source: x") == (
+    assert stated_license_entry(text, file_origin("x")) == (
         (None, None) if expected is None else (text, None)
     )

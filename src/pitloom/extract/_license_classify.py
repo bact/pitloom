@@ -24,7 +24,6 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
-from pitloom.core.legacy_licence_entry import with_segments
 from pitloom.core.value_strength import (
     LICENCE_NOASSERTION,
     LICENCE_NONE,
@@ -32,7 +31,6 @@ from pitloom.core.value_strength import (
     classify,
     is_placeholder,
 )
-from pitloom.extract._license_change import deprecated_notes, normalization_notes
 from pitloom.extract._license_resolve import (
     DeclaredResolution,
     Refusal,
@@ -313,24 +311,3 @@ def is_weak_licence(value: str | None) -> bool:
     """Whether *value* is a placeholder (``NOASSERTION``/``UNKNOWN``, any
     case), not a claim. ``NONE`` is a statement, not weak."""
     return is_placeholder("licence", value)
-
-
-def tag_license_normalization(
-    provenance: str, raw: str, normalized: str, resolved: DeclaredResolution | None
-) -> str:
-    """Append a note to *provenance* when normalisation changed the value:
-    ``Normalized-From``, and the resolver's keys from *resolved*, its
-    reading of *raw* (:func:`~pitloom.extract._license_change.\
-normalization_notes`; ``None``, which the caller says, when no reading
-    was involved, as for ``UNKNOWN`` -> ``NOASSERTION``)."""
-    notes = normalization_notes(raw, normalized, resolved)
-    return with_segments(provenance, notes)
-
-
-def tag_deprecated_license_ids(provenance: str, expression: str) -> str:
-    """Append a note to *provenance* for each deprecated id of *expression*
-    whose successors are ambiguous (``GPL-2.0 (GPL-2.0-only or
-    GPL-2.0-or-later)``, as LicenseID names them), in the order of
-    *expression*, the recorded value: read from it, not from the value as
-    written. The id itself is kept as written."""
-    return with_segments(provenance, deprecated_notes(resolve_value(expression)))

@@ -33,8 +33,9 @@ from tests._wheel_fixtures import make_wheel, run_cli
 pytestmark = pytest.mark.platform
 
 _TROVE = "License :: OSI Approved :: "
-_AT = "Source: sdist PKG-INFO"
-_MANIFEST = "Source: pyproject.toml | File: demo-1.0.tar.gz"
+_AT = "Source: PKG-INFO | Kind: core-metadata | "
+_IN_ARCHIVE = " | Container: demo-1.0.tar.gz | "
+_MANIFEST = "Source: pyproject.toml | Kind: manifest | "
 
 
 def _read(
@@ -92,6 +93,7 @@ def test_the_manifest_fills_in(
         metadata = _read(tmp_path, headers, table)
     assert metadata.license_name == licence
     assert metadata.provenance["license"].startswith(source)
+    assert _IN_ARCHIVE in metadata.provenance["license"]
     assert not metadata.field_conflicts
     assert "metadata-conflict" not in [code for code, _ in coded(caplog)]
 
@@ -105,6 +107,7 @@ def test_a_difference_keeps_pkg_info_and_is_recorded(
         )
     assert metadata.license_name == "MIT"
     assert metadata.provenance["license"].startswith(_AT)
+    assert _IN_ARCHIVE in metadata.provenance["license"]
     ((code, message),) = coded(caplog)
     assert code == "metadata-conflict"
     assert message == (
@@ -170,6 +173,7 @@ def test_a_file_table_is_read_from_the_archive(tmp_path: Path) -> None:
     metadata = _read(tmp_path, "", table, {"LICENSE": MIT_TEXT})
     assert metadata.license_name == "MIT"
     assert metadata.provenance["license"].startswith(_MANIFEST)
+    assert _IN_ARCHIVE in metadata.provenance["license"]
     found = read_root_licences(metadata)
     assert [licence.value for licence in found.declared] == ["MIT"]
     assert found.concluded is not None
@@ -185,6 +189,7 @@ def test_a_family_takes_the_member_the_other_names(
         metadata = _read(tmp_path, headers, 'license = "BSD-3-Clause"\n')
     assert metadata.license_name == "BSD-3-Clause"
     assert metadata.provenance["license"].startswith(_MANIFEST)
+    assert _IN_ARCHIVE in metadata.provenance["license"]
     assert not metadata.field_conflicts
     assert coded(caplog) == [
         (

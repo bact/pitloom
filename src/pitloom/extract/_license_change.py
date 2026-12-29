@@ -4,57 +4,48 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """How a recorded licence value differs from what was written, as the
-change facets of its claim, and today's provenance keys printed from them.
+change facets of its claim.
 
 :func:`value_change` turns LicenseID's reading of a value
 (:class:`~pitloom.extract._license_resolve.DeclaredResolution`, the answer
 that made the value: no second lookup) into the facets a claim holds
-(:class:`ValueChange`: the change steps, the superseded ids, the
-``Resolution-<n>`` and ``Expansion-<n>`` values).
-:func:`normalization_notes` and :func:`deprecated_notes` print them as
-today's keys, the whole value as one ``Resolution-1`` and one
-``Expansion-1``, through
-:func:`pitloom.core.legacy_licence_entry.legacy_change_notes`: the writer
-that appends them (the licence element builder) holds the entry as a
-string made elsewhere, so the facets are printed alone, not as part of a
-whole claim.
+(:class:`ValueChange`).
 
-See also: :mod:`pitloom.extract._license_claims` (a statement's claim,
-which takes the same facets) and :mod:`pitloom.extract._license_classify`
-(the callers of the two printers).
+See also: :mod:`pitloom.assemble.spdx3._license_package_claims` (which writes
+them in the claim of a licence).
 """
 
 from __future__ import annotations
 
 import unicodedata
 from collections.abc import Callable, Sequence
-from typing import Final
+from typing import Final, NamedTuple
 
 from licenseid.resolvertypes import LEXICAL_KINDS
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.numbered_keys import NumberedValues
-from pitloom.core.legacy_licence_entry import (
-    ChangeFacets,
-    LicenceForm,
-    legacy_change_notes,
-)
 from pitloom.extract._license_resolve import DeclaredResolution, ResolvedOperand
 
 __all__ = [
-    "NO_CHANGE",
     "ValueChange",
-    "deprecated_notes",
-    "normalization_notes",
     "value_change",
 ]
 
 
-#: The change facets of a licence value
-#: (:class:`pitloom.core.legacy_licence_entry.ChangeFacets`).
-ValueChange = ChangeFacets
+class ValueChange(NamedTuple):
+    """The facets of a claim that say how its value was rewritten: the
+    *change* steps (``None`` for a value recorded as written), the
+    *superseded* ids, and the values of ``Resolution-<n>`` and
+    ``Expansion-<n>`` (*resolutions*, *expansions*), each with its number
+    *n*.
+    A :class:`pitloom.core.claim.Claim` holds the same four."""
 
-NO_CHANGE: Final = ValueChange()
+    change: cm.ChangeSteps | None = None
+    superseded: str | None = None
+    resolutions: NumberedValues = ()
+    expansions: NumberedValues = ()
+
 
 #: The steps that no claim lists: another case of the letters, or another
 #: order. Each other step of a licence LicenseID decided is listed, those it
@@ -156,56 +147,4 @@ def value_change(
         superseded,
         _steps(resolved.operands, _decided_kinds),
         _steps(resolved.operands, lambda operand: operand.expansions),
-    )
-
-
-def _whole_value(
-    written: str, value: str, resolved: DeclaredResolution
-) -> tuple[NumberedValues, NumberedValues]:
-    """The one ``Resolution-1`` (``<written> -> <value> (<steps>)``) and the
-    one ``Expansion-1`` (the kinds) of today's entry of *value*."""
-    resolutions: NumberedValues = ()
-    if resolved.decided:
-        steps = ", ".join(resolved.steps) or resolved.category
-        resolutions = ((1, f"{written} -> {value} ({steps})"),)
-    expansions: NumberedValues = ()
-    if resolved.expansions:
-        expansions = ((1, ", ".join(resolved.expansions)),)
-    return resolutions, expansions
-
-
-def normalization_notes(
-    raw: str, value: str, resolved: DeclaredResolution | None
-) -> str:
-    """Today's provenance keys for *raw* recorded as *value*, each led by
-    ``" | "``; empty when *raw*, stripped, is *value*.
-
-    ``Normalized-From`` always. With *resolved*, LicenseID's reading of
-    *raw* (``None`` when it read nothing: ``UNKNOWN`` to ``NOASSERTION``,
-    a text matched to an id): ``Method: licenseid_resolution`` and
-    ``Resolution-1`` when it decided beyond form, ``Expansion-1`` for a
-    qualifier, and ``Tool``, the resolver, which did the rewrite (``mit``
-    to ``MIT`` too). The deprecated ids are :func:`deprecated_notes`'s."""
-    written = raw.strip()
-    if written == value:
-        return ""
-    if resolved is None:
-        return legacy_change_notes(NO_CHANGE, LicenceForm(normalized_from=written))
-    resolutions, expansions = _whole_value(written, value, resolved)
-    changed = value_change(written, value, resolved)._replace(
-        superseded=None, resolutions=resolutions, expansions=expansions
-    )
-    form = LicenceForm(normalized_from=written, tool=resolved.tool)
-    return legacy_change_notes(changed, form)
-
-
-def deprecated_notes(resolved: DeclaredResolution | None) -> str:
-    """Today's ``Deprecated-License-Id`` key, led by ``" | "``, for the
-    ids of *resolved*, LicenseID's reading of the recorded expression,
-    whose successors are ambiguous (``GPL-2.0 (GPL-2.0-only or
-    GPL-2.0-or-later)``); empty when there is none or no reading."""
-    if resolved is None:
-        return ""
-    return legacy_change_notes(
-        ValueChange(superseded=_superseded(resolved)), LicenceForm()
     )

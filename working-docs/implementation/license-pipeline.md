@@ -1,6 +1,6 @@
 ---
 Created: 2026-05-10
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -442,7 +442,7 @@ file, so the surviving header path is proven untouched.
 
 | File | Role |
 | :--- | :--- |
-| `src/pitloom/extract/_license.py` | `stated_license()`, `license_from_candidates()`, `apply_in_package_license()` (the one stated/silent rule), `detect_license_for_project()`; re-exports the licence helpers |
+| `src/pitloom/extract/_license.py` | `stated_license_entry()`, `apply_in_package_license()` (the one stated/silent rule); re-exports the licence helpers |
 | `src/pitloom/extract/_license_text_match.py` | `detect_license_from_text()`: licence text detection with LicenseID's detector; the first-ranked rows decide, `same_text` is no tie |
 | `src/pitloom/extract/_license_resolve.py` | `resolve_declared_value()`: the one reader of a declared value (`licenseid.resolve`), answers cached per value |
 | `src/pitloom/extract/_license_detect.py` | Root-file detection: bytes core, directory adapter, case rule, size cap |

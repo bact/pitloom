@@ -5,7 +5,7 @@
 
 """The facets of the project-metadata claims (wiring step 4, PR 4.1): each
 kind of site carries what ``claims.md`` and the owner's answers give,
-while its entry stays today's string.
+and its entry is that claim's string.
 
 See also: tests/extract/project/test_project_metadata_claims.py (the
 strings).
@@ -77,7 +77,7 @@ def test_a_setuptools_option_claim_has_its_key_and_class(
     tmp_path: Path, file: str, key: str, expected: tuple[object, ...]
 ) -> None:
     """A ``setup.cfg`` key is read where it is; a ``setup.py`` keyword is
-    ``parsed`` (Q7), located at the keyword; the entry keeps today's text."""
+    ``parsed`` (Q7), located at the keyword"""
     (tmp_path / "setup.cfg").write_text(_CFG, encoding="utf-8")
     (tmp_path / "setup.py").write_text(_PY, encoding="utf-8")
     read = read_setup_cfg_options if file == "setup.cfg" else read_setup_py_options
@@ -86,7 +86,7 @@ def test_a_setuptools_option_claim_has_its_key_and_class(
     assert _facets(option.claim) == expected
     assert option.claim is not None and not cm.claim_problems(option.claim)
     assert option.origin is not None
-    assert option.source.endswith(f"Field: {option.origin.field}")
+    assert option.source == cm.claim_text(option.claim)
 
 
 def test_a_split_author_claim_is_list_split_and_an_email_only_entry_is_not(
@@ -121,9 +121,7 @@ def test_a_split_author_claim_is_list_split_and_an_email_only_entry_is_not(
 def test_a_core_metadata_claim_is_located_at_its_header(
     field: str, header: str | None
 ) -> None:
-    claim = core_metadata_claim(
-        field, archive_metadata_source("PKG-INFO", "a.tgz", "sdist PKG-INFO")
-    )
+    claim = core_metadata_claim(field, archive_metadata_source("PKG-INFO", "a.tgz"))
     assert _facets(claim) == (field, "PKG-INFO", "core-metadata", header, None)
     assert claim.source is not None and claim.source.container == "a.tgz"
 

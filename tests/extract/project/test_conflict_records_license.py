@@ -6,12 +6,11 @@
 """The typed record of a licence that one source of a project states over
 another (step 8 Q14, ruled 2026-12-21, B): the one kept ``selected`` in
 ``license_declared`` by ``source-order``, the other ``passed-over``, each
-the claim its entry was printed from; ``conflict/1`` is written with
-today's entries.
+a claim its entry keeps.
 
 See also: test_conflict_records.py (name and version, the SBOM),
 tests/core/claim/test_check_selected_declared.py (the check),
-tests/core/test_legacy_entry_claim.py (the entry that keeps its claim).
+tests/core/test_legacy_entry.py (the entry that keeps its claim).
 """
 
 from __future__ import annotations
@@ -21,6 +20,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.entry import ReadEntry
 from pitloom.core.field_conflict import TypedConflict, conflict_candidates
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
@@ -138,11 +138,10 @@ def test_a_licence_stated_over_another_is_a_typed_record(
             (candidate.claim.value, source.label, source.kind, source.location)
         )
     assert found == expected
-    # conflict/1 as before: today's entry of the licence kept, first.
+    # The record written: the entry of the licence kept, first.
     written = conflict_candidates(held)
     assert [c["value"] for c in written] == [value for value, *_ in expected]
     assert written[0].get("source", "") == metadata.provenance["license"]
-    assert "Asserter" not in written[0].get("source", "") + written[1].get("source", "")
     assert {c["role"] for c in written} == {"declared"}
 
 
@@ -159,16 +158,34 @@ def test_a_matched_licence_text_keeps_its_match(tmp_path: Path) -> None:
     assert (kept.claim.tool or "").startswith("licenseid")
 
 
+def test_a_passed_over_licence_of_two_claims_is_a_typed_record(
+    tmp_path: Path,
+) -> None:
+    """The licence kept over the installed one is held with two claims, the
+    family ``setup.py`` agrees on: its record has the first."""
+    files = _setup("license = BSD-3-Clause", "license='BSD License'")
+    metadata = _write(tmp_path, {**files, **_pkg_info("License: MIT")})
+    entry = metadata.provenance["license"]
+    assert isinstance(entry, ReadEntry) and len(entry.claims) == 2
+    (held,) = metadata.field_conflicts["license"]
+    assert isinstance(held, TypedConflict)
+    assert labels(the_record((held,)))[0] == ("BSD-3-Clause", "setup.cfg")
+
+
 def test_three_sources_one_of_them_agreeing(tmp_path: Path) -> None:
     """``setup.cfg``'s licence, kept over ``setup.py``'s classifier, stands
     over the installed one too: one record of three candidates."""
     files = _setup("license = Apache-2.0", f"classifiers=['{_CLASSIFIER}']")
     metadata = _write(tmp_path, {**files, **_pkg_info("License: 0BSD")})
     (held,) = metadata.field_conflicts["license"]
-    assert isinstance(held, TypedConflict)
-    assert labels(held.record) == [
+    assert labels(the_record((held,))) == [
         ("Apache-2.0", "setup.cfg"),
         ("MIT License", "setup.py"),
         ("0BSD", "PKG-INFO"),
     ]
-    assert [c["value"] for c in held.written] == ["Apache-2.0", "MIT License", "0BSD"]
+    written = conflict_candidates([held])
+    assert [c["value"] for c in written] == [
+        "Apache-2.0",
+        "MIT License",
+        "0BSD",
+    ]

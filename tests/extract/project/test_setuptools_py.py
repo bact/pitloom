@@ -27,6 +27,7 @@ from pitloom.extract.project.setuptools_py import (
     _extract_setup_kwargs,
     read_setup_py_options,
 )
+from tests._claim_entries import CALL_KEYWORD, claim_entry
 
 from ..conftest import assert_declared_empty_authors_no_copyright_text
 
@@ -311,7 +312,7 @@ def test_ast_literal_dict_unpacking_and_calls() -> None:
 
 def test_read_setup_py_options_values_and_sources(tmp_path: Path) -> None:
     """Strings stripped (a licence as written), blanks left out, and the
-    provenance each option shares with its pair."""
+    provenance of each option."""
     (tmp_path / "setup.py").write_text(
         "setup(name=' p ', license=' MIT ', classifiers=['a', ' '],"
         " author_email='e@x', project_urls={'A': 'u'}, install_requires=None)\n",
@@ -325,8 +326,10 @@ def test_read_setup_py_options_values_and_sources(tmp_path: Path) -> None:
         "author_email": "e@x",
         "project_urls": {"A": "u"},
     }
-    assert options["author_email"].source.endswith("setup(author=...)")
-    assert options["project_urls"].source.endswith("setup(url=...)")
+    for key in ("author_email", "project_urls"):
+        assert options[key].source == claim_entry(
+            "setup.py | Kind: manifest", key, how=CALL_KEYWORD
+        )
     # None is setuptools' "not set": not a declared empty list
     assert "install_requires" not in options
     metadata = read_setup_py(tmp_path)[0]

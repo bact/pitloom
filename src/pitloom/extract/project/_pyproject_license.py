@@ -20,7 +20,6 @@ from typing import Any
 from pyproject_metadata import License
 
 from pitloom.core.claim import KIND_PACKAGE_FILE, SourceOutcome, SourceRef
-from pitloom.core.legacy_entry import NO_FIELD
 from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.project import project_relative_or_fallback
 from pitloom.core.stated_licence import (
@@ -105,9 +104,8 @@ def _resolve_license_hint(
     treated as that unreadable file.
 
     A ``file`` table is one source, the manifest's claim at
-    ``project.license.file``; today's entry names the key
-    ``project.license``, or the file itself when it was read here. The
-    manifest is inside *container* (an sdist) when given.
+    ``project.license.file``. The manifest is inside *container* (an sdist)
+    when given.
     """
     base = pyproject_licence_origin(PEP_639_LICENSE_FIELD, container)
     if isinstance(license_obj, str):
@@ -118,9 +116,7 @@ def _resolve_license_hint(
         # only a ``{text = ...}`` table is ``project.license.text``.
         if getattr(license_obj, "file", None):
             text = licence_file_text(text)
-            origin = pyproject_licence_origin(
-                _LICENSE_FILE_FIELD, container, field=PEP_639_LICENSE_FIELD
-            )
+            origin = pyproject_licence_origin(_LICENSE_FILE_FIELD, container)
         else:
             origin = pyproject_licence_origin(_LICENSE_TEXT_FIELD, container)
         return text, origin, text
@@ -128,14 +124,10 @@ def _resolve_license_hint(
         return None, base, None
     if project_dir is not None and getattr(license_obj, "file", None):
         path = _as_written(Path(license_obj.file), project_dir)
-        # No absolute path in the SBOM: it differs between checkouts.
-        fname = project_relative_or_fallback(path.as_posix(), path.name)
         raw = read_license_file(project_dir / path, project_dir)
         if raw is None:
             return None, base, None
-        origin = pyproject_licence_origin(
-            _LICENSE_FILE_FIELD, container, label=fname, field=NO_FIELD
-        )
+        origin = pyproject_licence_origin(_LICENSE_FILE_FIELD, container)
         return licence_file_text(decode_text(raw, "replace")), origin, None
     return None, base, str(license_obj)
 

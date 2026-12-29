@@ -21,13 +21,16 @@ import pytest
 from pitloom.core.field_conflict import conflict_candidates
 from pitloom.extract.project import read_project
 from pitloom.extract.project.setuptools import read_setuptools
+from tests._claim_entries import CALL_KEYWORD, claim_entry
 from tests.extract.project.test_setuptools_merge import write_project
 
 _MIT = "License :: OSI Approved :: MIT License"
 _BSD = "License :: OSI Approved :: BSD License"
-_PY_FIELD = "Source: setup.py | Field: setup(license=...)"
-_PY_CLASSIFIER = "Source: setup.py | Field: setup(classifiers=...)"
-_CFG_FIELD = "Source: setup.cfg | Field: metadata.license"
+_PY_FIELD = claim_entry("setup.py | Kind: manifest", "license", how=CALL_KEYWORD)
+_PY_CLASSIFIER = claim_entry(
+    "setup.py | Kind: manifest", "classifiers", how=CALL_KEYWORD
+)
+_CFG_FIELD = claim_entry("setup.cfg | Kind: manifest", "metadata.license")
 
 
 def _named(lines: str) -> str:
@@ -198,7 +201,9 @@ def test_an_installed_conflict_adds_to_the_setuptools_one(tmp_path: Path) -> Non
     metadata = read_project(tmp_path, quiet=True)[0]
     candidates = conflict_candidates(metadata.field_conflicts["license"])
     assert [c["value"] for c in candidates] == ["MIT", "Apache-2.0", "BSD-3-Clause"]
-    assert candidates[2].get("source", "").startswith("Source: p.egg-info")
+    assert candidates[2].get("source") == claim_entry(
+        "PKG-INFO | Kind: core-metadata", "License", "p.egg-info"
+    )
 
 
 @pytest.mark.parametrize(

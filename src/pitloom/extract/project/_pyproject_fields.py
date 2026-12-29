@@ -29,7 +29,6 @@ from pitloom.core.field_origin import (
     table_entry,
 )
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import NoField
 from pitloom.core.path_confine import OutsideRootError, open_inside
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
@@ -77,26 +76,14 @@ def pyproject_entry(field: str, key: str, container: str | None = None) -> str:
     return stated_claim_entry(field, pyproject_source(key, container))
 
 
-def pyproject_licence_origin(
-    key: str,
-    container: str | None = None,
-    *,
-    label: str | None = None,
-    field: str | NoField | None = None,
-) -> LicenceOrigin:
+def pyproject_licence_origin(key: str, container: str | None = None) -> LicenceOrigin:
     """The origin of a licence ``pyproject.toml`` states at *key*
-    (:func:`pyproject_source`), inside *container* (an sdist) when given.
-    *label* and *field* are today's ``Source`` and ``Field`` where they
-    differ (:class:`~pitloom.extract._license_entries.LicenceOrigin`);
-    today's entry of a manifest in an archive names the manifest alone,
-    so *label* is then the manifest unless given."""
-    if label is None and container is not None:
-        label = PYPROJECT
-    return LicenceOrigin(pyproject_source(key, container), label=label, field=field)
+    (:func:`pyproject_source`), inside *container* (an sdist) when given."""
+    return LicenceOrigin(pyproject_source(key, container))
 
 
 def pyproject_licence_entry(key: str, container: str | None = None) -> str:
-    """Today's entry of a licence the key *key* of ``pyproject.toml``
+    """The entry of a licence the key *key* of ``pyproject.toml``
     states (``project.license``, ``tool.poetry.license``), the claim of
     :func:`pyproject_licence_origin` read as stated."""
     return stated_licence_entry(pyproject_licence_origin(key, container))

@@ -116,12 +116,10 @@ def test_main_package_classifier_is_the_same_on_every_surface(
     assert concluded == ([expected] if named else [])
     assert rule == ("sole-statement" if named else None)
     assert license_targets(graph) == declared + concluded
-    from_classifier = metadata.provenance.get("license", "").endswith(
-        ("Field: Classifier", "classifiers", "setup(classifiers=...)")
-    )
+    location = metadata.provenance.get("license", "").partition("| Location: ")[2]
     # The classifier is used when no licence is stated (or a placeholder) and
     # something is recorded; its name is read as the SPDX id it names (MIT).
-    assert from_classifier is (
+    assert ("classifier" in location.casefold()) is (
         license_name in (None, "UNKNOWN") and expected not in (None, "NOASSERTION")
     )
 

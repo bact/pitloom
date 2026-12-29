@@ -11,8 +11,7 @@ A value read as it is written is the file's own statement (``originator``,
 a word of SPDX looked up from the file's own is Pitloom's (``sbom-tool``,
 ``derived``, ``code-lookup``), resting on what the file states
 (``declared``). The location is a JSON Pointer of the keys as the file
-spells them. A licence's entry keeps today's form
-(:mod:`pitloom.extract.dataset.licence`).
+spells them.
 
 See also: :mod:`pitloom.extract.ai_model._content_claims` (the same for a
 model file).

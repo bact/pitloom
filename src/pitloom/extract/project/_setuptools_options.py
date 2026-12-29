@@ -36,10 +36,8 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from pitloom.core import claim as cm
-from pitloom.core.claim import entry as ce
 from pitloom.core.field_origin import FieldOrigin
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.extract._core_metadata import (
     first_license,
     license_cascade,
@@ -77,10 +75,9 @@ class SetupOption:
     *source* names, as typed facts (:func:`stated_option` sets both);
     ``None`` for an option nothing reads them from (``version``). *claim*
     is the typed claim *source* is written from (``None`` with no origin),
-    and the claim of ``setup.cfg``'s ``version``; *source* stays today's
-    string (a licence's and the dependencies' entry, which their own steps
-    convert). *placeholder*: the file stated the placeholder ``UNKNOWN``
-    (a version), held as no value (:func:`placeholder_option`).
+    and the claim of ``setup.cfg``'s ``version``. *placeholder*: the file
+    stated the placeholder ``UNKNOWN`` (a version), held as no value
+    (:func:`placeholder_option`).
     """
 
     value: Any
@@ -142,7 +139,7 @@ def stated_option(
     if origin.file == SETUP_PY or location is None:
         location = key if origin.file == SETUP_PY else origin.field
     claim = option_claim(option_field(key), origin, location)
-    entry = option_entry(claim, origin)
+    entry = option_entry(claim)
     return SetupOption(value, entry, given, declared, origin, claim)
 
 
@@ -171,15 +168,6 @@ def option_located(option: SetupOption | None) -> Located:
     if location is None:
         raise InternalError(f"setuptools option without a location: {option.source}")
     return Located(claim.source.label, location, claim)
-
-
-def option_claim_entry(option: SetupOption, field: str) -> str:
-    """*option* as the entry of *field* in the claim form: its *source*
-    when that is one already (``setup.cfg``'s ``version``, read through a
-    directive), else its claim at its location."""
-    if isinstance(option.source, ce.ClaimEntry):
-        return option.source
-    return claims_entry(option_located(option).claim_of(field))
 
 
 def option_origin(option: SetupOption) -> FieldOrigin:

@@ -24,7 +24,8 @@ import pytest
 from licenseid import DatabaseNotReadyError, LicenseDetector
 
 from pitloom.extract import _license_text_match
-from pitloom.extract._license import resolve_declared_value, stated_license
+from pitloom.extract._license import resolve_declared_value, stated_license_entry
+from pitloom.extract._license_entries import file_origin
 from pitloom.extract._license_text_match import (
     _get_detector,
     detect_license_from_text,
@@ -190,7 +191,7 @@ def test_a_short_value_never_looks_the_database_up(
     a missing database is not looked up, nor said."""
     with caplog.at_level(logging.DEBUG, logger="pitloom"):
         assert detect_license_from_text(value) is None
-        assert stated_license(value, "Source: x") == (value, None)
+        assert stated_license_entry(value, file_origin("x")) == (value, None)
 
     assert spy.call_count == 0
     assert not [line for line in _lines(caplog) if "licenseid database" in line[1]]
@@ -218,7 +219,7 @@ def test_a_declared_long_text_with_no_database_warns(
     """The declared licence is a text only the database can read: kept as
     written, and the database it could not use warned about."""
     with caplog.at_level(logging.INFO, logger="pitloom"):
-        assert stated_license(_TEXT, "Source: x") == (_TEXT, None)
+        assert stated_license_entry(_TEXT, file_origin("x")) == (_TEXT, None)
 
     assert _codes(caplog) == [(logging.WARNING, _MISSING)]
     assert _lines(caplog)[0][1].startswith(_INFO)

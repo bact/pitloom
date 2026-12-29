@@ -3,17 +3,14 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The typed claims of the ``setup.py`` and ``setup.cfg`` options, written
-as today's entries.
+"""The typed claims of the ``setup.py`` and ``setup.cfg`` options.
 
 A ``setup.cfg`` key is ``read``, its location the key itself
 (``metadata.author_email``). A ``setup.py`` keyword is ``parsed``, found
 in source without running it (ruled), its location the keyword
 (``author``); the technique ``call-keyword`` is not registered yet, so
 the claim has none. An author field that was split is ``parsed`` with
-``list-split``. Each entry prints today's ``Field`` text
-(``metadata.author/author_email``, ``setup(author=...)``) through
-:class:`~pitloom.core.legacy_entry.LegacyForm`, not the location.
+``list-split``.
 
 See also: :mod:`pitloom.extract.project._setuptools_options`.
 """
@@ -24,7 +21,7 @@ import dataclasses
 from typing import NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import LegacyEntry
+from pitloom.core.claim.entry import ReadEntry
 from pitloom.core.field_origin import (
     FieldOrigin,
     dotted_key,
@@ -32,7 +29,7 @@ from pitloom.core.field_origin import (
     split_claim,
     stated_claim,
 )
-from pitloom.core.legacy_entry import LegacyForm, claims_entry, legacy_claim_entry
+from pitloom.core.legacy_entry import claims_entry
 
 __all__ = [
     "SETUP_CFG",
@@ -108,8 +105,7 @@ def files_entry(field: str, options: list[Located], *, split: bool) -> str:
     return claims_entry(*found)
 
 
-def option_entry(claim: cm.Claim, origin: FieldOrigin) -> str:
-    """*claim* as today's entry, ``Field`` the text of *origin*; it keeps
-    *claim* (:class:`~pitloom.core.claim.entry.LegacyEntry`)."""
-    text = legacy_claim_entry(claim, LegacyForm(field=origin.field))
-    return LegacyEntry.of(text, claim)
+def option_entry(claim: cm.Claim) -> str:
+    """The entry of *claim*, of one option
+    (:class:`~pitloom.core.claim.entry.ReadEntry`)."""
+    return ReadEntry.of((claim,))

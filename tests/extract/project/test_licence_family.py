@@ -17,12 +17,13 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.core.claim.entry import LegacyEntry
+from pitloom.core.claim.entry import ReadEntry
 from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project._installed_reconcile import reconcile_installed_metadata
 from pitloom.extract.project.setuptools import read_setuptools
 from pitloom.logging_config import CODE_ATTR
+from tests._claim_entries import CALL_KEYWORD, claim_entry
 from tests.extract.conftest import licence_pair
 from tests.extract.project.test_setuptools_merge import write_project
 
@@ -41,13 +42,16 @@ def _codes(caplog: pytest.LogCaptureFixture) -> list[tuple[str, str | None]]:
 
 
 def _claimed(metadata: ProjectMetadata) -> tuple[str, list[str | None]]:
-    """The licence entry of *metadata*, and the licence each of its claims
-    is of: the entry's own (``None``: the licence of the project), then
+    """The first line of the licence entry of *metadata*, and the licence each
+    of its claims is of: the entry's own (``None``: the licence of the project), then
     those beside it."""
     entry = metadata.provenance["license"]
-    assert isinstance(entry, LegacyEntry)
+    assert isinstance(entry, ReadEntry)
     own = entry.claim.value or metadata.license_name
-    return str(entry), [own, *(claim.value for claim in entry.beside)]
+    return str(entry).partition("\n")[0], [
+        own,
+        *(claim.value for claim in entry.claims[1:]),
+    ]
 
 
 @pytest.mark.parametrize(
@@ -72,10 +76,15 @@ def test_the_member_stands_beside_installed_metadata(
         merged = reconcile_installed_metadata(static, installed, tmp_path)
         reconcile_installed_metadata(static, installed, tmp_path)
     assert merged.license_name == "BSD-3-Clause"
-    assert _claimed(merged) == (f"Source: {source}", ["BSD-3-Clause", "BSD License"])
+    assert _claimed(merged) == (
+        claim_entry(f"{source} | Kind: manifest"),
+        ["BSD-3-Clause", "BSD License"],
+    )
     assert not merged.field_conflicts
     assert _codes(caplog) == [("INFO", "license-ambiguous/family")]
     assert static.license_name == static_value  # the input is not changed
+    again = reconcile_installed_metadata(merged, installed, tmp_path)
+    assert _claimed(again) == _claimed(merged)  # no claim twice
 
 
 def test_a_library_callers_entry_stands_as_given(tmp_path: Path) -> None:
@@ -142,17 +151,17 @@ def test_a_licence_outside_the_family_is_a_conflict(tmp_path: Path) -> None:
         (
             "license = BSD-3-Clause",
             f"classifiers={_CLASSIFIER}",
-            "Source: setup.cfg | Field: metadata.license",
+            claim_entry("setup.cfg | Kind: manifest", "metadata.license"),
         ),
         (
             "license = BSD License",
             "license='BSD-3-Clause'",
-            "Source: setup.py | Field: setup(license=...)",
+            claim_entry("setup.py | Kind: manifest", "license", how=CALL_KEYWORD),
         ),
         (
             "license = BSD-3-Clause",
             "license='BSD License'",
-            "Source: setup.cfg | Field: metadata.license",
+            claim_entry("setup.cfg | Kind: manifest", "metadata.license"),
         ),
     ],
     ids=["classifier", "cfg-family", "py-family"],
