@@ -112,7 +112,7 @@ file may still be read as `MIT`.
 The text of `license = {file = "..."}` or `license = {text = "..."}`, or of a
 `License` header, is still declared when it is a near miss: as a custom licence
 `LicenseRef-loom-text-...`, never as the licence it is closest to, and none is
-concluded. The line then names the field:
+concluded. The line of a text that no file holds names the field:
 
 ```text
 WARNING: FILE=pyproject.toml: license: closest to MIT, whose whole text was not found in it; declared as LicenseRef-loom-text-ea9a7195ab5a3c56, none concluded [license-ambiguous/near-miss]

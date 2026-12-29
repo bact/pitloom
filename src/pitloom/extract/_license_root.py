@@ -430,7 +430,7 @@ def read_root_licences(
         return RootLicences(held=_carried(custom, metadata), outcomes=outcomes)
     declared, over = _beside_custom((declared, over), custom, metadata.name)
     given = _outcome(declared, concluded, heard, metadata, told)
-    say_metadata_text(declared, files, given)
+    say_metadata_text(declared, files, given, metadata.license_table_file)
     outcomes = _say_and_record(over, files, given, metadata)
     if not declared and metadata.license_name:
         # said here too, in no record: nothing is declared beside them

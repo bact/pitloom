@@ -332,8 +332,11 @@ def _blocked_by(read: RootRead, given: Outcome) -> str | None:
 def _is_written(read: RootRead, given: Outcome) -> bool:
     """Whether the text of the file *read* is declared as it is written: a line
     (``Dual``), or words that name no licence. A longer text that names some
-    is declared for the metadata that holds it, and named by its licences."""
+    is declared for the metadata that holds it, and named by its licences, as is
+    a near miss of any length."""
     if same_words(read.text) not in given.written:
+        return False
+    if read.statement.outcome == NEAR_MISS:
         return False
     return read.statement.outcome not in _UNREAD or "\n" not in read.text.strip()
 
@@ -406,27 +409,33 @@ def _say_near_miss(read: RootRead, given: Outcome, once: str) -> None:
 
 
 def say_metadata_text(
-    reads: Iterable[RootRead], files: Iterable[RootRead], given: Outcome
+    reads: Iterable[RootRead],
+    files: Iterable[RootRead],
+    given: Outcome,
+    named: StatedLicence | None = None,
 ) -> None:
     """The line of each text among *reads*, the statements of the metadata, that
     is a near miss and is declared as it is written (*given*); at the level of
     a file's (:func:`_say_near_miss`). One that is the text of a file has the
-    line of that file: one of *files*, or that of a ``license.file`` table."""
+    line of that file: one of *files*, or the one *named* by a ``license.file``
+    table (:func:`say_files`)."""
     said = {same_words(read.text) for read in files}
+    if named is not None:
+        said.add(same_words(str(named.text)))
     for read in reads:
         words = same_words(read.text)
         if not _is_metadata_near_miss(read) or words not in given.written - said:
             continue
-        if read.is_of_table or not (read.package is None or details_wanted()):
+        if read.package is not None and not details_wanted():
             continue
         said.add(words)
-        is_open = _leaves_open(read, given)
+        subject, is_open = subject_of(read), _leaves_open(read, given)
         emit(
             log,
             LICENSE_NEAR_MISS,
             logging.WARNING if is_open else logging.INFO,
-            once=f"{reading_key(read.shown, read.text)}|metadata|{is_open}",
-            **subject_of(read),
+            once=f"{subject}|{reading_key(read.shown, read.text)}|{is_open}",
+            **subject,
             field=DECLARED_KEY,
             nearest=read.statement.candidates[0],
             expression=text_ref(read.licence.value),

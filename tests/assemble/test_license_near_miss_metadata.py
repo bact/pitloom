@@ -20,12 +20,18 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
+from pitloom.core import claim as cm
 from pitloom.core.license_text_ref import text_ref
+from pitloom.core.project import ProjectMetadata
+from pitloom.core.stated_licence import StatedLicence
+from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
+from pitloom.extract._license_root import read_root_licences
 from pitloom.extract.project import read_project
 from pitloom.logging_config import CODE_ATTR, detail_lines
 from tests import _installed_dependency as installed
 from tests._license_graph import project_graph
 from tests._root_licence import (
+    APACHE_TEXT,
     MIT_TEXT,
     ROUTES,
     Sources,
@@ -42,7 +48,12 @@ _REF = text_ref(_CHANGED)
 _LINE = f"closest to MIT, whose whole text was not found in it; declared as {_REF}"
 _OPEN = f"{_LINE}, none concluded"
 _CODE = "license-ambiguous/near-miss"
-_OWN = b"ACME terms.\n\nLook at this on Tuesdays, when the office is open.\n"
+_OWN = (
+    b"ACME terms.\n\nYou may look at this software on Tuesdays, when the office is "
+    b"open.\nYou may not feed it after midnight, nor on any Wednesday, without a "
+    b"letter.\n"
+)
+_ONE_LINE = " ".join(_CHANGED.split())
 
 
 def _header(text: str) -> str:
@@ -115,9 +126,13 @@ def test_each_route_warns_of_a_changed_text(
         # the text of a file has the line of the file, and no other
         (_TEXT._replace(files={"LICENSE": _CHANGED.encode()}), 1),
         (Sources('license = {file = "T"}\n', files={"T": _CHANGED.encode()}), 1),
+        (
+            Sources(_table(_ONE_LINE), files={"LICENSE": _ONE_LINE.encode()}),
+            1,
+        ),
         (Sources(_table(MIT_TEXT.decode())), 0),
     ],
-    ids=["file-too", "file-table", "whole"],
+    ids=["file-too", "file-table", "one-line", "whole"],
 )
 def test_a_text_that_a_file_holds_or_that_is_whole_has_no_line_of_its_own(
     sources: Sources, lines: int, tmp_path: Path, caplog: pytest.LogCaptureFixture
@@ -171,3 +186,50 @@ def test_a_file_that_is_whole_is_declared_beside_it(
     found = said(ROUTES["directory"](tmp_path, sources))
     assert (found.declared, found.concluded) == (["MIT", _CHANGED.strip()], [])
     assert len(_lines(caplog)) == 1
+
+
+def test_an_sdist_s_named_file_and_header_are_one_text(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    files = {"T": _CHANGED.encode()}
+    ROUTES["sdist"](
+        tmp_path, Sources('license = {file = "T"}\n', _header(_CHANGED), files)
+    )
+    ((level, line),) = _lines(caplog)
+    assert level == "WARNING"
+    assert line.startswith("FILE=demo-1.0.tar.gz:T: closest to MIT")
+
+
+def test_a_file_beside_it_is_said_to_leave_none_concluded(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Each of the two is why: without both, that of the other file is."""
+    changed = APACHE_TEXT.replace(b"irrevocable", b"revocable, limited and temporary")
+    assert changed != APACHE_TEXT
+    files = {"LICENSE": MIT_TEXT, "COPYING": changed}
+    ROUTES["directory"](tmp_path, _TEXT._replace(files=files))
+    text, file = sorted((line for _, line in _lines(caplog)), reverse=True)
+    assert text == f"FILE=pyproject.toml: license: {_OPEN}"
+    assert file.startswith("FILE=COPYING: closest to Apache-2.0")
+    assert file.endswith(", and none concluded beside MIT")
+
+
+def test_the_same_text_of_two_packages_is_said_of_each(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    source = cm.SourceRef(
+        kind=cm.KIND_CORE_METADATA, label="METADATA", location="License"
+    )
+    with detail_lines(True), caplog.at_level(logging.INFO, logger="pitloom"):
+        for package in ("one", "two", "one"):
+            stated = StatedLicence(_CHANGED, source, package=package)
+            model = ProjectMetadata(name=package, license_name=_CHANGED)
+            model.stated_licences = (stated,)
+            model.provenance["license"] = stated_licence_entry(
+                LicenceOrigin(source, package=package)
+            )
+            read_root_licences(model)
+    assert [line.partition(":")[0] for _, line in _lines(caplog)] == [
+        "PACKAGE=one",
+        "PACKAGE=two",
+    ]
