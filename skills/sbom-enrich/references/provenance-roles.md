@@ -149,7 +149,7 @@ A `conflict/1` Annotation (its `statement` is JSON: `"kind": "conflict"`,
 `"schema": "https://bact.github.io/pitloom/provenance/conflict/1"`) on an
 element says two of its sources state the field `field` differently. One under
 `https://pitloom.dev/` is of 0.25.2: its `candidates` have a `value`, a
-`source` and a `role`, and nothing below. Find it by `kind` and `schema`, never by its id
+`source` and a `role` (a licence's also a `ref`), and nothing below. Find it by `kind` and `schema`, never by its id
 (a merge can change that). Read it before you propose a value for that field:
 
 - `status`: `selected` is the value the build that wrote the record kept,

@@ -214,7 +214,7 @@ def test_a_source_outcome_is_a_record_of_either_form(
     content_sweep: dict[str, ModuleType],
 ) -> None:
     """One ``outcome`` record per source, from the statement's list and the
-    ``/2`` line's ``source_outcome`` entries, keyed by its source; its value
+    claim line's ``source_outcome`` entries, keyed by its source; its value
     the string from ``Outcome:`` on; its writer ``source-outcome``."""
     facts = content_sweep["_cs_facts"].facts_of
     alone = [

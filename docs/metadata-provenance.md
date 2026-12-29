@@ -108,7 +108,8 @@ address and is not read as Pitloom's; only the
 
 The Annotation's id says the kind too, with a count of its own for each:
 `<document>#Annotation-fields-1`. A record a merge writes or moves can end in
-16 hex digits instead. Find a record by its `schema` or `kind`, not its id.
+16 hex digits instead. Find a record by its whole `schema` address, not its id:
+an SBOM merged from an old one can hold two forms of one `kind`.
 
 A `fields/1` statement has up to two maps and a list. `field` holds
 the claim records of a [content fact](#content-facts-the-claim-form) (a
