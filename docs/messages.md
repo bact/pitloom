@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -57,12 +57,16 @@ LEVEL: [FRAME: ][SUBJECT=value: ]CONDITION[; ACTION] [code]
   its build, its temporary directories and a signal while it runs), `Hugging
   Face source: ` and `PyPI source: ` (the temporary directory of a download),
   `AI model scan: ` (the copy of a model file out of a wheel, a signal while it
-  runs) and the hook's own warnings, `Pitloom build hook: `.
+  runs), `PDM file discovery: ` and `Model Provenance Kit: ` (the temporary
+  directory of each, a signal while it runs) and the hook's own warnings,
+  `Pitloom build hook: `.
 - A frame on a `WARNING:` or `INFO:` line is a literal prefix and no part of
   the line: the line is what follows it, and its `SUBJECT=value` and code are
   the line's own. A frame admits only the codes named for it (`Build: `
-  admits `build-code-unsafe`, `build-failed`, `build-processes-unsafe`,
-  `build-timeout`, `interrupted`, `library-missing` and `temp-dir-unwritable`;
+  admits `archive-member-conflict`, `archive-member-invalid`,
+  `archive-member-unsafe`, `build-code-unsafe`, `build-failed`,
+  `build-processes-unsafe`, `build-timeout`, `interrupted`, `library-missing`
+  and `temp-dir-unwritable`;
   each of the other frames above admits its own few, listed with the
   catalogue), so a line of another code after it is not a catalogued line,
   whatever its code. An `ERROR:` line of a Git URL fetch carries no `Git
@@ -193,7 +197,7 @@ class CodeHandler(logging.Handler):
         print(getattr(record, "pitloom_code", None), record.getMessage())
 
 
-logging.getLogger("pitloom").addHandler(CodeHandler())
+logging.getLogger().addHandler(CodeHandler())
 
 try:
     ...  # a call that raises
@@ -201,6 +205,8 @@ except Exception as exc:
     print(code_of(exc))  # the catalogued code, or None
 ```
 
+- Add your handler to the root logger: Pitloom replaces the handlers of the
+  `pitloom` logger with its own at each call.
 - A log record of a catalogued message has the attribute `pitloom_code`;
   `record.getMessage()` is the text without the code. A record without the
   attribute is not catalogued.

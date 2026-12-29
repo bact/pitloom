@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-12-28
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -60,9 +60,11 @@ is under "After 0.24.0" below. No date for 1.0.
 review before each release tag. See
 [testing-and-review-policy.md](../implementation/testing-and-review-policy.md).
 
-**Scope (owner, 2026-12-26):** 0.26.0 takes only correctness and consistency
-fixes, and the known security points; performance goes to 0.26.2.
-See [releases-0-26-1-and-0-26-2.md](releases-0-26-1-and-0-26-2.md).
+**Scope (owner, 2026-12-26 and 2026-12-29):** 0.26.0 takes only correctness and
+consistency fixes and the known security points; then 0.26.1 the rest of the
+provenance work and of security, 0.26.2 performance and resources, 0.26.3
+reorganisation and the foundation for more metadata extraction.
+See [releases-after-0-26-0.md](releases-after-0-26-0.md).
 A licence text whose terms were changed is read as the licence:
 see [altered-licence-texts.md](altered-licence-texts.md).
 
@@ -108,6 +110,8 @@ see [altered-licence-texts.md](altered-licence-texts.md).
   Every open owner ruling of this area is on one page:
   [open-rulings.md](../implementation/model-claims-replay/open-rulings.md).
   Before 0.26.0: Core ML bundles, [coreml-mlpackage-reader.md](coreml-mlpackage-reader.md) (slices 0 and 1). After 0.26.0: a check on model type words, [model-family-check.md](model-family-check.md) (study: [model-family-list.md](model-family-list.md)).
+- [ ] **Magika 2.0** (owner, 2026-12-29; 0.26.3, once it is final): it tells GGUF, Safetensors, Keras, TensorFlow Lite, CatBoost, skops and more by content.
+  See [magika-2-adoption.md](magika-2-adoption.md).
 - [ ] **A lock hash compared with the index's** (planned 2026-12-09): a wrong one passed silently in a network run; the index's answer is already fetched;
   needs a digest-against-set rule, online only, each side picks one file from another list. See [hashes.md](provenance-taxonomy/wiring-step-5/hashes.md).
 - [ ] **A download location that names a repository or home page** (planned 2026-12-09; ruled only for the PyPI address route, the file URL fetched):

@@ -215,7 +215,7 @@ def test_an_old_line_stays_a_line_beside_another_comment(
     other = load("hand/credential-line.spdx3.json")
     (model,) = (e for e in other["@graph"] if e["type"] == "ai_AIPackage")
     model["comment"] = beside
-    said = []
+    said, after = [], old
     for number, docs in enumerate(([old], [old, other] if old_first else [other, old])):
         folder = tmp_path / str(number)
         folder.mkdir()

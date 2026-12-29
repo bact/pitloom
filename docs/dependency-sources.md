@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-04
-Last-Modified: 2026-12-28
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -11,6 +11,10 @@ SPDX-License-Identifier: CC0-1.0
 > **Note:** Background reading -- useful for understanding what shows up
 > in a generated Source SBOM's dependency list and why, not needed to
 > just generate one.
+
+See also: [Dependency sources, messages](dependency-sources-messages.md) for
+the lines Pitloom says about a lock file, a requirement or the project
+metadata it reads.
 
 ## Two kinds of dependency information
 
@@ -34,9 +38,11 @@ package's `software_packageVersion` and PyPI PURL become `2.31.0` (with
 enrichment fetching metadata for that exact release), and the
 package's `version` provenance names the lock file
 ([dependencies](metadata-provenance-dependencies.md#fields)). The same holds for a
-requirement of one of your own extras for `uv.lock`, `poetry.lock` and
-`pdm.lock` (see the table). Transitive dependencies revealed only by the
-lock file (e.g. `idna==3.7`) are added as new, additive entries.
+requirement of one of your own extras: `uv.lock`, `poetry.lock` and
+`pdm.lock` also pin the ones your extras list directly, and any format pins
+one whose package it pins anyway (see the table). Transitive dependencies
+revealed only by the lock file (e.g. `idna==3.7`) are added as new, additive
+entries.
 
 A dependency is named by its PEP 503 name (`Foo_Bar` is `foo-bar`) on
 every route, `loom env` included; see [How a dependency-version source is
@@ -125,16 +131,21 @@ Its relationship to the project:
 
 A lock does not make an extra's requirement `dependsOn`, even when another
 dependency needs it: Pitloom reads which packages a lock resolved, not which
-package needs which. A requirement that is not valid PEP 508 (one whose
-marker nests over 64 parentheses deep, or with a version number over 640
-digits, counts as one) is recorded as required (an extra's entry is skipped
-instead), and so is one whose marker's extra condition cannot be isolated
-(`extra == "a" or python_version < "3.9"`), each with a `WARNING:`. One
-with an extra condition of its own inside an extra (`foo; extra == 'x'` in
-`dev`) is optional for both (`extras: dev, x`), its inner condition ignored with
-a `WARNING:`. If that condition cannot be isolated (`foo; extra === 'x'`), the
-entry is optional for `dev` alone, with a `WARNING:`. An entry alike in
-several extras has one line.
+package needs which. A requirement that is not valid PEP 508 is skipped, with
+a `WARNING:`, when it comes from `setup.cfg`, `setup.py` or a `[tool.poetry]`
+table, and recorded as required when it comes from a wheel's or sdist's
+metadata; in `[project]` it fails the run with an `ERROR:`. One over a cap (a
+marker nested over 64 parentheses deep, or a version number over 640 digits)
+gets a `WARNING:` (`over-cap`): a `[project]` dependency or a wheel's is
+recorded by name with no version, while an extra's entry in `[project]`, and
+a `setup.cfg` or `setup.py` one, is skipped. A requirement whose marker's
+extra condition cannot be isolated (`extra == "a" or python_version < "3.9"`)
+is recorded as required, with a `WARNING:`. One with an extra condition of
+its own inside an extra (`foo; extra == 'x'` in `dev`) is optional for both
+(`extras: dev, x`), its inner condition ignored with a `WARNING:`. If that
+condition cannot be isolated (`foo; extra === 'x'`), the entry is optional
+for `dev` alone, with a `WARNING:`. An entry alike in several extras has one
+line.
 So a transitive package, which only the lock names, is `dependsOn` too, even
 if only an extra's requirement needs it.
 
@@ -203,7 +214,7 @@ rather than added with a possibly wrong version. Check stderr for a
 `lock-entry-malformed` for an entry that cannot be read, or
 `lock-entry-unsupported` for one Pitloom does not support) if a dependency
 you expected is missing; see [What Pitloom says about
-a lock file or a requirement](#what-pitloom-says-about-a-lock-file-or-a-requirement).
+a lock file or a requirement](dependency-sources-messages.md#what-pitloom-says-about-a-lock-file-or-a-requirement).
 
 ## Version comparison: PEP 440, not SemVer
 
@@ -271,66 +282,13 @@ run of digits counts, in a version, a specifier or a marker) is
 not read as a version: Python cannot convert such a number on every
 release and setting. A lock entry holding one is skipped with the lock's own
 `WARNING:` for an invalid version (`lock-entry-malformed`). A requirement
-holding one counts as not valid PEP 508 (above), with a `WARNING:` for the
-cap and the usual one for an invalid requirement (`requirement-invalid`; a
-Poetry dependency: its one skip line, which gives the reason); a whole
-`requirements.txt` with such a pin is ignored, with both lines. The project's own `version` or `requires-python`
+holding one is over a cap (above); a Poetry dependency has one skip line
+instead, which gives the reason (`requirement-invalid`), and a whole
+`requirements.txt` with such a pin is ignored, with both lines (`over-cap`
+and `lock-entry-malformed`). The project's own `version` or `requires-python`
 holding one fails the run with an `ERROR:`, as any invalid value does.
 
 [pep-440]: https://peps.python.org/pep-0440/
-
-## What Pitloom says about a lock file or a requirement
-
-A lock file entry or a requirement Pitloom cannot use is said on stderr, in
-a line that ends with its `[code]`; the SBOM is still written. The clause
-after the last `;` says what Pitloom did: `skipped` leaves the pin or
-requirement out; `pin kept` keeps the pin but does not follow what the line
-names; an `extra-gate-*` line records the requirement, as required or as
-optional. Each code, its causes and what to do about it are on
-[Lock files](message-codes-lock-files.md) and
-[Dependencies](message-codes-dependencies.md). One line of each, with a value
-in place of each `<name>`:
-
-| Code | A line of it |
-| :--- | :--- |
-| `lock-entry-conflict` | `WARNING: FILE=<file> PACKAGE=<package>: pinned to several versions; skipped, dropped <dropped> [lock-entry-conflict]` |
-| `lock-entry-malformed` | `WARNING: FILE=<file> PACKAGE=<package>: referenced but not in the lock's package table; skipped [lock-entry-malformed]` |
-| `lock-entry-unsupported` | `WARNING: FILE=<file> PACKAGE=<package>: source is '<source-kind>', not a registry version; skipped [lock-entry-unsupported]` |
-| `lock-file-conflict` | `WARNING: two lock files hold resolved dependencies; kept <kept>, dropped <dropped> [lock-file-conflict]` |
-| `lock-file-malformed` | `WARNING: FILE=<file>: does not parse: <failure>; no pins read from it [lock-file-malformed]` |
-| `lock-file-unusable` | `WARNING: FILE=<file>: no entry for the project (no editable or virtual source); no pins read from it [lock-file-unusable]` |
-| `lock-file-wrong-format` | `WARNING: FILE=<file>: <lock-key> <lock-value> is a major version Pitloom does not read (it reads <number>); no pins read from it [lock-file-wrong-format]` |
-| `requirement-invalid` | `WARNING: dependency <dependency> (<declared-in>): optional and in no extra; skipped [requirement-invalid]` |
-| `requirement-unusable` | `WARNING: dependency <dependency> (<declared-in>): a local <source-kind> source, not portable; skipped [requirement-unusable]` |
-| `extra-gate-unusable` | `WARNING: PACKAGE=<package>: the extra marker of <dependency> cannot be isolated; recorded as required [extra-gate-unusable]` |
-| `extra-gate-ambiguous` | `WARNING: dependency <dependency>: needs extras <extra> together; recorded as optional for any of them [extra-gate-ambiguous]` |
-| `dependency-name-ambiguous` | `INFO: PACKAGE=<package>: a direct reference; not looked up on PyPI [dependency-name-ambiguous]` |
-
-## What Pitloom says about the project metadata it reads
-
-Project metadata that Pitloom cannot read, or reads two ways, is said on
-stderr in a line that ends with its `[code]`. A `WARNING:` line means the
-SBOM is still written, with what Pitloom could read; the clause after the
-last `;` says what it did (`ignored`, `skipped`, `kept` and `dropped`
-name the value it used). An `ERROR:` line means no SBOM. Each code, its
-causes and what to do about it are on
-[Project metadata](message-codes-metadata.md),
-[Dynamic project fields](message-codes-dynamic-fields.md) and
-[Dependencies](message-codes-dependencies.md). One line of each, with a
-value in place of each `<name>`:
-
-| Code | A line of it |
-| :--- | :--- |
-| `metadata-invalid` | `WARNING: FILE=<file>: [project] has no name; read setup.cfg and setup.py instead [metadata-invalid]` |
-| `metadata-malformed` | `WARNING: FILE=<file>: not valid Python; <failure> [metadata-malformed]` |
-| `project-name-missing` | `ERROR: FILE=<file>: neither [tool.poetry] nor [project] has a project name [project-name-missing]` |
-| `metadata-conflict` | `WARNING: DIR=<dir>: <field>: setup.py and setup.cfg disagree; kept setup.py's <kept>, dropped setup.cfg's <dropped> [metadata-conflict]` |
-| `metadata-no-effect` | `WARNING: FILE=<file>: [tool.poetry] <entries> not read: build-backend <backend> does not read them; ignored [metadata-no-effect]` |
-| `dynamic-field-needs-build` | `WARNING: FILE=<file>: dynamic <metadata_fields> not resolved without PKG-INFO; skipped [dynamic-field-needs-build]` |
-| `dynamic-field-unusable` | `WARNING: FILE=<file>: PDM dynamic version not resolved; <failure> [dynamic-field-unusable]` |
-| `installed-metadata-unusable` | `WARNING: DIR=<dir>: <entry> declares name <name>, not the project's; ignored [installed-metadata-unusable]` |
-| `installed-metadata-ambiguous` | `WARNING: DIR=<dir>: several installed-metadata candidates (<files>); used <entry> [installed-metadata-ambiguous]` |
-| `dependency-pin-conflict` | `WARNING: PACKAGE=<package>: lock and declared exact pin disagree; kept the declared <kept>, dropped the locked <dropped> [dependency-pin-conflict]` |
 
 ## Which commands use lock files at all
 
@@ -371,8 +329,8 @@ the main package's `locked_dependency` claim names the lock file
 ([dependencies](metadata-provenance-dependencies.md)). The cascade stops at
 the first usable source it tries, so it doesn't itself check whether a
 still-lower-priority lock file is *also* present on disk -- the one
-case it does detect and annotate is `poetry.lock`, since that one is
-resolved earlier, before the cascade runs, and the cascade can see its
+case it does detect and annotate is `poetry.lock` in a project with a
+`[tool.poetry]` table, since that one is resolved earlier, before the cascade runs, and the cascade can see its
 already-set result: if a higher-priority format then wins over it, the
 claim adds a note, e.g. `Source: pylock.toml | Kind: lock-file |
 Asserter: originator | Basis: declared | Note: supersedes poetry.lock`. Two lock files that
@@ -415,18 +373,19 @@ alone with `--accept-url-credential` and its fingerprint, or
 `accept-url-credentials` in `[tool.pitloom]`; the SBOM then states it as
 written, with a quieter `WARNING:`, in either mode.
 
-A parameter named `code`, `session`, `ticket`, `sid` or `otp`, which holds a
-secret only sometimes, and a user name alone on an `ssh` or `git` URL
-(`ssh://git@github.com/o/r`) are only warned of, in either mode. The SBOM states them as written
-and says so once per value, masked: `holds a code, session, ticket, sid, otp or
-other _key parameter or an ssh user name; the SBOM states it as written`.
+A parameter named `session`, `ticket`, `sid` or `otp`, which holds a secret
+only sometimes, and a user name alone on an `ssh` or `git` URL
+(`ssh://git@github.com/o/r`) are only warned of, in either mode. The SBOM
+states them as written and says so once per value, masked: `holds a code,
+session, ticket, sid, otp or other _key parameter or an ssh user name; the
+SBOM states it as written`. The value of a `code` or `model_key` parameter is
+written as `***`, with an `INFO:` (see [What is
+masked](url-credentials.md#what-is-masked)).
 
-Only URL-typed fields and Pitloom's own provenance statements and comment
-lines are read; a README, a
-description or a comment is prose and never read. What is found, the
-fields read, the other surfaces (library, build hook, Action, `embed-wheel
---sbom`), the ID registry and what is not detected are in [Credentials in
-URLs](url-credentials.md).
+Every string of the SBOM is read but prose: a README, a description or a
+licence text is never read. What is found, the fields read, the other
+surfaces (library, build hook, Action, `embed-wheel --sbom`), the ID registry
+and what is not detected are in [Credentials in URLs](url-credentials.md).
 
 Pitloom's own log lines also mask a credential they print (`https://***:***@host`,
 `ghp_***`), whether or not the SBOM is refused, and so do the `urllib3` and

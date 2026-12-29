@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-10
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -206,8 +206,9 @@ bounded by the per-operation timeout. On Windows a read stalled on a
 connection ends at that timeout, not at the deadline.
 
 The same setting caps a Git URL's checkout ([SBOM from a Git
-URL](git-urls-behaviour.md#what-it-does-and-does-not-do)). On any other target `--max-download-bytes` has no
-effect and says so once; see [Options with no
+URL](git-urls-behaviour.md#what-it-does-and-does-not-do)) and each metadata
+file of a Hugging Face model. On any other target `--max-download-bytes` has
+no effect and says so once; see [Options with no
 effect](cli.md#options-with-no-effect).
 
 ## What the SBOM records

@@ -1,22 +1,27 @@
 ---
 Created: 2026-12-26
-Last-Modified: 2026-12-28
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Releases 0.26.1 and 0.26.2
+# Releases after 0.26.0
 
 Ruled by the owner:
 
 - **0.26.0**: correctness, consistency and (2026-12-28) the security points
   first put off to 0.26.1.
-- **0.26.1**: what is found too late for 0.26.0.
-- **0.26.2**: performance issues (2026-12-26).
+- **0.26.1**: what is left of the provenance work, and any security point left
+  or found too late for 0.26.0 (2026-12-29).
+- **0.26.2**: performance, optimisation and use of resources (2026-12-26,
+  2026-12-29).
+- **0.26.3**: reorganisation, and the foundation to extract more metadata, also
+  what tools such as Magika and the Model Provenance Kit give (2026-12-29).
 
-See also: [roadmap.md](roadmap.md). An item with a link is described
-there.
+Which item goes to which release below is a proposal, but for those of 0.26.0
+and 0.26.2. See also: [roadmap.md](roadmap.md). An item with a link is
+described there.
 
 ## 0.26.0: security
 
@@ -48,7 +53,26 @@ there.
 - [x] A small tar can link to one licence text many times, and each is matched
   again (below, 0.26.2). *Done 2026-12-28 (#974).*
 
-## 0.26.2: performance
+## 0.26.1: provenance and security
+
+- [ ] Licence files that give no licence yet: a wheel's own and a model
+  folder's (slice 7.2f), a Hub model's (7.2g), and a card's `license: other` in
+  a list (7.3b): [roadmap.md](roadmap.md).
+- [ ] What is left of wiring steps 7 and 8 (7.3c, 7.3d, Q14):
+  [steps-8-and-9-remaining.md](provenance-taxonomy/steps-8-and-9-remaining.md).
+- [ ] A changed licence text found word by word, with LicenseID 0.11 (its
+  `compare()`); a user must rebuild the licence database for it, so a message
+  says how: [altered-licence-texts.md](altered-licence-texts.md).
+- [ ] An installed package whose `METADATA` names another package:
+  [roadmap.md](roadmap.md).
+- [ ] The known bugs marked `0.26.1`, among them a Safetensors file typed
+  `text/plain`: [known-bugs.md](known-bugs.md).
+- [ ] Security: a model name or a label shortened in the middle of a URL's
+  password is not masked:
+  [ai-models-readers-and-metadata.md](known-bugs/ai-models-readers-and-metadata.md);
+  and any point of 0.26.0 above still open.
+
+## 0.26.2: performance, optimisation, resources
 
 - [ ] A merge is quadratic in the elements that take a later id, and the PyPI
   prefetch asks for what is already filled locally:
@@ -86,3 +110,30 @@ there.
   vocabulary and the subwords together, maybe against the memory available.
 - [ ] `mask_split_tokens` takes about 15 s for 1 MB of token prefixes that
   each end in a tab. The time is linear.
+
+## 0.26.3: reorganisation, and the foundation for more metadata
+
+Reorganisation:
+
+- [ ] Functions and files over the complexity and size targets:
+  [complexity-and-file-size-roadmap.md](complexity-and-file-size-roadmap.md).
+- [ ] The mutation-test backfill, before code moves.
+- [ ] This repository follows REUSE: [reuse.md](reuse.md).
+
+Foundation. To design first: one way for a tool or library to add what it finds
+about a file or model (a claim naming the tool and its version, what it could
+not tell, and its rank beside Pitloom's own readers), instead of one adapter
+for each tool. The Model Provenance Kit and Magika are its first two users.
+
+- [ ] Magika 2.0, its format label kept, not only the media type:
+  [magika-2-adoption.md](magika-2-adoption.md).
+- [ ] The Model Provenance Kit moved onto the same way.
+- [ ] The model readers decoupled from the main code: bounded readers of a
+  model's header, with no import from the rest, in place of whole-library reads.
+  They may become a package of their own (owner, 2026-12-29):
+  [model-metadata-readers.md](model-metadata-readers.md#its-own-package-owner-2026-12-29).
+- [ ] More of Core ML (slices 2 to 4):
+  [coreml-mlpackage-reader.md](coreml-mlpackage-reader.md).
+- [ ] A check on model type words: [model-family-check.md](model-family-check.md);
+  the base models of a base model, asked of the Hub:
+  [base-model-lineage-fetch.md](base-model-lineage-fetch.md).
