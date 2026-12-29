@@ -63,6 +63,8 @@ review before each release tag. See
 **Scope (owner, 2026-12-26):** 0.26.0 takes only correctness and consistency
 fixes, and the known security points; performance goes to 0.26.2.
 See [releases-0-26-1-and-0-26-2.md](releases-0-26-1-and-0-26-2.md).
+A licence text whose terms were changed is read as the licence:
+see [altered-licence-texts.md](altered-licence-texts.md).
 
 ### After 0.25.2
 
