@@ -337,6 +337,39 @@ def test_a_claim_of_another_value_is_no_claim_of_the_base_model() -> None:
         assert second.note == cm.claim_string(named[1])
 
 
+@pytest.mark.parametrize(
+    ("value", "stated"),
+    [
+        (None, ["mine", "mine"]),
+        ("org/b", [None, "mine"]),
+        ("org/z", ["mine", "mine"]),
+    ],
+    ids=["of-each", "of-one", "of-none"],
+)
+@pytest.mark.parametrize("read", [True, False])
+def test_one_claim_for_several_base_models_is_not_lost(
+    value: str | None, stated: list[str | None], read: bool
+) -> None:
+    """``claim_text()`` gives one claim; a ``Value`` says which it is of."""
+    model = _read("org/a") if read else AiModelMetadata(name="m")
+    model.base_models = ["org/a", "org/b"]
+    claim = dataclasses.replace(_claim("k", cm.OTHER_PARTY), value=value, note="mine")
+    model.provenance["base_model"] = cm.claim_text(claim)
+    settle_caller_bases(model)
+    entry = model.provenance["base_model"]
+    assert isinstance(entry, cm.ClaimText)
+    claims = entry_claims(entry) or ()
+    assert len(claims) == 2
+    for own, note in zip(claims, stated, strict=True):
+        if value == "org/z":
+            assert (own.asserter, own.note) == (cm.SBOM_AUTHOR, cm.claim_string(claim))
+        elif note is None:
+            assert own.asserter == (cm.ORIGINATOR if read else cm.SBOM_AUTHOR)
+            assert own.note is None
+        else:
+            assert own == claim
+
+
 def test_a_list_unset_takes_what_was_read_with_it() -> None:
     model = _read("org/a")
     model.provenance[_FT] = claims_entry(_CONVERTED)

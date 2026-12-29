@@ -385,6 +385,8 @@ and this project adheres to
   `[license-ambiguous/near-miss]` ([#000])
 - A conflict record that a caller's claims make invalid is left out with a
   `WARNING:`, `[claim-invalid/record]` ([#000])
+- A caller's one `base_model` claim is of each base model, or of the one its value
+  names; its `model_format` claim is kept when it changes the format ([#000])
 
 ### Fixed
 

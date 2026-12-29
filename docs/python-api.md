@@ -273,6 +273,10 @@ terms](metadata-provenance-terms.md). A text that is no claim, such as
 Pitloom cannot read. The words of a claim are yours: check them with
 `claim_problems()` of the same module. A field without an entry needs none.
 
+One `base_model` claim for a model with several base models is of the one its
+`value` names, or, with no `value`, of each. A `model_format` claim you set is
+kept, also when you change the format after Pitloom read the file.
+
 By default the SBOM leaves out an entry that only says that the project's own
 manifest declares the value (`kind="manifest"`, `asserter="originator"`), also
 when it has a `note`; `detail = "full"` keeps it.
