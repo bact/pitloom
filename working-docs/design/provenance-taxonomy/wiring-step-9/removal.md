@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-24
-Last-Modified: 2026-12-28
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -28,8 +28,8 @@ and docs are by `grep`, an upper bound.
 - Step 9 Q16 (owner, 2026-12-09): every marker and comment line restarts at
   1 in one mechanical pull request. After the readers are gone: this plan's
   order.
-- The one exception (O-8 as changed 2026-12-24): the credential check reads
-  statements under the old marker host.
+- No exception since 2026-12-29 ([below](#nothing-reads-0252)); from 2026-12-24
+  the credential check read statements under the old marker host (O-8).
 - A library caller's free text (owner, 2026-12-25; question 1 of this page):
   refused with a coded error that names the claim form, once `legacy` goes.
   No shim, no alias. No exception: refused for a licence too. A caller's own
@@ -91,29 +91,37 @@ All of this section is built (`old-form-removal`).
 | `_entry_rank` in `core/evidence.py` | whether a new fact replaces the one held | built (14.1): by the claim's `Basis`; a string that is no claim ranks as `declared`, unread |
 | `extract/project/_optional_dependencies.py` | a claim from a caller's string | built (14.1): the entry's own claims; no caller reaches it |
 
-## What stays, to read 0.25.2
+## Nothing reads 0.25.2
 
-- The credential check's reader of the old host: `EARLIER_SCHEMA_PREFIX`,
-  its key in `NOTE_MAPS`, `_statements.py`; and its reading of the
-  unnumbered line `Metadata provenance: ` (gate RG-C4). That reading
-  (`export/_spdx3_credentials/_find.py`) calls `parse_provenance_value` and
-  `provenance_notes`: both, with the key set they read by, move into the
-  check's package in 14.4, and are not deleted.
-- The old-form corpus and the old-form readers of the sweep scripts.
+**Ruled (owner, 2026-12-29):** "i think we can safely drop the support of old format. we can put in documentation that user may like to rerun 0.26.0 for generate those SBOM fragments". It replaces O-8 as
+changed 2026-12-24, by which the credential check still read what 0.25.2 and
+earlier wrote. Built (`provenance-markers-at-one`):
 
-So the count does not end at 0 (`test_only_the_credential_check_reads_an_old_form`).
-Left on purpose: `NOTE_MAPS` (V5), the
-prefix (C1), the parser (L2) and the key `Role` in its key set (L8), in
-`export/_spdx3_credentials/` only. Gate
-RG-C1 allows an item that has a line saying why: its test asserts 0 outside
-that package. What the count cannot see is in the
-[report's limits](../../../implementation/legacy-remainder-report.md#limits).
+- `export/_spdx3_credentials/_earlier.py` and every branch for it are gone:
+  the old host, the line `Metadata provenance: ` with no number, its parser and
+  key set. A merge's comment join and its unsaid-notes rule know today's forms
+  only, and a later version's number.
+- An old statement or comment line is text of another tool to every rule, the
+  credential check's rules for free text included. Those rules did not change.
+  A password in a URL is told of at the whole comment or statement; a token
+  alone, an scp-style address and a `code` value with no URL are not; a
+  credential a conflict record holds is masked in it, as in any such text.
+- Proof: 5,356 graphs of the tests of the credential check, before and after.
+  Of the 2,381 with nothing of the old form none changed. Each of the 5,356,
+  its old marks replaced by another tool's, gave before what it gives now.
+- The user pages say to generate such an SBOM or fragment again with 0.26.0.
+- Kept: the old-form corpus and the old-form readers of the sweep scripts,
+  which compare with the release. The count of the
+  [report](../../../implementation/legacy-remainder-report.md) is 0, and
+  `test_nothing_of_src_reads_or_writes_an_old_form` holds it there (RG-C1).
 
 For a merge, nothing. Four effects on a merged 0.25.2 file, for the
 CHANGELOG: a superseded `not_measured` entry stays in the comment; an old
 licence conclusion entry is no longer removed when another conclusion wins;
 that conclusion counts as the fragment's own and replaces the one of today;
-one element can hold both comment forms.
+one element can hold both comment forms. Since 2026-12-29 two old lines, or one
+and another comment, are joined with `; ` as any text is, and two `other`
+relationships whose only notes are old statements stay two.
 
 ## Markers
 

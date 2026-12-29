@@ -266,8 +266,8 @@ mapping targets; none is written into an SBOM.
    | run record | `scope.element` | a list: element ids |
 
    `fields` is the statement kind (`"kind": "fields"`), not a key; a
-   statement of 0.25.2 (under the earlier marker host) keeps its plural map
-   `fields`. The marker was `fields/2` until the last step of the wiring.
+   statement of 0.25.2 (under the earlier marker host, not read) has the plural
+   map `fields`. The marker was `fields/2` until the last step of the wiring.
 4. **Closed lists.** Every vocabulary is a closed list, checked by the one
    builder that writes it. Method techniques are a registered list: adding
    one is a code change with a docs row, never free text.

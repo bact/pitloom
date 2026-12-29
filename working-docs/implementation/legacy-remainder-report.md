@@ -85,9 +85,7 @@ of writing sites (the `USE` field tells them apart).
 | C3 generated methods | 5 | 0 |
 | total | 680 | 548 |
 
-Since `old-form-removal` the count is 21, all in
-`export/_spdx3_credentials/` (the parser, its key map and the old marker and
-prefix the check reads 0.25.2 by), and a test holds it there.
+Since `provenance-markers-at-one` the count is 0, and a test holds it there.
 
 The inventory's own counts differ (for example L1: 139 lines in 42 files)
 because they count `grep` lines, tests and docstring mentions too.

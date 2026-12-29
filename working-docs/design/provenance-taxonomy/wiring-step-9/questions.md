@@ -78,7 +78,8 @@ form. The ruling says "not read"; AGENTS.md says no silent
 deviation, and a fragment whose provenance is ignored is one. In every
 option the credential scan still searches the text of an old line and
 statement (gate RG-C4): it looks for secrets, it does not read
-provenance.
+provenance. (Not since 2026-12-29: it reads an old one as any other text,
+[removal.md](removal.md#nothing-reads-0252).)
 
 **Ruled (owner, 2026-12-09, later than the step 8 answers).** The
 owner's words: "we don't have to care about old form of provenance annotation".
