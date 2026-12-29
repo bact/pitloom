@@ -235,6 +235,12 @@ entries come first; fixed entries stay in the last section for history.
   licences of under 40 words (`Fair`, `SunPro`) with any other line, a copyright
   line too: LicenseID lists such a text only when it is the whole input. Both are
   for LicenseID to tell. *Found 2026-12-29.*
+- [ ] **The licence list leaves out one trigger for a dependency's licence files
+  (S, 0.26.1).** `docs/licence-lists.md` says they are read when a classifier
+  names only a family (`BSD License`); they are read for `Other/Proprietary
+  License` too. The text is the `note` of `dependency-licence-files` in
+  `core/_licence_list_rows.py`; change it there and regenerate the page.
+  *Found 2026-12-29, reading the user pages.*
 
 ## Fixed
 
