@@ -280,11 +280,10 @@ def index_files(
     kept = _one_file_per_key(indexed)
     models, directories = _listed_models(kept, project_root)
     with many_mints(registry):
-        moved = _register(registry, kept, models, (walked, scope))
-    _say_moved(*moved)
-    # A model directory's package has the directory's key, and no hash.
-    for directory in directories:
-        registry.register(AI_PACKAGE_TYPE, directory, path=True)
+        _say_moved(*_register(registry, kept, models, (walked, scope)))
+        # A model directory's package has the directory's key, and no hash.
+        for directory in directories:
+            registry.register(AI_PACKAGE_TYPE, directory, path=True)
 
 
 def _register(

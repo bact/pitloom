@@ -30,7 +30,7 @@ add elements, so the relation had no way onto that edge.
   merged SBOM shipped a dangling `subject`, exit 0. Probed on `a8df142b`
   with `loom merge` of a base and a fragment restating its `descendantOf`
   with a comment and a note.
-- Survivor: lowest `spdxId` by `_canonical_merge_key`, so in a project build
+- Survivor: lowest `spdxId` by the merge order (now `canonical_order`), so in a project build
   a fragment's id (`https://example.org/...`) could win over the project's
   (`https://spdx.org/spdxdocs/...`) by spelling alone.
 

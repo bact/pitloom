@@ -30,8 +30,8 @@ Left open by the path-key PR (2026-10-16). Working notes, not a promise.
 - **`add_output_dataset(input_datasets=)`**: matches the spellings an input
   was declared under (`_loom_dataset.names_of`), not its key; documented as a
   limit. Match through the key too.
-- **`IdRegistry._mint_id` -> `_reserve_held` is O(N^2) in `id generate`**
-  (pre-existing; measured 22 s for 2,000 files).
+- **`IdRegistry._mint_id` reads the whole table for each mint** outside
+  `id generate` (`_mints.many_mints`): a build that mints for every file.
 - **`id import` of a seed whose minted id equals a held id** moves the id
   silently (pre-existing).
 - **`id generate -e`** hashes a dataset with the default ceiling, not

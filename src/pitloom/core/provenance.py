@@ -222,7 +222,7 @@ def sanitize_provenance_text(text: str) -> str:
     ``:`` of a segment ends its key). No length cap. Clean text comes back
     unchanged."""
     if _is_plain(text):
-        return text
+        return str.__str__(text)  # of a subclass, the plain text
     shown = provenance_json_text(text.translate(_VALUE_ESCAPES))
     end = len(shown.rstrip())
     start = min(len(shown) - len(shown.lstrip()), end)

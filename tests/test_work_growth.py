@@ -25,10 +25,13 @@ from pitloom.assemble.spdx3 import _fragments_props as props
 from pitloom.assemble.spdx3 import _fragments_unify as unify
 from pitloom.assemble.spdx3._fragments_model_names import ModelNames
 from pitloom.core import provenance
+from pitloom.core._ai_model_format import AiModelFormat
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
 from pitloom.export.spdx3_json import Spdx3JsonExporter, sha256_hash
 from pitloom.extract import _license_resolve as resolve
 from pitloom.id_registry import IdRegistry, _mints
+from pitloom.id_registry._counters import RESERVE_CEILING
+from pitloom.id_registry._types import RegistryEntry
 
 _NS = "https://spdx.org/spdxdocs/base"
 
@@ -80,6 +83,18 @@ def test_a_pass_of_mints_keeps_clear_of_held_and_minted_ids() -> None:
         raise RuntimeError
     assert registry.held_in_pass is None  # after a failure too
     assert len(set(ids)) == 3
+
+
+def test_an_id_no_counter_holds_is_not_given_again_in_a_pass(tmp_path: Path) -> None:
+    """``a.py`` changes, so its id above the ceiling leaves the table."""
+    for name in ("a.py", "y.py", "z.py"):
+        (tmp_path / name).write_bytes(name.encode())
+    registry = IdRegistry(namespace=_NS, id_counters={"File": RESERVE_CEILING})
+    old = f"{_NS}#File-{RESERVE_CEILING + 2}"
+    registry.elements["software_File", "a.py"] = RegistryEntry(old, "0" * 64)
+    registry.generate([tmp_path], project_root=tmp_path)
+    ids = {entry.spdx_id for entry in registry.elements.values()}
+    assert len(ids) == 3 and old not in ids
 
 
 def test_each_annotation_of_the_base_is_looked_at_once(
@@ -151,3 +166,8 @@ def test_plain_text_is_the_text_the_escapes_leave_alone(
     monkeypatch.setattr(provenance, "_is_plain", lambda text: False)
     assert quick == [provenance.sanitize_provenance_text(text) for text in texts]
     assert quick != texts and set(string.ascii_letters) < set(quick)
+
+
+def test_the_plain_text_of_a_subclass_is_a_str() -> None:
+    text = provenance.sanitize_provenance_text(AiModelFormat.GGUF)
+    assert text.__class__ is str and text == AiModelFormat.GGUF

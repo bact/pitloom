@@ -41,8 +41,10 @@ def ids_held(registry: IdRegistry) -> set[str]:
 @contextlib.contextmanager
 def many_mints(registry: IdRegistry) -> Iterator[None]:
     """Read the table of *registry* once for every mint in the block, which
-    puts no id in the table but by a mint. An id that leaves it is kept from
-    a mint by its counter, as outside a block."""
+    puts no id in the table but by a mint. An id that leaves the table in the
+    block stays in the set, so no mint gives it again, one above
+    :data:`~pitloom.id_registry._counters.RESERVE_CEILING` too, which no counter
+    keeps."""
     registry.held_in_pass = ids_held(registry)
     try:
         yield
