@@ -7,8 +7,7 @@
 site carries the facets of ``claims.md`` and the ruled notation of its
 format (ONNX: the field names of ``onnx.proto`` joined by ``/``, an entry
 of a repeated field by its index; Safetensors: ``#`` and a JSON Pointer),
-written in the claim form. A licence's entry keeps today's form (wiring
-step 7).
+written in the claim form.
 
 The ``*_entries`` tests pin the entries as written; the ``*_facets`` tests
 read the claims through a spy.

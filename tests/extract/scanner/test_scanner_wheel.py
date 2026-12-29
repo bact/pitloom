@@ -108,14 +108,8 @@ def test_a_wheel_model_equals_the_same_file_in_a_project(
         dataclasses.replace(own, provenance={})
     )
     assert held.provenance.keys() == own.provenance.keys()
-    assert any(isinstance(v, cm.ClaimText) for v in held.provenance.values())
+    assert own.provenance
     for key, entry in own.provenance.items():
-        assert isinstance(held.provenance[key], cm.ClaimText) == (
-            isinstance(entry, cm.ClaimText)
-        )
-        if not isinstance(entry, cm.ClaimText):  # today's form: the file's name
-            assert held.provenance[key] == entry
-            continue
         want = cm.parse_claim_string(entry, field=key).claim
         got = cm.parse_claim_string(held.provenance[key], field=key).claim
         assert want.source is not None and want.source.label == Path(name).name

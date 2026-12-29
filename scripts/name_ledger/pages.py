@@ -271,8 +271,8 @@ _CHECK: Final = (
     "that. Until then run it by hand.",
 )
 _LIMITS: Final = (
-    "**The names of the old form are left out.** Until slice 14 some records "
-    "still hold them: the claim keys `Field`, `File`, `Normalized-From` and "
+    "**The names of the old form are left out.** No record holds "
+    "them now: the claim keys `Field`, `File`, `Normalized-From` and "
     "`Deprecated-License-Id`; the keys `file`, `normalized-from`, "
     "`deprecated-license-id` and `resolution-1` of a `legacy` map; and the "
     "methods `licenseid_detection` and `licenseid_resolution`. They need no "

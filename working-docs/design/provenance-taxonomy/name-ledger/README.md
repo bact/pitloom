@@ -148,14 +148,13 @@ None is open: a ruling keeps each that breaks it, or is to change it.
 
 ## What the ledger does not say
 
-- **The names of the old form are left out.** Until slice 14 some records still
-  hold them: the claim keys `Field`, `File`, `Normalized-From` and
-  `Deprecated-License-Id`; the keys `file`, `normalized-from`,
-  `deprecated-license-id` and `resolution-1` of a `legacy` map; and the methods
-  `licenseid_detection` and `licenseid_resolution`. They need no ruling: none
-  outlives the gate RG-E3 of [the release
-  gates](../wiring-step-9/release-gates.md), by which no statement holds a
-  `legacy` map and no comment the old prefix.
+- **The names of the old form are left out.** No record holds them now: the
+  claim keys `Field`, `File`, `Normalized-From` and `Deprecated-License-Id`; the
+  keys `file`, `normalized-from`, `deprecated-license-id` and `resolution-1` of
+  a `legacy` map; and the methods `licenseid_detection` and
+  `licenseid_resolution`. They need no ruling: none outlives the gate RG-E3 of
+  [the release gates](../wiring-step-9/release-gates.md), by which no statement
+  holds a `legacy` map and no comment the old prefix.
 - A part of a name that is known only when Pitloom runs is `<name>`: the name of
   a dataset, or a key as the file described spells it (`property.<name>`). Such
   a key is the file's own name, not Pitloom's; but for a GGUF file Pitloom adds

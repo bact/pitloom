@@ -183,7 +183,7 @@ changes in the generated SBOM's Annotations.
 
 | Key | Type | Default | CLI flag | Action input | API param | Meaning |
 | :-- | :--- | :------ | :------- | :------------ | :-------- | :------ |
-| `format` | `"annotation"` \| `"comment"` \| `"both"` | `"both"` | -- | -- | -- | How metadata provenance is recorded: SPDX Core `Annotation` elements, legacy `Element.comment` strings, or both. |
+| `format` | `"annotation"` \| `"comment"` \| `"both"` | `"both"` | -- | -- | -- | How metadata provenance is recorded: SPDX Core `Annotation` elements, `Element.comment` lines, or both. |
 | `schema` | string | `"pitloom/1"` | -- | -- | -- | Which statement schema encodes provenance Annotations. |
 | `detail` | `"minimal"` \| `"full"` | `"minimal"` | -- | -- | -- | `"minimal"` emits a field-source Annotation only when the source adds signal the native value can't convey; `"full"` emits the per-field source map for every field. |
 | `preserve-source-metadata` | `"auto"` \| `"always"` \| `"never"` | `"auto"` | -- | -- | -- | Whether to embed an artefact's verbatim original metadata blob. `"auto"` does so only when the artefact isn't shipped with the distribution (and so can't be re-extracted later). |

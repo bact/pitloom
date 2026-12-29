@@ -142,7 +142,9 @@ An element two SBOMs state can have a provenance line in the `comment` of
 each: the merged comment holds each claim once, and two different claims of
 one field both stay. A statement or comment line of Pitloom 0.25.2 or earlier
 is carried into the merged SBOM as text, neither read nor converted (a part
-both comments hold is there once), so such an element can hold both forms.
+both comments hold is there once), so such an element can hold both forms, and the
+licence it concludes counts as the fragment's own: it replaces the one Pitloom
+concludes today.
 
 A value Pitloom generated for the project's own AI model from its file's
 format, not read from it, is the other exception: the `description` of a

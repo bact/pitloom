@@ -95,8 +95,8 @@ and this project adheres to
 
 - Provenance statement schemas move to
   `https://bact.github.io/pitloom/provenance/`; an earlier release's statement
-  or comment line is kept by a merge as it is; only its URL credentials are
-  checked ([#683], [#000])
+  or comment line is kept by a merge as it is, unread but for its URL
+  credentials; so its concluded licence replaces today's ([#683], [#000])
 - Content-fact provenance is written as claims (`fields/1` at the new address)
   with a run record in every SBOM. Claims are on `Metadata provenance/1:`,
   source outcomes on `Source outcome/1:`; renamed keys: [changes since 0.25.2]
@@ -391,8 +391,7 @@ and this project adheres to
 - Any pyproject-metadata warning (a multi-line description, ...) is a coded
   `[metadata-invalid/kept]` line; `-W error` no longer refuses it ([#734])
 - A `|` in a provenance file or key name stays apart from `/` (one-line form
-  `\u007c`, `\` as `\\`; JSON keeps the name); a `legacy` entry's notes are a
-  JSON list; a credential whose password holds `|` or `\` is masked ([#736])
+  `\u007c`, `\` as `\\`; JSON keeps the name); a credential whose password holds `|` or `\` is masked ([#736])
 - A dependency's attribution text no longer says "Fetched from AUTHORS" unless
   fetched; a credential in its repository URL is masked; an authors file cut at
   64 KiB says `[over-cap]` once ([#739])

@@ -52,3 +52,10 @@ def _line(*parts: str) -> str:
 )  # fmt: skip
 def test_each_entry_is_said_once(lines: list[str], kept: list[str]) -> None:
     assert said_once("\n".join(lines)) == "\n".join(kept)
+
+
+def test_a_claim_line_given_twice_is_kept_once() -> None:
+    line = "Source: a.toml | Kind: manifest | Asserter: originator | Basis: declared"
+    assert said_once(f"{line}\nBy hand.\n{line}\nBy hand.") == (
+        f"{line}\nBy hand.\nBy hand."
+    )

@@ -103,7 +103,7 @@ Data and semantics:
 Code shape:
 
 - **A path in a message goes through one helper** (`quote_source`, never `repr()`); `loggable()` every interpolated value, test with a newline, test each emitter with a repeated input (said once).
-- **A provenance entry is built only from claims, through `pitloom.core.claim_entry`** (a `|` in a name forges a segment); `tests/test_provenance_builders_lint.py` enforces it.
+- **A provenance entry is built only from claims, through `pitloom.core.claim_entry`**, never by hand (a `|` in a name forges a segment); `tests/test_provenance_builders_lint.py` enforces it.
 - **A log message in a multi-exit function describes what that branch did**, not the typical path.
 - **Reusing a helper outside its contract narrows behaviour silently**: read its docstring preconditions, not only the return type. A shared helper's return type should fit every caller.
 - **A ContextVar misses import-time text, new threads and handlers called directly.**

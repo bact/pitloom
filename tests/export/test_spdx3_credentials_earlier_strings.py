@@ -47,6 +47,17 @@ def test_only_a_known_key_is_read_as_one(value: str, expected: dict[str, str]) -
     assert parse_provenance_value(value) == expected
 
 
+def test_each_key_of_0_25_2_is_read_as_one() -> None:
+    """The closed set: a key left out would hide its value in a note."""
+    keys = (
+        "Deprecated-License-Id Evidence Field File Method Normalized-From Package"
+        " Reason Role Rule Source Tool Value"
+    ).split()
+    read = parse_provenance_value(" | ".join(f"{key}: v" for key in keys))
+    want = {"location" if k == "Field" else k.lower(): "v" for k in keys}
+    assert read == want
+
+
 @pytest.mark.parametrize(
     ("texts", "written"),
     [
