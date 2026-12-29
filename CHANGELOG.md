@@ -301,7 +301,7 @@ and this project adheres to
 - Dataset fields read from a Croissant file, a dataset card or a local model
   card's list are claims (`Kind: card`) but the licence; `keywords` has none ([#886])
 - A library caller's provenance entry that is text or an unreadable claim, or an
-  invalid one others are written from, stops the run: `[claim-invalid/entry]` ([#887], [#000])
+  invalid one others are written from, stops the run: `[claim-invalid/entry]` ([#887], [#985])
 - A fragment merge no longer loses the sources in `agrees` of a conflict record
   candidate ([#887])
 - The id of a provenance annotation says its kind: `Annotation-fields-1`,
@@ -385,9 +385,9 @@ and this project adheres to
   closest to is not read as it and stops the conclusion,
   `[license-ambiguous/near-miss]` ([#982])
 - A conflict record that a caller's claims make invalid is left out with a
-  `WARNING:`, `[claim-invalid/record]` ([#000])
+  `WARNING:`, `[claim-invalid/record]` ([#985])
 - A caller's one `base_model` claim is of each base model, or of the one its value
-  names; its `model_format` claim is kept when it changes the format ([#000])
+  names; its `model_format` claim is kept when it changes the format ([#985])
 
 ### Fixed
 
@@ -867,7 +867,7 @@ and this project adheres to
 [#980]: https://github.com/bact/pitloom/pull/980
 [#981]: https://github.com/bact/pitloom/pull/981
 [#982]: https://github.com/bact/pitloom/pull/982
-[#000]: https://github.com/bact/pitloom/pull/000
+[#985]: https://github.com/bact/pitloom/pull/985
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
