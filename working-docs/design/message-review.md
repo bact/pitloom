@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 Created: 2026-12-25
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-29
 ---
 
 # Message review: scenarios with a known problem
@@ -153,9 +153,10 @@ alone are left as they are.
 
 `--questions` writes a case for each question to `OUT/cases/`, in the form
 `claude plugin eval` reads. They are not in `evals/`, whose cases ask one thing,
-which skill starts. The `given/` folder of a case is named in its
-`context.add_dirs`; whether an answer reaches it there is not tried, since a run
-uses quota. Try one case first.
+which skill starts. A run starts in a folder of its own, so the prompt of a case
+names its files by their full path: write the cases where they will be run. All
+59 were run once in December 2026, for about 5.50 USD of quota, and every
+answer explained its lines rightly.
 
 ## Scenarios
 
