@@ -220,7 +220,8 @@ Not built in 0.21.0 (decided 2026-10-23):
 - [ ] **Metadata-only AI model readers**: bounded pure-Python header readers
   replacing library reads, parity-tested; HDF5 last. TensorFlow Lite (#764)
   and Core ML (#765) are read this way from the start. See
-  [model-metadata-readers.md](model-metadata-readers.md).
+  [model-metadata-readers.md](model-metadata-readers.md); order of
+  work: [model-readers-plan.md](model-readers-plan.md).
 - [ ] **#514 leftovers** (built in #517): the open items of
   [model-reader-onnx-defaults-gguf-tokeniser.md](../implementation/model-reader-onnx-defaults-gguf-tokeniser.md),
   "Still open".

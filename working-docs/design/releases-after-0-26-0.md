@@ -131,7 +131,7 @@ for each tool. The Model Provenance Kit and Magika are its first two users.
 - [ ] The model readers decoupled from the main code: bounded readers of a
   model's header, with no import from the rest, in place of whole-library reads.
   They may become a package of their own (owner, 2026-12-29):
-  [model-metadata-readers.md](model-metadata-readers.md#its-own-package-owner-2026-12-29).
+  plan and order in [model-readers-plan.md](model-readers-plan.md).
 - [ ] More of Core ML (slices 2 to 4):
   [coreml-mlpackage-reader.md](coreml-mlpackage-reader.md).
 - [ ] A check on model type words: [model-family-check.md](model-family-check.md);
