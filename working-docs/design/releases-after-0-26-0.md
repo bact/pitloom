@@ -128,8 +128,10 @@ for each tool. The Model Provenance Kit and Magika are its first two users.
 - [ ] Magika 2.0, its format label kept, not only the media type:
   [magika-2-adoption.md](magika-2-adoption.md).
 - [ ] The Model Provenance Kit moved onto the same way.
-- [ ] Bounded readers of a model's header in place of whole-library reads:
-  [model-metadata-readers.md](model-metadata-readers.md).
+- [ ] The model readers decoupled from the main code: bounded readers of a
+  model's header, with no import from the rest, in place of whole-library reads.
+  They may become a package of their own (owner, 2026-12-29):
+  [model-metadata-readers.md](model-metadata-readers.md#its-own-package-owner-2026-12-29).
 - [ ] More of Core ML (slices 2 to 4):
   [coreml-mlpackage-reader.md](coreml-mlpackage-reader.md).
 - [ ] A check on model type words: [model-family-check.md](model-family-check.md);
