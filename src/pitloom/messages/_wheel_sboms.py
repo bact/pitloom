@@ -287,6 +287,12 @@ SAME_NAME_LINE: Final = Line(
     "letter case; kept beside the new one",
     since="0.26.0",
 )
+REPLACED_LINE: Final = Line(
+    level="WARNING",
+    template=f"{_MEMBER}: a file that does not say Pitloom made it; replaced by "
+    "the new SBOM of the same name",
+    since="0.26.0",
+)
 REMOVED_LINE: Final = Line(
     level="INFO", template=f"{_MEMBER}: an earlier Pitloom SBOM of this wheel; removed"
 )
@@ -294,26 +300,38 @@ REMOVED_LINE: Final = Line(
 WHEEL_SBOM_CONFLICT_HELD: Final = Message(
     code="wheel-sbom-conflict/held",
     condition="conflict",
-    lines=(KEPT_LINE, NOT_COMPARABLE_LINE, SAME_NAME_LINE, REMOVED_LINE),
-    summary="An embed found another Pitloom SBOM already under the wheel's "
-    ".dist-info/sboms/. One of type build or analyzed for the wheel's own "
-    "name and version is the one the new embed supersedes (a version that is "
-    "no PEP 440 version must be the same text; a name or version neither "
-    "states is the same); any other (a design or source SBOM, or one of "
-    "another release) was shipped on purpose. One whose name or version "
-    "cannot be compared stays too. Or it found an SBOM of the new one's name "
-    "under the extension "
-    "of another format (.spdx3.json, .cdx.json, .spdx.json), or in another "
-    "letter case.",
+    lines=(
+        KEPT_LINE,
+        NOT_COMPARABLE_LINE,
+        SAME_NAME_LINE,
+        REPLACED_LINE,
+        REMOVED_LINE,
+    ),
+    summary="An embed found another SBOM already under the wheel's .dist-info/sboms/. "
+    "A Pitloom SBOM of type build or analyzed for the wheel's own name and "
+    "version is the one the new embed supersedes (a version that is no PEP 440 "
+    "version must be the same text; a name or version neither states is the "
+    "same); any other of another file name (a design or source SBOM, or one of "
+    "another release) was shipped on purpose. One whose name or version cannot "
+    "be compared stays too. Or it found an SBOM of the new one's name under "
+    "the extension of another format (.spdx3.json, .cdx.json, .spdx.json), or "
+    "in another letter case. Or a file has the new SBOM's own name, and does "
+    "not say Pitloom made it: it names no creator or tool Pitloom (one Pitloom "
+    "made with another --creator-name and --no-creation-tool included), or "
+    "cannot be read as SPDX 3 JSON-LD.",
     did="The INFO line: removed the earlier SBOM from the rewritten wheel "
-    "(and from RECORD). The WARNING: kept the other SBOM beside the new "
-    "one; the wheel now holds both.",
+    "(and from RECORD). A WARNING that ends in kept: "
+    "kept the other SBOM beside the new one; the wheel now holds both. The "
+    "WARNING that ends in the same name: wrote the new SBOM in place of the "
+    "file, which the wheel no longer holds.",
     effect="none",
     actor="user",
     advice="Tell the user, after a WARNING only, that the wheel holds another "
     "SBOM, as the line says; if it is stale, they remove it and embed "
-    "again. After the INFO line there is nothing to do. Do not remove an "
-    f"SBOM for them; {ASK_FIRST}",
+    "again. If the line says replaced, tell them whose file is gone from the "
+    "wheel: to keep both, they build the wheel again and embed under another "
+    "name (--sbom-basename). After the INFO line there is nothing "
+    f"to do. Do not remove an SBOM for them; {ASK_FIRST}",
     subject_key="ARCHIVE",
     since=_SINCE,
 )

@@ -315,13 +315,17 @@ def test_a_model_folder_lists_at_most_five_names(
     assert "m5.keras" not in text
 
 
-def test_a_project_only_of_a_model_folder_with_projects_below_reads_it(
+def test_a_project_only_of_a_model_folder_names_the_projects_below(
     tmp_path: Path,
 ) -> None:
-    """With projects in folders below, the folder is read as a project: its
-    failure names them (the monorepo hint), not ``loom model``."""
+    """With projects in folders below, the refusal names them (the monorepo
+    hint), not ``loom model``."""
     url = _repo(tmp_path / "o", {"m.keras": b"x", "svc/a/setup.py": ""})
-    assert _resolved(url, PROJECT)[0] == PROJECT
+    with pytest.raises(RemoteSourceError) as excinfo:
+        _resolved(url, PROJECT)
+    assert code_of(excinfo.value) == "project-not-found"
+    text = str(excinfo.value)
+    assert "(svc/a)" in text and "loom model" not in text
 
 
 @pytest.mark.parametrize("page", ["/blob/main/model.onnx", ""], ids=["named", "folder"])

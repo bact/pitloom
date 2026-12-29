@@ -12,6 +12,7 @@ The fetch is stood in for by a prepared directory; see
 from __future__ import annotations
 
 import logging
+import re
 import sys
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -34,6 +35,7 @@ from pitloom.core.config import PitloomConfig
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.given_path import given_spelling
 from pitloom.core.model_extract_limit import DEFAULT_MAX_DOWNLOAD_BYTES
+from pitloom.core.project import ProjectMetadata
 from pitloom.extract.remote import RemoteSourceError
 from pitloom.extract.remote.git import GitCheckout
 from pitloom.id_registry import IdRegistry
@@ -336,3 +338,22 @@ def test_every_target_is_one_kind(target: str, kind: str) -> None:
     """The one classification behind ``generate()``: a Hugging Face Space,
     dataset or kernel is a Git repository, a Hugging Face model is a model."""
     assert _classify_target(target) == kind
+
+
+@pytest.mark.parametrize("below", [False, True], ids=["none", "projects-below"])
+def test_a_folder_with_no_project_is_read_with_the_callers_metadata(
+    seen: dict[str, object], tmp_path: Path, below: bool
+) -> None:
+    """The caller's metadata stands in for the project config, which only an
+    SBOM without it needs."""
+    folder = tmp_path / "checkout"
+    (folder / "pyproject.toml").unlink()
+    (folder / "a").mkdir()
+    if below:
+        (folder / "a" / "setup.py").write_text("", encoding="utf-8")
+    sbom = generate_git_project_sbom(
+        _URL, project_metadata=ProjectMetadata(name="given")
+    )
+    assert seen["url"] == _URL and '"given"' in sbom
+    with pytest.raises((FileNotFoundError, RemoteSourceError), match=re.escape(_URL)):
+        generate_git_project_sbom(_URL)

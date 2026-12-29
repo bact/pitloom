@@ -355,8 +355,8 @@ def say_held_sbom(
 ) -> None:
     """The one line on *log* for another SBOM *member* an embed found in
     *archive* (``wheel-sbom-conflict/held``): *line* is ``REMOVED_LINE``
-    (``INFO``), ``KEPT_LINE``, ``NOT_COMPARABLE_LINE`` or
-    ``SAME_NAME_LINE`` (``WARNING``)."""
+    (``INFO``), ``KEPT_LINE``, ``NOT_COMPARABLE_LINE``, ``SAME_NAME_LINE``
+    or ``REPLACED_LINE`` (``WARNING``)."""
     level = logging.INFO if line is REMOVED_LINE else logging.WARNING
     emit(
         log, WHEEL_SBOM_CONFLICT_HELD, level, line=line, archive=archive, member=member

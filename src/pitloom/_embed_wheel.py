@@ -26,7 +26,7 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
-from pitloom._embed_stale import stale_sboms
+from pitloom._embed_stale import replaces_foreign_sbom, stale_sboms
 from pitloom._embed_wheel_checks import (
     RECORD_SIGNATURES,
     refuse_unembeddable,
@@ -72,7 +72,12 @@ from pitloom.messages.config import (
     invalid_value,
     require_path_argument,
 )
-from pitloom.messages.wheel_sboms import say_entry_date_ceiled, warn_wheel_hash
+from pitloom.messages.wheel_sboms import (
+    REPLACED_LINE,
+    say_entry_date_ceiled,
+    say_held_sbom,
+    warn_wheel_hash,
+)
 
 log = logging.getLogger(__name__)
 
@@ -87,6 +92,7 @@ class _EmbedPlan:
     record_arcname: str
     new_record_bytes: bytes
     stale_arcnames: frozenset[str]
+    replaces_foreign: bool
     timestamp: tuple[int, int, int, int, int, int]
     timestamp_floored: bool
 
@@ -191,6 +197,9 @@ def _plan_embed(
         record_arcname=record_arcname,
         new_record_bytes=new_record,
         stale_arcnames=stale_arcnames,
+        replaces_foreign=replaces_foreign_sbom(
+            original_zf, members_by_name.get(sbom_arcname), sbom_bytes
+        ),
         timestamp=timestamp,
         timestamp_floored=timestamp_floored,
     )
@@ -297,6 +306,9 @@ def embed_sbom_in_wheel(
     ``WARNING:`` (``wheel-sbom-conflict``): the embed changes the file.
     :func:`~pitloom.embed.embed_wheel_sbom` makes one without it.
 
+    A file already under the new SBOM's name is replaced, with a ``WARNING:``
+    (``wheel-sbom-conflict/held``) when it does not say Pitloom made it.
+
     Returns:
         ``(wheel path, SBOM arcname in the wheel, arcnames removed, floored)``:
         the removed names are stale SBOMs and signature files; *floored* is
@@ -391,6 +403,8 @@ def embed_sbom_in_wheel(
         if temp_path.exists():
             temp_path.unlink()
 
+    if plan.replaces_foreign:
+        say_held_sbom(log, named.name, plan.sbom_arcname, REPLACED_LINE)
     if wheel_hash is not None:
         warn_wheel_hash(log, named.name, wheel_hash)
 

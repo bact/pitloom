@@ -190,7 +190,7 @@ def test_a_wheel_placeholder_version_is_dropped(
     (package,) = [e for e in graph if e.get("type") == "software_Package"]
     assert package.get("software_packageVersion") == written
     assert ("software_packageUrl" in package) == (written is not None)
-    member = f"{wheel}:p-{version}.dist-info/METADATA"
+    member = f"{wheel.name}:p-{version}.dist-info/METADATA"
     assert (
         _info_lines(captured.err)
         == [f"INFO: FILE={member}: {_INFO} [project-version-missing]"] * lines

@@ -708,6 +708,19 @@ and this project adheres to
 - A project with no name gets a `WARNING:` (`[project-name-missing]`) when its
   SBOM is written without one: a Poetry project, or a `pyproject.toml` with
   neither `[project]` nor `[tool.poetry]` ([#978])
+- An embed that replaces a file of the new SBOM's name that does not say Pitloom
+  made it is a `WARNING:`, `[wheel-sbom-conflict/held]`; it was silent ([#995])
+- A GGUF file of very many keys is read much faster: the 1,000 entries kept of
+  each map get a claim, the others none on the way ([#995])
+- The input shape of a Keras 1 or 2 model (`batch_input_shape`) is recorded; it
+  was left out silently ([#995])
+- A Git fetch that a proxy answers with an HTTP 5xx status is
+  `[download-network-failed]` with a current curl too ([#995])
+- `loom project` and `generate_git_project_sbom()` name the Git URL of a folder
+  with no project, not `<checkout>` ([#995])
+- `[project-version-missing]` for a wheel names the member by the wheel's file
+  name, not its absolute path; `generate_pypi_sbom()` is annotated as returning
+  `str` ([#995])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -872,6 +885,7 @@ and this project adheres to
 [#982]: https://github.com/bact/pitloom/pull/982
 [#985]: https://github.com/bact/pitloom/pull/985
 [#991]: https://github.com/bact/pitloom/pull/991
+[#995]: https://github.com/bact/pitloom/pull/995
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

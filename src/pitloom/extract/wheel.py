@@ -377,7 +377,7 @@ def read_wheel(
                 metadata, provenance, msg, source, author_splits
             )
         metadata.version_placeholder_files = tuple(
-            f"{wheel_path_obj}:{choice.prefix}{file}"
+            f"{archive}:{choice.prefix}{file}"
             for file in metadata.version_placeholder_files
         )
     metadata.provenance = provenance

@@ -108,8 +108,11 @@ embedded unchanged, with a `WARNING:` per value, or, with
 to a file Pitloom did not make. See
 [Credentials in URLs](url-credentials.md).
 
-Embedding again replaces an SBOM of the new one's own file name, whatever it
-is, and an earlier SBOM of another name only when Pitloom made it, it is a
+Embedding again replaces a file of the new SBOM's own name, with a `WARNING:`
+when the file does not say Pitloom made it (it names no creator or tool Pitloom,
+cannot be read as SPDX 3 JSON-LD, or is not read, being over 64 MiB and over
+twice the new SBOM's size); `--sbom-basename` with another name keeps both. It
+replaces an earlier SBOM of another name only when Pitloom made it, it is a
 build or analyzed SBOM (`software_sbomType`), and it is of the same name and
 version as the wheel: a version that is no PEP 440 version must be the same
 text, and a name or version that neither of the two states counts as the same.
