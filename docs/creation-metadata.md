@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -45,8 +45,8 @@ different creator.
 
 This means `[[tool.pitloom.creator]]` / `[[tool.pitloom.creation-tool]]` /
 `[tool.pitloom.creation]` in `pyproject.toml` only shape the record for
-whatever the CLI or Hatchling build hook itself generates (the main
-document) -- they do not reach into fragment files that were already
+whatever the CLI, the Hatchling build hook or a generator function itself
+generates (the main document) -- they do not reach into fragment files that were already
 generated earlier by `pitloom.loom.run`. A fragment's record is fixed at
 the moment `loom.run` produced it; give it the same creator(s) by passing an
 explicit `creation_metadata=CreationMetadata(...)` to that call.

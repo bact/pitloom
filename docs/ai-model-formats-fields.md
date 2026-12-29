@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -101,9 +101,9 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
 9. The scalar entries of the model `config` (Keras v3: all but `name`,
    `layers` and `dtype`, a dtype policy). The number of layers is kept as
    `properties` `layer_count`; an `InputLayer` counts as a layer.
-10. The input shape only (Keras v3: an `InputLayer`'s `batch_shape`, else a
-    layer's `build_config.input_shape`, else the model's; v1-v2 the first
-    layer's `batch_input_shape`). No outputs.
+10. The input shape only (an `InputLayer`'s `batch_shape`, else a layer's
+    `build_config.input_shape`, else the model's; the `batch_input_shape`
+    of Keras v1-v2 is not read). No outputs.
 11. From `training_config`: the optimiser's class name, as `properties`
     `optimizer`; the loss and the metrics as given, as `loss` and `metrics`
     (a string as is, an object or a list as its canonical JSON text). A

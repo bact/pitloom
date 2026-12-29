@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-17
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -157,7 +157,7 @@ file the kit loads: of the four names, the one it tries first
 | Several of the four, the first naming this file alone (`model.safetensors` beside `pytorch_model.bin`) | That file, and a run is recorded only once the kit's own record shows it loaded that file (below) |
 | None of the four (for example `weights.safetensors` alone) | No file: the kit is not run for the directory, said once per weight file |
 
-Pitloom reads no `*.bin` file as a model, so a PyTorch model is scanned
+Pitloom reads no `*.bin` file as a PyTorch model, so a PyTorch model is scanned
 only as a `.pt` or `.pth` file that `pytorch_model.bin.index.json` lists
 alone. The kit finds a name in any letter case where the file system has
 none (macOS, Windows); a name the directory spells otherwise
@@ -300,7 +300,8 @@ Pitloom's 8 MiB cap is said once:
 - **A minimal environment**, not a copy of yours: `PATH`, the home directory
   (and on Windows the system directories), the locale, proxy and CA
   variables, the Hugging Face cache location, `HF_ENDPOINT`,
-  `HF_HUB_OFFLINE`, `TRANSFORMERS_OFFLINE` and `PROVENANCEKIT_DB_ROOT` when
+  `HF_HUB_OFFLINE`, `TRANSFORMERS_OFFLINE`,
+  `HF_HUB_DISABLE_IMPLICIT_TOKEN` and `PROVENANCEKIT_DB_ROOT` when
   set (the last as an absolute path, since the kit runs in another working
   directory, and not at all when blank). No other `PROVENANCEKIT_*`
   variable is passed, and
@@ -365,7 +366,7 @@ base_model_match: Source: model.safetensors | Kind: artifact-content |
   Asserter: sbom-tool | Method: matched | Technique: weight-comparison |
   Tool: cisco-ai-provenance-kit 1.2.0 |
   Reference: deep-signals-v2 sha256:<hex> | Basis: detected |
-  Value: gpt2 | Note: pipeline_score 1.0; identity_score 1.0
+  Value: gpt2 | Note: pipeline_score 1.0\u003b identity_score 1.0
 ```
 
 | Part | Says |

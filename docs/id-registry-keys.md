@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-16
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -240,9 +240,9 @@ project root is stored under its canonical path key, with its digest. When the
 key differs from the text typed, `INFO: ID registry: -e <name> stored as <key>`,
 said once the registry is written (a save that fails says only its error).
 Any other `software_File` or `ai_AIPackage` name is stored by name with
-`INFO: ID registry: -e <name> stored by name: <reason>` (`not found`, `outside
-the project root`, `not a regular file`; an `ai_AIPackage` name applies only to
-a model with no file, a Hugging Face id). A dataset that is missing, outside
+`INFO: ID registry: -e <name> stored by name: <reason>` (`software_File`: `not
+found`, `outside the project root` or `not a regular file`; `ai_AIPackage`:
+`used only by a model with no file`, a Hugging Face id). A dataset that is missing, outside
 the root or cannot be hashed is stored by name with no hash, with `INFO: ID
 registry: dataset <name> pinned without SHA-256: <reason>`; one
 over the hash ceiling (`--max-dataset-hash-bytes`, else the project's
@@ -325,6 +325,7 @@ stderr lists them:
 | Hashed model not recorded | `model <name> not recorded: no unique file with its SHA-256` |
 
 A `loom.Run` lookup that finds an entry whose SHA-256 no longer matches says
+(unless it is a model the run records, which gets the `content changed` line)
 `WARNING: ID registry: <kind> <key>: its SHA-256 no longer matches the entry;
 minting a new spdxId [registry-hash-conflict]`, `<kind>` naming the element
 (`model`, `dataset package`, `file`, `entity`) because a dataset package and
