@@ -13,7 +13,7 @@ of a statement, each at its place).
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Final, NamedTuple
 
 from pitloom.core.model_keys import ENRICHED_DATASET_PREFIX
 from pitloom.core.unkept_params import unescaped_masked
@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
 __all__ = [
+    "POINTER_CHARACTERS",
     "At",
     "Paths",
     "Pointers",
@@ -53,6 +54,11 @@ class At(NamedTuple):
         return found[::-1]
 
 
+#: The most characters of a pointer kept: twice what a line shows of one. A
+#: statement holds as many places as it is long, each as deep.
+POINTER_CHARACTERS: Final = 1000
+
+
 def pointer_text(keys: Iterable[str], shown: dict[str, str]) -> str:
     """The RFC 6901 pointer of *keys*, each credential in a key masked: the
     masker of the whole line reads no URL whose ``/`` is written ``~1``,
@@ -68,8 +74,9 @@ def pointer_text(keys: Iterable[str], shown: dict[str, str]) -> str:
 
 
 class Pointers:
-    """The :func:`pointer_text` of each place asked for, each key and each
-    place above it read once."""
+    """The :func:`pointer_text` of each place asked for, a long one cut to
+    its first :data:`POINTER_CHARACTERS` characters, each key and each place
+    above it read once."""
 
     def __init__(self) -> None:
         self._shown: dict[str, str] = {}  # each key masked
@@ -77,7 +84,7 @@ class Pointers:
         self._texts: dict[int, tuple[At, str]] = {}
 
     def text(self, place: At) -> str:
-        """The pointer of *place*."""
+        """The pointer of *place*, its start when it is long."""
         steps: list[At] = []
         at: At | None = place
         while at is not None and id(at) not in self._texts:
@@ -85,7 +92,9 @@ class Pointers:
             at = at.parent
         text = "" if at is None else self._texts[id(at)][1]
         for step in reversed(steps):
-            text += pointer_text((step.key,), self._shown)
+            if len(text) < POINTER_CHARACTERS:
+                text += pointer_text((step.key,), self._shown)
+                text = text[:POINTER_CHARACTERS]
             self._texts[id(step)] = (step, text)
         return text
 
