@@ -58,20 +58,20 @@ lists its open entries first, ranked as described under
 
 | Part | P0 | P1 | P2 | P3 | Found | Leads | Open | Fixed |
 | - | -: | -: | -: | -: | -: | -: | -: | -: |
-| [AI model readers and metadata](known-bugs/ai-models-readers-and-metadata.md) | - | - | - | 33 | 8 | - | 41 | 1 |
+| [AI model readers and metadata](known-bugs/ai-models-readers-and-metadata.md) | - | - | - | 33 | 9 | - | 42 | 1 |
 | [AI model readers and metadata, fixed](known-bugs/ai-models-readers-and-metadata-fixed.md) | - | - | - | - | - | - | - | 28 |
-| [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 3 | 24 | - | 30 | 24 |
+| [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 3 | 25 | - | 31 | 24 |
 | [ID registry and identity](known-bugs/id-registry-and-identity.md) | - | 2 | - | - | 27 | 1 | 30 | 18 |
 | [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 3 | 44 | - | 47 | - |
 | [Messages, catalogue and provenance, fixed](known-bugs/messages-and-provenance-fixed.md) | - | - | - | - | - | - | - | 21 |
 | [Remote sources, Git LFS and datasets](known-bugs/remote-sources-lfs-and-datasets.md) | - | - | - | - | 27 | - | 27 | 13 |
-| [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 9 | 30 | - | 43 | 19 |
+| [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 9 | 31 | - | 44 | 19 |
 | [Merging SBOMs](known-bugs/fragment-merges.md) | - | - | - | - | 8 | - | 8 | - |
 | [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 39 | 2 | 47 | 9 |
 | [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 10 | - | 12 | 12 |
 | [Extraction, fragments and merge, fixed](known-bugs/extraction-and-fragments-fixed.md) | - | - | - | - | - | - | - | 2 |
 | [Lock and pin files](known-bugs/lock-files.md) | - | - | - | - | 10 | - | 10 | - |
-| **Total** | **-** | **2** | **7** | **56** | **227** | **3** | **295** | **147** |
+| **Total** | **-** | **2** | **7** | **56** | **230** | **3** | **298** | **147** |
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.

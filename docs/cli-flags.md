@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -66,7 +66,8 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   OPTION=<name> SOURCE=<source> VALUE=<value>` (an sdist's own
   `pyproject.toml` source is its member, e.g.
   `demo-1.0.0.tar.gz:pyproject.toml`). `wheel`/`env`/`model`/
-  `enrich`, and `generate` on a model, log `PITLOOM_VERSION`, the target, `OUTPUT_PATH` (`-`: standard
+  `enrich`, and `generate` on a model, log `PITLOOM_VERSION`, the target
+  (not `env`, which has no path to name), `OUTPUT_PATH` (`-`: standard
   output; none for `wheel --embed` without `-o`, which writes no copy) and,
   when given, the `PROJECT_DIR` of `enrich` and `wheel`. On every command that
   reads dependencies, `embed-wheel` and `generate` on a wheel or `env` too, it
