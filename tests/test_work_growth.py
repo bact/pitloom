@@ -3,8 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The work Pitloom does grows with its input, no faster: each test counts
-the calls of the step that would be repeated, never the seconds, and that the
+"""Work once repeated for each file, model or author is done once: each test
+counts the calls of the step that would be repeated, never the seconds, and that the
 result is the one of the longer way."""
 
 # pylint: disable=missing-function-docstring,protected-access
@@ -35,6 +35,8 @@ from pitloom.id_registry._types import RegistryEntry
 
 _NS = "https://spdx.org/spdxdocs/base"
 
+pytestmark = pytest.mark.platform
+
 
 def _counted(monkeypatch: pytest.MonkeyPatch, owner: Any, name: str) -> Counter[str]:
     """How often the function *name* of *owner* is called from here on."""
@@ -61,12 +63,17 @@ def test_generate_reads_the_table_once_for_all_its_files(
 ) -> None:
     for number in range(30):
         (tmp_path / f"m{number}.py").write_bytes(b"x = %d\n" % number)
+        # A model that is a folder has an entry of its own.
+        (tmp_path / f"saved{number}").mkdir()
+        (tmp_path / f"saved{number}" / "saved_model.pb").write_bytes(
+            b"\x08\x01\x12\x00"
+        )
     registry = IdRegistry(namespace=_NS)
     held = registry.register("software_File", "old.py", path=True)
     calls = _counted(monkeypatch, IdRegistry, "reserve_id")
     registry.generate([tmp_path], project_root=tmp_path)
     ids = [entry.spdx_id for entry in registry.elements.values()]
-    assert len(ids) == len(set(ids)) >= 31 and held in ids
+    assert len(ids) == len(set(ids)) >= 91 and held in ids
     # One table read of each pass, not one for each file.
     assert calls["reserve_id"] < 3 * len(ids)
     assert registry.held_in_pass is None
@@ -131,6 +138,14 @@ def test_an_agent_is_compared_in_full_with_those_of_its_name_only(
     assert index.find_structural_duplicate(namesake) is None
 
 
+def test_of_two_equal_agents_the_first_kept_is_the_duplicate() -> None:
+    agents = [spdx3.Person(name="p"), spdx3.Person(name="p")]
+    for number, agent in enumerate(agents):
+        agent.spdxId = f"{_NS}#P{number}"
+    index = unify._MergeIndex(_exporter(*agents))
+    assert index.find_structural_duplicate(spdx3.Person(name="p")) is agents[0]
+
+
 def test_the_merge_order_reads_the_content_of_equal_keys_only(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -139,7 +154,8 @@ def test_the_merge_order_reads_the_content_of_equal_keys_only(
         person.spdxId = f"{_NS}#P{number}"
     blank = [sha256_hash(v * 64) for v in ("2", "1", "3")]
     objects = [*named, *blank]
-    whole = sorted(objects, key=lambda o: (props.type_and_id(o), props._signature(o)))
+    # By type, then id, then content.
+    whole = [blank[1], blank[0], blank[2], *named]
     calls = _counted(monkeypatch, props, "_signature")
     ordered = props.canonical_order(reversed(objects))
     assert [id(o) for o in ordered] == [id(o) for o in whole]

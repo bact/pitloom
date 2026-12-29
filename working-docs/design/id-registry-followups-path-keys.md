@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-16
-Last-Modified: 2026-10-16
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -30,8 +30,9 @@ Left open by the path-key PR (2026-10-16). Working notes, not a promise.
 - **`add_output_dataset(input_datasets=)`**: matches the spellings an input
   was declared under (`_loom_dataset.names_of`), not its key; documented as a
   limit. Match through the key too.
-- **`IdRegistry._mint_id` reads the whole table for each mint** outside
-  `id generate` (`_mints.many_mints`): a build that mints for every file.
+- **`IdRegistry._mint_id` reads the whole table for each mint** outside the
+  file pass of `id generate` (`_mints.many_mints`): `id generate -e` given
+  hundreds of times, `loom.Run`'s registrations.
 - **`id import` of a seed whose minted id equals a held id** moves the id
   silently (pre-existing).
 - **`id generate -e`** hashes a dataset with the default ceiling, not
