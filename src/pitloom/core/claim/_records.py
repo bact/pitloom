@@ -21,8 +21,8 @@ the sibling modules.
 
 The writers of provenance build a :class:`Claim` and its
 :class:`SourceRef` (written through :mod:`pitloom.core.claim_entry`), and
-the parser of a claim string builds them for its readers; the readers that
-did not read a source build a :class:`SourceOutcome`
+the parser of a claim string builds them for its readers. A source that was
+not read, not read in full, or gave no claim is a :class:`SourceOutcome`
 (:mod:`pitloom.core.claim._outcome`, its string); a disagreement builds a
 :class:`ConflictRecord`.
 

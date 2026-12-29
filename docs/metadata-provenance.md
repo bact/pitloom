@@ -55,11 +55,12 @@ in [Configuration](configuration-subtables.md#toolpitloomprovenance).
 By default (`detail = "minimal"`), a field only gets a provenance
 Annotation when it adds something the native SPDX value can't already
 convey -- e.g. the value was inferred or detected rather than read
-verbatim. An entry says how a value was determined, and leaves the value
-itself to the SPDX property that holds it. It repeats the value only where
-the claim has to say which one it is about, such as
-[which licence](metadata-provenance-licence-claims.md); so does each
-candidate of a [conflict record](metadata-provenance-project.md#conflicts).
+verbatim. An entry says how a value was determined, and normally leaves the
+value itself to the SPDX property that holds it. It repeats the value where
+the claim has to say it, for example
+[which licence](metadata-provenance-licence-claims.md) it is about, or which
+hashes Pitloom measured; so does each candidate of a
+[conflict record](metadata-provenance-project.md#conflicts).
 Set `detail = "full"` for an exhaustive per-field source map instead. A field
 of the main package built from more than one file has one claim per file ([Project
 metadata](metadata-provenance-project.md)).
@@ -235,8 +236,8 @@ list every key a claim can have, such as `Package`, `Written`, `Change` and
 | `Agrees` | Another source that states the same value: the label of its claim (a match the weights confirm, pointing at the card's base model; a pin the lock agrees with where another declared range does not, pointing at the lock). |
 | `Reason` | Only with `Basis: not-measured`: why. |
 | `Reason-Class` | With `Reason`: its [class](metadata-provenance-reasons.md#reason-classes). |
-| `Rule` | The rule that chose the value, such as `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known), `source-order` ([project metadata](metadata-provenance-project.md#conflicts)), `explicit-pin` ([a dependency's version](metadata-provenance-dependencies.md#version-conflicts)); [every rule](provenance/terms/index.md) is a word of `selection-rule`. |
-| `Value` | The value itself, where the claim has to say it: a fact no SPDX property holds, such as the hashes a merge writes out or the `loom` library measured, or [which licence](metadata-provenance-licence-claims.md) a claim is of. |
+| `Rule` | The rule that chose the value, such as `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known), `source-order` ([project metadata](metadata-provenance-project.md#conflicts)), `explicit-pin` ([a dependency's version](metadata-provenance-dependencies.md#version-conflicts)); the [list of words](provenance/terms/index.md) has every rule: `selection-rule`, and `conclusion-rule` for [a licence concluded](licence-decision-rules.md#what-pitloom-concludes-for-a-project). |
+| `Value` | The value itself, where the claim has to say it: such as the hashes a merge writes out or the `loom` library measured, or [which licence](metadata-provenance-licence-claims.md) a claim is of. |
 
 `Technique` values of the content facts:
 

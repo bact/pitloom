@@ -191,11 +191,13 @@ A key read from the file is written as it is, its line ends and its `|`
 as escapes (`\u007c`), like every value of a claim string; the claim
 record holds it as read (`a|b`).
 
-The `Location` of a parameter count that Pitloom summed is not such an
-address. It names what was summed: `tensor_infos` (GGUF), `tensor shapes`
-(Safetensors), `graph.initializer, graph.sparse_initializer` (ONNX),
-`subgraphs.tensors, buffers` (TensorFlow Lite), `/mlProgram/functions`
-(Core ML).
+The `Location` of a parameter count that Pitloom summed names what was
+summed, and is mostly not such an address: `tensor_infos` (GGUF),
+`tensor shapes` (Safetensors), `graph.initializer, graph.sparse_initializer`
+(ONNX), `subgraphs.tensors, buffers` (TensorFlow Lite),
+`data/weights/model_weights_config.json tensor_meta.sizes` (PT2). For Core ML
+it is the address `/mlProgram/functions`, in an `.mlpackage` after the
+file's path and `#`.
 
 One CRFsuite field has two spellings: the location of the parameter count
 is `FEAT.num` (a dot), that of the feature count `FEAT/num`.
@@ -271,8 +273,7 @@ property.tokenizer_vocabulary_size: Source: tokenizer.json | Kind: companion-fil
 A model file read whose weights Pitloom does not count has a parameter
 count claim `Basis: not-measured` and a [source
 outcome](metadata-provenance-source-outcomes.md) `partial` with the same
-`Reason` and `Note`, one of these two. (`companion-file` and
-`relation-implied`, above, are written too.)
+`Reason` and `Note`, one of these two.
 
 | Key | Word | Meaning |
 | --- | --- | --- |
