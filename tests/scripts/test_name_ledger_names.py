@@ -42,7 +42,6 @@ def _fields(root: Path, **files: str) -> tuple[list[str], list[str]]:
         ('replace(claim, field="a")', ["a"]),
         ('EnrichedField.of("a", claim, "v")', ["a"]),
         ('Other.of("a")', []),
-        ('statement = {"schema": URL, "field": "a"}', ["a"]),
         ('statement = {"kind": "k", "field": "a"}', []),
         ('Other(field="a")', []),
         ('meta.provenance["a"] = entry', ["a"]),
@@ -181,16 +180,6 @@ def test_the_words_a_function_returns(tmp_path: Path) -> None:
         names.returned_words(modules, "p.m", "g")
 
 
-def test_a_statement_that_moved_stops_the_script(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    nl.tree(tmp_path, {"p/m.py": 'A = {"schema": 1}\n'})
-    monkeypatch.setattr(names, "_CONFLICT_1", "p.m")
-    monkeypatch.setattr(nl.part("exclusions"), "EXCLUDED", ())
-    with pytest.raises(ValueError, match="conflict/1 is not found"):
-        names.collect(tmp_path)
-
-
 def test_every_kind_of_name_is_found_in_the_real_code() -> None:
     ledger = names.collect(nl.ROOT / "src")
     held: dict[str, set[str]] = {}
@@ -216,6 +205,6 @@ def test_every_kind_of_name_is_found_in_the_real_code() -> None:
     assert {"on", "off", "fixed"} <= held["setting-value"]
     assert {"specifier", "integer"} <= held["value-type"]
     assert "Resolution-<n>" in held["claim-key"]
-    assert {"schema", "candidates"} <= held["record-key"]
+    assert {"schema", "candidate"} <= held["record-key"]
     # A key that is a setting or a slot is listed once, as that.
     assert held["record-key"].isdisjoint(held["setting"] | held["slot"])

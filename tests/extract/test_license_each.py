@@ -15,7 +15,8 @@ and :mod:`tests.extract.test_license_words` (the words).
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from dataclasses import replace
 from itertools import combinations
 
 import pytest
@@ -27,7 +28,11 @@ from pitloom.extract._license_declared import (
 )
 from pitloom.extract._license_each import EachLicence
 from pitloom.extract._license_relation import DIFFERS, names_no_licence, relate
-from pitloom.extract._license_statement import LicenseStatement, read_statement
+from pitloom.extract._license_statement import (
+    MATCHED,
+    LicenseStatement,
+    read_statement,
+)
 from tests.extract._license_counts import counted
 from tests.extract.license_statement_rows import MANIFEST
 
@@ -98,7 +103,9 @@ def test_a_licence_listed_differs_from_each_as_two_relate(
     found = set()
     for text in (*_NAMED[:11], "GPL-2.0-or-later", "MIT OR GPL-2.0-only", "ISC"):
         licence = _value(text)
-        monkeypatch.setattr(_license_each, "listed_in", lambda _, one=licence: [one])
+        monkeypatch.setattr(
+            _license_each, "listed_in", lambda _, one=licence: iter([one])
+        )
         differ = [relate(licence, one).kind == DIFFERS for one in named]
         for one, alone in zip(named, differ, strict=True):
             assert EachLicence([one]).is_none_of(_value("foo, x")) is alone
@@ -106,6 +113,44 @@ def test_a_licence_listed_differs_from_each_as_two_relate(
         assert EachLicence(both).is_none_of(_value("foo, x"))
         found.update(differ)
     assert found == {True, False}
+
+
+def test_a_licence_that_may_be_one_stated_still_differs_from_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``GPL-2.0`` may be the ``GPL-2.0-only`` of a text that is ``MIT``
+    too, and may be its ``-or-later`` form: neither says less."""
+    stated = replace(
+        _value("GPL-2.0-only"),
+        method=MATCHED,
+        variant_stated=None,
+        same_text=("MIT",),
+    )
+    listed = _value("GPL-2.0")
+    assert relate(listed, stated).kind == DIFFERS
+    monkeypatch.setattr(_license_each, "listed_in", lambda _: iter([listed]))
+    assert EachLicence([stated]).is_none_of(_value("foo, x"))
+
+
+def test_no_licence_listed_is_read_once_none_is_left(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    read: list[int] = []
+    licence = _value("ISC")
+
+    def listing(_: str) -> Iterator[LicenseStatement]:
+        for place in range(9):
+            read.append(place)
+            yield licence
+
+    monkeypatch.setattr(_license_each, "listed_in", listing)
+    assert EachLicence([_value("MIT")]).is_none_of(_value("foo, x"))
+    assert read == [0]
+
+
+def test_each_licence_listed_is_compared_while_some_are_left() -> None:
+    each = EachLicence(map(_value, ["GPL-2.0-only", "GPL-3.0-only"]))
+    assert each.is_none_of(_value("foo, GPL-2.0-only, GPL-3.0-only"))
 
 
 def test_the_answers_kept_are_few_and_the_same(

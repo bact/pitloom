@@ -21,11 +21,17 @@ from pitloom.messages._installed_package import (
     DEPENDENCY_NO_VERSION_LINE,
     DEPENDENCY_RECORD_LINE,
     DEPENDENCY_VERSION_ONLY_LINE,
+    INSTALLED_METADATA_AMBIGUOUS_PACKAGE,
     INSTALLED_METADATA_UNUSABLE_PACKAGE,
     METADATA_REFUSED,
+    OTHER_COPY_LINE,
     PACKAGE_LEFT_OUT_LINE,
     PACKAGE_PROBLEMS,
     UNREAD_PROBLEMS,
+)
+from pitloom.messages._metadata_dynamic import (
+    DEPENDENCY_OTHER_NAME_LINE,
+    INSTALLED_METADATA_UNUSABLE,
 )
 
 
@@ -93,4 +99,44 @@ def warn_dependency_record_refused(
         line=DEPENDENCY_RECORD_LINE,
         file=file,
         why=METADATA_REFUSED,
+    )
+
+
+def warn_other_copy(
+    log: logging.Logger,
+    *,
+    file: str | os.PathLike[str],
+    package: str,
+    described: tuple[str, str],
+) -> None:
+    """The ``WARNING:`` on *log* that the metadata *file* is of another
+    installed copy of *package* than the one *described*: its folder, and the
+    directory that is in."""
+    entry, folder = described
+    emit(
+        log,
+        INSTALLED_METADATA_AMBIGUOUS_PACKAGE,
+        logging.WARNING,
+        line=OTHER_COPY_LINE,
+        file=file,
+        package=package,
+        entry=entry,
+        dir=folder,
+    )
+
+
+def warn_dependency_metadata_other_name(
+    log: logging.Logger, *, folder: str, package: str, stated: str
+) -> None:
+    """The ``WARNING:`` on *log* that the metadata installed in *folder* for
+    the dependency *package* is ignored, as the name it states, *stated*, is
+    another package's (``installed-metadata-unusable``)."""
+    emit(
+        log,
+        INSTALLED_METADATA_UNUSABLE,
+        logging.WARNING,
+        line=DEPENDENCY_OTHER_NAME_LINE,
+        dir=folder,
+        package=package,
+        name=stated,
     )

@@ -82,9 +82,9 @@ def display_statement(statement: dict[str, Any]) -> DisplayStatement:
 
     For a ``fields`` provenance statement and an enrichment statement only.
     Never the artifact-metadata statement, which keeps the text as read (it
-    is what undoes this escape), nor a statement naming elements by an ``spdxId`` a fragment gave (a
-    unification statement): such an id may hold a control, and must stay
-    as the fragment spells it.
+    is what undoes this escape), nor a statement naming elements by an
+    ``spdxId`` a fragment gave (a unification statement): such an id may
+    hold a control, and must stay as the fragment spells it.
 
     A lone surrogate, which no UTF-8 text can hold, is written as text
     first (:func:`~pitloom.core.untrusted_text.escape_lone_surrogates_in`,

@@ -104,7 +104,8 @@ def _resolve_license_hint(
     treated as that unreadable file.
 
     A ``file`` table is one source, the manifest's claim at
-    ``project.license.file``. The manifest is inside *container* (an sdist) when given.
+    ``project.license.file``. The manifest is inside *container* (an sdist)
+    when given.
     """
     base = pyproject_licence_origin(PEP_639_LICENSE_FIELD, container)
     if isinstance(license_obj, str):

@@ -17,6 +17,7 @@ run is of).
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import logging
 import os
@@ -193,7 +194,7 @@ def test_the_reads_are_bounded(
         assert unattributed(str(cache), _FOLDER, _ST, _SHOWN, supported=True) is None
     assert not caplog.records  # within the cap: nothing said
     entry = (cache / _NAME).stat().st_size
-    small = Cap(entry - 1, "byte", CACHE_ENTRY_CAP.purpose)
+    small = dataclasses.replace(CACHE_ENTRY_CAP, limit=entry - 1)
     assert CACHE_ENTRY_CAP.limit == CACHE_ENTRY_MAX_BYTES > entry
     monkeypatch.setattr(_kit_loaded, "CACHE_ENTRY_CAP", small)
     with caplog.at_level(logging.WARNING):
@@ -203,7 +204,7 @@ def test_the_reads_are_bounded(
     over = [r for r in caplog.records if over_cap_of(r) is not None]
     assert [over_cap_of(r) for r in over] == [(small, "not read")]
     assert over[0].getMessage() == (
-        f"FILE={_SHOWN}: larger than the {entry - 1}-byte provenance-kit-record "
+        f"RUN={_SHOWN}: larger than the {entry - 1}-byte provenance-kit-record "
         "cap; not read"
     )
     monkeypatch.setattr(_kit_loaded, "CACHE_ENTRY_CAP", Cap(entry, "byte", "x"))

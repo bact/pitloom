@@ -254,6 +254,17 @@ entries stay in the last section for history.
   `(options.install_requires)` beside `(extras_require)`, and
   `(install_requires)` for a self-reference (`_setuptools_build.py`,
   `_setuptools_extras.py`).
+- [ ] **`extra-gate-ambiguous` says several extras are needed "together" when
+  one line covers several (low).** A dependency with an extra marker of its own,
+  listed by several extras, is said once with all of their names, though any one
+  of them with the marker's extra is enough. *Found 2026-12-28, review.*
+- [ ] **A range with an exact pin of the same package can give two packages
+  (low).** With `foo>=2` and `foo==5` declared (or `foo` and `foo==5`), no lock
+  and foo 3.0 installed where Pitloom runs, the SBOM lists both foo 3.0 and
+  foo 5. A range that 3.0 does not meet joins foo 5. *Found 2026-12-28, review.*
+- [ ] **`loom env` warns of a second copy whose `METADATA` links to the
+  described one (low).** A real `.dist-info` folder whose `METADATA` is a
+  link to the described copy's file is one record, said as two.
 
 ## Fixed
 
@@ -439,3 +450,14 @@ release ships.
   `Author-email: "X https:/<TAB>/bob:pw@h.example/x" <a@b.example>`: the tab is
   a space by the time the name is checked, so the password is in the SBOM,
   unsaid. *Found 2026-12-26, second review of the requirement credentials.*
+- [ ] **The message pages say the advice heading twice (S).** `**Nothing to
+  do**: Nothing to do: ...`, about 45 times; a plain strip reads badly where a
+  sentence goes on from the words. *Found 2026-12-28, message review.*
+- [ ] **`SOURCE='Hugging Face model card'` does not name the model (S).** The
+  dataset lines of a Hub card; siblings name the repository. *Found 2026-12-28,
+  message review.*
+- [ ] **An unreadable Core ML package is `model-unreadable` (S).** With no
+  permission to read it; another format's file is `file-unreadable`. *Found
+  2026-12-28, message review.*
+- [ ] **`dataset-conflict` does not show the two values (S).** It names the field
+  and that the first is kept. *Found 2026-12-28, message review.*

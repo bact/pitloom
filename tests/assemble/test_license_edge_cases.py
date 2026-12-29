@@ -7,7 +7,6 @@
 
 See also:
 - :mod:`tests.assemble.test_license_detection` for primary licence detection suite.
-- :mod:`tests.assemble.test_license_normalization` for expression normalisation.
 """
 
 # pylint: disable=protected-access

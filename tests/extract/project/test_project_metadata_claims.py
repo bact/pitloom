@@ -5,8 +5,7 @@
 
 """The project-metadata writers write their claims in the claim form
 (wiring step 4, PR 4.2): each reader, run on a small project (the real
-call shape), writes the literal entries below; the licence entries
-keep today's strings. A drift guard holds the CLI
+call shape), writes the literal entries below. A drift guard holds the CLI
 reader and the Hatchling hook route to the same locations.
 
 See also: tests/assemble/test_main_package_provenance.py (what the SBOM

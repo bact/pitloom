@@ -354,7 +354,7 @@ def _load_fields(model_path: Path) -> _Loaded:
     failed = f"Failed to read GGUF file {quote_source(model_path)}"
     try:
         header = load_gguf_header(model_path, _DATASETS_KEEP)
-        read = read_fields(header)
+        read = read_fields(header, model_path.name)
     except (OSError, ValueError) as exc:
         reraise_internal(exc)
         log.debug("%s: %s", loggable(failed), loggable(str(exc)))

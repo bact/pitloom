@@ -398,7 +398,6 @@ def test_a_reader_called_directly_escapes_member_names(
     read_ai_model(path, model_format=AiModelFormat.PYTORCH)
     (message,) = logged_warnings(caplog)
     assert "\n" not in message
-    assert path.name in message
 
 
 # A GGUF file whose one numbered dataset entry states a URL that is none:

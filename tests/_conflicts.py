@@ -23,13 +23,18 @@ from pitloom.core.field_conflict import (
 )
 from tests._claim_entries import words_entry
 
-__all__ = ["base_candidates", "conflict_of", "conflict_sides"]
+__all__ = ["base_candidates", "conflict_of", "conflict_sides", "statement_of"]
+
+
+def statement_of(claim: cm.Claim) -> str:
+    """The string of *claim* without its value, as the ``source`` of a
+    candidate of these helpers."""
+    return cm.claim_string(dataclasses.replace(claim, value=None))
 
 
 def _side(value: str, claim: cm.Claim) -> dict[str, str]:
-    claim = dataclasses.replace(claim, value=None)
     asserter = claim.asserter or ""
-    return {"value": value, "asserter": asserter, "source": cm.claim_string(claim)}
+    return {"value": value, "asserter": asserter, "source": statement_of(claim)}
 
 
 def _once(sides: Iterable[dict[str, str]]) -> list[dict[str, str]]:

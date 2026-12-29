@@ -25,6 +25,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.plugins.hatch import (
     PitloomBuildHook,
 )
+from tests._claim_entries import file_entry
 
 
 def assert_declared_empty_authors_no_copyright_text(metadata: ProjectMetadata) -> None:
@@ -279,8 +280,8 @@ def static_metadata(**overrides: object) -> ProjectMetadata:
     """Static (``pyproject.toml``) metadata for ``pkg`` 1.0.0, its name and
     version declared, with *overrides* set on it."""
     base = ProjectMetadata(name="pkg", version="1.0.0")
-    base.provenance["name"] = "Source: pyproject.toml"
-    base.provenance["version"] = "Source: pyproject.toml"
+    base.provenance["name"] = file_entry("pyproject.toml")
+    base.provenance["version"] = file_entry("pyproject.toml")
     for key, value in overrides.items():
         setattr(base, key, value)
     return base
@@ -307,6 +308,6 @@ def licence_pair(
     installed = ProjectMetadata(
         name="pkg", version="1.0.0", license_name=installed_licence
     )
-    installed.provenance["version"] = "Source: pkg.egg-info"
+    installed.provenance["version"] = file_entry("pkg.egg-info")
     installed.provenance["license"] = _licence_entry("pkg.egg-info")
     return static, installed

@@ -71,9 +71,7 @@ FICKLING_WALK_LINE: Final = _skipped(
     "fickling parsed pickle but AST walk failed: %(error)s"
 )
 #: A PyTorch archive's pickle member.
-PICKLE_MEMBER_LINE: Final = _skipped(
-    "failed to inspect %(entry)s: %(error)s", _LOWER_SINCE
-)
+PICKLE_MEMBER_LINE: Final = _skipped("failed to inspect %(entry)s: %(error)s", "0.26.0")
 PT2_META_LINE: Final = _skipped(
     "failed to parse PT2 metadata entry %(entry)s: %(error)s", _LOWER_SINCE
 )
@@ -159,10 +157,12 @@ MODEL_FIELD_UNREADABLE: Final = Message(
     since="0.23.0",
 )
 
+#: ``INFO:``, which a scan puts no model name before: the line names it.
 GGUF_LENGTH_LINE: Final = Line(
-    level="WARNING",
-    template="GGUF key %(entry)s is in the file; the length of array %(name)s "
-    "is not a property",
+    level="INFO",
+    template="FORMAT=%(format)s FILE=%(file)s: GGUF key %(entry)s is in the "
+    "file; the length of array %(name)s is not a property",
+    since="0.26.0",
 )
 #: *name*: the first keys, each cut short, ``, ...`` after them when more.
 ONNX_REPEATED_LINE: Final = Line(
@@ -191,19 +191,19 @@ MODEL_FIELD_CONFLICT: Final = Message(
 CARD_BASES_DIFFER_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: model card and model file differ on %(number)s "
-    "base model(s); each either names linked, the difference recorded",
+    "base model(s); all linked, the difference recorded",
 )
 #: A local model card and a library caller state different base models.
 CARD_CALLER_BASES_DIFFER_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: model card and library caller differ on %(number)s "
-    "base model(s); each either names linked, the difference recorded",
+    "base model(s); all linked, the difference recorded",
 )
 #: Two model cards (the Hub's and a local one) state different base models.
 CARDS_BASES_DIFFER_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: model card and the card read before it differ on "
-    "%(number)s base model(s); each either names linked, the difference recorded",
+    "%(number)s base model(s); all linked, the difference recorded",
 )
 #: A library caller states other base models than the model Pitloom read.
 CALLER_BASES_DIFFER_LINE: Final = Line(

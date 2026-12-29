@@ -128,10 +128,10 @@ values pages.
 - **Lines**:
 
   ```text
-  INFO: FILE=<file>: holds a <format> marker beside a model file of a format Pitloom reads, and no Hugging Face config.json makes them one model; not listed as a model, its files left as they are [serialization-ambiguous/marker]
-  INFO: FILE=<file>: holds a <format> marker beside a model file of a format that describes itself (GGUF), which the directory's config.json does not describe; not listed as a model, its files left as they are [serialization-ambiguous/marker]
-  INFO: FILE=<file>: holds a <format> marker beside <files>, whose model would list its files but gave no entry; not listed as a model, its files left as they are [serialization-ambiguous/marker]
-  INFO: FILE=<file>: holds a <format> marker but is a Python package or project directory; not listed as a model, its files left as they are [serialization-ambiguous/marker]
+  INFO: FILE=<file>: holds a marker of the format <format> beside a model file of a format Pitloom reads, and no Hugging Face config.json makes them one model; not listed as a model, its files left as they are [serialization-ambiguous/marker]
+  INFO: FILE=<file>: holds a marker of the format <format> beside a model file of a format that describes itself (GGUF), which the directory's config.json does not describe; not listed as a model, its files left as they are [serialization-ambiguous/marker]
+  INFO: FILE=<file>: holds a marker of the format <format> beside <files>, whose model would list its files but gave no entry; not listed as a model, its files left as they are [serialization-ambiguous/marker]
+  INFO: FILE=<file>: holds a marker of the format <format> but is a Python package or project directory; not listed as a model, its files left as they are [serialization-ambiguous/marker]
   ```
 
 ### `serialization-ambiguous/nested`

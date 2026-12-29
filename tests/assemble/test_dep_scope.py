@@ -7,7 +7,8 @@
 a dependency read from its extra marker, and self-references.
 
 See also: :mod:`tests.assemble.test_deps_extras_edges` (the same rules
-through document assembly and the wheel route).
+through document assembly and the wheel route), test_dep_scope_said.py (the
+lines).
 """
 
 # pylint: disable=protected-access

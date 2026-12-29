@@ -5,7 +5,7 @@
 
 """A dependency's version as the SBOM says it: the ``version`` entry of its
 package, and the conflict record of that version when a declared string and
-the lock state another.
+the lock, or the installed package, state another.
 
 The version that stands is of the string
 :attr:`~pitloom.assemble.spdx3._dep_groups.DependencyGroup.standing`: an
@@ -17,6 +17,9 @@ with its value, the ``selected`` candidate (:func:`version_conflict`), so a
 reader of either sees one claim. Where the lock gives the version of a pin
 that stood over a range, the claim names the lock in ``agrees`` (ruled
 2026-12-21, step 8 Q18 B).
+
+The installed version stands over a range it does not meet where no lock
+gives one: no project pinned it, so its rule is ``source-order``.
 
 The value that stands is the pin's that gave no way to the lock, where one
 did, else the standing string's; a lock's claim in the record has the
@@ -41,6 +44,7 @@ from typing import Final
 from pitloom.assemble.spdx3._conflict_written import say_not_written
 from pitloom.assemble.spdx3._dep_groups import Declared, DependencyGroup
 from pitloom.assemble.spdx3.deps_installed import (
+    VERSION_FROM_ENVIRONMENT,
     VERSION_FROM_LOCK,
     VERSION_FROM_PIN,
 )
@@ -163,6 +167,26 @@ def _overriding_pin(group: DependencyGroup) -> str | None:
     return None
 
 
+def _met_lock(group: DependencyGroup) -> bool:
+    """Whether a string of *group* disagrees with the lock's version."""
+    return any(
+        d.conflict is not None and not d.conflict.is_installed for d in group.declared
+    )
+
+
+def _rule_of(standing: Declared) -> str:
+    """The rule by which the version of *standing* stands over a candidate."""
+    if standing.version_from == VERSION_FROM_ENVIRONMENT:
+        return cm.RULE_SOURCE_ORDER
+    return cm.RULE_EXPLICIT_PIN
+
+
+def _installed_entry(group: DependencyGroup, rule: str | None = None) -> str:
+    """The entry of the installed version of *group*'s package, with *rule*."""
+    claim = environment_version_claim(group.name, INSTALLED_DEPENDENCY_SOURCE)
+    return claims_entry(dataclasses.replace(claim, rule=rule))
+
+
 def _lock_agrees(group: DependencyGroup) -> bool:
     """Whether the lock agrees with a pin of *group* that stands: its version
     stood over a range and gave way to no pin."""
@@ -170,7 +194,7 @@ def _lock_agrees(group: DependencyGroup) -> bool:
     return (
         standing is not None
         and standing.version_from == VERSION_FROM_PIN
-        and any(d.conflict is not None for d in group.declared)
+        and _met_lock(group)
         and _overriding_pin(group) is None
     )
 
@@ -190,19 +214,17 @@ def _agreeing_lock(group: DependencyGroup, lock_entry: str) -> tuple[cm.Agreeing
 def version_entry(group: DependencyGroup, listing: str, lock_entry: str) -> str | None:
     """The ``version`` entry of *group*, a package of the declared list whose
     entry is *listing*; *lock_entry* is the entry of its lock; ``None`` for
-    none. With ``Rule: explicit-pin`` when the version stood over a
+    none. With its rule (:func:`_rule_of`) when the version stood over a
     candidate."""
     standing = group.standing
     if standing is None:
         return None
     disputed = any(d.conflict is not None for d in group.declared)
-    rule = cm.RULE_EXPLICIT_PIN if disputed else None
+    rule = _rule_of(standing) if disputed else None
     if standing.version_from == VERSION_FROM_LOCK:
         return lock_version_entry(lock_entry, group.name, rule)
     if standing.version_from != VERSION_FROM_PIN:
-        return claims_entry(
-            environment_version_claim(group.name, INSTALLED_DEPENDENCY_SOURCE)
-        )
+        return _installed_entry(group, rule)
     claim = _declared_claim(standing, listing)
     if claim is None:
         return None
@@ -226,7 +248,7 @@ def _passed_over(
     for declared in group.declared:
         if declared.conflict is None:
             continue
-        locked, constraint = declared.conflict
+        other, constraint, _ = declared.conflict
         of = _LOCKED if constraint is None else _DECLARED
         if constraint is None:
             claims = _lock_claims(lock_entry, group.name)
@@ -239,7 +261,7 @@ def _passed_over(
             else claim_candidate(
                 VERSION_FIELD,
                 caller_entry(claim, of=of).claims[0],
-                locked if constraint is None else constraint,
+                other if constraint is None else constraint,
                 cm.PASSED_OVER,
                 None if constraint is None else _SPECIFIER,
             )
@@ -283,5 +305,5 @@ def version_conflict(
     return cm.ConflictRecord(
         field=VERSION_FIELD,
         candidates=distinct_candidates((stands, *typed)),
-        rules=((VERSION_FIELD, cm.RULE_EXPLICIT_PIN),),
+        rules=((VERSION_FIELD, _rule_of(standing)),),
     )

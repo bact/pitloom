@@ -27,7 +27,7 @@ from pitloom.core.legacy_entry import claim_entry, claims_entry
 from pitloom.enrich.provenance_kit import BASE_FIELD
 from pitloom.enrich.provenance_kit._kit_bases import compared_base, declared_bases
 from pitloom.enrich.provenance_kit._runner import RunResult
-from tests._conflicts import base_candidates
+from tests._conflicts import base_candidates, statement_of
 from tests._kit_enrich import compare_result as _compare
 from tests._kit_enrich import enrich_with as _enrich
 from tests._kit_enrich import kit_claims as _claims
@@ -125,7 +125,7 @@ def test_a_match_that_is_none_of_them_is_a_conflict_with_the_compared_one(
     assert weights.agrees == () and model.weight_matches == ["gpt2"]
     assert base_candidates(model) == [
         {"value": kept, "asserter": "originator", "source": claim_entry(claim)},
-        {"value": "gpt2", "asserter": "sbom-tool", "source": claims_entry(weights)},
+        {"value": "gpt2", "asserter": "sbom-tool", "source": statement_of(weights)},
     ]
     ((_, code, line),) = _said(caplog)
     assert code == "base-model-conflict"

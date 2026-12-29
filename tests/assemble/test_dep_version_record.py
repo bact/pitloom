@@ -209,8 +209,9 @@ def test_an_entry_that_keeps_no_one_claim_makes_no_record(
     """Which file holds the string is not known, so no candidate is made up."""
     group = _group([f"idna{version}", f"idna[x]{version}"])
     assert version_conflict(group, listing, lock_entry) is None
-    (line,) = [record.getMessage() for record in caplog.records]
-    assert line.startswith("PACKAGE=idna: version: ") and "(not-one-claim)" in line
+    said = [record.getMessage() for record in caplog.records]
+    (line,) = [one for one in said if "(not-one-claim)" in one]
+    assert line.startswith("PACKAGE=idna: version: ")
 
 
 @pytest.mark.parametrize(
