@@ -7,8 +7,7 @@
 and a licence in another: an sdist's ``PKG-INFO`` and its ``pyproject.toml``,
 a directory and an install in it, ``setup.py`` and ``setup.cfg``.
 
-See also: :mod:`tests.assemble.test_license_classifiers_several` and
-:mod:`tests.assemble.test_license_two_sources` (one answer on every surface).
+See also: :mod:`tests.assemble.test_license_classifiers_several`.
 """
 
 from __future__ import annotations
