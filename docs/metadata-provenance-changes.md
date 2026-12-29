@@ -24,7 +24,9 @@ end.
 **Generate SBOMs and fragments of 0.25.2 and earlier again with 0.26.0.** Their
 provenance is not read. `loom merge` keeps it as text, as it does another tool's:
 neither converted nor removed, and no line says so. The [credential
-check](url-credentials.md) treats it as such text too.
+check](url-credentials.md) treats it as such text too. So is a comment line
+of the 0.25.2 `sbom-enrich` skill (`Source: AI agent | Role: inferred`):
+`loom fragment validate` does not warn about it.
 
 The rows were checked by running 0.25.2 and this version on the same
 inputs, except these, read from the code only: `dataset`, `author`,

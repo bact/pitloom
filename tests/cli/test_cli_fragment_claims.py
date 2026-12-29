@@ -18,6 +18,7 @@ import pytest
 
 from pitloom import __main__
 from pitloom.cli.commands._fragment_claims import warn_unread_claims
+from pitloom.core.claim.line import is_claim_line
 from pitloom.messages._field_writers import file_text
 from tests.warning_helpers import stderr_warnings
 
@@ -26,6 +27,7 @@ pytestmark = pytest.mark.platform
 _CODE = "[fragment-invalid/claim-string]"
 _GOOD = "Source: README.md | Kind: card | Asserter: ai-agent | Basis: inferred"
 _OLD = "Source: AI agent | Role: inferred"
+_BAD = "Source: AI agent | Role: inferred | Kind: card"
 _FIXTURE = (
     Path(__file__).parent.parent
     / "fixtures"
@@ -73,18 +75,20 @@ def _line(path: Path, element: str, problem: str, number: int) -> str:
         # A third party's text: no second key of a claim.
         (["Source: https://x.org | mirror", f"see {_OLD}"], None),
         ([f"{_GOOD} | Note: a; b; Source: c"], None),
-        ([_GOOD, _OLD], ("unknown-key at segment[2]", 1, 1)),
+        # A marker line of the 0.25.2 skill: text.
+        ([_OLD, f"{_OLD} | Overrides: a | Reason: b", f"{_GOOD}; {_OLD}"], None),
+        ([_GOOD, _BAD], ("unknown-key at segment[2]", 1, 1)),
         # A merge joins comments with "; " or a new line.
-        ([f"{_GOOD} | Note: a; {_OLD}"], ("unknown-key at segment[2]", 1, 0)),
+        ([f"{_GOOD} | Note: a; {_BAD}"], ("unknown-key at segment[2]", 1, 0)),
         (
-            [f"text\n  {_GOOD} -- read it", _OLD],
+            [f"text\n  {_GOOD} -- read it", _BAD],
             ("value-not-in-list at segment[4].basis", 2, 0),
         ),
         # CRLF: the CR is no part of the last value.
-        ([f"{_GOOD}\r\n{_OLD}\r\n"], ("unknown-key at segment[2]", 1, 0)),
+        ([f"{_GOOD}\r\n{_BAD}\r\n"], ("unknown-key at segment[2]", 1, 0)),
         # The first problem of the first string.
         (
-            ["Source: a | Role: x | Kind: y\nSource: b | Basis: z"],
+            ["Source: a | Other: x | Kind: y\nSource: b | Basis: z"],
             ("unknown-key at segment[2]", 2, 0),
         ),
     ],
@@ -92,7 +96,8 @@ def _line(path: Path, element: str, problem: str, number: int) -> str:
         "readable",
         "third-party",
         "semicolons-in-note",
-        "old-marker",
+        "role-marker",
+        "unknown-key",
         "joined",
         "several",
         "crlf",
@@ -148,9 +153,9 @@ def test_fragment_validate_says_each_file_once(
     """Two files, one given twice: one line each. An invalid document is
     said of too."""
     first, second = tmp_path / "a.spdx3.json", tmp_path / "b.spdx3.json"
-    ids = _document(first, [_OLD])
+    ids = _document(first, [_BAD])
     second.write_text(
-        json.dumps({"@graph": [{"@id": "_:x", "comment": _OLD}]}), encoding="utf-8"
+        json.dumps({"@graph": [{"@id": "_:x", "comment": _BAD}]}), encoding="utf-8"
     )
 
     status, lines = _validate(monkeypatch, capsys, first, second, first)
@@ -164,7 +169,7 @@ def test_fragment_validate_says_each_file_once(
 
 @pytest.mark.parametrize(
     "raw",
-    [b"not json " + _OLD.encode(), b"[" * 100_000, None],
+    [b"not json " + _BAD.encode(), b"[" * 100_000, None],
     ids=["not-json", "too-deep", "absent"],
 )
 def test_warn_unread_claims_says_nothing_for_what_cannot_be_read(
@@ -181,9 +186,9 @@ def test_warn_unread_claims_says_nothing_for_what_cannot_be_read(
     ("node", "element"),
     [
         # A nested object with no id of its own counts as the one above it.
-        ({"@id": "_:ci", "nested": [{"comment": _OLD}]}, "_:ci"),
-        ({"spdxId": 7, "comment": _OLD}, "-"),
-        ({"@id": "_:ci", "comment": [_OLD], "n": {"comment": _OLD}}, "_:ci"),
+        ({"@id": "_:ci", "nested": [{"comment": _BAD}]}, "_:ci"),
+        ({"spdxId": 7, "comment": _BAD}, "-"),
+        ({"@id": "_:ci", "comment": [_BAD], "n": {"comment": _BAD}}, "_:ci"),
     ],
     ids=["nested", "id-not-text", "comment-not-text"],
 )
@@ -200,3 +205,16 @@ def test_warn_unread_claims_names_the_holder_of_a_comment(
     warn_unread_claims(path)
     assert f"ELEMENT={element}:" in caplog.text
     assert "1 such string(s)" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("segment", "claim"),
+    [
+        ("Kind: card", True),
+        ("Asserter: ai-agent", True),
+        ("Basis: inferred", True),
+        ("Role: inferred", False),
+    ],
+)
+def test_the_second_key_that_makes_a_claim_line(segment: str, claim: bool) -> None:
+    assert is_claim_line(f"Source: AI agent | {segment}") is claim
