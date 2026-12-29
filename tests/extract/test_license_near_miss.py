@@ -19,6 +19,7 @@ from licenseid import Detection
 from pitloom.extract._license_statement import (
     ID,
     NEAR_MISS,
+    NOTICE,
 )
 from tests.extract.license_statement_rows import read_rows, row, twins
 
@@ -68,3 +69,28 @@ def test_a_text_not_found_whole_is_a_near_miss(
     is_id = outcome == ID
     assert found.expression == (named if is_id else None)
     assert found.candidates == (() if is_id else (named,))
+
+
+_OFFER = row("MIT OR ISC", 0.92, similarity=None, coverage=None, texts=None)
+
+
+@pytest.mark.parametrize(
+    ("offer", "words", "outcome"),
+    [
+        (_OFFER, 100, ID),
+        (_OFFER, 101, NEAR_MISS),
+        # the text of one is found whole
+        ({**_OFFER, "texts": ["MIT"]}, 101, ID),
+        # no offer: an id, which has no similarity either; a fragment
+        ({**_OFFER, "method": "id"}, 101, ID),
+        (row("MIT", similarity=1.0, coverage=0.1, texts=None), 101, NOTICE),
+    ],
+    ids=["short", "long", "whole", "id", "fragment"],
+)
+def test_an_offer_long_enough_to_hold_a_changed_text_is_a_near_miss(
+    monkeypatch: pytest.MonkeyPatch, offer: Detection, words: int, outcome: str
+) -> None:
+    """A sentence that offers licences is compared with no text, so that of one
+    below it goes unseen."""
+    found = read_rows(monkeypatch, [offer], text="word " * words)
+    assert found.outcome == outcome

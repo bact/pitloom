@@ -173,7 +173,7 @@ LICENSE_NEAR_MISS: Final = Message(
         LICENSE_NEAR_MISS_PACKAGE_LINE,
     ),
     summary="The text of a licence file, or one that the metadata holds "
-    "(license.text, a License header), is closest to a listed licence, but "
+    "(license.text, a wheel's METADATA), is closest to a listed licence, but "
     "LicenseID does not find that licence's whole text in it. The terms may be "
     "changed; or only a name is filled in or a word respelt; or the file is "
     "another version, holds other licences too, or is a list of notices. Pitloom "

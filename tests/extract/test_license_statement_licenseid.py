@@ -301,3 +301,11 @@ def test_a_changed_term_is_a_near_miss(tag: str, outcome: str, method: str) -> N
     found = read_statement(tag + changed.decode(), _FILE)
     assert found is not None
     assert (found.outcome, found.method) == (outcome, method)
+
+
+def test_an_offer_does_not_hide_a_changed_term() -> None:
+    """LicenseID 0.10.6 answers with the licences offered and no text."""
+    changed = MIT_TEXT.replace(b"shall be included", b"need not be included")
+    offer = "This project is dual licensed under MIT OR ISC.\n\n"
+    assert _read(offer + changed.decode()).outcome == NEAR_MISS
+    assert _read(offer + changed.decode()).expression is None

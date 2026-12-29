@@ -28,6 +28,10 @@ from pitloom.extract.copyright_notices import find_copyright_notices
 
 _BOM: Final = "\ufeff"
 _WORDS: Final = re.compile(r"[a-z0-9]+")
+#: More words than a sentence that offers licences (``MIT OR Unlicense``) has
+#: with a notice beside it (52 of released files), fewer than a licence text of
+#: two paragraphs.
+_OFFER_WORDS: Final = 100
 #: Where the name of a licence ends and its version starts.
 _VERSION: Final = re.compile(r"\s(?:v|version)?\s?\d")
 
@@ -84,6 +88,19 @@ _LICENCE_ID: Final = re.compile(
 _VERSION_TOKEN: Final = re.compile(r"[A-Za-z]{0,12}\d{1,3}(?:\.\d{1,3}){0,3}")
 #: Characters a token is set off by: brackets, quotes, punctuation.
 _SET_OFF: Final = "<>()[]\"',;."
+
+
+def is_long_offer(results: Sequence[Detection], text: str) -> bool:
+    """Whether LicenseID read *text* as a sentence that offers licences (its one
+    answer, compared with no text), found no whole text of one, and *text* is
+    long enough to hold a changed one."""
+    if len(results) != 1:
+        return False
+    (offer,) = results
+    if offer.get("method") != "text" or offer.get("similarity") is not None:
+        return False
+    long = len(_WORDS.findall(text.casefold())) > _OFFER_WORDS
+    return long and not offer.get("texts")
 
 
 def _is_email(token: str) -> bool:
@@ -201,6 +218,7 @@ def named_among(
 
 
 __all__ = [
+    "is_long_offer",
     "is_plain_notice",
     "named_among",
     "names_licence",

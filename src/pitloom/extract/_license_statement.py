@@ -15,11 +15,9 @@ guessed ``-only``. What the statement alone cannot settle is an outcome,
 not a guess: a notice, a tie, a near miss, several texts.
 
 See also: :mod:`pitloom.extract._license_relation` (how two statements
-relate), :mod:`pitloom.extract._license_conclude` (the licence concluded
-from the statements of one element) and
-:mod:`pitloom.extract._license_text_match` (the reading of 0.25.2, whose
-helpers this one shares), :mod:`pitloom.extract._license_variant` (an
-id and its ``-only`` and ``-or-later`` forms) and
+relate), :mod:`pitloom.extract._license_conclude` (the licence concluded),
+:mod:`pitloom.extract._license_text_match` (helpers this one shares),
+:mod:`pitloom.extract._license_variant` (the forms of an id) and
 :mod:`pitloom.extract._license_notice` (a notice by its words).
 """
 
@@ -33,7 +31,11 @@ from typing import Final, Literal, NamedTuple
 from licenseid import Detection, LicenseDetector
 
 from pitloom.extract._license_classify import classify_license
-from pitloom.extract._license_notice import named_among, without_copyright_lines
+from pitloom.extract._license_notice import (
+    is_long_offer,
+    named_among,
+    without_copyright_lines,
+)
 from pitloom.extract._license_resolve import DeclaredResolution
 from pitloom.extract._license_text_match import (
     _MIN_LICENSE_TEXT_LENGTH,
@@ -258,8 +260,8 @@ def _ranked_first(rows: Sequence[Detection], gate: float) -> list[Detection]:
 
 def _is_changed(match: Detection) -> bool:
     """Whether *match* is a text match, no fragment, whose text LicenseID does
-    not find whole in the input (``texts``). One with no ``similarity``, a
-    sentence that offers licences (``MIT OR Unlicense``), is not of a text."""
+    not find whole in the input (``texts``). One with no ``similarity`` is an
+    offer of licences (:func:`~pitloom.extract._license_notice.is_long_offer`)."""
     if match.get("method") != "text" or match.get("similarity") is None:
         return False
     held = set(_ids(match.get("texts")) or ())
@@ -337,9 +339,8 @@ def _under_gate(
     results: Sequence[Detection],
     thresholds: ReadingThresholds,
 ) -> LicenseStatement:
-    """The statement when no match of *results* meets the gate: a near miss
-    naming the nearest, when its similarity reaches
-    ``near_miss_similarity``; else no match."""
+    """The statement when no match of *results* meets the gate: a near miss of
+    the nearest of ``near_miss_similarity`` or more; else no match."""
     nearest = max(
         results,
         key=lambda row: (float(row["score"]), str(row["expression"])),
@@ -358,8 +359,7 @@ def _from_results(
     several: tuple[str, ...],
     thresholds: ReadingThresholds,
 ) -> LicenseStatement:
-    """The statement LicenseID's *results* for one text give; *several*:
-    the licences it holds when they are several."""
+    """The statement of LicenseID's *results* for one text; *several*: its licences."""
     if several:
         texts = _ids(results[0].get("texts")) if results else None
         return LicenseStatement(
@@ -390,8 +390,8 @@ def _read_text(
     no hint, the variant it guesses neither taken nor said; not read when
     the database cannot be used. A notice, and a tie of fragments, is read
     again without its copyright lines
-    (:func:`_whole_notice`); a text of copyright lines only is not, and a
-    second reading that fails leaves the first as it is."""
+    (:func:`_whole_notice`), when it has other lines; a second reading that
+    fails leaves the first as it is."""
     first: list[Sequence[Detection]] = []
 
     def read(detector: LicenseDetector) -> LicenseStatement:
@@ -399,6 +399,8 @@ def _read_text(
             results = detector.detect(text)
         first.append(results)
         several = _several_licences(detector, text, results, thresholds.gate)
+        if not several and is_long_offer(results, text):
+            return _near_miss(source, results[0])
         return _from_results(source, results, several, thresholds)
 
     def whole(detector: LicenseDetector) -> LicenseStatement | None:
@@ -429,19 +431,17 @@ def read_statement(
     """Read *text*, what *source* says of a licence, alone: no other
     statement steers the reading.
 
-    ``None`` when there is no statement (*text* is ``None``). A blank
-    value, a placeholder (``UNKNOWN``, ``NOASSERTION``) and a file's text
-    too short for a licence body with no ``SPDX-License-Identifier`` tag
-    are not read. A value LicenseID reads as an id or expression is that,
-    canonical and as written (``GPLv2`` is ``GPL-2.0``, with no variant);
+    ``None`` when *text* is. A blank value, a placeholder (``UNKNOWN``,
+    ``NOASSERTION``) and a file's text too short for a licence body with no
+    ``SPDX-License-Identifier`` tag are not read. A value LicenseID reads as an
+    expression is that, canonical (``GPLv2`` is ``GPL-2.0``, with no variant);
     ``NONE`` is itself. A short value that names no licence (``BSD
     License``) is a statement with no match, when it is no file's text; so
     is a longer one of one line that matches none.
     Any other text is matched (:func:`_from_results`) under *thresholds*.
 
-    *beside_stated* changes no reading: it says that another statement
-    names a licence, so a missing database is an ``INFO:`` line, as for
-    0.25.2's second opinion."""
+    *beside_stated* changes no reading: another statement names a licence,
+    so a missing database is an ``INFO:`` line."""
     if text is None:
         return None
     classified = classify_license(text, warn=False)
