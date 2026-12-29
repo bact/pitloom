@@ -109,7 +109,9 @@ fake), and growth in step with the text. A sweep script measures the table again
 2. The call, the kept answer, the near miss; `scripts/licence_sweep` before and
    after, each file that lost its licence listed and labelled by hand.
 3. A blind set, with its typos counted apart: licence files of wheels not
-   used here, and restrictions written by someone who has not read the rule.
+   used here, and restrictions written by someone who has not read the rule. The files
+   are done, with the prototype:
+   [changed-licence-words-blind-set.md](changed-licence-words-blind-set.md).
 4. The line, the pages, the skills.
 
 Stop before merging, and ask the owner, if more than 2 in 100 good files of the
