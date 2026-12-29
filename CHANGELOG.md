@@ -721,6 +721,8 @@ and this project adheres to
   `str` ([#995])
 - An access token on its own in Pitloom's provenance (a note, a source outcome,
   a comment line) is warned of or refused ([#1000])
+- The credential check of a very long or deeply nested provenance statement
+  takes linear time ([#1001])
 - A PyPI that does not answer is asked no more after 8 requests in a row, or 40
   in all, with one `WARNING:`: a blocked network costs a run 40 seconds at most
   ([#1003])
@@ -895,6 +897,7 @@ and this project adheres to
 [#997]: https://github.com/bact/pitloom/pull/997
 [#999]: https://github.com/bact/pitloom/pull/999
 [#1000]: https://github.com/bact/pitloom/pull/1000
+[#1001]: https://github.com/bact/pitloom/pull/1001
 [#1003]: https://github.com/bact/pitloom/pull/1003
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

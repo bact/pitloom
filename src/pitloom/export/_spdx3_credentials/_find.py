@@ -47,20 +47,18 @@ from pitloom.export._spdx3_credentials._fields import (
     URL_READING,
     VALUE_FIELDS,
     VERSION_READING,
+    KeyPath,
     Reading,
     claim_text_reading,
-    is_copied_text,
     is_text_name,
     with_tokens,
 )
 from pitloom.export._spdx3_credentials._hit import hit_alone, read_hit
+from pitloom.export._spdx3_credentials._places import At, json_nodes, pointer_text
 from pitloom.export._spdx3_credentials._statements import (
-    At,
     Value,
-    json_nodes,
     keyed,
     outcome_values,
-    pointer_text,
     statement_values,
 )
 
@@ -202,10 +200,10 @@ def _entry_paths(entry: str, root: At, tokens: bool) -> Iterator[Value]:
         return
     field_name = unescape_provenance_comment_part(name, field=True)
     prose = field_name in FREE_TEXT_RECORD_FIELDS
-    at = At(root, field_name)
+    at, path = At(root, field_name), KeyPath().below(field_name)
     for key, value, written in _entry_values(source):
         reading = claim_text_reading(field_name, value) if prose else NOTE_READING
-        if tokens and not is_copied_text((field_name, key)):
+        if tokens and not path.below(key, string=True).copied:
             reading = with_tokens(reading)
         others = () if written is None else (written,)
         yield At(at, key) if key else at, value, reading, others
@@ -322,6 +320,7 @@ def find_graph_credentials(
     # a value may hold a credential.
     read_once = lru_cache(maxsize=_REMEMBERED_VALUES)(read_hit)
     for element in graph:
+        name = ""
         for at, value, reading, others in _values(element, every_string):
             if value in found and not found[value].finding.weak:
                 continue
@@ -331,8 +330,9 @@ def find_graph_credentials(
             text, read, first = hit
             if text in found and (first.weak or not found[text].finding.weak):
                 continue
+            name = name or element_name(element)
             found[text] = GraphFinding(
-                element_name(element),
+                name,
                 pointer_text(at.keys(), shown),
                 fingerprint(text),
                 first,

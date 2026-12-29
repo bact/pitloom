@@ -130,5 +130,5 @@ def holds_url_credentials(
     :func:`find_url_credentials` (with the same *scp*, *account* and
     *embedded*) that is not weak. A weak name (``code``, ``session``...)
     alone is none."""
-    found = find_url_credentials(text, scp=scp, account=account, embedded=embedded)
-    return any(not finding.weak for finding in found)
+    hits = iter_hits(text, scp=scp, account=account, embedded=embedded)
+    return any(not hit.weak for hit in hits)

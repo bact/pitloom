@@ -14,9 +14,11 @@ tests/core/url_masking/test_url_masking_linear_time.py (the masker alone).
 
 from __future__ import annotations
 
+import gc
 import itertools
 import json
-from collections.abc import Callable
+import time
+from collections.abc import Callable, Iterator
 from unittest import mock
 
 import pytest
@@ -25,10 +27,13 @@ from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.export._spdx3_credentials import (
     _find,
+    _statements,
     check_graph_credentials,
     find_graph_credentials,
 )
-from pitloom.export._spdx3_credentials._statements import At, json_nodes
+from pitloom.export._spdx3_credentials._fields import KeyPath
+from pitloom.export._spdx3_credentials._places import At, json_nodes
+from pitloom.export._spdx3_credentials._statements import statement_values
 from tests._linear_time import assert_linear_time
 
 #: The time a run takes depends on the operating system's clock and
@@ -67,6 +72,88 @@ def _many_under_one_key(size: int) -> str:
     return json.dumps(data)
 
 
+def _seconds(run: Callable[[], object], times: int) -> float:
+    """The least processor time of three goes of *times* runs: a busy machine
+    makes it no longer."""
+    spent = []
+    for _ in range(3):
+        started = time.process_time()
+        for _ in range(times):
+            run()
+        spent.append(time.process_time() - started)
+    return min(spent)
+
+
+@pytest.fixture(name="uncollected")
+def _uncollected() -> Iterator[None]:
+    """The garbage collector paused: its share grows with the heap."""
+    collecting = gc.isenabled()
+    gc.disable()
+    yield
+    if collecting:
+        gc.enable()
+
+
+def _growth(make: Callable[[int], Callable[[], object]], n: int) -> float:
+    """How many times as long a run of four times the size *n* takes. The
+    short run is repeated until the clock, whose step is 16 ms on Windows,
+    can time it."""
+    short, times = make(n), 1
+    while (base := _seconds(short, times)) < 0.1:
+        times *= 2
+    return _seconds(make(4 * n), times) / base
+
+
+def _assert_grows_linearly(make: Callable[[int], Callable[[], object]], n: int) -> None:
+    """Four times the size takes at most six times as long in one of three
+    tries: a loaded machine slows a run now and then, and a quadratic run
+    takes 11 to 17 times as long in each."""
+    assert any(_growth(make, n) <= 6 for _ in range(3))
+
+
+@pytest.mark.usefixtures("uncollected")
+@pytest.mark.parametrize("part", [":", ":1a"])
+def test_an_unreadable_statement_of_colons_is_checked_in_linear_time(part: str) -> None:
+    def make(n: int) -> Callable[[], object]:
+        text = (
+            f'{{"schema": "{SCHEMA_BASE}fields/1", "field": "https://u{part * n}@h/x"'
+        )
+        element = {"contentType": "application/json", "statement": text}
+        return lambda: check_graph_credentials([element], CredentialPolicy())
+
+    _assert_grows_linearly(make, 4_000)
+
+
+@pytest.mark.usefixtures("uncollected")
+def test_strings_under_one_long_key_are_read_in_linear_time() -> None:
+    def make(n: int) -> Callable[[], object]:
+        data = {"schema": SCHEMA_BASE + "enrichment/1", "k." * (8 * n): ["v"] * n}
+        text = json.dumps(data)
+        return lambda: list(statement_values(text, At(None, "statement")))
+
+    _assert_grows_linearly(make, 500)
+
+
+@pytest.mark.usefixtures("uncollected")
+def test_a_deep_statement_is_read_in_linear_time() -> None:
+    """As many strings as levels above them. Decoded here: the depth the JSON
+    reader takes differs between versions."""
+
+    def make(n: int) -> Callable[[], object]:
+        node: object = [{"value": "v"} for _ in range(n)]
+        for _ in range(n):
+            node = {"k": node}
+        decoded = ({"schema": SCHEMA_BASE + "run/1", "a": node}, list[object]())
+
+        def run() -> None:
+            with mock.patch.object(_statements, "read_statement", return_value=decoded):
+                assert len(list(statement_values("", At(None, "statement")))) > n
+
+        return run
+
+    _assert_grows_linearly(make, 1_000)
+
+
 def test_a_key_is_masked_once_for_all_the_findings_under_it() -> None:
     """The masking of a long key, not of every key again for each finding."""
 
@@ -75,6 +162,13 @@ def test_a_key_is_masked_once_for_all_the_findings_under_it() -> None:
         assert find_graph_credentials([element])
 
     assert_linear_time(run, _many_under_one_key, 4_000)
+
+
+def test_a_path_keeps_its_first_prose_key_and_its_last_name() -> None:
+    path = KeyPath()
+    for key in ("license", "description", "0"):
+        path = path.below(key)
+    assert (path.prose, path.last) == ("license", "description")
 
 
 def test_a_place_is_one_link_below_the_one_that_holds_it() -> None:
