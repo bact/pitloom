@@ -66,10 +66,13 @@ def _each_alone(carried: StatedLicence, heard: Iterable[RootRead]) -> list[RootR
 def _side_alone(side: cm.Claim) -> list[RootRead]:
     """What *side*, which no statement carried is, says itself."""
     value, entry = side.value or "", ClaimEntry.of((side,))
-    read = read_statement(value, StatementSource(DECLARED_KEY))
-    if read is None:
-        return []
-    return [RootRead(read, RootLicence(value, entry), entry, value, side.source)]
+    reads = (read_statement(value, StatementSource(DECLARED_KEY)),)
+    licence = RootLicence(value, entry)
+    return [
+        RootRead(read, licence, entry, value, side.source)
+        for read in reads
+        if read is not None
+    ]
 
 
 def _sides_of(conflicts: Iterable[FieldConflict]) -> list[cm.Claim]:
