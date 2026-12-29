@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -236,7 +236,8 @@ claim string or a provenance line). A part is what `; ` or a line break separate
 written inside one comment splits it into two parts too. The fold is said in
 one
 `INFO: Merge: ELEMENT=<spdx-id>: relationship also stated as <reference> with another comment; one kept, both comments on it [relationship-conflict]`
-when a part was added; lists as a union, a value it lacks filled in;
+when a part was added to a comment the kept one had; lists as a union, a value
+it lacks filled in;
 `completeness` `noAssertion` gives way to `complete` or `incomplete`. Every
 reference to the other id (an `Annotation` `subject`, another relationship's
 end, a root) then names the kept one. The other's `creationInfo` (who stated

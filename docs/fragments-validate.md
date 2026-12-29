@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-25
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -68,7 +68,7 @@ each file, by their labels. Two valid SBOMs whose `created` times differ
 exit 1. To check several separate SBOMs, pass `--no-merge`. To check a
 base SBOM and its fragments together, validate the output of [`loom
 merge`](fragments.md#merge-fragments) (or of a `loom project` build that merges them):
-it holds one `CreationInfo` and validates.
+it gives each `CreationInfo` an id of its own and validates.
 
 A Pitloom enrichment fragment names its base SBOM's ids directly, with no
 `ExternalMap`, so it usually fails on its own and paired with its base,

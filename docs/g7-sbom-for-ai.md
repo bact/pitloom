@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-18
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -144,8 +144,8 @@ The three build backends give the same result for the same project.
   local model card gets only its name.
 - **Licence text is not matched to an id** when the LicenseID database is
   not built (a declared value is read without it).
-- **A setuptools project ships a model only when `package-data` lists it**, and
-  the SBOM describes what would ship.
+- **A setuptools project ships a model only when `package-data` or `MANIFEST.in`
+  lists it**, and the SBOM describes what would ship.
 
 ### What SPDX 3.0.1 cannot record
 

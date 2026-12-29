@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -13,8 +13,9 @@ apply which limits and the gated formats, and
 [Known limitations](ai-model-scan-limits-known-limitations.md) for what the
 caps leave open.
 
-Every size and count cap Pitloom applies when it reads an AI model, its
-value, and what happens when it is hit.
+Every size and count cap Pitloom applies when it reads an AI model file, its
+value, and what happens when it is hit. The caps on a model directory are in
+[Which files are the directory's](ai-model-formats-unread.md#which-files-are-the-directorys).
 
 ## Size and count caps
 
@@ -24,8 +25,8 @@ Values are exact; "stub" is the format-only entry described in
 The last column is what the model file's provenance records when the cap is
 hit: the `Outcome` and `Reason` of its
 [source outcome](metadata-provenance-source-outcomes.md), one record per
-file, whose `Note` names each limit reached (`Safetensors header, limit
-16777216 B`). "None": nothing is recorded; "-": the cap is not on reading a
+file, whose `Note` names each limit reached (`Safetensors header, byte
+limit 16777216`). "None": nothing is recorded; "-": the cap is not on reading a
 model file. A model file that cannot be read at all records `failed`.
 The `WARNING:` of a model file's cap that records
 `over-reader-model-limit` ends `[over-cap/reader-model-limit]`, of one that
@@ -65,7 +66,7 @@ it are one model`, records no outcome and keeps the plain `[over-cap]`.
 | `tokenizer.json` beside a model | 64 MiB, and 16,777,216 tokens walked (never parsed: its bytes are walked for the vocabulary's count; a token is a string or one bracket) | `tokenizer.json` beside a model on disk | No | Model kept; no vocabulary size, the file still listed with its hashes: `WARNING: FILE=<path>: larger than the 67108864-byte tokenizer-json cap; no fact read from it` (`16777216-item tokenizer-json-token cap` for the tokens) | The file's own: `refused`, `over-reader-model-limit` |
 | `.npz` members | Headers are read for the first 1001 arrays; every array is counted in `array_count` | `.npz` | No | No log line: the arrays are not listed, so nothing is cut | None |
 | Entries per list or map | 1000, the first ones: in file order, except Safetensors `__metadata__`, which has none and keeps its first 1000 keys in sorted order. Safetensors' well-known keys (`modelspec.title`, `name`, `format`, ...) are read from the whole `__metadata__`, so they set the model's name, version and so on even when they sort past the cut. The input and output names of a TensorFlow Lite model's signatures (`signature_def`) are 1000 together, not per list. A hyperparameter that is a list keeps its first 1000 items | `inputs`, `outputs`, `originators`, `hyperparameters`, `properties`, `raw_metadata` of every format; project and wheel scans, `loom model FILE` and `loom enrich FILE`. Not a Hugging Face model (`loom model <ID>` reads the Hub API, uncut) | No | Model kept, lists trimmed, provenance of dropped keys removed, the artifact-metadata annotation's `truncated_key_count` counting the `raw_metadata` keys left out ([marker](metadata-provenance-artifact-metadata.md#size-bounded-preservation)): `WARNING: FORMAT=<fmt> FILE=<path>: larger than the 1000-entry per-field cap; the first 1000 kept in <fields>` | `partial`, `over-reader-field-limit`; `Change: cut` on the claim of a cut `inputs`, `outputs`, originators or hyperparameter list. A model whose own file was not read keeps its own outcome: only the claim says the cut |
-| Parameter count | 10**15 (1000000000000000) elements: a tensor, the sum over a model's tensors, or a count the Hugging Face Hub states. | GGUF, Safetensors, ONNX, PT2, TensorFlow Lite, Core ML (summed) and Hugging Face (stated) | No | No count recorded, never a partial sum: `WARNING: FORMAT=<fmt> FILE=<path>: larger than the 1000000000000000-element parameter-count cap; parameter count not recorded`. A malformed dimension (negative, not an integer) or stated count gets the same outcome with its own reason, e.g. `tensor dimension -1 is not a non-negative integer; parameter count not recorded`. A sum of 0 or no tensor is no count, silently | `partial`, `over-reader-field-limit` and the count a `not-measured` claim with that reason; none for Hugging Face |
+| Parameter count | 10**15 (1000000000000000) elements: a tensor, the sum over a model's tensors, or a count the Hugging Face Hub states. | GGUF, Safetensors, ONNX, PT2, TensorFlow Lite, Core ML (summed) and Hugging Face (stated) | No | No count recorded, never a partial sum: `WARNING: FORMAT=<fmt> FILE=<path>: larger than the 1000000000000000-element parameter-count cap; parameter count not recorded`. A malformed dimension (negative, not an integer) or stated count gives no count either, and no source outcome: `tensor dimension -1 is not a non-negative integer; parameter count not recorded [parameter-count-invalid]`. A sum of 0 or no tensor is no count, silently | `partial`, `over-reader-field-limit` and the count a `not-measured` claim with that reason; none for Hugging Face |
 | GGUF datasets | 1000 datasets, the first ones: the numbered `general.dataset.<id>.*` entries, then `general.datasets` | GGUF | No | Model kept with the first 1000 datasets: `WARNING: FORMAT=gguf FILE=<path>: larger than the 1000-dataset GGUF-datasets cap; the first 1000 kept` | `partial`, `over-reader-field-limit`; `Change: cut` on the datasets claim |
 | GGUF base models | 100 base models, the first ones of the numbered `general.base_model.<id>.*` entries; per source: with a local card's, a model can have up to 200 | GGUF | No | Model kept with the first 100 base models: `WARNING: FORMAT=gguf FILE=<path>: larger than the 100-entry GGUF-base-models cap; the first 100 kept` | `partial`, `over-reader-field-limit`; `Change: cut` on the last claim the file gives (a card's claims may follow it) |
 | Model card base models | 100 base models, the first ones of a card's `base_model` list (a local card and a Hugging Face Hub card); per source, as above. The cap bounds what a reader takes from a file or the Hub: a library caller's own `AiModelMetadata.base_models` is not cut | `--enrich`, `loom enrich`, a Hub model | No | Model kept with the first 100. A local card: `WARNING: FILE=<card>: larger than the 100-entry model-card-base-models cap; the first 100 kept`; a Hub card: `WARNING: FORMAT=huggingface FILE=<model URL>: larger than the 100-entry model-card-base-models cap; the first 100 kept` | `Change: cut` on the last claim the card gives |
@@ -88,12 +89,12 @@ it are one model`, records no outcome and keeps the plain `[over-cap]`.
 | Artifact-metadata size | Unlimited by default | The verbatim metadata annotation of any model | `max-source-metadata-bytes`, `--max-source-metadata-bytes` | Largest entries dropped first and marked truncated; see [Metadata provenance](metadata-provenance-artifact-metadata.md#size-bounded-preservation) | - |
 
 There is no limit on the number of model files in a project or wheel. In a
-wheel, the one directory not scanned is the `.dist-info` its file name names
-(`my_pkg-1.0.dist-info` for `My.Pkg-1.0.0-...whl`, names and versions compared
-as Python packaging does), when exactly one does; any other `*.dist-info`,
-whatever it holds, is scanned like any other directory. Where several name it
-(`demo-1.0.dist-info` and `Demo-1.0.0.dist-info`), or the path is not a wheel
-file name (from the Python API), none is skipped.
+wheel, the one directory not scanned is the top-level `.dist-info` its file name
+names (`my_pkg-1.0.dist-info` for `My.Pkg-1.0.0-...whl`, names and versions
+compared as Python packaging does), or the only top-level one, whatever the file
+name; any other `*.dist-info`, whatever it holds, is scanned like any other
+directory. Where there are several and the file name does not name exactly one
+(`demo-1.0.dist-info` and `Demo-1.0.0.dist-info`), none is skipped.
 The ceiling and budget are checked against file sizes, so a gated format
 ([Formats gated in wheels](ai-model-scan-limits.md#formats-gated-in-wheels))
 is never copied and spends none of the budget.

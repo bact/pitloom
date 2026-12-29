@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -51,7 +51,7 @@ What the SBOM holds for such a model:
   no format metadata, and no entry for any of them. A fact Pitloom did not
   take has no claim. Its format is a line of its `comment` (`Model file
   format: <format>`), with a claim of how Pitloom told it: by its bytes
-  (TensorFlow Lite, OpenVINO IR, `Technique: format-signature`), or by the
+  (OpenVINO IR, `Technique: format-signature`), or by the
   name the format gives its file (`flax_model.msgpack`, `rust_model.ot`;
   `Technique: conventional-file-name`, `Kind: artifact-name`, with a `Note`
   on the container its bytes open). The config and tokenizer files beside
@@ -145,7 +145,7 @@ with its SHA-256 and SHA-512 (relationship comment `Files of the model
 directory`). But for a Core ML package, no file in it is read for facts,
 and its provenance holds one source outcome that names the directory, `Outcome: failed | Reason:
 no-reader | Reason-Class: unable`, and the claim of its format, told by its marker file
-(`Technique: format-signature`, `Location: Manifest.json`). One `INFO:`
+(`Technique: format-signature`, `Location: saved_model.pb`). One `INFO:`
 per model says so ([`no-reader`](message-codes-model-formats.md#no-reader)).
 
 | Format | Directory | Recognised by |
