@@ -102,10 +102,13 @@ def _model_like_names(folder: str) -> list[str]:
         )
 
 
-def _refuse_no_project(checkout: GitCheckout, subject: str) -> None:
+def _refuse_no_project(
+    checkout: GitCheckout, subject: str, metadata_given: bool
+) -> None:
     """For a project only: refuse a folder with no project config, naming it by
     *subject*, its URL, with a hint: the projects below it, else to ask for a
-    model SBOM of its files that may be AI models.
+    model SBOM of its files that may be AI models. With *metadata_given* only
+    the last is refused: the SBOM needs no project config.
 
     Raises:
         RemoteSourceError: ``git.no-project`` (its ``pitloom_code``
@@ -117,9 +120,13 @@ def _refuse_no_project(checkout: GitCheckout, subject: str) -> None:
         return
     folders, others = subproject_hint(checkout.folder)
     if folders:
+        if metadata_given:
+            return
         raise project_hint_error(subject, folders, others, checkout.whole_repository)
     names = _model_like_names(checkout.folder)
     if not names:
+        if metadata_given:
+            return
         raise CodedFileNotFoundError(
             PROJECT_NOT_FOUND, line=PROJECT_NOT_FOUND_LINE, path=subject
         )
@@ -147,7 +154,9 @@ def _folder_subject(subject: str, file: str) -> str:
     return subject[: -len(tail)] if subject.endswith(tail) else subject
 
 
-def resolve_git_target(checkout: GitCheckout, mode: str, url: str) -> SbomTarget:
+def resolve_git_target(
+    checkout: GitCheckout, mode: str, url: str, *, metadata_given: bool = False
+) -> SbomTarget:
     """What the SBOM of the fetched *checkout* of *url* describes under
     *mode* (:data:`~pitloom.extract.model_target.AUTO`, ``PROJECT`` or
     ``MODEL``), as :func:`~pitloom.extract.model_target.resolve_sbom_target`
@@ -163,6 +172,10 @@ def resolve_git_target(checkout: GitCheckout, mode: str, url: str) -> SbomTarget
     The named file is read only when it is a regular file of the folder
     inside the clone (:func:`_named_file`): a name leading out of it is
     never opened, whatever its suffix.
+
+    *metadata_given*: the caller has the project's metadata, so under
+    ``PROJECT`` the folder needs no project config, unless its files look
+    like AI models with no project below them.
 
     Raises:
         RemoteSourceError: ``git.path-not-found`` (the named file is no
@@ -185,7 +198,7 @@ def resolve_git_target(checkout: GitCheckout, mode: str, url: str) -> SbomTarget
         subject = _folder_subject(subject, checkout.file)
     named = _named_file(checkout, mode)
     if mode == PROJECT:
-        _refuse_no_project(checkout, subject)
+        _refuse_no_project(checkout, subject, metadata_given)
     try:
         return resolve_sbom_target(
             checkout.folder,

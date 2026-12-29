@@ -107,6 +107,29 @@ def test_a_file_that_cannot_be_read_is_replaced_and_said(
     assert [m.partition(" ")[2] for m in caplog.messages] == [_REPLACED]
 
 
+@pytest.mark.parametrize(
+    ("cap", "extra", "read"),
+    [(0, 0, True), (0, 1, False), (10_000_000, 1, True)],
+    ids=["twice", "over-twice", "under-the-floor"],
+)
+def test_a_file_far_larger_than_the_new_sbom_is_not_read(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    cap: int,
+    extra: int,
+    read: bool,
+) -> None:
+    """One of 1.5 GB took 3 GB of memory to say who made it."""
+    monkeypatch.setattr("pitloom._embed_stale._REPLACED_READ_BYTES", cap)
+    old = _OURS.ljust(2 * len(_NEW) + extra)
+    wheel = make_wheel(tmp_path, sboms={_NAME: old})
+    with caplog.at_level(logging.INFO):
+        embed_sbom_in_wheel(wheel, _NEW, sbom_filename=_NAME)
+    assert _embedded(wheel) == _NEW
+    assert len(caplog.messages) == (0 if read else 1)
+
+
 def test_a_failed_write_does_not_say_replaced(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
