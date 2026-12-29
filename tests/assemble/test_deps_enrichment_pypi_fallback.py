@@ -273,8 +273,7 @@ def test_add_dependencies_offline_skips_pypi_entirely(
 def test_add_dependencies_offline_populates_hash_from_lock_file(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Unlike a PyPI-looked-up hash, a lock-file hash is available even
-    with offline=True -- see lock-hash-preservation.md."""
+    """Unlike a hash from PyPI, a lock file's is there offline too."""
     monkeypatch.setattr(deps_mod, "get_package_version", _uninstalled)
     monkeypatch.setattr(deps_mod, "get_pkg_metadata", _uninstalled)
     monkeypatch.setattr(deps_pypi, "_fetch_pypi_release_info", _uninstalled)

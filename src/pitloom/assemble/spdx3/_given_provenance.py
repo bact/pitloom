@@ -18,8 +18,8 @@ from collections.abc import Iterable
 
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim import ClaimText
+from pitloom.core.document import DocumentModel
 from pitloom.core.invalid_claim import given_claims, refuse_text
-from pitloom.core.project import ProjectMetadata
 
 __all__ = ["with_claims", "with_model_claims"]
 
@@ -36,14 +36,20 @@ def _checked(provenance: dict[str, str], file: str = "") -> dict[str, str]:
     return {field: entry for field, entry in provenance.items() if entry}
 
 
-def with_claims(project: ProjectMetadata) -> ProjectMetadata:
-    """A copy of *project* whose provenance is of claims.
+def with_claims(doc: DocumentModel) -> DocumentModel:
+    """A copy of *doc* whose provenance, that of its project and of each
+    model, is of claims.
 
     Raises:
         pitloom.messages.CodedValueError: An entry is text, or a claim string
             that does not read whole (``claim-invalid/entry``).
     """
-    return dataclasses.replace(project, provenance=_checked(project.provenance))
+    provenance = _checked(doc.project.provenance)
+    return dataclasses.replace(
+        doc,
+        project=dataclasses.replace(doc.project, provenance=provenance),
+        ai_models=with_model_claims(doc.ai_models),
+    )
 
 
 def with_model_claims(models: Iterable[AiModelMetadata]) -> list[AiModelMetadata]:

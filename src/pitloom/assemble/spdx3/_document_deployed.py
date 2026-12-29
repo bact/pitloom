@@ -12,7 +12,6 @@ that re-exports :func:`build_deployed`.
 
 from __future__ import annotations
 
-import dataclasses
 from collections.abc import Sequence
 from typing import Any
 
@@ -347,7 +346,7 @@ def build_deployed(
     the licence concluded for each package, and which of its licence files
     are read.
     """
-    doc = dataclasses.replace(doc, project=with_claims(doc.project))
+    doc = with_claims(doc)
     metadata = doc.project
     prov_cfg = provenance or ProvenanceConfig()
     encoder: ProvenanceEncoder = resolve_encoder(prov_cfg.schema)

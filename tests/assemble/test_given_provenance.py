@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -47,15 +48,11 @@ def _left_out(caplog: pytest.LogCaptureFixture) -> list[str]:
 
 
 def _claim(field: str, **facets: Any) -> cm.Claim:
-    return cm.Claim(
-        field=field,
-        **{
-            "source": cm.SourceRef(label="my.lock", kind=cm.KIND_LOCK_FILE),
-            "asserter": cm.ORIGINATOR,
-            "basis": cm.DECLARED,
-            **facets,
-        },
+    lock = cm.SourceRef(label="my.lock", kind=cm.KIND_LOCK_FILE)
+    stated = cm.Claim(
+        field=field, source=lock, asserter=cm.ORIGINATOR, basis=cm.DECLARED
     )
+    return replace(stated, **facets)
 
 
 def _document(*models: AiModelMetadata, **project: Any) -> DocumentModel:
