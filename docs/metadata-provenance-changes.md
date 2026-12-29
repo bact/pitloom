@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -178,5 +178,5 @@ Metadata provenance/1: author: Source: installed metadata | Kind: environment | 
 | `loom` SDK argument of the four `add_*dataset` functions | `declared_license=` | `license_declared=`; the old one raises `TypeError`. The licence claim's `Location` names the new one |
 | Flag | `--content-type-method` | `--content-type-detector`; the old flag exits 2 (`unrecognized arguments`) |
 | Config key | `[tool.pitloom.content-type] method` | `detector`; the old key is not read, and its `[config-unknown-key]` warning names the new one |
-| Fragment entry key | `role` | `describes`; as for `method` |
+| Fragment entry key | `role` | `describes`; the old key is not read, and its `[config-unknown-key]` warning names the new one |
 | Message code of a cap the run record names | `[over-cap]` | `[over-cap/<setting>]`: `dataset-hash-size`, `model-extract-size`, `size-number-limit`, `reader-model-limit`, `reader-field-limit` ([files](message-codes-files.md)); a filter on the bare `[over-cap]` misses them |

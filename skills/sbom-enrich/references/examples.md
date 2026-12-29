@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-05
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -328,7 +328,7 @@ this):
   `comment`; say in the package's own provenance `comment` that the entry is
   the card's figure, not a sum of tensor elements. A `comment` on a restated package is appended to the base's after
   a `;` and a space, or on a new line when either side's adjoining line is a
-  claim string, a `Metadata provenance:` or `Metadata provenance/1:` line.
+  claim string, a `Metadata provenance/1:` line or a `Source outcome/1:` line.
 - A restated `spdxId` the base no longer has (the source changed after the
   fragment was drafted) adds a second `ai_AIPackage`, with no warning, and
   the result still validates. Before registering the fragment, list its

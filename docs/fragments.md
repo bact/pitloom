@@ -62,8 +62,8 @@ and `comment`. Fields merge into the kept element: lists as a union,
 filled, a differing one is dropped with a
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> key <entry-key> differs; kept <kept>, dropped <dropped> [fragment-conflict]`),
 a `comment` appended after `; `, or on a new line when either
-side's adjoining line is a claim string, a `Metadata provenance:` or
-`Metadata provenance/1:` line, and any other field
+side's adjoining line is a claim string, a `Metadata provenance/1:` line or a
+`Source outcome/1:` line, and any other field
 keeps the kept element's value (an empty one takes the fragment's), with a
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> differs; kept <kept>, dropped <dropped> [fragment-conflict]`
 naming the dropped one. A value is cut to its first 120 characters in the line.

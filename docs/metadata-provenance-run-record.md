@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -50,7 +50,7 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   "kind": "run",
   "schema": "https://bact.github.io/pitloom/provenance/run/1",
   "scope": {
-    "namespace": "https://spdx.org/spdxdocs/llama-b53e9a01-56ba-5c33-a348-a7e135d058b5"
+    "namespace": "https://spdx.org/spdxdocs/llama-bd7306e5-bc70-53d4-ad54-12aee82e24f2"
   },
   "setting": {
     "content_type_detection": "off",
@@ -157,8 +157,8 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   which has a record writes its own record with `"scope":{}`). A record read
   from a fragment without `scope` is malformed and not read. An element from
   a fragment with no run record (a `loom` run's, where each hash it measured
-  has an entry of its own, another tool's, or a 0.25.x fragment) is in no scope and gets no
-  default.
+  has an entry of its own, another tool's, or a fragment of Pitloom 0.25.2 or
+  earlier) is in no scope and gets no default.
 - A [merge](fragments.md) puts each fragment's record on the merged document,
   under the id `<document>#Annotation-run-<16 hex>`, the start of the SHA-256
   of its statement as the fragment holds it: two runs of one document id (a
@@ -181,7 +181,7 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   only the elements that came in with it: a scope naming an element outside its
   own fragment reaches none of it. A record that is not well formed (an unknown
   key, a setting's value of the wrong shape, a known default that breaks its
-  rules, an old plural
+  rules, a plural
   key such as `settings`, `defaults` or `scope.elements`, no `scope`, or an id
   in `scope` with a control, invisible or non-ASCII space character or of over
   2048 characters) is not adopted: it is left out of the merge, no default
@@ -216,7 +216,7 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   stood for get their entry written out, a claim with the default's words and
   a `Value`: each hash (`sha256:<hex>, sha512:<hex>`), the Package URL, the
   page. A value from a fragment with no run record, or with no default for it
-  (an SBOM of an earlier release), gets none: what is not known stays
+  (an SBOM of Pitloom 0.25.2 or earlier), gets none: what is not known stays
   unknown. An entry the `loom` SDK wrote (`Tool: pitloom.loom`) stays beside
   the one written out. The entry is written in the forms the element's
   provenance already takes (a `fields` Annotation, a `Metadata
