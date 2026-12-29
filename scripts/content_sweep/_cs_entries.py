@@ -58,7 +58,7 @@ CLASSES = (LOST, CHANGED, ADDED)
 #: The maps of a fields statement that hold entries, each its own form.
 STATEMENT_FORMS = (k.FIELDS_MAP, k.CLAIMS_MAP, k.LEGACY_MAP)
 COMMENT_FORM = "comment"
-#: What a provenance line starts with before its version (``/2``) and ": ".
+#: What a provenance line starts with before its version (``/1``) and ": ".
 _LINE_NAME = "Metadata provenance"
 #: What parts the entries of a provenance line, and a key from its text.
 _ENTRY_SEPARATOR = "; "

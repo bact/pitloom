@@ -64,6 +64,10 @@ BAD_CONFLICT_STATEMENTS: dict[str, tuple[object, list[tuple[str, str]]]] = {
         _with("schema", to=v.SCHEMA_BASE + "conflict/2"),
         [("statement-schema-wrong", "")],
     ),
+    "of-0.25.2": (
+        _with("schema", to="https://pitloom.dev/provenance/conflict/1"),
+        [("statement-schema-wrong", "")],
+    ),
     "no-schema": (_with("schema"), [("statement-schema-wrong", "")]),
     "plural-key": (_with("candidates", to=[]), [("statement-key-unknown", "")]),
     "kind": (_with("kind", to="fields"), [("statement-kind-wrong", "kind")]),

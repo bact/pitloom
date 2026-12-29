@@ -56,7 +56,7 @@ What `loom merge` and a build with fragments do with elements of one id.
   the depth of nesting. *Found 2026-12-25, review of the relationship classes.*
 - [ ] **A provenance statement nested several hundred levels deep stops the
   merge (S).** `loom merge` ends with an uncoded `RecursionError` and writes
-  nothing, when a value in a `fields/2` statement is nested 520 levels (Python
+  nothing, when a value in a `fields/1` statement is nested 520 levels (Python
   3.11) or 990 (3.13). Pitloom writes no such statement. Fix: refuse one over
   `MAX_JSON_DEPTH` in `parse_fragment` (`_fragments_read.py`), with a coded line.
   *Found 2026-12-26, review of the lone-surrogate fix.*

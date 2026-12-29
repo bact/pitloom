@@ -109,8 +109,7 @@ and this project adheres to
   limits are `reader-model-limit` (also a file beside a model),
   `reader-field-limit`; one note form, `<what>, <unit> limit <n>` ([#694],
   [#728], [#845])
-- A merge's unification record is `unification/1`: its key `fragments` is now
-  `fragment` ([#703])
+- In a merge's unification record the key `fragments` is now `fragment` ([#703])
 - A model file not read, over `max-model-extract-bytes` or a reader's limit,
   its reader not run or its read failed records why as a source outcome
   (`refused`, `partial`, `failed`) ([#705], [#728])
@@ -154,8 +153,8 @@ and this project adheres to
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
 - A conflict within a project's metadata, of a package's licence or of a model's
-  base models or its relation to one, is a `conflict/1` record (find it by
-  `schema`, not id) with a `status` and `rule`; that of a licence lists every
+  base models or its relation to one, is a `conflict/1` record at the new
+  address (find it by `schema`, not id) with a `status` and `rule`; that of a licence lists every
   source, its files' too ([#725], [#863], [#877], [#916])
 - A model's `ai_typeOfModel` is written only when observed: none for NumPy;
   for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
@@ -228,8 +227,8 @@ and this project adheres to
   names the script, not `unknown` ([#836], [#900])
 - The run record lists the settings that shape the SBOM (`provenance_detail`,
   `network_access` and 15 more); a merge's own record, its limits only ([#837])
-- The record of what an enrichment run added is `enrichment/1`: a `field` map of
-  claims with their `value`, no `changes`, `before`, `after` or `role` ([#840])
+- The record of what an enrichment run added holds a `field` map of claims with
+  their `value`, no `changes`, `before`, `after` or `role` ([#840])
 - The `sbom-generate` skill is found by "which base model do these weights
   come from", and no longer says to skip `--enrich` for a Git URL ([#842])
 - A project declares the licence of its metadata and of each of its own files;
@@ -252,8 +251,8 @@ and this project adheres to
 - `loom model` with an ID registry gives a model's other files (a model
   directory's, `config.json`, tokenizer files) the registry's ids, as `project`
   does ([#855])
-- Preserved model metadata is `artifact-metadata/1`: keys `value_type`,
-  `truncated_key`, `truncated_key_count`; the limits are in the run record and
+- Preserved model metadata is `artifact-metadata/1` (was `/2`): keys
+  `value_type`, `truncated_key`, `truncated_key_count`; the limits are in the run record and
   the source outcome only ([#862])
 - Each dependency gets a concluded licence by the same rules; its licence
   files, read when its metadata names none, each declare one ([#864])

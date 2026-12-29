@@ -245,7 +245,7 @@ def _annotation_fields_for(
     graph: list[dict[str, object]], subject_spdx_id: object
 ) -> dict[str, dict[str, str]] | None:
     """Return the entries of the ``provenance/fields`` Annotation on
-    *subject_spdx_id* (version 2's two maps merged), or ``None`` if there
+    *subject_spdx_id* (its maps merged), or ``None`` if there
     isn't one."""
     for element in graph:
         if element.get("type") != "Annotation":

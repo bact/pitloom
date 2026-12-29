@@ -74,7 +74,9 @@ wheel` has only the wheel's own metadata, one statement.
 When the sources of a package, the project or a dependency, state licences
 that differ, one `conflict` Annotation (`conflict/1`) of it lists them, those
 declared and those that gave way, in every format and at every `detail`. A
-package has at most one in an SBOM that Pitloom generates. For `MIT` in `pyproject.toml` and an Apache 2.0 `LICENSE`:
+package has at most one in an SBOM that Pitloom generates. For `MIT` in
+`pyproject.toml` and an Apache 2.0 `LICENSE` (shortened: the keys that say how
+the text was matched are left out):
 
 ```json
 {

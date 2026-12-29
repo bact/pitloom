@@ -128,10 +128,18 @@ def test_another_map_keeps_the_statement(more: dict[str, Any]) -> None:
         None,
         [],
         {"schema": OLD_FIELDS_SCHEMA, "kind": "fields", "fields": {}},
+        {"schema": OLD_FIELDS_SCHEMA, "kind": "fields", "field": {}},
         {"schema": cm.FIELDS_SCHEMA, "kind": "fields", "legacy": {}},
         {"schema": cm.RUN_SCHEMA, "kind": "run"},
     ],
-    ids=["null", "list", "earlier-release", "unknown-key", "run-record"],
+    ids=[
+        "null",
+        "list",
+        "earlier-release",
+        "earlier-address",
+        "unknown-key",
+        "run-record",
+    ],
 )
 def test_anything_else_is_no_fields_statement(statement: object) -> None:
     assert fields_annotation(statement) is None

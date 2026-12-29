@@ -20,8 +20,7 @@ from tests.provenance_helpers import statement_entries
 
 def provenance_fields(graph: list[dict[str, Any]], subject: str) -> list[str]:
     """The ``license`` provenance entry (as sorted JSON text) of every
-    ``fields`` Annotation on *subject*; an entry of today's form is kept
-    under ``legacy`` in version 2."""
+    ``fields`` Annotation on *subject*."""
     out: list[str] = []
     for element in graph:
         if element["type"] == "Annotation" and element["subject"] == subject:

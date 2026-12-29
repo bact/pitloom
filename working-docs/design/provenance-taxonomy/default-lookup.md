@@ -29,8 +29,8 @@ somewhere. it will be shared principle." Each statement is marked
 ## 1. Two layers
 
 - **An element's own entry** for a field: a claim in the `field` map
-  of the element's `fields/2` statement, or on its
-  `Metadata provenance/2:` comment line. Ruled: [README.md](README.md#keys)
+  of the element's `fields/1` statement, or on its
+  `Metadata provenance/1:` comment line. Ruled: [README.md](README.md#keys)
   and the read-side rulings of
   [flip-rulings.md](wiring-step-2/flip-rulings.md#rulings-as-recorded).
   Built for content facts in PR 694 (PR 2.3b).

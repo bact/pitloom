@@ -97,7 +97,7 @@ scenario:
 | `package`, `packages` | the root package and others by name: `name`, `version`, `declared`, `concluded`, `licence_from` (the sources of the claims of its declared licence), `hashed`, `purl`, `copyright`, `hyperparameters`, `concluded_by` (the rule of each concluded licence). For `loom project` and `loom wheel` the version, the licences, their sources and `hashed` are stated. On the hook, `pyproject.toml` stands for `Hatchling build backend` |
 | `relationships` | how many relationships of each type; one left out is 0 |
 | `repeat` | on the command line, a second run in another folder, with the clock moved by 400 days, another hash seed and the same `--creation-datetime`, writes the same bytes |
-| `conflict` | each `conflict/2` record: `field`, `of` (the element's name; the root package), `rule`, `no_conclusion`, `candidates`, each `[value, status, source, basis, asserter]` |
+| `conflict` | each `conflict/1` record: `field`, `of` (the element's name; the root package), `rule`, `no_conclusion`, `candidates`, each `[value, status, source, basis, asserter]` |
 | `outcome` | each source outcome: `source`, `outcome`, `reason`, `class`, `note` |
 | `holds`, `never` | texts the SBOM holds; texts neither it nor a line holds |
 | `secret`, `secret_in` | a made-up secret, in no text printed or raised; the places of the SBOM that hold it (`software_Package.software_homePage`), and no other |

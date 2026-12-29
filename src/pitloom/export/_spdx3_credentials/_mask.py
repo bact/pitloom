@@ -176,7 +176,8 @@ def _record(
     head = colon = rest = ""
     # Of a record, a name; of a ``fields/1`` statement, the map of its records.
     if isinstance(field_of, str):
-        # 0.25.2 names a dataset in the field: ``datasets:<name>``.
+        # 0.25.2, whose statement is noted, not rewritten, names a dataset
+        # in the field: ``datasets:<name>``.
         head, colon, rest = field_of.partition(":")
         of = head
     # A loop, not a comprehension: fewer stack frames per nesting level.

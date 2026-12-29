@@ -154,7 +154,7 @@ def test_the_record_is_written_in_both_forms(
 ) -> None:
     """The literal record: one string of the list ``source_outcome``, beside
     the claims of the format and of the name made from the file's name, and
-    one entry of the ``/2`` comment line."""
+    one entry of the claims' comment line."""
     sbom = _sbom(tmp_path, capped=capped)
     assert _statement(sbom) == {
         "field": {"model_format": _FORMAT_RECORD, "name": _STEM_RECORD},

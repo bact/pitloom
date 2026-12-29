@@ -8,7 +8,7 @@
 package's own entry of the field, whatever the format or detail.
 
 See also: test_metadata_conflict_written.py (the record as written, by
-part), test_conflict_display_escape.py (``conflict/1`` of the other areas),
+part), test_conflict_display_escape.py (the records of the other areas),
 tests/extract/project/test_setuptools_text_conflicts.py (what is held).
 """
 

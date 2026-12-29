@@ -15,6 +15,11 @@ and [the run record](metadata-provenance-run-record.md).
 The provenance annotations and comment lines of Pitloom 0.26.0 differ from
 those of Pitloom 0.25.2. No backward compatibility is kept: Pitloom writes
 only the new form, and a consumer that reads the 0.25.2 form must change.
+Every marker moved from `https://pitloom.dev/provenance/` to
+`https://bact.github.io/pitloom/provenance/`, and the numbers start again at 1.
+So `fields/1`, `conflict/1`, `enrichment/1` and `unification/1` are names of
+0.25.2 too, with another shape: compare the whole address of `schema`, not its
+end.
 `loom merge` keeps a statement of the old form from an older fragment as it
 is: it is carried into the merged SBOM, neither read nor converted, and no
 line says so. The [credential check](url-credentials.md#fields-read) does
@@ -32,7 +37,8 @@ record and the `Source` of a dataset file read with no label.
 
 | What | 0.25.2 | Now |
 | --- | --- | --- |
-| Schema address | `https://pitloom.dev/provenance/fields/1` | `https://bact.github.io/pitloom/provenance/fields/1` |
+| Schema address | `https://pitloom.dev/provenance/fields/1` | `https://bact.github.io/pitloom/provenance/fields/1`; the other kinds alike |
+| `[tool.pitloom.provenance] schema` | `"pitloom/1"` | the same value, which now means the new form: setting it does not keep the old one |
 | `fields` statement | one map, `fields`, of entries `source`, `location`, `method`, `note`, `package`, `rule`, `tool` | `field` (claim records: `source`, `kind`, `location`, `container`, `asserter`, `method`, `technique`, `basis`, ...), `stand_in`, `source_outcome` |
 | Source part `Listed` (`listed` in a claim record) | none | a file's name as its directory lists it, only when it differs from the NFC `Source`: written for a model file read from disk, for the project file a version was read from and for a project file's header and content type, whose `Source` is now NFC (a name stored decomposed was written as listed); a name already NFC is unchanged |
 | Name of an element for a file on disk | as its directory lists it | NFC: the `name` of a project file's and directory's `software_File`, and the file name in a model file's `pkg:generic` PURL (`caf%C3%A9.gguf`, was `cafe%CC%81.gguf`); ids and registry keys do not change; a name already NFC and an archive member's name are unchanged |

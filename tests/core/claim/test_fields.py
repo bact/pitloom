@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for the versions of a ``fields`` statement, the reader of the
-JSON record of a claim and the reader of a version 2 statement.
+JSON record of a claim and the reader of a statement of today.
 
 See also: :mod:`pitloom.core.claim._fields`, ``test_string_parse.py``
 (the string's parser), ``test_problems.py`` (every code emitted).
@@ -83,7 +83,7 @@ def test_the_url_is_the_encoders() -> None:
     assert FIELDS_SCHEMA == PitloomEncoder.schema_url
 
 
-def test_version_2_is_the_only_configuration_choice() -> None:
+def test_todays_form_is_the_only_configuration_choice() -> None:
     assert KNOWN_PROVENANCE_SCHEMAS == {"pitloom/1"}
 
 
@@ -198,9 +198,9 @@ def test_a_statement_reads_its_map() -> None:
     assert parsed.claims["a"].claim == Claim(field="a", basis="declared")
 
 
-#: A version 2 statement that cannot be read whole, by what is wrong.
+#: A statement that cannot be read whole, by what is wrong.
 BAD_STATEMENTS: dict[str, object] = {
-    "v1": {"schema": OLD_FIELDS_SCHEMA, "kind": FIELDS_KIND, "fields": {}},
+    "of-0.25.2": {"schema": OLD_FIELDS_SCHEMA, "kind": FIELDS_KIND, "fields": {}},
     "not-an-object": [FIELDS_SCHEMA],
     "kind": {"schema": FIELDS_SCHEMA, "field": {"a": {}}},
     "map": _statement(field=[]),
@@ -224,7 +224,7 @@ BAD_STATEMENTS: dict[str, object] = {
     ),
 }
 _STATEMENT_PROBLEMS: dict[str, list[tuple[str, str]]] = {
-    "v1": [("statement-schema-wrong", "")],
+    "of-0.25.2": [("statement-schema-wrong", "")],
     "not-an-object": [("statement-schema-wrong", "")],
     "kind": [("statement-kind-wrong", "kind")],
     "map": [("map-not-object", "field")],

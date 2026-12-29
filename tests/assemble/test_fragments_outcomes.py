@@ -187,7 +187,7 @@ def test_two_malformed_lists_of_a_fragment_are_said_once(
 
 
 def test_a_written_out_hash_goes_before_the_outcomes() -> None:
-    """The merge's written-out ``verified_using`` claim is on a ``/2`` line
+    """The merge's written-out ``verified_using`` claim is on a claims line
     of its own, before the source outcomes' lines, the writer's order
     (fields lines, then outcomes); with none, last."""
     outcome = f"Source outcome/1: {_GATED}"

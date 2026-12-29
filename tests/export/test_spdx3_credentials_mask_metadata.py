@@ -276,21 +276,25 @@ def test_what_a_line_says_of_a_value(
     assert sorted(code for code, _ in said) == sorted(codes)
 
 
-@pytest.mark.parametrize(
-    "stated",
-    [
-        {"changes": [{"field": f"datasets:{_URL}", "after": _URL}]},
-        {"field": {f"dataset.{_URL}": {"value": _URL}}},
-    ],
-    ids=["of-0.25.2", "of-today"],
-)
 def test_an_added_dataset_says_its_address_once(
-    stated: dict[str, Any], caplog: pytest.LogCaptureFixture
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
+    stated = {"field": {f"dataset.{_URL}": {"value": _URL}}}
     graph = [_annotation(canonical_json({"schema": _BASE + "x/1", **stated}))]
     lines = _said(graph, caplog)
     assert [code for code, _ in lines] == [_INFO]
     assert "code=S" not in graph[0]["statement"]
+
+
+def test_a_dataset_an_enrichment_of_0_25_2_added_is_noted() -> None:
+    """Its name is after ``datasets:`` in ``field``: a value, noted with no
+    scheme too; the statement stays as written."""
+    name = "h.example/d?code=S"
+    schema = "https://pitloom.dev/provenance/enrichment/1"
+    said = {"schema": schema, "changes": [{"field": f"datasets:{name}"}]}
+    graph = [_annotation(canonical_json(said))]
+    assert list(mask_graph_values(graph).as_written) == [name]
+    assert json.loads(graph[0]["statement"]) == said
 
 
 @pytest.mark.parametrize("codes", ["ABC", "CBA", "BCA"])
