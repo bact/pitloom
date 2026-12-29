@@ -233,7 +233,8 @@ def authors_file_in_run(
             repo_url, filename, offline, content_type_detector
         )
     except _NotAskedError:
-        unread = resolve_remote_authors_file(
+        # Not through the cache: it would push out a file that was read.
+        unread: AuthorsFile = resolve_remote_authors_file.__wrapped__(
             repo_url, filename, True, content_type_detector
         )
         return unread._replace(failure=cm.REASON_DOWNLOAD_NETWORK_FAILED)

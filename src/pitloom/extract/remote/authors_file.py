@@ -25,11 +25,13 @@ import codecs
 import contextvars
 import logging
 import re
+from collections.abc import Callable
 from typing import Final, NamedTuple
 from urllib.parse import unquote, urlsplit
 
 from pitloom.core import claim as cm
 from pitloom.core.bounded_calls import CallLimits, NoAnswerError, Silence, bounded_calls
+from pitloom.extract._redirects import lines_kept_in, say_or_keep
 from pitloom.extract.remote._http_errors import (
     NotFoundError,
     got_no_answer,
@@ -144,13 +146,16 @@ def _start_in_time(
     :data:`DEADLINE_SECONDS` in all: its own deadline does not end a look-up
     of the host's name, nor a connection being made. One without an answer is
     counted in *silence*. The caller's context goes with it. *asked* is the URL,
-    then each it redirected to so far: a timeout names the last.
+    then each it redirected to so far: a timeout names the last, whichever of
+    the two deadlines passed first. The lines of a fetch left are not said.
 
     Raises:
         RemoteSourceError: As ``fetch_start``.
     """
     url, seconds = asked[0], DEADLINE_SECONDS
-    context = contextvars.copy_context()
+    kept: list[Callable[[], object]] = []
+    with lines_kept_in(kept):
+        context = contextvars.copy_context()
     unanswered: list[RemoteSourceError] = []
 
     def fetch(_url: str) -> FileStart:
@@ -164,11 +169,14 @@ def _start_in_time(
 
     limits = CallLimits(1, seconds, _STOP_AFTER, _STOP_AFTER_ALL)
     found = bounded_calls([url], fetch, limits, silence)
+    # A copy: a fetch past its limit may still add one.
+    for say in tuple(kept):
+        say_or_keep(say)
     if url in found.answers:
         return found.answers[url]
     if url in found.errors:
         raise found.errors[url]
-    if unanswered:
+    if unanswered and not unanswered[0].code.endswith(".download-timeout"):
         raise unanswered[0]
     raise timeout_error(asked[-1], Watch(seconds), _ROUTE)
 

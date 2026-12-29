@@ -30,8 +30,10 @@ from pitloom.assemble.spdx3._deps_authors_file import (
     resolve_remote_authors_file,
 )
 from pitloom.core import claim as cm
+from pitloom.extract._redirects import say_or_keep
 from pitloom.extract.remote import authors_file
-from pitloom.extract.remote._http_errors import got_no_answer
+from pitloom.extract.remote._http_errors import got_no_answer, timeout_error
+from pitloom.extract.remote._http_watch import Watch
 from pitloom.extract.remote.authors_file import AuthorsText, fetch_authors_text
 from tests._fake_opener import answer, fake_opener, http_error
 
@@ -85,6 +87,7 @@ def test_a_look_up_that_never_ends_is_left_at_the_deadline(
 def test_a_timeout_after_a_redirect_names_the_url_that_was_slow(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
+    caplog.set_level(logging.INFO)
     monkeypatch.setattr(authors_file, "DEADLINE_SECONDS", 0.3)
     base = "https://raw.githubusercontent.com"
     release = threading.Event()
@@ -100,7 +103,57 @@ def test_a_timeout_after_a_redirect_names_the_url_that_was_slow(
         fetch_authors_text("github.com", "o/r", "AUTHORS", 100)
     finally:
         release.set()
-    assert _said(caplog)[-1].startswith(f"URL={base}/new/r/HEAD/AUTHORS: ")
+    moved, warning = (r.getMessage() for r in caplog.records)
+    assert "redirects to" in moved
+    assert warning.startswith(f"URL={base}/new/r/HEAD/AUTHORS: ")
+
+
+def test_a_timeout_is_said_alike_whichever_deadline_passed_first(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The fetch's own deadline, told for one operation of 3 seconds."""
+
+    def slow(url: str, *_args: object, **_kwargs: object) -> Any:
+        raise timeout_error(f"{url}?other", Watch(3), "authors-file")
+
+    monkeypatch.setattr(authors_file, "fetch_start", slow)
+    found = fetch_authors_text("github.com", "o/r", "AUTHORS", 100)
+    assert found.failure == cm.REASON_DOWNLOAD_TIMEOUT
+    (line,) = _said(caplog)
+    assert line.startswith("URL=https://raw.githubusercontent.com/o/r/HEAD/AUTHORS: ")
+    assert "within 10 seconds" in line
+
+
+def test_a_fetch_left_behind_says_nothing_later(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(authors_file, "DEADLINE_SECONDS", 0.2)
+    release, done = threading.Event(), threading.Event()
+
+    def late(url: str, *_args: object, **_kwargs: object) -> Any:
+        release.wait(60)
+        say_or_keep(lambda: logging.getLogger("pitloom").warning("late"))
+        done.set()
+        return _refused(url)
+
+    monkeypatch.setattr(authors_file, "fetch_start", late)
+    try:
+        fetch_authors_text("github.com", "o/r", "AUTHORS", 100)
+    finally:
+        release.set()
+    assert done.wait(60)
+    assert len(_said(caplog)) == 1
+
+
+def test_a_file_not_asked_for_takes_no_place_in_the_cache(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Else many of them push out a file that was read."""
+    fake_opener(monkeypatch, _refused)
+    with one_authors_run():
+        for number in range(8):
+            _ask(number)
+    assert resolve_remote_authors_file.cache_info().currsize == 3
 
 
 def test_a_host_is_asked_no_more_after_three_without_an_answer(
