@@ -1,12 +1,14 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # SBOM format gaps: the provenance claim model
+
+> `conflict/2` below is the record 0.26.0 writes as `conflict/1`.
 
 See also: [sbom-format-gaps.md](sbom-format-gaps.md) (the ledger, its
 rules for an entry, and FG-1 to FG-20).

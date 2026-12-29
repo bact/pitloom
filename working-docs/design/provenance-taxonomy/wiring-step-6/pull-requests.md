@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -18,6 +18,11 @@ See also: [remote-routes.md](remote-routes.md) (the step page),
 [deferred-state.md](deferred-state.md) (PR 6.1's deferred items after 6.2),
 [content-facts-sweep.md](../../../implementation/content-facts-sweep.md)
 (the sweep tool, its `--network` cases W5 and W9).
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
+> ([removal](../wiring-step-9/removal.md)). "Today" and "old" below are of the
+> tree the page was read on.
 
 ## In order
 

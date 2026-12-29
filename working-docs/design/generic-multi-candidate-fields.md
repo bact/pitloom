@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-12
-Last-Modified: 2026-11-05
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -52,6 +52,9 @@ representation would let a third field's policy be expressed the same way
 instead of hand-written again.
 
 ## BSI TR-03183 as a candidate richer vocabulary
+
+**Superseded (0.26.0):** the claim model's `Asserter` and `Basis` replaced
+the `role` words.
 
 The current `role` vocabulary (`declared`/`detected`/`externalReported`/
 `inferred`/`sbomAuthorSupplied`, see role-vocabulary.md) is an

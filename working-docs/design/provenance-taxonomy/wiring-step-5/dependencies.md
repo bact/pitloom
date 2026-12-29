@@ -1,12 +1,14 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Wiring step 5: dependencies and lock files (plan; PR 5.1 built)
+
+> `conflict/2` below is the record 0.26.0 writes as `conflict/1`.
 
 See also: [inventory.md](inventory.md) (every writing site, the corpus
 run, each entry assigned to a site), [claims.md](claims.md) (the claim

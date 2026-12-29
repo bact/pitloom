@@ -140,7 +140,7 @@ release ships.
   imperative setup.py build)`, as if the config were absent. Found in the
   #357 review; `discover()` returns `None` for both.
   *Found 2026-10-27, combined review of #352 to #357.*
-- [x] **After a comment merge the second `Metadata provenance:` block is not
+- [x] **After a comment merge the second provenance comment block is not
   found by the drop helpers (S), fixed (#386).** `_merge_comment`
   joined comments with `"; "` (`_fragments_props.py`);
   `provenance_comment_parts` strips the prefix only at the start of a line. A
@@ -157,8 +157,8 @@ release ships.
 - [x] **Provenance `Source:` strings built from a file or label name outside
   `assemble/spdx3` were not sanitised (S), fixed (#389).** A `|` in the name
   added a segment (a forged `Evidence:` or `Method:`). Every provenance
-  string is now built by `provenance_source`/`provenance_segment`
-  (`core/provenance.py`): the setup.cfg/pyproject directives, the installed
+  string was then built by one escaping helper (now the claim printer,
+  `claim_string`): the setup.cfg/pyproject directives, the installed
   dist-info label, licence and copyright file and archive names, the dataset
   labels (Croissant, card, licence), the lock-file cascade, the merged
   setuptools and optional-dependency sources, `Normalized-From` and the
@@ -177,15 +177,3 @@ release ships.
   now escapes every lone surrogate of the graph, with one `WARNING:` naming
   the first element. A model file was already escaped by its reader.
   *Found 2026-10-29, Opus review of the provenance code against evidence-levels.md.*
-- [x] **A plain-text provenance value with a `:` read as a key (S), fixed
-  (#402).** `declared_constraint` holds requirement text, but `emit_provenance`
-  parsed every value as `Key: value`: `pkg @ https://x/p.whl` gave the key
-  `pkg @ https`, a marker holding a `:` one too, as did the AUTHORS URL
-  (`fetched from authors at https`) and the version note (`version
-  resolved`). `parse_provenance_value` now reads only its closed key set
-  (the segment keys, `Source`, `Evidence`, `Reason`, the numbered ones);
-  any other segment is a note. The writer put requirement text and the
-  AUTHORS sentence after `Note:` when they hold a `:`.
-  *Found 2026-10-29, Opus review of the provenance code against evidence-levels.md.*
-- [x] **`Source: Pitloom generator | Method: ...` was hand-written at 3 sites (S).**
-  No such string is left: each writes a claim.

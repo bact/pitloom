@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -29,6 +29,11 @@ PR 7.2 (the reading) becomes seven pull requests and PR 7.3 (the form) four.
 **Start with 7.2a**: it changes no output, every later slice needs it, and it
 ends the hand-over that the old pages call "Site 1". It waits for one thing, the
 merge of the `licence-families` branch.
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
+> ([removal](../wiring-step-9/removal.md)). "Today" and "old" below are of the
+> tree the page was read on.
 
 ## The slices
 

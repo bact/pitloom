@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -36,6 +36,11 @@ Searched before each question was listed (by
 `default-lookup.md`, `resweep-rulings.md`, `renames-and-migration.md`,
 the two measured pages and the folders `wiring-step-2/` to
 `wiring-step-7/`. Blocking ones first; each names the PR it held up.
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
+> ([removal](../wiring-step-9/removal.md)). What follows about `conflict/1` is
+> history.
 
 ## Q1. One output change for every conflict record, or one per area group
 

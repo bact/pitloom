@@ -1,12 +1,14 @@
 ---
 Created: 2026-12-25
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Wiring step 7: the steps for each licence operand, as built
+
+> `conflict/2` below is the record 0.26.0 writes as `conflict/1`.
 
 See also: [output-plan-form.md](output-plan-form.md) (the plan, 7.3d),
 [output-plan.md](output-plan.md) (question 8),

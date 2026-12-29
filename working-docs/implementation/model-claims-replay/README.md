@@ -1,12 +1,16 @@
 ---
 Created: 2026-12-15
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Model claims replay: decision log
+
+> Superseded in part: 0.26.0 writes no provenance form of 0.25.2 or
+> earlier, and reads none. What this log and its slice pages say of the old strings,
+> `conflict/1` and the state of `main` on a given date is history.
 
 See also: [mapping.md](mapping.md) (the old stack's words and the Model
 Provenance Kit's outputs in the claim model; what `main` ruled and did

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -25,6 +25,11 @@ Status (2026-12-09): a plan from a read-only inventory of the code. PR 2.0
 Where every step stands on `main`: [summary.md](../summary.md#status).
 Line numbers and counts are as read on the day of the inventory; check them
 again before use.
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
+> ([removal](../wiring-step-9/removal.md)). What follows about those forms is
+> history.
 
 ## Scope
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -27,6 +27,13 @@ named), **proposed** (this page's). Item ids are those of the plans.
 Reviewed the same day by a second reader, against the same commit and the
 ruling pages: corrections are made in place; what it added is marked
 **review**; what it did not re-run is on the questions page.
+
+> Superseded in part (2026-12-29): slices 1 to 15 are built, but 7b only
+> for `loom merge`. The `/2` and `/3` markers below are now at 1 on the
+> present host, `conflict/1` below means the 0.25.2 shape, and nothing reads
+> 0.25.2 forms, the credential check included
+> ([removal](wiring-step-9/removal.md)). Left: the other sites of 8.4, and
+> slice 16's release.
 
 ## Status of every planned item
 
@@ -185,54 +192,7 @@ from the model as the SBOM links it (question 11 is ruled A, 2026-12-24).
 
 Built: [as built](wiring-step-8/metadata-conflicts-as-built.md), with what is to confirm.
 
-- **Goal:** an SBOM says which value was kept and by which rule.
-- **Files:** `core/field_conflict.py`, `assemble/spdx3/provenance.py`,
-  `_document_conflicts.py`, ids `Annotation-conflict-<n>` (ruled: step 8
-  Q4); `scripts/licence_sweep/_sweep_sbom.py`,
-  `scripts/manual_cli_checks/_checks_setuptools.py:67` (reads `candidates`:
-  counts 0 silently after the change); `docs/metadata-provenance.md`;
-  `skills/sbom-enrich/SKILL.md` (ruled: Q11);
-  `working-docs/design/sbom-format-gaps.md` (an entry if none exists).
-- **Before** (measured, `setuptools-installed-conflict`, shortened):
-
-  ```json
-  {"candidates": [{"role": "declared", "value": "2.0.0",
-     "source": "Source: setup.py | Kind: manifest | Location: version | ..."},
-    {"role": "declared", "value": "1.0.0", "source": "Source: setup.cfg | ..."},
-    {"role": "declared", "value": "3.0.0", "source": "Source: PKG-INFO | ..."}],
-   "field": "version", "kind": "conflict", "schema": ".../conflict/1"}
-  ```
-
-- **After** (the typed record this run holds, printed by `main`'s own
-  `conflict_statement`; measured, no SBOM writes it yet; shortened):
-
-  ```json
-  {"candidate": [{"value": "2.0.0", "status": "selected", "slot": "version",
-     "source": "setup.py", "kind": "manifest", "location": "version",
-     "method": "parsed", "technique": "call-keyword",
-     "asserter": "originator", "basis": "declared"},
-    {"value": "1.0.0", "status": "passed-over", "source": "setup.cfg", "...": ""},
-    {"value": "3.0.0", "status": "passed-over", "source": "PKG-INFO", "...": ""}],
-   "field": "version", "kind": "conflict",
-   "rule": {"version": "source-order"}, "schema": ".../conflict/2"}
-  ```
-
-- **Tests that must fail without it:** the marker and `selected` for each
-  of name, version and licence; the `Rule` of the element's entry equals
-  the record's `rule` for the slot, and the selected candidate prints as
-  the element's claim (Q3); a field with a record keeps its entry at
-  `minimal`; the record is an Annotation in each format and at both levels
-  (ruled: Q10); two listing orders give one record (the printer's order,
-  not the order met); a hostile value escaped; the id prefix; a merge of a
-  `conflict/1` fragment into the new form, passed through with no line, and
-  a merge-made candidate names its `fragment` (ruled: Q9 b). Sweep: every
-  old candidate has one new candidate with the same value.
-- **Risks:** dependencies and licences keep `conflict/1` until
-  7a and 10, so `main` mixes the two (ruled acceptable: step 8 Q1).
-  Every `Annotation-<n>` after a conflict moves. The licences meant are
-  those of step 7's reading (a statement against a file or a caller) and a
-  dependency's; two statements of the project's metadata are written here,
-  and their record is folded into step 7's by slice 10 (question 13, ruled A).
+The record's shape: [conflict.md](conflict.md#record-shape).
 
 ### Slice 3c: conflict/2 for base models (built)
 

@@ -85,7 +85,10 @@ of writing sites (the `USE` field tells them apart).
 | C3 generated methods | 5 | 0 |
 | total | 680 | 548 |
 
-Since `provenance-markers-at-one` the count is 0, and a test holds it there.
+Since `provenance-markers-at-one` the count is 0, and a test holds it there
+([removal.md](../design/provenance-taxonomy/wiring-step-9/removal.md#nothing-reads-0252)).
+The literals `fields/1` and `conflict/1` (M1, part of M3) are no longer looked
+for: those names are now the new forms. The table is history.
 
 The inventory's own counts differ (for example L1: 139 lines in 42 files)
 because they count `grep` lines, tests and docstring mentions too.

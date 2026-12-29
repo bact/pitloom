@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-30
-Last-Modified: 2026-10-08
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -80,7 +80,7 @@ would also mean rewriting RECORD.
 
 Also open: `embed-wheel --project-dir` merges header data from the project
 scan onto the wheel's own `ProjectFile`s (`_merge_file_extras`). The
-provenance string for that data (`Source: <path> | Field: ...`) names the
+provenance claim for that data (its `Source:`) names the
 wheel file's `physical_path`, the raw archive name, but the data came from the
 project file (`src/pkg/x.py` in a src layout). Carrying the project file's path
 for provenance only would fix it, without losing the raw-name registry key.

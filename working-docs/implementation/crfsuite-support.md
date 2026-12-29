@@ -1,12 +1,16 @@
 ---
 Created: 2026-10-08
-Last-Modified: 2026-10-29
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # CRFsuite model support
+
+> Superseded in part: the `Source: X | Method: Y` provenance strings shown
+> here are those of 0.25.2 and earlier. 0.26.0 writes claim records and
+> reads or writes no old form; what follows about the strings is history.
 
 Status: built in PR #294; the decisions below are what was built.
 Summarised in [roadmap.md](../design/roadmap.md) as one bullet linking here.

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,6 +15,11 @@ See also: [final-switch.md](final-switch.md) (the plan),
 record and the other statement kinds, not repeated here),
 [renames-and-migration.md](../renames-and-migration.md) ("Code that
 goes away", the hazards).
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included ([removal](removal.md)). Of the
+> old-form readers and writers listed below, none
+> is left.
 
 ## How it was measured
 

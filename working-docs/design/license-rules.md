@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-05
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -19,6 +19,10 @@ built), [license-pipeline.md](../implementation/license-pipeline.md)
 [multi-source-conflict.md][msc] and
 [generic-multi-candidate-fields.md](generic-multi-candidate-fields.md)
 (conflict model).
+
+**Superseded (0.26.0):** the `conflict/1` record, its `role` words, the
+`Source: X | Field: y` labels and `Method` words below are of 0.25.2 and
+earlier. The claim model replaced them; nothing in 0.26.0 reads any of them.
 
 Status: input for a later redesign of licence conflict resolution and
 cascading. Sections 1 to 8 record the behaviour shipped in PR #276

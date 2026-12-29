@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,7 +22,7 @@ and answers
 [generic-multi-candidate-fields.md](../generic-multi-candidate-fields.md)
 and [license-rules.md](../license-rules.md) question 5.
 
-**Status:** draft.
+**Status:** draft. Text citing dfa11c14 is of that commit.
 
 ## Definitions
 
@@ -132,8 +132,8 @@ one of `no-statement`, `differs`, `notice-not-agreed`, `not-combined`,
 `statement-blocks`, `relation-unknown` ([reason.md](reason.md)). Its
 key is `no_conclusion` (ruled, owner, 2026-12-09; step 8, Q2 d). The
 record's JSON form is built (2026-12-09: `conflict_statement` and
-`parse_conflict_statement`, `core/claim/_conflict_json.py`); no writer
-calls it yet, and the record has no string form.
+`parse_conflict_statement`, `core/claim/_conflict_json.py`) and written;
+it has no string form.
 
 ## Grade of a conflict
 
@@ -304,8 +304,9 @@ value written today.** The record: the winner `selected`, the others
 `passed-over`, `rule: tie-break`; ONNX's repeated key and configured
 fragments `rule: source-order`. A sweep per site only for a site the
 owner names later. Read into it, not ruled anew: the two rows that
-write no value today stay `no-rule`. Not built: no site writes a
-record.
+write no value today stay `no-rule`. Built (2026-12-29):
+`fragment-conflict` and the several versions of a locked package; the other
+sites write no record.
 
 Not a site of this list: `registry-key-ambiguous`
 (`id_registry/_session.py` (`_info_alias_tie`), `id_registry/_generate.py`
@@ -363,12 +364,12 @@ them the same way.
 
 ## Record shape
 
-The `conflict` Annotation, next version. Its words are ruled (owner,
+The `conflict` Annotation. Its words are ruled (owner,
 2026-12-09; step 8, Q2) and the sketch below is drawn again from them.
 Built (2026-12-09) as the typed record's printer and parser
 (`core/claim/_conflict_json.py`; a test holds the printer to this
-sketch); not built: no writer prints it, today's writers write
-`conflict/1`. Each candidate carries the parsed facets, flat, with
+sketch) and written, as `conflict/1` on the present host (not the 0.25.2
+shape of that name). Each candidate carries the parsed facets, flat, with
 the key names of a claim record (before the ruling: a nested
 `source`). `rule` is a map from slot to rule; the example has
 two `originator` claims that differ, both in the declared slot, and no
@@ -425,7 +426,7 @@ two step 8 pages named at the top):
 - a candidate of a record the merge makes names its fragment under
   `fragment`, not `container`
   ([built](wiring-step-8/fragment-conflict-as-built.md));
-  a fragment's old `conflict/1` passes a
+  a 0.25.2 `conflict/1` passes a
   merge unchanged, not read and with no line (Q9, as superseded by
   [step 9, Q1](wiring-step-9/questions.md));
 - the record is an Annotation in every format and at every detail

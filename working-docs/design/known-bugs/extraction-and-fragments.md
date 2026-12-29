@@ -51,7 +51,7 @@ the one list.
 - [ ] **A fragment's "generated" claim for its own losing value outlives it
   (S, found in the 2026-12-01 review of #596).** The base `description` is
   generated; fragment A restates it, B gives "curated", D gives "generated
-  anew" with its own Annotation `Method: generated_from_labels`. In the orders
+  anew" with its own Annotation claiming the technique `label-summary`. In the orders
   ABD, BAD and BDA the output holds "curated" with D's Annotation (or comment
   line) saying it was generated, and a `fragment-conflict` warning for D's
   value; in the other three D's value is kept and the claim is true. The
@@ -345,8 +345,8 @@ release ships.
 
 - [x] **A fragment value may lose to an extracted one (S-M, own PR).**
   Confirmed 2026-10-23 and fixed: a fragment's value replaces one Pitloom
-  generated from the file's format (`Method: generated_from_labels`,
-  `derived_from_format`: the `description`, `ai_domain` and
+  generated from the file's format (technique `label-summary` or
+  `format-implied`: the `description`, `ai_domain` and
   `ai_informationAboutApplication` of a model), with one `INFO:` and the
   provenance of that property dropped. A value read from the file still wins a
   conflict, as every other field. Built in `_fragments_generated.py`; see
@@ -361,8 +361,8 @@ release ships.
   pair folds as a scalar and stays two list items).
 - [x] **A losing fragment's "generated" claim outlives its value (S, found
   in the 2026-10-23 review of #349; fixed in #596).** Fragment A restates the
-  generated `description` and carries its own Annotation `Method:
-  generated_from_labels`; fragment B gives "curated" and wins. The output held
+  generated `description` and carries its own Annotation claiming it
+  generated; fragment B gives "curated" and wins. The output held
   "curated" with A's Annotation (or its comment line) saying it was generated.
   A fragment that restates a generated value which another fragment's value
   replaces, before or after, now loses its provenance of that property as the

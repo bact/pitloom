@@ -104,7 +104,7 @@ index. Fixed entries are in
 - [ ] **Licence provenance can cite a property key the entry cap
   dropped (S).** Found in the #292 black-box round: with 1,500
   `metadata_props` and `model_license` last, the licence is still read
-  (correct) and cites `Field: metadata_props.model_license`, a key no
+  (correct) and cites `Location: metadata_props.model_license`, a key no
   longer in the capped `properties`. Harmless (the field name is a pointer
   into the file, not the SBOM); decide whether the cap keeps keys that
   other fields cite.
@@ -113,8 +113,8 @@ index. Fixed entries are in
   *Proposed ruling (2026-11-30, review):* set `neural network` as a fixed
   fact only when `model.json` parsed with a `graph_module`, as ONNX sets it
   (`_onnx_type_of_model`, though PT2 has no counterpart to ONNX's ML-domain
-  case); the provenance (`Method: derived_from_format`, `Field:
-  models/model.json`) is proposed, not an ONNX precedent; never an
+  case); the claim (technique `format-implied`, location
+  `models/model.json`) is proposed, not an ONNX precedent; never an
   `nn_module_stack` class name. It
   reverses the docs matrix's `--` for PT2, so the maintainer decides;
   closing as by design is the alternative.

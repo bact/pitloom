@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,6 +15,11 @@ and [questions-7-to-12.md](questions-7-to-12.md) (the rulings of
 [wiring-steps-7-to-9-measured.md](../wiring-steps-7-to-9-measured.md)
 (the first measurement, 2026-12-08: 61 SBOMs),
 [writers.md](../wiring-step-7/writers.md#the-conflict-writers) (C1 to C3).
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier), the
+> credential check included
+> ([removal](../wiring-step-9/removal.md)). What follows about those forms is
+> history.
 
 ## How it was measured
 

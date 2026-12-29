@@ -1,12 +1,16 @@
 ---
 Created: 2026-02-07
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Metadata provenance and CreationInfo usage: implementation
+
+> Superseded in part: 0.26.0 writes no provenance form of 0.25.2 or
+> earlier, and reads none (the `pitloom.dev` schemas, `conflict/1`, `fields/1`, the
+> `Source: X | Method: Y` strings); what follows about them is history.
 
 See [annotation-provenance.md](annotation-provenance.md) for the full
 design history and [provenance-enrichment-vocabulary.md](../../design/provenance-enrichment-vocabulary.md)
