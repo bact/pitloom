@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-30
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -225,9 +225,9 @@ now:
   module, and an import in a subprocess with the rest of Pitloom blocked).
   Built now; Pitloom's readers switch to it after 0.20.0. The pickle walker
   is module 1, and `_pickle_bounds.py` is its adapter (limit and malformed
-  errors mapped to Pitloom's, same messages). So far: `Limits` (frozen
-  dataclass), `_errors.py` (`FormatError` with `LimitExceeded`, `Malformed`,
-  `UnsupportedVersion`) and `pickle_walk.py`.
+  errors mapped to Pitloom's, same messages). Built by 2026-12-29 (5,300
+  lines): the limits and errors, the pickle walker, the GGUF header, CRFsuite,
+  fastText's layout, TensorFlow Lite and Core ML.
 - Input: a binary file object (seekable) plus an explicit limits object.
   Output: a plain frozen dataclass per format (raw fields, no SPDX, no
   provenance strings). Pitloom's adapter maps it to `AiModelMetadata` and
@@ -236,9 +236,46 @@ now:
   version); no logging through Pitloom's logger; no global state.
 - Own tests runnable on their own; typed (`py.typed`), mypy strict.
 
-Extraction into a separate project is a later decision (name, licence
-stays Apache-2.0, release cadence, whether Pitloom vendors or depends on
-it).
+### Its own package (owner, 2026-12-29)
+
+The owner expects to decouple the model readers from the main code, and maybe
+to release them as a lightweight package that extracts a model's metadata, and
+maybe cleans or changes it, for people who need no SBOM. The groundwork is
+0.26.3 ([releases-after-0-26-0.md](releases-after-0-26-0.md)).
+
+Measured on `main` (b00cc0c15 and later):
+
+| Part | Size | Imports from the rest of Pitloom |
+| :--- | :--- | :--- |
+| `ai_model/formats/` | 22 files, 5,300 lines | none (tested) |
+| the other modules of `ai_model/` | 50 files, 12,100 lines | 53 modules directly, 484 through them (`core`, `messages`, ...) |
+
+So the line to cut along is `formats/`, not `ai_model/`: the modules around it
+write claims, messages and `AiModelMetadata`, and stay in Pitloom as adapters.
+
+Proposed order:
+
+1. Bring the formats still missing into `formats/`: Safetensors, ONNX, NumPy,
+   PyTorch and PT2, Keras, with HDF5 last (above). Each is an own reader in
+   place of a library, so 0.26.3 and the package need the same work.
+2. One public call that recognises a format and gives its raw fields; a
+   Pitloom adapter for each format.
+3. Decide on the package once two users outside the SBOM path are known or its
+   API has stood for a release: name, repository, release cadence, and whether
+   Pitloom depends on it or holds a copy.
+
+Changing a file is a second module, after reading:
+
+- It is another kind of risk: a wrong read gives a wrong SBOM, a wrong write
+  destroys a model. It writes a new file, never in place, and checks that the
+  tensors are byte for byte the same.
+- Formats with a separate header (GGUF, Safetensors) come first. A pickle is
+  never rewritten.
+- A cleaned file has another digest, so an SBOM, an ID registry or a signature
+  of the old one no longer fits. Removing a licence or an author is said.
+
+Open: is there a package that does this already, for which formats? Look before
+building (Magika tells formats, it reads no fields).
 
 ## Fallback: subprocess isolation (HDF5 only, if needed)
 
