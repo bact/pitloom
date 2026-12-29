@@ -77,10 +77,9 @@ class SetupOption:
     *source* names, as typed facts (:func:`stated_option` sets both);
     ``None`` for an option nothing reads them from (``version``). *claim*
     is the typed claim *source* is written from (``None`` with no origin),
-    and the claim of ``setup.cfg``'s ``version``; *source* stays today's
-    string (a licence's and the dependencies' entry, which their own steps
-    convert). *placeholder*: the file stated the placeholder ``UNKNOWN``
-    (a version), held as no value (:func:`placeholder_option`).
+    and the claim of ``setup.cfg``'s ``version``. *placeholder*: the file
+    stated the placeholder ``UNKNOWN`` (a version), held as no value
+    (:func:`placeholder_option`).
     """
 
     value: Any

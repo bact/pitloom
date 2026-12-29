@@ -376,6 +376,8 @@ and this project adheres to
   does the sdist hint of `loom generate` on a PyPI URL ([#967])
 - An empty Git repository, one whose default branch does not exist and a URL
   that is not valid each say so ([#967])
+- A line on a wheel's licence names its file `METADATA`, not `wheel METADATA`, as
+  an sdist's names `PKG-INFO` ([#000])
 
 ### Fixed
 

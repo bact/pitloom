@@ -42,8 +42,7 @@ def _msg(text: str) -> email.message.Message:
 
 
 def test_parse_installed_metadata_minimal() -> None:
-    """Only Name/Version present -- every optional field stays unset, no
-    provenance recorded for what wasn't declared."""
+    """Only Name/Version: no other field is set, nor has provenance."""
     msg = _msg("Metadata-Version: 2.1\nName: pkg\nVersion: 1.0.0\n")
     metadata = _parse_installed_metadata(msg, _SOURCE)
     assert metadata.name == "pkg"
@@ -65,9 +64,9 @@ def test_parse_installed_metadata_license_expression_preferred_over_legacy() -> 
     )
     metadata = _parse_installed_metadata(msg, _SOURCE)
     assert metadata.license_name == "MIT"
-    assert metadata.provenance["license"] == claim_entry(
-        "PKG-INFO | Kind: core-metadata", "License-Expression", "pkg.egg-info"
-    )
+    file = "PKG-INFO | Kind: core-metadata"
+    entry = claim_entry(file, "License-Expression", "pkg.egg-info")
+    assert metadata.provenance["license"] == entry
 
 
 def test_parse_installed_metadata_legacy_license_fallback() -> None:
@@ -77,8 +76,7 @@ def test_parse_installed_metadata_legacy_license_fallback() -> None:
 
 
 def test_parse_installed_metadata_keywords_declared_empty() -> None:
-    """An explicit `Keywords:` header with an empty value is a
-    declared-empty, not absent -- provenance is still recorded."""
+    """An empty `Keywords:` header is declared-empty, not absent."""
     msg = _msg("Name: pkg\nVersion: 1.0.0\nKeywords: \n")
     metadata = _parse_installed_metadata(msg, _SOURCE)
     assert metadata.keywords == []
@@ -100,8 +98,7 @@ def test_parse_installed_metadata_keywords_csv_split() -> None:
 
 
 def test_parse_installed_metadata_project_url_comma_in_url() -> None:
-    """Split on the first comma only -- a URL's own query string can
-    legally contain commas."""
+    """Split on the first comma only: a URL's query may hold commas."""
     msg = _msg(
         "Name: pkg\nVersion: 1.0.0\n"
         "Project-URL: Tracker, https://example.com/issues?labels=a,b\n"

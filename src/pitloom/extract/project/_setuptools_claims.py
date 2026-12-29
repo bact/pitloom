@@ -3,17 +3,14 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The typed claims of the ``setup.py`` and ``setup.cfg`` options, written
-as today's entries.
+"""The typed claims of the ``setup.py`` and ``setup.cfg`` options.
 
 A ``setup.cfg`` key is ``read``, its location the key itself
 (``metadata.author_email``). A ``setup.py`` keyword is ``parsed``, found
 in source without running it (ruled), its location the keyword
 (``author``); the technique ``call-keyword`` is not registered yet, so
 the claim has none. An author field that was split is ``parsed`` with
-``list-split``. Each entry prints today's ``Field`` text
-(``metadata.author/author_email``, ``setup(author=...)``) through
-:class:`~pitloom.core.legacy_entry.LegacyForm`, not the location.
+``list-split``.
 
 See also: :mod:`pitloom.extract.project._setuptools_options`.
 """

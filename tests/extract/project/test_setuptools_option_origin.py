@@ -106,7 +106,10 @@ def test_every_option_read_states_its_file_and_field(tmp_path: Path) -> None:
             source = option.claim.source
             assert source is not None
             assert option.origin.file == source.label
-            assert (cm.location_text(source.location) or "") in option.origin.field
+            # An origin names the author's pair by its first option.
+            table, _, key = str(source.location).rpartition(".")
+            assert option.origin.field.startswith(table)
+            assert key.removesuffix("_email") in option.origin.field
             assert option.origin.file == file
 
 
