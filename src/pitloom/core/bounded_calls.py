@@ -7,7 +7,8 @@
 
 :func:`bounded_calls` makes one call for each key, a few at once. A call has a
 total limit, its name lookup and every address tried included, which no socket
-timeout gives. When several calls in a row get no answer, no other is started.
+timeout gives. When several calls in a row, or many in all, get no answer, no
+other is started.
 
 Each call runs in a daemon thread of its own, not in a
 :class:`concurrent.futures.ThreadPoolExecutor`, whose threads the interpreter
@@ -38,12 +39,14 @@ class NoAnswerError(Exception):
 
 class CallLimits(NamedTuple):
     """The bounds of :func:`bounded_calls`: how many calls run *at_once*, the
-    *seconds* one may take in all, and the calls in a row without an answer
-    to *stop_after*."""
+    *seconds* one may take in all, and the calls without an answer to stop
+    after: *stop_after* in a row, or *stop_after_all* whatever comes between,
+    which bounds a host that answers now and then."""
 
     at_once: int
     seconds: float
     stop_after: int
+    stop_after_all: int
 
 
 @dataclass
@@ -54,8 +57,8 @@ class Calls(Generic[K, R]):
     answers: dict[K, R] = field(default_factory=dict)
     #: What each call that failed raised, :class:`NoAnswerError` left out.
     errors: dict[K, BaseException] = field(default_factory=dict)
-    #: Whether calls stopped being started.
-    stopped: bool = False
+    #: The limit after which no other call was started; 0 for none reached.
+    stopped_after: int = 0
 
 
 def bounded_calls(
@@ -76,13 +79,13 @@ def bounded_calls(
     waiting = deque(keys)
     #: The calls that run, and when each is past its limit; the oldest first.
     until: dict[K, float] = {}
-    silent = 0
+    in_a_row = in_all = 0
 
     def run(key: K) -> None:
         ended.put((key, _outcome(call, key)))
 
-    while until or (waiting and not found.stopped):
-        while waiting and not found.stopped and len(until) < limits.at_once:
+    while until or (waiting and not found.stopped_after):
+        while waiting and not found.stopped_after and len(until) < limits.at_once:
             key = waiting.popleft()
             until[key] = time.monotonic() + limits.seconds
             threading.Thread(target=run, args=(key,), daemon=True).start()
@@ -97,15 +100,23 @@ def bounded_calls(
         try:
             found.answers[key] = outcome()
         except NoAnswerError:
-            silent += 1
-            found.stopped = found.stopped or silent >= limits.stop_after
+            in_a_row, in_all = in_a_row + 1, in_all + 1
+            if not found.stopped_after:
+                found.stopped_after = _reached(limits, in_a_row, in_all)
             continue
         # A thread's error is the caller's to raise.
         # pylint: disable-next=broad-exception-caught
         except BaseException as exc:
             found.errors[key] = exc
-        silent = 0
+        in_a_row = 0
     return found
+
+
+def _reached(limits: CallLimits, in_a_row: int, in_all: int) -> int:
+    """The one of *limits* that this many calls without an answer reach, or 0."""
+    if in_a_row >= limits.stop_after:
+        return limits.stop_after
+    return limits.stop_after_all if in_all >= limits.stop_after_all else 0
 
 
 def _outcome(call: Callable[[K], R], key: K) -> Callable[[], R]:

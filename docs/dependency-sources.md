@@ -432,12 +432,13 @@ PyPI JSON API lookups and eliminating the need for network access.
 
 ### Limits of PyPI lookups
 
-A lookup takes 10 seconds at most, and eight run at once. When eight in a row
-get no answer (a timeout, a refused or dropped connection, a host name that
-does not resolve), Pitloom stops asking PyPI and says so in one `WARNING:`
+A lookup takes 20 seconds at most, and 8 run at once. When 8 in a row, or 40
+in one run, get no answer (a timeout, a refused or dropped connection, a host
+name that does not resolve), Pitloom stops asking PyPI and says so in one `WARNING:`
 ([`download-network-failed/pypi-metadata`](message-codes-network.md#download-network-failedpypi-metadata)).
-A network that blocks PyPI then costs a run about 20 seconds at most, whatever
-the number of dependencies; `--offline` costs none. The dependencies not
+A network that blocks PyPI then costs a run about 40 seconds at most, and a
+connection that works now and then about 2 minutes of waiting, whatever the
+number of dependencies; `--offline` costs none. The dependencies not
 looked up are still listed, without what PyPI states of them.
 
 A direct reference (`name @ URL`: a Git repository, an archive, a local

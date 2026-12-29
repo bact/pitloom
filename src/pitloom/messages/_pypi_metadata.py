@@ -19,7 +19,7 @@ from pitloom.messages._types import ASK_FIRST, Line, Message
 #: PyPI is asked no more in this run.
 PYPI_NO_ANSWER_LINE: Final = Line(
     level="WARNING",
-    template="URL=%(url)s: no answer to %(limit)s requests in a row; stopped "
+    template="URL=%(url)s: no answer to %(limit)s requests; stopped "
     "asking, %(number)s dependencies without PyPI metadata; use --offline, or "
     "run again later",
 )
@@ -28,9 +28,9 @@ PYPI_NO_ANSWER: Final = Message(
     code="download-network-failed/pypi-metadata",
     condition="network-failed",
     lines=(PYPI_NO_ANSWER_LINE,),
-    summary="PyPI answered none of several requests in a row for the metadata of "
-    "a project's, a wheel's or an environment's dependencies: each timed out, "
-    "its connection was refused or dropped, the name of the host did not "
+    summary="PyPI gave no answer to 8 requests in a row, or to 40 in all, for the "
+    "metadata of a project's, a wheel's or an environment's dependencies: each "
+    "timed out, its connection was refused or dropped, the name of the host did not "
     "resolve, or the proxy or the certificate failed. An HTTP error status of "
     "PyPI is an answer. The network of the machine (a firewall, a missing "
     "proxy) or an outage is the usual cause. Fewer requests without an answer "

@@ -52,8 +52,9 @@ log = logging.getLogger(__name__)
 _PYPI_TIMEOUT_SECONDS = 5.0
 
 #: The most seconds one lookup may take in all: the host's name, every
-#: address and the whole answer.
-_PYPI_TOTAL_SECONDS = 10.0
+#: address and the whole answer. Room for two addresses that do not answer
+#: before one that does.
+_PYPI_TOTAL_SECONDS = 20.0
 
 # A `license` field this long is almost certainly a project pasting its
 # entire LICENSE file into PyPI's free-text `license` metadata (a known,
@@ -72,11 +73,15 @@ _PYPI_LICENCE_LOCATIONS: Final = (
 # dependencies doesn't open hundreds of sockets at once.
 _PYPI_MAX_CONCURRENT_FETCHES = 8
 
-#: The lookups of one document. After 8 in a row with no answer PyPI is asked
-#: no more, so a host that does not answer costs two rounds of lookups at most,
-#: whatever the number of dependencies.
+#: The lookups of one document. After 8 in a row with no answer, or 40 in all,
+#: PyPI is asked no more: a host that never answers costs two rounds of
+#: lookups at most, one that answers now and then five and one more, whatever
+#: the number of dependencies.
 PYPI_LIMITS: Final = CallLimits(
-    at_once=_PYPI_MAX_CONCURRENT_FETCHES, seconds=_PYPI_TOTAL_SECONDS, stop_after=8
+    at_once=_PYPI_MAX_CONCURRENT_FETCHES,
+    seconds=_PYPI_TOTAL_SECONDS,
+    stop_after=8,
+    stop_after_all=40,
 )
 
 
@@ -250,7 +255,7 @@ def _prefetch_pypi_release_infos(
     with its own TCP+TLS handshake), within *limits*
     (default :data:`PYPI_LIMITS`;
     :func:`~pitloom.core.bounded_calls.bounded_calls`): once PyPI has given
-    several lookups in a row no answer, it is asked no more, with one
+    several lookups in a row, or many in all, no answer, it is asked no more, with one
     ``WARNING:``. A pair with no answer, or not asked for, has ``None``.
 
     ``version == "unknown"`` is normalised to ``None`` here, matching
@@ -285,13 +290,13 @@ def _prefetch_pypi_release_infos(
         # A copy: a lookup past its limit may still add one.
         for say in tuple(kept[key]):
             say()
-    if found.stopped:
+    if found.stopped_after:
         emit(
             log,
             PYPI_NO_ANSWER,
             logging.WARNING,
             url=API_BASE,
-            limit=limits.stop_after,
+            limit=found.stopped_after,
             number=len(canon_keys) - len(found.answers) - len(found.errors),
         )
     return {key: found.answers.get(key) for key in canon_keys}

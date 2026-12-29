@@ -188,7 +188,7 @@ def _read_url_within(url: str, size: int, timeout: float, seconds: float) -> byt
     found = bounded_calls(
         [url],
         lambda _: context.run(_read_url, url, size, timeout),
-        CallLimits(at_once=1, seconds=seconds, stop_after=1),
+        CallLimits(at_once=1, seconds=seconds, stop_after=1, stop_after_all=1),
     )
     if url in found.errors:
         raise found.errors[url]

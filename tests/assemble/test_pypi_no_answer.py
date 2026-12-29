@@ -109,31 +109,41 @@ def _warnings(caplog: pytest.LogCaptureFixture) -> list[str]:
 
 def _line(limit: int, number: int) -> str:
     return (
-        f"WARNING: URL=https://pypi.org/pypi/: no answer to {limit} requests in a "
-        f"row; stopped asking, {number} dependencies without PyPI metadata; use "
+        f"WARNING: URL=https://pypi.org/pypi/: no answer to {limit} requests; "
+        f"stopped asking, {number} dependencies without PyPI metadata; use "
         "--offline, or run again later [download-network-failed/pypi-metadata]"
     )
 
 
 @pytest.mark.loopback
 @pytest.mark.parametrize(
-    ("script", "asked", "lost"),
+    ("script", "asked", "lost", "limit"),
     [
-        ("d" * 12, 8, 12),
-        ("eeeenbbbeenn", 12, 0),
-        ("ddddd" + "o" * 5 + "dd", 12, 0),
-        ("dddddddoddddddd", 15, 0),
-        ("oooo" + "d" * 12, 12, 12),
-        ("ddddddde" + "d" * 9, 16, 16),
+        ("d" * 12, 8, 12, 8),
+        ("eeeenbbbeenn", 12, 0, 0),
+        ("ddddd" + "o" * 5 + "dd", 12, 0, 0),
+        ("dddddddoddddddd", 15, 0, 0),
+        ("oooo" + "d" * 12, 12, 12, 8),
+        ("ddddddde" + "d" * 9, 16, 16, 8),
+        ("dddddddo" * 6, 45, 43, 40),
     ],
-    ids=["dead", "statuses", "recovers", "seven", "dies", "status-between"],
+    ids=[
+        "dead",
+        "statuses",
+        "recovers",
+        "seven",
+        "dies",
+        "status-between",
+        "now-and-then",
+    ],
 )
-def test_eight_requests_in_a_row_without_an_answer_stop_it(
+def test_requests_without_an_answer_stop_it_8_in_a_row_or_40_in_all(
     pypi: _Pypi,
     caplog: pytest.LogCaptureFixture,
     script: str,
     asked: int,
     lost: int,
+    limit: int,
 ) -> None:
     """Asked one at a time, in the order of *script*: each package's version
     keeps its place, and its name says how the server answers."""
@@ -149,10 +159,10 @@ def test_eight_requests_in_a_row_without_an_answer_stop_it(
         # pylint: disable-next=protected-access
         found = deps_pypi._prefetch_pypi_release_infos(
             [(key, "1") for key in order.values()],
-            limits=CallLimits(1, 60.0, deps_pypi.PYPI_LIMITS.stop_after),
+            limits=deps_pypi.PYPI_LIMITS._replace(at_once=1, seconds=60.0),
         )
     assert pypi.asked == names[:asked]
-    assert _warnings(caplog) == ([_line(8, lost)] if lost else [])
+    assert _warnings(caplog) == ([_line(limit, lost)] if limit else [])
     assert len(found) == len(script)
     answered = {key for key, info in found.items() if info == _RECORD}
     assert answered == {(order[n], "1") for n in names[:asked] if n[0] == "o"}
@@ -167,7 +177,7 @@ def test_a_host_that_never_answers_costs_two_rounds_at_most(
     kind: str,
 ) -> None:
     """Never a byte, a byte at a time without end, or a closed port."""
-    limits = CallLimits(4, 0.2, 4)
+    limits = CallLimits(4, 0.2, 4, 40)
     with socket.create_server(("127.0.0.1", 0)) as mute:
         if kind != "slow":
             _ask_at(monkeypatch, f"http://127.0.0.1:{mute.getsockname()[1]}")
@@ -183,6 +193,40 @@ def test_a_host_that_never_answers_costs_two_rounds_at_most(
     assert len(pypi.asked) <= limits.stop_after + limits.at_once
     assert set(found.values()) == {None}
     assert _warnings(caplog) == [_line(4, 500)]
+
+
+@pytest.mark.loopback
+def test_two_dead_addresses_before_a_good_one_still_give_the_record(
+    pypi: _Pypi, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A machine whose IPv6 packets are lost: each address to its timeout."""
+    dead = ["127.0.0.8", "127.0.0.9"]
+    port = pypi.server_port
+    tried: list[str] = []
+    connect = socket.socket.connect
+
+    def connect_or_time_out(sock: socket.socket, address: tuple[str, int]) -> None:
+        tried.append(address[0])
+        if address[0] in dead:
+            raise TimeoutError
+        connect(sock, address)
+
+    def three_addresses(*_args: object, **_kwargs: object) -> list[object]:
+        kind = (socket.AF_INET, socket.SOCK_STREAM, 6, "")
+        return [(*kind, (host, port)) for host in (*dead, "127.0.0.1")]
+
+    monkeypatch.setattr(socket, "getaddrinfo", three_addresses)
+    monkeypatch.setattr(socket.socket, "connect", connect_or_time_out)
+    # pylint: disable-next=protected-access
+    found = deps_pypi._prefetch_pypi_release_infos(
+        [("o1", "1")], limits=deps_pypi.PYPI_LIMITS._replace(seconds=60.0)
+    )
+    assert list(found.values()) == [_RECORD] and not _warnings(caplog)
+    assert tried == [*dead, "127.0.0.1"]
+    # The time those two take, and as much again for the one that answers.
+    # pylint: disable-next=protected-access
+    each = deps_pypi._PYPI_TIMEOUT_SECONDS
+    assert deps_pypi.PYPI_LIMITS.seconds >= 2 * len(dead) * each
 
 
 @pytest.mark.loopback
@@ -224,7 +268,7 @@ def test_every_surface_says_it_once(
     runner: str,
 ) -> None:
     monkeypatch.setattr(deps_pypi, "_fetch_pypi_release_info", _no_answer)
-    monkeypatch.setattr(deps_pypi, "PYPI_LIMITS", CallLimits(1, 60.0, 1))
+    monkeypatch.setattr(deps_pypi, "PYPI_LIMITS", CallLimits(1, 60.0, 1, 1))
     RUNNERS[runner](tmp_path, monkeypatch, "", None, None, offline=False)
     assert capsys.readouterr().err.count(f"[{PYPI_NO_ANSWER.code}]") == 1
 
