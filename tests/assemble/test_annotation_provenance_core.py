@@ -26,51 +26,12 @@ from pitloom.assemble.spdx3.provenance import (
     PitloomV2Encoder,
     build_provenance_annotation,
     build_provenance_comment,
-    parse_provenance_value,
     resolve_encoder,
 )
 from pitloom.core.models import _clear_doc_counters
 from tests._claim_entries import file_entry
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
-
-# ---------------------------------------------------------------------------
-# parse_provenance_value
-# ---------------------------------------------------------------------------
-
-
-def test_parse_provenance_value_source_and_field() -> None:
-    parsed = parse_provenance_value("Source: pyproject.toml | Field: project.name")
-    assert parsed == {"source": "pyproject.toml", "location": "project.name"}
-
-
-def test_parse_provenance_value_extra_field_path() -> None:
-    parsed = parse_provenance_value("Source: model.pt2 | Field: extra/name")
-    assert parsed == {"source": "model.pt2", "location": "extra/name"}
-
-
-def test_parse_provenance_value_with_method() -> None:
-    parsed = parse_provenance_value(
-        "Source: src/pkg/__about__.py | Method: dynamic_extraction"
-    )
-    assert parsed == {"source": "src/pkg/__about__.py", "method": "dynamic_extraction"}
-
-
-def test_parse_provenance_value_note_only() -> None:
-    parsed = parse_provenance_value(
-        "Phantom dependency bundled in distribution artifact"
-    )
-    assert parsed == {"note": "Phantom dependency bundled in distribution artifact"}
-
-
-def test_parse_provenance_value_empty_string() -> None:
-    assert not parse_provenance_value("")
-
-
-def test_parse_provenance_value_unknown_key_passthrough() -> None:
-    parsed = parse_provenance_value("Package: requests")
-    assert parsed == {"package": "requests"}
-
 
 # ---------------------------------------------------------------------------
 # PitloomV2Encoder

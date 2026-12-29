@@ -36,7 +36,7 @@ from tests.provenance_helpers import licence_claims
 
 from .fragment_licences_shared import (
     NS,
-    as_detected,
+    as_an_earlier_release,
     build_sbom,
     concluding,
     demo_of,
@@ -53,17 +53,15 @@ _CODE = "generated-value-conflict"
 _RULE = "sole-statement"
 
 
-@pytest.mark.parametrize("older", [False, True], ids=["claims", "older"])
 @pytest.mark.parametrize("record", ["annotation", "comment", "both"])
 def test_the_fragments_conclusion_stands_in_any_order(
-    tmp_path: Path, record: str, older: bool, caplog: pytest.LogCaptureFixture
+    tmp_path: Path, record: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Pitloom's conclusion goes with its provenance, wherever that is
-    recorded and in either form; what is declared stays."""
+    recorded; what is declared stays."""
     detail = ProvenanceConfig(format=record, detail="full")
-    sbom = build_sbom(tmp_path, older=older, provenance=detail)
-    text = sbom.read_text(encoding="utf-8")
-    assert ("license_concluded" in text) is older and _RULE in text
+    sbom = build_sbom(tmp_path, provenance=detail)
+    assert _RULE in sbom.read_text(encoding="utf-8")
     package = package_of(sbom)
     fragment = concluding(tmp_path, package, "Apache-2.0")
     for files in itertools.permutations([sbom, fragment]):
@@ -331,25 +329,24 @@ def test_an_annotation_of_nothing_but_the_dropped_entry_goes(tmp_path: Path) -> 
 
 
 @pytest.mark.parametrize("written", ["annotation", "comment"])
-def test_an_older_sboms_conclusion_is_not_the_authors(
+def test_the_conclusion_of_an_earlier_release_is_another_tools(
     tmp_path: Path, written: Literal["annotation", "comment"]
 ) -> None:
-    """An entry of LicenseID's detection names no asserter: that licence
-    neither goes nor replaces Pitloom's conclusion."""
+    """Its entry is no claim, so it does not say Pitloom concluded that
+    licence: it replaces the one that does, as any fragment's."""
     older, ours = (
         build_sbom(
             tmp_path / name,
             licence,
             f'dependencies = ["{name}"]\n',
-            older=name == "six",
             provenance=ProvenanceConfig(format=written),
         )
         for name, licence in (("six", "MIT"), ("idna", "ISC"))
     )
-    as_detected(older)
+    as_an_earlier_release(older)
     for files in itertools.permutations([older, ours]):
         graph = merge_files(tmp_path, files)
-        assert said(graph, demo_of(graph)).concluded == ["ISC", "MIT"]
+        assert said(graph, demo_of(graph)).concluded == ["MIT"]
 
 
 def test_a_conclusion_by_hand_is_not_pitlooms_of_another_id(tmp_path: Path) -> None:

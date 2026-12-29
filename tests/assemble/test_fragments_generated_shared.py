@@ -22,15 +22,12 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3.fragments import merge_fragments
-from pitloom.core import claim as cm
-from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2
 from pitloom.core.config import FragmentConfig
 from tests._license_graph import fragment_graph, write_fragment
 from tests.assemble.test_fragments_generated import (
     _MODEL,
     _NS,
     _base,
-    _claim,
     _statement,
 )
 from tests.assemble.test_fragments_generated_restated import _base_model
@@ -143,24 +140,8 @@ def test_the_name_a_fragment_gives_keeps_its_equal_claim(tmp_path: Path) -> None
     assert (model["name"], left) == ("nice", [["name"]])
 
 
-_V1_DOMAIN = json.dumps(
-    {
-        "schema": FIELDS_SCHEMA_V1,
-        "kind": "fields",
-        "fields": {"domain": {"source": "m"}},
-    }
-)
-_V2 = json.dumps(
-    {
-        "schema": FIELDS_SCHEMA_V2,
-        "kind": "fields",
-        "field": {
-            name: dict(cm.claim_record(_claim(name, _GENERATED)))
-            for name in ("description", "name")
-        },
-        "legacy": {"domain": {"source": "m"}},
-    }
-)
+_DOMAIN = _statement({"domain": None})
+_ALL = _statement({"description": _GENERATED, "name": _GENERATED, "domain": None})
 
 
 def _model(values: dict[str, Any], spdx_id: str = _MODEL) -> dict[str, Any]:
@@ -218,7 +199,7 @@ def _named(annotations: list[dict[str, Any]]) -> list[list[str]]:
     return [sorted(statement_entries(json.loads(a["statement"]))) for a in annotations]
 
 
-@pytest.mark.parametrize("statement", [_V1_DOMAIN, None], ids=["fewer", "none"])
+@pytest.mark.parametrize("statement", [_DOMAIN, None], ids=["fewer", "none"])
 @pytest.mark.parametrize(
     ("values", "left"),
     [
@@ -230,10 +211,10 @@ def _named(annotations: list[dict[str, Any]]) -> list[list[str]]:
 def test_a_shared_claim_the_fragment_does_not_name_goes(
     tmp_path: Path, statement: str | None, values: dict[str, str], left: list[str]
 ) -> None:
-    """The fragment's Annotation folds into the project's and says nothing
-    of the value it replaces."""
-    found = _merged(tmp_path, _V2, [_model(values), _of_model(statement)])
-    assert _named(found) == [left]
+    """The project's Annotation loses the claim of the value replaced; the
+    fragment's, which does not name it, stays as it is."""
+    found = _merged(tmp_path, _ALL, [_model(values), _of_model(statement)])
+    assert _named(found) == [*([["domain"]] if statement else []), left]
 
 
 @pytest.mark.parametrize("swap", [False, True], ids=["RC", "CR"])
@@ -241,14 +222,14 @@ def test_a_claim_shared_with_a_fragment_that_does_not_name_it_goes(
     tmp_path: Path, swap: bool
 ) -> None:
     fragments = [
-        [_model({"description": "generated"}), _of_model(_V2)],
-        [_model({"description": "curated"}), _of_model(_V1_DOMAIN)],
+        [_model({"description": "generated"}), _of_model(_ALL)],
+        [_model({"description": "curated"}), _of_model(_DOMAIN)],
     ]
     found = _merged(tmp_path, None, *(fragments[::-1] if swap else fragments))
-    assert _named(found) == [["domain", "name"]]
+    assert sorted(_named(found)) == [["domain"], ["domain", "name"]]
 
 
-@pytest.mark.parametrize("held", [None, _V2], ids=["fragments", "and-the-project"])
+@pytest.mark.parametrize("held", [None, _ALL], ids=["fragments", "and-the-project"])
 @pytest.mark.parametrize("swap", [False, True], ids=["RC", "CR"])
 @pytest.mark.parametrize("subject", [_MODEL, _OTHER], ids=["base-id", "own-id"])
 def test_a_shared_claim_of_a_model_folded_by_digest_stays(
@@ -257,14 +238,14 @@ def test_a_shared_claim_of_a_model_folded_by_digest_stays(
     """The replacing model has an id of its own; its Annotation names it, or
     the project's model by that one's id."""
     fragments = [
-        [_model({"description": "generated"}), _of_model(_V2)],
-        [_model({"description": "curated"}, _OTHER), _of_model(_V2, subject)],
+        [_model({"description": "generated"}), _of_model(_ALL)],
+        [_model({"description": "curated"}, _OTHER), _of_model(_ALL, subject)],
     ]
     found = _merged(tmp_path, held, *(fragments[::-1] if swap else fragments))
     assert _named(found) == [["description", "domain", "name"]]
 
 
-@pytest.mark.parametrize("held", [None, _V2], ids=["fragments", "and-the-project"])
+@pytest.mark.parametrize("held", [None, _ALL], ids=["fragments", "and-the-project"])
 @pytest.mark.parametrize("swap", [False, True], ids=["RT", "TR"])
 @pytest.mark.parametrize("replaces", [True, False], ids=["one", "neither"])
 def test_a_shared_annotation_of_one_of_two_models(
@@ -275,11 +256,11 @@ def test_a_shared_annotation_of_one_of_two_models(
     when both restated the value replaced."""
     second = "curated" if replaces else "generated"
     fragments = [
-        [_model({"description": "generated"}), _of_model(_V2)],
+        [_model({"description": "generated"}), _of_model(_ALL)],
         [
             _model({"description": "generated"}, f"{_NS}#T1"),
             _model({"description": second}, f"{_NS}#T2"),
-            _of_model(_V2),
+            _of_model(_ALL),
         ],
     ]
     curated = [_model({"description": "curated"}, f"{_NS}#C")]
@@ -288,7 +269,7 @@ def test_a_shared_annotation_of_one_of_two_models(
     assert _named(found) == [[*described, "domain", "name"]]
 
 
-@pytest.mark.parametrize("held", [None, _V2], ids=["fragments", "and-the-project"])
+@pytest.mark.parametrize("held", [None, _ALL], ids=["fragments", "and-the-project"])
 @pytest.mark.parametrize("swap", [False, True], ids=["RT", "TR"])
 @pytest.mark.parametrize("letter", ["R", "C"])
 def test_a_shared_annotation_of_one_of_two_models_by_its_id(
@@ -297,11 +278,11 @@ def test_a_shared_annotation_of_one_of_two_models_by_its_id(
     """As above, but it names the one model it is of: the claim goes with
     the restating one's value and stays with the replacing one's."""
     fragments = [
-        [_model({"description": "generated"}), _of_model(_V2)],
+        [_model({"description": "generated"}), _of_model(_ALL)],
         [
             _model({"description": "generated"}, f"{_NS}#R"),
             _model({"description": "curated"}, f"{_NS}#C"),
-            _of_model(_V2, f"{_NS}#{letter}"),
+            _of_model(_ALL, f"{_NS}#{letter}"),
         ],
     ]
     found = _merged(tmp_path, held, *(fragments[::-1] if swap else fragments))
@@ -329,8 +310,8 @@ def test_an_annotation_names_a_model_by_the_id_it_had(tmp_path: Path) -> None:
     assert _named(found) == [["domain"]]
 
 
-@pytest.mark.parametrize("held", [None, _V2], ids=["fragments", "and-the-project"])
-@pytest.mark.parametrize("restated", [_V2, None], ids=["equal", "none"])
+@pytest.mark.parametrize("held", [None, _ALL], ids=["fragments", "and-the-project"])
+@pytest.mark.parametrize("restated", [_ALL, None], ids=["equal", "none"])
 @pytest.mark.parametrize("order", _orders("ORC"), ids="".join)
 def test_a_shared_claim_of_a_fragment_with_no_model_stays(
     tmp_path: Path, held: str | None, restated: str | None, order: tuple[str, ...]
@@ -338,7 +319,7 @@ def test_a_shared_claim_of_a_fragment_with_no_model_stays(
     """A fragment holds only the Annotation, of the project's model: it
     restates no value, so its claim stays."""
     fragments = {
-        "O": [_of_model(_V2)],
+        "O": [_of_model(_ALL)],
         "R": [_model({"description": "generated"}), _of_model(restated)],
         "C": [_model({"description": "curated"})],
     }

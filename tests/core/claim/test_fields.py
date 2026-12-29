@@ -22,7 +22,6 @@ import pytest
 from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
 from pitloom.core.claim import (
     FIELDS_KIND,
-    FIELDS_SCHEMA_V1,
     FIELDS_SCHEMA_V2,
     ChangeSteps,
     Claim,
@@ -31,12 +30,11 @@ from pitloom.core.claim import (
     SourceOutcome,
     SourceRef,
     claim_record,
-    fields_statement_version,
     parse_claim_record,
     parse_fields_statement_v2,
 )
 from pitloom.core.provenance import KNOWN_PROVENANCE_SCHEMAS
-from pitloom.export._spdx3_credentials._fields import NOTE_MAPS
+from tests.provenance_helpers import OLD_FIELDS_SCHEMA
 
 pytestmark = pytest.mark.platform  # reads files of the repository
 
@@ -71,7 +69,6 @@ _CLAIMS = {
     "written-only": Claim(field="f", change=ChangeSteps(written="w")),
     "source-only": Claim(field="f", source=SourceRef(label="")),
 }
-_V1_ENTRY = {"source": "pyproject.toml", "location": "project.name"}
 
 
 def _statement(**maps: Any) -> dict[str, Any]:
@@ -82,29 +79,8 @@ def _codes(problems: tuple[ClaimProblem, ...]) -> list[tuple[str, str]]:
     return [(item.code, item.place) for item in problems]
 
 
-@pytest.mark.parametrize(
-    ("statement", "version"),
-    [
-        ({"schema": FIELDS_SCHEMA_V1}, 1),
-        ({"schema": FIELDS_SCHEMA_V2, "field": {"f": {"evidence": "x"}}}, 2),
-        ({"schema": FIELDS_SCHEMA_V2 + "/"}, None),
-        ({"schema": 2}, None),
-        ({"kind": FIELDS_KIND, "field": {}}, None),
-        ([FIELDS_SCHEMA_V2], None),
-        (FIELDS_SCHEMA_V2, None),
-    ],
-    ids=["v1", "v2-keys-ignored", "near", "number", "no-schema", "list", "text"],
-)
-def test_the_version_is_the_schema_alone(statement: object, version: int) -> None:
-    assert fields_statement_version(statement) == version
-
-
-def test_the_version_2_url_has_three_names_and_is_written() -> None:
-    """The version 2 URL has three names; they are one value."""
+def test_the_url_is_the_encoders() -> None:
     assert FIELDS_SCHEMA_V2 == PitloomV2Encoder.schema_url
-    assert FIELDS_SCHEMA_V2 in NOTE_MAPS
-    assert FIELDS_SCHEMA_V1 in NOTE_MAPS
-    assert FIELDS_SCHEMA_V1 != FIELDS_SCHEMA_V2
 
 
 def test_version_2_is_the_only_configuration_choice() -> None:
@@ -128,7 +104,7 @@ def test_the_element_is_given_not_read() -> None:
 _BAD_RECORDS: dict[str, tuple[dict[str, Any], list[tuple[str, str]], Claim]] = {
     "v1-keys": (
         {"basis": "declared", "evidence": "not_measured", "resolution-1": "x"},
-        [("legacy-key", "key[1]"), ("legacy-key", "key[2]")],
+        [("unknown-key", "key[1]"), ("unknown-key", "key[2]")],
         Claim(field="f", basis="declared"),
     ),
     "unknown-key": (
@@ -210,12 +186,10 @@ def test_a_bad_record_is_reported_never_guessed(name: str) -> None:
     assert parsed.claim == claim
 
 
-def test_a_statement_reads_its_two_maps() -> None:
+def test_a_statement_reads_its_map() -> None:
     record = claim_record(_FULL)
     parsed = parse_fields_statement_v2(
-        _statement(
-            field={"b": record, "a": {"basis": "declared"}}, legacy={"c": _V1_ENTRY}
-        )
+        _statement(field={"b": record, "a": {"basis": "declared"}})
     )
     assert not parsed.problems
     assert list(parsed.claims) == ["a", "b"]
@@ -223,23 +197,19 @@ def test_a_statement_reads_its_two_maps() -> None:
         claim=dataclasses.replace(_FULL, field="b")
     )
     assert parsed.claims["a"].claim == Claim(field="a", basis="declared")
-    assert parsed.legacy == {"c": _V1_ENTRY}
-
-
-def test_a_statement_with_one_map_has_no_problem() -> None:
-    parsed = parse_fields_statement_v2(_statement(legacy={"c": _V1_ENTRY}))
-    assert (parsed.problems, dict(parsed.claims)) == ((), {})
 
 
 #: A version 2 statement that cannot be read whole, by what is wrong.
 BAD_STATEMENTS: dict[str, object] = {
-    "v1": {"schema": FIELDS_SCHEMA_V1, "kind": FIELDS_KIND, "fields": {}},
+    "v1": {"schema": OLD_FIELDS_SCHEMA, "kind": FIELDS_KIND, "fields": {}},
     "not-an-object": [FIELDS_SCHEMA_V2],
-    "kind": {"schema": FIELDS_SCHEMA_V2, "legacy": {"c": _V1_ENTRY}},
-    "maps": _statement(field=[], legacy={}),
+    "kind": {"schema": FIELDS_SCHEMA_V2, "field": {"a": {}}},
+    "map": _statement(field=[]),
+    "map-empty": _statement(field={}),
+    "legacy": _statement(legacy={"c": {"source": "m"}}),
     "key-type": _statement(field={1: {}, "a": {}}),
-    "entries": _statement(field={"a": "x", "b": {"evidence": "x"}}, legacy={"c": 1}),
-    "both": _statement(field={"a": {}}, legacy={"a": _V1_ENTRY}),
+    "entries": _statement(field={"a": "x", "b": {"evidence": "x"}}),
+    "both": _statement(field={"a": {}}, stand_in={"a": "stand-in-name"}),
     "record-values": _statement(field={"a": {"basis": 1}}),
     "plural-key": {"schema": FIELDS_SCHEMA_V2, "kind": FIELDS_KIND, "fields": {}},
     "outcome-list": _statement(source_outcome={"a": "Source: m"}),
@@ -258,14 +228,18 @@ _STATEMENT_PROBLEMS: dict[str, list[tuple[str, str]]] = {
     "v1": [("statement-schema-wrong", "")],
     "not-an-object": [("statement-schema-wrong", "")],
     "kind": [("statement-kind-wrong", "kind")],
-    "maps": [("map-not-object", "field"), ("map-empty", "legacy")],
+    "map": [("map-not-object", "field")],
+    "map-empty": [("map-empty", "field")],
+    "legacy": [("statement-key-unknown", "")],
     "key-type": [("key-not-string", "field")],
     "entries": [
         ("entry-not-object", "field[0]"),
-        ("legacy-key", "field[1].key[0]"),
-        ("entry-not-object", "legacy[0]"),
+        ("unknown-key", "field[1].key[0]"),
     ],
-    "both": [("key-in-both-maps", "field[0]")],
+    "both": [
+        ("key-in-both-maps", "field[0]"),
+        ("key-in-both-maps", "stand_in[0]"),
+    ],
     "record-values": [("value-not-string", "field[0].basis")],
     "plural-key": [("statement-key-unknown", "")],
     "outcome-list": [("list-not-array", "source_outcome")],
@@ -318,12 +292,9 @@ def test_the_source_outcomes_are_read_in_order() -> None:
     assert [item.outcome is None for item in items] == [False, True, True]
 
 
-def test_a_bad_entry_is_in_neither_map() -> None:
+def test_a_bad_entry_is_left_out() -> None:
     parsed = parse_fields_statement_v2(BAD_STATEMENTS["entries"])
     assert list(parsed.claims) == ["b"]
     assert parsed.claims["b"].claim == Claim(field="b")
-    assert not dict(parsed.legacy)
-    both = parse_fields_statement_v2(BAD_STATEMENTS["both"])
-    assert (dict(both.claims), dict(both.legacy)) == ({}, {})
     typed = parse_fields_statement_v2(BAD_STATEMENTS["key-type"])
     assert list(typed.claims) == ["a"]

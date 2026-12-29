@@ -4,14 +4,12 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The properties of an ONNX model and the typed claims of the fields the
-ONNX reader records, printed as today's entries.
+ONNX reader records.
 
 A location is an address in the ONNX notation (ruled 2026-12-09): the
 field names of ``onnx.proto`` joined by ``/`` from the ``ModelProto``
 (``/graph/name``), an entry of a repeated field by its index
-(``/metadata_props/2/value``). The ``Field`` text of today's entry
-(``graph.name``, ``metadata_props.model_author``) is passed through
-:class:`~pitloom.core.claim_entry.LegacyForm`.
+(``/metadata_props/2/value``).
 
 See also: :mod:`pitloom.extract.ai_model.onnx` (the reader) and
 :mod:`pitloom.extract.ai_model._content_claims`.

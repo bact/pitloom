@@ -3,27 +3,20 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The versions of a ``fields`` provenance statement, the reader of the
-JSON record of a claim, and the reader of a version 2 statement.
+"""The reader of the JSON record of a claim, and the reader of a ``fields``
+provenance statement.
 
 A ``fields`` statement is the JSON of one provenance Annotation of an
-element. Its ``schema`` is the marker a reader picks the parser by, never
-the keys of an entry:
-
-- version 1 (:data:`FIELDS_SCHEMA_V1`): ``{"schema": ..., "kind":
-  "fields", "fields": {<field>: <today's parsed entry>}}``;
-- version 2 (:data:`FIELDS_SCHEMA_V2`): ``{"schema": ..., "kind":
-  "fields", "field": {<field>: <claim record>}, "legacy": {<field>:
-  <today's parsed entry>}, "stand_in": {<field>: <stand-in technique>},
-  "source_outcome": [<outcome string>]}``. ``field`` holds the entries in
-  the claim form (:func:`~pitloom.core.claim._string.claim_record`; a list
-  of records for a field two sources state), ``legacy`` those of the areas
-  not yet written in it, as version 1 writes them, ``stand_in`` the fields
-  whose value is a stand-in (no claim), and ``source_outcome`` the
-  element's source outcomes
-  (:func:`~pitloom.core.claim._outcome.outcome_string`), in the order the
-  sources were tried. A field is in one map only, and an empty map or
-  list is left out.
+element. Its ``schema`` is the marker a reader knows it by, never the keys
+of an entry (:data:`FIELDS_SCHEMA_V2`): ``{"schema": ..., "kind": "fields",
+"field": {<field>: <claim record>}, "stand_in": {<field>: <stand-in
+technique>}, "source_outcome": [<outcome string>]}``. ``field`` holds the
+claims (:func:`~pitloom.core.claim._string.claim_record`; a list of records
+for a field two sources state), ``stand_in`` the fields whose value is a
+stand-in (no claim), and ``source_outcome`` the element's source outcomes
+(:func:`~pitloom.core.claim._outcome.outcome_string`), in the order the
+sources were tried. A field is in one map only, and an empty map or list is
+left out.
 
 The merge reads a statement through
 :class:`pitloom.assemble.spdx3._provenance_fields_read.FieldsAnnotation`;
@@ -37,9 +30,8 @@ and :mod:`pitloom.core.claim._text` (the marker of a claim string).
 from __future__ import annotations
 
 import dataclasses
-import re
 from collections.abc import Mapping
-from typing import Final, Literal, TypeVar
+from typing import Final, TypeVar
 
 from pitloom.core.claim._agrees import parse_agrees
 from pitloom.core.claim._outcome import (
@@ -66,47 +58,33 @@ from pitloom.core.claim._vocab import (
     StandInTechnique,
 )
 from pitloom.core.claim.numbered_keys import NumberedValues, parse_numbered
-from pitloom.core.provenance import PROVENANCE_SEGMENT_KEYS
 
 __all__ = [
     "FIELDS_KIND",
-    "FIELDS_SCHEMA_V1",
     "FIELDS_SCHEMA_V2",
     "STAND_IN_MAP",
     "V2_STATEMENT_KEYS",
     "FieldsStatement",
-    "fields_statement_version",
     "parse_claim_record",
     "parse_fields_statement_v2",
 ]
 
-#: The ``schema`` of a version 1 ``fields`` statement, as written today.
-FIELDS_SCHEMA_V1: Final = SCHEMA_BASE + "fields/1"
-#: The ``schema`` of a version 2 ``fields`` statement.
+#: The ``schema`` of a ``fields`` statement.
 FIELDS_SCHEMA_V2: Final = SCHEMA_BASE + "fields/2"
-#: The ``kind`` of a ``fields`` statement, either version.
+#: The ``kind`` of a ``fields`` statement.
 FIELDS_KIND: Final = "fields"
 
-#: The map of claim records of a version 2 statement (a name is singular).
+#: The map of claim records of a statement (a name is singular).
 _CLAIMS_MAP: Final = "field"
-_LEGACY_MAP: Final = "legacy"
-#: The map of the stand-in marks of a version 2 statement.
+#: The map of the stand-in marks of a statement.
 STAND_IN_MAP: Final = "stand_in"
-#: Every key a version 2 statement may hold (``source_outcome``, the list
+#: Every key a statement may hold (``source_outcome``, the list
 #: of source outcomes: its name ruled by the owner, 2026-12-09).
 V2_STATEMENT_KEYS: Final[frozenset[str]] = frozenset(
-    {"schema", "kind", _CLAIMS_MAP, _LEGACY_MAP, STAND_IN_MAP, SOURCE_OUTCOME_KEY}
+    {"schema", "kind", _CLAIMS_MAP, STAND_IN_MAP, SOURCE_OUTCOME_KEY}
 )
 #: Every key of a claim record (:func:`~._string.record_key` of the string's).
 _RECORD_KEYS: Final[frozenset[str]] = frozenset(record_key(key) for key in KEY_ORDER)
-#: The keys of a version 1 entry that a record does not have
-#: (``evidence``, ``role``, ``normalized-from``, ...), and its numbered
-#: keys (``resolution-1``).
-_V1_KEYS: Final[frozenset[str]] = (
-    frozenset(key.lower() for key in PROVENANCE_SEGMENT_KEYS | {"Evidence"})
-    - _RECORD_KEYS
-)
-_V1_NUMBERED: Final = re.compile(r"(?:resolution|expansion)-[0-9]+")
 _SOURCE_PARTS: Final[tuple[str, ...]] = (
     "container",
     "kind",
@@ -115,19 +93,6 @@ _SOURCE_PARTS: Final[tuple[str, ...]] = (
 )
 
 _T = TypeVar("_T", bound=str)
-
-
-def fields_statement_version(statement: object) -> Literal[1, 2] | None:
-    """The version of the ``fields`` statement *statement* (a JSON object
-    as read), by its ``schema`` alone; ``None`` for anything else."""
-    if not isinstance(statement, Mapping):
-        return None
-    schema = statement.get("schema")
-    if schema == FIELDS_SCHEMA_V1:
-        return 1
-    if schema == FIELDS_SCHEMA_V2:
-        return 2
-    return None
 
 
 class _RecordReader:
@@ -140,8 +105,6 @@ class _RecordReader:
         for index, (key, value) in enumerate(ordered):
             if key in _RECORD_KEYS:
                 self.values[key] = value
-            elif key in _V1_KEYS or _V1_NUMBERED.fullmatch(str(key)):
-                self.problems.append(problem("legacy-key", f"key[{index}]"))
             else:
                 self.problems.append(problem("unknown-key", f"key[{index}]"))
 
@@ -236,8 +199,7 @@ def parse_claim_record(
     The inverse of :func:`~pitloom.core.claim._string.claim_record`: the
     record it wrote of a claim with :attr:`Claim.tool` holding the one
     ``Tool`` comes back equal. A key that is not one of the record's is
-    left out and reported (``legacy-key`` for a key of a version 1 entry,
-    ``unknown-key`` else); a value of the wrong type, or outside its
+    left out and reported (``unknown-key``); a value of the wrong type, or outside its
     closed vocabulary, too. A record that is no object gives the bare claim
     and ``entry-not-object``. Nothing is guessed.
 
@@ -292,8 +254,7 @@ class FieldsStatement:
     """What :func:`parse_fields_statement_v2` read: *claims*, each field of
     the ``field`` map with its parsed record; *claim_lists*, each field of
     it whose entry is a list of two or more records (two sources), each
-    parsed; *legacy*, each field of the ``legacy`` map with its version 1
-    entry as given; *stand_ins*, each field of the ``stand_in`` map with
+    parsed; *stand_ins*, each field of the ``stand_in`` map with
     its technique; *outcomes*, each string of ``source_outcome`` parsed, in
     order; *problems*, every problem met, those of a record at
     ``field[<n>].<place>`` (``field[<n>][<i>].<place>`` in a list), those
@@ -306,7 +267,6 @@ class FieldsStatement:
     claim_lists: Mapping[str, tuple[ParsedClaim, ...]] = dataclasses.field(
         default_factory=dict
     )
-    legacy: Mapping[str, Mapping[str, object]] = dataclasses.field(default_factory=dict)
     stand_ins: Mapping[str, StandInTechnique] = dataclasses.field(default_factory=dict)
     outcomes: tuple[ParsedOutcome, ...] = ()
     problems: tuple[ClaimProblem, ...] = ()
@@ -387,20 +347,6 @@ def _stand_ins(
     return found
 
 
-def _legacy(
-    entries: dict[str, object], skip: set[str], problems: list[ClaimProblem]
-) -> dict[str, Mapping[str, object]]:
-    legacy: dict[str, Mapping[str, object]] = {}
-    for index, (name, entry) in enumerate(entries.items()):
-        if name in skip:
-            continue  # reported once, at its claim
-        if isinstance(entry, Mapping):
-            legacy[name] = entry
-        else:
-            problems.append(problem("entry-not-object", f"{_LEGACY_MAP}[{index}]"))
-    return legacy
-
-
 def _outcomes(
     statement: Mapping[str, object], problems: list[ClaimProblem]
 ) -> tuple[ParsedOutcome, ...]:
@@ -431,24 +377,25 @@ def _outcomes(
 
 
 def parse_fields_statement_v2(statement: object) -> FieldsStatement:
-    """The claims, the version 1 entries and the problems of *statement*,
-    a version 2 ``fields`` statement as read from JSON; never raises.
+    """The claims and the problems of *statement*, a ``fields`` statement
+    as read from JSON; never raises.
 
-    A statement of another version, or no statement, is a problem and
+    A statement with another ``schema``, or no statement, is a problem and
     gives no entries, and so does one with a key its schema has not
-    (``statement-key-unknown``: an old plural ``fields`` is one; the
-    schema is unreleased, so no alias). Problems: a ``kind`` other than
+    (``statement-key-unknown``). Problems: a ``kind`` other than
     ``fields``; a map
     that is no object, or empty; a field in two maps (in none then); an
     entry that is neither an object nor a list of two or more objects
     (left out); a stand-in mark that is no stand-in technique (left out);
     the problems of each record
-    (:func:`parse_claim_record`: a version 1 key such as ``evidence`` in a
-    record of ``fields`` is one); a ``source_outcome`` that is no list, or
+    (:func:`parse_claim_record`); a ``source_outcome`` that is no list, or
     empty; an item of it that is no string (left out); and the problems
     of each outcome string
     (:func:`~pitloom.core.claim._outcome.parse_outcome_string`)."""
-    if not isinstance(statement, Mapping) or fields_statement_version(statement) != 2:
+    if (
+        not isinstance(statement, Mapping)
+        or statement.get("schema") != FIELDS_SCHEMA_V2
+    ):
         return FieldsStatement(problems=(problem("statement-schema-wrong"),))
     if set(statement) - V2_STATEMENT_KEYS:
         return FieldsStatement(problems=(problem("statement-key-unknown"),))
@@ -456,15 +403,12 @@ def parse_fields_statement_v2(statement: object) -> FieldsStatement:
     if statement.get("kind") != FIELDS_KIND:
         problems.append(problem("statement-kind-wrong", "kind"))
     claims = _map(statement, _CLAIMS_MAP, problems)
-    legacy = _map(statement, _LEGACY_MAP, problems)
     stand_ins = _map(statement, STAND_IN_MAP, problems)
-    both = set(claims) & set(legacy)
-    marked = (set(claims) | set(legacy)) & set(stand_ins)
-    records, lists = _claims(claims, both | marked, problems)
+    marked = set(claims) & set(stand_ins)
+    records, lists = _claims(claims, marked, problems)
     return FieldsStatement(
         claims=records,
         claim_lists=lists,
-        legacy=_legacy(legacy, both | marked, problems),
         stand_ins=_stand_ins(stand_ins, marked, problems),
         outcomes=_outcomes(statement, problems),
         problems=tuple(problems),

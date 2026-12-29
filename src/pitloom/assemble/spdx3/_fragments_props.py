@@ -19,13 +19,11 @@ from typing import TYPE_CHECKING, Any, Final
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_classless import classed_statement
+from pitloom.assemble.spdx3._fragments_comment import said_once
 from pitloom.assemble.spdx3._fragments_equal import same_json
-from pitloom.assemble.spdx3._fragments_flip import (
-    newer_fields_statement,
-    one_comment_form,
-)
 from pitloom.assemble.spdx3._provenance_comment import (
-    read_provenance_comment_line,
+    claim_comment_line,
+    claim_comment_parts,
     read_source_outcome_line,
 )
 from pitloom.assemble.spdx3.model_derivations import fold_derivations
@@ -165,13 +163,12 @@ def _same_json_text(first: Any, second: Any) -> bool:
 
 def _one_statement(pyname: str, first: Any, second: Any) -> str | None:
     """The one statement of two that state the same in two spellings (a
-    ``fields`` statement of both versions, or a reason with and without its
-    class); ``None`` for any other pair."""
+    reason with and without its class); ``None`` for any other pair."""
     if pyname != "statement" or not (
         isinstance(first, str) and isinstance(second, str)
     ):
         return None
-    return newer_fields_statement(first, second) or classed_statement(first, second)
+    return classed_statement(first, second)
 
 
 def _merge_scalar(
@@ -228,15 +225,14 @@ def _merge_scalar(
 def _comment_separator(first: str, second: str) -> str:
     """What joins two comments: a line break when a claim string
     (:func:`~pitloom.core.claim.line.is_claim_line`), a provenance line
-    of either form
-    (:func:`~pitloom.assemble.spdx3._provenance_comment.read_provenance_comment_line`)
+    (:func:`~pitloom.assemble.spdx3._provenance_comment.claim_comment_parts`)
     or a source outcome's line
     (:func:`~pitloom.assemble.spdx3._provenance_comment.read_source_outcome_line`)
     would otherwise share a line with the other comment, ``"; "`` else."""
     for line in (first.rpartition("\n")[2], second):
         if is_claim_line(line):
             return "\n"
-        if read_provenance_comment_line(line) is not None:
+        if claim_comment_parts(line) is not None:
             return "\n"
         if read_source_outcome_line(line) is not None:
             return "\n"
@@ -244,13 +240,15 @@ def _comment_separator(first: str, second: str) -> str:
 
 
 def _comment_lines(comment: str) -> list[tuple[str, list[str]]]:
-    """The lines of *comment*, each as the prefix of a provenance line of
-    either form (``""`` for any other line) and its parts after it."""
+    """The lines of *comment*, each as the prefix of a provenance line
+    (``""`` for any other line) and its parts after it."""
     lines: list[tuple[str, list[str]]] = []
     for line in comment.split("\n"):
-        read = read_provenance_comment_line(line)
-        prefix, parts = ("", line.split("; ")) if read is None else read
-        lines.append((prefix, parts))
+        parts = claim_comment_parts(line)
+        if parts is None:
+            lines.append(("", line.split("; ")))
+        else:
+            lines.append((claim_comment_line(()), parts))
     return lines
 
 
@@ -289,9 +287,8 @@ def _merge_comment(canonical: spdx3.Element, canonical_val: Any, dup_val: Any) -
     relationship says a model was derived in one part,
     :func:`~pitloom.assemble.spdx3.model_derivations.fold_derivations`), or
     the one given, each time read through
-    :func:`~pitloom.assemble.spdx3._fragments_flip.one_comment_form` (one
-    form per field; a field Pitloom no longer writes left out, ruled
-    2026-12-09); none when nothing is left."""
+    :func:`~pitloom.assemble.spdx3._fragments_comment.said_once`; none when
+    nothing is left."""
     texts = [str(v) for v in (canonical_val, dup_val) if not _is_empty(v)]
     if len(texts) == 2:
         merged = _joined(*texts)
@@ -301,7 +298,7 @@ def _merge_comment(canonical: spdx3.Element, canonical_val: Any, dup_val: Any) -
         merged = texts[0]
     else:
         return
-    kept = one_comment_form(merged)
+    kept = said_once(merged)
     if kept:
         canonical.comment = kept
     else:

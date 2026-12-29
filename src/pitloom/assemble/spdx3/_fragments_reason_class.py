@@ -22,10 +22,8 @@ from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._fragments_flip import unescape_comment_part
 from pitloom.assemble.spdx3._provenance_comment import (
-    CLAIM_COMMENT_PREFIX,
-    read_provenance_comment_line,
+    claim_comment_parts,
     read_source_outcome_line,
 )
 from pitloom.assemble.spdx3.provenance import ENRICHMENT_SCHEMA_URL
@@ -34,6 +32,7 @@ from pitloom.core.claim.class_problems import class_problems
 from pitloom.core.claim.conflict import parse_conflict_statement
 from pitloom.core.claim.line import claim_lines
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.provenance import unescape_provenance_comment_part
 from pitloom.logging_config import once_path
 from pitloom.messages import emit
 from pitloom.messages.claims import CLAIM_INVALID_REASON_CLASS
@@ -75,11 +74,8 @@ def comment_strings(comment: str) -> Iterator[tuple[bool, str]]:
         if outcome is not None:
             yield True, outcome
             continue
-        found = read_provenance_comment_line(line)
-        if found is None or found.prefix != CLAIM_COMMENT_PREFIX:
-            continue
-        for part in found.parts:
-            yield False, unescape_comment_part(part.partition(": ")[2])
+        for part in claim_comment_parts(line) or ():
+            yield False, unescape_provenance_comment_part(part.partition(": ")[2])
 
 
 def _comment_problems(comment: str) -> Iterator[cm.ClaimProblem]:

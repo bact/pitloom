@@ -28,7 +28,10 @@ from pitloom.assemble.spdx3._fragments_generated import (
     generated_properties,
 )
 from pitloom.assemble.spdx3._fragments_model_names import ModelNames
-from pitloom.assemble.spdx3._provenance_comment import read_provenance_comment_line
+from pitloom.assemble.spdx3._provenance_comment import (
+    claim_comment_line,
+    claim_comment_parts,
+)
 from pitloom.assemble.spdx3.provenance import (
     build_provenance_comment,
 )
@@ -250,24 +253,22 @@ _GENERATED = cm.claim_string(_claim("description", "label-summary"))
         # An entry that is no object says nothing: the generated comment
         # stands.
         ({"field": {"description": "other"}}, "", True),
-        ({"legacy": {"description": "other"}}, "", True),
         (None, "; description", True),
         # A claim whose technique is no text, or another one, is not a
         # generated one; it must not crash the merge (a list is unhashable).
         ({"field": {"description": {"technique": ["x"]}}}, "", False),
         ({"field": {"description": {"technique": {"a": 1}}}}, "", False),
         ({"field": {"description": {"technique": "other"}}}, "", False),
-        # An entry of today's form says the value was read.
-        ({"legacy": {"description": {"source": "m"}}}, "", False),
+        # A claim of no technique says the value was read.
+        ({"field": {"description": {"source": "m", "basis": "declared"}}}, "", False),
     ],
     ids=[
         "claim-not-an-object",
-        "entry-not-an-object",
         "stray-part-named-like-a-field",
         "list",
         "object",
         "other-technique",
-        "todays-form",
+        "read",
     ],
 )
 def test_a_provenance_entry_of_an_unexpected_shape_is_read_with_care(
@@ -309,7 +310,7 @@ def test_the_comment_reader_and_writer_agree_on_the_format() -> None:
     entries = {"description": file_entry("m"), "we;ird": file_entry("a; b")}
     line = build_provenance_comment(entries)
     assert line is not None
-    found = read_provenance_comment_line(line)
-    assert found is not None and len(found.parts) == 2
-    assert found.with_parts(found.parts) == line
-    assert read_provenance_comment_line("Other: description: x") is None
+    parts = claim_comment_parts(line)
+    assert parts is not None and len(parts) == 2
+    assert claim_comment_line(parts) == line
+    assert claim_comment_parts("Other: description: x") is None

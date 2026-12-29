@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC0-1.0
 # Metadata provenance: preserved artefact metadata
 
 See also: [Metadata provenance](metadata-provenance.md) for the
-provenance annotations and the `method` values, [Reading
+provenance annotations, [Reading
 values back](metadata-reading-back.md) for the order to undo these
 layers, and the other parts: [Licences and
 copyright](metadata-provenance-licences.md),

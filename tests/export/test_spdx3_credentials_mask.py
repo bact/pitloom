@@ -81,13 +81,7 @@ def _statements(text: str, spdx_id: str) -> dict[str, dict[str, Any]]:
     return {
         "fields/2": {
             "field": {"name": record, "description": [record, record]},
-            "legacy": {"license": record},
             "source_outcome": [f"Source: {text} | Outcome: used | Note: {text}"],
-        },
-        "fields/1": {"fields": {"software_homePage": record}},
-        "conflict/1": {
-            "field": "version",
-            "candidates": [{"value": text, "source": "pyproject.toml"}],
         },
         "conflict/2": {
             "field": "description",
@@ -252,7 +246,6 @@ def test_3_each_value_is_stated_masked_and_alike(text: str) -> None:
         if "statement" in e
     }
     assert said["fields/2"]["field"]["name"]["written"] == value
-    assert said["conflict/1"]["candidates"][0]["value"] == value
     assert said["enrichment/1"]["changes"][1]["after"][0] == value
     ((key, added),) = said["enrichment/2"]["field"].items()
     assert (key, added["value"]) == (f"dataset.{value}", value)

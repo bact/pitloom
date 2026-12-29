@@ -30,7 +30,7 @@ from pitloom.core.evidence import (
     _BASIS_RANK,
     OVER_DATASET_HASH_SIZE,
     Fact,
-    _entry_rank,
+    _basis_rank,
     readable_basis,
     record_fact,
 )
@@ -62,7 +62,7 @@ def test_the_order_of_the_bases() -> None:
 
 @pytest.mark.parametrize("basis", BASES)
 def test_a_claim_string_ranks_by_its_basis(basis: Basis) -> None:
-    assert _entry_rank(_claim(basis)) == _BASIS_RANK[basis]
+    assert _basis_rank(_claim(basis)) == _BASIS_RANK[basis]
 
 
 @pytest.mark.parametrize(
@@ -78,7 +78,7 @@ def test_a_claim_string_ranks_by_its_basis(basis: Basis) -> None:
 def test_a_plain_string_ranks_as_declared(entry: str) -> None:
     """A string with no claim is a statement, whatever its text says: no
     guess from its keys, those of a claim or of the old form."""
-    assert _entry_rank(entry) == _BASIS_RANK["declared"]
+    assert _basis_rank(entry) == _BASIS_RANK["declared"]
 
 
 @pytest.mark.parametrize(
@@ -93,7 +93,7 @@ def test_a_plain_string_ranks_as_declared(entry: str) -> None:
 )
 def test_a_claim_string_that_cannot_be_read_ranks_as_declared(entry: str) -> None:
     """The safe default of an entry with no level, as today."""
-    assert _entry_rank(entry) == _BASIS_RANK["declared"]
+    assert _basis_rank(entry) == _BASIS_RANK["declared"]
 
 
 def test_the_readable_basis_needs_a_whole_string() -> None:

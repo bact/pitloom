@@ -9,8 +9,7 @@ the licence element or the relationship.
 See also: test_license_claims_made.py (which claim stands, and what changed a
 value), test_license_caller_claims.py (what a library caller gives),
 test_root_licences.py (which licences are declared and concluded),
-test_fragments_concluded.py (a fragment that concludes another) and
-tests/_licence_older_form.py (the form before the claims).
+test_fragments_concluded.py (a fragment that concludes another).
 """
 
 from __future__ import annotations
@@ -26,7 +25,6 @@ from pitloom.assemble import generate_project_sbom
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.extract import _licenseid_tool
 from tests._code_records import coded
-from tests._licence_older_form import in_older_form
 from tests._license_graph import (
     LICENSE_TYPES,
     dependency_graph,
@@ -298,24 +296,20 @@ def _licence_statements(graph: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(found, key=json.dumps)
 
 
-@pytest.mark.parametrize("older", [None, "a", "b"], ids=["claims", "first", "second"])
 def test_a_merge_keeps_the_claims_of_both_and_rewrites_neither(
-    older: str | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Two SBOMs whose packages share ``MIT``; one of them, or neither, is
-    in the form before the claims."""
+    """Two SBOMs whose packages share ``MIT``."""
     folder = tmp_path / "in"
     folder.mkdir()
     tables = {"a": _STATED, "b": _STATED + 'dependencies = ["idna"]\n'}
     before = []
     for name, table in tables.items():
         sbom = _sbom(tmp_path, name, table)
-        if name == older:
-            in_older_form(sbom)
         text = sbom.read_text(encoding="utf-8")
         before += _licence_statements(graph_of_sbom(text))
         (folder / f"{name}.json").write_text(text, encoding="utf-8")
-    assert len({json.dumps(one) for one in before}) >= (1 if older is None else 2)
+    assert before
     out = tmp_path / "merged.json"
     run_cli(["merge", str(folder), "-o", str(out)], monkeypatch)
     merged = _licence_statements(graph_of_sbom(out.read_text(encoding="utf-8")))

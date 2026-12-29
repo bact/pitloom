@@ -30,7 +30,7 @@ import pytest
 from packaging.tags import Tag
 
 from pitloom.assemble.spdx3._provenance_comment import (
-    read_provenance_comment_line,
+    claim_comment_parts,
 )
 from pitloom.core.creation import CreationMetadata
 from pitloom.extract.remote import pypi_select
@@ -211,8 +211,7 @@ def the_record(sbom: str) -> dict[str, dict[str, str]]:
 
 def is_record_line(line: str) -> bool:
     """True for the comment line of the acquisition record."""
-    read = read_provenance_comment_line(line)
-    fields = {part.split(": ", 1)[0] for part in read.parts} if read else set()
+    fields = {part.split(": ", 1)[0] for part in claim_comment_parts(line) or ()}
     return RECORD_FIELD in fields
 
 

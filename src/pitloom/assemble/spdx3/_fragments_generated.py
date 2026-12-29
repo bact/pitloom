@@ -37,9 +37,9 @@ from pitloom.assemble.spdx3._fragments_props import (
     merge_value,
 )
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
-from pitloom.assemble.spdx3._provenance_comment import read_provenance_comment_line
+from pitloom.assemble.spdx3._provenance_comment import claim_comment_parts
 from pitloom.assemble.spdx3.provenance import annotation_fields_statement
-from pitloom.core.claim import ParsedClaim
+from pitloom.core.claim import parse_claim_string
 from pitloom.core.claim.technique_names import GENERATED_TECHNIQUES
 from pitloom.core.provenance import (
     PROVENANCE_PROPERTY_FIELDS,
@@ -54,32 +54,20 @@ log = logging.getLogger(__name__)
 
 def _comment_methods(comment: str | None) -> dict[str, str | None]:
     """How each field of the provenance lines in *comment* got its value:
-    the ``Technique`` of a claim string, ``None`` for a claim without one
-    and for an entry of today's form (none says a value was generated)."""
+    the ``Technique`` of its claim string, ``None`` for a claim without one."""
     methods: dict[str, str | None] = {}
     for line in (comment or "").split("\n"):
-        found = read_provenance_comment_line(line)
-        if found is None:
-            continue
-        for part in found.parts:
-            name, sep, source = part.partition(": ")
+        for part in claim_comment_parts(line) or ():
+            name, sep, text = part.partition(": ")
             if sep:
-                methods[name] = _technique(found.entry(source))
+                methods[name] = parse_claim_string(text, field="").claim.technique
     return methods
-
-
-def _technique(entry: str | ParsedClaim) -> str | None:
-    """The technique of *entry*, a claim as read; ``None`` for one without
-    and for an entry of today's form."""
-    if isinstance(entry, ParsedClaim):
-        return entry.claim.technique
-    return None
 
 
 def _annotation_methods(annotation: spdx3.Annotation) -> dict[str, str | None]:
     """How each field a Pitloom ``fields`` provenance statement of
-    *annotation* names got its value (its claim's ``Technique``), for
-    either version; empty for any other annotation."""
+    *annotation* names got its value (its claim's ``Technique``); empty for
+    any other annotation."""
     parsed = annotation_fields_statement(annotation)
     return {} if parsed is None else parsed.methods()
 

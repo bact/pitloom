@@ -30,7 +30,6 @@ claim-key	Tool	ruled	name-ledger/README.md	2026-12-25	each of the 291 names take
 claim-key	Value	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
 claim-key	Written	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
 comment-prefix	Metadata provenance/2:	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `Metadata provenance/1:` in PR 9.4c; the quote is of every comment line
-comment-prefix	Metadata provenance:	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-9/questions-12-to-18.md`: the line of the old form; the quote is of all
 comment-prefix	Source outcome/1:	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-9/questions-12-to-18.md`; the quote is of all
 criterion	id	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 criterion	license	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-8/inventory.md`; the quote is of all
@@ -212,7 +211,6 @@ record-key	format	ruled	name-ledger/README.md	2026-12-25	each of the 291 names t
 record-key	fragment	ruled	wiring-step-8/questions-7-to-12.md	2026-12-09	the key `fragment`.** A candidate of a record the merge makes		
 record-key	grade	ruled	wiring-step-8/questions.md	2026-12-09	an entry keeps `pair` and `grade`		
 record-key	kind	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
-record-key	legacy	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-2/flip-rulings.md`: "not renamed" when the names became singular; the quote is of all
 record-key	listed	ruled	source-paths.md	2026-12-10	It is a new source part named `Listed`		the quote has the same key in its one-line form, `Listed`
 record-key	location	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
 record-key	metadata	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-8/questions-7-to-12.md`: in the artifact metadata record; the quote is of all

@@ -65,8 +65,8 @@ def test_magika_sbom_passes(module: ModuleType, tmp_path: Path) -> None:
 def test_magika_recorded_in_comment_passes(module: ModuleType, tmp_path: Path) -> None:
     element = file_element("a.py")
     element["comment"] = (
-        "Metadata provenance: content_type: Source: a.py | "
-        "Method: magika_content_detection | Tool: magika==1.0.3"
+        "Metadata provenance/2: content_type: Source: a.py | "
+        "Asserter: sbom-tool | Technique: content-type | Tool: magika 1.0.3"
     )
     write_wheel(tmp_path / "dist", {SBOM_NAME: sbom_bytes(element)})
     module.extract(tmp_path / "dist", tmp_path / "out", require_magika=True)
@@ -132,7 +132,7 @@ _CLAIM = {"asserter": "sbom-tool", "technique": "content-type"}
     ("maps", "how"),
     [
         ({"field": "x"}, "unknown"),
-        ({"legacy": {"source": "a.py"}}, "unknown"),
+        ({"field": {"source": "a.py"}}, "unknown"),
         ({"field": {"technique": "content-type"}}, "unknown"),
         ({"field": {**_CLAIM, "asserter": "ai-agent"}}, "asserter ai-agent"),
         ({"field": {"asserter": "sbom-tool"}}, "asserter sbom-tool"),
@@ -187,7 +187,9 @@ def test_empty_file_may_use_extension(module: ModuleType, tmp_path: Path) -> Non
         file_element("a.py"),
         annotation_element("a.py", MAGIKA),
         file_element("__init__.py", empty=True),
-        annotation_element("__init__.py", {"method": "extension_guess"}),
+        annotation_element(
+            "__init__.py", {"asserter": "sbom-tool", "technique": "file-extension"}
+        ),
     )
     write_wheel(tmp_path / "dist", {SBOM_NAME: sbom})
     module.extract(tmp_path / "dist", tmp_path / "out", require_magika=True)
@@ -196,8 +198,8 @@ def test_empty_file_may_use_extension(module: ModuleType, tmp_path: Path) -> Non
 @pytest.mark.parametrize(
     "bad",
     [
-        {"method": "extension_guess"},
-        {"role": "sbomAuthorSupplied"},
+        {"asserter": "sbom-tool", "technique": "file-extension"},
+        {"asserter": "sbom-author"},
         None,
     ],
     ids=["extension", "override", "no-record"],
@@ -222,7 +224,7 @@ def test_non_magika_file_fails(
     ("recorded", "pattern"),
     [
         (None, "no record"),
-        ({"role": "sbomAuthorSupplied"}, "role sbomAuthorSupplied"),
+        ({"asserter": "sbom-author"}, "asserter sbom-author"),
     ],
     ids=["no-record", "override"],
 )
@@ -249,16 +251,17 @@ def test_every_recorded_method_must_be_magika(
     module: ModuleType, tmp_path: Path, comment_first: bool, empty: bool
 ) -> None:
     """A comment and an Annotation that disagree fail in either graph order,
-    an empty file included (its exemption needs extension_guess alone)."""
+    an empty file included (its exemption needs file-extension alone)."""
     element = file_element("a.py", empty=empty)
     element["comment"] = (
-        "Metadata provenance: content_type: Source: a.py | Method: extension_guess"
+        "Metadata provenance/2: content_type: Source: a.py | "
+        "Asserter: sbom-tool | Technique: file-extension"
     )
     parts = [element, annotation_element("a.py", MAGIKA)]
     if not comment_first:
         parts = [annotation_element("a.py", MAGIKA), element]
     write_wheel(tmp_path / "dist", {SBOM_NAME: sbom_bytes(*parts)})
-    with pytest.raises(module.ExtractError, match="extension_guess, magika"):
+    with pytest.raises(module.ExtractError, match="content-type, file-extension"):
         module.extract(tmp_path / "dist", tmp_path / "out", require_magika=True)
 
 

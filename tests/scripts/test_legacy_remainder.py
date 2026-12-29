@@ -307,10 +307,13 @@ def test_table_rows_cite_an_inventory_item(lr: ModuleType) -> None:
     assert len({(row.kind, row.text) for row in lr.ROWS}) == len(lr.ROWS)
 
 
-def test_real_src_exits_zero(run: Run) -> None:
+def test_only_the_credential_check_reads_an_old_form(run: Run) -> None:
+    """The check reads the files of 0.25.2; nothing else of ``src`` does."""
     code, lines, err = run()
-    assert code == 0
+    assert code == 0 and lines
     assert all(LINE_RE.match(line) for line in lines)
+    check = "FILE=src/pitloom/export/_spdx3_credentials/"
+    assert [line for line in lines if not line.startswith(check)] == []
     assert "files scanned" in err
 
 

@@ -22,8 +22,8 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.dataset_metadata import DatasetMetadata
-from pitloom.core.provenance import parse_provenance_value
 from pitloom.extract.dataset import croissant, read_croissant, read_dataset_card
+from tests.provenance_helpers import source_label
 
 pytestmark = pytest.mark.platform
 
@@ -99,7 +99,7 @@ def test_croissant_backslash_file_name_stays(project: Path) -> None:
     assert entry == "Source: data/c\\\\d.json" + (
         " | Kind: card | Location: #/name | Asserter: originator | Basis: declared"
     )
-    assert parse_provenance_value(entry)["source"] == "data/c\\d.json"
+    assert source_label(entry) == "data/c\\d.json"
 
 
 def test_card_inside_is_relative_and_outside_is_the_directory_name(

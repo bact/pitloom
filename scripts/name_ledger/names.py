@@ -131,7 +131,6 @@ def _markers() -> Iterator[Name]:
                 where = (file.removesuffix(".schema.json"),)
                 yield Name(kind, constant, where)
     for prefix in (
-        comment.PROVENANCE_COMMENT_PREFIX,
         comment.CLAIM_COMMENT_PREFIX,
         comment.SOURCE_OUTCOME_COMMENT_PREFIX,
     ):

@@ -43,17 +43,17 @@ from pitloom.assemble.spdx3._fragments_props import (
     _paths_suffix_match,
 )
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
-from pitloom.assemble.spdx3._provenance_comment import read_provenance_comment_line
+from pitloom.assemble.spdx3._provenance_comment import (
+    claim_comment_line,
+    claim_comment_parts,
+)
 from pitloom.assemble.spdx3._provenance_encoders import fields_statement_key
 from pitloom.assemble.spdx3.provenance import annotation_fields_statement
 from pitloom.core.canonical_json import canonical_json
-from pitloom.core.claim import ClaimText, ParsedClaim, parse_claim_string
-from pitloom.core.evidence import EVIDENCE_KEY, LEVEL_BASIS, readable_basis
+from pitloom.core.claim import Basis, ParsedClaim, parse_claim_string
+from pitloom.core.evidence import readable_basis
 from pitloom.core.model_parameters import with_parameter_count_note
-from pitloom.core.provenance import (
-    escape_provenance_comment_part,
-    parse_provenance_value,
-)
+from pitloom.core.provenance import escape_provenance_comment_part
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.messages.fragment_merges import (
     say_model_name_replaced,
@@ -111,64 +111,51 @@ class _BaseModel:
     dropped: dict[str, None] = field(default_factory=dict)
 
 
-def _at_level(entry: object, evidence: str | None) -> bool:
-    """True when *evidence* is ``None`` (any entry) or the provenance
-    *entry* is at that level. Today's form (a version 1 ``fields`` value,
-    or a comment entry's source text) states it as its ``Evidence:``; a
-    claim (a :class:`~pitloom.core.claim.ClaimText`, or a claim string a
-    comment line of that form gave, parsed) as its ``Basis``
-    (:data:`~pitloom.core.evidence.LEVEL_BASIS`). A claim string that
-    cannot be read whole is at no level."""
-    if evidence is None:
-        return True
-    if isinstance(entry, ClaimText):
-        entry = parse_claim_string(entry, field="")
-    if isinstance(entry, ParsedClaim):
-        basis = readable_basis(entry)
-        return basis is not None and basis == LEVEL_BASIS.get(evidence)
-    if isinstance(entry, str):
-        entry = parse_provenance_value(entry)
-    return isinstance(entry, dict) and entry.get(EVIDENCE_KEY) == evidence
+def _has_basis(claim: ParsedClaim, basis: Basis | None) -> bool:
+    """Whether *claim* is one of *basis*, any claim for ``None``; one that
+    cannot be read whole is of no basis."""
+    return basis is None or readable_basis(claim) == basis
 
 
 def drop_comment_provenance(
-    comment: str | None, field_name: str, *, evidence: str | None = None
+    comment: str | None, field_name: str, *, basis: Basis | None = None
 ) -> str | None:
-    """*comment* less *field_name*'s entry in each provenance line of either
-    form (read by
-    :func:`~pitloom.assemble.spdx3._provenance_comment.read_provenance_comment_line`;
+    """*comment* less *field_name*'s entry in each provenance line (read by
+    :func:`~pitloom.assemble.spdx3._provenance_comment.claim_comment_parts`;
     the writer's escaping keeps ``"; "`` a separator), only one of
-    *evidence* when given; a line left empty goes."""
+    *basis* when given; a line left empty goes."""
     entry = escape_provenance_comment_part(field_name, field=True) + ": "
     lines: list[str] = []
     for line in (comment or "").split("\n"):
-        found = read_provenance_comment_line(line)
-        if found is not None:
+        parts = claim_comment_parts(line)
+        if parts is not None:
             kept = [
                 part
-                for part in found.parts
+                for part in parts
                 if not (
                     part.startswith(entry)
-                    and _at_level(found.entry(part[len(entry) :]), evidence)
+                    and _has_basis(
+                        parse_claim_string(part[len(entry) :], field=""), basis
+                    )
                 )
             ]
             if not kept:
                 continue
-            line = found.with_parts(kept)
+            line = claim_comment_line(kept)
         lines.append(line)
     return "\n".join(lines) or None
 
 
 def _drop_annotation_field(
-    annotation: spdx3.Annotation, field_name: str, evidence: str | None = None
+    annotation: spdx3.Annotation, field_name: str, basis: Basis | None = None
 ) -> spdx3.Annotation | None:
     """*annotation* less *field_name* when it is a ``fields`` provenance
-    statement naming it (at *evidence*, when given); ``None`` when nothing
+    statement naming it (of *basis*, when given); ``None`` when nothing
     is left of it."""
     parsed = annotation_fields_statement(annotation)
     key = fields_statement_key(field_name)
     entries = {} if parsed is None else parsed.entries()
-    if parsed is None or key not in entries or not _at_level(entries[key], evidence):
+    if parsed is None or key not in entries or not _has_basis(entries[key], basis):
         return annotation
     if parsed.drop(key):
         return None
@@ -182,9 +169,9 @@ def drop_annotation_provenance(
     field_name: str,
     emptied: set[spdx3.Annotation],
     *,
-    evidence: str | None = None,
+    basis: Basis | None = None,
 ) -> bool:
-    """Drop *field_name*'s provenance (only one of *evidence* when given)
+    """Drop *field_name*'s provenance (only one of *basis* when given)
     from those of *annotations* that are ``fields`` provenance Annotations
     of *spdx_id*; an Annotation left with no field joins *emptied*, for
     :func:`remove_annotations` to take out once. True when any entry was
@@ -194,7 +181,7 @@ def drop_annotation_provenance(
         if _endpoint_id(annotation.subject) != spdx_id or annotation in emptied:
             continue
         statement = annotation.statement
-        if _drop_annotation_field(annotation, field_name, evidence) is None:
+        if _drop_annotation_field(annotation, field_name, basis) is None:
             emptied.add(annotation)
         elif annotation.statement == statement:
             continue

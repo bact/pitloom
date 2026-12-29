@@ -60,8 +60,8 @@ def _claim(**changes: Any) -> cm.Claim:
 
 
 def _fields() -> _Statement:
-    """A ``fields`` statement with each of its four parts, as the encoder
-    writes it, but for ``legacy``."""
+    """A ``fields`` statement with each of its parts, as the encoder writes
+    it."""
     measured = _claim(
         source=cm.SourceRef(label="m.bin", kind=cm.KIND_ARTIFACT_CONTENT),
         asserter=cm.SBOM_TOOL,
@@ -79,8 +79,6 @@ def _fields() -> _Statement:
     }
     text = PitloomV2Encoder().encode(provenance, (_OUTCOME,))
     statement: _Statement = json.loads(text)
-    # As the schema still allows; nothing writes it.
-    statement["legacy"] = {"summary": {"source": "pyproject.toml"}}
     return statement
 
 
@@ -245,9 +243,10 @@ def test_an_outcome_string_with_one_fault_is_refused(text: str) -> None:
 _SHAPES: list[tuple[str, Callable[[_Statement], None]]] = [
     ("kind", _set(("kind",), "field")),
     ("empty-map", _set(("field",), {})),
-    ("map-list", _set(("legacy",), [])),
+    ("map-list", _set(("field",), [])),
+    ("legacy", _set(("legacy",), {"summary": {"source": "a"}})),
     ("one-list", _set(("field", "name"), [{"asserter": "originator"}])),
-    ("entry-text", _set(("legacy", "summary"), "text")),
+    ("entry-text", _set(("field", "name"), "text")),
     ("stand-in", _set(("stand_in", "version"), cm.TECHNIQUE_VCS_TAG)),
     ("no-outcome", _set(("source_outcome",), [])),
     ("outcome-map", _set(("source_outcome",), {})),
@@ -472,7 +471,7 @@ def test_the_limits_with_no_code_are_what_the_list_says() -> None:
     hidden["setting"]["new_one"] = "a\u202e"
     assert cs.meets(cs.RUN, hidden) and not run_record_is_valid(hidden)
     both = _fields()
-    both["legacy"]["name"] = {}
+    both["stand_in"] = dict.fromkeys(both["field"], "stand-in-name")
     assert cs.meets(cs.FIELDS, both)
     assert {p.code for p in cm.parse_fields_statement_v2(both).problems} == {
         "key-in-both-maps"

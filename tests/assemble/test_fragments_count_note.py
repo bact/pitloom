@@ -24,7 +24,7 @@ from pitloom.core.model_parameters import (
 )
 
 _NOTE = PARAMETER_COUNT_NOTE
-_PROV = "Metadata provenance: name: Source: a | Method: m; version: Source: a"
+_PROV = "Metadata provenance/2: name: Source: a | Method: read; version: Source: a"
 
 
 def _pkg(
@@ -61,8 +61,8 @@ def _count(pkg: spdx3.ai_AIPackage) -> list[str]:
         # Both have it: one note, the base's entry wins
         (
             _pkg(f"{_NOTE}\n{_PROV}", "7"),
-            _pkg(f"{_NOTE}\nMetadata provenance: lr: Source: b", "9"),
-            f"{_NOTE}\n{_PROV}\nMetadata provenance: lr: Source: b",
+            _pkg(f"{_NOTE}\nMetadata provenance/2: lr: Source: b", "9"),
+            f"{_NOTE}\n{_PROV}\nMetadata provenance/2: lr: Source: b",
             ["7"],
         ),
         (_pkg(f"{_NOTE}\n{_PROV}", "7"), _pkg("x", "9"), f"{_NOTE}\n{_PROV}\nx", ["7"]),

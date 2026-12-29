@@ -71,7 +71,6 @@ BY_KEYWORD: Final[Mapping[str, str]] = {
     "facet-missing": "`required`",
     "method-read-written": "`not` the word `read` in `method`",
     "unknown-key": _CLOSED,
-    "legacy-key": _CLOSED,
     "statement-key-unknown": _CLOSED,
     "value-not-string": _TYPE,
     "statement-schema-wrong": "`const` of `schema`",
@@ -188,7 +187,6 @@ OTHER_LIMITS: Final[tuple[str, ...]] = (
     "the string joins the keys into one text.",
     "The `criterion` of a unification record is any string: the code has "
     "no closed list of it.",
-    "An entry of `legacy` is any object: the old form, which leaves with its writers.",
     "An `asked` text of a run record, and the value of a setting this "
     "version does not know, is any string of its length: the check also "
     "refuses one with a character that is not printable "

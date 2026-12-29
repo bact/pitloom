@@ -22,7 +22,7 @@ import pytest
 
 from pitloom import loom
 from pitloom._loom_dataset_meta import read_sources
-from pitloom.assemble.spdx3._provenance_comment import read_provenance_comment_line
+from pitloom.assemble.spdx3._provenance_comment import claim_comment_parts
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core import invocation
 from pitloom.core.claim import ClaimText
@@ -149,11 +149,11 @@ def test_a_merge_of_two_runs_of_one_function_keeps_each_claim_readable(
     merge_fragments(project, files, exporter)
     graph = json.loads(exporter.to_json())["@graph"]
     lines = [
-        read_provenance_comment_line(line)
+        claim_comment_parts(line)
         for line in package_of(graph, "t.txt")["comment"].split("\n")
     ]
     assert None not in lines
-    parts = [part for line in lines if line is not None for part in line.parts]
+    parts = [part for line in lines if line is not None for part in line]
     assert len(parts) == len(set(parts))
     for name in "ab":
         assert any(p.startswith(f"description: Source: {name}.json") for p in parts)

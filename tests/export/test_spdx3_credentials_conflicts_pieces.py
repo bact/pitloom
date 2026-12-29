@@ -114,15 +114,15 @@ def test_a_text_of_lines_masks_its_first_line_and_a_cut_name(
     "statement",
     [
         '{{"kind":"conflict","schema":"{s}","value":"{u}","value":"x"}}',
-        '{{"kind":"conflict","schema":"{s}","candidates":[{{"{u}":"x"}}]}}',
-        '{{"candidates":[{{"{u}":1,"{v}":2}}],"kind":"conflict","schema":"{s}"}}',
+        '{{"kind":"conflict","schema":"{s}","candidate":[{{"{u}":"x"}}]}}',
+        '{{"candidate":[{{"{u}":1,"{v}":2}}],"kind":"conflict","schema":"{s}"}}',
     ],
     ids=["repeated-key", "key", "keys-alike-once-masked"],
 )
 def test_a_record_s_keys_hold_no_credential(
     statement: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    filled = statement.format(s=_SCHEMA + "conflict/1", u=_URL, v=_URL + "2"[:0])
+    filled = statement.format(s=_SCHEMA + "conflict/2", u=_URL, v=_URL + "2"[:0])
     filled = filled.replace(f'"{_URL}":2', f'"https://v:{_S}2@h.example/x":2')
     graph = [_annotation(filled)]
     assert _S not in _masked(graph, caplog)
@@ -222,7 +222,7 @@ def test_each_piece_of_any_record_is_masked_elsewhere(
 
 def test_an_id_in_a_record_is_never_masked() -> None:
     ids = {"element": _URL, "namespace": [_URL], "ref": _URL, "unified": [_URL]}
-    statement = {"kind": "conflict", "schema": _SCHEMA + "conflict/1", **ids}
+    statement = {"kind": "conflict", "schema": _SCHEMA + "conflict/2", **ids}
     graph = [_annotation({**statement, "value": _URL}), {"type": "P", "spdxId": _URL}]
     mask_graph_values(graph)
     assert json.loads(graph[0]["statement"]) == {**statement, "value": _MASKED}
@@ -244,7 +244,7 @@ _HUGE = "1" + "0" * 400
     ids=["plain-form", "huge-integer", "deep", "no-container", "not-json"],
 )
 def test_a_statement_that_is_not_rewritten_stays_as_it_is(statement: str) -> None:
-    filled = statement.format(s=_SCHEMA + "conflict/1")
+    filled = statement.format(s=_SCHEMA + "conflict/2")
     graph = [_conflict(_URL), _annotation(filled)]
     mask_graph_values(graph)
     assert graph[1]["statement"] == filled
@@ -321,7 +321,7 @@ def test_a_url_with_a_space_is_masked_whole(
 ) -> None:
     graph = [_conflict(value, of="download_url")]
     _masked(graph, caplog)
-    assert json.loads(graph[0]["statement"])["candidates"][0]["value"] == written
+    assert json.loads(graph[0]["statement"])["candidate"][0]["value"] == written
 
 
 def test_a_record_that_cannot_be_written_is_left(
@@ -438,7 +438,7 @@ def test_the_text_before_an_scp_address_stays(
     plain = f"u:{_S}@h.example:o/r"
     graph = [_conflict(value % _S), {"type": "P", "comment": plain}]
     _masked(graph, caplog)
-    written = json.loads(graph[0]["statement"])["candidates"][0]["value"]
+    written = json.loads(graph[0]["statement"])["candidate"][0]["value"]
     assert written == (value % _S).replace(f"u:{_S}", "***:***")
     assert graph[1]["comment"] == "***:***@h.example:o/r"
 
@@ -448,9 +448,9 @@ _RANDOM = "Zq7Kx9Wm2Pv4"
 
 def test_a_random_token_is_masked_alone_in_free_text_only() -> None:
     text = f"use {_RANDOM}. or k={_RANDOM}, not x{_RANDOM} or {_RANDOM}/y"
-    record = {"kind": "conflict", "schema": _SCHEMA + "conflict/1"}
-    other = {**record, "field": "description", "candidates": [{"value": text}]}
-    named = {**record, "field": "name", "candidates": [{"value": _RANDOM}]}
+    record = {"kind": "conflict", "schema": _SCHEMA + "conflict/2"}
+    other = {**record, "field": "description", "candidate": [{"value": text}]}
+    named = {**record, "field": "name", "candidate": [{"value": _RANDOM}]}
     graph = [
         _conflict(f"Authorization: Bearer {_RANDOM}"),
         _annotation(other),
@@ -461,7 +461,7 @@ def test_a_random_token_is_masked_alone_in_free_text_only() -> None:
     named_before = graph[2]["statement"]
     mask_graph_values(graph)
     shown = f"use ***. or k=***, not x{_RANDOM} or {_RANDOM}/y"
-    assert json.loads(graph[1]["statement"])["candidates"][0]["value"] == shown
+    assert json.loads(graph[1]["statement"])["candidate"][0]["value"] == shown
     assert graph[2]["statement"] == named_before
     assert graph[3]["name"] == graph[4]["description"] == shown
     assert graph[4]["name"] == _RANDOM

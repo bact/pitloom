@@ -13,8 +13,7 @@ and must match its ``RECORD`` hash. The bytes are copied unchanged to
 OUT_DIR.
 
 ``--require-magika`` also fails unless every file's content type in the
-SBOM was detected by magika (``Technique: content-type``; ``Method:
-magika_content_detection`` from an earlier Pitloom): a build without
+SBOM was detected by magika (``Technique: content-type``): a build without
 Pitloom's ``content-type`` extra silently falls back to file extensions. A
 file with no content type (a directory) is ignored, and so is an empty
 file, which magika cannot classify.
@@ -43,17 +42,16 @@ from typing import Any
 from pitloom.embed import find_embedded_sbom
 from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 
-# How a content type was told: the ``Technique`` of a claim, or the
-# ``Method`` of an entry an earlier Pitloom wrote.
-_BY_MAGIKA = frozenset({"content-type", "magika_content_detection"})
+# How a content type was told: the ``Technique`` of a claim.
+_BY_MAGIKA = frozenset({"content-type"})
 # Magika cannot classify empty content, so Pitloom falls back to the file
 # extension there (an empty ``__init__.py``): such a file is not a failure.
-_BY_EXTENSION = frozenset({"file-extension", "extension_guess"})
+_BY_EXTENSION = frozenset({"file-extension"})
 _EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
 _SAFE_NAME = re.compile(r"[A-Za-z0-9._+-]+")
 # A content type recorded in a ``comment`` instead of an Annotation.
 # Only at the start of an entry: a file's name may hold the words too.
-_COMMENT_RE = re.compile(r"(?:Metadata provenance(?:/2)?: |; )content_type: ([^;\n]*)")
+_COMMENT_RE = re.compile(r"(?:Metadata provenance/2: |; )content_type: ([^;\n]*)")
 
 
 class ExtractError(ValueError):
@@ -107,19 +105,15 @@ def _add_method(methods: dict[str, set[str]], subject: object, how: str) -> None
 
 
 def _how(entry: Any) -> str:
-    """How the content type of a parsed provenance *entry* was told:
-    ``content-type``, ``extension_guess``, ``asserter sbom-author``;
-    ``unknown`` when it does not say, which no check accepts. A claim says
-    it by its ``Technique``, and only Pitloom's own counts."""
-    if not isinstance(entry, dict):
+    """How the content type of a parsed claim, *entry*, was told: its
+    ``Technique`` (``content-type``, ``file-extension``), only Pitloom's own;
+    ``asserter sbom-author``; ``unknown`` when it does not say, which no
+    check accepts."""
+    if not isinstance(entry, dict) or "asserter" not in entry:
         return "unknown"
-    if "asserter" in entry:
-        if entry["asserter"] == "sbom-tool" and "technique" in entry:
-            return str(entry["technique"])
-        return f"asserter {entry['asserter']}"
-    if "method" in entry:
-        return str(entry["method"])
-    return f"role {entry['role']}" if "role" in entry else "unknown"
+    if entry["asserter"] == "sbom-tool" and "technique" in entry:
+        return str(entry["technique"])
+    return f"asserter {entry['asserter']}"
 
 
 def _comment_entries(comment: str) -> list[dict[str, str]]:
@@ -136,24 +130,19 @@ def _comment_entries(comment: str) -> list[dict[str, str]]:
 
 
 def _statement_entries(statement: object) -> list[Any]:
-    """The content type entries of a provenance *statement*: of ``fields/2``
-    the claim or list of claims (``field``) and an entry of the older form
-    (``legacy``), of ``fields/1`` its one map (``fields``)."""
+    """The content type entries of a provenance *statement*: the claim or
+    list of claims of its map ``field``."""
     try:
         loaded = json.loads(statement) if isinstance(statement, str) else None
     except ValueError:
         return []
     if not isinstance(loaded, dict):
         return []
-    maps = (loaded.get(key) for key in ("field", "legacy", "fields"))
-    found = [
-        m["content_type"] for m in maps if isinstance(m, dict) and "content_type" in m
-    ]
-    return [
-        entry
-        for item in found
-        for entry in (item if isinstance(item, list) and item else [item])
-    ]
+    claims = loaded.get("field")
+    if not isinstance(claims, dict) or "content_type" not in claims:
+        return []
+    found = claims["content_type"]
+    return found if isinstance(found, list) and found else [found]
 
 
 def _content_type_methods(graph: list[Any]) -> dict[str, set[str]]:

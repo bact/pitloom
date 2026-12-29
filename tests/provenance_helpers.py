@@ -18,16 +18,18 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from pitloom.core.claim import FIELDS_SCHEMA_V2
+from pitloom.core.claim import parse_claim_string
 from pitloom.core.provenance import (
     escape_provenance_comment_part,
-    parse_provenance_value,
-    provenance_notes,
     sanitize_provenance_text,
 )
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
+from pitloom.export._spdx3_credentials._earlier import parse_provenance_value
 
-_COMMENT_PREFIXES = ("Metadata provenance: ", "Metadata provenance/2: ")
+_COMMENT_PREFIX = "Metadata provenance/2: "
+#: The field provenance schema of 0.25.2, and the start of its comment line.
+OLD_FIELDS_SCHEMA = "https://pitloom.dev/provenance/fields/1"
+_OLD_COMMENT_PREFIX = "Metadata provenance: "
 
 #: ``(where, field, sorted keys)`` of one provenance entry.
 Shape = list[tuple[str, str, tuple[str, ...]]]
@@ -36,7 +38,7 @@ Shape = list[tuple[str, str, tuple[str, ...]]]
 def old_note(text: str) -> str:
     """*text* as one note segment of the old string form, as 0.25.2 wrote it:
     after ``Note: `` when it holds a ``:``. Nothing in Pitloom writes one
-    now; a merge and the credential check still meet it."""
+    now; the credential check still reads it."""
     shown = sanitize_provenance_text(text)
     return f"Note: {shown}" if ":" in shown else shown
 
@@ -46,18 +48,14 @@ def old_comment(provenance: dict[str, str]) -> str:
     the old form."""
     shown = escape_provenance_comment_part
     parts = (f"{shown(f, field=True)}: {shown(s)}" for f, s in provenance.items())
-    return _COMMENT_PREFIXES[0] + "; ".join(parts)
+    return _OLD_COMMENT_PREFIX + "; ".join(parts)
 
 
 def old_statement(provenance: dict[str, str]) -> str:
-    """The ``fields`` statement of *provenance*, strings of the old form, each
-    note of one an item of its list."""
-    entries: dict[str, Any] = {}
-    for field, value in provenance.items():
-        entries[field] = {**parse_provenance_value(value)}
-        if notes := provenance_notes(value):
-            entries[field]["note"] = notes
-    statement = {"schema": FIELDS_SCHEMA_V2, "kind": "fields", "legacy": entries}
+    """The ``fields`` statement 0.25.2 wrote of *provenance*, strings of the
+    old form, the notes of one joined."""
+    entries = {f: parse_provenance_value(s) for f, s in provenance.items()}
+    statement = {"schema": OLD_FIELDS_SCHEMA, "kind": "fields", "fields": entries}
     return json.dumps(statement, ensure_ascii=False)
 
 
@@ -67,17 +65,12 @@ def _graph(sbom: str) -> list[dict[str, Any]]:
 
 
 def statement_entries(statement: object) -> dict[str, Any]:
-    """Every entry of a ``fields`` statement of either version, by field:
-    version 1's ``fields``; version 2's claim records (``field``) and
-    entries of today's form (``legacy``). Anything else: ``{}``."""
+    """Every claim record of a ``fields`` statement, by field. Anything
+    else: ``{}``."""
     if not isinstance(statement, dict) or statement.get("kind") != "fields":
         return {}
-    entries: dict[str, Any] = {}
-    for name in ("fields", "field", "legacy"):
-        found = statement.get(name)
-        if isinstance(found, dict):
-            entries.update(found)
-    return entries
+    found = statement.get("field")
+    return dict(found) if isinstance(found, dict) else {}
 
 
 def licence_claims(graph: list[dict[str, Any]], package: str) -> list[dict[str, Any]]:
@@ -98,7 +91,7 @@ def conclusion_rules(claims: list[dict[str, Any]]) -> list[str | None]:
 
 
 def _annotation_fields(sbom: str) -> list[dict[str, Any]]:
-    """The entries of every provenance Annotation (both maps)."""
+    """The entries of every provenance Annotation."""
     out: list[dict[str, Any]] = []
     for element in _graph(sbom):
         if element.get("type") == "Annotation":
@@ -117,9 +110,8 @@ def _comment_entries(sbom: str) -> list[tuple[str, str]]:
         comment = element.get("comment")
         lines = comment.splitlines() if isinstance(comment, str) else []
         for line in lines:
-            prefix = next((p for p in _COMMENT_PREFIXES if line.startswith(p)), "")
-            if prefix:
-                for entry in line[len(prefix) :].split("; "):
+            if line.startswith(_COMMENT_PREFIX):
+                for entry in line[len(_COMMENT_PREFIX) :].split("; "):
                     field, _, text = entry.partition(": ")
                     out.append((field, text))
     return out
@@ -130,10 +122,24 @@ def _tables(held: Any) -> list[dict[str, Any]]:
     return held if isinstance(held, list) else [held]
 
 
+def _segment_keys(text: str) -> tuple[str, ...]:
+    """The sorted keys of the segments of *text*, a claim string,
+    lower-cased; of a segment with no key, its text."""
+    parts = (part.partition(": ")[0] for part in text.split(" | "))
+    return tuple(sorted(part.lower() for part in parts))
+
+
+def source_label(entry: str) -> str:
+    """The label of the source of *entry*, a claim string, as given."""
+    source = parse_claim_string(entry, field="").claim.source
+    assert source is not None
+    return source.label
+
+
 def provenance_shape(sbom: str) -> Shape:
     """The key set of every provenance entry of *sbom*: from the Annotations
-    (the keys of each field's table) and from the comments (the keys
-    :func:`~pitloom.core.provenance.parse_provenance_value` finds), sorted."""
+    (the keys of each field's table) and from the comments (the key of each
+    segment), sorted."""
     shape: Shape = [
         ("annotation", field, tuple(sorted(table)))
         for fields in _annotation_fields(sbom)
@@ -141,7 +147,7 @@ def provenance_shape(sbom: str) -> Shape:
         for table in _tables(held)
     ]
     shape += [
-        ("comment", field, tuple(sorted(parse_provenance_value(text))))
+        ("comment", field, _segment_keys(text))
         for field, text in _comment_entries(sbom)
     ]
     return sorted(shape)
@@ -162,8 +168,8 @@ def provenance_texts(sbom: str) -> list[str]:
 
 
 def keys_of(strings: list[str]) -> list[tuple[str, ...]]:
-    """The sorted key set of each provenance string, in order."""
-    return [tuple(sorted(parse_provenance_value(text))) for text in strings]
+    """The sorted keys of each provenance string, in order."""
+    return [_segment_keys(text) for text in strings]
 
 
 def assert_escaped(texts: list[str], expected: str) -> None:

@@ -24,10 +24,10 @@ from pitloom.core.credential_policy import CredentialPolicy, fingerprint
 from pitloom.core.provenance import unescape_provenance_value
 from pitloom.core.url_masking import find_url_credentials
 from pitloom.export._spdx3_credentials import (
-    PROVENANCE_COMMENT_PREFIX,
     check_graph_credentials,
     find_graph_credentials,
 )
+from pitloom.export._spdx3_credentials._earlier import PROVENANCE_COMMENT_PREFIX
 from tests._linear_time import assert_linear_time
 from tests.provenance_helpers import old_note
 

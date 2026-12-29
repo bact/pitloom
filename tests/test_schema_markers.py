@@ -29,8 +29,8 @@ _PACKAGE = _SRC / "pitloom"
 #: The host of the markers of Pitloom 0.25.x and earlier.
 _OLD_HOST = b"pitloom.dev/"
 #: The one file that names it, and the name it holds there: read, never written.
-_OLD_HOST_FILE = _PACKAGE / "export" / "_spdx3_credentials" / "_fields.py"
-_READ_ONLY = "pitloom.export._spdx3_credentials._fields.EARLIER_SCHEMA_PREFIX"
+_OLD_HOST_FILE = _PACKAGE / "export" / "_spdx3_credentials" / "_earlier.py"
+_READ_ONLY = "pitloom.export._spdx3_credentials._earlier.EARLIER_SCHEMA_PREFIX"
 #: The markers written today, by the name that holds each.
 _WRITTEN = frozenset(
     {
@@ -38,7 +38,7 @@ _WRITTEN = frozenset(
         "pitloom.assemble.spdx3.provenance.ARTIFACT_METADATA_SCHEMA_URL",
         "pitloom.assemble.spdx3.provenance.ENRICHMENT_SCHEMA_URL",
         "pitloom.assemble.spdx3.provenance.UNIFICATION_SCHEMA_URL",
-        "pitloom.core.claim._fields.FIELDS_SCHEMA_V1",
+        "pitloom.core.claim._fields.FIELDS_SCHEMA_V2",
     }
 )
 

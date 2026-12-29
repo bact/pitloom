@@ -21,10 +21,6 @@ from typing import Any
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._fragments_flip import (
-    newer_fields_statement,
-    one_comment_form,
-)
 from pitloom.assemble.spdx3._fragments_reason_class import warn_bad_reason_class
 from pitloom.assemble.spdx3._fragments_stated import Stated, _claims, merge_made
 from pitloom.assemble.spdx3._run_record_check import run_record_is_valid
@@ -196,45 +192,6 @@ def test_each_fragment_with_a_bad_class_is_said(
     merge(tmp_path, document("base"), fragments)
     said = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
     assert [line.partition(":")[0] for line in said] == ["FILE=a.json", "FILE=b.json"]
-
-
-_WRONG_ENTRY = {
-    "asserter": "sbom-tool",
-    "basis": "declared",
-    "kind": "artifact-content",
-    "method": "derived",
-    "source": "m",
-    "technique": "tensor-element-sum",
-    "reason": "near-miss",
-    "reason_class": "fault",
-}
-
-
-def test_a_claim_with_a_bad_class_replaces_the_old_entry_of_its_statement() -> None:
-    old = {
-        "schema": cm.FIELDS_SCHEMA_V1,
-        "kind": "fields",
-        "fields": {"parameter_count": {"source": "m", "method": "tensor_element_sum"}},
-    }
-    new = json.dumps(
-        {
-            "schema": cm.FIELDS_SCHEMA_V2,
-            "kind": "fields",
-            "field": {"parameter_count": _WRONG_ENTRY},
-        }
-    )
-    assert newer_fields_statement(json.dumps(old), new) == new
-
-
-def test_a_claim_with_a_bad_class_replaces_the_old_entry_of_its_comment() -> None:
-    claim = (
-        "Source: m | Kind: artifact-content | Asserter: sbom-tool | "
-        "Method: derived | Technique: tensor-element-sum | Basis: declared | "
-        "Reason: near-miss | Reason-Class: fault"
-    )
-    new = claim_line("parameter_count", claim)
-    old = "Metadata provenance: parameter_count: Source: m | Method: tensor_element_sum"
-    assert one_comment_form(f"{old}\n{new}") == new
 
 
 def test_a_run_default_with_a_bad_class_applies() -> None:

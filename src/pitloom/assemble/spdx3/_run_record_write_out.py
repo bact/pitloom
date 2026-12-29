@@ -42,8 +42,8 @@ from typing import Any, cast
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._provenance_comment import (
-    CLAIM_COMMENT_PREFIX,
-    read_provenance_comment_line,
+    claim_comment_line,
+    claim_comment_parts,
     read_source_outcome_line,
 )
 from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
@@ -66,7 +66,7 @@ from pitloom.export.spdx3_json import Spdx3JsonExporter
 __all__ = ["drop_written_out", "fold_written_out", "own_entries", "write_out_values"]
 
 
-def _entries(annotation: spdx3.Annotation) -> Mapping[str, object] | None:
+def _entries(annotation: spdx3.Annotation) -> Mapping[str, cm.ParsedClaim] | None:
     """The entries of the ``fields`` statement of *annotation*, by field;
     None when it holds no such statement."""
     try:
@@ -79,10 +79,10 @@ def _entries(annotation: spdx3.Annotation) -> Mapping[str, object] | None:
 
 def _entries_by_subject(
     objects: Iterable[spdx3.SHACLObject],
-) -> dict[str, list[Mapping[str, object]]]:
+) -> dict[str, list[Mapping[str, cm.ParsedClaim]]]:
     """The entries of each ``fields`` Annotation of each element, by
     subject: one may hold several (a loom run's beside the written-out one)."""
-    found: dict[str, list[Mapping[str, object]]] = {}
+    found: dict[str, list[Mapping[str, cm.ParsedClaim]]] = {}
     for obj in objects:
         entries = _entries(obj) if isinstance(obj, spdx3.Annotation) else None
         if entries is not None:
@@ -114,7 +114,7 @@ def _claim(element: object, field: str, values: Iterable[object]) -> cm.ClaimTex
 def _has_comment_line(comment: str | None) -> bool:
     """Whether *comment* holds a provenance line."""
     lines = (comment or "").split("\n")
-    return any(read_provenance_comment_line(line) is not None for line in lines)
+    return any(claim_comment_parts(line) is not None for line in lines)
 
 
 def _with_comment_claim(comment: str | None, field: str, text: str) -> str:
@@ -124,7 +124,7 @@ def _with_comment_claim(comment: str | None, field: str, text: str) -> str:
     part = f"{escape_provenance_comment_part(field, field=True)}: "
     part += escape_provenance_comment_part(text)
     lines = comment.split("\n") if comment else []
-    lines.insert(_first_outcome(lines), CLAIM_COMMENT_PREFIX + part)
+    lines.insert(_first_outcome(lines), claim_comment_line((part,)))
     return "\n".join(lines)
 
 
@@ -140,7 +140,7 @@ def _first_outcome(lines: list[str]) -> int:
 def own_entries(
     objects: Iterable[spdx3.SHACLObject],
 ) -> tuple[set[tuple[int, str]], dict[int, set[Value]]]:
-    """``(object id, field)`` of each entry, in either form, that those of
+    """``(object id, field)`` of each entry that those of
     *objects* hold for a field a default is written for (no default is
     consulted for it), and by object id the field and the text of each a merge
     writes out."""
@@ -165,25 +165,25 @@ def own_entries(
 
 
 def _held_claims(
-    element: spdx3.Element, annotated: Iterable[Mapping[str, object]], field: str
-) -> list[cm.Claim | None]:
+    element: spdx3.Element,
+    annotated: Iterable[Mapping[str, cm.ParsedClaim]],
+    field: str,
+) -> list[cm.Claim]:
     """The claim of each *field* entry of *element*, in its Annotations
-    (*annotated*) and in its comment; None for an entry of another form."""
-    held = [entries[field] for entries in annotated if field in entries]
-    claims = [e.claim if isinstance(e, cm.ParsedClaim) else None for e in held]
+    (*annotated*) and in its comment."""
+    claims = [entries[field].claim for entries in annotated if field in entries]
     for line in (element.comment or "").split("\n"):
-        read = read_provenance_comment_line(line)
-        for part in read.parts if read is not None else ():
+        for part in claim_comment_parts(line) or ():
             name, _, text = part.partition(": ")
             if name == field:
                 claims.append(cm.parse_claim_string(text, field=name).claim)
     return claims
 
 
-def _is_of_a_tool(claim: cm.Claim | None) -> bool:
+def _is_of_a_tool(claim: cm.Claim) -> bool:
     """Whether *claim* is like one :func:`_claim` makes but for its ``Tool``:
     the entry of a loom run."""
-    if claim is None or claim.tool is None:
+    if claim.tool is None:
         return False
     bare = dataclasses.replace(claim, tool=None)
     return _value_written_out(VERIFIED_USING_FIELD, bare) is not None
@@ -203,13 +203,13 @@ def _value_written_out(field: str, claim: cm.Claim) -> str | None:
     return claim.value if words == made and not sourced else None
 
 
-def _alone(entries: Mapping[str, object]) -> tuple[str, str] | None:
+def _alone(entries: Mapping[str, cm.ParsedClaim]) -> tuple[str, str] | None:
     """The field and the value of the written-out entry among *entries*, those
     of one Annotation, if it holds one and nothing else."""
     if len(entries) != 1:
         return None
     ((field, entry),) = entries.items()
-    if field not in DEFAULTS or not isinstance(entry, cm.ParsedClaim):
+    if field not in DEFAULTS:
         return None
     value = _value_written_out(field, entry.claim)
     return None if value is None else (field, value)
@@ -218,10 +218,10 @@ def _alone(entries: Mapping[str, object]) -> tuple[str, str] | None:
 def _commented(line: str) -> tuple[str, str] | None:
     """The field and the value of the written-out entry on the comment line
     *line*, if it holds one and nothing else."""
-    read = read_provenance_comment_line(line)
-    if read is None or len(read.parts) != 1:
+    parts = claim_comment_parts(line)
+    if parts is None or len(parts) != 1:
         return None
-    name, _, text = read.parts[0].partition(": ")
+    name, _, text = parts[0].partition(": ")
     if name not in DEFAULTS:
         return None
     value = _value_written_out(name, cm.parse_claim_string(text, field=name).claim)

@@ -2,42 +2,18 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""What today's merge does with old-form input, the probe corpus of
-``tests/fixtures/old-forms/``.
+"""What a merge does with old-form input, the probe corpus of
+``tests/fixtures/old-forms/``: it reads no entry of an old form. Each
+statement and each comment line of one stays as written, and drives nothing.
+The credential check alone reads them (``test_merge_says_the_credential``).
 
-Each probe below reaches a reader of an old form, so turning that reader off
-fails it:
+A ``fields/2`` statement of ``step-2`` holds a ``legacy`` map, which no
+release wrote: a merge says it cannot read it and keeps it.
 
-- the old comment prefix (inventory C2): ``test_merge_drops_not_measured``;
-- the ``fields/1`` reader (V2) and the ``not_measured`` drop (C4):
-  ``test_merge_drops_not_measured``, ``step-2a``;
-- the flip of a ``fields/1`` statement to ``fields/2`` (V3):
-  ``test_merge_of_two_forms``, ``flip``;
-- the credential scan of a ``fields/1`` statement and its note map (V5):
-  ``test_merge_says_the_credential``.
-
-``test_project_build_with_an_old_fragment`` reaches none: it pins what a
-project build does with an old-form fragment that names a model Pitloom named
-from its file (C3, ``file_name_stem``), or has another value for a generated
-property.
-
-Not reached, for the removal of the old readers:
-
-- **No release wrote what the ``fields/1`` readers read.** V1 to V5 read
-  ``fields/1`` under the present schema host only; v0.25.2 wrote the old
-  host. Only ``main`` between two releases wrote that form (``step-2a`` is
-  one such commit). So a v0.25.2
-  statement is read by none of them: it is kept as text (the credential
-  check, which is no such reader, reads it).
-- **C3's reading of an old entry is gone already.** An entry of today's form
-  says no value was generated. The replacement of a generated value is driven
-  by the base's claims, which a project build writes anew.
-- **V4** (a ``fields/1`` statement moved to ``legacy`` when a merge writes
-  out a hash): no merge of these files mixes the hashes it needs.
-- **V3's comment half** (an old entry dropped because a claim of the ``/2``
-  line states the same fact): no two of these files state one fact in both
-  forms (``parameter_count`` differs), so turning it off fails nothing here.
-- **``unification/1``** (M4): a merge reads no unification record.
+``test_project_build_with_an_old_fragment`` pins what a project build does
+with an old-form fragment that names a model Pitloom named from its file, or
+has another value for a generated property: the claims of the project drive
+it, not the fragment's entries.
 
 See also: tests/scripts/test_old_form_corpus.py.
 """
@@ -74,16 +50,15 @@ _AIMODELS = corpus.CORPUS.parent / "aimodels"
 #: What a merge adds to every document: its own run record.
 _ADDED = {"new-host", "run/1"}
 
-#: What a merge of one file says. An old form draws no line today. The fake
+_LEGACY = {"fragment-invalid/provenance"}
+#: What a merge of one file says. A form of a release draws no line. The fake
 #: credential is found in a comment line and in a statement under the present
 #: schema host or the old one (release gate RG-C4).
 _CODES: dict[str, set[str]] = {
     f"hand/credential-{name}.spdx3.json": {"credentials-unsafe/written"}
     for name in ("line", "note", "statement", "statement-step-2a")
 }
-# A merge of loom fragments writes a run record scoped to nothing, which a
-# further merge says reaches none of its elements (today's merge output too).
-_CODES["step-2/merged.spdx3.json"] = {"fragment-invalid/provenance"}
+_CODES |= {path: _LEGACY for path in _FILES if path.startswith("step-2/")}
 
 
 @pytest.fixture(autouse=True)
@@ -139,34 +114,31 @@ def test_merge_of_one_file(
 #: Two files with shared ids, the first in the first name: what is said, and
 #: how many statements of each kind are left.
 _TWO_FORMS: dict[str, tuple[list[str], set[str], dict[str, int]]] = {
-    # Read as ``fields/1``: the ``fields/2`` statement takes its place.
-    "flip": (
+    # Two statements of one id, and both stay: on either host.
+    "present-host-project": (
         ["step-2a/project", "step-2/project"],
-        set(),
-        {"conflict/1": 2, "fields/2": 6, "run/1": 2},
+        _LEGACY,
+        {"conflict/1": 2, "fields/1": 6, "fields/2": 6, "run/1": 2},
     ),
-    # Read, and not replaced: ``parameter_count`` states another fact in the
-    # two forms, so both statements stay.
-    "flip-refused-model": (
+    "present-host-model": (
         ["step-2/model", "step-2a/model"],
-        set(),
+        _LEGACY,
         {
             "artifact-metadata/2": 1,
             "enrichment/1": 1,
-            "fields/1": 1,
+            "fields/1": 3,
             "fields/2": 3,
             "run/1": 2,
         },
     ),
-    # The old host is not read: two statements of one id, and both stay.
     "old-host-project": (
         ["step-2/project", "v0.25.2/project"],
-        set(),
+        _LEGACY,
         {"conflict/1": 4, "fields/1": 6, "fields/2": 6, "run/1": 2},
     ),
     "old-host-model": (
         ["step-2/model", "v0.25.2/model"],
-        set(),
+        _LEGACY,
         {
             "artifact-metadata/2": 2,
             "enrichment/1": 2,
@@ -178,7 +150,7 @@ _TWO_FORMS: dict[str, tuple[list[str], set[str], dict[str, int]]] = {
     # A ``loom.run()`` of another release has its own ids: both forms stay.
     "loom": (
         ["step-2/loom", "v0.25.2/loom"],
-        set(),
+        _LEGACY,
         {"fields/1": 4, "fields/2": 4, "run/1": 1, "unification/2": 5},
     ),
 }
@@ -213,31 +185,23 @@ def test_merge_keeps_a_comment_entry_once(tmp_path: Path) -> None:
     ]
 
 
-@pytest.mark.parametrize(
-    ("label", "annotation_read"), [("v0.25.2", False), ("step-2a", True)]
-)
-def test_merge_drops_not_measured(
+@pytest.mark.parametrize("label", ["v0.25.2", "step-2a"])
+def test_merge_keeps_not_measured(
     label: str,
-    annotation_read: bool,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """A run over the dataset hash limit, then one that measured: the
-    ``not_measured`` entries go from the comment, and from the statement
-    where it is read."""
+    """A run over the dataset hash limit, then one that measured: the old
+    ``not_measured`` entries stay beside the value, and no line says they went."""
     after = _merge(
         tmp_path,
         [f"{label}/data-capped.spdx3.json", f"{label}/data.spdx3.json"],
     )
 
-    dropped = [
-        text for code, text in _said(caplog, capsys) if "not-measured" in text and code
-    ]
-    assert len(dropped) == 2
-    assert not any("not_measured" in line for line in lines(after))
-    held = any("not_measured" in text for text in statements(after))
-    assert held is not annotation_read
+    assert not any("not-measured" in text for _, text in _said(caplog, capsys))
+    assert any("not_measured" in line for line in lines(after))
+    assert any("not_measured" in text for text in statements(after))
 
 
 #: Each finding's place, by what follows the element's id.

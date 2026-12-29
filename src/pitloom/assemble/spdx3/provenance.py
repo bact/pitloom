@@ -27,10 +27,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3._provenance_comment import (
-    PROVENANCE_COMMENT_PREFIX,
     build_provenance_comment,
-    provenance_comment_line,
-    provenance_comment_parts,
 )
 from pitloom.assemble.spdx3._provenance_encoders import (
     DEFAULT_SCHEMA_ID,
@@ -73,7 +70,6 @@ from pitloom.core.provenance import (
     VALID_PROVENANCE_DETAIL,
     VALID_PROVENANCE_FORMATS,
     ProvenanceConfig,
-    parse_provenance_value,
 )
 from pitloom.core.untrusted_text import (
     escape_display_controls,
@@ -102,7 +98,6 @@ __all__ = [
     "DEPLOYED_PACKAGE_SOURCE",
     "ENRICHMENT_SCHEMA_URL",
     "INSTALLED_DEPENDENCY_SOURCE",
-    "PROVENANCE_COMMENT_PREFIX",
     "UNIFICATION_SCHEMA_URL",
     "VALID_PROVENANCE_DETAIL",
     "VALID_PROVENANCE_FORMATS",
@@ -117,9 +112,6 @@ __all__ = [
     "build_unification_annotation",
     "emit_provenance",
     "filter_high_signal",
-    "parse_provenance_value",
-    "provenance_comment_line",
-    "provenance_comment_parts",
     "resolve_encoder",
 ]
 
@@ -330,7 +322,7 @@ def emit_provenance(
     id minted earlier for it (default: minted now). *escapes* collects a
     statement's or comment's display escape for *subject*'s model (``None``:
     none). *source_outcome*: the outcomes of *subject*'s sources, written
-    in either form at every detail level (``minimal`` drops none)."""
+    in either format at every detail level (``minimal`` drops none)."""
     config = provenance_config or ProvenanceConfig()
     provenance_format = config.format
     provenance_detail = config.detail
@@ -373,8 +365,7 @@ def emit_provenance(
 def annotation_fields_statement(
     annotation: spdx3.Annotation,
 ) -> FieldsAnnotation | None:
-    """The ``fields`` provenance statement of *annotation*, of either
-    version (``fields/1`` of an earlier run, ``fields/2``), else ``None``:
+    """The ``fields`` provenance statement of *annotation*, else ``None``:
     text that is no JSON, nests too deeply to read (a base may hold
     anything), or is another statement is no provenance of fields."""
     try:

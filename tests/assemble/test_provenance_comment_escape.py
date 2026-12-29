@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """A metadata key or a file name read from a model cannot forge or split an
-entry of the ``Metadata provenance: ...`` comment, in any format whose keys
+entry of the provenance comment, in any format whose keys
 come from the file.
 
 See also: :mod:`tests.assemble.test_display_text_escape` (the display
@@ -26,9 +26,8 @@ import pytest
 from pitloom.assemble import generate_model_sbom
 from pitloom.assemble.spdx3._provenance_comment import (
     CLAIM_COMMENT_PREFIX,
-    PROVENANCE_COMMENT_PREFIX,
     build_provenance_comment,
-    read_provenance_comment_line,
+    claim_comment_parts,
 )
 from pitloom.core import claim as cm
 from pitloom.core.model_parameters import PARAMETER_COUNT_NOTE
@@ -102,12 +101,11 @@ def _lines(sbom: str) -> list[str]:
 
 def _comment(sbom: str) -> str:
     """The one line of the model's provenance entries, every one a claim
-    string (:data:`CLAIM_COMMENT_PREFIX`): no old-form line."""
+    string (:data:`CLAIM_COMMENT_PREFIX`)."""
     lines = _lines(sbom)
     (line,) = [ln for ln in lines if ln.startswith(CLAIM_COMMENT_PREFIX)]
     # A hostile text never adds a line of its own.
     assert lines == [line]
-    assert not line.startswith(PROVENANCE_COMMENT_PREFIX + ": ")
     return line
 
 
@@ -176,10 +174,8 @@ def test_values_on_one_comment_line_read_back() -> None:
     comment = build_provenance_comment(provenance)
     assert comment is not None
     (line,) = comment.split("\n")
-    found = read_provenance_comment_line(line)
-    assert found is not None
     read = []
-    for entry in found.parts:
+    for entry in claim_comment_parts(line) or ():
         _, _, source = entry.partition(": ")
         text = unescape_provenance_comment_part(source)
         label = cm.parse_claim_string(text, field="").claim.source

@@ -43,7 +43,7 @@ Spelt: the JSON key, each word with a capital, joined by hyphens; singular.
 | `Value` | `core.claim._string` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys; the quote is of all |
 | `Written` | `core.claim._string` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys; the quote is of all |
 
-## Key of a JSON record (57)
+## Key of a JSON record (56)
 
 Spelt: snake_case, singular.
 
@@ -69,7 +69,6 @@ Spelt: snake_case, singular.
 | `fragment` | `conflict-2`, `unification-2` | ruled, 2026-12-09 | [wiring-step-8/questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md) |  |
 | `grade` | `conflict-2` | ruled, 2026-12-09 | [wiring-step-8/questions.md](../wiring-step-8/questions.md) |  |
 | `kind` | `artifact-metadata-3`, `conflict-2`, `enrichment-2`, `fields-2`, `run-1`, `unification-2` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys, in its one-line form; the quote is of all |
-| `legacy` | `fields-2` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-2/flip-rulings.md`: "not renamed" when the names became singular; the quote is of all |
 | `listed` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-10 | [source-paths.md](../source-paths.md) | the quote has the same key in its one-line form, `Listed` |
 | `location` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys, in its one-line form; the quote is of all |
 | `metadata` | `artifact-metadata-3` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-8/questions-7-to-12.md`: in the artifact metadata record; the quote is of all |
@@ -129,14 +128,13 @@ Spelt: the address of a schema, with its version.
 | `https://bact.github.io/pitloom/provenance/run/1` | `run-1` | ruled, 2026-12-08 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) | the quote gives the form of every address; the kind `run` is ruled on the same page |
 | `https://bact.github.io/pitloom/provenance/unification/2` | `unification-2` | ruled, to change, 2026-12-09 | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | becomes `unification/1` in PR 9.4c; the quote is of every marker |
 
-## Prefix of a comment line (3)
+## Prefix of a comment line (2)
 
 Spelt: free text.
 
 | Name | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- |
 | `Metadata provenance/2:` | `assemble.spdx3._provenance_comment` | ruled, to change, 2026-12-09 | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | becomes `Metadata provenance/1:` in PR 9.4c; the quote is of every comment line |
-| `Metadata provenance:` | `assemble.spdx3._provenance_comment` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-9/questions-12-to-18.md`: the line of the old form; the quote is of all |
 | `Source outcome/1:` | `assemble.spdx3._provenance_comment` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-9/questions-12-to-18.md`; the quote is of all |
 
 ## Kind of a record (6)

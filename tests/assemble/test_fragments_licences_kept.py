@@ -28,7 +28,7 @@ from tests._root_licence import Sources, graph_of_sbom, said, write_project
 
 from .fragment_licences_shared import (
     NS,
-    as_detected,
+    as_an_earlier_release,
     build_sbom,
     concluding,
     licence_values,
@@ -400,9 +400,9 @@ def test_a_project_and_its_fragment_share_a_licence_text(tmp_path: Path) -> None
 def _as(whose: str, tmp: Path) -> Path:
     """An SBOM of the project that concludes MIT, one document for each
     *whose* its provenance says the conclusion is."""
-    sbom = build_sbom(tmp / whose, older=whose == "detected")
+    sbom = build_sbom(tmp / whose)
     if whose == "detected":
-        as_detected(sbom)
+        as_an_earlier_release(sbom)
     return _without_provenance(sbom) if whose == "person" else sbom
 
 
@@ -420,22 +420,26 @@ def _as_another_document(sbom: Path) -> Path:
     [
         (("pitloom", "person"), ["MIT"]),
         (("detected", "person"), ["MIT"]),
-        (("pitloom", "detected"), ["ISC", "MIT"]),
+        (("pitloom", "detected"), ["MIT"]),
     ],
     ids="-".join,
 )
 def test_a_conclusion_of_two_documents_is_the_least_pitlooms(
     tmp_path: Path, whose: tuple[str, str], concluded: list[str]
 ) -> None:
-    """Of one id in both. Beside Pitloom's conclusion of ISC, which only a
-    person's replaces."""
+    """Of one id in both. Beside Pitloom's conclusion of ISC, which one that
+    does not say it is Pitloom's replaces: a person's, or an earlier
+    release's."""
     pair = [_as(one, tmp_path) for one in whose]
     for number, file in enumerate(pair):  # two documents
-        held = json.loads(file.read_text(encoding="utf-8"))
-        for element in held["@graph"]:
-            if element["type"] == "SpdxDocument":
-                element["spdxId"] = f"{NS}-{number}"
-        file.write_text(json.dumps(held), encoding="utf-8")
+        text = file.read_text(encoding="utf-8")
+        (document,) = (
+            e["spdxId"]
+            for e in json.loads(text)["@graph"]
+            if e["type"] == "SpdxDocument"
+        )
+        text = text.replace(f'"{document}"', f'"{NS}-{number}"')
+        file.write_text(text, encoding="utf-8")
     isc = _as_another_document(build_sbom(tmp_path / "isc", "ISC"))
     package = package_of(pair[0])
     for order in itertools.permutations([*pair, isc]):

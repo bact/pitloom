@@ -3,30 +3,20 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Evidence levels of a recorded fact, its precedence over what is recorded
-already, and the one writer of the levels' old provenance segment.
+"""A recorded fact and the precedence of its basis over what is recorded
+already.
 
-A fact is ``measured_stat`` (taken from the file system without reading),
-``measured_read`` (computed by reading; written as no segment at all),
-``declared`` (stated by metadata, not checked), ``lower_bound`` (a read stopped
-at its limit) or ``not_measured`` (not safe to read, nothing declared).
-
-:func:`evidence_segment` returns the ``Evidence:`` (and ``Reason:``) part of a
-``"Source: X | Field: Y | Method: Z | Evidence: E | Reason: R"`` provenance
-string; :func:`pitloom.core.provenance.parse_provenance_value` reads it back
-under :data:`EVIDENCE_KEY` and :data:`REASON_KEY`.
-
-:class:`Fact` is a value with its level and source; :func:`count_fact` makes one of
-a byte size or count within Rule 3's bound; :func:`record_fact` records one
-in an element's provenance by the levels' precedence, and
-:func:`record_stated` adds what the sources stated without replacing it.
+:class:`Fact` is a value with the basis of its claim (``measured``,
+``declared``, ``not-measured``); :func:`count_fact` makes one of a byte size or
+count within Rule 3's bound; :func:`record_fact` records one in an element's
+provenance by the precedence of the bases, and :func:`record_stated` adds what
+the sources stated without replacing it.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import dataclass
-from types import MappingProxyType
 from typing import Generic, TypeVar
 
 from pitloom.core import claim
@@ -34,20 +24,6 @@ from pitloom.core.claim.class_problems import blocking
 from pitloom.core.internal_error import InternalError
 
 T = TypeVar("T")
-
-MEASURED_STAT = "measured_stat"
-MEASURED_READ = "measured_read"
-DECLARED = "declared"
-LOWER_BOUND = "lower_bound"
-NOT_MEASURED = "not_measured"
-
-EVIDENCE_LEVELS: frozenset[str] = frozenset(
-    {MEASURED_STAT, MEASURED_READ, DECLARED, LOWER_BOUND, NOT_MEASURED}
-)
-
-#: Keys of the parsed provenance dict.
-EVIDENCE_KEY = "evidence"
-REASON_KEY = "reason"
 
 #: The reason code of a fact over a setting's limit: ``over-`` and the
 #: setting's name in the run record with ``_`` as ``-``
@@ -71,13 +47,13 @@ DIR_UNLISTABLE = "dir-unlistable"
 DOWNLOAD_TIMEOUT = "download-timeout"
 DOWNLOAD_FAILED = "download-network-failed"
 
-#: Provenance field names of the facts a ``not_measured`` entry stands in
+#: Provenance field names of the facts a ``not-measured`` claim stands in
 #: for: the hash (``verifiedUsing``) of a file, dataset or model, and a
 #: dataset's size (``dataset_datasetSize``, ``DatasetMetadata.byte_size``).
 VERIFIED_USING_FIELD = "verified_using"
 BYTE_SIZE_FIELD = "byte_size"
 
-#: Why a fact is ``not_measured``; a code is never free text, so it cannot
+#: Why a fact is ``not-measured``; a code is never free text, so it cannot
 #: carry untrusted input into an SBOM. A reason the message catalogue has a
 #: message for is that message's code (``lfs-pointer``), or the reason a
 #: code of the catalogue maps to (``over-cap/dataset-hash-size``), kept a
@@ -94,41 +70,6 @@ REASON_CODES: frozenset[str] = frozenset(
     }
 )
 
-
-def evidence_segment(level: str, reason: str | None = None) -> str:
-    """The provenance segment for an evidence *level*: ``"Evidence: <level>"``,
-    or ``"Evidence: not_measured | Reason: <code>"``. The only writer.
-
-    Raises:
-        pitloom.core.internal_error.InternalError: *level* is not one of the
-            levels, *reason* is not in :data:`REASON_CODES`, a *reason* comes
-            with any level but ``not_measured``, or ``not_measured`` comes
-            without one.
-    """
-    if level not in EVIDENCE_LEVELS:
-        raise InternalError(f"unknown evidence level: {level!r}")
-    if reason is None:
-        if level == NOT_MEASURED:
-            raise InternalError("evidence level not_measured needs a reason")
-        return f"Evidence: {level}"
-    if level != NOT_MEASURED:
-        raise InternalError(f"a reason belongs to not_measured, not {level}")
-    if reason not in REASON_CODES:
-        raise InternalError(f"unknown evidence reason: {reason!r}")
-    return f"Evidence: {level} | Reason: {reason}"
-
-
-#: The basis of the claim model each level is written as (``measured_stat``
-#: and ``measured_read`` are one basis; basis.md, rule 7).
-LEVEL_BASIS: Mapping[str, str] = MappingProxyType(
-    {
-        MEASURED_STAT: claim.MEASURED,
-        MEASURED_READ: claim.MEASURED,
-        DECLARED: claim.DECLARED,
-        LOWER_BOUND: claim.LOWER_BOUND,
-        NOT_MEASURED: claim.NOT_MEASURED,
-    }
-)
 
 #: Precedence of a claim's basis (basis.md, "Precedence for content facts"):
 #: measured beats a value any other asserter gave (declared, detected,
@@ -220,7 +161,7 @@ def count_fact(value: int, source: str, field: str) -> Fact[int]:
     return Fact.measured(value)
 
 
-def _entry_rank(entry: str) -> int:
+def _basis_rank(entry: str) -> int:
     """The precedence of a provenance *entry* already recorded: of its
     ``Basis`` for a claim string (:class:`pitloom.core.claim.ClaimText`). A
     claim string with none, or that cannot be read, and any other string (the
@@ -255,7 +196,7 @@ def record_fact(
     if not isinstance(entry, claim.ClaimText):
         raise InternalError(f"a fact about {field!r} is recorded with no claim")
     held = provenance.get(field)
-    if held is not None and _BASIS_RANK[fact.basis] <= _entry_rank(held):
+    if held is not None and _BASIS_RANK[fact.basis] <= _basis_rank(held):
         return
     if fact.value is not None and set_value is not None:
         set_value(fact.value)

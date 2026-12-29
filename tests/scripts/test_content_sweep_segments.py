@@ -22,8 +22,7 @@ import pytest
 from pitloom.core import claim as cm
 from pitloom.core.provenance import (
     escape_provenance_comment_part,
-    provenance_segment,
-    provenance_source,
+    sanitize_provenance_text,
 )
 
 pytestmark = pytest.mark.platform
@@ -44,20 +43,20 @@ def test_each_reader_gives_the_json_forms_value(
     claim = cm.Claim(field="f", source=cm.SourceRef(label=_LABEL), basis="declared")
     claim_text = cm.claim_string(claim)
     record = cm.claim_record(claim)
-    today = escape_provenance_comment_part(
-        provenance_segment(provenance_source(_LABEL), "Field", "k")
+    old = escape_provenance_comment_part(
+        f"Source: {sanitize_provenance_text(_LABEL)} | Field: k"
     )
     claim_text = escape_provenance_comment_part(claim_text)
-    assert ";" not in today + claim_text  # as the comment line holds them
+    assert ";" not in old + claim_text  # as the comment line holds them
     assert "|" in record["source"] and "a|b" not in claim_text  # not vacuous
     segments = _module(content_sweep, "_cs_segments")
-    assert segments.segments(today)[0] == ("Source", ": ", _LABEL)
+    assert segments.segments(old)[0] == ("Source", ": ", _LABEL)
     project = _module(content_sweep, "_cs_project_rules")
     assert project.claim_of_text(claim_text)["source"] == record["source"]
     entries = _module(content_sweep, "_cs_entry_classes")
     assert entries.facets("comment", claim_text)["source"] == record["source"]
     deps = _module(content_sweep, "_cs_deps_rules")
-    assert deps.text_entry(today)["source"] == _LABEL
+    assert deps.text_entry(old)["source"] == _LABEL
     facts = content_sweep["_cs_facts"]
     outcome = f"{claim_text} | Outcome: refused"
     # pylint: disable-next=protected-access

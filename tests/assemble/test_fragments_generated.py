@@ -7,8 +7,8 @@
 (a claim of the technique ``label-summary`` or ``format-implied``) replaces
 it, with one ``INFO:`` and the property's provenance dropped; a value read from
 the file, and every other conflict, keeps the base's with plain field merge's
-``fragment-conflict`` warning. An entry of today's form marks no value as
-generated, whatever its ``Method`` word.
+``fragment-conflict`` warning. An entry an earlier release wrote marks no
+value as generated, whatever its ``Method`` word.
 
 See also: tests/assemble/test_fragments_model_names.py (the same for a name)
 tests/assemble/test_fragments_generated_provenance.py (what the readers
@@ -33,16 +33,15 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._fragments_generated import _agreed
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core import claim as cm
-from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2
+from pitloom.core.claim import FIELDS_SCHEMA_V2
 from pitloom.core.claim.technique_names import GENERATED_TECHNIQUES
 from pitloom.core.config import FragmentConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._license_graph import fragment_graph, write_fragment
-from tests.provenance_helpers import statement_entries
+from tests.provenance_helpers import old_comment, old_statement, statement_entries
 
 _NS = "https://spdx.org/spdxdocs/base"
 _MODEL = f"{_NS}#M"
-_READ = "Source: m.crfsuite | Field: doc_string"
 
 
 #: Technique -> the method class and the basis of its claim; any other
@@ -52,8 +51,14 @@ _FACETS: dict[str, tuple[cm.MethodClass, cm.Basis]] = {
 }
 
 
-def _claim(name: str, technique: str) -> cm.Claim:
-    """The claim that Pitloom made the field *name* by *technique*."""
+def _claim(name: str, technique: str | None) -> cm.Claim:
+    """The claim that Pitloom made the field *name* by *technique*; for
+    ``None``, that it read it from the model file."""
+    if technique is None:
+        source = cm.SourceRef(label="m", kind=cm.KIND_ARTIFACT_CONTENT, location=name)
+        return cm.Claim(
+            field=name, source=source, asserter=cm.ORIGINATOR, basis=cm.DECLARED
+        )
     method, basis = _FACETS.get(technique, (cm.SYNTHESIZED, cm.INFERRED))
     kind: cm.SourceKind = cm.KIND_ARTIFACT_CONTENT
     if technique == "file-name-stem":
@@ -69,35 +74,16 @@ def _claim(name: str, technique: str) -> cm.Claim:
 
 
 def _statement(fields: dict[str, str | None]) -> str:
-    """A ``fields`` statement: a claim for each field given a technique, an
-    entry of today's form (a plain read) for each given ``None``."""
-    body: dict[str, Any] = {"kind": "fields", "schema": FIELDS_SCHEMA_V2}
-    claims = {
-        name: cm.claim_record(_claim(name, technique))
-        for name, technique in fields.items()
-        if technique
-    }
-    read = {
-        name: {"source": "m"} for name, technique in fields.items() if not technique
-    }
-    if claims:
-        body["field"] = claims
-    if read:
-        body["legacy"] = read
-    return json.dumps(body)
+    """A ``fields`` statement: the claim (:func:`_claim`) of each field."""
+    claims = {n: cm.claim_record(_claim(n, t)) for n, t in fields.items()}
+    body = {"kind": "fields", "schema": FIELDS_SCHEMA_V2}
+    return json.dumps({**body, "field": claims} if claims else body)
 
 
 def _comment(fields: dict[str, str | None]) -> str:
-    """The provenance lines of the same entries: today's form on the first
-    line, the claims on the ``/2`` line."""
-    read = [f"{n}: Source: m | Field: {n}" for n, t in fields.items() if not t]
-    claims = [f"{n}: {cm.claim_string(_claim(n, t))}" for n, t in fields.items() if t]
-    lines = []
-    if read:
-        lines.append("Metadata provenance: " + "; ".join(read))
-    if claims:
-        lines.append("Metadata provenance/2: " + "; ".join(claims))
-    return "\n".join(lines)
+    """The provenance line of the same claims."""
+    claims = [f"{n}: {cm.claim_string(_claim(n, t))}" for n, t in fields.items()]
+    return "Metadata provenance/2: " + "; ".join(claims)
 
 
 def _creation_info() -> spdx3.CreationInfo:
@@ -118,7 +104,7 @@ def _base(
 ) -> Spdx3JsonExporter:
     """A base document with model ``M``: *description*, domain ``d0``, an
     ``outputs`` text, and provenance of the fields in *methods* (field ->
-    the technique of its claim, ``None``: a plain read in today's form) in
+    the technique of its claim, ``None``: a plain read) in
     its comment and in one Annotation (each when asked for)."""
     ci = _creation_info()
     exporter = Spdx3JsonExporter()
@@ -307,9 +293,9 @@ def test_a_stray_part_and_another_models_annotation_are_ignored(
         o for o in base.object_set.objects if isinstance(o, spdx3.ai_AIPackage)
     )
     model.comment = (
-        "Metadata provenance: stray; " + str(model.comment).split(": ", 1)[1]
+        "Metadata provenance/2: stray; " + str(model.comment).split(": ", 1)[1]
     )
-    assert "\n" not in model.comment  # one line, of today's form
+    assert "\n" not in model.comment
     base.add_annotation(
         spdx3.Annotation(
             spdxId=f"{_NS}#Annotation-9",
@@ -550,21 +536,17 @@ def test_two_properties_in_one_fold_give_one_info_each_in_a_fixed_order(
     assert not _provenance_fields(model, annotations) & {"description", "domain"}
 
 
-@pytest.mark.parametrize("schema", [FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2])
-def test_an_entry_of_todays_form_marks_no_value_as_generated(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture, schema: str
+def test_an_entry_of_an_earlier_release_marks_no_value_as_generated(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """The word a release before the claim form wrote for a generated value
-    is not read: the base's value stays, as any value read from the file."""
-    entries = {"description": {"method": "generated_from_labels", "source": "m"}}
-    key = "fields" if schema == FIELDS_SCHEMA_V1 else "legacy"
+    """The word 0.25.2 wrote for a generated value is not read: the base's
+    value stays, as any value read from the file."""
+    old = {"description": "Source: m | Method: generated_from_labels"}
     base = _base({}, comment=False, annotation=False)
     model = next(
         o for o in base.object_set.objects if isinstance(o, spdx3.ai_AIPackage)
     )
-    model.comment = (
-        "Metadata provenance: description: Source: m | Method: generated_from_labels"
-    )
+    model.comment = old_comment(old)
     base.add_annotation(
         spdx3.Annotation(
             spdxId=f"{_NS}#Annotation-0",
@@ -572,7 +554,7 @@ def test_an_entry_of_todays_form_marks_no_value_as_generated(
             annotationType=spdx3.AnnotationType.other,
             contentType="application/json",
             subject=_MODEL,
-            statement=json.dumps({key: entries, "kind": "fields", "schema": schema}),
+            statement=old_statement(old),
         )
     )
     merged, records, _ = _merge(tmp_path, caplog, base, [{"description": "curated"}])

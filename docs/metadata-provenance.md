@@ -44,11 +44,10 @@ the [list of terms](metadata-provenance-terms.md).
 
 ## What Pitloom records
 
-An *entry* is what the SBOM records for one field: its claim or claims (for a
-stated licence, an older form).
+An *entry* is what the SBOM records for one field: its claim or claims.
 Provenance is recorded as SPDX 3 Core `Annotation` elements -- structured,
-machine-readable JSON keyed by field name -- with the original human-readable
-`comment` form kept alongside for back-compat. The `format`, `detail`,
+machine-readable JSON keyed by field name -- and as a human-readable line in
+the element's `comment`. The `format`, `detail`,
 `preserve-source-metadata` and `max-source-metadata-bytes` keys of
 `[tool.pitloom.provenance]` control it; their values, defaults and flags are
 in [Configuration](configuration-subtables.md#toolpitloomprovenance).
@@ -102,15 +101,16 @@ On a dataset of the Hugging Face Hub whose licence its card states:
 ```
 
 The `schema` address identifies the statement's schema, its kind and
-version. Statements written by earlier versions of Pitloom (`fields/1`)
-carry another address and are not read as Pitloom's by this version; only the
-[credential check](url-credentials.md#fields-read) reads them.
+version. A statement of Pitloom 0.25.2 or earlier carries another
+address and is not read as Pitloom's; only the
+[credential check](url-credentials.md#fields-read) reads it
+([what changed](metadata-provenance-changes.md)).
 
 The Annotation's id says the kind too, with a count of its own for each:
 `<document>#Annotation-fields-1`. A record a merge writes or moves can end in
 16 hex digits instead. Find a record by its `schema` or `kind`, not its id.
 
-A `fields/2` statement has up to three maps and a list. `field` holds
+A `fields/2` statement has up to two maps and a list. `field` holds
 the claim records of a [content fact](#content-facts-the-claim-form) (a
 parameter count, an array length, an archive's member count, a hash or
 size of a dataset), of [a file's header and content
@@ -119,8 +119,7 @@ type](metadata-provenance-project.md#files), of the main package's
 description, authors, URLs) and [licences](metadata-provenance-licence-claims.md)
 and copyright text, of the dependencies, of the Hub and PyPI URL
 routes' entries and of
-[a dataset](python-api-tracking.md#where-a-datasets-values-come-from); a field of several claims has a list of them. `legacy` holds
-entries of an older form that a merge keeps; Pitloom writes no other there.
+[a dataset](python-api-tracking.md#where-a-datasets-values-come-from); a field of several claims has a list of them.
 `stand_in` marks a value Pitloom made up where the format wants one
 ([stand-ins](metadata-provenance-project.md#stand-ins)). A source that
 gave nothing adds a list, `source_outcome`
@@ -161,20 +160,19 @@ includes `"comment"`, the default `"both"` does):
 }
 ```
 
-Both one-line forms, this one and the claim string below, write a value
-the same way: a backslash as `\\` first, then a `|` as `\u007c`, a
+A claim string writes a value with escapes: a backslash as `\\` first, then a `|` as `\u007c`, a
 line break as `\u000a` or `\u000d`, and white space at either end
 of a value as its `\uXXXX`. So no value adds a segment and two names never
 read alike: the files `src/a|b.py` and
 `src/a/b.py` are written `Source: src/a\u007cb.py` and
-`Source: src/a/b.py`. The JSON form (the `legacy` map, a claim record,
+`Source: src/a/b.py`. The JSON form (a claim record,
 a conflict candidate) holds each value as named (`src/a|b.py`); the
 notes of an entry are a list there, each note exact
 (`"note": ["a |", "b"]`). A
 control character stays escaped in both forms
 ([reading back](metadata-reading-back.md)).
 
-A claim is written in the comment on a second line,
+A claim is written in the comment on a line that starts
 `Metadata provenance/2: `, as `field: <claim string>` entries joined by `; `
 (the counts of the real line of the GGUF fixture `stories260K.gguf`, in
 the reader's order; the line holds its other claims too):
@@ -192,35 +190,15 @@ The provenance information shows:
 
 - **Licence**: Detected from a `LICENSE` file, not author-declared
 
-## What the `method` values mean
+## What `minimal` leaves out
 
-The `method` field in a provenance entry says *how* Pitloom arrived at a
-value, not just where it read it from:
-
-| `method` | Meaning |
-| --- | --- |
-| `dynamic_extraction` | Written by an earlier release for a version read from a project's version file (`__about__.py`, `tool.hatch.version.path`); now `Technique: module-attribute` ([project metadata](metadata-provenance-project.md#techniques)). |
-| `file_directive` | Written by an earlier release for a value read from the file a `file:` directive names; now `Technique: file-directive` ([project metadata](metadata-provenance-project.md#techniques)). |
-| `attr_directive` | Written by an earlier release for a version read from a module attribute an `attr:` directive names; now `Technique: module-attribute` ([project metadata](metadata-provenance-project.md#techniques)). |
-| `synthetic` | Written by an earlier release for the root package of `loom env`; now a stand-in mark, `stand-in-root` ([project metadata](metadata-provenance-project.md#stand-ins)). |
-| `pdm_dynamic_version` | Written by an earlier release for a PDM dynamic `version` (`pdm_dynamic_version(file)`, `(scm)`); now `Technique: module-attribute` or `vcs-tag` ([project metadata](metadata-provenance-project.md#techniques)). |
-| `flit_dynamic_metadata` | Written by an earlier release for a Flit dynamic `version` or `description`; now `Technique: module-attribute` or `module-docstring` ([project metadata](metadata-provenance-project.md#techniques)). |
-| `licenseid_detection` | Written by an earlier release for a licence text matched by [LicenseID](https://pypi.org/project/licenseid/); now `Method: matched` with `Technique: license-text` ([licences](metadata-provenance-licences.md)). |
-| `licenseid_resolution` | Written by an earlier release for a declared licence value LicenseID read as an SPDX id (`Apache2` as `Apache-2.0`); now the `Written`, `Change` and `Resolution-<n>` keys ([licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded)). |
-| `copyright_notice_lines` | Written by an earlier release for the main package's copyright text; now `Technique: copyright-lines` ([How the copyright text is found](metadata-provenance-licences.md#how-the-copyright-text-is-found)). |
-| `inspect_caller` | Written by an earlier release for what a script gave the `loom` SDK; now `Technique: caller-frame` or a claim of `Kind: caller` ([the SDK](python-api-tracking.md#provenance-of-a-run)). |
-| `resolved_lockfile` | Written by an earlier release for a dependency list or version from a lock file; now `Kind: lock-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
-| `pinned_requirements` | Written by an earlier release for a dependency list or version from a pinned `requirements.txt`; now `Kind: pin-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
-| `yaml_frontmatter` | Written by an earlier release for a licence read from a local model card during enrichment; now `Kind: card`. |
-
-A field with **no** `method` -- just a `source` -- was read verbatim from
-the named file with no interpretation involved. In `detail = "minimal"`
-(the default), these no-`method` entries are dropped entirely when the
-source is a well-known, re-readable manifest (`pyproject.toml`,
-`setup.cfg`/`setup.py`; for a claim, a source of the kind `manifest`,
-`build-backend`, `card`, `repository` or `companion-file`) --
-they add no signal beyond what's already implied by the native field. Set
-`detail = "full"` to see every field's source regardless. How the main
+In `detail = "minimal"` (the default) a claim that says only where a value
+was read is left out when the source is a well-known, re-readable one: of the
+kind `manifest` (`pyproject.toml`, `setup.cfg`, `setup.py`),
+`build-backend`, `card`, `repository` or `companion-file`. It adds nothing to
+the native field. Set
+`detail = "full"` to see every field's source regardless
+([the rule in full](#content-facts-the-claim-form)). How the main
 package's version is computed by a build backend is a technique of its
 claim ([project metadata](metadata-provenance-project.md#techniques)). A dataset's
 element also keeps, at `minimal`, what a local Croissant file or card states
@@ -293,11 +271,9 @@ For the hash and size of a dataset in `loom`, see
 `detail = "minimal"` (the default) filters both forms of an entry. It leaves
 out an entry only when it is a plain statement of a transparent source (a
 manifest such as `pyproject.toml`, a Hub card or file, a file beside a model):
-in a claim string, an `originator` claim, `declared`, with no method,
+an `originator` claim, `declared`, with no method,
 technique, change or superseded value, no `Rule` that kept it over another
-source's, not read from the `classifiers`; in an old-form string, one with no
-`Method`, `Evidence`, `Normalized-From`, `Deprecated-License-Id`, such a
-`Rule` or `classifiers` location. Anything else is kept, so a
+source's, not read from the `classifiers`. Anything else is kept, so a
 claim from a manifest that says how its value was got or changed stays, and so
 does a string that cannot be read whole. An entry holding a claim that a kept
 claim names in `Agrees` is kept too, so `Agrees` names a claim in the statement
@@ -415,25 +391,6 @@ not. `loom env` names each installed distribution the same way (`PyYAML` is
 `pyyaml`), whatever its `.dist-info` spells. The SBOM's own root package
 keeps the name the project declares (`Foo_Bar`), on every route; only its
 PURL is PEP 503.
-
-## Conflict candidate roles
-
-An earlier version wrote its conflict records as `conflict/1`; this one writes
-`conflict/2` only ([project metadata](metadata-provenance-project.md#conflicts),
-[dependencies](metadata-provenance-dependencies.md#version-conflicts),
-[licences](metadata-provenance-licences.md#the-conflict-record)). Each
-candidate of a `conflict/1` Annotation has a `role`: whose determination it
-is.
-
-| `asserter` now | `role` then |
-| --- | --- |
-| `originator` | `declared` |
-| `sbom-tool` (Pitloom), on any basis | `detected` |
-| `other-party` (a registry, a hub) | `externalReported` |
-| `sbom-author` | `sbomAuthorSupplied` |
-| `ai-agent` | `inferred` |
-
-The first column is the asserter that a `conflict/2` candidate has for it.
 
 ## See also
 

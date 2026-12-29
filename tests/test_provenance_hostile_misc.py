@@ -8,7 +8,7 @@ a ZIP member name of a PyTorch or PT2 file, a dependency's repository URL,
 a declared dependency's requirement text)
 parses to the segment keys of a benign run, never to a forged one.
 
-See also: tests/core/test_provenance_builders.py (the builders).
+See also: tests/core/test_provenance_escapes.py (the escapes).
 """
 
 # pylint: disable=missing-function-docstring
@@ -38,7 +38,7 @@ from pitloom.core.claim import (
     outcome_string,
     parse_claim_string,
 )
-from pitloom.core.provenance import ProvenanceConfig, parse_provenance_value
+from pitloom.core.provenance import ProvenanceConfig
 from pitloom.extract.ai_model.pytorch import read_pytorch
 from pitloom.extract.ai_model.pytorch_pt2 import read_pytorch_pt2
 from tests.provenance_helpers import statement_entries
@@ -58,12 +58,9 @@ _BIDI = "\u202e"
 
 
 def _keys(value: str) -> frozenset[str]:
-    """The segment keys of *value*: a claim string's as its parser reads
-    it whole, an entry of today's form's as its own parser reads it."""
-    if isinstance(value, ClaimText):
-        assert not parse_claim_string(value, field="").problems, value
-        return frozenset(part.partition(": ")[0] for part in value.split(" | "))
-    return frozenset(parse_provenance_value(value))
+    """The segment keys of *value*, a claim string its parser reads whole."""
+    assert not parse_claim_string(value, field="").problems, value
+    return frozenset(part.partition(": ")[0] for part in value.split(" | "))
 
 
 def _key_sets(provenance: dict[str, str]) -> dict[str, frozenset[str]]:
@@ -102,7 +99,7 @@ def _loom_provenance(
             if line.startswith(CLAIM_COMMENT_PREFIX):
                 for entry in line.removeprefix(CLAIM_COMMENT_PREFIX).split("; "):
                     field, _, value = entry.partition(": ")
-                    keys[f"comment:{field}"] = _keys(ClaimText(value))
+                    keys[f"comment:{field}"] = _keys(value)
                     texts.append(value)
         if element.get("type") == "Annotation":
             fields = statement_entries(json.loads(element["statement"]))

@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC0-1.0
 # Metadata provenance: licences and copyright
 
 See also: [Metadata provenance](metadata-provenance.md) for the
-provenance annotations and the `method` values, and the other parts:
+provenance annotations, and the other parts:
 [Preserved artefact metadata](metadata-provenance-artifact-metadata.md),
 [Authors](metadata-provenance-authors.md). How Pitloom decides a licence
 from a licence file, rule by rule, is in
@@ -341,11 +341,6 @@ Expansion-3: gpl-2.0+ -> GPL-2.0-or-later (plus_to_or_later)
 ```
 
 These keys are kept at the default `detail = "minimal"`.
-
-An SBOM of an earlier version says the same with other keys, on the licence
-element and in its `conflict/1` record: `Normalized-From` (the value as
-written), `Deprecated-License-Id`, `Resolution-1`, `Expansion-1`,
-`Method: licenseid_resolution`.
 
 ### Licence rules
 

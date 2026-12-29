@@ -55,11 +55,11 @@ The type still tells what Pitloom read from what a caller gave. The Hub's
 A line on a wheel's licence then names `METADATA`, no longer `wheel METADATA`.
 
 None is left (`old-form-writers`): an entry that is not a claim is refused,
-and a record that breaks a rule is left out. What stays is code no input
-reaches: `build_conflict_annotation`, `UntypedConflict` and its candidates, for
-14.2.
+and a record that breaks a rule is left out.
 
 ## What goes
+
+All of this section is built (`old-form-removal`), but for the markers' names.
 
 - **Writers**: the old-form half of `core/legacy_entry.py` (named in 85
   files of `src`; `claim_entry`, `claims_entry`, `record_claim` and
@@ -101,7 +101,8 @@ reaches: `build_conflict_annotation`, `UntypedConflict` and its candidates, for
   check's package in 14.4, and are not deleted.
 - The old-form corpus and the old-form readers of the sweep scripts.
 
-So the count does not end at 0. Left on purpose: `NOTE_MAPS` (V5), the
+So the count does not end at 0 (`test_only_the_credential_check_reads_an_old_form`).
+Left on purpose: `NOTE_MAPS` (V5), the
 prefix (C1), the parser (L2) and the key `Role` in its key set (L8), in
 `export/_spdx3_credentials/` only. Gate
 RG-C1 allows an item that has a line saying why: its test asserts 0 outside
@@ -154,10 +155,10 @@ one element can hold both comment forms.
 | 14.1 | each use of the parser that decides something gets a typed replacement (the table above). Built: `_entry_rank`, the lock cascade, the optional dependencies. `_is_high_signal` and the rows of 7.3 went with 14.1c | none | built |
 | 14.1b | the writers no plan named get a claim, or go. Built: a version in a list of two files, a caller's declared or locked dependencies with no provenance (`caller`, `originator`), the two replaced `dependencies` entries. The `hf.url` entry went with 9.5b | those records | built |
 | 14.1c | a caller's free text is refused ([its entries](#where-a-caller-can-give-provenance)) | a coded error where a caller gives a string | built (`old-form-writers`) |
-| 14.2 | the writer sinks: the `legacy` branch, the old comment line, the builder and model of `conflict/1` | none: byte-identical | slices 10 and 11, 7.3, 14.1b, 14.1c, question 3 |
-| 14.3 | the entry module renamed (85 files of `src`, 141 with tests and scripts), alone | none | 14.2 |
-| 14.4 | the merge readers; the string parser moves into the credential check | for old input only | 14.3 |
-| 14.5 | the old printers, the mapping tables (with `technique_for_was`, and `legacy_counts`, which only a test uses) and the evidence words, with their tests | none | 14.4: the merge readers use the tables and the words |
+| 14.2 | the writer sinks: the `legacy` branch, the old comment line, the builder and model of `conflict/1` | none: byte-identical | built (`old-form-removal`); slices 10 and 11, 7.3, 14.1b, 14.1c, question 3 |
+| 14.3 | the entry module renamed (85 files of `src`, 141 with tests and scripts), alone: `core/claim_entry.py` | none | built, after 14.2 |
+| 14.4 | the merge readers; the string parser moves into the credential check | for old input only | built, after 14.3 |
+| 14.5 | the old printers, the mapping tables (with `technique_for_was`, and `legacy_counts`, which only a test uses) and the evidence words, with their tests | none | built, after 14.4: the merge readers use the tables and the words |
 | 14.6 | the markers | the markers | 14.5; slices 12b and 13, so that each form changes once |
 
 14.1 to 14.3 and 14.5 are row 9.3a, 14.4 is 9.3b, 14.6 is 9.4c. Slice 13 (the ids)

@@ -13,14 +13,11 @@ of the design page (``pointer-oid``, a pointer file's digest, and
 ``format-signature``, for the model readers),
 ``license-name`` (a licence named in prose), the four techniques of
 model provenance and the four ``stand-in-`` stand-ins.
-Each entry keeps the old provenance ``Method`` values it replaces in
-:attr:`Technique.was`.
 
 Each claim a writer of a content fact builds names a technique from here
 (a ``TECHNIQUE_`` constant), and
 :func:`pitloom.core.claim._check.claim_problems` checks it against the
-registry (:mod:`pitloom.core.claim_entry`). No output is in the claim
-form yet.
+registry (:mod:`pitloom.core.claim_entry`).
 
 See also: :mod:`pitloom.core.claim._vocab` (the method classes and the
 stand-in techniques) and :mod:`pitloom.core.claim._records`.
@@ -86,7 +83,6 @@ __all__ = [
     "TECHNIQUE_VCS_TAG",
     "Technique",
     "technique_class",
-    "technique_for_was",
     "techniques_of_class",
 ]
 
@@ -172,19 +168,15 @@ TECHNIQUE_IDENTIFIER_COMPOSITION: Final = "identifier-composition"
 @dataclass(frozen=True, kw_only=True)
 class Technique:
     """One registered technique: its *name* (kebab-case, a noun phrase),
-    its *method_class*, what it does (*definition*) and the old
-    ``Method`` values it replaces (*was*, possibly none)."""
+    its *method_class* and what it does (*definition*)."""
 
     name: str
     method_class: MethodClass
     definition: str
-    was: tuple[str, ...] = ()
 
 
-def _t(name: str, method_class: MethodClass, definition: str, *was: str) -> Technique:
-    return Technique(
-        name=name, method_class=method_class, definition=definition, was=was
-    )
+def _t(name: str, method_class: MethodClass, definition: str) -> Technique:
+    return Technique(name=name, method_class=method_class, definition=definition)
 
 
 #: Every technique, in the order of the design page.
@@ -193,22 +185,17 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         TECHNIQUE_FILE_DIRECTIVE,
         READ,
         "content of the file a file: directive names",
-        "file_directive",
     ),
     _t(
         TECHNIQUE_POINTER_OID,
         READ,
         "the digest a pointer file states for the content it stands for",
-        "lfs_pointer",
     ),
     _t(
         TECHNIQUE_STATED_COUNT,
         READ,
         "a count as a header states it (an array's length, a number of "
         "records), taken as it is: Pitloom did not count the things",
-        # ``array_length`` named a stated length too; an old word is listed
-        # under one technique only, and that one is ``element-count``.
-        "one_weight_per_feature",
     ),
     _t(
         TECHNIQUE_MODULE_ATTRIBUTE,
@@ -216,8 +203,6 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "the value a source file assigns to a name, such as a module's "
         "__version__, or that a project's version pattern picks out of it, "
         "found without running it",
-        "attr_directive",
-        "dynamic_extraction",
     ),
     _t(
         TECHNIQUE_MODULE_DOCSTRING,
@@ -235,20 +220,16 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         TECHNIQUE_LIST_SPLIT,
         PARSED,
         "one text split into several values",
-        "comma_list",
-        "parsed_author_list",
     ),
     _t(
         TECHNIQUE_COPYRIGHT_LINES,
         PARSED,
         "copyright-shaped lines of a licence file, or of a file's own header",
-        "copyright_notice_lines",
     ),
     _t(
         TECHNIQUE_URL_PATH,
         PARSED,
         "an identifier picked out of the path of a URL the source states",
-        "hub_dataset_id",
     ),
     _t(
         TECHNIQUE_TAG_PREFIX,
@@ -270,13 +251,11 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         TECHNIQUE_LICENSE_TEXT,
         MATCHED,
         "a licence text matched to an SPDX id",
-        "licenseid_detection",
     ),
     _t(
         TECHNIQUE_CONTENT_TYPE,
         MATCHED,
         "file content matched to a media type",
-        "magika_content_detection",
     ),
     _t(TECHNIQUE_CONTENT_HASH, DERIVED, "digest of the bytes read"),
     _t(
@@ -289,35 +268,29 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         TECHNIQUE_FILE_STAT,
         DERIVED,
         "a size from the file system, content not read",
-        "measured_stat",
     ),
     _t(TECHNIQUE_BYTE_COUNT, DERIVED, "size counted from the bytes read"),
     _t(
         TECHNIQUE_TENSOR_ELEMENT_SUM,
         DERIVED,
         "the sum, over every tensor the file lists, of the product of its shape",
-        "tensor_element_sum",
     ),
     _t(
         TECHNIQUE_ELEMENT_COUNT,
         DERIVED,
         "count of things such as array elements, archive members, layers or "
         "labels, each met by Pitloom's read of the part that holds them",
-        "array_length",
-        "member_count",
     ),
     _t(
         TECHNIQUE_PACKED_VERSION,
         DERIVED,
         "integer decoded as a packed version",
-        "semver_bit_packed",
     ),
     _t(
         TECHNIQUE_CODE_LOOKUP,
         DERIVED,
         "a code or word a file holds, mapped to its documented meaning or to "
         "the SPDX word for it",
-        "crfsuite_model_type",
     ),
     _t(
         TECHNIQUE_FORMAT_SIGNATURE,
@@ -329,7 +302,6 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         TECHNIQUE_CALLER_FRAME,
         DERIVED,
         "the calling script found by stack inspection",
-        "inspect_caller",
     ),
     # Ruled 2026-12-09 (wiring step 5), each applied only where the code
     # was measured to fit its definition.
@@ -367,13 +339,11 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         TECHNIQUE_FILE_NAME_STEM,
         SYNTHESIZED,
         "a name made from the file name",
-        "file_name_stem",
     ),
     _t(
         TECHNIQUE_FILE_EXTENSION,
         SYNTHESIZED,
         "a file's format or content type looked up from the file name's extension",
-        "extension_guess",
     ),
     _t(
         TECHNIQUE_CONVENTIONAL_FILE_NAME,
@@ -385,13 +355,11 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         TECHNIQUE_FORMAT_IMPLIED,
         SYNTHESIZED,
         "a value the format implies and the file does not state",
-        "derived_from_format",
     ),
     _t(
         TECHNIQUE_LABEL_SUMMARY,
         SYNTHESIZED,
         "a description written from a label list",
-        "generated_from_labels",
     ),
     _t(
         TECHNIQUE_IDENTIFIER_COMPOSITION,
@@ -429,7 +397,6 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         STAND_IN_ROOT,
         SYNTHESIZED,
         "a root package standing for an environment",
-        "synthetic environment root",
     ),
     _t(STAND_IN_NAME, SYNTHESIZED, "the name unknown, where a name is required"),
     _t(
@@ -461,12 +428,3 @@ def techniques_of_class(method_class: str) -> tuple[Technique, ...]:
     """The techniques of *method_class*, in registry order (none for an
     unknown class)."""
     return tuple(t for t in TECHNIQUES if t.method_class == method_class)
-
-
-def technique_for_was(old: str) -> Technique | None:
-    """The technique that replaces the old ``Method`` value *old*, or
-    ``None`` when no technique does (the value needs none, or is unknown)."""
-    for entry in TECHNIQUES:
-        if old in entry.was:
-            return entry
-    return None

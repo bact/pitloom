@@ -120,7 +120,7 @@ def test_statement_reads_stand_in_marks_and_claim_lists() -> None:
         ({"stand_in": {"name": "unknown"}}, "value-not-in-list"),
         ({"stand_in": {"name": 1}}, "value-not-in-list"),
         (
-            {"stand_in": {"name": "stand-in-name"}, "legacy": {"name": {}}},
+            {"stand_in": {"name": "stand-in-name"}, "field": {"name": {}}},
             "key-in-both-maps",
         ),
         ({"field": {"author": [{}]}}, "entry-not-object"),

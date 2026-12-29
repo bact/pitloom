@@ -214,10 +214,9 @@ def test_a_statement_with_an_earlier_releases_marker_is_checked(
     assert _SECRET not in caplog.text
 
 
-@pytest.mark.parametrize("base", [SCHEMA_BASE, _OLD_BASE], ids=["new", "old"])
-def test_joined_notes_are_read_apart_under_either_marker(base: str) -> None:
+def test_joined_notes_of_an_earlier_release_are_read_apart() -> None:
     note = f"see docs | {_URL}"
-    statement = {"schema": base + "fields/1", "fields": {"f": {"note": note}}}
+    statement = {"schema": _OLD_BASE + "fields/1", "fields": {"f": {"note": note}}}
     assert _one([_element(statement)]).value == _URL
 
 

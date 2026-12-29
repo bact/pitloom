@@ -23,9 +23,6 @@ from unittest.mock import patch
 import pytest
 
 from pitloom.core.dataset_metadata import FurtherLicences
-from pitloom.core.provenance import (
-    parse_provenance_value,
-)
 from pitloom.core.source_path import single_file_source
 from pitloom.extract._extract_utils import to_str_list as _to_str_list
 from pitloom.extract.dataset.croissant import (
@@ -34,6 +31,7 @@ from pitloom.extract.dataset.croissant import (
     read_croissant,
 )
 from pitloom.messages import code_of
+from tests.provenance_helpers import source_label
 
 # Path to the shared fixture directory.
 FIXTURES = Path(__file__).parent.parent.parent / "fixtures" / "croissant"
@@ -380,7 +378,7 @@ def test_read_croissant_license_list(tmp_path: Path) -> None:
         f"Source: {label} | Kind: card | Location: #/license"
         " | Asserter: originator | Basis: declared"
     )
-    assert parse_provenance_value(meta.provenance["license"])["source"] == label
+    assert source_label(meta.provenance["license"]) == label
 
 
 def test_a_windows_label_reads_back_as_given(tmp_path: Path) -> None:
@@ -391,4 +389,4 @@ def test_a_windows_label_reads_back_as_given(tmp_path: Path) -> None:
     path.write_text(json.dumps({"name": "ds", "license": "MIT"}), encoding="utf-8")
     entry = read_croissant(path, label=label).provenance["license"]
     assert entry.startswith("Source: D:" + chr(0x5C) * 2 + "a")
-    assert parse_provenance_value(entry)["source"] == label
+    assert source_label(entry) == label

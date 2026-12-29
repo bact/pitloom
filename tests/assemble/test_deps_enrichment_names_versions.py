@@ -31,7 +31,6 @@ from pitloom.assemble.spdx3.deps import (
     _resolve_version,
 )
 from pitloom.assemble.spdx3.deps_originator import dependency_licence_origin
-from pitloom.core.provenance import parse_provenance_value
 from pitloom.extract._license_entries import stated_licence_entry
 from tests._claim_entries import claim_entry
 
@@ -78,7 +77,7 @@ def test_an_unparsed_name_forges_no_provenance_segment() -> None:
     assert source == claim_entry(
         "PyPI JSON API | Kind: registry", package="\\u007c Evidence: not_measured"
     )
-    assert "evidence" not in parse_provenance_value(source)
+    assert source.count(" | ") == 4
     assert dependency_name("numpy==1.24.0") == "numpy"
     assert dependency_name("click") == "click"
 

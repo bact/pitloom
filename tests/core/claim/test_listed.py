@@ -136,7 +136,7 @@ def test_a_lone_surrogate_has_no_listed_form_and_is_written() -> None:
     ]
 
 
-def test_a_legacy_entry_keeps_the_listed_name() -> None:
+def test_an_entry_keeps_the_listed_name() -> None:
     """The entry of a claim is its claim string: the name is in it."""
     assert f"Listed: {_NFD}" in claims_entry(_claim(_WITH))
 
