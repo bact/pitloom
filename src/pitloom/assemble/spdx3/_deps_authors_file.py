@@ -33,10 +33,10 @@ import codecs
 import contextlib
 import functools
 import logging
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from typing import Final, NamedTuple, ParamSpec, TypeVar
+from typing import Final, NamedTuple
 from urllib.parse import urlparse
 
 from pitloom.core import claim as cm
@@ -61,7 +61,6 @@ __all__ = [
     "authors_file_in_run",
     "authors_file_claim",
     "authors_file_outcome",
-    "in_one_authors_run",
     "one_authors_run",
     "resolve_remote_authors_file",
 ]
@@ -71,8 +70,6 @@ AUTHORS_FILE_CAP: Final = 64 * 1024
 #: :data:`AUTHORS_FILE_CAP` as the ``over-cap`` line names it.
 _AUTHORS_CAP: Final = Cap(AUTHORS_FILE_CAP, "byte", "authors-file")
 log = logging.getLogger(__name__)
-_P = ParamSpec("_P")
-_R = TypeVar("_R")
 _FIELD: Final = "attribution_text"
 _BRANCH: Final = "HEAD"
 #: A line break or TAB in the sentence, written as ``\\uXXXX`` as the
@@ -218,20 +215,6 @@ def one_authors_run() -> Iterator[None]:
                     limit=asked.silence.stopped_after,
                     number=len(asked.left),
                 )
-
-
-def in_one_authors_run(build: Callable[_P, _R]) -> Callable[_P, _R]:
-    """*build*, each call in :func:`one_authors_run`. Not that function as the
-    decorator: the frame it leaves on the stack is ``contextlib``'s, which
-    :func:`~pitloom.core.invocation.find_caller_file` would take for the code
-    that called Pitloom."""
-
-    @functools.wraps(build)
-    def _in_run(*args: _P.args, **kwargs: _P.kwargs) -> _R:
-        with one_authors_run():
-            return build(*args, **kwargs)
-
-    return _in_run
 
 
 class _NotAskedError(Exception):

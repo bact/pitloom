@@ -96,8 +96,7 @@ def on_overrides_route() -> bool:
 
 @contextmanager
 def overrides_route() -> Iterator[None]:
-    """Within the block (or the function it decorates), the library's
-    settings are
+    """Within the block, the library's settings are
     :class:`~pitloom.core.config_cascade.ConfigOverrides` fields, not keywords
     (``embed_wheel_sbom()``): on :data:`SURFACE_LIBRARY` a :class:`Twins`
     says its :attr:`~Twins.overrides` wording where it has one. The command

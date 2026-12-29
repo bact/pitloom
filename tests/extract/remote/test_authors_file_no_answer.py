@@ -26,12 +26,10 @@ from pitloom.assemble.spdx3 import document
 from pitloom.assemble.spdx3._deps_authors_file import (
     AuthorsFile,
     authors_file_in_run,
-    in_one_authors_run,
     one_authors_run,
     resolve_remote_authors_file,
 )
 from pitloom.core import claim as cm
-from pitloom.core.invocation import caller_file
 from pitloom.extract._redirects import say_or_keep
 from pitloom.extract.remote import authors_file
 from pitloom.extract.remote._http_errors import got_no_answer, timeout_error
@@ -283,9 +281,3 @@ def test_an_error_of_our_own_is_raised_in_the_caller(
 
 def test_an_error_with_no_code_is_an_answer() -> None:
     assert not got_no_answer(ValueError("x"))
-
-
-def test_a_function_in_a_run_still_sees_who_called_pitloom() -> None:
-    """The run's own frame is not the caller: a fact of a script is the
-    script's, not ``contextlib``'s."""
-    assert in_one_authors_run(caller_file)() == __file__

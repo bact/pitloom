@@ -18,7 +18,7 @@ from typing import Any
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._dep_claims import set_package_version
-from pitloom.assemble.spdx3._deps_authors_file import in_one_authors_run
+from pitloom.assemble.spdx3._deps_authors_file import one_authors_run
 from pitloom.assemble.spdx3._document_finish import finish_built_document
 from pitloom.assemble.spdx3._document_main_package import (
     add_creation_bundle,
@@ -40,6 +40,7 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core.claim import SourceOutcome
 from pitloom.core.document import DocumentModel
+from pitloom.core.invocation import run_within
 from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.models import (
     _clear_doc_counters,
@@ -322,7 +323,7 @@ def _build_deployed_document_envelope(
     )
 
 
-@in_one_authors_run
+@run_within(one_authors_run)
 # pylint: disable-next=too-many-locals,too-many-arguments
 def build_deployed(
     doc: DocumentModel,
