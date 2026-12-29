@@ -42,7 +42,7 @@ __all__ = [
 
 #: The field, and the provenance key, of a project's locked packages.
 LOCKED_DEPENDENCIES: Final = "locked_dependencies"
-#: The source kind of each ``Method`` word a lock source is read with.
+#: The source kind of each way a lock source is read (``LockOrigin.method``).
 _KIND_BY_METHOD: Final[dict[str, cm.SourceKind]] = {
     "resolved_lockfile": cm.KIND_LOCK_FILE,
     "pinned_requirements": cm.KIND_PIN_FILE,

@@ -232,7 +232,7 @@ def test_a_generated_value_a_fragment_replaced_is_the_fragment_s(
 
 
 def test_an_entry_that_is_no_claim_gives_the_candidate_none(tmp_path: Path) -> None:
-    """One of an earlier form, which this version keeps under ``legacy``."""
+    """A ``legacy`` map, of no form this version reads, gives no claim."""
     entry = {"legacy": {"version": {"source": "PyPI", "method": "parsed"}}}
     statement = json.dumps(
         {**entry, "field": {}, "kind": "fields", "schema": cm.FIELDS_SCHEMA}

@@ -20,8 +20,7 @@ __all__ = ["CLAIM_START", "claim_lines", "is_claim_line"]
 #: How a claim string that names its source starts.
 CLAIM_START: Final = "Source: "
 #: A second key: a comment with ``Source: `` alone is anyone's text.
-#: ``Role`` is the key of the marker lines of an earlier enrichment skill.
-_SECOND_KEY: Final = re.compile(r"\|\s*(?:Kind|Asserter|Basis|Role): ")
+_SECOND_KEY: Final = re.compile(r"\|\s*(?:Kind|Asserter|Basis): ")
 _PARTS: Final = re.compile(rf"\n|; (?={CLAIM_START})")
 
 
@@ -35,6 +34,6 @@ def claim_lines(comment: str) -> Iterator[str]:
 
 def is_claim_line(line: str) -> bool:
     """Whether *line*, one line of a comment, starts :data:`CLAIM_START`
-    and holds a ``Kind``, ``Asserter``, ``Basis`` or ``Role`` segment."""
+    and holds a ``Kind``, ``Asserter`` or ``Basis`` segment."""
     text = line.lstrip()
     return text.startswith(CLAIM_START) and _SECOND_KEY.search(text) is not None

@@ -5,7 +5,7 @@
 """The compare of the dependency sweep (``--dependencies``): every
 difference of one run between the base and the head SBOM, classified.
 
-Per package (main and dependencies, by ``spdxId``): each entry of today's
+Per package (main and dependencies, by ``spdxId``): each entry of the old
 form the base wrote is the same on the head, in the claim form stating
 the same fact (``claim-form``), dropped by a ruling, kept under its new
 key, or (comment lines) left out as a transparent claim; each head entry
@@ -67,7 +67,7 @@ _LEGACY = "legacy"
 _CLAIMS = "field"
 _OUTCOME_LINE = "Source outcome/1: "
 _UNKNOWN = '"unknown"'
-#: The claim fields that may stand for today's ``package`` entry.
+#: The claim fields that may stand for the old ``package`` entry.
 _PACKAGE_FIELDS = ("name", "version", "dependency", "primary_purpose")
 
 
@@ -111,7 +111,7 @@ def _base_entry(  # pylint: disable=too-many-arguments,too-many-positional-argum
     package: str,
     short: bool,
 ) -> None:
-    """Classify today's statement entry *value* of *field* against *head*
+    """Classify the old statement entry *value* of *field* against *head*
     (the head's statement or comment entries, ``(map, field)``-keyed)."""
     if (_LEGACY, field) in head and head[(_LEGACY, field)] == value:
         return
@@ -154,7 +154,7 @@ def _package_entry(
     head: dict[tuple[str, str], str],
     package: str,
 ) -> None:
-    """Classify today's ``package`` entry *value* (parsed: *base*): the
+    """Classify the old ``package`` entry *value* (parsed: *base*): the
     head claims standing for it, a bundled library's under R-a."""
     parts = {
         name: entry_claims(head[(_CLAIMS, name)])

@@ -42,9 +42,9 @@ entry.
 hash can be tied to one file of it. Any other option on a requirement
 (``--config-settings``) disqualifies the file.
 
-Its provenance ``Method`` tag is ``"pinned_requirements"``,
-distinct from every other source's ``"resolved_lockfile"``, so a
-reader of the generated SBOM can tell the two kinds of evidence apart.
+Its claim names a pin file (``Kind: pin-file``), where every other
+source's names a lock file (``lock-file``), so a reader of the generated SBOM
+can tell the two kinds of evidence apart.
 
 **A URL-based line (``name @ https://...`` or ``git+https://...``) is a
 PEP 508 direct reference, not a PEP 440 version specifier, and always

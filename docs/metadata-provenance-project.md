@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -38,7 +38,7 @@ An entry is about a value the SBOM holds. The Python requirement
 (`requires-python`), the keywords and the readme are read and have no
 property in the SBOM: they get no entry, and a disagreement on the Python
 requirement between two files (`setup.py` and `setup.cfg`, a project and
-its installed metadata) is no longer recorded or warned about. A merge
+its installed metadata) is neither recorded nor warned about. A merge
 leaves them out of a merged comment line too
 ([fragments](fragments.md)).
 
@@ -59,8 +59,8 @@ its download location is the URL of the file fetched, with the claim of
 so `project_url.Source` has no entry there (`Homepage` keeps its own for
 the home page).
 
-A project that states no version gets no `software_packageVersion` (an
-earlier release wrote `unknown`). The document's id is made as before.
+A project that states no version gets no `software_packageVersion`
+(Pitloom 0.25.2 wrote `unknown`).
 
 ## Claims
 
@@ -76,7 +76,8 @@ file name names no `.dist-info` directory of the wheel, one `WARNING:` line
 gives no such name gives the word `wheel` or `sdist`, and so does a name
 longer than 255 characters, with one `WARNING:` line (`over-cap`).
 
-A claim names its `Source` (a file, by its name), `Kind`, `Location` (the
+A claim names its `Source` (a file, by its [path in the
+project](metadata-provenance.md#paths-in-source)), `Kind`, `Location` (the
 key, field or header read), `Container` (the archive or folder holding the
 file), `Asserter`, `Basis` and, for a value Pitloom or a build backend's
 library worked out, `Method`, `Technique` and `Tool`. A plain statement of
@@ -96,12 +97,12 @@ name: Source: pyproject.toml | Kind: manifest | Location: project.name | Asserte
 | `PKG-INFO` or `METADATA` of an `.egg-info` or `.dist-info` folder beside a project, `Container` the folder | `core-metadata` | the header |
 | `Hatchling build backend` (the Hatchling build hook), `Tool: hatchling <version>` | `build-backend` | the `[project]` key |
 | a project file named by a version directive or a backend (`pkg/__init__.py`, `VERSION`) | `package-file` | the attribute (`__version__`), none for a whole file |
-| `scm` (a PDM version made from the repository's tags; the label is proposed, not settled) | `repository` | none |
+| `scm` (a PDM version made from the repository's tags) | `repository` | none |
 
 An sdist whose `PKG-INFO` lacks the version and whose `pyproject.toml`
-states one now has that version, and so a package URL; the version is an
-input of the document's id, so that id and every element id differ from
-an earlier release's SBOM of the same sdist.
+states one has that version, and so a package URL. Pitloom 0.25.2 did not
+read it there; the version is an input of the document's id, so that id and
+every element id differ from those in its SBOM of the same sdist.
 
 An sdist's `pyproject.toml` is the source with the archive as `Container`
 where its authors are taken (they keep their list form) and where
@@ -120,7 +121,7 @@ into several authors has `Method: parsed`, `Technique: list-split`.
 
 | `Technique` | `Method` | Meaning |
 | --- | --- | --- |
-| `module-attribute` | `parsed` | The string assigned to a module attribute (`__version__`), found in the source without running it: `attr:` and `[tool.setuptools.dynamic]`, `tool.hatch.version.path`, the conventional version files, Flit and PDM `source = "file"` (with a `pattern` of the project's own, what it picks out); the backend in `Tool`. |
+| `module-attribute` | `parsed` | The string assigned to a module attribute (`__version__`), found in the source without running it: `attr:` and `[tool.setuptools.dynamic]`, `tool.hatch.version.path`, the conventional version files, Flit and PDM `source = "file"` (with a `pattern` of the project's own, what it picks out). For Flit and PDM, `Tool` names the backend. |
 | `module-docstring` | `parsed` | The first line of a module's docstring, found without running it: Flit's computed description. |
 | `file-directive` | (read) | The content of the file a `file:` directive names. |
 | `call-keyword` | `parsed` | A literal keyword argument of `setup()`. |
@@ -157,8 +158,7 @@ licence tag is described with
 
 A value Pitloom writes because the format wants one and no source gives it
 is no claim. The statement marks it in its own map, `stand_in`, field to
-technique, and the comment line as `<field>: Technique: <technique>` (this
-comment form is proposed, not settled):
+technique, and the comment line as `<field>: Technique: <technique>`:
 
 | Technique | Where |
 | --- | --- |
@@ -178,8 +178,7 @@ A claim that only says where a manifest stated its value (`Kind: manifest`
 or `build-backend`, `Asserter: originator`, `Basis: declared`, no method or
 technique) is left out at `detail = "minimal"`, and from the comment line
 at every level. A claim from Core Metadata (`PKG-INFO`, `METADATA`) is kept
-at `minimal`; an earlier release dropped the sdist's and the wheel's. A
-stand-in mark is always kept, and so is the entry of a field whose
+at `minimal`. A stand-in mark is always kept, and so is the entry of a field whose
 [`conflict/1` record](#conflicts) has a `selected` value, where the entry
 names the rule that chose it: `source-order`, `basis-order` or `strength`. A
 claim that has another `Rule` already keeps that one, and its entry is kept

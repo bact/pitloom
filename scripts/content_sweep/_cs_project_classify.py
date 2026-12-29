@@ -139,7 +139,7 @@ class _Run:
     def _moved(
         self, where: str, fld: str, entry: Any, statement: dict[tuple[str, str], Any]
     ) -> None:
-        """A base entry of a project field the head lacks in today's form."""
+        """A base entry of a project field the head lacks in the old form."""
         claims = claims_of(statement, CLAIM_KEYS[fld])
         if claims:
             self.matched.update(

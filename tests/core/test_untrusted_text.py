@@ -358,8 +358,8 @@ class _Marked(str):
 
 def test_a_string_left_as_it_is_keeps_its_type() -> None:
     """A dict rebuilt for one escaped key keeps every other value as the
-    object it was: a marker type is not lost (a claim string read as an
-    entry of the older form)."""
+    object it was: a marker type is not lost (without it, a claim string is
+    plain text)."""
     marked = _Marked("Source: m.keras")
     provenance = {"a\ud800": _Marked("x"), "b": marked}
     escape_lone_surrogates_in(provenance)

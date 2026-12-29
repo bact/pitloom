@@ -449,7 +449,7 @@ def test_the_rule_of_a_relation(
 
 
 def test_the_rules_of_a_conclusion() -> None:
-    """Five ids of 0.25.2 are rules of a conclusion (D2); ``single-text``
+    """Five ids of the file rules are rules of a conclusion (D2); ``single-text``
     and ``stated-in-file`` are none; each id is listed once."""
     kept = {STATED_AGREES, STATED_TIE, STATED_TWIN, TEXT_VARIANT, VARIANT_DEFAULT}
     assert set(CONCLUSION_RULES) & set(LICENSE_RULES) == kept

@@ -131,7 +131,7 @@ def _keys(entry: Mapping[str, Any]) -> dict[str, str]:
 def _licence_keys(statement: dict[str, Any]) -> Entries:
     """The provenance entries of each licence field of a fields statement:
     a statement of today holds a claim, or a list of the claims of several
-    sources, under "field" and an entry of today's form under "legacy"; a
+    sources, under "field" and an entry of the old form under "legacy"; a
     statement of 0.25.2 holds them under "fields"."""
     found: Entries = {}
     for form in ("fields", "legacy", "field"):

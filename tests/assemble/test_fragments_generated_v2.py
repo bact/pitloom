@@ -4,8 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """What a replaced generated value does to the provenance Annotations: the
-base's entry of the field goes from the ``fields`` statement (version 1 and
-version 2, the ``_statement_version`` fixture runs each test in both), the
+base's entry of the field goes from the ``fields`` statement, the
 fragments' own statements and comment text stay.
 
 See also: tests/assemble/test_fragments_generated.py (the replacement itself,

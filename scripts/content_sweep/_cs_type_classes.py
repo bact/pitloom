@@ -14,7 +14,7 @@ are what the class says, and nothing else:
 - ``type-not-observed``: the ``ai_typeOfModel`` of a model is removed, and
   it was a constant of the format, not a value read: ``neural network`` of
   an ONNX file (no entry on either side), or ``numpy array`` of a NumPy
-  file, whose entry of today's form (``Field: format type``) is lost with
+  file, whose entry of the old form (``Field: format type``) is lost with
   it;
 - ``type-from-operator``: an ONNX model gains an ``ai_typeOfModel`` of one
   word of the operator table, and a ``type_of_model`` claim in each claim
@@ -89,7 +89,7 @@ _ENTRY_OF_CONSTANT = {"numpy array": "format type"}
 OPERATOR_WORDS = frozenset({"linear model", "support vector machine", "tree ensemble"})
 _ONNX_SUFFIX = ".onnx"
 _NODE_OPERATOR = re.compile(r"/graph/node/(?:0|[1-9][0-9]*)/op_type")
-#: Today's forms, and the claim forms.
+#: The old forms, and the claim forms.
 _OLD_FORMS = frozenset({k.LEGACY_MAP, COMMENT_FORM})
 _CLAIM_FORMS = frozenset({k.CLAIMS_MAP, COMMENT_FORM + "/1"})
 #: The facets of claim O12, as an entry of either claim form holds them.
@@ -131,7 +131,7 @@ def _single(text: str | None) -> str | None:
 
 
 def _constant_entry(move: Move, name: str, field: str) -> bool:
-    """Whether *move* is the loss of the entry of today's form of the
+    """Whether *move* is the loss of the entry of the old form of the
     constant type of the file *name*: ``Field`` *field*, nothing more."""
     if move.kind != ENTRY_LOST or move.entry.form not in _OLD_FORMS:
         return False

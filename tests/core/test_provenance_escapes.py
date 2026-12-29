@@ -10,7 +10,7 @@
 See also: :mod:`tests.core.test_provenance` (the settings),
 :mod:`tests.core.test_untrusted_text` (the display-control set every
 escape helper shares, the sanitiser included) and
-:mod:`tests.export.test_spdx3_credentials_earlier_strings` (the strings of an
+:mod:`tests.export.test_spdx3_credentials_old_form` (the strings of an
 earlier release).
 """
 

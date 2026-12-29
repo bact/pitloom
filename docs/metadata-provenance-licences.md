@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -332,8 +332,8 @@ A licence with no such step has no key in the object and no number in the
 comment. The key gives the place, not the order: the JSON sorts its keys as
 text (RFC 8785), so `"10"` stands before `"2"`; the comment is in the order
 of the numbers. A sign read as `OR` (`MIT/Apache-2.0`) belongs to no licence
-and is in `written` only, with `change: ["respelled"]`. An SBOM made before
-has one entry for the whole value. `MIT OR Apache2 OR gpl-2.0+` gives:
+and is in `written` only, with `change: ["respelled"]`.
+`MIT OR Apache2 OR gpl-2.0+` gives:
 
 ```text
 "resolution": {"2": "Apache2 -> Apache-2.0 (separator, version_spelling)"}

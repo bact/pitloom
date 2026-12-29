@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The classes of the dependency sweep (``--dependencies``) and the rules
-they rest on: today's key of a field and its claim key, which entry was
-dropped by a ruling, when a claim states the fact of today's entry.
+they rest on: the old key of a field and its claim key, which entry was
+dropped by a ruling, when a claim states the fact of an old entry.
 
 Pure: reads the JSON of the two SBOMs only, never the Pitloom it tests.
 
@@ -72,10 +72,10 @@ CLASSES = (
     CONFLICT_RULE,
     LOCKED_VERSIONS,
 )
-#: Today's entries no element holds the value of (ruled 2026-12-08: an
+#: The old entries no element holds the value of (ruled 2026-12-08: an
 #: entry is about a value the SBOM holds).
 DROPPED_FIELDS = ("declared_constraint",)
-#: Today's key -> the claim form's.
+#: The old key -> the claim form's.
 RENAMES = {
     "originatedBy": "author",
     "software_attributionText": "attribution_text",
@@ -99,7 +99,7 @@ _LIBRARY = {
     "method": "synthesized",
     "basis": "inferred",
 }
-#: Today's ``package`` entry -> the claim fields that stand for it, by its
+#: The old ``package`` entry -> the claim fields that stand for it, by its
 #: text, each with the facets its ruling gives (a facet ``None``: absent;
 #: several forms: any one): pipdeptree's package (its name, version and
 #: edge: required by another package, else under the root, R-b); a bundled
@@ -146,7 +146,7 @@ PACKAGE_PARTS: dict[str, dict[str, tuple[dict[str, Any], ...]]] = {
 ENVIRONMENT_VERSION_NOTE = (
     "Version resolved: Build-time environment (importlib.metadata)"
 )
-#: Today's ``Method`` word -> what the claim says instead.
+#: The old ``Method`` word -> what the claim says instead.
 METHOD_FACETS: dict[str, dict[str, str]] = {
     "resolved_lockfile": {"kind": "lock-file"},
     "pinned_requirements": {"kind": "pin-file"},
@@ -171,7 +171,7 @@ class Finding(NamedTuple):
 
 
 def renamed(field: str) -> str:
-    """The claim form's key of today's key *field*."""
+    """The claim form's key of the old key *field*."""
     return RENAMES.get(field, field)
 
 
@@ -241,7 +241,7 @@ def _version_ok(base: dict[str, Any], claim: dict[str, Any], package: str) -> bo
 
 def same_fact(base: dict[str, Any], claims: list[dict[str, Any]], package: str) -> bool:
     """Whether *claims*, the claim form of one field of the package named
-    *package*, state the fact of today's entry *base*: the same source (an
+    *package*, state the fact of the old entry *base*: the same source (an
     archive's or a folder's Core Metadata by its file in it), the facets
     its ``Method`` stands for, the same ``Package`` and note."""
     if not claims or not all(is_claim(c) for c in claims):
@@ -300,7 +300,7 @@ def _fits(
 def _parts(
     text: str, head: dict[str, list[dict[str, Any]]]
 ) -> dict[str, tuple[dict[str, Any], ...]]:
-    """The parts today's entry *text* stands for in *head*: a bundled
+    """The parts the old entry *text* stands for in *head*: a bundled
     library's edge only when its file is in a vendoring directory (R-a)."""
     parts = dict(PACKAGE_PARTS.get(text, {}))
     if text == PHANTOM_NOTE and not in_vendor_directory(_library_file(head)):
@@ -318,7 +318,7 @@ def _library_file(head: dict[str, list[dict[str, Any]]]) -> str:
 def package_split(
     base: dict[str, Any], head: dict[str, list[dict[str, Any]]], package: str
 ) -> bool:
-    """Whether the claims *head* (by field) stand for today's ``package``
+    """Whether the claims *head* (by field) stand for the old ``package``
     entry *base*: each field its text names, in a form its ruling gives,
     of the package; no field its ruling leaves out."""
     text = str(base.get("source") or base.get("note"))

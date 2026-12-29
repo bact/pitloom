@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -174,8 +174,9 @@ The record says what was left out, not the limits: the budget is
 [the run record](metadata-provenance-run-record.md#the-run-record)
 (`"500 B"`, or `"unbounded"`). In a merged SBOM a model of two runs can hold
 two such records, one from each: each still says what it left out, but not
-which run's budget cut it. A fragment an earlier Pitloom wrote keeps its
-`artifact-metadata/2` record, with the
+which run's budget cut it. A merge does not read the
+`artifact-metadata/2` record of a fragment that Pitloom 0.25.2 wrote: it
+keeps the text as it is, with the
 [older key names](metadata-provenance-changes.md).
 
 If the budget is too small to hold even an empty `metadata: {}` plus the

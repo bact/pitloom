@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-28
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -79,7 +79,7 @@ The version claim follows the way the version was chosen
 | an exact pin of the requirement (`six==1.0.0`) | the declared list's claim, `Method: parsed`, located at the list's key (no index of the item) |
 | the lock's version | the lock's claim, `Location: version` (a pin file names no key), `Package: <name>` |
 | the environment Pitloom runs in | `Source: installed metadata`, `Kind: environment`, `Asserter: sbom-tool`, `Method: derived`, `Technique: environment-inspection`, `Basis: measured` |
-| none | no entry, and no `software_packageVersion` (an earlier release wrote `unknown`, also for a bundled library) |
+| none | no entry, and no `software_packageVersion` (Pitloom 0.25.2 wrote `unknown`, also for a bundled library) |
 
 `Rule: explicit-pin` is on the version claim when the version stood over
 another one the project states: see the next section.

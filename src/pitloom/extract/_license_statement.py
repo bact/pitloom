@@ -82,8 +82,7 @@ NO_MATCH: Final = "no-match"
 #: the database could not be used.
 NOT_READ: Final = "not-read"
 
-#: The score a first-ranked match must meet, as 0.25.2 gates it (D10: the
-#: gate stays on ``score``).
+#: The score a first-ranked match must meet (D10: the gate is on ``score``).
 SCORE_GATE: Final = 0.85
 #: Rule X (D8a): a notice is the whole file, and declares its id, when the
 #: text without its copyright lines is a fragment ranked first with a
