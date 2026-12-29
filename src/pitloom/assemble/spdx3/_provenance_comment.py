@@ -20,7 +20,9 @@ element and re-exports these names), :mod:`pitloom.core.provenance`
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Sequence
+from typing import Final
 
 from pitloom.core.claim import (
     Claim,
@@ -29,7 +31,7 @@ from pitloom.core.claim import (
     outcome_string,
 )
 from pitloom.core.claim.entry import ClaimEntry, StandInText
-from pitloom.core.invalid_claim import refuse_text
+from pitloom.core.invalid_claim import is_no_entry, refuse_text
 from pitloom.core.provenance import escape_provenance_comment_part
 
 #: How a provenance comment line of claim strings starts.
@@ -38,6 +40,9 @@ CLAIM_COMMENT_PREFIX = "Metadata provenance/1: "
 SOURCE_OUTCOME_COMMENT_PREFIX = "Source outcome/1: "
 
 _ENTRY_SEPARATOR = "; "
+#: How a provenance comment line of any version starts; that of
+#: 0.25.2 states none.
+_ANY_VERSION: Final = re.compile(r"Metadata provenance(?:/[0-9]+)?: ")
 
 
 def _part(field: str, source: str) -> str:
@@ -78,7 +83,7 @@ def build_provenance_comment(
     refuse_text(provenance)
     parts: list[str] = []
     for field, source in provenance.items():
-        if source:
+        if not is_no_entry(source):
             parts += _claim_parts(field, source)
     lines = []
     if parts:
@@ -116,3 +121,13 @@ def claim_comment_parts(line: str) -> list[str] | None:
     if not line.startswith(CLAIM_COMMENT_PREFIX):
         return None
     return line[len(CLAIM_COMMENT_PREFIX) :].split(_ENTRY_SEPARATOR)
+
+
+def provenance_line_parts(line: str) -> tuple[str, list[str]] | None:
+    """The start of a provenance comment *line* of any version, and its parts
+    as written; ``None`` for any other line. The parts of a version but
+    today's are text."""
+    start = _ANY_VERSION.match(line)
+    if start is None:
+        return None
+    return start.group(), line[start.end() :].split(_ENTRY_SEPARATOR)

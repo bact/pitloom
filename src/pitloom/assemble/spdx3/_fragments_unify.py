@@ -223,7 +223,7 @@ class _MergeIndex:
     def finish(self) -> None:
         """Settle what needs every fragment folded: the references to an id
         a later fragment dropped, the base models' names
-        (:meth:`ModelNames.finish`), then the ``not_measured`` provenance a
+        (:meth:`ModelNames.finish`), then the ``not-measured`` provenance a
         merged value supersedes (:func:`drop_superseded_absences`) on the
         elements a fragment folded into, and a licence Pitloom concluded
         that a fragment concludes otherwise

@@ -192,6 +192,44 @@ def test_merge_says_the_credential(
         assert place in text
 
 
+@pytest.mark.parametrize("old_first", [True, False])
+@pytest.mark.parametrize(
+    "beside",
+    [
+        "A user note",
+        "Metadata provenance: package: Source: train.py",
+        CLAIM_COMMENT_PREFIX + "name: Source: a.md | Kind: card",
+    ],
+    ids=["note", "old-line", "line-of-today"],
+)
+def test_an_old_line_stays_a_line_beside_another_comment(
+    beside: str,
+    old_first: bool,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The merge of two comments glues nothing to it, so what the credential
+    check says of it is what it says of the file alone."""
+    old = load("hand/credential-line.spdx3.json")
+    other = load("hand/credential-line.spdx3.json")
+    (model,) = (e for e in other["@graph"] if e["type"] == "ai_AIPackage")
+    model["comment"] = beside
+    said = []
+    for number, docs in enumerate(([old], [old, other] if old_first else [other, old])):
+        folder = tmp_path / str(number)
+        folder.mkdir()
+        for index, doc in enumerate(docs):
+            (folder / f"{index}.spdx3.json").write_bytes(json.dumps(doc).encode())
+        after = json.loads(generate_merged_sbom(folder))
+        said.append(_said(caplog, capsys))
+        caplog.clear()
+    assert said[0] == said[1] != []
+    assert len(said[0]) == 1
+    (model,) = (e for e in after["@graph"] if e["type"] == "ai_AIPackage")
+    assert beside in model["comment"].split("\n")
+
+
 def test_credential_note_is_read_as_one_requirement(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,

@@ -215,8 +215,8 @@ def _originators(
 ) -> list[str]:
     """The producer names of ``general.author`` then ``general.organization``,
     each one name (not split); a value that is no string stays in
-    ``properties`` only. One claim, at the keys read (both keys: an entry
-    of today's form,
+    ``properties`` only. One claim, at the keys read (both keys: a list
+    of locations,
     :func:`~pitloom.extract.ai_model._content_claims.reader_entry`)."""
     used = [k for k in _GGUF_ORIGINATOR_KEYS if stated_text(fields.get(k))]
     names = originator_names(*(fields.get(k) for k in used))

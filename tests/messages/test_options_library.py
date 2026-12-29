@@ -121,7 +121,7 @@ def test_namespace_on_the_command_line_is_the_parsers_coded_line(
     [
         ("format", "x", "must be one of annotation, both, comment"),
         ("schema", "custom/1", "must be one of pitloom/1"),
-        ("schema", "pitloom/2", "must be one of pitloom/1"),
+        ("schema", "pitloom/1", "must be one of pitloom/1"),
         ("detail", "x", "must be one of full, minimal"),
         ("preserve_source_metadata", "x", "must be one of always, auto, never"),
         ("format", None, "must be one of annotation, both, comment"),

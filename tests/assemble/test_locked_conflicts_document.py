@@ -61,17 +61,13 @@ def test_the_lock_readers_records_come_first() -> None:
     assert [r.candidates[0].claim.value for r in held] == ["1", "1.0"]
 
 
-@pytest.mark.parametrize("form", ["old", "several", "none"])
+@pytest.mark.parametrize("form", ["several", "none"])
 def test_an_entry_that_keeps_no_one_claim_holds_no_record(form: str) -> None:
-    """Today's string, or an entry of two claims, or none: no claim to make
+    """An entry of two claims, or none: no claim to make
     the candidates from, so there is no record; its ``WARNING:`` is said."""
     metadata = _metadata()
     claim = lock_claim(LockOrigin("pylock.toml", "resolved_lockfile"))
     other = lock_claim(LockOrigin("uv.lock", "resolved_lockfile"))
-    if form == "old":
-        metadata.provenance["locked_dependencies"] = (
-            "Source: poetry.lock | Method: resolved_lockfile"
-        )
-    elif form == "several":
+    if form == "several":
         metadata.provenance["locked_dependencies"] = claims_entry(claim, other)
     assert _held(metadata) == ()

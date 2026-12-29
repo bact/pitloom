@@ -22,8 +22,7 @@ from pitloom.assemble.spdx3._fragments_classless import classed_statement
 from pitloom.assemble.spdx3._fragments_comment import said_once
 from pitloom.assemble.spdx3._fragments_equal import same_json
 from pitloom.assemble.spdx3._provenance_comment import (
-    claim_comment_line,
-    claim_comment_parts,
+    provenance_line_parts,
     read_source_outcome_line,
 )
 from pitloom.assemble.spdx3.model_derivations import fold_derivations
@@ -224,15 +223,15 @@ def _merge_scalar(
 
 def _comment_separator(first: str, second: str) -> str:
     """What joins two comments: a line break when a claim string
-    (:func:`~pitloom.core.claim.line.is_claim_line`), a provenance line
-    (:func:`~pitloom.assemble.spdx3._provenance_comment.claim_comment_parts`)
+    (:func:`~pitloom.core.claim.line.is_claim_line`), a provenance line of any
+    version (:func:`~pitloom.assemble.spdx3._provenance_comment.provenance_line_parts`)
     or a source outcome's line
     (:func:`~pitloom.assemble.spdx3._provenance_comment.read_source_outcome_line`)
     would otherwise share a line with the other comment, ``"; "`` else."""
     for line in (first.rpartition("\n")[2], second):
         if is_claim_line(line):
             return "\n"
-        if claim_comment_parts(line) is not None:
+        if provenance_line_parts(line) is not None:
             return "\n"
         if read_source_outcome_line(line) is not None:
             return "\n"
@@ -240,15 +239,11 @@ def _comment_separator(first: str, second: str) -> str:
 
 
 def _comment_lines(comment: str) -> list[tuple[str, list[str]]]:
-    """The lines of *comment*, each as the prefix of a provenance line
-    (``""`` for any other line) and its parts after it."""
+    """The lines of *comment*, each as the prefix of a provenance line of any
+    version (``""`` for any other line) and its parts after it."""
     lines: list[tuple[str, list[str]]] = []
     for line in comment.split("\n"):
-        parts = claim_comment_parts(line)
-        if parts is None:
-            lines.append(("", line.split("; ")))
-        else:
-            lines.append((claim_comment_line(()), parts))
+        lines.append(provenance_line_parts(line) or ("", line.split("; ")))
     return lines
 
 

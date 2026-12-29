@@ -269,7 +269,7 @@ def test_filter_high_signal_drops_transparent_manifest_reads() -> None:
     prov = {
         "name": file_entry("pyproject.toml", "project.name"),
         "version": file_entry("pyproject.toml", "project.version"),
-        "description": file_entry("Hugging Face Hub", "model card"),
+        "description": file_entry("README.md", "model card"),
     }
     assert filter_high_signal(prov) == {}
 

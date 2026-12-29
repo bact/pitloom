@@ -178,7 +178,7 @@ def test_a_field_with_one_slot_names_it_by_the_field() -> None:
 
 
 def test_the_schema_and_kind_are_the_constants_whatever_the_record_holds() -> None:
-    odd = dataclasses.replace(VERSION, schema="conflict/2", kind="clash", element="e")
+    odd = dataclasses.replace(VERSION, schema="conflict/1", kind="clash", element="e")
     assert _statement(odd) == _statement(VERSION)
     assert "element" not in _statement(odd)
 

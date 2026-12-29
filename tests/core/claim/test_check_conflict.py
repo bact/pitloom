@@ -249,7 +249,7 @@ BAD_RECORDS: dict[str, tuple[ConflictRecord, tuple[tuple[str, str], ...]]] = {
         (("record-kind-wrong", "kind"),),
     ),
     "schema": (
-        dataclasses.replace(_PAGE, schema="conflict/2"),
+        dataclasses.replace(_PAGE, schema="conflict/1"),
         (("record-schema-wrong", "schema"),),
     ),
     "rule-not-eligibility": (
