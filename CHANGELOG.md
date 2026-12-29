@@ -381,7 +381,7 @@ and this project adheres to
 - `embed-wheel` and `wheel --embed` say that the wheel holds the new SBOM when a
   check or the `-o` copy fails after the embed ([#980])
 - A line on a wheel's licence names its file `METADATA`, not `wheel METADATA`, as
-  an sdist's names `PKG-INFO` ([#000])
+  an sdist's names `PKG-INFO` ([#981])
 
 ### Fixed
 
@@ -860,7 +860,7 @@ and this project adheres to
 [#976]: https://github.com/bact/pitloom/pull/976
 [#978]: https://github.com/bact/pitloom/pull/978
 [#980]: https://github.com/bact/pitloom/pull/980
-[#000]: https://github.com/bact/pitloom/pull/000
+[#981]: https://github.com/bact/pitloom/pull/981
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
