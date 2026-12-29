@@ -97,12 +97,12 @@ _BUILDS: dict[str, tuple[str, Callable[[Path], list[dict[str, Any]]]]] = {
     "setup.py": ("setup.py", _setup("setup.py", _SETUP_PY)),
     "sdist": ("PKG-INFO", lambda tmp: ROUTES["sdist"](tmp, _TEXT)),
     "wheel": (
-        "wheel METADATA",
+        "METADATA",
         lambda tmp: graph_of_sbom(
             generate_wheel_sbom(write_wheel(tmp, _TEXT.headers), offline=True)
         ),
     ),
-    "embed-wheel": ("wheel METADATA", lambda tmp: ROUTES["embed-wheel"](tmp, _TEXT)),
+    "embed-wheel": ("METADATA", lambda tmp: ROUTES["embed-wheel"](tmp, _TEXT)),
 }
 
 
