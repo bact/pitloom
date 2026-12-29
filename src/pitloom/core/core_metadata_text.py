@@ -41,11 +41,15 @@ __all__ = [
     "CoreMetadataText",
     "decode_core_metadata",
     "distribution_metadata_text",
+    "distribution_name",
     "installed_files",
     "located",
     "say_core_metadata",
 ]
 
+#: Where an installed distribution has its Core Metadata: the first there. The
+#: last is an old ``.egg-info`` that is one file.
+_DIST_FILES: Final = ("METADATA", "PKG-INFO", "")
 #: What bytes that are not UTF-8 are read as.
 REPLACEMENT: Final = "\ufffd"
 #: A byte-order mark some editors put first; no header's name holds it.
@@ -172,37 +176,55 @@ def _text(dist: Distribution, name: str) -> str | None:
     return text if isinstance(text, str) else None
 
 
-def _read(dist: Distribution, name: str) -> CoreMetadataText:
-    """:func:`decode_core_metadata` of the file *name* of *dist*, no text
-    when it is not there or cannot be opened. One that is not read for another
-    reason has no header that can be read: a member of a ZIP archive on
-    ``sys.path`` that is damaged, or an error of its finder, which may be any
-    package's own."""
+def _raw(dist: Distribution, name: str) -> str | bytes | None:
+    """The file *name* of *dist*, as bytes when it did not decode; ``""`` when
+    it is not there or cannot be opened, ``None`` when it is not read for
+    another reason: a member of a ZIP archive on ``sys.path`` that is damaged,
+    or an error of its finder, which may be any package's own."""
     try:
-        text = _text(dist, name)
+        return _text(dist, name)
     except OSError:  # what read_text() lets through: a looped link, an I/O error
-        return CoreMetadataText("")
+        return ""
     except UnicodeDecodeError as exc:
         # The whole file: read_text() decodes it in one piece.
-        return decode_core_metadata(bytes(exc.object))
+        return bytes(exc.object)
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
-        return CoreMetadataText("", no_headers=True)
-    if text is None:
-        return CoreMetadataText("", no_headers=True)
-    return _judged(text, decoded=True)
+        return None
+
+
+def _first_raw(dist: Distribution) -> str | bytes | None:
+    """:func:`_raw` of the first of :data:`_DIST_FILES` that is not empty."""
+    return next((raw for name in _DIST_FILES if (raw := _raw(dist, name)) != ""), "")
 
 
 def distribution_metadata_text(dist: Distribution) -> CoreMetadataText:
     """The Core Metadata of the installed *dist*, as
     :func:`decode_core_metadata` gives it: its raw ``METADATA``, else
-    ``PKG-INFO``, else an old single-file ``.egg-info``; no text for none."""
-    for name in ("METADATA", "PKG-INFO", ""):
-        read = _read(dist, name)
-        if read != CoreMetadataText(""):
-            return read
-    return CoreMetadataText("")
+    ``PKG-INFO``, else an old single-file ``.egg-info``; no text for none. One
+    that is not read (:func:`_raw`) has no header that can be read."""
+    raw = _first_raw(dist)
+    if raw is None:
+        return CoreMetadataText("", no_headers=True)
+    if isinstance(raw, bytes):
+        return decode_core_metadata(raw)
+    return _judged(raw, decoded=True)
+
+
+def distribution_name(dist: Distribution) -> str | None:
+    """The ``Name`` that :func:`distribution_metadata_text` of *dist* states,
+    ``""`` for none that can be read, from its headers alone; ``None`` when
+    there is no metadata at all."""
+    raw = _first_raw(dist)
+    if raw == "":
+        return None
+    if raw is None:
+        return ""
+    text = raw if isinstance(raw, str) else raw.decode("utf-8", errors="replace")
+    fields, _ = _split(text.removeprefix(_BOM))
+    field = next((one for one in fields if _name(one) == "name"), "")
+    return "" if REPLACEMENT in field else " ".join(field.partition(":")[2].split())
 
 
 def _rows(text: str) -> tuple[list[list[str]], bool]:

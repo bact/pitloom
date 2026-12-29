@@ -406,12 +406,11 @@ STATED_COUNT_LINE: Final = Line(
     template=f"FORMAT=%(format)s FILE=%(file)s: {STATED_COUNT_REASON}; "
     f"{PARAMETER_COUNT_SKIPPED}",
 )
-#: A Core ML ML Program's count that is none (:data:`BLOB_COUNTS_REASON`),
-#: the model named; said once per file.
+#: A Core ML ML Program's count that is none (:data:`BLOB_COUNTS_REASON`), a
+#: reader's line as :data:`DIMENSION_LINE` is; said once per file.
 BLOB_COUNTS_LINE: Final = Line(
     level="WARNING",
-    template=f"FORMAT=%(format)s FILE=%(file)s: {BLOB_COUNTS_REASON}; "
-    f"{PARAMETER_COUNT_SKIPPED}",
+    template=f"{BLOB_COUNTS_REASON}; {PARAMETER_COUNT_SKIPPED}",
     since="0.26.0",
 )
 PARAMETER_COUNT_INVALID: Final = Message(

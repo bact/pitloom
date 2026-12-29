@@ -400,6 +400,7 @@ def test_an_output_over_the_cap_stops_the_run(
     said = [r for r in caplog.records if getattr(r, "pitloom_code", None)]
     assert [r.pitloom_code for r in said] == ["over-cap"]  # type: ignore[attr-defined]
     assert "stopped, not read" in said[0].getMessage()
+    assert said[0].getMessage().startswith("RUN=provenancekit scan ")
     assert left_behind(tmp_path) == []
 
 

@@ -99,6 +99,7 @@ SAMPLES: dict[str, object] = {
     "kept_bases": ["Llama (version v3)", "Llama (version v2)"],
     "base_source": "README.md",
     "kept_source": "model.gguf",
+    "run": "provenancekit scan ft",
     "report_key": "matches[3].scores.eas",
     "expected": "boolean",
     "expression": "Apache-2.0 AND MIT",

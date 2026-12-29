@@ -16,17 +16,20 @@ caller.
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from typing import Final
 
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.utils import canonicalize_name
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.core.extra_gate import Gate, MarkerShapeError, read_gate
+from pitloom.core.extra_gate import Gate, GateReading, MarkerShapeError, read_gate
 from pitloom.core.pep508 import is_over_cap, parse_requirement
 from pitloom.core.requirements import warn_joined_extra_entry
 from pitloom.messages.dependencies import (
+    warn_extra_gate_partial,
     warn_extra_gate_unusable,
     warn_required_not_pep508,
 )
@@ -66,29 +69,66 @@ def _names_project(req: Requirement | None, canonical_project: str) -> bool:
     return req is not None and canonicalize_name(req.name) == canonical_project
 
 
-def _gate(dep: str, req: Requirement | None, *, self_reference: bool) -> Gate:
-    """*dep*'s extra gate. A marker whose gate cannot be isolated, or a
-    *dep* that is not PEP 508 (*req* ``None``), counts as required, with a
-    ``WARNING:`` worded for a *self_reference* or another dependency. One
-    requiring several extras together is never installed without an extra:
-    optional for any of them, with a ``WARNING:``
-    (:func:`~pitloom.core.requirements.warn_joined_extra_entry`)."""
+#: The marker of a dependency with no extra gate.
+_NO_GATE: Final = GateReading(None, frozenset())
+#: The test of the extra an entry is listed under, which most build backends
+#: and Pitloom join last to the entry's own marker (flit puts it first, its
+#: own marker after it in parentheses).
+_EXTRA_TAG: Final = re.compile(
+    r"""\s+and\s+extra\s*==\s*(?:"[^"]*"|'[^']*')\s*\Z""",
+)
+
+
+def _entry_text(dep: str) -> str:
+    """The entry *dep* was declared as, less the test of the extra it is
+    listed under (:data:`_EXTRA_TAG`)."""
+    return _EXTRA_TAG.sub("", dep)
+
+
+def _gate(dep: str, req: Requirement | None, *, self_reference: bool) -> GateReading:
+    """*dep*'s extra gate, as read. A marker whose gate cannot be isolated, or
+    a *dep* that is not PEP 508 (*req* ``None``), counts as required, with a
+    ``WARNING:`` worded for a *self_reference* or another dependency."""
     if req is None:
         if not is_over_cap(dep):  # its parse said the cap
             warn_required_not_pep508(log, dep)
-        return None
+        return _NO_GATE
     if req.marker is None:
-        return None
+        return _NO_GATE
     try:
-        reading = read_gate(str(req.marker))
+        return read_gate(str(req.marker))
     except MarkerShapeError:
         warn_extra_gate_unusable(
             log, package=req.name, dependency=dep, self_reference=self_reference
         )
-        return None
-    if reading.joined:
-        warn_joined_extra_entry(dep, reading.joined)
-    return reading.gate
+        return _NO_GATE
+
+
+def _say_ignored(ignored: dict[str, tuple[str, GateReading]]) -> None:
+    """Say what of the marker of each of *ignored* (a dependency, to its
+    package and its reading) its edge leaves out: that it needs several extras
+    together (:func:`~pitloom.core.requirements.warn_joined_extra_entry`), as it
+    is optional for any of them, and a condition no extra can be read from
+    (``extra-gate-unusable``). An entry listed alike under several extras, as
+    under each one that includes the one it is declared in (``demo[a]`` in extra
+    ``b``), is said once, less its test of the extra, with the extras of all."""
+    entries: dict[str, list[str]] = {}
+    for dep in ignored:
+        entries.setdefault(_entry_text(dep), []).append(dep)
+    for text, deps in entries.items():
+        shown = deps[0] if len(deps) == 1 else text
+        readings = [ignored[dep][1] for dep in deps]
+        partial = [one.gate for one in readings if one.partial and one.gate]
+        if partial:
+            warn_extra_gate_partial(
+                log,
+                package=ignored[deps[0]][0],
+                dependency=shown,
+                extras=frozenset().union(*partial),
+            )
+        joined = frozenset().union(*(one.joined for one in readings))
+        if joined:
+            warn_joined_extra_entry(shown, joined)
 
 
 # pylint: disable-next=too-few-public-methods
@@ -156,10 +196,14 @@ class DependencyScopes:
         gates: dict[str, Gate] = {}
         includes: list[tuple[Gate, frozenset[str]]] = []
         self._self_references: set[str] = set()
+        ignored: dict[str, tuple[str, GateReading]] = {}
         for dep in dict.fromkeys(dependencies):
             req = _requirement(dep)
             is_self = _names_project(req, project)
-            gate = _gate(dep, req, self_reference=is_self)
+            reading = _gate(dep, req, self_reference=is_self)
+            gate = reading.gate
+            if req is not None and (reading.joined or reading.partial):
+                ignored[dep] = (req.name, reading)
             if req is not None and is_self:
                 log.debug("Dependency %r is a self-reference: no package", dep)
                 self._self_references.add(dep)
@@ -168,6 +212,7 @@ class DependencyScopes:
                 )
             else:
                 gates[dep] = gate
+        _say_ignored(ignored)
         closures = _Closures(includes)
         self._gates = {dep: closures.of(gate) for dep, gate in gates.items()}
 
