@@ -26,7 +26,7 @@ has its `value`. `changes`, `before`, `after` and `role` are gone.
 - The exporter's credential mask reads the dataset's name in the key.
   It still reads `datasets:<name>` of an `enrichment/1` fragment, which a
   merge carries as it is.
-- The schema is `generated/enrichment-2.schema.json`: a `fields` map whose
+- The schema is `generated/enrichment-1.schema.json`: a `fields` map whose
   claims each need a `value`.
 
 ## With the base-model rulings (#820)

@@ -72,7 +72,7 @@ ruling pages: corrections are made in place; what it added is marked
 | 9.3a, 9.3b removal | built (`old-form-writers`, `old-form-removal`) | the credential check alone reads the old form |
 | 9.4a id seed from typed facts | built, branch `document-id-lock-facts` | [ids-once.md](wiring-step-9/ids-once.md) |
 | 9.4b record ids | built, branch `annotation-ids-by-kind` | [ids-once.md](wiring-step-9/ids-once.md) |
-| 9.4c markers to version 1 | left | |
+| 9.4c markers to version 1 | built (`provenance-markers-at-one`) | [removal.md](wiring-step-9/removal.md#markers) |
 | 9.5a ledger, definitions, term namespace | built (branch `claim-schemas-published`) | RG-N3, RG-N4; the definitions' wording is taken, not ruled |
 | 9.5b P1, P4 | built (branch `run-record-points`) | what was taken: [deferred.md](wiring-step-9/deferred.md#built-in-pr-95b) |
 | 9.5b P5 to P9 | built (branch `composed-identifier-defaults`) | with the defaults `extra_data.hf.url` and `package_url`: [default-lookup.md](default-lookup.md) |

@@ -59,7 +59,7 @@ and a record that breaks a rule is left out.
 
 ## What goes
 
-All of this section is built (`old-form-removal`), but for the markers' names.
+All of this section is built (`old-form-removal`).
 
 - **Writers**: the old-form half of `core/legacy_entry.py` (named in 85
   files of `src`; `claim_entry`, `claims_entry`, `record_claim` and
@@ -116,22 +116,20 @@ one element can hold both comment forms.
 
 ## Markers
 
-`fields/2`, `conflict/2`, `enrichment/2`, `unification/2`,
-`artifact-metadata/3` and `Metadata provenance/2: ` go to 1. `run/1` and
-`Source outcome/1: ` are there already.
+Built (`provenance-markers-at-one`). `fields/2`, `conflict/2`,
+`enrichment/2`, `unification/2`, `artifact-metadata/3` and
+`Metadata provenance/2: ` are at 1; `run/1` and `Source outcome/1: ` were.
 
-- Not only constants: the names `FIELDS_SCHEMA_V1` and `_V2`,
-  `V2_STATEMENT_KEYS`, `parse_fields_statement_v2`, `PitloomV2Encoder`; the
-  names and `$id` of the generated schemas; two message texts; about 18
-  pages of `docs/`; references of the three skills; about 100 test files.
-- `fields/1` and `conflict/1` under the present host mean the old shape
-  today. Their reader and writer must be gone first.
-- The corpus of `step-2a` and `step-2` (never released) would then be read
-  as the new form and may give `[fragment-invalid/provenance]`: its expected
-  results change. The files of 0.25.2 are safe, under another host.
-- `scripts/name_ledger/names.py` raises `ValueError` when the statement of
-  `conflict/1` is gone; `scripts/legacy_remainder` counts `fields/1` and
-  `conflict/1` as old. Both change in the pull request that causes it.
+- The names with a number went too: `FIELDS_SCHEMA`, `FIELDS_STATEMENT_KEYS`,
+  `parse_fields_statement`, `PitloomEncoder`; so did the names and `$id` of
+  the generated schemas.
+- The setting `schema` is `pitloom/1`, the value 0.25.2 had; `pitloom/2`,
+  never released, is refused.
+- The corpus of `step-2a` and `step-2` (never released) is gone with its
+  tests: under the present host `fields/1` is now the new form only. The files
+  of 0.25.2 are under another host, and their comment line has no number.
+- The count no longer looks for the literals `fields/1` and `conflict/1`.
+- Guard: `tests/test_schema_markers.py` (no marker or comment line above 1).
 
 ## Tests, docs and skills
 
@@ -159,7 +157,7 @@ one element can hold both comment forms.
 | 14.3 | the entry module renamed (85 files of `src`, 141 with tests and scripts), alone: `core/claim_entry.py` | none | built, after 14.2 |
 | 14.4 | the merge readers; the string parser moves into the credential check | for old input only | built, after 14.3 |
 | 14.5 | the old printers, the mapping tables (with `technique_for_was`, and `legacy_counts`, which only a test uses) and the evidence words, with their tests | none | built, after 14.4: the merge readers use the tables and the words |
-| 14.6 | the markers | the markers | 14.5; slices 12b and 13, so that each form changes once |
+| 14.6 | the markers | the markers | built (`provenance-markers-at-one`); 14.5; slices 12b and 13, so that each form changes once |
 
 14.1 to 14.3 and 14.5 are row 9.3a, 14.4 is 9.3b, 14.6 is 9.4c. Slice 13 (the ids)
 goes before 14.6 only. The gates are RG-E1 to RG-E3: 14.2 starts when the

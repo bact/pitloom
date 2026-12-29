@@ -18,8 +18,7 @@ See also: [inventory.md](../design/provenance-taxonomy/wiring-step-9/inventory.m
 `scripts/legacy_remainder/` lists what still uses the old provenance
 machinery of the claim-model wiring: the old string builders and parser,
 `LegacyForm` and its licence sibling (`LicenceForm`), the old comment
-prefix, the `legacy` key, the `fields/1` and `conflict/1` markers with the
-names that write the second, the old evidence words, the label sets of the
+prefix, the `legacy` key, the names that wrote the old conflict record, the old evidence words, the label sets of the
 inventory, and an old string written by hand. It is a report, not a gate: no
 baseline file, so no area's PR edits it, and it exits 0 whenever the walk
 ran. It serves gate RG-E2 (no caller of the old builders outside the
@@ -43,7 +42,7 @@ then `INFO:` counts, in total and per item. Exit 0; 2 for a bad argument.
 What counts: an identifier (an import, a call, any other use, a definition),
 an attribute access, an aliased import used under its alias, a module name
 in an import path (`legacy_entry`), and a whole string constant of a
-`literal` row (`"legacy"`, `"Role"`, `"fields/1"`, the old prefix). An old
+`literal` row (`"legacy"`, `"Role"`, the old prefix). An old
 segment counts by its key (`NAME=Source:`), at the start of a string or
 after `| `, in an f-string too: `"Source: x | Field: y"` is two references.
 The five level names of
