@@ -384,7 +384,7 @@ and this project adheres to
   an sdist's names `PKG-INFO` ([#981])
 - A licence file, or a text in the metadata, that lacks part of the licence it is
   closest to is not read as it and stops the conclusion,
-  `[license-ambiguous/near-miss]` ([#000])
+  `[license-ambiguous/near-miss]` ([#982])
 
 ### Fixed
 
@@ -864,7 +864,7 @@ and this project adheres to
 [#978]: https://github.com/bact/pitloom/pull/978
 [#980]: https://github.com/bact/pitloom/pull/980
 [#981]: https://github.com/bact/pitloom/pull/981
-[#000]: https://github.com/bact/pitloom/pull/000
+[#982]: https://github.com/bact/pitloom/pull/982
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
