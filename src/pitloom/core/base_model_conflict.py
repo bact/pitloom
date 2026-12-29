@@ -345,11 +345,11 @@ def _relation_claim(model: AiModelMetadata, word: str) -> cm.Claim:
     the model's entry, the model file's for ``converted``, else a card's;
     of an entry a library caller replaced, the caller's, given or made."""
     entry = model.provenance.get(BASE_MODEL_RELATION_FIELD)
-    of_file = word == RELATION_CONVERTED
-    kind = cm.KIND_ARTIFACT_CONTENT if of_file else cm.KIND_CARD
+    kind = cm.KIND_ARTIFACT_CONTENT if word == RELATION_CONVERTED else cm.KIND_CARD
     claims = given_claims(entry, BASE_MODEL_RELATION_FIELD)
     found = [claim for claim in claims if claim.kind == kind]
-    found += [claim for claim in claims if claim.asserter == cm.SBOM_AUTHOR]
+    given = [claim for claim in claims if claim.asserter == cm.SBOM_AUTHOR]
+    found += [claim for claim in given if claim.value in (None, word)]
     return found[0] if found else caller_claim(BASE_MODEL_RELATION_FIELD)
 
 

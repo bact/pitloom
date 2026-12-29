@@ -200,7 +200,9 @@ could give would be missing above.
 | `assemble.spdx3._fragments_conflicts` | `finish` | `key[1]` |
 | `assemble.spdx3._fragments_stated` | `_comment_claims` | `unescape_provenance_comment_part(written)` |
 | `assemble.spdx3._fragments_stated` | `_entries` | `name` |
+| `assemble.spdx3._given_provenance` | `_checked` | `' '.join(('dataset', f'{of}:', field))` |
 | `assemble.spdx3._given_provenance` | `_checked` | `field` |
+| `assemble.spdx3._given_provenance` | `_checked` | `key` |
 | `assemble.spdx3._main_package_provenance` | `_url_entries` | `field` |
 | `assemble.spdx3._main_package_provenance` | `held_project_provenance` | `field` |
 | `assemble.spdx3._main_package_provenance` | `with_conflict_rules` | `name` |

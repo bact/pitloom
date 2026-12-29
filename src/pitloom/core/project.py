@@ -222,9 +222,8 @@ class ProjectMetadata:
     extractor (``pyproject.toml``, ``setup.cfg``, build logs, ...) can
     populate it.
 
-    Provenance is recorded per-field in :attr:`provenance` using the pattern
-    ``"Source: <location> | Field: <key>"`` or
-    ``"Source: <location> | Method: <method>"``.
+    Provenance is recorded per field in :attr:`provenance`: each entry is a
+    claim (:func:`~pitloom.core.claim.claim_text`); free text is refused.
 
     :attr:`field_conflicts` records, per provenance key, each genuine
     disagreement between two sources of this metadata (``setup.py`` and

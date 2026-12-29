@@ -21,6 +21,7 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.core import base_model_conflict
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_caller import mark_read, with_caller_bases
@@ -446,3 +447,19 @@ def test_a_relation_stands_by_the_first_tag_that_states_it(tmp_path: Path) -> No
     (found,) = conflicts_of(met(tmp_path, read_model("org/a"), steps))
     source = found.candidates[0].claim.source
     assert source is not None and source.location == "#/tags/3"
+
+
+@pytest.mark.parametrize(
+    ("value", "note"),
+    [(None, "own"), ("finetune", "own"), ("adapter", None)],
+    ids=["of-any", "of-it", "of-another"],
+)
+def test_a_caller_s_claim_is_of_the_relation_it_states(
+    value: str | None, note: str | None
+) -> None:
+    own = replace(caller_claim("base_model_relation", "own"), value=value)
+    model = AiModelMetadata(
+        name="m", provenance={"base_model_relation": cm.claim_text(own)}
+    )
+    # pylint: disable-next=protected-access
+    assert base_model_conflict._relation_claim(model, "finetune").note == note

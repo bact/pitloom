@@ -24,12 +24,14 @@ import pytest
 
 from pitloom.assemble import generate_model_sbom
 from pitloom.assemble.spdx3.document import build_enrichment_fragment
+from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import (
     AiModelFormat,
     AiModelFormatInfo,
     AiModelMetadata,
 )
 from pitloom.core.base_model_caller import with_caller_bases
+from pitloom.core.claim_entry import place_entry
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
 from pitloom.enrich.readme import ReadmeEnricher
@@ -149,6 +151,38 @@ def test_a_format_set_after_reading_is_the_caller_s() -> None:
     model.format_info.model_format = AiModelFormat.ONNX
     (entry,) = _fact(build_model(model, CREATED).to_json(), "model_format")
     assert _CALLER in entry and "sbom-tool" not in entry
+
+
+@pytest.mark.parametrize("asserter", [cm.ORIGINATOR, cm.OTHER_PARTY, cm.SBOM_TOOL])
+def test_the_caller_s_claim_of_a_format_it_changed_stands(asserter: Any) -> None:
+    model = read_ai_model(fixture_path(AiModelFormat.SAFETENSORS))
+    model.format_info.model_format = AiModelFormat.ONNX
+    source = cm.SourceRef(label="card.md", kind=cm.KIND_CARD)
+    claim = cm.Claim(
+        field="model_format", source=source, asserter=asserter, note="as told"
+    )
+    model.provenance["model_format"] = cm.claim_text(claim)
+    (entry,) = _fact(build_model(model, CREATED).to_json(), "model_format")
+    assert "card.md" in entry and "as told" in entry and _CALLER not in entry
+
+
+@pytest.mark.parametrize("scanned", [True, False], ids=["placed", "as-read"])
+def test_the_reader_s_claim_of_a_changed_format_is_replaced(scanned: bool) -> None:
+    """Handed on as it is, it would say that Pitloom measured the new one."""
+    if not has_reader_library(AiModelFormat.HDF5):
+        pytest.skip("h5py is not installed")
+    path = fixture_path(AiModelFormat.HDF5)
+    model = read_ai_model(path)
+    held = model.provenance["model_format"]
+    assert "Method: derived" in held and "Basis: measured" in held
+    if scanned:
+        model.provenance["model_format"] = place_entry(
+            held, path.name, cm.SourceRef(label="demo/m", container="demo")
+        )
+        assert model.provenance["model_format"] != held
+    model.format_info.model_format = AiModelFormat.ONNX
+    (entry,) = _fact(build_model(model, CREATED).to_json(), "model_format")
+    assert _CALLER in entry and "measured" not in entry
 
 
 def test_base_models_set_on_a_scanned_model_differ_from_the_scan_s(

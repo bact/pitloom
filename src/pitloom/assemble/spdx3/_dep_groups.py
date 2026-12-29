@@ -52,6 +52,8 @@ from pitloom.assemble.spdx3.deps_installed import (
     say_misnamed,
 )
 from pitloom.core import claim as cm
+from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.dependency_statements import claims_of_requirement
 from pitloom.core.invalid_claim import given_claims
 from pitloom.core.lock_origin import LOCKED_DEPENDENCIES, lock_conflicts
@@ -376,6 +378,17 @@ def _locked_conflicts(
     return held
 
 
+def _locked_entry(metadata: ProjectMetadata) -> str:
+    """The entry of *metadata*'s locked list, ``""`` for none. A claim given as
+    its string is made one that names its field: a lock's list is told from a
+    declared one by it, once the entry is that of the list the packages are
+    from."""
+    entry = metadata.provenance.get(LOCKED_DEPENDENCIES, "")
+    if not isinstance(entry, cm.ClaimText) or isinstance(entry, ClaimEntry):
+        return entry
+    return claims_entry(held=given_claims(entry, LOCKED_DEPENDENCIES))
+
+
 def project_dependencies(
     metadata: ProjectMetadata,
     transitive_only: Sequence[str],
@@ -387,7 +400,7 @@ def project_dependencies(
     list :func:`group_dependencies`'d once; the records of its packages
     pinned at several versions (:func:`_locked_conflicts`), of which
     *several_versions* are those left out of its list."""
-    locked_provenance = metadata.provenance.get(LOCKED_DEPENDENCIES, "")
+    locked_provenance = _locked_entry(metadata)
     if not locked_provenance and (locked_versions or transitive_only):
         locked_provenance = caller_list_entry(LOCKED_DEPENDENCIES)
     direct = group_dependencies(

@@ -29,14 +29,17 @@ from pitloom.assemble.spdx3._provenance_artifact_metadata import (
     build_source_metadata_annotation,
 )
 from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
-from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.base_model_display import BaseIdentity
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.creation import iso_datetime_or_none
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.invalid_claim import given_claims
-from pitloom.core.model_format_entry import format_entries, format_restated
+from pitloom.core.model_format_entry import (
+    format_entries,
+    format_restated,
+    is_readers_format_claim,
+)
 from pitloom.core.model_keys import INPUT_KEY, MODEL_FORMAT_KEY, OUTPUT_KEY
 from pitloom.core.model_name_cap import (
     MODEL_NAME_CAP,
@@ -360,9 +363,11 @@ def finish_ai_package(
 
 
 def _is_the_callers(entry: str | None) -> bool:
-    """Whether *entry* is a library caller's own claim."""
+    """Whether *entry* is a library caller's own: a claim other than the one a
+    reader recorded
+    (:func:`~pitloom.core.model_format_entry.is_readers_format_claim`)."""
     claims = given_claims(entry, MODEL_FORMAT_KEY)
-    return any(one.asserter in (cm.SBOM_AUTHOR, cm.AI_AGENT) for one in claims)
+    return any(not is_readers_format_claim(one) for one in claims)
 
 
 def package_provenance(ai_model: AiModelMetadata) -> dict[str, str]:

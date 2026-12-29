@@ -258,10 +258,10 @@ metadata.version = "1.2.3"
 metadata.provenance["version"] = claim_text(
     Claim(
         field="version",
-        source=SourceRef(label="release-notes.md", kind="manifest"),
-        asserter="originator",
+        source=SourceRef(label="release.py", kind="caller"),
+        asserter="sbom-author",
         basis="declared",
-        note="read by our release script",
+        note="read from the release notes",
     )
 )
 ```
@@ -272,6 +272,15 @@ terms](metadata-provenance-terms.md). A text that is no claim, such as
 [claim-invalid/entry]`, and no SBOM is written; so does a claim string
 Pitloom cannot read. The words of a claim are yours: check them with
 `claim_problems()` of the same module. A field without an entry needs none.
+
+One `base_model` claim for a model with several base models is of the one its
+`value` names, or, when it names none of them, of each. A `model_format` claim
+you set stays yours when you change the format after Pitloom read the file.
+
+By default the SBOM leaves out an entry that only says that the originator
+declares the value in a place a reader would look first (`kind` `manifest`,
+`build-backend`, `card`, `repository` or `companion-file`), also when it has a
+`note`; `detail = "full"` keeps it.
 
 ## Standalone enrichment
 

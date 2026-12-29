@@ -97,10 +97,12 @@ def _text_entry(claim_field: str, file: str = "") -> CodedValueError:
     )
 
 
-def given_claims(entry: str | None, claim_field: str) -> tuple[cm.Claim, ...]:
+def given_claims(
+    entry: str | None, claim_field: str, file: str = ""
+) -> tuple[cm.Claim, ...]:
     """The claims of *entry*, of *claim_field*, which a library caller may
     have set, each of one given as its string of that field; none of no entry
-    (``None`` or blank).
+    (``None`` or blank). An error names the source of the claim, else *file*.
 
     Raises:
         pitloom.messages.CodedValueError: *entry* is text, or a claim string
@@ -109,14 +111,14 @@ def given_claims(entry: str | None, claim_field: str) -> tuple[cm.Claim, ...]:
     if is_no_entry(entry):
         return ()
     if not isinstance(entry, cm.ClaimText):
-        raise _text_entry(claim_field)
+        raise _text_entry(claim_field, file)
     claims = entry_claims(entry)
     if not claims:
         parsed = cm.parse_claim_string(entry, field=claim_field)
         codes = {found.code for found in blocking(parsed.problems)}
         source = parsed.claim.source
-        file = source.label if source else ""
-        raise invalid_entry(claim_field, ", ".join(sorted(codes)), file)
+        named = source.label if source else file
+        raise invalid_entry(claim_field, ", ".join(sorted(codes)), named)
     if not isinstance(entry, ClaimEntry):  # a string does not say its field
         return tuple(dataclasses.replace(one, field=claim_field) for one in claims)
     return claims

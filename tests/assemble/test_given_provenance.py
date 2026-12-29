@@ -16,20 +16,24 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
 from pitloom.assemble.spdx3._provenance_encoders import fields_statement
 from pitloom.assemble.spdx3._provenance_minimal import filter_high_signal
 from pitloom.assemble.spdx3.document import build_enrichment_fragment
+from pitloom.assemble.spdx3.provenance import build_provenance_annotation
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim_entry import claims_entry, stand_in_mark
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.document import DocumentModel
+from pitloom.core.field_conflict import ConflictSide, source_order_conflict
 from pitloom.core.invalid_claim import given_claims, refuse_text
 from pitloom.core.model_name_entry import cut_name_entry
 from pitloom.core.project import ProjectMetadata
@@ -184,6 +188,21 @@ def test_a_claim_given_as_its_string_is_as_good_as_an_entry(
     assert field != "description" or "Rule: source-order" in texts[0]
 
 
+@pytest.mark.parametrize("kind", [cm.KIND_LOCK_FILE, cm.KIND_CONFIG])
+def test_a_locked_list_is_told_by_its_key_and_not_its_kind(kind: Any) -> None:
+    source = cm.SourceRef(label="my.toml", kind=kind)
+    claim = _claim("locked_dependencies", source=source)
+    texts = [
+        _sbom(
+            locked_dependencies=["idna==3.8"],
+            provenance={"locked_dependencies": entry},
+        )
+        for entry in (cm.claim_text(claim), claims_entry(claim))
+    ]
+    assert texts[0] == texts[1]
+    assert f"Kind: {kind} | Package: idna" in texts[0]
+
+
 @pytest.mark.parametrize("key", ["dependencies", "locked_dependencies"])
 def test_a_list_of_several_claims_has_no_record_of_a_conflict(
     key: str, caplog: pytest.LogCaptureFixture
@@ -247,3 +266,46 @@ def test_a_claim_of_the_url_table_is_that_of_each_label() -> None:
     comments = [e.get("comment", "") for e in json.loads(text)["@graph"]]
     (line,) = [one for one in comments if "project_url." in one]
     assert "project_url.Homepage: Source: my.lock" in line
+
+
+@pytest.mark.parametrize("given", [_WORDS, cm.ClaimText("Nothing")])
+def test_the_error_of_a_dataset_s_entry_names_it(given: str) -> None:
+    model = _dataset({"license": given})
+    model.format_info.file_name = "a.onnx"
+    with pytest.raises(CodedValueError, match="FILE=a.onnx: dataset [^:]+: license: "):
+        build_model(model, _CREATED)
+
+
+def test_the_example_of_the_docs_is_written_by_default() -> None:
+    page = Path(__file__).parents[2] / "docs" / "python-api.md"
+    part = page.read_text(encoding="utf-8").split("### Provenance of your own values")
+    code = part[1].split("```python\n")[1].split("```")[0]
+    metadata = ProjectMetadata(name="demo", version="0")
+    exec(code, {"metadata": metadata})  # pylint: disable=exec-used  # nosec
+    text = build(DocumentModel(project=metadata, creation_metadata=_CREATED)).to_json()
+    assert metadata.version == "1.2.3"
+    assert "Source: release.py" in text and "Note: read from" in text
+
+
+@pytest.mark.parametrize("given", [_WORDS, cm.ClaimText("Nothing")])
+def test_an_annotation_refuses_it_with_the_code(given: str) -> None:
+    info = spdx3.CreationInfo()
+    with pytest.raises(CodedValueError, match=": name: a provenance entry"):
+        build_provenance_annotation("urn:x", {"name": given}, info, "d", "u")
+
+
+def test_two_claims_given_as_strings_have_a_record() -> None:
+    """A conflict of two claims given as strings is not said to be of none."""
+    sides = [
+        ConflictSide(value, cm.claim_text(_claim("description", note=value)))
+        for value in ("1", "2")
+    ]
+    text = _sbom(
+        description="1",
+        provenance={"description": sides[0].entry},
+        field_conflicts={
+            "description": (source_order_conflict("description", *sides),)
+        },
+    )
+    (record,) = _statements(text, "conflict")
+    assert [c["value"] for c in record["candidate"]] == ["1", "2"]

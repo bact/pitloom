@@ -21,7 +21,7 @@ values pages.
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`claim-invalid/agreeing-source`](#claim-invalidagreeing-source) | WARNING | A claim from a library caller or an SBOM fragment has, or would give, a source listed as agreeing that breaks a rule of a claim: an AI agent that declares the value (asserter-basis-pair), or a source with no name (source-missing), say. | 0.26.0 |
-| [`claim-invalid/entry`](#claim-invalidentry) | ERROR | A provenance entry set by a library caller is free text, not a claim. Or a claim it set breaks a rule: an AI agent that declares the value (asserter-basis-pair), or a claim with no source (source-missing). Or the claim of a licence states another licence than the one the caller gave. | 0.26.0 |
+| [`claim-invalid/entry`](#claim-invalidentry) | ERROR | A provenance entry set by a library caller is free text, not a claim. Or a claim it set, which Pitloom writes other claims from (of a licence, a dependency list, a URL, a size, several base models), breaks a rule: an AI agent that declares the value (asserter-basis-pair), or a claim with no source (source-missing). Or the claim of a licence states another licence than the one the caller gave. | 0.26.0 |
 | [`claim-invalid/reason-class`](#claim-invalidreason-class) | WARNING | A claim, source outcome or conflict record of an SBOM fragment, or a claim of a library caller, has a reason with no class or another one (reason-class-missing, reason-class-wrong), a class with no reason (reason-class-without-reason), or a class that cannot be read, being no text or given twice (reason-class-malformed). | 0.26.0 |
 | [`claim-invalid/record`](#claim-invalidrecord) | WARNING | Two sources of a package state different values of a field that is not its licence, and no whole conflict record can be made of them. What a library caller gave is the cause: a provenance entry of several claims, or none, for one value (not-one-claim), or a record in `field_conflicts` that breaks a rule. No file Pitloom reads gives such a record. | 0.26.0 |
 | [`claim-invalid/source-outcome`](#claim-invalidsource-outcome) | WARNING | A source outcome of a model or dataset, set by a library caller, breaks a rule of a source outcome: a reason that is not one of the outcome's (reason-not-of-outcome), say. Pitloom writes none that does. | 0.26.0 |
@@ -53,9 +53,11 @@ values pages.
 - **Level**: ERROR. As an ERROR, the command stops for that input and writes
   nothing for it (exit 1).
 - **Means**: A provenance entry set by a library caller is free text, not a
-  claim. Or a claim it set breaks a rule: an AI agent that declares the value
-  (asserter-basis-pair), or a claim with no source (source-missing). Or the
-  claim of a licence states another licence than the one the caller gave.
+  claim. Or a claim it set, which Pitloom writes other claims from (of a
+  licence, a dependency list, a URL, a size, several base models), breaks a
+  rule: an AI agent that declares the value (asserter-basis-pair), or a claim
+  with no source (source-missing). Or the claim of a licence states another
+  licence than the one the caller gave.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Stopped without writing the SBOM.
 - **Tell the user**: which field and rule the line names. The code that sets

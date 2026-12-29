@@ -299,8 +299,8 @@ and this project adheres to
   name and kind; its ids change once: run `loom enrich` again ([#884])
 - Dataset fields read from a Croissant file, a dataset card or a local model
   card's list are claims (`Kind: card`) but the licence; `keywords` has none ([#886])
-- A provenance entry a library caller gives as text, or as an invalid claim,
-  stops the run with `[claim-invalid/entry]`; give a claim ([#887], [#000])
+- A library caller's provenance entry that is text or an unreadable claim, or an
+  invalid one others are written from, stops the run: `[claim-invalid/entry]` ([#887], [#000])
 - A fragment merge no longer loses the sources in `agrees` of a conflict record
   candidate ([#887])
 - The id of a provenance annotation says its kind: `Annotation-fields-1`,
@@ -382,9 +382,11 @@ and this project adheres to
   an sdist's names `PKG-INFO` ([#981])
 - A licence file, or a text in the metadata, that lacks part of the licence it is
   closest to is not read as it and stops the conclusion,
-  `[license-ambiguous/near-miss]` ([#000])
+  `[license-ambiguous/near-miss]` ([#982])
 - A conflict record that a caller's claims make invalid is left out with a
   `WARNING:`, `[claim-invalid/record]` ([#000])
+- A caller's one `base_model` claim is of each base model, or of the one its value
+  names; its `model_format` claim is kept when it changes the format ([#000])
 
 ### Fixed
 
@@ -396,7 +398,8 @@ and this project adheres to
 - Any pyproject-metadata warning (a multi-line description, ...) is a coded
   `[metadata-invalid/kept]` line; `-W error` no longer refuses it ([#734])
 - A `|` in a provenance file or key name stays apart from `/` (one-line form
-  `\u007c`, `\` as `\\`; JSON keeps the name); a credential whose password holds `|` or `\` is masked ([#736])
+  `\u007c`, `\` as `\\`; JSON keeps the name); a credential whose password holds `|`
+  or `\` is masked ([#736])
 - A dependency's attribution text no longer says "Fetched from AUTHORS" unless
   fetched; a credential in its repository URL is masked; an authors file cut at
   64 KiB says `[over-cap]` once ([#739])
@@ -862,6 +865,7 @@ and this project adheres to
 [#978]: https://github.com/bact/pitloom/pull/978
 [#980]: https://github.com/bact/pitloom/pull/980
 [#981]: https://github.com/bact/pitloom/pull/981
+[#982]: https://github.com/bact/pitloom/pull/982
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

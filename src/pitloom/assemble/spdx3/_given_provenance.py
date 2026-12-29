@@ -24,15 +24,24 @@ from pitloom.core.invalid_claim import given_claims, is_no_entry, refuse_text
 __all__ = ["with_claims", "with_model_claims"]
 
 
-def _checked(provenance: dict[str, str], file: str = "") -> dict[str, str]:
-    """*provenance* (of what *file* describes) without the blank entries,
-    which are none, each other one read whole as claims. A claim string stays
+def _named(field: str, of: str) -> str:
+    """How an error names the entry *field*, of the dataset *of* (``""``: of
+    no dataset)."""
+    return " ".join(("dataset", f"{of}:", field)) if of else field
+
+
+def _checked(
+    provenance: dict[str, str], file: str = "", of: str = ""
+) -> dict[str, str]:
+    """*provenance* (of what *file* describes, or of the dataset named *of* it
+    names) without the blank entries, which are none, each other one read
+    whole as claims. A claim string stays
     the string it is: written again from what it reads as, a character it
     holds escaped would be escaped twice."""
-    refuse_text(provenance, file)
+    refuse_text({_named(key, of): one for key, one in provenance.items()}, file)
     for field, entry in provenance.items():
         if isinstance(entry, ClaimText):
-            given_claims(entry, field)
+            given_claims(entry, _named(field, of), file)
     return {
         field: entry for field, entry in provenance.items() if not is_no_entry(entry)
     }
@@ -69,7 +78,12 @@ def with_model_claims(models: Iterable[AiModelMetadata]) -> list[AiModelMetadata
                 dataclasses.replace(
                     held,
                     metadata=dataclasses.replace(
-                        held.metadata, provenance=_checked(held.metadata.provenance)
+                        held.metadata,
+                        provenance=_checked(
+                            held.metadata.provenance,
+                            model.shown_source,
+                            held.metadata.name or "-",
+                        ),
                     ),
                 )
                 for held in model.datasets

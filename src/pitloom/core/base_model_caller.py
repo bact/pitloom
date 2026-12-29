@@ -50,7 +50,7 @@ from pitloom.core.base_models import (
     stated_base_models,
 )
 from pitloom.core.claim_entry import claims_entry
-from pitloom.core.invalid_claim import caller_entry
+from pitloom.core.invalid_claim import caller_entry, given_claims
 from pitloom.core.invocation import caller_claim
 from pitloom.messages import emit
 from pitloom.messages.model_fields import (
@@ -119,6 +119,29 @@ def _of_texts(
     )
 
 
+def _claims_of_texts(
+    entry: str, texts: Sequence[str], others: Sequence[cm.Claim]
+) -> Sequence[cm.Claim] | None:
+    """The claims of the caller's *entry*, one of each of the base models
+    *texts*; ``None`` when it holds another number of them. One claim for
+    several, all :func:`~pitloom.core.claim.claim_text` can give, is of the
+    base model its ``Value`` names, the others with the claims *others* give
+    them; with no ``Value``, or one that names none, of each."""
+    own = claims_of_bases(entry, len(texts))
+    if own is not None:
+        return own
+    claims = given_claims(entry, BASE_MODEL_FIELD)
+    if len(claims) != 1:
+        return None
+    (claim,) = claims
+    if claim.value not in texts:
+        return claims * len(texts)
+    return [
+        claim if text == claim.value else other
+        for text, other in zip(texts, others, strict=True)
+    ]
+
+
 def with_caller_bases(model: AiModelMetadata) -> AiModelMetadata:
     """*model* with a library caller's base models settled
     (:func:`settle_caller_bases`), in a copy; *model* itself, unchanged,
@@ -163,24 +186,22 @@ def _claims(
     index of each in the source's; none: the claim that there is none) and of each the
     source states (none when Pitloom read none, or no claim of each): the
     caller's own claims (:func:`_of_texts`), when it gave an entry that
-    holds one of each; else
+    holds one of each, or one for all (:func:`_claims_of_texts`); else
     the source's of one the source states too, and the caller's
     (:func:`~pitloom.core.invocation.caller_claim`) of any other."""
     entry = model.provenance.get(BASE_MODEL_FIELD)
     read = model.base_models_read
-    if entry is not None and (read is None or entry != read.entry):
-        own = claims_of_bases(entry, len(at))
-    else:
-        own = None
     sources: tuple[cm.Claim, ...] = ()
     if read is not None:
         sources = claims_of_bases(read.entry, len(read.texts)) or ()
-    if own is not None:
-        return list(_of_texts(own, texts, model.shown_source)), sources
     caller = caller_claim(BASE_MODEL_FIELD)
     claims = [
         sources[source] if sources and source is not None else caller for source in at
     ]
+    if entry is not None and (read is None or entry != read.entry):
+        own = _claims_of_texts(entry, texts, claims)
+        if own is not None:
+            return list(_of_texts(own, texts, model.shown_source)), sources
     return claims or [caller], sources
 
 
