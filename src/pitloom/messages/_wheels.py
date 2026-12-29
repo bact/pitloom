@@ -283,9 +283,11 @@ DIST_INFO_CONFLICT: Final = Message(
     ".dist-info directory the wheel does not hold; it holds exactly one "
     "other top-level .dist-info, which Pitloom reads as the wheel's own (a "
     "renamed file, or a wheel built under another name).",
-    did="Read the one .dist-info the line names as the wheel's own (an SBOM "
-    "of the wheel names it by that metadata); the command goes on and its "
-    "exit status does not change.",
+    did="Read the one .dist-info the line names as the wheel's own: an SBOM "
+    "of the wheel takes the package's name and version, and the wheel's file "
+    "name (the Container in its provenance; the word wheel where the metadata "
+    "gives no file name), from that metadata, never from the file name given. "
+    "The command goes on and its exit status does not change.",
     effect="weaker",
     actor="user",
     advice="Tell the user the file name and the wheel's metadata disagree, as "

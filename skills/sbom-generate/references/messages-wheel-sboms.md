@@ -244,6 +244,16 @@ A summary is an `INFO:` line that reports what a run did under its own rule (a
 count, the key it wrote), with no condition to name: it carries no code, and
 there is usually nothing to do.
 
+- An embed (loom embed-wheel, loom wheel --embed, the library) wrote the SBOM
+  into the wheel, then something else failed: a check of --verify or --validate
+  found a fault or could not run, the -o copy could not be written, or Ctrl-C
+  came. The ERROR beside this line says which. The wheel is not put back as it
+  was.
+
+  ```text
+  INFO: ARCHIVE='<archive>': the new SBOM was written into the wheel; the failure after that does not undo it
+  ```
+
 - loom validate-wheel found every wheel's embedded SBOM valid (schema and
   SHACL).
 
