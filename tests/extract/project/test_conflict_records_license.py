@@ -6,12 +6,11 @@
 """The typed record of a licence that one source of a project states over
 another (step 8 Q14, ruled 2026-12-21, B): the one kept ``selected`` in
 ``license_declared`` by ``source-order``, the other ``passed-over``, each
-the claim its entry was printed from; ``conflict/1`` is written with
-today's entries.
+a claim its entry keeps.
 
 See also: test_conflict_records.py (name and version, the SBOM),
 tests/core/claim/test_check_selected_declared.py (the check),
-tests/core/test_legacy_entry_claim.py (the entry that keeps its claim).
+tests/core/test_legacy_entry.py (the entry that keeps its claim).
 """
 
 from __future__ import annotations
@@ -21,7 +20,8 @@ from pathlib import Path
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core.field_conflict import conflict_candidates
+from pitloom.core.claim.entry import ReadEntry
+from pitloom.core.field_conflict import TypedConflict, conflict_candidates
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
 from tests.extract.project._conflict_record_support import labels, the_record
@@ -156,6 +156,20 @@ def test_a_matched_licence_text_keeps_its_match(tmp_path: Path) -> None:
     assert (kept.claim.value, kept.claim.method) == ("MIT", cm.MATCHED)
     assert kept.claim.technique == cm.TECHNIQUE_LICENSE_TEXT
     assert (kept.claim.tool or "").startswith("licenseid")
+
+
+def test_a_passed_over_licence_of_two_claims_is_a_typed_record(
+    tmp_path: Path,
+) -> None:
+    """The licence kept over the installed one is held with two claims, the
+    family ``setup.py`` agrees on: its record has the first."""
+    files = _setup("license = BSD-3-Clause", "license='BSD License'")
+    metadata = _write(tmp_path, {**files, **_pkg_info("License: MIT")})
+    entry = metadata.provenance["license"]
+    assert isinstance(entry, ReadEntry) and len(entry.claims) == 2
+    (held,) = metadata.field_conflicts["license"]
+    assert isinstance(held, TypedConflict)
+    assert labels(the_record((held,)))[0] == ("BSD-3-Clause", "setup.cfg")
 
 
 def test_three_sources_one_of_them_agreeing(tmp_path: Path) -> None:

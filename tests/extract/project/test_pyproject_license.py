@@ -273,7 +273,7 @@ def test_resolve_license_hint_unrecognised_object() -> None:
 
 # ---------------------------------------------------------------------------
 # stated_pyproject_license -- branches around _resolve_license_hint /
-# detect_license_for_project interplay
+# stated_license_entry interplay
 # ---------------------------------------------------------------------------
 
 

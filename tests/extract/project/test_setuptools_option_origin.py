@@ -62,7 +62,6 @@ test = pytest
 """
 _PY = """\
 from setuptools import setup
-from tests._claim_entries import claim_entry
 
 setup(name="demo", version="2.0", description="d", license="MIT",
       keywords=["a"], author="A", author_email="a@example.org",
