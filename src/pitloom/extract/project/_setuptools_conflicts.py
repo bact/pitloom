@@ -133,6 +133,16 @@ _AUTHOR_OPTIONS: tuple[tuple[str, AuthorField], ...] = (
 _URL_LABELS = tuple(dict.fromkeys((HOME_PAGE_LABEL, *DOWNLOAD_URL_LABELS)))
 
 
+def _option_sides(
+    py_option: SetupOption, cfg_option: SetupOption
+) -> tuple[ConflictSide, ConflictSide]:
+    """The two options' values as the sides of a conflict."""
+    return (
+        ConflictSide(py_option.value, py_option.source),
+        ConflictSide(cfg_option.value, cfg_option.source),
+    )
+
+
 def _record_overrides(
     metadata: ProjectMetadata,
     cfg: SetupOptions,
@@ -146,10 +156,7 @@ def _record_overrides(
             continue
         if not disagree(field_name, py_option.value, cfg_option.value):
             continue
-        sides = (
-            ConflictSide(py_option.value, py_option.source),
-            ConflictSide(cfg_option.value, cfg_option.source),
-        )
+        sides = _option_sides(py_option, cfg_option)
         _record(metadata, field_name, sides, True, report)
 
 
@@ -195,7 +202,7 @@ def _record_description(
         return
     if cfg_value.startswith("file:") or py_value.split() == cfg_value.split():
         return
-    sides = _option_sides(py_option, cfg_option, "description")
+    sides = _option_sides(py_option, cfg_option)
     _record(metadata, "description", sides, True, report)
 
 
@@ -244,7 +251,7 @@ def _record_authors(
     ):
         return
     for py_option, cfg_option in found:
-        sides = _option_sides(py_option, cfg_option, "authors")
+        sides = _option_sides(py_option, cfg_option)
         _record(metadata, "authors", sides, True, report)
 
 
