@@ -24,7 +24,7 @@ import pytest
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.enrich.provenance_kit import BASE_FIELD, MATCH_FIELD, ProvenanceKitEnricher
 from pitloom.enrich.provenance_kit._report import read_report
 from pitloom.enrich.provenance_kit._runner import KitRunner, RunResult

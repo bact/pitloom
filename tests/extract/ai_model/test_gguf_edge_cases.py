@@ -148,8 +148,7 @@ def test_a_value_that_states_nothing_leaves_the_field_absent(
 def test_a_stated_value_is_read(
     tmp_path: Path, key: bytes, vtype: int, value: bytes, field: str, expected: str
 ) -> None:
-    """A code is looked up, a version read as written; a licence's entry
-    keeps today's form."""
+    """A code is looked up, a version read as written."""
     entry = {
         "quantization": from_stated("m.gguf", "general.file_type", "code-lookup"),
         "version": stated("m.gguf", "general.version"),

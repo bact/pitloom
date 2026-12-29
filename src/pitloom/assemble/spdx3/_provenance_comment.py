@@ -6,11 +6,8 @@
 """The human-readable provenance ``comment`` form: its one writer and its
 readers.
 
-A line holds the entries of one form, marked by its prefix:
-:data:`CLAIM_COMMENT_PREFIX` for claim strings
-(:class:`pitloom.core.claim.ClaimText`), the one form written;
-:data:`PROVENANCE_COMMENT_PREFIX` for the provenance strings of an earlier
-release. After it, each of the element's
+A line of claim strings (:class:`pitloom.core.claim.ClaimText`) starts with
+:data:`CLAIM_COMMENT_PREFIX`. After it, each of the element's
 source outcomes is a line of its own kind, marked by
 :data:`SOURCE_OUTCOME_COMMENT_PREFIX` (``Source outcome/1: Source: ... |
 Kind: ... | Outcome: refused | Reason: ...``), in order: no fields line
@@ -23,29 +20,29 @@ element and re-exports these names), :mod:`pitloom.core.provenance`
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Sequence
-from typing import NamedTuple
+from typing import Final
 
 from pitloom.core.claim import (
     Claim,
-    ParsedClaim,
     SourceOutcome,
     claim_string,
     outcome_string,
-    parse_claim_string,
 )
 from pitloom.core.claim.entry import ClaimEntry, StandInText
 from pitloom.core.invalid_claim import is_no_entry, refuse_text
 from pitloom.core.provenance import escape_provenance_comment_part
 
-#: How a provenance comment line starts (:func:`build_provenance_comment`).
-PROVENANCE_COMMENT_PREFIX = "Metadata provenance: "
 #: How a provenance comment line of claim strings starts.
 CLAIM_COMMENT_PREFIX = "Metadata provenance/2: "
 #: How the comment line of one source outcome starts (owner, 2026-12-09).
 SOURCE_OUTCOME_COMMENT_PREFIX = "Source outcome/1: "
 
 _ENTRY_SEPARATOR = "; "
+#: How a provenance comment line of any version starts; that of
+#: 0.25.2 states none.
+_ANY_VERSION: Final = re.compile(r"Metadata provenance(?:/[0-9]+)?: ")
 
 
 def _part(field: str, source: str) -> str:
@@ -90,7 +87,7 @@ def build_provenance_comment(
             parts += _claim_parts(field, source)
     lines = []
     if parts:
-        lines.append(CLAIM_COMMENT_PREFIX + _ENTRY_SEPARATOR.join(parts))
+        lines.append(claim_comment_line(parts))
     lines += [source_outcome_line(outcome) for outcome in outcomes]
     return "\n".join(lines) or None
 
@@ -112,48 +109,25 @@ def read_source_outcome_line(line: str) -> str | None:
     return line[len(SOURCE_OUTCOME_COMMENT_PREFIX) :]
 
 
-def provenance_comment_line(parts: Iterable[str]) -> str:
-    """One comment line of the ``field: source`` *parts* (already escaped):
-    the writer :func:`provenance_comment_parts` reads back."""
-    return PROVENANCE_COMMENT_PREFIX + _ENTRY_SEPARATOR.join(parts)
+def claim_comment_line(parts: Iterable[str]) -> str:
+    """One comment line of the ``field: claim string`` *parts* (already
+    escaped), which :func:`claim_comment_parts` reads back."""
+    return CLAIM_COMMENT_PREFIX + _ENTRY_SEPARATOR.join(parts)
 
 
-def provenance_comment_parts(line: str) -> list[str] | None:
-    """The ``field: source`` parts of one comment *line* written by
-    :func:`build_provenance_comment`, or ``None`` for any other line (a
-    line of claim strings too: :func:`read_provenance_comment_line`). The
-    one reader of that format, as the builder is its one writer."""
-    if not line.startswith(PROVENANCE_COMMENT_PREFIX):
+def claim_comment_parts(line: str) -> list[str] | None:
+    """The ``field: claim string`` parts of one comment *line*, as written;
+    ``None`` for any other line."""
+    if not line.startswith(CLAIM_COMMENT_PREFIX):
         return None
-    return line[len(PROVENANCE_COMMENT_PREFIX) :].split(_ENTRY_SEPARATOR)
+    return line[len(CLAIM_COMMENT_PREFIX) :].split(_ENTRY_SEPARATOR)
 
 
-class ProvenanceCommentLine(NamedTuple):
-    """A provenance comment line of either form: its *prefix* (the marker
-    of the form) and its ``field: source`` *parts*, as written."""
-
-    prefix: str
-    parts: list[str]
-
-    def entry(self, source: str) -> str | ParsedClaim:
-        """*source*, the source text of one of :attr:`parts`, read by the
-        line's form: a claim string parsed (its comment escapes left as
-        written, as for today's form), else the text as it is."""
-        if self.prefix == CLAIM_COMMENT_PREFIX:
-            return parse_claim_string(source, field="")
-        return source
-
-    def with_parts(self, parts: Iterable[str]) -> str:
-        """The line of this form with *parts* (already escaped)."""
-        return self.prefix + _ENTRY_SEPARATOR.join(parts)
-
-
-def read_provenance_comment_line(line: str) -> ProvenanceCommentLine | None:
-    """*line* as a provenance comment line of either form, picked by its
-    prefix; ``None`` for any other line."""
-    for prefix in (PROVENANCE_COMMENT_PREFIX, CLAIM_COMMENT_PREFIX):
-        if line.startswith(prefix):
-            return ProvenanceCommentLine(
-                prefix, line[len(prefix) :].split(_ENTRY_SEPARATOR)
-            )
-    return None
+def provenance_line_parts(line: str) -> tuple[str, list[str]] | None:
+    """The start of a provenance comment *line* of any version, and its parts
+    as written; ``None`` for any other line. The parts of a version but
+    today's are text."""
+    start = _ANY_VERSION.match(line)
+    if start is None:
+        return None
+    return start.group(), line[start.end() :].split(_ENTRY_SEPARATOR)

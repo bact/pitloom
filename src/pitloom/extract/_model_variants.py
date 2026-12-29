@@ -62,7 +62,7 @@ from pathlib import PurePosixPath
 from typing import Final
 
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.legacy_entry import record_claim
+from pitloom.core.claim_entry import record_claim
 from pitloom.extract._model_grouping import Folder, Key, Member, anchors, member_order
 from pitloom.extract._model_grouping_attach import grouping_claim
 from pitloom.extract.ai_model.network_formats import NETWORK_FORMATS

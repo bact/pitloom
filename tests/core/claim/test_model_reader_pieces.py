@@ -14,15 +14,13 @@ readers' claims).
 
 from __future__ import annotations
 
-import dataclasses
-
 import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.claim import technique_names
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.field_origin import json_pointer
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import LegacyForm, legacy_claim_entry
 from pitloom.extract.ai_model._content_claims import (
     model_claim,
     record_key_claims,
@@ -46,13 +44,12 @@ def _claim(location: str | tuple[str, ...] | None) -> cm.Claim:
 def test_a_location_of_several_keys(
     location: str | tuple[str, ...], text: str, record: str | list[str]
 ) -> None:
-    """A tuple is a list in the record and the keys joined in the string
-    (and in today's ``Field``); one string stays a string."""
+    """A tuple is a list in the record and the keys joined in the string;
+    one string stays a string."""
     claim = _claim(location)
     assert cm.location_text(location) == text
     assert f"| Location: {text} |" in cm.claim_string(claim)
     assert cm.claim_record(claim)["location"] == record
-    assert legacy_claim_entry(claim, LegacyForm()) == f"Source: m.gguf | Field: {text}"
     back = cm.parse_claim_record(cm.claim_record(claim), field=claim.field)
     assert back.claim == claim and not back.problems
 
@@ -71,7 +68,7 @@ def test_a_tuple_of_fewer_than_two_keys_is_refused(
     claim = _claim(location)
     assert [p.code for p in cm.claim_problems(claim)] == ["location-not-several"]
     with pytest.raises(InternalError, match="location-not-several"):
-        legacy_claim_entry(claim, LegacyForm())
+        claim_entry(claim)
 
 
 @pytest.mark.parametrize(
@@ -110,9 +107,9 @@ def test_a_fields_statement_reads_a_location_list() -> None:
 
 
 def test_the_format_signature_technique() -> None:
-    """Registered, ``derived``, with no old word (final)."""
+    """Registered, ``derived`` (final)."""
     entry = cm.TECHNIQUES_BY_NAME[cm.TECHNIQUE_FORMAT_SIGNATURE]
-    assert (entry.method_class, entry.was) == ("derived", ())
+    assert entry.method_class == "derived"
     claim = cm.Claim(
         field="properties.format_detail",
         source=cm.SourceRef(label="m.pt", kind=cm.KIND_ARTIFACT_CONTENT),
@@ -125,17 +122,13 @@ def test_the_format_signature_technique() -> None:
 
 
 def test_the_identifier_composition_technique() -> None:
-    """Registered, ``synthesized``, no old word (step 6 Q-a; step 3 Q-d).
+    """Registered, ``synthesized`` (step 6 Q-a; step 3 Q-d).
     The ruled entry of a dataset page built from a Hub id, ``Written``
     with no change step, is refused by R13 today: why the GGUF route
     keeps its older entry (reported to the owner)."""
     name = technique_names.TECHNIQUE_IDENTIFIER_COMPOSITION
     entry = cm.TECHNIQUES_BY_NAME[name]
-    assert (name, entry.method_class, entry.was) == (
-        "identifier-composition",
-        "synthesized",
-        (),
-    )
+    assert (name, entry.method_class) == ("identifier-composition", "synthesized")
     claim = cm.Claim(
         field="download_url",
         source=cm.SourceRef(
@@ -158,37 +151,6 @@ def test_the_tool_incompatible_reason() -> None:
     assert reason in cm.reasons_of_outcome(cm.OUTCOME_FAILED)
     assert reason not in cm.PROVISIONAL
     assert not cm.vocabulary_problems()
-
-
-@pytest.mark.parametrize(
-    ("variant", "method", "technique"),
-    [("GGUF name", "parsed", "url-path"), ("GGUF location", "read", None)],
-)
-def test_the_hub_dataset_id_rows_of_the_gguf_route(
-    variant: str, method: str, technique: str | None
-) -> None:
-    """The model file states the URL: kind ``artifact-content``."""
-    rows = {r.variant: r for r in cm.legacy_lookup("method", "hub_dataset_id")}
-    row = rows[variant]
-    assert (row.method_class, row.technique) == (method, technique)
-    assert row.source_kind == cm.KIND_ARTIFACT_CONTENT
-
-
-def test_a_gguf_dataset_claim_fits_only_its_own_row() -> None:
-    """A wiring slip (the name's ``url-path`` dropped) is refused although
-    it would print the same string."""
-    form = LegacyForm(method="hub_dataset_id")
-    named = model_claim("name", "m.gguf", "general.dataset.0.repo_url")
-    picked = dataclasses.replace(
-        named, method=cm.PARSED, technique=cm.TECHNIQUE_URL_PATH
-    )
-    entry = (
-        "Source: m.gguf | Field: general.dataset.0.repo_url | Method: hub_dataset_id"
-    )
-    assert legacy_claim_entry(picked, form) == entry
-    wrong = dataclasses.replace(named, method=cm.PARSED)
-    with pytest.raises(InternalError, match="fit no legacy method"):
-        legacy_claim_entry(wrong, form)
 
 
 @pytest.mark.parametrize(

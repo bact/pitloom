@@ -57,9 +57,12 @@ from pitloom.export._spdx3_credentials._conflicts import (
     Records,
     mask_conflict_records,
 )
+from pitloom.export._spdx3_credentials._earlier import (
+    EARLIER_SCHEMA_PREFIX,
+    PROVENANCE_COMMENT_PREFIX,
+)
 from pitloom.export._spdx3_credentials._fields import (
     CLAIM_COMMENT_PREFIX,
-    EARLIER_SCHEMA_PREFIX,
     ENTRY_SEPARATOR,
     FIELD_SEPARATOR,
     FREE_TEXT_FIELDS,
@@ -68,7 +71,6 @@ from pitloom.export._spdx3_credentials._fields import (
     NOTE_SEPARATOR,
     OF_FIELD_KEYS,
     PITLOOM_SCHEMA_PREFIX,
-    PROVENANCE_COMMENT_PREFIX,
     SOURCE_OUTCOME_COMMENT_PREFIX,
     STATEMENT_ID_KEYS,
     URL_FIELDS,

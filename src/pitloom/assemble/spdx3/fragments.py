@@ -12,7 +12,7 @@ digest conflicts: :mod:`~pitloom.assemble.spdx3._fragments_hashes`; ids:
 :mod:`~pitloom.assemble.spdx3._fragments_licenses`; a base model's name:
 :mod:`~pitloom.assemble.spdx3._fragments_model_names`; the values Pitloom
 generated for it: :mod:`~pitloom.assemble.spdx3._fragments_generated`; a
-superseded ``not_measured`` entry:
+superseded ``not-measured`` entry:
 :mod:`~pitloom.assemble.spdx3._fragments_evidence`; an enrichment's base
 models: :mod:`~pitloom.assemble.spdx3._fragments_base_stubs`),
 :mod:`pitloom.assemble.spdx3._fragments_refs` for the dangling-reference check,
@@ -375,7 +375,7 @@ def merge_fragments(
     as a missing one is. An ``ai_AIPackage`` of the exporter's takes the
     name the fragments unifying with it agree on, with one ``INFO:`` (see
     :mod:`pitloom.assemble.spdx3._fragments_model_names`). A
-    ``not_measured`` provenance entry of a field the merged element now
+    ``not-measured`` provenance entry of a field the merged element now
     holds goes, with one ``INFO:`` each (see
     :mod:`pitloom.assemble.spdx3._fragments_evidence`). A relationship
     stated twice is amended, not dropped

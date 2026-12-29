@@ -25,8 +25,7 @@ from pitloom.assemble.spdx3._dep_version_record import version_conflict, version
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import conflict_statement, parse_conflict_statement
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.field_conflict import UntypedConflict
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.lock_origin import LockOrigin, lock_provenance
 from pitloom.messages import CodedValueError
 
@@ -66,7 +65,6 @@ def _record(declared: list[str], locked: str = "3.6") -> cm.ConflictRecord:
     held = version_conflict(_group(declared, locked), _DECLARED, _LOCK)
     assert isinstance(held, cm.ConflictRecord)
     record = written_record(held, "version")
-    assert record is not None
     return record
 
 
@@ -206,11 +204,14 @@ def test_the_statement_is_read_back() -> None:
 )
 @pytest.mark.parametrize("version", ["==3.5", ">=4"], ids=["pin", "range"])
 def test_an_entry_that_keeps_no_one_claim_makes_no_record(
-    listing: str, lock_entry: str, version: str
+    listing: str, lock_entry: str, version: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Which file holds the string is not known, so no candidate is made up."""
     group = _group([f"idna{version}", f"idna[x]{version}"])
-    assert version_conflict(group, listing, lock_entry) == UntypedConflict(())
+    assert version_conflict(group, listing, lock_entry) is None
+    said = [record.getMessage() for record in caplog.records]
+    (line,) = [one for one in said if "(not-one-claim)" in one]
+    assert line.startswith("PACKAGE=idna: version: ")
 
 
 @pytest.mark.parametrize(

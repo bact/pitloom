@@ -49,6 +49,9 @@ from typing import Any, NamedTuple
 from pitloom.core import claim as cm
 from pitloom.core.base_model_display import id_to_title
 from pitloom.core.claim.technique_names import TECHNIQUE_IDENTIFIER_COMPOSITION
+from pitloom.core.claim_entry import (
+    record_claim,
+)
 from pitloom.core.dataset_merge import merge_dataset_into
 from pitloom.core.dataset_metadata import (
     DatasetMetadata,
@@ -66,9 +69,6 @@ from pitloom.core.hub_dataset_id import (
     HUB_DATASETS_PREFIX,
     hub_dataset_page,
     is_hub_dataset_id,
-)
-from pitloom.core.legacy_entry import (
-    record_claim,
 )
 from pitloom.core.model_keys import DATASET_KEY
 from pitloom.extract.ai_model._content_claims import (

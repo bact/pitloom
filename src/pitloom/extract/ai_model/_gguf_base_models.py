@@ -60,7 +60,7 @@ from pitloom.core.base_models import (
     base_models_entry,
     distinct_bases,
 )
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.extract.ai_model._content_claims import model_claim
 from pitloom.extract.ai_model._stated_text import stated_text
 from pitloom.messages import emit

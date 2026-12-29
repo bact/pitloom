@@ -11,8 +11,7 @@ licence goes, with its provenance and one ``INFO:``, so that one package
 keeps one concluded licence; the package's conflict record names it no more.
 Pitloom's is the one a ``synthesized`` claim of
 the ``sbom-tool`` in the package's ``license`` provenance, in the same
-document, holds; a document of an earlier release has it in an entry of its
-own, ``license_concluded``. Each document is read before it is merged, and
+document, holds. Each document is read before it is merged, and
 the rule is applied to the merged graph, so the order of the fragments does
 not matter.
 Two conclusions that are both Pitloom's (two of its SBOMs merged) both stay.
@@ -32,7 +31,10 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._fragments_licence_records import LicenceRecords
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
 from pitloom.assemble.spdx3._license_record import without_conclusion
-from pitloom.assemble.spdx3._provenance_comment import read_provenance_comment_line
+from pitloom.assemble.spdx3._provenance_comment import (
+    claim_comment_line,
+    claim_comment_parts,
+)
 from pitloom.assemble.spdx3.provenance import annotation_fields_statement
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import (
@@ -42,21 +44,14 @@ from pitloom.core.claim import (
     parse_claim_string,
 )
 from pitloom.core.license_individuals import INDIVIDUAL_BY_REFERENCE
-from pitloom.core.provenance import parse_provenance_value
 from pitloom.export.spdx3_describe import property_names
 from pitloom.export.spdx3_json import Spdx3JsonExporter
-from pitloom.extract._license_root import CONCLUDED_KEY, DECLARED_KEY
+from pitloom.extract._license_root import DECLARED_KEY
 from pitloom.messages.fragment_merges import say_conclusion_replaced
 
 __all__ = ["PitloomConclusions"]
 
 log = logging.getLogger(__name__)
-
-#: The ``Method`` of an entry of 0.25.2 whose licence text LicenseID matched.
-DETECTION_METHOD = "licenseid_detection"
-_ENTRY = CONCLUDED_KEY + ": "
-#: The fields of a claim that may be of a licence concluded.
-_FIELDS = (CONCLUDED_KEY, DECLARED_KEY)
 
 
 def _ids_in(value: object) -> Iterator[str]:
@@ -83,42 +78,28 @@ def _value_of(
     return str(getattr(element, "simplelicensing_licenseExpression", None) or spdx_id)
 
 
-def _by_pitloom(found: ParsedClaim, field: str) -> str | None:
-    """The licence that *found*, a claim of *field*, says Pitloom concluded;
-    ``None`` for any other claim: of ``license``, one that is not
+def _by_pitloom(found: ParsedClaim) -> str | None:
+    """The licence that *found*, a claim of ``license``, says Pitloom
+    concluded; ``None`` for any other claim: one that is not
     ``synthesized`` is of a licence declared or detected."""
     claim = found.claim
-    if claim.asserter != SBOM_TOOL:
-        return None
-    if field == DECLARED_KEY and claim.method != SYNTHESIZED:
+    if claim.asserter != SBOM_TOOL or claim.method != SYNTHESIZED:
         return None
     return claim.value
 
 
-def _is_of(found: ParsedClaim, field: str, values: set[str]) -> bool:
-    """Whether *found*, a claim of *field*, says Pitloom concluded one of
-    *values*."""
-    return _by_pitloom(found, field) in values
-
-
-def _split_comment(comment: str) -> Iterator[tuple[str, list[str]]]:
-    """Each line of *comment*: its provenance prefix (empty for another
-    line) and its parts. A merge of an earlier release can have left an entry
-    on a line of its own, without the prefix."""
-    for line in comment.split("\n"):
-        found = read_provenance_comment_line(line)
-        if found is not None:
-            yield found.prefix, found.parts
-        else:
-            yield "", line.split("; ")
+def _is_of(found: ParsedClaim, values: set[str]) -> bool:
+    """Whether *found*, a claim of ``license``, says Pitloom concluded one
+    of *values*."""
+    return _by_pitloom(found) in values
 
 
 def _part_value(part: str) -> str | None:
     """:func:`_by_pitloom` for the *part* of a comment line."""
     field, _, text = part.partition(": ")
-    if field not in _FIELDS:
+    if field != DECLARED_KEY:
         return None
-    return _by_pitloom(parse_claim_string(text, field=field), field)
+    return _by_pitloom(parse_claim_string(text, field=field))
 
 
 def _concluded_by_pitloom(
@@ -130,32 +111,10 @@ def _concluded_by_pitloom(
     for annotation in annotations:
         parsed = annotation_fields_statement(annotation)
         if parsed is not None:
-            for field in _FIELDS:
-                found |= {_by_pitloom(one, field) for one in parsed.claims(field)}
-    comment = str(getattr(element, "comment", None) or "")
-    found |= {_part_value(p) for _, parts in _split_comment(comment) for p in parts}
+            found |= {_by_pitloom(one) for one in parsed.claims(DECLARED_KEY)}
+    for line in str(getattr(element, "comment", None) or "").split("\n"):
+        found |= {_part_value(part) for part in claim_comment_parts(line) or ()}
     return {value for value in found if value is not None}
-
-
-def _is_detected(
-    element: spdx3.SHACLObject | None, annotations: Iterable[spdx3.Annotation]
-) -> bool:
-    """Whether an entry of *element* in the form before the claim says
-    LicenseID found the concluded licence in a file: Pitloom's own, with no
-    asserter."""
-    for annotation in annotations:
-        parsed = annotation_fields_statement(annotation)
-        entry = parsed.entries().get(CONCLUDED_KEY) if parsed is not None else None
-        if isinstance(entry, dict) and entry.get("method") == DETECTION_METHOD:
-            return True
-    comment = str(getattr(element, "comment", None) or "")
-    return any(
-        part.startswith(_ENTRY)
-        and parse_provenance_value(part[len(_ENTRY) :]).get("method")
-        == DETECTION_METHOD
-        for _, parts in _split_comment(comment)
-        for part in parts
-    )
 
 
 def _drop_from(annotation: spdx3.Annotation, values: set[str]) -> bool:
@@ -170,11 +129,7 @@ def _drop_from(annotation: spdx3.Annotation, values: set[str]) -> bool:
         return record == ""
     if not _concluded_by_pitloom(None, (annotation,)) & values:
         return False
-    empty = [
-        parsed.drop_claims(field, partial(_is_of, field=field, values=values))
-        for field in _FIELDS
-    ]
-    if empty[-1]:
+    if parsed.drop_claims(DECLARED_KEY, partial(_is_of, values=values)):
         return True
     annotation.statement = canonical_json(parsed.statement)
     return False
@@ -195,10 +150,12 @@ def _drop_entries(
     if not isinstance(element, spdx3.Element) or not comment:
         return emptied
     lines: list[str] = []
-    for prefix, parts in _split_comment(str(comment)):
-        kept = [part for part in parts if _part_value(part) not in values]
-        if kept:
-            lines.append(prefix + "; ".join(kept))
+    for line in str(comment).split("\n"):
+        parts = claim_comment_parts(line)
+        if parts is None:
+            lines.append(line)
+        elif kept := [part for part in parts if _part_value(part) not in values]:
+            lines.append(claim_comment_line(kept))
     if lines:
         element.comment = "\n".join(lines)
     else:
@@ -272,9 +229,6 @@ class PitloomConclusions:
         self._exporter = exporter
         #: By object id.
         self._ours: dict[int, spdx3.Relationship] = {}
-        # Pitloom's too, but of an entry that does not say so: these
-        # neither go nor replace one.
-        self._detected: dict[int, spdx3.Relationship] = {}
         #: Pitloom's conflict records of a licence.
         self.records = LicenceRecords()
         self.open_document(exporter.object_set.objects)
@@ -291,8 +245,6 @@ class PitloomConclusions:
         for subject, rels in found.items():
             noted = (by_id.get(subject), annotations.get(subject, ()))
             ours = _concluded_by_pitloom(*noted)
-            if not ours and _is_detected(*noted):
-                self._detected.update((id(r), r) for r in rels)
             self._ours.update(
                 (id(r), r)
                 for r in rels
@@ -303,14 +255,8 @@ class PitloomConclusions:
         """Note that *obj* folds into *survivor*: one conclusion that two
         documents state is no more Pitloom's than in the one where it is
         least so."""
-        ours, detected = id(obj) in self._ours, id(obj) in self._detected
-        if ours or not isinstance(survivor, spdx3.Relationship):
-            return
-        was_ours = self._ours.pop(id(survivor), None) is not None
-        if self._detected.pop(id(survivor), None) is None and not was_ours:
-            return
-        if detected:
-            self._detected[id(survivor)] = survivor
+        if id(obj) not in self._ours:
+            self._ours.pop(id(survivor), None)
 
     def is_ours(self, rel: spdx3.Relationship) -> bool:
         """Whether Pitloom concluded the licence of *rel*, in its document."""
@@ -323,7 +269,7 @@ class PitloomConclusions:
         *roots*: the elements the finished document is to root, which stay."""
         objects = self._exporter.object_set.objects
         by_id = self._exporter.object_set.obj_by_id
-        ours, detected = self._ours.keys(), self._detected.keys()
+        ours = self._ours.keys()
         annotations = _annotations_of(objects) if ours else {}
         removed: set[spdx3.SHACLObject] = set()
         dropped: list[spdx3.Relationship] = []
@@ -332,7 +278,7 @@ class PitloomConclusions:
             values = {
                 id(r): tuple(sorted(_value_of(by_id, t) for t in r.to)) for r in rels
             }
-            stated = {values[id(r)] for r in rels if id(r) not in ours | detected}
+            stated = {values[id(r)] for r in rels if id(r) not in ours}
             mine = [r for r in rels if id(r) in ours and values[id(r)] not in stated]
             if not stated or not mine:
                 continue

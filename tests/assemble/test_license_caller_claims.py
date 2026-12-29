@@ -19,10 +19,10 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.invocation import caller_claim
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.license_text_ref import text_ref
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig

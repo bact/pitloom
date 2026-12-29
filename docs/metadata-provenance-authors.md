@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC0-1.0
 # Metadata provenance: authors
 
 See also: [Metadata provenance](metadata-provenance.md) for the
-provenance annotations and the `method` values, and the other parts:
+provenance annotations, and the other parts:
 [Preserved artefact metadata](metadata-provenance-artifact-metadata.md),
 [Licences and copyright](metadata-provenance-licences.md).
 

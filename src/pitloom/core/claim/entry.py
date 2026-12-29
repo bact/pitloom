@@ -9,7 +9,7 @@ A :class:`ClaimEntry` is a claim string (a
 :class:`~pitloom.core.claim.ClaimText`) that keeps the claims it was
 written from, one or more of one field, so a location of several keys and
 a field two sources state reach the JSON record whole; the project-metadata
-writers make one through :func:`pitloom.core.legacy_entry.claims_entry`. A
+writers make one through :func:`pitloom.core.claim_entry.claims_entry`. A
 :class:`StandInText` is the mark of a stand-in value (no claim), held under
 its field.
 

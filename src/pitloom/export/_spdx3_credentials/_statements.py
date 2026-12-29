@@ -30,14 +30,16 @@ from pitloom.core.provenance import unescape_provenance_value
 from pitloom.core.unkept_params import undo_escapes, unescaped_masked
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import masked_given_path, normalised, without_url_spaces
+from pitloom.export._spdx3_credentials._earlier import (
+    EARLIER_SCHEMA_PREFIX,
+    NOTE_MAPS,
+)
 from pitloom.export._spdx3_credentials._fields import (
     CHECKED_SCHEMA_PREFIXES,
     COPYING_SCHEMA_PREFIXES,
-    EARLIER_SCHEMA_PREFIX,
     FREE_TEXT_RECORD_FIELDS,
     IDENTIFIER_READING,
     KEY_READING,
-    NOTE_MAPS,
     NOTE_READING,
     NOTE_SEPARATOR,
     PROSE_READING,
@@ -439,7 +441,7 @@ def _key_values(
 
 def _string_parts(at: At, text: str, top: str, schema: str) -> list[tuple[At, str]]:
     """What is read of the string *text* at *at*, under the key *top* of a
-    statement of *schema*: of a note of an entry of today's form, each note
+    statement of *schema*: of a note of an entry of an earlier release, each note
     (:data:`NOTE_MAPS`; one with a ``|`` of its own in parts too); of a source
     outcome string, each of its values
     (:func:`outcome_values`, as its comment entry is read) and

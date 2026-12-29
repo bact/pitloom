@@ -43,6 +43,7 @@ from pitloom.assemble.spdx3.provenance import (
     ProvenanceEncoder,
 )
 from pitloom.core import claim as cm
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.core_metadata_text import (
     CoreMetadataText,
     distribution_metadata_text,
@@ -53,7 +54,6 @@ from pitloom.core.installed_packages import (
 )
 from pitloom.core.installed_packages import misnamed_folders
 from pitloom.core.invocation import caller_claim
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.models import build_pypi_purl
 from pitloom.core.pep508 import is_over_cap

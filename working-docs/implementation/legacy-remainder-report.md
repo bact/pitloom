@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -85,6 +85,10 @@ of writing sites (the `USE` field tells them apart).
 | C2 line reader | 13 | 17 |
 | C3 generated methods | 5 | 0 |
 | total | 680 | 548 |
+
+Since `old-form-removal` the count is 21, all in
+`export/_spdx3_credentials/` (the parser, its key map and the old marker and
+prefix the check reads 0.25.2 by), and a test holds it there.
 
 The inventory's own counts differ (for example L1: 139 lines in 42 files)
 because they count `grep` lines, tests and docstring mentions too.

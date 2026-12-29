@@ -122,21 +122,6 @@ def _fields() -> Schema:
         "schema": {"const": cm.FIELDS_SCHEMA_V2},
         "kind": {"const": cm.FIELDS_KIND},
         "field": _field_map({"$ref": "#/$defs/claim"}),
-        "legacy": {
-            "type": "object",
-            "minProperties": 1,
-            "additionalProperties": {
-                "type": "object",
-                # The notes, each exact: a list, never joined (ruling 1A).
-                "properties": {
-                    "note": {
-                        "type": "array",
-                        "items": {"type": "string"},
-                        "minItems": 1,
-                    }
-                },
-            },
-        },
         cm.STAND_IN_MAP: {
             "type": "object",
             "minProperties": 1,

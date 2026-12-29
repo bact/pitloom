@@ -23,8 +23,8 @@ from pitloom.core.ai_metadata import (
     AiModelFormatInfo,
     AiModelMetadata,
 )
+from pitloom.core.claim_entry import record_claim
 from pitloom.core.field_origin import stated_claim
-from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_name_cap import (
     MAX_MODEL_NAME_CHARS,
 )

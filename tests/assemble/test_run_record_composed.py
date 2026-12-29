@@ -37,9 +37,9 @@ from pitloom.assemble.spdx3._run_record_check import run_record_is_valid
 from pitloom.assemble.spdx3._run_record_values import covered_fields, held_values
 from pitloom.core import claim as cm
 from pitloom.core.canonical_json import canonical_json
+from pitloom.core.claim_entry import composed_entry
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import composed_entry
 from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.run_settings import RunSettings

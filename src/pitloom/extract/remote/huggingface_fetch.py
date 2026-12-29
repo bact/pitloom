@@ -33,10 +33,10 @@ from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core import run_settings
+from pitloom.core.claim_entry import record_claim
 from pitloom.core.dataset_metadata import FurtherLicences
 from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import record_claim
 from pitloom.enrich.readme import (
     MODEL_CARD_CAP,
     CardKind,

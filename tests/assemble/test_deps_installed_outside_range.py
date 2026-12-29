@@ -23,7 +23,7 @@ from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3._dep_groups import DependencyGroup, group_dependencies
 from pitloom.assemble.spdx3._dep_version_record import version_conflict, version_entry
 from pitloom.core import claim as cm
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.lock_origin import LockOrigin, lock_provenance
 from pitloom.messages import CodedValueError
 from tests._code_records import coded

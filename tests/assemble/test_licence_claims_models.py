@@ -23,8 +23,8 @@ import pytest
 from pitloom.assemble import generate_model_sbom, generate_project_sbom
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
-from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.provenance import ProvenanceConfig
 from tests._assembling import build_model
 from tests._author_routes import CREATED

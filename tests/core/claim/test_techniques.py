@@ -25,7 +25,6 @@ from pitloom.core.claim._techniques import (
     TECHNIQUES_BY_NAME,
     Technique,
     technique_class,
-    technique_for_was,
     techniques_of_class,
 )
 
@@ -121,7 +120,6 @@ def test_registry_is_the_page_plus_model_words_and_stand_ins() -> None:
         # final by the owner's rulings of 2026-12-17 to 2026-12-23
         assert name not in _vocab.PROVISIONAL
         assert "provisional" not in TECHNIQUES_BY_NAME[name].definition
-        assert not TECHNIQUES_BY_NAME[name].was  # no released word to replace
     for name in (_vocab.TECHNIQUE_LICENSE_NAME, "tag-prefix", "first-paragraph"):
         assert TECHNIQUES_BY_NAME[name].method_class == "parsed"
     for name in (TECHNIQUE_POINTER_OID, TECHNIQUE_STATED_COUNT):
@@ -160,56 +158,12 @@ def test_techniques_of_class_is_in_registry_order_and_empty_if_unknown() -> None
     assert not techniques_of_class("nope")
 
 
-@pytest.mark.parametrize(
-    ("old", "name"),
-    [
-        ("licenseid_detection", "license-text"),
-        ("dynamic_extraction", "module-attribute"),
-        ("parsed_author_list", "list-split"),
-        ("synthetic environment root", "stand-in-root"),
-        ("measured_stat", "file-stat"),
-        ("lfs_pointer", "pointer-oid"),
-        ("one_weight_per_feature", "stated-count"),  # a count a header states
-        ("array_length", "element-count"),
-        ("member_count", "element-count"),
-    ],
-    ids=[
-        "match",
-        "second-was",
-        "list",
-        "spaced",
-        "stat",
-        "pointer",
-        "features",
-        "array",
-        "members",
-    ],
-)
-def test_technique_for_was(old: str, name: str) -> None:
-    found = technique_for_was(old)
-    assert found is not None
-    assert found.name == name
-
-
-@pytest.mark.parametrize("old", ["yaml_frontmatter", "", "file-stem"])
-def test_technique_for_was_none_when_no_technique_replaces_it(old: str) -> None:
-    assert technique_for_was(old) is None
-
-
-def test_no_old_value_is_claimed_by_two_techniques() -> None:
-    olds = [w for t in TECHNIQUES for w in t.was]
-    assert len(olds) == len(set(olds))
-
-
-def test_byte_count_is_derived_and_claims_no_old_value() -> None:
+def test_byte_count_is_derived() -> None:
     assert technique_class("byte-count") == "derived"
-    assert not TECHNIQUES_BY_NAME["byte-count"].was
-    assert technique_for_was("measured_read") is None
 
 
 def test_technique_is_frozen_and_keyword_only() -> None:
     entry = Technique(name="x", method_class="read", definition="d")
-    assert not entry.was
     with pytest.raises(dataclasses.FrozenInstanceError):
         entry.name = "y"  # type: ignore[misc]
     with pytest.raises(TypeError):

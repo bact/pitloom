@@ -35,7 +35,6 @@ from pitloom.core.untrusted_text import (
     escape_display_controls_in_json,
 )
 from pitloom.export._spdx3_credentials import (
-    PROVENANCE_COMMENT_PREFIX,
     REFERENCE_FIELDS,
     URL_FIELDS,
     GraphFinding,
@@ -44,7 +43,7 @@ from pitloom.export._spdx3_credentials import (
 )
 from pitloom.messages import code_of
 from tests._author_routes import write_wheel
-from tests.provenance_helpers import old_note
+from tests.provenance_helpers import old_comment, old_note, old_statement
 
 _SECRET = "S3CRET"
 _URL = f"https://u:{_SECRET}@h.example/x"
@@ -241,16 +240,15 @@ def test_a_format_character_escaped_in_a_note_hides_no_credential(
 ) -> None:
     note = old_note(_ZWSP_DEP)
     assert "\\u200b" in note and "\u200b" not in note
-    held = {"declared_constraint": {"note": [note.removeprefix("Note: ")]}}
-    statement = json.dumps({"schema": FIELDS_SCHEMA_V2, "legacy": held})
-    comment = f"{PROVENANCE_COMMENT_PREFIX}declared_constraint: {note}"
+    statement = old_statement({"declared_constraint": note})
+    comment = old_comment({"declared_constraint": note})
     graph: list[dict[str, Any]] = [
         {"spdxId": "urn:a", "contentType": "application/json", "statement": statement},
         {"spdxId": "urn:b", "comment": comment},
     ]
     found = find_graph_credentials(graph)
     assert [f.pointer for f in found] == [
-        "/statement/legacy/declared_constraint/note/0",
+        "/statement/fields/declared_constraint/note",
     ]
     # The comment states the same value: one finding, refused in either.
     assert found[0].value == note.removeprefix("Note: ")

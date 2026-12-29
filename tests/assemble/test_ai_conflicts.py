@@ -15,7 +15,6 @@ tests/assemble/test_metadata_conflict_records.py (a project's metadata).
 
 from __future__ import annotations
 
-import ast
 import json
 import logging
 from dataclasses import replace
@@ -34,6 +33,7 @@ from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_model_statements import BaseStatement
 from pitloom.core.claim.conflict import parse_conflict_statement, record_escaped
 from pitloom.core.claim.entry import entry_claims
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.document import DocumentModel
 from pitloom.core.field_conflict import (
     ConflictSide,
@@ -41,7 +41,6 @@ from pitloom.core.field_conflict import (
 )
 from pitloom.core.internal_error import InternalError
 from pitloom.core.invocation import caller_claim
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from tests._assembling import build, build_model
 from tests._author_routes import CREATED
@@ -336,15 +335,6 @@ def test_a_record_is_escaped_for_any_of_its_strings() -> None:
         one = cm.Candidate(claim=odd, status=cm.PASSED_OVER)
         record = cm.ConflictRecord(field="version", candidates=(one,), rules=())
         assert record_escaped(record) is escaped
-
-
-def test_nothing_writes_conflict_1() -> None:
-    """A caller of its writer is a second form for a reader to know."""
-    for path in sorted((_ROOT / "assemble").rglob("*.py")):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.Call):
-                name = getattr(node.func, "id", getattr(node.func, "attr", None))
-                assert name != "build_conflict_annotation", path
 
 
 def test_the_claims_of_a_list_a_caller_unset_are_in_no_record(tmp_path: Path) -> None:

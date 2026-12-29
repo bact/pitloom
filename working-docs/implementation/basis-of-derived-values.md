@@ -15,6 +15,10 @@ values), [model-claims-replay/mapping.md](model-claims-replay/mapping.md)
 (rows d3 and d4, where the question came up),
 [model-format-mapping-parity.md](model-format-mapping-parity.md).
 
+The readers and tables of the old form named below (`states_same_fact`,
+`technique_for_was`, `_fragments_flip_project.py`, `test_legacy_entry.py`) went
+with `old-form-removal`.
+
 What was built for the rulings of 2026-12-17: a value Pitloom computed
 from what the artefact states is `Basis: declared`; `measured` is kept
 for what Pitloom itself read or counted; a count the artefact states

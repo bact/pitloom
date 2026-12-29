@@ -153,8 +153,8 @@ def _index(markers: Mapping[str, Schema]) -> str:
     said = (
         "A provenance statement in an SBOM names its form by a marker, the "
         f"address `{cm.SCHEMA_BASE}` and the kind and version below. "
-        "A record marked `conflict/1`, which older releases wrote, has no "
-        "schema here."
+        "A statement of Pitloom 0.25.2 or earlier, marked with an address "
+        "under `https://pitloom.dev/`, has no schema here."
     )
     return page(
         "Provenance schemas and terms",

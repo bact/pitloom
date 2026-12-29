@@ -20,7 +20,7 @@ import pytest
 from pitloom.assemble.spdx3._dep_groups import project_dependencies
 from pitloom.assemble.spdx3._document_locked_deps import _dedup_and_locked_versions
 from pitloom.core import claim as cm
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.lock_origin import LockOrigin, lock_claim
 from pitloom.core.locked_conflict import SeveralVersions
 from pitloom.core.project import ProjectMetadata

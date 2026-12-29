@@ -382,7 +382,7 @@ values pages.
   WARNING: failed to read fastText model.f.isQuant(): <error> | Field(s) affected (skipped): <fields> [model-field-unreadable]
   WARNING: fickling failed to parse pickle bytes: <error> | Field(s) affected (skipped): <fields> [model-field-unreadable]
   WARNING: fickling parsed pickle but AST walk failed: <error> | Field(s) affected (skipped): <fields> [model-field-unreadable]
-  WARNING: failed to inspect <entry> in <name>: <error> | Field(s) affected (skipped): <fields> [model-field-unreadable]
+  WARNING: failed to inspect <entry>: <error> | Field(s) affected (skipped): <fields> [model-field-unreadable]
   WARNING: failed to parse PT2 metadata entry <entry>: <error> | Field(s) affected (skipped): <fields> [model-field-unreadable]
   WARNING: failed to read PT2 extra file <entry>: <error> | Field(s) affected (skipped): <fields> [model-field-unreadable]
   WARNING: failed to parse PT2 extra/tags as JSON: <error> | Field(s) affected (degraded): <fields> [model-field-unreadable]
@@ -397,7 +397,8 @@ values pages.
   WARNING: GGUF key <entry> is not a count of 0 or more | Field(s) affected (skipped): <fields> [model-field-unreadable]
   ```
 
-- **Since**: 0.23.0; lines 1-2, 6-11: 0.25.0; line 3: 0.25.2; line 18: 0.26.0
+- **Since**: 0.23.0; lines 1-2, 7-11: 0.25.0; line 3: 0.25.2; lines 6, 18:
+  0.26.0
 
 ### `parameter-count-invalid`
 

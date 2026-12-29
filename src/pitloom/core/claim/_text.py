@@ -5,16 +5,11 @@
 
 """The in-memory marker of a provenance value written in the claim form.
 
-A provenance map (``field -> provenance string``) may hold strings of
-two forms while the areas are wired one by one: today's (parsed by
-:func:`pitloom.core.provenance.parse_provenance_value`) and the claim
-string of
-:func:`~pitloom.core.claim._string.claim_string`. A reader tells them
-apart by type, never by the keys of the text: a :class:`ClaimText` is a
-claim string, any other ``str`` is today's form. The one maker outside
-this package is :func:`pitloom.core.legacy_entry.claim_entry` (the
-content facts); the scanner relabels one through
-:func:`pitloom.core.legacy_entry.relabel_entry`.
+A provenance map (``field -> provenance entry``) holds the claim string of
+:func:`~pitloom.core.claim._string.claim_string` or the mark of a stand-in.
+A reader tells them apart by type, never by the keys of the text: a
+:class:`ClaimText` is a claim string. The makers outside this package are in
+:mod:`pitloom.core.claim_entry`.
 
 See also: :mod:`pitloom.core.claim._string` (the claim string) and
 :mod:`pitloom.core.claim._fields` (the marker of a ``fields`` statement).
@@ -31,13 +26,13 @@ __all__ = ["ClaimText", "claim_text", "relabel_claim_text"]
 
 class ClaimText(str):
     """A claim string (:func:`~pitloom.core.claim._string.claim_string`)
-    held where a provenance string of today's form may be: the marker a
-    reader dispatches on with ``isinstance``.
+    in a provenance map: the marker a reader dispatches on with
+    ``isinstance``.
 
     Make one only with :func:`claim_text`. The marker is the type, and a
     ``str`` operation drops it: an f-string, ``+``, ``.strip()``,
     ``.replace()`` or a slice of a :class:`ClaimText` gives a plain
-    ``str``, which every reader then takes for today's form. Pass the
+    ``str``, which no writer of provenance takes. Pass the
     value on as it is; never rebuild it from its text."""
 
     __slots__ = ()

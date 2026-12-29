@@ -27,9 +27,9 @@ import pytest
 from pitloom.assemble import generate_project_sbom
 from pitloom.core import claim as cm
 from pitloom.core.creation import CreationMetadata
-from pitloom.core.field_conflict import conflict_candidates
 from pitloom.extract.project import read_project
 from pitloom.extract.project.setuptools import read_setuptools
+from tests._conflicts import conflict_sides
 from tests.extract.project._conflict_record_support import (
     HOSTILE,
     HOSTILE_LINES,
@@ -70,11 +70,11 @@ def test_setup_py_over_setup_cfg_is_a_typed_record(
     assert (winner.claim.asserter, winner.claim.basis) == ("originator", "declared")
     assert (winner.claim.method, winner.claim.technique) == ("parsed", "call-keyword")
     assert (loser.claim.method, loser.claim.technique) == (None, None)
-    assert conflict_candidates(metadata.field_conflicts[key]) == [
-        {"value": py, "role": "declared", "source": metadata.provenance[key]},
+    assert conflict_sides(metadata.field_conflicts[key]) == [
+        {"value": py, "asserter": "originator", "source": metadata.provenance[key]},
         {
             "value": cfg,
-            "role": "declared",
+            "asserter": "originator",
             "source": "Source: setup.cfg | Kind: manifest | "
             f"Location: metadata.{key} | Asserter: originator | Basis: declared",
         },
@@ -203,7 +203,7 @@ def test_three_sources_of_a_field_are_one_record() -> None:
         ("MIT", "setup.cfg"),
         ("BSD-3-Clause", "PKG-INFO"),
     ]
-    assert [c["value"] for c in conflict_candidates(licences)] == [
+    assert [c["value"] for c in conflict_sides(licences)] == [
         "Apache-2.0",
         "MIT",
         "BSD-3-Clause",

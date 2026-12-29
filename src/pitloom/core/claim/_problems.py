@@ -11,7 +11,7 @@ A :class:`ClaimProblem` names what is wrong by a stable kebab-case
 of the value checked, so a problem can be logged, counted and compared
 as it is. :data:`PROBLEM_CODES` is every code with its rule.
 
-Both printers of :mod:`pitloom.core.legacy_entry` refuse a claim with a
+Both printers of :mod:`pitloom.core.claim_entry` refuse a claim with a
 problem, and a reader of a claim string checks the problems of its parse.
 
 See also: :mod:`pitloom.core.claim._check`,
@@ -134,9 +134,8 @@ PROBLEM_CODES: Final[Mapping[str, str]] = MappingProxyType(
         "unknown-key": _GRAMMAR,
         "repeated-key": _GRAMMAR,
         "no-source": _GRAMMAR,
-        # The shape of the JSON record and of a version 2 fields statement.
+        # The shape of the JSON record and of a fields statement.
         "value-not-string": _GRAMMAR,
-        "legacy-key": _GRAMMAR,
         "statement-schema-wrong": _GRAMMAR,
         "statement-kind-wrong": _GRAMMAR,
         "statement-key-unknown": _GRAMMAR,
@@ -172,7 +171,7 @@ class ClaimProblem:
     ``key[2]`` for a key of a JSON record that is not one of its keys,
     ``resolution.key[0]`` and ``resolution[1]`` for a key and a value of a
     numbered key's object, and
-    ``fields[1]`` or ``legacy[0]`` (``fields[1].basis`` for a key of its
+    ``field[1]`` or ``stand_in[0]`` (``field[1].basis`` for a key of its
     record) for an entry of a ``fields`` statement, each counted from 0 in
     the sorted order of the keys."""
 

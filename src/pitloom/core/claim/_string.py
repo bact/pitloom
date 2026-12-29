@@ -50,16 +50,15 @@ The readers of a provenance map (the ranking of
 :mod:`pitloom.core.evidence`, the fragment merge, the ``minimal`` filter
 and the provenance comment) call :func:`parse_claim_string` on a
 :class:`~pitloom.core.claim._text.ClaimText`. The content facts are
-written in the claim form: :func:`pitloom.core.legacy_entry.claim_entry`
+written in the claim form: :func:`pitloom.core.claim_entry.claim_entry`
 makes the string, the ``fields/2`` encoder the record (:func:`record_key`;
 a numbered key's values are one object, by their ``n``).
 
 ``Reason-Class`` is not a field of a claim: the printers derive it from
 the reason, and the readers check it.
 
-See also: :mod:`pitloom.core.claim._records` (the records),
-:mod:`pitloom.core.claim._check` (the rules a claim must meet) and
-:func:`pitloom.core.provenance.parse_provenance_value` (today's strings).
+See also: :mod:`pitloom.core.claim._records` (the records) and
+:mod:`pitloom.core.claim._check` (the rules a claim must meet).
 """
 
 from __future__ import annotations

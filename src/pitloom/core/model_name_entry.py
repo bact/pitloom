@@ -18,8 +18,8 @@ from typing import Final, Protocol
 from pitloom.core import claim as cm
 from pitloom.core.claim.technique_names import TECHNIQUE_FILE_NAME_STEM
 from pitloom.core.claim.text_edit import cut_claim_text
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.invalid_claim import refuse_text
-from pitloom.core.legacy_entry import claim_entry
 
 __all__ = [
     "RENAMED_NOTE",

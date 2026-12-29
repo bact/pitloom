@@ -196,7 +196,7 @@ def test_no_place_or_code_holds_text_of_the_value() -> None:
                     _MARK: {_MARK: _MARK, "basis": _MARK, "kind": _MARK},
                     "both": {},
                 },
-                "legacy": {_MARK: _MARK, "both": {}},
+                "legacy": {_MARK: _MARK},
             }
         ).problems,
         *parse_conflict_statement(

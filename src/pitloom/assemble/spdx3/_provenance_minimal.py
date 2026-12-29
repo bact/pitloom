@@ -33,24 +33,9 @@ from pitloom.core.claim.entry import StandInText, entry_claims
 from pitloom.core.claim.kind_names import KIND_COMPANION_FILE
 from pitloom.core.invalid_claim import refuse_text
 
-#: Transparent, re-readable manifest sources.
-TRANSPARENT_SOURCES: frozenset[str] = frozenset(
-    {
-        "pyproject.toml",
-        "hatchling build backend",
-        "setup.cfg",
-        "setup.py",
-        "wheel metadata",
-        "sdist pkg-info",
-        "hugging face hub",
-    }
-)
-
 #: The source kinds of a transparent, re-readable source: a claim of one
 #: of them that says nothing but where its value was stated is dropped at
-#: the ``minimal`` detail (the kind does the work of the labels above for
-#: the claim form; a label of that set still counts for an area not yet
-#: flipped): a manifest, a build backend's reading of it, a repository's
+#: the ``minimal`` detail: a manifest, a build backend's reading of it, a repository's
 #: card and its files, and a file beside a local model. Not
 #: ``registry``: what a registry's API answers is kept.
 TRANSPARENT_KINDS: frozenset[str] = frozenset(
@@ -88,20 +73,6 @@ def is_dataset(subject: spdx3.Element) -> bool:
     return isinstance(subject, spdx3.dataset_DatasetPackage)
 
 
-def _label_name(label: str) -> str:
-    """*label*, a source label, lower-case and without a parenthesised
-    qualifier."""
-    return label.strip().lower().split(" (", 1)[0].strip()
-
-
-def _names_transparent(source: str) -> bool:
-    """Whether *source* (:func:`_label_name`) names one or more manifests
-    (``setup.py, setup.cfg``), each of :data:`TRANSPARENT_SOURCES`."""
-    return bool(source) and all(
-        name.strip() in TRANSPARENT_SOURCES for name in source.split(",")
-    )
-
-
 def _is_classifier(location: str) -> bool:
     """Whether a value was read from the ``classifiers``, by its location."""
     return "classifier" in location.lower()
@@ -132,8 +103,7 @@ def _one_claim_is_high_signal(found: Claim) -> bool:
     """Whether *found* carries high signal: anything but a plain statement
     of a transparent manifest, which is an ``originator`` claim,
     ``declared``, with no method, technique, change or superseded value, a
-    source of a kind of :data:`TRANSPARENT_KINDS` (or a label of
-    :data:`TRANSPARENT_SOURCES`) and not read from the ``classifiers``.
+    source of a kind of :data:`TRANSPARENT_KINDS` and not read from the ``classifiers``.
     One kept over another source's (:data:`_KEPT_RULES`) carries it: a field
     with a conflict record that chose keeps its entry."""
     source = found.source
@@ -141,10 +111,9 @@ def _one_claim_is_high_signal(found: Claim) -> bool:
         return True
     if found.asserter != ORIGINATOR or found.basis != DECLARED:
         return True
-    transparent = source.kind in TRANSPARENT_KINDS or _names_transparent(
-        _label_name(source.label)
-    )
-    return _is_classifier(location_text(source.location) or "") or not transparent
+    if source.kind not in TRANSPARENT_KINDS:
+        return True
+    return _is_classifier(location_text(source.location) or "")
 
 
 def _says_how(found: Claim) -> bool:

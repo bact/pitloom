@@ -3,11 +3,10 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""A spy on the two printers of an entry, for the facets tests of the
-model readers' typed claims (wiring step 3): every claim a reader writes
-through :func:`~pitloom.core.legacy_entry.claim_entry` (the claim form) or
-:func:`~pitloom.core.legacy_entry.legacy_claim_entry` (today's form, kept
-by a licence and by a location of several keys), in order, with the string
+"""A spy on the printers of an entry, for the facets tests of the model
+readers' claims: every claim a reader writes through
+:func:`~pitloom.core.claim_entry.claim_entry` or
+:func:`~pitloom.core.claim_entry.claims_entry`, in order, with the string
 it gave.
 
 See also: tests/extract/ai_model/test_model_reader_claims.py,
@@ -21,7 +20,7 @@ from dataclasses import dataclass
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core import legacy_entry
+from pitloom.core import claim_entry
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.extract.ai_model import _content_claims
 
@@ -35,21 +34,15 @@ class Written:
 
 
 def spy_claims(monkeypatch: pytest.MonkeyPatch) -> list[Written]:
-    """Every claim printed as an entry from now on, of either form:
-    through :func:`~pitloom.core.legacy_entry.record_claim` (which calls the
+    """Every claim printed as an entry from now on:
+    through :func:`~pitloom.core.claim_entry.record_claim` (which calls the
     module's own printer) and the direct calls of the readers' helpers."""
     seen: list[Written] = []
-    real_claim = legacy_entry.claim_entry
-    real_legacy = legacy_entry.legacy_claim_entry
-    real_claims = legacy_entry.claims_entry
+    real_claim = claim_entry.claim_entry
+    real_claims = claim_entry.claims_entry
 
     def spy_claim(claim: cm.Claim) -> cm.ClaimText:
         entry = real_claim(claim)
-        seen.append(Written(claim, entry))
-        return entry
-
-    def spy_legacy(claim: cm.Claim, form: legacy_entry.LegacyForm) -> str:
-        entry = real_legacy(claim, form)
         seen.append(Written(claim, entry))
         return entry
 
@@ -59,9 +52,8 @@ def spy_claims(monkeypatch: pytest.MonkeyPatch) -> list[Written]:
         return entry
 
     for module, name, spy in (
-        (legacy_entry, "claim_entry", spy_claim),
-        (legacy_entry, "legacy_claim_entry", spy_legacy),
-        (legacy_entry, "claims_entry", spy_many),
+        (claim_entry, "claim_entry", spy_claim),
+        (claim_entry, "claims_entry", spy_many),
         (_content_claims, "claim_entry", spy_claim),
         (_content_claims, "claims_entry", spy_many),
     ):

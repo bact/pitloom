@@ -3,10 +3,10 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""A conflict record (``conflict/1``, or a project field's ``conflict/2``)
-is display-escaped as a ``fields`` or enrichment statement is: on every route
-that builds one, noted where the route has a collector, once only, and
-through a fragment merge as its sibling statements are.
+"""A conflict record is display-escaped as a ``fields`` or enrichment
+statement is: on every route that builds one, noted where the route has a
+collector, once only, and through a fragment merge as its sibling statements
+are.
 
 See also: test_annotation_provenance_annotations.py (the record's shape),
 test_fragments_display_text.py (a fragment's display text).
@@ -26,20 +26,18 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_project_sbom
-from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.assemble.spdx3.provenance import (
-    CONFLICT_SCHEMA_URL,
     PitloomV2Encoder,
-    build_conflict_annotation,
+    build_conflict_record_annotation,
     build_enrichment_annotation,
 )
 from pitloom.core.claim import CONFLICT_SCHEMA
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.config import FragmentConfig
-from pitloom.core.legacy_entry import claims_entry
-from pitloom.core.project import ConflictCandidate
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._claim_entries import file_entry
+from tests._conflicts import conflict_of
 from tests._enrichment import card_field
 from tests._license_graph import fragment_graph, write_fragment
 
@@ -64,16 +62,10 @@ def _ci() -> spdx3.CreationInfo:
     )
 
 
-def _candidates(value: str) -> list[ConflictCandidate]:
-    return [
-        {"value": value, "role": "declared", "source": "Source: setup.py"},
-        {"value": "Apache-2.0", "role": "declared", "source": "Source: setup.cfg"},
-    ]
-
-
 def _conflict(value: str) -> str:
-    annotation = build_conflict_annotation(
-        _SUBJECT, "license", _candidates(value), _ci(), f"{_SUBJECT}-c"
+    record = conflict_of("license", value, "Apache-2.0")
+    annotation = build_conflict_record_annotation(
+        _SUBJECT, record, _ci(), f"{_SUBJECT}-c"
     )
     return str(annotation.statement)
 
@@ -89,7 +81,7 @@ def test_a_conflict_value_is_escaped_as_in_an_enrichment_or_fields_statement() -
     ).statement
     fields = PitloomV2Encoder().encode({"license": file_entry("setup.py", note=value)})
     shown = "MIT" + _SHOWN
-    assert json.loads(conflict)["candidates"][0]["value"] == shown
+    assert json.loads(conflict)["candidate"][0]["value"] == shown
     assert json.loads(str(enrichment))["field"]["license"]["value"] == shown
     assert json.loads(fields)["field"]["license"]["note"] == shown
     assert f'"value":"MIT{_SHOWN_JSON}"' in conflict
@@ -180,14 +172,9 @@ def test_a_dependency_pin_from_a_file_is_escaped_in_the_record(
 
 def test_an_escaped_value_is_not_escaped_again() -> None:
     once = _conflict("MIT" + _HOSTILE)
-    escapes = StatementEscapes()
-    shown = json.loads(once)["candidates"][0]["value"]
-    again = build_conflict_annotation(
-        _SUBJECT, "license", _candidates(shown), _ci(), f"{_SUBJECT}-c", escapes=escapes
-    ).statement
-    assert json.loads(once)["candidates"][0]["value"] == "MIT" + _SHOWN
-    assert again == once
-    assert not escapes.noted
+    shown = json.loads(once)["candidate"][0]["value"]
+    assert shown == "MIT" + _SHOWN
+    assert _conflict(shown) == once
 
 
 def _merged(tmp_path: Path, statements: list[str]) -> list[str]:
@@ -222,14 +209,8 @@ def test_a_fragment_conflict_record_passes_a_merge_as_a_fields_statement(
     tmp_path: Path,
 ) -> None:
     value = "MIT" + _HOSTILE
-    raw_conflict = json.dumps(
-        {
-            "candidates": [{"role": "declared", "source": "x", "value": value}],
-            "field": "license",
-            "kind": "conflict",
-            "schema": CONFLICT_SCHEMA_URL,
-        }
-    )
+    raw_conflict = _conflict("MIT").replace('"MIT"', json.dumps(value))
+    assert raw_conflict != _conflict("MIT")
     raw_fields = json.dumps(
         {
             "kind": "fields",

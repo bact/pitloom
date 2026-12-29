@@ -13,12 +13,12 @@ from __future__ import annotations
 import pytest
 
 from pitloom.core import claim as cm
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.dependency_statements import (
     claims_of_requirement,
     requirement_claims,
 )
 from pitloom.core.field_origin import FieldOrigin, origin_source, stated_claim
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata, merge_project_metadata
 
 _PY, _CFG = (

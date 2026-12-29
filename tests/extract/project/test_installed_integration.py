@@ -29,8 +29,8 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.creation import CreationMetadata
-from pitloom.core.field_conflict import conflict_candidates
 from pitloom.extract.project import read_project, resolve_project_with_lockfile
+from tests._conflicts import conflict_sides
 
 _FIXTURES = Path(__file__).parents[2] / "fixtures" / "projects"
 
@@ -74,9 +74,9 @@ def test_read_project_version_conflict_recorded(
 
     assert metadata.version == "1.0.0"
     assert metadata.requires_python == ">=3.10"
-    version_conflict = conflict_candidates(metadata.field_conflicts["version"])
+    version_conflict = conflict_sides(metadata.field_conflicts["version"])
     assert [c["value"] for c in version_conflict] == ["1.0.0", "1.0.1"]
-    assert {c["role"] for c in version_conflict} == {"declared"}
+    assert {c["asserter"] for c in version_conflict} == {"originator"}
     assert "requires_python" not in metadata.field_conflicts
     assert caplog.text.count("version: declared and installed metadata disagree") == 1
     assert "requires_python: declared and installed" not in caplog.text

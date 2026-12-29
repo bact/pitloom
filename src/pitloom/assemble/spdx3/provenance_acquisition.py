@@ -16,7 +16,7 @@ bytes and checked against the index's; and, of a yanked file, the sentence
 that says so (``source_info``, the package's ``software_sourceInfo``). A local
 archive has the claim of its SHA-256 alone (:func:`archive_file_provenance`).
 Each is a typed claim in the claim form
-(:func:`~pitloom.core.legacy_entry.claim_entry`), which
+(:func:`~pitloom.core.claim_entry.claim_entry`), which
 :func:`~pitloom.assemble.spdx3.provenance.emit_provenance` writes on the
 main package. An entry is about a value the SBOM holds: the release page,
 a pre-release status, a wheel's tags and the count of wheels passed over have
@@ -37,9 +37,9 @@ from typing import Final
 from pitloom.assemble.spdx3._archive_hash import archive_hash_entry
 from pitloom.core import claim
 from pitloom.core.acquisition import Acquisition, ArchiveFile
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.run_settings import run_record_text
 
 __all__ = [
@@ -79,7 +79,7 @@ def _download_url(acquisition: Acquisition) -> claim.Claim:
 
     Raises:
         pitloom.core.internal_error.InternalError: *chosen_by* is not a
-            registered rule (:func:`~pitloom.core.legacy_entry.claim_entry`
+            registered rule (:func:`~pitloom.core.claim_entry.claim_entry`
             refuses the claim).
     """
     rule: str | None = None

@@ -41,7 +41,6 @@ _ENRICHED: Final = "EnrichedField"
 #: The parameter and the attribute that hold a field name.
 _FIELD: Final = "field"
 #: The key that makes a dict literal the statement of a record.
-_SCHEMA: Final = "schema"
 
 
 @dataclass(frozen=True, order=True)
@@ -133,19 +132,6 @@ class _Reader:
             if ast.unparse(call.func) == f"{_ENRICHED}.of" and call.args:
                 yield place, call.args[0]
 
-    def _statements(self) -> None:
-        """Wait for the ``field`` of a statement of ``conflict/1``, a
-        parameter of the function that builds it."""
-        for item in self._code.nodes:
-            if isinstance(item.node, ast.Dict):
-                keys = {
-                    key.value: value
-                    for key, value in zip(item.node.keys, item.node.values, strict=True)
-                    if isinstance(key, ast.Constant)
-                }
-                if _SCHEMA in keys and _FIELD in keys:
-                    self._take(item.place, keys[_FIELD])
-
     def _follow(self, param: Param, prefix: str) -> None:
         """Note what each call gives *param*, after *prefix*."""
         key = (id(param.function), param.name, prefix)
@@ -159,7 +145,6 @@ class _Reader:
         """The field names of the whole tree."""
         for place, node in self._records():
             self._take(place, node)
-        self._statements()
         maps = Maps(self._code)
         for place, prefix, key in maps.keys:
             self._take(place, key, prefix)

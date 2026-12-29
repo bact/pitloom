@@ -34,7 +34,7 @@ record and the `Source` of a dataset file read with no label.
 | --- | --- | --- |
 | Schema address | `https://pitloom.dev/provenance/fields/1` | `https://bact.github.io/pitloom/provenance/fields/2` (`conflict/2` at the new address too) |
 | `[tool.pitloom.provenance] schema` | `"pitloom/1"` | `"pitloom/2"`; `"pitloom/1"` stops the run with `ERROR: ... [config-invalid]` |
-| `fields` statement | one map, `fields`, of entries `source`, `location`, `method`, `note`, `package`, `rule`, `tool` | `field` (claim records: `source`, `kind`, `location`, `container`, `asserter`, `method`, `technique`, `basis`, ...), `legacy` (entries of an older form that a merge keeps), `stand_in`, `source_outcome` |
+| `fields` statement | one map, `fields`, of entries `source`, `location`, `method`, `note`, `package`, `rule`, `tool` | `field` (claim records: `source`, `kind`, `location`, `container`, `asserter`, `method`, `technique`, `basis`, ...), `stand_in`, `source_outcome` |
 | Source part `Listed` (`listed` in a claim record) | none | a file's name as its directory lists it, only when it differs from the NFC `Source`: written for a model file read from disk, for the project file a version was read from and for a project file's header and content type, whose `Source` is now NFC (a name stored decomposed was written as listed); a name already NFC is unchanged |
 | Name of an element for a file on disk | as its directory lists it | NFC: the `name` of a project file's and directory's `software_File`, and the file name in a model file's `pkg:generic` PURL (`caf%C3%A9.gguf`, was `cafe%CC%81.gguf`); ids and registry keys do not change; a name already NFC and an archive member's name are unchanged |
 | Ids of an SBOM for a file whose name is stored decomposed | made from the name as listed | change once: a model named by its file's stem, a dataset named by its card's directory or by a path given to `loom`, and a `loom` file outside the registry root are named in NFC before the document namespace and ids are made, so one file gives the same ids on every OS; a name already NFC, and a name a file states (`[project] name`, a GGUF `general.name`), are unchanged |
@@ -42,7 +42,7 @@ record and the `Source` of a dataset file read with no label.
 | Id of a provenance `Annotation` | `Annotation-<n>`, one count for all | `Annotation-<kind>-<n>`, a count for each `kind` of statement: `fields`, `artifact-metadata`, `enrichment`, `conflict`, `run` (`unification` as before); 16 hex digits for `<n>` in some records of a merge |
 | A provenance entry that a library caller gives as text (`provenance["version"] = "Source: my notes"`) | written as given | refused: `ERROR: ... [claim-invalid/entry]`; give a claim ([how](python-api.md#provenance-of-your-own-values)) |
 | Run record | none | a statement of kind `run`, schema `run/1`: one in each generated SBOM; a merged SBOM can hold more than one |
-| Comment line | `Metadata provenance:` | `Metadata provenance/2:` for claims; `Metadata provenance:` for `legacy` entries of a merge only; a source not read in full (a model, a lock entry, a Hub file, a package `loom env` leaves out) adds a `Source outcome/1:` line, such as `Source outcome/1: Source: uv.lock \| Kind: lock-file \| Outcome: partial \| Reason: entry-unsupported \| Reason-Class: unable \| Note: packaging` |
+| Comment line | `Metadata provenance:` | `Metadata provenance/2:` for claims; a source not read in full (a model, a lock entry, a Hub file, a package `loom env` leaves out) adds a `Source outcome/1:` line, such as `Source outcome/1: Source: uv.lock \| Kind: lock-file \| Outcome: partial \| Reason: entry-unsupported \| Reason-Class: unable \| Note: packaging` |
 | Comment line at `detail = "full"` | every entry | only the entries `minimal` keeps; the others (at `full`, a project's name, version, author, URLs and `dependency`, a dependency's `dependency`, a plain `license` of a model or a Hub dataset) are in the Annotation only |
 | Conflict record of the project's name, version, description, author or URL | `conflict/1`: `candidates`, each with `value`, `role` and `source` (`Source: setup.py \| Field: setup(name=...)`); id `Annotation-<n>` | `conflict/2`: each `candidate` with the keys of its claim, a `status` (`selected`, `passed-over`) and `slot`; a `rule`; the field `authors` is `author`, one record per author option; id `Annotation-conflict-<n>`, which a merge can change; the package's entry says the rule too ([how to read it](metadata-provenance-project.md#conflicts)) |
 | Conflict record of a package's licence | `conflict/1`: the declared and the detected licence, each with its `role` and `ref` | one `conflict/2` for the project or a dependency, with every licence stated, `status`, `slot`, `ref`, the conclusion or `no_conclusion` ([how to read it](metadata-provenance-licences.md#the-conflict-record)) |
@@ -52,10 +52,10 @@ record and the `Source` of a dataset file read with no label.
 | Unification record | `unification/1`, key `fragments` | `unification/2`, key `fragment` |
 | Preserved model metadata | `artifact-metadata/2`: keys `valueTypes`, `truncatedKeyCount`, `truncatedKeys`, `maxMetadataBytes`, `maxEntries` | `artifact-metadata/3`: `value_type`, `truncated_key_count`, `truncated_key`; the budget is `source_metadata_size` in the run record, and the entry cap in the note of the file's source outcome |
 | Enrichment record | `enrichment/1`: `changes`, a list of `field`, `before`, `after`, `role`, `source` | `enrichment/2`: `field`, a map from each field to its claim record with its `value` (a list for several values); `datasets:<name>` is `dataset.<name>`, `base_models:<n>` is `base_model`, `base_model_match:<model>` is `base_model_match`. A credential's fingerprint accepted for a dataset name in `enrichment/1` must be accepted again: see [what an enrichment run added](metadata-provenance-model-claims.md#what-an-enrichment-run-added) |
-| `Method:` words | `resolved_lockfile`, `pinned_requirements`, ... | a `Kind` or `Technique`: see [what the `method` values mean](metadata-provenance.md#what-the-method-values-mean) |
-| A `\|` or `\` in a value of a comment line (both forms) | `\|` replaced by `/`, so two names could read alike: `src/pk/a\|b.py` and `src/pk/a/b.py` both `Source: src/pk/a/b.py`; `\` written as it is | escaped, not replaced: `\|` as `\u007c`, `\` as `\\`, white space at either end as `\uXXXX`: `Source: src/pk/a\u007cb.py` |
-| The same value in a JSON statement | `\|` replaced by `/` in the `fields` entry (`src/pk/a/b.py`) | the exact value in `legacy`, a claim record and a conflict candidate (`src/pk/a\|b.py`) |
-| The notes of an entry in a JSON statement (`legacy`, `note`) | one string, the notes joined by ` | `: `"note": "a | b"` (two notes, or one holding `\|`, read alike) | a list, each note exact, always a list when there is a note: `"note": ["a |", "b"]`; a string in an older fragment is read as the old notes joined (split on ` | `) |
+| `Method:` words | `resolved_lockfile`, `pinned_requirements`, ... | a `Kind` or `Technique`: see [the words](#method-words-of-0252) |
+| A `\|` or `\` in a value of a comment line | `\|` replaced by `/`, so two names could read alike: `src/pk/a\|b.py` and `src/pk/a/b.py` both `Source: src/pk/a/b.py`; `\` written as it is | escaped, not replaced: `\|` as `\u007c`, `\` as `\\`, white space at either end as `\uXXXX`: `Source: src/pk/a\u007cb.py` |
+| The same value in a JSON statement | `\|` replaced by `/` in the `fields` entry (`src/pk/a/b.py`) | the exact value in a claim record and a conflict candidate (`src/pk/a\|b.py`) |
+| The notes of an entry in a JSON statement (`note`) | one string, the notes joined by ` | `: `"note": "a | b"` (two notes, or one holding `\|`, read alike) | a list, each note exact, always a list when there is a note: `"note": ["a |", "b"]` |
 | `Source` of a Croissant file, or of a dataset card, read through the library (`read_croissant`, `read_dataset_card`) with no `label` | the path as the caller gave it: `Source: /home/me/proj/data/ds.json`, on Windows `Source: D:\proj\data\ds.json`; a card with `/` on every OS: `Source: D:/proj/data/corpus/README.md` | its path from the current directory, `/`-separated (`Source: data/ds.json`); outside it, the file name alone (`Source: ds.json`; a card: `Source: corpus/README.md`): see [paths in `Source`](metadata-provenance.md#paths-in-source). A `label` given is written as given, as before |
 
 ## Keys
@@ -93,6 +93,37 @@ record and the `Source` of a dataset file read with no label.
 | Bundled library | `package: Phantom dependency bundled in distribution artifact` (a `note`) | `name` (`Technique: file-name-stem`), `primary_purpose` (`Technique: library-file-suffix`) and, in a vendoring directory, `dependency` (`Technique: bundled-library`) claims |
 | Artefact metadata | `labels`, `archive_contents` | `label`, `archive_content` |
 | Artefact metadata and `property.<key>` | CRFsuite `num_attributes`, `num_features`; fastText `lossName` | `attribute_count`, `feature_count`; `loss_name` |
+
+## `Method` words of 0.25.2
+
+| 0.25.2 `method` | Written for, and what says it now |
+| --- | --- |
+| `dynamic_extraction` | A version read from a project's version file (`__about__.py`, `tool.hatch.version.path`); now `Technique: module-attribute` ([project metadata](metadata-provenance-project.md#techniques)). |
+| `file_directive` | A value read from the file a `file:` directive names; now `Technique: file-directive` ([project metadata](metadata-provenance-project.md#techniques)). |
+| `attr_directive` | A version read from a module attribute an `attr:` directive names; now `Technique: module-attribute` ([project metadata](metadata-provenance-project.md#techniques)). |
+| `synthetic` | The root package of `loom env`; now a stand-in mark, `stand-in-root` ([project metadata](metadata-provenance-project.md#stand-ins)). |
+| `pdm_dynamic_version` | A PDM dynamic `version` (`pdm_dynamic_version(file)`, `(scm)`); now `Technique: module-attribute` or `vcs-tag` ([project metadata](metadata-provenance-project.md#techniques)). |
+| `flit_dynamic_metadata` | A Flit dynamic `version` or `description`; now `Technique: module-attribute` or `module-docstring` ([project metadata](metadata-provenance-project.md#techniques)). |
+| `licenseid_detection` | A licence text matched by [LicenseID](https://pypi.org/project/licenseid/); now `Method: matched` with `Technique: license-text` ([licences](metadata-provenance-licences.md)). |
+| `licenseid_resolution` | A declared licence value LicenseID read as an SPDX id (`Apache2` as `Apache-2.0`); now the `Written`, `Change` and `Resolution-<n>` keys ([licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded)). |
+| `copyright_notice_lines` | The main package's copyright text; now `Technique: copyright-lines` ([How the copyright text is found](metadata-provenance-licences.md#how-the-copyright-text-is-found)). |
+| `inspect_caller` | What a script gave the `loom` SDK; now `Technique: caller-frame` or a claim of `Kind: caller` ([the SDK](python-api-tracking.md#provenance-of-a-run)). |
+| `resolved_lockfile` | A dependency list or version from a lock file; now `Kind: lock-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
+| `pinned_requirements` | A dependency list or version from a pinned `requirements.txt`; now `Kind: pin-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
+| `yaml_frontmatter` | A licence read from a local model card during enrichment; now `Kind: card`. |
+
+## Roles of a conflict candidate
+
+Each candidate of a 0.25.2 conflict record (`conflict/1`) has a `role`: whose
+determination it is. A `conflict/2` candidate has an `asserter`.
+
+| `asserter` now | `role` then |
+| --- | --- |
+| `originator` | `declared` |
+| `sbom-tool` (Pitloom), on any basis | `detected` |
+| `other-party` (a registry, a hub) | `externalReported` |
+| `sbom-author` | `sbomAuthorSupplied` |
+| `ai-agent` | `inferred` |
 
 ## Example
 

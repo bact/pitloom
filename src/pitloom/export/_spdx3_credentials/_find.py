@@ -27,12 +27,15 @@ from pitloom.core.claim import (
 from pitloom.core.claim.class_problems import is_class_segment
 from pitloom.core.credential_policy import fingerprint
 from pitloom.core.provenance import (
-    parse_provenance_value,
-    provenance_notes,
     unescape_provenance_comment_part,
     unescape_provenance_value,
 )
 from pitloom.core.unkept_params import shown_masked
+from pitloom.export._spdx3_credentials._earlier import (
+    PROVENANCE_COMMENT_PREFIX,
+    parse_provenance_value,
+    provenance_notes,
+)
 from pitloom.export._spdx3_credentials._fields import (
     CLAIM_COMMENT_PREFIX,
     ENTRY_SEPARATOR,
@@ -43,7 +46,6 @@ from pitloom.export._spdx3_credentials._fields import (
     NOTE_READING,
     PROSE_FIELDS,
     PROSE_READING,
-    PROVENANCE_COMMENT_PREFIX,
     SOURCE_OUTCOME_COMMENT_PREFIX,
     TEXT_READING,
     URL_FIELDS,
@@ -122,7 +124,7 @@ def _entry_values(source: str, claims: bool) -> list[_Read]:
     holds them (:func:`pitloom.core.claim.claim_record`, a list one value
     per item, an object of ``agrees`` and that of a numbered key one per
     value it holds), else
-    :func:`_today_values`. A claim string's backslash every version
+    :func:`_earlier_values`. A claim string's backslash every version
     escapes, so it is read back only."""
     text = unescape_provenance_comment_part(source)
     if claims:
@@ -141,7 +143,7 @@ def _entry_values(source: str, claims: bool) -> list[_Read]:
                     continue
                 found += [(key, part, None) for part in item.values()]
         return found
-    return _today_values(text)
+    return _earlier_values(text)
 
 
 def _written_classes(text: str) -> list[_Read]:
@@ -157,12 +159,12 @@ def _written_classes(text: str) -> list[_Read]:
     return found
 
 
-def _today_values(text: str) -> list[_Read]:
-    """:func:`_entry_values` of an entry *text* of today's form: each value,
-    a note each, read back and as written, the two from one segment of the
-    string (split first, each read after:
-    :func:`~pitloom.core.provenance.provenance_notes`). A line an earlier
-    Pitloom wrote escaped no backslash, so its value that holds the six
+def _earlier_values(text: str) -> list[_Read]:
+    """:func:`_entry_values` of an entry *text* of an earlier release: each
+    value, a note each, read back and as written, the two from one segment of
+    the string (split first, each read after:
+    :func:`~pitloom.export._spdx3_credentials._earlier.provenance_notes`).
+    That release escaped no backslash, so its value that holds the six
     characters of an escape (``\\u0020``) means them: a value as written is
     read when the value read back holds no credential
     (:func:`find_graph_credentials`). No value is read joined to another."""
@@ -187,11 +189,11 @@ def _today_values(text: str) -> list[_Read]:
 
 def _comment_values(comment: str, root: At) -> Iterator[Value]:
     """Each value of *comment*, at *root*: of each line that is
-    Pitloom's provenance comment of either form
+    Pitloom's provenance comment, today's or an earlier release's
     (:data:`PROVENANCE_COMMENT_PREFIX`, :data:`CLAIM_COMMENT_PREFIX`), each
     entry's segments, read from its source as the annotation's entry is
     (:func:`_entry_values`: the same values, so the same fingerprints; the
-    notes of today's form split), the pointer ``/<field>/<key>`` below the
+    notes of an earlier release split), the pointer ``/<field>/<key>`` below the
     comment's; of each source outcome's line
     (:data:`SOURCE_OUTCOME_COMMENT_PREFIX`), its values as its statement's
     string is read (:func:`outcome_values`), the pointer
@@ -206,7 +208,7 @@ def _comment_values(comment: str, root: At) -> Iterator[Value]:
     passes an escaped backslash over before it undoes ``\\u003b``, so a
     source holding the literal text of that escape reads back as those six
     characters, the annotation's value (one fingerprint). Each value of
-    today's form comes with its text as written (:func:`_entry_values`),
+    an earlier release comes with its text as written (:func:`_entry_values`),
     read too."""
     outcomes = 0
     rest: list[str] = []
@@ -231,7 +233,7 @@ def _comment_values(comment: str, root: At) -> Iterator[Value]:
 
 def _entry_paths(entry: str, claims: bool, root: At) -> Iterator[Value]:
     """Each value of one comment *entry*, below *root*, of a line of claim
-    strings (*claims*) or of today's form; of a field whose value is prose, as
+    strings (*claims*) or of an earlier release; of a field whose value is prose, as
     prose."""
     name, sep, source = entry.partition(FIELD_SEPARATOR)
     if not sep:

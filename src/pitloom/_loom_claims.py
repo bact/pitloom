@@ -26,7 +26,7 @@ from typing import Final
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.technique_names import TECHNIQUE_CALLER_FRAME
-from pitloom.core.legacy_entry import claim_entry
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.model_keys import HYPERPARAMETER_PREFIX
 
 __all__ = [

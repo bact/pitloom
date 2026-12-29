@@ -111,14 +111,13 @@ then run it by hand.
 | Names | Page | In all | ruled | ruled, to change | proposed | taken, not ruled |
 | --- | --- | --- | --- | --- | --- | --- |
 | Key of a claim string | [keys.md](keys.md) | 26 | 26 | 0 | 0 | 0 |
-| Key of a JSON record | [keys.md](keys.md) | 59 | 58 | 1 | 0 | 0 |
+| Key of a JSON record | [keys.md](keys.md) | 56 | 56 | 0 | 0 | 0 |
 | Slot of a conflict record | [keys.md](keys.md) | 2 | 2 | 0 | 0 | 0 |
-| Schema marker | [keys.md](keys.md) | 7 | 2 | 5 | 0 | 0 |
-| Prefix of a comment line | [keys.md](keys.md) | 3 | 2 | 1 | 0 | 0 |
+| Schema marker | [keys.md](keys.md) | 6 | 1 | 5 | 0 | 0 |
+| Prefix of a comment line | [keys.md](keys.md) | 2 | 1 | 1 | 0 | 0 |
 | Kind of a record | [keys.md](keys.md) | 6 | 6 | 0 | 0 | 0 |
 | Criterion of a unification | [keys.md](keys.md) | 4 | 4 | 0 | 0 | 0 |
 | Word of `value_type` | [keys.md](keys.md) | 6 | 6 | 0 | 0 | 0 |
-| Word of `role` in `conflict/1` | [keys.md](keys.md) | 5 | 5 | 0 | 0 | 0 |
 | Setting | [settings.md](settings.md) | 28 | 27 | 0 | 1 | 0 |
 | Word of a setting's value | [settings.md](settings.md) | 21 | 21 | 0 | 0 | 0 |
 | Field of a default | [settings.md](settings.md) | 3 | 1 | 0 | 0 | 2 |
@@ -141,7 +140,7 @@ then run it by hand.
 | Word of `source-kind` | [words.md](words.md) | 19 | 19 | 0 | 0 | 0 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 40 | 0 | 0 | 0 |
-| Every name |  | 491 | 472 | 9 | 2 | 8 |
+| Every name |  | 481 | 463 | 8 | 2 | 8 |
 
 ## Names that break the naming rule
 
@@ -149,14 +148,13 @@ None is open: a ruling keeps each that breaks it, or is to change it.
 
 ## What the ledger does not say
 
-- **The names of the old form are left out.** Until slice 14 some records still
-  hold them: the claim keys `Field`, `File`, `Normalized-From` and
-  `Deprecated-License-Id`; the keys `file`, `normalized-from`,
-  `deprecated-license-id` and `resolution-1` of a `legacy` map; and the methods
-  `licenseid_detection` and `licenseid_resolution`. They need no ruling: none
-  outlives the gate RG-E3 of [the release
-  gates](../wiring-step-9/release-gates.md), by which no statement holds a
-  `legacy` map and no comment the old prefix.
+- **The names of the old form are left out.** No record holds them now: the
+  claim keys `Field`, `File`, `Normalized-From` and `Deprecated-License-Id`; the
+  keys `file`, `normalized-from`, `deprecated-license-id` and `resolution-1` of
+  a `legacy` map; and the methods `licenseid_detection` and
+  `licenseid_resolution`. They need no ruling: none outlives the gate RG-E3 of
+  [the release gates](../wiring-step-9/release-gates.md), by which no statement
+  holds a `legacy` map and no comment the old prefix.
 - A part of a name that is known only when Pitloom runs is `<name>`: the name of
   a dataset, or a key as the file described spells it (`property.<name>`). Such
   a key is the file's own name, not Pitloom's; but for a GGUF file Pitloom adds
@@ -195,15 +193,12 @@ could give would be missing above.
 | `_loom_dataset_meta` | `merge_metadata` | `field.name` |
 | `assemble.spdx3._ai_package` | `package_provenance` | `key` |
 | `assemble.spdx3._conflict_written` | `named_in` | `self._field` |
-| `assemble.spdx3._dep_conflicts` | `attach_dependency_conflicts` | `held.field` |
 | `assemble.spdx3._document_conflicts` | `attach_metadata_field_conflicts` | `name` |
 | `assemble.spdx3._fragments_candidates` | `record` | `self._name` |
 | `assemble.spdx3._fragments_concluded` | `_part_value` | `field` |
 | `assemble.spdx3._fragments_conflicts` | `differs` | `name` |
 | `assemble.spdx3._fragments_conflicts` | `finish` | `key[1]` |
-| `assemble.spdx3._fragments_flip` | `_claimed` | `name` |
-| `assemble.spdx3._fragments_flip` | `newer_fields_statement` | `name` |
-| `assemble.spdx3._fragments_stated` | `_comment_claims` | `unescape_provenance_comment_part(text)` |
+| `assemble.spdx3._fragments_stated` | `_comment_claims` | `unescape_provenance_comment_part(written)` |
 | `assemble.spdx3._fragments_stated` | `_entries` | `name` |
 | `assemble.spdx3._given_provenance` | `_checked` | `' '.join(('dataset', f'{of}:', field))` |
 | `assemble.spdx3._given_provenance` | `_checked` | `field` |
@@ -215,15 +210,12 @@ could give would be missing above.
 | `assemble.spdx3._provenance_encoders` | `fields_statement` | `field` |
 | `assemble.spdx3._provenance_fields_read` | `entries` | `name` |
 | `assemble.spdx3._run_record_check` | `run_record_is_valid` | `name` |
-| `assemble.spdx3._run_record_write_out` | `_add_annotation` | `{field: record}` |
 | `assemble.spdx3._run_record_write_out` | `_alone` | `field` |
 | `assemble.spdx3._run_record_write_out` | `_commented` | `name` |
 | `assemble.spdx3._run_record_write_out` | `_held_claims` | `name` |
 | `assemble.spdx3._run_record_write_out` | `write_out_values` | `field` |
 | `assemble.spdx3.provenance` | `build_enrichment_annotation` | `field` |
-| `assemble.spdx3.provenance` | `build_enrichment_annotation` | `joined_records(records)` |
 | `assemble.spdx3.provenance` | `emit_provenance` | `field` |
-| `core.claim._conflict_json` | `conflict_statement` | `text.translate(_ESCAPES)` |
 | `core.claim._conflict_json` | `parse_conflict_statement` | `reader.required('field')` |
 | `core.claim._fields` | `_claims` | `name` |
 | `core.dataset_merge` | `merge_dataset_into` | `item.name` |

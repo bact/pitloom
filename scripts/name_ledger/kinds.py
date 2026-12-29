@@ -57,7 +57,6 @@ PREFIX: Final = "comment-prefix"
 RECORD_KIND: Final = "record-kind"
 CRITERION: Final = "criterion"
 VALUE_TYPE: Final = "value-type"
-ROLE: Final = "role"
 SETTING: Final = "setting"
 SETTING_VALUE: Final = "setting-value"
 DEFAULT: Final = "default"
@@ -74,7 +73,6 @@ KINDS: Final[dict[str, Kind]] = {
     RECORD_KIND: Kind("Kind of a record", "keys.md", Style.WORD, value=True),
     CRITERION: Kind("Criterion of a unification", "keys.md", Style.WORD, value=True),
     VALUE_TYPE: Kind("Word of `value_type`", "keys.md", Style.WORD, value=True),
-    ROLE: Kind("Word of `role` in `conflict/1`", "keys.md", Style.WORD, value=True),
     SETTING: Kind("Setting", "settings.md", Style.KEY),
     SETTING_VALUE: Kind(
         "Word of a setting's value", "settings.md", Style.WORD, value=True

@@ -20,7 +20,7 @@ import pytest
 from hatchling.plugin.manager import PluginManager
 
 from pitloom.core import claim as cm
-from pitloom.core import legacy_entry
+from pitloom.core import claim_entry
 from pitloom.core.claim import entry as ce
 from pitloom.extract._core_metadata import (
     archive_metadata_source,
@@ -183,7 +183,7 @@ def test_an_attr_version_claim_is_located_at_the_attribute(tmp_path: Path) -> No
 def _spy_claims(monkeypatch: pytest.MonkeyPatch, module: object) -> list[cm.Claim]:
     """Every claim *module* writes through its ``claims_entry``, in order."""
     seen: list[cm.Claim] = []
-    real = legacy_entry.claims_entry
+    real = claim_entry.claims_entry
 
     def spy(*claims: cm.Claim) -> ce.ClaimEntry:
         seen.extend(claims)

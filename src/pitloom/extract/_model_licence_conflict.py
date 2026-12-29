@@ -21,7 +21,7 @@ from typing import cast
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.extract._license_classify import is_vague_license_value, is_weak_licence
 from pitloom.extract._license_declared import is_name_of
 from pitloom.extract._license_relation import relate

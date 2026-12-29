@@ -26,6 +26,7 @@ from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.extract._model_file_read import _restore_source_name
 from pitloom.extract.scan_candidates import ModelCandidate
 from pitloom.extract.scanner_wheel import scan_wheel_for_ai_models
+from tests._claim_entries import file_entry
 from tests._wheel_models import write_model_wheel
 from tests.extract.ai_model.gguf_builders import STRING, UINT32, gguf_file, kv, string
 
@@ -78,12 +79,11 @@ def test_dataset_provenance_is_restored_by_exact_prefix_only() -> None:
     data = DatasetMetadata(
         name="d",
         provenance={
-            "name": "Source: 0.gguf | Field: x",
-            "version": "Source: 0.gguf2 | Field: x",
-            "description": "unrelated",
+            "name": file_entry("0.gguf", "x"),
+            "version": file_entry("0.gguf2", "x"),
         },
     )
-    second = DatasetMetadata(name="e", provenance={"name": "Source: 0.gguf"})
+    second = DatasetMetadata(name="e", provenance={"name": file_entry("0.gguf")})
     meta = AiModelMetadata(
         datasets=[
             DatasetReference(relationship_type="trainedOn", metadata=data),
@@ -98,9 +98,8 @@ def test_dataset_provenance_is_restored_by_exact_prefix_only() -> None:
     )
     _restore_source_name(meta, Path("0.gguf"), candidate)
     assert data.provenance == {
-        "name": "Source: real.gguf | Field: x",
-        "version": "Source: 0.gguf2 | Field: x",
-        "description": "unrelated",
+        "name": file_entry("real.gguf", "x"),
+        "version": file_entry("0.gguf2", "x"),
     }
-    # Every dataset, not only the first; a bare prefix with no segment too.
-    assert second.provenance == {"name": "Source: real.gguf"}
+    # Every dataset, not only the first; a source with no location too.
+    assert second.provenance == {"name": file_entry("real.gguf")}

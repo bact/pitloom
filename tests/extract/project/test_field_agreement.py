@@ -13,11 +13,6 @@ from __future__ import annotations
 
 import pytest
 
-from pitloom.core.field_conflict import (
-    ConflictCandidate,
-    UntypedConflict,
-    conflict_candidates,
-)
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project._field_agreement import (
     add_conflict,
@@ -26,6 +21,7 @@ from pitloom.extract.project._field_agreement import (
     gives_way,
     values_agree,
 )
+from tests._conflicts import conflict_of
 
 
 @pytest.mark.parametrize(
@@ -133,28 +129,16 @@ def test_an_only_list_name_is_the_only_id_not_the_bare_one(version: str) -> None
     assert not values_agree("license_name", f"{version}-only", version)
 
 
-def _conflict(*sides: tuple[str, str]) -> UntypedConflict:
-    candidates: list[ConflictCandidate] = [
-        {"value": value, "role": "declared", "source": source}
-        for value, source in sides
-    ]
-    return UntypedConflict(tuple(candidates))
-
-
 def test_add_conflict_keeps_earlier_and_records_each_once() -> None:
-    """A second producer adds after the first; a candidate both name is
-    written once; the tuple a shallow copy shares is not changed."""
-    first = _conflict(("MIT", "a"), ("Apache-2.0", "b"))
-    second = _conflict(("MIT", "a"), ("BSD", "c"))
+    """A second producer adds after the first; one held already is not held
+    twice; the tuple a shallow copy shares is not changed."""
+    first = conflict_of("license", "MIT", "Apache-2.0")
+    second = conflict_of("license", "0BSD", "BSD")
     original = ProjectMetadata(name="p", field_conflicts={"license": (first,)})
     copy = original.replace_with_fresh_containers()
     add_conflict(copy, "license", second)
     add_conflict(copy, "license", second)  # one held already: not twice
     assert copy.field_conflicts["license"] == (first, second)
-    assert conflict_candidates(copy.field_conflicts["license"]) == [
-        *first.candidates,
-        second.candidates[1],
-    ]
     assert original.field_conflicts["license"] == (first,)
     add_conflict(copy, "version", first)  # a key with none held
     assert copy.field_conflicts["version"] == (first,)

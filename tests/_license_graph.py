@@ -31,10 +31,10 @@ from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.assemble.spdx3.provenance import emit_provenance
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.config import FragmentConfig
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
-from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.license_individuals import INDIVIDUAL_BY_REFERENCE
 from pitloom.core.license_text_ref import text_ref
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid

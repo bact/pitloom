@@ -306,7 +306,7 @@ def say_not_measured_dropped(
     log: logging.Logger, *, spdx_id: str, prop: str, provenance_field: str
 ) -> None:
     """The one ``INFO:`` on *log* for the element *spdx_id* whose property
-    *prop* now holds a value, so the ``not_measured`` provenance entry of
+    *prop* now holds a value, so the ``not-measured`` provenance entry of
     *provenance_field* is dropped (``generated-value-conflict``)."""
     emit(
         log,

@@ -53,9 +53,9 @@ from pitloom.assemble.spdx3.deps_installed import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.dependency_statements import claims_of_requirement
 from pitloom.core.invalid_claim import given_claims
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.lock_origin import LOCKED_DEPENDENCIES, lock_conflicts
 from pitloom.core.locked_conflict import SeveralVersions, several_versions_conflicts
 from pitloom.core.marker_here import is_true_here

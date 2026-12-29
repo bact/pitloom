@@ -33,8 +33,8 @@ from pitloom.assemble.spdx3._provenance_minimal import (
 from pitloom.assemble.spdx3.provenance import emit_provenance, filter_high_signal
 from pitloom.core import claim as cm
 from pitloom.core.claim import kind_names, outcome_names, technique_names
+from pitloom.core.claim_entry import claim_entry, record_claim
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claim_entry, record_claim
 from pitloom.core.models import _clear_doc_counters
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter

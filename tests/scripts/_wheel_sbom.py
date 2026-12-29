@@ -19,7 +19,11 @@ from typing import Any
 
 SBOM_NAME = "pkg-1.0.spdx3.json"
 EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
-MAGIKA = {"method": "magika_content_detection", "tool": "magika==1.0.3"}
+MAGIKA = {
+    "asserter": "sbom-tool",
+    "technique": "content-type",
+    "tool": "magika 1.0.3",
+}
 
 
 def record_line(arcname: str, data: bytes) -> str:
@@ -78,12 +82,10 @@ def annotation_element(name: str, method: dict[str, str] | None) -> dict[str, An
     fields = {"copyright_text": {"source": "x"}}
     if method is not None:
         fields["content_type"] = method
-    # A claim is under "field" (fields/2), an earlier entry under "fields".
-    form = "field" if method is not None and "asserter" in method else "fields"
     return {
         "type": "Annotation",
         "subject": f"urn:x#{name}",
-        "statement": json.dumps({form: fields, "kind": "fields"}),
+        "statement": json.dumps({"field": fields, "kind": "fields"}),
     }
 
 

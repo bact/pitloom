@@ -9,7 +9,7 @@
 every provenance string; a ``|`` in it would otherwise add an ``Evidence:``
 or ``Source:`` segment that a merge acts on.
 
-See also: tests/core/test_provenance_builders.py (the builders),
+See also: tests/core/test_provenance_escapes.py (the escapes),
 tests/extract/dataset/test_card.py, tests/extract/dataset/test_croissant.py.
 """
 
@@ -19,8 +19,8 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.core.provenance import parse_provenance_value
 from pitloom.extract.dataset import read_croissant, read_dataset_card
+from tests.provenance_helpers import keys_of
 
 FIXTURES = Path(__file__).parent.parent.parent / "fixtures" / "croissant"
 BENIGN = "lab"
@@ -89,7 +89,5 @@ def test_hostile_label_keeps_provenance_shape(
     for field, value in benign.items():
         # Guard against a vacuous pass: the benign value names the label.
         assert f"Source: {BENIGN}{suffix}" in value
-        assert set(parse_provenance_value(forged[field])) == set(
-            parse_provenance_value(value)
-        )
+        assert keys_of([forged[field]]) == keys_of([value])
         assert forged[field] == value.replace(BENIGN, safe, 1)

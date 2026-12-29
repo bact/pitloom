@@ -9,7 +9,7 @@ and size (:func:`pitloom._loom_dataset_keys.digest_evidence`,
 reader gets it: each shape, each reason, each kind of hostile text.
 
 See also: tests/core/test_loom_dataset_size.py (the evidence levels),
-tests/core/test_legacy_entry.py (the claims these strings are built from).
+tests/core/test_claim_entry.py (the claims these strings are built from).
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from pitloom._loom_caller import hash_provenance
 from pitloom._loom_dataset_keys import DigestEvidence, digest_evidence, record_size
 from pitloom.core.claim import reason_class
 from pitloom.core.dataset_hash import DatasetDigest
-from pitloom.core.evidence import DECLARED, MEASURED_READ, Fact
+from pitloom.core.evidence import Fact
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.internal_error import InternalError
 from pitloom.core.lfs_pointer import LfsPointer
@@ -172,9 +172,9 @@ def test_an_unread_files_entries(
     want_size = None if size_tail is None else f"Source: {written} | {size_tail}"
     assert evidence.hash_provenance == want_hash
     if hash_tail is not None and found.hex_digest is not None:
-        level = MEASURED_READ if "Basis: measured" in hash_tail else DECLARED
+        basis = "measured" if "Basis: measured" in hash_tail else "declared"
         assert evidence.hash is not None
-        assert evidence.hash.level == level
+        assert evidence.hash.basis == basis
     assert evidence.size_provenance == want_size
 
 
@@ -184,19 +184,18 @@ def test_nothing_recorded_gives_no_entry() -> None:
     assert DigestEvidence().size_provenance is None
 
 
-_READ = Fact.measured_read(_HEX)
-_DECLARED = Fact.declared(_HEX, "p.bin")
-_STAT_FACT = Fact.measured_stat(5, "d.csv")
+_READ = Fact.measured(_HEX)
+_DECLARED = Fact.declared(_HEX)
+_STAT_FACT = Fact.measured(5)
 
 
 @pytest.mark.parametrize(
     "changes",
     [
         {"hash": _DECLARED},
-        {"hash": Fact.not_measured("d.csv", _OVER)},
+        {"hash": Fact.not_measured(_OVER)},
         {"size": _STAT_FACT},
         {"hash": _READ},
-        {"size": Fact.measured_read(5)},
         {"hash_provenance": "Source: x"},
         {"hash": _DECLARED, "hash_provenance": "Source: p.bin", "size": _STAT_FACT},
     ],
@@ -205,7 +204,6 @@ _STAT_FACT = Fact.measured_stat(5, "d.csv")
         "unread-no-entry",
         "stat-no-entry",
         "read-hash-no-entry",
-        "read-size-no-entry",
         "entry-no-hash",
         "size-missing",
     ],

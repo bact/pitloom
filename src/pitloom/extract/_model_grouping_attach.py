@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, Final
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelFormatInfo, AiModelMetadata
 from pitloom.core.claim.technique_names import TECHNIQUE_SAME_FOLDER_GROUPING
-from pitloom.core.legacy_entry import record_claim
+from pitloom.core.claim_entry import record_claim
 from pitloom.core.model_member import MemberFile
 from pitloom.extract._model_directory import (
     DirectoryCandidate,

@@ -28,19 +28,16 @@ from pitloom._loom_caller import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.technique_names import TECHNIQUE_MERKLE_ROOT
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.dataset_hash import DatasetDigest, hash_dataset
 from pitloom.core.evidence import (
     BYTE_SIZE_FIELD,
-    MEASURED_READ,
-    MEASURED_STAT,
-    NOT_MEASURED,
     Fact,
     count_fact,
     record_fact,
 )
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.lfs_pointer import pointer_entry
 from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.id_registry import (
@@ -177,14 +174,14 @@ class DigestEvidence:
     """What a loom dataset package records of its digest beside the hash.
 
     Attributes:
-        hash: Its ``verifiedUsing``: read in full (``measured_read``),
+        hash: Its ``verifiedUsing``: read in full (``measured``),
             copied from a Git LFS pointer's ``oid`` (``declared``), or
-            ``not_measured`` with the reason it was not read (over the cap,
+            ``not-measured`` with the reason it was not read (over the cap,
             a file unreadable, a directory unlistable); ``None`` for no hash
             and no reason.
         size: Its ``dataset_datasetSize``, in bytes: the bytes hashed
-            (``measured_read``), the ``stat()`` size of a file not read
-            (``measured_stat``), or ``not_measured`` (withheld for a file not
+            or the ``stat()`` size of a file not read (``measured``), or
+            ``not-measured`` (withheld for a file not
             read that may be a pointer, or over the largest integer
             canonical JSON writes); ``None`` for no size and no entry.
         hash_provenance: The provenance entry of *hash*: the measured one
@@ -221,19 +218,14 @@ def _unread_entry(field: str, technique: str, label: str, reason: str | None) ->
     return claim_entry(found)
 
 
-def _size_entry(size: Fact[int], label: str) -> str:
-    """The entry of *size*, a fact about the file *label* names: counted
-    from the bytes read (``byte-count``), else taken from the file system
-    (``file-stat``), measured or not."""
-    if size.level == NOT_MEASURED:
+def _size_entry(size: Fact[int], label: str, technique: str) -> str:
+    """The entry of *size*, a fact about the file *label* names, got
+    by *technique* when measured (``file-stat``, or ``byte-count`` of the
+    bytes read)."""
+    if size.basis == cm.NOT_MEASURED:
         return _unread_entry(
             BYTE_SIZE_FIELD, cm.TECHNIQUE_FILE_STAT, label, size.reason
         )
-    technique = (
-        cm.TECHNIQUE_BYTE_COUNT
-        if size.level == MEASURED_READ
-        else cm.TECHNIQUE_FILE_STAT
-    )
     return claim_entry(derived_claim(BYTE_SIZE_FIELD, label, technique, cm.MEASURED))
 
 
@@ -243,7 +235,7 @@ def _root_evidence(root: str, label: str, pointers: bool) -> DigestEvidence:
     *pointers*, whose hashes went into it unchecked."""
     basis: cm.Basis = cm.DECLARED if pointers else cm.MEASURED
     claim = hash_claim(label, HexDigests(root), TECHNIQUE_MERKLE_ROOT, basis)
-    fact = Fact.declared(root, label) if pointers else Fact.measured_read(root)
+    fact = Fact.declared(root) if pointers else Fact.measured(root)
     return DigestEvidence(fact, hash_provenance=claim_entry(claim))
 
 
@@ -254,9 +246,9 @@ def digest_evidence(found: DatasetDigest, label: str) -> DigestEvidence:
     its root (:func:`_root_evidence`). A Git LFS pointer: its hash declared
     and no size (the pointer's own is not the content's). Not read, for the
     reason *found* gives (over the cap, a file unreadable, a directory
-    unlistable): the hash ``not_measured`` with that
+    unlistable): the hash ``not-measured`` with that
     reason, and a file's ``stat()`` size when known; a file with none (it may
-    be a pointer, or its ``stat()`` failed) gets a ``not_measured`` size.
+    be a pointer, or its ``stat()`` failed) gets a ``not-measured`` size.
     Hashed: the hash and the size read, each with its entry. Else
     (absent, empty, gone since found: no reason) nothing. A directory has
     no size and no size entry. Each entry is written from a claim about
@@ -266,32 +258,33 @@ def digest_evidence(found: DatasetDigest, label: str) -> DigestEvidence:
         return _root_evidence(hex_digest, label, bool(found.lfs_pointers))
     if found.lfs_pointers and hex_digest is not None:
         return DigestEvidence(
-            Fact.declared(hex_digest, label), hash_provenance=pointer_entry(label)
+            Fact.declared(hex_digest), hash_provenance=pointer_entry(label)
         )
     if found.omitted is not None:
-        unread: Fact[str] = Fact.not_measured(label, found.omitted)
+        unread: Fact[str] = Fact.not_measured(found.omitted)
         hash_entry = _unread_entry(
             HASH_PROVENANCE_FIELD, cm.TECHNIQUE_CONTENT_HASH, label, found.omitted
         )
         size: Fact[int] | None = None
         if found.size is not None:
-            size = count_fact(found.size, MEASURED_STAT, label, BYTE_SIZE_FIELD)
+            size = count_fact(found.size, label, BYTE_SIZE_FIELD)
         elif found.kind == "file":
-            size = Fact.not_measured(label, found.omitted)
+            size = Fact.not_measured(found.omitted)
         return DigestEvidence(
             unread,
             size,
             hash_entry,
-            None if size is None else _size_entry(size, label),
+            None if size is None else _size_entry(size, label, cm.TECHNIQUE_FILE_STAT),
         )
     if hex_digest is None:
         return DigestEvidence()
-    read = Fact.measured_read(hex_digest)
+    read = Fact.measured(hex_digest)
     hashed = hash_provenance(label, HexDigests(hex_digest, found.hex_sha512), None)
     if found.size is None:
         return DigestEvidence(read, hash_provenance=hashed)
-    size = count_fact(found.size, MEASURED_READ, label, BYTE_SIZE_FIELD)
-    return DigestEvidence(read, size, hashed, _size_entry(size, label))
+    size = count_fact(found.size, label, BYTE_SIZE_FIELD)
+    sized = _size_entry(size, label, cm.TECHNIQUE_BYTE_COUNT)
+    return DigestEvidence(read, size, hashed, sized)
 
 
 def record_size(
@@ -302,7 +295,7 @@ def record_size(
     """Record *evidence*'s size on *package* and in its *provenance*, after
     what its sources stated (:func:`~pitloom.core.evidence.record_fact`): a
     measured size replaces a stated one and its provenance; a
-    ``not_measured`` one leaves a stated size and its provenance."""
+    ``not-measured`` one leaves a stated size and its provenance."""
 
     def set_size(size: int) -> None:
         package.dataset_datasetSize = size

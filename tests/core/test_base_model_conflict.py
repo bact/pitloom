@@ -34,9 +34,9 @@ from pitloom.core.base_model_conflict import (
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_model_statements import BaseStatement
 from pitloom.core.base_models import CARD_BASE_MODELS_CAP
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_conflict import agreeing_of
 from pitloom.core.invalid_claim import given_claims
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich._readme_base_conflict import FILE_ONLY_NOTE
 from tests._base_model_steps import (
     Row,

@@ -21,7 +21,7 @@ from typing import Any
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim.technique_names import TECHNIQUE_LABEL_SUMMARY
-from pitloom.core.legacy_entry import record_claim
+from pitloom.core.claim_entry import record_claim
 from pitloom.core.model_keys import (
     LABEL_PROPERTY,
     MODEL_FORMAT_VERSION_KEY,

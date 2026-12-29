@@ -34,9 +34,9 @@ from pitloom.core.base_models import (
     model_bases,
     stated_bases,
 )
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.invalid_claim import given_claims
 from pitloom.core.invocation import caller_claim
-from pitloom.core.legacy_entry import claims_entry
 
 if TYPE_CHECKING:
     from pitloom.core.ai_metadata import AiModelMetadata

@@ -39,11 +39,6 @@ PARAMETER_COUNT_KEY = "parameters"
 #: :class:`~pitloom.core.ai_metadata.AiModelMetadata` field name.
 PARAMETER_COUNT_PROVENANCE_KEY = "parameter_count"
 
-#: The provenance ``Method`` of a count summed from tensor shapes.
-TENSOR_ELEMENT_SUM_METHOD = "tensor_element_sum"
-#: The provenance ``Method`` of a count of features, each storing one weight.
-ONE_WEIGHT_PER_FEATURE_METHOD = "one_weight_per_feature"
-
 #: The package comment line saying what the ``parameters`` entry is. No
 #: ``;``: a merge joins comments with ``"; "``, and
 #: :func:`with_parameter_count_note` finds the note as a whole segment.

@@ -10,14 +10,13 @@
 
 import pytest
 
-from pitloom.core.field_conflict import UntypedConflict
 from pitloom.core.internal_error import InternalError
 from pitloom.core.locked_hash import LockedHash
 from pitloom.core.project import (
-    ConflictCandidate,
     ProjectMetadata,
     merge_project_metadata,
 )
+from tests._conflicts import conflict_of
 
 # ---------------------------------------------------------------------------
 # merge_project_metadata
@@ -217,14 +216,7 @@ def test_merge_project_metadata_does_not_alias_field_conflicts() -> None:
     assert merged.field_conflicts is not primary.field_conflicts
     assert merged.field_conflicts is not secondary.field_conflicts
 
-    merged.field_conflicts["version"] = (
-        UntypedConflict(
-            (
-                {"value": "1.0.0", "role": "declared", "source": "Source: a"},
-                {"value": "2.0.0", "role": "declared", "source": "Source: b"},
-            )
-        ),
-    )
+    merged.field_conflicts["version"] = (conflict_of("version", "1.0.0", "2.0.0"),)
     assert primary.field_conflicts == {}
     assert secondary.field_conflicts == {}
 
@@ -245,16 +237,8 @@ def test_merge_project_metadata_field_conflicts_collision_is_an_internal_error()
     """Only the primary side may carry ``field_conflicts`` (the readers
     record them before the merge), so a key held by both sides is a
     programming error, not a user-facing warning."""
-    primary_candidates: list[ConflictCandidate] = [
-        {"value": "1.0.0", "role": "declared", "source": "Source: primary-static"},
-        {"value": "1.0.1", "role": "declared", "source": "Source: primary-installed"},
-    ]
-    secondary_candidates: list[ConflictCandidate] = [
-        {"value": "9.0.0", "role": "declared", "source": "Source: secondary-static"},
-        {"value": "9.0.1", "role": "declared", "source": "Source: secondary-installed"},
-    ]
-    held = (UntypedConflict(tuple(primary_candidates)),)
-    other = (UntypedConflict(tuple(secondary_candidates)),)
+    held = (conflict_of("version", "1.0.0", "1.0.1"),)
+    other = (conflict_of("version", "9.0.0", "9.0.1"),)
     primary = ProjectMetadata(name="pkg", field_conflicts={"version": held})
     secondary = ProjectMetadata(name="pkg", field_conflicts={"version": other})
 
@@ -273,23 +257,11 @@ def test_merge_project_metadata_field_conflicts_no_collision_no_warning(
     data loss, no warning."""
     primary = ProjectMetadata(
         name="pkg",
-        field_conflicts={
-            "version": (
-                UntypedConflict(
-                    ({"value": "1.0.0", "role": "declared", "source": "Source: a"},)
-                ),
-            )
-        },
+        field_conflicts={"version": (conflict_of("version", "1.0.0", "2"),)},
     )
     secondary = ProjectMetadata(
         name="pkg",
-        field_conflicts={
-            "license": (
-                UntypedConflict(
-                    ({"value": "MIT", "role": "declared", "source": "Source: b"},)
-                ),
-            )
-        },
+        field_conflicts={"license": (conflict_of("license", "MIT", "ISC"),)},
     )
 
     with caplog.at_level("WARNING"):

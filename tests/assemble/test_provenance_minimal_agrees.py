@@ -29,7 +29,7 @@ from pitloom.assemble.spdx3._provenance_minimal import (
 from pitloom.assemble.spdx3.provenance import emit_provenance, filter_high_signal
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.models import _clear_doc_counters
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter

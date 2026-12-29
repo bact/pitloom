@@ -57,7 +57,7 @@ from typing import Any, TypeAlias
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._fragments_flip import one_comment_form
+from pitloom.assemble.spdx3._fragments_comment import said_once
 from pitloom.assemble.spdx3._fragments_one_edge import (
     IDENTITY_PROPS,
     edge_key,
@@ -135,7 +135,7 @@ def _first_conflict(
 def _fold(kept: spdx3.Relationship, other: spdx3.Relationship, merge: bool) -> None:
     """Fold *other* into *kept* (no conflict between them); one ``INFO:``
     when *kept*'s comment gains a part of *other*'s."""
-    mine = one_comment_form(str(kept.comment or ""))
+    mine = said_once(str(kept.comment or ""))
     _merge_properties(kept, other, IDENTITY_PROPS)
     kept_id, other_id = require_spdx_id(kept), require_spdx_id(other)
     if mine and kept.comment != mine:

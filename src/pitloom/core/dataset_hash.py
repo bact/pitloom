@@ -101,7 +101,7 @@ class DatasetDigest:
             not hashed.
         size: A regular file's size in bytes: the bytes hashed, or the
             ``stat()`` size of a file not read, over the ceiling or
-            unreadable (so ``measured_stat``). ``None`` for a Git LFS pointer
+            unreadable. ``None`` for a Git LFS pointer
             (its own size is not the content's), for a file not read whose
             ``stat()`` size is below
             :data:`~pitloom.core.lfs_pointer.LFS_POINTER_MAX_BYTES` (it may

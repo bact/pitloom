@@ -22,7 +22,7 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.legacy_entry import claims_entry, place_entry
+from pitloom.core.claim_entry import claims_entry, place_entry
 from pitloom.export._spdx3_credentials._statements import outcome_values
 
 _NFC = "src/pk/caf\u00e9.py"
@@ -136,7 +136,7 @@ def test_a_lone_surrogate_has_no_listed_form_and_is_written() -> None:
     ]
 
 
-def test_a_legacy_entry_keeps_the_listed_name() -> None:
+def test_an_entry_keeps_the_listed_name() -> None:
     """The entry of a claim is its claim string: the name is in it."""
     assert f"Listed: {_NFD}" in claims_entry(_claim(_WITH))
 
@@ -153,13 +153,13 @@ def test_a_renamed_source_takes_the_new_name_s_listed_form() -> None:
     """A claim kept under another name does not keep the old name's
     ``Listed``: it is the new name's (none, when that has none)."""
     entry = ClaimEntry.of((_claim(_WITH),))
-    moved = place_entry(entry, _NFC, "pk/other.py", None)
+    moved = place_entry(entry, _NFC, cm.SourceRef(label="pk/other.py"))
     assert isinstance(moved, ClaimEntry)
     assert [c.source for c in moved.claims] == [
         dataclasses.replace(_WITH, label="pk/other.py", listed=None)
     ]
     inside = cm.SourceRef(label=_NFC, container="pk.whl", listed=_NFD)
-    held = place_entry(entry, _NFC, "x", inside)
+    held = place_entry(entry, _NFC, inside)
     assert isinstance(held, ClaimEntry)
     assert held.claims[0].source == dataclasses.replace(_WITH, container="pk.whl")
 
@@ -193,12 +193,8 @@ def test_a_renamed_claim_string_takes_the_new_name_s_listed_form(
 def test_place_entry_names_a_claim_string_by_the_file_s_own_source() -> None:
     read = cm.SourceRef(label="tmp123.gguf", kind=cm.KIND_ARTIFACT_CONTENT)
     own = cm.SourceRef(label=_NFC, listed=_NFD)
-    placed = place_entry(cm.claim_text(_claim(read)), "tmp123.gguf", _NFD, None, own)
+    placed = place_entry(cm.claim_text(_claim(read)), "tmp123.gguf", own)
     assert cm.parse_claim_string(placed, field="license").claim.source == _WITH
-    old_form = "Source: tmp123.gguf | Field: x"
-    assert place_entry(old_form, "tmp123.gguf", _NFD, None, own) == (
-        f"Source: {_NFD} | Field: x"
-    )
-    kept = place_entry(ClaimEntry.of((_claim(read),)), "tmp123.gguf", _NFD, None, own)
+    kept = place_entry(ClaimEntry.of((_claim(read),)), "tmp123.gguf", own)
     assert isinstance(kept, ClaimEntry)
     assert [c.source for c in kept.claims] == [_WITH]

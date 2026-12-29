@@ -47,12 +47,12 @@ def _annotation(statement: object, **more: Any) -> dict[str, Any]:
 
 
 def _conflict(
-    *values: str, schema: str = "conflict/1", of: str = "f"
+    *values: str, schema: str = "conflict/2", of: str = "f"
 ) -> dict[str, Any]:
     candidates = [{"source": "Source: a", "value": value} for value in values]
     return _annotation(
         {
-            "candidates": candidates,
+            "candidate": candidates,
             "field": of,
             "kind": "conflict",
             "schema": _SCHEMA + schema,
@@ -61,7 +61,7 @@ def _conflict(
 
 
 def _values(element: dict[str, Any]) -> list[str]:
-    return [c["value"] for c in json.loads(element["statement"])["candidates"]]
+    return [c["value"] for c in json.loads(element["statement"])["candidate"]]
 
 
 @pytest.mark.parametrize(

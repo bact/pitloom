@@ -20,7 +20,7 @@ hold values only; the checks, the defaults and the string form are in
 the sibling modules.
 
 The writers of content facts build a :class:`Claim` and its
-:class:`SourceRef` (written through :mod:`pitloom.core.legacy_entry`,
+:class:`SourceRef` (written through :mod:`pitloom.core.claim_entry`,
 the content facts in the claim form), and the parser of a claim string
 builds them for its readers; the model scanner builds a
 :class:`SourceOutcome` for a model file it did not read

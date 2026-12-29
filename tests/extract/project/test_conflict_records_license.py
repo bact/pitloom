@@ -10,7 +10,7 @@ a claim its entry keeps.
 
 See also: test_conflict_records.py (name and version, the SBOM),
 tests/core/claim/test_check_selected_declared.py (the check),
-tests/core/test_legacy_entry.py (the entry that keeps its claim).
+tests/core/test_claim_entry.py (the entry that keeps its claim).
 """
 
 from __future__ import annotations
@@ -21,9 +21,9 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ReadEntry
-from pitloom.core.field_conflict import TypedConflict, conflict_candidates
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
+from tests._conflicts import conflict_sides
 from tests.extract.project._conflict_record_support import labels, the_record
 
 pytestmark = pytest.mark.platform
@@ -120,7 +120,7 @@ _MANIFEST, _CORE = cm.KIND_MANIFEST, cm.KIND_CORE_METADATA
     ],
     ids=["py-kept", "cfg-kept", "static-kept", "classifier", "poetry", "none-kept"],
 )
-def test_a_licence_stated_over_another_is_a_typed_record(
+def test_a_licence_stated_over_another_is_one_record(
     files: dict[str, str], expected: list[tuple[str, ...]], tmp_path: Path
 ) -> None:
     metadata = _write(tmp_path, files)
@@ -139,10 +139,10 @@ def test_a_licence_stated_over_another_is_a_typed_record(
         )
     assert found == expected
     # The record written: the entry of the licence kept, first.
-    written = conflict_candidates(held)
+    written = conflict_sides(held)
     assert [c["value"] for c in written] == [value for value, *_ in expected]
     assert written[0].get("source", "") == metadata.provenance["license"]
-    assert {c["role"] for c in written} == {"declared"}
+    assert {c["asserter"] for c in written} == {"originator"}
 
 
 def test_a_matched_licence_text_keeps_its_match(tmp_path: Path) -> None:
@@ -158,7 +158,7 @@ def test_a_matched_licence_text_keeps_its_match(tmp_path: Path) -> None:
     assert (kept.claim.tool or "").startswith("licenseid")
 
 
-def test_a_passed_over_licence_of_two_claims_is_a_typed_record(
+def test_a_passed_over_licence_of_two_claims_is_one_record(
     tmp_path: Path,
 ) -> None:
     """The licence kept over the installed one is held with two claims, the
@@ -168,7 +168,6 @@ def test_a_passed_over_licence_of_two_claims_is_a_typed_record(
     entry = metadata.provenance["license"]
     assert isinstance(entry, ReadEntry) and len(entry.claims) == 2
     (held,) = metadata.field_conflicts["license"]
-    assert isinstance(held, TypedConflict)
     assert labels(the_record((held,)))[0] == ("BSD-3-Clause", "setup.cfg")
 
 
@@ -183,7 +182,7 @@ def test_three_sources_one_of_them_agreeing(tmp_path: Path) -> None:
         ("MIT License", "setup.py"),
         ("0BSD", "PKG-INFO"),
     ]
-    written = conflict_candidates([held])
+    written = conflict_sides([held])
     assert [c["value"] for c in written] == [
         "Apache-2.0",
         "MIT License",

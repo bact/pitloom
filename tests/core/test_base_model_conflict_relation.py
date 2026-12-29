@@ -29,8 +29,8 @@ from pitloom.core.base_model_conflict import base_model_conflicts
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_model_key import own_name_key
 from pitloom.core.base_model_statements import BaseStatement, RelationStatements
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.invocation import caller_claim
-from pitloom.core.legacy_entry import claims_entry
 from tests._base_model_steps import (
     Row,
     Step,

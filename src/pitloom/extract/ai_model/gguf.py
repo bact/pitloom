@@ -14,9 +14,9 @@ from typing import Any, NamedTuple
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.base_model_caller import mark_read
 from pitloom.core.claim import TECHNIQUE_CODE_LOOKUP, Claim
+from pitloom.core.claim_entry import record_claim
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_keys import (
     DATASET_KEY,
     HYPERPARAMETER_PREFIX,
@@ -215,8 +215,8 @@ def _originators(
 ) -> list[str]:
     """The producer names of ``general.author`` then ``general.organization``,
     each one name (not split); a value that is no string stays in
-    ``properties`` only. One claim, at the keys read (both keys: an entry
-    of today's form,
+    ``properties`` only. One claim, at the keys read (both keys: a list
+    of locations,
     :func:`~pitloom.extract.ai_model._content_claims.reader_entry`)."""
     used = [k for k in _GGUF_ORIGINATOR_KEYS if stated_text(fields.get(k))]
     names = originator_names(*(fields.get(k) for k in used))

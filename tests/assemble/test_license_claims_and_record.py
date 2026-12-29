@@ -20,7 +20,7 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.core import claim as cm
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.extract.project import read_project
 from tests._claim_entries import words_entry
 from tests._code_records import coded

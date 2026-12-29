@@ -23,10 +23,9 @@ from typing import Any
 import pytest
 
 from pitloom.assemble.spdx3._license_record import without_conclusion
-from pitloom.assemble.spdx3.provenance import CONFLICT_SCHEMA_URL
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import parse_conflict_statement
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
 from tests._code_records import coded
@@ -274,7 +273,7 @@ def test_an_older_record_passes_a_merge(tmp_path: Path) -> None:
         if e.get("type") == "Annotation" and cm.CONFLICT_SCHEMA in e["statement"]
     ]
     old = {
-        "schema": CONFLICT_SCHEMA_URL,
+        "schema": cm.SCHEMA_BASE + "conflict/1",
         "kind": "conflict",
         "field": "license",
         "candidates": [

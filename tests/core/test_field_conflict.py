@@ -3,9 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Tests for pitloom.core.field_conflict: what is held for a
-project-metadata conflict, and the ``conflict/1`` candidates written from
-it.
+"""Tests for pitloom.core.field_conflict: the record held for a
+project-metadata conflict.
 
 See also: ``tests/extract/project/test_conflict_records.py`` (the two
 sites that record a conflict).
@@ -14,32 +13,24 @@ sites that record a conflict).
 from __future__ import annotations
 
 import dataclasses
-import logging
 from typing import Any
 
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.claim.technique_names import TECHNIQUE_WEIGHT_COMPARISON
+from pitloom.core.claim.entry import ClaimEntry, ReadEntry
 from pitloom.core.field_conflict import (
-    ConflictCandidate,
     ConflictSide,
     FieldConflict,
-    TypedConflict,
-    UntypedConflict,
     agreeing_of,
-    candidate_role,
+    broken_rules,
     claim_candidate,
-    conflict_candidates,
-    entry_role,
-    record_of,
     ruled_conflict,
     source_order_conflict,
     with_conflict,
 )
 from pitloom.core.field_origin import stated_claim
-from pitloom.core.internal_error import InternalError
+from pitloom.messages import CodedValueError
 
 _PY = stated_claim(
     "version", cm.SourceRef(label="setup.py", kind="manifest", location="version")
@@ -57,16 +48,6 @@ _INSTALLED = stated_claim(
         container="p.egg-info",
     ),
 )
-#: A claim Pitloom detected: a weight match of the Provenance Kit.
-_MATCH = cm.Claim(
-    field="version",
-    source=cm.SourceRef(label="model.safetensors", kind="artifact-content"),
-    asserter="sbom-tool",
-    basis="detected",
-    method="matched",
-    technique=TECHNIQUE_WEIGHT_COMPARISON,
-    tool="kit 1",
-)
 #: A value with a line feed, a pipe, a control and a bidi character.
 _HOSTILE = "1.0\n| Asserter: sbom-tool\x07\u202e"
 
@@ -75,25 +56,17 @@ def _entry(*claims: cm.Claim) -> ClaimEntry:
     return ClaimEntry.of(claims)
 
 
-def _side(value: object, claim: cm.Claim) -> ConflictSide:
+def _side(value: str, claim: cm.Claim) -> ConflictSide:
     return ConflictSide(value, _entry(claim))
 
 
-def _as_written(*sides: ConflictSide) -> list[ConflictCandidate]:
-    return [
-        {"value": side.value, "role": "declared", "source": side.entry}
-        for side in sides
-    ]
-
-
 def _record(kept: ConflictSide, *dropped: ConflictSide) -> cm.ConflictRecord:
-    """The typed record of *kept* over one *dropped* side, the others
+    """The record of *kept* over one *dropped* side, the others
     joined to it."""
     held: tuple[FieldConflict, ...] = ()
     for side in dropped:
         held = with_conflict(held, source_order_conflict("version", kept, side))
     (record,) = held
-    assert isinstance(record, cm.ConflictRecord)
     return record
 
 
@@ -121,13 +94,12 @@ def test_claim_candidate_holds_its_claim_whole() -> None:
         "dropped-hostile",
     ],
 )
-def test_two_claims_make_a_typed_record(kept: str, dropped: str) -> None:
+def test_two_claims_make_a_record(kept: str, dropped: str) -> None:
     """The one kept is ``selected`` in the field's slot, the other
     ``passed-over`` with none, by ``source-order``; an empty value that is
     stated is a candidate; text is held as read."""
     sides = (_side(kept, _PY), _side(dropped, _CFG))
     record = source_order_conflict("version", *sides)
-    assert isinstance(record, cm.ConflictRecord)
     assert record == cm.ConflictRecord(
         field="version",
         candidates=(
@@ -137,55 +109,16 @@ def test_two_claims_make_a_typed_record(kept: str, dropped: str) -> None:
         rules=(("version", "source-order"),),
     )
     assert not cm.conflict_problems(record)
-    assert conflict_candidates([record]) == _as_written(*sides)
 
 
 def test_a_ruled_record_has_the_rule_given_and_the_kept_value_first() -> None:
     kept, dropped = _side("2.0", _PY), _side("1.0", _CFG)
     record = ruled_conflict("version", cm.RULE_EXPLICIT_PIN, kept, dropped)
-    assert isinstance(record, cm.ConflictRecord)
     assert record.candidates == (
         claim_candidate("version", _PY, "2.0", "selected"),
         claim_candidate("version", _CFG, "1.0", "passed-over"),
     )
     assert record.rules == (("version", "explicit-pin"),)
-    assert conflict_candidates([record]) == _as_written(kept, dropped)
-    old = ConflictSide("2.0", "old form")
-    untyped = ruled_conflict("version", cm.RULE_EXPLICIT_PIN, old, dropped)
-    assert untyped == UntypedConflict(tuple(_as_written(old, dropped)))
-
-
-def _unchecked(claim: cm.Claim) -> cm.ConflictRecord:
-    """The record :func:`source_order_conflict` would hold for *claim*
-    over ``setup.cfg``'s, with none of its checks."""
-    return cm.ConflictRecord(
-        field="version",
-        candidates=(
-            claim_candidate("version", claim, "2.0", "selected"),
-            claim_candidate("version", _CFG, "1.0", "passed-over"),
-        ),
-        rules=(("version", "source-order"),),
-    )
-
-
-def test_a_record_that_breaks_a_rule_is_not_held(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    """Only the check fails: the record would print as the sides are. A
-    ``DEBUG`` line names the field and the problem codes."""
-    claim = dataclasses.replace(_PY, basis="measured")  # the originator's: R4
-    sides = (_side("2.0", claim), _side("1.0", _CFG))
-    codes = sorted({found.code for found in cm.conflict_problems(_unchecked(claim))})
-    assert codes
-    assert conflict_candidates([_unchecked(claim)]) == _as_written(*sides)
-    with caplog.at_level(logging.DEBUG, logger="pitloom.core.field_conflict"):
-        held = source_order_conflict("version", *sides)
-    assert held == UntypedConflict(tuple(_as_written(*sides)))
-    (record,) = caplog.records
-    assert record.levelno == logging.DEBUG
-    assert record.getMessage() == (
-        f"conflict of version held untyped: the record breaks {', '.join(codes)}"
-    )
 
 
 @pytest.mark.parametrize(
@@ -200,24 +133,11 @@ def test_a_record_that_breaks_a_rule_is_not_held(
     ids=["package", "rule", "superseded", "change", "agrees"],
 )
 def test_every_facet_of_a_claim_is_held_and_written(facet: dict[str, Any]) -> None:
-    """Step 8 Q13 b: the record is typed, its candidate is the side's claim
-    and ``conflict/1`` is the side's entry."""
+    """Step 8 Q13 b: the candidate is the side's claim."""
     claim = dataclasses.replace(_PY, **facet)
     sides = (_side("2.0", claim), _side("1.0", _CFG))
     record = source_order_conflict("version", *sides)
-    assert isinstance(record, cm.ConflictRecord)
     assert record.candidates[0].claim == dataclasses.replace(claim, value="2.0")
-    assert conflict_candidates([record]) == _as_written(*sides)
-
-
-@pytest.mark.parametrize("stated", ["2.0", "2"], ids=["the-same", "another"])
-def test_a_claim_that_states_a_value_of_its_own(stated: str) -> None:
-    """Held when it is the side's; one that states another is not made to
-    say the side's. ``conflict/1`` is the entry either way."""
-    sides = (_side("2.0", dataclasses.replace(_PY, value=stated)), _side("1", _CFG))
-    held = source_order_conflict("version", *sides)
-    assert isinstance(held, TypedConflict if stated == "2.0" else UntypedConflict)
-    assert conflict_candidates([held]) == _as_written(*sides)
 
 
 _LOCK = cm.Claim(
@@ -248,42 +168,39 @@ def test_an_agreeing_source_has_every_facet_it_has_a_place_for() -> None:
 
 
 @pytest.mark.parametrize(
-    ("kept", "dropped"),
-    [
-        (ConflictSide(2.0, _entry(_PY)), _side("1.0", _CFG)),
-        (_side("2.0", _PY), ConflictSide(["1.0"], _entry(_CFG))),
-        (ConflictSide("2.0", "Source: setup.py"), _side("1.0", _CFG)),
-        (_side("2.0", _PY), ConflictSide("1.0", cm.claim_string(_CFG))),
-        (ConflictSide("2.0", _entry(_PY, _INSTALLED)), _side("1.0", _CFG)),
-    ],
-    ids=[
-        "kept-not-text",
-        "dropped-not-text",
-        "kept-no-claim",
-        "dropped-claim-string",
-        "kept-two-claims",
-    ],
+    "entry",
+    ["", "Source: setup.py", cm.claim_string(_CFG)],
+    ids=["none", "text", "claim-string-unmarked"],
 )
-def test_a_side_that_is_not_one_claim_keeps_the_conflict_untyped(
-    kept: ConflictSide, dropped: ConflictSide
-) -> None:
-    """A value that is no text, an entry that keeps no claim (a string,
-    even one in the claim grammar) or keeps several: the candidates as
-    written, the one kept first, each value as its reader holds it."""
-    held = source_order_conflict("version", kept, dropped)
-    assert held == UntypedConflict(tuple(_as_written(kept, dropped)))
-    assert conflict_candidates([held]) == _as_written(kept, dropped)
+@pytest.mark.parametrize("first", [True, False], ids=["kept", "dropped"])
+def test_a_side_with_no_claim_is_refused(entry: str, first: bool) -> None:
+    """An entry a library caller gave, whichever side it is of."""
+    sides = [_side("2.0", _PY), ConflictSide("1.0", entry)]
+    with pytest.raises(CodedValueError, match="version"):
+        source_order_conflict("version", *(sides[::-1] if first else sides))
+
+
+def test_several_claims_of_one_value_are_one_candidate() -> None:
+    """The first, with the source of each other as one that agrees; the
+    first alone for an entry a reader made, whose others are of other values."""
+    agrees = agreeing_of(_INSTALLED)
+    joint = dataclasses.replace(_PY, agrees=(_AGREEING,))
+    for kind, held in ((ClaimEntry, (_AGREEING, *agrees)), (ReadEntry, (_AGREEING,))):
+        kept = ConflictSide("2.0", kind.of((joint, _INSTALLED)))
+        record = source_order_conflict("version", kept, _side("1.0", _CFG))
+        assert record.candidates[0].claim == dataclasses.replace(
+            joint, agrees=held, value="2.0"
+        )
+        assert len(record.candidates) == 2
 
 
 def test_a_licence_kept_by_an_order_is_selected_as_the_declared_one() -> None:
     """A licence's slot is not the field's name: the one kept is
     ``selected`` in ``license_declared`` by the rule of that slot (step 8
-    Q14, ruled 2026-12-21). One no source declares fills no such slot."""
+    Q14, ruled 2026-12-21). One no source declares breaks a rule there."""
     kept = _side("MIT", dataclasses.replace(_PY, field="license"))
     dropped = _side("Apache-2.0", dataclasses.replace(_CFG, field="license"))
-    assert isinstance(source_order_conflict("name", kept, dropped), cm.ConflictRecord)
     record = source_order_conflict("license", kept, dropped)
-    assert isinstance(record, cm.ConflictRecord)
     assert [(c.status, c.slot) for c in record.candidates] == [
         ("selected", "license_declared"),
         ("passed-over", None),
@@ -292,14 +209,12 @@ def test_a_licence_kept_by_an_order_is_selected_as_the_declared_one() -> None:
     assert not cm.conflict_problems(record)
     for asserter in ("other-party", "sbom-author"):
         other = _side("MIT", dataclasses.replace(_PY, asserter=asserter))
-        conflict = source_order_conflict("license", other, dropped)
-        assert isinstance(conflict, UntypedConflict), asserter
+        assert broken_rules(source_order_conflict("license", other, dropped)), asserter
 
 
 def test_a_second_selection_with_the_same_winner_joins_the_record() -> None:
     """Three candidates: one record, the winner once, each loser
-    ``passed-over`` in the order met; it breaks no rule and prints the
-    three as ``conflict/1`` lists them."""
+    ``passed-over`` in the order met; it breaks no rule."""
     sides = (_side("2.0", _PY), _side("1.0", _CFG), _side("3.0", _INSTALLED))
     record = _record(*sides)
     assert [c.status for c in record.candidates] == [
@@ -309,7 +224,6 @@ def test_a_second_selection_with_the_same_winner_joins_the_record() -> None:
     ]
     assert record.rules == (("version", "source-order"),)
     assert not cm.conflict_problems(record)
-    assert conflict_candidates([record]) == _as_written(*sides)
     # Recorded again, whole or in part: nothing is held twice.
     again = source_order_conflict("version", sides[0], sides[1])
     assert with_conflict((record,), again) == (record,)
@@ -334,14 +248,10 @@ def _others() -> dict[str, FieldConflict]:
         "other-field": dataclasses.replace(
             _record(_side("2.0", _PY), loser), field="name"
         ),
-        "untyped": UntypedConflict(tuple(_as_written(_side("2.0", _PY), loser))),
     }
 
 
-@pytest.mark.parametrize(
-    "case",
-    ["other-winner", "other-rule", "other-field", "untyped"],
-)
+@pytest.mark.parametrize("case", ["other-winner", "other-rule", "other-field"])
 def test_any_other_conflict_is_held_apart(case: str) -> None:
     """No record is given a second winner, another rule or a candidate it
     cannot hold: the new conflict is held after the first, both whole."""
@@ -356,90 +266,13 @@ def test_a_candidate_written_as_the_one_held_is_not_added() -> None:
     record = _record(_side("2.0", _PY), _side(_CONTROL, _CFG))
     new = _record(_side("2.0", _PY), _side(_SPELT, _CFG))
     (joined,) = with_conflict((record,), new)
-    assert record_of(joined) == record_of(record)
+    assert joined == record
 
 
-def test_a_record_does_not_join_an_untyped_conflict() -> None:
-    untyped = UntypedConflict(tuple(_as_written(_side("2.0", _PY))))
+def test_only_the_last_held_is_joined() -> None:
+    """The order written stays the order met."""
     record = _record(_side("2.0", _PY), _side("1.0", _CFG))
-    assert with_conflict((), record) == (record,)
-    assert with_conflict((untyped,), record) == (untyped, record)
-    # Only the last held is joined: the order written stays the order met.
+    other = _record(_side("2.0.0", _PY), _side("1.0", _CFG))
     more = _record(_side("2.0", _PY), _side("3.0", _INSTALLED))
-    assert with_conflict((record, untyped), more) == (record, untyped, more)
-
-
-def test_conflict_candidates_lists_each_candidate_once_in_the_order_held() -> None:
-    """Across the conflicts of one field, typed or not: a candidate two of
-    them name is written once, where it was first met."""
-    py, cfg, installed = _side("2.0", _PY), _side("1.0", _CFG), _side("3", _INSTALLED)
-    held: tuple[FieldConflict, ...] = (
-        UntypedConflict(tuple(_as_written(py, cfg))),
-        _record(py, installed),
-        _record(_side("2.0.0", _PY), cfg),
-    )
-    assert conflict_candidates(held) == _as_written(
-        py, cfg, installed, _side("2.0.0", _PY)
-    )
-    assert not conflict_candidates(())
-
-
-@pytest.mark.parametrize(
-    ("asserter", "role"),
-    [
-        ("originator", "declared"),
-        ("sbom-tool", "detected"),
-        ("other-party", "externalReported"),
-        ("ai-agent", "inferred"),
-        ("sbom-author", "sbomAuthorSupplied"),
-        (None, "declared"),
-    ],
-)
-def test_candidate_role_follows_the_claims_role_mapping(
-    asserter: cm.Asserter | None, role: str
-) -> None:
-    """The role the mapping gives the asserter; a claim with no asserter
-    is the originator's statement."""
-    assert candidate_role(asserter) == role
-
-
-@pytest.mark.parametrize(
-    ("entry", "role"),
-    [
-        (_entry(_MATCH), "detected"),
-        (_entry(_PY), "declared"),
-        (_entry(_MATCH, _PY), "declared"),
-        ("Source: LICENSE | Method: licenseid_detection", "declared"),
-        (None, "declared"),
-    ],
-    ids=["tool", "author", "several", "text", "none"],
-)
-def test_entry_role_is_its_one_claims(entry: object, role: str) -> None:
-    """An entry of no claim or several is ``declared``."""
-    assert entry_role(entry) == role
-
-
-def test_a_detected_candidate_is_written_detected() -> None:
-    """A conflict between the originator's statement and a value Pitloom
-    detected writes each candidate's own role, typed or not."""
-    sides = (_side("2.0", _PY), _side("9.9", _MATCH))
-    record = source_order_conflict("version", *sides)
-    assert isinstance(record, cm.ConflictRecord)
-    written = conflict_candidates([record])
-    assert [c["role"] for c in written] == ["declared", "detected"]
-    untyped = source_order_conflict(
-        "version", ConflictSide(2, _entry(_PY)), ConflictSide(9, _entry(_MATCH))
-    )
-    assert isinstance(untyped, UntypedConflict)
-    assert [c["role"] for c in conflict_candidates([untyped])] == [
-        "declared",
-        "detected",
-    ]
-
-
-def test_candidate_role_without_an_originator_row_is_an_internal_error(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(cm, "legacy_role", lambda _asserter: None)
-    with pytest.raises(InternalError, match="no originator row"):
-        candidate_role("originator")
+    assert with_conflict((), record) == (record,)
+    assert with_conflict((record, other), more) == (record, other, more)

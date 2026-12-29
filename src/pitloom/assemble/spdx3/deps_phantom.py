@@ -25,10 +25,10 @@ from pitloom.core.claim.technique_names import (
     TECHNIQUE_FILE_NAME_STEM,
     TECHNIQUE_LIBRARY_FILE_SUFFIX,
 )
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.dependency_claims import DEPENDENCY, PRIMARY_PURPOSE
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.file_hash import HexDigests
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.lfs_pointer import pointer_entry
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.phantom_dependency import PhantomDependency

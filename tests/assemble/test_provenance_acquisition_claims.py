@@ -8,7 +8,7 @@ the real writer: the entries in the claim form, literal, and what the
 run record keeps of the address asked for.
 
 See also: test_generate_pypi_provenance.py (the record through a
-download), tests/core/test_legacy_entry.py (the printer).
+download), tests/core/test_claim_entry.py (the printer).
 """
 
 # pylint: disable=missing-function-docstring

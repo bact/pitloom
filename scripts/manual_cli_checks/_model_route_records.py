@@ -22,20 +22,20 @@ from typing import Any
 from _harness import CheckFailed, ai_packages_by_name, expect
 
 from pitloom.assemble.spdx3._provenance_comment import (
-    read_provenance_comment_line,
+    CLAIM_COMMENT_PREFIX,
+    claim_comment_parts,
     read_source_outcome_line,
 )
 from pitloom.core.claim import (
+    FIELDS_SCHEMA_V2,
     Claim,
-    ParsedClaim,
     SourceOutcome,
-    fields_statement_version,
+    parse_claim_string,
     parse_fields_statement_v2,
     parse_outcome_string,
 )
 
-#: One entry of a model's provenance: a claim, a legacy entry's text (a
-#: comment line) or data (a statement), a stand-in technique, a source
+#: One entry of a model's provenance: a claim, a stand-in technique, a source
 #: outcome, or a statement of another kind as its JSON data.
 Entry = Claim | SourceOutcome | str | dict[str, Any]
 
@@ -76,23 +76,21 @@ def _comment(records: ModelRecords, comment: str) -> None:
         if outcome is not None:
             records.add("comment source_outcome", _outcome(outcome, "comment"))
             continue
-        found = read_provenance_comment_line(line)
-        if found is None:
+        parts = claim_comment_parts(line)
+        if parts is None:
             kept.append(line)
             continue
-        for part in found.parts:
+        for part in parts:
             name, _, text = part.partition(": ")
-            read = found.entry(text)
-            if isinstance(read, ParsedClaim):
-                expect(not read.problems, f"{name}: unreadable claim {text!r}")
-            entry = read.claim if isinstance(read, ParsedClaim) else read
-            records.add(f"comment {found.prefix}{name}", entry)
+            read = parse_claim_string(text, field="")
+            expect(not read.problems, f"{name}: unreadable claim {text!r}")
+            records.add(f"comment {CLAIM_COMMENT_PREFIX}{name}", read.claim)
     records.facts["comment"] = "\n".join(kept)
 
 
 def _fields(records: ModelRecords, statement: dict[str, Any]) -> None:
-    """A ``fields/2`` *statement*'s claims, legacy entries, stand-ins and
-    outcomes into *records*; fail on any problem."""
+    """A ``fields/2`` *statement*'s claims, stand-ins and outcomes into *records*;
+    fail on any problem."""
     parsed = parse_fields_statement_v2(statement)
     expect(not parsed.problems, f"fields statement problems: {parsed.problems}")
     for name, claim in sorted(parsed.claims.items()):
@@ -100,8 +98,6 @@ def _fields(records: ModelRecords, statement: dict[str, Any]) -> None:
     for name, claims in sorted(parsed.claim_lists.items()):
         for one in claims:
             records.add(f"statement field {name}", one.claim)
-    for name, legacy in sorted(parsed.legacy.items()):
-        records.add(f"statement legacy {name}", dict(legacy))
     for name, technique in sorted(parsed.stand_ins.items()):
         records.add(f"statement stand_in {name}", str(technique))
     for outcome in parsed.outcomes:
@@ -141,7 +137,7 @@ def model_records(graph: list[dict[str, Any]], name: str) -> ModelRecords:
                 records.run = statement
         elif statement is None:
             records.add("statement text", str(element.get("statement")))
-        elif fields_statement_version(statement) == 2:
+        elif statement.get("schema") == FIELDS_SCHEMA_V2:
             _fields(records, statement)
         else:
             records.add(f"statement {statement.get('kind')}", statement)
