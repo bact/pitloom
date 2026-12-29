@@ -133,16 +133,6 @@ _AUTHOR_OPTIONS: tuple[tuple[str, AuthorField], ...] = (
 _URL_LABELS = tuple(dict.fromkeys((HOME_PAGE_LABEL, *DOWNLOAD_URL_LABELS)))
 
 
-def _option_sides(
-    py_option: SetupOption, cfg_option: SetupOption, field_name: str
-) -> tuple[ConflictSide, ConflictSide]:
-    """The two options' values as the sides of *field_name*'s conflict."""
-    return (
-        ConflictSide(py_option.value, py_option.source),
-        ConflictSide(cfg_option.value, cfg_option.source),
-    )
-
-
 def _record_overrides(
     metadata: ProjectMetadata,
     cfg: SetupOptions,
@@ -156,7 +146,10 @@ def _record_overrides(
             continue
         if not disagree(field_name, py_option.value, cfg_option.value):
             continue
-        sides = _option_sides(py_option, cfg_option, field_name)
+        sides = (
+            ConflictSide(py_option.value, py_option.source),
+            ConflictSide(cfg_option.value, cfg_option.source),
+        )
         _record(metadata, field_name, sides, True, report)
 
 
