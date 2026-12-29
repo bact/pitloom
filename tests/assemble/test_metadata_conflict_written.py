@@ -26,6 +26,7 @@ from pitloom.assemble.spdx3._conflict_written import (
     with_rule,
     written_record,
 )
+from pitloom.assemble.spdx3._dep_conflicts import attach_dependency_conflicts
 from pitloom.assemble.spdx3._document_conflicts import attach_metadata_field_conflicts
 from pitloom.assemble.spdx3._main_package_provenance import with_conflict_rules
 from pitloom.assemble.spdx3.provenance import (
@@ -162,15 +163,19 @@ def test_a_claim_read_from_two_places_has_the_rule_of_the_first_candidate() -> N
     assert with_rule(entry, _record(*found[::-1])).endswith(" | Rule: r2")
 
 
-def _attached(conflicts: tuple[FieldConflict, ...]) -> dict[str, dict[str, Any]]:
+def _attached(
+    conflicts: tuple[FieldConflict, ...], *, of_dependency: bool = False
+) -> dict[str, dict[str, Any]]:
     metadata = ProjectMetadata(name="p", field_conflicts={"version": conflicts})
     package = spdx3.software_Package(
         spdxId="https://spdx.org/spdxdocs/d#Package-1", name="p", creationInfo=_CI
     )
     exporter = Spdx3JsonExporter()
-    attach_metadata_field_conflicts(
-        metadata, package, _CI, "00000000-0000-0000-0000-000000000000", exporter
-    )
+    doc_uuid = "00000000-0000-0000-0000-000000000000"
+    if of_dependency:
+        attach_dependency_conflicts(package, conflicts, (_CI, "p", doc_uuid), exporter)
+    else:
+        attach_metadata_field_conflicts(metadata, package, _CI, doc_uuid, exporter)
     sbom = json.loads(exporter.to_json())
     return {
         e["spdxId"].rpartition("#")[2]: json.loads(e["statement"])
@@ -189,12 +194,14 @@ def test_a_claim_of_no_source_is_not_the_one_of_a_candidate() -> None:
     assert with_agrees(held, kept) != held
 
 
+@pytest.mark.parametrize("of_dependency", [False, True])
 def test_a_conflict_with_no_record_is_said_and_left_out(
+    of_dependency: bool,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """The sound one beside it is written."""
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        found = _attached((_BROKEN, _record(_KEPT, _CFG)))
+        found = _attached((_BROKEN, _record(_KEPT, _CFG)), of_dependency=of_dependency)
     (typed,) = found.values()
     assert typed["schema"] == cm.CONFLICT_SCHEMA
     (line,) = [record.getMessage() for record in caplog.records]

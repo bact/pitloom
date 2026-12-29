@@ -13,8 +13,9 @@ tests/core/test_loom_dataset_claims.py (two runs of one function, merged).
 from __future__ import annotations
 
 import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._fragments_props import _joined
+from pitloom.assemble.spdx3._fragments_props import _joined, _merge_comment
 
 _OLD, _NEW = "Metadata provenance: ", "Metadata provenance/1: "
 
@@ -44,3 +45,10 @@ def test_the_parts_of_a_provenance_line_stay_under_its_prefix(
     whole: str, more: str, want: str
 ) -> None:
     assert _joined(whole, more) == whole + want
+
+
+def test_a_comment_with_nothing_left_to_say_goes() -> None:
+    """Two fragments whose derivation notes name no derivation."""
+    edge = spdx3.Relationship(comment="derivation: ")
+    _merge_comment(edge, edge.comment, "derivation: , ")
+    assert edge.comment is None
