@@ -70,7 +70,8 @@ not a build or analyzed SBOM of this wheel, or whose name or version cannot be
 compared with the wheel's, is kept beside the new one
 (`WARNING:`, `[wheel-sbom-conflict/held]`), and so is one of the same name in
 another format (CycloneDX is stored as `.cdx.json`, SPDX 2 as `.spdx.json`):
-report it; `verify-wheel` and `validate-wheel`
+report it. A file of the new SBOM's own name that does not say
+Pitloom made it is replaced (the same code): tell the user whose file is gone. `verify-wheel` and `validate-wheel`
 then need `--sbom-filename`. Pitloom's wheel SBOMs
 list the payload only (nothing under the wheel's own `.dist-info`), so every
 listed hash matches the final wheel. Full flags, including `--output FILE`

@@ -702,6 +702,8 @@ and this project adheres to
 - A project with no name gets a `WARNING:` (`[project-name-missing]`) when its
   SBOM is written without one: a Poetry project, or a `pyproject.toml` with
   neither `[project]` nor `[tool.poetry]` ([#978])
+- An embed that replaces a file of the new SBOM's name that does not say Pitloom
+  made it is a `WARNING:`, `[wheel-sbom-conflict/held]`; it was silent ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -865,6 +867,7 @@ and this project adheres to
 [#980]: https://github.com/bact/pitloom/pull/980
 [#981]: https://github.com/bact/pitloom/pull/981
 [#982]: https://github.com/bact/pitloom/pull/982
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
