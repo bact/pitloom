@@ -708,6 +708,8 @@ and this project adheres to
   each map get a claim, the others none on the way ([#000])
 - The input shape of a Keras 1 or 2 model (`batch_input_shape`) is recorded; it
   was left out silently ([#000])
+- A Git fetch that a proxy answers with an HTTP 5xx status is
+  `[download-network-failed]` with a current curl too ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
