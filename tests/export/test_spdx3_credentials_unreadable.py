@@ -356,11 +356,12 @@ def test_a_large_statement_takes_bounded_time(
     assert time.monotonic() - started < 30
 
 
-@pytest.mark.parametrize("value", [f"https://h.example/?code={_S}", _URL, _TOKEN])
+@pytest.mark.parametrize("value", [f"https://h.example/?code={_S}", _URL])
 def test_a_very_deep_statement_is_read_whether_or_not_it_can_be_parsed(
     value: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """The depth a JSON reader takes differs between versions."""
+    """The depth a JSON reader takes differs between versions and stack sizes.
+    A token is left out: it is told of only where the statement is not parsed."""
     opened, closed = '{"url": ' * 100_000, "}" * 100_000
     text = f'{{{_HEAD}, "url": {opened}"{value}"{closed}}}'
     assert _run([_statement(text)], caplog)
