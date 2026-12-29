@@ -81,7 +81,6 @@ from pitloom.assemble.spdx3._fragments_unify import (
     _HASHABLE_TYPES,
     _STRUCTURAL_TYPES,
     _as_element,
-    _canonical_merge_key,
     _merge_fragment_set,
     _MergeIndex,
 )
@@ -144,7 +143,6 @@ __all__ = [
     "_paths_suffix_match",
     "_raise_on_dangling_references",
     "_signature",
-    "_canonical_merge_key",
     "_update_profile_conformance",
     "FragmentLicenseRangeError",
     "FragmentMergeError",

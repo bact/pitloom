@@ -53,6 +53,7 @@ from pitloom.id_registry._generate import index_files
 from pitloom.id_registry._harvest import _harvest_elements, _sorted_by_spdx_id
 from pitloom.id_registry._harvest._skip import check_entries_credentials
 from pitloom.id_registry._held import held_entries, held_entry
+from pitloom.id_registry._mints import ids_held
 from pitloom.id_registry._path_arguments import input_path, path_argument
 from pitloom.id_registry._persist import (
     Rebase,
@@ -163,7 +164,9 @@ class IdRegistry:
         # neither yet.
         self._on_disk: dict[tuple[str, str], RegistryEntry] | None = None
         self._on_disk_namespace: str | None = None
-        self._reserve_held()
+        #: The ids of :func:`~pitloom.id_registry._mints.many_mints`.
+        self.held_in_pass: set[str] | None = None
+        ids_held(self)  # reserves each: one that leaves the table is not reused
 
     @classmethod
     @checked_bools
@@ -300,7 +303,7 @@ class IdRegistry:
             self.namespace = contents.namespace
         self.project_root = contents.project_root
         self.id_counters = merge_counters(self.id_counters, contents.id_counters)
-        self._reserve_held()
+        ids_held(self)
         self._on_disk = contents.elements
         self._on_disk_namespace = contents.namespace
         return Rebase(
@@ -419,12 +422,6 @@ class IdRegistry:
         ):
             self.id_counters[found[0]] = found[1]
 
-    def _reserve_held(self) -> None:
-        """:meth:`reserve_id` every id the table holds, so one that leaves it
-        is never minted again, even when set without a mint."""
-        for entry in self.elements.values():
-            self.reserve_id(entry.spdx_id)
-
     def _mint_id(self, prefix: str) -> str:
         """Mint the next ``#<prefix>-<n>`` id in this registry's namespace:
         one above the prefix's counter and every held id, never an id issued
@@ -437,8 +434,7 @@ class IdRegistry:
         if not prefix:  # register() refuses an empty type name
             raise InternalError("ID registry: no id prefix for an empty type name")
         prefix = iri_segment(mask_value(prefix))
-        self._reserve_held()
-        held = {entry.spdx_id for entry in self.elements.values()}
+        held = ids_held(self)
         number = self.id_counters.get(prefix, 0) + 1
         while f"{self.namespace}#{prefix}-{number}" in held:
             number += 1  # a held id above RESERVE_CEILING
@@ -451,7 +447,8 @@ class IdRegistry:
                 namespace=self.namespace,
             )
         self.id_counters[prefix] = number
-        return f"{self.namespace}#{prefix}-{number}"
+        held.add(spdx_id := f"{self.namespace}#{prefix}-{number}")
+        return spdx_id
 
     @checked_bools
     def register(
@@ -612,7 +609,7 @@ class IdRegistry:
         refuse_empty_input(sbom_path, "SBOM file")
         sbom_path = path_argument(sbom_path, "sbom_path")
         sorted_objects = read_sbom_objects(sbom_path)
-        self._reserve_held()
+        ids_held(self)
         if not self.elements:
             namespace = document_id(sorted_objects)
             if namespace is not None:
@@ -657,7 +654,7 @@ class IdRegistry:
         moved id is an update); *changed* says whether anything changed, an
         id counter included: what a caller gates a ``save()`` on.
         """
-        self._reserve_held()
+        ids_held(self)
         before, counters = dict(self.elements), dict(self.id_counters)
         _harvest_elements(
             self,
@@ -696,7 +693,7 @@ class IdRegistry:
         root = (
             self.project_root if self.project_root is not None else registry_dir(where)
         )
-        self._reserve_held()
+        ids_held(self)
         write_registry_file(
             target, self.namespace, self.elements, root, self.id_counters
         )

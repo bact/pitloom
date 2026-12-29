@@ -728,6 +728,10 @@ and this project adheres to
   ([#1003])
 - `loom embed-wheel` asks PyPI about a dependency once for all its wheels; a
   Croissant URL is read for 120 seconds at most ([#1003])
+- `loom id generate`, merges and environment SBOMs no longer repeat work for each
+  file, author or licence, so large input takes less time ([#1004])
+- `loom id generate` never gives another file an id numbered above 1,000,000,000
+  that a changed file had ([#1004])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -899,6 +903,7 @@ and this project adheres to
 [#1000]: https://github.com/bact/pitloom/pull/1000
 [#1001]: https://github.com/bact/pitloom/pull/1001
 [#1003]: https://github.com/bact/pitloom/pull/1003
+[#1004]: https://github.com/bact/pitloom/pull/1004
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

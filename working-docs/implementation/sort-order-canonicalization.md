@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-15
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,13 +22,15 @@ one, formerly `_stable_key()` in
 `src/pitloom/assemble/spdx3/_fragments_unify.py`, was renamed to
 `_canonical_merge_key()` with a docstring explaining that its order
 decides which duplicate element survives fragment unification --
-changing it changes SBOM output content. `provenance.py`'s
+changing it changes SBOM output content. It is now
+`_fragments_props.canonical_order()`: the same order, the content of an
+object read only where type and id are equal. `provenance.py`'s
 `sorted()` calls feeding annotation `statement` arrays, and
 `_document_files.py`'s `summary_entries.sort()`, are also canonical
 (RFC 8785 canonicalises JSON object-member order but not array order)
 and are now commented as such at each site.
 
-No behaviour changed; `_sorted_by_spdx_id` vs `_canonical_merge_key`
+No behaviour changed; `_sorted_by_spdx_id` vs `canonical_order`
 intentionally stay separate helpers -- they sort different things for
 different reasons and share no key strategy worth unifying.
 

@@ -13,8 +13,10 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Iterable
-from typing import TYPE_CHECKING, Any, Final
+from collections.abc import Callable, Iterable
+from itertools import groupby
+from operator import itemgetter
+from typing import TYPE_CHECKING, Any, Final, TypeVar
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -43,6 +45,8 @@ if TYPE_CHECKING:
     from pitloom.assemble.spdx3._fragments_conflicts import PropertyFold
 
 log = logging.getLogger(__name__)
+
+_Object = TypeVar("_Object", bound=spdx3.SHACLObject)
 
 _SKIP_MERGE_PROPS = frozenset({"creationInfo", "_id"})
 _KEYED_DICT_PROPS = frozenset({"ai_hyperparameter", "ai_metric"})
@@ -112,6 +116,31 @@ def _signature(obj: spdx3.SHACLObject) -> tuple[Any, ...]:
     if isinstance(obj, spdx3.SHACLExtensibleObject):
         parts += [str(obj.get_type()), *_undeclared(obj)]
     return tuple(parts)
+
+
+def type_and_id(obj: spdx3.SHACLObject) -> tuple[str, str]:
+    """The name of *obj*'s type and its id, empty for none."""
+    return type(obj).__name__, getattr(obj, "_id", None) or ""
+
+
+def canonical_order(
+    objects: Iterable[_Object], key: Callable[[_Object], Any] = type_and_id
+) -> list[_Object]:
+    """*objects*, a set's in any order, in the one order a merge reads them
+    in: by *key*, and those it does not tell apart by their content.
+
+    This order decides which of two duplicates survives, whose properties
+    the SBOM has: changing it changes SBOM output content; re-verify
+    ``test_graph_element_ordering`` and
+    ``test_combined_output_is_deterministic``. The content
+    (:func:`_signature`) is read of objects with an equal key only: read of
+    every object, it is most of the time a merge of a large document takes."""
+    keyed = sorted(((key(obj), obj) for obj in objects), key=itemgetter(0))
+    ordered: list[_Object] = []
+    for _, run in groupby(keyed, key=itemgetter(0)):
+        same = [obj for _, obj in run]
+        ordered += sorted(same, key=_signature) if len(same) > 1 else same
+    return ordered
 
 
 def _is_empty(value: Any) -> bool:
