@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -29,6 +29,11 @@ A plan, built: PR 3.3 merged (717; [output-change.md](output-change.md)), PR 3.4
 a typed `Claim` and prints today's exact string, proved by byte
 identity; then the output changes once, proved by the content sweep.
 No release from `main` in between, as for every step.
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
+> the credential check, which is to go too
+> ([removal](../wiring-step-9/removal.md)). "Today" and "old" below are of the
+> tree the page was read on.
 
 ## The state of step 2 (2026-12-09)
 

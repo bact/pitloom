@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-23
-Last-Modified: 2026-10-29
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -83,7 +83,7 @@ From least to most invented. Take the first rung that is honest for the fact.
    parameter-count comment). Visible to every consumer and to the checkers. It
    must say it is a workaround, or it is a stretched property recorded silently.
 2. **A Pitloom-owned `Annotation` statement** with its own schema URL, as the
-   provenance (`https://pitloom.dev/provenance/fields/1`) and the artefact
+   provenance `fields` statement and the artefact
    metadata statements already are. A custom taxonomy would key one statement
    by the mapping's element slug (`g7ai2026:model-architecture`) so the fact has
    one unambiguous place. Standard SPDX tools keep it and ignore it, and a

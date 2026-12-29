@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -29,6 +29,11 @@ Techniques are the constants of `src/pitloom/core/claim/_techniques.py`
 by name; "new, proposed" means not registered and not ruled. Every row
 was derived by reading the code and the pages; no claim was built and
 none was run through `claim_problems`.
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
+> the credential check, which is to go too
+> ([removal](../wiring-step-9/removal.md)). "Today" and "old" below are of the
+> tree the page was read on.
 
 ## The facets, by site
 

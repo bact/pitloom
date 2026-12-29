@@ -1,12 +1,16 @@
 ---
 Created: 2026-11-07
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # PyPI URL targets: `loom wheel <pypi-url>` and `loom project <pypi-url>`
+
+> Superseded in part: the `Source: X | Method: Y` provenance strings shown
+> here are those of 0.25.2 and earlier. 0.26.0 writes claim records and
+> no old form (only the credential check still reads one, and that is to stop); what follows about the strings is history.
 
 See also: [roadmap.md](../design/roadmap.md) (the summary bullets),
 [remote-source-ingestion.md](../design/remote-source-ingestion.md) (the wider

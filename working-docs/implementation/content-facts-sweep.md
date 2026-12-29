@@ -1,12 +1,15 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # The content-facts sweep, and its runs
+
+> Old provenance forms below are history: 0.26.0 writes none, and only its
+> credential check reads one (to stop too).
 
 See also: [wiring-step-2/content-facts.md](../design/provenance-taxonomy/wiring-step-2/content-facts.md)
 (the plan: writers W1 to W9, "Pull requests, in order", "The sweep"),

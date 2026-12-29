@@ -1,12 +1,15 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # The content-facts sweep: the run of PR 2.3b
+
+> A record of one run. 0.26.0 writes no provenance form of 0.25.2 or
+> earlier, and only its credential check reads one (to stop too); the two forms below are those of the trees compared.
 
 See also: [content-facts-sweep.md](content-facts-sweep.md) (the tool, its
 corpus and the earlier runs),

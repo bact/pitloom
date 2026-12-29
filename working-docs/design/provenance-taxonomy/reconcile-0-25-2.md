@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-04
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -28,7 +28,8 @@ goes to the plan; the thresholds and rule X, ruled 2026-12-05).
 and D11 differ). Built since: the typed licence modules (676) and the claim model (678);
 the code stage has a plan for step 2
 ([wiring-step-2/content-facts.md](wiring-step-2/content-facts.md)). The
-rulings below are not yet in the output. The page reads the code of `main`
+rulings below were not yet in the output when this was written. The page
+reads the code of `main`
 d60a1473 (release 0.25.2, LicenseID 0.10.1) against the claim model; its
 second version took in an independent review (ten findings), its third
 the owner's direction (next section). Each later step of the code stage
@@ -37,6 +38,11 @@ needs a plan of its own and the owner's go.
 Evidence words: "read" (the function was opened on d60a1473), "hand-over"
 (said by [handover-0-25-2.md](handover-0-25-2.md), not read again), "run"
 (with what).
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
+> the credential check, which is to go too
+> ([removal](wiring-step-9/removal.md)). What follows about those forms is
+> history.
 
 ## The owner's direction (2026-12-04)
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -16,7 +16,8 @@ See also: [README.md](README.md) (the claim model and key table),
 [resweep-rulings.md](resweep-rulings.md) (the rulings of 2026-11-28,
 written in here as hazards 16 to 21).
 
-**Status:** draft; nothing here is built. Inventory of the code at
+**Status:** draft inventory and plan, not kept up to date. Inventory of
+the code at
 `main` 257b7260 (2026-11-14): 27 fixed and 9 dynamic source label forms,
 29 method values, 5 roles, 5 evidence levels, 6 reason codes, 15 segment
 keys, 37 selection sites, 7 declared-or-concluded paths; 194 of 902 test
@@ -32,6 +33,11 @@ keys `"method"`, `"evidence"`, `"role"`, and the values `not_measured`,
 `Normalized-From`, `Deprecated-License-Id`, `resolved_lockfile`,
 `licenseid_detection` (grep); the count of 2026-11-14 used another
 pattern, so the two do not compare.
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
+> the credential check, which is to go too
+> ([removal](wiring-step-9/removal.md)). "Today" below is the tree the status
+> names; the old names are history.
 
 ## Names that only shared a word
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -24,6 +24,10 @@ step before, and the merge points it lists).
 Every PR number below is a proposal. "Merged" is as read in `git log`
 on `main` at 75c83e99
 ([final-switch.md](final-switch.md#where-main-stands)).
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
+> the credential check, which is to go too ([removal](removal.md)). What
+> follows about those forms is history.
 
 ## Can step 9 start before steps 3 to 8 finish?
 

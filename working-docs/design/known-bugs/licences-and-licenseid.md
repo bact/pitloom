@@ -98,7 +98,7 @@ entries come first; fixed entries stay in the last section for history.
   Fixed by step 7.3b: no licence element holds provenance, and each
   element with a licence holds its own claim. A
   `MIT License` classifier and a file tagged `MIT` are one `LicenseExpression`;
-  its notes (`Method: licenseid_resolution`) describe the first source only and
+  its resolution notes describe the first source only and
   the second source's annotation is not written. First-wins is old; the
   resolver merges more values, so it shows more often. Found in the #359
   review.

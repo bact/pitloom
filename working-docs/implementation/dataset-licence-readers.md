@@ -1,12 +1,16 @@
 ---
 Created: 2026-10-18
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Readers that feed a dataset licence
+
+> Superseded in part: the `Source: X | Method: Y` provenance strings shown
+> here are those of 0.25.2 and earlier. 0.26.0 writes claim records and
+> no old form (only the credential check still reads one, and that is to stop); what follows about the strings is history.
 
 See also: [roadmap-completed.md](roadmap-completed.md#g7-conformance-and-sha-512)
 (the shipped items), [g7-conformance-tests.md](g7-conformance-tests.md),

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -213,7 +213,6 @@ With no code:
 - The order of an object's keys (RFC 8785) and of a sorted list.
 - A `Location` of several keys in a source outcome has two at least.
 - The `criterion` of a unification record is any string.
-- An entry of `legacy` is any object.
 - An `asked` text of a run record is any string of its length; the
   check also refuses one that is not printable.
 - The `pattern` of a known setting's value and of an id ends in `$`: Python's
@@ -240,10 +239,6 @@ so no page has one.
 - **The six no-claim reasons have no class** in the code
   (`REASON_TO_CLASS`); their page has no class column.
 - **A page per vocabulary**, where Q4 (ruled A) names a page per term.
-- **A marker with no schema**: real SBOMs carry today `conflict/1`
-  (plural `candidates`). Not planned for this old form: step 8 replaces it
-  before the release (`conflict/2` in 8.2a to 8.2c). `conflict-2`
-  describes a statement no SBOM holds yet.
 - **The run record and the unification record live outside
   `core/claim`** (`assemble/spdx3`, `core/run_settings`); the generator
   reads them there. The unification record has no key registry: its
@@ -273,11 +268,10 @@ Built for RG-S1 (9.6): `scripts/claim_schemas/publish.py` writes
 - Every path follows from the schemas and registries: 14.6 (markers to 1)
   and a new word move or add files. The old folder of a marker is then an
   orphan, which `--check` names; it is removed by hand.
-- Not published: `fields/1` (read only) and `conflict/1` (still written
-  where no typed record holds a conflict), neither with a schema, both
-  gone at 14; the source outcome schema (no marker, so no address; the
+- Not published: the source outcome schema (no marker, so no address; the
   `fields` schema holds it); `checks.md`. A test holds the list against
-  `SCHEMA_BASE`.
+  `SCHEMA_BASE`. The old forms (`fields/1`, `conflict/1`) are not
+  written since 0.26.0; only the credential check reads them, for now.
 - The schemas are written twice, here and under `generated/`, both held
   by `--check`.
 - A term page holds the definition, the vocabulary and the class; the

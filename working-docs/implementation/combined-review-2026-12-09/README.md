@@ -1,12 +1,16 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Combined review of `main` c6f17f99 (2026-12-09)
+
+> A dated review. What its pages say of old provenance forms being read,
+> carried or still written is superseded: 0.26.0 writes no form of 0.25.2
+> or earlier, and only its credential check reads one (to stop too).
 
 See also: the findings by area,
 [routes-findings.md](routes-findings.md) (A),

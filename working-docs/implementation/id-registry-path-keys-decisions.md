@@ -1,12 +1,16 @@
 ---
 Created: 2026-10-16
-Last-Modified: 2026-10-16
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Loom ID registry: path keys, decisions and review rounds
+
+> Superseded in part: the `Source: X | Method: Y` provenance strings shown
+> here are those of 0.25.2 and earlier. 0.26.0 writes claim records and
+> no old form (only the credential check still reads one, and that is to stop); what follows about the strings is history.
 
 See also: [id-registry-path-keys.md](id-registry-path-keys.md) (what was
 built: problem classes, design, mechanisms),

@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 Created: 2026-11-15
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-29
 -->
 
 # Credentials: detect, warn or refuse, never rewrite
@@ -88,10 +88,12 @@ says "refused", read "refused in the `refuse` mode, warned of in `warn`".
   list complete), each as a whole value; an id is also read percent-decoded.
   Pitloom's own provenance is read too, as whole values: every string of a
   JSON statement whose `schema` starts `SCHEMA_BASE`, or `https://pitloom.dev/`
-  as 0.25.2 and earlier wrote (a field provenance note split into its notes) and each segment (`Note`, `Value`)
-  of each entry of a `Metadata provenance:` comment line (the same value, so
+  as 0.25.2 and earlier wrote (a field provenance note split into its notes)
+  and each segment (`Note`, `Value`) of each entry of a `Metadata provenance:`
+  comment line (the same value, so
   the same fingerprint). Any other comment, a name, a description or other
   prose is not.
+  (Old forms: this check still reads 0.25.2's and earlier; that is to stop.)
 - **Weak** values (`code`, `session`, `ticket`, `sid`, `otp`, a `_key`
   name that is no kind of secret key, an `ssh` account name) warn
   (`credentials-unsafe`, "the SBOM states it as written"), never refuse.

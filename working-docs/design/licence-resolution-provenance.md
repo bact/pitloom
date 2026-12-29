@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -17,6 +17,10 @@ See also: [implementation/licenseid/](../implementation/licenseid/README.md)
 [provenance-enrichment-vocabulary.md](provenance-enrichment-vocabulary.md)
 (the `Method`/`Role` taxonomy), [sbom-format-gaps.md](sbom-format-gaps.md)
 (FG-6 to FG-8) and [roadmap.md](roadmap.md).
+
+**Superseded (0.26.0):** the `Source: X | Method: y` comment strings and
+`Method` words below are no longer written; claim strings replaced them
+(only the credential check still reads the old comment, and that is to stop).
 
 Status: design; supersedes PR #384. Facts were read in the code and probed
 with LicenseID (SPDX License List 3.29.0, packaged).

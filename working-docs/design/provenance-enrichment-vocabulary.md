@@ -1,12 +1,17 @@
 ---
 Created: 2026-08-13
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Draft: provenance and enrichment vocabulary reference page
+
+**Superseded (0.26.0):** the claim model
+([provenance-taxonomy/](provenance-taxonomy/README.md)) replaced the
+`Method`/`Role` words, the string format and the schema URLs described here.
+Kept as research history.
 
 **Status:** draft, parked for later review.
 This file exists so a human or an AI agent can pick the work

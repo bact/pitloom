@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-28
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -30,7 +30,7 @@ way for every format that can express it, through the shared helper:
 | `name`, `description`, `version` | the reader | A name that is an exporter default is no name |
 | `architecture`, `type_of_model` | the reader | `type_of_model` is what the file states or what a lookup of a stored value gives, never a constant of the format (ONNX, NumPy: none unless observed), `architecture` the producer's |
 | `quantization`, `hyperparameters` | the reader | Scalars only; arrays by length |
-| `inputs`, `outputs` | the reader | Only what the file states; a derived one says `Method: derived_from_format` |
+| `inputs`, `outputs` | the reader | Only what the file states; a derived one says `Method: synthesized`, `Technique: format-implied` |
 | `properties`, `raw_metadata` | `source_metadata()` | Every format keeps its verbatim metadata under the same caps |
 
 Rules:

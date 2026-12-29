@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-17
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -45,7 +45,7 @@ Checked against the code.
 | Cannot | Why | What Pitloom does |
 |---|---|---|
 | Tell a person from an organisation | A name carries no type | Generic `Agent` for a producer (`originatedBy`, and `suppliedBy` for a Hub owner); a typed Agent comes from a fragment |
-| Know a Hub owner produced the model | `model_info.author` is the repository owner | Recorded as producer with `Method: repository_owner` |
+| Know a Hub owner produced the model | `model_info.author` is the repository owner | Recorded as producer; its claim names the Hub API's `#/author` |
 | Treat a Hub card's datasets as verified | The card lists them | A dataset reference with role `trainedOn` from the card; provenance names the card |
 | Say what a parameter count means | A file gives stored tensor elements; the Hub gives its own total | `ai_hyperparameter` `parameters`, with a package comment that it is a count of elements, not a hyperparameter |
 | Give a model file a version, producer or time | A bare file often carries none | Left out; the checker reports the rule `missing` |

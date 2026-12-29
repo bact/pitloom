@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -37,6 +37,10 @@ Written on `main` at 75c83e99. Each statement is marked: **measured**
 page, `file:line`, under `src/pitloom/` unless another root is named),
 **ruled** (with its page and the owner's date) or **proposed** (this
 plan's, not ruled).
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
+> the credential check, which is to go too ([removal](removal.md)). "Today" and
+> "old" below are of the tree the page was read on.
 
 ## What step 9 is
 

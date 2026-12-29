@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -19,6 +19,11 @@ each run names its day, its LicenseID version and what was run. A
 LicenseID match is tool output, not the truth about a licence file:
 where a file was read by a person, the section says so. Paths are under
 `src/pitloom/`.
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
+> the credential check, which is to go too
+> ([removal](wiring-step-9/removal.md)). The strings below are those of the
+> code measured.
 
 ## Today's detection path (dfa11c14, LicenseID 0.10.0)
 

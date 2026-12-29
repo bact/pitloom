@@ -122,14 +122,12 @@ tag; see the severity scale in the index. The fixed entries are in
   control's entry for U+202E, the literal's for a C0 control. Needs two
   such keys in one model; say the fold (a coded line) or keep both.
   *Found 2026-12-02, review of #609.*
-- [ ] **Unification and conflict annotations keep display controls raw
-  (S).** `build_unification_annotation` (`fragments` paths) and
-  `build_conflict_annotation` (`field`, a candidate's `value`) in
-  `assemble/spdx3/provenance.py` write their statement with
-  `canonical_json` alone, where a `fields` and an enrichment statement go
-  through `display_statement` (#609). A fragment path or a conflicting
-  value with U+202E reaches a reader as is. Escape the strings that are
-  not an `spdxId` (`unified` holds ids).
+- [ ] **A unification annotation keeps display controls raw (S).**
+  `build_unification_annotation` (`assemble/spdx3/provenance.py`) writes its
+  statement with `canonical_json` alone, where the `fields`, enrichment and
+  conflict statements are display-escaped. A fragment path with U+202E
+  reaches a reader as is. Escape the strings that are not an `spdxId`
+  (`unified` holds ids).
   *Found 2026-12-02, review of #609.*
 - [ ] **`drop_comment_provenance` does not look a field up as the comment
   shows it (S, latent).** `_drop_annotation_field`

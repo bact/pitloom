@@ -1,12 +1,16 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-11-23
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Annotation provenance plan -- implementation, output, tests
+
+> Superseded in part: 0.26.0 writes no provenance form of 0.25.2 or
+> earlier, and only its credential check reads one (to stop too) (the `pitloom.dev` schemas, `conflict/1`, `fields/1`, the
+> `Source: X | Method: Y` strings); what follows about them is history.
 
 See also: [`annotation-provenance.md`](annotation-provenance.md) (goal,
 current state, settled design decisions, statement schema -- §1-4) and

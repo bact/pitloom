@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-11
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -11,7 +11,8 @@ SPDX-License-Identifier: CC0-1.0
 **Withdrawn (owner, 2026-12-09):** provenance off by default no longer
 holds, so this plan is not to be built for provenance. Its
 source-metadata half (verbatim source metadata behind a flag) was not
-ruled again: [roadmap.md](roadmap.md). The text below is as written.
+ruled again: [roadmap.md](roadmap.md). The text below is as written; its
+provenance strings and schema URL are of 0.25.2 and earlier (superseded).
 
 Plan, not built; **deferred 2026-11-11** (too large for now, no release set).
 Implements the ruling of 2026-11-05 in [roadmap.md](roadmap.md)

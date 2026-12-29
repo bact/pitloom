@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-17
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -84,10 +84,10 @@ model claims replay that land first.
 
 ### FG-42 A stated configuration value the weights contradict is not recorded
 
-- Format and version: SPDX 3.0.1, AI profile; Pitloom's `conflict/1`
+- Format and version: SPDX 3.0.1, AI profile; Pitloom's `conflict`
   statement
 - Element or property: `ai_hyperparameter` (one value per name); a
-  `conflict/1` record needs two claims of one field
+  `conflict` record needs two claims of one field
 - Fact to record: that `config.json` states a value (`num_hidden_layers`,
   `vocab_size`) and the weights show another, as the kit lists under
   `config_inconsistent`
@@ -96,7 +96,7 @@ model claims replay that land first.
   value (slice 4 does), so there is no kept claim for a conflict record
   to stand beside
 - Why imprecise: the finding is on stderr only
-- Proposal: a `conflict/1` record per key, the stated value kept, once
+- Proposal: a `conflict` record per key, the stated value kept, once
   both sides are claims: the `config.json` value and a claim Pitloom
   records itself of the same field (a layer count it reads from the
   weights); the kit's list alone stays a `WARNING:` (owner, 2026-12-21);

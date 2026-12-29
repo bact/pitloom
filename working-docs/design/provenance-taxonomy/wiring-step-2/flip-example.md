@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -10,6 +10,11 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [flip.md](flip.md) (the rulings and what to build; this page
 was its section "Example: one GGUF model").
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
+> the credential check, which is to go too
+> ([removal](../wiring-step-9/removal.md)). The runs below show forms of that
+> date.
 
 Fixture `tests/fixtures/aimodels/gguf/stories260K.gguf` (W1 parameter count, W3
 three array lengths, two hashes with no entry). Commands, in an empty scratch

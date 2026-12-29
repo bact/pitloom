@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -20,9 +20,11 @@ value), [resweep-rulings.md](resweep-rulings.md) (rulings C4 and C7 of
 **Status:** draft. Two levels, as ruled 2026-11-14. Five classes: the
 class `inferred` was dropped 2026-11-16 (it is an
 [basis](basis.md) value). Re-based on `main` dfa11c14 on 2026-11-28.
-The technique registry is built (`core/claim/_techniques.py`) and the
-writers of content facts name techniques from it; the output does not
-show them yet (the rest of the page is not built).
+
+> Superseded in part: 0.26.0 reads no old form (0.25.2 or earlier) except in
+> the credential check, which is to go too
+> ([removal](wiring-step-9/removal.md)). The old `Method` words below are
+> history.
 
 ## Definition
 

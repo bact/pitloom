@@ -1,12 +1,16 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Model claims replay: mapping to the claim model
+
+> Superseded in part: 0.26.0 writes no provenance form of 0.25.2 or
+> earlier, and only its credential check reads one (to stop too) (the `pitloom.dev` schemas, `conflict/1`, `fields/1`, the
+> `Source: X | Method: Y` strings); what follows about them is history.
 
 See also: [README.md](README.md) (the decision log this page was split
 from on 2026-12-16; the rulings R1 to R4 and corrections C1 to C6 named

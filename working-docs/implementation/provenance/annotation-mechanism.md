@@ -1,12 +1,16 @@
 ---
 Created: 2026-08-25
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Annotation mechanism: when and how to use it
+
+> Superseded in part: 0.26.0 writes no provenance form of 0.25.2 or
+> earlier, and only its credential check reads one (to stop too) (the `pitloom.dev` schemas, `conflict/1`, `fields/1`, the
+> `Source: X | Method: Y` strings); what follows about them is history.
 
 See also [annotation-provenance.md](annotation-provenance.md) (canonical
 design rationale, start here), [role-vocabulary.md](role-vocabulary.md),

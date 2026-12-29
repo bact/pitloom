@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-23
-Last-Modified: 2026-11-09
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -100,11 +100,11 @@ No Python is packaged and the only model is named by a string.
    scan (`ast`) can find a string-literal id; a path built at run time cannot be
    found. The Hub's own `models` list is the cheaper and more complete source
    when the network is allowed. A reference found in code is a claim with
-   provenance (`Method: ast_literal`); one that cannot be resolved stays absent
+   provenance; one that cannot be resolved stays absent
    (AGENTS.md: absent data is not an error).
 4. **The LFS pointer as a hash.** An LFS pointer holds `oid sha256:<hex>` and
    `size`: the SHA-256 and the length of the real file, by the LFS design. Pitloom
-   could record that digest as the model file's hash (`Method: lfs_pointer`)
+   could record that digest as the model file's hash
    without downloading it, and say that the file itself was not read. This also
    helps every Git source with LFS, not only Spaces. Built in 0.22.0 (one
    shared pointer detector,
