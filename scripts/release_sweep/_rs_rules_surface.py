@@ -188,15 +188,21 @@ SURFACE: tuple[Rule, ...] = (
     Rule(
         MESSAGE,
         "Reworded: `[option-no-effect]` of `--offline` on a local model "
-        "file, `[generated-value-conflict]` (`not-measured`), the place "
-        "`[credentials-unsafe/written]` names",
+        "file, the place `[credentials-unsafe/written]` names",
         (694, 758, 837, 869),
         "",
         (
             "message WARNING [[]option-no-effect] reworded",
-            "message INFO [[]generated-value-conflict] reworded",
             "message WARNING [[]credentials-unsafe/written] reworded",
         ),
+    ),
+    Rule(
+        MESSAGE,
+        "No `[generated-value-conflict]` line for a `not_measured` entry of "
+        "0.25.2 beside a value: a merge keeps the entry as it is",
+        (683,),
+        "or comment line is kept by a merge as it is",
+        ("message INFO [[]generated-value-conflict] gone",),
     ),
     Rule(
         REMOTE,
